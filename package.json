@@ -1,0 +1,43 @@
+{
+  "name": "china-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "media": "node server/media.mjs",
+    "release:check": "node deploy/release-check.mjs",
+    "release:pages": "node deploy/store-pages.mjs",
+    "web": "expo start --web",
+    "preview:local": "expo export --platform web --output-dir dist/web && node deploy/local-preview.mjs",
+    "agent:setup": "powershell.exe -NoProfile -File deploy/setup-deepseek.ps1",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
+    "export:web": "expo export --platform web",
+    "export:pages": "expo export --platform web --output-dir dist/github-pages && tsx deploy/github-pages.mjs",
+    "export:ios": "expo export --platform ios"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.19",
+    "expo": "~58.1.2",
+    "expo-clipboard": "~58.0.4",
+    "expo-sqlite": "~58.0.18",
+    "expo-status-bar": "~58.0.6",
+    "expo-video": "~58.0.14",
+    "lucide-react-native": "^1.89.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4",
+    "tsx": "^4.21.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/react": "~19.2.0",
+    "typescript": "~6.0.0"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

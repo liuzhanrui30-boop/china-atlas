@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>China Atlas · 相册管理</title><style>
+*{box-sizing:border-box}body{font:16px/1.6 system-ui;color:#182337;background:#f4f6fa;max-width:780px;margin:auto;padding:28px 16px}form,article{background:white;border:1px solid #dce1e9;border-radius:20px;padding:24px;margin:14px 0}label{display:block;margin:12px 0}input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #adb9ca;border-radius:8px;font:inherit}button{border:0;background:#2055bf;color:white;font:inherit;padding:10px 18px;border-radius:22px;cursor:pointer}button:disabled{opacity:.6}img,video{width:100%;max-height:240px;object-fit:contain;background:#eef2f6;border-radius:12px}small{color:#526173}</style>
+<h1>China Atlas 管理后台</h1><nav><a href="#messages">体验反馈与定制请求</a></nav><h2>上传旅行素材</h2><form id="editor"><label>拍摄者或游客署名<input name="author" maxlength="160" required></label><label>拍摄城市<input name="city" maxlength="160" required></label><label>作品标题<input name="title" maxlength="160" required></label><label>照片或视频（JPEG、PNG、MP4，最大 64 MB）<input type="file" name="file" accept="image/jpeg,image/png,video/mp4" required></label><label><input type="checkbox" name="permission" required> 我有权公开展示这份作品及其人物影像。</label><button>发布到旅行相册</button></form><p id="status" role="status"></p><h2>已发布作品</h2><section id="works"></section>
+<h2>体验反馈与定制请求</h2><button id="reload">刷新收件箱</button><section id="messages" aria-live="polite"></section>
+<script>
+const form=document.querySelector('form'), statusText=document.querySelector('#status'), works=document.querySelector('#works');
+async function refresh(){
+ const response=await fetch('/api/media');if(!response.ok)throw Error('读取失败');const rows=await response.json();
+ works.replaceChildren();if(!rows.length)works.textContent='还没有后台上传的作品。';
+ for(const item of rows){const card=document.createElement('article'), heading=document.createElement('h3'), by=document.createElement('p'), media=document.createElement(item.kind==='photo'?'img':'video'), remove=document.createElement('button');
+ heading.textContent=item.title;by.textContent=item.city+' · '+item.author;media.src='/media/'+item.id;media.controls=true;media.preload='metadata';remove.textContent='撤下作品';
+ remove.onclick=async()=>{if(!confirm('确定撤下这件作品并删除上传的文件？'))return;try{const r=await fetch('/unpublish/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});if(!r.ok)throw Error();await refresh()}catch{statusText.textContent='撤下失败，请重试。'}};
+ card.append(heading,by,media,remove);works.append(card);}
+}
+form.onsubmit=async e=>{e.preventDefault();const info=new FormData(form),file=info.get('file');if(file.size>67108864){statusText.textContent='请选择小于 64 MB 的文件。';return}
+ const btn=form.querySelector('button');btn.disabled=true;statusText.textContent='正在上传…';
+ try{const q=new URLSearchParams({city:info.get('city'),author:info.get('author'),title:info.get('title'),permission:'yes'});const result=await fetch('/api/media?'+q,{method:'POST',body:file,headers:{'X-Atlas-Admin':'1'}});if(!result.ok)throw Error((await result.json()).error);form.reset();statusText.textContent='已发布，打开 App 相册即可查看。';await refresh()}catch(e){statusText.textContent=e.message || '上传失败，请重试。'}finally{btn.disabled=false}};
+refresh().catch(()=>{statusText.textContent='相册暂时无法载入。'});
+async function loadInbox(){
+ const messages=document.querySelector('#messages');
+ try{
+  const response=await fetch('/api/inbox');if(!response.ok)throw Error();
+  const rows=await response.json();
+  messages.replaceChildren();
+  if(!rows.length)messages.textContent='暂无体验反馈或定制请求。';
+  for(const item of rows){
+   const card=document.createElement('article'), title=document.createElement('h3'), body=document.createElement('p'), remove=document.createElement('button');
+   title.textContent=(item.kind==='planning'?'定制请求':'体验反馈')+' · '+new Date(item.submitted).toLocaleString();
+   body.textContent=[item.details,item.route,item.email,item.id].filter(Boolean).join('\n');body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
+   remove.textContent='删除这条留言';
+   remove.onclick=async()=>{
+    if(!confirm('确定删除这条留言？'))return;
+    try{
+     const result=await fetch('/inbox/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});
+     if(!result.ok)throw Error();
+     await loadInbox();
+    }catch{statusText.textContent='删除失败，请重试。'}
+   };
+   card.append(title,body,remove);messages.append(card);
+  }
+ }catch{messages.textContent='收件箱暂时无法载入。';}
+}
+document.querySelector('#reload').onclick=loadInbox;
+loadInbox();
+</script></html>

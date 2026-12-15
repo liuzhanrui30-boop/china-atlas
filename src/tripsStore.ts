@@ -1,0 +1,89 @@
+import { cities, cityIds, places } from './catalog';
+import { budgets, interests, nextDate, paces, preferencesError, tripRoute, type Trip } from './planner';
+import { read, write } from './storage';
+
+export type SavedTrip = { id: string; name: string; updatedAt: string; trip: Trip };
+export type TripsStore = { activeId: string; items: SavedTrip[]; damaged?: boolean };
+
+const key = 'trips-v2';
+
+const stopCities = new Map(places.map(place => [place.id, place.city]));
+const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+export function isTrip(value: unknown): value is Trip {
+  if (!value || typeof value !== 'object') return false;
+  const trip = value as Trip;
+  const pref = trip.preferences;
+  if (!pref || !Array.isArray(pref.cities) || typeof pref.start !== 'string' ||
+    !paces.includes(pref.pace) || !budgets.includes(pref.budget) || !Array.isArray(pref.interests) ||
+    !pref.interests.every(item => interests.includes(item)) || preferencesError(pref)) return false;
+  return Array.isArray(trip.days) && trip.days.length === pref.days && strings(trip.checked) &&
+    [trip.mustSee, trip.visited, pref.excluded].every(list => list === undefined || strings(list)) &&
+    (!trip.stays || typeof trip.stays === 'object' && Object.values(trip.stays).every(value => typeof value === 'string')) &&
+    trip.days.every((day, index) => day && pref.cities.includes(day.city) && day.date === nextDate(pref.start, index) &&
+      ['explore', 'rail', 'arrival', 'departure'].includes(day.kind) &&
+      strings(day.stops) && day.stops.every(id => stopCities.get(id) === day.city) &&
+      (day.agent === undefined || day.agent && Number.isInteger(day.agent.hour) && strings(day.agent.original) &&
+        (day.agent.note === undefined || typeof day.agent.note === 'string') &&
+        (day.agent.startTime === undefined || typeof day.agent.startTime === 'string' && /^\d\d:\d\d$/.test(day.agent.startTime))) &&
+      (day.custom === undefined || Array.isArray(day.custom) && day.custom.every(item =>
+        item && typeof item.id === 'string' && typeof item.title === 'string' &&
+        (item.note === undefined || typeof item.note === 'string'))) &&
+      (!day.rail || cityIds.includes(day.rail.from) && day.rail.to === day.city && typeof day.rail.leaving === 'string' &&
+        typeof day.rail.arriving === 'string' && typeof day.rail.estimate === 'string'));
+}
+
+export function loadTrips(): TripsStore {
+  const empty = { activeId: '', items: [] };
+  try {
+    const saved = read(key);
+    if (saved !== null) {
+      const data = JSON.parse(saved) as TripsStore | null;
+      const items = Array.isArray(data?.items) ? data.items.filter(item => item && typeof item.id === 'string' &&
+        typeof item.name === 'string' && typeof item.updatedAt === 'string' && isTrip(item.trip)) : [];
+      const damaged = !Array.isArray(data?.items) || items.length !== data.items.length;
+      return { items, activeId: items.find(item => item.id === data?.activeId)?.id ?? items[0]?.id ?? '', ...(damaged ? { damaged } : {}) };
+    }
+    const legacy: unknown = JSON.parse(read('trip-v1') ?? 'null');
+    if (isTrip(legacy)) {
+      const migrated = saveTrip(empty, legacy);
+      try { persistTrips(migrated); } catch { return migrated; }
+      return migrated;
+    }
+  } catch {
+    return { ...empty, damaged: true };
+  }
+  return empty;
+}
+
+export function persistTrips(store: TripsStore): void {
+  if (store.damaged) {
+    const raw = read(key);
+    if (raw && !read('trips-recovery')) write('trips-recovery', raw);
+  }
+  write(key, JSON.stringify({ items: store.items, activeId: store.activeId }));
+}
+
+export function saveTrip(store: TripsStore, trip: Trip, id?: string): TripsStore {
+  const routeName = (value: Trip) => tripRoute(value.preferences).map(city => cities[city].name).join(' → ');
+  const previous = store.items.find(saved => saved.id === id);
+  const route = routeName(trip);
+  let name = previous && routeName(previous.trip) === route ? previous.name : route;
+  let suffix = 2;
+  while (store.items.some(saved => saved.id !== id && saved.name === name)) {
+    name = route + ' (' + suffix++ + ')';
+  }
+  const item = {
+    id: id ?? 'trip-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
+    name,
+    updatedAt: new Date().toISOString(),
+    trip,
+  };
+  return { activeId: item.id, items: store.items.some(saved => saved.id === id)
+    ? store.items.map(saved => saved.id === id ? item : saved)
+    : [...store.items, item] };
+}
+
+export function deleteTrip(store: TripsStore, id: string): TripsStore {
+  const items = store.items.filter(item => item.id !== id);
+  return { items, activeId: store.activeId === id ? items[0]?.id ?? '' : store.activeId };
+}

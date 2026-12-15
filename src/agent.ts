@@ -1,0 +1,107 @@
+import { z } from 'zod';
+import { cities, cityIds, places, type Place } from './catalog';
+import { addStopToDay, budgets, buildTrip, chinaDate, defaultPreferences, interests, paces, preferencesError, tripRoute, type Trip } from './planner';
+import { missingStops } from './journey';
+
+const ids = z.array(z.string().min(1).max(70)).max(90);
+export const dayRule = z.strictObject({
+  day: z.number().int().min(1).max(30),
+  startTime: z.string().regex(/^(?:0[5-9]|1[0-9]|20):[0-5][0-9]$/).optional().describe('Local HH:MM for first activity if needed, including a late arrival. Never invent transport schedules.'),
+  stops: ids.max(3).optional().describe('Ordered sight IDs for this day only. Empty means a free day. Omit to keep automatic scheduling.'),
+  note: z.string().trim().max(360).optional().describe('Specific local food, transport, access, rest or rain alternative. No URLs.'),
+});
+export const planSchema = z.strictObject({
+  cities: z.array(z.enum(cityIds)).min(1).max(6).describe('In travel order without repeating the return city'),
+  start: z.iso.date(), days: z.number().int().min(1).max(30), roundTrip: z.boolean(),
+  pace: z.enum(paces), budget: z.enum(budgets), interests: z.array(z.enum(interests)).max(4),
+  mustSee: ids, excluded: ids, startHour: z.number().int().min(6).max(12).describe('Preferred start hour on full sightseeing days'),
+  details: z.array(dayRule).max(30).describe('Per-day customization. Use notes without stops to keep the generated route.'),
+});
+export type PlanSpec = z.infer<typeof planSchema>;
+export type DayRule = z.infer<typeof dayRule>;
+export type ChatLine = { role: 'user' | 'assistant'; content: string };
+export type ChatSession = { lines: ChatLine[]; draft?: PlanSpec; undo?: PlanSpec; saved?: boolean; online?: boolean };
+export const emptyChat: ChatSession = { lines: [] };
+
+// Explicit allowlist. Never send the stored trip object or its custom notes to the provider.
+export function tripSpec(trip: Trip, includeStops = true): PlanSpec {
+  const p = trip.preferences;
+  return { cities: [...new Set(tripRoute(p))], days: p.days, start: p.start, roundTrip: p.cities.length > 1 && p.arrival === p.departure,
+    budget: p.budget, pace: p.pace, interests: p.interests, mustSee: trip.mustSee ?? [], excluded: p.excluded ?? [],
+    startHour: trip.days[0]?.agent?.hour ?? 9, details: includeStops ? trip.days.map((d,i) => ({ day: i+1, stops: [...d.stops],
+      ...(d.agent?.startTime ? {startTime:d.agent.startTime} : {}) })) : [] };
+}
+
+export function schedule(day: Trip['days'][number], catalog: Place[], hour: number) {
+  let time = (day.kind === 'arrival' ? 15 : day.kind === 'departure' ? 8 : hour) * 60;
+  if (day.agent?.startTime) time = Number(day.agent.startTime.slice(0,2))*60 + Number(day.agent.startTime.slice(3));
+  const clock = (m: number) => String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
+  return day.stops.map((id,i) => {
+    const place = catalog.find(p => p.id === id)!;
+    if (i) {
+      time += 25;
+      if (time >= 11 * 60 + 30 && time < 14 * 60) time += 60;
+    }
+    const start = time;
+    time += place.minutes;
+    return { place, when: day.rail && !day.agent?.startTime ? 'After arrival' : clock(start) + ' – ' + clock(time), end: time };
+  });
+}
+
+export function makePlan(input: unknown, catalog = places): Trip {
+  const spec = planSchema.parse(input);
+  const p = defaultPreferences(spec.days, spec.cities);
+  p.start = spec.start;
+  if (spec.roundTrip) p.departure = p.arrival;
+  p.pace = spec.pace; p.budget = spec.budget; p.interests = spec.interests;
+  if (spec.excluded.length) p.excluded = spec.excluded;
+  const issue = preferencesError(p);
+  if (issue) throw Error(issue);
+  if (p.start < chinaDate()) throw Error('Choose today or a future arrival date.');
+  const known = new Map(catalog.map(place => [place.id, place]));
+  if (spec.excluded.some(id => !known.has(id)) || spec.mustSee.some(id => !p.cities.includes(known.get(id)?.city!) || spec.excluded.includes(id)))
+    throw Error('Check the required and excluded sights against your cities.');
+  const changed = new Set(spec.details.map(x => x.day));
+  if (changed.size !== spec.details.length || spec.details.some(x => x.day > p.days)) throw Error('Check the day numbers in your plan.');
+  const fixed = spec.details.flatMap(rule => rule.stops ?? []);
+  if (new Set(fixed).size !== fixed.length) throw Error('Do not schedule the same place twice.');
+  // Reserve explicit days and stops before filling the remaining days automatically.
+  let trip = buildTrip(p, catalog, spec.mustSee, spec.details.filter(r => r.stops).map(r => r.day - 1), fixed);
+  for (const rule of spec.details) {
+    const index = rule.day - 1;
+    for (const id of rule.stops ?? []) {
+      const next = addStopToDay(trip, index, id, catalog);
+      if (next === trip) throw Error('Day ' + rule.day + ' (' + trip.days[index]!.city + '): ' + id.slice(0,70) + ' does not fit. Check the city, opening day, pace and transfer time.');
+      trip = next;
+    }
+  }
+  const missing = missingStops(trip);
+  if (missing.length) throw Error('Could not fit: ' + missing.join(', ') + '. Check dates, city and pace or deselect a stop.');
+  trip.days.forEach((day,index) => {
+    const detail = spec.details.find(rule => rule.day === index + 1);
+    day.agent = { hour: spec.startHour, note: detail?.note, startTime: detail?.startTime, original: [...day.stops] };
+    if (schedule(day,catalog,spec.startHour).some(row => row.end >= 24*60)) throw Error('Activities run past midnight. Choose an earlier start or fewer stops.');
+  });
+  return trip;
+}
+
+export function reviseDay(spec: PlanSpec, input: DayRule, catalog = places) {
+  const rule = dayRule.parse(input);
+  const trip = makePlan(spec, catalog);
+  const details = trip.days.map((day,i) => {
+    const prior = spec.details.find(x => x.day === i+1);
+    const replacing = i+1 === rule.day && rule.stops !== undefined;
+    return { day: i+1, stops: day.stops, ...(prior?.note && !replacing ? {note:prior.note} : {}),
+      ...(prior?.startTime ? {startTime:prior.startTime} : {}), ...(i+1 === rule.day ? rule : {}) };
+  });
+  if (rule.day > spec.days) throw Error('Check the day numbers in your plan.');
+  const next = { ...spec, details };
+  makePlan(next, catalog);
+  return next;
+}
+
+export function compactPlan(spec: PlanSpec) {
+  const trip = makePlan(spec);
+  return trip.days.map((day,index) => ({ day:index+1, date:day.date, city:cities[day.city].name,
+    transfer:day.rail?.estimate, kind:day.kind, stops:day.stops, times:schedule(day,places,spec.startHour).map(row=>row.when), suggestion:day.agent?.note }));
+}

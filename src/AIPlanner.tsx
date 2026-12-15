@@ -1,0 +1,235 @@
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { z } from 'zod';
+import { cities, cityIds, type Place } from './catalog';
+import { useLanguage, useTranslate } from './language';
+import { dailyBudget, tripRoute, type Trip } from './planner';
+import { emptyChat, makePlan, planSchema, schedule, tripSpec, type ChatLine, type ChatSession } from './agent';
+import { localAgent, type AgentReply } from './localAgent';
+import { guides } from './essentials';
+import { Button, common, Icon, palette, Panel, Sheet, T } from './ui';
+
+const configured = process.env.EXPO_PUBLIC_PLANNER_URL;
+const local = Platform.OS === 'web' && typeof location !== 'undefined' && location.hostname === '127.0.0.1' && !configured;
+const endpoint = local ? '/api/plan' : configured?.startsWith('https://') || configured === '/api/plan' ? configured : '';
+const replySchema = z.strictObject({content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
+  topics:z.array(z.string().max(40)).max(24).optional()});
+
+export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+  catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
+  trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
+  onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
+}) {
+  const language=useLanguage();
+  const zh=language==='zh';
+  const t=useTranslate();
+  const copy=(en:string,cn:string)=>zh?cn:en;
+  const [text,setText]=useState('');
+  const [ready,setReady]=useState(!!endpoint && !local);
+  const [busy,setBusy]=useState(false);
+  const [sheet,setSheet]=useState<'permission'|'info'|'reset'|'schedule'>();
+  const [pendingText,setPendingText]=useState('');
+  const [error,setError]=useState('');
+  const [links,setLinks]=useState<string[]>([]);
+  const pending=useRef<AbortController|null>(null);
+  const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
+  const {lines,draft}=session;
+  const active=ready && session.online!==false;
+  const itinerary=useMemo(()=>{
+    try { return draft ? makePlan(draft,catalog) : undefined; } catch { return undefined; }
+  },[draft,catalog]);
+  const title=itinerary ? tripRoute(itinerary.preferences).map(id=>t(cities[id].name)).join(' → ') : '';
+  const examples=[
+    copy('4 days in Chengdu for pandas and food','成都四天，想看熊猫和吃美食'),
+    copy('How can I pay in China?','在中国旅行怎么支付？'),
+    copy('7 days in Beijing, Xi’an and Shanghai','北京、西安、上海七天'),
+  ];
+  async function check() {
+    if(!local) return;
+    try {const res=await fetch('/api/plan/status',{cache:'no-store'});setReady(res.ok && (await res.json()).enabled===true);}
+    catch {setReady(false);}
+  }
+  useEffect(()=>{void check();return ()=>{pending.current?.abort();pending.current=null;};},[]);
+  const goBottom=()=>requestAnimationFrame(()=>scroll.current?.scrollToEnd({animated:false}));
+  useEffect(()=>{if(lines.length)goBottom();},[lines,busy,error]);
+  function loadTrip() {
+    if(!trip) return;
+    const imported=tripSpec(trip);
+    try {
+      makePlan(imported,catalog);
+      update({...session,draft:imported,lines:[{role:'assistant',content:copy('I copied the route and stops. Your original trip stays unchanged.','已复制路线和景点。原行程保持不变。')}]});
+    } catch {setError(copy('This trip has past dates or conflicting stops. Start with new dates.','行程已过期或有景点冲突，请从新日期开始。'));}
+  }
+  function problem(e:unknown) {
+    if(e instanceof Error && !(e instanceof z.ZodError)) {
+      if(e.message.includes('does not fit'))return copy('That sight does not fit this day. Check the city, transfer time and opening days.','这个景点排不进当天，请核对城市、交通时间和开放日期。');
+      if(e.message.startsWith('Could not fit:')) {
+        const names=catalog.filter(place=>e.message.includes(place.id)).map(place=>t(place.name)).join(', ');
+        return copy('This change would remove a must-see stop. Try another day. ','这次调整会移除必去景点，请选择另一天。')+names;
+      }
+      return t(e.message);
+    }
+    return copy('Check your dates, times and trip length (1–30 days).','请检查日期、时间和行程天数（1 至 30 天）。');
+  }
+  async function send(raw:string, mode?:boolean) {
+    const q=raw.trim();
+    if(!q || busy || pending.current) return;
+    if(mode===undefined && ready && session.online===undefined) {
+      setPendingText(q);setSheet('permission');return;
+    }
+    const live=mode??active;
+    const user:ChatLine={role:'user',content:q};
+    const controller=new AbortController();
+    pending.current=controller;setBusy(true);setError('');setText('');setPendingText(q);setSheet(undefined);
+    const timeout=setTimeout(()=>controller.abort(),60000);
+    try {
+      let answer:AgentReply;
+      if(live && endpoint) {
+        const messages=[...lines.slice(-10),user];
+        while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
+        const response=await fetch(endpoint,{method:'POST',signal:controller.signal,
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft})});
+        if(!response.ok)throw Error(response.status===429?'limit':'network');
+        answer=replySchema.parse(await response.json());
+      } else answer=localAgent(q,draft,catalog,language);
+      if(controller.signal.aborted) return;
+      if(answer.draft) makePlan(answer.draft,catalog);
+      setLinks([...new Set([...(answer.topics??[]),...(answer.guide?[answer.guide]:[])])].slice(0,3));
+      update({...session,online:mode??session.online,
+        lines:[...lines.slice(-38),user,{role:'assistant',content:answer.content}],
+        ...(answer.draft?{draft:answer.draft,undo:draft,saved:false}:{})});
+    } catch(e) {
+      if(pending.current!==controller) return;
+      setText(q);
+      setError(!live?problem(e):e instanceof Error && e.message==='limit'?
+        copy('The request limit was reached. Try offline or retry later.','已达到调用上限，请使用离线模式或稍后重试。'):
+        copy('No verified reply. Your draft is unchanged. Retry or use offline mode.','未取得可验证的回复，草案未变。可重试或改用离线模式。'));
+    } finally {
+      clearTimeout(timeout);
+      if(pending.current===controller){pending.current=null;setBusy(false);}
+    }
+  }
+  function cancel(){
+    pending.current?.abort();pending.current=null;setBusy(false);setText(pendingText);
+  }
+  function save() {
+    if(!itinerary || session.saved) return;
+    update({...session,saved:true});setSheet(undefined);onSave(itinerary);
+  }
+  const status=active?copy('DeepSeek · Online','DeepSeek · 在线'):copy('Offline guides','离线向导');
+  const openPlan=()=>setSheet('schedule');
+  return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
+    <View style={styles.main}>
+      <View style={[common.row,{paddingVertical:10,borderBottomWidth:1,borderColor:palette.line}]}>
+        <View style={styles.avatar}><Icon name="spark" size={22} color="#fff"/></View>
+        <View style={{flex:1}}>
+          <T kind="card">Trip assistant</T>
+          <Pressable accessibilityRole="button" hitSlop={6} onPress={()=>{void check();setSheet('info');}} style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+            <View style={{width:7,height:7,borderRadius:4,backgroundColor:active?palette.success:palette.muted}}/>
+            <T raw kind="small">{status}</T><Icon name="chevron" size={13}/>
+          </Pressable>
+        </View>
+        {!!lines.length && <Button disabled={busy} mode="plain" icon="plus" onPress={()=>setSheet('reset')}>{copy('New chat','新对话')}</Button>}
+      </View>
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{gap:14,paddingVertical:18}}>
+        {!lines.length && <View style={{gap:16}}>
+          <View style={{gap:6,paddingTop:6}}>
+            <T raw kind="title" style={{fontSize:27,lineHeight:34,letterSpacing:-.6}}>{copy('What’s on your mind?','想怎么游中国？')}</T>
+            <T raw>{active?copy('Ask me anything about China, or tell me your dates, budget and travel style.','可以问我来华旅行中的问题，也可以告诉我日期、预算和旅行偏好。'):
+              copy('Plan a route or ask about payments, transport and mobile data. I’m using saved guides.','我能根据本地攻略设计路线，也能解答支付、交通和上网问题。')}</T>
+          </View>
+          <Panel style={{gap:0,padding:0}}>
+            {examples.map((item,i)=><Pressable accessibilityRole="button" key={item} disabled={busy} onPress={()=>void send(item)}
+              style={({pressed})=>[styles.row,i>0&&{borderTopWidth:1,borderColor:palette.line},pressed&&{backgroundColor:palette.pale}]}>
+              <Icon name={i===0?'pin':i===1?'wallet':'map'}/><T raw style={{flex:1,color:palette.ink}}>{item}</T><Icon name="right" size={16}/>
+            </Pressable>)}
+          </Panel>
+          {trip && <Button mode="soft" icon="trip" disabled={busy} onPress={loadTrip}>{copy('Start from my trip','基于我的行程调整')}</Button>}
+        </View>}
+        {lines.map((line,i)=> <View key={i} style={line.role==='user'?styles.user:styles.answer}>
+          <T raw selectable style={{color:line.role==='user'?'#FFFFFF':palette.ink,fontSize:16,lineHeight:25}}>{line.content}</T>
+        </View>)}
+        {!!links.length && <View style={common.wrap}>{links.map(link=>Object.hasOwn(guides,link)?
+          <Button key={link} mode="soft" onPress={()=>onGuide(link as keyof typeof guides)}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
+          <Button key={link} mode="soft" icon="map" onPress={()=>onCity(link)}>{t(cityIds.find(id=>id===link)?cities[link as keyof typeof cities].name:link)}</Button>)}</View>}
+        {busy && <><View style={styles.user}><T raw style={{color:'#fff'}}>{pendingText}</T></View>
+          <View accessibilityLiveRegion="polite"><T raw>{copy('Checking your request…','正在核对需求…')}</T></View></>}
+        {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
+          {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
+        {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
+      </ScrollView>
+      {itinerary && <View style={styles.draft}>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={openPlan} style={[common.row,{minHeight:48}]}>
+          <Icon name="calendar"/><View style={{flex:1}}>
+            <T raw kind="label" numberOfLines={1}>{title}</T>
+            <T raw kind="small">{itinerary.days.length}{copy(itinerary.days.length===1?' day · ':' days · ',' 天 · ')}{itinerary.preferences.start} · {t(itinerary.preferences.pace)}</T>
+          </View>
+          <T raw kind="label">{copy('View plan','看行程表')}</T><Icon name="chevron" size={15}/>
+        </Pressable>
+        <View style={[common.row,{justifyContent:'space-between'}]}>
+          {session.undo ? <Button mode="plain" disabled={busy} onPress={()=>{update({...session,draft:session.undo,undo:undefined,saved:false});setError('');}}>{copy('Undo change','撤销修改')}</Button> :
+            <Button mode="plain" disabled={busy} onPress={()=>void send(copy('More relaxed','放慢节奏'))}>More relaxed</Button>}
+          <Button icon="check" disabled={busy||session.saved} onPress={save}>{session.saved?copy('Saved','已保存'):'Save to My trip'}</Button>
+        </View>
+      </View>}
+      <View style={styles.composer}>
+        <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline value={text} onChangeText={setText}
+          blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
+          maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft?copy('Change a day or ask a question…','调整某一天或继续提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
+          style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:10}}/>
+        <Pressable accessibilityRole="button" accessibilityLabel={busy?copy('Stop','停止'):copy('Send','发送')}
+          disabled={!busy&&!text.trim()} onPress={busy?cancel:()=>void send(text)}
+          style={[styles.avatar,{opacity:busy||text.trim()?1:.45}]}>
+          <Icon name={busy?'close':'right'} color="#fff"/>
+        </Pressable>
+      </View>
+    </View>
+    {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
+      <T raw>{copy('The operator and DeepSeek receive your message, up to 10 recent messages and this draft, including dates, stops and suggested notes. Saved hotel addresses and private notes are excluded. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前草案，包含日期、景点及助手建议。不附带保存的酒店地址或私人备注。请勿输入证件号码和隐私信息。')}</T>
+      <T raw selectable>{pendingText}</T>
+      <Button onPress={()=>void send(pendingText,true)}>{copy('Allow for this chat','允许本次对话')}</Button>
+      <Button mode="outline" onPress={()=>void send(pendingText,false)}>{copy('Stay offline','仅使用离线模式')}</Button>
+    </Sheet>}
+    {sheet==='info' && <Sheet title={status} onClose={()=>setSheet(undefined)}>
+      <T raw>{ready?copy('DeepSeek can use local guides and the schedule planner. It cannot check live availability or make bookings. Start a new chat to clear this conversation.','DeepSeek 可查本地攻略并排程，不能查询实时库存或代下单。新建对话可清空本次聊天。'):
+        copy('Online answers are unavailable. The offline assistant supports common questions and basic trip changes.','在线服务暂不可用。离线助手支持常见问答和基础行程修改。')}</T>
+      {ready && <Button disabled={busy} onPress={()=>{update({...session,online:active?false:undefined});setSheet(undefined);}}>{active?copy('Use offline guides','使用离线向导'):copy('Enable DeepSeek','启用 DeepSeek')}</Button>}
+      {onRequest && <Button mode="outline" onPress={()=>{setSheet(undefined);onRequest(itinerary);}}>Request human travel specialist</Button>}
+    </Sheet>}
+    {sheet==='reset' && <Sheet title={copy('Start a new chat?','开启新对话？')} onClose={()=>setSheet(undefined)}>
+      <T raw>{copy('Clear these messages and the draft? Saved trips will remain.','清除对话和当前草案？已保存的行程会保留。')}</T>
+      <Button onPress={()=>{update(emptyChat);setSheet(undefined);setLinks([]);setError('');setText('');setPendingText('');}}>{copy('New chat','新对话')}</Button>
+      <Button mode="plain" onPress={()=>setSheet(undefined)}>Cancel</Button>
+    </Sheet>}
+    {sheet==='schedule' && itinerary && draft && <Sheet title={title} detail={itinerary.preferences.start+' → '+itinerary.days.at(-1)!.date} onClose={()=>setSheet(undefined)}>
+      <T raw kind="small">{dailyBudget(draft.budget)} {copy('per person/day for lodging, local travel and food. Times are suggestions. Verify opening hours, transfers and tickets.','每人每天食宿及市内交通参考。时间仅供参考，请核对开放时间、交通及门票。')}</T>
+      {itinerary.days.map((day,index)=><Panel key={day.date} style={{gap:10}}>
+        <T raw kind="label">{copy('Day ','第 ')}{index+1}{copy(' · ',' 天 · ')}{day.date}</T>
+        <T kind="card">{cities[day.city].name}</T>
+        {day.kind==='arrival' && <T raw kind="small">{copy('Arrival · Leave time for check-in','抵达日 · 预留入住时间')}</T>}
+        {day.kind==='departure' && <T raw kind="small">{copy('Departure · Check your onward journey','离开日 · 确认出发时间')}</T>}
+        {day.rail && <T>{cities[day.rail.from].name} → {cities[day.city].name} · {day.rail.estimate}</T>}
+        {schedule(day,catalog,draft.startHour).map(({when,place})=><View key={place.id} style={{gap:3}}>
+          <T kind="label">{when} · {place.minutes} min</T>
+          <T style={{color:palette.ink}}>{place.name}</T>
+          <T kind="small">{place.zone}{place.reservation?' · Reserve ahead':''}</T>
+        </View>)}
+        {!day.stops.length && <T>{day.rail?'Travel day':'Flexible time'}</T>}
+        {day.kind==='departure' && day.rail && <T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
+        {!!day.agent?.note && <T raw selectable>{day.agent.note}</T>}
+        <Button mode="plain" icon="filters" onPress={()=>{setText(zh?'第 '+(index+1)+' 天，':'Day '+(index+1)+': ');setSheet(undefined);}}>{copy('Change this day','修改这一天')}</Button>
+      </Panel>)}
+      <Button disabled={session.saved} onPress={save}>{session.saved?copy('Saved','已保存'):'Save to My trip'}</Button>
+    </Sheet>}
+  </KeyboardAvoidingView>;
+}
+
+const styles=StyleSheet.create({
+  main:{flex:1,alignSelf:'center',width:'100%',maxWidth:800,paddingHorizontal:16,paddingBottom:12},
+  avatar:{alignItems:'center',justifyContent:'center',width:44,height:44,borderRadius:16,backgroundColor:palette.green},
+  row:{flexDirection:'row',alignItems:'center',gap:12,padding:16,minHeight:62},
+  user:{maxWidth:'87%',alignSelf:'flex-end',backgroundColor:palette.green,padding:13,borderRadius:18,borderBottomRightRadius:5},
+  answer:{alignSelf:'flex-start',paddingVertical:6,paddingHorizontal:4},
+  composer:{flexDirection:'row',alignItems:'flex-end',gap:6,padding:7,borderWidth:1,borderRadius:22,borderColor:palette.line,backgroundColor:palette.paper},
+  draft:{borderWidth:1,borderColor:'#CDDDF4',borderRadius:16,paddingHorizontal:12,paddingVertical:6,marginBottom:9,backgroundColor:'#EFF5FF'},
+});

@@ -1,0 +1,527 @@
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { BackHandler, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import * as Clipboard from 'expo-clipboard';
+import { Destinations, Explore, SavedList } from './src/Explore';
+import type { TripTab } from './src/TripViews';
+import { cities, type CityId, type Place } from './src/catalog';
+import { addCustomItemToDay, addStopToDay, availableStopsForDay, buildTrip, defaultPreferences, formatDayTitle, moveStop, removeCustomItemFromDay, templatePreferences, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
+import { Credits, Phrasebook, TravelKit } from './src/TravelKit';
+import { AddNoteSheet, AddStopSheet, Planner, SwapSheet, TripViews } from './src/TripViews';
+import { Button, common, EmptyState, GroupedList, Icon, ListRow, palette, Sheet, StickyBottomBar, T, type IconName } from './src/ui';
+import { applyContent, bundledVersion, contentUrl, decodePackage, fetchContent, type ContentPackage } from './src/updates';
+import { LanguageContext, type Language } from './src/language';
+import { Journals } from './src/Journals';
+import { FieldGuide, type GuideTopic } from './src/FieldGuide';
+import { read, write, removeKeys } from './src/storage';
+import { Rescue } from './src/Rescue';
+import {forgetSync} from './src/Cloud';
+import { TransferSheet } from './src/TransferSheet';
+import { SheetNotice } from './src/ui';
+import { missingStops, tripMoment } from './src/journey';
+import { PreviewForm } from './src/PreviewForms';
+import { readSharedTrip, tripLink, webPreview, webShare } from './src/preview';
+import { AIPlanner } from './src/AIPlanner';
+import { emptyChat, type ChatSession } from './src/agent';
+import { SurvivalSheet, type SurvivalTool } from './src/SurvivalTools';
+import { canSpeakMandarin, speakMandarin } from './src/speech';
+import { deleteTrip, loadTrips, persistTrips, saveTrip, type TripsStore } from './src/tripsStore';
+import { CityPage, resolveCity, type CitySection } from './src/CityPage';
+import { PlacePage } from './src/PlacePage';
+import { RegionPage } from './src/RegionPage';
+import {listKey,savedDays} from './src/regional';
+import { RoutesPage } from './src/RoutesPage';
+import { regions } from './src/regions';
+import { decodeRoute, encodeRoute, routeUrl, type AppRoute, type PrimaryRoute } from './src/router';
+import { loadFavorites, toggleFavoriteCity, toggleFavoritePlace } from './src/favorites';
+
+type Screen = { route: AppRoute; depth: number; plan?: { preferences: Preferences; tripId?: string; pins?: string[] }; citySection?: CitySection };
+const browser = Platform.OS === 'web' && typeof window !== 'undefined';
+const base = process.env.EXPO_PUBLIC_PAGES_BASE ?? '';
+function screenFromLocation(): Screen {
+  const path = location.pathname;
+  const saved = history.state?.chinaAtlas as Screen | undefined;
+  const route = decodeRoute(base && (path === base || path.startsWith(base + '/')) ? path.slice(base.length) : path);
+  return {
+    route, depth: saved?.depth ?? 0, plan: route.name === 'plan' ? saved?.plan : undefined,
+    citySection: route.name === 'city' ? saved?.citySection : undefined,
+  };
+}
+type Dialog =
+  | { type: 'clear' | 'transfer' }
+  | { type: 'rescue'; hotel?: string }
+  | { type: 'rebuild'; next: Trip; id: string }
+  | { type: 'search' | 'phrases' | 'credits' | 'favorites' }
+  | { type: 'feedback' | 'share' | 'deleteTrip' }
+  | { type: 'planning'; draft?: Trip }
+  | { type: 'guide'; topic: GuideTopic }
+  | { type: 'addPlace'; place: Place }
+  | { type: 'phrase'; english: string; chinese: string; pinyin?: string }
+  | { type: 'addStop' | 'addNote'; day: number }
+  | { type: 'survival'; tool: SurvivalTool }
+  | { type: 'swap'; day: number; id: string };
+
+const nav: { page: PrimaryRoute; title: string; icon: IconName }[] = [
+  { page: 'discover', title: 'Discover', icon: 'explore' },
+  { page: 'trips', title: 'Trips', icon: 'trip' },
+  { page: 'assistant', title: 'Assistant', icon: 'spark' },
+  { page: 'toolkit', title: 'Toolkit', icon: 'kit' },
+];
+const contentKey = 'catalog-v1';
+
+function readContent(): ContentPackage | undefined {
+  try {
+    const saved = read(contentKey);
+    if (saved) return decodePackage(JSON.parse(saved));
+  } catch {
+    return undefined;
+  }
+}
+
+function Atlas() {
+  const { width } = useWindowDimensions();
+  const compact = width < 900;
+  const [language, setLanguage] = useState<Language>(() => {
+    try { return read('language') === 'zh' ? 'zh' : 'en'; } catch { return 'en'; }
+  });
+  function toggleLanguage() {
+    const next = language === 'en' ? 'zh' : 'en';
+    setLanguage(next);
+    try { write('language', next); } catch { setMessage('Language changed for this session.'); }
+  }
+  const [screen, setScreen] = useState<Screen>(() => browser ? screenFromLocation() : { route: { name: 'discover' }, depth: 0 });
+  const stack = useRef<Screen[]>([]);
+  const route = screen.route;
+  const page = route.name;
+  const [tripTab, setTripTab] = useState<TripTab>('itinerary');
+  const [trips, setTrips] = useState(loadTrips);
+  const [chat, setChat] = useState<ChatSession>(emptyChat);
+  const [volatile, setVolatile] = useState(false);
+  const activeTrip = trips.items.find(item => item.id === trips.activeId);
+  const trip = activeTrip?.trip;
+  const [content, setContent] = useState(readContent);
+  const [favorites, setFavorites] = useState(loadFavorites);
+  const [dialogs, setDialogs] = useState<Dialog[]>([]);
+  const [message, setMessage] = useState('');
+  const [updating, setUpdating] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const catalog = useMemo(() => applyContent(content), [content]);
+  const version = content && content.version > bundledVersion ? content.version : bundledVersion;
+  const opened = dialogs.at(-1);
+  const [shared, setShared] = useState(() => browser && location.hash.startsWith('#trip=')
+    ? { trip: readSharedTrip(location.hash, applyContent(readContent())) } : undefined);
+  const modalOpen = !!opened || !!shared;
+  function closeShared() {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    setShared(undefined);
+  }
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(''), 4200);
+    return () => clearTimeout(timer);
+  }, [message]);
+  useEffect(() => {
+    if (Platform.OS === 'web') { document.title = language === 'zh' ? 'China Atlas · 中国自由行' : 'China Atlas — Plan your China trip'; document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'; }
+  }, [language]);
+  useEffect(() => {
+    if (!browser) return;
+    function onPopState() {
+      setDialogs([]);
+      setScreen(screenFromLocation());
+      setShared(location.hash.startsWith('#trip=') ? { trip: readSharedTrip(location.hash, applyContent(readContent())) } : undefined);
+    }
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [route, screen.depth]);
+
+  function goto(next: AppRoute, plan?: Screen['plan'], replace = false) {
+    setDialogs([]);
+    if (!replace && !plan && encodeRoute(route) === encodeRoute(next)) return;
+    const entry = { route: next, depth: screen.depth + (replace ? 0 : 1), plan };
+    if (browser) {
+      if (replace) history.replaceState({ ...history.state, chinaAtlas: entry }, '', routeUrl(next));
+      else history.pushState({ chinaAtlas: entry }, '', routeUrl(next));
+    } else if (!replace) stack.current.push(screen);
+    setScreen(entry);
+  }
+  function back() {
+    if (browser && screen.depth > 0) { history.back(); return; }
+    const previous = stack.current.pop();
+    if (previous) { setDialogs([]); setScreen(previous); return; }
+    if (route.name === 'place') {
+      const city = catalog.find(place => place.id === route.id)?.city;
+      if (city) { goto({ name: 'city', key: city }, undefined, true); return; }
+    }
+    goto({ name: 'discover' }, undefined, true);
+  }
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!screen.depth) return false;
+      back();
+      return true;
+    });
+    return () => subscription.remove();
+  });
+  function start(days = 7, selected?: CityId[]) {
+    startPlan(defaultPreferences(days, selected));
+  }
+  function startPlan(preferences: Preferences) {
+    goto({ name: 'plan' }, { preferences });
+  }
+  function selectCitySection(citySection: CitySection) {
+    const entry = { ...screen, citySection };
+    if (browser) history.replaceState({ ...history.state, chinaAtlas: entry }, '');
+    setScreen(entry);
+  }
+  function edit() {
+    if (activeTrip) goto({ name: 'plan' }, { preferences: activeTrip.trip.preferences, tripId: activeTrip.id });
+  }
+  function updateTrips(next: TripsStore, notice = '') {
+    const pending = { ...next, damaged: trips.damaged || next.damaged };
+    try {
+      persistTrips(pending);
+      setTrips({ ...next, damaged: false });
+      setVolatile(false);
+      if (notice) setMessage(notice);
+    } catch {
+      setTrips(pending);
+      setVolatile(true);
+      setMessage('Changes are visible here. Device storage is unavailable.');
+    }
+  }
+  function save(next: Trip, notice = '') {
+    updateTrips(saveTrip(trips, next, activeTrip?.id), notice);
+  }
+  function openItinerary(next: Trip, replaceId?: string) {
+    updateTrips(saveTrip(trips, next, replaceId), 'Itinerary saved on this device.');
+    setTripTab('itinerary');
+    goto({ name: 'trips' });
+  }
+  function generate(preferences: Preferences, pins: string[]) {
+    const next = buildTrip(preferences, catalog, pins);
+    const missing = missingStops(next);
+    if (missing.length) {
+      const names = missing.map(id => catalog.find(place => place.id === id)?.name).join(', ');
+      setMessage('Could not fit: ' + names + '. Check dates, city and pace or deselect a stop.');
+      return;
+    }
+    const edited = trips.items.find(item => item.id === screen.plan?.tripId);
+    const previous = edited?.trip;
+    if (previous) {
+      next.stays = Object.fromEntries(preferences.cities.filter(city => previous.stays?.[city]).map(city => [city, previous.stays![city]]));
+      const priorTasks = tripTasks(previous, catalog);
+      next.checked = tripTasks(next, catalog).filter(task => previous.checked.includes(task.id) &&
+        priorTasks.some(previous => previous.id === task.id && previous.detail === task.detail)).map(task => task.id);
+      next.days = next.days.map(day => {
+        const notes = previous.days.find(item => item.date === day.date && item.city === day.city)?.custom;
+        return notes?.length ? { ...day, custom: notes } : day;
+      });
+    }
+    if (edited) open({ type: 'rebuild', next, id: edited.id });
+    else openItinerary(next);
+  }
+  function open(dialog: Dialog) { setMessage(''); setDialogs(previous => [...previous, dialog]); }
+  function close() { setDialogs(previous => previous.slice(0, -1)); }
+  const onRegion = (id: string) => goto({ name: 'region', id });
+  const onCity = (name: string) => goto({ name: 'city', key: resolveCity(name)?.city?.id ?? name });
+  const onPlace = (place: Place) => goto({ name: 'place', id: place.id });
+  const onPhrases = () => open({ type: 'phrases' });
+  const concierge = process.env.EXPO_PUBLIC_CONCIERGE_EMAIL?.trim();
+  const requestHelp = webPreview ? (draft?: Trip) => open({ type: 'planning', draft })
+    : concierge && /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(concierge) ? (draft?: Trip) => {
+      const summary = draft ? tripRoute(draft.preferences).map(city => cities[city].name).join(' → ') + ' · ' + draft.days.length + ' days' : '';
+      openUrl('mailto:' + concierge + '?subject=China%20Atlas%20trip%20request&body=' + encodeURIComponent(summary));
+    } : undefined;
+  const onShow = (english: string, chinese: string, pinyin?: string) => open({ type: 'phrase', english, chinese, pinyin });
+  const onGallery = (name = '') => goto({ name: 'journals', city: name || undefined });
+  const onSwap = (day: number, id: string) => open({ type: 'swap', day, id });
+  const openUrl = (url: string) => {
+    Linking.openURL(url).catch(() => setMessage('This link could not open. Check your connection and try again.'));
+  };
+  const onCopy = (value: string) => {
+    Clipboard.setStringAsync(value).then(result => setMessage(result ? 'Copied to clipboard.' : 'Select the text to copy it.'))
+      .catch(() => setMessage('Select the text to copy it.'));
+  };
+  const sharePage = browser ? () => {
+    const url = new URL(routeUrl(route), location.origin);
+    Clipboard.setStringAsync(url.href).then(result => setMessage(result ? 'Link copied.' : 'This link could not be copied.'))
+      .catch(() => setMessage('This link could not be copied.'));
+  } : undefined;
+  function favorite(kind: 'city' | 'place', id: string) {
+    try {
+      setFavorites((kind === 'city' ? toggleFavoriteCity : toggleFavoritePlace)(id, favorites));
+    } catch {
+      setMessage('Favorites could not be saved on this device.');
+    }
+  }
+  const destination = route.name === 'city' ? resolveCity(route.key) : undefined;
+  const place = route.name === 'place' ? catalog.find(item => item.id === route.id) : undefined;
+  const region = route.name === 'region' ? regions.find(item => item.id === route.id) : undefined;
+  const regional = page==='trips'?savedDays():{};
+  const city = destination?.city;
+  const invalidDestination = (page === 'city' && !destination) || (page === 'place' && !place) || (page === 'region' && !region);
+  const addPlace = opened?.type === 'addPlace' ? opened.place : undefined;
+  const matchingTrips = addPlace ? trips.items.filter(item => item.trip.days.some(day => day.city === addPlace.city)) : [];
+  const eligibleTrips = matchingTrips.map(item => ({
+    item, days: item.trip.days.flatMap((day, index) => addPlace && day.city === addPlace.city &&
+      availableStopsForDay(item.trip, index, catalog).some(stop => stop.id === addPlace.id && !stop.closed && stop.fits) ? [{ day, index }] : []),
+  })).filter(item => item.days.length > 0);
+  function onToggle(id: string) {
+    if (!trip) return;
+    save({ ...trip, checked: trip.checked.includes(id) ? trip.checked.filter(item => item !== id) : [...trip.checked, id] });
+  }
+  function swap(replacement?: string) {
+    if (opened?.type !== 'swap' || !trip) return;
+    const { day, id } = opened;
+    save({ ...trip, days: trip.days.map((item, position) => position === day ?
+      { ...item, stops: item.stops.flatMap(stop => stop === id ? replacement ? [replacement] : [] : [stop]) } : item),
+    mustSee: trip.mustSee?.filter(stop => stop !== id), visited: trip.visited?.filter(stop => stop !== id),
+    checked: trip.checked.filter(item => item !== 'book-' + id && item !== 'book-' + replacement) },
+    replacement ? 'Stop updated.' : 'Time freed up in your itinerary.');
+    close();
+  }
+  async function refresh() {
+    if (updating) return;
+    setUpdating(true);
+    try {
+      const next = await fetchContent(version);
+      if (next) {
+        write(contentKey, JSON.stringify(next));
+        setContent(next);
+      }
+      setMessage(next ? 'Offline guides updated.' : 'Your guides are up to date.');
+    } catch {
+      setMessage('Update unavailable. Your saved guides are ready to use.');
+    } finally {
+      setUpdating(false);
+    }
+  }
+
+  function navigation(isBottom = false) {
+    return nav.map(item => {
+      const selected = page === item.page;
+      return <Pressable key={item.page} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} onPress={() => goto({ name: item.page })}
+        style={({ pressed }) => [styles.navItem, isBottom && styles.mobileNav, selected && { backgroundColor: palette.tint }, pressed && { opacity: .76 }]}>
+        <Icon name={item.icon} size={17} color={selected ? palette.green : palette.soft} />
+        <T kind="label" style={{ color: selected ? palette.green : palette.soft, letterSpacing: 0 }}>
+          {item.title}
+        </T>
+      </Pressable>;
+    });
+  }
+
+  return <LanguageContext.Provider value={language}><SafeAreaView style={styles.root}>
+    <StatusBar style="dark" />
+    <View style={styles.header} aria-hidden={modalOpen}>
+      <View style={[styles.headerInner, compact && { paddingHorizontal: 16 }]}>
+        <Pressable onPress={() => goto({ name: 'discover' })} accessibilityRole="button" accessibilityLabel="China Atlas home" style={styles.brand}>
+          <View style={styles.brandIcon}><Icon name="explore" size={23} color="#FFFFFF" /></View>
+          <T kind="heading" style={{ fontSize: 23, lineHeight: 26 }}>China Atlas</T>
+        </Pressable>
+        {!compact && <View style={styles.nav} accessibilityRole="tablist">{navigation()}</View>}
+        <Button icon="globe" mode="plain" style={{ alignSelf: 'center' }} onPress={toggleLanguage}>{language === 'zh' ? 'English' : '中文'}</Button>
+      </View>
+    </View>
+    {page === 'assistant' ? <View style={{flex:1}} aria-hidden={modalOpen}>
+      <AIPlanner {...{catalog,trip,onCity}} session={chat} update={setChat} onSave={openItinerary} onRequest={requestHelp}
+        onGuide={topic => open({type:'guide',topic})} />
+    </View> : <ScrollView ref={scroll} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
+      contentContainerStyle={[styles.content, compact && { paddingHorizontal: 16, paddingTop: 16 }, page !== 'discover' && page !== 'journals' && { maxWidth: 896 }]}>
+      {(volatile || trips.damaged) && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 12, backgroundColor: palette.warningPale }}>
+        <T kind="small" style={{ color: palette.warning }}>{volatile ? 'Not saved. Copy your itinerary before closing this page.' : 'Some saved trips could not be read. Only valid trips are shown.'}</T>
+        {volatile && <Button mode="plain" onPress={() => updateTrips(trips, 'Itinerary saved on this device.')}>Retry saving</Button>}
+      </View>}
+      {page === 'discover' && <Explore {...{ compact, onCity, onRegion, trip }} tripName={activeTrip?.name}
+        onResume={() => { setTripTab(trip && tripMoment(trip).phase === 'travel' ? 'today' : 'itinerary'); goto({name: 'trips'}); }}
+        onSearch={() => open({ type: 'search' })} onTemplate={template => startPlan(templatePreferences(template))}
+        onRoutes={() => goto({ name: 'routes' })} onVisa={() => open({ type: 'survival', tool: 'visa' })}
+        onPayments={() => open({ type: 'guide', topic: 'Payments' })} onConnectivity={() => open({ type: 'guide', topic: 'Connectivity' })} />}
+      {page === 'plan' && <View style={common.section}>
+        <Button mode="plain" icon="back" onPress={back}>Back</Button>
+        <Planner key={JSON.stringify(screen.plan)} initial={screen.plan?.preferences ?? defaultPreferences()} edit={!!screen.plan?.tripId} onBuild={generate}
+          catalog={catalog} favorites={favorites.places} initialPins={screen.plan?.pins ??
+            trips.items.find(item => item.id === screen.plan?.tripId)?.trip.mustSee ?? []} />
+      </View>}
+      {Object.keys(regional).length>0 && <View style={common.stack}>
+        <T raw kind="card">{language==='zh'?'地区路线':'Regional plans'}</T>
+        <ScrollView horizontal contentContainerStyle={{gap:8}}>{regions.filter(r=>regional[r.id]).map(r=>
+          <Button key={r.id} mode="soft" icon="map" onPress={()=>onRegion(r.id)}>{(language==='zh'?r.chinese:r.name)+' · '+regional[r.id]!.length+(language==='zh'?' 天':'d')}</Button>)}</ScrollView>
+      </View>}
+      {page === 'trips' && <TripViews applyWeather={openItinerary} key={trips.activeId} trip={trip} store={trips} catalog={catalog} tab={tripTab}
+        {...{ onCity, onRegion, onShow, onCopy }} onFavorites={() => open({ type: 'favorites' })}
+        onTransfer={() => open({ type: 'transfer' })}
+        onRescue={hotel => open({ type: 'rescue', hotel })}
+        onVisit={id => {
+          if (!trip) return;
+          const visited = trip.visited ?? [];
+          save({ ...trip, visited: visited.includes(id) ? visited.filter(item => item !== id) : [...visited, id] });
+        }}
+        onSelectTrip={activeId => { updateTrips({ ...trips, activeId }); setTripTab('itinerary'); }}
+        onDeleteTrip={() => open({ type: 'deleteTrip' })}
+        onAddStop={day => open({ type: 'addStop', day })} onAddNote={day => open({ type: 'addNote', day })}
+        onRemoveNote={(day, id) => { if (trip) save(removeCustomItemFromDay(trip, day, id)); }}
+        onTab={tab => {
+        setTripTab(tab);
+        scroll.current?.scrollTo({ y: 0, animated: false });
+      }} onStay={(city, address) => { if(trip) save({...trip,stays:{...trip.stays,[city]:address}}, 'Address saved on this device.'); }} onShowAddress={address => onShow('Hotel address', address)} onEdit={edit} onPlan={() => start()}
+        onShare={webShare ? () => open({type:'share'}) : undefined}
+        onHelp={requestHelp ? () => requestHelp(trip) : undefined}
+        {...{ onPlace, onSwap, onToggle, onPhrases, openUrl, compact }} />}
+      {route.name === 'journals' && <View style={common.section}>
+        <Button mode="plain" icon="back" onPress={back}>Back</Button>
+        <Journals key={route.city ?? ''} initialCity={route.city && (resolveCity(route.city)?.name ?? route.city)} />
+      </View>}
+      {page === 'toolkit' && <View style={common.section}>
+        <TravelKit onGuide={topic => open({ type: 'guide', topic })} {...{ onPhrases, openUrl, updating, version }}
+          onRescue={() => open({ type: 'rescue', hotel: trip && tripMoment(trip).phase !== 'past' ? trip.stays?.[trip.days[tripMoment(trip).index]!.city] : undefined })}
+          onTool={tool => open({ type: 'survival', tool })} onAbout={() => open({ type: 'credits' })}
+          onRefresh={refresh} available={!!contentUrl} />
+        <Button mode="plain" icon="photo" onPress={() => onGallery()}>Travel journals</Button>
+        {webPreview && <Button mode="plain" onPress={() => open({ type: 'feedback' })}>Send beta feedback</Button>}
+      </View>}
+      {destination && <CityPage trip={trip} key={destination.name} {...{ destination, catalog, openUrl, onShow, onPlace }}
+        onRoutes={city => goto({ name: 'routes', city })}
+        section={screen.citySection ?? 'Overview'} onSection={selectCitySection}
+        favorite={favorites.cities.includes(city?.id ?? destination.name)} favoritePlaces={favorites.places}
+        onFavorite={() => favorite('city', city?.id ?? destination.name)} onFavoritePlace={id => favorite('place', id)}
+        onBack={back} onShare={sharePage} onJournal={onGallery} />}
+      {place && <PlacePage {...{catalog,trip,onPlace}} key={place.id} {...{ place, onShow, onCopy, openUrl }} favorite={favorites.places.includes(place.id)}
+        onFavorite={() => favorite('place', place.id)} onBack={back} onShare={sharePage} />}
+      {region && <RegionPage key={region.id} region={region} onBack={back} {...{onCity,onShow,onCopy}} />}
+      {route.name === 'routes' && <RoutesPage compact={compact} initialCity={route.city} catalog={catalog} onBack={back} onSelect={(template, start) => {
+        const preferences = templatePreferences(template);
+        startPlan(start ? { ...preferences, start } : preferences);
+      }} />}
+      {invalidDestination && <EmptyState title="Destination unavailable" detail="Choose a destination from the map."
+        action={{ label: 'Back to Discover', onPress: back }} />}
+    </ScrollView>}
+    <View aria-hidden={modalOpen}>
+      {city && <StickyBottomBar icon="calendar" label={language === 'zh' ? '规划' + city.chinese + '行程' : 'Plan ' + city.name + ' trip'}
+        onPress={() => start(3, [city.id])} />}
+      {place && <StickyBottomBar icon="plus" label="Add to trip" onPress={() => open({ type: 'addPlace', place })} />}
+    </View>
+    {compact && <View style={styles.bottom} aria-hidden={modalOpen} accessibilityRole="tablist">{navigation(true)}</View>}
+    {!modalOpen && message !== '' && <View pointerEvents="none" accessibilityLiveRegion="polite"
+      style={[styles.toast, { bottom: (compact ? 72 : 20) + (city || place ? 60 : 0) }]}>
+      <T kind="small" style={{ color: '#FFFFFF', fontWeight: '600' }}>{message}</T>
+    </View>}
+    <SheetNotice.Provider value={message}>
+    {opened?.type === 'guide' && <FieldGuide initial={opened.topic} onClose={close} openUrl={openUrl} />}
+    {opened?.type === 'search' && <Destinations onClose={close} {...{ onCity, onRegion, onShow, onPlace, catalog, favorites }} />}
+    {opened?.type === 'favorites' && <Sheet title="Favorites" onClose={close}>
+      {!favorites.cities.length && !favorites.places.length && <T>Tap the heart on a city or sight to save it here.</T>}
+      <SavedList {...{ favorites, catalog, onCity, onPlace }} />
+    </Sheet>}
+    {addPlace && <Sheet title="Add to trip" detail={addPlace.name} onClose={close}>
+      {eligibleTrips.map(({ item, days }) => <View key={item.id} style={common.stack}>
+        <T kind="card">{item.name}</T>
+        <GroupedList>{days.map(({ day, index }) => <ListRow key={day.date} icon="calendar"
+          title={formatDayTitle(index, day.date, language)} onPress={() => {
+            updateTrips(saveTrip(trips, addStopToDay(item.trip, index, addPlace.id, catalog), item.id), 'Added to your itinerary.');
+            close();
+          }} />)}</GroupedList>
+      </View>)}
+      {!eligibleTrips.length && <T>{matchingTrips.length ? 'Already added, closed or no suitable time. Swap an existing stop or plan another trip.' :
+        'You have no saved trip for this city.'}</T>}
+      <Button mode={eligibleTrips.length ? 'outline' : 'primary'} icon="calendar" onPress={() => goto({ name: 'plan' }, {
+        preferences: defaultPreferences(3, [addPlace.city]), pins: [addPlace.id],
+      })}>
+        {language === 'zh' ? '规划' + cities[addPlace.city].chinese + '行程' : 'Plan ' + cities[addPlace.city].name + ' trip'}
+      </Button>
+    </Sheet>}
+    {opened?.type === 'swap' && trip && <SwapSheet trip={trip} dayIndex={opened.day} stopId={opened.id} catalog={catalog} onClose={close} onChange={swap}
+      onMove={offset => { save(moveStop(trip, opened.day, opened.id, offset), 'Stop moved.'); close(); }} />}
+    {opened?.type === 'addStop' && trip && <AddStopSheet trip={trip} dayIndex={opened.day} catalog={catalog} onClose={close}
+      onAdd={id => { save(addStopToDay(trip, opened.day, id, catalog)); close(); }} />}
+    {opened?.type === 'addNote' && trip && <AddNoteSheet onClose={close}
+      onAdd={(title, note) => { save(addCustomItemToDay(trip, opened.day, title, note)); close(); }} />}
+    {opened?.type === 'deleteTrip' && activeTrip && <Sheet title="Delete this trip?" onClose={close}>
+      <T kind="card">{activeTrip.name}</T>
+      <T>This removes the itinerary and its checklist from this device.</T>
+      <View style={common.wrap}>
+        <Button mode="outline" onPress={close}>Cancel</Button>
+        <Button onPress={() => { updateTrips(deleteTrip(trips, activeTrip.id)); setTripTab('itinerary'); close(); }}>Delete trip</Button>
+      </View>
+    </Sheet>}
+    {opened?.type === 'survival' && <SurvivalSheet tool={opened.tool} onClose={close} {...{ onCopy, openUrl }} />}
+    {opened?.type === 'phrases' && <Phrasebook onClose={close} onShow={onShow} />}
+    {opened?.type === 'phrase' && <Sheet title="Show this in Chinese" detail={opened.english} onClose={close} fullScreen>
+      <T raw kind="heading" selectable style={{ fontFamily: undefined, fontSize: 36, lineHeight: 53, paddingVertical: 18 }}>{opened.chinese}</T>
+      {!!opened.pinyin && <T raw selectable>{opened.pinyin}</T>}
+      <View style={common.wrap}>
+        <Button mode="soft" icon="copy" onPress={() => onCopy(opened.chinese)}>Copy Chinese</Button>
+        {canSpeakMandarin() && <Button mode="outline" icon="translate" onPress={() => speakMandarin(opened.chinese)}>Speak Mandarin</Button>}
+      </View>
+    </Sheet>}
+    {opened?.type === 'credits' && <Credits onClose={close} openUrl={openUrl} onClear={() => open({ type: 'clear' })} />}
+    {opened?.type === 'transfer' && <TransferSheet {...{ trip, catalog, onCopy }} onClose={close} onImport={next => {
+      setDialogs([]); openItinerary(next);
+    }} />}
+    {opened?.type === 'rescue' && <Rescue onClose={close} onCopy={onCopy} hotel={opened.hotel}
+      emergency={() => open({ type: 'survival', tool: 'emergency' })} />}
+    {opened?.type === 'rebuild' && <Sheet title="Review changes" onClose={close}>
+      <T>Rebuilding can change stops and remove notes or completed tasks. Keep a copy to protect existing plans. No bookings are changed.</T>
+      <Button onPress={() => openItinerary(opened.next)}>Save as new trip</Button>
+      <Button mode="outline" onPress={() => openItinerary(opened.next, opened.id)}>Replace existing trip</Button>
+      <Button mode="plain" onPress={close}>Cancel</Button>
+    </Sheet>}
+    {opened?.type === 'clear' && <Sheet title="Clear travel data" onClose={close}>
+      <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
+      <Button mode="outline" onPress={() => {
+        try {
+          removeKeys([listKey,'trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          setVolatile(false);
+          forgetSync();setChat(emptyChat);
+          setTrips(loadTrips()); setFavorites(loadFavorites()); setTripTab('itinerary');
+          stack.current = [];
+          setDialogs([]); setMessage('Travel data cleared.');
+        } catch { setDialogs([]); setMessage('Could not clear local travel data.'); }
+      }}>Clear travel data</Button>
+      <Button mode="plain" onPress={close}>Cancel</Button>
+    </Sheet>}
+    {(opened?.type === 'feedback' || opened?.type === 'planning') && <PreviewForm key={opened.type} kind={opened.type}
+      trip={opened.type === 'planning' ? opened.draft ?? trip : trip} onClose={close} />}
+    {opened?.type === 'share' && trip && <Sheet title="Share this itinerary" onClose={close}>
+      {webPreview && <T>{language === 'zh' ? '接收者需要先通过邀请链接访问应用。' : 'Recipients must already have invitation access.'}</T>}
+      <T>The link includes trip dates and stops. Your saved hotel address and checklist stay on this device.</T>
+      <T raw selectable kind="small">{tripLink(trip)}</T>
+      <Button icon="copy" onPress={() => onCopy(tripLink(trip))}>Copy itinerary link</Button>
+    </Sheet>}
+    {shared && <Sheet title="Shared itinerary" onClose={closeShared}>
+      {shared.trip ? <>
+        <T kind="card">{tripRoute(shared.trip.preferences).map(city => cities[city].name).join(' → ')}</T>
+        <T>{shared.trip.preferences.start} · {shared.trip.days.length} days</T>
+        <Button onPress={() => {
+          if (!shared.trip) return;
+          closeShared();
+          openItinerary(shared.trip);
+        }}>Save this itinerary</Button>
+      </> : <T>This itinerary link is incomplete or no longer supported.</T>}
+    </Sheet>}
+    </SheetNotice.Provider>
+  </SafeAreaView></LanguageContext.Provider>;
+}
+
+export default function App() {
+  return <SafeAreaProvider><Atlas /></SafeAreaProvider>;
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.canvas },
+  header: { borderBottomWidth: 1, borderColor: palette.line, backgroundColor: palette.paper },
+  headerInner: { alignSelf: 'center', width: '100%', maxWidth: 1232, minHeight: 70, paddingHorizontal: 26,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  brandIcon: { backgroundColor: palette.green, borderRadius: 9, width: 35, height: 35, alignItems: 'center', justifyContent: 'center' },
+  nav: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 24, backgroundColor: '#F1F3F6', alignItems: 'center' },
+  navItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 41, gap: 7, borderRadius: 20, paddingHorizontal: 16 },
+  content: { width: '100%', maxWidth: 1232, alignSelf: 'center', paddingHorizontal: 26, paddingTop: 27, paddingBottom: 24, gap: 28 },
+  bottom: { backgroundColor: palette.paper, borderTopWidth: 1, borderColor: palette.line, flexDirection: 'row', gap: 6, padding: 7 },
+  mobileNav: { flex: 1, flexDirection: 'column', gap: 2, minHeight: 47, paddingHorizontal: 5 },
+  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: palette.forest, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 11, maxWidth: '91%', zIndex: 5 },
+});

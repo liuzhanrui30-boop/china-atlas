@@ -1,0 +1,32 @@
+services:
+  atlas:
+    build: .
+    restart: unless-stopped
+    environment:
+      ATLAS_PREVIEW_DIR: /app/web
+      ATLAS_PREVIEW_INVITE: "${ATLAS_PREVIEW_INVITE:?Set an invitation token in .env}"
+      ATLAS_MEDIA_DIR: /app/data
+      ATLAS_MEDIA_HOST: 0.0.0.0
+      ATLAS_MEDIA_PORT: '8790'
+      ATLAS_ADMIN_HOST: 0.0.0.0
+      ATLAS_ADMIN_PORT: '8791'
+    ports:
+      - "127.0.0.1:8791:8791"
+    volumes:
+      - atlas-data:/app/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      ATLAS_DOMAIN: "${ATLAS_DOMAIN:?Set the public hostname in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  atlas-data:
+  caddy-data:
+  caddy-config:

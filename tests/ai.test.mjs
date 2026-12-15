@@ -1,0 +1,83 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { runAgent, agentSettings, planRequest } from '../server/ai.mjs';
+import { createServer } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
+const plan={cities:['chengdu'],days:4,start:'2030-09-17',roundTrip:false,pace:'Relaxed',budget:'Value',
+  interests:['Nature','Food'],mustSee:['panda-base'],excluded:[],startHour:10,details:[{day:2,note:'Lunch near the park'}]};
+const ask={language:'en',messages:[{role:'user',content:'Plan Chengdu'}]};
+const reply=(content,tool_calls)=>({ok:true,json:async()=>({choices:[{finish_reason:tool_calls?'tool_calls':'stop',message:{content,tool_calls}}]})});
+const call=(name,args)=>reply('',[{type:'function',id:'tool1',function:{name,arguments:JSON.stringify(args)}}]);
+test('DeepSeek question uses official endpoint and tool results with bounded history and no draft change',async()=>{
+  let i=0;
+  const result=await runAgent(ask,{key:'fake',request:async(url,options)=>{
+    assert.equal(url,'https://api.deepseek.com/chat/completions');
+    const body=JSON.parse(options.body);
+    assert.equal(body.model,'deepseek-flash');
+    assert.equal(options.headers.Authorization,'Bearer fake');
+    if(i++===0) return call('lookup_guide',{topic:'Payments'});
+    assert.equal(body.messages.at(-1).role,'tool');
+    assert.match(body.messages.at(-1).content,/Alipay/);
+    return reply('Try Alipay.');
+  }});
+  assert.deepEqual(result,{content:'Try Alipay.',topics:['Payments']});
+  assert.equal(agentSettings({}).enabled,false);
+  assert.equal(agentSettings({DEEPSEEK_API_KEY:'key',ATLAS_DAILY_REQUEST_LIMIT:'0'}).enabled,false);
+});
+test('agent corrects unknown attractions after tool feedback and returns only a verified itinerary',async()=>{
+  let n=0;
+  const result=await runAgent(ask,{key:'test',request:async(url,options)=>{
+    const last=JSON.parse(options.body).messages.at(-1);
+    if(n++===0)return call('build_itinerary',{...plan,mustSee:['unknown']});
+    if(n===2){
+      assert.match(last.content,/error/);
+      return call('build_itinerary',plan);
+    }
+    assert.match(last.content,/panda-base/);
+    return reply('Check your plan.');
+  }});
+  assert.deepEqual(result.draft,plan);
+});
+test('a one-day revision leaves the other days intact and rejects an impossible stop',async()=>{
+  let calls=0;
+  const out=await runAgent({...ask,draft:plan},{key:'fake',request:async()=>{
+    if(++calls===1) return call('revise_day',{day:3,stops:['great-wall']});
+    if(calls===2) return call('revise_day',{day:3,stops:[],note:'Rest day'});
+    return reply('Day 3 free.');
+  }});
+  assert.deepEqual(out.draft.details[2].stops,[]);
+  assert.ok(out.draft.details[1].stops.includes('panda-base'));
+  assert.equal(out.draft.details[1].note,'Lunch near the park');
+});
+test('no secrets, invalid roles or hidden fields accepted; truncation, quota and endless loops fail closed',async()=>{
+  const unexpected=async()=>{throw Error('unreachable')};
+  for(const invalid of [{...ask,stays:{}},{...ask,messages:[{role:'system',content:'bad'}]},{...ask,draft:{...plan,hotel:'private'}}])
+    await assert.rejects(runAgent(invalid,{request:unexpected}),{name:'ZodError'});
+  await assert.rejects(runAgent(ask,{consume:()=>false,request:unexpected}),/LIMIT/);
+  await assert.rejects(runAgent(ask,{request:async()=>({ok:true,json:async()=>({choices:[{finish_reason:'length'}]})})}),/INCOMPLETE/);
+  let count=0;
+  await assert.rejects(runAgent(ask,{request:async()=>{count++;return call('unsupported',{})}}),/INCOMPLETE/);
+  assert.equal(count,5);
+});
+
+test('HTTP gateway rejects invalid body and counts actual model requests, including tool rounds',async()=>{
+  const db = new DatabaseSync(':memory:');
+  let calls=0;
+  const provider=async()=>++calls===1?call('build_itinerary',plan):reply('Check the dates.');
+  const json=(res,status,obj)=>{res.writeHead(status);res.end(JSON.stringify(obj));};
+  const settings=agentSettings({DEEPSEEK_API_KEY:'fake',ATLAS_DAILY_REQUEST_LIMIT:'2'});
+  const server=createServer((req,res)=>planRequest(req,res,db,json,settings,provider));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    const post=data=>fetch('http://127.0.0.1:'+server.address().port+'/api/plan',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    assert.equal((await post({...ask,hotel:'private'})).status,400);
+    assert.equal((await post({...ask,raw:'a'.repeat(100000)})).status,413);
+    assert.equal(calls,0);
+    const result=await post(ask);
+    assert.equal(result.status,200);
+    assert.deepEqual((await result.json()).draft,plan);
+    assert.equal((await post(ask)).status,429);
+    assert.equal(calls,2);
+  }finally{server.close();db.close();}
+});

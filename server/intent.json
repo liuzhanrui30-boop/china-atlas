@@ -1,0 +1,164 @@
+{
+  "suzhou": {
+    "humble-garden": "Humble Administrator’s Garden",
+    "pingjiang": "Pingjiang Road",
+    "lion-grove": "Lion Grove Garden",
+    "lingering": "Lingering Garden",
+    "shantang": "Shantang Street",
+    "jinji": "Jinji Lake"
+  },
+  "hangzhou": {
+    "west-lake": "West Lake at Hubin",
+    "bai": "Bai Causeway",
+    "hefang": "Hefang Street",
+    "imperial-street": "Southern Song Imperial Street",
+    "longjing": "Longjing tea village",
+    "gongchen": "Gongchen Bridge"
+  },
+  "beijing": {
+    "798": "798 Art District",
+    "palace": "Palace Museum",
+    "jingshan": "Jingshan Park",
+    "beihai": "Beihai Park",
+    "great-wall": "Mutianyu Great Wall",
+    "temple-heaven": "Temple of Heaven",
+    "qianmen": "Qianmen and Dashilar",
+    "summer-palace": "Summer Palace",
+    "old-summer-palace": "Yuanmingyuan",
+    "shichahai": "Shichahai lake and hutongs",
+    "drum-tower": "Drum and Bell Towers",
+    "olympic": "Olympic Green"
+  },
+  "xian": {
+    "army": "Terracotta Army",
+    "wall": "City Wall at Yongning Gate",
+    "bell": "Bell Tower",
+    "muslim-quarter": "Muslim Quarter food lanes",
+    "drum": "Drum Tower",
+    "shaanxi-museum": "Shaanxi History Museum",
+    "pagoda": "Giant Wild Goose Pagoda",
+    "tang-city": "Grand Tang Ever-Bright City",
+    "qujiang-park": "Qujiang Pool Park",
+    "huaqing": "Huaqing Palace",
+    "calligraphy": "Shuyuanmen calligraphy street",
+    "small-pagoda": "Small Wild Goose Pagoda"
+  },
+  "shanghai": {
+    "bund": "The Bund",
+    "yuyuan": "Yu Garden",
+    "sh-museum": "Shanghai Museum, People’s Square",
+    "nanjing-road": "East Nanjing Road",
+    "xintiandi": "Xintiandi lane houses",
+    "fuxing": "Fuxing Park",
+    "wukang": "Wukang Road",
+    "west-bund": "West Bund riverside",
+    "lujiazui": "Lujiazui riverfront",
+    "tower": "Shanghai Tower",
+    "postal": "Waibaidu Bridge and Suzhou Creek",
+    "jingan": "Jing’an Temple"
+  },
+  "chengdu": {
+    "panda-base": "Chengdu Panda Base",
+    "chengdu-teahouse": "People’s Park and Heming Teahouse",
+    "wuhou": "Wuhou Shrine",
+    "jinli": "Jinli old street",
+    "dufu": "Du Fu Thatched Cottage",
+    "chengdu-museum": "Chengdu Museum"
+  },
+  "chongqing": {
+    "hongyadong": "Hongyadong",
+    "liziba": "Liziba train viewpoint",
+    "yangtze-cableway": "Yangtze River Cableway",
+    "ciqikou": "Ciqikou old town",
+    "three-gorges-museum": "Three Gorges Museum",
+    "longmenhao": "Longmenhao old street"
+  },
+  "guilin": {
+    "li-river": "Li River cruise",
+    "elephant-hill": "Elephant Trunk Hill",
+    "reed-flute": "Reed Flute Cave",
+    "yulong-river": "Yulong River countryside",
+    "xingping": "Xingping river bend",
+    "west-street": "Yangshuo West Street"
+  },
+  "zhangjiajie": {
+    "wulingyuan": "Wulingyuan and Yuanjiajie",
+    "golden-whip": "Golden Whip Stream",
+    "tianmen": "Tianmen Mountain",
+    "zhangjiajie-canyon": "Grand Canyon and Glass Bridge",
+    "baofeng": "Baofeng Lake",
+    "yellow-dragon-cave": "Yellow Dragon Cave"
+  },
+  "lijiang": {
+    "jade-dragon": "Jade Dragon Snow Mountain",
+    "lijiang-old-town": "Lijiang Old Town",
+    "black-dragon": "Black Dragon Pool",
+    "baisha": "Baisha old town",
+    "dali-old-town": "Dali Old Town",
+    "erhai": "Erhai ecological corridor"
+  },
+  "guangzhou": {
+    "chen-clan": "Chen Clan Ancestral Hall",
+    "shamian": "Shamian Island",
+    "canton-tower": "Canton Tower",
+    "yongqing": "Yongqing Fang and Enning Road",
+    "yuexiu": "Yuexiu Park and Five Rams",
+    "guangdong-museum": "Guangdong Museum"
+  },
+  "shenzhen": {
+    "shenzhen-bay": "Shenzhen Bay Park",
+    "oct-loft": "OCT Loft",
+    "nantou": "Nantou Ancient City",
+    "lianhuashan": "Lianhuashan Park",
+    "dafen": "Dafen Oil Painting Village",
+    "shenzhen-museum": "Shenzhen Museum of History and Folk Culture"
+  },
+  "hongkong": {
+    "victoria-harbour": "Victoria Harbour and Star Ferry",
+    "victoria-peak": "Victoria Peak",
+    "ngong-ping": "Ngong Ping and Big Buddha",
+    "central-market": "Central Market and escalators",
+    "m-plus": "M+ Museum",
+    "dragon-back": "Dragon’s Back trail"
+  },
+  "nanjing": {
+    "sun-yat-sen": "Sun Yat-sen Mausoleum",
+    "ming-xiaoling": "Ming Xiaoling Mausoleum",
+    "nanjing-museum": "Nanjing Museum",
+    "fuzimiao": "Confucius Temple and Qinhuai lanes",
+    "zhonghua-gate": "Zhonghua Gate city wall",
+    "xuanwu-lake": "Xuanwu Lake"
+  },
+  "xiamen": {
+    "gulangyu": "Gulangyu Island",
+    "nanputuo": "Nanputuo Temple",
+    "xiamen-botanic": "Xiamen Botanical Garden",
+    "zhongshan-road-xm": "Zhongshan Road arcades",
+    "hulishan": "Hulishan Fortress",
+    "huandao": "Huandao Road coastal walk"
+  },
+  "harbin": {
+    "ice-snow-world": "Harbin Ice and Snow World",
+    "central-street-hl": "Central Street",
+    "saint-sophia": "Saint Sophia Square",
+    "sun-island": "Sun Island park",
+    "heilongjiang-museum": "Heilongjiang Provincial Museum",
+    "harbin-opera": "Harbin Grand Theatre exterior"
+  },
+  "dunhuang": {
+    "mogao": "Mogao Caves",
+    "crescent-lake": "Mingsha Mountain and Crescent Lake",
+    "dunhuang-museum": "Dunhuang Museum",
+    "shazhou-market": "Shazhou Night Market",
+    "yumen-pass": "Yumen Pass",
+    "yangguan": "Yangguan Pass"
+  },
+  "urumqi": {
+    "grand-bazaar": "Xinjiang International Grand Bazaar",
+    "xinjiang-museum": "Xinjiang Regional Museum",
+    "red-hill": "Red Hill Park",
+    "tianchi": "Heavenly Lake of Tian Shan",
+    "shuimogou": "Shuimogou Park",
+    "xinjiang-ich": "Xinjiang Intangible Heritage Museum"
+  }
+}
