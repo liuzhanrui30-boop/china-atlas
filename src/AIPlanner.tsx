@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { plannerAccess } from './Cloud';
 import { z } from 'zod';
 import { cities, cityIds, type Place } from './catalog';
 import { useLanguage, useTranslate } from './language';
@@ -15,8 +16,8 @@ const endpoint = local ? '/api/plan' : configured?.startsWith('https://') || con
 const replySchema = z.strictObject({content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()});
 
-export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, update, onGuide }: {
-  catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
+export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+  onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
   trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
 }) {
@@ -25,7 +26,8 @@ export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, u
   const t=useTranslate();
   const copy=(en:string,cn:string)=>zh?cn:en;
   const [text,setText]=useState('');
-  const [ready,setReady]=useState(!!endpoint && !local);
+  const [ready,setReady]=useState(false);
+  const [requiresLogin,requireLogin]=useState(false);
   const [busy,setBusy]=useState(false);
   const [sheet,setSheet]=useState<'permission'|'info'|'reset'|'schedule'>();
   const [pendingText,setPendingText]=useState('');
@@ -45,8 +47,13 @@ export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, u
     copy('7 days in Beijing, Xi’an and Shanghai','北京、西安、上海七天'),
   ];
   async function check() {
-    if(!local) return;
-    try {const res=await fetch('/api/plan/status',{cache:'no-store'});setReady(res.ok && (await res.json()).enabled===true);}
+    if(!endpoint) return;
+    try {
+      const res=await fetch(endpoint+'/status',{cache:'no-store'});
+      const info=res.ok?await res.json():{};
+      requireLogin(info.accountRequired===true);
+      setReady(info.enabled===true);
+    }
     catch {setReady(false);}
   }
   useEffect(()=>{void check();return ()=>{pending.current?.abort();pending.current=null;};},[]);
@@ -74,10 +81,15 @@ export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, u
   async function send(raw:string, mode?:boolean) {
     const q=raw.trim();
     if(!q || busy || pending.current) return;
-    if(mode===undefined && ready && session.online===undefined) {
+    if(mode===undefined && ready && (session.online===undefined || (active&&requiresLogin&&!plannerAccess(endpoint)))) {
       setPendingText(q);setSheet('permission');return;
     }
     const live=mode??active;
+    if(live && requiresLogin && !plannerAccess(endpoint)){
+      setSheet(undefined); setText(q);
+      setError(copy('Sign in under Trips → Transfer itinerary → Team sync, then send again. Or use offline guides.','请在行程 → 转移行程 → 旅伴同步中登录后重发，也可使用离线向导。'));
+      return;
+    }
     const user:ChatLine={role:'user',content:q};
     const controller=new AbortController();
     pending.current=controller;setBusy(true);setError('');setText('');setPendingText(q);setSheet(undefined);
@@ -88,7 +100,7 @@ export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, u
         const messages=[...lines.slice(-10),user];
         while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
         const response=await fetch(endpoint,{method:'POST',signal:controller.signal,
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft})});
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
         if(!response.ok)throw Error(response.status===429?'limit':'network');
         answer=replySchema.parse(await response.json());
       } else answer=localAgent(q,draft,catalog,language);
@@ -116,7 +128,7 @@ export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, u
     if(!itinerary || session.saved) return;
     update({...session,saved:true});setSheet(undefined);onSave(itinerary);
   }
-  const status=active?copy('DeepSeek · Online','DeepSeek · 在线'):copy('Offline guides','离线向导');
+  const status=active?(requiresLogin&&!plannerAccess(endpoint)?copy('DeepSeek · Sign in','DeepSeek · 请登录'):copy('DeepSeek · Online','DeepSeek · 在线')):copy('Offline guides','离线向导');
   const openPlan=()=>setSheet('schedule');
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={styles.main}>
@@ -187,13 +199,18 @@ export function AIPlanner({ catalog, onSave, onRequest, onCity, trip, session, u
     {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
       <T raw>{copy('The operator and DeepSeek receive your message, up to 10 recent messages and this draft, including dates, stops and suggested notes. Saved hotel addresses and private notes are excluded. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前草案，包含日期、景点及助手建议。不附带保存的酒店地址或私人备注。请勿输入证件号码和隐私信息。')}</T>
       <T raw selectable>{pendingText}</T>
-      <Button onPress={()=>void send(pendingText,true)}>{copy('Allow for this chat','允许本次对话')}</Button>
+      {requiresLogin&&!plannerAccess(endpoint)?<>
+        <T raw kind="small">{copy('Sign in, then return and send your question. Nothing is sent to DeepSeek until you agree.','登录后请返回重发，确认前不会向 DeepSeek 发送内容。')}</T>
+        <Button onPress={()=>{setText(pendingText);setSheet(undefined);onAccount()}}>{copy('Create account or sign in','创建账号或登录')}</Button>
+      </>:<Button onPress={()=>void send(pendingText,true)}>{copy('Allow for this chat','允许本次对话')}</Button>}
       <Button mode="outline" onPress={()=>void send(pendingText,false)}>{copy('Stay offline','仅使用离线模式')}</Button>
     </Sheet>}
     {sheet==='info' && <Sheet title={status} onClose={()=>setSheet(undefined)}>
       <T raw>{ready?copy('DeepSeek can use local guides and the schedule planner. It cannot check live availability or make bookings. Start a new chat to clear this conversation.','DeepSeek 可查本地攻略并排程，不能查询实时库存或代下单。新建对话可清空本次聊天。'):
         copy('Online answers are unavailable. The offline assistant supports common questions and basic trip changes.','在线服务暂不可用。离线助手支持常见问答和基础行程修改。')}</T>
       {ready && <Button disabled={busy} onPress={()=>{update({...session,online:active?false:undefined});setSheet(undefined);}}>{active?copy('Use offline guides','使用离线向导'):copy('Enable DeepSeek','启用 DeepSeek')}</Button>}
+      {requiresLogin&&ready&&!plannerAccess(endpoint)&&<Button onPress={()=>{setSheet(undefined);onAccount()}}>{copy('Create account or sign in','创建账号或登录')}</Button>}
+      {!!endpoint&&!ready&&<Button mode="outline" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>}
       {onRequest && <Button mode="outline" onPress={()=>{setSheet(undefined);onRequest(itinerary);}}>Request human travel specialist</Button>}
     </Sheet>}
     {sheet==='reset' && <Sheet title={copy('Start a new chat?','开启新对话？')} onClose={()=>setSheet(undefined)}>

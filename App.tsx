@@ -328,7 +328,7 @@ function Atlas() {
       </View>
     </View>
     {page === 'assistant' ? <View style={{flex:1}} aria-hidden={modalOpen}>
-      <AIPlanner {...{catalog,trip,onCity}} session={chat} update={setChat} onSave={openItinerary} onRequest={requestHelp}
+      <AIPlanner onAccount={()=>open({type:'transfer'})} {...{catalog,trip,onCity}} session={chat} update={setChat} onSave={openItinerary} onRequest={requestHelp}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : <ScrollView ref={scroll} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, compact && { paddingHorizontal: 16, paddingTop: 16 }, page !== 'discover' && page !== 'journals' && { maxWidth: 896 }]}>
@@ -459,7 +459,7 @@ function Atlas() {
       </View>
     </Sheet>}
     {opened?.type === 'credits' && <Credits onClose={close} openUrl={openUrl} onClear={() => open({ type: 'clear' })} />}
-    {opened?.type === 'transfer' && <TransferSheet {...{ trip, catalog, onCopy }} onClose={close} onImport={next => {
+    {opened?.type === 'transfer' && <TransferSheet showAccount={page==='assistant'} {...{ trip, catalog, onCopy }} onClose={close} onImport={next => {
       setDialogs([]); openItinerary(next);
     }} />}
     {opened?.type === 'rescue' && <Rescue onClose={close} onCopy={onCopy} hotel={opened.hotel}

@@ -2,6 +2,15 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import {createRequire} from 'node:module';
+const app = resolve(process.argv[4] ?? 'app');
+const requireApp = createRequire(resolve(app,'package.json'));
+const esbuild = requireApp(requireApp.resolve('esbuild',{paths:[requireApp.resolve('tsx')]}));
+const gateway = esbuild.buildSync({
+  entryPoints:[resolve(app,'server/cloud.mjs')],bundle:true,platform:'browser',
+  target:'es2022',format:'iife',globalName:'AtlasGateway',minify:true,write:false,
+  define:{'process.env.NODE_ENV':'"production"'}
+}).outputFiles[0].text;
 
 const web = resolve(process.argv[2] ?? 'app/dist/invite');
 const admin = readFileSync(resolve(process.argv[3] ?? 'app/server/admin.html'), 'utf8');
@@ -37,5 +46,5 @@ self.addEventListener('fetch', event => {
 });`, types['.js']);
 
 mkdirSync('dist/server', { recursive: true });
-writeFileSync('dist/server/index.js', 'const ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
+writeFileSync('dist/server/index.js', gateway+'\nconst ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
   JSON.stringify([...files]) + ');\n' + readFileSync('worker.mjs', 'utf8'));

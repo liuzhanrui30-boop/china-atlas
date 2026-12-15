@@ -166,6 +166,9 @@ export default {
       const url = new URL(request.url);
       const pathname = url.pathname;
       const method = request.method;
+      if (['/api/sync','/api/plan','/api/plan/status'].includes(pathname)) {
+        return await AtlasGateway.gateway(request,env,body);
+      }
       const identifiedOwner = Boolean(request.headers.get('oai-authenticated-user-id')) &&
         matches(request.headers.get('oai-authenticated-user-email')?.toLowerCase(), env.ATLAS_OWNER_EMAIL?.toLowerCase());
       const admin = identifiedOwner || matches(readCookie(request, 'atlas_admin'), env.ATLAS_ADMIN_KEY);
@@ -213,7 +216,11 @@ export default {
       if (pathname === '/api/media') return json((await env.DB.prepare('SELECT id,city,author,title,kind,created FROM media ORDER BY created DESC LIMIT 1000').all()).results);
       if (pathname === '/api/inbox' && admin) return json((await env.DB.prepare('SELECT * FROM inbox ORDER BY submitted DESC LIMIT 500').all()).results);
       if (item?.[1] === 'media') return await uploaded(request, env, item[2]);
-      const file = FILES.get(pathname);
+      if (/^\/assets\/assets\/(cities|sights)\/[a-z0-9-]+\.[a-f0-9]+\.jpg$/.test(pathname)) {
+        return Response.redirect('https://liuzhanrui30-boop.github.io/china-atlas'+pathname,302);
+      }
+      const route=/^\/(trips|assistant|toolkit|plan|routes|journals|city|place|region)(\/[^/]+)?\/?$/.test(pathname);
+      const file = FILES.get(route?'/':pathname);
       if (!file) return invalid(404);
       const [base64, type, compressed] = file;
       const acceptsGzip = (request.headers.get('Accept-Encoding') ?? '').includes('gzip');

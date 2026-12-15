@@ -7,8 +7,8 @@ import { tripRoute, type Trip } from './planner';
 import { readSharedTrip, tripCode } from './transfer';
 import { Button, common, Panel, Sheet, T } from './ui';
 
-export function TransferSheet({ trip, catalog, onCopy, onImport, onClose }: {
-  trip?: Trip; catalog: Place[]; onCopy: (value: string) => void; onImport: (value: Trip) => void; onClose: () => void;
+export function TransferSheet({ showAccount, trip, catalog, onCopy, onImport, onClose }: {
+  showAccount?: boolean; trip?: Trip; catalog: Place[]; onCopy: (value: string) => void; onImport: (value: Trip) => void; onClose: () => void;
 }) {
   const [value, setValue] = useState('');
   const translate = useTranslate();
@@ -16,7 +16,7 @@ export function TransferSheet({ trip, catalog, onCopy, onImport, onClose }: {
   const restored = code ? readSharedTrip(code, catalog) : undefined;
   return <Sheet title="Transfer itinerary" onClose={onClose}>
     <T>Move a route between devices without an account. Codes contain dates, preferences and sights. Share only with people you trust.</T>
-    <Cloud {...{trip,catalog,onImport,onCopy}}/>
+    <Cloud expanded={showAccount} {...{trip,catalog,onImport,onCopy}}/>
     {trip && <>
       <T kind="small">Addresses, checklist progress and personal notes are not included.</T>
       <Button icon="copy" onPress={() => onCopy(tripCode(trip))}>Copy trip code</Button>
