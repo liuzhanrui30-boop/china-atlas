@@ -8,6 +8,8 @@ import { ActionSheet, Button, Callout, common, GroupedList, HeroHeader, IconButt
 
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+import {amap,apple,destination,regionalKey} from './visit';
+
 import {Visit,Gallery} from './LiveTools';
 import {directions} from './services';
 export function PlacePage({ catalog,trip,onPlace,place, favorite, onFavorite, onShare, onBack, onShow, onCopy, openUrl }: {
@@ -19,14 +21,16 @@ export function PlacePage({ catalog,trip,onPlace,place, favorite, onFavorite, on
   const city = cities[place.city];
   const credit = sightCredits.find(item => item.id === place.id) ??
     (sightPhoto(place) && photoCredits.find(item => item.city === place.city));
-  const address = encodeURIComponent(place.address);
+  const address = destination(place.id,place.address);
+  const key=regionalKey(place.id);
   return <View style={{ gap: spacing.sm }}>
     <HeroHeader title={place.name} subtitle={city.name + ' · ' + place.zone} artwork={<SightArt place={place} hero />}
       onBack={onBack} actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favorite' : 'Save favorite'} onPress={onFavorite} />
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare} />}
       </>} />
-    <Gallery query={place.name+' '+city.name}/>
+
+    <Gallery key={place.id} photo={key} tag={place.id} query={place.name+' '+city.name}/>
     <Visit {...{place,catalog,trip,onPlace}}/>
     {credit ? <Button mode="plain" icon="photo" onPress={() => openUrl(credit.original)}>
       {'Photo · ' + credit.author + ' / ' + ('license' in credit ? credit.license : 'Unsplash')}
@@ -55,9 +59,9 @@ export function PlacePage({ catalog,trip,onPlace,place, favorite, onFavorite, on
     </Panel>
     <T kind="small">Guide dated {place.verified}. Confirm current opening, reservations and costs with the venue.</T>
     {navigation && <ActionSheet title="Navigate" onClose={() => setNavigation(false)} actions={[
-      { label: 'Amap (高德)', icon: 'pin', onPress: () => openUrl('https://uri.amap.com/search?keyword=' + address) },
-      { label: 'Apple Maps', icon: 'pin', onPress: () => openUrl('https://maps.apple.com/?daddr=' + address) },
-      ...(['transit','walking','driving'] as const).map(mode=>({label:'Google Maps · '+mode,onPress:()=>openUrl(directions(place.address,mode))})),
+      { label: 'Amap (高德)', icon: 'pin', onPress: () => openUrl(amap(address)) },
+      { label: 'Apple Maps', icon: 'pin', onPress: () => openUrl(apple(address)) },
+      ...(['transit','walking','driving'] as const).map(mode=>({label:'Google Maps · '+mode,onPress:()=>openUrl(directions(address,mode))})),
       { label: 'Copy Chinese address', icon: 'copy', onPress: () => onCopy(place.address) },
     ]} />}
   </View>;

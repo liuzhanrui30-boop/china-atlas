@@ -1,4 +1,4 @@
-# China Atlas 服务验收与上线任务 · 2026-12-15
+# China Atlas 服务验收与上线任务 · 2026-12-16
 
 公开版 https://liuzhanrui30-boop.github.io/china-atlas/ 通过 GitHub Pages 提供前端，账号、团队行程和助手网关运行于云端。源码和服务端在 [source 分支](https://github.com/liuzhanrui30-boop/china-atlas/tree/source)，本地数据库不上传。当前支持公开试用，未完成商店发布。
 
@@ -9,9 +9,18 @@
 |预约|景点 Check a date 输入日期，区分规则闭馆和待核实|逐场馆核实预约链接，接临时闭馆、余票和订单状态。未接通前不承诺开放|
 |住宿|城市 Stay 选择预算、日期、人数，跳转后复核酒店和房型|签约库存及订单接口，验证外宾入住、取消、币种与税费|
 |天气|Today 在预报范围内主动查询。降雨概率至少 60% 时，符合条件的日期可把整天换成一处室内景点，另存副本|签商业天气授权，增加分时预报和室内标签审核，实测无网和极端天气|
-|翻译|Toolkit 选择语言并确认发送，服务限流可选择 Google Translate。不要输入证件或支付资料|接有保障的翻译服务，补充离线语言包、语音与更多界面语言|
-|实景|景点或地区卡打开 Photos & videos，回到原始文件页核对拍摄地点与授权|为每个景点审核素材，记录作者、许可、归属、失效替换。搜索结果可能不相关|
+|翻译|Toolkit 支持 16 种外语与中文互译。每种含 6 条离线短语，可放大出示、复制，支持的浏览器可朗读中文。其他文本确认后发送，服务限流可选择 Google Translate。不要输入证件或支付资料|接有保障的翻译服务，补充离线语言包、语音与更多界面语言|
+|实景|新增 43 张地区照片、3 段短片。景点或地区卡打开 Photos & videos，回到原始文件页核对拍摄地点与授权|为每个景点审核素材，记录作者、许可、归属、失效替换。搜索结果可能不相关|
 |同步|线上 Trips → Transfer itinerary → Team sync，分别创建两个测试账号，保存私人密钥。甲上传，乙用一次性邀请加入，两人基于同一版本先后写入，后写者应遇到冲突。刷新后导入为新行程，最后撤销邀请权限并删除测试账号|压测服务并演练备份恢复，评估账号找回与数据保留方案|
+
+## 管理实拍素材
+
+1. 打开 [管理后台](https://china-atlas-trip.liuzhanrui30.chatgpt.site/manage)，使用站点所有者账号登录。选择已获许可的 JPEG、PNG 或 MP4，单个文件上限 64 MB。请自行清除位置等不宜公开的元数据。
+2. 录入城市、标题和摄影者署名，勾选授权，先上传到邀请相册。受邀者可见。已上传的旧文件不会自动在公开版出现。
+3. 在预览下选择景点，再点“公开到景点与旅行相册”并确认。公开版在该景点的 Photos & videos 和旅行相册读取。取消公开后保留邀请版，删除文件则同时撤下。已下载副本无法收回。
+4. 公开素材使用 /public/media，团队登录与行程数据独立。媒体标签由 server/mediaTags.json 维护，部分地区卡和城市景点共用同一标签。
+
+[实景来源和许可](MEDIA-CREDITS.md) · [景点定位及游览提示](src/visitRoutes.json)
 
 ## 本地复现
 
@@ -38,6 +47,7 @@ node deploy/local-preview.mjs dist/local-live 8736
 
 ~~~powershell
 $env:EXPO_PUBLIC_SYNC_URL="https://china-atlas-trip.liuzhanrui30.chatgpt.site/api/sync"
+$env:EXPO_PUBLIC_MEDIA_URL="https://china-atlas-trip.liuzhanrui30.chatgpt.site"
 $env:EXPO_PUBLIC_PLANNER_URL="https://china-atlas-trip.liuzhanrui30.chatgpt.site/api/plan"
 $env:EXPO_PUBLIC_PAGES_BASE='/china-atlas'
 pnpm export:pages
@@ -51,4 +61,4 @@ pnpm export:pages
 
 ## 验收记录
 
-类型检查及 91 项测试通过。上一版完成 549 次页面巡检无脚本错误或横向溢出。iOS 和 Android JavaScript 与资源导出完成，仍需签名构建、真机测试、隐私申报和商店审核。Open-Meteo 和 Commons 抽测成功，MyMemory 实测出现 HTTP 429，备用入口已用模拟限流验证。
+类型检查及 94 项测试通过。上一版完成 549 次页面巡检无脚本错误或横向溢出。iOS 和 Android JavaScript 与资源导出完成，仍需签名构建、真机测试、隐私申报和商店审核。Open-Meteo 和 Commons 抽测成功，MyMemory 实测出现 HTTP 429，备用入口已用模拟限流验证。

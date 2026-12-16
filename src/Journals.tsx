@@ -23,9 +23,10 @@ for (const credit of photoCredits) {
     ...credit, city, title: credit.title.replace(/\.jpe?g$/i, ''), id: credit.city + '-photo', kind: 'photo', media: cityPhotos[credit.city],
   });
 }
+
 const endpoint = webPreview && Platform.OS === 'web' ? location.origin : process.env.EXPO_PUBLIC_MEDIA_URL?.replace(/\/$/, '');
 function photo(source: string | number) { return typeof source === 'number' ? source : { uri:source }; }
-function Film({ media }: { media: string | number }) {
+export function Film({ media }: { media: string | number }) {
   const player = useVideoPlayer(media);
   return <VideoView player={player} nativeControls contentFit="contain" style={{ width:'100%',aspectRatio:1.6,backgroundColor:'#101621',borderRadius:12 }} />;
 }
@@ -44,12 +45,12 @@ export function Journals({ initialCity = '' }: { initialCity?: string }) {
     const timeout=setTimeout(()=>abort.abort(),8000);
     async function load() {
       try {
-        const response=await fetch(endpoint+'/api/media',{signal:abort.signal});
+        const response=await fetch(endpoint+(webPreview?'/api/media':'/public/media'),{signal:abort.signal});
         if(!response.ok) throw Error();
         const rows: unknown=await response.json();
         if(!Array.isArray(rows)) throw Error();
         const entries: Entry[]=rows.filter(row=>row && /^[a-f0-9-]{36}$/.test(row.id) && ['photo','video'].includes(row.kind) &&
-          [row.city,row.title,row.author].every(v=>typeof v==='string')).map(row=>({...row,media:endpoint+'/media/'+row.id}));
+          [row.city,row.title,row.author].every(v=>typeof v==='string')).map(row=>({...row,media:endpoint+(webPreview?'/media/':'/public/media/')+row.id}));
         if(alive) {setRemote(entries);setFailed(false);}
       } catch {if(alive)setFailed(true);}
       finally { clearTimeout(timeout); }

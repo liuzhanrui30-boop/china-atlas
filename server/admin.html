@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>China Atlas · 相册管理</title><style>
 *{box-sizing:border-box}body{font:16px/1.6 system-ui;color:#182337;background:#f4f6fa;max-width:780px;margin:auto;padding:28px 16px}form,article{background:white;border:1px solid #dce1e9;border-radius:20px;padding:24px;margin:14px 0}label{display:block;margin:12px 0}input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #adb9ca;border-radius:8px;font:inherit}button{border:0;background:#2055bf;color:white;font:inherit;padding:10px 18px;border-radius:22px;cursor:pointer}button:disabled{opacity:.6}img,video{width:100%;max-height:240px;object-fit:contain;background:#eef2f6;border-radius:12px}small{color:#526173}</style>
-<h1>China Atlas 管理后台</h1><nav><a href="#messages">体验反馈与定制请求</a></nav><h2>上传旅行素材</h2><form id="editor"><label>拍摄者或游客署名<input name="author" maxlength="160" required></label><label>拍摄城市<input name="city" maxlength="160" required></label><label>作品标题<input name="title" maxlength="160" required></label><label>照片或视频（JPEG、PNG、MP4，最大 64 MB）<input type="file" name="file" accept="image/jpeg,image/png,video/mp4" required></label><label><input type="checkbox" name="permission" required> 我有权公开展示这份作品及其人物影像。</label><button>发布到旅行相册</button></form><p id="status" role="status"></p><h2>已发布作品</h2><section id="works"></section>
+<h1>China Atlas 管理后台</h1><nav><a href="#messages">体验反馈与定制请求</a></nav><h2>上传旅行素材</h2><p>上传后先进入邀请相册。确认已获公开授权、已清除定位等照片隐私信息，再在作品下方选择景点并公开。公开视频和图片可被他人保存。</p><form id="editor"><label>拍摄者或游客署名<input name="author" maxlength="160" required></label><label>拍摄城市<input name="city" maxlength="160" required></label><label>作品标题<input name="title" maxlength="160" required></label><label>照片或视频（JPEG、PNG、MP4，最大 64 MB）<input type="file" name="file" accept="image/jpeg,image/png,video/mp4" required></label><label><input type="checkbox" name="permission" required> 我有权公开展示这份作品及其人物影像。</label><button>上传至邀请相册</button></form><p id="status" role="status"></p><h2>管理已上传作品</h2><section id="works"></section>
 <h2>体验反馈与定制请求</h2><button id="reload">刷新收件箱</button><section id="messages" aria-live="polite"></section>
 <script>
 const form=document.querySelector('form'), statusText=document.querySelector('#status'), works=document.querySelector('#works');
@@ -8,14 +8,37 @@ async function refresh(){
  const response=await fetch('/api/media');if(!response.ok)throw Error('读取失败');const rows=await response.json();
  works.replaceChildren();if(!rows.length)works.textContent='还没有后台上传的作品。';
  for(const item of rows){const card=document.createElement('article'), heading=document.createElement('h3'), by=document.createElement('p'), media=document.createElement(item.kind==='photo'?'img':'video'), remove=document.createElement('button');
- heading.textContent=item.title;by.textContent=item.city+' · '+item.author;media.src='/media/'+item.id;media.controls=true;media.preload='metadata';remove.textContent='撤下作品';
+ heading.textContent=item.title;by.textContent=item.city+' · '+item.author;media.src='/media/'+item.id;media.controls=true;media.preload='metadata';remove.textContent='删除文件';
  remove.onclick=async()=>{if(!confirm('确定撤下这件作品并删除上传的文件？'))return;try{const r=await fetch('/unpublish/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});if(!r.ok)throw Error();await refresh()}catch{statusText.textContent='撤下失败，请重试。'}};
- card.append(heading,by,media,remove);works.append(card);}
+ card.append(heading,by,media);
+ if(tags){
+   const picker=document.createElement('select'), desc=document.createElement('p'), toggle=document.createElement('button');
+   desc.textContent=item.tag?'已公开 · '+tags[item.tag]:'仅邀请相册可见';
+   picker.style.cssText='display:block;width:100%;font:inherit;padding:10px;margin-bottom:12px';
+   picker.add(new Option('选择公开展示的景点',''));
+   for(const [id,label] of Object.entries(tags))picker.add(new Option(label,id));
+   picker.hidden=!!item.tag;if(item.tag)picker.style.display='none';
+   toggle.textContent=item.tag?'取消公开':'公开到景点与旅行相册';
+   toggle.style.margin='0 8px 12px 0';
+   toggle.onclick=async()=>{
+    if(!item.tag&&!picker.value)return alert('请选择景点');
+    if(!confirm(item.tag?'取消公开后，已保存的副本仍可能存在。':'确认拥有授权，并将这份作品、城市、标题和署名公开给所有游客？'))return;
+    toggle.disabled=true;
+    try{
+      const r=await fetch('/visibility/'+item.id+'?tag='+(item.tag?'private':encodeURIComponent(picker.value)),{method:'POST',headers:{'X-Atlas-Admin':'1'}});
+      if(!r.ok)throw Error();
+      await refresh();
+    }catch{alert('更新未成功，请刷新核实。')}finally{toggle.disabled=false}
+   };
+   card.append(desc,picker,toggle);
+ }
+ card.append(remove);works.append(card);}
 }
 form.onsubmit=async e=>{e.preventDefault();const info=new FormData(form),file=info.get('file');if(file.size>67108864){statusText.textContent='请选择小于 64 MB 的文件。';return}
  const btn=form.querySelector('button');btn.disabled=true;statusText.textContent='正在上传…';
- try{const q=new URLSearchParams({city:info.get('city'),author:info.get('author'),title:info.get('title'),permission:'yes'});const result=await fetch('/api/media?'+q,{method:'POST',body:file,headers:{'X-Atlas-Admin':'1'}});if(!result.ok)throw Error((await result.json()).error);form.reset();statusText.textContent='已发布，打开 App 相册即可查看。';await refresh()}catch(e){statusText.textContent=e.message || '上传失败，请重试。'}finally{btn.disabled=false}};
-refresh().catch(()=>{statusText.textContent='相册暂时无法载入。'});
+ try{const q=new URLSearchParams({city:info.get('city'),author:info.get('author'),title:info.get('title'),permission:'yes'});const result=await fetch('/api/media?'+q,{method:'POST',body:file,headers:{'X-Atlas-Admin':'1'}});if(!result.ok)throw Error((await result.json()).error);form.reset();statusText.textContent='上传成功，请在下方预览并选择是否公开。';await refresh()}catch(e){statusText.textContent=e.message || '上传失败，请重试。'}finally{btn.disabled=false}};
+let tags;
+fetch('/manage/places').then(r=>r.ok?r.json():null).then(v=>{tags=v}).catch(()=>{}).finally(()=>refresh().catch(()=>{statusText.textContent='相册暂时无法载入。'}));
 async function loadInbox(){
  const messages=document.querySelector('#messages');
  try{

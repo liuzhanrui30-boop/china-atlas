@@ -198,6 +198,7 @@ const stages: [TaskStage, string][] = [
 
 export type TripTab = 'itinerary' | 'map' | 'checklist' | 'today';
 import {Forecast} from './LiveTools';
+import {amap,destination} from './visit';
 import {directions} from './services';
 export function TripViews({ applyWeather,trip, store, onSelectTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   applyWeather:(trip:Trip)=>void;
@@ -380,7 +381,10 @@ export function TripViews({ applyWeather,trip, store, onSelectTrip, onDeleteTrip
         <T raw selectable>{stop.address}</T>
         {stop.reservation && <T kind="small">Check your reservation before leaving.</T>}
         <Button icon="translate" onPress={() => onShow(stop.name, stop.address)}>Show destination</Button>
-        <Button mode="soft" icon="map" onPress={()=>openUrl(directions(stop.address,'transit'))}>Transit directions</Button>
+        <View style={common.wrap}>
+          <Button mode="soft" icon="map" onPress={()=>openUrl(amap(destination(stop.id,stop.address)))}>Amap (高德)</Button>
+          <Button mode="plain" onPress={()=>openUrl(directions(destination(stop.id,stop.address),'transit'))}>Transit directions</Button>
+        </View>
         {active && <Button mode="plain" icon="check" onPress={() => onVisit(stop.id)}>Mark visited</Button>}
       </Panel>}
       {active && !!day.stops.length && day.stops.every(id => trip.visited?.includes(id)) && <T kind="label">All planned stops visited</T>}

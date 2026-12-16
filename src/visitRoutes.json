@@ -1,0 +1,886 @@
+{
+  "ah": [
+    {
+      "type": "m",
+      "pin": "黄山风景区南大门换乘点",
+      "en": "Choose the Yungu or Yuping side before boarding at Tangkou. Check the last ride down first.",
+      "zh": "汤口换乘前选云谷或玉屏方向，先查下山末班。"
+    },
+    {
+      "type": "v",
+      "pin": "宏村景区南湖",
+      "en": "Walk from South Lake to Moon Pond. Save a photo of your pickup gate.",
+      "zh": "南湖走到月沼，拍下接车门。"
+    },
+    {
+      "type": "w",
+      "pin": "歙县徽州古城许国石坊",
+      "en": "Start at the stone arch and explore one side lane at a time.",
+      "zh": "从许国石坊开始，逐条走小巷。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Huizhou houses and carved wood",
+      "zh": "徽州民居与木雕"
+    }
+  ],
+  "bj": [
+    {
+      "type": "t",
+      "pin": "北京故宫博物院午门",
+      "en": "Enter from the south. Follow the central axis north and arrange pickup outside the exit area.",
+      "zh": "午门从南入，沿中轴北行，出馆后再约接车。"
+    },
+    {
+      "type": "w",
+      "pin": "北京什刹海银锭桥",
+      "en": "Cross Yinding Bridge and pick one lake bank. Skip narrow residential lanes with luggage.",
+      "zh": "过银锭桥选一侧湖岸，拖箱避开窄胡同。"
+    },
+    {
+      "type": "m",
+      "pin": "北京慕田峪长城游客服务中心",
+      "en": "Choose the same lift operator for a return ticket. Compare the shuttle and lift fees separately.",
+      "zh": "往返票先确认同一家索道，摆渡与索道分别核价。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Beijing urban history",
+      "zh": "北京城变迁"
+    }
+  ],
+  "cq": [
+    {
+      "type": "w",
+      "pin": "重庆朝天门广场",
+      "en": "Meet at plaza level. A pin at the river can be several floors below the road.",
+      "zh": "约在广场层，江边定位可能与路面相差数层。"
+    },
+    {
+      "type": "w",
+      "pin": "重庆李子坝观景平台",
+      "en": "Watch from the viewing platform before riding the monorail. The station itself has a different view.",
+      "zh": "先在观景台看穿楼，再进站乘车。"
+    },
+    {
+      "type": "t",
+      "pin": "大足石刻宝顶山游客中心",
+      "en": "Pick Baodingshan first. Add Beishan only with transport between the two.",
+      "zh": "先看宝顶山，另有交通再加北山。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Yangtze communities before the dam",
+      "zh": "三峡沿岸生活"
+    }
+  ],
+  "fj": [
+    {
+      "type": "b",
+      "pin": "厦门邮轮中心厦鼓码头",
+      "en": "Check your departure pier on the ferry ticket. Sanqiutian is on the island. Keep the return pier handy.",
+      "zh": "按船票确认出发码头，三丘田在岛上，记好返程码头。"
+    },
+    {
+      "type": "v",
+      "pin": "南靖田螺坑土楼群",
+      "en": "Choose Tianluokeng or Yunshuiyao before hiring a car. Agree on the return pickup.",
+      "zh": "包车前选田螺坑或云水谣，约好返程。"
+    },
+    {
+      "type": "w",
+      "pin": "泉州开元寺",
+      "en": "Link Kaiyuan Temple and West Street on foot. Leave the car outside the busy lanes.",
+      "zh": "开元寺接西街步行，巷外约车。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Port life and Minnan culture",
+      "zh": "港口生活与闽南文化"
+    }
+  ],
+  "gs": [
+    {
+      "type": "t",
+      "pin": "敦煌莫高窟数字展示中心",
+      "en": "Check in at the digital centre if your ticket specifies it. Keep the shuttle transfer inside the visit window.",
+      "zh": "按票面到数字展示中心，预留接驳时间。"
+    },
+    {
+      "type": "m",
+      "pin": "敦煌鸣沙山月牙泉中门",
+      "en": "Find the exit before climbing a dune. Allow time to walk back after the light fades.",
+      "zh": "先认出口再登沙丘，日落后留步行返程时间。"
+    },
+    {
+      "type": "t",
+      "pin": "嘉峪关关城景区",
+      "en": "See the fortress first. The overhanging wall needs a separate ride.",
+      "zh": "先看关城，悬壁长城另需乘车。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Silk Road trade and daily life",
+      "zh": "丝路贸易与日常生活"
+    }
+  ],
+  "gd": [
+    {
+      "type": "w",
+      "pin": "广州永庆坊",
+      "en": "Start at Yongqing Fang and continue along Enning Road for arcades and snacks.",
+      "zh": "永庆坊起步，沿恩宁路看骑楼吃小食。"
+    },
+    {
+      "type": "w",
+      "pin": "深圳湾公园地铁站",
+      "en": "Pick a second exit along the bay so you can walk one way.",
+      "zh": "先在湾边选第二个出口，单向走。"
+    },
+    {
+      "type": "v",
+      "pin": "开平自力村碉楼群",
+      "en": "Focus on Zili Village. Check which tower interiors are included before paying.",
+      "zh": "先逛自力村，买票前问能进哪些碉楼。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Cantonese crafts and natural history",
+      "zh": "广作工艺与自然史"
+    }
+  ],
+  "gx": [
+    {
+      "type": "b",
+      "pin": "桂林磨盘山码头",
+      "en": "Mopanshan is one possible departure. Use the pier printed on your ticket and plan luggage delivery to Yangshuo.",
+      "zh": "磨盘山仅为候选，认准船票码头，提前安排阳朔行李。"
+    },
+    {
+      "type": "b",
+      "pin": "阳朔遇龙河金龙桥码头",
+      "en": "Check the raft section and its downstream exit before leaving a bike at the start.",
+      "zh": "先看漂流分段及下筏点，再决定是否骑车来。"
+    },
+    {
+      "type": "v",
+      "pin": "龙胜龙脊梯田平安寨",
+      "en": "Choose Ping’an or Dazhai for one day. Ask where the village shuttle ends.",
+      "zh": "平安寨和大寨选一个，问清接驳终点。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Karst settlements",
+      "zh": "桂林山水与聚落"
+    }
+  ],
+  "gz": [
+    {
+      "type": "m",
+      "pin": "黄果树景区游客服务中心",
+      "en": "Choose the main falls first if time is tight. Check the shuttle order and waterfall trail notices.",
+      "zh": "时间紧先看大瀑布，核对接驳顺序与步道公告。"
+    },
+    {
+      "type": "v",
+      "pin": "黎平肇兴侗寨",
+      "en": "Walk between drum towers and ask before photographing residents.",
+      "zh": "沿鼓楼串游，拍居民前先征得同意。"
+    },
+    {
+      "type": "w",
+      "pin": "贵阳青云市集",
+      "en": "Share small portions and check chilli levels before ordering another dish.",
+      "zh": "小份分食，点单先问辣度。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Textiles and silverwork",
+      "zh": "织绣与银饰"
+    }
+  ],
+  "hi": [
+    {
+      "type": "w",
+      "pin": "三亚湾椰梦长廊",
+      "en": "Save a numbered beach access point for the return taxi.",
+      "zh": "记下沙滩出入口编号方便叫车。"
+    },
+    {
+      "type": "w",
+      "pin": "海口骑楼老街水巷口",
+      "en": "Walk from Shuixiangkou into the arcades and pause for a snack under cover.",
+      "zh": "水巷口走进骑楼，檐下歇脚吃小食。"
+    },
+    {
+      "type": "w",
+      "pin": "万宁日月湾",
+      "en": "Choose one bay and arrange the drive back before sunset.",
+      "zh": "选一处海湾，日落前安排返程车。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Island history and seafaring",
+      "zh": "海岛历史与航海"
+    }
+  ],
+  "he": [
+    {
+      "type": "t",
+      "pin": "承德避暑山庄丽正门",
+      "en": "Combine the palace and lake. Add the hillside only if transport and time allow.",
+      "zh": "先宫殿再湖区，有车有时间再看山区。"
+    },
+    {
+      "type": "m",
+      "pin": "滦平金山岭长城游客中心",
+      "en": "Agree on a return gate with the driver before setting off on the wall.",
+      "zh": "登城前和司机约定返程门。"
+    },
+    {
+      "type": "t",
+      "pin": "山海关天下第一关",
+      "en": "See the gate tower first and plan a separate ride to the seaside wall at Laolongtou.",
+      "zh": "先看城楼，另乘车去老龙头看入海处。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Chengde and the Qing court",
+      "zh": "承德与清代宫廷"
+    }
+  ],
+  "hl": [
+    {
+      "type": "w",
+      "pin": "哈尔滨中央大街防洪纪念塔",
+      "en": "Start by the river and walk inland toward the cafés for a warm break.",
+      "zh": "从江畔往街内走，途中进咖啡馆取暖。"
+    },
+    {
+      "type": "t",
+      "pin": "哈尔滨冰雪大世界",
+      "en": "Confirm the seasonal opening before making a special trip. Budget for an indoor break.",
+      "zh": "先确认本季开放，安排室内休息。"
+    },
+    {
+      "type": "m",
+      "pin": "五大连池老黑山景区",
+      "en": "Select one volcanic trail and arrange transport between the trailhead and town.",
+      "zh": "选一条火山步道，约好景区和镇上往返。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Northeast landscapes",
+      "zh": "东北自然地貌"
+    }
+  ],
+  "ha": [
+    {
+      "type": "t",
+      "pin": "洛阳龙门石窟西北服务区",
+      "en": "Plan the west bank first. Check the exit and return shuttle before crossing the river.",
+      "zh": "先西岸，过河前核对出口和回程接驳。"
+    },
+    {
+      "type": "t",
+      "pin": "登封少林寺游客中心",
+      "en": "Choose the temple and pagoda forest first. Check show times before adding a performance.",
+      "zh": "寺院接塔林，演出另查场次。"
+    },
+    {
+      "type": "w",
+      "pin": "开封鼓楼广场",
+      "en": "Begin at the drum tower and choose a short food loop around the square.",
+      "zh": "鼓楼起步，围广场走一圈吃小食。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Ancient capitals and Tang pottery",
+      "zh": "古都与唐三彩"
+    }
+  ],
+  "hb": [
+    {
+      "type": "w",
+      "pin": "武汉东湖听涛景区",
+      "en": "Start in Tingtao and choose a short lakeside section before renting a bike.",
+      "zh": "听涛起步，租车前先选湖边短线。"
+    },
+    {
+      "type": "t",
+      "pin": "武汉黄鹤楼南门",
+      "en": "Check lift access if stairs are difficult. Allow time to descend before your onward ride.",
+      "zh": "不便爬楼先问电梯，留出下山时间。"
+    },
+    {
+      "type": "b",
+      "pin": "宜昌三峡游客中心",
+      "en": "Verify the actual boarding point and disembarkation city before buying a return ticket.",
+      "zh": "核对上船点和下船城市再买返程票。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Bronze bells and Chu history",
+      "zh": "编钟与楚文化"
+    }
+  ],
+  "hn": [
+    {
+      "type": "m",
+      "pin": "张家界武陵源标志门",
+      "en": "The east gate suits a Wulingyuan base. Match the gate on your ticket. Tianmen Mountain is a separate trip.",
+      "zh": "住武陵源可选东门，按预约门票站入园，天门山另排。"
+    },
+    {
+      "type": "w",
+      "pin": "长沙坡子街",
+      "en": "Start at Pozi Street and share one snack per stall before continuing to the river.",
+      "zh": "坡子街逐摊分食，再往江边走。"
+    },
+    {
+      "type": "v",
+      "pin": "凤凰古城虹桥",
+      "en": "Use Hongqiao as a meeting point and walk one bank before crossing back.",
+      "zh": "虹桥集合，沿单岸走再过桥折返。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Mawangdui finds",
+      "zh": "马王堆文物"
+    }
+  ],
+  "jl": [
+    {
+      "type": "m",
+      "pin": "长白山北景区游客集散中心",
+      "en": "Pick the north or west route first. Check summit access before buying onward travel.",
+      "zh": "先选北坡或西坡，查天池开放再安排后程。"
+    },
+    {
+      "type": "w",
+      "pin": "延吉水上市场",
+      "en": "Check the morning market hours before planning breakfast here.",
+      "zh": "想来吃早饭，先核对早市收摊时间。"
+    },
+    {
+      "type": "t",
+      "pin": "长春伪满皇宫博物院",
+      "en": "Follow the historical sequence and save time for the interpretive displays.",
+      "zh": "按年代参观，给史料展留时间。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Northeast art and archaeology",
+      "zh": "东北艺术与考古"
+    }
+  ],
+  "js": [
+    {
+      "type": "t",
+      "pin": "苏州拙政园",
+      "en": "Visit one garden slowly. Walk the nearby lanes while waiting for a separate museum slot.",
+      "zh": "慢逛一座园林，博物馆另约，等候时逛小巷。"
+    },
+    {
+      "type": "t",
+      "pin": "南京中华门瓮城",
+      "en": "Choose the Zhonghua Gate section and confirm where you can descend from the wall.",
+      "zh": "选中华门段，提前确认下城位置。"
+    },
+    {
+      "type": "w",
+      "pin": "扬州东关古渡",
+      "en": "Start at the old ferry crossing and continue on foot toward Dongguan Street.",
+      "zh": "从东关古渡往东关街步行。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Garden courtyards and ceramics",
+      "zh": "庭院与陶瓷"
+    }
+  ],
+  "jx": [
+    {
+      "type": "v",
+      "pin": "景德镇陶溪川文创街区",
+      "en": "Agree on firing, delivery abroad and breakage terms before taking a pottery class.",
+      "zh": "陶艺课前问烧制、国际寄送与破损处理。"
+    },
+    {
+      "type": "v",
+      "pin": "婺源篁岭景区游客中心",
+      "en": "Pick one village. Check the return cable car before lingering for photos.",
+      "zh": "选一村慢游，拍照前查返程索道。"
+    },
+    {
+      "type": "m",
+      "pin": "三清山金沙索道",
+      "en": "Choose the cable car side first. Mark the return station on your trail map.",
+      "zh": "先选索道方向，在步道图标出回程站。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Porcelain by dynasty",
+      "zh": "历代瓷器"
+    }
+  ],
+  "ln": [
+    {
+      "type": "t",
+      "pin": "沈阳故宫博物院",
+      "en": "Compare the east and central courtyards before exploring nearby Zhongjie.",
+      "zh": "先对比东路与中路庭院，再逛中街。"
+    },
+    {
+      "type": "w",
+      "pin": "大连滨海路北大桥",
+      "en": "Choose a short section around Beida Bridge and arrange pickup at the far end.",
+      "zh": "北大桥附近选一小段，终点约车。"
+    },
+    {
+      "type": "w",
+      "pin": "丹东鸭绿江断桥",
+      "en": "Walk the promenade for bridge views. Check admission separately to go onto the bridge.",
+      "zh": "沿岸看桥，登桥另查票。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Painting and calligraphy",
+      "zh": "书画"
+    }
+  ],
+  "nm": [
+    {
+      "type": "t",
+      "pin": "呼和浩特大召寺",
+      "en": "Enter quietly and check photography signs before visiting the surrounding lanes.",
+      "zh": "安静入寺，留意拍照规定，再逛周边街巷。"
+    },
+    {
+      "type": "v",
+      "pin": "希拉穆仁草原",
+      "en": "Confirm the actual camp pin and ask what meals and pickup the quoted price covers.",
+      "zh": "确认营地定位和报价包含的接送餐食。"
+    },
+    {
+      "type": "m",
+      "pin": "达拉特旗响沙湾",
+      "en": "Choose one activity area and confirm the transfer back to the visitor centre.",
+      "zh": "选一个活动区，确认回游客中心的接驳。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Steppe archaeology",
+      "zh": "草原考古"
+    }
+  ],
+  "nx": [
+    {
+      "type": "t",
+      "pin": "银川西夏陵国家考古遗址公园",
+      "en": "Start with the museum for context and check the shuttle to the tombs.",
+      "zh": "先看博物馆，再查陵区接驳。"
+    },
+    {
+      "type": "v",
+      "pin": "银川镇北堡镇",
+      "en": "This is an area marker. Use the winery’s own pin and book a return driver before tasting.",
+      "zh": "仅为片区参考，向酒庄要定位，品鉴前约好司机。"
+    },
+    {
+      "type": "m",
+      "pin": "中卫沙坡头旅游区",
+      "en": "Check which activities are on the river side and which require a desert transfer.",
+      "zh": "分清黄河区与沙漠区，问清转场。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Western Xia writing",
+      "zh": "西夏文字"
+    }
+  ],
+  "qh": [
+    {
+      "type": "m",
+      "pin": "青海湖二郎剑景区",
+      "en": "Use Erlangjian as one lake stop. Agree on a pickup time before leaving the vehicle.",
+      "zh": "二郎剑作为一站，下车前约好接车时间。"
+    },
+    {
+      "type": "t",
+      "pin": "湟中塔尔寺",
+      "en": "Check which halls welcome visitors and respect photography restrictions.",
+      "zh": "先问可参观的殿堂，遵守拍摄规定。"
+    },
+    {
+      "type": "w",
+      "pin": "西宁莫家街",
+      "en": "Check opening times and choose a short food walk near your accommodation.",
+      "zh": "查营业时间，选住处附近的短线觅食。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Plateau cultures",
+      "zh": "高原文化"
+    }
+  ],
+  "sn": [
+    {
+      "type": "t",
+      "pin": "西安秦始皇帝陵博物院兵马俑博物馆",
+      "en": "Pin the warrior pits first. Check the connection before adding the mausoleum grounds.",
+      "zh": "定位兵马俑馆区，去丽山园前另查接驳。"
+    },
+    {
+      "type": "t",
+      "pin": "西安城墙永宁门",
+      "en": "Pick a short wall segment and confirm the bike return point before renting.",
+      "zh": "城墙先选短段，租车前问还车点。"
+    },
+    {
+      "type": "m",
+      "pin": "华山游客中心",
+      "en": "Pick ascent and descent routes separately and include both connecting buses in your timing.",
+      "zh": "分别选上下山路线，算上两端巴士。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Chang’an city models",
+      "zh": "长安城模型"
+    }
+  ],
+  "sd": [
+    {
+      "type": "w",
+      "pin": "青岛八大关花石楼",
+      "en": "Walk from the villa exterior toward the shore. Check entry separately for interiors.",
+      "zh": "从花石楼外沿走向海边，进楼另核门票。"
+    },
+    {
+      "type": "t",
+      "pin": "曲阜孔庙南门",
+      "en": "Pair the temple with the mansion. Check transport before adding the cemetery.",
+      "zh": "孔庙接孔府，去孔林另查交通。"
+    },
+    {
+      "type": "m",
+      "pin": "泰山红门游客中心",
+      "en": "Hongmen is a walking start. Confirm a different pickup if using a bus for part of the climb.",
+      "zh": "红门适合步行登山，乘车上山另核起点。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Coastal trade and local history",
+      "zh": "海贸与地方史"
+    }
+  ],
+  "sh": [
+    {
+      "type": "w",
+      "pin": "上海外滩陈毅广场",
+      "en": "Arrive before dusk for daylight façades, then turn toward Pudong for the lights.",
+      "zh": "日落前看建筑，入夜转向浦东看灯。"
+    },
+    {
+      "type": "w",
+      "pin": "上海武康大楼",
+      "en": "View the building from across the street and continue along Wukang Road without blocking entrances.",
+      "zh": "街对面看楼，沿武康路走，避开居民出入口。"
+    },
+    {
+      "type": "w",
+      "pin": "上海西岸美术馆",
+      "en": "Start by the museum for a riverside walk. Reserve exhibits separately.",
+      "zh": "美术馆旁起步沿江走，看展另约。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Check the People’s Square or East branch before choosing an exhibition",
+      "zh": "先分清人民广场馆与东馆，再选展"
+    }
+  ],
+  "sx": [
+    {
+      "type": "t",
+      "pin": "大同云冈石窟游客中心",
+      "en": "Save time for the cave façades and follow the open-cave signs on arrival.",
+      "zh": "留时间看窟外造像，按现场开放洞窟走。"
+    },
+    {
+      "type": "v",
+      "pin": "平遥古城南门",
+      "en": "Ask your host which gate is closest before rolling luggage over paving stones.",
+      "zh": "拖箱前向民宿确认最近的城门。"
+    },
+    {
+      "type": "t",
+      "pin": "应县佛宫寺释迦塔",
+      "en": "Walk around the exterior for different angles. Check which levels are open on site.",
+      "zh": "环塔看不同角度，开放楼层看现场。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Northern Wei art",
+      "zh": "北魏艺术"
+    }
+  ],
+  "sc": [
+    {
+      "type": "t",
+      "pin": "成都大熊猫繁育研究基地南大门",
+      "en": "Match the entrance on your booking. Choose one enclosure group first and follow keeper notices.",
+      "zh": "核对预约入口，先选一组兽舍，按园方提示走。"
+    },
+    {
+      "type": "w",
+      "pin": "成都人民公园鹤鸣茶社",
+      "en": "Choose your tea before sitting down and check how refills work.",
+      "zh": "先选茶再入座，问清续水方式。"
+    },
+    {
+      "type": "t",
+      "pin": "乐山大佛景区北门",
+      "en": "Choose a close walk or a boat view. Confirm stair access or sailing conditions before paying.",
+      "zh": "近看走步道，全景选船，买票前查栈道或航班。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Sichuan art and craft",
+      "zh": "巴蜀工艺"
+    }
+  ],
+  "tj": [
+    {
+      "type": "w",
+      "pin": "天津津湾广场",
+      "en": "Walk toward Jiefang Bridge for the station skyline. Note which bank your pickup is on.",
+      "zh": "往解放桥看车站天际线，约车标明河岸。"
+    },
+    {
+      "type": "w",
+      "pin": "天津民园广场",
+      "en": "Use Minyuan Square as a loop base and pick two avenues on foot.",
+      "zh": "民园广场起步，选两条街走环线。"
+    },
+    {
+      "type": "w",
+      "pin": "天津古文化街天后宫",
+      "en": "Start at the temple area and compare craft stalls before buying.",
+      "zh": "天后宫一带起步，手作先比较再买。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Port history",
+      "zh": "港口历史"
+    }
+  ],
+  "xz": [
+    {
+      "type": "t",
+      "pin": "拉萨布达拉宫",
+      "en": "Confirm travel permissions and your entry window with your operator before setting the day’s pace.",
+      "zh": "先向接待方确认出行手续及入场时段。"
+    },
+    {
+      "type": "w",
+      "pin": "拉萨八廓街",
+      "en": "Follow the clockwise flow and keep shop stops clear of the pilgrimage path.",
+      "zh": "顺时针随人流走，停留时让开转经道。"
+    },
+    {
+      "type": "m",
+      "pin": "羊卓雍措岗巴拉山口",
+      "en": "Confirm the agreed viewpoint with your operator. Keep a poor-visibility alternative.",
+      "zh": "与接待方确认观景点，准备低能见度备选。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Tibetan material culture",
+      "zh": "藏地器物"
+    }
+  ],
+  "xj": [
+    {
+      "type": "w",
+      "pin": "乌鲁木齐新疆国际大巴扎",
+      "en": "Set a meeting point by a marked entrance. Agree on the clock time with your driver.",
+      "zh": "在有编号的入口碰面，和司机确认时间。"
+    },
+    {
+      "type": "v",
+      "pin": "喀什古城东门",
+      "en": "Start at the east gate and choose a craft lane. Ask before entering a courtyard.",
+      "zh": "东门起步选手作巷，入院先问。"
+    },
+    {
+      "type": "m",
+      "pin": "阜康天山天池游客中心",
+      "en": "Allow time for the uphill shuttle and check the final bus before taking a lakeside walk.",
+      "zh": "预留上山接驳时间，湖边散步前查末班车。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Silk Road textiles",
+      "zh": "丝路织物"
+    }
+  ],
+  "yn": [
+    {
+      "type": "v",
+      "pin": "丽江古城大水车",
+      "en": "Start at the water wheels and save the nearest road to your hotel before entering the lanes.",
+      "zh": "大水车起步，进巷前保存酒店最近车行路。"
+    },
+    {
+      "type": "w",
+      "pin": "大理洱海生态廊道龙龛码头",
+      "en": "Pick a short lakeshore section and check bike return rules before heading out.",
+      "zh": "龙龛选一小段湖岸，问清还车规则。"
+    },
+    {
+      "type": "m",
+      "pin": "昆明石林风景区游客中心",
+      "en": "Check the walking loop at the visitor centre and mark the exit before entering the rocks.",
+      "zh": "游客中心先看环线，进石林前记下出口。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Bronzes of ancient Dian",
+      "zh": "古滇青铜器"
+    }
+  ],
+  "zj": [
+    {
+      "type": "w",
+      "pin": "杭州西湖断桥残雪",
+      "en": "Walk the Bai Causeway toward Gushan. Pick an exit before committing to more lakeshore.",
+      "zh": "断桥沿白堤走向孤山，再决定是否继续绕湖。"
+    },
+    {
+      "type": "v",
+      "pin": "杭州龙井村",
+      "en": "Ask for the price per cup and separately per weight before tasting tea.",
+      "zh": "品茶前分清杯价和按重量买茶的价格。"
+    },
+    {
+      "type": "t",
+      "pin": "宁波天一阁博物院",
+      "en": "Allow time for the garden courtyards. Check which library spaces are accessible.",
+      "zh": "给庭院留时间，藏书楼开放区域现场确认。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Confirm Gushan or Zhijiang before leaving",
+      "zh": "先分清孤山馆与之江馆"
+    }
+  ],
+  "hk": [
+    {
+      "type": "b",
+      "pin": "尖沙咀天星碼頭",
+      "en": "Choose Central or Wan Chai before joining a queue. Check your arrival pier for the next walk.",
+      "zh": "先选中环或湾仔再排队，按到达码头接步行。"
+    },
+    {
+      "type": "w",
+      "pin": "香港山頂盧吉道",
+      "en": "Check visibility before taking Lugard Road. Leave time for the return queue.",
+      "zh": "上卢吉道前看能见度，预留回程排队。"
+    },
+    {
+      "type": "w",
+      "pin": "旺角通菜街",
+      "en": "Pick one market street and save your MTR exit as the meeting point.",
+      "zh": "选一条市集街，以港铁出口为集合点。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Harbour views and Hong Kong artists",
+      "zh": "维港景观与香港艺术"
+    }
+  ],
+  "mo": [
+    {
+      "type": "w",
+      "pin": "澳門議事亭前地",
+      "en": "Walk from the square toward the Ruins of St Paul’s. Expect an uphill finish.",
+      "zh": "从广场往大三巴走，后段有上坡。"
+    },
+    {
+      "type": "t",
+      "pin": "澳門媽閣廟",
+      "en": "Start at the lower courtyard and choose how far to climb before continuing along the waterfront.",
+      "zh": "从下院开始，按体力爬坡，再沿水边走。"
+    },
+    {
+      "type": "v",
+      "pin": "澳門路環聖方濟各聖堂",
+      "en": "Use the chapel square as your meeting point and check the bus back before dinner.",
+      "zh": "教堂前地集合，晚餐前查回程巴士。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "The city’s trading past",
+      "zh": "澳门商贸史"
+    }
+  ],
+  "tw": [
+    {
+      "type": "w",
+      "pin": "台北士林夜市",
+      "en": "Start around Jiantan station and share small dishes. Agree on an exit to meet again.",
+      "zh": "剑潭站附近起步，小份分食，约好出口集合。"
+    },
+    {
+      "type": "w",
+      "pin": "台南孔廟",
+      "en": "Link the temple and Fuzhong Street for a short walk with snack stops.",
+      "zh": "孔庙接府中街，边走边吃。"
+    },
+    {
+      "type": "m",
+      "pin": "嘉義阿里山國家森林遊樂區",
+      "en": "Separate the journey up from Chiayi from travel within the forest. Check each connection.",
+      "zh": "分开查嘉义上山交通和森林内接驳。"
+    },
+    {
+      "type": "t",
+      "pin": "",
+      "en": "Chinese painting and objects",
+      "zh": "书画与器物"
+    }
+  ]
+}

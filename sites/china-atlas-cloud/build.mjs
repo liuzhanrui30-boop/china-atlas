@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 const app = resolve(process.argv[4] ?? 'app');
 const requireApp = createRequire(resolve(app,'package.json'));
 const esbuild = requireApp(requireApp.resolve('esbuild',{paths:[requireApp.resolve('tsx')]}));
+const tags=JSON.parse(readFileSync(resolve(app,'server/mediaTags.json'),'utf8'));
 const gateway = esbuild.buildSync({
   entryPoints:[resolve(app,'server/cloud.mjs')],bundle:true,platform:'browser',
   target:'es2022',format:'iife',globalName:'AtlasGateway',minify:true,write:false,
@@ -46,5 +47,5 @@ self.addEventListener('fetch', event => {
 });`, types['.js']);
 
 mkdirSync('dist/server', { recursive: true });
-writeFileSync('dist/server/index.js', gateway+'\nconst ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
+writeFileSync('dist/server/index.js', gateway+'\nconst MEDIA_TAGS = '+JSON.stringify(tags)+';\nconst ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
   JSON.stringify([...files]) + ');\n' + readFileSync('worker.mjs', 'utf8'));

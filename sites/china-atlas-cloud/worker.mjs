@@ -1,5 +1,5 @@
 const adminPath = '/manage';
-const itemPath = /^\/(media|inbox|unpublish)\/([a-f0-9-]{36})$/;
+const itemPath = /^\/(media|inbox|unpublish|visibility)\/([a-f0-9-]{36})$/;
 const encoder = new TextEncoder();
 const headers = {
   'Cache-Control': 'private, no-store',
@@ -100,7 +100,7 @@ async function publish(request, url, env) {
   const id = crypto.randomUUID();
   await env.BUCKET.put(id, data, { httpMetadata: { contentType: result.mime } });
   try {
-    await env.DB.prepare('INSERT INTO media VALUES (?, ?, ?, ?, ?, ?, ?)')
+    await env.DB.prepare('INSERT INTO media(id,city,author,title,kind,mime,created) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .bind(id, ...fields, result.kind, result.mime, new Date().toISOString()).run();
   } catch (failure) {
     await env.BUCKET.delete(id);
@@ -108,8 +108,8 @@ async function publish(request, url, env) {
   }
   return json({ id }, 201);
 }
-async function uploaded(request, env, id) {
-  const record = await env.DB.prepare('SELECT mime FROM media WHERE id=?').bind(id).first();
+async function uploaded(request, env, id, publicOnly=false) {
+  const record = await env.DB.prepare('SELECT mime FROM media WHERE id=?'+(publicOnly?' AND public_tag IS NOT NULL':'')).bind(id).first();
   if (!record) return invalid(404);
   const range = request.headers.get('Range');
   const file = request.method === 'HEAD'
@@ -174,6 +174,23 @@ export default {
       const admin = identifiedOwner || matches(readCookie(request, 'atlas_admin'), env.ATLAS_ADMIN_KEY);
       const invited = matches(readCookie(request, 'atlas_invite'), env.ATLAS_INVITE);
       const invite = pathname === '/' && method === 'GET' && matches(url.searchParams.get('invite'), env.ATLAS_INVITE);
+      if (method==='GET' && pathname==='/manage/places' && admin) return json(MEDIA_TAGS);
+      if (pathname==='/public/media' || pathname.startsWith('/public/media/')) {
+        const cors={'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'Content-Length, Content-Range, Accept-Ranges'};
+        if(method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Headers':'range','Access-Control-Allow-Methods':'GET, HEAD, OPTIONS'}});
+        if(!['GET','HEAD'].includes(method))return invalid(405);
+        if(pathname==='/public/media'){
+          const tag=url.searchParams.get('tag');
+          const q='SELECT id,city,author,title,kind,created,public_tag AS tag FROM media WHERE public_tag IS NOT NULL';
+          const query=tag?env.DB.prepare(q+' AND public_tag=? ORDER BY created DESC LIMIT 60').bind(tag):env.DB.prepare(q+' ORDER BY created DESC LIMIT 500');
+          return Response.json((await query.all()).results,{headers:{...headers,...cors}});
+        }
+        const id=pathname.slice('/public/media/'.length);
+        if(!/^[a-f0-9-]{36}$/.test(id))return invalid(404);
+        const file=await uploaded(request,env,id,true);
+        for(const [name,value] of Object.entries(cors))file.headers.set(name,value);
+        return file;
+      }
       if (method === 'GET' && pathname === adminPath) return admin ? page(ADMIN_HTML) : login();
       if (method === 'POST' && pathname === adminPath + '/login' && sameOrigin(request, url)) {
         const bytes = await body(request, 256);
@@ -195,6 +212,12 @@ export default {
             await env.DB.prepare('DELETE FROM inbox WHERE id=?').bind(item[2]).run();
             return json({ removed: true });
           }
+          if(item?.[1]==='visibility'){
+            const tag=url.searchParams.get('tag');
+            if(!tag || (tag!=='private' && !Object.hasOwn(MEDIA_TAGS,tag)))return invalid();
+            const changed=await env.DB.prepare('UPDATE media SET public_tag=? WHERE id=?').bind(tag==='private'?null:tag,item[2]).run();
+            return changed.meta.changes?json({ok:true}):invalid(404);
+          }
           if (item?.[1] === 'unpublish') {
             await env.DB.prepare('DELETE FROM media WHERE id=?').bind(item[2]).run();
             await env.BUCKET.delete(item[2]);
@@ -213,10 +236,10 @@ export default {
       }
       if (method !== 'GET' && method !== 'HEAD') return invalid(405);
       if (pathname === '/api/guide') return json({ schema: 1, version: '2026-12-10.001', places: {} });
-      if (pathname === '/api/media') return json((await env.DB.prepare('SELECT id,city,author,title,kind,created FROM media ORDER BY created DESC LIMIT 1000').all()).results);
+      if (pathname === '/api/media') return json((await env.DB.prepare('SELECT id,city,author,title,kind,created,public_tag AS tag FROM media ORDER BY created DESC LIMIT 1000').all()).results);
       if (pathname === '/api/inbox' && admin) return json((await env.DB.prepare('SELECT * FROM inbox ORDER BY submitted DESC LIMIT 500').all()).results);
       if (item?.[1] === 'media') return await uploaded(request, env, item[2]);
-      if (/^\/assets\/assets\/(cities|sights)\/[a-z0-9-]+\.[a-f0-9]+\.jpg$/.test(pathname)) {
+      if (/^\/assets\/assets\/(cities|sights|regions)\/[a-z0-9-]+\.[a-f0-9]+\.(jpg|png|mp4)$/.test(pathname)) {
         return Response.redirect('https://liuzhanrui30-boop.github.io/china-atlas'+pathname,302);
       }
       const route=/^\/(trips|assistant|toolkit|plan|routes|journals|city|place|region)(\/[^/]+)?\/?$/.test(pathname);
