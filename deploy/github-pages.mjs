@@ -11,6 +11,7 @@ if (!base || !/^\/[a-zA-Z0-9._-]+$/.test(base)) throw new Error('Set EXPO_PUBLIC
 const output = resolve('dist/github-pages');
 const title = resolve(output, 'index.html');
 const index = await readFile(title, 'utf8');
+if(index.includes('offline-register.js'))throw new Error('Pages was already processed. Run pnpm export:pages to rebuild from a clean Expo export.');
 if (!index.includes('src="' + base + '/_expo/')) throw new Error('Expo export is missing the GitHub Pages path prefix.');
 const root=base+'/';
 const shell = index.replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
@@ -21,6 +22,7 @@ const shell = index.replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=c
 <style>body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid #006add;outline-offset:2px}#boot{display:grid;place-content:center;justify-items:center;gap:10px;color:#1d344e;font:640 19px -apple-system,system-ui;height:100%;letter-spacing:-.4px}#boot img{border-radius:18px}</style></head>`)
   .replace('<div id="root"></div>',`<div id="root"><div id="boot" role="status"><img alt="" src="${root}atlas.png" width="70" height="70">China Atlas</div></div>`)
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>');
+if((shell.match(/offline-register\.js/g)||[]).length!==1 || (shell.match(/rel="manifest"/g)||[]).length!==1)throw new Error('Expected a single registration script and web manifest.');
 const regionCities = [...Object.keys(browseCities), ...regions.flatMap(region => region.cities)];
 const routes = [
   ...Object.values(cities).map(city => ({ name: 'routes', city: city.id })),
