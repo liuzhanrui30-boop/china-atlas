@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src https://china-atlas-trip.liuzhanrui30.chatgpt.site; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>需要什么帮助？ · China Atlas</title><link rel="icon" href="../../atlas.png"><link rel="stylesheet" href="../../help.css"><script defer src="../../help.js"></script></head>
+<body data-api="https://china-atlas-trip.liuzhanrui30.chatgpt.site/api/support"><header><a href="../../"><img width="36" height="36" src="../../atlas.png" alt="">China Atlas</a><a hreflang="en" href="../">English</a></header>
+<main><div class="eyebrow">旅行助手 · 公开体验版</div>
+<h1>需要什么帮助？</h1><p class="lead">查找常见问题或提交私密留言，无需注册和邮箱。</p>
+   <nav><a href="#request">提交留言</a><a href="#lookup">查询回复</a></nav>
+   <section><h2>常见问题</h2>
+   <details><summary>离线时能用什么？</summary><p>先联网打开应用。离线可查本机路线、中文目的地卡和内置短语。网页版还可在工具箱提前下载照片。建议导出一份行程，以防浏览器清理缓存。</p></details>
+   <details><summary>能直接订房或买票吗？</summary><p>当前体验版免费。门票指引和酒店搜索会跳转至外部服务。请在对方页面确认价格、日期、证件和退改条件。已有订单请联系预订平台。</p></details>
+   <details><summary>如何找回或删除账号？</summary><p>在账号页使用私人密钥登录，在账号设置中删除云端账号及所拥有的路线。密钥无法找回，请在退出前保存。工具箱内清除数据只会抹去本机旅行记录。</p></details>
+   <details><summary>智能助手为什么不能联网？</summary><p>内置攻略无需登录。使用 DeepSeek 时，请先登录并确认可以发送最近对话和行程草稿。若网络不畅或当日额度用完，请稍后重试。</p></details>
+   </section>
+   <section><form id="request" autocomplete="off"><h2>提交留言</h2>
+   <p class="hint">仅用于产品帮助与反馈。回复需要时间。功能意向不会产生预订、订单或扣款。</p>
+   <label for="category">主题</label><select id="category"><option value="help">使用帮助</option><option value="correction">纠正攻略信息</option><option value="privacy">隐私与删除</option><option value="suggestion">其他建议</option><option value="trip-review">我想要人工行程检查</option><option value="group">我需要更多协作功能</option><option value="offline">我需要更多离线攻略</option></select>
+   <label for="message">请描述问题</label><textarea id="message" minlength="5" maxlength="1500" required placeholder="例如所在城市、使用的页面与预期结果。"></textarea>
+   <small>5 至 1500 字，请勿填写姓名、证件号、住址、支付信息或私人密钥。</small>
+   <label class="agree"><input id="agree" type="checkbox" required><span>同意提交主题及留言，用于处理反馈和改进产品。留言 30 天后到期。 <a href="../../privacy/zh/" target="_blank" rel="noreferrer">隐私说明</a></span></label>
+   <button type="submit">提交留言</button></form></section>
+   <section><form id="lookup" autocomplete="off"><h2>查询回复</h2>
+   <p role="status" id="status"></p>
+   <label for="receipt">私人回执</label><input id="receipt" type="text" maxlength="70" autocomplete="off" spellcheck="false" autocapitalize="none" required placeholder="粘贴 64 位回执">
+   <p class="hint">持有回执的人可查看或删除留言。请在离开页面前复制并保存。</p>
+   <div class="row"><button type="submit">查询回复</button><button type="button" class="secondary" id="clear">清空此页</button></div>
+   <div id="ticket" hidden><h3>你的留言</h3><p id="question"></p><h3>回复</h3><p id="answer"></p><p class="hint" id="expires"></p>
+   <div class="row"><button id="copy" type="button">复制回执</button><button class="remove" id="delete" type="button">删除留言</button></div></div></form>
+   <noscript>请打开 JavaScript 以提交和查询留言。</noscript></section></main>
+<footer><a href="../../">打开应用</a><a href="../../support/zh/">帮助中心</a><a href="../../privacy/zh/">隐私说明</a></footer>
+</body></html>

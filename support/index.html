@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src https://china-atlas-trip.liuzhanrui30.chatgpt.site; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>How can we help? · China Atlas</title><link rel="icon" href="../atlas.png"><link rel="stylesheet" href="../help.css"><script defer src="../help.js"></script></head>
+<body data-api="https://china-atlas-trip.liuzhanrui30.chatgpt.site/api/support"><header><a href="../"><img width="36" height="36" src="../atlas.png" alt="">China Atlas</a><a hreflang="zh-CN" href="zh/">中文</a></header>
+<main><div class="eyebrow">Travel companion · Public preview</div>
+<h1>How can we help?</h1><p class="lead">Get answers or leave a private message. No account or email needed.</p>
+   <nav><a href="#request">Send a request</a><a href="#lookup">Check a reply</a></nav>
+   <section><h2>Quick answers</h2>
+   <details><summary>What works offline?</summary><p>Open the app online first. Review saved routes, Chinese destination cards and built-in phrases offline. In the web app, use Toolkit to save photos in advance. Keep an exported copy of your itinerary in case your browser clears storage.</p></details>
+   <details><summary>Can I book a room or a ticket here?</summary><p>China Atlas is free in this preview. Ticket links and hotel searches take you to external services. Confirm prices, dates, documents and refund conditions there. Contact the booking provider about an existing order.</p></details>
+   <details><summary>How do I recover or delete an account?</summary><p>Sign in using your private key under Account. Open account settings to delete the cloud account and its owned route. Keys cannot be recovered. If signed in, save the key before leaving. Clearing data in Toolkit only erases local travel records.</p></details>
+   <details><summary>Why is the assistant offline?</summary><p>The built-in guide works without sign-in. For DeepSeek, sign in and approve sharing your recent messages and draft. Check your network or try later if the daily allowance has been used.</p></details>
+   </section>
+   <section><form id="request" autocomplete="off"><h2>Send a request</h2>
+   <p class="hint">For app support and feedback only. Responses are not immediate. Feature requests do not create bookings, orders or charges.</p>
+   <label for="category">Topic</label><select id="category"><option value="help">Using the app</option><option value="correction">Report inaccurate information</option><option value="privacy">Privacy or deletion</option><option value="suggestion">Other feedback</option><option value="trip-review">I would like a trip review</option><option value="group">I need more group tools</option><option value="offline">I need more offline guides</option></select>
+   <label for="message">What happened?</label><textarea id="message" minlength="5" maxlength="1500" required placeholder="Tell us the city, screen and what you expected."></textarea>
+   <small>5–1,500 characters. Leave out names, passport numbers, addresses, payment details and private codes.</small>
+   <label class="agree"><input id="agree" type="checkbox" required><span>I agree to share this topic and message for support and product improvement. Requests expire in 30 days. <a href="../privacy/" target="_blank" rel="noreferrer">Privacy</a></span></label>
+   <button type="submit">Send privately</button></form></section>
+   <section><form id="lookup" autocomplete="off"><h2>Check a reply</h2>
+   <p role="status" id="status"></p>
+   <label for="receipt">Private receipt</label><input id="receipt" type="text" maxlength="70" autocomplete="off" spellcheck="false" autocapitalize="none" required placeholder="Paste your 64-character receipt">
+   <p class="hint">Anyone with the receipt can view or delete the request. Copy it before leaving this page.</p>
+   <div class="row"><button type="submit">Check reply</button><button type="button" class="secondary" id="clear">Clear this screen</button></div>
+   <div id="ticket" hidden><h3>Your message</h3><p id="question"></p><h3>Response</h3><p id="answer"></p><p class="hint" id="expires"></p>
+   <div class="row"><button id="copy" type="button">Copy receipt</button><button class="remove" id="delete" type="button">Delete request</button></div></div></form>
+   <noscript>Enable JavaScript to send and check requests.</noscript></section></main>
+<footer><a href="../">Open China Atlas</a><a href="../support/">Support</a><a href="../privacy/">Privacy</a></footer>
+</body></html>
