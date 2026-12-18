@@ -1,136 +1,231 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslate, useLanguage, toChinese } from './language';
 import { AtlasMap } from './AtlasMap';
-import { cities, cityIds, type Place } from './catalog';
-import { normalize, searchAtlas } from './discovery';
+import { cities, type CityId, cityIds, type Place } from './catalog';
+import { normalize, searchAtlas, suggestedTools, corrections, type Shortcut } from './discovery';
 import type { Favorites } from './favorites';
 import { SightArt } from './SightArt';
 import { GroupedList, ListRow } from './ui';
 import { cityPhotos } from './cityPhotos';
-import { templates, tripRoute, type RouteTemplate, type Trip } from './planner';
+import { formatDate, templatePreferences, templates, tripRoute, type RouteTemplate, type Trip } from './planner';
 import { tripMoment } from './journey';
 import { regions } from './regions';
-import {regionHit} from './regional';
-import { RouteCard } from './RoutesPage';
-import { Button, common, Icon, palette, Panel, radius, Sheet, spacing, T, type IconName } from './ui';
+import {regionIdeas,regionHit} from './regional';
+import { routeCover } from './RoutesPage';
+import { Button, common, depth, Icon, IconButton, PhotoShade, palette, Panel, radius, Sheet, T, type IconName } from './ui';
 
-const preparation: { label: string; icon: IconName }[] = [
-  { label: 'Visa', icon: 'globe' }, { label: 'Payments', icon: 'wallet' }, { label: 'Mobile data', icon: 'offline' },
+
+const preparation: { label: string; detail: string; color: string; icon: IconName }[] = [
+  { label: 'Entry requirements', detail:'Passports and visas', color:'#407EEE', icon:'globe' },
+  { label: 'Payments', detail:'Cards, Alipay and WeChat', color:'#18A476', icon:'wallet' },
+  { label: 'Mobile data', detail:'SIMs, eSIMs and roaming', color:'#875BD7', icon:'phone' },
 ];
 
-export function Explore({ compact, onCity, onRegion, onSearch, onTemplate, onRoutes, onVisa, onPayments, onConnectivity, trip, tripName, onResume }: {
-  onResume: () => void;
+function RoundControl({icon,label,onPress,selected,small=false,disabled}: {
+  icon:IconName;label:string;onPress:()=>void;selected?:boolean;small?:boolean;disabled?:boolean;
+}) {
+  const t = useTranslate();
+  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} aria-pressed={selected} onPress={onPress} disabled={disabled}
+    style={({pressed})=>[styles.round,(pressed||disabled) && {opacity:.56}]}>
+    <View style={[styles.bubble,small && {width:32,height:32}]}>
+      <Icon name={icon} filled={selected} size={small?17:20} color={selected?'#DA364E':palette.ink}/>
+    </View>
+  </Pressable>;
+}
+const highlights: CityId[] = ['beijing','shanghai','zhangjiajie','chengdu','guilin','xian','lijiang','chongqing'];
+const showcase = [...new Set([...highlights, ...cityIds])];
+
+export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate, onRoutes, onVisa, onPayments, onConnectivity,
+  trip, tripName, onResume, favorites, onFavorite, onSaved, onPlan }: {
+  memory:{selection:number;card:number};onResume: () => void; favorites: Favorites; onFavorite: (id:string)=>void; onSaved:()=>void; onPlan:()=>void;
   compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; tripName?: string;
-  onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onRoutes: () => void;
+  onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onRoutes: (index?:number) => void;
   onVisa: () => void; onPayments: () => void; onConnectivity: () => void;
 }) {
   const t = useTranslate();
+  const lang = useLanguage();
+  const zh = lang === 'zh';
   const actions = [onVisa, onPayments, onConnectivity];
-  const [lastCard, setLastCard] = useState(0);
-  const { width } = useWindowDimensions();
-  const classic = templates[0]!;
-  const route = trip ? tripRoute(trip.preferences) : classic.cities;
+  const [lastCard, setLastCard] = useState(memory.card);
+  const [atEnd, setEnd] = useState(false);
+  const [selected,select]=useState(memory.selection);
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { width, height, fontScale } = useWindowDimensions();
+  const mobile = compact || fontScale > 1.25;
+  const tiny = width < 365;
+  const inset = tiny ? 12 : mobile ? 18 : 34;
+  const cardWidth = Math.round(Math.min(390, Math.max(335, width * .276)));
+  const cityWidth = mobile ? Math.min(206,Math.round(width*.435)) : Math.round(Math.min(241, Math.max(180, (width-inset*2-80)/5.35)));
+  const stride = cityWidth + (mobile?12:16);
+  const count = Math.max(1,Math.floor((width-inset*2)/stride));
   const today = trip && tripMoment(trip);
-  const traveling = today?.phase === 'travel';
-  const photo = traveling ? trip!.days[today.index]!.city : route[0]!;
-  const primary = traveling ? 'Open today' : trip ? 'View itinerary' : 'Plan this route';
-  return <View style={{ gap: compact ? 14 : 22 }}>
-    <View style={[styles.intro, compact && { flexDirection: 'column', alignItems: 'stretch' }]}>
-      {!compact && <T kind="title">Explore China</T>}
-      <Pressable accessibilityRole="button" onPress={onSearch} style={styles.search}>
-        <Icon name="search" /><T>Search China</T><T kind="small" numberOfLines={1} style={{ flexShrink: 1 }}>· Cities, sights & food</T>
-      </Pressable>
-    </View>
-    <View style={{ flexDirection: compact ? 'column' : 'row', gap: compact ? 8 : 20 }}>
-      <View style={!compact && { flex: 1 }}>
-        <AtlasMap compact={compact} onCity={onCity} onRegion={onRegion} trip={trip} tripName={tripName} />
-      </View>
-      <View style={[styles.feature, !compact && { width: 318 }]}>
-        {!compact && <Image source={cityPhotos[photo]} style={{ height: 202, width: '100%' }} />}
-        <View style={{ gap: compact ? 10 : 15, padding: compact ? 12 : 20 }}>
-          <View style={common.row}>
-            {compact && <Image source={cityPhotos[photo]} style={{ width: 56, height: 52, borderRadius: 9 }} />}
-            <View style={{ flex: 1, gap: 4 }}>
-              <T kind="label">{trip ? traveling ? 'Today' : 'My trip' : 'First trip to China'} · {trip?.days.length ?? classic.days} {(trip?.days.length === 1) ? 'day' : 'days'}</T>
-              <T kind={compact ? 'card' : 'heading'}>{traveling ? cities[photo].name : route.map(id => t(cities[id].name)).join(' → ')}</T>
-            </View>
-          </View>
-          {!compact && <T>{trip ? trip.preferences.start + ' → ' + trip.days.at(-1)!.date : classic.description}</T>}
-          <View style={{ flexDirection: compact ? 'row' : 'column', gap: 8, alignItems: 'stretch' }}>
-            <Button style={[{ alignSelf: 'stretch', paddingHorizontal: 8 }, compact && { flex: 1 }]}
-              onPress={trip ? onResume : () => onTemplate(classic)}>{primary}</Button>
-            <Button mode="soft" style={[{ alignSelf: 'stretch', paddingHorizontal: 8 }, compact && { flex: 1 }]} onPress={onRoutes}>Compare routes</Button>
-          </View>
+  const withTrip = trip && today?.phase !== 'past';
+  const selection=Math.min(selected,templates.length-(withTrip?0:1));
+  useEffect(()=>{
+    if(!memory.card)return;
+    const id=requestAnimationFrame(()=>strip.current?.scrollTo({x:memory.card*stride,animated:false}));
+    return ()=>cancelAnimationFrame(id);
+  },[stride]);
+  const showingTrip = !!withTrip && selection === 0;
+  const chosen = showingTrip ? trip : undefined;
+  const index = Math.max(0, selection - (withTrip ? 1 : 0));
+  const template = templates[index]!;
+  const preview = tripRoute(templatePreferences(template));
+  const route = chosen ? tripRoute(chosen.preferences) : preview;
+  const traveling = !!chosen && today?.phase === 'travel';
+  const photoCity = traveling ? chosen.days[today.index]!.city : route[0]!;
+  const primary = traveling ? 'Open today' : chosen ? 'View itinerary' : 'Plan this route';
+  const options = templates.length + (withTrip?1:0);
+  const change = (step:number)=>{memory.selection=(selection+step+options)%options;select(memory.selection)};
+  const days = chosen?.days.length ?? template.days;
+  const heading = chosen ? (traveling ? t(cities[photoCity].name) : t('My trip')) :
+    index === 0 ? t('Classic China') : t(template.name);
+  const frame = mobile ? Math.min(524, Math.max(tiny?303:345, height*.496)) :
+    Math.max(514,Math.min(Math.round(height*.61),Math.round(width*.47),684));
+  const feature = <View style={[styles.feature, mobile
+    ? {marginHorizontal:tiny?10:16,marginTop:-6,alignSelf:'center',maxWidth:660,width:width-(tiny?20:32)}
+    : {position:'absolute',width:cardWidth,right:30,top:'50%',transform:[{translateY:'-50%'}]}]}>
+    <View style={[styles.photoTop,{height:mobile ? Math.min(188,Math.max(tiny?113:137,Math.round(height*.17))) : Math.round(frame*.44)}]}>
+      <Image source={chosen ? cityPhotos[photoCity] : routeCover(template)} resizeMode="cover"
+        style={styles.fill} key={selection}/>
+      <PhotoShade id="route-light" strong />
+      <View style={styles.overlayControls}>
+        <View style={styles.duration}><Icon name="calendar" color={palette.ink} size={15}/>
+          <T kind="label" style={{color:palette.ink}}>{days} {days===1?'day':'days'}</T>
+        </View>
+        <View style={{flexDirection:'row'}}>
+          <RoundControl label="Previous route" icon="back" onPress={()=>change(-1)}/>
+          <RoundControl label="Next route" icon="chevron" onPress={()=>change(1)}/>
         </View>
       </View>
+      <View style={{paddingHorizontal:mobile?17:22,paddingBottom:mobile?12:19,gap:3}}>
+        {(!mobile || traveling) && <T kind="label" style={styles.eyebrow}>{chosen ? traveling ? 'Today' : 'Coming up' : 'Featured route'}</T>}
+        <T raw kind="heading" numberOfLines={2} style={[styles.white,{fontSize:mobile?24:30,lineHeight:mobile?28:35,letterSpacing:-.7}]}>{heading}</T>
+      </View>
     </View>
-    <View style={styles.section}>
-      <T kind="heading">Popular destinations</T>
-      <ScrollView horizontal contentContainerStyle={styles.carousel} scrollEventThrottle={100}
-        onScroll={event => { const offset = event.nativeEvent.contentOffset.x; setLastCard(n => Math.max(n, Math.ceil(offset / 232))); }}>
-        {cityIds.map((id, index) => {
+    <View style={{gap:mobile?10:14,paddingTop:mobile?12:19,paddingBottom:mobile?14:17,paddingHorizontal:mobile?(tiny?11:15):22}}>
+      <View style={[common.wrap,{gap:mobile?5:7}]}>
+        {route.map((city,i)=><View key={city+i} style={{flexDirection:'row',alignItems:'center',gap:mobile?5:7}}>
+          {i>0 && <Icon name="right" size={mobile?14:16} color={palette.muted}/>}
+          <Pressable hitSlop={5} accessibilityRole="button" onPress={()=>onCity(city)} style={({pressed})=>pressed&&{opacity:.6}}>
+            <T kind="card" style={{fontSize:mobile?15:17,lineHeight:23}}>{cities[city].name}</T>
+          </Pressable>
+        </View>)}
+      </View>
+      {(!mobile||!!chosen) && <T numberOfLines={3} style={{fontSize:15,lineHeight:22}}>
+        {chosen ? formatDate(chosen.preferences.start,false,lang)+' – '+formatDate(chosen.days.at(-1)!.date,false,lang) : template.description}
+      </T>}
+      <View style={{flexDirection:mobile?'row':'column',gap:mobile?7:2}}>
+        <Button style={[{alignSelf:'stretch',paddingHorizontal:5}, mobile&&{flex:1}]}
+          onPress={chosen?onResume:()=>onTemplate(template)}>{primary}</Button>
+        <Button mode={mobile?'soft':'plain'} style={[{alignSelf:'stretch',paddingHorizontal:4},mobile&&{flex:1}]}
+          onPress={()=>onRoutes(showingTrip?undefined:index)}>Compare routes</Button>
+      </View>
+    </View>
+  </View>;
+  return <View style={{gap:mobile?19:24}}>
+    <View>
+      <AtlasMap compact={mobile} onCity={onCity} onRegion={onRegion} trip={chosen} preview={preview}
+        onSearch={onSearch} height={frame} insetRight={mobile?0:cardWidth+38}/>
+      {feature}
+    </View>
+    <View style={{gap:mobile?8:14,maxWidth:1512,width:'100%',alignSelf:'center'}}>
+      <View style={[common.row,{paddingHorizontal:inset,justifyContent:'space-between',flexWrap:'wrap'}]}>
+        <T kind="heading" style={{fontSize:mobile?21:27,letterSpacing:-.65,lineHeight:32}}>Explore cities</T>
+        <View style={common.row}>
+          <Button mode="plain" icon="heart" onPress={onSaved}>Favorites</Button>
+          {!mobile && <View style={{flexDirection:'row'}}>
+            <RoundControl icon="back" label="Previous cities" disabled={lastCard===0} onPress={()=>strip.current?.scrollTo({x:Math.max(0,lastCard-count)*stride,animated:true})}/>
+            <RoundControl icon="chevron" label="More cities" disabled={atEnd} onPress={()=>strip.current?.scrollTo({x:(lastCard+count)*stride,animated:true})}/>
+          </View>}
+        </View>
+      </View>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} snapToInterval={stride} decelerationRate="fast"
+        contentContainerStyle={{paddingHorizontal:inset, gap:mobile?12:16}} scrollEventThrottle={100}
+        onScroll={({nativeEvent:e})=>{
+          memory.card=Math.max(0,Math.round(e.contentOffset.x/stride));
+          setLastCard(memory.card);
+          setEnd(e.contentOffset.x + e.layoutMeasurement.width > e.contentSize.width-4);
+        }}>
+        {showcase.map((id,i)=>{
           const city = cities[id];
-          return <Pressable key={id} accessibilityRole="button" accessibilityLabel={t(city.name)}
-            onPress={() => onCity(id)} style={({ pressed }) => [styles.city, pressed && { opacity: .78 }]}>
-            {index <= lastCard + Math.ceil(width / 232) ? <Image source={cityPhotos[id]} style={styles.photo} resizeMode="cover" /> : <View style={styles.photo} />}
-            <View style={styles.cityCopy}>
-              <T raw kind="card">{city.name}</T>
-              <T raw kind="small">{city.chinese}</T>
-              <T kind="small" numberOfLines={2}>{city.subtitle}</T>
-              <T kind="label" style={{ marginTop: 'auto' }}>{city.stay}</T>
+          const marked = favorites.cities.includes(id);
+          return <View key={id} style={[styles.tile,{width:cityWidth,height:Math.round(cityWidth*(mobile?1.07:.92))}]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t(city.name)} onPress={()=>onCity(id)}
+              style={({pressed})=>[StyleSheet.absoluteFill,{justifyContent:'flex-end',padding:15},pressed&&{opacity:.8}]}>
+              {i<=lastCard+count+1 && <Image source={cityPhotos[id]} style={styles.fill} resizeMode="cover"/>}
+              <PhotoShade id={'light-'+id}/>
+              <T kind="heading" numberOfLines={1} style={[styles.white,{fontSize:mobile?19:23}]}>{city.name}</T>
+              <T raw kind="small" style={[styles.white,{opacity:.94,marginTop:2}]}>{zh?city.name:city.chinese}</T>
+            </Pressable>
+            <View style={{position:'absolute',top:5,right:5}}>
+              <RoundControl small icon="heart" label={(zh?(marked?'取消收藏':'收藏'):(marked?'Unsave ':'Save '))+t(city.name)}
+                onPress={()=>onFavorite(id)} selected={marked}/>
             </View>
-          </Pressable>;
+          </View>;
         })}
       </ScrollView>
     </View>
-    <View style={styles.section}>
-      <View style={[common.wrap, { justifyContent: 'space-between', alignItems: 'center' }]}>
-        <T kind="heading">Curated routes</T>
-        <Button mode="plain" icon="right" onPress={onRoutes}>View all 12 routes</Button>
+    <View style={{paddingHorizontal:inset,gap:13,width:'100%',maxWidth:1512,alignSelf:'center'}}>
+      <View style={[common.wrap,{justifyContent:'space-between'}]}>
+        <T kind="heading">Before you go</T>
+        <Button mode="plain" icon="plus" onPress={onPlan}>Build a trip</Button>
       </View>
-      <ScrollView horizontal contentContainerStyle={styles.carousel}>
-        {templates.slice(0, 6).map(template => <RouteCard key={template.name} template={template} width={260} onSelect={onTemplate} />)}
-        <Pressable accessibilityRole="button" onPress={onRoutes} style={styles.allRoutes}>
-          <View style={common.iconTile}><Icon name="right" /></View><T kind="card">View all 12 routes</T>
-        </Pressable>
-      </ScrollView>
-    </View>
-    <View style={styles.section}>
-      <T kind="heading">Before you go</T>
-      <View style={[styles.carousel, { gap: 8 }]}>{preparation.map(({ label, icon }, index) => <Pressable key={label} accessibilityRole="button"
-        onPress={actions[index]} style={({ pressed }) => [styles.preparation, pressed && { backgroundColor: palette.pale }]}>
-        <Icon name={icon} /><T kind="label">{label}</T>
-      </Pressable>)}</View>
+      <View style={{flexDirection:mobile?'column':'row',gap:mobile?10:16}}>
+        {preparation.map(({label,detail,icon,color},index)=><Pressable key={label} accessibilityRole="button"
+          onPress={actions[index]} style={({pressed})=>[styles.preparation,!mobile && {flex:1},pressed && {opacity:.75}]}>
+          <View style={[common.iconTile,{backgroundColor:color}]}><Icon name={icon} size={20} color="#FFF"/></View>
+          <View style={{flex:1}}><T kind="card">{label}</T><T kind="small">{detail}</T></View>
+          <Icon name="chevron" color={palette.muted} size={17}/>
+        </Pressable>)}
+      </View>
     </View>
   </View>;
 }
 
-export function Destinations({ onRegion, onCity, onClose, catalog, favorites, onPlace, onShow }: {
+export function Destinations({ initial,onQuery,onShortcut, onAsk, onFocus, onRegion, onCity, onClose, catalog, favorites, onPlace, onShow }: {
+  initial:string; onQuery:(value:string)=>void;
+  onShortcut:(topic:Shortcut)=>void; onAsk:(value:string)=>void; onFocus:(id:string,index:number)=>void;
   catalog: Place[]; favorites: Favorites; onPlace: (place: Place) => void;
   onShow: (english: string, chinese: string, pinyin: string) => void;
   onRegion: (id: string) => void; onCity: (name: string) => void; onClose: () => void;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initial);
   const [directory,setDirectory]=useState(false);
   const t = useTranslate();
   const language = useLanguage();
-  const { city, places, food, phrases } = searchAtlas(query, catalog);
+  const [limit,more]=useState(8);
+  const change=(value:string)=>{setQuery(value);onQuery(value);more(8)};
+  const results=searchAtlas(query,catalog),{city}=results;
+  const tools=suggestedTools(query);
+  const places=results.places.slice(0,limit),food=results.food.slice(0,limit),phrases=results.phrases.slice(0,limit);
   const match = normalize(query);
   const found = regions.flatMap(region => {
     const regionMatch = [region.name, region.chinese,region.signatureFood].some(name => normalize(name).includes(match)) || !!regionHit(region,match);
     const results = regionMatch ? region.cities : region.cities.filter(name => [name, toChinese(name)].some(value => normalize(value).includes(match)));
     return results.length ? [{ region, results }] : [];
   });
+  const empty=!!match&&!city&&!found.length&&!places.length&&!food.length&&!phrases.length&&!tools.length;
+  const guesses=empty?corrections(query,catalog,regions.flatMap(r=>[r.name,...r.cities])):[];
+  const total=Math.max(places.length&&results.places.length,food.length&&results.food.length,phrases.length&&results.phrases.length,match&&!city?found.length:0);
   return <Sheet title="Search China" detail="Regions, cities, sights, dishes and phrases" onClose={onClose}>
-    <TextInput autoFocus accessibilityLabel={t('Destination search')} value={query} onChangeText={setQuery}
-      placeholder={t('Try Xi’an, panda or taxi')} placeholderTextColor={palette.muted} style={common.input} />
+    <View style={common.row}>
+      <TextInput maxLength={120} autoCorrect={false} autoFocus={!initial} accessibilityLabel={t('Destination search')} value={query} onChangeText={change}
+        placeholder={t('Try Xi’an, panda or taxi')} placeholderTextColor={palette.muted} style={[common.input,{flex:1,fontSize:16}]} />
+      {!!query&&<IconButton round name="close" label="Clear search" onPress={()=>change('')}/>}
+    </View>
+    {!!tools.length&&<GroupedList>{tools.map(tool=><ListRow key={tool.topic} title={tool.label} subtitle="Toolkit" icon={tool.icon} onPress={()=>onShortcut(tool.topic)} />)}</GroupedList>}
     {!match && <SavedList {...{ favorites, catalog, onCity, onPlace }} />}
     {!!city && <GroupedList><ListRow title={city.name} subtitle="Open city guide" icon="map" onPress={() => onCity(city.id)} />
       {regions.filter(r=>r.cities.includes(city.name)).map(r=><ListRow key={r.id} title={(language==='zh'?'地区路线 · ':'Regional plan · ')+(language==='zh'?r.chinese:r.name)} icon="calendar" onPress={()=>onRegion(r.id)}/>)}</GroupedList>}
-    {!city && !found.length && !places.length && !food.length && !phrases.length && <T>No matches. Try a shorter name or a Chinese character.</T>}
-    {!match && <View style={common.wrap}>{['Forbidden City', 'Pandas', 'Great Wall', 'Taxi'].map(label =>
-      <Button key={label} mode="soft" onPress={() => setQuery(label)}>{label}</Button>)}</View>}
+    {empty&&<>
+      {guesses.length?<><T kind="card">Did you mean…</T><View style={common.wrap}>{guesses.map(name=><Button key={name} mode="soft" onPress={()=>change(name)}>{name}</Button>)}</View></>:<T>No matches. Try a shorter name or a Chinese character.</T>}
+      <Button icon="spark" onPress={()=>onAsk(query.trim())}>Ask the trip assistant</Button>
+      <T kind="small">Review your question before sending.</T>
+    </>}
+    {!match && <View style={common.wrap}>{['Forbidden City', 'Pandas', 'Great Wall', 'Taxi', 'Alipay', 'eSIM'].map(label =>
+      <Button key={label} mode="soft" onPress={() => change(label)}>{label}</Button>)}</View>}
     {!!places.length && <><T kind="heading">Places</T><GroupedList>{places.map(place =>
       <ListRow key={place.id} title={place.name} subtitle={cities[place.city].name} leading={<SightArt place={place} />} onPress={() => onPlace(place)} />)}</GroupedList></>}
     {!!food.length && <><T kind="heading">Food</T><GroupedList>{food.map(({ city, dish }) =>
@@ -140,13 +235,14 @@ export function Destinations({ onRegion, onCity, onClose, catalog, favorites, on
       <ListRow key={group + card[0]} title={card[language === 'zh' ? 1 : 0]} subtitle={group} onPress={() => onShow(...card)} />)}</GroupedList></>}
     {!match && <Button mode="outline" icon="map" onPress={()=>setDirectory(!directory)}>{language==='zh'?(directory?'收起地区目录':'浏览全部 34 个地区'):(directory?'Hide directory':'Browse all 34 regions')}</Button>}
     {!match && directory && <View style={common.wrap}>{regions.map(r=><Button key={r.id} mode="soft" onPress={()=>onRegion(r.id)}>{r.name}</Button>)}</View>}
-    {!!match && !city && found.map(({ region, results }) => <Panel key={region.id}>
+    {!!match && !city && found.slice(0,limit).map(({ region, results }) => <Panel key={region.id}>
       <Pressable accessibilityRole="button" onPress={() => onRegion(region.id)} style={[common.row, { minHeight: 44, justifyContent: 'space-between' }]}>
         <T kind="card">{region.name} {language === 'en' && <T raw kind="small">{region.chinese}</T>}</T><Icon name="chevron" size={16} />
       </Pressable>
-      {!!regionHit(region,match)&&<Button mode="soft" icon="pin" onPress={()=>onRegion(region.id)}>{regionHit(region,match)!.name}</Button>}
+      {!!regionHit(region,match)&&<Button mode="soft" icon="pin" onPress={()=>onFocus(region.id,regionIdeas(region).choices.findIndex(v=>v.name===regionHit(region,match)?.name))}>{regionHit(region,match)!.name}</Button>}
       <View style={common.wrap}>{results.map(name => <Button key={name} mode="soft" onPress={() => onCity(name)}>{name}</Button>)}</View>
     </Panel>)}
+    {total>limit&&<Button mode="soft" onPress={()=>more(limit+16)}>Show more results</Button>}
   </Sheet>;
 }
 
@@ -165,17 +261,15 @@ export function SavedList({ favorites, catalog, onCity, onPlace }: {
 }
 
 const styles = StyleSheet.create({
-  feature: { overflow: 'hidden', backgroundColor: palette.paper, borderRadius: radius.card, borderWidth: 1, borderColor: palette.line },
-  intro: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', justifyContent: 'space-between' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: radius.group, minHeight: 48,
-    paddingHorizontal: spacing.sm, minWidth: 270, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line },
-  section: { gap: spacing.xs },
-  carousel: { flexDirection: 'row', gap: spacing.sm, paddingBottom: spacing.xs },
-  city: { width: 216, borderWidth: 1, borderColor: palette.line, borderRadius: radius.card, backgroundColor: palette.paper, overflow: 'hidden' },
-  photo: { width: '100%', height: 124, borderRadius: radius.image, backgroundColor: palette.tint },
-  cityCopy: { flex: 1, padding: spacing.sm, gap: 4 },
-  allRoutes: { width: 176, padding: spacing.sm, borderRadius: radius.card, borderWidth: 1, borderColor: palette.line,
-    justifyContent: 'center', gap: spacing.xs, backgroundColor: palette.paper },
-  preparation: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 4,
-    borderRadius: radius.group, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.paper },
+  fill:{...StyleSheet.absoluteFill,width:'100%',height:'100%',backgroundColor:'#DCE6F2'},
+  feature:{...depth.float,overflow:'hidden',backgroundColor:palette.paper,borderRadius:25},
+  photoTop:{backgroundColor:palette.forest,justifyContent:'space-between',overflow:'hidden'},
+  overlayControls:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:8,paddingLeft:15,paddingRight:9},
+  duration:{...depth.glass,borderRadius:18,minHeight:34,paddingHorizontal:12,gap:6,alignItems:'center',flexDirection:'row'},
+  round:{width:44,height:44,alignItems:'center',justifyContent:'center'},
+  bubble:{...depth.glass,...depth.card,width:36,height:36,borderRadius:21,alignItems:'center',justifyContent:'center'},
+  white:{color:'#FFF',textShadowColor:'rgba(0,0,0,.2)',textShadowRadius:3,textShadowOffset:{width:0,height:1}},
+  eyebrow:{color:'#FFF',fontWeight:'600',fontSize:13,letterSpacing:.4},
+  tile:{borderRadius:radius.card,overflow:'hidden',backgroundColor:palette.forest},
+  preparation:{...depth.card,backgroundColor:palette.paper,borderRadius:radius.group,padding:16,flexDirection:'row',gap:12,alignItems:'center'},
 });

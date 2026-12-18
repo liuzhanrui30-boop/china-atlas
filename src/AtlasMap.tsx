@@ -1,74 +1,57 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as WebPointer } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Defs, G, Path, Pattern, Rect } from 'react-native-svg';
+import { Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Svg, { G, Path } from 'react-native-svg';
 import geography from '../assets/map.json';
-import { cityIds, classicCities, cities } from './catalog';
-import { useTranslate } from './language';
-import { cityPoint, markerKey } from './mapCities';
+import { classicCities, cities, type CityId } from './catalog';
+import { useLanguage, useTranslate } from './language';
+import { cityPoint } from './mapCities';
+import { fit, focusAreas, limit, markerLayout, national, routeBounds, type Box } from './mapLayout';
 import { tripRoute, type Trip } from './planner';
 import { regions } from './regions';
-import { Button, common, Icon, IconButton, palette, radius, T } from './ui';
+import { Button, common, depth, GroupedList, Icon, ListRow, palette, radius, Sheet, T, type IconName } from './ui';
 
-type Box = [originX: number, originY: number, viewWidth: number, viewHeight: number];
-const national: Box = [95, 8, 495, 391];
-const focusAreas: { label: string; box: Box }[] = [
-  { label: 'All China', box: national },
-  { label: 'North', box: [331, 92, 183, 155] },
-  { label: 'East', box: [423, 157, 122, 181] },
-  { label: 'Southwest', box: [195, 188, 219, 170] },
-  { label: 'South', box: [391, 274, 118, 125] },
-  { label: 'Northwest', box: [103, 52, 329, 205] },
-  { label: 'Northeast', box: [437, 16, 151, 160] },
-];
-const markerNames = {
-  beijing: 'Beijing', xian: 'Xi’an', shanghai: 'Shanghai', suzhou: 'Suzhou', hangzhou: 'Hangzhou',
-  chengdu: 'Chengdu', chongqing: 'Chongqing', guangzhou: 'Guangzhou', harbin: 'Harbin',
-  urumqi: 'Ürümqi', kunming: 'Kunming', lhasa: 'Lhasa', nanjing: 'Nanjing', shenzhen: 'Shenzhen',
-  'hong-kong': 'Hong Kong', guilin: 'Guilin', zhangjiajie: 'Zhangjiajie', dali: 'Dali',
-  lijiang: 'Lijiang', xiamen: 'Xiamen', sanya: 'Sanya', dunhuang: 'Dunhuang', kashgar: 'Kashgar', qingdao: 'Qingdao',
-} satisfies Record<keyof typeof geography.markers, string>;
-const featuredMarkers = new Set(cityIds.map(markerKey));
-const markers = Object.entries(markerNames).map(([key, name]) => {
-  const id = key as keyof typeof markerNames;
-  return { id, name, point: geography.markers[id], featured: featuredMarkers.has(id) };
-});
-const fills = ['#B7D8C6', '#D9E7C8', '#B9D8D1', '#A3C9BC', '#D0E2D2', '#C6DDC0'];
-const accent = '#B64624';
+const accent = '#0064EB';
+const paper = 'rgba(255,255,255,.96)';
+const terrain = require('../assets/terrain.jpg');
 
-function routeBounds(points: [number, number][]): Box {
-  const horizontal = points.map(point => point[0]);
-  const vertical = points.map(point => point[1]);
-  const left = Math.min(...horizontal);
-  const top = Math.min(...vertical);
-  const width = Math.max(...horizontal) - left;
-  const height = Math.max(...vertical) - top;
-  const margin = Math.max(26, width * .24, height * .28);
-  return [left - margin, top - margin, width + margin * 2, height + margin * 2];
+function curve(route: readonly CityId[]) {
+  return route.map((id, index) => {
+    const [x,y] = cityPoint(id);
+    if (!index) return 'M' + x + ' ' + y;
+    const [u,v] = cityPoint(route[index-1]!);
+    return 'Q' + ((x+u)/2 + (y-v)*.14) + ' ' + ((y+v)/2 - (x-u)*.14) + ' ' + x + ' ' + y;
+  }).join(' ');
 }
 
-function fit(box: Box, width: number, height: number): Box {
-  if (!width || !height) return box;
-  const [x, y, w, h] = box;
-  const fittedWidth = Math.max(w, h * width / height);
-  const fittedHeight = Math.max(h, w * height / width);
-  return [x - (fittedWidth - w) / 2, y - (fittedHeight - h) / 2, fittedWidth, fittedHeight];
-}
-
-function limit(box: Box): Box {
-  const [x, y, w, h] = box;
-  const centerX = Math.min(585, Math.max(110, x + w / 2));
-  const centerY = Math.min(400, Math.max(12, y + h / 2));
-  return [centerX - w / 2, centerY - h / 2, w, h];
+function Control({icon,label,action,disabled}: {icon: IconName; label: string; action: () => void; disabled?: boolean}) {
+  const t = useTranslate();
+  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} disabled={disabled} onPress={action}
+    style={({pressed})=>[styles.control, pressed && {backgroundColor:palette.tint}, disabled && {opacity:.35}]}>
+    <Icon name={icon} color={palette.ink} size={21}/>
+  </Pressable>;
 }
 
 type Drag = { id: number; x: number; y: number; box: Box; active: boolean };
-
-export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
-  onRegion: (id: string) => void; onCity: (name: string) => void; compact: boolean; trip?: Trip; tripName?: string;
-}) {
+type Props = {
+  compact: boolean;
+  trip?: Trip;
+  preview?: readonly CityId[];
+  height?: number;
+  insetRight?: number;
+  onSearch?: () => void;
+  onRegion: (id: string) => void;
+  onCity: (name: string) => void;
+};
+export function AtlasMap({onRegion, onCity, compact, trip, preview, height, insetRight = 0, onSearch}: Props) {
   const t = useTranslate();
+  const zh = useLanguage() === 'zh';
   const web = Platform.OS === 'web';
-  const screenHeight = useWindowDimensions().height;
+  const {height: screenHeight, fontScale} = useWindowDimensions();
+  const mobile = compact && !!onSearch;
+  const top = mobile ? 68 : onSearch ? 24 : 12;
+  const bottom = mobile ? 56 : 15;
+  const route = trip ? tripRoute(trip.preferences) : (preview ?? classicCities);
+  const routeKey = route.join('|');
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState(national);
   const [area, setArea] = useState<string | undefined>('All China');
@@ -81,10 +64,11 @@ export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
   const box = fit(view, size.width, size.height);
   const renderedBox = useRef(box);
   renderedBox.current = box;
-  const [originX, originY, viewWidth, viewHeight] = box;
+  const [originX, originY, viewWidth] = box;
   const factor = size.width / viewWidth;
-  const verticalFactor = size.height / viewHeight;
-  const zoomed = viewWidth < fit(national, size.width, size.height)[2] * .99;
+  const scale = factor || 1;
+  const baseBox = fit(national, size.width, size.height);
+  const zoomed = viewWidth < baseBox[2] * .99;
   const nativeOrigin = useRef<Box>(national);
   const nativePan = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, gesture) => !web && zoomed && Math.hypot(gesture.dx, gesture.dy) > 7,
@@ -99,9 +83,6 @@ export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
       setView(limit([x - gesture.dx * w / size.width, y - gesture.dy * h / size.height, w, h]));
     },
   }), [web, zoomed, size.width, size.height]);
-  const route = trip ? tripRoute(trip.preferences) : classicCities;
-  const routeMarkers = new Set(route.map(markerKey));
-  const count = routeMarkers.size;
   const region = regions.find(item => item.id === hovered);
 
   function stopAnimation() {
@@ -110,6 +91,15 @@ export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
   }
 
   useEffect(() => stopAnimation, []);
+  useEffect(() => {
+    // Changing a route while zoomed should never leave its stops off screen.
+    stopAnimation();
+    const bounds = routeBounds(route.map(cityPoint));
+    const regional = route.length > 1 && Math.max(bounds[2],bounds[3]) < 148;
+    setView(regional ? bounds : national);
+    setArea(regional ? 'Route' : 'All China');
+    setHovered(undefined);
+  }, [routeKey]);
 
   useEffect(() => {
     const node = surface.current;
@@ -122,8 +112,28 @@ export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
       zoom(Math.exp(Math.max(-1, Math.min(1, event.deltaY * scale * .002))),
         (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
     };
+    let distance = 0;
+    const pinch = (event: TouchEvent) => {
+      if (event.touches.length !== 2) { distance = 0; return; }
+      const a = event.touches[0]!, b = event.touches[1]!;
+      const span = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      if (event.cancelable) event.preventDefault();
+      if (span > 5 && distance) {
+        drag.current = undefined;
+        suppressClick.current = true;
+        const rect = node.getBoundingClientRect();
+        zoom(distance/span, ((a.clientX+b.clientX)/2-rect.left)/rect.width, ((a.clientY+b.clientY)/2-rect.top)/rect.height);
+      }
+      distance = span;
+    };
     node.addEventListener('wheel', wheel, { passive: false });
-    return () => node.removeEventListener('wheel', wheel);
+    node.addEventListener('touchmove',pinch,{passive:false});
+    node.addEventListener('touchend',pinch);
+    return () => {
+      node.removeEventListener('wheel', wheel);
+      node.removeEventListener('touchmove',pinch);
+      node.removeEventListener('touchend',pinch);
+    };
   }, [web, size.width, size.height]);
 
   function zoom(scale: number, anchorX = .5, anchorY = .5) {
@@ -135,6 +145,7 @@ export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
       const largest = fit(national, size.width, size.height)[2];
       const width = Math.min(largest, Math.max(largest / 16, current[2] * scale));
       if (Math.abs(width - current[2]) < .001) return previous;
+      if (width === largest) return national;
       const height = current[3] * width / current[2];
       return limit([current[0] + (current[2] - width) * anchorX, current[1] + (current[3] - height) * anchorY, width, height]);
     });
@@ -169,9 +180,10 @@ export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
   }
 
   function pointerDown(event: WebPointer<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0 || (event.pointerType === 'touch' && !zoomed)) return;
-    stopAnimation();
+    if (!event.isPrimary || event.button !== 0) return;
     suppressClick.current = false;
+    if (event.pointerType === 'touch' && !zoomed) return;
+    stopAnimation();
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, box, active: false };
   }
 
@@ -197,155 +209,136 @@ export function AtlasMap({ onRegion, onCity, compact, trip, tripName }: {
     if (drag.current?.id === event.pointerId) drag.current = undefined;
   }
 
-  const screenMarkers = factor > 0 ? markers.map(marker => ({
-    ...marker, x: (marker.point[0]! - originX) * factor, y: (marker.point[1]! - originY) * verticalFactor,
-    active: routeMarkers.has(marker.id),
-  })).filter(marker => marker.x >= 8 && marker.x <= size.width - 8 && marker.y >= 10 && marker.y <= size.height - 10) : [];
-  const occupied = screenMarkers.map(({ x, y }) => ({ x: x - 7, y: y - 7, w: 14, h: 14 }));
-  const labels = [...screenMarkers].sort((a, b) => Number(b.active) - Number(a.active) || Number(b.featured) - Number(a.featured)).flatMap(marker => {
-    if (!marker.featured && fit(national, size.width, size.height)[2] / viewWidth < 1.22) return [];
-    const chars = [...t(marker.name)];
-    const w = Math.max(30, 13 + chars.reduce((sum, char) => sum + (/[^\u0000-\u024F]/.test(char) ? 12 : 7), 0));
-    const aligned = Math.max(5, Math.min(size.width - w - 5, marker.x - w / 2));
-    const candidates = [[marker.x + 9, marker.y - 10], [marker.x - w - 9, marker.y - 10],
-      [aligned, marker.y - 29], [aligned, marker.y + 9],
-      [marker.x - w + 8, marker.y - 29], [marker.x - 8, marker.y + 9]];
-    if (marker.active) candidates.push([aligned, marker.y + 21], [aligned, marker.y - 42],
-      [aligned, marker.y + 35], [aligned, marker.y - 56], [aligned, marker.y + 49], [aligned, marker.y + 66]);
-    const h = 21;
-    const slot = candidates.find(([x, y]) => x! > 3 && y! > 3 && x! + w < size.width - 3 && y! + h < size.height - 3 &&
-      !(!compact && x! + w > size.width - 182 && y! + h > size.height - 58) &&
-      !(!compact && x! < 210 && y! + h > size.height - 62) &&
-      !(x! < size.width * .66 && y! < 64) && !(x! + w > size.width - 55 && y! < 70) &&
-      !occupied.some(rect => x! < rect.x + rect.w && x! + w > rect.x && y! < rect.y + rect.h && y! + h > rect.y));
-    if (!slot) return [];
-    occupied.push({ x: slot[0]!, y: slot[1]!, w, h });
-    return [{ ...marker, left: slot[0]!, top: slot[1]!, width: w }];
-  });
-
+  const small = size.width < 550;
+  const controlRight = size.width - (mobile ? 59 : 62);
+  const labels = markerLayout(box, size.width, size.height, route, t, [
+    {x: 0, y: size.height - (mobile ? 14 : 55), w: 240, h: 65},
+    {x: controlRight, y: size.height - (mobile ? 60 : 108), w: 68, h: 150},
+    ...(onSearch && !mobile ? [{x:0,y:0,w:355,h:52}] : []),
+    ...(!mobile ? [{x:controlRight,y:0,w:70,h:62}] : []),
+  ], fontScale);
+  const activePath = curve(route);
+  const openRegion = (id: string) => { setShowRegions(false); onRegion(id); };
   const map = <>
-    <Svg width="100%" height="100%" viewBox={box.join(' ')} preserveAspectRatio={size.width ? 'none' : 'xMidYMid meet'}>
-      <Defs><Pattern id="map-grid" width="14" height="14" patternUnits="userSpaceOnUse">
-        <Circle cx="2" cy="2" r=".6" fill="#97BCB7" opacity=".4" />
-      </Pattern></Defs>
-      <Rect x="-1500" y="-1000" width="3700" height="2400" fill="url(#map-grid)" />
-      {geography.grid.map((path, index) => <Path key={index} d={path} stroke="#9FBACD" opacity=".58" strokeWidth=".65" fill="none" strokeDasharray="3 5" />)}
-      <G stroke="#F5F9F2" strokeWidth={factor ? 1 / factor : 1} strokeLinejoin="round">
-        {Object.entries(geography.regions).map(([id, shape], index) => {
-          const label = regions.find(item => item.id === id)?.name;
-          const fill = hovered === id ? '#76B5A2' : fills[index % fills.length];
-          if (web) return <path key={id} d={shape} fill={fill} aria-label={label && t(label)} role="button" tabIndex={0}
-            onMouseEnter={() => { if (!drag.current?.active) setHovered(id); }} onMouseLeave={() => setHovered(undefined)}
-            style={{ cursor: 'pointer' }} onClick={() => onRegion(id)} onKeyDown={event => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onRegion(id);
-              }
+    {factor > 0 && <Image pointerEvents="none" source={terrain} resizeMode="stretch"
+      style={{position:'absolute',width:1390*scale,height:856*scale,left:(-334-originX)*scale,top:(-228-originY)*scale}} />}
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={box.join(' ')} preserveAspectRatio={size.width ? 'none' : 'xMidYMid meet'}>
+      <G stroke="rgba(255,255,255,.54)" strokeWidth={.8/scale} strokeLinejoin="round">
+        {Object.entries(geography.regions).map(([id,shape]) => {
+          const label = regions.find(item=>item.id === id)?.name;
+          const fill = hovered === id ? 'rgba(9,106,213,.20)' : 'rgba(255,255,255,.002)';
+          if(web) return <path key={id} d={shape} fill={fill} aria-label={label && t(label)} role="button" tabIndex={0}
+            onMouseEnter={() => { if (!drag.current?.active) setHovered(id); }} onMouseLeave={()=>setHovered(undefined)}
+            onFocus={event=>{if(event.target.matches(':focus-visible')) setHovered(id);}} onBlur={()=>setHovered(undefined)}
+            style={{cursor:'pointer'}} onClick={()=>onRegion(id)} onKeyDown={event=>{
+              if(event.key==='Enter'||event.key===' '){event.preventDefault();onRegion(id);}
             }} />;
-          return <Path key={id} d={shape} fill={fill} onPress={() => onRegion(id)} accessibilityLabel={label && t(label)} />;
+          return <Path key={id} d={shape} fill={fill} onPress={()=>onRegion(id)} accessibilityLabel={label && t(label)}/>;
         })}
       </G>
-      {route.length > 1 && ['#FFFAEC', accent].map((stroke, layer) => <Path key={stroke}
-        d={route.map((id, index) => (index ? 'L' : 'M') + cityPoint(id).join(' ')).join(' ')}
-        stroke={stroke} strokeWidth={(layer ? 2 : 4) / (factor || 1)} strokeLinejoin="round"
-        fill="none" strokeDasharray={layer ? [6 / (factor || 1), 4 / (factor || 1)] : undefined} pointerEvents="none" />)}
+      {route.length > 1 && [paper,accent].map((stroke,i)=><Path key={stroke} d={activePath} pointerEvents="none"
+        fill="none" stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale} strokeLinecap="round" strokeLinejoin="round"/>)}
     </Svg>
-    {labels.filter(marker => marker.active && Math.abs(marker.top + 10 - marker.y) > 25).map(marker =>
-      <View key={'line-' + marker.id} pointerEvents="none" style={{ position: 'absolute', width: 1, backgroundColor: accent,
-        left: marker.x, top: Math.min(marker.y, marker.top + 10), height: Math.abs(marker.top + 10 - marker.y) }} />)}
-    {screenMarkers.map(marker => <Pressable key={marker.id} accessibilityRole="button" accessibilityLabel={t('Explore') + ' ' + t(marker.name)}
-      onPress={() => onCity(marker.name)} hitSlop={3} style={[styles.dot, { left: marker.x - 5, top: marker.y - 5 },
-        marker.featured && { backgroundColor: palette.green }, marker.active && {
-          backgroundColor: accent, width: 14, height: 14, margin: -2, borderRadius: 7, borderWidth: 2, zIndex: 1 }]} />)}
-    {labels.map(marker => <Pressable key={marker.id} accessibilityRole="button" hitSlop={3} onPress={() => onCity(marker.name)}
-      style={[styles.cityLabel, marker.featured && { backgroundColor: palette.paper, borderColor: palette.line },
-        marker.active && { backgroundColor: palette.forest, borderColor: palette.forest },
-        { left: marker.left, top: marker.top, width: marker.width }]}>
-      <T raw kind="label" style={{ fontSize: 11, letterSpacing: 0, color: marker.active ? '#FFF' : marker.featured ? palette.forest : palette.soft }}>{t(marker.name)}</T>
+    {labels.map(p=>{
+      const a = p.label;
+      if (!a || !p.rank) return null;
+      const dx = Math.max(a.x+8, Math.min(p.x, a.x+a.w-8))-p.x;
+      const dy = Math.max(a.y+5, Math.min(p.y, a.y+a.h-5))-p.y;
+      const line = Math.hypot(dx,dy);
+      if (line < 17) return null;
+      return <View key={'leader-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,left:p.x+(dx-line)/2,
+        top:p.y+dy/2,backgroundColor:accent,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
+    })}
+    {labels.map(p=><Pressable key={'pin-'+p.id} onPress={()=>onCity(p.name)} accessibilityRole="button"
+      accessibilityLabel={t('Explore')+' '+p.text} hitSlop={p.rank?6:5}
+      style={[styles.dot,{left:p.x,top:p.y},!!p.rank && styles.activeDot]}/>)}
+    {labels.map(({id,x,y,label:a,rank,name,text,fontSize})=>a && <Pressable key={id} accessibilityRole="button"
+      accessibilityLabel={rank ? (zh?'第 '+rank+' 站，':'Stop '+rank+', ')+text : text}
+      onPress={()=>onCity(name)} hitSlop={5}
+      style={({pressed})=>[styles.cityLabel,{left:a.x,top:a.y,width:a.w,height:a.h},!!rank && styles.activeLabel, pressed && {opacity:.65}]}>
+      {!!rank && <View style={[styles.number,{height:a.h-6,width:a.h-6}]}><T raw kind="label" style={{color:palette.paper,fontSize:fontSize-1}}>{rank}</T></View>}
+      <T raw numberOfLines={1} kind="label" style={[styles.cityText,{fontSize,lineHeight:fontSize+5},!rank && styles.halo,!!rank && {fontWeight:'700',paddingRight:4}]}>{text}</T>
     </Pressable>)}
   </>;
-
-  return <View style={{ gap: 6 }}>
-    <View style={[styles.frame, { height: compact ? Math.min(452, Math.max(341, screenHeight - 415)) : 446 }]}>
-      <View {...(!web && nativePan.panHandlers)} style={[StyleSheet.absoluteFill, compact && { bottom: 56 }]} onLayout={event => {
-        const { width, height } = event.nativeEvent.layout;
-        setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
-      }}>
-      {web ? <div ref={surface} style={{ position: 'absolute', inset: 0, cursor: 'grab', touchAction: zoomed ? 'pinch-zoom' : 'pan-y pinch-zoom', userSelect: 'none' }}
+  const frame = height ?? (compact ? Math.min(435,Math.max(310,screenHeight * .44)) : 465);
+  const reset = ()=>focus(focusAreas[0]!);
+  return <View style={[styles.frame,{height:frame},!onSearch && {borderRadius:radius.card}]}>
+    <View {...(!web && nativePan.panHandlers)} style={[StyleSheet.absoluteFill,{top,bottom,right:insetRight}]} onLayout={event=>{
+      const {width,height} = event.nativeEvent.layout;
+      setSize(prev=>prev.width===width && prev.height===height ? prev : {width,height});
+    }}>
+      {web ? <div ref={surface} style={{position:'absolute',inset:0,cursor:'grab',touchAction:zoomed?'none':'pan-y',userSelect:'none'}}
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd}
-        onPointerLeave={event => { if (!drag.current?.active) pointerEnd(event); }} onLostPointerCapture={pointerEnd}
-        onClickCapture={event => {
-          if (suppressClick.current && event.detail > 0) {
-            event.stopPropagation();
-            event.preventDefault();
-          }
-          suppressClick.current = false;
+        onPointerLeave={event=>{if(!drag.current?.active)pointerEnd(event);}} onLostPointerCapture={pointerEnd}
+        onClickCapture={event=>{
+          if(suppressClick.current && event.detail>0){ event.stopPropagation();event.preventDefault(); }
+          suppressClick.current=false;
         }}>{map}</div> : map}
-      </View>
-      <View style={styles.north} pointerEvents="none">
-        <T raw kind="label">N</T>
-        <Svg width={19} height={21} viewBox="0 0 23 26"><Path d="M11.5 1 L20 23 L11.5 17 L3 23 Z" fill={palette.forest} /></Svg>
-      </View>
-      {region && <View style={styles.region} pointerEvents="none">
-        <T raw kind="label">{region.name} · {region.chinese}</T><T kind="small">{region.cities[0]} · {region.stay}</T>
-      </View>}
-      <View style={styles.legend} pointerEvents="none">
-        <View style={common.row}><View style={styles.legendDot} />
-          {trip ? <T raw numberOfLines={1} kind="small" style={{ fontSize: 11, flexShrink: 1 }}>
-            {t(tripName ?? route.map(id => cities[id].name).join(' → '))} · {count} {t(count === 1 ? 'city' : 'cities')}
-          </T> : <T kind="small" style={{ fontSize: 11 }}>Classic route · 3 cities</T>}
-        </View>
-        <T raw kind="small" style={{ fontSize: 10 }}>Natural Earth</T>
-      </View>
-      <View style={styles.zoom}>
-        <IconButton name="plus" label="Zoom in" onPress={() => zoom(.72)} />
-        <IconButton name="minus" label="Zoom out" onPress={() => zoom(1 / .72)} />
-        <Button mode="outline" onPress={() => focus(focusAreas[0]!)}>Reset</Button>
-      </View>
-      <View style={styles.regionPicker}>
-        {showRegions && <View style={styles.regionMenu}>
-          {focusAreas.map(target => <Pressable key={target.label} accessibilityRole="button" aria-pressed={area === target.label}
-            onPress={() => focus(target)} style={[styles.regionOption, area === target.label && { backgroundColor: palette.tint }]}>
-            <T kind="label">{target.label}</T>{area === target.label && <Icon name="check" size={14} />}
-          </Pressable>)}
-        </View>}
-        <Pressable accessibilityRole="button" aria-expanded={showRegions} onPress={() => setShowRegions(previous => !previous)}
-          style={styles.regionToggle}>
-          <Icon name="map" size={16} /><T kind="label">Regions</T>
-          {!compact && !!area && <T kind="small">{area}</T>}
-        </Pressable>
-      </View>
     </View>
-    <View style={[common.row, { justifyContent: 'space-between' }]}>
-      {!tripName && trip ?
-      <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={common.row} showsHorizontalScrollIndicator={false}>
-        {route.map((id, index) => <Pressable key={id + index} accessibilityRole="button" onPress={() => onCity(id)}
-          style={[common.row, { minHeight: 44 }]}>
-          {index > 0 && <Icon name="right" size={13} color={palette.muted} />}
-          <T kind="label" style={{ color: palette.forest }}>{cities[id].name}</T>
+    {!!onSearch && <Pressable accessibilityRole="button" accessibilityLabel={t('Search China')} onPress={onSearch}
+      style={({pressed})=>[styles.search, {top:mobile?12:25,left:mobile?16:28}, mobile ? {right:16} : {width:328},pressed && {opacity:.85}]}>
+      <Icon name="search" color={palette.muted} size={21}/>
+      <T numberOfLines={1} style={{flex:1,color:palette.muted,fontSize:16}}>Search cities, sights or food</T>
+      <Icon name="chevron" color={palette.muted} size={16}/>
+    </Pressable>}
+    {!mobile && <View style={[styles.north,{right:insetRight+18}]} pointerEvents="none">
+      <T raw kind="label" style={{fontSize:10,color:palette.ink,lineHeight:12}}>N</T>
+      <Svg width={16} height={22} viewBox="0 0 16 22"><Path d="M8 0L14 11H2Z" fill="#EF5547"/><Path d="M8 22L2 11H14Z" fill="#485668"/></Svg>
+    </View>}
+    {!!region && web && !small && <View style={[styles.pill,{position:'absolute',alignSelf:'center',right:insetRight+22,bottom:138}]} pointerEvents="none">
+      <T raw kind="label" style={{color:palette.ink}}>{region.name} · {region.chinese}</T>
+    </View>}
+    <View style={[styles.controls,{right:insetRight+(mobile?13:18),bottom:mobile?25:23}]}>
+      <Control icon="plus" label="Zoom in" action={()=>zoom(.65)} disabled={viewWidth<=baseBox[2]/16+.02}/>
+      <View style={styles.separator}/>
+      <Control icon="minus" label="Zoom out" action={()=>zoom(1/.65)} disabled={!zoomed}/>
+    </View>
+    <View style={[styles.controlRow,{bottom:mobile?25:23,left:mobile?14:24}]}>
+      <Pressable accessibilityRole="button" style={styles.pill} onPress={()=>setShowRegions(true)}>
+        <Icon name="layers" size={18} color={palette.ink}/><T kind="label" style={styles.actionText}>Regions</T>
+      </Pressable>
+      <Pressable accessibilityRole="button" style={styles.pill} onPress={zoomed || !area ? reset : ()=>focus({label:'Route',box:routeBounds(route.map(cityPoint))})}>
+        <Icon name={zoomed || !area ? 'reset' : 'route'} size={18}/>
+        <T kind="label" style={{fontSize:14}}>{zoomed || !area ? 'Reset' : 'Fit route'}</T>
+      </Pressable>
+    </View>
+    <View pointerEvents="none" style={[styles.attribution,{right:insetRight+13,bottom:mobile?8:5}]}><T raw kind="small" style={{fontSize:10,lineHeight:12,color:'#395568'}}>Natural Earth</T></View>
+    {showRegions && <Sheet title="Regions" onClose={()=>setShowRegions(false)}>
+      <T kind="card">Zoom to an area</T>
+      <View style={common.wrap}>
+        {focusAreas.map(target=><Button key={target.label} mode={area===target.label?'primary':'outline'} onPress={()=>focus(target)}>{target.label}</Button>)}
+      </View>
+      <T kind="card">All 34 regions</T>
+      <GroupedList>{regions.map(region=><ListRow key={region.id} title={zh?region.chinese:region.name}
+        subtitle={zh?region.name:region.chinese} value={region.cities[0]} onPress={()=>openRegion(region.id)}/>)}</GroupedList>
+    </Sheet>}
+    {!onSearch && <View style={{position:'absolute',top:12,left:12,right:75,alignItems:'flex-start'}}>
+      <ScrollView horizontal contentContainerStyle={styles.routeBar} showsHorizontalScrollIndicator={false}>
+        {route.map((id,index)=><Pressable key={id+index} accessibilityRole="button" onPress={()=>onCity(id)} style={common.row}>
+          {index>0 && <Icon name="chevron" size={14} color={palette.muted}/>}<T kind="label">{cities[id].name}</T>
         </Pressable>)}
-      </ScrollView> :
-      <View style={{ flexDirection: 'row', gap: 10, flex: 1, flexWrap: 'wrap' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={[styles.legendDot, { backgroundColor: palette.green }]} /><T kind="small">Trip planning</T></View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={[styles.legendDot, { backgroundColor: '#769785' }]} /><T kind="small">Overview only</T></View>
-      </View>}
-      <Button mode="plain" icon="map" onPress={() => focus({ label: 'Route', box: routeBounds(route.map(cityPoint)) })}>Fit route</Button>
-    </View>
+      </ScrollView>
+    </View>}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  frame: { backgroundColor: '#EAF4F3', borderRadius: radius.card, borderColor: palette.line, borderWidth: 1, position: 'relative', overflow: 'hidden' },
-  north: { position: 'absolute', right: 17, top: 13, alignItems: 'center' },
-  dot: { position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: '#769785', borderColor: palette.paper, borderWidth: 1.5 },
-  cityLabel: { position: 'absolute', height: 21, borderRadius: 5, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  legend: { position: 'absolute', left: 12, top: 12, maxWidth: '62%', backgroundColor: palette.paper, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  regionPicker: { position: 'absolute', left: 12, bottom: 12, gap: 6, alignItems: 'flex-start' },
-  regionToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: palette.paper, borderWidth: 1,
-    borderColor: palette.line, borderRadius: 24, minHeight: 42, paddingHorizontal: 12 },
-  regionMenu: { minWidth: 160, backgroundColor: palette.paper, borderRadius: radius.group, borderWidth: 1, borderColor: palette.line, padding: 4 },
-  regionOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 38, paddingHorizontal: 12, borderRadius: 8 },
-  region: { position: 'absolute', right: 42, top: 12, maxWidth: '48%', backgroundColor: palette.paper, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
-  legendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: accent },
-  zoom: { position: 'absolute', right: 9, bottom: 10, gap: 4, flexDirection: 'row', alignItems: 'center' },
+  frame: {position:'relative',overflow:'hidden',backgroundColor:'#ADD9ED'},
+  dot: {position:'absolute',width:9,height:9,marginLeft:-4.5,marginTop:-4.5,borderRadius:6,backgroundColor:'#315963',borderWidth:1.6,borderColor:'#FFF',boxShadow:'0 1px 3px rgba(0,15,35,.2)'},
+  activeDot: {backgroundColor:accent,width:15,height:15,marginLeft:-7.5,marginTop:-7.5,borderRadius:9,borderWidth:2.5},
+  cityLabel: {position:'absolute',justifyContent:'center',alignItems:'center',flexDirection:'row',gap:4},
+  number: {backgroundColor:accent,borderRadius:16,alignItems:'center',justifyContent:'center'},
+  activeLabel: { ...depth.float,borderRadius:22,backgroundColor:paper},
+  cityText: {color:'#192F38',letterSpacing:-.24,fontWeight:'600'},
+  halo: {textShadowColor:'rgba(255,255,255,.98)',textShadowRadius:3,textShadowOffset:{width:0,height:1}},
+  search: {position:'absolute',...depth.glass,...depth.float,flexDirection:'row',alignItems:'center',gap:11,minHeight:49,borderRadius:27,paddingHorizontal:16},
+  controlRow: {position:'absolute',flexDirection:'row',gap:8,alignItems:'center'},
+  pill: {...depth.glass,...depth.float,flexDirection:'row',alignItems:'center',gap:7,borderRadius:26,minHeight:44,paddingHorizontal:14},
+  separator: {height:1,backgroundColor:palette.separator,marginHorizontal:9},
+  controls: {position:'absolute',...depth.glass,...depth.float,alignItems:'center',borderRadius:23,overflow:'hidden'},
+  control:{height:44,width:44,alignItems:'center',justifyContent:'center'},
+  actionText:{fontSize:14,color:palette.ink},
+  attribution:{position:'absolute',paddingHorizontal:3,borderRadius:3,backgroundColor:'rgba(255,255,255,.53)'},
+  north:{...depth.glass,...depth.card,alignItems:'center',justifyContent:'center',borderRadius:23,width:44,height:44,position:'absolute',top:23},
+  routeBar:{...depth.glass,paddingHorizontal:14,gap:9,borderRadius:23,minHeight:44},
 });

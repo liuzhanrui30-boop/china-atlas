@@ -6,7 +6,11 @@ import {forecastUrl,stayDates,stayUrl,rainyPlan,visitCheck,directions,pairing} f
 import {applyContent,decodePackage} from '../src/updates';
 
 test('forecast coverage and directions keep Chinese destination and travel mode',()=>{
- for(const city of cityIds)assert.match(forecastUrl(city),/latitude=\d/);
+ for(const city of cityIds){
+   const url=new URL(forecastUrl(city));
+   assert.equal(url.pathname,'/api/weather');
+   assert.deepEqual([...url.searchParams.entries()],[['city',city]]);
+ }
  for(const p of places){
   const url=new URL(directions(p.address,'transit'));
   assert.equal(url.searchParams.get('destination'),p.address);

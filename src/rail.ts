@@ -81,6 +81,15 @@ export function train(from: CityId, to: CityId): Rail {
   };
 }
 
+// Rank alternatives without presenting these weights as journey times.
+export function connectionWeight(from: CityId, to: CityId) {
+  const corridor = routes.get(from + ':' + to) ?? routes.get(to + ':' + from);
+  if (corridor) return corridor[3];
+  const [x,y] = cityPoint(from);
+  const [u,v] = cityPoint(to);
+  return 9 + Math.min(10, Math.hypot(x-u,y-v)/25);
+}
+
 export function isShortRail(from: CityId, to: CityId) {
   const corridor = routes.get(from + ':' + to) ?? routes.get(to + ':' + from);
   return !!corridor && corridor[3] <= 2;

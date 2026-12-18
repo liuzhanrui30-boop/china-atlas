@@ -2,11 +2,11 @@
   "expo": {
     "name": "China Atlas",
     "slug": "china-atlas",
-    "version": "0.1.0",
+    "version": "0.3.0",
     "icon": "./assets/icon.png",
     "orientation": "default",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#f8f9f4",
+    "backgroundColor": "#f4f6f9",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.chinaatlas.travel",
@@ -24,7 +24,8 @@
     "plugins": [
       "expo-sqlite",
       "expo-status-bar",
-      "expo-video"
+      "expo-video",
+      "expo-secure-store"
     ]
   }
 }

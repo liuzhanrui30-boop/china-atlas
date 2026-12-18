@@ -1,4 +1,5 @@
-import { cityPhotos } from './cityPhotos';
+import { licensedPhotos } from './fieldPhotos';
+import { cityPhotos, photoCredits } from './cityPhotos';
 import type { Place } from './catalogTypes';
 
 export const sightCredits: readonly { id: string; author: string; image: number; original: string }[] = [
@@ -78,5 +79,14 @@ export const landmarkPhotos = new Set([
 ]);
 
 export function sightPhoto(place: Place) {
-  return landmarkPhotos.has(place.id) ? cityPhotos[place.city] : sightCredits.find(credit => credit.id === place.id)?.image;
+  return licensedPhotos[place.id]?.image ?? (landmarkPhotos.has(place.id)
+    ? cityPhotos[place.city] : sightCredits.find(credit => credit.id === place.id)?.image);
+}
+
+export function sightAttribution(place: Place) {
+  const photo = licensedPhotos[place.id];
+  if (photo) return photo;
+  if (landmarkPhotos.has(place.id)) return photoCredits.find(item=>item.city===place.city);
+  const credit = sightCredits.find(item=>item.id===place.id);
+  return credit ? {...credit,license:'Unsplash',terms:'https://unsplash.com/license'} : undefined;
 }

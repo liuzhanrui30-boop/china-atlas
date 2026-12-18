@@ -16,6 +16,7 @@ export function isTrip(value: unknown): value is Trip {
   if (!pref || !Array.isArray(pref.cities) || typeof pref.start !== 'string' ||
     !paces.includes(pref.pace) || !budgets.includes(pref.budget) || !Array.isArray(pref.interests) ||
     !pref.interests.every(item => interests.includes(item)) || preferencesError(pref)) return false;
+  if(trip.costs && ![trip.costs.intercity,trip.costs.tickets,trip.costs.other].every(n=>Number.isInteger(n)&&n>=0&&n<=9999999))return false;
   return Array.isArray(trip.days) && trip.days.length === pref.days && strings(trip.checked) &&
     [trip.mustSee, trip.visited, pref.excluded].every(list => list === undefined || strings(list)) &&
     (!trip.stays || typeof trip.stays === 'object' && Object.values(trip.stays).every(value => typeof value === 'string')) &&

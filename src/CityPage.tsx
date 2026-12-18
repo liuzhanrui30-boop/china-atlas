@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { cities, hotelSearch, sources, type CityId, type Place } from './catalog';
 import { cityPhotos } from './cityPhotos';
+import { images } from './regionMedia';
+import { regionIdeas } from './regional';
 import { fieldNotes } from './fieldNotes';
 import { SightArt } from './SightArt';
 import { toChinese, useLanguage, useTranslate } from './language';
@@ -29,8 +31,8 @@ export function resolveCity(key: string) {
 }
 
 import {HotelFinder} from './LiveTools';
-export function CityPage({ trip,destination, catalog, section, onSection, favorite, favoritePlaces, onFavorite, onFavoritePlace, onShare, onBack, onPlace, onJournal, onShow, openUrl, onRoutes }: {
-  onRoutes: (city: CityId) => void;
+export function CityPage({ onRegion,trip,destination, catalog, section, onSection, favorite, favoritePlaces, onFavorite, onFavoritePlace, onShare, onBack, onPlace, onJournal, onShow, openUrl, onRoutes }: {
+  onRoutes: (city: CityId) => void; onRegion:(id:string,focus?:number)=>void;
   trip?:import('./planner').Trip;
   destination: NonNullable<ReturnType<typeof resolveCity>>; catalog: Place[]; favorite: boolean; favoritePlaces: string[];
   section: CitySection; onSection: (section: CitySection) => void;
@@ -39,6 +41,13 @@ export function CityPage({ trip,destination, catalog, section, onSection, favori
   onShow: (english: string, chinese: string, pinyin: string) => void; openUrl: (url: string) => void;
 }) {
   const { name, city, region } = destination;
+  const focus:Record<string,number>={
+    Guiyang:2,Haikou:1,Zhengzhou:1,Yichang:2,Changsha:1,Changchun:2,Yanji:1,Wuyuan:1,Dalian:1,Qufu:1,
+    Pingyao:1,Leshan:2,Kashgar:1,Kunming:2,Dali:1,Ningbo:2,Tainan:1,Yangshuo:1,
+  };
+  const point=focus[name]??0;
+  const ideas=region && regionIdeas(region).choices;
+  const media=region&&images[region.id+point];
   const [interest, setInterest] = useState('All places');
   const t = useTranslate();
   const language = useLanguage();
@@ -47,17 +56,25 @@ export function CityPage({ trip,destination, catalog, section, onSection, favori
   const journal = <ListRow icon="photo" title="Travel journals" subtitle="Photos and films from travellers" onPress={() => onJournal(name)} />;
   return <View style={{ gap: spacing.sm }}>
     <HeroHeader title={name} subtitle={city ? (language === 'en' ? city.chinese : city.name) : region?.name} rawSubtitle={!!city}
-      image={city && cityPhotos[city.id]} imageLabel={t(name)} onBack={onBack}
+      image={city ? cityPhotos[city.id] : media?.source} imageLabel={t(name)} onBack={onBack}
       actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favorite' : 'Save favorite'} onPress={onFavorite} />
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare} />}
       </>} />
-    {city && <KeyFactsBar facts={[
+    {city && section==='Overview' && <KeyFactsBar facts={[
       { icon: 'calendar', label: 'Best season', value: city.bestSeason ?? region?.bestSeason ?? 'Check locally' },
       { icon: 'timer', label: 'Suggested stay', value: city.stay },
       { icon: 'train', label: 'Main hub', value: hubs[city.id] },
     ]} />}
-    {!city && <T kind="small">Regional overview only. Day planning is not yet available for this city.</T>}
+    {!city && region && ideas && <>
+      <Button icon="calendar" style={{alignSelf:'stretch'}} onPress={()=>onRegion(region.id)}>Build a regional itinerary</Button>
+      <T kind="small">Pick one highlight per day. These regional plans save in Trips, separately from automatic city itineraries.</T>
+      <GroupedList>{[point,...[0,1,2,3].filter(i=>i!==point)].map(i=>
+        <ListRow key={i} title={language==='zh'?ideas[i]!.chinese:ideas[i]!.name}
+          subtitle={language==='zh'?ideas[i]!.name:ideas[i]!.chinese}
+          leading={images[region.id+i]?<Image source={images[region.id+i]!.source} style={{width:56,height:66,borderRadius:10}}/>:undefined}
+          onPress={()=>onRegion(region.id,i)}/>)}</GroupedList>
+    </>}
     {city && <SegmentedControl options={sections} value={section} onChange={onSection} />}
     {section === 'Overview' && <>
       <ExpandableText>{city?.summary ?? browseCities[name] ?? region?.description ?? name}</ExpandableText>
@@ -71,6 +88,7 @@ export function CityPage({ trip,destination, catalog, section, onSection, favori
         })}</GroupedList>
         {templates.some(template => template.cities.includes(city.id)) &&
           <Button mode="soft" icon="map" onPress={() => onRoutes(city.id)}>Routes through this city</Button>}
+        {region && <Button mode="plain" icon="layers" onPress={()=>onRegion(region.id)}>Explore the region</Button>}
         <T kind="heading">Insider tips</T>
         <GroupedList>{city.insiderTips?.slice(0, 3).map(tip => <ListRow key={tip} title={tip} icon="pin" />)}</GroupedList>
         <View style={common.wrap}>{city.vibe?.map(tag => <T key={tag} kind="label" style={common.badge}>{tag}</T>)}</View>
@@ -80,7 +98,7 @@ export function CityPage({ trip,destination, catalog, section, onSection, favori
         {region.highlights.map(highlight => <ListRow key={highlight} title={highlight} icon="pin" />)}
         <ListRow icon="help" title="Travel tip" subtitle={region.travelTip} />
       </GroupedList>}
-      <GroupedList>{journal}</GroupedList>
+      {city && <GroupedList>{journal}</GroupedList>}
     </>}
     {city && section === 'Places' && <>
       <View style={common.wrap}>{['All places', ...interests.filter(value => places.some(place => place.interest === value))]
@@ -106,15 +124,8 @@ export function CityPage({ trip,destination, catalog, section, onSection, favori
       </View>
     </>}
     {city && links && section === 'Stay' && <>
-      <HotelFinder {...{city,trip}}/>
-      <Callout tone="warning">Confirm passport check-in with the property before booking.</Callout>
-      <GroupedList>{city.hotels.map(hotel => <ListRow key={hotel.example} icon="bed"
-        title={[hotel.tier, hotel.area].filter(Boolean).join(' · ')}
-        subtitle={hotel.detail + '\n' + hotel.example} onPress={() => openUrl(hotel.url)} />)}</GroupedList>
-      <View style={common.wrap}>
-        <Button mode="outline" icon="external" onPress={() => openUrl(links.trip)}>Search Trip.com</Button>
-        <Button mode="outline" icon="external" onPress={() => openUrl(links.booking)}>Search Booking.com</Button>
-      </View>
+      <HotelFinder {...{city,trip,openUrl}}/>
+      <Button mode="outline" icon="external" style={{alignSelf:'stretch'}} onPress={() => openUrl(links.trip)}>Search Trip.com</Button>
     </>}
     {city && section === 'Transit' && <GroupedList>
       <ListRow icon="plane" title="From the airport" subtitle={city.airport} />

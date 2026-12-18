@@ -148,4 +148,5 @@ export const classicCities = ['beijing', 'xian', 'shanghai'] as const;
 export const cities = Object.fromEntries(
   Object.entries({ ...classic, ...extraCities }).map(([id, city]) => [id, { ...city, ...cityGuide[id as CityId] }]),
 ) as Record<CityId, City>;
-export const places: Place[] = [...classicPlaces, ...extraPlaces];
+import { applyVenueReview } from './venueUpdates';
+export const places: Place[] = [...classicPlaces, ...extraPlaces].map(applyVenueReview);

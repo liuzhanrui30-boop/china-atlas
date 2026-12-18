@@ -12,6 +12,7 @@ export const dayRule = z.strictObject({
 });
 export const planSchema = z.strictObject({
   cities: z.array(z.enum(cityIds)).min(1).max(6).describe('In travel order without repeating the return city'),
+  people:z.number().int().min(1).max(20).optional().describe('Total number of travelers, when specified.'),
   start: z.iso.date(), days: z.number().int().min(1).max(30), roundTrip: z.boolean(),
   pace: z.enum(paces), budget: z.enum(budgets), interests: z.array(z.enum(interests)).max(4),
   mustSee: ids, excluded: ids, startHour: z.number().int().min(6).max(12).describe('Preferred start hour on full sightseeing days'),
@@ -26,7 +27,7 @@ export const emptyChat: ChatSession = { lines: [] };
 // Explicit allowlist. Never send the stored trip object or its custom notes to the provider.
 export function tripSpec(trip: Trip, includeStops = true): PlanSpec {
   const p = trip.preferences;
-  return { cities: [...new Set(tripRoute(p))], days: p.days, start: p.start, roundTrip: p.cities.length > 1 && p.arrival === p.departure,
+  return { ...(p.people?{people:p.people}:{}), cities: [...new Set(tripRoute(p))], days: p.days, start: p.start, roundTrip: p.cities.length > 1 && p.arrival === p.departure,
     budget: p.budget, pace: p.pace, interests: p.interests, mustSee: trip.mustSee ?? [], excluded: p.excluded ?? [],
     startHour: trip.days[0]?.agent?.hour ?? 9, details: includeStops ? trip.days.map((d,i) => ({ day: i+1, stops: [...d.stops],
       ...(d.agent?.startTime ? {startTime:d.agent.startTime} : {}) })) : [] };
@@ -52,6 +53,7 @@ export function makePlan(input: unknown, catalog = places): Trip {
   const spec = planSchema.parse(input);
   const p = defaultPreferences(spec.days, spec.cities);
   p.start = spec.start;
+  if(spec.people)p.people=spec.people;
   if (spec.roundTrip) p.departure = p.arrival;
   p.pace = spec.pace; p.budget = spec.budget; p.interests = spec.interests;
   if (spec.excluded.length) p.excluded = spec.excluded;

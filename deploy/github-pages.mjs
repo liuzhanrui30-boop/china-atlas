@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { buildHelp } from './store-pages.mjs';
+import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { cities, places } from '../src/catalog.ts';
 import { browseCities, regions } from '../src/regions.ts';
@@ -11,7 +12,14 @@ const output = resolve('dist/github-pages');
 const title = resolve(output, 'index.html');
 const index = await readFile(title, 'utf8');
 if (!index.includes('src="' + base + '/_expo/')) throw new Error('Expo export is missing the GitHub Pages path prefix.');
-const shell = index.replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"></head>')
+const root=base+'/';
+const shell = index.replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
+  .replace('</head>', `<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
+<link rel="manifest" href="${root}manifest.webmanifest"><link rel="apple-touch-icon" href="${root}pwa-192.png">
+<style>body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid #006add;outline-offset:2px}#boot{display:grid;place-content:center;justify-items:center;gap:10px;color:#1d344e;font:640 19px -apple-system,system-ui;height:100%;letter-spacing:-.4px}#boot img{border-radius:18px}</style></head>`)
+  .replace('<div id="root"></div>',`<div id="root"><div id="boot" role="status"><img alt="" src="${root}atlas.png" width="70" height="70">China Atlas</div></div>`)
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>');
 const regionCities = [...Object.keys(browseCities), ...regions.flatMap(region => region.cities)];
 const routes = [
@@ -30,33 +38,42 @@ for (const route of routes) {
   const key = directory.toLowerCase();
   if (!pageDirectories.has(key)) pageDirectories.set(key, directory);
 }
-const paths = await readdir(output, { recursive: true, withFileTypes: true });
-const assets = paths.filter(p => p.isFile() && /\.(js|ico|jpe?g|png|webp)$/i.test(p.name) && !p.name.startsWith('offline-'))
-  .map(p => base + '/' + resolve(p.parentPath, p.name).slice(output.length + 1).replaceAll('\\', '/')).sort();
+buildHelp(output);
+const icons=[];
+for(const size of [192,512]){
+  const file='pwa-'+size+'.png';
+  await copyFile('assets/'+file,resolve(output,file));
+  icons.push({src:root+file,sizes:size+'x'+size,type:'image/png',purpose:'any'});
+}
+const manifest={name:'China Atlas',short_name:'China Atlas',id:root,scope:root,start_url:root,lang:'en',display:'standalone',background_color:'#f5f6f9',theme_color:'#ffffff',icons,
+  shortcuts:[{name:'Trips',url:root+'trips/'},{name:'Travel toolkit',url:root+'toolkit/'}]};
+const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
-const version = createHash('sha256').update(shell + assets.join()).digest('hex').slice(0, 16);
-const worker = `const root = ${JSON.stringify(base + '/')};
-const prefix = ${JSON.stringify(prefix)};
-const key = prefix + ${JSON.stringify(version)};
-const assets = new Set(${JSON.stringify(assets)});
-self.addEventListener('install', event => event.waitUntil(caches.open(key).then(cache => cache.addAll([root, ...assets])).then(() => self.skipWaiting())));
-self.addEventListener('activate', event => event.waitUntil(caches.keys().then(names => Promise.all(names.filter(name => name.startsWith(prefix) && name !== key).map(name => caches.delete(name)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
-  if (event.request.mode === 'navigate' && url.pathname.startsWith(root)) {
-    event.respondWith(fetch(event.request).catch(() => caches.open(key).then(cache => cache.match(root))));
-  } else if (assets.has(url.pathname)) {
-    event.respondWith(caches.open(key).then(async cache => (await cache.match(event.request)) ?? fetch(event.request)));
-  }
-});`;
+const core=['manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
+for(const entry of await readdir(resolve(output,'_expo/static/js/web')))if(entry.endsWith('.js'))core.push(root+'_expo/static/js/web/'+entry);
+const photos=[];
+for (const p of paths){
+ if(!p.isFile()||!/(?:jpg|png|jpeg|webp)$/i.test(p.name))continue;
+ const file=resolve(p.parentPath,p.name);
+ const path=root+file.slice(output.length+1).replaceAll('\\','/');
+ if(/^(terrain|mark)\./.test(p.name))core.push(path);
+ else photos.push({path,bytes:(await stat(file)).size});
+}
+photos.sort((a,b)=>a.path.localeCompare(b.path));
+const impl=await readFile('deploy/offline-worker.js','utf8');
+const version=createHash('sha256').update(shell+JSON.stringify({core,photos,manifest})+impl).digest('hex').slice(0,16);
+const worker='const atlas = '+JSON.stringify({root,prefix,version,core,photos:photos.map(item=>item.path)})+';\n'+impl;
+console.log('Offline shell:',core.length,'files. Optional photos:',photos.length,photos.reduce((n,p)=>n+p.bytes,0),'bytes');
 await Promise.all([
+  writeFile(resolve(output,'manifest.webmanifest'),JSON.stringify(manifest)),
+  writeFile(resolve(output,'offline-photos.json'),JSON.stringify({version,photos})),
+  writeFile(resolve(output,'offline-photo.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480"><rect width="800" height="480" fill="#96bcd7"/><circle cx="584" cy="94" r="60" fill="#fff2cf"/><path d="M0 326 200 130 410 320 586 190 800 390V480H0Z" fill="#5683ac"/><path d="M0 398 215 300 385 364 649 270 800 307V480H0Z" fill="#244d7a"/></svg>'),
   writeFile(title, shell),
   writeFile(resolve(output, '404.html'), shell),
   writeFile(resolve(output, '.nojekyll'), ''),
   writeFile(resolve(output, 'offline-worker.js'), worker),
   writeFile(resolve(output, 'offline-register.js'),
-    "if ('serviceWorker' in navigator) navigator.serviceWorker.register(" + JSON.stringify(base + '/offline-worker.js') + ").catch(() => {});"),
+    "if ('serviceWorker' in navigator) navigator.serviceWorker.register(" + JSON.stringify(base + '/offline-worker.js') + ",{updateViaCache:'none'}).catch(() => {}); setTimeout(()=>{const boot=document.getElementById('boot');if(boot){const a=document.createElement('a');a.href=" + JSON.stringify(root+'support/') + ";a.textContent='Taking too long? Open help';boot.append(a)}},12000);"),
 ]);
 await Promise.all([...pageDirectories.values()].map(async directory => {
   await mkdir(directory, { recursive: true });

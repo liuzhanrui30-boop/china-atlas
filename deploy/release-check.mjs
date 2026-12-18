@@ -3,7 +3,13 @@ import { isIP } from 'node:net';
 
 for (const file of ['.env.local', '.env']) if (existsSync(file)) process.loadEnvFile(file);
 const { expo } = JSON.parse(readFileSync('app.json', 'utf8'));
-const env = process.env;
+const config = JSON.parse(readFileSync('src/publicConfig.json','utf8'));
+const env = {...process.env};
+env.EXPO_PUBLIC_PRIVACY_URL ||= config.privacy;
+env.EXPO_PUBLIC_SUPPORT_URL ||= config.support;
+env.EXPO_PUBLIC_SYNC_URL ||= config.cloud+'/api/sync';
+env.EXPO_PUBLIC_PLANNER_URL ||= config.cloud+'/api/plan';
+env.EXPO_PUBLIC_MEDIA_URL ||= config.cloud;
 const errors = [];
 const urls = [];
 const check = (condition, message) => { if (!condition) errors.push(message); };
@@ -21,8 +27,9 @@ function publicUrl(name, required) {
 }
 
 for (const name of ['EXPO_PUBLIC_PRIVACY_URL', 'EXPO_PUBLIC_SUPPORT_URL']) publicUrl(name, true);
-for (const name of ['EXPO_PUBLIC_CONTENT_URL', 'EXPO_PUBLIC_MEDIA_URL', 'EXPO_PUBLIC_PLANNER_URL']) publicUrl(name, false);
-check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.EXPO_PUBLIC_SUPPORT_EMAIL ?? ''), 'Set EXPO_PUBLIC_SUPPORT_EMAIL.');
+for (const name of ['EXPO_PUBLIC_CONTENT_URL', 'EXPO_PUBLIC_SYNC_URL','EXPO_PUBLIC_WEATHER_URL', 'EXPO_PUBLIC_MEDIA_URL', 'EXPO_PUBLIC_PLANNER_URL']) publicUrl(name, false);
+check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.EXPO_PUBLIC_SUPPORT_EMAIL ?? ''), 'Operator checklist: publish a monitored support email before commercial launch.');
+check(!!env.ATLAS_OPERATOR_NAME?.trim(), 'Operator checklist: confirm and publish the accountable operator name.');
 check(env.EXPO_PUBLIC_PREVIEW !== '1' && !env.EXPO_PUBLIC_PAGES_BASE, 'Disable preview and static web overrides for the store.');
 check(!Object.keys(env).some(key => /^EXPO_PUBLIC_.*(SECRET|API_KEY|PASSWORD|PRIVATE_KEY)/i.test(key)), 'Remove secrets from public Expo variables.');
 check(!!expo.ios?.bundleIdentifier && !!expo.version, 'Set iOS bundle ID and version.');

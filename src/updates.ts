@@ -1,31 +1,12 @@
 import { z } from 'zod';
 import { places, type Place } from './catalog';
-
+import config from './publicConfig.json';
+import {bundledVersion,decodePackage,type ContentPackage} from './guideSchema';
+export {bundledVersion,decodePackage,type ContentPackage};
+const https=z.url({protocol:/^https$/});
+const local=typeof location!=='undefined'&&['localhost','127.0.0.1'].includes(location.hostname);
 export const contentUrl = typeof document !== 'undefined' && process.env.EXPO_PUBLIC_PREVIEW === '1'
-  ? '/api/guide' : process.env.EXPO_PUBLIC_CONTENT_URL;
-const version = z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d{3}$/);
-const text = z.string().trim().min(1).max(1600);
-const https = z.url({ protocol: /^https$/ });
-const changes = z.strictObject({
-  hours:text.optional(),bestTime:text.optional(),address: text.optional(), note: text.optional(), price: text.optional(),
-  closure: z.number().int().min(0).max(6).nullable().optional(),
-  reservation: text.nullable().optional(), url: https.optional(),
-  verified: z.iso.date(),
-});
-const packageSchema = z.strictObject({
-  schema: z.literal(1), version,
-  places: z.record(z.string(), changes),
-});
-export const bundledVersion = '2026-12-10.001';
-export type ContentPackage = z.infer<typeof packageSchema>;
-
-export function decodePackage(input: unknown): ContentPackage {
-  const result = packageSchema.parse(input);
-  const known = new Set(places.map(place => place.id));
-  if (Object.keys(result.places).some(id => !known.has(id))) throw new Error('Unknown place in the update.');
-  return result;
-}
-
+  ? '/api/guide' : process.env.EXPO_PUBLIC_CONTENT_URL || (local?undefined:config.cloud+'/api/guide');
 export function applyContent(content: ContentPackage | undefined): Place[] {
   if (!content || content.version <= bundledVersion) return places;
   return places.map(place => {

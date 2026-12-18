@@ -23,7 +23,7 @@ const add = (name, data, type, compress = false) => {
 for (const dir of ['_expo/static/js/web', 'assets/assets']) {
   for (const entry of readdirSync(resolve(web, dir), { withFileTypes: true })) {
     const ext = extname(entry.name);
-    if (entry.isFile() && types[ext]) add('/' + dir + '/' + entry.name, readFileSync(resolve(web, dir, entry.name)), types[ext], ext === '.js');
+    if (entry.isFile() && types[ext] && ext!=='.mp4') add('/' + dir + '/' + entry.name, readFileSync(resolve(web, dir, entry.name)), types[ext], ext === '.js');
   }
 }
 add('/favicon.ico', readFileSync(resolve(web, 'favicon.ico')), types['.ico']);

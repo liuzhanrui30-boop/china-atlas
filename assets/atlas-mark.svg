@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0.82" y1="0" y2="1">
+      <stop stop-color="#8EE7F4"/><stop offset=".52" stop-color="#2994FF"/><stop offset="1" stop-color="#0A50C9"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" x2=".68" y1="0" y2="1">
+      <stop stop-color="#1376EB"/><stop offset="1" stop-color="#0C31A5"/>
+    </linearGradient>
+    <linearGradient id="sun" x1=".35" x2=".54" y1=".05" y2="1">
+      <stop stop-color="#FFF3A2"/><stop offset=".82" stop-color="#FF9A45"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h100v100H0z"/>
+  <circle cx="70" cy="29" r="14" fill="url(#sun)"/>
+  <path d="M0 63 30 38Q36 33 41 36L62 51 79 43Q83 41 86 43L100 50V100H0" fill="#B9F2F1"/>
+  <path d="M0 58 19 41 34 24Q37 21 40 25L56 46 76 62 100 48V100H0" fill="white"/>
+  <path d="M0 64 22 45 32 49 39 36 54 56 72 65 100 51V100H0" fill="#58C1CF"/>
+  <path d="M0 51C19 50 39 78 60 66L100 42V100H0" fill="url(#ridge)"/>
+  <path d="M21 100C37 86 79 88 48 77 31 71 26 62 59 58 40 64 39 68 56 72 93 81 61 91 53 100Z" fill="#FFF"/>
+</svg>

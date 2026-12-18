@@ -1,0 +1,69 @@
+(() => {
+  const byId = id => document.getElementById(id);
+  const text = (en,zh) => document.documentElement.lang==='zh-CN' ? zh : en;
+  const report = (message,error=false) => {
+    byId('status').dataset.error=String(error);
+    byId('status').textContent=message;
+    byId('status').scrollIntoView({block:'nearest'});
+  };
+  const form=byId('request'), lookup=byId('lookup'), receipt=byId('receipt'), thread=byId('ticket');
+  let busy=false, controller;
+  const category = new URLSearchParams(location.search).get('topic');
+  if([...byId('category').options].some(opt=>opt.value===category))byId('category').value=category;
+  const place=new URLSearchParams(location.search).get('place');
+  if(category==='correction'&&place&&/^[a-z0-9-]{1,60}$/.test(place))byId('message').value='['+place+'] ';
+  const expireAt = t => new Date(t).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'});
+  async function send(action){
+    if(busy)return;
+    const key=receipt.value.trim().toLowerCase();
+    const create=action==='create';
+    if(!create && !/^[a-f0-9]{64}$/.test(key))return report(text('Paste all 64 characters of your receipt.','请粘贴完整的 64 位回执。'),true);
+    if(action==='delete' && !confirm(text('Permanently delete this request and its reply?','永久删除此留言与回复？')))return;
+    if(create && key && !confirm(text('Save your existing receipt first. Replace it with a new receipt?','请保存好此前的回执。是否用新回执替换？')))return;
+    busy=true; controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    const payload=create?{action,category:byId('category').value,message:byId('message').value.trim(),consent:byId('agree').checked}:{action,receipt:key};
+    document.querySelectorAll('input,textarea,button,select').forEach(el=>el.disabled=true);
+    report(text('Working…','处理中…'));
+    try{
+      const res=await fetch(document.body.dataset.api,{method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'no-referrer',cache:'no-store',credentials:'omit',body:JSON.stringify(payload),signal:controller.signal});
+      if(!res.ok)throw Error(String(res.status));
+      const result=await res.json();
+      if(action==='delete'){
+        clear();
+        report(text('Request and reply deleted.','留言和回复已删除。'));
+        return;
+      }
+      if(create){
+        receipt.value=result.receipt; form.reset();
+      }
+      byId('question').textContent=create?payload.message:result.message;
+      byId('answer').textContent=result.reply || text('Waiting for a reply. Return here with your receipt to check.','等待回复。稍后可凭回执回到这里查询。');
+      byId('expires').textContent=text('Expires ','到期时间 ')+expireAt(result.expires);
+      thread.hidden=false;
+      report(create?text('Sent. Save the receipt below in a safe place. We cannot recover it.','已提交。请妥善保存下方回执，丢失后无法找回。'):text('Request retrieved.','已查到此留言。'));
+      lookup.scrollIntoView({block:'center'});
+    }catch(err){
+      const errors={'429':text('Too many requests. Please try again later.','请求过多，请稍后再试。'),'400':text('Check the length and remove any account keys or payment details.','请检查字数，移除账号密钥和支付信息。'),'404':text('No active request found. Check the receipt or its expiry.','未找到有效留言，请检查回执或有效期。')};
+      report(errors[err.message]||text('Could not confirm the result. Check your connection before retrying.','未能确认操作结果，请检查网络后重试。'),true);
+    }finally{
+      busy=false;clearTimeout(timeout);
+      document.querySelectorAll('input,textarea,button,select').forEach(el=>el.disabled=false);
+    }
+  }
+  function hide(){
+    thread.hidden=true;
+    for(const id of ['question','answer','expires'])byId(id).textContent='';
+  }
+  function clear(){hide();receipt.value='';byId('status').textContent=''}
+  form.onsubmit=e=>{e.preventDefault();send('create')};
+  lookup.onsubmit=e=>{e.preventDefault();send('read')};
+  receipt.oninput=hide;
+  byId('delete').onclick=()=>send('delete');
+  byId('clear').onclick=clear;
+  byId('copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(receipt.value.trim());report(text('Receipt copied. Keep it private.','回执已复制，请勿分享。'))}
+    catch{receipt.select();report(text('Select and copy the complete code.','请选择并复制完整回执。'))}
+  };
+  window.addEventListener('pagehide',()=>{controller?.abort();clear();form.reset()});
+})();

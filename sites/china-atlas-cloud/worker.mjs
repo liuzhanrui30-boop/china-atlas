@@ -146,7 +146,7 @@ async function translate(data, env) {
   const params = new URLSearchParams({ q: query, langpair: data.reverse ? 'zh-CN|en' : 'en|zh-CN' });
   for (const endpoint of ['https://api.mymemory.translated.net/get', 'https://mymemory.translated.net/api/get']) {
     try {
-      const reply = await fetch(endpoint + '?' + params, { signal, redirect: 'error' });
+      const reply = await fetch(endpoint + '?' + params, { signal, redirect: 'manual' });
       if (!reply.ok) continue;
       const result = await reply.json();
       const translatedText = result.responseData?.translatedText;
@@ -166,7 +166,7 @@ export default {
       const url = new URL(request.url);
       const pathname = url.pathname;
       const method = request.method;
-      if (['/api/sync','/api/plan','/api/plan/status'].includes(pathname)) {
+      if (['/api/sync','/api/plan','/api/plan/status','/api/support','/api/weather','/api/language','/api/guide'].includes(pathname)) {
         return await AtlasGateway.gateway(request,env,body);
       }
       const identifiedOwner = Boolean(request.headers.get('oai-authenticated-user-id')) &&
@@ -174,6 +174,7 @@ export default {
       const admin = identifiedOwner || matches(readCookie(request, 'atlas_admin'), env.ATLAS_ADMIN_KEY);
       const invited = matches(readCookie(request, 'atlas_invite'), env.ATLAS_INVITE);
       const invite = pathname === '/' && method === 'GET' && matches(url.searchParams.get('invite'), env.ATLAS_INVITE);
+      if (method==='GET' && pathname==='/manage/overview' && admin) return json(await AtlasGateway.overview(env));
       if (method==='GET' && pathname==='/manage/places' && admin) return json(MEDIA_TAGS);
       if (pathname==='/public/media' || pathname.startsWith('/public/media/')) {
         const cors={'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'Content-Length, Content-Range, Accept-Ranges'};
@@ -193,6 +194,7 @@ export default {
       }
       if (method === 'GET' && pathname === adminPath) return admin ? page(ADMIN_HTML) : login();
       if (method === 'POST' && pathname === adminPath + '/login' && sameOrigin(request, url)) {
+        if (!await AtlasGateway.checkLoginRate(env.DB,request)) return invalid(429);
         const bytes = await body(request, 256);
         const key = bytes && new URLSearchParams(new TextDecoder().decode(bytes)).get('key');
         if (!matches(key, env.ATLAS_ADMIN_KEY)) return login('访问密钥有误。');
@@ -207,6 +209,15 @@ export default {
       if (method === 'POST') {
         if (!sameOrigin(request, url)) return invalid(403);
         if (admin && request.headers.get('X-Atlas-Admin') === '1') {
+          if (['/manage/support','/manage/guides'].includes(pathname) && request.headers.get('Content-Type')?.split(';')[0]==='application/json') {
+            const bytes=await body(request,8000);
+            if(!bytes)return invalid(413);
+            let data;
+            try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return invalid()}
+            const result=pathname==='/manage/guides'?await AtlasGateway.manageGuide(env.DB,data):await AtlasGateway.manageFeedback(env.DB,data);
+            if(result?.conflict)return invalid(409);
+            return result ? json(result) : invalid();
+          }
           if (pathname === '/api/media') return await publish(request, url, env);
           if (item?.[1] === 'inbox') {
             await env.DB.prepare('DELETE FROM inbox WHERE id=?').bind(item[2]).run();
@@ -235,10 +246,10 @@ export default {
         return invalid(404);
       }
       if (method !== 'GET' && method !== 'HEAD') return invalid(405);
-      if (pathname === '/api/guide') return json({ schema: 1, version: '2026-12-10.001', places: {} });
       if (pathname === '/api/media') return json((await env.DB.prepare('SELECT id,city,author,title,kind,created,public_tag AS tag FROM media ORDER BY created DESC LIMIT 1000').all()).results);
       if (pathname === '/api/inbox' && admin) return json((await env.DB.prepare('SELECT * FROM inbox ORDER BY submitted DESC LIMIT 500').all()).results);
       if (item?.[1] === 'media') return await uploaded(request, env, item[2]);
+      if (/^\/assets\/assets\/temple-film\.[a-f0-9]+\.mp4$/.test(pathname))return Response.redirect('https://liuzhanrui30-boop.github.io/china-atlas'+pathname,302);
       if (/^\/assets\/assets\/(cities|sights|regions)\/[a-z0-9-]+\.[a-f0-9]+\.(jpg|png|mp4)$/.test(pathname)) {
         return Response.redirect('https://liuzhanrui30-boop.github.io/china-atlas'+pathname,302);
       }

@@ -1,3 +1,10 @@
+import {translationInput,translateOne} from './translate.mjs';
+import {looksPrivate} from '../src/privacy.ts';
+import {publicGuide} from './guide.mjs';
+export {manageGuide} from './guide.mjs';
+import {weather} from './weather.mjs';
+import {feedback} from './support.mjs';
+export {manageFeedback} from './support.mjs';
 import {agentSettings, input, runAgent} from './ai-core.mjs';
 import {readSharedTrip, tripCode} from '../src/transfer.ts';
 import {places} from '../src/catalog.ts';
@@ -83,10 +90,30 @@ async function sync(db,data,client) {
     }
     default:fail(400);
   }
-  const snapshot=await sql(`SELECT t.home AS room,t.code,t.revision FROM atlas_travelers m
+  const snapshot=await sql(`SELECT t.home AS room,t.code,t.revision,
+    (SELECT COUNT(*) FROM atlas_travelers p WHERE p.room=t.home) AS members FROM atlas_travelers m
     JOIN atlas_travelers t ON t.home=m.room WHERE m.home=?`,home).first();
   if(!snapshot)fail(401);
   return {...snapshot,owner:snapshot.room===home};
+}
+
+export async function overview(env) {
+  const db=env.DB;
+  const period=Math.floor(Date.now()/day)*day;
+  const {enabled,cap,model}=agentSettings(env);
+  const counts=await db.prepare(`SELECT (SELECT count(*) FROM atlas_travelers) AS accounts,
+    (SELECT count(*) FROM atlas_travelers WHERE code IS NOT NULL) AS routes,
+    (SELECT count(*) FROM atlas_travelers WHERE room<>home) AS companions,
+    (SELECT count(*) FROM atlas_feedback WHERE answered IS NULL AND created>?) AS pending,
+    (SELECT used FROM atlas_limits WHERE bucket='provider' AND period=?) AS calls,
+    (SELECT used FROM atlas_limits WHERE bucket='translations' AND period=?) AS translations`)
+    .bind(Date.now()-30*day,period,period).first();
+  return {accounts:counts.accounts,routes:counts.routes,companions:counts.companions,pending:counts.pending,
+    calls:counts.calls||0,translations:counts.translations||0,period,enabled,cap:enabled?cap:0,model:enabled?model:null};
+}
+export async function checkLoginRate(db,request){
+  const key=await digest(Math.floor(Date.now()/day)+'|'+(request.headers.get('CF-Connecting-IP')||'shared'));
+  return quota(db,'admin:'+key,600000,10);
 }
 
 export async function gateway(request,env,readBody,provider=fetch) {
@@ -100,6 +127,18 @@ export async function gateway(request,env,readBody,provider=fetch) {
     'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
   const {enabled,key,model,cap}=agentSettings(env);
   if(url.pathname==='/api/plan/status')return request.method==='GET'?json({enabled,accountRequired:true}):json({},405);
+  if(url.pathname==='/api/guide'){
+    if(request.method!=='GET')return json({},405);
+    try{return json(await publicGuide(env.DB))}catch{return json({},503)}
+  }
+  if(url.pathname==='/api/weather'){
+    if(request.method!=='GET')return json({},405);
+    try{
+      const result=await weather(env.DB,url.searchParams.get('city'),provider);
+      if(!result)return json({},result===null?503:400);
+      return Response.json(result,{headers:{...headers,'Cache-Control':'public, max-age=300'}});
+    }catch{return json({},503)}
+  }
   if(request.method!=='POST')return json({},405);
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return json({},415);
   try{
@@ -112,14 +151,26 @@ export async function gateway(request,env,readBody,provider=fetch) {
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);
     const client=await digest(Math.floor(Date.now()/day)+'|'+(request.headers.get('CF-Connecting-IP')||'shared'));
     if(!await quota(db,'api:'+client,60000,120))fail(429);
+    if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail}));
+    if(url.pathname==='/api/language'){
+      if(!enabled)fail(503);
+      const parsed=translationInput.safeParse(data);
+      if(!parsed.success)fail(400);
+      const max=Number(env.ATLAS_DAILY_TRANSLATIONS??50);
+      if(!Number.isSafeInteger(max)||max<1)fail(503);
+      if(!await quota(db,'lang:'+client,day,8)||!await quota(db,'translations',day,max)||!await quota(db,'provider',day,cap))fail(429);
+      try{return json(await translateOne(parsed.data,{key,model,request:provider}))}
+      catch(e){fail(e.message==='LIMIT'?429:502)}
+    }
+    if(!plan&&url.pathname!=='/api/sync')fail(404);
     if(!plan)return json(await sync(db,data,client));
     if(!enabled)fail(503);
     const {token,...body}=data;
     const {home}=await authenticate(db,token);
     const parsed=input.safeParse(body);
-    if(!parsed.success)fail(400);
+    if(!parsed.success||parsed.data.messages.some(m=>m.role==='user'&&looksPrivate(m.content)))fail(400);
     const consume=async()=>await quota(db,'ai:'+home,day,20) && await quota(db,'provider',day,cap);
     try{return json(await runAgent(parsed.data,{key,model,consume,request:provider}))}
     catch(e){fail(e.message==='LIMIT'?429:502)}
-  }catch(e){return json({error:'Request refused'},[400,401,403,409,413,429,502,503].includes(e.status)?e.status:500)}
+  }catch(e){return json({error:'Request refused'},[400,401,403,404,409,413,429,502,503].includes(e.status)?e.status:500)}
 }

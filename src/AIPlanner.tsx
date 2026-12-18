@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { plannerAccess } from './Cloud';
+import { RiverScene, ToolGlyph } from './TravelArt';
+import { Image, useWindowDimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { plannerAccess, useAccount, forgetSync } from './account';
 import { z } from 'zod';
 import { cities, cityIds, type Place } from './catalog';
 import { useLanguage, useTranslate } from './language';
@@ -8,25 +9,31 @@ import { dailyBudget, tripRoute, type Trip } from './planner';
 import { emptyChat, makePlan, planSchema, schedule, tripSpec, type ChatLine, type ChatSession } from './agent';
 import { localAgent, type AgentReply } from './localAgent';
 import { guides } from './essentials';
-import { Button, common, Icon, palette, Panel, Sheet, T } from './ui';
+import { Button, common, depth, Icon, palette, Panel, Sheet, T } from './ui';
 
-const configured = process.env.EXPO_PUBLIC_PLANNER_URL;
-const local = Platform.OS === 'web' && typeof location !== 'undefined' && location.hostname === '127.0.0.1' && !configured;
-const endpoint = local ? '/api/plan' : configured?.startsWith('https://') || configured === '/api/plan' ? configured : '';
+import { planURL as endpoint } from './endpoints';
+import {looksPrivate} from './privacy';
 const replySchema = z.strictObject({content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()});
 
-export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip, session, update, onGuide }: {
-  onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
+export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+  initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
   trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
 }) {
+  const {width,height,fontScale}=useWindowDimensions();
+  const narrow=width<365||fontScale>1.19;
+  const wide=width>=720;
   const language=useLanguage();
   const zh=language==='zh';
   const t=useTranslate();
   const copy=(en:string,cn:string)=>zh?cn:en;
-  const [text,setText]=useState('');
+  const [text,setText]=useState(initialText||'');
+  useEffect(()=>{if(initialText)consume?.()},[]);
   const [ready,setReady]=useState(false);
+  const [checking,setChecking]=useState(!!endpoint);
+  const probe=useRef<AbortController|null>(null);
+  const connecting=checking&&!ready&&session.online!==false;
   const [requiresLogin,requireLogin]=useState(false);
   const [busy,setBusy]=useState(false);
   const [sheet,setSheet]=useState<'permission'|'info'|'reset'|'schedule'>();
@@ -36,6 +43,7 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
   const pending=useRef<AbortController|null>(null);
   const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
   const {lines,draft}=session;
+  const {snapshot:account}=useAccount();
   const active=ready && session.online!==false;
   const itinerary=useMemo(()=>{
     try { return draft ? makePlan(draft,catalog) : undefined; } catch { return undefined; }
@@ -47,16 +55,28 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
     copy('7 days in Beijing, Xi’an and Shanghai','北京、西安、上海七天'),
   ];
   async function check() {
-    if(!endpoint) return;
+    if(!endpoint||probe.current)return;
+    const controller=new AbortController();
+    probe.current=controller;
+    const timeout=setTimeout(()=>controller.abort(),7000);
+    setChecking(true);
     try {
-      const res=await fetch(endpoint+'/status',{cache:'no-store'});
+      const res=await fetch(endpoint+'/status',{cache:'no-store',signal:controller.signal});
       const info=res.ok?await res.json():{};
+      if(probe.current!==controller)return;
       requireLogin(info.accountRequired===true);
       setReady(info.enabled===true);
+    } catch {
+      if(probe.current===controller)setReady(false);
+    } finally {
+      clearTimeout(timeout);
+      if(probe.current===controller){probe.current=null;setChecking(false)}
     }
-    catch {setReady(false);}
   }
-  useEffect(()=>{void check();return ()=>{pending.current?.abort();pending.current=null;};},[]);
+  useEffect(()=>{void check();return ()=>{
+    pending.current?.abort();pending.current=null;
+    probe.current?.abort();probe.current=null;
+  };},[]);
   const goBottom=()=>requestAnimationFrame(()=>scroll.current?.scrollToEnd({animated:false}));
   useEffect(()=>{if(lines.length)goBottom();},[lines,busy,error]);
   function loadTrip() {
@@ -81,13 +101,18 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
   async function send(raw:string, mode?:boolean) {
     const q=raw.trim();
     if(!q || busy || pending.current) return;
-    if(mode===undefined && ready && (session.online===undefined || (active&&requiresLogin&&!plannerAccess(endpoint)))) {
+    if(mode===undefined && (connecting || (ready && (session.online===undefined || (active&&requiresLogin&&!plannerAccess(endpoint)))))) {
       setPendingText(q);setSheet('permission');return;
     }
     const live=mode??active;
     if(live && requiresLogin && !plannerAccess(endpoint)){
       setSheet(undefined); setText(q);
-      setError(copy('Sign in under Trips → Transfer itinerary → Team sync, then send again. Or use offline guides.','请在行程 → 转移行程 → 旅伴同步中登录后重发，也可使用离线向导。'));
+      setError(copy('Open Account to sign in, or continue with offline guides.','请打开账号页登录，或继续使用离线攻略。'));
+      return;
+    }
+    if(live && (looksPrivate(q)||lines.slice(-10).some(line=>line.role==='user'&&looksPrivate(line.content)))){
+      setSheet(undefined);setText(q);
+      setError(copy('A message may contain a private code, payment or passport number. Remove it or start a new chat before using DeepSeek.','消息可能含密钥、账号或证件号，请删除或开启新对话后再使用 DeepSeek。'));
       return;
     }
     const user:ChatLine={role:'user',content:q};
@@ -101,6 +126,7 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
         while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
         const response=await fetch(endpoint,{method:'POST',signal:controller.signal,
           headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
+        if(response.status===401){await forgetSync();return}
         if(!response.ok)throw Error(response.status===429?'limit':'network');
         answer=replySchema.parse(await response.json());
       } else answer=localAgent(q,draft,catalog,language);
@@ -128,35 +154,66 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
     if(!itinerary || session.saved) return;
     update({...session,saved:true});setSheet(undefined);onSave(itinerary);
   }
-  const status=active?(requiresLogin&&!plannerAccess(endpoint)?copy('DeepSeek · Sign in','DeepSeek · 请登录'):copy('DeepSeek · Online','DeepSeek · 在线')):copy('Offline guides','离线向导');
+  const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?copy('DeepSeek · Sign in','DeepSeek · 请登录'):session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):copy('Offline guides','离线向导');
   const openPlan=()=>setSheet('schedule');
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={styles.main}>
-      <View style={[common.row,{paddingVertical:10,borderBottomWidth:1,borderColor:palette.line}]}>
-        <View style={styles.avatar}><Icon name="spark" size={22} color="#fff"/></View>
-        <View style={{flex:1}}>
-          <T kind="card">Trip assistant</T>
-          <Pressable accessibilityRole="button" hitSlop={6} onPress={()=>{void check();setSheet('info');}} style={{flexDirection:'row',gap:5,alignItems:'center'}}>
-            <View style={{width:7,height:7,borderRadius:4,backgroundColor:active?palette.success:palette.muted}}/>
-            <T raw kind="small">{status}</T><Icon name="chevron" size={13}/>
-          </Pressable>
+      <View style={[common.row,{paddingTop:lines.length?9:wide?23:14,paddingBottom:lines.length?8:0,flexWrap:'wrap',gap:6},
+          !!lines.length&&{borderBottomWidth:1,borderColor:palette.line}]}>
+        {lines.length>0&&<ToolGlyph icon="spark" size={36}/>}
+        <View style={lines.length?{flex:1}:{flexGrow:1}}>
+          <T kind={lines.length?'card':'title'} style={!lines.length&&{fontSize:wide?34:narrow?23:28,lineHeight:wide?41:35,letterSpacing:-.7}}>Trip assistant</T>
+          {lines.length>0&&<Pressable accessibilityRole="button" hitSlop={6} onPress={()=>{void check();setSheet('info');}} style={[common.row,{gap:4}]}>
+            <T raw kind="small">{status}</T><Icon name="chevron" size={12}/>
+          </Pressable>}
         </View>
-        {!!lines.length && <Button disabled={busy} mode="plain" icon="plus" onPress={()=>setSheet('reset')}>{copy('New chat','新对话')}</Button>}
+        {lines.length ? <Button disabled={busy} mode="plain" icon="plus" onPress={()=>setSheet('reset')}>{copy('New chat','新对话')}</Button>:
+          <Pressable accessibilityRole="button" hitSlop={4} onPress={()=>{
+              if(active&&requiresLogin&&!plannerAccess(endpoint))onAccount();
+              else{void check();setSheet('info');}
+            }}
+            style={({pressed})=>[common.row,{minHeight:36,gap:5,paddingHorizontal:11,borderRadius:19,backgroundColor:pressed?palette.tint:palette.paper},depth.card]}>
+            <View style={{width:7,height:7,borderRadius:4,backgroundColor:active&&(!requiresLogin||account)?palette.success:palette.muted}}/>
+            <T raw kind="small" style={{fontWeight:'500',color:palette.soft}}>{narrow&&active&&requiresLogin&&!plannerAccess(endpoint)?copy('Sign in','请登录'):status}</T>
+            <Icon name="chevron" size={13} color={palette.muted}/>
+          </Pressable>}
       </View>
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{gap:14,paddingVertical:18}}>
-        {!lines.length && <View style={{gap:16}}>
-          <View style={{gap:6,paddingTop:6}}>
-            <T raw kind="title" style={{fontSize:27,lineHeight:34,letterSpacing:-.6}}>{copy('What’s on your mind?','想怎么游中国？')}</T>
-            <T raw>{active?copy('Ask me anything about China, or tell me your dates, budget and travel style.','可以问我来华旅行中的问题，也可以告诉我日期、预算和旅行偏好。'):
-              copy('Plan a route or ask about payments, transport and mobile data. I’m using saved guides.','我能根据本地攻略设计路线，也能解答支付、交通和上网问题。')}</T>
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:14,paddingHorizontal:12,paddingVertical:16}}>
+        {!lines.length && !busy && <View style={{gap:wide?20:14}}>
+          <View style={{minHeight:wide?220:height<740?145:177,justifyContent:'center',padding:wide?28:17,paddingBottom:wide?40:35,borderRadius:23,overflow:'hidden'}}>
+            <RiverScene/>
+            <View style={{width:wide?'55%':'57%',gap:7}}>
+              <T raw kind="heading" style={{fontSize:wide?32:narrow?21:23,lineHeight:wide?39:narrow?26:29,letterSpacing:-.6,color:'#112F57'}}>
+                {copy('Where to next?','下一站去哪？')}
+              </T>
+              <T raw style={{fontSize:wide?17:15,lineHeight:wide?25:21,color:'#22476C'}}>
+                {active||connecting?copy(wide?'Tell me your dates, pace and must‑sees.':'Share your dates and interests.','说说你的日期和出行偏好。'):
+                  copy('Use saved guides to plan a route offline.','用本地攻略离线规划路线。')}
+              </T>
+            </View>
           </View>
-          <Panel style={{gap:0,padding:0}}>
-            {examples.map((item,i)=><Pressable accessibilityRole="button" key={item} disabled={busy} onPress={()=>void send(item)}
-              style={({pressed})=>[styles.row,i>0&&{borderTopWidth:1,borderColor:palette.line},pressed&&{backgroundColor:palette.pale}]}>
-              <Icon name={i===0?'pin':i===1?'wallet':'map'}/><T raw style={{flex:1,color:palette.ink}}>{item}</T><Icon name="right" size={16}/>
+          {trip && <Pressable accessibilityRole="button" onPress={loadTrip} style={({pressed})=>[common.row,depth.card,
+            {padding:13,borderRadius:18,backgroundColor:pressed?palette.tint:palette.paper}]}>
+            <ToolGlyph icon="trip" tone="blue" size={39}/>
+            <View style={{flex:1,gap:2}}>
+              <T raw kind="card">{copy('Start from my trip','基于我的行程调整')}</T>
+              <T raw kind="small" numberOfLines={1}>{tripRoute(trip.preferences).map(id=>t(cities[id].name)).join(' → ')}</T>
+            </View>
+            <Icon name="chevron"/>
+          </Pressable>}
+          <T raw kind="card" style={{marginBottom:-4}}>{copy('Try asking','可以这样问')}</T>
+          <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
+            {examples.map((item,i)=><Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>void send(item)}
+              style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
+              {i===1?<View style={{width:46,alignItems:'center'}}><ToolGlyph icon="wallet" size={44} tone="teal"/></View>:
+               <Image source={i===0?require('../assets/sights/panda-base.jpg'):require('../assets/sights/great-wall.jpg')} style={{width:46,height:46,borderRadius:13}}/>}
+              <View style={[common.row,{flex:1,paddingRight:16,minHeight:wide?80:69,paddingVertical:10},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
+                <T raw style={{flex:1,color:palette.ink,lineHeight:22,fontSize:wide?17:16}}>{item}</T>
+                <Icon name="right" size={16} color={palette.muted}/>
+              </View>
             </Pressable>)}
           </Panel>
-          {trip && <Button mode="soft" icon="trip" disabled={busy} onPress={loadTrip}>{copy('Start from my trip','基于我的行程调整')}</Button>}
         </View>}
         {lines.map((line,i)=> <View key={i} style={line.role==='user'?styles.user:styles.answer}>
           <T raw selectable style={{color:line.role==='user'?'#FFFFFF':palette.ink,fontSize:16,lineHeight:25}}>{line.content}</T>
@@ -165,7 +222,7 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
           <Button key={link} mode="soft" onPress={()=>onGuide(link as keyof typeof guides)}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
           <Button key={link} mode="soft" icon="map" onPress={()=>onCity(link)}>{t(cityIds.find(id=>id===link)?cities[link as keyof typeof cities].name:link)}</Button>)}</View>}
         {busy && <><View style={styles.user}><T raw style={{color:'#fff'}}>{pendingText}</T></View>
-          <View accessibilityLiveRegion="polite"><T raw>{copy('Checking your request…','正在核对需求…')}</T></View></>}
+          <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:5}]}><Icon name="spark" size={17}/><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
         {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
           {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
@@ -185,32 +242,35 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
         </View>
       </View>}
       <View style={styles.composer}>
-        <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline value={text} onChangeText={setText}
+        <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline numberOfLines={1} value={text} onChangeText={setText}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
           maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft?copy('Change a day or ask a question…','调整某一天或继续提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
           style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:10}}/>
         <Pressable accessibilityRole="button" accessibilityLabel={busy?copy('Stop','停止'):copy('Send','发送')}
           disabled={!busy&&!text.trim()} onPress={busy?cancel:()=>void send(text)}
-          style={[styles.avatar,{opacity:busy||text.trim()?1:.45}]}>
-          <Icon name={busy?'close':'right'} color="#fff"/>
+          style={({pressed})=>[styles.avatar,{opacity:pressed ? .8 : 1,backgroundColor:busy||text.trim()?palette.green:'#D6E6FA'}]}>
+          <Icon name={busy?'close':'submit'} color={busy||text.trim()?'#fff':'#386393'} size={23}/>
         </Pressable>
       </View>
     </View>
     {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
       <T raw>{copy('The operator and DeepSeek receive your message, up to 10 recent messages and this draft, including dates, stops and suggested notes. Saved hotel addresses and private notes are excluded. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前草案，包含日期、景点及助手建议。不附带保存的酒店地址或私人备注。请勿输入证件号码和隐私信息。')}</T>
       <T raw selectable>{pendingText}</T>
-      {requiresLogin&&!plannerAccess(endpoint)?<>
+      {checking&&!ready?<T raw kind="small">{copy('Checking the connection. You can use saved guides now.','正在检查网络。你可以立即使用离线攻略。')}</T>:
+       !ready?<Button mode="soft" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>:
+       requiresLogin&&!plannerAccess(endpoint)?<>
         <T raw kind="small">{copy('Sign in, then return and send your question. Nothing is sent to DeepSeek until you agree.','登录后请返回重发，确认前不会向 DeepSeek 发送内容。')}</T>
         <Button onPress={()=>{setText(pendingText);setSheet(undefined);onAccount()}}>{copy('Create account or sign in','创建账号或登录')}</Button>
       </>:<Button onPress={()=>void send(pendingText,true)}>{copy('Allow for this chat','允许本次对话')}</Button>}
       <Button mode="outline" onPress={()=>void send(pendingText,false)}>{copy('Stay offline','仅使用离线模式')}</Button>
     </Sheet>}
     {sheet==='info' && <Sheet title={status} onClose={()=>setSheet(undefined)}>
-      <T raw>{ready?copy('DeepSeek can use local guides and the schedule planner. It cannot check live availability or make bookings. Start a new chat to clear this conversation.','DeepSeek 可查本地攻略并排程，不能查询实时库存或代下单。新建对话可清空本次聊天。'):
+      <T raw>{connecting?copy('Checking DeepSeek. Saved guides are available now.','正在连接 DeepSeek。离线攻略可立即使用。'):ready?copy('DeepSeek can use local guides and the schedule planner. It cannot check live availability or make bookings. Start a new chat to clear this conversation.','DeepSeek 可查本地攻略并排程，不能查询实时库存或代下单。新建对话可清空本次聊天。'):
         copy('Online answers are unavailable. The offline assistant supports common questions and basic trip changes.','在线服务暂不可用。离线助手支持常见问答和基础行程修改。')}</T>
       {ready && <Button disabled={busy} onPress={()=>{update({...session,online:active?false:undefined});setSheet(undefined);}}>{active?copy('Use offline guides','使用离线向导'):copy('Enable DeepSeek','启用 DeepSeek')}</Button>}
       {requiresLogin&&ready&&!plannerAccess(endpoint)&&<Button onPress={()=>{setSheet(undefined);onAccount()}}>{copy('Create account or sign in','创建账号或登录')}</Button>}
-      {!!endpoint&&!ready&&<Button mode="outline" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>}
+      {connecting&&<Button mode="soft" onPress={()=>{update({...session,online:false});setSheet(undefined);}}>{copy('Use offline guides','使用离线向导')}</Button>}
+      {!!endpoint&&!ready&&!checking&&<Button mode="outline" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>}
       {onRequest && <Button mode="outline" onPress={()=>{setSheet(undefined);onRequest(itinerary);}}>Request human travel specialist</Button>}
     </Sheet>}
     {sheet==='reset' && <Sheet title={copy('Start a new chat?','开启新对话？')} onClose={()=>setSheet(undefined)}>
@@ -243,10 +303,10 @@ export function AIPlanner({ onAccount, catalog, onSave, onRequest, onCity, trip,
 
 const styles=StyleSheet.create({
   main:{flex:1,alignSelf:'center',width:'100%',maxWidth:800,paddingHorizontal:16,paddingBottom:12},
-  avatar:{alignItems:'center',justifyContent:'center',width:44,height:44,borderRadius:16,backgroundColor:palette.green},
-  row:{flexDirection:'row',alignItems:'center',gap:12,padding:16,minHeight:62},
+  avatar:{alignItems:'center',justifyContent:'center',width:44,height:44,borderRadius:22,backgroundColor:palette.green},
+  row:{flexDirection:'row',alignItems:'center',gap:13,paddingLeft:14,minHeight:64},
   user:{maxWidth:'87%',alignSelf:'flex-end',backgroundColor:palette.green,padding:13,borderRadius:18,borderBottomRightRadius:5},
   answer:{alignSelf:'flex-start',paddingVertical:6,paddingHorizontal:4},
-  composer:{flexDirection:'row',alignItems:'flex-end',gap:6,padding:7,borderWidth:1,borderRadius:22,borderColor:palette.line,backgroundColor:palette.paper},
+  composer:{...depth.card,flexDirection:'row',alignItems:'flex-end',gap:6,padding:7,borderWidth:1,borderRadius:29,borderColor:'#D5E1F0',backgroundColor:palette.paper},
   draft:{borderWidth:1,borderColor:'#CDDDF4',borderRadius:16,paddingHorizontal:12,paddingVertical:6,marginBottom:9,backgroundColor:'#EFF5FF'},
 });

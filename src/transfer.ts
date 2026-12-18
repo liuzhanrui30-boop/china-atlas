@@ -6,6 +6,7 @@ const city = z.enum(cityIds);
 const shared = z.strictObject({
   v: z.literal(1),
   preferences: z.strictObject({
+    people:z.number().int().min(1).max(20).optional(),
     start: z.iso.date(), days: z.number().int(),
     cities: z.array(city).min(1).max(cityIds.length), arrival: city, departure: city,
     budget: z.enum(budgets), pace: z.enum(paces), interests: z.array(z.enum(interests)).max(interests.length),

@@ -1,36 +1,73 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-for (const file of ['.env.local', '.env']) if (existsSync(file)) process.loadEnvFile(file);
-const env = process.env;
-const email = env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
-const operator = env.ATLAS_OPERATOR_NAME?.trim();
-if (!operator || !email || !/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)) {
-  throw Error('Set ATLAS_OPERATOR_NAME and EXPO_PUBLIC_SUPPORT_EMAIL before generating the pages.');
+const config = JSON.parse(readFileSync('src/publicConfig.json','utf8'));
+const file = name => new URL(name,import.meta.url);
+const esc = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+export function buildHelp(output){
+ const operator=process.env.ATLAS_OPERATOR_NAME?.trim();
+ const email=process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
+ mkdirSync(output,{recursive:true});
+ for(const item of ['help.css','help.js'])copyFileSync(file(item),resolve(output,item));
+ copyFileSync('assets/mark.png',resolve(output,'atlas.png'));
+ for(const zh of [false,true]){
+   const f=(en,cn)=>zh?cn:en;
+   const root=zh?'../../':'../',lang=zh?'zh/':'';
+   const link=(page)=>root+page+'/'+lang;
+   const support=link('support'),privacy=link('privacy');
+   const contact=(operator?'<strong>'+esc(operator)+'</strong> · ':'')+
+    (email&&/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)?'<a href="mailto:'+esc(email)+'">'+esc(email)+'</a>':'');
+   const faq=(en,cn,answer,reply)=>'<details><summary>'+f(en,cn)+'</summary><p>'+f(answer,reply)+'</p></details>';
+   function page(name,title,intro,body){
+     const folder=resolve(output,name,lang);
+     mkdirSync(folder,{recursive:true});
+     writeFileSync(resolve(folder,'index.html'),`<!doctype html>
+<html lang="${f('en','zh-CN')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src ${config.cloud}; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>${title} · China Atlas</title><link rel="icon" href="${root}atlas.png"><link rel="stylesheet" href="${root}help.css">${name==='support'?'<script defer src="'+root+'help.js"></script>':''}</head>
+<body data-api="${config.cloud}/api/support"><header><a href="${root}"><img width="36" height="36" src="${root}atlas.png" alt="">China Atlas</a><a hreflang="${f('zh-CN','en')}" href="${zh?'../':'zh/'}">${f('中文','English')}</a></header>
+<main><div class="eyebrow">${f('Travel companion · Public preview','旅行助手 · 公开体验版')}</div>
+<h1>${title}</h1><p class="lead">${intro}</p>${body}</main>
+<footer><a href="${root}">${f('Open China Atlas','打开应用')}</a><a href="${support}">${f('Support','帮助中心')}</a><a href="${privacy}">${f('Privacy','隐私说明')}</a></footer>
+${contact?'<p>'+contact+'</p>':''}</body></html>`);
+   }
+   const topics=[['help','Using the app','使用帮助'],['correction','Report inaccurate information','纠正攻略信息'],['privacy','Privacy or deletion','隐私与删除'],['suggestion','Other feedback','其他建议'],['trip-review','I would like a trip review','我想要人工行程检查'],['group','I need more group tools','我需要更多协作功能'],['offline','I need more offline guides','我需要更多离线攻略']];
+   page('support',f('How can we help?','需要什么帮助？'),f('Get answers or leave a private message. No account or email needed.','查找常见问题或提交私密留言，无需注册和邮箱。'),`
+   <nav><a href="#request">${f('Send a request','提交留言')}</a><a href="#lookup">${f('Check a reply','查询回复')}</a></nav>
+   <section><h2>${f('Quick answers','常见问题')}</h2>
+   ${faq('What works offline?','离线时能用什么？','Open the app online first. Review saved routes, Chinese destination cards and built-in phrases offline. In the web app, use Toolkit to save photos in advance. Keep an exported copy of your itinerary in case your browser clears storage.','先联网打开应用。离线可查本机路线、中文目的地卡和内置短语。网页版还可在工具箱提前下载照片。建议导出一份行程，以防浏览器清理缓存。')}
+   ${faq('Can I book a room or a ticket here?','能直接订房或买票吗？','China Atlas is free in this preview. Ticket links and hotel searches take you to external services. Confirm prices, dates, documents and refund conditions there. Contact the booking provider about an existing order.','当前体验版免费。门票指引和酒店搜索会跳转至外部服务。请在对方页面确认价格、日期、证件和退改条件。已有订单请联系预订平台。')}
+   ${faq('How do I recover or delete an account?','如何找回或删除账号？','Sign in using your private key under Account. Open account settings to delete the cloud account and its owned route. Keys cannot be recovered. If signed in, save the key before leaving. Clearing data in Toolkit only erases local travel records.','在账号页使用私人密钥登录，在账号设置中删除云端账号及所拥有的路线。密钥无法找回，请在退出前保存。工具箱内清除数据只会抹去本机旅行记录。')}
+   ${faq('Why is the assistant offline?','智能助手为什么不能联网？','The built-in guide works without sign-in. For DeepSeek, sign in and approve sharing your recent messages and draft. Check your network or try later if the daily allowance has been used.','内置攻略无需登录。使用 DeepSeek 时，请先登录并确认可以发送最近对话和行程草稿。若网络不畅或当日额度用完，请稍后重试。')}
+   </section>
+   <section><form id="request" autocomplete="off"><h2>${f('Send a request','提交留言')}</h2>
+   <p class="hint">${f('For app support and feedback only. Responses are not immediate. Feature requests do not create bookings, orders or charges.','仅用于产品帮助与反馈。回复需要时间。功能意向不会产生预订、订单或扣款。')}</p>
+   <label for="category">${f('Topic','主题')}</label><select id="category">${topics.map(([value,en,cn])=>'<option value="'+value+'">'+f(en,cn)+'</option>').join('')}</select>
+   <label for="message">${f('What happened?','请描述问题')}</label><textarea id="message" minlength="5" maxlength="1500" required placeholder="${f('Tell us the city, screen and what you expected.','例如所在城市、使用的页面与预期结果。')}"></textarea>
+   <small>${f('5–1,500 characters. Leave out names, passport numbers, addresses, payment details and private codes.','5 至 1500 字，请勿填写姓名、证件号、住址、支付信息或私人密钥。')}</small>
+   <label class="agree"><input id="agree" type="checkbox" required><span>${f('I agree to share this topic and message for support and product improvement. Requests expire in 30 days.','同意提交主题及留言，用于处理反馈和改进产品。留言 30 天后到期。')} <a href="${privacy}" target="_blank" rel="noreferrer">${f('Privacy','隐私说明')}</a></span></label>
+   <button type="submit">${f('Send privately','提交留言')}</button></form></section>
+   <section><form id="lookup" autocomplete="off"><h2>${f('Check a reply','查询回复')}</h2>
+   <p role="status" id="status"></p>
+   <label for="receipt">${f('Private receipt','私人回执')}</label><input id="receipt" type="text" maxlength="70" autocomplete="off" spellcheck="false" autocapitalize="none" required placeholder="${f('Paste your 64-character receipt','粘贴 64 位回执')}">
+   <p class="hint">${f('Anyone with the receipt can view or delete the request. Copy it before leaving this page.','持有回执的人可查看或删除留言。请在离开页面前复制并保存。')}</p>
+   <div class="row"><button type="submit">${f('Check reply','查询回复')}</button><button type="button" class="secondary" id="clear">${f('Clear this screen','清空此页')}</button></div>
+   <div id="ticket" hidden><h3>${f('Your message','你的留言')}</h3><p id="question"></p><h3>${f('Response','回复')}</h3><p id="answer"></p><p class="hint" id="expires"></p>
+   <div class="row"><button id="copy" type="button">${f('Copy receipt','复制回执')}</button><button class="remove" id="delete" type="button">${f('Delete request','删除留言')}</button></div></div></form>
+   <noscript>${f('Enable JavaScript to send and check requests.','请打开 JavaScript 以提交和查询留言。')}</noscript></section>`);
+   const info=(title,text)=>'<section><h2>'+title+'</h2><p>'+text+'</p></section>';
+   page('privacy',f('Privacy in China Atlas','隐私说明'),f('Public preview · Updated December 18, 2026. You can explore and plan without an account.','公开体验版 · 2026 年 12 月 18 日更新。探索和规划路线无需注册。'),
+    info(f('Your device','你的设备'),f('Saved plans, hotel addresses, notes, favorites and checklists stay on this device by default. Use Toolkit → Privacy and credits → Clear travel data to erase local travel records. Your browser may separately cache pages and public photos for offline access. Clear site storage to remove those files. Keep exported calendars, documents, invite links and copied codes private. We cannot recall copies saved by others.','计划、酒店地址、笔记、收藏和清单默认保留在本机。进入工具箱 → 隐私与署名 → 清除旅行数据即可移除本机旅行记录。浏览器会另行缓存网页和公开图片，可清除网站存储来移除文件。妥善保管导出的日历、文档、邀请和复制的口令，其他人保存的副本无法撤回。'))+
+    info(f('Accounts and shared trips','账号与共享行程'),f('We store a hash of your optional account key, membership, invitation status and the latest route you explicitly publish. It includes dates, cities, preferences and sights. Members can read and replace this route and save copies. An invite expires in 24 hours or after one use. Account records remain until deletion. Delete your account in Account settings to remove your credentials, membership and owned route from the active database. Routes owned by others remain. Signing out removes a remembered key from this app. Keep a private backup as keys cannot be recovered.','我们保存可选账号的密钥摘要、团队成员关系、邀请状态和你主动发布的最新路线。路线含日期、城市、偏好和景点。成员可以查看、覆盖、另存路线。邀请使用一次或 24 小时后失效。账号记录保留至删除。你可在账号设置中删除账号，从活动数据库移除凭据、成员关系和自己拥有的路线，其他人拥有的路线仍会保留。退出登录会清除应用记住的密钥。请私下备份，密钥无法找回。'))+
+    info(f('Online features are optional','可选的在线功能'),f('With your permission the assistant sends recent messages and an itinerary draft through our server to DeepSeek. Online translation sends the selected text and languages to the provider named on the confirmation screen. Do not enter passport, medical, financial or account details. The app server does not save a chat transcript. Providers process data under their own policies and may operate outside your country. Local phrase matching works without a provider.','助手经你同意后会通过服务器向 DeepSeek 发送最近的消息及行程草稿。在线翻译会向确认界面标示的提供方发送所选文字与语种。切勿输入证件、医疗、财务或账号信息。应用服务器不保存聊天记录。提供商可能在你所在国家或地区以外按其本身政策处理数据。离线短语匹配无需调用第三方。'))+
+    info(f('Travel tools and partners','旅行工具与外部服务'),f('City forecasts use fixed city coordinates. We do not need GPS for the map. Loading community photos sends a destination identifier to our service. Hotel, transport and mapping links may pass search areas, trip dates, party size or destinations to the external site you open. Those sites handle their own location requests, bookings and payments. The preview has no advertising tracker or in-app checkout.','天气按固定城市坐标查询，地图无需定位。加载社区照片会向我们的服务发送目的地标识。打开住宿、交通和地图链接时，可能向外部平台传递区域、日期、人数或目的地。定位申请、预订和付款由相应平台处理。体验版未集成广告追踪或应用内收款。'))+
+    info(f('Support and security','反馈和安全'),f('When you opt in to support, your topic, message, reply, timestamps and a receipt hash are saved for support and product improvement. Delete them with your receipt or let access expire after 30 days. Expired records are removed in batches on subsequent support requests. The separate invitation preview can collect an email and route if you submit a planning form. Use support to request removal. Hosting providers receive normal connection information including an IP address. Our service uses short-lived request counters and daily IP hashes to limit abuse. Infrastructure logs and backups may persist according to provider policies.','征得同意后，客服系统保存主题、留言、回复、时间及回执摘要，用于回复或改进产品。可凭回执删除，或等待 30 天到期。到期后不可再查，后续客服请求将分批清除过期记录。独立邀请体验版的定制表单如经提交，还会收集邮箱和路线，可联系支持请求移除。托管方会接收包括 IP 在内的常规连接信息。服务使用短期计数及按天计算的 IP 摘要防止滥用。基础设施日志和备份按提供方政策保留。'))+
+    info(f('Contact and choices','联系我们'),f('Ask for access, corrections or deletion through the private support form. Keep your receipt to check our reply. Never send your account key.','请通过私密留言提出访问、更正或删除请求。保留回执以查询回复。请勿发送账号密钥。')+' <a href="'+support+'?topic=privacy#request">'+f('Contact support','联系支持')+'</a>'));
+ }
 }
-const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const name = escape(operator);
-const contact = '<a href="mailto:' + email + '">' + email + '</a>';
-function page(title, body) {
-  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>China Atlas · ' + title +
-    '</title><style>body{margin:4rem auto;padding:0 1.2rem;max-width:42rem;font:17px/1.65 system-ui;color:#142443}a{color:#204fb0}h2{font-size:1.2em;margin-top:2em}</style>' +
-    '<nav><a href="support.html">China Atlas support</a> · <a href="privacy.html">Privacy</a></nav><main><h1>' + title + '</h1>' + body +
-    '</main><footer><hr>' + name + ' · ' + contact + '</footer></html>';
+if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+ for(const name of ['.env.local','.env'])if(existsSync(name))process.loadEnvFile(name);
+ buildHelp(resolve('dist/store-pages'));
+ console.log('Bilingual support and privacy pages built. Verify operator information before launch.');
 }
-const support = page('Travel support', `
-<p>Need help using China Atlas? Contact ${name} at ${contact}. Include your device, app version and the steps that led to the issue. Do not send passport, payment or reservation details.</p>
-<h2>Before you leave</h2><p>Open Trips → Prepare to review tasks. Save your hotel’s Chinese name and address in Today. Tap the arrows to preview other days.</p>
-<h2>While traveling</h2><p>Toolkit → Travel help contains offline Chinese cards. In Today, show your saved address to a driver. Travel times are estimates. Confirm bookings directly with each provider.</p>
-<h2>Moving devices</h2><p>Open Trip options → Transfer itinerary. Copy your code to the new device. Notes, completed tasks and hotel addresses stay on the original device.</p>
-<h2>Bookings and emergencies</h2><p>China Atlas is a planner, not a booking or emergency service. Contact the original seller for orders, changes or refunds. For urgent help contact local emergency services.</p>`);
-const privacy = page('Privacy policy', `
-<p>Updated ${new Date().toISOString().slice(0, 10)}. ${name} operates China Atlas. Contact ${contact} for privacy questions or requests.</p>
-<h2>On your device</h2><p>Trip preferences, favorites, hotel addresses, notes, progress and language are stored locally for trip planning. No account is required. Clear travel data under Toolkit → Privacy and credits to delete local trips, addresses, favorites and request drafts. Language and guide updates remain. Copies you shared are not withdrawn.</p>
-<h2>Sharing</h2><p>Copying an itinerary, address or transfer code places it on your clipboard. Anyone receiving a code can read its dates, preferences and destinations. Only share with trusted recipients.</p>
-<h2>Online services</h2><p>Built-in phrases are matched locally. If you confirm online translation, the text and selected language pair are sent to MyMemory for translation. Do not include sensitive data. Review <a href="https://mymemory.translated.net/">MyMemory</a> before using it.</p>
-${env.EXPO_PUBLIC_PLANNER_URL ? '<p>With your permission for a chat, our server sends the current message, up to ten recent messages and the itinerary draft (dates, stops, preferences and draft suggestions) to DeepSeek. Private saved notes and hotel addresses are not attached. Do not type private information. The application database stores daily usage counts, not chat transcripts. DeepSeek may retain data. See <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html">DeepSeek privacy</a>.</p>' : ''}
-${env.EXPO_PUBLIC_CONTENT_URL || env.EXPO_PUBLIC_MEDIA_URL ? '<p>Guide or gallery requests connect to our content services to load updates or media.</p>' : ''}
-<p>Network services receive technical information such as IP addresses. Links to maps, reservations and other services open the selected provider, which may receive search details or the destination. Their terms and privacy practices apply.</p>
-<h2>Contact and deletion</h2><p>If you contact support or request planning help, your email address and message are used to respond. Contact ${contact} to request access, correction or deletion of correspondence. Do not send sensitive information.</p>`);
-mkdirSync('dist/store-pages', { recursive: true });
-for (const [file, content] of Object.entries({ privacy, support })) writeFileSync('dist/store-pages/' + file + '.html', content);
-console.log('Drafts generated. Review actual service providers, retention and contact details before publishing.');

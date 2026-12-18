@@ -68,7 +68,7 @@ test('reverses the route and limits replacements to unused, open stops in the sa
 });
 
 test('validated content updates preserve IDs and cannot replace the bundled catalog with malformed data', () => {
-  const data = decodePackage({ schema: 1, version: '2026-12-11.001', places: { palace: { closure: null, verified: '2026-12-11', url: 'https://intl.dpm.org.cn/visit.html' } } });
+  const data = decodePackage({ schema: 1, version: '2031-12-11.001', places: { palace: { closure: null, verified: '2026-12-11', url: 'https://intl.dpm.org.cn/visit.html' } } });
   const next = applyContent(data);
   assert.deepEqual(next.map(place => place.id), places.map(place => place.id));
   assert.equal(next.find(place => place.id === 'palace')?.closure, undefined);

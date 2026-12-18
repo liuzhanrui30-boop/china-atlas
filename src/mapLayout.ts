@@ -1,0 +1,104 @@
+import geography from '../assets/map.json';
+import { cityIds, type CityId } from './catalog';
+import { markerKey } from './mapCities';
+
+export type Box = [originX: number, originY: number, viewWidth: number, viewHeight: number];
+export const national: Box = [100, 5, 490, 400];
+export const focusAreas: { label: string; box: Box }[] = [
+  { label: 'All China', box: national },
+  { label: 'North', box: [331, 92, 183, 155] },
+  { label: 'East', box: [423, 157, 122, 181] },
+  { label: 'Southwest', box: [195, 188, 219, 170] },
+  { label: 'South', box: [391, 274, 118, 125] },
+  { label: 'Northwest', box: [103, 52, 329, 205] },
+  { label: 'Northeast', box: [437, 16, 151, 160] },
+];
+export const markerNames = {
+  beijing: 'Beijing', xian: 'Xi’an', shanghai: 'Shanghai', chengdu: 'Chengdu', guangzhou: 'Guangzhou',
+  harbin: 'Harbin', urumqi: 'Ürümqi', lhasa: 'Lhasa', lijiang: 'Lijiang', dunhuang: 'Dunhuang',
+  zhangjiajie: 'Zhangjiajie', guilin: 'Guilin', qingdao: 'Qingdao', xiamen: 'Xiamen',
+  'hong-kong': 'Hong Kong', chongqing: 'Chongqing', kashgar: 'Kashgar', sanya: 'Sanya',
+  hangzhou: 'Hangzhou', nanjing: 'Nanjing', suzhou: 'Suzhou', shenzhen: 'Shenzhen', kunming: 'Kunming', dali: 'Dali',
+} satisfies Record<keyof typeof geography.markers, string>;
+const featured = new Set(cityIds.map(markerKey));
+const markers = Object.entries(markerNames).map(([key, name], priority) => {
+  const id = key as keyof typeof markerNames;
+  return { id, name, point: geography.markers[id], featured: featured.has(id), priority };
+});
+
+export function routeBounds(points: [number, number][]): Box {
+  const xs = points.map(point => point[0]);
+  const ys = points.map(point => point[1]);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  const width = Math.max(...xs) - left;
+  const height = Math.max(...ys) - top;
+  const margin = Math.max(14, width * .42, height * .42);
+  return [left - margin, top - margin, width + margin * 2, height + margin * 2];
+}
+
+export function fit(box: Box, width: number, height: number): Box {
+  if (!width || !height) return box;
+  const [x, y, w, h] = box;
+  const fittedWidth = Math.max(w, h * width / height);
+  const fittedHeight = Math.max(h, w * height / width);
+  return [x - (fittedWidth - w) / 2, y - (fittedHeight - h) / 2, fittedWidth, fittedHeight];
+}
+
+export function limit(box: Box): Box {
+  const [x, y, w, h] = box;
+  const centerX = Math.min(585, Math.max(110, x + w / 2));
+  const centerY = Math.min(400, Math.max(12, y + h / 2));
+  return [centerX - w / 2, centerY - h / 2, w, h];
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+function intersects(a: Rect, b: Rect) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+export function markerLayout(box: Box, width: number, height: number, route: readonly CityId[],
+  t: (value: string) => string, reserved: Rect[], scale = 1) {
+  if (!width || !height) return [];
+  const factor = width / box[2];
+  const routeMarkers = route.map(markerKey);
+  const zoom = fit(national, width, height)[2] / box[2];
+  const mobile = width < 540;
+  const points = markers.map(marker => ({
+    ...marker, x: (marker.point[0]! - box[0]) * factor, y: (marker.point[1]! - box[1]) * factor,
+    rank: routeMarkers.indexOf(marker.id) + 1,
+  })).filter(p => p.x >= 5 && p.x < width - 5 && p.y >= 5 && p.y < height - 5)
+    .sort((a,b) => (a.rank || 99) - (b.rank || 99) || a.priority - b.priority);
+  const occupied = [...reserved];
+  const active = points.filter(p=>p.rank);
+  const pins = active.map(p => ({x:p.x-10,y:p.y-10,w:20,h:20}));
+  const results = points.flatMap(p => {
+    const isStop = !!p.rank;
+    if (!isStop && zoom < 1.25 && p.priority >= (mobile ? 11 : 18)) return [];
+    const dot = { x: p.x-5, y: p.y-5, w: 10, h: 10 };
+    if (!isStop && [...pins, ...occupied].some(r => intersects(r, dot))) return [];
+    const text = t(p.name);
+    const fontSize = Math.round((mobile ? (isStop ? 13 : 12) : (isStop ? 15 : 14)) * Math.min(1.4,scale));
+    const textWidth = [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 500 && ch !== '’' ? 1.04 :
+      'ilIjt’'.includes(ch) ? .34 : 'mwMWHQ'.includes(ch) ? .86 : .6),0) * fontSize;
+    const h = isStop ? fontSize + 15 : fontSize + 9;
+    const w = Math.ceil(textWidth) + (isStop ? h + 10 : 6);
+    const left = Math.max(4,Math.min(width-w-4,p.x-w/2));
+    const right = [p.x + 8, p.y-h/2], west = [p.x-w-8, p.y-h/2];
+    const above = [left, p.y-h-7], below = [left,p.y+7];
+    const preferWest = ['xian','chengdu','lhasa','chongqing','lijiang','urumqi','guilin'].includes(p.id);
+    const choices = isStop ? [above,preferWest?west:right,preferWest?right:west,below] :
+      [preferWest?west:right,preferWest?right:west,above,below];
+    if (isStop && width < 375) choices.push([width-w-4,p.y-h-6], [width-w-4,p.y+5],[p.x-w+12,p.y+7]);
+    if (isStop) for(let n=1; n<=4; n++) choices.push([left,p.y+8+n*h], [left,p.y-8-(n+1)*h],
+      [p.x+8,p.y-h/2+n*h], [p.x-8-w,p.y-h/2-n*h]);
+    const label = choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(r =>
+      r.x >= 3 && r.y >= 2 && r.x + r.w <= width - 3 && r.y + r.h <= height - 3 &&
+      !occupied.some(other => intersects(other,r)) &&
+      !pins.some((other,index) => (index !== active.indexOf(p)) && intersects(other,r)));
+    if (!isStop && !label && (zoom < 1.6 || !p.featured)) return [];
+    if (label) occupied.push({x:label.x-2,y:label.y-2,w:w+4,h:h+4});
+    occupied.push(dot);
+    return [{ ...p, text, label, fontSize }];
+  });
+  return results.reverse();
+}

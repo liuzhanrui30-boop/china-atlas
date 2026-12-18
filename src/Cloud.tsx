@@ -1,70 +1,134 @@
 import {useState} from 'react';
-import {Platform,TextInput,View} from 'react-native';
-import {Button,common,Panel,T} from './ui';
+import {Image,Platform,TextInput,View} from 'react-native';
+import {Button,Chip,common,Icon,Panel,T,palette} from './ui';
 import {useLanguage} from './language';
 import {readSharedTrip,tripCode} from './transfer';
 import {cities,type Place} from './catalog';
 import {tripRoute,type Trip} from './planner';
+import {forgetSync,myKey,remember,syncAction,useAccount,validKey} from './account';
 
-const url=process.env.EXPO_PUBLIC_SYNC_URL;
-const api=url?.startsWith('https://')?url:Platform.OS==='web'&&typeof location!=='undefined'&&location.hostname==='127.0.0.1'?'/api/sync':'';
-type Snapshot={room:string;revision:number;owner:boolean;code?:string};
-export function plannerAccess(endpoint:string){
- return api && endpoint===api.replace(/\/sync$/, '/plan') ? session : '';
-}
-let session='',snapshot:Snapshot|undefined;
-export function forgetSync(){session='';snapshot=undefined}
-export function Cloud({trip,catalog,onImport,onCopy,expanded}:{expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void}){
+type Props={expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
+export function Cloud({trip,catalog,onImport,onCopy,expanded,onDone}:Props){
  const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
- const [show,expand]=useState(!!expanded),[access,set]=useState(''),[state,view]=useState(snapshot);
- const [secret,reveal]=useState(''),[invitation,invite]=useState(''),[busy,wait]=useState(false),[msg,say]=useState(''),[confirm,ask]=useState('');
- if(!api)return null;
+ const {snapshot:state,remembered,restoring,offline,storageError}=useAccount();
+ const [show,expand]=useState(!!expanded),[typed,input]=useState(''),[revealed,reveal]=useState(false);
+ const [keep,setKeep]=useState(false),[created,isNew]=useState(false);
+ const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
+ const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
  const remote=state?.code?readSharedTrip(state.code,catalog):undefined;
- const label=(v:Trip)=>tripRoute(v.preferences).map(id=>cities[id].name).join(' → ')+' · '+v.preferences.start+' · '+v.days.length+'d';
+ const label=(v:Trip)=>tripRoute(v.preferences).map(id=>zh?cities[id].chinese:cities[id].name).join(' → ')+' · '+v.preferences.start+' · '+v.days.length+t('d',' 天');
+ const reset=()=>{input('');invite('');ask('');say('');reveal(false);isNew(false);setKeep(false);pick('main')};
+ const storeLabel=Platform.OS==='web'?t('Remember in this tab','在此标签页记住登录'):t('Remember on this device','在此设备记住登录');
  async function run(action:string){
    if(busy)return;
-   if(['push','delete','revoke','join'].includes(action)&&confirm!==action){ask(action);return}
+   if(['push','delete','revoke','join','leave'].includes(action)&&confirm!==action){ask(action);return}
    ask('');say('');wait(true);
-   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
-   async function call(action:string,token:string){
-     const response=await fetch(api,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({
-       action,token,room:state?.room,revision:state?.revision,invite:action==='join'?access.trim():undefined,code:action==='push'&&trip?tripCode(trip):undefined})});
-     if(!response.ok)throw Error(String(response.status));
-     return response.json();
-   }
    try{
-     const token=action==='create'?'':session||access.trim();
-     let data=await call(action,token);
-     if(action==='create'){reveal(data.token);session=data.token;if(!data.room)data=await call('read',session)}
-     if(action==='delete'){forgetSync();view(undefined);set('');invite('');reveal('');return}
-     if(action==='invite'){invite(data.invite);return}
-     if(typeof data.room!=='string'||!Number.isInteger(data.revision))throw Error();
-     session=session||token; snapshot=data;view(data);set('');invite('');
+     if(action==='out'){await forgetSync();reset();say(t('Signed out.','已退出登录。'));return}
+     const result=await syncAction(action,typed.trim(),action==='push'&&trip?tripCode(trip):undefined,keep||remembered);
+     if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号及本人拥有的云路线。本机行程保留。'));return}
+     if(action==='invite'){invite(result||'');return}
+     input('');invite('');reveal(false);
+     if(action==='create'){isNew(true);pick('key');return}
      if(action==='push')say(t('Shared version saved.','共享版本已保存。'));
-   }catch(e){say(e instanceof Error&&e.message==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):e instanceof Error&&e.message==='409'?t('A companion edited this route. Refresh and review before replacing it.','旅伴已更新路线，请刷新并检查后再替换。'):t('Check connection, account key or invite.','请检查网络、账号密钥或邀请。'))}
-   finally{clearTimeout(timer);wait(false)}
+     if(action==='read')say(state?t('Up to date.','已更新。'):t('Signed in.','已登录。'));
+     if(action==='join'||action==='leave'||action==='revoke'){say(t('Team updated.','团队已更新。'));pick('main')}
+     if(section==='login')pick('main');
+   }catch(e){
+     const code=e instanceof Error?e.message:'';
+     if(code==='401'&&myKey()){await forgetSync();reset()}
+     say(code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your private sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
+   }finally{wait(false)}
  }
- const button=(action:string,title:string)=><Button disabled={busy} mode="soft" onPress={()=>void run(action)}>{confirm===action?t('Confirm · ','确认 · ')+title:title}</Button>;
+ const action=(id:string,title:string,mode:'primary'|'soft'|'plain'|'outline'='soft',disabled=false)=><Button disabled={busy||disabled} mode={mode} onPress={()=>void run(id)}>{confirm===id?t('Confirm · ','确认 · ')+title:title}</Button>;
+ const privateKey=(join:boolean)=>{
+   const hint=join?t('Invitation code','邀请口令'):t('Private account key','私人账号密钥');
+   return <TextInput editable={!busy} accessibilityLabel={hint} autoComplete="off" autoCapitalize="none" autoCorrect={false} maxLength={72} secureTextEntry style={common.input} value={typed} onChangeText={v=>{input(v);ask('')}} placeholder={hint}/>;
+ };
+ const rememberControl=<Chip label={storeLabel} selected={state?remembered:keep} disabled={busy} onPress={()=>state?void remember(!remembered):setKeep(!keep)} />;
+ const saveKey=<>
+    <T raw kind="card">{created?t('Save your sign-in key','请保存登录密钥'):t('Private sign-in key','私人登录密钥')}</T>
+    <T raw kind="small">{t('Save it in a password manager. Anyone with this key can access your account. It cannot be recovered. Send a one-use invite to companions.','请存入密码管理器。持有此密钥即可登录你的账号，丢失无法找回。请向旅伴发送一次性邀请。')}</T>
+    {revealed&&<T raw selectable>{myKey()}</T>}
+    <View style={common.wrap}>
+      <Button icon="copy" onPress={()=>onCopy(myKey())}>{t('Copy private account key','复制私人账号密钥')}</Button>
+      <Button mode="plain" onPress={()=>reveal(!revealed)}>{revealed?t('Hide key','隐藏密钥'):t('Show key','显示密钥')}</Button>
+    </View>
+    {rememberControl}
+    <Button mode="soft" onPress={()=>{reset();if(created)onDone?.()}}>{created?t('I saved my key','已保存密钥'):t('Done','完成')}</Button>
+ </>;
  return <Panel>
- <Button mode="plain" icon="share" onPress={()=>expand(!show)}>{api.startsWith('/')?t('Team sync · local server','旅伴同步 · 本地服务器'):t('Team sync','旅伴同步')}</Button>
- {show&&<>
- <T raw kind="small">{t('One shared route per team. Members can replace it. Sync dates, preferences and stops only. Save your private key before closing. You need it to sign in again and it cannot be recovered.','每组一条共享路线，成员都能替换。只同步日期、偏好和景点。关闭前请保存私人密钥，再次登录需要它，丢失无法找回。')}</T>
- {!!secret&&<><T raw selectable>{secret}</T><Button onPress={()=>onCopy(secret)}>{t('Copy private account key','复制私人账号密钥')}</Button><Button mode="plain" onPress={()=>reveal('')}>{t('Hide key','隐藏密钥')}</Button></>}
- {!state||state.owner?<TextInput autoCapitalize="none" autoCorrect={false} secureTextEntry style={common.input} value={access} onChangeText={v=>{set(v);ask('')}} placeholder={state?t('Invitation code','邀请口令'):t('Private account key','私人账号密钥')}/>:null}
- {!state?<View style={common.wrap}>{button('create',t('Create account','创建账号'))}{button('read',t('Sign in','登录'))}</View>:<>
- <T raw>{t('Team version ','团队版本 ')+state.revision+' · '+(remote?label(remote):t('Empty','空'))}</T>
- {remote&&<Button onPress={()=>onImport(remote)}>{t('Import as new trip','导入为新行程')}</Button>}
- {!!trip&&<T raw>{t('Device · ','本机 · ')+label(trip)}</T>}
- <View style={common.wrap}>
- {button('read',t('Refresh','刷新'))}
- {trip&&button('push',t('Replace team route','替换团队路线'))}
- {state.owner?<>{button('invite',t('Invite companion','邀请旅伴'))}{!!access&&button('join',t('Join team','加入团队'))}{button('revoke',t('Remove all companions','移除所有旅伴'))}</>:button('leave',t('Leave team','离开团队'))}
- </View>
- {!!invitation&&<><T raw selectable>{invitation}</T><Button onPress={()=>onCopy(invitation)}>{t('Copy one-use invite · 24 h','复制一次性邀请 · 24 小时')}</Button></>}
- <Button mode="plain" disabled={busy} onPress={()=>{forgetSync();view(undefined);set('');invite('');reveal('');ask('');say('')}}>{t('Sign out','退出登录')}</Button>
- {button('delete',t('Delete account and owned route','删除账号和本人创建的路线'))}
- </>}
- {!!msg&&<T raw>{msg}</T>}
- </>}
+   {!expanded&&<Button mode="plain" icon="people" onPress={()=>expand(!show)}>{t('Team sync','旅伴同步')}</Button>}
+   {show&&<>
+     {restoring?<T raw>{t('Restoring your account…','正在恢复登录…')}</T>:offline?<>
+       <T raw>{t('Cannot reconnect. Your key is still on this device.','暂时无法连接，密钥仍在本机。')}</T>
+       {action('read',t('Try again','重试'))}{action('out',t('Sign out','退出登录'),'plain')}
+     </>:!state?<>
+       <View style={[common.row,{gap:13}]}>
+         <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:13}}/>
+         <View style={{flex:1,gap:3}}>
+           <T raw kind="card">{t('China Atlas account','China Atlas 账号')}</T>
+           <T raw kind="small">{t('Optional · No email needed','自愿使用 · 无需邮箱')}</T>
+         </View>
+       </View>
+       {section==='login'?<>
+         <T raw kind="small">{t('Paste the 64-character key saved when you created your account.','请粘贴创建账号时保存的 64 位密钥。')}</T>
+         {privateKey(false)}{rememberControl}
+         <View style={common.wrap}>{action('read',t('Sign in','登录'),'primary',!validKey(typed.trim()))}<Button disabled={busy} mode="plain" onPress={reset}>Cancel</Button></View>
+       </>:<>
+         <T raw>{t('Sign in for DeepSeek and shared trips. You can plan on your own without signing in.','登录后使用 DeepSeek 和旅伴协作，独自规划行程无需登录。')}</T>
+         <View style={[common.row,{backgroundColor:palette.pale,borderRadius:14,padding:12}]}>
+           <Icon name="lock" size={18} color={palette.soft}/>
+           <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your private key when you join. It’s the only way back into your account.','创建后请保存私人密钥。这是你重新登录的唯一凭证，丢失后无法找回。')}</T>
+         </View>
+         <View style={common.wrap}>
+           {action('create',t('Create account','创建账号'),'primary')}
+           <Button mode="soft" disabled={busy} onPress={()=>{reset();pick('login')}}>{t('Sign in','登录')}</Button>
+         </View>
+       </>}
+     </>:section==='key'?saveKey:<>
+       <View style={common.row}>
+         <Icon name="done" color={palette.success}/><T raw kind="card">{t('Signed in','已登录')}</T>
+         <View style={{flex:1}}/>
+         <Button mode="plain" disabled={busy} icon="settings" onPress={()=>{reset();if(section!=='settings')pick('settings')}}>{section==='settings'?t('Done','完成'):t('Settings','设置')}</Button>
+       </View>
+       {section==='settings'?<>
+         <Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>
+         {rememberControl}
+         {action('out',t('Sign out','退出登录'),'outline')}
+         <T raw kind="small">{t('Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
+         {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'plain')}
+       </>:<>
+         <T raw kind="label">{t('Team route · Version ','团队路线 · 版本 ')+state.revision+(state.members&&state.members>1?t(' · Travelers ',' · 人数 ')+state.members:'')}</T>
+         <T raw>{remote?label(remote):t('No shared route yet.','暂无共享路线。')}</T>
+         {remote&&<Button onPress={()=>onImport(remote)}>{t('Import as new trip','导入为新行程')}</Button>}
+         {!!trip&&<T raw kind="small">{t('Device · ','本机 · ')+label(trip)}</T>}
+         <T raw kind="small">{t('Sync is manual. All team members can replace one route. Only dates, preferences and sights are shared.','手动同步，所有旅伴可替换同一条路线。仅分享日期、偏好和景点。')}</T>
+         <View style={common.wrap}>
+           {trip&&action('push',remote?t('Replace team route','替换团队路线'):t('Share current trip','共享当前行程'))}
+           {action('read',t('Refresh','刷新'),'plain')}
+         </View>
+         <Button mode="soft" icon="people" disabled={busy} onPress={()=>{reset();if(section!=='team')pick('team')}}>{section==='team'?t('Done','完成'):t('Manage companions','管理旅伴')}</Button>
+         {section==='team'&&<>
+           {state.owner?<>
+            <T raw kind="small">{t('Each new invite replaces the previous one and expires in 24 hours. A companion can edit the shared route.','新邀请将替换旧邀请，24 小时有效，加入后可编辑共享行程。')}</T>
+            {action('invite',t('Invite companion','邀请旅伴'),'primary')}
+            {!!invitation&&<>
+              <T raw selectable>{invitation}</T>
+              <Button icon="copy" onPress={()=>onCopy(invitation)}>{t('Copy one-use invite · 24 h','复制一次性邀请 · 24 小时')}</Button>
+            </>}
+            {action('revoke',t('Remove all companions','移除所有旅伴'),'plain')}
+            <T raw kind="card">{t('Join another team','加入其他团队')}</T>
+            <T raw kind="small">{t('Your own route will be available again after you leave the team.','退出团队后可重新查看自己的云端路线。')}</T>
+            {privateKey(true)}{action('join',t('Join team','加入团队'),'soft',!validKey(typed.trim()))}
+           </>:action('leave',t('Leave team','离开团队'))}
+         </>}
+         {onDone&&<Button mode="plain" onPress={onDone}>{t('Done','完成')}</Button>}
+       </>}
+     </>}
+     {busy&&<T raw kind="small">{t('Connecting…','正在连接…')}</T>}
+     {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
+     {storageError&&<T raw kind="small" style={{color:palette.warning}}>{t('Cannot update saved sign-in. Keep a private backup of your key. Check your device or browser storage.','保存的登录状态未能更新。请妥善备份密钥，并检查设备或浏览器存储。')}</T>}
+   </>}
  </Panel>
 }

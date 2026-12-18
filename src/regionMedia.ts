@@ -1,5 +1,11 @@
+import { regionalPhotos } from './fieldPhotos';
+import { places } from './catalog';
+import { related } from './visit';
+import { sightAttribution, sightPhoto } from './sightPhotos';
+
 export type RegionMedia = {source:number;url:string;artist:string;license:string;terms:string};
 export const images:Record<string,RegionMedia>={
+  ...regionalPhotos,
   ah0: {source:require('../assets/regions/ah0.jpg'), ...{"url":"https://commons.wikimedia.org/wiki/File:Huangshan_pic_4.jpg","artist":"Chi King","license":"CC BY 2.0","terms":"https://creativecommons.org/licenses/by/2.0"}},
   bj0: {source:require('../assets/regions/bj0.jpg'), ...{"url":"https://commons.wikimedia.org/wiki/File:The_Forbidden_City_-_View_from_Coal_Hill.jpg","artist":"Pixelflake","license":"CC BY-SA 3.0","terms":"https://creativecommons.org/licenses/by-sa/3.0"}},
   gs0: {source:require('../assets/regions/gs0.jpg'), ...{"url":"https://commons.wikimedia.org/wiki/File:Jiucenglou_of_Mogao_Caves.jpg","artist":"慕尼黑啤酒","license":"CC BY-SA 3.0","terms":"https://creativecommons.org/licenses/by-sa/3.0"}},
@@ -44,6 +50,15 @@ export const images:Record<string,RegionMedia>={
   qh0: {source:require('../assets/regions/qh0.jpg'), ...{"url":"https://commons.wikimedia.org/wiki/File:202606_Qinghai_Lake_04.jpg","artist":"Jonashtand","license":"CC BY-SA 4.0","terms":"https://creativecommons.org/licenses/by-sa/4.0"}},
   cq1: {source:require('../assets/regions/cq1.png'), ...{"url":"https://commons.wikimedia.org/wiki/File:%E6%9D%8E%E5%AD%90%E5%9D%9D%E7%AB%99%E8%BD%BB%E8%BD%A8%E7%A9%BF%E6%A5%BC_0023.png","artist":"David290","license":"CC BY-SA 4.0","terms":"https://creativecommons.org/licenses/by-sa/4.0"}},
 };
+// Where a city guide and a regional stop describe the same place, reuse its licensed asset.
+for (const [key,id] of Object.entries(related)) {
+  if (images[key]) continue;
+  const sight=places.find(p=>p.id===id);
+  if (!sight) continue;
+  const credit=sightAttribution(sight), source=sightPhoto(sight);
+  if (credit && source!==undefined) images[key]={source,url:credit.original,artist:credit.author,license:credit.license,terms:credit.terms};
+}
+
 export const films:Record<string,RegionMedia>={
   ah0:{source:require('../assets/regions/ah0.mp4'), ...{"url":"https://commons.wikimedia.org/wiki/File:Hu%C3%A1ngsh%C4%81n.ogv","artist":"Thomas LOMBARD","license":"CC BY-SA 3.0","terms":"https://creativecommons.org/licenses/by-sa/3.0"}},
   hk0:{source:require('../assets/regions/hk0.mp4'), ...{"url":"https://commons.wikimedia.org/wiki/File:Timelapse_ferry.ogv","artist":"Clément Bucco-Lechat","license":"CC BY-SA 3.0","terms":"https://creativecommons.org/licenses/by-sa/3.0"}},

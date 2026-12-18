@@ -4,18 +4,30 @@ import { KeyboardAvoidingView } from 'react-native';
 import { useTranslate } from './language';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from 'lucide-react-native';
-import { Camera, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from 'lucide-react-native';
+import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Sparkle, Clock3, HandCoins, Ellipsis, RefreshCw, WandSparkles, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from 'lucide-react-native';
+import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from 'lucide-react-native';
 
 export const palette = {
-  canvas: '#F5F6F8', paper: '#FFFFFF', ink: '#151A26', soft: '#465366', muted: '#566476', line: '#DEE3EA',
-  green: '#2055BF', forest: '#132F68', tint: '#E7EFFC', pale: '#F1F4F9', orange: '#A84E24', orangePale: '#FCEDDF',
-  success: '#1E7E4E', successPale: '#E8F5EE', warning: '#A84E24', warningPale: '#FCEDDF',
-  info: '#2055BF', infoPale: '#E7EFFC', separator: '#E5E9F0', scrim: 'rgba(15, 23, 42, 0.56)',
+  canvas: '#F5F6F9', paper: '#FFFFFF', ink: '#101622', soft: '#424F60', muted: '#596575', line: '#E0E5EC',
+  green: '#075FD3', forest: '#103263', tint: '#E8F2FF', pale: '#F1F4F8', orange: '#B14316', orangePale: '#FFF0E6',
+  success: '#08744D', successPale: '#E2F6ED', warning: '#9B4018', warningPale: '#FFF0E2',
+  info: '#085DC9', infoPale: '#EBF4FF', separator: '#E7EAF0', scrim: 'rgba(13, 27, 46, 0.36)',
 };
 export const spacing = { xs: 8, sm: 16, md: 24, lg: 32 } as const;
-export const radius = { card: 16, group: 12, image: 14 } as const;
+export const radius = { card: 22, group: 17, image: 16 } as const;
+export const depth = StyleSheet.create({
+  card: { boxShadow: '0 2px 4px rgba(16,33,55,0.025), 0 6px 24px rgba(16,33,55,0.055)' },
+  float: { boxShadow: '0 2px 5px rgba(12,34,66,0.06), 0 6px 18px rgba(12,34,66,0.14)' },
+  glass: { backgroundColor: 'rgba(255,255,255,.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,.68)' },
+});
 const icons = {
+  navigate: Navigation, locate: LocateFixed, route: Route, layers: Layers3, tour: MapPinned, weather: CloudSun,
+  account: CircleUserRound, reset: RotateCcw, expand: Maximize2, shrink: Minimize2, rescue: LifeBuoy, settings: Settings2,
+  phone: Smartphone, message: MessageCircle, switch: ArrowLeftRight, done: CircleCheck, qr: QrCode,
+  submit: ArrowUp, send: Send, addCalendar: CalendarPlus, ticket: Ticket, bookmark: Bookmark, shine: Sparkle, time: Clock3,
+  cash: HandCoins, more: Ellipsis, reload: RefreshCw, magic: WandSparkles, down: ChevronDown, up: ChevronUp,
+  trash: Trash2, download: Download, print: Printer, file: FileText, flag: Flag, lock: LockKeyhole,
+  disconnected: WifiOff, people: Users, privacy: Shield,
   photo: Camera, map: Map, pin: MapPin, explore: Compass, trip: Briefcase, help: CircleHelp, kit: ShieldCheck, checklist: List,
   right: ArrowRight, left: ArrowLeft, external: ArrowUpRight, chevron: ChevronRight, search: Search,
   close: X, plus: Plus, minus: Minus, check: Check, copy: Copy, globe: Globe2, landmark: Landmark, train: TrainFront,
@@ -32,10 +44,10 @@ export function Icon({ name, size = 19, color = palette.green, filled = false }:
 const textStyles = StyleSheet.create({
   title: { fontWeight: '700', fontSize: 34, lineHeight: 41, color: palette.ink, letterSpacing: -1.05 },
   heading: { fontWeight: '700', fontSize: 22, lineHeight: 28, color: palette.ink, letterSpacing: -.35 },
-  card: { color: palette.ink, fontWeight: '700', fontSize: 17, lineHeight: 23 },
-  body: { color: palette.soft, fontSize: 15, lineHeight: 23 },
+  card: { color: palette.ink, letterSpacing: -.18, fontWeight: '600', fontSize: 17, lineHeight: 23 },
+  body: { color: palette.soft, fontSize: 16, lineHeight: 24 },
   small: { color: palette.muted, fontSize: 13, lineHeight: 19 },
-  label: { color: palette.green, fontWeight: '700', fontSize: 12, lineHeight: 17, letterSpacing: .35 },
+  label: { color: palette.green, fontWeight: '600', fontSize: 13, lineHeight: 18, letterSpacing: .06 },
 });
 export function T({ children, kind = 'body', style, selectable, raw, numberOfLines }: {
   children?: ReactNode; kind?: keyof typeof textStyles; style?: StyleProp<TextStyle>; selectable?: boolean; raw?: boolean; numberOfLines?: number;
@@ -52,8 +64,8 @@ export function Button({ children, icon, onPress, mode = 'primary', style, disab
     style={({ pressed }) => [styles.button, primary && styles.primary, mode === 'outline' && styles.outline,
       mode === 'soft' && styles.soft, mode === 'plain' && styles.plain,
       pressed && { opacity: .72 }, disabled && { opacity: .45 }, style]}>
-    {icon && <Icon name={icon} color={color} size={17} />}
-    <T kind="label" style={{ color, fontSize: 14, letterSpacing: 0, flexShrink: 1, textAlign: 'center', lineHeight: 19 }}>{children}</T>
+    {icon && <Icon name={icon} color={color} size={18} />}
+    <T kind="label" style={{ color, fontSize: 15, fontWeight: '600', letterSpacing: -.12, flexShrink: 1, textAlign: 'center', lineHeight: 19 }}>{children}</T>
   </Pressable>;
 }
 export function IconButton({ name, label, onPress, disabled, selected, round }: {
@@ -62,13 +74,13 @@ export function IconButton({ name, label, onPress, disabled, selected, round }: 
   const t = useTranslate();
   return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} aria-pressed={selected}
     style={({ pressed }) => [styles.iconButton, round && { borderRadius: 22 }, (pressed || selected) && { backgroundColor: palette.tint }, disabled && { opacity: .4 }]}>
-    <Icon name={name} size={19} filled={selected} />
+    <Icon name={name} size={20} filled={selected} />
   </Pressable>;
 }
 export function Chip({ label, selected, onPress, disabled, style }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   return <Pressable accessibilityRole="button" aria-pressed={selected} accessibilityState={{ selected, disabled }} onPress={onPress} disabled={disabled}
     style={({ pressed }) => [styles.chip, selected && { borderColor: palette.green, backgroundColor: palette.tint }, style, (pressed || disabled) && { opacity: disabled ? .45 : .7 }]}>
-    <T kind="label" style={{ color: selected ? palette.green : palette.soft, letterSpacing: 0 }}>{label}</T>
+    <T kind="label" style={{ color: selected ? palette.green : palette.soft, letterSpacing: 0, flexShrink: 1 }}>{label}</T>
     {selected && <Icon name="check" size={13} />}
   </Pressable>;
 }
@@ -86,12 +98,13 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
       <View accessibilityViewIsModal style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '90%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 22 },
         fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top },
         (mobile || fullScreen) && { paddingBottom: Math.max(insets.bottom, 20) }]}>
+        {mobile && !fullScreen && <View style={{ alignSelf: 'center', width: 38, height: 5, backgroundColor: '#CDD3DA', borderRadius: 4, marginTop: 9, marginBottom: -6 }} />}
         <View style={styles.sheetHead}>
           <View style={{ flex: 1 }}>
             <T kind="heading">{title}</T>
               {!!detail && <T kind="small">{detail}</T>}
           </View>
-          <IconButton name="close" label="Close" onPress={onClose} />
+          <IconButton name="close" round label="Close" onPress={onClose} />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>{children}</ScrollView>
         {!!notice && <View accessibilityLiveRegion="polite" style={{ padding: 12, backgroundColor: palette.tint }}><T kind="small">{notice}</T></View>}
@@ -121,8 +134,8 @@ export function GroupedList({ children }: { children: ReactNode }) {
     <View key={index} style={index > 0 ? product.separator : undefined}>{child}</View>)}</View>;
 }
 
-export function ListRow({ title, subtitle, icon, value, tags, warning, onPress, action, leading }: {
-  leading?: ReactNode;
+export function ListRow({ title, subtitle, icon, value, tags, warning, onPress, action, leading, trailing }: {
+  leading?: ReactNode; trailing?: ReactNode;
   title: string; subtitle?: string; icon?: IconName; value?: string; tags?: readonly string[];
   warning?: boolean; onPress?: () => void; action?: ReactNode;
 }) {
@@ -136,7 +149,7 @@ export function ListRow({ title, subtitle, icon, value, tags, warning, onPress, 
         <T key={tag} kind="label" style={product.tag}>{tag}</T>)}</View>}
     </View>
     {!!value && <T style={{ maxWidth: '53%', textAlign: 'right', color: warning ? palette.warning : palette.ink }}>{value}</T>}
-    {onPress && <Icon name="chevron" size={16} color={palette.muted} />}
+    {trailing ?? (onPress && <Icon name="chevron" size={16} color={palette.muted} />)}
   </>;
   return <View style={product.row}>
     {onPress ? <Pressable accessibilityRole="button" onPress={onPress}
@@ -146,12 +159,26 @@ export function ListRow({ title, subtitle, icon, value, tags, warning, onPress, 
   </View>;
 }
 
+export function PhotoShade({id, strong = false}: {id: string; strong?: boolean}) {
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <Svg width="100%" height="100%">
+      <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor="#0B1729" stopOpacity={.09}/>
+        <Stop offset={strong ? '.18' : '.28'} stopColor="#0B1729" stopOpacity={.01}/>
+        <Stop offset=".8" stopColor="#091729" stopOpacity={strong ? .57 : .43}/>
+        <Stop offset="1" stopColor="#081426" stopOpacity={.82}/>
+      </LinearGradient></Defs>
+      <Rect width="100%" height="100%" fill={'url(#'+id+')'}/>
+    </Svg>
+  </View>;
+}
+
 export function HeroHeader({ title, subtitle, rawSubtitle, image, imageLabel, onBack, actions, artwork }: {
   artwork?: ReactNode;
   title: string; subtitle?: string; rawSubtitle?: boolean; image?: ImageSourcePropType; imageLabel?: string; onBack: () => void; actions?: ReactNode;
 }) {
   const compact = useWindowDimensions().width < 820;
-  return <View style={[product.hero, { height: image || artwork ? (compact ? 240 : 300) : 184 }]}>
+  return <View style={[product.hero, { height: image || artwork ? (compact ? 213 : 298) : 184 }]}>
     {artwork}
     {image && <Image source={image} accessibilityLabel={imageLabel} accessible={!!imageLabel}
       style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />}
@@ -168,8 +195,8 @@ export function HeroHeader({ title, subtitle, rawSubtitle, image, imageLabel, on
       <IconButton name="back" label="Back" round onPress={onBack} />
       <View style={common.row}>{actions}</View>
     </View>
-    <View style={product.heroText}>
-      <T kind="title" style={{ color: palette.paper }}>{title}</T>
+    <View style={product.heroText} pointerEvents="none">
+      <T kind="title" style={{ color: palette.paper, ...(compact && title.length>21?{fontSize:25,lineHeight:29,letterSpacing:-.45}:{}) }}>{title}</T>
       {!!subtitle && <T raw={rawSubtitle} style={{ color: palette.paper }}>{subtitle}</T>}
     </View>
   </View>;
@@ -236,10 +263,10 @@ export function EmptyState({ icon = 'explore', title, detail, action }: {
 }
 
 const product = StyleSheet.create({
-  track: { backgroundColor: '#EEF1F5', borderRadius: radius.group, flexDirection: 'row', padding: 4 },
+  track: { backgroundColor: '#E8ECF1', borderRadius: radius.group, flexDirection: 'row', padding: 4 },
   segment: { borderRadius: 8, minHeight: 36, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  activeSegment: { backgroundColor: palette.paper },
-  group: { backgroundColor: palette.paper, borderRadius: radius.group, borderWidth: 1, borderColor: palette.line, overflow: 'hidden' },
+  activeSegment: { backgroundColor: palette.paper, boxShadow: '0 1px 3px rgba(15,32,60,.14)' },
+  group: { backgroundColor: palette.paper, borderRadius: radius.group, ...depth.card, overflow: 'hidden' },
   separator: { borderTopWidth: 1, borderColor: palette.separator },
   row: { flexDirection: 'row', alignItems: 'center' },
   rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm, minHeight: 56 },
@@ -264,16 +291,16 @@ export const common = StyleSheet.create({
   iconTile: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.pale },
 });
 const styles = StyleSheet.create({
-  panel: { borderWidth: 1, borderColor: palette.line, backgroundColor: palette.paper, borderRadius: radius.card, padding: spacing.sm, gap: spacing.sm },
+  panel: { ...depth.card, backgroundColor: palette.paper, borderRadius: radius.card, padding: spacing.sm, gap: spacing.sm },
   button: { flexDirection: 'row', minHeight: 44, maxWidth: '100%', paddingVertical: 6, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 15, borderRadius: 22, alignSelf: 'flex-start' },
   primary: { backgroundColor: palette.green },
   outline: { borderColor: palette.line, borderWidth: 1, backgroundColor: palette.paper },
   soft: { backgroundColor: palette.tint },
   plain: { paddingHorizontal: 0, minHeight: 44 },
-  chip: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 8, borderColor: palette.line, backgroundColor: palette.paper },
+  chip: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 22, borderColor: palette.line, backgroundColor: palette.paper },
   iconButton: { width: 44, height: 44, borderColor: palette.line, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.paper },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: palette.scrim },
-  sheet: { width: '100%', maxWidth: 645, maxHeight: '91%', backgroundColor: palette.canvas, borderRadius: 20, overflow: 'hidden' },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: palette.line, padding: 20 },
-  sheetBody: { gap: 13, padding: 20 },
+  sheet: { ...depth.float, width: '100%', maxWidth: 645, maxHeight: '91%', backgroundColor: palette.canvas, borderRadius: 26, overflow: 'hidden' },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: palette.line, paddingVertical: 12, paddingHorizontal: 18 },
+  sheetBody: { gap: 15, padding: 17, paddingBottom: 24 },
 });

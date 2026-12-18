@@ -1,10 +1,12 @@
+import {TravelDates} from './TravelDates';
+import {daysBetween} from './dates';
 import {Film} from './Journals';
 import {LocalMedia} from './LocalMedia';
-const publicMedia=process.env.EXPO_PUBLIC_MEDIA_URL?.replace(/\/$/,'');
+import { weatherURL, mediaURL as publicMedia } from './endpoints';
 type Upload={id:string;kind:string;title:string;author:string;tag:string};
 import {useState} from 'react';
 import {Image,Linking,TextInput,View} from 'react-native';
-import {Button,Chip,common,Panel,T,Sheet} from './ui';
+import {Button,Chip,common,IconButton,SegmentedControl,Panel,T,Sheet} from './ui';
 import {cities,type City,type Place} from './catalog';
 import {budgets,chinaDate,nextDate,type Trip} from './planner';
 import {useLanguage} from './language';
@@ -52,13 +54,13 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
 }
 export function Visit({place,catalog,trip,onPlace}:{place:Place;catalog:Place[];trip?:Trip;onPlace:(p:Place)=>void}){
  const c=useCopy(),[expanded,toggle]=useState(false);
- const [date,set]=useState(trip?.days.find(d=>d.stops.includes(place.id))?.date??chinaDate());
+ const [date,set]=useState(trip?.days.find(d=>d.stops.includes(place.id)&&d.date>=chinaDate())?.date??chinaDate());
  const check=visitCheck(place,date);
  const nearby=pairing(place,catalog);
  return <Panel>
  <Button mode="plain" icon="calendar" onPress={()=>toggle(!expanded)}>{expanded?c('Hide visit plan','收起游览计划'):c('Check a date & plan nearby stops','核对日期与顺路景点')}</Button>
  {expanded&&<>
- <TextInput accessibilityLabel="Visit date" style={common.input} value={date} onChangeText={set} maxLength={10}/>
+ <TravelDates type="visit" start={date<chinaDate()?chinaDate():date} onChange={set}/>
  <T raw>{check==='invalid'?c('Use a future date or today, YYYY-MM-DD.','请填写今天或之后的日期 YYYY-MM-DD。'):check==='closed'?c('Possible closure or off-season. Pick another date.','可能闭馆或不在开放季，建议换一天。'):c('No conflict in the saved guide. Opening and ticket availability still need confirmation.','本地攻略未发现冲突，实际开放及余票仍需核实。')}</T>
  <T raw kind="small">{c('Check the date and entry gate on the venue’s own booking page. If it asks for ID, choose passport where supported. Save the confirmation offline and bring the same document.','在场馆预约页确认日期和入口。需要证件时查看护照选项，保存预约凭证并携带同一证件。')}</T>
  <Button mode="soft" icon="external" onPress={()=>open(place.url)}>{c('Check visitor site','查看游客信息网站')}</Button>
@@ -69,42 +71,75 @@ export function Visit({place,catalog,trip,onPlace}:{place:Place;catalog:Place[];
  </>}
  </Panel>
 }
-export function HotelFinder({city,trip}:{city:City;trip?:Trip}){
+export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(url:string)=>void}){
  const c=useCopy(),dates=stayDates(city.id,trip);
- const [start,a]=useState(dates[0]),[end,b]=useState(dates[1]),[guests,g]=useState(2),[tier,t]=useState<typeof budgets[number]>(trip?.preferences.budget??'Comfort');
+ const [start,setStart]=useState(dates[0]<chinaDate()?chinaDate():dates[0]);
+ const [nights,setNights]=useState(Math.max(1,Math.min(30,daysBetween(start,dates[1]))));
+ const party=trip?.preferences.people;
+ const [guests,setGuests]=useState(party&&party<=8?party:2);
+ const [tier,setTier]=useState<typeof budgets[number]>(trip?.preferences.budget??'Comfort');
  const hotel=city.hotels.find(h=>h.tier===tier);
+ const end=nextDate(start,nights);
  const url=stayUrl((hotel?hotel.example+', ':'')+city.name,start,end,guests);
  return <Panel>
- <T raw kind="card">{c('Find a stay','查找住宿')}</T>
- <View style={common.wrap}>{budgets.map(v=><Chip key={v} label={v} selected={tier===v} onPress={()=>t(v)}/>)}</View>
- <T raw>{hotel?hotel.example+' · '+hotel.area:c('No local match in this tier. Search the whole city.','暂无此档位样例，改为搜索全城。')}</T>
- <View style={common.wrap}>{[start,end].map((value,i)=><View key={i} style={{flex:1,minWidth:115}}>
- <T raw kind="small">{i?c('Check-out','离店'):c('Check-in','入住')}</T>
- <TextInput accessibilityLabel={i?'Check-out':'Check-in'} value={value} style={common.input} maxLength={10} onChangeText={i?b:a}/></View>)}</View>
- <View style={common.row}><Button mode="soft" disabled={guests===1} onPress={()=>g(guests-1)}>−</Button><T raw>{guests}{c(' adults · 1 room',' 成人 · 1 间')}</T><Button mode="soft" disabled={guests===8} onPress={()=>g(guests+1)}>+</Button></View>
- <T raw kind="small">{url?c('Verify room capacity, live prices and availability on Booking.com.','实时房价、入住人数限制和余房以 Booking.com 为准。'):c('Check your dates (YYYY-MM-DD).','请核对日期（YYYY-MM-DD）。')}</T>
- <Button disabled={!url} icon="external" onPress={()=>url&&open(url)}>{c('Check availability','查询余房')}</Button>
+  <T raw kind="card">{c('Where to stay','住在哪里')}</T>
+  <SegmentedControl options={budgets} value={tier} onChange={setTier}/>
+  {hotel?<View style={{gap:6}}>
+    <T kind="card">{hotel.area}</T>
+    <T>{hotel.detail}</T>
+    <T raw kind="small">{c('Example property · ','参考酒店 · ')}{hotel.example}</T>
+  </View>:<T raw>{c('Search all areas of the city.','搜索全城。')}</T>}
+  <View style={common.rule}/>
+  <TravelDates type="stay" start={start} onChange={setStart} days={nights+1} onDays={v=>setNights(v-1)}/>
+  <View style={[common.row,{justifyContent:'space-between'}]}>
+    <T raw style={{flex:1}}>{guests}{c(guests===1?' adult':' adults',' 人')} · {nights}{c(nights===1?' night':' nights',' 晚')}</T>
+    <IconButton round label="One fewer traveler" name="minus" disabled={guests<=1} onPress={()=>setGuests(guests-1)}/>
+    <IconButton round label="One more traveler" name="plus" disabled={guests>=8} onPress={()=>setGuests(guests+1)}/>
+  </View>
+  {party&&party>8?<T raw kind="small">{c('Your group is larger than this search allows. Adjust rooms and guests on the booking site.','同行人数较多，请在预订平台调整房间和人数。')}</T>:null}
+  <Button style={{alignSelf:'stretch'}} disabled={!url} icon="external" onPress={()=>url&&openUrl(url)}>{c('Check on Booking.com','前往 Booking.com 查询')}</Button>
+  <T raw kind="small">{c('Opens a one-room search. Confirm availability, room capacity, price and passport check-in with the property.','跳转查询 1 间房。请向酒店核实空房、入住人数、价格及护照登记。')}</T>
  </Panel>
 }
+type DayWeather={date:string;from:number;to:number;mm:number;low:number;high:number};
 export function Forecast({trip,index,catalog,apply}:{trip:Trip;index:number;catalog:Place[];apply:(next:Trip)=>void}){
  const day=trip.days[index]!,c=useCopy();
- const [rain,set]=useState<number>(),[status,msg]=useState(''),[busy,wait]=useState(false);
- const proposal=rain===undefined?undefined:rainyPlan(trip,index,catalog,rain);
+ const [report,set]=useState<{day:DayWeather;time:string;stale:boolean}>(),[failed,fail]=useState(false),[busy,wait]=useState(false);
+ const [manual,toggle]=useState(false);
+ const sample=report?.day.date===day.date?report.day:undefined;
+ const wet=!!sample&&!report?.stale&&sample.mm>=1;
+ const proposal=rainyPlan(trip,index,catalog,manual||wet);
  async function check(){
-   wait(true);set(undefined);msg('');
+   wait(true);set(undefined);fail(false);toggle(false);
    try{
-    const {daily}=await get(forecastUrl(day.city));
-    const pos=daily.time.indexOf(day.date),prob=daily.precipitation_probability_max[pos];
-    if(pos<0||!Number.isFinite(prob))throw Error();
-    set(prob);msg(c('City forecast · rain chance ','市区预报 · 降水概率 ')+prob+'% · '+daily.temperature_2m_max[pos]+'°C');
-   }catch{msg(c('Forecast unavailable. Your plan is unchanged.','预报不可用，原行程保留。'))}finally{wait(false)}
+     const {days,checked,stale}=await get(forecastUrl(day.city,weatherURL));
+     const match=days.find((d:DayWeather)=>d.date===day.date);
+     if(!match||![match.mm,match.high,match.low,match.from,match.to,checked].every(Number.isFinite))throw Error();
+     const time=new Date(checked+8*3600000).toISOString().slice(5,16).replace('T',' ');
+     set({day:match,time,stale:!!stale||Date.now()-checked>6*3600000});
+   }catch{fail(true)}finally{wait(false)}
  }
- if(day.date<chinaDate()||day.date>nextDate(chinaDate(),13))return null;
+ if(day.date<chinaDate())return null;
+ const supported=day.date<=nextDate(chinaDate(),9);
  return <View style={common.stack}>
- <Button mode="plain" disabled={busy} onPress={()=>void check()}>{busy?'…':c('Check rain · Open-Meteo','查看降雨 · Open-Meteo')}</Button>
- {!!status&&<T raw>{status}</T>}
- {proposal?<Panel><T raw>{c('Replace today’s stops with an indoor option? Verify tickets and access first. Notes stay in place.','以室内选项替换当天景点？请先确认门票和交通，保留备注。')}</T>
- <T kind="card">{proposal.alternative.name}</T>
- <Button onPress={()=>apply(proposal.trip)}>{c('Save as a new trip','另存为新行程')}</Button></Panel>:rain!==undefined&&rain>=60?<T raw>{c('No eligible indoor swap. Required stops and checked reservations are protected.','暂无合适替换，必去和已确认预约保留。')}</T>:null}
+  <View style={common.wrap}>
+   {supported&&<Button mode="soft" icon="weather" disabled={busy} onPress={()=>void check()}>{busy?c('Checking…','查询中…'):c('Check weather','查看天气')}</Button>}
+   {!wet&&<Button mode="plain" icon="landmark" onPress={()=>toggle(!manual)}>{manual?c('Hide alternative','收起备选'):c('Indoor alternative','室内备选')}</Button>}
+  </View>
+  {failed&&<T raw kind="small">{c('No daytime forecast for this date. Your trip is unchanged.','暂无当日白天预报，原行程不变。')}</T>}
+  {sample&&report&&<View style={{gap:5}}>
+    <T raw kind="card">{sample.from}:00–{sample.to}:00 · {sample.low===sample.high?sample.high:sample.low+'–'+sample.high}°C · {sample.mm} mm</T>
+    <T raw kind="small">{(report.stale?c('Earlier forecast · ','较早预报 · '):'')+c('City center · sampled temperatures and precipitation · checked ','市中心 · 采样气温和时段降水量 · 查询于 ')+report.time+' UTC+8'}</T>
+    <View style={common.wrap}>
+      <Button icon="external" mode="plain" onPress={()=>open('https://api.met.no/weatherapi/locationforecast/2.0/documentation')}>{c('Adapted from MET Norway','挪威气象研究所数据汇总')}</Button>
+      <Button mode="plain" onPress={()=>open('https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</Button>
+    </View>
+  </View>}
+  {proposal?<Panel>
+    <T raw kind="label">{wet?c('Precipitation forecast · indoor option','有降水预报 · 室内备选'):c('Indoor alternative','室内备选')}</T>
+    <T kind="heading">{proposal.alternative.name}</T>
+    <T raw>{c('Replace the sightseeing stops on ','将 ')+day.date+c(' in a new trip. Verify tickets and opening times first.',' 的游览点替换后另存行程。请先核实门票和开放时间。')}</T>
+    <Button onPress={()=>apply(proposal.trip)}>{c('Save as a new trip','另存为新行程')}</Button>
+   </Panel>:(manual||wet)?<T raw>{c('No suitable swap. Transfers, must-sees, visits and checked reservations are protected.','没有适合的替换，转场、必去、已参观和已确认的预订均保留。')}</T>:null}
  </View>
 }

@@ -7,6 +7,7 @@ export const interests: Interest[] = ['History', 'Food', 'Nature', 'Modern city'
 export const budgets = ['Value', 'Comfort', 'Premium'] as const;
 export const paces = ['Relaxed', 'Balanced', 'Full'] as const;
 export type Preferences = {
+  people?: number;
   excluded?: string[];
   start: string;
   days: number;
@@ -22,6 +23,7 @@ export type CustomItem = { id: string; title: string; note?: string };
 export type Day = { date: string; city: CityId; stops: string[]; kind: 'arrival' | 'explore' | 'rail' | 'departure'; rail?: Rail; custom?: CustomItem[];
   agent?: { hour: number; note?: string; startTime?: string; original: string[] } };
 export type Trip = {
+  costs?: { intercity:number; tickets:number; other:number };
   preferences: Preferences; days: Day[]; checked: string[]; stays?: Partial<Record<CityId, string>>;
   mustSee?: string[]; visited?: string[];
 };
@@ -82,6 +84,7 @@ export function minimumTripDays(pref: Preferences): number {
 }
 
 export function preferencesError(pref: Preferences): string | undefined {
+  if (pref.people!==undefined && (!Number.isInteger(pref.people) || pref.people<1 || pref.people>20)) return 'Choose between 1 and 20 travelers.';
   if (!validDate(pref.start)) return 'Enter a real date in YYYY-MM-DD format.';
   if (pref.start > '2100-12-01' || pref.start < '2000-01-01') return 'Pick a travel date between 2000 and 2100.';
   if (!pref.cities.length || new Set(pref.cities).size !== pref.cities.length || !pref.cities.every(city => cityIds.includes(city)) || !pref.cities.includes(pref.arrival) || !pref.cities.includes(pref.departure)) return 'Choose the cities where you arrive and depart.';
@@ -96,10 +99,12 @@ const highlights = new Set([
   'panda-base', 'hongyadong', 'li-river', 'wulingyuan', 'tianmen', 'jade-dragon',
   'canton-tower', 'shenzhen-bay', 'victoria-harbour', 'sun-yat-sen', 'gulangyu', 'ice-snow-world', 'mogao', 'tianchi',
 ]);
-const daily = { Value: '¥250–450', Comfort: '¥450–900', Premium: '¥900+' };
+const spending = {Value:[250,450],Comfort:[450,900],Premium:[900,null]} as const;
 
-export function dailyBudget(budget: Preferences['budget']): string {
-  return daily[budget];
+export function dailyBudget(budget: Preferences['budget'], days = 1, people = 1, extra = 0) {
+  const [low,high] = spending[budget];
+  const format = (price:number) => (price*days*people+extra).toLocaleString('en-US');
+  return '¥'+format(low)+(high?'–'+format(high):'+');
 }
 
 export function seasonFits(place: Place, date: string) {

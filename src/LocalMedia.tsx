@@ -8,7 +8,7 @@ import {Film} from './Journals';
 function Credit({item}:{item:RegionMedia}){
  const zh=useLanguage()==='zh';
  return <View style={{gap:4}}>
-  <T raw kind="small">{item.artist} · Wikimedia Commons</T>
+  <T raw kind="small">{item.artist} · {item.license==='Unsplash'?'Unsplash':'Wikimedia Commons'}</T>
   <View style={common.wrap}>{[[zh?'原作':'Source',item.url],[item.license,item.terms]].map(([name,url])=>
    <Button key={name} mode="plain" onPress={()=>void Linking.openURL(url!).catch(()=>{})}>{name!}</Button>)}</View>
  </View>

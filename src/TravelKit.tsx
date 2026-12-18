@@ -1,8 +1,55 @@
-import { useState } from 'react';
+
+function ChinaTime(){
+  const clock=()=>new Date(Date.now()+8*3600000).toISOString().slice(11,16);
+  const [time,setTime]=useState(clock);
+  const zh=useLanguage()==='zh';
+  useEffect(()=>{
+    const timer=setInterval(()=>setTime(clock()),10000);
+    return ()=>clearInterval(timer);
+  },[]);
+  return <View style={[common.row,{gap:5,paddingTop:6}]}>
+    <Icon name="time" size={16} color={palette.muted}/>
+    <T raw kind="small" style={{fontSize:14,fontVariant:['tabular-nums']}}>{zh?'北京时间 ':'China '}{time}</T>
+  </View>;
+}
+const toolTheme = {
+  language:['#DDEEFF','#103E78'],help:['#FFEDD9','#73320E'],
+  passport:['#E7E5FF','#332477'],apps:['#DCF3EF','#154E49']
+} as const;
+function Shortcut({kind,title,hint,onPress}:{kind:ToolArt;title:string;hint:string;onPress:()=>void}){
+  const {width,fontScale}=useWindowDimensions(), wide=width>=740&&fontScale<1.3;
+  const [paper,ink]=toolTheme[kind];
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed})=>[
+    {flex:1,borderRadius:21,padding:wide?20:width<365?12:15,paddingTop:wide?20:11,gap:wide?14:7,backgroundColor:paper,
+      flexDirection:wide?'row-reverse':'column',alignItems:wide?'center':'flex-start'},pressed&&{opacity:.68}]}>
+    <View style={[!wide&&common.row,!wide&&{justifyContent:'space-between',width:'100%'}]}>
+      <TravelSymbol {...{kind,wide}}/>
+      {!wide&&<View style={{height:29,width:29,borderRadius:15,backgroundColor:'rgba(255,255,255,.76)',alignItems:'center',justifyContent:'center',alignSelf:'flex-start'}}>
+        <Icon name="chevron" size={16} color={ink}/>
+      </View>}
+    </View>
+    <View style={[{gap:3,width:'100%'},wide&&{flex:1}]}>
+      <T kind="card" style={{fontSize:wide?21:width<365?16:18,lineHeight:wide?26:23,letterSpacing:-.3,color:ink}}>{title}</T>
+      <T kind="small" style={{color:ink,lineHeight:18,fontSize:wide?15:13}}>{hint}</T>
+    </View>
+  </Pressable>;
+}
+const fieldTools={
+ currency:{tone:'green',icon:'wallet',title:'Currency converter'},
+ dietary:{tone:'amber',icon:'food',title:'Food and allergy cards'},
+ emergency:{tone:'red',icon:'alert',title:'Emergency and safety'}
+} as const;
+const prepTools={
+ Arrival:{icon:'plane',tone:'blue'},Payments:{icon:'wallet',tone:'green'},
+ Transport:{icon:'train',tone:'indigo'},Connectivity:{icon:'phone',tone:'teal'}
+} as const;
+import { useEffect, useState } from 'react';
+import { ToolGlyph, TravelSymbol, type ToolArt } from './TravelArt';
 import { Translator } from './Translator';
 import type { GuideTopic } from './FieldGuide';
-import { useTranslate } from './language';
-import { Pressable, TextInput, View } from 'react-native';
+import { infoLink, supportURL, privacyURL } from './endpoints';
+import { useTranslate, useLanguage } from './language';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { cities, places } from './catalog';
 import { photoCredits } from './cityPhotos';
 import { sightCredits } from './sightPhotos';
@@ -11,38 +58,58 @@ import { phrases } from './phrases';
 import { survivalTools, type SurvivalTool } from './SurvivalTools';
 import { Button, common, Icon, palette, Panel, Sheet, T, type IconName } from './ui';
 
-export function TravelKit({ onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
-  onRescue: () => void;
+export function TravelKit({ onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
+  onRescue: () => void; onGallery:()=>void; onOffline:()=>void;
   onPhrases: () => void; openUrl: (url: string) => void; onAbout: () => void; onRefresh: () => void; version: string; updating: boolean; available: boolean; onGuide: (topic: GuideTopic) => void;
   onTool: (tool: SurvivalTool) => void;
 }) {
+  const language=useLanguage();
   const [section, setSection] = useState<'On the go' | 'Prepare'>('On the go');
-  return <View style={common.section}>
-    <T kind="title">Toolkit</T>
+  return <View style={{gap:16}}>
+    <View style={[common.wrap,{justifyContent:'space-between'}]}>
+      <T kind="title">Toolkit</T>
+      <ChinaTime/>
+    </View>
     <SegmentedControl options={['On the go', 'Prepare']} value={section} onChange={setSection} />
     {section === 'On the go' ? <>
-      <Button icon="help" onPress={onRescue}>Travel help</Button>
+      <View style={{flexDirection:'row',gap:12}}>
+        <Shortcut title="Translation" hint="Offline phrases" kind="language" onPress={onPhrases}/>
+        <Shortcut title="Travel help" hint="Quick fixes" kind="help" onPress={onRescue}/>
+      </View>
       <GroupedList>
-        <ListRow title="Translation" subtitle="Offline Mandarin phrases" icon="translate" onPress={onPhrases} />
-        {survivalTools.filter(tool => tool.id !== 'visa' && tool.id !== 'apps').map(tool =>
-          <ListRow key={tool.id} icon={tool.icon} title={tool.title} onPress={() => onTool(tool.id)} />)}
+        {survivalTools.filter(tool=>tool.id in fieldTools).map(tool=>{
+          const item=fieldTools[tool.id as keyof typeof fieldTools];
+          return <ListRow key={tool.id} title={item.title} leading={<ToolGlyph {...item}/>} onPress={()=>onTool(tool.id)}/>;
+        })}
       </GroupedList>
     </> : <>
+      <View style={{flexDirection:'row',gap:12}}>
+        <Shortcut title="Entry requirements" hint="Visa & transit" kind="passport" onPress={()=>onTool('visa')}/>
+        <Shortcut title="Essential apps" hint="Get set up" kind="apps" onPress={()=>onTool('apps')}/>
+      </View>
       <GroupedList>
-        <ListRow icon="globe" title="Entry requirements" onPress={() => onTool('visa')} />
-        <ListRow icon="checklist" title="Essential apps" onPress={() => onTool('apps')} />
-        {(['Arrival', 'Payments', 'Transport', 'Connectivity'] as const).map(topic =>
-          <ListRow key={topic} title={topic} icon="book" onPress={() => onGuide(topic)} />)}
+        {(['Arrival','Payments','Transport','Connectivity'] as const).map(topic=>
+          <ListRow key={topic} title={topic} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>)}
       </GroupedList>
-      <T kind="small">Content version {version}</T>
-      {available && <Button mode="soft" icon="offline" disabled={updating} onPress={onRefresh}>{updating ? 'Checking…' : 'Check for guide updates'}</Button>}
+      <View style={[common.wrap,{justifyContent:'space-between'}]}>
+        <T kind="small">Content version {version}</T>
+        {available && <Button mode="plain" icon="reload" disabled={updating} onPress={onRefresh}>{updating ? 'Checking…' : 'Check for guide updates'}</Button>}
+      </View>
     </>}
-    <Button mode="plain" icon="filters" onPress={onAbout}>Privacy and credits</Button>
+    <GroupedList>
+      <ListRow title="Offline access" leading={<ToolGlyph icon="offline" tone="sky"/>} onPress={onOffline} />
+      <ListRow title="Travel journals" leading={<ToolGlyph icon="photo" tone="indigo"/>} onPress={onGallery} />
+    </GroupedList>
+    <View style={[common.wrap,{justifyContent:'space-between'}]}>
+      <Button mode="plain" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}>Help and feedback</Button>
+      <Button mode="plain" icon="privacy" onPress={onAbout}>Privacy and credits</Button>
+    </View>
   </View>;
 }
 
 export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (english: string, chinese: string, pinyin: string) => void }) {
   const [search, setSearch] = useState('');
+  const [browse,more]=useState(false);
   const t = useTranslate();
   const normalized = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const query = normalized(search.trim());
@@ -51,6 +118,8 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
   })).filter(group => group.items.length);
   return <Sheet title="Translation" onClose={onClose}>
     <Translator />
+    <Button mode="soft" icon={browse?'up':'book'} onPress={()=>more(!browse)}>English–Chinese phrasebook</Button>
+    {browse&&<>
     <T kind="card">Offline phrasebook</T>
     <TextInput value={search} onChangeText={setSearch} placeholder={t('Search English, Chinese or pinyin')} accessibilityLabel={t('Search English, Chinese or pinyin')} style={common.input} />
     {groups.length === 0 && <T>No matching phrases</T>}
@@ -61,23 +130,28 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
         <T raw kind="card" style={{ fontSize: 14 }}>{english}</T><T raw kind="small">{chinese}</T><T raw kind="small">{pinyin}</T>
       </Pressable>)}
     </View>)}
+    </>}
   </Sheet>;
 }
 export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; onClose: () => void; openUrl: (url: string) => void }) {
+  const language=useLanguage(),zh=language==='zh';
+  const [gallery,setGallery]=useState(false);
   const support = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
   return <Sheet title="Privacy and credits" onClose={onClose}>
     <T kind="card">Privacy</T>
-    <T raw>Optional external services receive the selected city for weather, place name for media and directions, or hotel search dates and party size. Translation services receive the text you choose to send. Team sync shares route details only when you publish them. Clearing local data does not delete your server account.</T>
-    <T>With your permission, the online assistant shares recent chat messages and the current draft with DeepSeek. Stored addresses and private trip notes are not attached.</T>
-    <T>China Atlas saves your itinerary and checklist on this device. Guide updates, when configured, connect to a content service. Online translation sends the entered text to MyMemory when requested. External booking and map links open their respective services and follow their privacy policies.</T>
+    <T raw>{zh?'行程、酒店地址和笔记默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。':'Trips, addresses and notes stay on this device by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact.'}</T>
+    <T raw>{zh?'在线翻译会发送所选文本，联网助手经确认后会把近期对话和行程草稿发送给 DeepSeek。天气、地图、照片搜索和酒店平台会读取本次查询所需的目的地、日期或人数。':'Online translation uses your selected text. With your permission the assistant sends recent messages and a draft to DeepSeek. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request.'}</T>
     {!!support && <Button mode="plain" icon="help" onPress={() => openUrl('mailto:' + support)}>Contact support</Button>}
-    <T kind="small">Hotel addresses, favorites and notes stay on this device. Trip summaries exclude notes and hotel addresses. Deleting local data does not recall shared copies.</T>
-    {process.env.EXPO_PUBLIC_PRIVACY_URL?.startsWith('https://') && <Button mode="plain" icon="external" onPress={() => openUrl(process.env.EXPO_PUBLIC_PRIVACY_URL!)}>Privacy policy</Button>}
-    {process.env.EXPO_PUBLIC_SUPPORT_URL?.startsWith('https://') && <Button mode="plain" icon="external" onPress={() => openUrl(process.env.EXPO_PUBLIC_SUPPORT_URL!)}>Support</Button>}
+    <View style={common.wrap}>
+      <Button mode="soft" icon="external" onPress={()=>openUrl(infoLink(privacyURL,language))}>Privacy policy</Button>
+      <Button mode="soft" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}>Help and feedback</Button>
+    </View>
     <Button mode="outline" onPress={onClear}>Clear travel data</Button>
     <T kind="card">Map and photographs</T>
     <T kind="small">The development map uses Natural Earth public-domain data. City photographs are resized, compressed and cropped to fit their frames.</T>
     <Button mode="plain" icon="external" onPress={() => openUrl('https://www.naturalearthdata.com/about/terms-of-use/')}>Natural Earth</Button>
+    <Button mode="plain" icon={gallery?'up':'down'} onPress={()=>setGallery(!gallery)}>Photo credits</Button>
+    {gallery&&<>
     <T kind="card">Sight photography</T>
     <Button mode="plain" icon="external" onPress={() => openUrl('https://unsplash.com/license')}>Unsplash License</Button>
     {sightCredits.map(credit => <View key={credit.id} style={common.stack}>
@@ -85,6 +159,8 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
       <T raw kind="small">{credit.author} · Unsplash</T>
       <Button mode="plain" icon="external" onPress={() => openUrl(credit.original)}>View original</Button>
     </View>)}
+    <Button icon="external" mode="plain" onPress={()=>openUrl('https://github.com/liuzhanrui30-boop/china-atlas/blob/source/PHOTO-SOURCES.md')}>Additional photo credits</Button>
+    <Button icon="external" mode="plain" onPress={()=>openUrl('https://github.com/liuzhanrui30-boop/china-atlas/blob/source/MEDIA-CREDITS.md')}>Regional media credits</Button>
     <T kind="card">City photography</T>
     {photoCredits.map(credit => <View key={credit.city} style={common.stack}>
       <T kind="card">{cities[credit.city].name}</T>
@@ -94,5 +170,6 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
         <Button mode="plain" icon="external" onPress={() => openUrl(credit.terms)}>{credit.license}</Button>
       </View>
     </View>)}
+    </>}
   </Sheet>;
 }

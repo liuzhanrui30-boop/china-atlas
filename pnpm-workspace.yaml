@@ -1,2 +1,7 @@
 allowBuilds:
   esbuild: true
+
+# Only the versions used by Expo fingerprint and react-native-svg's CSS adapter.
+overrides:
+  '@expo/fingerprint>minimatch': '11.0.10'
+  'css-select@5>css-what': '8.1.0'

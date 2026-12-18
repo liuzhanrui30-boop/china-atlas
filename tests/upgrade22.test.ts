@@ -57,7 +57,17 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
       const place = places.find(item => item.id === template.cover);
       assert.ok(place && template.cities.includes(place.city) && sightPhoto(place), template.name);
     }
-    assert.equal(photos.length, landmarkPhotos.size + sightCredits.length);
+    const { licensedPhotos } = loader('../src/fieldPhotos') as typeof import('../src/fieldPhotos');
+    assert.equal(photos.length, landmarkPhotos.size + sightCredits.length + Object.keys(licensedPhotos).length);
+    assert.ok(photos.length >= 125);
+    const originals = new Set<string>();
+    for (const [id,item] of Object.entries(licensedPhotos)) {
+      assert.ok(places.some(p=>p.id===id),id);
+      assert.ok(item.author && item.license && item.title);
+      assert.match(item.original,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      assert.ok(!originals.has(item.original)); originals.add(item.original);
+      assert.match(item.terms,/^https:\/\/(creativecommons\.org\/|commons\.wikimedia\.org\/)/);
+    }
     assert.equal(new Set(photos).size, photos.length);
     for (const source of photos) {
       const data = readFileSync(String(source));

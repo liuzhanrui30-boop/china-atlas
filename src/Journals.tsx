@@ -24,7 +24,8 @@ for (const credit of photoCredits) {
   });
 }
 
-const endpoint = webPreview && Platform.OS === 'web' ? location.origin : process.env.EXPO_PUBLIC_MEDIA_URL?.replace(/\/$/, '');
+import { mediaURL } from './endpoints';
+const endpoint = webPreview && Platform.OS === 'web' ? location.origin : mediaURL;
 function photo(source: string | number) { return typeof source === 'number' ? source : { uri:source }; }
 export function Film({ media }: { media: string | number }) {
   const player = useVideoPlayer(media);

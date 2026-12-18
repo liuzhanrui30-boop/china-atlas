@@ -54,7 +54,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
   for (let round=0;round<5;round++) {
     signal.throwIfAborted();
     if (!await consume()) throw Error('LIMIT');
-    const response = await request(endpoint,{method:'POST',signal,
+    const response = await request(endpoint,{method:'POST',signal,redirect:'manual',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
       body:JSON.stringify({model, messages, thinking:{type:'disabled'},stream:false,max_tokens:4800,
         ...(round<4 ? {tools} : {})})});

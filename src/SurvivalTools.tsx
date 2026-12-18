@@ -164,9 +164,15 @@ function EmergencyTool({ onClose, openUrl, onCopy }: Links & Copy & { onClose: (
       <T raw kind="heading" style={{ color: palette.green }}>{number}</T><T kind="label">{label}</T>
       <Button mode="plain" onPress={() => openUrl('tel:' + number)}>Call</Button>
     </Panel>)}</View>
-    <Button mode="outline" onPress={() => openUrl('tel:999')}>Hong Kong emergency · 999</Button>
+    <T kind="card">Hong Kong and Macao</T>
+    <Button icon="phone" mode="outline" onPress={() => openUrl('tel:999')}>Emergency services · 999</Button>
+    <T kind="card">Taiwan</T>
+    <View style={common.wrap}>
+      <Button icon="phone" mode="outline" onPress={() => openUrl('tel:110')}>Police · 110</Button>
+      <Button icon="phone" mode="outline" onPress={() => openUrl('tel:119')}>Ambulance and fire · 119</Button>
+    </View>
     <Button icon="alert" onPress={() => setDoctor(true)}>I need a doctor.</Button>
-    <Panel><T kind="card">If you lose your passport</T>
+    <Panel><T kind="card">Lost passport in mainland China</T>
       {passportSteps.map((step, index) => <T key={step}>{index + 1}. {step}</T>)}
       <Button mode="plain" icon="external" onPress={() => openUrl('https://english.beijing.gov.cn/mostrequested/list/202406/t20240606_3706609.html')}>Official passport loss guidance</Button>
     </Panel>

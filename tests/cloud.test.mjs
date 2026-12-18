@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {gateway} from '../server/cloud.mjs';
+import {daylight,weather} from '../server/weather.mjs';
+import {manageGuide,manageFeedback,gateway,checkLoginRate} from '../server/cloud.mjs';
 import {defaultPreferences,buildTrip} from '../src/planner.ts';
 import {tripCode} from '../src/transfer.ts';
 
@@ -10,10 +11,13 @@ function fixture(t){
  const db=new DatabaseSync(':memory:');
  t.after(()=>db.close());
  db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0001_trips.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0003_support.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0004_weather.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0005_guides.sql',import.meta.url),'utf8'));
  const env={DB:{
    prepare(sql){
      const query=db.prepare(sql);
-     return {bind:(...params)=>({run:()=>({meta:query.run(...params)}),first:()=>query.get(...params)})};
+     return {bind:(...params)=>({run:()=>({meta:query.run(...params)}),first:()=>query.get(...params),all:()=>({results:query.all(...params)})})};
    },
    batch(actions){
      db.exec('BEGIN');
@@ -77,4 +81,107 @@ test('cloud DeepSeek requires account, enforces provider cap and never forwards 
  assert.equal((await send(ask,path,provider)).status,200);
  assert.equal((await send(ask,path,provider)).status,429);
  assert.equal(calls,1);
+});
+
+test('support tickets are private capabilities with opt-in, owner replies, deletion and expiry',async t=>{
+ const {send,db,env}=fixture(t);
+ const post=(args)=>send(args,'/api/support');
+ const fields={action:'create',category:'correction',message:'Check the entrance name'};
+ assert.equal((await post(fields)).status,400);
+ fields.consent=true;
+ assert.equal((await post({...fields,message:'e'.repeat(64)})).status,400);
+ const {receipt}=await (await post(fields)).json();
+ assert.match(receipt,/^[a-f\d]{64}$/);
+ assert.notEqual(db.prepare('SELECT receipt_hash FROM atlas_feedback').get().receipt_hash,receipt);
+ const {rows,counts}=await manageFeedback(env.DB,{action:'list',pending:true});
+ assert.equal(rows.length,1);assert.equal(counts[0].pending,1);
+ assert(!JSON.stringify(rows).includes(receipt));
+ const id=rows[0].id;
+ assert.equal((await post({action:'read',receipt:'a'.repeat(64)})).status,404);
+ assert.equal((await post({action:'reply',id,receipt,reply:'x'})).status,400);
+ assert.deepEqual(await manageFeedback(env.DB,{action:'reply',id,reply:'Thank you'}),{answered:true});
+ const thread=await (await post({action:'read',receipt})).json();
+ assert.equal(thread.reply,'Thank you');
+ assert.deepEqual(Object.keys(thread).sort(),['answered','category','created','expires','message','reply']);
+ assert.equal((await manageFeedback(env.DB,{action:'list',pending:true})).rows.length,0);
+ assert.equal((await post({action:'delete',receipt})).status,200);
+ assert.equal((await post({action:'read',receipt})).status,404);
+ const second=await (await post(fields)).json();
+ db.exec('UPDATE atlas_feedback SET created=1');
+ assert.equal((await post({action:'read',receipt:second.receipt})).status,404);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM atlas_feedback').get().n,0);
+ for(let i=0;i<4;i++)assert.equal((await post(fields)).status,200);
+ assert.equal((await post(fields)).status,429);
+ const req=new Request('https://test.example/manage');
+ for(let i=0;i<10;i++)assert(await checkLoginRate(env.DB,req));
+ assert(!await checkLoginRate(env.DB,req));
+});
+test('weather respects city allowlist, daytime aggregation, shared lease, expiry and conditional refresh',async t=>{
+ const {env}=fixture(t);
+ const now=Date.parse('2026-12-18T00:00Z');
+ const series=Array.from({length:15},(_,i)=>({time:new Date(now+i*3600000).toISOString(),data:{
+   instant:{details:{air_temperature:i-1}},next_1_hours:{details:{precipitation_amount:1}},
+   next_6_hours:{details:{precipitation_amount:1.2}}
+ }}));
+ const source={properties:{timeseries:series}};
+ assert.deepEqual(daylight(source),[{date:'2026-12-18',from:8,to:20,mm:2.4,low:-1,high:10}]);
+ const expires=new Date(now+7200000).toUTCString(),modified=new Date(now-300000).toUTCString();
+ let calls=0;
+ const fetcher=async(url,opts)=>{
+   calls++;assert.equal(opts.redirect,'manual');assert.match(url,/^https:\/\/api\.met\.no.*lat=39.9&lon=116.4$/);
+   assert.match(opts.headers['User-Agent'],/china-atlas\/support/);
+   if(calls===2){assert.equal(opts.headers['If-Modified-Since'],modified);return new Response(null,{status:304})}
+   return Response.json(source,{headers:{Expires:expires,'Last-Modified':modified}});
+ };
+ const get=(offset=0)=>weather(env.DB,'beijing',fetcher,now+offset);
+ assert.equal(await weather(env.DB,'constructor',fetcher,now),undefined);
+ const simultaneous=await Promise.all([get(),get()]);
+ assert.equal(calls,1);assert.ok(simultaneous.some(r=>r?.days[0].mm===2.4));
+ assert.equal((await get(7199999)).stale,false);assert.equal(calls,1);
+ assert.equal((await get(7200001)).days[0].mm,2.4);assert.equal(calls,2);
+ const upstream=()=>{throw Error('unavailable')};
+ assert.equal((await weather(env.DB,'beijing',upstream,now+11000000)).stale,true);
+ assert.equal(await weather(env.DB,'beijing',upstream,now+33000000),null);
+});
+test('translation is a separate opt-in text-only call, language and cost limits are enforced',async t=>{
+ const {send,env}=fixture(t);
+ env.DEEPSEEK_API_KEY='fake';
+ env.ATLAS_DAILY_TRANSLATIONS=1;
+ const path='/api/language',data={language:'it',text:'Per favore, un tè.',reverse:false};
+ let sent;
+ const provider=async(url,o)=>{
+   assert.equal(o.redirect,'manual');sent=JSON.parse(o.body);return Response.json({choices:[{finish_reason:'stop',message:{content:'请给我一杯茶。'}}]});
+ };
+ for(const patch of [{token:'a'.repeat(64)},{reverse:'yes'},{language:'zz'},{text:'a'.repeat(64)},{text:'A12345678'},{text:'1234 1234 1234 1234'}]){
+   assert.equal((await send({...data,...patch},path,provider)).status,400);
+ }
+ const result=await send(data,path,provider);
+ assert.deepEqual(await result.json(),{translation:'请给我一杯茶。'});
+ assert.equal(sent.messages.length,2);
+ assert.equal(sent.messages[1].content,data.text);
+ assert.match(sent.messages[0].content,/Italiano/);
+ assert(!JSON.stringify(sent).includes(env.DEEPSEEK_API_KEY));
+ assert.equal((await send(data,path,provider)).status,429);
+});
+test('guide desk checks fields, version, review flag and rollback without modifying bundled content',async t=>{
+ const {env}=fixture(t),db=env.DB;
+ const {guide,inventory}=await manageGuide(db,{action:'list'});
+ const initial={action:'publish',version:guide.version,id:'palace',patch:{hours:'Morning',closure:4}};
+ assert.equal(inventory.length,126);
+ assert.equal(await manageGuide(db,initial),undefined);
+ const valid={...initial,checked:true};
+ for(const patch of [{closure:-1},{url:'https://bad.example'},{note:'<script>'},{hours:'1234 1234 1234 1234'},{price:''}])
+   assert.equal(await manageGuide(db,{...valid,patch}),undefined);
+ assert.equal(await manageGuide(db,{...valid,id:'nothing'}),undefined);
+ const saved=await manageGuide(db,valid);
+ assert.ok(saved.version>guide.version);
+ assert.equal((await manageGuide(db,valid)).conflict,true);
+ async function read(){
+  const r=await gateway(new Request('https://example.org/api/guide'),env);
+  assert.equal(r.status,200);return r.json();
+ }
+ assert.equal((await read()).places.palace.hours,'Morning');
+ const back=await manageGuide(db,{action:'remove',id:'palace',version:saved.version});
+ assert.ok(back.version>saved.version);
+ assert.deepEqual((await read()).places,{});
 });
