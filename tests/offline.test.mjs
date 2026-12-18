@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+const code=readFileSync('deploy/offline-worker.js','utf8');
+const origin='https://preview.example',root='/china-atlas/',photo=root+'hill.jpg';
+const fallback=root+'offline-photo.svg',help=root+'support/zh/';
+const art=()=>new Response('JPEG',{headers:{'Content-Type':'image/jpeg'}});
+const error=()=>new Response(null,{status:503});
+
+function device(...responses){
+  const core=new Map([[root,'MAP'],[fallback,'ART'],[help,'HELP']]);
+  const media=new Map(),handlers={};
+  let calls=0;
+  const cache=store=>({
+    match:async path=>store.get(path),
+    put:async (path,response)=>{store.set(path,response)}
+  });
+  const self={location:{origin},addEventListener:(name,fn)=>{handlers[name]=fn}};
+  runInNewContext(code,{
+    self,atlas:{root,version:'test',prefix:'atlas-',core:[help,fallback],photos:[photo]},
+    caches:{open:async name=>cache(name==='atlas-photos'?media:core)},
+    Response,URL,setTimeout:fn=>fn(),
+    fetch:async()=>{const reply=responses[calls++];if(!reply)throw Error('offline');return reply}
+  });
+  const read=async(path,mode='cors',method='GET')=>{
+    const request={url:origin+path,mode,method,headers:new Headers()};
+    let out;
+    const wait=[];
+    handlers.fetch({request,respondWith:r=>{out=r},waitUntil:r=>wait.push(r)});
+    const value=await out;
+    await Promise.all(wait);
+    return value;
+  };
+  return {read,media,calls:()=>calls};
+}
+
+test('offline shell can open the matching help page or map during a transient outage, without masking 404',async()=>{
+  const d=device(error(),error(),new Response('missing',{status:404}));
+  assert.equal(await d.read(root+'trips/','navigate'),'MAP');
+  assert.equal(await d.read(help+'index.html','navigate'),'HELP');
+  assert.equal((await d.read(root+'bad/','navigate')).status,404);
+  assert.equal(await d.read(help,'navigate'),'HELP');
+});
+
+test('an image is retried at most once, then cached only after real recovery',async()=>{
+  const d=device(error(),art());
+  assert.equal(await (await d.read(photo)).text(),'JPEG');
+  assert.equal(await (await d.read(photo)).text(),'JPEG');
+  assert.equal(d.calls(),2);
+  assert.ok(d.media.has(photo));
+});
+
+test('a repeated upstream outage returns artwork without overwriting a later successful response',async()=>{
+  const d=device(error(),error(),art());
+  assert.equal(await d.read(photo),'ART');
+  assert.equal(d.calls(),2);
+  assert.equal(d.media.size,0);
+  assert.equal(await (await d.read(photo)).text(),'JPEG');
+});
+
+test('respect backoff and never intercept forms, explicit downloads or any API writes',async()=>{
+  const d=device(new Response(null,{status:503,headers:{'Retry-After':'30'}}));
+  assert.equal(await d.read(photo),'ART');
+  assert.equal(await d.read(photo+'?offline=1'),undefined);
+  assert.equal(await d.read(root+'api/language','cors','POST'),undefined);
+  assert.equal(await d.read(root+'api/plan/status'),undefined);
+  assert.equal(await d.read(help,'navigate','POST'),undefined);
+  assert.equal(d.calls(),1);
+});

@@ -61,7 +61,12 @@ for (const p of paths){
 }
 photos.sort((a,b)=>a.path.localeCompare(b.path));
 const impl=await readFile('deploy/offline-worker.js','utf8');
-const version=createHash('sha256').update(shell+JSON.stringify({core,photos,manifest})+impl).digest('hex').slice(0,16);
+// Invalidate cached, non-fingerprinted support content when a policy or contact changes.
+const digest=createHash('sha256').update(shell+JSON.stringify({core,photos,manifest})+impl);
+for(const item of ['support/','support/zh/','privacy/','privacy/zh/','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
+  digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
+}
+const version=digest.digest('hex').slice(0,16);
 const worker='const atlas = '+JSON.stringify({root,prefix,version,core,photos:photos.map(item=>item.path)})+';\n'+impl;
 console.log('Offline shell:',core.length,'files. Optional photos:',photos.length,photos.reduce((n,p)=>n+p.bytes,0),'bytes');
 await Promise.all([

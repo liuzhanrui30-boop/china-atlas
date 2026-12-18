@@ -4,6 +4,8 @@ const key = prefix + version;
 const photoKey = prefix + 'photos';
 const photoSet = new Set(photos);
 const coreSet = new Set(core);
+const temporary = new Set([500,502,503,504]);
+const localImage = async () => (await caches.open(key)).match(root+'offline-photo.svg').then(r=>r||Response.error());
 self.addEventListener('install', event => event.waitUntil((async()=>{
   const cache=await caches.open(key);
   await cache.addAll([root,...core].map(url=>new Request(url,{cache:/\b[a-f0-9]{16,}\./.test(url)?'force-cache':'reload'})));
@@ -25,12 +27,14 @@ self.addEventListener('fetch', event=>{
   if(request.method!=='GET'||url.origin!==self.location.origin||!path.startsWith(root))return;
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
-      try {return await fetch(request)}
-      catch {
-        const cache=await caches.open(key);
-        const page=path.replace(/index\.html$/,'').replace(/\/?$/,'/');
-        return await cache.match(coreSet.has(page)?page:root) || Response.error();
-      }
+      let response;
+      try {
+        response=await fetch(request);
+        if(!temporary.has(response.status))return response;
+      } catch {}
+      const cache=await caches.open(key);
+      const page=path.replace(/index\.html$/,'').replace(/\/?$/,'/');
+      return await cache.match(coreSet.has(page)?page:root) || response || Response.error();
     })());
     return;
   }
@@ -41,15 +45,19 @@ self.addEventListener('fetch', event=>{
     const cached=await cache.match(path);
     if(cached)return cached;
     try{
-      const response=await fetch(request);
-      if(media&&response.ok&&response.headers.get('Content-Type')?.startsWith('image/')){
-        const copy=response.clone();
-        event.waitUntil(cache.put(path,copy).catch(()=>{}));
+      let response=await fetch(request);
+      if(!media)return response;
+      // Only retry static images. Respect explicit backoff, and never cache the substitute.
+      if(temporary.has(response.status)&&!response.headers.has('Retry-After')){
+        await new Promise(resolve=>setTimeout(resolve,400));
+        response=await fetch(request,{cache:'reload'});
       }
+      if(!response.ok||!/^image\/(jpeg|png|webp)/i.test(response.headers.get('Content-Type')||''))return localImage();
+      const copy=response.clone();
+      event.waitUntil(cache.put(path,copy).catch(()=>{}));
       return response;
     }catch{
-      if(media) return await (await caches.open(key)).match(root+'offline-photo.svg') || Response.error();
-      return Response.error();
+      return media?localImage():Response.error();
     }
   })());
 });
