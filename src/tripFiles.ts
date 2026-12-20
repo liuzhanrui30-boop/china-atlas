@@ -1,7 +1,9 @@
 import { schedule } from './agent';
 import { cities, type Place } from './catalog';
 import { toChinese, type Language } from './language';
-import { nextDate, tripRoute, type Trip } from './planner';
+import {preferredHotel,staysFor} from './overnights';
+import {preparation,taskHeading} from './preparation';
+import { chinaDate, nextDate, tripRoute, type Trip } from './planner';
 import { destination } from './visit';
 
 const escapeText = (value:string) => value.replace(/[&<>"']/g, c=>({
@@ -34,7 +36,7 @@ export function calendarFile(trip:Trip, catalog:Place[], lang:Language, now=new 
     const name=(leg?tr(cities[leg.from].name,lang)+' → ':'')+tr(cities[day.city].name,lang);
     const summary=(lang==='zh'?'第'+(i+1)+'天':'Day '+(i+1))+' · '+name;
     const description=[
-      ...(leg?[tr(leg.estimate,lang)]:[]),
+      ...(leg?[tr(leg.estimate,lang),(lang==='zh'?'查票参考 · ':'Station examples · ')+leg.leaving+' → '+leg.arriving]:[]),
       ...places.map(p=>tr(p.name,lang)+' · '+destination(p.id,p.address)),
       lang==='zh'?'仅供规划，请核对开放时间、预约及车票。':'Plan only. Check hours, reservations and tickets.',
     ].join('\n');
@@ -48,18 +50,52 @@ export function calendarFile(trip:Trip, catalog:Place[], lang:Language, now=new 
   return lines.concat('END:VCALENDAR','').map(foldCalendar).join('\r\n');
 }
 
+
+// A separate opt-in file, one short reminder per future date, at 09:00 in the
+// importing calendar's local time. No completed flags, addresses or user notes.
+export function preparationCalendar(trip:Trip,catalog:Place[],lang:Language,now=new Date()){
+  const today=chinaDate(now),zh=lang==='zh';
+  const groups=new Map<string,string[]>();
+  const stamp=now.toISOString().slice(0,19).replace(/[-:]/g,'')+'Z';
+  const copy=(s:string)=>tr(s,lang);
+  for(const task of preparation(trip,catalog,lang).tasks){
+    if(!task.target||task.target<=today)continue;
+    const text=taskHeading(trip,task,zh,copy)+(task.forDate?' · '+task.forDate:'');
+    groups.set(task.target,[...(groups.get(task.target)??[]),text]);
+  }
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//China Atlas//Preparation 1.0//EN','CALSCALE:GREGORIAN'];
+  for(const [date,items] of groups){
+    const subject=items.length===1?items[0]!:(zh?'核对 '+items.length+' 项行前安排':'Review '+items.length+' trip tasks');
+    const body=[...items,zh?'建议检查时间。实际放票日期请看官方公告。':'Suggested review only. Verify ticket releases with the provider.'].join('\n');
+    const key=[trip.preferences.start,...tripRoute(trip.preferences),'prep',date].join('-');
+    lines.push('BEGIN:VEVENT','UID:'+key+'@chinaatlas.travel','DTSTAMP:'+stamp,
+      'DTSTART:'+shortDate(date)+'T090000','DTEND:'+shortDate(date)+'T091500',
+      'SUMMARY:'+escapeCalendar('China Atlas · '+subject),'DESCRIPTION:'+escapeCalendar(body),
+      'TRANSP:TRANSPARENT','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',
+      'DESCRIPTION:'+escapeCalendar(subject),'END:VALARM','END:VEVENT');
+  }
+  return {count:groups.size,file:lines.concat('END:VCALENDAR','').map(foldCalendar).join('\r\n')};
+}
+
 export function travelCardFile(trip:Trip, catalog:Place[], lang:Language) {
   const zh=lang==='zh', t=(s:string)=>escapeText(tr(s,lang));
   const route=tripRoute(trip.preferences).map(id=>t(cities[id].name)).join(' → ');
+  const stays=staysFor(trip.days).filter(b=>b.nights>0);
+  const bases=stays.map(b=>{
+    const area=preferredHotel(b.city,trip.preferences.budget,trip.days.slice(b.first,b.last+1).flatMap(d=>d.stops)).area;
+    return '<p><strong>'+t(cities[b.city].name)+'</strong> · '+b.checkIn+' → '+b.checkOut+' · '+t(area)+'</p>';
+  }).join('');
   const data=trip.days.map((day,i)=>{
-    const times=schedule(day,catalog,day.agent?.hour??9);
+    const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9));
     const rail=day.rail;
     const transfer=rail?'<p class="train">'+t(cities[rail.from].name)+' → '+t(cities[rail.to].name)+' · '+t(rail.estimate)
+      +'<br>'+(zh?'查票参考 · ':'Examples · ')+escapeText(rail.leaving)+' → '+escapeText(rail.arriving)
       +'<br>'+(zh?'以车票所列车站为准。':'Use the stations on your ticket.')+'</p>':'';
     const content=times.map(({place:p,when})=>{
       const address=destination(p.id,p.address);
       return '<article><b>'+t(when)+' · '+t(p.name)+'</b>'+
         (p.reservation?'<em>'+(zh?'核对预约':'Check reservation')+'</em>':'')+
+        (p.ticketCny?'<p><small>'+t(p.ticketCny)+'</small></p>':'')+
         '<p lang="zh-CN" class="cn">请带我去 '+escapeText(address)+'</p>'+
         '<small>'+escapeText(p.address)+' · '+t(p.hours??'Check with the venue')+'</small></article>';
     }).join('');
@@ -73,5 +109,6 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language) {
     '<style>@page{margin:14mm}*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#111b2d;max-width:760px;margin:0 auto;padding:22px;overflow-wrap:anywhere}header,h2{color:#0758be}header{font-weight:700}h1{font-size:26px;letter-spacing:-.5px}h2{font-size:18px;margin:24px 0 8px}span{color:#657285}p{margin:5px 0}section,article{break-inside:avoid}section{border-top:1px solid #dde4ee;padding-bottom:12px;margin-top:18px}article{padding:12px 0}small{color:#465469}em{display:inline-block;font-size:13px;color:#953910;margin-left:8px}.cn{font-size:22px;font-weight:600}.train{border-left:4px solid #0775e3;padding-left:12px}@media print{body{padding:0}h2{margin:8px 0}}</style></head>'+
     '<body><header>China Atlas</header><h1>'+route+'</h1><p>'+(zh?'当地时间，仅供参考。请核对开放时间、预约、实际入口与车票。':
     'Suggested local times. Check opening hours, reservations, entrances and tickets.')+'</p>'+
-    '<p>'+(zh?'可以向司机出示下方中文目的地。':'Show the Chinese destination to your driver.')+'</p>'+data+'</body></html>';
+    '<p>'+(zh?'可以向司机出示下方中文目的地。':'Show the Chinese destination to your driver.')+'</p>'+
+    (bases?'<section><h2>'+(zh?'建议住宿区域 · 未预订':'Suggested areas · no bookings')+'</h2>'+bases+'</section>':'')+data+'</body></html>';
 }

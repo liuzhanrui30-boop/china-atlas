@@ -1,3 +1,4 @@
+import {dailyModelCalls} from '../src/planLimits.ts';
 import {translationInput,translateOne} from './translate.mjs';
 import {looksPrivate} from '../src/privacy.ts';
 import {publicGuide} from './guide.mjs';
@@ -126,7 +127,7 @@ export async function gateway(request,env,readBody,provider=fetch) {
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
     'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
   const {enabled,key,model,cap}=agentSettings(env);
-  if(url.pathname==='/api/plan/status')return request.method==='GET'?json({enabled,accountRequired:true}):json({},405);
+  if(url.pathname==='/api/plan/status')return request.method==='GET'?json({enabled,accountRequired:true,dailyModelCalls}):json({},405);
   if(url.pathname==='/api/guide'){
     if(request.method!=='GET')return json({},405);
     try{return json(await publicGuide(env.DB))}catch{return json({},503)}
@@ -169,7 +170,7 @@ export async function gateway(request,env,readBody,provider=fetch) {
     const {home}=await authenticate(db,token);
     const parsed=input.safeParse(body);
     if(!parsed.success||parsed.data.messages.some(m=>m.role==='user'&&looksPrivate(m.content)))fail(400);
-    const consume=async()=>await quota(db,'ai:'+home,day,20) && await quota(db,'provider',day,cap);
+    const consume=async()=>await quota(db,'ai:'+home,day,dailyModelCalls) && await quota(db,'provider',day,cap);
     try{return json(await runAgent(parsed.data,{key,model,consume,request:provider}))}
     catch(e){fail(e.message==='LIMIT'?429:502)}
   }catch(e){return json({error:'Request refused'},[400,401,403,404,409,413,429,502,503].includes(e.status)?e.status:500)}

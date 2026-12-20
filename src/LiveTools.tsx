@@ -1,3 +1,7 @@
+import {staysFor} from './overnights';
+import {rangeCny,roomRate} from './estimate';
+import {Stepper} from './CostSummary';
+import {StaySearch} from './StaySearch';
 import {TravelDates} from './TravelDates';
 import {daysBetween} from './dates';
 import {Film} from './Journals';
@@ -8,9 +12,9 @@ import {useState} from 'react';
 import {Image,Linking,TextInput,View} from 'react-native';
 import {Button,Chip,common,IconButton,SegmentedControl,Panel,T,Sheet} from './ui';
 import {cities,type City,type Place} from './catalog';
-import {budgets,chinaDate,nextDate,type Trip} from './planner';
+import {budgets,chinaDate,formatDate,nextDate,type Trip} from './planner';
 import {useLanguage} from './language';
-import {forecastUrl,rainyPlan,directions,stayDates,stayUrl,pairing,visitCheck} from './services';
+import {forecastUrl,rainyPlan,directions,stayDates,pairing,visitCheck} from './services';
 const open=(url:string)=>void Linking.openURL(url).catch(()=>{});
 function useCopy(){
  const zh=useLanguage()==='zh';
@@ -73,32 +77,40 @@ export function Visit({place,catalog,trip,onPlace}:{place:Place;catalog:Place[];
 }
 export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(url:string)=>void}){
  const c=useCopy(),dates=stayDates(city.id,trip);
- const [start,setStart]=useState(dates[0]<chinaDate()?chinaDate():dates[0]);
- const [nights,setNights]=useState(Math.max(1,Math.min(30,daysBetween(start,dates[1]))));
- const party=trip?.preferences.people;
- const [guests,setGuests]=useState(party&&party<=8?party:2);
+ const blocks=trip?staysFor(trip.days).filter(b=>b.city===city.id&&b.nights>0&&b.checkOut>chinaDate()):[];
+ const first=blocks[0]?.checkIn??dates[0];
+ const initialStart=first<chinaDate()?chinaDate():first;
+ const [start,setStart]=useState(initialStart);
+ const [nights,setNights]=useState(Math.max(1,Math.min(30,daysBetween(start,blocks[0]?.checkOut??dates[1]))));
+ const lang=useLanguage(),party=trip?.preferences.people??(trip?1:2);
+ const [guests,setGuests]=useState(party);
+ const [rooms,setRooms]=useState(trip?.costs?.rooms);
+ const minimum=Math.ceil(guests/2),roomCount=Math.min(guests,Math.max(minimum,rooms??minimum));
  const [tier,setTier]=useState<typeof budgets[number]>(trip?.preferences.budget??'Comfort');
  const hotel=city.hotels.find(h=>h.tier===tier);
  const end=nextDate(start,nights);
- const url=stayUrl((hotel?hotel.example+', ':'')+city.name,start,end,guests);
  return <Panel>
   <T raw kind="card">{c('Where to stay','住在哪里')}</T>
   <SegmentedControl options={budgets} value={tier} onChange={setTier}/>
   {hotel?<View style={{gap:6}}>
     <T kind="card">{hotel.area}</T>
     <T>{hotel.detail}</T>
-    <T raw kind="small">{c('Example property · ','参考酒店 · ')}{hotel.example}</T>
   </View>:<T raw>{c('Search all areas of the city.','搜索全城。')}</T>}
   <View style={common.rule}/>
+  {blocks.length>1&&<View style={common.wrap}>
+    {blocks.map(b=><Chip key={b.first} label={formatDate(b.checkIn,false,lang)+' → '+formatDate(b.checkOut,false,lang)}
+      selected={start===b.checkIn&&end===b.checkOut} onPress={()=>{
+        const begin=b.checkIn<chinaDate()?chinaDate():b.checkIn;
+        setStart(begin);setNights(daysBetween(begin,b.checkOut));}}/>)}
+  </View>}
+  {first<chinaDate()&&<T raw kind="small">{c('The original check-in has passed. Check the new dates before searching.','原入住日期已过，请核实新的入住和退房日期。')}</T>}
+  {!blocks.length&&dates[0]===dates[1]&&<T raw kind="small">{c('Your trip has no overnight stay here. Choose dates only if you plan to stay longer.','行程不在这里过夜。若计划延长停留，请另选日期。')}</T>}
   <TravelDates type="stay" start={start} onChange={setStart} days={nights+1} onDays={v=>setNights(v-1)}/>
-  <View style={[common.row,{justifyContent:'space-between'}]}>
-    <T raw style={{flex:1}}>{guests}{c(guests===1?' adult':' adults',' 人')} · {nights}{c(nights===1?' night':' nights',' 晚')}</T>
-    <IconButton round label="One fewer traveler" name="minus" disabled={guests<=1} onPress={()=>setGuests(guests-1)}/>
-    <IconButton round label="One more traveler" name="plus" disabled={guests>=8} onPress={()=>setGuests(guests+1)}/>
-  </View>
-  {party&&party>8?<T raw kind="small">{c('Your group is larger than this search allows. Adjust rooms and guests on the booking site.','同行人数较多，请在预订平台调整房间和人数。')}</T>:null}
-  <Button style={{alignSelf:'stretch'}} disabled={!url} icon="external" onPress={()=>url&&openUrl(url)}>{c('Check on Booking.com','前往 Booking.com 查询')}</Button>
-  <T raw kind="small">{c('Opens a one-room search. Confirm availability, room capacity, price and passport check-in with the property.','跳转查询 1 间房。请向酒店核实空房、入住人数、价格及护照登记。')}</T>
+  <Stepper value={guests} onChange={value=>{setGuests(value);setRooms(prev=>prev?Math.min(value,prev):undefined)}}/>
+  {guests>1&&<Stepper rooms value={roomCount} onChange={setRooms} min={minimum} max={guests}/>}
+  <T raw>{rangeCny(roomRate(city.id,tier))}{c(' per room per night',' / 间夜')} · {nights}{c(nights===1?' night':' nights',' 晚')}</T>
+  <StaySearch key={tier} city={city.id} hotel={hotel} rooms={roomCount} {...{start,end,guests,openUrl}}/>
+  <T raw kind="small">{c('Planning allowance only. Check price, room capacity, cancellation and passport check-in with the property.','费用仅为参考，请向酒店核实价格、房型容量、取消政策及护照登记。')}</T>
  </Panel>
 }
 type DayWeather={date:string;from:number;to:number;mm:number;low:number;high:number};
@@ -119,12 +131,12 @@ export function Forecast({trip,index,catalog,apply}:{trip:Trip;index:number;cata
      set({day:match,time,stale:!!stale||Date.now()-checked>6*3600000});
    }catch{fail(true)}finally{wait(false)}
  }
- if(day.date<chinaDate())return null;
+ if(day.date<chinaDate()||day.rail&&!day.stops.length)return null;
  const supported=day.date<=nextDate(chinaDate(),9);
  return <View style={common.stack}>
   <View style={common.wrap}>
    {supported&&<Button mode="soft" icon="weather" disabled={busy} onPress={()=>void check()}>{busy?c('Checking…','查询中…'):c('Check weather','查看天气')}</Button>}
-   {!wet&&<Button mode="plain" icon="landmark" onPress={()=>toggle(!manual)}>{manual?c('Hide alternative','收起备选'):c('Indoor alternative','室内备选')}</Button>}
+   {!wet&&!!day.stops.length&&!day.rail&&<Button mode="plain" icon="landmark" onPress={()=>toggle(!manual)}>{manual?c('Hide alternative','收起备选'):c('Indoor alternative','室内备选')}</Button>}
   </View>
   {failed&&<T raw kind="small">{c('No daytime forecast for this date. Your trip is unchanged.','暂无当日白天预报，原行程不变。')}</T>}
   {sample&&report&&<View style={{gap:5}}>

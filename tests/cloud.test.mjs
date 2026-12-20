@@ -185,3 +185,11 @@ test('guide desk checks fields, version, review flag and rollback without modify
  assert.ok(back.version>saved.version);
  assert.deepEqual((await read()).places,{});
 });
+
+test('planner status exposes only service readiness, login requirement and public account ceiling',async()=>{
+ const req=new Request('https://atlas.example/api/plan/status');
+ for(const enabled of [true,false]){
+   const response=await gateway(req,{DEEPSEEK_API_KEY:enabled?'mock':'',ATLAS_DAILY_REQUEST_LIMIT:57});
+   assert.deepEqual(await response.json(),{enabled,accountRequired:true,dailyModelCalls:20});
+ }
+});

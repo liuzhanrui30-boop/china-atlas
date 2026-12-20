@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {AssistantAccess} from './AssistantAccess';
 import { RiverScene, ToolGlyph } from './TravelArt';
 import { Image, useWindowDimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { plannerAccess, useAccount, forgetSync } from './account';
 import { z } from 'zod';
 import { cities, cityIds, type Place } from './catalog';
 import { useLanguage, useTranslate } from './language';
-import { dailyBudget, tripRoute, type Trip } from './planner';
+import { CostSummary } from './CostSummary';
+import { estimateTrip } from './estimate';
+import { tripRoute, type Trip } from './planner';
 import { emptyChat, makePlan, planSchema, schedule, tripSpec, type ChatLine, type ChatSession } from './agent';
 import { localAgent, type AgentReply } from './localAgent';
 import { guides } from './essentials';
@@ -34,6 +37,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
   const [checking,setChecking]=useState(!!endpoint);
   const probe=useRef<AbortController|null>(null);
   const connecting=checking&&!ready&&session.online!==false;
+  const [limit,setLimit]=useState<number>();
   const [requiresLogin,requireLogin]=useState(false);
   const [busy,setBusy]=useState(false);
   const [sheet,setSheet]=useState<'permission'|'info'|'reset'|'schedule'>();
@@ -65,6 +69,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
       const info=res.ok?await res.json():{};
       if(probe.current!==controller)return;
       requireLogin(info.accountRequired===true);
+      setLimit(Number.isSafeInteger(info.dailyModelCalls)&&info.dailyModelCalls>0?info.dailyModelCalls:undefined);
       setReady(info.enabled===true);
     } catch {
       if(probe.current===controller)setReady(false);
@@ -126,7 +131,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
         while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
         const response=await fetch(endpoint,{method:'POST',signal:controller.signal,
           headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
-        if(response.status===401){await forgetSync();return}
+        if(response.status===401){await forgetSync();throw Error('login')}
         if(!response.ok)throw Error(response.status===429?'limit':'network');
         answer=replySchema.parse(await response.json());
       } else answer=localAgent(q,draft,catalog,language);
@@ -139,7 +144,8 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
     } catch(e) {
       if(pending.current!==controller) return;
       setText(q);
-      setError(!live?problem(e):e instanceof Error && e.message==='limit'?
+      setError(!live?problem(e):e instanceof Error&&e.message==='login'?
+        copy('Sign in to China Atlas again or try offline.','请重新登录 China Atlas 或改用离线模式。'):e instanceof Error && e.message==='limit'?
         copy('The request limit was reached. Try offline or retry later.','已达到调用上限，请使用离线模式或稍后重试。'):
         copy('No verified reply. Your draft is unchanged. Retry or use offline mode.','未取得可验证的回复，草案未变。可重试或改用离线模式。'));
     } finally {
@@ -154,7 +160,8 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
     if(!itinerary || session.saved) return;
     update({...session,saved:true});setSheet(undefined);onSave(itinerary);
   }
-  const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?copy('DeepSeek · Sign in','DeepSeek · 请登录'):session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):copy('Offline guides','离线向导');
+  const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?copy('China Atlas · Sign in','登录 China Atlas'):session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):copy('Offline guides','离线向导');
+  const access=<AssistantAccess limit={limit} cloud={requiresLogin||!ready}/>;
   const openPlan=()=>setSheet('schedule');
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={styles.main}>
@@ -174,7 +181,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
             }}
             style={({pressed})=>[common.row,{minHeight:36,gap:5,paddingHorizontal:11,borderRadius:19,backgroundColor:pressed?palette.tint:palette.paper},depth.card]}>
             <View style={{width:7,height:7,borderRadius:4,backgroundColor:active&&(!requiresLogin||account)?palette.success:palette.muted}}/>
-            <T raw kind="small" style={{fontWeight:'500',color:palette.soft}}>{narrow&&active&&requiresLogin&&!plannerAccess(endpoint)?copy('Sign in','请登录'):status}</T>
+            <T raw kind="small" style={{fontWeight:'500',color:palette.soft}}>{status}</T>
             <Icon name="chevron" size={13} color={palette.muted}/>
           </Pressable>}
       </View>
@@ -193,6 +200,10 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
               </T>
             </View>
           </View>
+          <Panel>
+            {access}
+            {session.online!==false&&(active||connecting)&&<Button mode="soft" onPress={()=>update({...session,online:false})}>{copy('Use offline guides','使用离线向导')}</Button>}
+          </Panel>
           {trip && <Pressable accessibilityRole="button" onPress={loadTrip} style={({pressed})=>[common.row,depth.card,
             {padding:13,borderRadius:18,backgroundColor:pressed?palette.tint:palette.paper}]}>
             <ToolGlyph icon="trip" tone="blue" size={39}/>
@@ -254,6 +265,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
       </View>
     </View>
     {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
+      {access}
       <T raw>{copy('The operator and DeepSeek receive your message, up to 10 recent messages and this draft, including dates, stops and suggested notes. Saved hotel addresses and private notes are excluded. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前草案，包含日期、景点及助手建议。不附带保存的酒店地址或私人备注。请勿输入证件号码和隐私信息。')}</T>
       <T raw selectable>{pendingText}</T>
       {checking&&!ready?<T raw kind="small">{copy('Checking the connection. You can use saved guides now.','正在检查网络。你可以立即使用离线攻略。')}</T>:
@@ -265,6 +277,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
       <Button mode="outline" onPress={()=>void send(pendingText,false)}>{copy('Stay offline','仅使用离线模式')}</Button>
     </Sheet>}
     {sheet==='info' && <Sheet title={status} onClose={()=>setSheet(undefined)}>
+      {access}
       <T raw>{connecting?copy('Checking DeepSeek. Saved guides are available now.','正在连接 DeepSeek。离线攻略可立即使用。'):ready?copy('DeepSeek can use local guides and the schedule planner. It cannot check live availability or make bookings. Start a new chat to clear this conversation.','DeepSeek 可查本地攻略并排程，不能查询实时库存或代下单。新建对话可清空本次聊天。'):
         copy('Online answers are unavailable. The offline assistant supports common questions and basic trip changes.','在线服务暂不可用。离线助手支持常见问答和基础行程修改。')}</T>
       {ready && <Button disabled={busy} onPress={()=>{update({...session,online:active?false:undefined});setSheet(undefined);}}>{active?copy('Use offline guides','使用离线向导'):copy('Enable DeepSeek','启用 DeepSeek')}</Button>}
@@ -279,7 +292,8 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
       <Button mode="plain" onPress={()=>setSheet(undefined)}>Cancel</Button>
     </Sheet>}
     {sheet==='schedule' && itinerary && draft && <Sheet title={title} detail={itinerary.preferences.start+' → '+itinerary.days.at(-1)!.date} onClose={()=>setSheet(undefined)}>
-      <T raw kind="small">{dailyBudget(draft.budget)} {copy('per person/day for lodging, local travel and food. Times are suggestions. Verify opening hours, transfers and tickets.','每人每天食宿及市内交通参考。时间仅供参考，请核对开放时间、交通及门票。')}</T>
+      <CostSummary estimate={estimateTrip(itinerary,catalog)}/>
+      <T raw kind="small">{copy('Times are suggestions. Verify opening hours, transfers and tickets.','时间仅供参考，请核对开放时间、交通及门票。')}</T>
       {itinerary.days.map((day,index)=><Panel key={day.date} style={{gap:10}}>
         <T raw kind="label">{copy('Day ','第 ')}{index+1}{copy(' · ',' 天 · ')}{day.date}</T>
         <T kind="card">{cities[day.city].name}</T>

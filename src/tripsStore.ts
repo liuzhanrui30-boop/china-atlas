@@ -17,6 +17,13 @@ export function isTrip(value: unknown): value is Trip {
     !paces.includes(pref.pace) || !budgets.includes(pref.budget) || !Array.isArray(pref.interests) ||
     !pref.interests.every(item => interests.includes(item)) || preferencesError(pref)) return false;
   if(trip.costs && ![trip.costs.intercity,trip.costs.tickets,trip.costs.other].every(n=>Number.isInteger(n)&&n>=0&&n<=9999999))return false;
+  if(trip.costs){
+    const {rooms,lodging,fixed,children=0,seniors=0}=trip.costs;
+    if(![children,seniors].every(n=>Number.isInteger(n)&&n>=0)||children+seniors>(pref.people??1))return false;
+    if(rooms!==undefined&&(!Number.isInteger(rooms)||rooms<1||rooms>20))return false;
+    if(lodging!==undefined&&(!Number.isInteger(lodging)||lodging<0||lodging>9999999))return false;
+    if(fixed!==undefined&&(!Array.isArray(fixed)||fixed.some(k=>!['lodging','tickets','intercity'].includes(k))))return false;
+  }
   return Array.isArray(trip.days) && trip.days.length === pref.days && strings(trip.checked) &&
     [trip.mustSee, trip.visited, pref.excluded].every(list => list === undefined || strings(list)) &&
     (!trip.stays || typeof trip.stays === 'object' && Object.values(trip.stays).every(value => typeof value === 'string')) &&

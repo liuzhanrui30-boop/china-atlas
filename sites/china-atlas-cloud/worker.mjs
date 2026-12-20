@@ -253,7 +253,7 @@ export default {
       if (/^\/assets\/assets\/(cities|sights|regions)\/[a-z0-9-]+\.[a-f0-9]+\.(jpg|png|mp4)$/.test(pathname)) {
         return Response.redirect('https://liuzhanrui30-boop.github.io/china-atlas'+pathname,302);
       }
-      const route=/^\/(trips|assistant|toolkit|plan|routes|journals|city|place|region)(\/[^/]+)?\/?$/.test(pathname);
+      const route=/^\/(trips|assistant|toolkit|plan|route|routes|journals|city|place|region)(\/[^/]+)?\/?$/.test(pathname);
       const file = FILES.get(route?'/':pathname);
       if (!file) return invalid(404);
       const [base64, type, compressed] = file;

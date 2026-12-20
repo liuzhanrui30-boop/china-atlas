@@ -84,3 +84,16 @@
 - 12 条路线在 365 个起始日的规则测试通过。另在 4 档屏幕检查了地图站点文字和交互。在 Edge 本地模拟 503，已有缓存的页面可打开，照片重试一次，持续不可用时显示临时插画，恢复后可读取实景。首次未安装缓存的页面仍依赖网络。136 张地区卡有可读取照片与许可资料，125 个排程点有实景图，龙门浩暂用插画。部分照片跨两类目录共用。只有少量短片。
 - [网页](https://liuzhanrui30-boop.github.io/china-atlas/) 的 13 个入口实际返回 HTTP 200。云端临时账号、旅伴冲突保护、删除、反馈、翻译、成都四日行程和 18 城预报已验证。详见 [验证范围及复现方法](LIVE-SERVICES.md)。
 - `pnpm release:check --online` 仍报告运营者名称和客服邮箱两项未配置。即使后续通过脚本，也需要完成上述独立核验、商店申报和真机验收。
+
+## International account access · proposed / 国际登录演进建议
+
+Keep anonymous keys and offline access. Start with email magic links, then add Google and Apple via a hosted OpenID Connect provider using authorization code and PKCE. Bind verified provider and subject pairs to the existing account ID after reauthentication. Never merge accounts by email alone. Preserve team membership and quotas. Support revocation, recovery, Apple relay addresses and deletion. Test delivery and provider reachability in each launch market before rollout.
+
+保留匿名密钥和离线功能。先上线邮箱一次性登录链接，再通过托管的 OpenID Connect 服务接入 Google 和 Apple，使用授权码与 PKCE。重新验证原账号后按身份提供方和用户唯一标识绑定，禁止仅凭同名邮箱合并。延续团队关系和额度，支持撤销、恢复、Apple 隐藏邮箱及删除。分市场验证邮件送达与服务可达性后再上线。
+
+## Traveler feedback checks · 2026-12-21 / 游客反馈复核
+
+- Trip.com · Edge at 1366 and 390 px retained Wangfujing, the two dates, three adults and two rooms. Reopening with the location and four-diamond filters showed both selected. A keyword by itself also returned other districts. Recheck these platform-owned filters before launch. Booking.com returned HTTP 202 to the automated browser, so confirm the dated search manually before release. Neither platform guarantees results.
+- 住宿 · 两种宽度的 Edge 均保留王府井、起止日期、三位成人和两间房。重开带筛选的链接后确认王府井与四钻均选中。关键词本身可能跨区。上线前复核第三方筛选。Booking.com 对自动化浏览器返回 HTTP 202，仍需人工复核落地页，不承诺有房。
+- Dining · Street prices are editorial meal budgets. Recheck addresses, prices and hours before travel. Examples include [Guanqian Street](https://visitsz.wglj.suzhou.com.cn/news-detail.aspx?id=305), [Yung Kee](https://yungkee.com.hk/) and [the Grand Bazaar](https://xj.people.com.cn/n2/2023/0920/c186332-40577927.html).
+- 用餐 · 街区人均为规划参考，出行前复核地址、价格与营业时间。上方列出观前街、鏞記酒家和大巴扎的核对来源。

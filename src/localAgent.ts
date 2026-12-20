@@ -1,3 +1,7 @@
+import { addNight,planAdvice } from './planAdvice';
+import { staysFor } from './overnights';
+import { normalize } from './sightNames';
+import { withDuration } from './planner';
 import { guides } from './essentials';
 import { cities, type Place } from './catalog';
 import { searchAtlas } from './discovery';
@@ -20,6 +24,23 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
     : /12306|trains?\b|metro|subway|didi|taxi|rail|地铁|火车|高铁|打车/i.test(q) ? 'Transport' : undefined;
   const day = q.match(/(?:day\s*|第\s*)(\d+)\s*天?/i);
   const planning = /\d+\s*[- ]?(days?|天)|\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+days?\b|[一二三四五六七八九十]+天|itinerary|行程|规划|plan (?:a|my)/i.test(q);
+  if(draft&&!day){
+    const night=/\b(?:add|spend|stay)\s+(?:an? |one |1 )?(?:extra |another |more )?night\b|多住一晚|加一晚|住多一晚/i.test(q);
+    const advice=/how much|breakdown|trip cost|estimate|what.*budget|预算多少|花费|总价|多少钱|费用明细/i.test(q)?'budget':
+      /checklist|prepare|before (?:i |we )?(?:go|leave)|行前|准备什么|出发前/i.test(q)?'prepare':
+      /which station|between (?:the )?cities|train(?:s)? (?:do|to|between)|怎么换城|哪[个座]站|哪趟车|城际交通/i.test(q)?'transport':
+      /where (?:should|can|to)|which area|which neighbou?rhood|住哪|住在什么/i.test(q)&&/stay|hotel|住/i.test(q)?'stay':undefined;
+    if(night||advice){
+      const trip=makePlan(draft,catalog);
+      if(night){
+        const matches=staysFor(trip.days).map((b,i)=>({id:b.city,i})).filter(b=>
+          [cities[b.id].name,cities[b.id].chinese,b.id].some(key=>normalize(q).includes(normalize(key))));
+        if(matches.length!==1&&draft.cities.length>1)return {content:zh?'想在哪一站多住一晚？如果是往返路线，请在规划页选择对应的那一站。':'Which city should get the extra night? For a repeated city, pick the stay in Nights by city.'};
+        return {content:zh?'多留了一晚，请核对新的返程时间。':'I added a night and shifted the later dates. Check your new departure.',draft:addNight(draft,matches[0]?.i??0,catalog)};
+      }
+      if(advice)return {content:planAdvice(trip,catalog,advice,lang)};
+    }
+  }
   if (topic && (!planning || /how (do|can)|怎么买|怎么用/i.test(q))) {
     const entry = guides[topic];
     return {content:entry.steps.map((v,i) => (i+1)+'. '+v[zh?1:0]).join('\n\n'), topics:[topic]};
@@ -58,6 +79,9 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
         pace:relaxed?'Relaxed':draft.pace, budget:budget?'Value':draft.budget,
         excluded:[...new Set([...draft.excluded,...skip])],mustSee:draft.mustSee.filter(id=>!skip.includes(id)),
         details:draft.details.filter(rule=>rule.stops?.length===0)};
+      if(updated.roundTrip!==draft.roundTrip)delete updated.allocation;
+      else if(updated.allocation&&updated.days!==draft.days)
+        updated.allocation=withDuration(makePlan(draft,catalog).preferences,updated.days).allocation;
       makePlan(updated,catalog);
       return {content:zh?'已按要求重新排程，请核对日期和景点。':'I rebuilt the draft. Check the dates and stops before saving.',draft:updated};
     }

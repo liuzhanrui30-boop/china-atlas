@@ -1,3 +1,4 @@
+import {entryRules} from './entryRules';
 import { useState } from 'react';
 import { sources } from './catalog';
 import { TextInput, View } from 'react-native';
@@ -42,19 +43,19 @@ function AppStack({ openUrl }: Links) {
 function VisaChecker({ openUrl }: Links) {
   const [transit, setTransit] = useState(false);
   return <>
-    <T>Verify each crossing with the authorities. This app cannot determine eligibility.</T>
+    <T>Each destination applies its own entry rules. Verify every crossing with the authorities. This guide cannot determine eligibility.</T>
     <View style={common.wrap}>
       <Chip label="Visit" selected={!transit} onPress={() => setTransit(false)} />
       <Chip label="Transit stop" selected={transit} onPress={() => setTransit(true)} />
     </View>
-    <Panel>
-      <T kind="card">Mainland China</T>
-      <T>{transit ? 'Check passport eligibility, onward destination, confirmed ticket, approved ports, permitted areas and exact transit duration.'
-        : 'Check passport type, nationality, visit purpose, travel dates, allowed stay and each re-entry.'}</T>
-      <Button icon="external" onPress={() => openUrl('https://en.nia.gov.cn/')}>National Immigration Administration</Button>
-      <Button mode="plain" icon="external" onPress={() => openUrl('https://www.visaforchina.cn/')}>Chinese Visa Application Service Centre</Button>
-    </Panel>
-    <Button mode="outline" icon="external" onPress={() => openUrl(sources.hongKongEntry)}>Hong Kong entry rules</Button>
+    {entryRules.map(rule=><Panel key={rule.name}>
+      <T kind="card">{rule.name}</T>
+      <T>{transit?rule.transit:rule.visit}</T>
+      <Button mode="outline" icon="external" onPress={()=>openUrl(transit?rule.transfer:rule.entry)}>
+        {transit&&'transitAuthority' in rule?rule.transitAuthority:rule.authority}
+      </Button>
+      {rule.name==='Mainland China'&&<Button mode="plain" icon="external" onPress={()=>openUrl('https://www.visaforchina.cn/')}>Chinese Visa Application Service Centre</Button>}
+    </Panel>)}
   </>;
 }
 

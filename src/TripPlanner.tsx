@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ToolGlyph } from './TravelArt';
 import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { cityPhotos } from './cityPhotos';
 import { easierOrder } from './routeOptions';
 import { TravelDates } from './TravelDates';
 import { cities, cityIds, type CityId, type Place } from './catalog';
-import { budgets, buildTrip, chinaDate, dailyBudget, interests, maxCities, minimumTripDays, paces, preferencesError, resolvePins, setCities, tripRoute, type Preferences } from './planner';
+import { budgets, buildTrip, chinaDate, interests, maxCities, minimumTripDays, paces, preferencesError, resolvePins, setCities, tripRoute, withDuration, type Preferences } from './planner';
 import { useLanguage, useTranslate } from './language';
 import { Button, Chip, common, GroupedList, Icon, IconButton, ListRow, palette, Panel, PhotoShade, Sheet, T, type IconName } from './ui';
+import { StayEditor } from './StayEditor';
+import { staysFor } from './overnights';
+import { CostSummary } from './CostSummary';
+import { estimateTrip,rangeCny } from './estimate';
 import { SightArt } from './SightArt';
 
 export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, favorites }: {
@@ -15,21 +19,28 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   catalog: Place[]; initialPins: string[]; favorites: string[];
 }) {
   const [pins, setPins] = useState(initialPins);
-  const [sheet, open] = useState<'cities'|'personal'|'pins'>();
+  const [sheet, open] = useState<'cities'|'personal'|'pins'|'nights'>();
   const [focus, setFocus] = useState<CityId>();
   const zh = useLanguage()==='zh';
   const {width,height} = useWindowDimensions();
   const small = width<360 || height<710;
   const close = ()=>open(undefined);
 
-  const [form, setForm] = useState(initial);
+  const [form,updateForm]=useState(initial);
+  // Keep one anchor throughout a sequence of date edits, so +/- is reversible.
+  const anchor=useRef(initial);
+  const setForm=(next:Preferences)=>{
+    if(next.allocation!==form.allocation||tripRoute(next).join()!==tripRoute(form).join())anchor.current=next;
+    updateForm(next);
+  };
+  const resize=(days:number)=>updateForm({...form,days,allocation:withDuration(anchor.current,days).allocation});
   const t = useTranslate();
   const error = preferencesError(form);
   const today = chinaDate();
   const past = form.start < today;
   const people=form.people??1;
   const pinConflict = pins.some(id => !catalog.some(place => place.id === id && form.cities.includes(place.city)));
-  const { missing, suggestion } = resolvePins(form, pinConflict ? [] : pins, catalog);
+  const {missing,suggestion,move}=useMemo(()=>resolvePins(form,pinConflict?[]:pins,catalog),[form,pinConflict,pins,catalog]);
   const canBuild = !error && !pinConflict && !missing.length && (!past || edit);
   const route = tripRoute(form).map(city => t(cities[city].name)).join(' → ');
   const roundTrip = form.arrival === form.departure;
@@ -38,7 +49,9 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   const firstCity = focus && form.cities.includes(focus)?focus:form.arrival;
   const byName = (id:string)=>t(catalog.find(place=>place.id===id)?.name??id);
   const pinned = pins.map(byName).join(' · ');
-  const ready = canBuild ? buildTrip(form,catalog,pins) : undefined;
+  const draft=!error?buildTrip(form,catalog,pins):undefined;
+  const ready=canBuild?draft:undefined;
+  const estimate=ready?estimateTrip(ready,catalog):undefined;
   const stops = ready?.days.flatMap(day=>day.stops)??[];
   const togglePin = (id:string)=>setPins(items=>items.includes(id)?items.filter(k=>k!==id):[...items,id]);
   const buttons = (label:string, icon:IconName, text:string, action:()=>void)=>
@@ -56,10 +69,8 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
     if (selected.length) setForm(setCities(form, selected));
   };
   const chooseEnd = (city: CityId, arrival: boolean) => {
-    setForm(previous => {
-      if (!arrival) return { ...previous, departure: city };
-      return { ...previous, arrival: city, departure: previous.arrival === previous.departure ? city : previous.departure };
-    });
+    if(!arrival)setForm({...form,allocation:undefined,departure:city});
+    else setForm({...form,allocation:undefined,arrival:city,departure:form.arrival===form.departure?city:form.departure});
   };
   return <View style={{gap:small?9:14}}>
     <View style={[common.row,{marginBottom:2}]}>
@@ -78,29 +89,33 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
       </Pressable>
       <View style={{paddingHorizontal:small?12:16,paddingVertical:small?4:9,gap:small?1:6}}>
         <TravelDates start={form.start} days={form.days} past={edit} onChange={start=>setForm({...form,start})}
-          onDays={days=>setForm({...form,days})}/>
+          onDays={days=>resize(days)}/>
         <View style={common.rule}/>
         <View style={[common.row,{justifyContent:'space-between',minHeight:49}]}>
           <T kind="card" style={{flexShrink:1}}>{form.days} {form.days===1?'day':'days'}</T>
           <View style={common.row}>
             <IconButton name="minus" label="One day shorter" disabled={form.days<=1}
-              onPress={()=>setForm({...form,days:form.days-1})} round/>
+              onPress={()=>resize(form.days-1)} round/>
             <IconButton name="plus" label="One day longer" disabled={form.days>=30}
-              onPress={()=>setForm({...form,days:form.days+1})} round/>
+              onPress={()=>resize(form.days+1)} round/>
           </View>
         </View>
       </View>
     </Panel>
     {!!error && <T style={{color:palette.warning}}>{error}</T>}
     {past && <T style={{color:palette.warning}}>{edit?'This trip starts in the past.':'Choose today or a future arrival date.'}</T>}
-    {form.days<minimum && <Button mode="soft" onPress={()=>setForm({...form,days:minimum})}>{zh?'调整为 '+minimum+' 天':'Allow '+minimum+' days'}</Button>}
+    {form.days<minimum && <Button mode="soft" onPress={()=>resize(minimum)}>{zh?'调整为 '+minimum+' 天':'Allow '+minimum+' days'}</Button>}
     {suggestionOrder && <Panel style={{gap:8}}>
       <T kind="label">{suggestionOrder.fewerLong?'Fewer long connections':'A smoother city order'}</T>
       <T raw>{suggestionOrder.route.map(id=>t(cities[id].name)).join(' → ')}</T>
       <T kind="small">Based on estimated connections. Check actual services first.</T>
-      <Button mode="soft" onPress={()=>setForm({...form,cities:suggestionOrder.cities})}>Use this order</Button>
+      <Button mode="soft" onPress={()=>setForm({...form,allocation:undefined,cities:suggestionOrder.cities})}>Use this order</Button>
     </Panel>}
     <Panel style={{paddingVertical:5,gap:1}}>
+      {draft&&form.cities.length>1&&<>
+        {buttons('Nights by city','bed',staysFor(draft.days).filter(b=>b.nights).map(b=>t(cities[b.city].name)+' '+b.nights+(zh?' 晚':'' )).join(' · '),()=>open('nights'))}
+        <View style={common.rule}/>
+      </>}
       {buttons('Make it yours','filters',[people+(zh?' 人':people===1?' traveler':' travelers'),form.pace,form.budget,...form.interests].map(t).join(' · '),()=>open('personal'))}
       <View style={common.rule}/>
       {buttons('Must-see','heart',pinned || t('Pick sights to keep in your itinerary'),()=>open('pins'))}
@@ -108,19 +123,25 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
     {pinConflict && <T kind="small" style={{ color: palette.warning }}>Add the city back or deselect its must-see sights.</T>}
     {!!missing.length && <View accessibilityLiveRegion="polite" style={common.stack}>
       <T kind="small" style={{ color: palette.warning }}>Could not fit: {catalog.filter(place => missing.includes(place.id)).map(place => t(place.name)).join(', ')}. Check dates, city and pace or deselect a stop.</T>
-      {!!suggestion && <Button mode="soft" icon="calendar" onPress={() => setForm({ ...form, days: suggestion })}>{'Allow ' + suggestion + ' days'}</Button>}
+      {move&&<Button mode="soft" icon="switch" onPress={()=>setForm(move.plan)}>
+        {zh?'保持日期不变 · 从'+cities[move.from].chinese+'移一晚到'+cities[move.to].chinese:
+          'Move one night from '+cities[move.from].name+' to '+cities[move.to].name}
+      </Button>}
+      {!!suggestion && <Button mode="soft" icon="calendar" onPress={() => setForm(withDuration(form,suggestion))}>{'Allow ' + suggestion + ' days'}</Button>}
     </View>}
-    {ready && <View style={[common.wrap,{justifyContent:'space-between',paddingHorizontal:5}]}>
-      <T raw kind="small">{zh?stops.length+' 处景点 · '+ready.days.filter(day=>day.rail).length+' 次换城':
-        stops.length+' sights · '+ready.days.filter(day=>day.rail).length+' intercity legs'}</T>
-      <Pressable accessibilityRole="button" style={common.row} hitSlop={10} onPress={()=>open('personal')}>
-        <T raw kind="label">{dailyBudget(form.budget)}{zh?' / 人天':' / person / day'}</T>
-      </Pressable>
-    </View>}
+    {estimate&&<Pressable accessibilityRole="button" accessibilityLabel={zh?'查看行程预算':'Preview trip costs'}
+      style={[common.wrap,{minHeight:48,justifyContent:'space-between',paddingHorizontal:4}]} onPress={()=>open('personal')}>
+      <T raw kind="small">{zh?stops.length+' 处景点 · '+ready!.days.filter(day=>day.rail).length+' 次换城':
+        stops.length+' sights · '+ready!.days.filter(day=>day.rail).length+' intercity legs'}</T>
+      <View style={[common.row,{gap:4}]}><Icon name="wallet" size={16}/>
+        <T raw kind="label">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 全程':' total')}</T>
+        <Icon name="chevron" size={15}/></View>
+    </Pressable>}
     <Button style={{alignSelf:'stretch',minHeight:50,borderRadius:25}} icon="calendar" disabled={!canBuild} onPress={()=>onBuild(form,pins)}>
       {edit?'Rebuild itinerary':'Build my itinerary'}
     </Button>
     <T kind="small" style={{textAlign:'center'}}>Editable plan · No bookings or payments</T>
+    {sheet==='nights'&&draft&&<StayEditor {...{form,catalog,pins}} change={setForm} onClose={close}/>}
     {sheet==='cities' && <Sheet onClose={close} title="Edit cities" detail="Choose up to 6 cities.">
       <T raw kind="card">{route}</T>
       <View style={common.wrap}>
@@ -146,15 +167,11 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
       </View>
       <T kind="label">Pace</T><View style={common.wrap}>{paces.map(pace => <Chip key={pace} label={pace} selected={form.pace === pace} onPress={() => setForm({ ...form, pace })} />)}</View>
       <T kind="label">Budget</T><View style={common.wrap}>{budgets.map(budget => <Chip key={budget} label={budget} selected={form.budget === budget} onPress={() => setForm({ ...form, budget })} />)}</View>
-      <T kind="small">{dailyBudget(form.budget)} per person / day as a planning allowance for lodging, food and local transport. Check actual rates before booking.</T>
+
       <T kind="label">Interests</T><View style={common.wrap}>{interests.map(interest => <Chip key={interest} label={interest} selected={form.interests.includes(interest)}
         onPress={() => setForm({ ...form, interests: form.interests.includes(interest) ? form.interests.filter(item => item !== interest) : [...form.interests, interest] })} />)}</View>
 
-      <Panel>
-        <T kind="label">Estimated local spending</T>
-        <T raw kind="heading">{dailyBudget(form.budget,form.days,people)}</T>
-        <T raw kind="small">{zh?people+' 人 · '+form.days+' 天 · 不含机票、城际交通、门票和购物。':people+(people===1?' traveler · ':' travelers · ')+form.days+(form.days===1?' day':' days')+' · Excludes flights, intercity travel, admission and shopping.'}</T>
-      </Panel>
+      {estimate&&<CostSummary expanded estimate={estimate}/>}
       {!!form.excluded?.length && <>
         <T kind="label">Skipped by request</T>
         <View style={common.wrap}>{catalog.filter(place=>form.excluded?.includes(place.id)).map(place=>

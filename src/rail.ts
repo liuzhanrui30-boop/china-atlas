@@ -90,6 +90,10 @@ export function connectionWeight(from: CityId, to: CityId) {
   return 9 + Math.min(10, Math.hypot(x-u,y-v)/25);
 }
 
+export function corridorHours(from: CityId, to: CityId) {
+  return (routes.get(from + ':' + to) ?? routes.get(to + ':' + from))?.[3];
+}
+
 export function isShortRail(from: CityId, to: CityId) {
   const corridor = routes.get(from + ':' + to) ?? routes.get(to + ':' + from);
   return !!corridor && corridor[3] <= 2;

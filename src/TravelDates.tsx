@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { daysBetween, displayDate, lastArrival, monthGrid, shiftMonth } from './dates';
 import { chinaDate, nextDate } from './planner';
 import { useLanguage, useTranslate } from './language';
@@ -23,6 +23,8 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   const departure = mode === 'Departure date';
   const selected = departure ? end : start;
   const stay = type==='stay';
+  const {width,fontScale}=useWindowDimensions();
+  const compactStay=stay&&width/fontScale<410;
   const labelOf = (field:string) => stay ? field==='Arrival date'?'Check-in':'Check-out' : type==='visit'?'Visit date':field;
   const first = departure ? nextDate(start,stay?1:0) : past ? '2000-01-01' : today;
   const last = departure ? nextDate(start,stay?30:29) : lastArrival;
@@ -36,10 +38,10 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   const field = (label:'Arrival date'|'Departure date', value:string)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(labelOf(label))} accessibilityHint={displayDate(value,lang)} onPress={()=>open(label)}
       style={({pressed})=>[styles.field,pressed && {backgroundColor:palette.tint}]}>
-      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:16}}>{displayDate(value,lang)}</T>
+      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?14:16,fontVariant:['tabular-nums']}}>{compactStay?value:displayDate(value,lang)}</T>
     </Pressable>;
   return <View style={common.row}>
-    <Icon name="calendar" size={22}/>{field('Arrival date',start)}
+    {!compactStay&&<Icon name="calendar" size={22}/>}{field('Arrival date',start)}
     {onDays && <><Icon name="right" size={16} color={palette.muted}/>{field('Departure date',end)}</>}
     {!onDays && <Button mode="soft" onPress={()=>open('Arrival date')}>Change</Button>}
     {mode && <Sheet title={labelOf(mode)} compact onClose={()=>choose(undefined)}>

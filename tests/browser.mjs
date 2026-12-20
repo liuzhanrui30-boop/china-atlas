@@ -15,7 +15,10 @@ try {
     const p=await browser.newPage({viewport:{width,height},hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
-    let resumeStatus;
+    let resumeStatus,failPhoto=true;
+    const photoId='11111111-1111-4111-8111-111111111111';
+    const gallery=settings.cloud+'/public/media';
+    const cors={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'};
     const statusGate=new Promise(resolve=>{resumeStatus=resolve});
     p.on('pageerror',e=>failures.push(e.message));
     await p.route('**/*',async route=>{
@@ -24,6 +27,11 @@ try {
       if(url.href===settings.cloud+'/api/plan/status'){await statusGate;return route.fulfill({
         json:{enabled:true,accountRequired:true},headers:{'Access-Control-Allow-Origin':'*'}
       })}
+      if(url.href===gallery)return route.fulfill({headers:cors,json:[
+        {id:photoId,kind:'photo',city:'Beijing',author:'Test author',title:'Remote test image'}
+      ]});
+      if(url.origin+url.pathname===gallery+'/'+photoId)return failPhoto?route.fulfill({status:503,headers:cors}):
+        route.fulfill({path:resolve('assets/beijing.jpg'),headers:cors});
       if(!url.href.startsWith(root))return route.abort();
       let file=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(root).pathname.length)));
       if((file!==dir&&!file.startsWith(dir+sep))||!existsSync(file))return route.fulfill({status:404});
@@ -52,8 +60,12 @@ try {
     await click('Plan A');await has('Build my itinerary');
     await click('Must-see');await click(/Palace Museum|Forbidden City/);await click('Done');
     await click('Build my itinerary');await has('Itinerary');await shot('itinerary');
-    await click('Trip budget');await p.getByLabel('Admission tickets').fill('310');await click('Save budget');
+    await click('Trip budget');
+    await click('One more traveler');await click('Travelers & discounts');await click('+ Children');
+    await click('Cost breakdown');await has('Shared');await has('Personal costs · group');await shot('budget');
+    await click('Cost breakdown');await p.getByLabel('Admission tickets').fill('310');await click('Save budget');
     await tab('Prepare');await click('Trip options');await click('Trip budget');
+    await has('Children');
     assert.equal(await p.getByLabel('Admission tickets').inputValue(),'310');
     await click('Close');const first=p.getByRole('checkbox').first();
     await first.click();await shot('checklist');
@@ -65,6 +77,7 @@ try {
     await click('How can I pay in China?');await has('Stay offline');
     assert.equal(await control('Allow for this chat').count(),0);
     resumeStatus();await has('Create account or sign in');
+    await p.getByText(/Up to 20 free model calls/).first().waitFor();
     await click('Close');await shot('assistant');
     await tab('Toolkit');await has('On the go');await shot('toolkit');
     await click(/^Translation/);await click('Transport');await click(/Please take me to this address/);
@@ -77,10 +90,37 @@ try {
     await input.fill('请带我去这个地址。');
     await has('Offline phrase');await shot('reply');
     await click('Close');await tab('Prepare');await has('Entry requirements');await shot('prepare');
+    await click(/^Entry requirements/);await has('Macao Tourism Office');await has('Bureau of Consular Affairs');
+    await click('Transit stop');await has('Macao Public Security Police');await click('Close');
     await p.getByText('中文',{exact:true}).first().click();
     await has('行前准备');await shot('toolkit-zh');
+    await has('支付与手机上网');
+    await p.getByText('支付与手机上网',{exact:true}).first().click();
+    await has('在店内付款');await tab('手机上网');await has('抵达后联网');
+    await click('关闭');await p.getByText('旅行相册',{exact:true}).first().click();
+    const waitImages=async count=>p.waitForFunction(expected=>{
+      const boxes=[...document.querySelectorAll('[data-testid="journal-image"]')];
+      return boxes.length===expected&&boxes.every(box=>{
+        const image=box.querySelector('img');
+        return image&&image.complete&&image.naturalWidth>0&&image.naturalHeight>0;
+      });
+    },count);
+    const retry=p.getByText(/^(Retry photo|重试这张照片)$/).first();
+    await retry.waitFor();failPhoto=false;await retry.click();
+    // 18 city images, a film poster and one remote fixture.
+    await waitImages(20);await shot('journals');
+    await p.getByText('Remote test image',{exact:true}).click();await waitImages(21);
+    await p.getByRole('button',{name:/^(Close|关闭)$/}).first().click();
+    const refresh=p.getByText(/^(Refresh gallery|刷新相册)$/).first();
+    failPhoto=true;await refresh.click();await retry.waitFor();
+    failPhoto=false;await refresh.click();await waitImages(20);
+    await go('city/beijing/');await tab('美食');await has('大众点评');
+    await click('给司机看');await has('请带我去北京市东城区前门大街附近，谢谢！');await click('关闭');
+    await tab('住宿');await tab('舒适');await has('Novotel Beijing Peace');
+    await tab('高端');await has('The Peninsula Beijing');
+    await click('不限星级搜全城');await has('恢复推荐区域');await shot('stay');
     assert.deepEqual(failures,[]);assert.deepEqual(writes,[]);
     await p.close();
-    console.log('PASS '+width+'px • map, comparison, saved trip, checklist, calendar, assistant consent, two-way offline translation, Chinese tools');
+    console.log('PASS '+width+'px • map, comparison, saved trip, checklist, calendar, assistant consent, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
   }
 } finally {await browser.close()}

@@ -1,0 +1,104 @@
+import {useRef,useState,type ComponentRef} from 'react';
+import {Pressable,ScrollView,useWindowDimensions,View} from 'react-native';
+import {AtlasMap} from './AtlasMap';
+import {cities,type CityId,type Place} from './catalog';
+import {nightLabel} from './CostSummary';
+import {estimateTrip} from './estimate';
+import {StayBlock,TransferCard} from './JourneySteps';
+import {useLanguage,useTranslate} from './language';
+import {Navigate} from './Navigate';
+import {staysAt,staysFor} from './overnights';
+import {formatDayTitle,type Trip} from './planner';
+import {SightArt} from './SightArt';
+import {normalize} from './sightNames';
+import {destination} from './visit';
+import {Button,common,Icon,IconButton,palette,Panel,T} from './ui';
+
+type Props={trip:Trip;catalog:Place[];compact:boolean;current:number;
+  onCity:(id:string)=>void;onRegion:(id:string)=>void;onPlace:(place:Place)=>void;
+  openUrl:(url:string)=>void;onCopy:(value:string)=>void;onDay:(i:number)=>void;onShow:(en:string,zh:string)=>void};
+export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,current,openUrl,onCopy,onShow}:Props){
+  const lang=useLanguage(),zh=lang==='zh',t=useTranslate(),{width,height}=useWindowDimensions();
+  const [index,setIndex]=useState(current);
+  const [focusRequest,focus]=useState<{city?:CityId}>();
+  const [direction,navigate]=useState<{address:string;from?:string}>();
+  const day=trip.days[index]!;
+  const {city}=day;
+  const strip=useRef<ComponentRef<typeof ScrollView>>(null);
+  const bases=staysFor(trip.days);
+  const block=bases.findIndex(b=>b.first<=index&&b.last>=index);
+  const base=bases[block]!;
+  const after=bases[block+1];
+  const next=after&&trip.days[after.first];
+  const visits=day.stops.flatMap(id=>catalog.filter(p=>p.id===id));
+  const stay=staysAt(trip,index);
+  const move=(i:number)=>{
+    setIndex(i);
+    focus({city:trip.days[i]!.city});
+    strip.current?.scrollTo({x:Math.max(0,78*i-Math.min(400,width*.38)),animated:false});
+  };
+  const select=(key:string)=>{
+    const match=bases.find(item=>item.city===key||normalize(cities[item.city].name)===normalize(key));
+    if(!match){onCity(key);return;}
+    move(match.city===city?index:match.first);
+  };
+  const rooms=estimateTrip(trip,catalog).rooms;
+  return <View style={{gap:12}}>
+    <AtlasMap {...{compact,trip,onRegion,focusRequest}} onCity={select} highlightCity={city}
+      height={compact?Math.max(244,Math.min(368,height*.37)):365}/>
+    <View style={[common.row,{gap:8,marginTop:-6}]}>
+      <T raw kind="small" style={{flex:1}}>{zh?'路线示意图 · 点站点切换城市':'City order only · Tap a stop to switch city'}</T>
+      <Button mode="plain" icon="pin" onPress={()=>focus({city})}>{zh?'定位当天':'Focus day'}</Button>
+    </View>
+    <ScrollView horizontal ref={strip} showsHorizontalScrollIndicator={false}
+      onLayout={()=>strip.current?.scrollTo({x:Math.max(0,78*index-Math.min(400,width*.38)),animated:false})}
+      contentContainerStyle={{gap:6}}>
+      {trip.days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" aria-pressed={index===i}
+        accessibilityLabel={formatDayTitle(i,d.date,lang)+' · '+t(cities[d.city].name)}
+        style={{width:72,paddingVertical:9,minHeight:59,borderRadius:16,gap:3,alignItems:'center',justifyContent:'center',
+          backgroundColor:index===i?palette.green:palette.paper}} onPress={()=>move(i)}>
+        <View style={[common.row,{gap:4}]}>
+          {d.rail&&<Icon name="train" size={13} color={index===i?palette.paper:palette.green}/>}
+          <T raw kind="label" style={{color:index===i?palette.paper:palette.green,fontSize:13}}>{zh?'第 '+(i+1)+' 天':'Day '+(i+1)}</T>
+        </View>
+        <T kind="small" numberOfLines={1} style={{fontWeight:'500',color:index===i?palette.paper:palette.ink,fontSize:12}}>{cities[d.city].name}</T>
+      </Pressable>)}
+    </ScrollView>
+    <Panel style={{gap:10}}>
+      <Pressable accessibilityRole="button" onPress={()=>onCity(city)} style={common.row}>
+        <View style={{flex:1,gap:3}}>
+          <T raw kind="label">{formatDayTitle(index,day.date,lang)} · {nightLabel(base.nights,zh)}</T>
+          <T kind="heading">{cities[city].name}</T>
+        </View>
+        <T raw kind="label">{zh?'城市指南':'City guide'}</T><Icon name="chevron" size={17}/>
+      </Pressable>
+      {visits.map((place,i)=>{
+        const prev=visits[i-1],address=destination(place.id,place.address);
+        return <View key={place.id} style={{gap:6}}>
+          <View style={common.rule}/>
+          <View style={[common.row,{gap:6}]}>
+            <Pressable accessibilityRole="button" style={[common.row,{flex:1,minHeight:62}]} onPress={()=>onPlace(place)}>
+              <SightArt place={place}/>
+              <View style={{flex:1,gap:3}}>
+                <T kind="card" style={{fontSize:16}}>{place.name}</T>
+                <T raw kind="small" numberOfLines={2}>{address}</T>
+              </View>
+            </Pressable>
+            <IconButton name="navigate" round label={(zh?'导航至':'Navigate to ')+t(place.name)}
+              onPress={()=>navigate({address,from:prev?destination(prev.id,prev.address):undefined})}/>
+          </View>
+        </View>;
+      })}
+      {!visits.length&&<T raw>{day.rail?(zh?'换城当天给交通和入住留出时间。':'Leave room for the journey and check-in.'):(zh?'今天没有固定景点，可从城市指南里挑选。':'No fixed visits today. Open the city guide for ideas.')}</T>}
+      <View style={common.wrap}>
+        <Button mode="soft" icon="calendar" onPress={()=>onDay(index)}>{zh?'查看当天':'Open day'}</Button>
+        {visits[0]&&<Button icon="message" mode="plain" onPress={()=>onShow(visits[0]!.name,'请带我去 '+destination(visits[0]!.id,visits[0]!.address)+'，谢谢！')}>Show to driver</Button>}
+        {stay&&<Button icon="bed" mode="plain" onPress={()=>navigate({address:stay})}>{zh?'回酒店':'To hotel'}</Button>}
+      </View>
+    </Panel>
+    {day.rail?<TransferCard leg={day.rail} date={day.date} {...{openUrl,onCopy}}/>:
+      next?.rail&&<TransferCard compact leg={next.rail} date={next.date} {...{openUrl,onCopy}}/>}
+    {base.nights>0&&<StayBlock short key={base.first} {...{base,trip,openUrl,rooms}}/>}
+    {!!direction&&<Navigate {...direction} {...{openUrl,onCopy}} onClose={()=>navigate(undefined)}/>}
+  </View>;
+}

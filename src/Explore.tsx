@@ -18,8 +18,7 @@ import { Button, common, depth, Icon, IconButton, PhotoShade, palette, Panel, ra
 
 const preparation: { label: string; detail: string; color: string; icon: IconName }[] = [
   { label: 'Entry requirements', detail:'Passports and visas', color:'#407EEE', icon:'globe' },
-  { label: 'Payments', detail:'Cards, Alipay and WeChat', color:'#18A476', icon:'wallet' },
-  { label: 'Mobile data', detail:'SIMs, eSIMs and roaming', color:'#875BD7', icon:'phone' },
+  { label:'Payments & SIM',detail:'Cards, cash, SIMs and roaming',color:'#18A476',icon:'wallet' },
 ];
 
 function RoundControl({icon,label,onPress,selected,small=false,disabled}: {
@@ -36,17 +35,17 @@ function RoundControl({icon,label,onPress,selected,small=false,disabled}: {
 const highlights: CityId[] = ['beijing','shanghai','zhangjiajie','chengdu','guilin','xian','lijiang','chongqing'];
 const showcase = [...new Set([...highlights, ...cityIds])];
 
-export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate, onRoutes, onVisa, onPayments, onConnectivity,
+export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate, onRoutes, onVisa, onPayments,
   trip, tripName, onResume, favorites, onFavorite, onSaved, onPlan }: {
   memory:{selection:number;card:number};onResume: () => void; favorites: Favorites; onFavorite: (id:string)=>void; onSaved:()=>void; onPlan:()=>void;
   compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; tripName?: string;
   onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onRoutes: (index?:number) => void;
-  onVisa: () => void; onPayments: () => void; onConnectivity: () => void;
+  onVisa: () => void; onPayments: () => void;
 }) {
   const t = useTranslate();
   const lang = useLanguage();
   const zh = lang === 'zh';
-  const actions = [onVisa, onPayments, onConnectivity];
+  const actions = [onVisa, onPayments];
   const [lastCard, setLastCard] = useState(memory.card);
   const [atEnd, setEnd] = useState(false);
   const [selected,select]=useState(memory.selection);

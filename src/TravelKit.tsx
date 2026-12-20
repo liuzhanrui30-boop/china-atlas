@@ -41,7 +41,7 @@ const fieldTools={
 } as const;
 const prepTools={
  Arrival:{icon:'plane',tone:'blue'},Payments:{icon:'wallet',tone:'green'},
- Transport:{icon:'train',tone:'indigo'},Connectivity:{icon:'phone',tone:'teal'}
+ Transport:{icon:'train',tone:'indigo'}
 } as const;
 import { useEffect, useState } from 'react';
 import { ToolGlyph, TravelSymbol, type ToolArt } from './TravelArt';
@@ -88,8 +88,8 @@ export function TravelKit({ onGallery, onOffline, openUrl, onPhrases, onAbout, o
         <Shortcut title="Essential apps" hint="Get set up" kind="apps" onPress={()=>onTool('apps')}/>
       </View>
       <GroupedList>
-        {(['Arrival','Payments','Transport','Connectivity'] as const).map(topic=>
-          <ListRow key={topic} title={topic} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>)}
+        {(['Arrival','Payments','Transport'] as const).map(topic=>
+          <ListRow key={topic} title={topic==='Payments'?'Payments & SIM':topic} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>)}
       </GroupedList>
       <View style={[common.wrap,{justifyContent:'space-between'}]}>
         <T kind="small">Content version {version}</T>

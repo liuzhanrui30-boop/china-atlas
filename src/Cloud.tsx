@@ -1,3 +1,4 @@
+import {AssistantAccess} from './AssistantAccess';
 import {useState} from 'react';
 import {Image,Platform,TextInput,View} from 'react-native';
 import {Button,Chip,common,Icon,Panel,T,palette} from './ui';
@@ -76,14 +77,14 @@ export function Cloud({trip,catalog,onImport,onCopy,expanded,onDone}:Props){
          {privateKey(false)}{rememberControl}
          <View style={common.wrap}>{action('read',t('Sign in','登录'),'primary',!validKey(typed.trim()))}<Button disabled={busy} mode="plain" onPress={reset}>Cancel</Button></View>
        </>:<>
-         <T raw>{t('Sign in for DeepSeek and shared trips. You can plan on your own without signing in.','登录后使用 DeepSeek 和旅伴协作，独自规划行程无需登录。')}</T>
+         <AssistantAccess/>
          <View style={[common.row,{backgroundColor:palette.pale,borderRadius:14,padding:12}]}>
            <Icon name="lock" size={18} color={palette.soft}/>
            <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your private key when you join. It’s the only way back into your account.','创建后请保存私人密钥。这是你重新登录的唯一凭证，丢失后无法找回。')}</T>
          </View>
          <View style={common.wrap}>
-           {action('create',t('Create account','创建账号'),'primary')}
-           <Button mode="soft" disabled={busy} onPress={()=>{reset();pick('login')}}>{t('Sign in','登录')}</Button>
+           {action('create',t('Create anonymous account','一键创建匿名账号'),'primary')}
+           <Button mode="soft" disabled={busy} onPress={()=>{reset();pick('login')}}>{t('Sign in with key','用密钥登录')}</Button>
          </View>
        </>}
      </>:section==='key'?saveKey:<>
@@ -93,6 +94,7 @@ export function Cloud({trip,catalog,onImport,onCopy,expanded,onDone}:Props){
          <Button mode="plain" disabled={busy} icon="settings" onPress={()=>{reset();if(section!=='settings')pick('settings')}}>{section==='settings'?t('Done','完成'):t('Settings','设置')}</Button>
        </View>
        {section==='settings'?<>
+         <AssistantAccess/>
          <Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>
          {rememberControl}
          {action('out',t('Sign out','退出登录'),'outline')}

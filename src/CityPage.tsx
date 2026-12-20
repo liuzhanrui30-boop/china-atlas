@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { cities, hotelSearch, sources, type CityId, type Place } from './catalog';
+import { cities, sources, type CityId, type Place } from './catalog';
 import { cityPhotos } from './cityPhotos';
 import { images } from './regionMedia';
 import { regionIdeas } from './regional';
@@ -30,8 +30,10 @@ export function resolveCity(key: string) {
   return name ? { name, city, region: regions.find(region => region.cities.includes(name)) } : undefined;
 }
 
+import {Dining} from './Dining';
 import {HotelFinder} from './LiveTools';
-export function CityPage({ onRegion,trip,destination, catalog, section, onSection, favorite, favoritePlaces, onFavorite, onFavoritePlace, onShare, onBack, onPlace, onJournal, onShow, openUrl, onRoutes }: {
+export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, onSection, favorite, favoritePlaces, onFavorite, onFavoritePlace, onShare, onBack, onPlace, onJournal, onShow, openUrl, onRoutes }: {
+  onCopy:(value:string)=>void;
   onRoutes: (city: CityId) => void; onRegion:(id:string,focus?:number)=>void;
   trip?:import('./planner').Trip;
   destination: NonNullable<ReturnType<typeof resolveCity>>; catalog: Place[]; favorite: boolean; favoritePlaces: string[];
@@ -52,7 +54,6 @@ export function CityPage({ onRegion,trip,destination, catalog, section, onSectio
   const t = useTranslate();
   const language = useLanguage();
   const places = catalog.filter(place => place.city === city?.id);
-  const links = city && hotelSearch(city.id, city.name);
   const journal = <ListRow icon="photo" title="Travel journals" subtitle="Photos and films from travellers" onPress={() => onJournal(name)} />;
   return <View style={{ gap: spacing.sm }}>
     <HeroHeader title={name} subtitle={city ? (language === 'en' ? city.chinese : city.name) : region?.name} rawSubtitle={!!city}
@@ -112,20 +113,20 @@ export function CityPage({ onRegion,trip,destination, catalog, section, onSectio
     </>}
     {city && section === 'Food' && <>
       <T>{city.food}</T>
+      <Dining city={city.id} {...{openUrl,onCopy}}/>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         {city.dishes?.map(dish => <Pressable key={dish.chinese} accessibilityRole="button"
           accessibilityLabel={t('Show to server') + ' · ' + dish.chinese} onPress={() => onShow(dish.name, dish.chinese, dish.pinyin)}
           style={({ pressed }) => ({ width: '48%', flexGrow: 1, maxWidth: '49%', padding: spacing.sm, gap: spacing.xs,
             borderWidth: 1, borderColor: palette.line, borderRadius: radius.card, backgroundColor: pressed ? palette.pale : palette.paper })}>
-          <T raw kind="card">{dish.name}</T><T raw>{dish.chinese}</T>
+          <T raw kind="card">{language==='zh'?dish.chinese:dish.name}</T>{language==='en'&&<T raw>{dish.chinese}</T>}
           <T kind="label" style={{ color: dish.spice === 'Spicy' ? palette.warning : palette.info }}>{'Spice level: ' + dish.spice}</T>
           <T kind="small">{dish.description}</T>
         </Pressable>)}
       </View>
     </>}
-    {city && links && section === 'Stay' && <>
+    {city && section === 'Stay' && <>
       <HotelFinder {...{city,trip,openUrl}}/>
-      <Button mode="outline" icon="external" style={{alignSelf:'stretch'}} onPress={() => openUrl(links.trip)}>Search Trip.com</Button>
     </>}
     {city && section === 'Transit' && <GroupedList>
       <ListRow icon="plane" title="From the airport" subtitle={city.airport} />

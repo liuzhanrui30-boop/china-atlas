@@ -32,8 +32,8 @@ export function searchAtlas(query: string, catalog: Place[]) {
 }
 
 export const shortcuts=[
-  {topic:'Payments',label:'Payments',icon:'wallet',keys:['alipay','wechatpay','pay in china','paying','card declined','payment','cash','支付宝','微信支付','支付','刷卡','现金']},
-  {topic:'Connectivity',label:'Mobile data',icon:'phone',keys:['esim','sim card','wifi','internet','roaming','mobile data','流量','无线上网','手机卡','漫游']},
+  {topic:'Payments',label:'Payments & SIM',icon:'wallet',keys:['alipay','wechatpay','pay in china','paying','card declined','payment','cash','支付宝','微信支付','支付','刷卡','现金']},
+  {topic:'Connectivity',label:'Payments & SIM',icon:'wallet',keys:['sim','手机上网','esim','sim card','wifi','internet','roaming','mobile data','流量','无线上网','手机卡','漫游']},
   {topic:'visa',label:'Entry requirements',icon:'globe',keys:['visa','transit without','240 hour','entry rules','entry requirements','签证','免签','入境']},
   {topic:'Transport',label:'Transport',icon:'train',keys:['railway','high speed','trains','train ticket','metro','12306','didi','taxi','subway','地铁','高铁','打车','滴滴','火车']},
   {topic:'translate',label:'Translation',icon:'translate',keys:['translation','translate','mandarin','phrasebook','翻译','普通话']},
@@ -47,7 +47,7 @@ export type Shortcut=typeof shortcuts[number]['topic'];
 export function suggestedTools(text:string){
   const query=normalize(text);
   if(query.length<2)return [];
-  return shortcuts.filter(item=>item.keys.some(s=>query.includes(normalize(s)) || (query.length>=3&&normalize(s).startsWith(query)))).slice(0,3);
+  return shortcuts.filter(item=>item.keys.some(s=>query.includes(normalize(s)) || (query.length>=3&&normalize(s).startsWith(query)))).filter((item,i,all)=>all.findIndex(other=>other.label===item.label)===i).slice(0,3);
 }
 
 // Suggest a nearby spelling. We never silently send the traveler to another city.

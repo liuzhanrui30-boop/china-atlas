@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, TextInput, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { cities, cityIds, places, type Place } from './catalog';
 import { sightPhoto } from './sightPhotos';
 import { cityPhotos } from './cityPhotos';
 import { routeSummary } from './compare';
 import { useLanguage, useTranslate } from './language';
-import { budgets, dailyBudget, routeCategories, templatePreferences, templates, tripRoute, type RouteTemplate } from './planner';
+import {rangeCny} from './estimate';
+import {clearFilter,matchesRoute,type RouteFilter} from './routeFilter';
+import {guideCopy,previewRoute,routeId} from './routeGuide';
+import { budgets, routeCategories, templatePreferences, templates, type RouteTemplate } from './planner';
 import { Button, Chip, common, depth, Icon, IconButton, palette, Panel, PhotoShade, radius, SegmentedControl, Sheet, T } from './ui';
 import { TravelDates } from './TravelDates';
 
@@ -47,6 +50,7 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
   const [people, setPeople] = useState(1);
   const [costs, setCosts] = useState(false);
   const summaries = useMemo(()=>pair.map(item=>routeSummary(item,catalog,start)),[pair,catalog,start]);
+  const prices=useMemo(()=>pair.map(item=>previewRoute(item,catalog,{start,budget,people}).estimate),[pair,catalog,start,budget,people]);
   const rows = [
     ['Trip length', 'days'], ['Travel pace', 'pace'], ['Intercity legs', 'transfers'],
     ['Long or uncertain legs', 'longTransfers'], ['Full sightseeing days', 'fullDays'],
@@ -68,6 +72,7 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
         </View>
         <T kind="card" style={{fontSize:16,lineHeight:21}}>{item.name}</T>
         <T raw kind="small">{summaries[index]!.route.map(id=>t(cities[id].name)).join(' → ')}</T>
+        <T raw kind="small" style={{color:palette.ink}}>{guideCopy(item,zh).forWhom}</T>
         <Button style={{alignSelf:'stretch',marginTop:'auto',backgroundColor:routeColors[index===1?1:0]}} onPress={()=>onSelect(item,start,budget,people)}>
           {index?'Plan B':'Plan A'}
         </Button>
@@ -101,11 +106,19 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
       </>}
       <View style={[common.row,{justifyContent:'space-between',alignItems:'flex-start'}]}>
         {pair.map((item,i)=><View key={item.name} style={{flex:1,alignItems:i?'flex-end':'flex-start'}}>
-          <T raw kind="label" style={{color:routeColors[i?1:0]}}>{i?'B':'A'}</T><T raw kind="card">{dailyBudget(budget,item.days,people)}</T>
+          <T raw kind="label" style={{color:routeColors[i?1:0]}}>{i?'B':'A'}{prices[i]!.preliminary?(zh?' · 小计':' · subtotal'):''}</T>
+          <T raw kind="card" style={{fontSize:15}}>{rangeCny(prices[i]!.total)}</T>
+          {people>1&&<T raw kind="small">{rangeCny(prices[i]!.perPerson)}{zh?' / 人':' each'}</T>}
         </View>)}
       </View>
-      <T raw kind="small">{t(budget)} · {people} {zh?'人':people===1?'traveler':'travelers'} · {dailyBudget(budget)}{zh?'/人天':' / person / day'}</T>
-      <T kind="small">Includes lodging, meals and local transport. Excludes intercity tickets, flights, sights and shopping.</T>
+      <T raw kind="small">{t(budget)} · {people} {zh?'人':people===1?'traveler':'travelers'} · {zh?'全程预估（人民币）':'Whole trip in CNY'}</T>
+      <T raw kind="small">{zh?'含食宿、市内与城际交通及已知门票，不含国际航班、购物与未标价项目。':'Includes rooms, meals, local travel, intercity legs and known admission. Excludes international flights, shopping and unpriced items.'}</T>
+      {costs&&prices.map((price,i)=><View key={i} style={{gap:3}}>
+        <T raw kind="label" style={{color:routeColors[i?1:0]}}>{i?'B':'A'}</T>
+        <T raw kind="small">{zh?'住宿 ':'Lodging '}{rangeCny(price.hotel)} · {zh?'城际 ':'Intercity '}{rangeCny(price.intercity)}</T>
+        <T raw kind="small">{zh?'门票 ':'Tickets '}{rangeCny(price.tickets)} · {zh?'餐饮 ':'Meals '}{rangeCny(price.food)} · {zh?'市内 ':'Local '}{rangeCny(price.local)}</T>
+        {!!price.unpriced.length&&<T raw kind="small" style={{color:palette.warning}}>{zh?'未计入 ':'Missing '}{price.unpriced.map(t).join(', ')}</T>}
+      </View>)}
     </Panel>
     <Button style={{alignSelf:'stretch'}} mode="outline" onPress={()=>setDetails(!details)}>{details?'Hide route details':'Show stops and transfers'}</Button>
     {details && <View style={{flexDirection:'row',gap:14}}>
@@ -123,46 +136,70 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
   </Sheet>;
 }
 
-export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo}:{
+export type RouteBrowserState={filter:RouteFilter;pair:RouteTemplate[];start:string};
+export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo,onGuide,saved,onFavorite,cache,remember}:{
   initialCity?:string; compareTo?:number; catalog:Place[]; compact:boolean; onBack:()=>void; onSelect:SelectRoute;
+  onGuide:(template:RouteTemplate,start:string)=>void;saved:string[];onFavorite:(slug:string)=>void;
+  cache?:RouteBrowserState;remember:(state:RouteBrowserState)=>void;
 }){
   const {width}=useWindowDimensions();
   const zh=useLanguage()==='zh';
   const t=useTranslate();
-  const [category,setCategory]=useState<typeof routeCategories[number]>('All');
-  const [days,maxDays]=useState(0);
+  const [filter,update]=useState<RouteFilter>(()=>cache?.filter??{...clearFilter,city:cityIds.find(id=>id===initialCity)});
+  const {category,days,city,query,lowTransfer,relaxed,limit}=filter;
+  const change=(next:Partial<RouteFilter>)=>update(prev=>({...prev,...next}));
   const [filters,toggleFilters]=useState(false);
-  const [city,setCity]=useState(cityIds.find(id=>id===initialCity));
-  const options=templates.filter(item=>(!city||item.cities.includes(city)) && (!days||item.days<=days) &&
-    (category==='All'||item.category===category));
-  const [pair,setPair]=useState<RouteTemplate[]>(()=>compareTo!==undefined&&templates[compareTo]?[templates[compareTo]!]:[]);
+  const [pair,setPair]=useState<RouteTemplate[]>(()=>cache?.pair??(compareTo!==undefined&&templates[compareTo]?[templates[compareTo]!]:[]));
   const [comparing,setComparing]=useState(false);
-  const [start,setStart]=useState(()=>templatePreferences(templates[0]!).start);
-  const hasFilter=days>0||!!city;
+  const [start,setStart]=useState(()=>cache?.start??templatePreferences(templates[0]!).start);
+  useEffect(()=>remember({filter,pair,start}),[filter,pair,start,remember]);
+  const choices=useMemo(()=>templates.map(item=>previewRoute(item,catalog,{start})),[catalog,start]);
+  const options=choices.filter(item=>matchesRoute(item,filter,saved));
+  const hasFilter=days>0||!!city||lowTransfer||relaxed||!!limit||filter.saved;
+  const filterLabel=[city&&t(cities[city].name),days?'≤ '+days+' '+t('days'):'',limit?'≤ ¥'+limit:'',
+    lowTransfer?t('At most one transfer'):'',relaxed?t('Relaxed'):'',filter.saved?t('Saved routes'):''].filter(Boolean).join(' · ');
   function toggle(item:RouteTemplate) {
     if(pair.includes(item)){setPair(pair.filter(p=>p!==item));return;}
     if(!pair[0]) {setPair([item]);return;}
     setPair([pair[0],item]);
     setComparing(true);
   }
-  const reset=()=>{setCity(undefined);setCategory('All');maxDays(0);};
+  const reset=()=>update(clearFilter);
   return <View style={{gap:15}}>
     <View style={common.row}>
       <IconButton round name="back" label="Back" onPress={onBack}/>
       <T kind="title" style={{flex:1,fontSize:width<370?22:28,lineHeight:34}}>Curated routes</T>
       <IconButton round name="filters" label="Filter routes" selected={hasFilter} onPress={()=>toggleFilters(true)}/>
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={common.row}>
-      {hasFilter && <Chip selected label={(city?t(cities[city].name):'')+(city&&days?' · ':'')+(days?('≤ '+days+' '+t('days')):'')+' ×'} onPress={reset}/>}
-      {routeCategories.map(label=><Chip key={label} label={label} selected={category===label} onPress={()=>setCategory(label)}/>)}
+    <View style={[common.row,{backgroundColor:palette.paper,minHeight:46,borderRadius:16,paddingLeft:15,paddingRight:3}]}>
+      <Icon name="search" size={19} color={palette.muted}/>
+      <TextInput accessibilityLabel={zh?'搜索路线和城市':'Search routes and cities'}
+        placeholder={zh?'搜索城市或路线':'Search by city or route'} placeholderTextColor={palette.muted}
+        value={query} onChangeText={query=>change({query})} autoCorrect={false} maxLength={80} returnKeyType="search"
+        style={{flex:1,minHeight:44,fontSize:16,color:palette.ink,minWidth:0}}/>
+      {!!query&&<IconButton name="close" label="Clear search" round onPress={()=>change({query:''})}/>}
+    </View>
+    <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:7}}>
+      {hasFilter && <Chip selected label={filterLabel+' ×'} onPress={reset}/>}
+      {routeCategories.map(label=><Chip key={label} label={label} selected={category===label} onPress={()=>change({category:label})}/>)}
     </ScrollView>
     {filters && <Sheet title="Filter routes" onClose={()=>toggleFilters(false)}>
       <T kind="card">Trip length</T>
       <View style={common.wrap}>{[0,5,7,10,14].map(value=>
-        <Chip key={value} label={value?'≤ '+value+' '+t('days'):'All'} selected={days===value} onPress={()=>maxDays(value)}/>)}</View>
+        <Chip key={value} label={value?'≤ '+value+' '+t('days'):'All'} selected={days===value} onPress={()=>change({days:value})}/>)}</View>
+      <T raw kind="card">{zh?'偏好':'Travel preferences'}</T>
+      <View style={common.wrap}>
+        <Chip selected={lowTransfer} label="At most one transfer" onPress={()=>change({lowTransfer:!lowTransfer})}/>
+        <Chip selected={relaxed} label="Relaxed" onPress={()=>change({relaxed:!relaxed})}/>
+        <Chip selected={filter.saved} label="Saved routes" onPress={()=>change({saved:!filter.saved})}/>
+      </View>
+      <T raw kind="card">{zh?'每人全程预算上限':'Budget per person'}</T>
+      <View style={common.wrap}>{[0,5000,8000,12000,18000].map(value=>
+        <Chip key={value} label={value?'≤ ¥'+value.toLocaleString('en-US'):'All'} selected={limit===value} onPress={()=>change({limit:value})}/>)}</View>
+      <T raw kind="small">{zh?'按舒适档单人独住的估算上限筛选。设定上限时排除有缺项的路线。':'Uses the upper estimate for a solo Comfort trip. A cap hides routes with missing prices.'}</T>
       <T kind="card">Include a city</T>
       <View style={common.wrap}>
-        {cityIds.map(id=><Chip key={id} label={cities[id].name} selected={city===id} onPress={()=>setCity(city===id?undefined:id)}/>)}
+        {cityIds.map(id=><Chip key={id} label={cities[id].name} selected={city===id} onPress={()=>change({city:city===id?undefined:id})}/>)}
       </View>
       <View style={common.wrap}><Button mode="outline" onPress={reset}>Clear filters</Button>
         <Button onPress={()=>toggleFilters(false)}>{zh?'查看 '+options.length+' 条路线':'Show '+options.length+' routes'}</Button></View>
@@ -174,20 +211,21 @@ export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo}:{
         <OptionLetter second={i===1}/><T kind="card" style={{flex:1,fontSize:16}}>{item.name}</T><Icon name="close" size={18}/>
       </Pressable>)}
       {pair.length===2 && <Button onPress={()=>setComparing(true)} style={{alignSelf:'stretch'}}>Compare routes</Button>}
-    </Panel> : <T kind="small">Choose two routes to compare, or open any card to plan.</T>}
+    </Panel> : <T raw kind="small">{zh?options.length+' 条路线 · 轻点图片看攻略，或选择两条对比。':options.length+(options.length===1?' route':' routes')+' · Tap a photo for the guide or compare two trips.'}</T>}
     {comparing && <Comparison {...{pair,catalog,onSelect,start,setStart}} onClose={()=>setComparing(false)}/>}
     {!options.length && <Panel>
       <T kind="card">No routes match these filters</T>
       <Button onPress={reset}>Clear filters</Button>
     </Panel>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
-      {options.map(template=>{
+      {options.map(({template,estimate,bases,legs})=>{
         const selected=pair.indexOf(template);
-        const path=tripRoute(templatePreferences(template));
+        const path=bases.map(b=>b.city);
+        const slug=routeId(template),bookmarked=saved.includes(slug);
         const button=selected!==-1?'Remove from comparison':pair.length?'Compare with A':'Add to comparison';
         return <View key={template.name} style={[styles.routeCard,{width:width>=1040?'32.3%':width>=724?'48.8%':'100%'},
             selected!==-1&&{borderColor:routeColors[selected===1?1:0]}]}>
-          <Pressable accessibilityRole="button" onPress={()=>onSelect(template,start)}
+          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={()=>onGuide(template,start)}
             style={({pressed})=>[{gap:11},pressed&&{opacity:.79}]}>
             <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:14,gap:20,overflow:'hidden',backgroundColor:palette.forest}}>
               <Image source={routeCover(template)} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
@@ -197,7 +235,7 @@ export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo}:{
                   <Icon name="calendar" size={14} color={palette.ink}/>
                   <T kind="label" style={{color:palette.ink}}>{template.days} days · {template.category}</T>
                 </View>
-                {selected!==-1&&<OptionLetter second={selected===1}/>}
+                {selected!==-1&&<View style={{marginRight:47}}><OptionLetter second={selected===1}/></View>}
               </View>
               <T kind="heading" style={{color:'#FFF',fontSize:21,lineHeight:26}}>{template.name}</T>
             </View>
@@ -205,7 +243,17 @@ export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo}:{
               {path.map(id=>t(cities[id].name)).join(' → ')}
             </T>
           </Pressable>
-          <View style={[common.row,{paddingHorizontal:14,paddingVertical:6,marginTop:'auto',justifyContent:'space-between'}]}>
+          <Pressable accessibilityRole="button" onPress={()=>onGuide(template,start)}
+            style={[common.row,{marginHorizontal:15,minHeight:44,gap:5}]}>
+            <T raw kind="label" style={{flex:1,fontSize:14}}>{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 预估':' est.')}</T>
+            <T raw kind="small">{!legs.length?(zh?'一座城市':'One city'):legs.length+(zh?' 次换城':legs.length===1?' transfer':' transfers')}</T>
+            <Icon name="chevron" size={15}/>
+          </Pressable>
+          <View style={{position:'absolute',top:9,right:10}}>
+            <IconButton round name="heart" selected={bookmarked} label={t(bookmarked?'Unsave route':'Save route')+' · '+t(template.name)}
+              onPress={()=>onFavorite(slug)}/>
+          </View>
+          <View style={[common.row,{paddingHorizontal:14,paddingVertical:6,marginTop:'auto',justifyContent:'space-between',borderTopWidth:1,borderColor:palette.separator}]}>
             <Pressable accessibilityRole="button" aria-pressed={selected!==-1} onPress={()=>toggle(template)}
               style={({pressed})=>[common.row,{gap:5,flex:1,minHeight:44},pressed&&{opacity:.68}]}>
               <Icon name={selected!==-1?'done':'plus'} size={17}/><T kind="label" style={{flexShrink:1,fontSize:14}}>{button}</T>

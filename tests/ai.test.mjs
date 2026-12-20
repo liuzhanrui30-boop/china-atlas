@@ -8,6 +8,30 @@ const plan={cities:['chengdu'],days:4,start:'2030-09-17',roundTrip:false,pace:'R
 const ask={language:'en',messages:[{role:'user',content:'Plan Chengdu'}]};
 const reply=(content,tool_calls)=>({ok:true,json:async()=>({choices:[{finish_reason:tool_calls?'tool_calls':'stop',message:{content,tool_calls}}]})});
 const call=(name,args)=>reply('',[{type:'function',id:'tool1',function:{name,arguments:JSON.stringify(args)}}]);
+test('the assistant can read itemized costs without changing a draft and extend a specific stay with validation',async()=>{
+  const pref={...plan,allocation:[4],people:2};
+  let i=0;
+  const {draft,content}=await runAgent({...ask,draft:pref},{key:'fake',request:async(_url,options)=>{
+    const body=JSON.parse(options.body);
+    if(i++===0)return call('inspect_trip',{topic:'budget'});
+    assert.match(body.messages.at(-1).content,/CNY/);
+    assert.match(body.messages.at(-1).content,/Lodging/);
+    return reply('Check actual fares.');
+  }});
+  assert.equal(content,'Check actual fares.');
+  assert.equal(draft,undefined);
+  i=0;
+  const result=await runAgent({...ask,draft:pref},{key:'fake',request:async(_url,options)=>{
+    const body=JSON.parse(options.body);
+    if(i++===0)return call('add_night',{block:1});
+    const outcome=JSON.parse(body.messages.at(-1).content);
+    assert.equal(outcome.days.length,5);
+    return reply('I added a night.');
+  }});
+  assert.deepEqual(result.draft.allocation,[5]);
+  assert.equal(result.draft.people,2);
+  assert.deepEqual(pref.allocation,[4]);
+});
 test('DeepSeek question uses official endpoint and tool results with bounded history and no draft change',async()=>{
   let i=0;
   const result=await runAgent(ask,{key:'fake',request:async(url,options)=>{

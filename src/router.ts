@@ -3,7 +3,7 @@ export type PrimaryRoute = 'discover' | 'trips' | 'assistant' | 'toolkit';
 export type AppRoute =
   | { name: PrimaryRoute | 'plan' }
   | { name: 'routes'; city?: string }
-  | { name: 'region' | 'place'; id: string }
+  | { name: 'region' | 'route' | 'place'; id: string }
   | { name: 'city'; key: string }
   | { name: 'journals'; city?: string };
 
@@ -11,6 +11,7 @@ export function encodeRoute(route: AppRoute): string {
   switch (route.name) {
     case 'discover': return '/';
     case 'city': return '/city/' + encodeURIComponent(route.key);
+    case 'route':
     case 'region':
     case 'place': return '/' + route.name + '/' + encodeURIComponent(route.id);
     case 'routes':
@@ -32,7 +33,7 @@ export function decodeRoute(pathname: string): AppRoute {
     try {
       const value = decodeURIComponent(segment);
       switch (name) {
-        case 'region': case 'place': return { name, id: value };
+        case 'region': case 'route': case 'place': return { name, id: value };
         case 'city': return { name, key: value };
         case 'routes': case 'journals': return { name, city: value };
       }

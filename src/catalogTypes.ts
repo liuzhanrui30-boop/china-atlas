@@ -34,6 +34,10 @@ const tripHotelDestinations: Record<CityId, string> = {
   harbin: 'harbin-hotels-list-5', dunhuang: 'dunhuang-hotels-list-11', urumqi: 'urumqi-hotels-list-39',
 };
 
+export function tripCityId(city:CityId){
+  return tripHotelDestinations[city].split('-').pop()!;
+}
+
 export function bookingSearch(destination: string) {
   return 'https://www.booking.com/searchresults.html?ss=' + encodeURIComponent(destination);
 }

@@ -24,7 +24,9 @@ const shell = index.replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=c
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>');
 if((shell.match(/offline-register\.js/g)||[]).length!==1 || (shell.match(/rel="manifest"/g)||[]).length!==1)throw new Error('Expected a single registration script and web manifest.');
 const regionCities = [...Object.keys(browseCities), ...regions.flatMap(region => region.cities)];
+const routeIds=JSON.parse(await readFile(resolve('src/routeIds.json'),'utf8'));
 const routes = [
+  ...Object.values(routeIds).map(id=>({name:'route',id})),
   ...Object.values(cities).map(city => ({ name: 'routes', city: city.id })),
   ...['trips', 'assistant', 'toolkit', 'routes', 'plan', 'journals'].map(name => ({ name })),
   ...Object.values(cities).flatMap(city => [{ name: 'city', key: city.id }, { name: 'journals', city: city.name }]),

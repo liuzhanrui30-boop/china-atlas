@@ -9,7 +9,8 @@ export function StayCard({value,save,show}:{value:string;save:(text:string)=>voi
     {editing ? <>
       <TextInput multiline maxLength={320} value={draft} onChangeText={setDraft} accessibilityLabel={t('Hotel name and address in Chinese')} placeholder={t('Hotel name and address in Chinese')} style={common.input}/>
       <Button disabled={!draft.trim()} icon="check" onPress={()=>{save(draft.trim());setEditing(false);}}>Save hotel address</Button>
-      {<Button mode="plain" onPress={()=>{setDraft(value);setEditing(false);}}>Cancel</Button>}
+      {!!value&&<Button mode="plain" icon="trash" onPress={()=>{save('');setDraft('');setEditing(false);}}>Remove address</Button>}
+      <Button mode="plain" onPress={()=>{setDraft(value);setEditing(false);}}>Cancel</Button>
     </> : !!value && <><T raw selectable>{value}</T><Button icon="translate" onPress={()=>show(value)}>Show to driver</Button>
       <Button mode="plain" onPress={()=>{setDraft(value);setEditing(true);}}>Edit address</Button></>}
   </Panel>;

@@ -4,16 +4,22 @@ import { TripExport } from './TripExport';
 import { Navigate } from './Navigate';
 import { cityPhotos } from './cityPhotos';
 import { SightArt } from './SightArt';
+import {Dining} from './Dining';
 import { StayCard } from './StayCard';
 import { schedule } from './agent';
 import { seasonFits } from './planner';
-import { AtlasMap } from './AtlasMap';
+import { stayKey,staysAt,staysFor,type StayKey } from './overnights';
+import { JourneyMap } from './JourneyMap';
+import { TripShortcuts } from './TripShortcuts';
+import { TransferCard,StayBlock } from './JourneySteps';
+import { estimateTrip } from './estimate';
+import { preparation,taskDate,taskFor,taskHeading } from './preparation';
 import { useEffect, useState } from 'react';
 import { daySlots, nextStop, tripMoment, tripSummary } from './journey';
 import { ActionSheet, depth, GroupedList, ListRow, PhotoShade, SegmentedControl } from './ui';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { cities, sources, type CityId, type Place } from './catalog';
-import { availableStopsForDay, chinaDate, formatDate, formatDayTitle, replacements, tripRoute, tripTasks, type Day, type TaskStage, type Trip } from './planner';
+import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { cities, type CityId, type Place } from './catalog';
+import { availableStopsForDay, chinaDate, formatDate, formatDayTitle, replacements, tripRoute, type Day, type TaskStage, type Trip } from './planner';
 import { useLanguage, useTranslate } from './language';
 import type { TripsStore } from './tripsStore';
 import { Button, Chip, common, Icon, IconButton, palette, Panel, Sheet, T, type IconName } from './ui';
@@ -34,8 +40,8 @@ type DayEditProps = {
   onAddStop: (day: number) => void; onAddNote: (day: number) => void; onRemoveNote: (day: number, id: string) => void;
 };
 
-export function DayCard({ trip, index, catalog, onPlace, onSwap, openUrl, compact, onAddStop, onAddNote, onRemoveNote, onCopy }: {
-  onCopy:(v:string)=>void;
+export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, openUrl, compact, onAddStop, onAddNote, onRemoveNote, onCopy }: {
+  onCopy:(v:string)=>void;hideRail?:boolean;
   trip: Trip; index: number; catalog: Place[]; compact: boolean;
   onPlace: (place: Place) => void; onSwap: (day: number, id: string) => void; openUrl: (url: string) => void;
 } & DayEditProps) {
@@ -50,14 +56,10 @@ export function DayCard({ trip, index, catalog, onPlace, onSwap, openUrl, compac
   const warning = (place: Place) => place.closure === new Date(day.date + 'T00:00:00Z').getUTCDay();
   return <Panel>
     {!!direction && <Navigate {...direction} {...{openUrl,onCopy}} onClose={()=>setDirection(undefined)}/>}
-    {day.rail && <View style={{ borderRadius: 9, backgroundColor: palette.pale, padding: 11, gap: 4 }}>
-      <T kind="label">{cities[day.rail.from].name} → {cities[day.rail.to].name}</T>
-      {day.rail.compareFlights ? <T kind="small">Compare flights and rail connections for this leg.</T> :
-        <T kind="small">Possible stations · {day.rail.leaving} → {day.rail.arriving}</T>}
-      {day.kind === 'departure' && <T style={{color: palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
-      <T kind="small">Rail estimate {day.rail.estimate}. Confirm the actual route and times on your ticket.</T>
-      <Button mode="plain" icon="external" onPress={() => openUrl(sources.train)}>Open 12306 in English</Button>
-    </View>}
+    {day.rail&&!hideRail&&<>
+      {day.kind==='departure'&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
+      <TransferCard leg={day.rail} date={day.date} {...{openUrl,onCopy}} compact={!!day.stops.length}/>
+    </>}
     {!!note && <T kind="small">{note}</T>}
     {!!day.agent?.note && day.agent.original.join() === day.stops.join() && <T raw selectable>{day.agent.note}</T>}
     {daySlots(day, catalog).map(({ place, slot, buffer }, i) =>
@@ -84,7 +86,8 @@ export function DayCard({ trip, index, catalog, onPlace, onSwap, openUrl, compac
     {day.stops.length === 0 && <T kind="small">{day.rail ? 'Keep arrival flexible after the train.' : 'Leave this day flexible for rest, meals and neighbourhood walks.'}</T>}
     {!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:13,padding:13}}>
       <View style={common.row}><Icon name="food" size={17}/><T kind="label">Local dish to try</T></View>
-      <T raw kind="card" selectable>{dish.name} · {dish.chinese}</T><T kind="small">{dish.description}</T>
+      <T raw kind="card" selectable>{lang==='zh'?dish.chinese:dish.name+' · '+dish.chinese}</T><T kind="small">{dish.description}</T>
+      <Dining key={day.city+dish.chinese} city={day.city} daily={dish} {...{openUrl,onCopy}}/>
     </View>}
     {day.custom?.map(item => <View key={item.id} style={[common.row, { borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 9 }]}>
       <View style={{ flex: 1 }}>
@@ -110,7 +113,7 @@ function useChinaDate() {
   return date;
 }
 const stages: [TaskStage, string][] = [
-  ['30d', '30+ days before'], ['7d', '7 days before'], ['before_flight', 'Before boarding'], ['arrival', 'On arrival'],
+  ['30d', 'Entry & hotels'], ['7d', 'Tickets & setup'], ['before_flight', 'Before boarding'], ['arrival', 'On arrival'],
 ];
 
 export type TripTab = 'itinerary' | 'map' | 'checklist' | 'today';
@@ -118,7 +121,7 @@ import {Forecast} from './LiveTools';
 import {TripBudget} from './TripBudget';
 import {daysBetween,tripRange} from './dates';
 import { destination } from './visit';
-export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, store, onSelectTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+export function TripViews({ onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, store, onSelectTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   onAssistant:()=>void; savedCity?:CityId; favoriteCount:number;
   updateBudget:(trip:Trip)=>void;
   applyWeather:(trip:Trip)=>void;
@@ -128,11 +131,12 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
   onShow: (english: string, chinese: string) => void; onCopy: (value: string) => void;
   onCity: (name: string) => void; onRegion: (id: string) => void; onFavorites: () => void;
   store: TripsStore; onSelectTrip: (id: string) => void; onDeleteTrip: () => void;
-  onStay: (city: CityId, address: string) => void; onShowAddress: (address: string) => void;
+  onStay: (city: StayKey, address: string) => void; onShowAddress: (address: string) => void;
   onTab: (tab: TripTab) => void; onEdit: () => void; onPlan: () => void;
   onPlace: (place: Place) => void; onSwap: (day: number, id: string) => void; onToggle: (id: string) => void;
   onPhrases: () => void; openUrl: (url: string) => void;
-  onShare?: () => void; onHelp?: () => void;
+  onSearch:()=>void;onRecent:()=>void;onRoutes:()=>void;onOffline:()=>void;onSetup:(id:'visa'|'apps')=>void;
+  onShare: () => void; onHelp?: () => void;
 } & DayEditProps) {
   const [selected, setSelected] = useState<number>();
   const language = useLanguage();
@@ -182,16 +186,17 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
       </GroupedList>
     </View>;
   }
-  const tasks = tripTasks(trip, catalog, language);
-  const done = tasks.filter(task => trip.checked.includes(task.id)).length;
+  const {tasks,done,next:pending}=preparation(trip,catalog,language);
   const { index: current, phase } = tripMoment(trip, date);
   const index = Math.min(selected ?? current, trip.days.length - 1);
   const day = trip.days[index]!;
   const stop = nextStop(trip, day, catalog);
-  const stay = trip.stays?.[day.city] ?? '';
+  const stay=staysAt(trip,index)??'';
+  const stayId=stayKey(trip.days,index);
+  const currentBase=staysFor(trip.days).find(b=>b.first<=index&&index<=b.last)!;
   const route = tripRoute(trip.preferences).map(city => translate(cities[city].name)).join(' → ');
   const tabs: Record<TripTab, string> = { itinerary: 'Itinerary', map: 'Trip map', checklist: 'Prepare', today: 'Today' };
-  const pending = stages.flatMap(([key]) => tasks.filter(task => task.stage === key)).find(task => !trip.checked.includes(task.id));
+  const zh=language==='zh';
   const stage = selectedStage === undefined ? pending?.stage ?? '30d' : selectedStage;
   const activeDay = expanded;
   const active = phase === 'travel' && index === current;
@@ -221,17 +226,18 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
           subtitle={item.trip.preferences.start+' → '+item.trip.days.at(-1)!.date}
           onPress={()=>{setLibrary(false);onSelectTrip(item.id);}}/>)}</GroupedList>
     </Sheet>}
-    {budget&&<TripBudget trip={trip} onSave={updateBudget} onClose={()=>openBudget(false)}/>}
+    {budget&&<TripBudget catalog={catalog} trip={trip} onSave={updateBudget} onClose={()=>openBudget(false)}/>}
     {exporting && <TripExport {...{trip,catalog}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
     {menu && <ActionSheet title="Trip options" onClose={() => setMenu(false)} actions={[
       { label: 'New trip', icon: 'plus', onPress: onPlan },
       { label: 'My trips', icon:'trip',onPress:()=>setLibrary(true) },
       ...(tab!=='itinerary'?[{ label:'Trip budget',icon:'wallet' as const,onPress:()=>openBudget(true) }]:[]),
-      { label: 'Favorites', icon:'heart',onPress:onFavorites },
+      ...(tab!=='itinerary'?[{ label: 'Favorites', icon:'heart' as const,onPress:onFavorites },
+          {label:'Recently viewed',icon:'time' as const,onPress:onRecent}]:[]),
       { label: 'Edit trip preferences', icon: 'calendar', onPress: onEdit },
       { label: 'Copy itinerary summary', icon: 'copy', onPress: () => onCopy(tripSummary(trip, catalog, language)) },
       { label: 'Transfer itinerary', icon: 'share', onPress: onTransfer },
-      ...(onShare ? [{ label: 'Share this itinerary', onPress: onShare }] : []),
+      ...(tab!=='itinerary'?[{ label: 'Share this itinerary', onPress: onShare }] : []),
       ...(onHelp ? [{ label: 'Request tailored help', onPress: onHelp }] : []),
       { label: 'Delete trip', onPress: onDeleteTrip },
     ]} />}
@@ -253,7 +259,7 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
             <View style={{flex:1,gap:3}}>
               <T kind="heading" style={{color:'#FFF'}}>{phase==='travel'?nowCity.name:'China Ready'}</T>
               <T numberOfLines={2} style={{color:'#FFF',fontWeight:'500',fontSize:15,lineHeight:21}}>
-                {phase==='travel'?'Open today':pending?.label??'Preparation complete'}
+                {phase==='travel'?'Open today':pending?taskHeading(trip,pending,language==='zh',translate):'Preparation complete'}
               </T>
             </View>
             {phase==='before' && <T raw kind="label" style={{color:'#FFF'}}>{done} / {tasks.length}</T>}
@@ -266,6 +272,7 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
           </View>}
         </View>
       </Pressable>}
+      <TripShortcuts {...{onSearch,onRecent,onRoutes,onFavorites,onShare}}/>
       <View style={[common.row,{justifyContent:'space-between',marginTop:2}]}>
         <T kind="heading" style={{fontSize:21}}>Day by day</T>
         <Button mode="plain" icon="wallet" onPress={()=>openBudget(true)}>Trip budget</Button>
@@ -301,25 +308,18 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
         })}
       </View>
     </>}
-    {tab === 'map' && <>
-      <AtlasMap {...{ compact, trip, onRegion, onCity }} />
-      <T kind="small">City sequence only. Not street navigation or a confirmed train route.</T>
-      {trip.days.map((day, dayIndex) => <Panel key={day.date}>
-        <T kind="card">{formatDayTitle(dayIndex, day.date, language)} · {cities[day.city].name}</T>
-        {day.stops.map(id => {
-          const stop = catalog.find(place => place.id === id);
-          return stop && <Button key={id} mode="plain" icon="pin" onPress={() => onPlace(stop)}>{stop.name}</Button>;
-        })}
-      </Panel>)}
-    </>}
+    {tab==='map'&&<JourneyMap {...{trip,catalog,compact,onRegion,onCity,onPlace,onShow,openUrl,onCopy,current}}
+      onDay={i=>{setSelected(i);onTab('today');}}/>}
     {tab === 'checklist' && <View style={common.stack}>
       <View style={[common.row,depth.card,{borderRadius:20,padding:16,backgroundColor:palette.paper,gap:17}]}>
         <ReadinessRing done={done} total={tasks.length}/>
         <View style={{flex:1,gap:4}}>
           <T kind="heading">China Ready</T>
-          <T kind="small">{done} of {tasks.length} tasks complete</T>
+          <T raw kind="small">{zh?'已完成 '+done+' / '+tasks.length+' 项':done+' of '+tasks.length+' tasks complete'}</T>
+          {pending&&<T raw kind="label">{taskDate(pending,zh,date)} · {taskHeading(trip,pending,zh,translate)}</T>}
         </View>
       </View>
+      <T raw kind="small">{zh?'按照建议日期依次核对。正式放票日期和可订状态请看官方渠道。':'Use these dates as reminders. Confirm release dates and availability with each provider.'}</T>
       {stages.map(([key, title]) => {
         const group = tasks.filter(task => task.stage === key);
         const count = group.filter(task => trip.checked.includes(task.id)).length;
@@ -332,10 +332,13 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
           </Pressable>
           {key === stage && group.map(task => {
             const checked = trip.checked.includes(task.id);
+            const {base,leg:rail,sight}=taskFor(trip,task);
+            const label=taskHeading(trip,task,zh,translate);
+            const place=sight&&catalog.find(p=>p.id===sight);
             const visible = task.id === (selectedTask ?? group.find(item => !trip.checked.includes(item.id))?.id);
             return <Panel key={task.id}>
               <View style={common.row}>
-                <Pressable accessibilityRole="checkbox" accessibilityLabel={language === 'zh' ? '完成：' + translate(task.label) : 'Complete: ' + task.label}
+                <Pressable accessibilityRole="checkbox" accessibilityLabel={language === 'zh' ? '完成：' + label : 'Complete: ' + task.label}
                   accessibilityState={{ checked }} aria-checked={checked} onPress={() => { setTask(undefined); setStage(count + 1 === group.length && !checked ? undefined : key); onToggle(task.id); }}
                   style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ borderWidth: 1, borderColor: palette.green, borderRadius: 7, width: 24, height: 24, backgroundColor: checked ? palette.green : palette.paper, alignItems: 'center', justifyContent: 'center' }}>
@@ -344,15 +347,29 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: visible }} onPress={() => setTask(visible ? '' : task.id)}
                   style={[common.row, { flex: 1, minHeight: 44 }]}>
-                  <T kind="card" style={{ flex: 1 }}>{task.label}</T><Icon name={visible ? 'minus' : 'plus'} size={15} />
+                  <View style={{flex:1,gap:2}}>
+                    <T raw kind="small" style={{color:checked?palette.success:task.target&&task.target<=date?palette.warning:palette.green}}>
+                      {checked?(zh?'已完成':'Complete'):taskDate(task,zh,date)}
+                    </T>
+                    <T raw kind="card" style={checked?{color:palette.muted}:undefined}>{label}</T>
+                  </View>
+                  <Icon name={visible?'up':'down'} size={16}/>
                 </Pressable>
               </View>
               {visible && <>
-                <T>{task.detail}</T>
-                {task.url && <Button mode="plain" icon="external" onPress={() => openUrl(task.url!)}>{task.link ?? 'Open guide'}</Button>}
-                {task.id.startsWith('hotel-') && <Button mode="soft" icon="bed" onPress={() => {
-                  setSelected(trip.days.findIndex(item => 'hotel-' + item.city === task.id)); onTab('today');
-                }}>Hotel address</Button>}
+                {base?<StayBlock {...{base,trip,openUrl}} rooms={estimateTrip(trip,catalog).rooms}/>:
+                  rail?<TransferCard leg={rail} date={task.forDate!} {...{onCopy,openUrl}}/>:<>
+                    <T>{task.detail}</T>
+                    {place&&<Button mode="soft" icon="ticket" onPress={()=>onPlace(place)}>{zh?'查看景点与预约指引':'Visit & booking guide'}</Button>}
+                    {task.id==='offline'&&<View style={common.wrap}>
+                      <Button mode="soft" icon="download" onPress={()=>setExport(true)}>Take your trip offline</Button>
+                      <Button mode="plain" onPress={onOffline}>{zh?'离线包':'Offline pack'}</Button>
+                    </View>}
+                    {task.id==='entry'&&<Button mode="soft" icon="globe" onPress={()=>onSetup('visa')}>Entry requirements</Button>}
+                    {['alipay','data'].includes(task.id)&&<Button mode="soft" icon="phone" onPress={()=>onSetup('apps')}>Essential apps</Button>}
+                    {task.url&&<Button mode="plain" icon="external" onPress={()=>openUrl(task.url!)}>{task.link??'Open guide'}</Button>}
+                  </>}
+                {base&&<Button mode="soft" icon="bed" onPress={()=>{setSelected(base.first);onTab('today');}}>Hotel address</Button>}
               </>}
             </Panel>;
           })}
@@ -368,6 +385,10 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
         </View>
         <IconButton name="right" label="Next day" disabled={index >= trip.days.length - 1} onPress={() => setSelected(index + 1)} />
       </View>
+      {!!leg&&<>
+        {day.kind==='departure'&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
+        <TransferCard leg={leg} date={day.date} {...{openUrl,onCopy}} compact={!!stop}/>
+      </>}
       {stop && day.date>=date && <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
         <Pressable accessibilityRole="button" onPress={()=>onPlace(stop)}
           style={{minHeight:compact?118:157,justifyContent:'flex-end',padding:16,backgroundColor:palette.forest,gap:4}}>
@@ -377,7 +398,7 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
           <View style={common.row}><T kind="heading" style={{flex:1,color:'#FFF'}}>{stop.name}</T><Icon name="chevron" color="#fff"/></View>
         </Pressable>
         <View style={{padding:14,gap:9}}>
-          {!!leg && <T kind="small">{cities[leg.from].name} → {cities[leg.to].name} · {leg.estimate}</T>}
+
           <T raw selectable kind="card">{destination(stop.id,stop.address)}</T>
           {stop.reservation && <T kind="small" style={{color:palette.warning}}>Check your reservation before leaving.</T>}
           <View style={[common.row,{gap:6}]}>
@@ -389,12 +410,7 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
         {navigating && <Navigate address={destination(stop.id,stop.address)}
           from={prevStop?destination(prevStop.id,prevStop.address):undefined} {...{openUrl,onCopy}} onClose={()=>setNavigation(false)}/>}
       </Panel>}
-      {!stop && leg && <Panel>
-        <T kind="label">Intercity travel</T>
-        <T kind="heading">{cities[leg.from].name} → {cities[leg.to].name}</T>
-        <T>{leg.estimate}</T><T kind="small">Confirm the actual route and times on your ticket.</T>
-        <Button icon="train" onPress={()=>openUrl(sources.train)}>Open 12306 in English</Button>
-      </Panel>}
+
       {active && !!day.stops.length && day.stops.every(id => trip.visited?.includes(id)) && <T kind="label">All planned stops visited</T>}
       {active && day.stops.some(id => trip.visited?.includes(id)) &&
         <Button mode="plain" onPress={() => onVisit(trip.visited!.filter(id => day.stops.includes(id)).at(-1)!)}>Undo last visit</Button>}
@@ -414,8 +430,8 @@ export function TripViews({ onAssistant, savedCity, favoriteCount, updateBudget,
         <Button mode="plain" icon="translate" onPress={onPhrases}>Translation</Button>
       </View>
       <Forecast key={day.date} {...{trip,index,catalog}} apply={applyWeather}/>
-      <StayCard key={day.city} value={stay} save={value => onStay(day.city, value)} show={onShowAddress} />
-      <DayCard {...{ trip, index, catalog, onPlace, onSwap, openUrl, compact, onCopy }} {...dayEdit} />
+      {!!currentBase.nights&&<StayCard key={stayId} value={stay} save={value=>onStay(stayId,value)} show={onShowAddress}/>}
+      <DayCard hideRail {...{ trip, index, catalog, onPlace, onSwap, openUrl, compact, onCopy }} {...dayEdit} />
     </View>}
   </View>;
 }

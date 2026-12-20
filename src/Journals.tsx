@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Image, Linking, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Image, Linking, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Button, Chip, common, Icon, palette, Sheet, T } from './ui';
+import { imageSource, type PhotoSource } from './imageSource';
 import { toChinese, useTranslate } from './language';
 import { webPreview } from './preview';
 import { cities } from './catalog';
 import { cityPhotos, photoCredits } from './cityPhotos';
 
-type Entry = { id: string; title: string; city: string; author: string; kind: 'photo' | 'video'; media: number | string; cover?: number; year?: string; original?: string; license?: string; terms?: string };
+type Entry = { id: string; title: string; city: string; author: string; kind: 'photo' | 'video'; media: PhotoSource; cover?: PhotoSource; year?: string; original?: string; license?: string; terms?: string };
 const commons = 'https://commons.wikimedia.org/wiki/File:';
 const bundled: Entry[] = [
   { id:'palace-photo', title:'Beijing from Jingshan', city:'Beijing', author:'Jakub Hałun', year:'2009', kind:'photo', media:cityPhotos.beijing, original:commons+'20090528_Beijing_Forbidden_City_8074.jpg', license:'CC BY-SA 3.0', terms:'https://creativecommons.org/licenses/by-sa/3.0/' },
@@ -16,18 +17,44 @@ const bundled: Entry[] = [
   { id:'xian-photo', title:'Yongning Gate', city:'Xi’an', author:'YikyuenG', year:'2025', kind:'photo', media:cityPhotos.xian, original:commons+'Yongningmen,_Xi%27an_City_Wall,_Xi%27an.jpg', license:'CC BY-SA 4.0', terms:'https://creativecommons.org/licenses/by-sa/4.0/' },
   { id:'bund-photo', title:'Shanghai from the Bund', city:'Shanghai', author:'Pxfuel / Wikimedia Commons', year:'2015', kind:'photo', media:cityPhotos.shanghai, original:commons+'Shanghai_skyline_from_the_bund.jpg', license:'CC0', terms:'https://creativecommons.org/publicdomain/zero/1.0/' },
 ];
+const captions:Record<string,string>={
+ suzhou:'The Humble Administrator’s Garden',chengdu:'Anshun Bridge at night',
+ chongqing:'Hongya Cave from Qiansimen Bridge',guilin:'Li River',zhangjiajie:'Tianzi Mountain in Wulingyuan',
+ lijiang:'Jade Dragon Snow Mountain from Lijiang',guangzhou:'Canton Tower at night',
+ shenzhen:'Shenzhen skyline from Hong Kong',hongkong:'Victoria Harbour',nanjing:'Qinhuai River at night',
+ xiamen:'Gulangyu in 2018',harbin:'Saint Sophia Cathedral',dunhuang:'Crescent Lake from the dunes',urumqi:'Heavenly Lake of Tianshan',
+};
 const photographedCities = new Set(bundled.map(entry => entry.city));
 for (const credit of photoCredits) {
   const city = cities[credit.city].name;
   if (!photographedCities.has(city)) bundled.push({
-    ...credit, city, title: credit.title.replace(/\.jpe?g$/i, ''), id: credit.city + '-photo', kind: 'photo', media: cityPhotos[credit.city],
+    ...credit, city, title: captions[credit.city]??credit.title.replace(/\.jpe?g$/i, ''), id: credit.city + '-photo', kind: 'photo', media: cityPhotos[credit.city],
   });
 }
 
 import { mediaURL } from './endpoints';
 const endpoint = webPreview && Platform.OS === 'web' ? location.origin : mediaURL;
-function photo(source: string | number) { return typeof source === 'number' ? source : { uri:source }; }
-export function Film({ media }: { media: string | number }) {
+function JournalImage({source,large=false,onOpen,revision=0}:{source:PhotoSource;large?:boolean;onOpen?:()=>void;revision?:number}){
+  const [state,setState]=useState<'loading'|'ready'|'error'>('loading');
+  const [attempt,retry]=useState(0);
+  // React Native Web can reuse decoded images across remounts. Only change the
+  // request key for our public uploads, never the static Expo asset path.
+  const request=typeof source==='string'&&(revision||attempt)
+    ?source+'?retry='+revision+'-'+attempt:source;
+  return <View testID="journal-image" style={{height:large?290:170,backgroundColor:large&&state==='ready'?'#172130':palette.pale,
+    borderRadius:large?12:0,overflow:'hidden',justifyContent:'center',alignItems:'center'}}>
+    {state==='error'?<>
+      <T kind="small">Photo unavailable</T>
+      <Button mode="soft" icon="reload" onPress={()=>{retry(n=>n+1);setState('loading')}}>Retry photo</Button>
+    </>:<>
+      <Image accessible={false} key={attempt} source={imageSource(request)} resizeMode={large?'contain':'cover'}
+        onLoad={()=>setState('ready')} onError={()=>setState('error')} style={{width:'100%',height:'100%'}}/>
+      {onOpen&&<Pressable accessible={false} onPress={onOpen} style={{position:'absolute',inset:0}}/>}
+      {state==='loading'&&<ActivityIndicator pointerEvents="none" style={{position:'absolute'}}/>}
+    </>}
+  </View>;
+}
+export function Film({ media }: { media: PhotoSource }) {
   const player = useVideoPlayer(media);
   return <VideoView player={player} nativeControls contentFit="contain" style={{ width:'100%',aspectRatio:1.6,backgroundColor:'#101621',borderRadius:12 }} />;
 }
@@ -67,21 +94,22 @@ export function Journals({ initialCity = '' }: { initialCity?: string }) {
     <TextInput style={common.input} accessibilityLabel={t('Filter by city or photographer')} placeholder={t('Filter by city or photographer')} value={query} onChangeText={setQuery} />
     <View style={common.wrap}>{['All media','Photos','Videos'].map(mode=><Chip key={mode} label={mode} selected={kind===mode} onPress={()=>setKind(mode)} />)}
       {!!author && <Button mode="soft" icon="close" onPress={()=>setAuthor('')}>{author}</Button>}
-      {!!endpoint && <Button mode="plain" onPress={()=>setRevision(v=>v+1)}>Refresh gallery</Button>}
+      <Button mode="plain" icon="reload" onPress={()=>setRevision(v=>v+1)}>Refresh gallery</Button>
     </View>
     {failed && <T kind="small">Upload service unavailable. Showing the bundled collection.</T>}
     {!entries.length && <T>No matching media.</T>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
-      {entries.map(entry=><Pressable accessibilityRole="button" key={entry.id} onPress={()=>setActive(entry)}
+      {entries.map(entry=><View key={entry.id}
         style={{width:width<650?'100%':'48%',backgroundColor:palette.paper,borderRadius:18,overflow:'hidden',borderColor:palette.line,borderWidth:1}}>
-        {(entry.kind==='photo'||entry.cover) ? <Image source={photo(entry.cover ?? entry.media)} style={{width:'100%',height:170}} /> :
-          <View style={{height:170,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint}}><T kind="heading">▶</T></View>}
-        <View style={{padding:14,gap:3}}><T kind="label">{entry.city} · {entry.kind==='photo'?'Photos':'Videos'} {entry.year}</T>
-          <T raw={!entry.original} kind="card">{entry.title}</T><T raw kind="small">{entry.author}</T></View>
-      </Pressable>)}
+        {(entry.kind==='photo'||entry.cover) ? <JournalImage onOpen={()=>setActive(entry)} key={revision} revision={revision} source={entry.cover??entry.media}/> :
+          <Pressable onPress={()=>setActive(entry)} style={{height:170,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint}}><T kind="heading">▶</T></Pressable>}
+        <Pressable accessibilityRole="button" onPress={()=>setActive(entry)} style={{padding:14,gap:3}}>
+          <T raw kind="label">{t(entry.city)} · {t(entry.kind==='photo'?'Photos':'Videos')} {entry.year}</T>
+          <T raw={!entry.original} kind="card">{entry.title}</T><T raw kind="small">{entry.author}</T></Pressable>
+      </View>)}
     </View>
     {active && <Sheet title={active.title} detail={active.city} onClose={()=>setActive(undefined)}>
-      {active.kind==='video'?<Film media={active.media}/>:<Image source={photo(active.media)} resizeMode="contain" style={{width:'100%',height:290,backgroundColor:'#172130',borderRadius:12}}/>}
+      {active.kind==='video'?<Film media={active.media}/>:<JournalImage large revision={revision} source={active.media}/>}
       <T raw kind="card">{active.author}</T>
       {active.id==='1937-film' && <T>20-second excerpt from a family travel film. Source credited to John Kees. Excerpt and still under CC BY-SA 3.0.</T>}
       <Button mode="soft" onPress={()=>{setQuery('');setKind('All media');setAuthor(active.author);setActive(undefined);}}>View this traveller’s album</Button>
