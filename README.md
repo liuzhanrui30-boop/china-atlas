@@ -1,22 +1,28 @@
 # China Atlas
 
-**0.3.0 · Free public preview**
+**0.5.0 · Free public preview**
 
 [Open the travel planner](https://liuzhanrui30-boop.github.io/china-atlas/) · [Browse the source code](https://github.com/liuzhanrui30-boop/china-atlas/tree/source) · [Service setup and checks](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/LIVE-SERVICES.md)
 
 This branch serves the GitHub Pages app. The Expo app, backend, tests and deployment scripts live on the `source` branch. The app connects to the hosted trip service. DeepSeek requires a server-side key, sign-in and consent. Offline planning remains available.
 
+## Explore the regions
+
+[Yunnan by rail](https://liuzhanrui30-boop.github.io/china-atlas/journey/yn/) · [Guilin to Yangshuo](https://liuzhanrui30-boop.github.io/china-atlas/journey/gx/) · [A short Hong Kong break](https://liuzhanrui30-boop.github.io/china-atlas/journey/hk/)
+
+Plan a trip in any of [34 regions](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/REGIONAL-REVIEW.md). Set your dates, party and pace. Pick a day to see the Chinese destination, a local guide and directions. Review each transfer, the nights in each neighborhood and the estimated group cost. Confirm the current schedule and entrance with the venue.
+
 ## Try a route
 
 [Compare routes](https://liuzhanrui30-boop.github.io/china-atlas/routes/) · [Make a plan](https://liuzhanrui30-boop.github.io/china-atlas/plan/) · [Ask the assistant](https://liuzhanrui30-boop.github.io/china-atlas/assistant/) · [Open the toolkit](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/)
 
-Choose two routes and compare the same arrival date. Keep a must-see stop, save a plan, and try the Today view with a Chinese destination card. Use Toolkit to save a photo pack before leaving Wi-Fi. This preview has no checkout. Recheck admissions, reservations and transport with the relevant provider.
+Choose two routes and compare the same arrival date. Keep a must-see stop, save a plan, and try the Today view with a Chinese destination card. Download an offline itinerary or calendar and save just the photos for the region you need before leaving Wi-Fi. This preview has no checkout. Recheck admissions, reservations and transport with the relevant provider.
 
 [Get help or report an error](https://liuzhanrui30-boop.github.io/china-atlas/support/) · [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/) · [Photo credits](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/PHOTO-SOURCES.md) · [Map credits](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/MAP-SOURCES.md)
 
 ## Share a trip
 
-Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) and choose **Transfer itinerary → Team sync**. If you have a saved trip, open its options first. Save your private account key in a password manager. Share only the one-use invitation with a companion. Publish changes manually and refresh before importing a teammate’s version.
+Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) and choose **Transfer itinerary → Team sync**. If you have a saved trip, open its options first. Save your private account key in a password manager. Share only the one-use invitation with a companion. Share a city or regional itinerary. Publish changes manually and refresh before importing a teammate’s version. Private hotel addresses and checklist progress stay on your own device.
 
 ## Run locally
 
