@@ -1,0 +1,89 @@
+// Offline tests need a real service worker. Serve only the Pages export on loopback.
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFileSync,existsSync,statSync} from 'node:fs';
+import {resolve,sep,extname} from 'node:path';
+import assert from 'node:assert/strict';
+import config from '../src/publicConfig.json' with {type:'json'};
+
+const root=new URL(config.web).pathname+'/',dir=resolve('dist/github-pages');
+const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json',
+  '.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
+const manifest=JSON.parse(readFileSync(resolve(dir,'offline-photos.json'),'utf8'));
+const area=id=>manifest.photos.filter(x=>x.stop?.startsWith(id));
+assert.equal(new Set(manifest.photos.map(x=>x.stop).filter(Boolean)).size,136);
+let requests=0,missing=false;
+const server=createServer((req,res)=>{
+  const {pathname}=new URL(req.url,'http://127.0.0.1');
+  let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
+  if(!pathname.startsWith(root)||(!file.startsWith(dir+sep)&&file!==dir)||!existsSync(file)){res.writeHead(404);return res.end()}
+  if(statSync(file).isDirectory())file=resolve(file,'index.html');
+  if(missing&&pathname===root+'journey/yn/'){res.writeHead(503);return res.end()}
+  if(pathname===area('ah')[0].path&&requests++===0){res.writeHead(503);return res.end()}
+  const buf=readFileSync(file);
+  res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Content-Length':buf.length,'Cache-Control':'no-store'});
+  res.end(buf);
+});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const base='http://127.0.0.1:'+server.address().port+root;
+const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+try{
+  const p=await browser.newPage({viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
+  p.setDefaultTimeout(10000);
+  await p.context().route('https://**/*',r=>r.abort());
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  const open=async rel=>{await p.goto(base+rel,{waitUntil:'load'});await p.getByLabel('China Atlas home').waitFor()};
+  const role=(role,name)=>p.getByRole(role,{name,exact:typeof name==='string'}).first();
+  const click=name=>role('button',name).click();
+  const tab=name=>role('tab',name).click();
+  const has=t=>p.getByText(t,{exact:typeof t==='string'}).first().waitFor();
+  const cached=()=>p.evaluate(async()=>{
+    const name=(await caches.keys()).find(n=>n.endsWith('-photos'));
+    return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname);
+  });
+  const count=async id=>{const list=await cached();return area(id).filter(x=>list.includes(x.path)).length};
+  const save=async id=>{
+    await open('journey/'+id+'/');
+    await tab('Prepare');await click(/^Offline photos/);await has(/\/ 4 ·/);
+    if(await role('button',/^Save remaining/).count())await click(/^Save remaining/);
+    await has('Photo pack complete.');
+    assert.equal(await count(id),4);
+    await click('Close');
+  };
+  await open('');
+  await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+  const parallel=await p.evaluate(async path=>Promise.all([1,2,3].map(async()=>{const res=await fetch(path);return (await res.blob()).size})),area('ah')[0].path);
+  assert.ok(parallel.every(n=>n===area('ah')[0].bytes));assert.equal(requests,2);
+  await save('js');await save('yn');
+  await p.getByRole('checkbox').first().click();
+  await click('Save to Trips');await has('View trips');
+  await tab('Stays');await click('Add hotel address');
+  const local='示例酒店 · Test 512';
+  await p.getByLabel('Hotel name and address in Chinese').fill(local);
+  await click('Save hotel address');await has(local);
+  missing=true;await open('journey/yn/');await has('View trips');
+  await p.context().setOffline(true);
+  await open('journey/yn/');await tab('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
+  await tab('Map');await click(/^Map stop 2/);await click('Show in Chinese');await has(/洱海/);await click('Close');
+  await tab('Days');await click(/^Day 1 /);await click('Show to driver');await has(/Test 512/);await click('Close');
+  const download=async name=>{
+    await click('Trip options');
+    const [file]=await Promise.all([p.waitForEvent('download'),click(name)]);
+    return readFileSync(await file.path(),'utf8');
+  };
+  const guide=await download('Download route'),calendar=await download('Add to calendar');
+  assert.match(guide,/Kunming/);assert.match(guide,/丽江/);assert.match(calendar,/BEGIN:VEVENT/);
+  for(const data of [guide,calendar])assert.doesNotMatch(data,/Test 512|#journey=|<script|entry-20/);
+  await tab('Prepare');await click(/^Offline photos/);await has('Photo pack complete.');
+  await click('Remove region photos');await click('Confirm removal for this region');
+  await has('Saved photos removed.');
+  assert.equal(await count('js'),4);assert.equal(await count('yn'),0);
+  await click('Close');await open('journey/yn/');await tab('Map');await has('Route map');
+  await p.context().setOffline(false);missing=false;
+  await save('yn');assert.equal(await count('js'),4);
+  assert.deepEqual(errors,[]);
+  console.log('PASS · 136 photo references, merged retries, regional cache, 503 and offline recovery, private hotel, directions card, HTML + calendar, selective cleanup');
+}finally{
+  await browser.close();server.closeAllConnections();server.close();
+}

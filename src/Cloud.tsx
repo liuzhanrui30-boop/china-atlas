@@ -1,3 +1,6 @@
+import {readRegionalCode} from './teamRoute';
+import {regionFragment} from './regionStore';
+import {regionalGuide,regionalDays,type RegionalPreferences} from './regionPlan';
 import {AssistantAccess} from './AssistantAccess';
 import {useState} from 'react';
 import {Image,Platform,TextInput,View} from 'react-native';
@@ -8,8 +11,8 @@ import {cities,type Place} from './catalog';
 import {tripRoute,type Trip} from './planner';
 import {forgetSync,myKey,remember,syncAction,useAccount,validKey} from './account';
 
-type Props={expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
-export function Cloud({trip,catalog,onImport,onCopy,expanded,onDone}:Props){
+type Props={regional?:RegionalPreferences;onRegional:(plan:RegionalPreferences)=>void;expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
+export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded,onDone}:Props){
  const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
  const {snapshot:state,remembered,restoring,offline,storageError}=useAccount();
  const [show,expand]=useState(!!expanded),[typed,input]=useState(''),[revealed,reveal]=useState(false);
@@ -17,6 +20,12 @@ export function Cloud({trip,catalog,onImport,onCopy,expanded,onDone}:Props){
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
  const remote=state?.code?readSharedTrip(state.code,catalog):undefined;
+ const sharedRegion=readRegionalCode(state?.code);
+ const regionalLabel=(plan:RegionalPreferences)=>{
+   const r=regionalGuide(plan.id).region;
+   return (zh?r.chinese:r.name)+' · '+plan.start+' · '+regionalDays(plan).length+t(' days',' 天');
+ };
+ const local=regional?regionFragment(regional):trip?tripCode(trip):undefined;
  const label=(v:Trip)=>tripRoute(v.preferences).map(id=>zh?cities[id].chinese:cities[id].name).join(' → ')+' · '+v.preferences.start+' · '+v.days.length+t('d',' 天');
  const reset=()=>{input('');invite('');ask('');say('');reveal(false);isNew(false);setKeep(false);pick('main')};
  const storeLabel=Platform.OS==='web'?t('Remember in this tab','在此标签页记住登录'):t('Remember on this device','在此设备记住登录');
@@ -26,7 +35,7 @@ export function Cloud({trip,catalog,onImport,onCopy,expanded,onDone}:Props){
    ask('');say('');wait(true);
    try{
      if(action==='out'){await forgetSync();reset();say(t('Signed out.','已退出登录。'));return}
-     const result=await syncAction(action,typed.trim(),action==='push'&&trip?tripCode(trip):undefined,keep||remembered);
+     const result=await syncAction(action,typed.trim(),action==='push'?local:undefined,keep||remembered);
      if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号及本人拥有的云路线。本机行程保留。'));return}
      if(action==='invite'){invite(result||'');return}
      input('');invite('');reveal(false);
@@ -102,12 +111,13 @@ export function Cloud({trip,catalog,onImport,onCopy,expanded,onDone}:Props){
          {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'plain')}
        </>:<>
          <T raw kind="label">{t('Team route · Version ','团队路线 · 版本 ')+state.revision+(state.members&&state.members>1?t(' · Travelers ',' · 人数 ')+state.members:'')}</T>
-         <T raw>{remote?label(remote):t('No shared route yet.','暂无共享路线。')}</T>
+         <T raw>{sharedRegion?regionalLabel(sharedRegion):remote?label(remote):state.code?t('Update the app to read this shared plan.','请更新应用以读取共享路线。'):t('No shared route yet.','暂无共享路线。')}</T>
+         {sharedRegion&&<Button onPress={()=>onRegional(sharedRegion)}>{t('Preview team route','预览团队路线')}</Button>}
          {remote&&<Button onPress={()=>onImport(remote)}>{t('Import as new trip','导入为新行程')}</Button>}
-         {!!trip&&<T raw kind="small">{t('Device · ','本机 · ')+label(trip)}</T>}
+         {(!!regional||!!trip)&&<T raw kind="small">{t('Device · ','本机 · ')+(regional?regionalLabel(regional):label(trip!))}</T>}
          <T raw kind="small">{t('Sync is manual. All team members can replace one route. Only dates, preferences and sights are shared.','手动同步，所有旅伴可替换同一条路线。仅分享日期、偏好和景点。')}</T>
          <View style={common.wrap}>
-           {trip&&action('push',remote?t('Replace team route','替换团队路线'):t('Share current trip','共享当前行程'))}
+           {local&&action('push',state.code?t('Replace team route','替换团队路线'):t('Share current trip','共享当前行程'))}
            {action('read',t('Refresh','刷新'),'plain')}
          </View>
          <Button mode="soft" icon="people" disabled={busy} onPress={()=>{reset();if(section!=='team')pick('team')}}>{section==='team'?t('Done','完成'):t('Manage companions','管理旅伴')}</Button>

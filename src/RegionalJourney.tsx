@@ -1,0 +1,288 @@
+import {useEffect,useRef,useState,type ComponentRef} from 'react';
+import {Platform,Pressable,ScrollView,useWindowDimensions,View} from 'react-native';
+import {groupLabel} from './CostSummary';
+import {tripRange} from './dates';
+import {useLanguage} from './language';
+import {OfflineGuide} from './OfflineGuide';
+import {LinkSheet} from './LinkSheet';
+import {chinaDate} from './planner';
+import {publicLink} from './preview';
+import {regionEstimate,money} from './regionBudget';
+import {regionCalendar,regionTravelCard} from './regionFiles';
+import {images} from './regionMedia';
+import {RegionCost,regionalDuration,RegionSettings,RegionStops,RegionWarnings} from './RegionOptions';
+import {baseName,dayLabel,defaultRegionPlan,regionalGuide,recommendedPlan,regionalDays,routeBases,type RegionalPreferences,type RegionId} from './regionPlan';
+import {matchingAddresses,RegionalConflict,type LocalAddresses,readRegionFragment,readRegionPlans,regionFragment,removeRegionPlan,saveRegionPlan} from './regionStore';
+import {completedFor,regionalTasks} from './regionTasks';
+import {RegionalDaySheet,RegionalHotels,RegionalMapView,RegionalPrep,RegionalTimeline,TravelNotes} from './RegionalItinerary';
+import {sendFile} from './sendFile';
+import {Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel,palette,SegmentedControl,Sheet,StickyBottomBar,T} from './ui';
+
+const tabs=['Days','Map','Stays','Prepare'] as const;
+export type RegionTab=typeof tabs[number];
+type Modal='offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
+// Ephemeral screen state. Never serialized into route links or browser history.
+export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];savedAt?:number;hash:string;sample:boolean};
+type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
+  resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialTab?:RegionTab;preview?:RegionalPreferences;favorite:boolean;
+  onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
+  onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;onCopy:(value:string)=>void;onShow:(en:string,zh:string)=>void;openUrl:(url:string)=>void;
+  notify:(message:string)=>void;modalOpen:boolean;
+};
+
+export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,initialTab,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
+  openUrl,onShow,onCopy,onHelp,notify,modalOpen}:Props) {
+  const lang=useLanguage(),zh=lang==='zh';
+  const {width}=useWindowDimensions(),wide=width>=900;
+  const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
+  const layout=useRef({row:0,body:0});
+  const switching=useRef(false);
+  const [saved,setSaved]=useState(()=>readRegionPlans()[id]);
+  const current=resume?.plan.id===id&&resume.hash===hash&&resume.savedAt===saved?.updated?resume:undefined;
+  const [received,setReceived]=useState(()=>readRegionFragment(hash,id)??(shared?preview:undefined));
+  const [sample,setSample]=useState(()=>current?.sample??(!received&&!saved&&(!preview||preview.start===recommendedPlan(id,preview.order).start)));
+  const [plan,setPlan]=useState<RegionalPreferences>(()=>current?.plan??received??preview??saved?.plan??recommendedPlan(id));
+  const [done,setDone]=useState<string[]>(()=>current?.done??(received?[]:completedFor(plan,saved?.done??[])));
+  const [tab,select]=useState<RegionTab>(current?.tab??initialTab??'Days');
+  const [active,pick]=useState(current?.active??plan.order[0]!);
+  useEffect(()=>{onDraft({plan,tab,active,done,savedAt:saved?.updated,hash,sample})},[plan,tab,active,done,saved,hash,sample,onDraft]);
+  const [sheet,open]=useState<Modal>();
+  const [day,detail]=useState<number>();
+  const [blocked,storageError]=useState(false);
+  const [conflict,changed]=useState(false);
+  const [exportBusy,exporting]=useState(false);
+  const [invalidLink,dismiss]=useState(()=>hash.startsWith('#journey=')&&!received);
+  const [tip,more]=useState(false);
+  const guide=regionalGuide(id);
+  const {data,region}=guide;
+  const days=regionalDays(plan);
+  const bases=routeBases(days);
+  const cost=regionEstimate(plan,days);
+  const daysText=regionalDuration(days.length,zh);
+  const title=zh?region.chinese:region.name;
+  const names=bases.map(i=>baseName(data.bases[i]!,lang)).join(' → ');
+  const recommendation=defaultRegionPlan(id,plan.start);
+  const custom=recommendation.order.join()!==plan.order.join();
+  const same=!!saved&&regionFragment(saved.plan)===regionFragment(plan)&&!received;
+  const synced=same&&done.join()===saved.done.join();
+  const today=chinaDate(),end=days.at(-1)!.date;
+  const todayIndex=days.findIndex(day=>day.date===today);
+  const totalTasks=regionalTasks(plan,lang).length;
+  const actionLabel=synced&&!conflict?'View trips':saved?'Update trip':'Save to Trips';
+  const warning=id==='xz'||id==='gx'||id==='xj'||id==='hl';
+  const orderId=id==='bj'&&plan.order.includes(2)?2:plan.order.includes(0)?0:plan.order[0]!;
+  const caption=names===title?undefined:names;
+  const props={plan,onShow,onCopy,openUrl,addresses:same?saved?.addresses:undefined};
+  const dismissSheet=()=>open(undefined);
+  function revealTabs(){
+    scroll.current?.scrollTo({y:Math.max(0,layout.current.row+layout.current.body-9),animated:false});
+  }
+  useEffect(()=>{
+    if(!switching.current&&tab==='Days')return;
+    switching.current=false;
+    // Let native layout and web ResizeObserver report the new tab height.
+    let frame=requestAnimationFrame(()=>{
+      revealTabs();
+      frame=requestAnimationFrame(revealTabs);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[tab]);
+  function switchTo(t:RegionTab,reset=false){
+    if(t===tab&&reset)requestAnimationFrame(revealTabs);
+    switching.current=t!==tab;
+    select(t);
+    dismissSheet();
+    detail(undefined);
+  }
+  function apply(next:RegionalPreferences){
+    if(next.start!==plan.start)setSample(false);
+    setPlan(next);pick(next.order.includes(active)?active:next.order[0]!);
+    setDone(completedFor(next,done));dismissSheet();detail(undefined);
+    storageError(false);
+  }
+  function persist(next:string[],addresses?:LocalAddresses){
+    try{
+      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses});
+      changed(false);setSample(false);setSaved(value);setDone(value.done);setReceived(undefined);storageError(false);dismissSheet();onSaved();
+      return true;
+    }catch(error){
+      if(error instanceof RegionalConflict){
+        setSaved(readRegionPlans()[id]);changed(true);
+        notify(zh?'本机已有更新，请先核对保存的版本。':'This trip changed elsewhere. Review the saved version.');
+      }else{storageError(true);notify(zh?'存储不可用，未能保存。':'Storage unavailable. Unable to save.');}
+      dismissSheet();return false;
+    }
+  }
+  function toggle(task:string){
+    const next=done.includes(task)?done.filter(i=>i!==task):[...done,task];
+    setDone(next);
+    if(same&&!conflict)persist(next);
+  }
+  function save(){
+    if(synced&&!conflict){onTrips();return;}
+    if(end<today){open('settings');return;}
+    if(saved&&(!same||conflict)){open('replace');return;}
+    if(persist(done))notify(zh?'已保存到行程，可离线查看。':'Saved in Trips on this device.');
+  }
+  async function download(calendar:boolean){
+    exporting(true);dismissSheet();
+    try{
+      await sendFile('China-Atlas-'+id+'-'+plan.start,calendar?regionCalendar(plan,lang):regionTravelCard(plan,lang),calendar);
+    }catch{notify(zh?'导出失败，请重试或复制路线链接。':'Export failed. Try again or copy a route link.');}
+    finally{exporting(false);}
+  }
+  const settings=<Panel style={{gap:wide?12:6,paddingVertical:wide?15:10}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={zh?'日期、人数与预算':'Dates, travelers and budget'}
+      onPress={()=>open('settings')} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.7}]}>
+      <View style={{flex:1,gap:3}}>
+        {sample&&<T kind="small">Suggested dates · tap to change</T>}
+        <T raw kind="label">{tripRange(plan.start,end,lang)} · {groupLabel(plan.people,zh)}</T>
+        <T raw kind="card">{cost.requiresQuote?(zh?'请先向旅行社询价':'Tour quote needed'):money(cost.currency,cost.total)+(zh?' 预估':' est.')}</T>
+      </View>
+      <View style={{width:40,height:40,backgroundColor:palette.tint,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Icon name="filters"/></View>
+    </Pressable>
+    {wide&&<Button style={{alignSelf:'stretch'}} icon={synced?'trip':'calendar'} onPress={save}>{actionLabel}</Button>}
+  </Panel>;
+  const controls=<View style={[common.row,{gap:6}]}>
+    <View style={{flex:1}}>
+      <T kind="heading" style={{fontSize:width<365?19:22}}>{tab==='Days'?'Your itinerary':tab==='Stays'?'Where to stay':tab==='Map'?'Route map':'Checklist'}</T>
+      {tab==='Days'&&<T raw kind="small">{zh?'轻点某天查看交通与预约':'Tap a day for travel and tickets'}</T>}
+    </View>
+    {tab==='Days'&&<Button mode="plain" onPress={()=>open('stops')}>Edit stops</Button>}
+    <IconButton round label="Trip options" name="more" onPress={()=>open('menu')}/>
+  </View>;
+  const advice=<Panel style={{gap:6}}>
+    <Pressable accessibilityRole="button" aria-expanded={tip} onPress={()=>more(!tip)} style={[common.row,{minHeight:44}]}>
+      <Icon name="flag" color={palette.warning}/>
+      <T kind="card" style={{flex:1}}>Before you book</T>
+      <Icon name={tip?'up':'down'} size={16}/>
+    </Pressable>
+    <T raw style={{fontSize:15,lineHeight:22}}>{zh?data.tipZh:data.tip}</T>
+    {tip&&<>
+      <View style={common.rule}/>
+      <T kind="label">Suggested route</T>
+      <T raw>{zh?data.ideaZh:data.idea}</T>
+      <T kind="small">{region.bestSeason}</T>
+      <Button mode="plain" icon="external" onPress={()=>openUrl(data.reference.url)}>{zh?data.reference.zh:data.reference.en}</Button>
+    </>}
+  </Panel>;
+  const notices=<>
+    {(received||invalidLink)&&<Panel style={{gap:6}}>
+      <T kind="card">{received?'Shared itinerary':'Link unavailable'}</T>
+      <T raw>{invalidLink?(zh?'未能读取分享参数，当前展示本地或推荐行程。':'This link could not be read. Showing your saved or suggested route.'):
+        (zh?'你正在预览分享行程，保存后才会写入这台设备。':'You are previewing a shared plan. It stays separate until you save it here.')}</T>
+      <Button mode="plain" onPress={()=>{
+        setReceived(undefined);dismiss(false);onSaved();
+        apply(saved?.plan??recommendedPlan(id));setDone(saved?.done??[]);setSample(!saved);
+      }}>{saved?'Show my saved trip':'Show recommended trip'}</Button>
+    </Panel>}
+    {conflict&&<T raw style={{color:palette.warning}}>{zh?'这台设备上的行程已有更新，请核对后再保存。':'This trip changed on this device. Review the saved version before updating.'}</T>}
+    {saved&&(!same||conflict)&&!received&&!invalidLink&&<Button mode="soft" icon="reset" onPress={()=>{
+      apply(saved.plan);changed(false);setSample(false);setDone(saved.done);onSaved();
+    }}>Show my saved trip</Button>}
+    {blocked&&<Panel style={{backgroundColor:palette.warningPale}}>
+      <T kind="card">Could not save on this device</T>
+      <Button mode="soft" icon="download" onPress={()=>download(false)}>Download route</Button>
+    </Panel>}
+    {end<today&&<Button mode="soft" onPress={()=>open('settings')}>Past trip · choose new dates</Button>}
+    {todayIndex>=0&&<Button mode="soft" icon="pin" onPress={()=>detail(todayIndex)}>Open today’s plan</Button>}
+    <RegionWarnings plan={plan} onChange={apply}/>
+  </>;
+  return <>
+    <ScrollView ref={scroll} style={{flex:1}} aria-hidden={modalOpen||!!sheet||day!==undefined} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{width:'100%',maxWidth:1136,padding:wide?26:16,gap:15,alignSelf:'center',paddingBottom:32}}>
+      <HeroHeader title={zh?data.titleZh:data.title} onBack={onBack}
+        eyebrow={title+' · '+daysText}
+        subtitle={caption} rawSubtitle image={images[id+orderId]!.source} imageLabel={title}
+        actions={<>
+          <IconButton round name="heart" selected={favorite} label={favorite?'Unsave route':'Save route'} onPress={onFavorite}/>
+          <IconButton round name="share" label="Share itinerary" onPress={()=>open('share')}/>
+        </>}/>
+      <View onLayout={e=>{layout.current.row=e.nativeEvent.layout.y}} style={{flexDirection:wide?'row-reverse':'column',gap:wide?22:14}}>
+        <View style={[wide?{width:342}:undefined,{gap:12}]}>
+          {settings}
+          {notices}
+          {wide&&advice}
+          {wide&&<Panel><RegionCost plan={plan}/></Panel>}
+        </View>
+        <View onLayout={e=>{layout.current.body=e.nativeEvent.layout.y}} style={[wide&&{flex:1,minWidth:0},{gap:13}]}>
+          <SegmentedControl options={tabs} value={tab} onChange={value=>switchTo(value)}/>
+          {controls}
+          {tab==='Days'&&<>
+            {!wide&&warning&&advice}
+            {!custom&&!warning&&<T raw style={{fontSize:15,lineHeight:22}}>{zh?data.ideaZh:data.idea}</T>}
+            <RegionalTimeline plan={plan} onDay={detail}/>
+            {!wide&&!warning&&advice}
+            <GroupedList>
+              <ListRow icon="train" title="Getting around" subtitle={names} onPress={()=>open('travel')}/>
+              <ListRow icon="checklist" title="Before you go" subtitle={(zh?'查看准备清单':'Open checklist')+' · '+done.length+'/'+totalTasks}
+                onPress={()=>switchTo('Prepare',true)}/>
+              <ListRow icon="book" title="Regional guide" subtitle={title} onPress={onRegion}/>
+            </GroupedList>
+          </>}
+          {tab==='Map'&&<RegionalMapView {...props} active={active} onPick={(i,fromList)=>{pick(i);if(fromList)revealTabs()}} onDay={detail}/>}
+          {tab==='Stays'&&<RegionalHotels {...props} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
+            onSettings={()=>open('settings')}/>}
+          {tab==='Prepare'&&<>
+            <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={()=>switchTo('Stays',true)}
+              onDay={detail} download={()=>download(false)}/>
+            <GroupedList>
+              <ListRow icon="download" title="Download route" onPress={()=>download(false)}/>
+              {Platform.OS==='web'&&!!process.env.EXPO_PUBLIC_PAGES_BASE&&<ListRow icon="offline" title="Offline photos" subtitle={title} onPress={()=>open('offline')}/>}
+              <ListRow icon="kit" title="Traveler toolkit" onPress={onToolkit}/>
+            </GroupedList>
+          </>}
+          {tab!=='Days'&&<Button mode="plain" onPress={()=>open('stops')}>Edit stops</Button>}
+        </View>
+      </View>
+    </ScrollView>
+    {!wide&&<View aria-hidden={modalOpen||!!sheet||day!==undefined}>
+      <StickyBottomBar label={actionLabel} icon={synced?'trip':'calendar'} onPress={save}/>
+    </View>}
+    {sheet==='settings'&&<RegionSettings plan={plan} onApply={p=>{setSample(false);apply(p)}} onClose={dismissSheet}/>}
+    {sheet==='stops'&&<RegionStops plan={plan} onApply={apply} onClose={dismissSheet}/>}
+    {sheet==='offline'&&<OfflineGuide region={{id,name:title}} onClose={dismissSheet}/>}
+    {sheet==='travel'&&<Sheet title="Transport" onClose={dismissSheet}><TravelNotes {...props}/></Sheet>}
+    {day!==undefined&&<RegionalDaySheet {...props} dayIndex={day} onClose={()=>detail(undefined)} onChange={apply}
+      onMap={i=>{pick(i);switchTo('Map',true)}}/>}
+    {sheet==='menu'&&<Sheet title="Trip options" onClose={dismissSheet} compact>
+      <GroupedList>
+        <ListRow icon="calendar" title="Dates & budget" onPress={()=>open('settings')}/>
+        <ListRow icon="route" title="Edit stops" onPress={()=>open('stops')}/>
+        <ListRow icon="train" title="Getting around" onPress={()=>open('travel')}/>
+        <ListRow icon="spark" title="Ask about this trip" onPress={()=>{
+          const context=title+' · '+tripRange(plan.start,end,lang)+' · '+groupLabel(plan.people,zh)+'\n'+
+            days.map((d,i)=>(zh?'第'+(i+1)+'天':'Day '+(i+1))+' · '+dayLabel(guide,d,lang)).join('\n');
+          dismissSheet();
+          onAsk(context+'\n'+(zh?'请帮我审查换乘、行李和预约安排，列出最先要确认的三件事。':'Review these transfers, luggage and reservations. What are the first three things I should check?'),plan);
+        }}/>
+        <ListRow icon="people" title="Team sync" onPress={()=>{dismissSheet();onTeam()}}/>
+        <ListRow icon="share" title="Share itinerary" onPress={()=>open('share')}/>
+        <ListRow icon="globe" title="Share guide without dates" onPress={()=>open('guideLink')}/>
+        <ListRow icon="download" title="Download route" onPress={exportBusy?undefined:()=>download(false)}/>
+        <ListRow icon="addCalendar" title="Add to calendar" onPress={exportBusy?undefined:()=>download(true)}/>
+      </GroupedList>
+      {saved&&<GroupedList>
+        {!same&&<ListRow icon="reset" title="Show my saved trip" onPress={()=>{
+          apply(saved.plan);setSample(false);setDone(saved.done);setReceived(undefined);onSaved();
+        }}/>}
+        <ListRow icon="trash" title="Remove saved trip" onPress={()=>open('delete')}/>
+      </GroupedList>}
+    </Sheet>}
+    {(sheet==='share'||sheet==='guideLink')&&<LinkSheet route={sheet==='guideLink'} title={title+' · '+names} onCopy={onCopy} onClose={dismissSheet}
+      url={publicLink({name:'journey',id})+(sheet==='share'?regionFragment(plan):'')}/>}
+    {saved&&(sheet==='delete'||sheet==='replace')&&<Sheet title={sheet==='delete'?'Remove saved trip?':'Update saved trip?'} onClose={dismissSheet} compact>
+      <T raw kind="card">{title} · {saved.plan.start}</T>
+      <T raw>{sheet==='delete'?(zh?'仅移除本机的这条地区行程和勾选记录。外部订单不受影响。':'This removes this route and its checklist from this device. It does not cancel reservations.'):
+        (zh?'每个地区在本机保留一条行程。本次更新会替换原行程，变更日期与安排的待办需重新确认。':'This device keeps one plan per region. Updating replaces the previous plan. Recheck tasks affected by your changes.')}</T>
+      {sheet==='replace'&&Object.keys(saved.addresses??{}).length>Object.keys(received?{}:matchingAddresses(plan,saved.addresses)).length&&
+        <T raw style={{color:palette.warning}}>{zh?'更新后未匹配的酒店地址将从本机移除，请提前留存。':'This update removes saved hotel addresses for replaced stays. Keep a copy first.'}</T>}
+      <Button icon={sheet==='delete'?'trash':'check'} onPress={()=>{
+        if(sheet==='replace'){if(persist(done))notify(zh?'行程已更新。':'Trip updated.');return;}
+        try{removeRegionPlan(id,saved.updated);setSaved(undefined);setDone([]);onSaved();dismissSheet();notify(zh?'已从行程移除。':'Removed from Trips.');}
+        catch(err){if(err instanceof RegionalConflict){setSaved(readRegionPlans()[id]);changed(true);}dismissSheet();notify(zh?'操作失败，请检查本机存储。':'Could not remove. Check device storage.');}
+      }}>{sheet==='delete'?'Remove from Trips':'Replace saved trip'}</Button>
+      <Button mode="plain" onPress={dismissSheet}>Cancel</Button>
+    </Sheet>}
+  </>;
+}

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { buildHelp } from './store-pages.mjs';
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve,relative } from 'node:path';
+import {createRequire} from 'node:module';
 import { cities, places } from '../src/catalog.ts';
 import { browseCities, regions } from '../src/regions.ts';
 import { encodeRoute } from '../src/router.ts';
@@ -32,6 +33,7 @@ const routes = [
   ...Object.values(cities).flatMap(city => [{ name: 'city', key: city.id }, { name: 'journals', city: city.name }]),
   ...regionCities.map(key => ({ name: 'city', key })),
   ...regions.map(region => ({ name: 'region', id: region.id })),
+  ...regions.map(region => ({ name: 'journey', id: region.id })),
   ...places.map(place => ({ name: 'place', id: place.id })),
 ];
 const pageDirectories = new Map();
@@ -65,6 +67,31 @@ for (const p of paths){
 }
 photos.sort((a,b)=>a.path.localeCompare(b.path));
 const impl=await readFile('deploy/offline-worker.js','utf8');
+// Resolve the same media registry used by the UI, including photos shared
+// with the city guides. No build paths leave this function.
+function tagRegionalPhotos(){
+  const loader=createRequire(import.meta.url);
+  const exts=['.jpg','.png','.mp4'];
+  const before=exts.map(ext=>loader.extensions[ext]);
+  const byFile=new Map(photos.map(row=>[row.path.replace(/\.[a-f0-9]{20,}(?=\.)/,''),row]));
+  try{
+    for(const ext of exts)loader.extensions[ext]=(m,file)=>{m.exports=file};
+    const {images}=loader('../src/regionMedia');
+    for(const region of regions){
+      for(let i=0;i<4;i++){
+        const key=region.id+i,src=images[key]?.source;
+        if(!src)throw Error('Missing offline photograph for '+key);
+        const file=relative(process.cwd(),src).replaceAll('\\','/');
+        const photo=byFile.get(root+'assets/'+file);
+        if(!photo||photo.stop)throw Error('No unique offline photograph for '+key);
+        photo.stop=key;
+      }
+    }
+  }finally{
+    exts.forEach((ext,i)=>{if(before[i])loader.extensions[ext]=before[i];else delete loader.extensions[ext]});
+  }
+}
+tagRegionalPhotos();
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
 const digest=createHash('sha256').update(shell+JSON.stringify({core,photos,manifest})+impl);
 for(const item of ['support/','support/zh/','privacy/','privacy/zh/','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){

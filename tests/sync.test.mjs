@@ -13,13 +13,16 @@ test('private account, one-use invite, stale edit, revoke and delete',()=>{
  const init=call('read',a);
  const code=tripCode({...buildTrip(defaultPreferences()),stays:{beijing:'PRIVATE'}});
  const pushed=call('push',a,{...init,code});
+ assert.throws(()=>call('push',a,{...pushed,code:'#journey=1.yn.2032-12-30.222.2.Comfort.smart.0.'}));
  assert.ok(!pushed.code.includes('PRIVATE'));
  assert.equal(call('read',b).code,null);
  const invitation=call('invite',a);
  const joined=call('join',b,invitation);
  assert.equal(joined.code,code);
  assert.throws(()=>call('join',b,invitation));
- call('push',b,joined);
+ const regional='#journey=1.gx.2032-12-30.01.2.Comfort.smart.0.';
+ call('push',b,{...joined,code:regional});
+ assert.equal(call('read',a).code,regional);
  assert.throws(()=>call('push',a,pushed),/conflict/);
  call('revoke',a);
  assert.equal(call('read',b).code,null);

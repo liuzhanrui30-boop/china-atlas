@@ -1,0 +1,1252 @@
+{
+  "ah": {
+    "title": "Peaks & whitewashed villages",
+    "titleZh": "黄山与徽州古村",
+    "order": [0, 1, 2],
+    "bases": [
+      {
+        "en": "Tangkou",
+        "zh": "汤口",
+        "area": "South Gate transfer area",
+        "areaZh": "南大门换乘区",
+        "lon": 118.17,
+        "lat": 30.06
+      },
+      {
+        "en": "Tunxi",
+        "zh": "屯溪",
+        "area": "Old Street",
+        "areaZh": "屯溪老街",
+        "lon": 118.313,
+        "lat": 29.711
+      }
+    ],
+    "stops": [0, 1, 1, 1],
+    "modes": "srrm",
+    "idea": "Stay by the transfer centre before the mountain. Move down to Tunxi for village day trips.",
+    "ideaZh": "爬山前住南门换乘区，之后移到屯溪，分别去宏村与歙县。",
+    "gateway": "Huangshan North · 黄山北站",
+    "travel": "Check the coach to Tangkou. Use the scenic shuttle for the mountain. Between Tangkou and Tunxi, arrange a through ride for your bags.",
+    "travelZh": "先查黄山北到汤口的客运车，进山再换景区车。汤口和屯溪之间带行李可约直达接送。",
+    "tip": "Huangshan North is a railway station. Book your transfer to Tangkou and check the last cable car down.",
+    "tipZh": "黄山北是火车站。先安排到汤口的接驳，再查下山索道末班时间。",
+    "reference": {
+      "en": "Huangshan visitor guide",
+      "zh": "黄山游客指南",
+      "url": "https://wap.huangshan.com.cn/detail/strategy/fjqlyzx"
+    }
+  },
+  "bj": {
+    "title": "Imperial courts & the Wall",
+    "titleZh": "北京皇城与长城",
+    "order": [1, 0, 2],
+    "bases": [
+      {
+        "en": "Beijing",
+        "zh": "北京",
+        "area": "Dongcheng near a metro stop",
+        "areaZh": "东城地铁沿线",
+        "lon": 116.394,
+        "lat": 39.902
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "mmrm",
+    "idea": "Use the hutong day for an easy start. Give the palace and the Wall a full morning each.",
+    "ideaZh": "从胡同慢游开始，故宫与长城各留一个上午。",
+    "gateway": "Beijing · 北京",
+    "travel": "Choose the station on your ticket. Take the airport rail link or a taxi into Dongcheng. For Mutianyu, arrange a return coach or car in advance.",
+    "travelZh": "按票面选车站，落地可坐机场轨道交通或出租车去东城。去慕田峪提前订往返巴士或车辆。",
+    "tip": "Check the palace calendar before choosing the day. Approach the palace from the south and plan for entry checks.",
+    "tipZh": "先看故宫开放日，从南侧前往午门，为入场查验留出时间。",
+    "reference": {
+      "en": "Palace Museum visitor guide",
+      "zh": "故宫参观指引",
+      "url": "https://english.beijing.gov.cn/travellinginbeijing/museums/202603/t20260320_4562527.html"
+    }
+  },
+  "cq": {
+    "title": "River lights & cliff carvings",
+    "titleZh": "山城江景与大足石刻",
+    "order": [1, 0, 2],
+    "bases": [
+      {
+        "en": "Chongqing",
+        "zh": "重庆",
+        "area": "Jiefangbei near a street exit",
+        "areaZh": "解放碑临街入口附近",
+        "lon": 106.593,
+        "lat": 29.567
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "mmrm",
+    "idea": "Start with the train viewpoint and the river. Keep a separate day for the drive out to Dazu.",
+    "ideaZh": "先看轻轨与两江交汇，大足石刻单独安排一天。",
+    "gateway": "Chongqing North · 重庆北站",
+    "travel": "Use rail transit to Jiefangbei. For Dazu, confirm a round trip to Baodingshan visitor centre, including the wait between rides.",
+    "travelZh": "可乘轨道交通到解放碑。去大足时约到宝顶山游客中心，确认往返和等候时间。",
+    "tip": "A hotel can have entrances on different levels. Save the taxi drop-off and floor in Chinese.",
+    "tipZh": "同一酒店可能有多层入口，向酒店索取中文下车点和楼层。",
+    "reference": {
+      "en": "Dazu Rock Carvings · UNESCO",
+      "zh": "联合国教科文组织 · 大足石刻",
+      "url": "https://whc.unesco.org/en/list/912"
+    }
+  },
+  "fj": {
+    "title": "Island lanes & the maritime Silk Road",
+    "titleZh": "鼓浪屿与海丝古城",
+    "order": [0, 2],
+    "bases": [
+      {
+        "en": "Xiamen",
+        "zh": "厦门",
+        "area": "Zhongshan Road",
+        "areaZh": "中山路",
+        "lon": 118.078,
+        "lat": 24.452
+      },
+      {
+        "en": "Quanzhou",
+        "zh": "泉州",
+        "area": "West Street",
+        "areaZh": "西街",
+        "lon": 118.578,
+        "lat": 24.902
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "brmm",
+    "idea": "Use Xiamen for the island ferry. Move to Quanzhou for an evening in the old town. Leave the tulou for a longer stay.",
+    "ideaZh": "厦门出发坐船上岛，再住泉州看古城夜色。土楼留给更长的行程。",
+    "gateway": "Xiamen North · 厦门北站 / Quanzhou · 泉州站",
+    "travel": "Check trains between Xiamen and Quanzhou. Allow a separate metro or taxi ride from the old lanes to your station. Take a full-day return tour for the tulou.",
+    "travelZh": "厦门和泉州之间查动车，老街到车站另留地铁或出租车时间。去土楼适合单独订一日往返。",
+    "tip": "Check both ferry terminals on the booking. Nanjing County’s tulou are in Fujian, far from Nanjing in Jiangsu.",
+    "tipZh": "核对船票的往返码头。南靖土楼在福建漳州，与江苏南京相距很远。",
+    "reference": {
+      "en": "Xiamen ferry ticket guide",
+      "zh": "厦门轮渡购票指引",
+      "url": "https://m.xmferry.com/xwdt/wshlk/wlgpp/"
+    }
+  },
+  "gs": {
+    "title": "Caves, dunes & the frontier",
+    "titleZh": "敦煌石窟与雄关",
+    "order": [0, 1, 2],
+    "bases": [
+      {
+        "en": "Dunhuang",
+        "zh": "敦煌",
+        "area": "Shazhou Market",
+        "areaZh": "沙州市场",
+        "lon": 94.662,
+        "lat": 40.143
+      },
+      {
+        "en": "Jiayuguan",
+        "zh": "嘉峪关",
+        "area": "City centre",
+        "areaZh": "市中心",
+        "lon": 98.3,
+        "lat": 39.82
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "ssmm",
+    "idea": "Fix the cave visit first. Save the dunes for a separate afternoon, then move east to Jiayuguan.",
+    "ideaZh": "先定洞窟时段，沙丘另用一个下午，再向东去嘉峪关。",
+    "gateway": "Dunhuang · 敦煌站 / Jiayuguan South · 嘉峪关南站",
+    "travel": "Search both Jiayuguan stations and confirm direct service for your date. Arrange the ride from your hotel to the Mogao digital centre separately.",
+    "travelZh": "嘉峪关站和嘉峪关南站都查一下，按出行日确认直达车次。去莫高窟数字展示中心另安排接送。",
+    "tip": "For Mogao, use the meeting point on your ticket. Leave time for the film and onward shuttle before the caves.",
+    "tipZh": "莫高窟按票面地点集合，进洞前给电影和接驳留出时间。",
+    "reference": {
+      "en": "Dunhuang Academy visitor notice",
+      "zh": "敦煌研究院参观公告",
+      "url": "https://www.dha.ac.cn/info/1020/7498.htm"
+    }
+  },
+  "gd": {
+    "title": "Guangzhou lanes to Shenzhen Bay",
+    "titleZh": "西关到深圳湾",
+    "order": [0, 3, 1],
+    "bases": [
+      {
+        "en": "Guangzhou",
+        "zh": "广州",
+        "area": "Liwan near the metro",
+        "areaZh": "荔湾地铁沿线",
+        "lon": 113.262,
+        "lat": 23.125
+      },
+      {
+        "en": "Shenzhen",
+        "zh": "深圳",
+        "area": "Futian",
+        "areaZh": "福田",
+        "lon": 114.061,
+        "lat": 22.548
+      }
+    ],
+    "stops": [0, 1, 0, 0],
+    "modes": "mmrm",
+    "idea": "Keep the old lanes and museum in Guangzhou, then change hotels for the coast. Add Kaiping as a day trip before leaving Guangzhou.",
+    "ideaZh": "广州逛西关与博物馆，再换到深圳看海。去开平可放在离开广州前。",
+    "gateway": "Guangzhou South · 广州南站 / Shenzhen North · 深圳北站",
+    "travel": "Compare Shenzhen North and Futian arrivals against your hotel. Allow for the metro on both ends. Kaiping is a separate return outing from Guangzhou.",
+    "travelZh": "按酒店位置比较深圳北与福田站，给两端地铁留时间。开平从广州单独往返。",
+    "tip": "Check the exact departure station. A hotel near the old town may still be a long ride from Guangzhou South.",
+    "tipZh": "务必查清出发站。老城住处去广州南站仍需预留较长车程。",
+    "reference": {
+      "en": "Kaiping villages · UNESCO",
+      "zh": "联合国教科文组织 · 开平村落",
+      "url": "https://whc.unesco.org/en/list/1112"
+    }
+  },
+  "gx": {
+    "title": "River bends & bamboo rafts",
+    "titleZh": "漓江山水与遇龙河",
+    "order": [0, 1],
+    "bases": [
+      {
+        "en": "Guilin",
+        "zh": "桂林",
+        "area": "City centre",
+        "areaZh": "市中心",
+        "lon": 110.278,
+        "lat": 25.282
+      },
+      {
+        "en": "Yangshuo",
+        "zh": "阳朔",
+        "area": "West Street side lanes",
+        "areaZh": "西街周边小巷",
+        "lon": 110.49,
+        "lat": 24.781
+      }
+    ],
+    "stops": [0, 1, 0, 0],
+    "modes": "bbrm",
+    "idea": "Start in Guilin, take the river cruise and sleep in Yangshuo for the next morning on the Yulong River.",
+    "ideaZh": "从桂林出发游漓江，当晚住阳朔，次日再去遇龙河。",
+    "gateway": "Guilin · 桂林站 / Yangshuo · 阳朔站",
+    "travel": "A downstream cruise can double as your hotel move. Otherwise book a coach or car between the two towns. Yangshuo railway station needs a road transfer.",
+    "travelZh": "顺流游船可兼作换城，其余情况选班车或约车。阳朔高铁站到县城还需公路接驳。",
+    "tip": "Confirm the pier and where the boat ends. Arrange luggage separately if it cannot travel with you.",
+    "tipZh": "查清码头与下船地点。行李不能随船时提前安排寄送或寄存。",
+    "reference": {
+      "en": "Li River sailing route",
+      "zh": "漓江游船路线",
+      "url": "https://www.lijiangriver.com.cn/page/article/ylxl.ljjhy"
+    }
+  },
+  "gz": {
+    "title": "Guiyang markets & waterfalls",
+    "titleZh": "贵阳市井与黄果树瀑布",
+    "order": [2, 0, 3],
+    "bases": [
+      {
+        "en": "Guiyang",
+        "zh": "贵阳",
+        "area": "Qingyun Road",
+        "areaZh": "青云路",
+        "lon": 106.718,
+        "lat": 26.582
+      },
+      {
+        "en": "Zhaoxing",
+        "zh": "肇兴",
+        "area": "Dong village entrance",
+        "areaZh": "侗寨入口",
+        "lon": 109.176,
+        "lat": 25.911
+      }
+    ],
+    "stops": [0, 1, 0, 0],
+    "modes": "srmm",
+    "idea": "Use Guiyang as a base for food and the waterfall. Add a night in Zhaoxing if you want to see the towers after dark.",
+    "ideaZh": "贵阳住下，逛夜市并去黄果树。想看鼓楼夜色可另住肇兴。",
+    "gateway": "Guiyang North · 贵阳北站 / Congjiang · 从江站",
+    "travel": "For Zhaoxing, compare trains to Congjiang and book the village shuttle separately. Confirm a return coach from Guiyang for Huangguoshu.",
+    "travelZh": "去肇兴可查从江站，再确认侗寨接驳。去黄果树单独查贵阳出发的往返巴士。",
+    "tip": "Huangguoshu and Zhaoxing lie in different directions. Change bases instead of trying both on one excursion.",
+    "tipZh": "黄果树与肇兴方向不同，换住宿基地再走下一段，别合成一日游。",
+    "reference": {
+      "en": "Huangguoshu visitor information",
+      "zh": "黄果树景区信息",
+      "url": "https://www.eguizhou.gov.cn/2021-04/06/c_331644.htm"
+    }
+  },
+  "hi": {
+    "title": "Old Haikou to the beaches",
+    "titleZh": "海口骑楼到三亚海滩",
+    "order": [1, 0],
+    "bases": [
+      {
+        "en": "Sanya",
+        "zh": "三亚",
+        "area": "Sanya Bay",
+        "areaZh": "三亚湾",
+        "lon": 109.504,
+        "lat": 18.259
+      },
+      {
+        "en": "Haikou",
+        "zh": "海口",
+        "area": "Qilou Old Street",
+        "areaZh": "骑楼老街",
+        "lon": 110.32,
+        "lat": 20.05
+      },
+      {
+        "en": "Wanning",
+        "zh": "万宁",
+        "area": "Riyue Bay",
+        "areaZh": "日月湾",
+        "lon": 110.384,
+        "lat": 18.799
+      }
+    ],
+    "stops": [0, 1, 2, 1],
+    "modes": "mmrm",
+    "idea": "Start in Haikou for the old lanes and finish in Sanya. Wanning fits between them as a longer coastal stop.",
+    "ideaZh": "海口逛骑楼，三亚看海。想在海边多住可在中途加万宁。",
+    "gateway": "Haikou East · 海口东站 / Wanning · 万宁站 / Sanya · 三亚站",
+    "travel": "Compare the east coast train with a car. Check which Wanning stop works for your beach and prearrange the last ride to the bay.",
+    "travelZh": "沿东海岸可以比较动车和包车。按海滩位置选万宁境内车站，提前约好去海湾的末段车。",
+    "tip": "Check the rail station against the beach. You may still need a taxi from the train to your hotel.",
+    "tipZh": "用海滩位置反查火车站，下车到酒店可能还要打车。",
+    "reference": {
+      "en": "China Railway · Hainan trains",
+      "zh": "铁路 12306 · 海南列车",
+      "url": "https://www.12306.cn/en/"
+    }
+  },
+  "he": {
+    "title": "Imperial gardens & the Great Wall",
+    "titleZh": "承德园林与长城",
+    "order": [0, 1],
+    "bases": [
+      {
+        "en": "Chengde",
+        "zh": "承德",
+        "area": "Mountain Resort south side",
+        "areaZh": "避暑山庄南侧",
+        "lon": 117.93,
+        "lat": 40.96
+      },
+      {
+        "en": "Qinhuangdao",
+        "zh": "秦皇岛",
+        "area": "Shanhaiguan old town",
+        "areaZh": "山海关古城",
+        "lon": 119.618,
+        "lat": 39.932
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "mrmm",
+    "idea": "Explore the Mountain Resort on foot. Arrange a return ride for Jinshanling and allow a separate leg to Shanhaiguan.",
+    "ideaZh": "承德步行游山庄，金山岭先订好往返车，山海关另作一段。",
+    "gateway": "Chengde South · 承德南站 / Shanhaiguan · 山海关站",
+    "travel": "Check coach or car options between Chengde and Shanhaiguan. For Jinshanling, ask about seasonal return buses before committing to a driver.",
+    "travelZh": "承德和山海关之间查客运班车或约车。金山岭先问当季往返专线，再决定是否包车。",
+    "tip": "Save your pickup point before climbing. Check which entrance the return vehicle will use.",
+    "tipZh": "上山前存好接车地点，确认下山时司机在哪个入口等。",
+    "reference": {
+      "en": "Mountain Resort · UNESCO",
+      "zh": "联合国教科文组织 · 避暑山庄",
+      "url": "https://whc.unesco.org/en/list/703"
+    }
+  },
+  "hl": {
+    "title": "Harbin, by day and after dark",
+    "titleZh": "哈尔滨昼夜漫游",
+    "order": [0, 3, 1],
+    "bases": [
+      {
+        "en": "Harbin",
+        "zh": "哈尔滨",
+        "area": "Daoli near Central Street",
+        "areaZh": "道里中央大街附近",
+        "lon": 126.648,
+        "lat": 45.752
+      },
+      {
+        "en": "Wudalianchi",
+        "zh": "五大连池",
+        "area": "Scenic area town",
+        "areaZh": "风景区镇区",
+        "lon": 126.199,
+        "lat": 48.514
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "mmsm",
+    "idea": "Stay in Daoli for heritage walks. Treat the ice park as seasonal and set aside another base for the volcanic lakes.",
+    "ideaZh": "住道里逛历史街区。冰雪园区看季节，去五大连池另设落脚点。",
+    "gateway": "Harbin · 哈尔滨站 / Bei’an · 北安站",
+    "travel": "Use the metro for central Harbin. For the volcanic lakes, compare a through coach with rail to Bei’an plus a road transfer to the scenic town.",
+    "travelZh": "哈尔滨市区以地铁为主。去火山湖比较直达客车和到北安后换乘到景区镇的方案。",
+    "tip": "Check the current winter opening notice before paying. Keep an indoor stop for days with reduced access.",
+    "tipZh": "先看当季冰雪园区公告再付款，开放受限时换成室内行程。",
+    "reference": {
+      "en": "Harbin Ice and Snow World",
+      "zh": "哈尔滨冰雪大世界",
+      "url": "https://ice.hrbicesnow.com/"
+    }
+  },
+  "ha": {
+    "title": "Grottoes & ancient capitals",
+    "titleZh": "龙门石窟与古都",
+    "order": [0, 3, 2],
+    "bases": [
+      {
+        "en": "Luoyang",
+        "zh": "洛阳",
+        "area": "Old Town near the metro",
+        "areaZh": "老城地铁沿线",
+        "lon": 112.444,
+        "lat": 34.644
+      },
+      {
+        "en": "Kaifeng",
+        "zh": "开封",
+        "area": "Drum Tower area",
+        "areaZh": "鼓楼周边",
+        "lon": 114.355,
+        "lat": 34.794
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "srmm",
+    "idea": "Start with Longmen and the museum. Move to Kaifeng for the evening streets, or keep a day for Shaolin from Luoyang.",
+    "ideaZh": "洛阳看龙门和博物馆，再到开封逛夜市。也可从洛阳单排少林寺。",
+    "gateway": "Luoyang Longmen · 洛阳龙门站 / Kaifeng North · 开封北站",
+    "travel": "Check train options via Zhengzhou if there is no direct ride. Go to the grottoes by local bus or taxi and arrange a separate return ride to Shaolin.",
+    "travelZh": "没有合适的直达车时查郑州换乘。龙门石窟坐公交或出租车，少林寺另安排往返。",
+    "tip": "Check the return ride from Dengfeng before you leave. Luoyang Longmen station is separate from the grotto entrance.",
+    "tipZh": "去登封先落实回程车。洛阳龙门站与石窟入口仍有距离。",
+    "reference": {
+      "en": "Longmen Grottoes · UNESCO",
+      "zh": "联合国教科文组织 · 龙门石窟",
+      "url": "https://whc.unesco.org/en/list/1003"
+    }
+  },
+  "hb": {
+    "title": "Wuhan lakes & the Yangtze",
+    "titleZh": "东湖与长江峡谷",
+    "order": [1, 0, 2],
+    "bases": [
+      {
+        "en": "Wuhan",
+        "zh": "武汉",
+        "area": "Wuchang near the metro",
+        "areaZh": "武昌地铁沿线",
+        "lon": 114.268,
+        "lat": 30.582
+      },
+      {
+        "en": "Yichang",
+        "zh": "宜昌",
+        "area": "Yanjiang Avenue",
+        "areaZh": "沿江大道",
+        "lon": 111.278,
+        "lat": 30.702
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "mmbm",
+    "idea": "Keep the tower and East Lake in Wuhan. Move to Yichang before your Three Gorges sailing.",
+    "ideaZh": "黄鹤楼与东湖在武汉游览，去宜昌后再留一天看三峡。",
+    "gateway": "Wuhan · 武汉站 / Yichang East · 宜昌东站",
+    "travel": "Search trains from all Wuhan stations, including Hankou. From Yichang East, book a ride to the exact pier or coach meeting point on your cruise order.",
+    "travelZh": "武汉出发可同时查汉口等车站。从宜昌东站按游船订单的确切码头或大巴集合点叫车。",
+    "tip": "Ask for the boarding pier and the return point in writing. Similar cruise names can have different starting points.",
+    "tipZh": "向船方索取书面上船码头和返程地点，名称相似的航线起点可能不同。",
+    "reference": {
+      "en": "Wuhan museum information",
+      "zh": "武汉博物馆资讯",
+      "url": "https://english.wuhan.gov.cn/travel/tourist4attractions4an4incomplete4list/202110/t20211026_1819263.shtml"
+    }
+  },
+  "hn": {
+    "title": "Changsha nights & mountain trails",
+    "titleZh": "长沙夜市与武陵源",
+    "order": [1, 0],
+    "bases": [
+      {
+        "en": "Changsha",
+        "zh": "长沙",
+        "area": "Wuyi Square",
+        "areaZh": "五一广场",
+        "lon": 112.968,
+        "lat": 28.202
+      },
+      {
+        "en": "Wulingyuan",
+        "zh": "武陵源",
+        "area": "East Gate area",
+        "areaZh": "东门附近",
+        "lon": 110.544,
+        "lat": 29.349
+      },
+      {
+        "en": "Fenghuang",
+        "zh": "凤凰",
+        "area": "Old town edge",
+        "areaZh": "古城外围",
+        "lon": 109.6,
+        "lat": 27.936
+      }
+    ],
+    "stops": [1, 0, 2, 0],
+    "modes": "smmm",
+    "idea": "Start with a food evening in Changsha. Transfer to Wulingyuan before your park day. Add Fenghuang if you have another two days.",
+    "ideaZh": "长沙先吃夜市，再住武陵源方便进山。有两天余量可接凤凰。",
+    "gateway": "Changsha South · 长沙南站 / Zhangjiajie West · 张家界西站 / Fenghuanggucheng · 凤凰古城站",
+    "travel": "Compare departures across Changsha stations. From Zhangjiajie West continue by coach or taxi to Wulingyuan. A mountain park ticket does not cover this ride.",
+    "travelZh": "比较长沙各站班次，从张家界西再换客运班车或出租车去武陵源。请单独确认这段接驳费用。",
+    "tip": "Do not use the city cableway as your forest park pin. Confirm the entrance, first shuttle and last descent.",
+    "tipZh": "市区索道不是森林公园入口。核对门票入口、首班接驳和下山末班。",
+    "reference": {
+      "en": "Wulingyuan · UNESCO",
+      "zh": "武陵源 · 联合国教科文组织",
+      "url": "https://whc.unesco.org/en/list/640/"
+    }
+  },
+  "jl": {
+    "title": "Korean markets & Changbai forests",
+    "titleZh": "延吉早市与长白山",
+    "order": [1, 0],
+    "bases": [
+      {
+        "en": "Erdaobaihe",
+        "zh": "二道白河",
+        "area": "North slope collection area",
+        "areaZh": "北坡集散区",
+        "lon": 128.12,
+        "lat": 42.44
+      },
+      {
+        "en": "Yanji",
+        "zh": "延吉",
+        "area": "Market quarter",
+        "areaZh": "水上市场周边",
+        "lon": 129.513,
+        "lat": 42.882
+      },
+      {
+        "en": "Changchun",
+        "zh": "长春",
+        "area": "People’s Square",
+        "areaZh": "人民广场",
+        "lon": 125.338,
+        "lat": 43.867
+      }
+    ],
+    "stops": [0, 1, 2, 2],
+    "modes": "smmm",
+    "idea": "Try an early market in Yanji. Stay near the north slope transfer before the mountain. Keep Changchun for a longer route.",
+    "ideaZh": "延吉早起赶集，登山前住北坡集散区。长春适合更长行程。",
+    "gateway": "Yanji West · 延吉西站 / Changbaishan · 长白山站 / Changchun · 长春站",
+    "travel": "Compare Yanji’s intercity coach with rail via Changbaishan station. Book the final transfer to the correct slope independently of the train.",
+    "travelZh": "比较延吉城际巴士与长白山站换乘方案。下火车后还需单独确认到所选坡向的接驳。",
+    "tip": "Use the new Yanji market address at 2599 参花街. Check which mountain slope your ticket names before booking a ride.",
+    "tipZh": "延吉早市请认准参花街新址，订接驳前看清长白山门票的坡向。",
+    "reference": {
+      "en": "Jilin transport information",
+      "zh": "吉林交通信息",
+      "url": "https://jtyst.jl.gov.cn/ygj/tpxw_5915/202410/t20241025_8989569.html"
+    }
+  },
+  "js": {
+    "title": "Gardens, city walls & canals",
+    "titleZh": "苏州园林与金陵城墙",
+    "order": [0, 3, 1],
+    "bases": [
+      {
+        "en": "Suzhou",
+        "zh": "苏州",
+        "area": "Gusu old town",
+        "areaZh": "姑苏老城",
+        "lon": 120.595,
+        "lat": 31.304
+      },
+      {
+        "en": "Nanjing",
+        "zh": "南京",
+        "area": "Xinjiekou",
+        "areaZh": "新街口",
+        "lon": 118.778,
+        "lat": 32.052
+      },
+      {
+        "en": "Yangzhou",
+        "zh": "扬州",
+        "area": "Dongguan Street",
+        "areaZh": "东关街",
+        "lon": 119.43,
+        "lat": 32.4
+      }
+    ],
+    "stops": [0, 1, 2, 0],
+    "modes": "mmmm",
+    "idea": "Slow down in one Suzhou garden before switching cities. Anchor Nanjing around the wall and an evening walk.",
+    "ideaZh": "先细逛一座苏州园林，再换到南京看城墙与夜景。",
+    "gateway": "Suzhou · 苏州站 / Nanjing South · 南京南站 / Yangzhou East · 扬州东站",
+    "travel": "Compare central stations with high-speed stations on the outskirts. Add a local ride to the gardens or the wall and check the last metro after dinner.",
+    "travelZh": "比较市内站和外围高铁站。园林和城墙还需一段市内交通，晚餐后查好末班地铁。",
+    "tip": "Suzhou station and Suzhou North are separate. Check the museum branch as well as the date.",
+    "tipZh": "区分苏州站与苏州北站。苏州博物馆也要核对馆址与日期。",
+    "reference": {
+      "en": "Humble Administrator’s Garden",
+      "zh": "拙政园参观指引",
+      "url": "https://visitsz.wglj.suzhou.com.cn/en/world-heritage-detail.aspx?id=1"
+    }
+  },
+  "jx": {
+    "title": "Kilns & hill villages",
+    "titleZh": "瓷都与山间村落",
+    "order": [0, 1],
+    "bases": [
+      {
+        "en": "Jingdezhen",
+        "zh": "景德镇",
+        "area": "Taoxichuan",
+        "areaZh": "陶溪川",
+        "lon": 117.18,
+        "lat": 29.27
+      },
+      {
+        "en": "Wuyuan",
+        "zh": "婺源",
+        "area": "County town",
+        "areaZh": "县城",
+        "lon": 117.855,
+        "lat": 29.25
+      },
+      {
+        "en": "Sanqingshan",
+        "zh": "三清山",
+        "area": "Jinsha entrance",
+        "areaZh": "金沙入口",
+        "lon": 118.07,
+        "lat": 28.92
+      }
+    ],
+    "stops": [0, 1, 2, 0],
+    "modes": "mssm",
+    "idea": "Book a pottery class before fixing the train. Stay in Wuyuan for a village morning or at Jinsha for the mountain.",
+    "ideaZh": "先定陶艺课再订车。想清早进村住婺源，爬山则住金沙入口。",
+    "gateway": "Jingdezhen North · 景德镇北站 / Wuyuan · 婺源站",
+    "travel": "Compare trains for Jingdezhen and Wuyuan. Villages are spread out. Arrange a car to one cluster or the Jinsha gate, with a return pickup in writing.",
+    "travelZh": "景德镇和婺源之间查动车。村落分散，选一片村子或三清山金沙入口约车，提前写清返程上车点。",
+    "tip": "A kiln may finish your piece after you leave. Confirm collection or overseas delivery before paying.",
+    "tipZh": "烧制可能晚于离开日期，付款前确认取件或国际寄送。",
+    "reference": {
+      "en": "Jingdezhen rail connections",
+      "zh": "景德镇北站接驳",
+      "url": "https://jdz.gov.cn/zwzx/gggs/t1089159.shtml"
+    }
+  },
+  "ln": {
+    "title": "Palace courtyards & sea air",
+    "titleZh": "盛京古迹与海滨",
+    "order": [0, 1],
+    "bases": [
+      {
+        "en": "Shenyang",
+        "zh": "沈阳",
+        "area": "Zhongjie",
+        "areaZh": "中街",
+        "lon": 123.433,
+        "lat": 41.792
+      },
+      {
+        "en": "Dalian",
+        "zh": "大连",
+        "area": "Zhongshan Square",
+        "areaZh": "中山广场",
+        "lon": 121.628,
+        "lat": 38.925
+      },
+      {
+        "en": "Dandong",
+        "zh": "丹东",
+        "area": "Riverfront",
+        "areaZh": "江边",
+        "lon": 124.392,
+        "lat": 40.146
+      }
+    ],
+    "stops": [0, 1, 2, 0],
+    "modes": "mmmm",
+    "idea": "Combine Shenyang’s palace with one waterfront city. Choose Dalian for the coast or Dandong for the river.",
+    "ideaZh": "沈阳看故宫，再选一个滨水城市。海岸选大连，江边选丹东。",
+    "gateway": "Shenyang · 沈阳站 / Dalian North · 大连北站 / Dandong · 丹东站",
+    "travel": "Compare trains between the cities. At Dalian North, take the metro toward the centre and choose one short section of Binhai Road for a taxi drop-off.",
+    "travelZh": "城市间比较动车。从大连北坐地铁进市区，滨海路只选一小段并约定好下车位置。",
+    "tip": "Dalian’s coastal road is long. Send a named viewpoint and agree a pickup point for the return.",
+    "tipZh": "大连滨海路很长，去程发具体观景点，回程约好上车处。",
+    "reference": {
+      "en": "Shenyang Palace visitor guide",
+      "zh": "沈阳故宫指引",
+      "url": "https://whly.ln.gov.cn/whly/wlzt/sjly/ajjq/2026031617080553830/index.shtml"
+    }
+  },
+  "nm": {
+    "title": "Temple lanes & open grassland",
+    "titleZh": "青城古寺与草原",
+    "order": [0, 3, 1],
+    "bases": [
+      {
+        "en": "Hohhot",
+        "zh": "呼和浩特",
+        "area": "Old town near Dazhao",
+        "areaZh": "大召附近",
+        "lon": 111.658,
+        "lat": 40.822
+      },
+      {
+        "en": "Dalad Banner",
+        "zh": "达拉特旗",
+        "area": "Xiangshawan transfer area",
+        "areaZh": "响沙湾接驳区",
+        "lon": 110.03,
+        "lat": 40.39
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "mrrm",
+    "idea": "Use Hohhot for the temple and museum. Arrange a return car for the grassland. Sleep closer to the dunes on a longer trip.",
+    "ideaZh": "呼市逛大召和博物院，去草原约好往返车，玩沙漠可在附近过夜。",
+    "gateway": "Hohhot East · 呼和浩特东站 / Baotou · 包头站",
+    "travel": "Ask your accommodation about a car to the grassland or desert. Compare a shared trip with rail to Baotou followed by a booked pickup for the dunes.",
+    "travelZh": "先问住处能否安排草原或沙漠用车。去沙漠可以比较拼车和火车到包头再约车的方案。",
+    "tip": "Ask if the price includes both rides, meals and activities. Do not count on hailing a car at a remote stop.",
+    "tipZh": "先问清报价是否含往返、餐饮和体验，偏远地点提前约好回程。",
+    "reference": {
+      "en": "Dazhao Temple visitor notes",
+      "zh": "大召寺参观信息",
+      "url": "https://govt.chinadaily.com.cn/s/201712/08/WS5b78479f498e855160e8d01b/dazhao-temple.html"
+    }
+  },
+  "nx": {
+    "title": "Royal tombs & Yellow River dunes",
+    "titleZh": "西夏陵与黄河沙丘",
+    "order": [0, 2],
+    "bases": [
+      {
+        "en": "Yinchuan",
+        "zh": "银川",
+        "area": "Jinfeng District",
+        "areaZh": "金凤区",
+        "lon": 106.271,
+        "lat": 38.47
+      },
+      {
+        "en": "Zhongwei",
+        "zh": "中卫",
+        "area": "Drum Tower area",
+        "areaZh": "鼓楼周边",
+        "lon": 105.191,
+        "lat": 37.511
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "rrsm",
+    "idea": "Plan the tombs around Yinchuan, then change to Zhongwei for Shapotou. Book vineyard visits separately.",
+    "ideaZh": "以银川为基地看陵区，再换到中卫游沙坡头。酒庄另行预约。",
+    "gateway": "Yinchuan · 银川站 / Zhongwei South · 中卫南站",
+    "travel": "Take a train between bases if the timetable fits. Arrange a separate car for remote tombs or wineries and check return buses from the desert park.",
+    "travelZh": "时间合适坐动车换城。陵区和酒庄另约车，去沙漠公园前先查回市区的班车。",
+    "tip": "Confirm the vineyard by name and book a driver for the return before a tasting. A general town pin can be far away.",
+    "tipZh": "先核对酒庄全名和入口，品鉴前约好返程司机，镇中心定位可能离酒庄很远。",
+    "reference": {
+      "en": "Xixia Imperial Tombs · UNESCO",
+      "zh": "联合国教科文组织 · 西夏陵",
+      "url": "https://whc.unesco.org/en/list/1736"
+    }
+  },
+  "qh": {
+    "title": "Xining markets & Qinghai Lake",
+    "titleZh": "西宁街市与青海湖",
+    "order": [2, 1, 0],
+    "bases": [
+      {
+        "en": "Xining",
+        "zh": "西宁",
+        "area": "Mojia Street area",
+        "areaZh": "莫家街附近",
+        "lon": 101.768,
+        "lat": 36.622
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "rsmm",
+    "idea": "Keep the first day easy in Xining. Use separate outings for Kumbum and the lake. Allow time for the return drive.",
+    "ideaZh": "首日在西宁放慢节奏。塔尔寺和湖边分开安排，留出返程车程。",
+    "gateway": "Xining · 西宁站",
+    "travel": "For Qinghai Lake compare a small tour with a return car from Xining. Verify the lakeside entrance before you leave. Take a separate local ride for Kumbum.",
+    "travelZh": "青海湖可比较西宁出发的小团和往返包车，先核实湖边入口。塔尔寺另安排市内或近郊交通。",
+    "tip": "Confirm the exact lakeside stop and pickup. Check local weather and road notices before leaving town.",
+    "tipZh": "明确湖边下车和接客点。出城前查当地天气及道路公告。",
+    "reference": {
+      "en": "Qinghai Lake visitor information",
+      "zh": "青海湖参观信息",
+      "url": "https://govt.chinadaily.com.cn/s/201812/17/WS5d1ec26c498e054923eaf8c4/qinghai-lake-qinghai-province.html"
+    }
+  },
+  "sn": {
+    "title": "Old Xi’an & the Terracotta Army",
+    "titleZh": "长安城墙与兵马俑",
+    "order": [1, 0],
+    "bases": [
+      {
+        "en": "Xi’an",
+        "zh": "西安",
+        "area": "Bell Tower",
+        "areaZh": "钟楼",
+        "lon": 108.929,
+        "lat": 34.258
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "smkm",
+    "idea": "Walk the wall near sunset and give the Terracotta Army its own morning. Add Mount Hua only with a separate day.",
+    "ideaZh": "傍晚走城墙，兵马俑单独留上午。想去华山就另留一天。",
+    "gateway": "Xi’an North · 西安北站 / Huashan North · 华山北站",
+    "travel": "Use the metro into the old city. For the warriors, compare an official direct bus with a metro and bus connection. Mount Hua needs rail plus a road transfer.",
+    "travelZh": "乘地铁去老城。兵马俑比较正规直通车和地铁换公交。去华山可坐动车再转景区接驳。",
+    "tip": "Check which Mount Hua gate and cableway your return uses. Leave room for the shuttle back to the station.",
+    "tipZh": "核对华山回程山门与索道，给前往车站的接驳留足时间。",
+    "reference": {
+      "en": "Terracotta Army visitor guide",
+      "zh": "兵马俑参观指引",
+      "url": "https://en.xa.gov.cn/CultureTravel/Attractions/1691691506530373634.html"
+    }
+  },
+  "sd": {
+    "title": "Seaside walks & Mount Tai",
+    "titleZh": "青岛海岸与泰山",
+    "order": [0, 2],
+    "bases": [
+      {
+        "en": "Qingdao",
+        "zh": "青岛",
+        "area": "Badaguan area",
+        "areaZh": "八大关附近",
+        "lon": 120.328,
+        "lat": 36.092
+      },
+      {
+        "en": "Qufu",
+        "zh": "曲阜",
+        "area": "Old town south gate",
+        "areaZh": "古城南门",
+        "lon": 116.991,
+        "lat": 35.597
+      },
+      {
+        "en": "Tai’an",
+        "zh": "泰安",
+        "area": "Mount Tai foothills",
+        "areaZh": "泰山脚下",
+        "lon": 117.12,
+        "lat": 36.185
+      }
+    ],
+    "stops": [0, 1, 2, 0],
+    "modes": "mmsm",
+    "idea": "Leave a travel day between the coast and the mountain. Add Qufu as a separate city if temples are a priority.",
+    "ideaZh": "青岛到泰山间留转场日，喜欢人文古迹可再单排曲阜。",
+    "gateway": "Qingdao · 青岛站 / Tai’an · 泰安站 / Qufu East · 曲阜东站",
+    "travel": "Look for a direct train first, then compare a change in Jinan. Stay near the mountain the night before climbing and confirm the early ride to your gate.",
+    "travelZh": "先查直达动车，再比较济南中转。爬山前一晚住山下，约好清早到所选入口的车。",
+    "tip": "Check Tai’an and Taishan station names on each ticket. Confirm the mountain gate before setting a ride destination.",
+    "tipZh": "每段车票都要区分泰安站和泰山站，叫车前核对登山入口。",
+    "reference": {
+      "en": "Mount Taishan · UNESCO",
+      "zh": "联合国教科文组织 · 泰山",
+      "url": "https://whc.unesco.org/en/list/437/"
+    }
+  },
+  "sh": {
+    "title": "Plane trees & the Bund",
+    "titleZh": "梧桐街巷与外滩",
+    "order": [1, 2, 0],
+    "bases": [
+      {
+        "en": "Shanghai",
+        "zh": "上海",
+        "area": "People’s Square or Jing’an",
+        "areaZh": "人民广场或静安",
+        "lon": 121.435,
+        "lat": 31.218
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "mmmm",
+    "idea": "Walk the leafy lanes, browse West Bund and keep the last river evening flexible for clear skies.",
+    "ideaZh": "先走梧桐街巷，再逛西岸，晴朗傍晚留给外滩。",
+    "gateway": "Shanghai Hongqiao · 上海虹桥站",
+    "travel": "Allow time to cross town from either airport. Use the metro for Xuhui and a short taxi ride if your West Bund gallery is far from the station.",
+    "travelZh": "从两座机场进城都要预留时间。去徐汇坐地铁，西岸展馆离站远时接一段短途出租车。",
+    "tip": "Shanghai Museum has separate sites. Check your exhibition and the address before crossing the river.",
+    "tipZh": "上海博物馆有不同馆舍，过江前核对展览和地址。",
+    "reference": {
+      "en": "Shanghai Museum visitor information",
+      "zh": "上海博物馆指引",
+      "url": "https://english.shanghai.gov.cn/en-ArtCulture-Venues/20261218/acdd5264b6054ac1b9b9b623f24cb1e8.html"
+    }
+  },
+  "sx": {
+    "title": "Cave art & a walled town",
+    "titleZh": "云冈石窟与平遥古城",
+    "order": [0, 1],
+    "bases": [
+      {
+        "en": "Datong",
+        "zh": "大同",
+        "area": "Ancient city",
+        "areaZh": "古城内外",
+        "lon": 113.298,
+        "lat": 40.082
+      },
+      {
+        "en": "Pingyao",
+        "zh": "平遥",
+        "area": "Old town gate",
+        "areaZh": "古城门附近",
+        "lon": 112.15,
+        "lat": 37.2
+      }
+    ],
+    "stops": [0, 1, 0, 0],
+    "modes": "smrm",
+    "idea": "Use Datong for the caves and add Yingxian as a road outing. Move on to Pingyao with luggage for a quiet evening.",
+    "ideaZh": "住大同看石窟，应县另作公路行程。带行李转场平遥住一晚。",
+    "gateway": "Datong South · 大同南站 / Pingyao Gucheng · 平遥古城站",
+    "travel": "Compare direct trains with a change in Taiyuan. At Pingyao, arrange a pickup to your nearest gate. Ask how far you will carry bags on foot.",
+    "travelZh": "比较直达和太原换乘。在平遥约车到最近的城门，并问清下车还需拖行李走多远。",
+    "tip": "Confirm whether you arrive at Pingyao or Pingyao Gucheng station and where a car can stop near the lanes.",
+    "tipZh": "车票区分平遥站与平遥古城站，古城内住宿还需确认下车点。",
+    "reference": {
+      "en": "Yungang Grottoes · UNESCO",
+      "zh": "联合国教科文组织 · 云冈石窟",
+      "url": "https://whc.unesco.org/en/list/1039"
+    }
+  },
+  "sc": {
+    "title": "Pandas, teahouses & Leshan",
+    "titleZh": "成都茶馆、熊猫与乐山",
+    "order": [1, 0, 2],
+    "bases": [
+      {
+        "en": "Chengdu",
+        "zh": "成都",
+        "area": "People’s Park near the metro",
+        "areaZh": "人民公园地铁站附近",
+        "lon": 104.068,
+        "lat": 30.672
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "smkm",
+    "idea": "Settle in with tea before the early panda visit. Take the train out and back for a separate day in Leshan.",
+    "ideaZh": "先去公园喝茶，次日早看熊猫。另留一整天往返乐山。",
+    "gateway": "Chengdu East · 成都东站 / Leshan · 乐山站",
+    "travel": "Take the metro and a local connection to the panda gate on your booking. Compare return trains to Leshan before adding the ride from the station to the river.",
+    "travelZh": "按订单熊猫基地入口选择地铁和末段接驳。乐山先查往返动车，再安排车站到江边的交通。",
+    "tip": "Check which panda entrance your ticket uses. In Leshan, choose the cliff walk or a river view before leaving the station.",
+    "tipZh": "按熊猫基地的票面选入口。到乐山站前先想好步行下栈道还是坐船远观。",
+    "reference": {
+      "en": "Panda base tickets",
+      "zh": "熊猫基地购票",
+      "url": "https://www.panda.org.cn/en/service/ticket/"
+    }
+  },
+  "tj": {
+    "title": "Villas & river lights",
+    "titleZh": "洋楼与海河夜色",
+    "order": [1, 0, 2],
+    "bases": [
+      {
+        "en": "Tianjin",
+        "zh": "天津",
+        "area": "Xiaobailou near the metro",
+        "areaZh": "小白楼地铁站附近",
+        "lon": 117.197,
+        "lat": 39.083
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "mmmm",
+    "idea": "Walk the tree-lined Five Avenues first. Save Jinwan Square for bridge lights after dinner.",
+    "ideaZh": "先走林荫下的五大道，晚饭后再去津湾广场看桥灯。",
+    "gateway": "Tianjin · 天津站",
+    "travel": "Use the metro into Xiaobailou. For a riverside evening, start at Jinwan Square and check the last train from the station on your booking.",
+    "travelZh": "坐地铁到小白楼。傍晚可从津湾广场开始走海河，回程按票面车站核实末班车。",
+    "tip": "Tianjin, Tianjin West and Tianjin South are separate stations. Check the Chinese station name before booking a ride.",
+    "tipZh": "天津站、天津西站和天津南站相距较远。叫车前核对车票上的中文站名。",
+    "reference": {
+      "en": "Haihe riverside highlights",
+      "zh": "海河沿岸导览",
+      "url": "https://www.tj.gov.cn/sy/tjxw/202605/t20260503_7292885.html"
+    }
+  },
+  "xz": {
+    "title": "Slow days in Lhasa",
+    "titleZh": "拉萨慢行",
+    "order": [1, 0],
+    "bases": [
+      {
+        "en": "Lhasa",
+        "zh": "拉萨",
+        "area": "Old town edge with vehicle access",
+        "areaZh": "车辆可达的老城外围",
+        "lon": 91.1,
+        "lat": 29.645
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "mmrm",
+    "idea": "Start with unhurried time in Lhasa. Agree on every stop and transfer with a qualified operator before booking.",
+    "ideaZh": "先在拉萨放慢节奏。订票前请有资质的旅行社逐站确认路线和交通。",
+    "gateway": "Lhasa · 拉萨",
+    "travel": "Ask your operator to confirm permitted arrival points, a station or airport pickup, and the full route. Keep the first day clear of tickets.",
+    "travelZh": "请旅行社核实允许的抵达口岸、接站或接机以及整条路线。第一天不排预约项目。",
+    "tip": "Foreign visitors generally need special permission and an organised tour. Check current rules for your passport before paying. Leave the lake optional.",
+    "tipZh": "外国游客通常需提前办理入藏手续并由旅行社组织出行。付款前按所持护照核实最新要求，湖区设为备选。",
+    "reference": {
+      "en": "Tibet travel requirements · UK advice",
+      "zh": "入藏要求参考 · 英国旅行建议",
+      "url": "https://www.gov.uk/foreign-travel-advice/china/regional-risks"
+    }
+  },
+  "xj": {
+    "title": "From Ürümqi to Kashgar",
+    "titleZh": "乌鲁木齐到喀什",
+    "order": [3, 0, 2, 1],
+    "bases": [
+      {
+        "en": "Ürümqi",
+        "zh": "乌鲁木齐",
+        "area": "Youhao district",
+        "areaZh": "友好商圈",
+        "lon": 87.573,
+        "lat": 43.807
+      },
+      {
+        "en": "Kashgar",
+        "zh": "喀什",
+        "area": "Old city east gate",
+        "areaZh": "古城东门",
+        "lon": 75.97,
+        "lat": 39.476
+      }
+    ],
+    "stops": [0, 1, 0, 0],
+    "modes": "mmsm",
+    "idea": "See the museum and bazaar in Ürümqi. Give Heavenly Lake a full out-and-back day, then make a separate move to Kashgar.",
+    "ideaZh": "先在乌鲁木齐逛博物馆和大巴扎，天池留一天往返，之后单独安排去喀什。",
+    "gateway": "Ürümqi · 乌鲁木齐站 / Kashgar · 喀什站",
+    "travel": "Compare a daytime flight with the full train journey, including any overnight time. Recheck which terminal to use. Book a separate return shuttle for Heavenly Lake.",
+    "travelZh": "比较日间航班和列车全程时间，列车可能过夜。核对航站楼，去天池另订往返接驳。",
+    "tip": "Compare flights with long-distance trains. Add a travel night if needed. Confirm the time standard with your driver and check access rules before side trips.",
+    "tipZh": "比较航班和长途列车。过夜车另留时间，与司机核对用时标准，增加支线前先确认通行要求。",
+    "reference": {
+      "en": "Heavenly Lake visitor guide",
+      "zh": "天山天池介绍",
+      "url": "https://www.xinjiang.gov.cn/xinjiang/lyjg/201912/f74fa70bcf1c4d14ae3439fa3ba508bc.shtml"
+    }
+  },
+  "yn": {
+    "title": "Stone Forest to lakeside lanes",
+    "titleZh": "从石林到洱海古城",
+    "order": [2, 1, 0],
+    "bases": [
+      {
+        "en": "Kunming",
+        "zh": "昆明",
+        "area": "Metro near the railway station",
+        "areaZh": "昆明站地铁沿线",
+        "lon": 102.697,
+        "lat": 25.043
+      },
+      {
+        "en": "Dali",
+        "zh": "大理",
+        "area": "East gate of the old town",
+        "areaZh": "古城东门",
+        "lon": 100.25,
+        "lat": 25.594
+      },
+      {
+        "en": "Lijiang",
+        "zh": "丽江",
+        "area": "Outside the old town north gate",
+        "areaZh": "古城北门外",
+        "lon": 100.267,
+        "lat": 26.8
+      }
+    ],
+    "stops": [2, 1, 0, 0],
+    "modes": "mrsm",
+    "idea": "Start in Kunming, leave a day for the Stone Forest, then change hotels in Dali and Lijiang. Reverse the stops for a Lijiang arrival.",
+    "ideaZh": "从昆明出发，石林留一天。大理和丽江分别住，飞抵丽江可倒着走。",
+    "gateway": "Kunming · 昆明站 / Dali · 大理站 / Lijiang · 丽江站",
+    "travel": "Check both Kunming and Kunming South departures. Leave the onward ride to each old town outside your train time. For the Stone Forest, compare a return coach with rail plus shuttle.",
+    "travelZh": "同时查昆明站和昆明南站。到两座古城的接驳时间另算。石林可比较往返客车与动车加接驳。",
+    "tip": "Dali Station is in Xiaguan. Allow time to reach the old town. Ask your Lijiang hotel where a car can drop your bags.",
+    "tipZh": "大理站在下关，去古城要留接驳时间。提前问丽江住宿方车辆能在哪个路口放行李。",
+    "reference": {
+      "en": "Stone Forest visitor guide",
+      "zh": "石林游览指引",
+      "url": "https://govt.chinadaily.com.cn/s/202601/15/WS69689105498e23165e06ccad/stone-forest-kunming.html"
+    }
+  },
+  "zj": {
+    "title": "West Lake, tea & old libraries",
+    "titleZh": "西湖、茶山与藏书楼",
+    "order": [0, 1, 2],
+    "bases": [
+      {
+        "en": "Hangzhou",
+        "zh": "杭州",
+        "area": "Longxiangqiao near the metro",
+        "areaZh": "龙翔桥地铁站附近",
+        "lon": 120.168,
+        "lat": 30.252
+      },
+      {
+        "en": "Ningbo",
+        "zh": "宁波",
+        "area": "Moon Lake area",
+        "areaZh": "月湖周边",
+        "lon": 121.548,
+        "lat": 29.882
+      }
+    ],
+    "stops": [0, 0, 1, 0],
+    "modes": "msmm",
+    "idea": "Walk a short section of West Lake, then spend a quieter morning among tea fields. Stay near Moon Lake in Ningbo for the library.",
+    "ideaZh": "西湖只走一段，第二天清晨去茶山。到宁波住月湖附近，方便去天一阁。",
+    "gateway": "Hangzhou East · 杭州东站 / Ningbo · 宁波站",
+    "travel": "Use the metro to reach the lake and switch to a bus for tea country. Compare train departures from Hangzhou to Ningbo and allow for both station transfers.",
+    "travelZh": "地铁到湖边，进茶山换公交。比较杭州到宁波的车次，两端进出车站都留时间。",
+    "tip": "Confirm the museum branch on your reservation. Around the lake, use a bus or walk when road access changes.",
+    "tipZh": "预约后确认博物馆馆区。湖边遇到交通调整时换公交或步行。",
+    "reference": {
+      "en": "Longjing tea village guide",
+      "zh": "龙井茶乡指南",
+      "url": "https://www.ehangzhou.gov.cn/2025-05/20/c_293847.htm"
+    }
+  },
+  "hk": {
+    "title": "Ferry days & skyline walks",
+    "titleZh": "天星小轮与山顶步道",
+    "order": [0, 2, 1],
+    "bases": [
+      {
+        "en": "Hong Kong",
+        "zh": "香港",
+        "area": "Tsim Sha Tsui near the MTR",
+        "areaZh": "尖沙咀港铁站附近",
+        "lon": 114.183,
+        "lat": 22.307
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "bmmm",
+    "idea": "Stay on the Kowloon side. Sail to Central, then pick a clear day for the Peak. Keep the art museum as a wet-weather option.",
+    "ideaZh": "住九龙，坐船去中环。能见度好时再上山，雨天换艺术馆。",
+    "gateway": "Tsim Sha Tsui · 尖沙咀站 / Central · 中環站",
+    "travel": "Compare MTR and airport bus stops near your hotel. From Central, allow time to walk or ride to the lower Peak Tram terminus. Check the weather before joining the queue.",
+    "travelZh": "比较酒店附近的港铁和机场巴士站。从中环留步行或乘车到山顶缆车总站的时间，排队前先看天气。",
+    "tip": "Use the Tsim Sha Tsui pier for this crossing. Check the return pier and service notices before your last sailing.",
+    "tipZh": "这段从尖沙咀码头出发。回程看清码头，赶尾班船前查服务公告。",
+    "reference": {
+      "en": "Star Ferry visitor guide",
+      "zh": "天星小轮乘船指引",
+      "url": "https://www.discoverhongkong.com/eng/place-to-go/travel.guide-star-ferry-pier.html"
+    }
+  },
+  "mo": {
+    "title": "Old squares & Coloane",
+    "titleZh": "老广场与路环",
+    "order": [0, 1, 2],
+    "bases": [
+      {
+        "en": "Macao",
+        "zh": "澳门",
+        "area": "Senado Square area",
+        "areaZh": "议事亭前地附近",
+        "lon": 113.546,
+        "lat": 22.201
+      }
+    ],
+    "stops": [0, 0, 0, 0],
+    "modes": "mmmm",
+    "idea": "Base yourself on the peninsula for the historic centre and A-Ma Temple. Take a separate bus ride to quieter Coloane.",
+    "ideaZh": "住在澳门半岛，先走历史城区和妈阁庙，再单独坐车去路环。",
+    "gateway": "Outer Harbour · 外港客運碼頭 / Taipa · 氹仔客運碼頭",
+    "travel": "Use a local bus or taxi from your actual terminal to the peninsula. Leave the centre on foot for nearby sights and use a bus to reach Coloane.",
+    "travelZh": "从实际抵达的码头坐公共巴士或出租车去半岛。市中心附近步行，去路环坐巴士。",
+    "tip": "Outer Harbour and Taipa ferry terminals are on different sides of town. Match the terminal to your ticket before leaving.",
+    "tipZh": "外港码头和氹仔码头在不同区域。出发前先对照船票确认码头。",
+    "reference": {
+      "en": "Senado Square visitor guide",
+      "zh": "议事亭前地指南",
+      "url": "https://www.macaotourism.gov.mo/en/sightseeing/macao-world-heritage/senado-square"
+    }
+  },
+  "tw": {
+    "title": "Night markets to mountain forests",
+    "titleZh": "夜市、山林与古都",
+    "order": [3, 0, 2, 1],
+    "bases": [
+      {
+        "en": "Taipei",
+        "zh": "台北",
+        "area": "Zhongshan MRT",
+        "areaZh": "中山捷运站",
+        "lon": 121.568,
+        "lat": 25.036
+      },
+      {
+        "en": "Chiayi",
+        "zh": "嘉义",
+        "area": "TRA station area",
+        "areaZh": "台铁嘉义站附近",
+        "lon": 120.435,
+        "lat": 23.475
+      },
+      {
+        "en": "Tainan",
+        "zh": "台南",
+        "area": "West Central District",
+        "areaZh": "中西区",
+        "lon": 120.205,
+        "lat": 22.993
+      }
+    ],
+    "stops": [0, 2, 1, 0],
+    "modes": "mmsm",
+    "idea": "Start with Taipei. Sleep near Chiayi station before the early bus to Alishan, then move south to Tainan.",
+    "ideaZh": "先游台北，去阿里山的前晚住在嘉义站附近，搭早班车上山，之后南下台南。",
+    "gateway": "Taipei · 臺北車站 / Chiayi · 嘉義車站 / Tainan · 臺南車站",
+    "travel": "Compare city-centre Taiwan Railway stations with high-speed rail stations outside town. Match your bus to Alishan with the correct Chiayi departure point.",
+    "travelZh": "比较市区台铁站和外围高铁站。去阿里山时将班车的上车点和嘉义到达站对上。",
+    "tip": "Chiayi HSR and TRA are different stops. Choose the matching mountain bus and check the last downhill departure before you go.",
+    "tipZh": "高铁嘉义站和台铁嘉义站是两个地方。选对应的上山班车，出发前确认末班下山车。",
+    "reference": {
+      "en": "Alishan transport guide",
+      "zh": "阿里山交通指南",
+      "url": "https://www.ali-nsa.net/en/traffic/transport"
+    }
+  }
+}

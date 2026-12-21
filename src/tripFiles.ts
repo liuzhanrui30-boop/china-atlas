@@ -6,11 +6,11 @@ import {preparation,taskHeading} from './preparation';
 import { chinaDate, nextDate, tripRoute, type Trip } from './planner';
 import { destination } from './visit';
 
-const escapeText = (value:string) => value.replace(/[&<>"']/g, c=>({
+export const escapeText = (value:string) => value.replace(/[&<>"']/g, c=>({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 }[c]!));
-const escapeCalendar = (value:string) => value.replace(/\\/g,'\\\\').replace(/\r\n|[\r\n]/g,'\\n').replace(/[;,]/g, c=>'\\'+c);
-const shortDate = (day:string) => day.replaceAll('-','');
+export const escapeCalendar = (value:string) => value.replace(/\\/g,'\\\\').replace(/\r\n|[\r\n]/g,'\\n').replace(/[;,]/g, c=>'\\'+c);
+export const shortDate = (day:string) => day.replaceAll('-','');
 const tr = (s:string, lang:Language) => lang==='zh'?toChinese(s):s;
 // RFC 5545 section 3.1. Fold on code point boundaries and count bytes, not UTF-16 units.
 export function foldCalendar(value:string) {

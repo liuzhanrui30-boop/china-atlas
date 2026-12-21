@@ -148,8 +148,13 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
     </View>
     <Button mode="outline" onPress={onClear}>Clear travel data</Button>
     <T kind="card">Map and photographs</T>
-    <T kind="small">The development map uses Natural Earth public-domain data. City photographs are resized, compressed and cropped to fit their frames.</T>
+    <T raw kind="small">{zh?'示意地图使用 Natural Earth 公有领域资料。部分地名和坐标改编自 GeoNames（CC BY 4.0）及 Wikidata（CC0），部分为片区估计位置。照片为适应界面经过裁剪和压缩。':
+      'Map outlines use Natural Earth public domain data. Place names and coordinates were adapted from GeoNames (CC BY 4.0) and Wikidata (CC0), with some approximate areas. Photos have been cropped and compressed.'}</T>
     <Button mode="plain" icon="external" onPress={() => openUrl('https://www.naturalearthdata.com/about/terms-of-use/')}>Natural Earth</Button>
+    <Button mode="plain" icon="external" onPress={()=>openUrl('https://www.geonames.org/about.html')}>GeoNames</Button>
+    <Button mode="plain" icon="external" onPress={()=>openUrl('https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</Button>
+    <Button mode="plain" icon="external" onPress={()=>openUrl('https://www.wikidata.org/wiki/Wikidata:Licensing')}>Wikidata</Button>
+    <Button mode="plain" icon="external" onPress={()=>openUrl('https://github.com/liuzhanrui30-boop/china-atlas/blob/source/MAP-SOURCES.md')}>Map sources</Button>
     <Button mode="plain" icon={gallery?'up':'down'} onPress={()=>setGallery(!gallery)}>Photo credits</Button>
     {gallery&&<>
     <T kind="card">Sight photography</T>

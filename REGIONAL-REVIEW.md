@@ -1,65 +1,67 @@
 # China Atlas 海外游客体验与分区任务单
-2026-12-15 · [发布提交 2212560](https://github.com/liuzhanrui30-boop/china-atlas/commit/22125601a14091608504aa767e5a6516b16ff9db)
+0.5.0 · 2026-12-21 · [公开预览](https://liuzhanrui30-boop.github.io/china-atlas/) · [路线比较](https://liuzhanrui30-boop.github.io/china-atlas/routes/)
 
 ## 本轮验收
 
-从外国游客任务出发做场景走查。没有招募真人参与。下表“完成”限于本轮功能与数据结构，未做逐景点实地核验。
+以不读中文、首次来华、携带行李和网络不稳定的游客为场景。此处为浏览器走查和自动化测试，没有招募真人参与。未逐景点实地核验。
 
 |游客任务与问题|已完成的修改|仍需提升|
 |---|---|---|
-|第一次来华，地图上的小地区不易点击|搜索框内增加 34 地区目录，精确搜规划城市也能打开所属地区|拼写容错、更多外语别名|
-|搜中文景点或当地菜名却找不到地区|扩展 136 个地点的中英文索引及已有特色食物搜索|地点去重、口语及多语检索|
-|不知道一趟旅行哪些地方值得组合|34 条地区独立取舍建议，按天选重点，可换序、删除、双语复制|地区路线目前是独立草案，未接入城市级交通耗时和日期排程|
-|临时下雨或临时闭馆|每区一个室内候选，支持替换任意已选日|不保证同城、当天开放或有票。优先补城市内备选，验证分馆和接驳|
-|不会用中文向当地人问路|可出示中文问路卡，复制中文名；实测发现从已保存路线点名称无响应，已修复|地名卡不能作为精确导航地址|
-|换页或刷新丢失行程|本机保存，在 Trips 恢复，并纳入清除本机数据流程|跨设备同步、冲突处理|
-|线上旅行问答|静态发布包含离线问答和行程规划|在线 DeepSeek 仍需独立服务、密钥和配额。GitHub Pages 不托管服务端|
+|在小屏上点不到小地区|地图可配合目录、拼音及中英文检索，地区图可切换范围和选择站点|继续核对多语别名和无障碍读屏|
+|去错分馆或找不到入口|136 个游览点都有中文导航名、当地资料和地图跳转，片区标记仅用于判断位置|行走路线、入口及换乘以地图服务和票面为准|
+|不知道怎么安排日期和时间|改变顺序、自由日、抵离日和节奏，自动重排换城及住宿，按同一出行条件对比|班次、路况和票价无实时保证|
+|担心预约和休馆|[35 个场馆提示](src/regionAccess.json)同步到每日详情、准备清单、打印卡和日历。常规闭馆提示只在规则适用期生效|临时通知和节假日可能不同，缺少稳定规则时只提示核实|
+|跨城带行李、不清楚住哪里|[67 个住宿基地](src/regionArrivals.json)提供到达、步行和接驳建议。桂林游船按抵达阳朔处理|应独立核对行李、上下船点、末班车和酒店库存|
+|断网或与旅伴分开|支持本机保存、按区缓存照片、打印卡、日历、分享链接和手动团队同步。酒店地址不随行程发送|浏览器可能回收缓存，本机每区保存一份|
+|想让助手帮忙修改|从已选地区向助手提问，在线发送需确认，可先看草案再决定是否应用|助手依赖账号、配额与网络。本地模式能力有限|
 
 ## 逐区进度
 
-每行链接可直接打开地区页。每区 3 个游览重点和 1 个室内选项。下一轮逐点核实官方中英文名、地点坐标、开放及预约、公共交通末班时间、外籍购票路径，记录来源、核验日期及失效时间。未核实前不显示为实时数据。
+点击地区打开可编辑行程，默认日期随当前时间更新。表中为 2027 年 1 月样例，按默认节奏、1 位成人、Comfort 档及所列住宿晚数生成。每个斜杠分隔一天，箭头表示转场。预算覆盖当地开支，不含前往和离开该区的大交通。西藏先向有资质的接待机构核实许可、线路和报价。
 
-|地区|游览重点|室内候选|行程取舍|本轮功能|现场和动态信息|
-|---|---|---|---|---|---|
-|[安徽](https://liuzhanrui30-boop.github.io/china-atlas/region/ah/)|黄山风景区、宏村、徽州古城|中国徽州文化博物馆|爬山住汤口，村落另排一天。|完成|待核|
-|[北京](https://liuzhanrui30-boop.github.io/china-atlas/region/bj/)|故宫博物院、什刹海、慕田峪长城|首都博物馆|长城单排一天，故宫之后视体力逛湖边。|完成|待核|
-|[重庆](https://liuzhanrui30-boop.github.io/china-atlas/region/cq/)|两江交汇、李子坝站、大足石刻|重庆中国三峡博物馆|江景放在主城日，大足另排一天。|完成|待核|
-|[福建](https://liuzhanrui30-boop.github.io/china-atlas/region/fj/)|鼓浪屿、南靖土楼、泉州古城|厦门市博物馆|厦门看海岛，短途延伸在土楼和泉州中二选一。|完成|待核|
-|[甘肃](https://liuzhanrui30-boop.github.io/china-atlas/region/gs/)|莫高窟、鸣沙山、嘉峪关关城|敦煌市博物馆|围绕洞窟预约安排敦煌，嘉峪关另作一站。|完成|待核|
-|[广东](https://liuzhanrui30-boop.github.io/china-atlas/region/gd/)|西关、深圳湾公园、开平碉楼|广东省博物馆|广州起步，城市漫步选深圳，村落选开平。|完成|待核|
-|[广西](https://liuzhanrui30-boop.github.io/china-atlas/region/gx/)|漓江、遇龙河、龙脊梯田|桂林博物馆|先查游船终点再选住宿，龙脊单排一天。|完成|待核|
-|[贵州](https://liuzhanrui30-boop.github.io/china-atlas/region/gz/)|黄果树瀑布、肇兴侗寨、贵阳老城|贵州省博物馆|以贵阳为起点，周末只选一个外围目的地。|完成|待核|
-|[海南](https://liuzhanrui30-boop.github.io/china-atlas/region/hi/)|三亚湾、骑楼老街、万宁海岸|海南省博物馆|海滩住三亚，老城住海口，避免每天跨岛折返。|完成|待核|
-|[河北](https://liuzhanrui30-boop.github.io/china-atlas/region/he/)|避暑山庄、金山岭长城、山海关|承德博物馆|承德起步，去长城前先安排返程车。|完成|待核|
-|[黑龙江](https://liuzhanrui30-boop.github.io/china-atlas/region/hl/)|中央大街、冰雪大世界、五大连池风景区|黑龙江省博物馆|哈尔滨起步，冰雪项目等当季公告确认再排。|完成|待核|
-|[河南](https://liuzhanrui30-boop.github.io/china-atlas/region/ha/)|龙门石窟、少林寺、开封老城|洛阳博物馆|石窟住洛阳，登封和开封分别预留转场。|完成|待核|
-|[湖北](https://liuzhanrui30-boop.github.io/china-atlas/region/hb/)|东湖、黄鹤楼、长江三峡|湖北省博物馆|武汉市内集中玩，去宜昌前确认码头。|完成|待核|
-|[湖南](https://liuzhanrui30-boop.github.io/china-atlas/region/hn/)|武陵源、长沙夜市、凤凰古城|湖南博物院|按入口选山下住宿，从长沙转场当天不排整日徒步。|完成|待核|
-|[吉林](https://liuzhanrui30-boop.github.io/china-atlas/region/jl/)|长白山、延吉市场、伪满皇宫博物院|吉林省博物院|先查山门和接驳再订住宿，延吉另作一站。|完成|待核|
-|[江苏](https://liuzhanrui30-boop.github.io/china-atlas/region/js/)|苏州园林、南京城墙、扬州运河|苏州博物馆|苏州先选一座园林，再去下一城过夜。|完成|待核|
-|[江西](https://liuzhanrui30-boop.github.io/china-atlas/region/jx/)|陶瓷工坊、婺源古村、三清山|景德镇中国陶瓷博物馆|围绕陶艺课安排景德镇，再选村落或山景。|完成|待核|
-|[辽宁](https://liuzhanrui30-boop.github.io/china-atlas/region/ln/)|沈阳故宫、滨海路、鸭绿江畔|辽宁省博物馆|历史选沈阳，短线只加一个滨水城市。|完成|待核|
-|[内蒙古](https://liuzhanrui30-boop.github.io/china-atlas/region/nm/)|大召寺、呼和浩特周边草原、鄂尔多斯沙漠|内蒙古博物院|呼市安排市区日，草原出发前确认接送。|完成|待核|
-|[宁夏](https://liuzhanrui30-boop.github.io/china-atlas/region/nx/)|西夏陵、贺兰山东麓酒庄、沙坡头|宁夏博物馆|银川看陵区和酒庄，中卫另作一站。|完成|待核|
-|[青海](https://liuzhanrui30-boop.github.io/china-atlas/region/qh/)|青海湖、塔尔寺、西宁夜市|青海省博物馆|西宁首日放缓，湖边先定具体落点和回程。|完成|待核|
-|[陕西](https://liuzhanrui30-boop.github.io/china-atlas/region/sn/)|秦始皇帝陵博物院、西安城墙、华山|西安博物院|住城墙附近，华山和兵马俑分开安排。|完成|待核|
-|[山东](https://liuzhanrui30-boop.github.io/china-atlas/region/sd/)|八大关、曲阜三孔、泰山|青岛市博物馆|海滨选青岛，人文线选曲阜和泰安，两线之间预留转场。|完成|待核|
-|[上海](https://liuzhanrui30-boop.github.io/china-atlas/region/sh/)|外滩、徐汇街区、西岸滨江|上海博物馆|徐汇与西岸一起走，晴朗傍晚再看外滩。|完成|待核|
-|[山西](https://liuzhanrui30-boop.github.io/china-atlas/region/sx/)|云冈石窟、平遥古城、应县木塔|大同市博物馆|从大同开始，带行李转场平遥，避免连夜折返。|完成|待核|
-|[四川](https://liuzhanrui30-boop.github.io/china-atlas/region/sc/)|成都大熊猫繁育研究基地、人民公园、乐山大佛|四川博物院|成都看熊猫喝茶，乐山另排一天并查返程车。|完成|待核|
-|[天津](https://liuzhanrui30-boop.github.io/china-atlas/region/tj/)|海河、五大道、古文化街|天津博物馆|先逛五大道，傍晚看海河桥景。|完成|待核|
-|[西藏](https://liuzhanrui30-boop.github.io/china-atlas/region/xz/)|布达拉宫、八廓街、羊卓雍措|西藏博物馆|预订前核对准入及路线要求，湖区行程留弹性。|完成|待核|
-|[新疆](https://liuzhanrui30-boop.github.io/china-atlas/region/xj/)|新疆国际大巴扎、喀什古城、天山天池|新疆维吾尔自治区博物馆|乌鲁木齐配天池，喀什单独安排一段。|完成|待核|
-|[云南](https://liuzhanrui30-boop.github.io/china-atlas/region/yn/)|丽江古城、洱海、石林|云南省博物馆|按抵达航班决定顺序，大理和丽江分别住宿。|完成|待核|
-|[浙江](https://liuzhanrui30-boop.github.io/china-atlas/region/zj/)|西湖、龙井村、天一阁|浙江省博物馆|茶山和杭州一起玩，宁波另排一天。|完成|待核|
-|[香港](https://liuzhanrui30-boop.github.io/china-atlas/region/hk/)|天星小輪、山頂環迴步行徑、九龍街市|香港藝術館|先看能见度再上山，渡轮与九龙漫步串联。|完成|待核|
-|[澳门](https://liuzhanrui30-boop.github.io/china-atlas/region/mo/)|議事亭前地、媽閣廟、路環村|澳門博物館|半岛景点集中走，路环另留半天。|完成|待核|
-|[台湾](https://liuzhanrui30-boop.github.io/china-atlas/region/tw/)|台北夜市、台南古蹟、阿里山|國立故宮博物院|台北或台南选一处为基地，阿里山另排接驳。|完成|待核|
+|地区|起始月日 · 天数|逐日安排|住宿片区 × 晚数|当地估算|其他可选|关键提醒|
+|---|---|---|---|---|---|---|
+|[安徽](https://liuzhanrui30-boop.github.io/china-atlas/journey/ah/)|01-09 · 6 天|抵达汤口 / 黄山风景区 / 汤口 → 屯溪 / 宏村 / 徽州古城 / 从屯溪离开|南大门换乘区 × 2、屯溪老街 × 3|CNY 3385–8395|中国徽州文化博物馆|黄山北是火车站。先安排到汤口的接驳，再查下山索道末班时间。|
+|[北京](https://liuzhanrui30-boop.github.io/china-atlas/journey/bj/)|01-09 · 4 天|什刹海 / 故宫博物院 / 慕田峪长城 / 从北京离开|东城地铁沿线 × 3|CNY 2399–5378|首都博物馆|先看故宫开放日，从南侧前往午门，为入场查验留出时间。|
+|[重庆](https://liuzhanrui30-boop.github.io/china-atlas/journey/cq/)|01-09 · 3 天|李子坝站 + 两江交汇 / 大足石刻 / 从重庆离开|解放碑临街入口附近 × 2|CNY 1430–3530|重庆中国三峡博物馆|同一酒店可能有多层入口，向酒店索取中文下车点和楼层。|
+|[福建](https://liuzhanrui30-boop.github.io/china-atlas/journey/fj/)|01-09 · 4 天|抵达厦门 / 鼓浪屿 / 厦门 → 泉州 / 泉州古城|中山路 × 2、西街 × 1|CNY 1780–4015|南靖土楼、厦门市博物馆|核对船票的往返码头。南靖土楼在福建漳州，与江苏南京相距很远。|
+|[甘肃](https://liuzhanrui30-boop.github.io/china-atlas/journey/gs/)|01-09 · 5 天|抵达敦煌 / 莫高窟 / 鸣沙山 / 敦煌 → 嘉峪关 / 嘉峪关关城|沙州市场 × 3、市中心 × 1|CNY 2613–5608|敦煌市博物馆|莫高窟按票面地点集合，进洞前给电影和接驳留出时间。|
+|[广东](https://liuzhanrui30-boop.github.io/china-atlas/journey/gd/)|01-09 · 3 天|西关 + 广东省博物馆 / 广州 → 深圳 / 深圳湾公园|荔湾地铁沿线 × 1、福田 × 1|CNY 1471–3256|开平碉楼|务必查清出发站。老城住处去广州南站仍需预留较长车程。|
+|[广西](https://liuzhanrui30-boop.github.io/china-atlas/journey/gx/)|01-09 · 4 天|抵达桂林 / 漓江 / 遇龙河 / 从阳朔离开|市中心 × 1、西街周边小巷 × 2|CNY 1945–4354|龙脊梯田、桂林博物馆|查清码头与下船地点。行李不能随船时提前安排寄送或寄存。|
+|[贵州](https://liuzhanrui30-boop.github.io/china-atlas/journey/gz/)|01-10 · 3 天|贵阳老城 / 黄果树瀑布 / 贵州省博物馆|青云路 × 2|CNY 1270–3145|肇兴侗寨|黄果树与肇兴方向不同，换住宿基地再走下一段，别合成一日游。|
+|[海南](https://liuzhanrui30-boop.github.io/china-atlas/journey/hi/)|01-09 · 3 天|骑楼老街 / 海口 → 三亚 / 三亚湾|骑楼老街 × 1、三亚湾 × 1|CNY 1205–2830|万宁海岸、海南省博物馆|用海滩位置反查火车站，下车到酒店可能还要打车。|
+|[河北](https://liuzhanrui30-boop.github.io/china-atlas/journey/he/)|01-09 · 4 天|抵达承德 / 避暑山庄 / 金山岭长城 / 从承德离开|避暑山庄南侧 × 3|CNY 2020–4870|山海关、承德博物馆|上山前存好接车地点，确认下山时司机在哪个入口等。|
+|[黑龙江](https://liuzhanrui30-boop.github.io/china-atlas/journey/hl/)|01-09 · 4 天|中央大街 / 黑龙江省博物馆 / 冰雪大世界 / 从哈尔滨离开|道里中央大街附近 × 3|CNY 1978–3728|五大连池风景区|先看当季冰雪园区公告再付款，开放受限时换成室内行程。|
+|[河南](https://liuzhanrui30-boop.github.io/china-atlas/journey/ha/)|01-10 · 6 天|抵达洛阳 / 龙门石窟 / 洛阳博物馆 / 洛阳 → 开封 / 开封老城 / 从开封离开|老城地铁沿线 × 3、鼓楼周边 × 2|CNY 2735–6405|少林寺|去登封先落实回程车。洛阳龙门站与石窟入口仍有距离。|
+|[湖北](https://liuzhanrui30-boop.github.io/china-atlas/journey/hb/)|01-09 · 5 天|抵达武汉 / 黄鹤楼 + 东湖 / 武汉 → 宜昌 / 长江三峡 / 从宜昌离开|武昌地铁沿线 × 2、沿江大道 × 2|CNY 2375–5705|湖北省博物馆|向船方索取书面上船码头和返程地点，名称相似的航线起点可能不同。|
+|[湖南](https://liuzhanrui30-boop.github.io/china-atlas/journey/hn/)|01-09 · 4 天|长沙夜市 / 长沙 → 武陵源 / 武陵源 / 从武陵源离开|五一广场 × 1、东门附近 × 2|CNY 2002–4455|凤凰古城、湖南博物院|市区索道不是森林公园入口。核对门票入口、首班接驳和下山末班。|
+|[吉林](https://liuzhanrui30-boop.github.io/china-atlas/journey/jl/)|01-09 · 5 天|抵达延吉 / 延吉市场 / 延吉 → 二道白河 / 长白山 / 从二道白河离开|水上市场周边 × 2、北坡集散区 × 2|CNY 2365–5445|伪满皇宫博物院、吉林省博物院|延吉早市请认准参花街新址，订接驳前看清长白山门票的坡向。|
+|[江苏](https://liuzhanrui30-boop.github.io/china-atlas/journey/js/)|01-09 · 4 天|抵达苏州 / 苏州园林 + 苏州博物馆 / 苏州 → 南京 / 南京城墙|姑苏老城 × 2、新街口 × 1|CNY 1825–4070|扬州运河|区分苏州站与苏州北站。苏州博物馆也要核对馆址与日期。|
+|[江西](https://liuzhanrui30-boop.github.io/china-atlas/journey/jx/)|01-09 · 5 天|抵达景德镇 / 陶瓷工坊 / 景德镇 → 婺源 / 婺源古村 / 从婺源离开|陶溪川 × 2、县城 × 2|CNY 2235–5315|三清山、景德镇中国陶瓷博物馆|烧制可能晚于离开日期，付款前确认取件或国际寄送。|
+|[辽宁](https://liuzhanrui30-boop.github.io/china-atlas/journey/ln/)|01-09 · 4 天|抵达沈阳 / 沈阳故宫 / 沈阳 → 大连 / 滨海路|中街 × 2、中山广场 × 1|CNY 1705–4000|鸭绿江畔、辽宁省博物馆|大连滨海路很长，去程发具体观景点，回程约好上车处。|
+|[内蒙古](https://liuzhanrui30-boop.github.io/china-atlas/journey/nm/)|01-10 · 5 天|抵达呼和浩特 / 大召寺 / 内蒙古博物院 / 呼和浩特周边草原 / 从呼和浩特离开|大召附近 × 4|CNY 2430–5930|鄂尔多斯沙漠|先问清报价是否含往返、餐饮和体验，偏远地点提前约好回程。|
+|[宁夏](https://liuzhanrui30-boop.github.io/china-atlas/journey/nx/)|01-09 · 5 天|抵达银川 / 西夏陵 / 银川 → 中卫 / 沙坡头 / 从中卫离开|金凤区 × 2、鼓楼周边 × 2|CNY 2605–6385|贺兰山东麓酒庄、宁夏博物馆|先核对酒庄全名和入口，品鉴前约好返程司机，镇中心定位可能离酒庄很远。|
+|[青海](https://liuzhanrui30-boop.github.io/china-atlas/journey/qh/)|01-09 · 4 天|西宁夜市 / 塔尔寺 / 青海湖 / 从西宁离开|莫家街附近 × 3|CNY 2050–5075|青海省博物馆|明确湖边下车和接客点。出城前查当地天气及道路公告。|
+|[陕西](https://liuzhanrui30-boop.github.io/china-atlas/journey/sn/)|01-09 · 4 天|抵达西安 / 西安城墙 / 秦始皇帝陵博物院 / 从西安离开|钟楼 × 3|CNY 1854–3719|华山、西安博物院|核对华山回程山门与索道，给前往车站的接驳留足时间。|
+|[山东](https://liuzhanrui30-boop.github.io/china-atlas/journey/sd/)|01-09 · 4 天|八大关 / 青岛 → 泰安 / 泰山 / 从泰安离开|八大关附近 × 1、泰山脚下 × 2|CNY 1825–4315|曲阜三孔、青岛市博物馆|每段车票都要区分泰安站和泰山站，叫车前核对登山入口。|
+|[上海](https://liuzhanrui30-boop.github.io/china-atlas/journey/sh/)|01-09 · 3 天|徐汇街区 + 西岸滨江 / 外滩 / 从上海离开|人民广场或静安 × 2|CNY 1416–2916|上海博物馆|上海博物馆有不同馆舍，过江前核对展览和地址。|
+|[山西](https://liuzhanrui30-boop.github.io/china-atlas/journey/sx/)|01-09 · 4 天|抵达大同 / 云冈石窟 / 大同 → 平遥 / 平遥古城|古城内外 × 2、古城门附近 × 1|CNY 1735–4285|应县木塔、大同市博物馆|车票区分平遥站与平遥古城站，古城内住宿还需确认下车点。|
+|[四川](https://liuzhanrui30-boop.github.io/china-atlas/journey/sc/)|01-09 · 4 天|人民公园 / 成都大熊猫繁育研究基地 / 乐山大佛 / 从成都离开|人民公园地铁站附近 × 3|CNY 1835–4120|四川博物院|按熊猫基地的票面选入口。到乐山站前先想好步行下栈道还是坐船远观。|
+|[天津](https://liuzhanrui30-boop.github.io/china-atlas/journey/tj/)|01-09 · 2 天|五大道 + 海河 / 古文化街|小白楼地铁站附近 × 1|CNY 650–1520|天津博物馆|天津站、天津西站和天津南站相距较远。叫车前核对车票上的中文站名。|
+|[西藏](https://liuzhanrui30-boop.github.io/china-atlas/journey/xz/)|01-09 · 3 天|抵达拉萨 / 八廓街 / 布达拉宫|车辆可达的老城外围 × 2|联系旅行社|羊卓雍措、西藏博物馆|外国游客通常需提前办理入藏手续并由旅行社组织出行。付款前按所持护照核实最新要求，湖区设为备选。|
+|[新疆](https://liuzhanrui30-boop.github.io/china-atlas/journey/xj/)|01-09 · 5 天|抵达乌鲁木齐 / 新疆维吾尔自治区博物馆 + 新疆国际大巴扎 / 天山天池 / 乌鲁木齐 → 喀什 / 喀什古城|友好商圈 × 3、古城东门 × 1|CNY 2755–6630|—|比较航班和长途列车。过夜车另留时间，与司机核对用时标准，增加支线前先确认通行要求。|
+|[云南](https://liuzhanrui30-boop.github.io/china-atlas/journey/yn/)|01-09 · 6 天|抵达昆明 / 石林 / 昆明 → 大理 / 洱海 / 大理 → 丽江 / 丽江古城|昆明站地铁沿线 × 2、古城东门 × 2、古城北门外 × 1|CNY 3160–7555|云南省博物馆|大理站在下关，去古城要留接驳时间。提前问丽江住宿方车辆能在哪个路口放行李。|
+|[浙江](https://liuzhanrui30-boop.github.io/china-atlas/journey/zj/)|01-09 · 4 天|西湖 / 龙井村 / 杭州 → 宁波 / 天一阁|龙翔桥地铁站附近 × 2、月湖周边 × 1|CNY 1735–4085|浙江省博物馆|预约后确认博物馆馆区。湖边遇到交通调整时换公交或步行。|
+|[香港](https://liuzhanrui30-boop.github.io/china-atlas/journey/hk/)|01-09 · 3 天|抵达香港 / 天星小輪 + 九龍街市 / 山頂環迴步行徑|尖沙咀港铁站附近 × 2|HKD 2510–5300|香港藝術館|这段从尖沙咀码头出发。回程看清码头，赶尾班船前查服务公告。|
+|[澳门](https://liuzhanrui30-boop.github.io/china-atlas/journey/mo/)|01-09 · 2 天|議事亭前地 + 媽閣廟 / 路環村|议事亭前地附近 × 1|MOP 1230–3010|澳門博物館|外港码头和氹仔码头在不同区域。出发前先对照船票确认码头。|
+|[台湾](https://liuzhanrui30-boop.github.io/china-atlas/journey/tw/)|01-09 · 6 天|抵达台北 / 國立故宮博物院 + 台北夜市 / 台北 → 嘉义 / 阿里山 / 嘉义 → 台南 / 台南古蹟|中山捷运站 × 2、台铁嘉义站附近 × 2、中西区 × 1|TWD 17570–37770|—|高铁嘉义站和台铁嘉义站是两个地方。选对应的上山班车，出发前确认末班下山车。|
 
 ## 调研依据和限制
 
 - [Reddit 来华旅行复盘](https://www.reddit.com/r/travelchina/comments/1owvy8j/5_mistakes_i_made_on_my_first_china_trip/)涉及行程过满、支付准备和调整成本。仅当作问题线索。
 - [YouTube 列车出行主题](https://www.youtube.com/watch?v=5WiusQpibhA)和[出发前应用准备](https://www.youtube.com/watch?v=Er_KM79YCeQ)取自公开标题和描述，未逐帧观看。小红书、X 未取得足够可复核的攻略，Facebook 群组抓取受限。未采集私人资料或复制帖子。
 - [中国政府英文服务指南](https://english.www.gov.cn/2025special/bizexpatsinchina2025)用于复核常见旅行准备主题。[全国博物馆名录](https://app.gjzwfw.gov.cn/jmopen/webapp/html5/gjwwjqgbwgmlcxpc/index.html)可供后续逐馆复核。[徽州文化博物馆资料](https://you.ctrip.com/sight/huangshancity120061/5063393.html)用于名称校正。
-- 内容主要来自项目已有攻略和本轮编辑建议。测试覆盖 84 项自动化检查、34 个地区页面及安徽路线替换、刷新恢复、中文出示和山西搜索。未做所有跨城组合、真实订票、万人压力或原生真机验收。
+- [各点资料与地图依据](src/regionLocations.json)和[场馆说明](src/regionAccess.json)记录对应来源。以发布时能查到的场馆和政府公告为先，部分辅助信息来自当地媒体。示例见[首都博物馆公告](https://www.capitalmuseum.org.cn/news/cbb64af0464d4738bca4ef6b1930497c)、[沈阳冬季分馆安排](https://www.shenyang.gov.cn/zwgk/zwdt/bxgz/202610/t20261014_5102851.html)、[苏州博物馆预约](https://english.suzhou.gov.cn/szsenglish/News/202606/90d39ca8cca84d409d08a0c233d0b10c.shtml)。
+- 行前信息可复核[铁路购票](https://www.12306.cn/en/faq.html?item=1)、[移动支付](https://english.shanghai.gov.cn/en-Individuals-BankingandPayments-Payments/20260920/4fc94c2f0e6b47e7939969415e5feb04.html)、[香港交通](https://www.discoverhongkong.com/eng/plan/traveller-info/getting-around.html)、[澳门交通](https://www.macaotourism.gov.mo/en/travelessential/before-you-travel/local-transportation)、[阿里山交通](https://www.ali-nsa.net/en/traffic/transport)及[西藏出行提示](https://www.gov.uk/foreign-travel-advice/china/regional-risks)。
+- [排程测试](tests/regionalPlans.test.ts)覆盖 34 区各 64 种非空顺序，共 2,176 种。逐项检查加休息日、酒店晚数和地图交互范围。[浏览器测试](tests/region-browser.mjs)覆盖 34 个地区 × 3 个视口，点击 408 次游览点，并检查导航、住宿日期和清单恢复。详情见[服务验收](LIVE-SERVICES.md)。
 

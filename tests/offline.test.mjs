@@ -52,6 +52,18 @@ test('an image is retried at most once, then cached only after real recovery',as
   assert.ok(d.media.has(photo));
 });
 
+test('concurrent map and guide views share a photo retry and have separately readable responses',async()=>{
+  const d=device(error(),art());
+  const reads=await Promise.all([d.read(photo),d.read(photo),d.read(photo)]);
+  assert.deepEqual(await Promise.all(reads.map(r=>r.text())),['JPEG','JPEG','JPEG']);
+  assert.equal(d.calls(),2);
+  const weak=device(error(),error(),art());
+  assert.deepEqual(await Promise.all([weak.read(photo),weak.read(photo)]),['ART','ART']);
+  assert.equal(weak.media.size,0);
+  assert.equal(await (await weak.read(photo)).text(),'JPEG');
+  assert.equal(weak.calls(),3);
+});
+
 test('a repeated upstream outage returns artwork without overwriting a later successful response',async()=>{
   const d=device(error(),error(),art());
   assert.equal(await d.read(photo),'ART');

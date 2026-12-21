@@ -1,6 +1,6 @@
 import {randomBytes,createHash} from 'node:crypto';
 import {require as load} from 'tsx/cjs/api';
-const {readSharedTrip,tripCode}=load('../src/transfer.ts',import.meta.url);
+const {canonicalTeamCode}=load('../src/teamRoute.ts',import.meta.url);
 const {places}=load('../src/catalog.ts',import.meta.url);
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const key=()=>randomBytes(32).toString('hex');
@@ -48,9 +48,9 @@ export function handleSync(db,body) {
     return {invite:fresh};
   }
   if(action==='push'){
-    const trip=typeof code==='string'&&readSharedTrip(code,places);
-    if(!trip||!Number.isInteger(revision)||body.room!==hash(room))throw Error('invalid');
-    if(!run('UPDATE atlas_rooms SET revision=revision+1,code=? WHERE id=? AND revision=?',tripCode(trip),room,revision).changes)throw Error('conflict');
+    const payload=canonicalTeamCode(code,places);
+    if(!payload||!Number.isInteger(revision)||body.room!==hash(room))throw Error('invalid');
+    if(!run('UPDATE atlas_rooms SET revision=revision+1,code=? WHERE id=? AND revision=?',payload,room,revision).changes)throw Error('conflict');
   }
   const result=get('SELECT revision,code FROM atlas_rooms WHERE id=?',room);
   return {...result,owner:room===id,room:hash(room)};

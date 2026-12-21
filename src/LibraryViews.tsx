@@ -3,7 +3,9 @@ import {useLanguage,useTranslate} from './language';
 import {routeCover} from './RoutesPage';
 import {findRoute} from './routeGuide';
 import {type AppRoute} from './router';
-import {lookupPage,type TravelLibrary} from './travelLibrary';
+import {regionalGuide} from './regionPlan';
+import {images} from './regionMedia';
+import {savedRegion,lookupPage,type TravelLibrary} from './travelLibrary';
 import {Button,common,GroupedList,IconButton,ListRow,Sheet,T} from './ui';
 
 export function RecentPages({library,onClose,change,goto}:{
@@ -36,10 +38,22 @@ export function SavedRoutes({ids,goto,remove}:{
   ids:string[];goto:(route:AppRoute)=>void;remove:(slug:string)=>void;
 }){
   const t=useTranslate();
+  const zh=useLanguage()==='zh';
   if(!ids.length)return null;
   return <View style={common.stack}>
     <T kind="card">Saved routes</T>
     <GroupedList>{ids.map(id=>{
+      const area=savedRegion(id);
+      if(area){
+        const {region,data}=regionalGuide(area);
+        const title=zh?region.chinese:region.name;
+        return <View key={id} style={[common.row,{paddingRight:9,gap:1}]}>
+          <View style={{flex:1}}><ListRow title={title} subtitle={zh?data.titleZh:data.title}
+            leading={<Image source={images[area+'0']!.source} style={{width:50,height:50,borderRadius:13}}/>}
+            onPress={()=>goto({name:'journey',id:area})}/></View>
+          <IconButton round name="heart" selected label={t('Unsave route')+' · '+title} onPress={()=>remove(id)}/>
+        </View>;
+      }
       const item=findRoute(id);
       return item&&<View key={id} style={[common.row,{paddingRight:9,gap:1}]}>
         <View style={{flex:1}}><ListRow title={item.name} subtitle={item.days+' '+t('days')}

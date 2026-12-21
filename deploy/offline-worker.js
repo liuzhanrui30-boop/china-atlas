@@ -22,6 +22,21 @@ self.addEventListener('activate', event => event.waitUntil((async()=>{
   }
   await self.clients.claim();
 })()));
+// The same cover can appear as a hero and a thumbnail on one screen.
+// Share the network work, including a single retry, across all waiting views.
+const pendingImages=new Map();
+async function fetchImage(request,path,cache){
+  try{
+    let response=await fetch(request);
+    if(temporary.has(response.status)&&!response.headers.has('Retry-After')){
+      await new Promise(resolve=>setTimeout(resolve,400));
+      response=await fetch(request,{cache:'reload'});
+    }
+    if(!response.ok||!/^image\/(jpeg|png|webp)/i.test(response.headers.get('Content-Type')||''))return;
+    await cache.put(path,response.clone()).catch(()=>{});
+    return response;
+  }catch{/* Keep the fallback out of the photo cache. */}
+}
 self.addEventListener('fetch', event=>{
   const request=event.request, url=new URL(request.url), path=url.pathname;
   if(request.method!=='GET'||url.origin!==self.location.origin||!path.startsWith(root))return;
@@ -44,20 +59,11 @@ self.addEventListener('fetch', event=>{
     const cache=await caches.open(media?photoKey:key);
     const cached=await cache.match(path);
     if(cached)return cached;
-    try{
-      let response=await fetch(request);
-      if(!media)return response;
-      // Only retry static images. Respect explicit backoff, and never cache the substitute.
-      if(temporary.has(response.status)&&!response.headers.has('Retry-After')){
-        await new Promise(resolve=>setTimeout(resolve,400));
-        response=await fetch(request,{cache:'reload'});
-      }
-      if(!response.ok||!/^image\/(jpeg|png|webp)/i.test(response.headers.get('Content-Type')||''))return localImage();
-      const copy=response.clone();
-      event.waitUntil(cache.put(path,copy).catch(()=>{}));
-      return response;
-    }catch{
-      return media?localImage():Response.error();
+    if(!media)return fetch(request).catch(()=>Response.error());
+    if(!pendingImages.has(path)){
+      pendingImages.set(path,fetchImage(request,path,cache).finally(()=>pendingImages.delete(path)));
     }
+    const result=await pendingImages.get(path);
+    return result?result.clone():localImage();
   })());
 });

@@ -177,7 +177,9 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
   artwork?: ReactNode;
   title: string; eyebrow?: string; subtitle?: string; rawSubtitle?: boolean; image?: ImageSourcePropType; imageLabel?: string; onBack: () => void; actions?: ReactNode;
 }) {
-  const compact = useWindowDimensions().width < 820;
+  const {width}=useWindowDimensions();
+  const compact=width<820;
+  const fitTitle=compact&&(title.length>21||(/[\u3400-\u9fff]/.test(title)&&title.length>(width<370?7:9)));
   return <View style={[product.hero, eyebrow?{minHeight:compact?228:304}:{height:image||artwork?(compact?213:298):184}]}>
     {artwork}
     {image && <Image source={image} accessibilityLabel={imageLabel} accessible={!!imageLabel}
@@ -198,7 +200,7 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
     </View>
     <View style={product.heroText} pointerEvents="none">
       {!!eyebrow&&<T raw kind="label" style={{color:'#fff',fontSize:14,lineHeight:20}}>{eyebrow}</T>}
-      <T kind="title" style={{ color: palette.paper, ...(compact && title.length>21?{fontSize:25,lineHeight:29,letterSpacing:-.45}:{}) }}>{title}</T>
+      <T kind="title" style={{ color: palette.paper, ...(fitTitle?{fontSize:25,lineHeight:29,letterSpacing:-.45}:{}) }}>{title}</T>
       {!!subtitle && <T raw={rawSubtitle} style={{ color: palette.paper,...(eyebrow?{fontSize:15,lineHeight:21,fontWeight:'500' as const}:{}) }}>{subtitle}</T>}
     </View>
   </View>;

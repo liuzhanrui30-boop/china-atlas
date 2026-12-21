@@ -1,0 +1,954 @@
+{
+  "ah0": {
+    "label": "Huangshan",
+    "lon": 118.1667,
+    "lat": 30.125,
+    "source": "Q36034",
+    "url": "https://wap.huangshan.com.cn/detail/strategy/fjqlyzx"
+  },
+  "ah1": {
+    "label": "Hongcun",
+    "lon": 117.9817,
+    "lat": 30.0036,
+    "source": "Q4008",
+    "url": "https://whc.unesco.org/en/list/1002"
+  },
+  "ah2": {
+    "label": "Huizhou",
+    "lon": 118.422,
+    "lat": 29.8697,
+    "source": "Q1197997",
+    "url": "https://govt.chinadaily.com.cn/s/201812/19/WS65015e54498ed2d7b7e9aed8/ancient-huizhou-culture-tourist-zone.html"
+  },
+  "ah3": {
+    "label": "Huizhou Museum",
+    "lon": 118.2692,
+    "lat": 29.7204,
+    "source": "Q48894790",
+    "url": "https://govt.chinadaily.com.cn/s/201811/29/WS5bff3f42498eefb3fe46d63c/china-huizhou-culture-museum.html"
+  },
+  "bj0": {
+    "label": "Forbidden City",
+    "lon": 116.3908,
+    "lat": 39.9158,
+    "source": "Q80290",
+    "url": "https://intl.dpm.org.cn/visit"
+  },
+  "bj1": {
+    "label": "Shichahai",
+    "lon": 116.3871,
+    "lat": 39.938,
+    "source": "Q1136851",
+    "url": "https://english.beijing.gov.cn/consuminginbeijing/mostpopular/202605/t20260512_4646918.html"
+  },
+  "bj2": {
+    "label": "Mutianyu",
+    "lon": 116.5619,
+    "lat": 40.438,
+    "source": "Q212610",
+    "url": "https://www.mutianyugreatwall.com/cndetailcon3449"
+  },
+  "bj3": {
+    "label": "Capital Museum",
+    "lon": 116.336,
+    "lat": 39.905,
+    "source": "Q1189666",
+    "url": "https://english.beijing.gov.cn/travellinginbeijing/museums/202603/t20260323_4563790.html"
+  },
+  "cq0": {
+    "label": "Chaotianmen",
+    "lon": 106.5841,
+    "lat": 29.5698,
+    "source": "Q11092528",
+    "url": "https://govt.chinadaily.com.cn/s/201906/17/WS5d1ef636498e054923eaf8e4/72-hours-in-chongqing_3.html"
+  },
+  "cq1": {
+    "label": "Liziba",
+    "lon": 106.5338,
+    "lat": 29.5556,
+    "source": "Q11095941",
+    "url": "https://govt.chinadaily.com.cn/s/202606/15/WS6a3a25de498e23165e07033e/chongqings-liziba-station-is-on-everyones-must-eat-list.html"
+  },
+  "cq2": {
+    "label": "Dazu",
+    "lon": 105.7069,
+    "lat": 29.7133,
+    "source": "Q651278",
+    "url": "https://whc.unesco.org/en/list/912"
+  },
+  "cq3": {
+    "label": "Three Gorges",
+    "lon": 106.547,
+    "lat": 29.5649,
+    "source": "Q10872783",
+    "url": "https://govt.chinadaily.com.cn/a/201812/17/WS5ceb9f70498e079e68021bf5.html"
+  },
+  "fj0": {
+    "label": "Ferry to Gulangyu",
+    "lon": 118.0701,
+    "lat": 24.4851,
+    "source": "Q116234512",
+    "url": "https://m.xmferry.com/xwdt/wshlk/wlgpp/"
+  },
+  "fj1": {
+    "label": "Tulou",
+    "lon": 117.055,
+    "lat": 24.5872,
+    "source": "Q7800231",
+    "url": "https://whc.unesco.org/en/list/1113/"
+  },
+  "fj2": {
+    "label": "Quanzhou",
+    "lon": 118.581,
+    "lat": 24.9172,
+    "source": "Q1721819",
+    "url": "https://www.quanzhou.gov.cn/hdzsk/wlj/202402/t20240204_3003001.htm"
+  },
+  "fj3": {
+    "label": "Xiamen Museum",
+    "lon": 118.1042,
+    "lat": 24.4942,
+    "source": "Q133962675",
+    "url": "https://www.fujian.gov.cn/english/cultureandtravel/attractions/202503/t20250311_6777625.htm"
+  },
+  "gs0": {
+    "label": "Mogao",
+    "lon": 94.8042,
+    "lat": 40.0372,
+    "source": "Q43286",
+    "url": "https://www.dha.ac.cn/info/1020/7498.htm"
+  },
+  "gs1": {
+    "label": "Crescent Lake",
+    "lon": 94.6694,
+    "lat": 40.0867,
+    "source": "Q1428520",
+    "url": "https://govt.chinadaily.com.cn/s/202512/26/WS694dfdb1498e368550339531/mingsha-mountain-and-new-moon-pool.html"
+  },
+  "gs2": {
+    "label": "Jiayu Pass",
+    "lon": 98.2162,
+    "lat": 39.8015,
+    "source": "Q1193122",
+    "url": "https://govt.chinadaily.com.cn/a/201812/17/WS5c170f80498ee2f0291e3e6c.html"
+  },
+  "gs3": {
+    "label": "Dunhuang Museum",
+    "lon": 94.6604,
+    "lat": 40.1286,
+    "source": "Q5315277",
+    "url": "https://www.dhbwg.org.cn/"
+  },
+  "gd0": {
+    "label": "Xiguan",
+    "lon": 113.2326,
+    "lat": 23.118,
+    "source": "Q63925707",
+    "url": "https://www.lw.gov.cn/zwgkk/gzjg/qjdbsc/dbj/hldb/content/mpost_9052456.html"
+  },
+  "gd1": {
+    "label": "Shenzhen Bay",
+    "lon": 113.9581,
+    "lat": 22.522,
+    "source": "Q20716864",
+    "url": "https://govt.chinadaily.com.cn/s/201901/09/WS5c358e7d498e27e33802ac8d/shenzhen-bay-park.html"
+  },
+  "gd2": {
+    "label": "Kaiping",
+    "lon": 112.5791,
+    "lat": 22.3732,
+    "source": "Q65965432",
+    "url": "https://www.jiangmen.gov.cn/newzjqx/lyzy/lyjd/dl/content/post_3545728.html"
+  },
+  "gd3": {
+    "label": "Guangdong Museum",
+    "lon": 113.3214,
+    "lat": 23.1172,
+    "source": "Q5613636",
+    "url": "https://govt.chinadaily.com.cn/s/202501/22/WS6790b87a498eec7e1f72df5f/guangdong-museum.html"
+  },
+  "gx0": {
+    "label": "Li River pier",
+    "lon": 110.43,
+    "lat": 25.15,
+    "source": "area",
+    "url": "https://www.lijiangriver.com.cn/page/article/ylxl.ljjhy"
+  },
+  "gx1": {
+    "label": "Yulong River",
+    "lon": 110.507,
+    "lat": 24.7725,
+    "source": "Q8060995",
+    "url": "https://govt.chinadaily.com.cn/s/201809/17/WS5cad51d2498e079e6801cffa/a-3-day-trip-in-guilin.html"
+  },
+  "gx2": {
+    "label": "Longji",
+    "lon": 110.1333,
+    "lat": 25.755,
+    "source": "Q3388704",
+    "url": "https://govt.chinadaily.com.cn/s/202303/21/WS66b189e8498ed2d7b7eb5f15/longji-rice-terrace_1.html"
+  },
+  "gx3": {
+    "label": "Guilin Museum",
+    "lon": 110.1607,
+    "lat": 25.2482,
+    "source": "Q11111552",
+    "url": "https://govt.chinadaily.com.cn/s/202102/25/WS66b1be39498ed2d7b7eb5fb4/guilin-museum.html"
+  },
+  "gz0": {
+    "label": "Huangguoshu",
+    "lon": 105.666,
+    "lat": 25.992,
+    "source": "Q38432",
+    "url": "https://www.eguizhou.gov.cn/2021-04/06/c_331644.htm"
+  },
+  "gz1": {
+    "label": "Zhaoxing",
+    "lon": 109.1749,
+    "lat": 25.9098,
+    "source": "Q14174745",
+    "url": "https://zhuanti.mct.gov.cn/xczgshsh2023/syxj/detail_shi/3822.html"
+  },
+  "gz2": {
+    "label": "Qingyun",
+    "lon": 106.71,
+    "lat": 26.56,
+    "source": "area",
+    "url": "https://www.eguizhou.gov.cn/guiyang/2025-01/24/c_1067037.htm"
+  },
+  "gz3": {
+    "label": "Guizhou Museum",
+    "lon": 106.6392,
+    "lat": 26.6507,
+    "source": "Q19853749",
+    "url": "https://govt.chinadaily.com.cn/s/202104/09/WS60700018498e7a02c6f6aa2a/guizhou-provincial-museum.html"
+  },
+  "hi0": {
+    "label": "Sanya Bay",
+    "lon": 109.4501,
+    "lat": 18.258,
+    "source": "Q7420780",
+    "url": "https://govt.chinadaily.com.cn/s/202112/01/WS61a72472498e6a12c121a7f3/coconut-dream-corridor-in-sanya.html"
+  },
+  "hi1": {
+    "label": "Qilou",
+    "lon": 110.3393,
+    "lat": 20.0443,
+    "source": "Q12053207",
+    "url": "https://govt.chinadaily.com.cn/a/201801/16/WS5b9217ca498ea626bcc56899.html"
+  },
+  "hi2": {
+    "label": "Riyue Bay",
+    "lon": 110.212,
+    "lat": 18.548,
+    "source": "Q16900903",
+    "url": "https://govt.chinadaily.com.cn/s/202605/30/WS6a1ae950498e36855033cf0d/intl-guests-laud-wannins-perfect-surfing-area.html"
+  },
+  "hi3": {
+    "label": "Hainan Museum",
+    "lon": 110.3747,
+    "lat": 20.0175,
+    "source": "Q11150077",
+    "url": "https://www.hainanmuseum.org/hnbwgcms/info/2851"
+  },
+  "he0": {
+    "label": "Mountain Resort",
+    "lon": 117.9375,
+    "lat": 40.9875,
+    "source": "Q1046818",
+    "url": "https://whc.unesco.org/en/list/703"
+  },
+  "he1": {
+    "label": "Jinshanling",
+    "lon": 117.2508,
+    "lat": 40.6788,
+    "source": "Q1689619",
+    "url": "https://govt.chinadaily.com.cn/s/202012/28/WS5fe9937a498eaba5051be1be/jinshanling-great-wall-scenic-area-hebei-province.html"
+  },
+  "he2": {
+    "label": "Shanhai Pass",
+    "lon": 119.7536,
+    "lat": 40.0092,
+    "source": "Q1048381",
+    "url": "https://govt.chinadaily.com.cn/s/201812/19/WS5ce75af4498e079e6802191f/shanhaiguan-pass-qinhuangdao.html"
+  },
+  "he3": {
+    "label": "Chengde Museum",
+    "lon": 117.94,
+    "lat": 41.01,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/s/202207/29/WS62e37fa2498ea2749279fa1e/the-lives-of-qing-dynasty-court-ladies-are-presented-in-hebei-exhibit.html"
+  },
+  "hl0": {
+    "label": "Central Street",
+    "lon": 126.6135,
+    "lat": 45.7698,
+    "source": "Q10875064",
+    "url": "https://govt.chinadaily.com.cn/s/201711/24/WS5b784019498e855160e8cb5f/central-avenue.html"
+  },
+  "hl1": {
+    "label": "Ice & Snow",
+    "lon": 126.5564,
+    "lat": 45.7779,
+    "source": "Q10895490",
+    "url": "https://ice.hrbicesnow.com/"
+  },
+  "hl2": {
+    "label": "Wudalianchi",
+    "lon": 126.15,
+    "lat": 48.72,
+    "source": "area",
+    "url": "https://www.hlj.gov.cn/hlj/c108519/202503/c00_31464378.shtml"
+  },
+  "hl3": {
+    "label": "Heilongjiang",
+    "lon": 126.6347,
+    "lat": 45.7556,
+    "source": "Q4306446",
+    "url": "https://govt.chinadaily.com.cn/s/201811/30/WS5ce75ae6498e079e6802191c/museum-of-heilongjiang-province.html"
+  },
+  "ha0": {
+    "label": "Longmen",
+    "lon": 112.4697,
+    "lat": 34.5556,
+    "source": "Q273834",
+    "url": "https://whc.unesco.org/en/list/1003"
+  },
+  "ha1": {
+    "label": "Shaolin",
+    "lon": 112.9357,
+    "lat": 34.5071,
+    "source": "Q232771",
+    "url": "https://www.zhengzhou.gov.cn/view42204/6498142.jhtml"
+  },
+  "ha2": {
+    "label": "Kaifeng",
+    "lon": 114.35,
+    "lat": 34.8,
+    "source": "area",
+    "url": "https://www.gulou.gov.cn/kfsglqwz/c00172/pc/content/content_1889528371517788160.html"
+  },
+  "ha3": {
+    "label": "Luoyang Museum",
+    "lon": 112.4456,
+    "lat": 34.6443,
+    "source": "Q3431632",
+    "url": "https://www.lymuseum.cn/index.php?c=category&id=17&type=traffic"
+  },
+  "hb0": {
+    "label": "East Lake",
+    "lon": 114.3833,
+    "lat": 30.5667,
+    "source": "Q845631",
+    "url": "https://www.whdonghu.gov.cn/zwgk_6255/xxgkml/gysyjs/lyly/202312/t20231220_2324715.shtml"
+  },
+  "hb1": {
+    "label": "Yellow Crane",
+    "lon": 114.2969,
+    "lat": 30.5469,
+    "source": "Q462372",
+    "url": "https://www.wuchang.gov.cn/zwgk_37/fdzdgknr/shgysy/ly/202209/t20220930_2050896.html"
+  },
+  "hb2": {
+    "label": "Yichang pier",
+    "lon": 111.3,
+    "lat": 30.68,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/s/201812/19/WS5d0c397b498e12256565e4d0/three-gorges-dam-qu-yuans-hometown-yichang.html"
+  },
+  "hb3": {
+    "label": "Hubei Museum",
+    "lon": 114.3589,
+    "lat": 30.5639,
+    "source": "Q4391403",
+    "url": "https://www.hbww.org.cn/fuwu/index.html"
+  },
+  "hn0": {
+    "label": "Wulingyuan",
+    "lon": 110.4667,
+    "lat": 29.3456,
+    "source": "Q4187",
+    "url": "https://whc.unesco.org/en/list/640/"
+  },
+  "hn1": {
+    "label": "Pozi Street",
+    "lon": 112.9671,
+    "lat": 28.1954,
+    "source": "Q10928761",
+    "url": "https://govt.chinadaily.com.cn/s/201804/04/WS5ce760a4498e079e6802198a/huogongdian-temple-of-fire-god-restaurant.html"
+  },
+  "hn2": {
+    "label": "Fenghuang",
+    "lon": 109.6,
+    "lat": 27.9525,
+    "source": "Q132776323",
+    "url": "https://govt.chinadaily.com.cn/s/201809/03/WS5b8c9956498ea626bcc5670a/72-hours-in-hunan_3.html"
+  },
+  "hn3": {
+    "label": "Hunan Museum",
+    "lon": 112.9878,
+    "lat": 28.2153,
+    "source": "Q5942029",
+    "url": "https://yuyues.hnmuseum.com/w/home"
+  },
+  "jl0": {
+    "label": "Changbai",
+    "lon": 128.057,
+    "lat": 42.006,
+    "source": "Q714023",
+    "url": "https://www.mct.gov.cn/whzx/qgwhxxlb/jl/202108/t20210810_927048.htm"
+  },
+  "jl1": {
+    "label": "Yanji market",
+    "lon": 129.5,
+    "lat": 42.92,
+    "source": "area",
+    "url": "https://whhlyt.jl.gov.cn/ztzl/jlslyxlhxj/gdxl/ybz/yjs/202506/t20250625_9264370.html"
+  },
+  "jl2": {
+    "label": "Puyi’s Palace",
+    "lon": 125.3422,
+    "lat": 43.9036,
+    "source": "Q83332",
+    "url": "https://whhlyt.jl.gov.cn/ggfw/whcg/bwg/201406/t20140604_3108002.html"
+  },
+  "jl3": {
+    "label": "Jilin Museum",
+    "lon": 125.426,
+    "lat": 43.766,
+    "source": "Q18111051",
+    "url": "https://www.jlmuseum.cn/"
+  },
+  "js0": {
+    "label": "Zhuozheng Garden",
+    "lon": 120.6244,
+    "lat": 31.3258,
+    "source": "Q1076650",
+    "url": "https://visitsz.wglj.suzhou.com.cn/en/world-heritage-detail.aspx?id=1"
+  },
+  "js1": {
+    "label": "Nanjing Wall",
+    "lon": 118.7764,
+    "lat": 32.0145,
+    "source": "Q3274892",
+    "url": "https://govt.chinadaily.com.cn/s/202502/27/WS67c02fa0498eec7e1f73071e/nanjing-city-wall-museum.html"
+  },
+  "js2": {
+    "label": "Dongguan St.",
+    "lon": 119.4406,
+    "lat": 32.3997,
+    "source": "Q5295703",
+    "url": "https://govt.chinadaily.com.cn/s/201711/28/WS5b78415e498e855160e8cc2e/dongguan-street.html"
+  },
+  "js3": {
+    "label": "Suzhou Museum",
+    "lon": 120.6235,
+    "lat": 31.3251,
+    "source": "Q998042",
+    "url": "https://govt.chinadaily.com.cn/topics/cultureandarts/suzhoumuseum"
+  },
+  "jx0": {
+    "label": "Taoxichuan",
+    "lon": 117.23,
+    "lat": 29.3,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/s/202605/08/WS69fda0dd498e36855033c63a/ancient-porcelain-capital-molding-bright-future_2.html"
+  },
+  "jx1": {
+    "label": "Huangling",
+    "lon": 118.11,
+    "lat": 29.32,
+    "source": "area",
+    "url": "https://jdz.gov.cn/zwzx/gggs/t1089159.shtml"
+  },
+  "jx2": {
+    "label": "Sanqingshan",
+    "lon": 118.0519,
+    "lat": 28.9519,
+    "source": "Q873358",
+    "url": "https://whc.unesco.org/en/list/1292"
+  },
+  "jx3": {
+    "label": "Ceramics Museum",
+    "lon": 117.17,
+    "lat": 29.29,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/s/202104/15/WS64487df3498ea274927b8fc6/jingdezhen-china-ceramics-museum.html"
+  },
+  "ln0": {
+    "label": "Mukden Palace",
+    "lon": 123.45,
+    "lat": 41.7958,
+    "source": "Q852429",
+    "url": "https://whly.ln.gov.cn/whly/wlzt/sjly/ajjq/2026031617080553830/index.shtml"
+  },
+  "ln1": {
+    "label": "Binhai Road",
+    "lon": 121.66,
+    "lat": 38.86,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/s/202308/04/WS64ccc628498ea274927c7013/wandering-in-dalian-binhai-road.html"
+  },
+  "ln2": {
+    "label": "Yalu River",
+    "lon": 124.3893,
+    "lat": 40.1162,
+    "source": "Q11174479",
+    "url": "https://whly.ln.gov.cn/whly/wlzt/sjly/ajjq/2025120115505128051/index.shtml"
+  },
+  "ln3": {
+    "label": "Liaoning Museum",
+    "lon": 123.4544,
+    "lat": 41.6758,
+    "source": "Q3330767",
+    "url": "https://zhuanti.mct.gov.cn/lnsbwg2022.html"
+  },
+  "nm0": {
+    "label": "Dazhao",
+    "lon": 111.6479,
+    "lat": 40.7988,
+    "source": "Q1179294",
+    "url": "https://govt.chinadaily.com.cn/s/201712/08/WS5b78479f498e855160e8d01b/dazhao-temple.html"
+  },
+  "nm1": {
+    "label": "Xilamuren",
+    "lon": 111.2291,
+    "lat": 41.3238,
+    "source": "Q11059860",
+    "url": "https://govt.chinadaily.com.cn/s/202110/28/WS617a63bb498e6a12c12072b9/xilamuren-grasslands.html"
+  },
+  "nm2": {
+    "label": "Xiangshawan",
+    "lon": 109.9552,
+    "lat": 40.2433,
+    "source": "Q42310009",
+    "url": "https://govt.chinadaily.com.cn/s/201812/14/WS5c136c7e498ee2f0291e3dc4/resonant-sand-bay-ordos.html"
+  },
+  "nm3": {
+    "label": "Inner Mongolia",
+    "lon": 111.77,
+    "lat": 40.84,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/s/201712/08/WS5cda60e7498e079e68020cb4/inner-mongolia-museum.html"
+  },
+  "nx0": {
+    "label": "Xixia Tombs",
+    "lon": 105.9872,
+    "lat": 38.435,
+    "source": "Q1069411",
+    "url": "https://whc.unesco.org/en/list/1736"
+  },
+  "nx1": {
+    "label": "Wine country",
+    "lon": 106.0669,
+    "lat": 38.6275,
+    "source": "Q14053711",
+    "url": "https://govt.chinadaily.com.cn/s/202501/07/WS677c970b498eec7e1f72c92c/ningxia-unveils-5-ich-tourism-routes-for-spring-festival.html"
+  },
+  "nx2": {
+    "label": "Shapotou",
+    "lon": 104.9933,
+    "lat": 37.4641,
+    "source": "Q10872579",
+    "url": "https://govt.chinadaily.com.cn/s/202407/11/WS668f84ea498ed2d7b7eb2c70/zhongwei-desert-yellow-river-shapotou-tourist-resort-ningxia-hui-autonomous-region.html"
+  },
+  "nx3": {
+    "label": "Ningxia Museum",
+    "lon": 106.2307,
+    "lat": 38.4845,
+    "source": "Q27490888",
+    "url": "https://govt.chinadaily.com.cn/s/202005/18/WS5ec1f280498ede88abf83bb7/general-history-of-ningxia.html"
+  },
+  "qh0": {
+    "label": "Qinghai Lake",
+    "lon": 100.49,
+    "lat": 36.58,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/s/201812/17/WS5d1ec26c498e054923eaf8c4/qinghai-lake-qinghai-province.html"
+  },
+  "qh1": {
+    "label": "Kumbum",
+    "lon": 101.5671,
+    "lat": 36.4901,
+    "source": "Q1791988",
+    "url": "https://huangzhong.gov.cn/html/y/5820.html"
+  },
+  "qh2": {
+    "label": "Mojia Street",
+    "lon": 101.78,
+    "lat": 36.62,
+    "source": "area",
+    "url": "https://govt.chinadaily.com.cn/regional/qinghai/shopping"
+  },
+  "qh3": {
+    "label": "Qinghai Museum",
+    "lon": 101.7542,
+    "lat": 36.6303,
+    "source": "Q30947412",
+    "url": "https://jtyst.qinghai.gov.cn/jtyst/2021-10/27/article_2022121414562563087.html"
+  },
+  "sn0": {
+    "label": "Terracotta Army",
+    "lon": 109.2731,
+    "lat": 34.385,
+    "source": "Q47672",
+    "url": "https://www.bmy.com.cn/jingtai/bmyweb/ticketing.html"
+  },
+  "sn1": {
+    "label": "Xi’an Wall",
+    "lon": 108.9424,
+    "lat": 34.2531,
+    "source": "Q11131546",
+    "url": "https://govt.chinadaily.com.cn/s/202108/06/WS610cfe9d498e6a12c12041cc/xian-city-wall-and-beilin-museum-historical-and-cultural-scenic-area.html"
+  },
+  "sn2": {
+    "label": "Mount Hua",
+    "lon": 110.0833,
+    "lat": 34.4833,
+    "source": "Q112568",
+    "url": "https://govt.chinadaily.com.cn/s/201812/17/WS5ce7808b498e079e680219b3/huashan-mountain-weinan.html"
+  },
+  "sn3": {
+    "label": "Xi’an Museum",
+    "lon": 108.936,
+    "lat": 34.239,
+    "source": "Q15928831",
+    "url": "https://www.xabwy.com/index.html"
+  },
+  "sd0": {
+    "label": "Badaguan",
+    "lon": 120.3483,
+    "lat": 36.0499,
+    "source": "Q4837047",
+    "url": "https://govt.chinadaily.com.cn/s/201712/15/WS5cd906e1498e079e68020237/badaguan-scenic-area.html"
+  },
+  "sd1": {
+    "label": "Qufu",
+    "lon": 116.984,
+    "lat": 35.5967,
+    "source": "Q339822",
+    "url": "https://www.jining.gov.cn/art/2020/12/14/art_65755_2711952.html"
+  },
+  "sd2": {
+    "label": "Mount Tai",
+    "lon": 117.1,
+    "lat": 36.2667,
+    "source": "Q216059",
+    "url": "https://whc.unesco.org/en/list/437/"
+  },
+  "sd3": {
+    "label": "Qingdao Museum",
+    "lon": 120.4682,
+    "lat": 36.1014,
+    "source": "Q15908494",
+    "url": "https://www.qingdaomuseum.cn/"
+  },
+  "sh0": {
+    "label": "The Bund",
+    "lon": 121.4861,
+    "lat": 31.238,
+    "source": "Q125474",
+    "url": "https://www.shanghai.gov.cn/citywalk/20260625/9dfb6f86b9664e018607b5cc9ec9a53c.html"
+  },
+  "sh1": {
+    "label": "Wukang",
+    "lon": 121.4336,
+    "lat": 31.2063,
+    "source": "Q11124219",
+    "url": "https://whlyj.sh.gov.cn/gqfc/20251203/a1174c2de60a4524bbd58144be95c49c.html"
+  },
+  "sh2": {
+    "label": "West Bund",
+    "lon": 121.4585,
+    "lat": 31.1733,
+    "source": "Q85852944",
+    "url": "https://english.shanghai.gov.cn/en-MuseumsGalleries/20261216/1f21418c2f9b4de292788cb781b87ea1.html"
+  },
+  "sh3": {
+    "label": "Shanghai Museum",
+    "lon": 121.4706,
+    "lat": 31.2303,
+    "source": "Q1051293",
+    "url": "https://www.shanghaimuseum.net/mu/frontend/pg/en/service/visit-people"
+  },
+  "sx0": {
+    "label": "Yungang",
+    "lon": 113.1222,
+    "lat": 40.1097,
+    "source": "Q308805",
+    "url": "https://whc.unesco.org/en/list/1039"
+  },
+  "sx1": {
+    "label": "Pingyao",
+    "lon": 112.1767,
+    "lat": 37.1989,
+    "source": "Q500061",
+    "url": "https://whc.unesco.org/en/list/812"
+  },
+  "sx2": {
+    "label": "Yingxian",
+    "lon": 113.1819,
+    "lat": 39.5653,
+    "source": "Q117697",
+    "url": "https://zhuanti.mct.gov.cn/xcszbwg2022/shanxi1/detail/1942.html"
+  },
+  "sx3": {
+    "label": "Datong Museum",
+    "lon": 113.3578,
+    "lat": 40.0892,
+    "source": "Q10934165",
+    "url": "https://www.dt.gov.cn/dt12345/rxdt1/202408/b45e65fc8eca4faba56fc1610419df4a.shtml"
+  },
+  "sc0": {
+    "label": "Panda Base",
+    "lon": 104.1419,
+    "lat": 30.7386,
+    "source": "Q1067861",
+    "url": "https://www.panda.org.cn/en/service/ticket/"
+  },
+  "sc1": {
+    "label": "People’s Park",
+    "lon": 104.0554,
+    "lat": 30.6594,
+    "source": "Q16927648",
+    "url": "https://govt.chinadaily.com.cn/s/202001/08/WS5e1585d3498e1ed196a6bc51/chengdu-renmin-park.html"
+  },
+  "sc2": {
+    "label": "Leshan",
+    "lon": 103.7692,
+    "lat": 29.5469,
+    "source": "Q205131",
+    "url": "https://whc.unesco.org/en/list/779"
+  },
+  "sc3": {
+    "label": "Sichuan Museum",
+    "lon": 104.0315,
+    "lat": 30.6631,
+    "source": "Q10924774",
+    "url": "https://govt.chinadaily.com.cn/s/202501/24/WS67936f4b498eec7e1f72e2eb/sichuan-museum.html"
+  },
+  "tj0": {
+    "label": "Hai River",
+    "lon": 117.2031,
+    "lat": 39.1319,
+    "source": "Q10381230",
+    "url": "https://www.tj.gov.cn/sy/tjxw/202605/t20260503_7292885.html"
+  },
+  "tj1": {
+    "label": "Five Avenues",
+    "lon": 117.1988,
+    "lat": 39.1111,
+    "source": "Q375863",
+    "url": "https://www.tj.gov.cn/zmhd/hygqx/202512/t20251226_7207990.html"
+  },
+  "tj2": {
+    "label": "Old town",
+    "lon": 117.1867,
+    "lat": 39.142,
+    "source": "Q3121449",
+    "url": "https://en.tj.gov.cn/Life/TravelinginTianjin/202607/t20260730_7344432.html"
+  },
+  "tj3": {
+    "label": "Tianjin Museum",
+    "lon": 117.2057,
+    "lat": 39.0842,
+    "source": "Q936345",
+    "url": "https://govt.chinadaily.com.cn/s/202501/22/WS6790c404498eec7e1f72df6c/tianjin-museum.html"
+  },
+  "xz0": {
+    "label": "Potala",
+    "lon": 91.1169,
+    "lat": 29.6578,
+    "source": "Q71229",
+    "url": "https://lasa.gov.cn/lasa/jdjs/202609/bcbf08cd42b945a884d4d55dd0fde2c4.shtml"
+  },
+  "xz1": {
+    "label": "Barkhor",
+    "lon": 91.1331,
+    "lat": 29.6503,
+    "source": "Q808281",
+    "url": "https://www.lasa.gov.cn/lasa/jdjs/202606/21e49a63cfd64ad2bd1c679f131de13d.shtml"
+  },
+  "xz2": {
+    "label": "Yamdrok",
+    "lon": 90.7457,
+    "lat": 28.9781,
+    "source": "Q939604",
+    "url": "https://govt.chinadaily.com.cn/s/201807/18/WS5ba3579c498ebfcd07bee61c/tibet-ancient-landscape-modern-opportunities_8.html"
+  },
+  "xz3": {
+    "label": "Tibet Museum",
+    "lon": 91.0973,
+    "lat": 29.6512,
+    "source": "Q1139682",
+    "url": "https://ytj.tibetmuseum.com.cn/detail.php?cid=5&id=255&pid=5"
+  },
+  "xj0": {
+    "label": "Grand Bazaar",
+    "lon": 87.6158,
+    "lat": 43.7792,
+    "source": "Q5594309",
+    "url": "https://wlt.xinjiang.gov.cn/wlt/mtbd/202203/c6cf27792ce04761b7f41f2682cc291a.shtml"
+  },
+  "xj1": {
+    "label": "Kashgar",
+    "lon": 75.9891,
+    "lat": 39.4704,
+    "source": "Q85877720",
+    "url": "https://wlt.xinjiang.gov.cn/wlt/c112782/202208/5a228245cb88449ab8ab769e2a47a6b3.shtml"
+  },
+  "xj2": {
+    "label": "Heavenly Lake",
+    "lon": 88.1325,
+    "lat": 43.8858,
+    "source": "Q965252",
+    "url": "https://www.xinjiang.gov.cn/xinjiang/lyjg/201912/f74fa70bcf1c4d14ae3439fa3ba508bc.shtml"
+  },
+  "xj3": {
+    "label": "Xinjiang Museum",
+    "lon": 87.5806,
+    "lat": 43.8181,
+    "source": "Q4306190",
+    "url": "https://wlt.xinjiang.gov.cn/wlt/jgzn/202412/5dde59aa445a4fc0937af923da432b5b.shtml"
+  },
+  "yn0": {
+    "label": "Lijiang",
+    "lon": 100.2333,
+    "lat": 26.8667,
+    "source": "Q618394",
+    "url": "https://whc.unesco.org/en/list/811"
+  },
+  "yn1": {
+    "label": "Erhai",
+    "lon": 100.1875,
+    "lat": 25.7633,
+    "source": "Q83628",
+    "url": "https://govt.chinadaily.com.cn/s/202511/26/WS694908cf498e23165e06bfd5/mexican-blogger-cycles-around-erhai-lake-embracing-dalis-slow-paced-lifestyle.html"
+  },
+  "yn2": {
+    "label": "Stone Forest",
+    "lon": 103.325,
+    "lat": 24.8178,
+    "source": "Q2735583",
+    "url": "https://govt.chinadaily.com.cn/s/202601/15/WS69689105498e23165e06ccad/stone-forest-kunming.html"
+  },
+  "yn3": {
+    "label": "Yunnan Museum",
+    "lon": 102.7522,
+    "lat": 24.9522,
+    "source": "Q2114114",
+    "url": "https://www.ynmuseum.org/html/service/index.html"
+  },
+  "zj0": {
+    "label": "West Lake",
+    "lon": 120.1473,
+    "lat": 30.2613,
+    "source": "Q135583347",
+    "url": "https://whc.unesco.org/en/list/1334/"
+  },
+  "zj1": {
+    "label": "Longjing",
+    "lon": 120.1047,
+    "lat": 30.2221,
+    "source": "Q6674031",
+    "url": "https://www.ehangzhou.gov.cn/2025-05/20/c_293847.htm"
+  },
+  "zj2": {
+    "label": "Tianyi",
+    "lon": 121.5358,
+    "lat": 29.8736,
+    "source": "Q2066117",
+    "url": "https://govt.chinadaily.com.cn/s/201812/19/WS5ceca8a9498e079e68021d6d/tianyige-museum-and-moon-lake-zhejiang-province.html"
+  },
+  "zj3": {
+    "label": "Gushan",
+    "lon": 120.1386,
+    "lat": 30.2535,
+    "source": "Q1278762",
+    "url": "https://zjpc.zjmuseum.com.cn/museum/"
+  },
+  "hk0": {
+    "label": "Star Ferry",
+    "lon": 114.1687,
+    "lat": 22.2938,
+    "source": "Q857264",
+    "url": "https://www.discoverhongkong.com/eng/place-to-go/travel.guide-star-ferry-pier.html"
+  },
+  "hk1": {
+    "label": "The Peak",
+    "lon": 114.1443,
+    "lat": 22.2776,
+    "source": "Q855957",
+    "url": "https://www.discoverhongkong.com/eng/place-to-go/travel.guide-lugard-road-lookout.html"
+  },
+  "hk2": {
+    "label": "Mong Kok",
+    "lon": 114.1702,
+    "lat": 22.3212,
+    "source": "Q4115280",
+    "url": "https://www.discoverhongkong.com/eng/place-to-go/travel.guide-ladies-market.html"
+  },
+  "hk3": {
+    "label": "Art Museum",
+    "lon": 114.172,
+    "lat": 22.2935,
+    "source": "Q908216",
+    "url": "https://hk.art.museum/en/web/ma/visit/opening-hours-and-admission.html"
+  },
+  "mo0": {
+    "label": "Senado Square",
+    "lon": 113.5397,
+    "lat": 22.1936,
+    "source": "Q837935",
+    "url": "https://www.macaotourism.gov.mo/en/sightseeing/macao-world-heritage/senado-square"
+  },
+  "mo1": {
+    "label": "A-Ma Temple",
+    "lon": 113.5311,
+    "lat": 22.1861,
+    "source": "Q2149114",
+    "url": "https://www.macaotourism.gov.mo/en/sightseeing/macao-world-heritage"
+  },
+  "mo2": {
+    "label": "Coloane",
+    "lon": 113.5514,
+    "lat": 22.1169,
+    "source": "Q11610891",
+    "url": "https://content.macaotourism.gov.mo/uploads/mgto_planyourtrip/WalkingTour8_EN.pdf#page=2"
+  },
+  "mo3": {
+    "label": "Macao Museum",
+    "lon": 113.5422,
+    "lat": 22.1972,
+    "source": "Q842525",
+    "url": "https://www.macaumuseum.gov.mo/en/visit/opening-hours-and-admission-fees"
+  },
+  "tw0": {
+    "label": "Shilin",
+    "lon": 121.5254,
+    "lat": 25.0866,
+    "source": "Q697118",
+    "url": "https://www.travel.taipei/en/attraction/details/1692/"
+  },
+  "tw1": {
+    "label": "Tainan",
+    "lon": 120.204,
+    "lat": 22.9903,
+    "source": "Q697776",
+    "url": "https://web.tainan.gov.tw/tnwcdo_en/cp.aspx?n=20069&s=8276"
+  },
+  "tw2": {
+    "label": "Alishan",
+    "lon": 120.8,
+    "lat": 23.5167,
+    "source": "Q17032783",
+    "url": "https://www.ali-nsa.net/en/explore/wedding-place/40"
+  },
+  "tw3": {
+    "label": "Palace Museum",
+    "lon": 121.5486,
+    "lat": 25.1022,
+    "source": "Q540668",
+    "url": "https://www.travel.taipei/en/attraction/details/441/"
+  }
+}

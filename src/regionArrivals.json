@@ -1,0 +1,471 @@
+{
+  "ah0": {
+    "hub": 0,
+    "en": "Ask for the hotel’s nearest south-gate shuttle stop in Chinese. Match tomorrow’s cableway with its pickup point.",
+    "zh": "让酒店发来最近的南门换乘点中文名，按明天的索道确认乘车点。",
+    "idea": "Walk from your hotel to the shuttle stop before dark. Pick up breakfast for an early start.",
+    "ideaZh": "天黑前熟悉去换乘点的路，顺手备好第二天的早餐。"
+  },
+  "ah1": {
+    "hub": 0,
+    "en": "For Old Street, arrange a drop at the nearest road entrance and check how far you will carry bags.",
+    "zh": "住老街请约最近的路口下车，问清要拖行李走多远。",
+    "idea": "Browse a section of Tunxi Old Street and stop for tea. Leave the villages for a full outing.",
+    "ideaZh": "在屯溪老街慢逛一小段，找家茶铺坐坐。古村另留时间。"
+  },
+  "bj0": {
+    "hub": 0,
+    "en": "Check the full Chinese name of your station or airport terminal. For Dongcheng, pick the subway exit on your hotel’s side of the road.",
+    "zh": "核对车站全名或机场航站楼。去东城，找与酒店同侧的地铁出口。",
+    "idea": "Take an easy hutong walk around your hotel. Look for a bowl of zhajiangmian (炸酱面) and leave residential courtyards private.",
+    "ideaZh": "从住处出发散步逛胡同，尝碗炸酱面。请勿随意进入居民院落。"
+  },
+  "cq0": {
+    "hub": 0,
+    "en": "Get a street-level entrance photo from your Jiefangbei hotel. A road directly overhead may need a different pickup point.",
+    "zh": "让解放碑住处发来临街入口照片，看似很近的高架道路可能需要另设上车点。",
+    "idea": "Try a short level walk around Jiefangbei. Ask for xiaomian (小面) with less chili by saying 少辣.",
+    "ideaZh": "沿解放碑较平缓的街道走一段，点碗小面，怕辣可说“少辣”。"
+  },
+  "fj0": {
+    "hub": 0,
+    "en": "Check which Xiamen station your train uses. Save the road entrance nearest your Zhongshan Road hotel before leaving the station.",
+    "zh": "核对到达的是厦门哪个车站，出站前保存中山路住处附近可通车的路口。",
+    "idea": "Stroll beneath Zhongshan Road’s arcades, then share shacha noodles (沙茶面). Keep the island for your booked ferry day.",
+    "ideaZh": "在中山路骑楼下散步，尝尝沙茶面。上岛等已确认的船班。"
+  },
+  "fj1": {
+    "hub": 1,
+    "en": "Show the driver your hotel’s West Street pickup point. Ask if the last stretch is on foot.",
+    "zh": "让司机看西街住处的下车点，确认最后一段是否需要步行。",
+    "idea": "Pick one side lane off West Street. Try a small bowl of mianxianhu (面线糊) if a stall is open.",
+    "ideaZh": "沿西街选一条支巷，遇到营业的店可尝小碗面线糊。"
+  },
+  "gs0": {
+    "hub": 0,
+    "en": "Get into town first unless your Mogao ticket specifies a pickup. The train station and cave meeting point are separate.",
+    "zh": "除非莫高窟订单另有接送，先到市区安顿。火车站和洞窟集合处要分开核对。",
+    "idea": "Browse Shazhou Market for yellow noodles (黄面). Put tomorrow’s pickup address on your phone before heading back.",
+    "ideaZh": "在沙州市场找家黄面店，回住处前存好明天的接车地址。"
+  },
+  "gs1": {
+    "hub": 1,
+    "en": "Check Jiayuguan and Jiayuguan South separately. Arrange the last ride to your downtown hotel from the station actually booked.",
+    "zh": "嘉峪关站和嘉峪关南站分开查，按实际车票约去市区酒店的车。",
+    "idea": "Choose a nearby noodle shop for dinner. Save the pass for daylight and a confirmed ride back.",
+    "ideaZh": "晚餐就近找家面馆。关城留到白天，提前约好回程。"
+  },
+  "gd0": {
+    "hub": 0,
+    "en": "If you arrive at Guangzhou South, check a metro connection to Liwan and the closest hotel exit before committing to a timed visit.",
+    "zh": "到广州南站后，先核对到荔湾的地铁换乘和酒店出口，再安排预约参观。",
+    "idea": "Choose a short Xiguan walk or a sit-down dim sum meal. Try rice rolls (肠粉) if you want something quick.",
+    "ideaZh": "在西关散步或坐下来饮茶，赶时间可以尝份肠粉。"
+  },
+  "gd1": {
+    "hub": 1,
+    "en": "Compare Futian and Shenzhen North for the final leg. Check the exit number in the hotel’s directions.",
+    "zh": "比较福田站和深圳北站到住处的距离，按酒店指引确认出口编号。",
+    "idea": "Try a neighborhood dinner in Futian. Keep the waterfront walk optional if the train arrives late.",
+    "ideaZh": "在福田住处附近吃晚饭。若列车晚到，海湾散步可以改天。"
+  },
+  "gx0": {
+    "hub": 0,
+    "en": "Choose the station on your ticket. Ask the cruise operator for both your pickup and actual boarding pier in Chinese.",
+    "zh": "按车票找站。让游船方分别提供接车地点和登船码头的中文名。",
+    "idea": "Try Guilin rice noodles (桂林米粉) near the hotel. Check where to hand off your bags if you are sailing onward.",
+    "ideaZh": "就近尝桂林米粉。若要顺流换城，确认行李交接处。"
+  },
+  "gx1": {
+    "hub": 1,
+    "en": "If arriving by boat, use the landing pier for pickup. If arriving by train, allow a separate road transfer to Yangshuo town.",
+    "zh": "坐船按实际下船码头接车；坐火车则需从阳朔站另乘车到县城。",
+    "idea": "Take a quiet lane off West Street or stop for tea. Leave cycling and river activities for daylight.",
+    "ideaZh": "选西街周边安静小巷散步或喝茶，骑行和水上活动留到白天。"
+  },
+  "gz0": {
+    "hub": 0,
+    "en": "Compare Guiyang stations against the hotel address. Confirm the pickup for Huangguoshu before you leave town.",
+    "zh": "对照酒店地址比较贵阳各站，出城去黄果树前确认接车点。",
+    "idea": "On Qingyun Road, try a small sour soup dish (酸汤). Ask about chili before ordering.",
+    "ideaZh": "在青云路尝一份酸汤菜，点单前问清辣度。"
+  },
+  "gz1": {
+    "hub": 1,
+    "en": "Search for Congjiang station, then confirm the onward shuttle to Zhaoxing and the village entrance nearest your lodging.",
+    "zh": "先查从江站，再确认前往肇兴的接驳和离住处最近的村口。",
+    "idea": "Walk from the village entrance to one drum tower and back. Ask before photographing residents or events.",
+    "ideaZh": "从寨门走到一座鼓楼再原路返回，拍人物或活动前先征求同意。"
+  },
+  "hi0": {
+    "hub": 2,
+    "en": "Send the exact Sanya Bay hotel name and entrance to the driver. A generic beach pin can leave you far from reception.",
+    "zh": "给司机发三亚湾酒店全名和入口，仅定位海滩可能离前台很远。",
+    "idea": "Take a short seafront walk near your hotel. A shaded café is a good fallback in the heat.",
+    "ideaZh": "在酒店附近海边短走，炎热时可改到阴凉的咖啡店休息。"
+  },
+  "hi1": {
+    "hub": 0,
+    "en": "From Haikou East, check the final bus or taxi to your hotel’s nearest Qilou street entrance.",
+    "zh": "从海口东站确认到骑楼老街住处附近路口的公交或出租车。",
+    "idea": "Look up at the arcade façades around Qilou Old Street, then try Hainan noodles (海南粉).",
+    "ideaZh": "沿骑楼老街看建筑立面，找家店尝海南粉。"
+  },
+  "hi2": {
+    "hub": 1,
+    "en": "Ask the Riyue Bay hotel which rail stop it recommends. Agree on a return ride before going to a quieter beach.",
+    "zh": "向日月湾住处确认更适合的火车站，去偏远海滩前先约好返程。",
+    "idea": "Try a short walk near your bay. If the weather turns, skip the beach and look for a local coffee shop.",
+    "ideaZh": "在住处附近的海湾散步，遇变天就离开沙滩，去本地咖啡馆歇脚。"
+  },
+  "he0": {
+    "hub": 0,
+    "en": "Check the ride from Chengde South to the south side of the resort. Confirm which gate you will use tomorrow.",
+    "zh": "查承德南站到避暑山庄南侧的车，确认第二天从哪个入口参观。",
+    "idea": "Walk outside the resort near your hotel. Save the long garden paths for a rested morning.",
+    "ideaZh": "在住处附近沿山庄外围走一小段，园内长线留给休息好的早晨。"
+  },
+  "he1": {
+    "hub": 1,
+    "en": "For a stay by the old town, compare Shanhaiguan with other Qinhuangdao stations before buying a train ticket.",
+    "zh": "住古城附近，买票前比较山海关站和秦皇岛其他车站。",
+    "idea": "Explore the old-town streets near your gate. Ask when your gate or accommodation entrance closes.",
+    "ideaZh": "在住处附近的老街散步，打听好所在城门和住宿入口的开放时间。"
+  },
+  "hl0": {
+    "hub": 0,
+    "en": "Get a drop-off near the right end of Central Street. In winter, plan a short walk from the vehicle to the entrance.",
+    "zh": "核对住处靠近中央大街哪一端，冬天尽量缩短下车后的步行距离。",
+    "idea": "Take in one block of Central Street and warm up indoors with tea and a piece of dalieba bread (大列巴).",
+    "ideaZh": "在中央大街走一个街区，进店喝热茶，尝尝大列巴。"
+  },
+  "hl1": {
+    "hub": 1,
+    "en": "If using Bei’an station, arrange the onward ride to the scenic town. Confirm the lodging address within the area.",
+    "zh": "若从北安站换乘，提前约到景区镇区的车，确认住宿的具体门址。",
+    "idea": "Stay near your lodging and check which volcanic sites will be accessible tomorrow. Keep a weather backup.",
+    "ideaZh": "在住处附近慢走，确认明天能去的火山景点和天气备选。"
+  },
+  "ha0": {
+    "hub": 0,
+    "en": "Check the metro or taxi to the old city from Luoyang Longmen. The station and the grotto entrance are separate destinations.",
+    "zh": "从洛阳龙门站查去老城的地铁或出租车。火车站和石窟入口是两个地点。",
+    "idea": "Start with the lanes around your hotel and try a local soup (洛阳汤). Save the grottoes for daylight.",
+    "ideaZh": "先逛住处周边街巷，尝碗洛阳汤，石窟留在白天慢看。"
+  },
+  "ha1": {
+    "hub": 1,
+    "en": "Plan the ride from Kaifeng North to the Drum Tower area. If changing trains in Zhengzhou, match the station names on both tickets.",
+    "zh": "算好开封北站去鼓楼的车程。经郑州中转，请核对两张票上的站名。",
+    "idea": "Explore the streets around the Drum Tower and try soup dumplings (灌汤包). Let the filling cool first.",
+    "ideaZh": "在鼓楼附近逛街，来一笼灌汤包，等汤汁稍凉再吃。"
+  },
+  "hb0": {
+    "hub": 0,
+    "en": "Check Wuhan, Hankou and Wuchang against your ticket. Save the metro stop nearest your Wuchang hotel.",
+    "zh": "区分武汉站、汉口站和武昌站，记下武昌住处附近的地铁站。",
+    "idea": "Find a breakfast spot for hot dry noodles (热干面). If you have time, follow a short stretch of the neighborhood riverfront.",
+    "ideaZh": "找家热干面馆留作早餐选择，有空再沿附近江滩散步。"
+  },
+  "hb1": {
+    "hub": 1,
+    "en": "From Yichang East, head to your hotel unless pickup is confirmed. Ask the operator to name the actual pier or bus rendezvous.",
+    "zh": "到宜昌东站后，除非已安排接送，否则先去酒店。请船方写清码头或大巴集合处。",
+    "idea": "Walk a section of Yanjiang Avenue, then verify the meeting point for your sailing. A river view does not identify the pier.",
+    "ideaZh": "沿江大道走一段，核对游船集合点。看到江不代表找到了正确码头。"
+  },
+  "hn0": {
+    "hub": 0,
+    "en": "Compare Changsha stations, then choose a metro exit for your Wuyi Square hotel. Save the exit number for the return.",
+    "zh": "比较长沙各站，按五一广场住处选地铁出口，存好出口编号。",
+    "idea": "Share one street snack around Wuyi Square first. Ask for less chili (少辣) before ordering a full meal.",
+    "ideaZh": "先在五一广场附近分尝一份小吃。正餐下单前可以说“少辣”。"
+  },
+  "hn1": {
+    "hub": 1,
+    "en": "Arrange a coach or taxi from Zhangjiajie West to Wulingyuan. Check your park entrance before confirming a hotel pickup.",
+    "zh": "从张家界西站查大巴或出租车去武陵源，确认景区入口后再约接送。",
+    "idea": "Walk from your hotel toward the East Gate so you can find it tomorrow. Save the shuttle details offline.",
+    "ideaZh": "从住处往东门走一段，熟悉明早的路，离线存好接驳安排。"
+  },
+  "hn2": {
+    "hub": 2,
+    "en": "Ask your host for the closest vehicle drop to the old town. Check for steps between the road and your room.",
+    "zh": "问房东古城最近的车辆落客点，确认从路口到房间有多少台阶。",
+    "idea": "Pick a short riverside stretch and turn back at the next bridge. Save a landmark for finding your lane again.",
+    "ideaZh": "沿河走到下一座桥就折返，记住一个能认出住处巷口的地标。"
+  },
+  "jl0": {
+    "hub": 1,
+    "en": "Connect from Changbaishan station to Erdaobaihe. Check the exact slope and visitor center before asking for a ride.",
+    "zh": "从长白山站接驳二道白河，核对所选坡向和游客中心再约车。",
+    "idea": "Rest in town, pick up a simple breakfast for tomorrow and check the latest mountain access notice.",
+    "ideaZh": "在镇上休息，备好明早的简餐，确认最新景区开放通知。"
+  },
+  "jl1": {
+    "hub": 0,
+    "en": "Confirm the hotel address and the current market location separately. Ask about an early taxi if you are staying farther away.",
+    "zh": "分别核对住处与早市最新地址，住得远就提前问清早班出租车。",
+    "idea": "Try Yanji cold noodles (延吉冷面) near the hotel. Keep the early market for the next morning.",
+    "ideaZh": "在住处附近尝延吉冷面，早市留给次日清晨。"
+  },
+  "jl2": {
+    "hub": 2,
+    "en": "Check whether you booked Changchun or Changchun West. Plan the local ride to People’s Square from the correct station.",
+    "zh": "确认车票是长春站还是长春西站，按实际到达站去人民广场。",
+    "idea": "Choose a short walk around People’s Square or a relaxed dumpling dinner. Keep the museum slot for another day.",
+    "ideaZh": "在人民广场附近走一段，或轻松吃顿饺子，博物馆留到预约日。"
+  },
+  "js0": {
+    "hub": 0,
+    "en": "For the historic center, compare Suzhou with Suzhou North and check the last walk from a metro exit to your lodging.",
+    "zh": "去古城请比较苏州站和苏州北站，问清地铁口到住处的步行距离。",
+    "idea": "Follow a canal near your hotel and pause for Suzhou noodles (苏式面). Leave garden entry for your booked time.",
+    "ideaZh": "沿住处附近的河道慢走，尝碗苏式面，园林按预约时间再进。"
+  },
+  "js1": {
+    "hub": 1,
+    "en": "Check Nanjing versus Nanjing South. At Xinjiekou, choose the numbered exit closest to the hotel rather than the first one you see.",
+    "zh": "核对南京站或南京南站。到新街口按住处选出口编号，少走回头路。",
+    "idea": "Look for duck blood and vermicelli soup (鸭血粉丝汤) or a nearby noodle shop. Leave the wall walk for daylight.",
+    "ideaZh": "在附近找鸭血粉丝汤或面馆，城墙散步留到白天。"
+  },
+  "js2": {
+    "hub": 2,
+    "en": "Compare the ride from Yangzhou East with other train options. Ask for a drop near the correct end of Dongguan Street.",
+    "zh": "比较扬州东站到住处的车程与其他车次，请住处告知东关街哪一端方便下车。",
+    "idea": "Take a short walk down Dongguan Street. Choose a teahouse for a longer breakfast tomorrow.",
+    "ideaZh": "沿东关街散步，顺手挑家茶社，明早慢享早茶。"
+  },
+  "jx0": {
+    "hub": 0,
+    "en": "From Jingdezhen North, check the ride to Taoxichuan. Save a specific workshop entrance separately from the district name.",
+    "zh": "从景德镇北站查车到陶溪川，除园区名外另存工作室具体入口。",
+    "idea": "Browse ceramics around Taoxichuan. Ask about packing or later pickup before buying anything fragile.",
+    "ideaZh": "在陶溪川看看陶瓷，买易碎品前问清包装和后续取件。"
+  },
+  "jx1": {
+    "hub": 1,
+    "en": "Check in at the county town first. Get the village name and return pickup in writing before booking the next ride.",
+    "zh": "先到县城安顿。约车前请对方写清具体村名和返程上车点。",
+    "idea": "Have tea in town and pick one village area for tomorrow. Avoid spending the evening on a rushed return drive.",
+    "ideaZh": "在县城喝茶，选好明天要逛的一片村落，避免傍晚匆忙往返。"
+  },
+  "jx2": {
+    "hub": -1,
+    "en": "Ask for a direct ride to the Jinsha entrance and a return quote. Check that the cableway on your plan starts on that side.",
+    "zh": "询价直达金沙入口及回程，核对计划中的索道是否从该侧出发。",
+    "idea": "Find tomorrow’s meeting point before dark. If the forecast changes, ask about alternative descent routes.",
+    "ideaZh": "天黑前找到明日集合点；若天气变化，提前问好备选下山路线。"
+  },
+  "ln0": {
+    "hub": 0,
+    "en": "From your booked Shenyang station, check the metro route to Zhongjie and a convenient hotel entrance with luggage.",
+    "zh": "按票面沈阳车站查去中街的地铁，带行李时选方便的酒店入口。",
+    "idea": "Walk the pedestrian stretch of Zhongjie and try a dumpling shop. Check the next day’s palace opening notice.",
+    "ideaZh": "在中街步行区逛一段，找家饺子馆，确认次日沈阳故宫开放公告。"
+  },
+  "ln1": {
+    "hub": 1,
+    "en": "If arriving at Dalian North, compare the metro to Zhongshan Square with a direct taxi to your hotel.",
+    "zh": "到大连北站后，比较乘地铁到中山广场与打车直达住处。",
+    "idea": "Look at the buildings around Zhongshan Square. Save the long coastal road for a separate outing.",
+    "ideaZh": "在中山广场看周边建筑，较长的滨海路另安排时间。"
+  },
+  "ln2": {
+    "hub": 2,
+    "en": "Use the hotel address to choose a riverside drop-off. Confirm a pickup point accessible by car for the return.",
+    "zh": "按酒店地址选江边下车点，确认返程时车辆能到的路口。",
+    "idea": "Keep to public riverside paths and follow local signs. A short out-and-back walk is enough after a train ride.",
+    "ideaZh": "沿开放的江边步道往返一小段，遵守现场指引，列车抵达后无需赶路。"
+  },
+  "nm0": {
+    "hub": 0,
+    "en": "Compare Hohhot and Hohhot East for your hotel near Dazhao. Confirm the next day’s driver and pickup in town.",
+    "zh": "住大召附近，先比较呼和浩特站和东站。在市区确认次日司机和接车处。",
+    "idea": "Try a pot of milk tea (奶茶) or shaomai (烧麦) near the old quarter. Ask about salt or sugar before ordering.",
+    "ideaZh": "在老街附近喝壶奶茶或吃烧麦，点单前问清咸甜口味。"
+  },
+  "nm1": {
+    "hub": 1,
+    "en": "If arriving via Baotou, arrange a separate drive to Dalad Banner. Get both the pickup and return quote in writing.",
+    "zh": "经包头抵达需要另约车去达拉特旗，请对方写清接送地与往返报价。",
+    "idea": "Stay by your lodging, pack what you need for the dunes and check which shuttle or pickup the operator includes.",
+    "ideaZh": "在住处附近休息，备齐沙地出行用品，确认报价包含哪段接驳。"
+  },
+  "nx0": {
+    "hub": 0,
+    "en": "Check the last ride from Yinchuan station to Jinfeng. For an out-of-town pickup, name the exact hotel entrance.",
+    "zh": "查银川站去金凤区的车。若次日出城，约定酒店具体接车口。",
+    "idea": "Try hand-pulled lamb (手抓羊肉) or a noodle shop close by. Confirm any vineyard return car before the outing.",
+    "ideaZh": "就近尝手抓羊肉或面食。要去酒庄，提前确认回程车辆。"
+  },
+  "nx1": {
+    "hub": 1,
+    "en": "Check the road transfer from Zhongwei South to the Drum Tower. Confirm tomorrow’s ride back from Shapotou separately.",
+    "zh": "确认中卫南站去鼓楼的车程，另查明天从沙坡头返城的车。",
+    "idea": "Walk a short loop around the Drum Tower area. Pick up water and check the park’s weather notice.",
+    "ideaZh": "在鼓楼附近短走一圈，备好水并查看景区天气通知。"
+  },
+  "qh0": {
+    "hub": 0,
+    "en": "Ask for a drop near your hotel by Mojia Street. Confirm the exact lakeside destination and return time with the driver.",
+    "zh": "让司机在莫家街住处附近下车，明确环湖下车点和回程时间。",
+    "idea": "Keep the first evening easy. Try local yogurt (酸奶) or a bowl of noodles near your lodging.",
+    "ideaZh": "第一晚放慢节奏，在住处附近尝尝当地酸奶或面食。"
+  },
+  "sn0": {
+    "hub": 0,
+    "en": "Check the metro from Xi’an North and choose the right side of the Bell Tower area. Confirm your exit with the hotel.",
+    "zh": "查西安北站去钟楼的地铁，向住处确认合适的出口和道路一侧。",
+    "idea": "Walk around the Bell Tower neighborhood for a roujiamo (肉夹馍). Save the city wall for a longer visit.",
+    "ideaZh": "在钟楼周边散步，尝个肉夹馍，城墙另留完整时段。"
+  },
+  "sd0": {
+    "hub": 0,
+    "en": "Check Qingdao versus Qingdao North against the address near Badaguan. Arrange the last ride from the station on the ticket.",
+    "zh": "按八大关附近住处比较青岛站和青岛北站，从票面车站安排末段车。",
+    "idea": "Choose one tree-lined street in Badaguan or a nearby café. Leave time for the coastal walk another day.",
+    "ideaZh": "在八大关选一条林荫街道或找家咖啡馆，海岸漫步另留时间。"
+  },
+  "sd1": {
+    "hub": 2,
+    "en": "If arriving at Qufu East, arrange the drive into town. Check which gate is closest to your hotel.",
+    "zh": "从曲阜东站进城需另乘车，确认离住处最近的城门。",
+    "idea": "Explore the area near the south gate. Check which of the Confucian sites your ticket covers before entering.",
+    "ideaZh": "在古城南门附近走走，入园前确认门票覆盖三孔的哪些部分。"
+  },
+  "sd2": {
+    "hub": 1,
+    "en": "Match Tai’an or Taishan station to your rail booking. Use the chosen mountain entrance when booking tomorrow’s ride.",
+    "zh": "按车票区分泰安站和泰山站，约次日车辆时写清所选登山入口。",
+    "idea": "Eat close to the hotel and plan your descent before bed. Keep the mountain for a fresh start.",
+    "ideaZh": "就近吃晚饭，睡前敲定下山路线。养足精神再登山。"
+  },
+  "sh0": {
+    "hub": 0,
+    "en": "Match your airport or train station to the booking. Ask your hotel which exit to use at People’s Square or Jing’an.",
+    "zh": "按订单确认机场或车站，向住处询问人民广场或静安片区的合适出口。",
+    "idea": "Start with a neighborhood walk and an order of shengjian (生煎). Allow the hot filling to cool.",
+    "ideaZh": "从住处周围散步开始，尝一份生煎，留意滚烫的汤汁。"
+  },
+  "sx0": {
+    "hub": 0,
+    "en": "Check the ride from Datong South to your old-town accommodation. Ask if a car can reach the front door.",
+    "zh": "查大同南站到古城住处的车程，问清车辆能否开到店门口。",
+    "idea": "Stay within a few streets of your hotel. Try knife-cut noodles (刀削面) and confirm the grotto transfer.",
+    "ideaZh": "在住处附近逛几条街，尝尝刀削面，确认去石窟的接驳。"
+  },
+  "sx1": {
+    "hub": 1,
+    "en": "Pingyao Gucheng and Pingyao are different stations. Ask your host for the closest accessible gate and bag pickup.",
+    "zh": "平遥古城站与平遥站不同。让住处提供最近可通车的城门和行李接送方式。",
+    "idea": "Walk from your inn to the nearest gate and back. Note the lane name and ask about an early checkout pickup.",
+    "ideaZh": "从客栈走到最近城门再折返，记下巷名，问好早退房的接送。"
+  },
+  "sc0": {
+    "hub": 0,
+    "en": "If arriving at Chengdu East, check the metro to People’s Park. Match the panda base gate to the reservation before arranging a ride.",
+    "zh": "从成都东站可查去人民公园的地铁。预约去熊猫基地的车前请对照门票入口。",
+    "idea": "Slow down with a cup of tea near People’s Park. If the park is already on the itinerary, try a nearby wonton shop (抄手).",
+    "ideaZh": "在人民公园附近喝杯茶。若日程里已有公园，也可就近尝抄手。"
+  },
+  "tj0": {
+    "hub": 0,
+    "en": "Use the full station name on your ticket to check the metro to Xiaobailou. Save the same name in Chinese for departure.",
+    "zh": "按票面车站全名查到小白楼的地铁，离开时也要核对中文站名。",
+    "idea": "Take an easy walk around Xiaobailou and choose a breakfast stand for jianbing guozi (煎饼馃子) tomorrow.",
+    "ideaZh": "在小白楼附近散步，找好第二天早餐的煎饼馃子摊。"
+  },
+  "xz0": {
+    "hub": 0,
+    "en": "Have your tour operator confirm the pickup, permitted route and vehicle access to the hotel before paying.",
+    "zh": "付款前让旅行社确认接送、获准路线和住处车辆通行条件。",
+    "idea": "Keep your first day clear and rest at the agreed hotel. Review the next morning’s plan with your guide.",
+    "ideaZh": "抵达日留空，在约定的酒店休息，和导游核对明早安排。"
+  },
+  "xj0": {
+    "hub": 0,
+    "en": "For a flight, match the terminal to the booking. For a train, check the full station name. Agree on a time standard with your driver.",
+    "zh": "坐飞机核对航站楼，坐火车确认车站全名，提前与司机确认用时标准。",
+    "idea": "Stay near Youhao for a simple dinner of laghman (拌面). Confirm the exact pickup time in writing.",
+    "ideaZh": "在友好商圈附近吃份拌面，请对方写明准确的接车时间。"
+  },
+  "xj1": {
+    "hub": 1,
+    "en": "From the airport or train station, arrange a drop by the correct old-city gate. Ask about luggage access inside the lanes.",
+    "zh": "从机场或车站约车到对应古城门，问清巷内携带行李的方式。",
+    "idea": "Take a short walk from the east gate and try fresh naan (馕). Ask permission before taking close-up portraits.",
+    "ideaZh": "从东门附近走一小段，尝新烤的馕，拍人物近照前先征得同意。"
+  },
+  "yn0": {
+    "hub": 0,
+    "en": "Compare Kunming and Kunming South before booking. Check metro or taxi time to the actual hotel from your arrival station.",
+    "zh": "订票前比较昆明站和昆明南站，按到达车站查地铁或出租车到店时间。",
+    "idea": "Try a bowl of rice noodles (米线) close to your hotel. Confirm tomorrow’s pickup before setting out for dinner.",
+    "ideaZh": "在酒店附近吃碗米线，出门吃饭前确认好明天接车地址。"
+  },
+  "yn1": {
+    "hub": 1,
+    "en": "Dali station is in Xiaguan. Arrange the ride to the old town and ask whether your driver can reach the east-gate hotel.",
+    "zh": "大理站位于下关。另约车到古城，确认车辆能否抵达东门附近住处。",
+    "idea": "Walk a few lanes from the east gate and try a toasted rushan milk fan (烤乳扇). Leave the lakeshore for daylight.",
+    "ideaZh": "从东门逛几条小巷，尝尝烤乳扇，洱海沿岸留到白天。"
+  },
+  "yn2": {
+    "hub": 2,
+    "en": "Ask your host for a vehicle-accessible pickup by the north gate. Check the final walk on the stone lanes with your bags.",
+    "zh": "向住处索取北门附近可通车的接送点，确认带行李走石板路的距离。",
+    "idea": "Make a short loop from your guesthouse. Save the nearest road junction so you can find the way back.",
+    "ideaZh": "从客栈出发走一小圈，存好最近路口，方便回去。"
+  },
+  "zj0": {
+    "hub": 0,
+    "en": "From Hangzhou East, check a metro connection to Longxiangqiao. Confirm your hotel entrance on foot before taking bags to the lake.",
+    "zh": "从杭州东站查到龙翔桥的地铁，先找到酒店入口，别拖行李绕湖。",
+    "idea": "Pick one short section of the lakeshore or find a teahouse. Save a longer causeway walk for the next morning.",
+    "ideaZh": "选一段湖边短走，或找家茶馆，长堤慢行留给第二天早上。"
+  },
+  "zj1": {
+    "hub": 1,
+    "en": "From Ningbo station, check the nearest entrance to your accommodation by Moon Lake. Keep the library visit separate.",
+    "zh": "从宁波站确认月湖附近住处的合适入口，天一阁另安排参观时段。",
+    "idea": "Take a short Moon Lake walk and look for Ningbo rice dumplings (宁波汤圆) nearby.",
+    "ideaZh": "在月湖边短走，尝一碗宁波汤圆。"
+  },
+  "hk0": {
+    "hub": 0,
+    "en": "Compare the airport bus and rail connections to Tsim Sha Tsui. Ask which station exit is most convenient with bags.",
+    "zh": "比较机场巴士和轨道交通到尖沙咀的路线，带行李先问哪个出口便利。",
+    "idea": "Use the Tsim Sha Tsui waterfront for an easy stroll or try a cha chaan teng (茶餐廳). Save the ferry for a clear view.",
+    "ideaZh": "沿尖沙咀海旁散步，或去茶餐厅坐坐，能见度好时再坐渡轮。"
+  },
+  "mo0": {
+    "hub": 0,
+    "en": "Match the ferry terminal or border checkpoint to your arrival. Check a bus or taxi to the closest vehicle drop near Senado Square.",
+    "zh": "确认实际抵达的码头或口岸，查公交或出租车前往议事亭前地附近可通车的下车点。",
+    "idea": "Explore a side lane around Senado Square and try a Portuguese egg tart (葡撻). Keep Coloane for a separate ride.",
+    "ideaZh": "沿议事亭前地小巷散步，尝个葡挞。路环另安排车程。"
+  },
+  "tw0": {
+    "hub": 0,
+    "en": "Check how to reach Zhongshan MRT from your arrival point. At Taipei Main Station, follow signs for the line on your booking or route.",
+    "zh": "从抵达地点查到中山捷运站的路线，在台北车站按所需线路看指示牌。",
+    "idea": "Find a nearby soup or noodle shop. If the night market is already in your plan, leave room to share snacks there.",
+    "ideaZh": "就近找家汤面店，若当晚已安排夜市，留些胃口分尝小吃。"
+  },
+  "tw1": {
+    "hub": 1,
+    "en": "Match your bus to TRA Chiayi or HSR Chiayi. Check which stop appears on the Alishan booking before confirming your hotel.",
+    "zh": "确认去阿里山的班车从台铁嘉义站还是高铁嘉义站发车，按订单再选住处。",
+    "idea": "Try turkey rice (火雞肉飯) near your hotel. Confirm the return bus and save both boarding stops offline.",
+    "ideaZh": "在住处附近尝火鸡肉饭，确认回程班车，离线存好往返上车处。"
+  },
+  "tw2": {
+    "hub": 2,
+    "en": "Check whether you arrive at TRA Tainan or HSR Tainan. Allow a separate local connection to the West Central District.",
+    "zh": "区分台铁台南站与高铁台南站，另留前往中西区住处的交通时间。",
+    "idea": "Take a short lane walk in the West Central District and try danzai noodles (擔仔麵). Leave temple visits for open hours.",
+    "ideaZh": "在中西区的巷弄里小走，尝碗担仔面，寺庙按开放时间另访。"
+  }
+}

@@ -5,6 +5,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {daylight,weather} from '../server/weather.mjs';
 import {manageGuide,manageFeedback,gateway,checkLoginRate} from '../server/cloud.mjs';
 import {defaultPreferences,buildTrip} from '../src/planner.ts';
+import {regionFragment} from '../src/regionStore.ts';
+import {defaultRegionPlan} from '../src/regionPlan.ts';
 import {tripCode} from '../src/transfer.ts';
 
 function fixture(t){
@@ -36,6 +38,29 @@ function fixture(t){
  }
  return {env,send,call,db};
 }
+test('regional routes use the same team permissions and version rules without uploading personal fields',async t=>{
+ const {call}=fixture(t);
+ const owner=await call('create'),friend=await call('create');
+ const plan=defaultRegionPlan('yn','2031-12-30');
+ const code=regionFragment({...plan,extra:[2],people:4});
+ const revision=await call('push',owner.token,{...owner,code});
+ assert.equal(revision.code,code);
+ for(const invalid of [code+'?extra=1',code.replace('yn','zz'),code+'#trip=',code.replace('.210.','.222.'),'https://example.org/'+code]){
+   await call('push',owner.token,{...revision,code:invalid},400);
+ }
+ const joined=await call('join',friend.token,await call('invite',owner.token));
+ assert.equal(joined.code,code);
+ const update=regionFragment({...plan,people:6});
+ const changed=await call('push',friend.token,{...joined,code:update});
+ assert.equal(changed.revision,2);
+ assert.equal((await call('read',owner.token)).code,update);
+ await call('push',owner.token,revision,409);
+ const classic=tripCode(buildTrip(defaultPreferences()));
+ const next=await call('push',owner.token,{...changed,code:classic});
+ assert.equal(next.code,classic);
+ await call('revoke',owner.token);
+ await call('push',friend.token,{...next,code},409);
+});
 test('cloud permissions, simultaneous accept and edit, revoke and deletion',async t=>{
  const {call,db}=fixture(t);
  const a=await call('create'),b=await call('create'),c=await call('create');

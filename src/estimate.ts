@@ -24,7 +24,7 @@ export function cityFactors(city:CityId){
  if(city==='guangzhou')return {room:1.1,meal:1.1,ride:1.15};
  return {room:1,meal:1,ride:1};
 }
-const rates:Record<Preferences['budget'],{room:Band;meals:Band;local:Band}>={
+export const rates:Record<Preferences['budget'],{room:Band;meals:Band;local:Band}>={
   Value:{room:[160,320],meals:[65,120],local:[20,50]},
   Comfort:{room:[350,720],meals:[110,210],local:[40,100]},
   Premium:{room:[850,1700],meals:[230,480],local:[110,250]},

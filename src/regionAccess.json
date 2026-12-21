@@ -1,0 +1,196 @@
+{
+  "ah3": {
+    "weekday": 1,
+    "en": "Show 安徽中国徽州文化博物馆 to the driver in Tunxi. Ask the front desk which ID to present for general admission.",
+    "zh": "在屯溪给司机看“安徽中国徽州文化博物馆”。请先向服务台确认普通入馆所需证件。"
+  },
+  "bj3": {
+    "weekday": 2,
+    "from": "2026-10-24",
+    "en": "Bring your passport to the north entrance for registration. Check the Capital Museum notice before visiting.",
+    "zh": "带护照到首都博物馆北门登记，出发前核实最新开馆公告。",
+    "url": "https://www.capitalmuseum.org.cn/news/cbb64af0464d4738bca4ef6b1930497c"
+  },
+  "cq3": {
+    "weekday": 1,
+    "en": "The main museum announced walk-in entry with valid ID. Bring your passport and check any event restrictions.",
+    "zh": "主馆公告凭有效证件免预约入馆，带好护照，再核实活动日限制。",
+    "url": "https://whlyw.cq.gov.cn/zwxx_221/bmdt/tzgg/202511/t20251103_15136009.html"
+  },
+  "fj3": {
+    "weekday": 1,
+    "en": "Check the final entry time at the Cultural Arts Center before taking a late ferry back to Xiamen.",
+    "zh": "若乘船较晚回到厦门市区，提前核对文化艺术中心馆区的停止入馆时间。"
+  },
+  "gs3": {
+    "weekday": 1,
+    "en": "Bring your passport to the ticket desk. Check the seasonal timetable before combining this with Mogao.",
+    "zh": "带护照到领票处，若和莫高窟排在同日，先查当季开放时间。"
+  },
+  "gd3": {
+    "weekday": 1,
+    "en": "Have your passport ready for general entry. Verify that your time slot covers the galleries you want.",
+    "zh": "普通入馆备好护照，核实预约时段能否参观想看的展厅。"
+  },
+  "gx3": {
+    "weekday": 1,
+    "en": "Confirm the Lingui site and its last entry before leaving central Guilin. Ask your driver to wait only if you agree a price.",
+    "zh": "离开桂林市区前确认临桂馆址和停止入馆时间。需要司机等候时先商定费用。"
+  },
+  "gz3": {
+    "weekday": 1,
+    "en": "Check the Lunar New Year schedule separately. Save the Guanshanhu address in Chinese before setting off.",
+    "zh": "春节前后单独查开馆公告，出发前离线保存观山湖馆址。"
+  },
+  "hi3": {
+    "weekday": 1,
+    "en": "Check the cutoff for same-day reservations as well as the last entry. Allow time for the ride from the old town.",
+    "zh": "同时核实当日预约截止和停止入馆时间，预留从老街到馆的车程。"
+  },
+  "he3": {
+    "weekday": 1,
+    "en": "Use the Chengde Museum WeChat account or the reservation phone number on its visitor page. Ask how to register a passport.",
+    "zh": "可通过承德博物馆公众号或参观服务页的电话预约，事先询问护照登记方式。",
+    "url": "https://www.chdmuseum.cn/a/fuwu/"
+  },
+  "hl3": {
+    "weekday": 1,
+    "en": "For the Nangang site, search 黑龙江省博物馆 in WeChat. Match the booking to 50 Hongjun Street before you travel.",
+    "zh": "南岗馆区在微信搜索“黑龙江省博物馆”，出发前确认预约地点为红军街50号。",
+    "url": "https://wlt.hlj.gov.cn/wlt/c114254/202508/c00_31866033.shtml"
+  },
+  "ha3": {
+    "weekday": 1,
+    "en": "Choose passport when reserving through Luoyang Museum. Bring the same original document for the entrance check.",
+    "zh": "洛阳博物馆预约时选护照，入馆核验时出示同一本护照原件。"
+  },
+  "hb3": {
+    "weekday": 1,
+    "en": "Use the museum’s own booking page. Select a time and bring the original passport you entered on the form.",
+    "zh": "在湖北省博物馆官方渠道选择时段，带预约时填写的护照原件。"
+  },
+  "hn3": {
+    "weekday": 1,
+    "en": "Choose museum admission for the exhibits in Changsha. The Mawangdui excavation site has its own ticket.",
+    "zh": "参观长沙馆内展品请选博物院门票，马王堆遗址门票另选。"
+  },
+  "jl3": {
+    "weekday": 1,
+    "en": "Look up 吉林省博物院 on WeChat, choose 核心院区 and confirm passport entry before traveling out to Jingyue.",
+    "zh": "在微信公众号“吉林省博物院”选核心院区，去净月前先确认护照入馆方式。",
+    "url": "https://whhlyt.jl.gov.cn/ggfw/hdyg/202108/t20210824_8193421.html"
+  },
+  "js3": {
+    "weekday": 1,
+    "en": "Book a timed slot through Suzhou Museum for 本馆 on Dongbei Street. Look for openings about a week ahead.",
+    "zh": "通过苏州博物馆官方渠道预约东北街本馆的时段，提前约一周留意放票。",
+    "url": "https://english.suzhou.gov.cn/szsenglish/News/202606/90d39ca8cca84d409d08a0c233d0b10c.shtml"
+  },
+  "jx3": {
+    "weekday": 1,
+    "en": "Use the museum’s official reservation channel. If passport is missing from the form, contact the museum before you leave.",
+    "zh": "请用景德镇中国陶瓷博物馆官方渠道预约，表单没有护照选项时先联系馆方。",
+    "url": "https://jdz.gov.cn/zwgk/fdzdgknr/zdlyxxgk/shgysyyzdmsly/ggwh/t1085885.shtml"
+  },
+  "ln3": {
+    "en": "The museum has offered walk-in admission. Check the current calendar for school holidays and Monday openings.",
+    "zh": "馆方已公布免预约参观措施，寒暑假和周一开放情况以当期公告为准。",
+    "url": "https://wlgd.shenyang.gov.cn/xxfb/ywbb/202407/t20240723_4705387.html"
+  },
+  "nm3": {
+    "weekday": 1,
+    "en": "Check your slot through 内蒙古博物院 on WeChat or the 云游内博 mini program. Confirm the new building on the ticket.",
+    "zh": "在“内蒙古博物院”公众号或“云游内博”小程序核对预约时段，确认票面为新馆。",
+    "url": "https://m.nmgnews.com.cn/msxw/system/2025/09/01/030218544.shtml"
+  },
+  "nx3": {
+    "en": "Confirm the Yinchuan museum’s hours for your exact date. Ask about passport entry before arranging transport to the tombs.",
+    "zh": "按参观日期核对银川馆址的开放时间，安排去西夏陵的车辆前先确认护照入馆方式。"
+  },
+  "qh3": {
+    "weekday": 1,
+    "from": "2026-10-10",
+    "until": "2027-04-30",
+    "en": "Check the museum’s current walk-in policy. Carry your passport even when no reservation is required.",
+    "zh": "查询当期免预约政策，即使免预约也请随身带护照。",
+    "url": "https://www.qhnews.com/newscenter/system/2026/10/09/030619183.shtml"
+  },
+  "sn3": {
+    "weekday": 2,
+    "en": "Check Xi’an Museum’s own calendar, especially around Lunar New Year. Search 西安博物院 for the correct gate.",
+    "zh": "春节前后请单独核实西安博物院开放公告，导航搜索“西安博物院”并确认入口。",
+    "url": "https://wwj.xa.gov.cn/xxgk/zzjg/zsdw/607d3361f8fd1c207308c324.html"
+  },
+  "sd3": {
+    "weekday": 1,
+    "en": "Find 青岛市博物馆 on WeChat or Meituan. Confirm the date, passport option and which entrance to use.",
+    "zh": "通过“青岛市博物馆”公众号或美团核对日期、护照选项及入馆入口。",
+    "url": "https://www.qingdao.gov.cn/zwgk/xxgk/whly/gkml/gzxx/202606/t20260616_10636455.shtml"
+  },
+  "sh3": {
+    "weekday": 1,
+    "en": "For People’s Square, use the south entrance on Wusheng Road. Check reservation rules for weekends and peak dates.",
+    "zh": "人民广场馆从武胜路南门入馆，周末和高峰期先核实预约要求。"
+  },
+  "sx3": {
+    "weekday": 1,
+    "en": "Choose 总馆 when checking the schedule. Match the exhibition address before booking a car from the old city.",
+    "zh": "查开放时间时选择“总馆”，从古城叫车前核实展览地址。",
+    "url": "https://www.dt.gov.cn/dtszf/bumdtku/202608/79a41d18c80c41f8ab978eddfc4b443d.shtml"
+  },
+  "sc3": {
+    "weekday": 1,
+    "en": "Ask the Sichuan Museum desk about passport entry and special exhibitions before walking over from Du Fu Cottage.",
+    "zh": "从杜甫草堂步行出发前，向四川博物院确认护照入馆及特展要求。"
+  },
+  "tj3": {
+    "weekday": 1,
+    "en": "Confirm last admission at the Culture Centre and the entry policy for special exhibitions before your river trip.",
+    "zh": "海河游览前，确认文化中心馆址的停止入馆时间和特展入场要求。"
+  },
+  "xz3": {
+    "weekday": 1,
+    "en": "Ask your tour operator to confirm access and your visit time. The museum ticket desk can advise on passport registration.",
+    "zh": "请接待旅行社确认参观许可与时段，护照登记可向馆方票务窗口咨询。"
+  },
+  "xj3": {
+    "weekday": 1,
+    "en": "Confirm the time zone used for the entry slot and the last admission before arranging your pickup.",
+    "zh": "安排接送前，向馆方确认预约时段采用的时区和停止入馆时间。",
+    "url": "https://govt.chinadaily.com.cn/s/201812/14/WS64995654498ea274927c1978/xinjiang-uygur-autonomous-region-museum.html"
+  },
+  "yn3": {
+    "weekday": 1,
+    "en": "Look for holiday notices from 云南省博物馆 and confirm last entry before leaving central Kunming.",
+    "zh": "先查“云南省博物馆”假期开馆公告，从昆明市区出发前确认停止入馆时间。"
+  },
+  "zj3": {
+    "weekday": 1,
+    "en": "The Gushan site lists walk-in admission for individuals. Check holiday changes and any separate exhibition ticket.",
+    "zh": "孤山馆区公示个人参观免预约，节后闭馆可能顺延，特展单独查票。"
+  },
+  "hk3": {
+    "weekday": 4,
+    "en": "Check the museum’s Thursday and public holiday schedule before traveling to Tsim Sha Tsui. Allow time for ticketed shows.",
+    "zh": "去尖沙咀前核实艺术馆周四和公众假期的时间，收费展览预留购票时间。"
+  },
+  "mo3": {
+    "weekday": 1,
+    "en": "Check the last entry and any free admission day at the Macao Museum before climbing to Mount Fortress.",
+    "zh": "登大炮台前核对澳门博物馆停止入馆时间和免费开放日。"
+  },
+  "tw3": {
+    "weekday": 1,
+    "en": "Some Mondays open by exception. Check the Northern Branch calendar and any timed exhibition before traveling to Shilin.",
+    "zh": "部分周一会特别开放，到士林前请查北部院区日历和特展预约。",
+    "url": "https://south.npm.gov.tw/Uploads/files/A%20True%20Taiwanese%20Welcome%20E-guidebook.pdf#page=3"
+  },
+  "ln0": {
+    "weekday": 1,
+    "from": "2026-10-11",
+    "until": "2027-04-09",
+    "en": "Confirm winter hours for Mukden Palace and the last ticket check before crossing the old city.",
+    "zh": "穿过老城前，确认沈阳故宫冬季开放时间及停止检票时间。",
+    "url": "https://www.shenyang.gov.cn/zwgk/zwdt/bxgz/202610/t20261014_5102851.html"
+  }
+}

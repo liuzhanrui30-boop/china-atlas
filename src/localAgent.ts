@@ -12,7 +12,7 @@ import { parseTripPrompt } from './tripPrompt';
 import { sightsInText, splitRequests } from './sightNames';
 import { toChinese, type Language } from './language';
 
-export type AgentReply = {content:string; draft?:PlanSpec; topics?:string[]; guide?:string};
+export type AgentReply = {content:string; regional?:import('./regionPlan').RegionalPreferences; draft?:PlanSpec; topics?:string[]; guide?:string};
 
 export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[], lang:Language):AgentReply {
   const zh = lang === 'zh';

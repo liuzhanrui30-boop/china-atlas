@@ -2,18 +2,22 @@
 
 [Open the map](https://liuzhanrui30-boop.github.io/china-atlas/) · [Plan a trip](https://liuzhanrui30-boop.github.io/china-atlas/plan/) · [Travel tools](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) · [Help](https://liuzhanrui30-boop.github.io/china-atlas/support/) · [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/)
 
-**Public preview 0.3.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
+**Public preview 0.5.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
 
 ## From the map to the next stop
 
 - Open a city or region on the relief map. Search by destination, landmark, dish or practical question. Compare two of 12 suggested routes for one arrival date and choose a budget and group size. The bars compare only the two values within each row.
-- Browse 34 regions and 136 regional day ideas. Full day-by-day scheduling covers 18 cities with 126 sights. Saved regional days are separate from the automatic planner. Check the [regional queue](REGIONAL-REVIEW.md) and [venue review](VENUE-REVIEW.md).
+- Build a dated trip for any of [34 regions](REGIONAL-REVIEW.md). Choose from 136 regional stops and 67 overnight bases. Move or remove stops, add full days off, adjust arrival and departure time, and review hotel changes, local currency, suggested transit and likely closures. The city planner separately schedules 126 sights across 18 cities. See the [venue review](VENUE-REVIEW.md).
 - Pick a date, pace and must-see sights. Save an editable itinerary for up to 30 days. Tickets, hotels, rail and directions open outside services. There is no inventory, payment, guaranteed admission, live transit feed or in-app GPS routing.
 - Trips has a checklist, day cards, a budget and a Today view with Chinese addresses. Export an all-day calendar or a printable guide. The browser can download an offline photo pack on request. Your browser can evict cached items. Keep a separate copy when travelling.
 - Open Toolkit for Mandarin phrases, large cards and replies in either direction, including offline matches across 16 language pairs. The app interface is English or Simplified Chinese. Online translation and planning require a separate affirmative action.
 - The account is optional. Sharing a team route is manual. Store the private key safely. Use only the short-lived invitation with a companion. Never send a sign-in key through support.
 
 See [服务验收与管理入口](LIVE-SERVICES.md), [商业上线审查](LAUNCH-AUDIT.md), [地图来源与构建](MAP-SOURCES.md) and [照片许可](PHOTO-SOURCES.md).
+
+[Yunnan by rail](https://liuzhanrui30-boop.github.io/china-atlas/journey/yn/) · [Guilin to Yangshuo](https://liuzhanrui30-boop.github.io/china-atlas/journey/gx/) · [A short Hong Kong break](https://liuzhanrui30-boop.github.io/china-atlas/journey/hk/)
+
+In a regional journey, start with the day list. Tap a day to show the Chinese entrance or open a map app. Use the map for orientation, then check transfers, where to sleep and what to do before leaving. Route lines connect selected places in order. Some markers represent an area. Confirm the gate in your reservation. Estimates exclude travel to and from the region. In Tibet, confirm access, permits and a quote with a qualified operator first.
 
 ## Run and verify
 
@@ -37,19 +41,22 @@ $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
 pnpm export:pages
 $env:ATLAS_BROWSER = 'msedge'
 pnpm test:browser
+pnpm test:regions
+pnpm test:team
+pnpm test:offline
 ~~~
 
-On systems without Edge use `pnpm exec playwright install chromium` and leave `ATLAS_BROWSER` unset. [The browser suite](tests/browser.mjs) simulates the hosted origin with the local output, blocks writes and takes screenshots in `dist/checks` at four sizes. Run a separate live smoke test after publishing. Copy only `dist/github-pages` into the Pages checkout, retaining the previous hashed assets during rollout. Never copy a workspace or credentials into a public web root.
+On systems without Edge use `pnpm exec playwright install chromium` and leave `ATLAS_BROWSER` unset. [The browser suite](tests/browser.mjs) simulates the hosted origin with the local output, blocks writes and takes screenshots in `dist/checks` at four sizes. The regional suite exercises the 34 journeys at three widths. The team suite uses two browser contexts and an isolated database. The offline suite installs the worker in a local secure context, simulates downtime and checks recovery. Run a separate live smoke test after publishing. Copy only `dist/github-pages` into the Pages checkout, retaining the previous hashed assets during rollout. Never copy a workspace or credentials into a public web root.
 
 The bundled defaults in [publicConfig.json](src/publicConfig.json) point to this project. Forks should change them and the origin allowlist before distribution. Keep secrets server-side. The preview is subject to [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Move the paid service to suitable hosting first.
 
 ### DeepSeek travel agent
-The Assistant keeps a short chat in memory. A new chat or reload clears the thread. With consent, the gateway receives the latest message, up to ten previous messages and the structured draft. Only a deliberate “Start from my trip” copies an itinerary into a new conversation. The projection omits stored hotel addresses, notes, visited stops and checklists. Assistant day tips are part of the draft. Only saving adds a new trip. Ordinary questions leave the current draft alone.
+The Assistant keeps a short chat in memory. A new chat or reload clears the thread. With consent, the gateway receives the latest message, up to ten previous messages and the structured draft. Choose “Start from my trip” or “Ask about this trip” to discuss the current city or regional route. The projection omits stored hotel addresses, notes, visited stops and checklists. Assistant day tips are part of the draft. Only saving adds a new trip. Ordinary questions leave the current draft alone.
 
 - Local Windows preview uses Node 24. Run `pnpm agent:setup` from this project for masked entry. It writes a plaintext key to the ignored file `.atlas-media/deepseek.env`. Do not sync or share that folder. Delete this file to disable the local key. Alternatively use the process environment. Reopen Assistant to detect changes. Use `pnpm preview:local` for a fresh build on 127.0.0.1:8737.
 - The server uses `DEEPSEEK_API_KEY`, `ATLAS_PLANNER_MODEL=deepseek-flash` (or deepseek-v4-pro) and `ATLAS_DAILY_REQUEST_LIMIT=100` by default. Each provider call consumes quota including tool rounds, up to five per turn. The counter is per SQLite database and UTC date. Provider billing applies. No raw chat logs are saved by this server. Check provider terms and gateway logs.
 - Use the full repository for the gateway with `pnpm media` (Node 24, dependencies installed, src, assets/map.json and server required). Set `ATLAS_ENABLE_PLANNER=1` behind authenticated infrastructure with per-user quotas, request limits, TLS and appropriate cross-origin handling. For native clients set `EXPO_PUBLIC_PLANNER_URL` to the full HTTPS /api/plan endpoint. Invited web builds can use /api/plan. The static-only preview zip and old standalone gallery container do not include the full agent. Do not make the admin port public or put provider keys into Expo variables.
-- The model can query local guides and request full plans or single-day revisions. Plans are checked against city, duration, closure, daily capacity, exclusions and required stops on server and device. There is no live inventory or web search. Confirm transfers, opening hours and visa rules separately. Keep server/intent.json aligned with the catalog and run `pnpm test`.
+- The model can query local guides and request full plans or single-day revisions. Clients with regional support can also read one region and propose a validated regional plan. The app calculates its dates, intercity legs, stays, costs and preparation steps. A draft stays separate until saved. Plans are checked against city, duration, closure, daily capacity, exclusions and required stops on server and device. There is no live inventory or web search. Confirm transfers, opening hours and visa rules separately. Keep server/intent.json aligned with the catalog and run `pnpm test`.
 
 ### Updating guides
 

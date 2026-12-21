@@ -3,15 +3,15 @@ import {Platform,View} from 'react-native';
 import {useLanguage} from './language';
 import {Button,Icon,Panel,Sheet,T,common,palette} from './ui';
 
-type Asset = {path:string;bytes:number};
+type Asset = {path:string;bytes:number;stop?:string};
 type State = {items:Asset[];saved:Set<string>};
 const base=process.env.EXPO_PUBLIC_PAGES_BASE;
 const web=Platform.OS==='web';
-const label=(bytes:number)=>(bytes/1_000_000).toFixed(1)+' MB';
+const label=(bytes:number)=>bytes<1_000_000?Math.ceil(bytes/1000)+' KB':(bytes/1_000_000).toFixed(1)+' MB';
 const cacheKey='china-atlas-pages-'+base?.slice(1)+'-photos';
 const bytesOf=(list:Asset[])=>list.reduce((sum,p)=>sum+p.bytes,0);
 
-async function inspect(signal:AbortSignal):Promise<State>{
+async function inspect(signal:AbortSignal,id?:string):Promise<State>{
   if(!base||!navigator.serviceWorker || !('caches' in window))throw Error();
   const res=await fetch(base+'/offline-photos.json',{signal});
   const data=await res.json();
@@ -21,10 +21,12 @@ async function inspect(signal:AbortSignal):Promise<State>{
       &&!p.path.includes('..')&&Number.isSafeInteger(p.bytes)&&p.bytes>0))throw Error();
   const cache=await caches.open(cacheKey);
   const saved=new Set((await cache.keys()).map(request=>new URL(request.url).pathname));
-  return {items:data.photos,saved};
+  const items:Asset[]=id?data.photos.filter((p:Asset)=>typeof p.stop==='string'&&p.stop.slice(0,-1)===id):data.photos;
+  if(id&&(items.length!==4||new Set(items.map(p=>p.path)).size!==4))throw Error('Photo pack unavailable');
+  return {items,saved};
 }
 
-export function OfflineGuide({onClose}:{onClose:()=>void}){
+export function OfflineGuide({onClose,region}:{onClose:()=>void;region?:{id:string;name:string}}){
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const [state,show]=useState<State>(),[busy,wait]=useState(false),[notice,say]=useState(''),[again,load]=useState(0);
   const [removing,confirm]=useState(false);
@@ -34,9 +36,9 @@ export function OfflineGuide({onClose}:{onClose:()=>void}){
     const ctl=new AbortController();
     const timer=setTimeout(()=>ctl.abort(),12000);
     let mounted=true;
-    inspect(ctl.signal).then(s=>{if(mounted)show(s)}).catch(()=>{if(mounted)say(t('Connect once and reload the app. Check that private browsing or storage settings are not blocking downloads.','请联网刷新应用，确认未使用阻止下载的无痕模式或存储设置。'))}).finally(()=>clearTimeout(timer));
+    inspect(ctl.signal,region?.id).then(s=>{if(mounted)show(s)}).catch(()=>{if(mounted)say(t('Connect once and reload the app. Check that private browsing or storage settings are not blocking downloads.','请联网刷新应用，确认未使用阻止下载的无痕模式或存储设置。'))}).finally(()=>clearTimeout(timer));
     return ()=>{mounted=false;clearTimeout(timer);ctl.abort();job.current?.abort();job.current=null};
-  },[again]);
+  },[again,region?.id]);
   const missing=state?.items.filter(p=>!state.saved.has(p.path))??[];
   const total=state?.items.length??0;
   const n=total-missing.length;
@@ -78,7 +80,11 @@ export function OfflineGuide({onClose}:{onClose:()=>void}){
     if(!removing){confirm(true);return}
     wait(true);
     try{
-      await caches.delete(cacheKey);
+      if(region){
+        if(!state)return;
+        const cache=await caches.open(cacheKey);
+        await Promise.all(state.items.map(item=>cache.delete(item.path)));
+      }else await caches.delete(cacheKey);
       show(undefined);load(i=>i+1);say(t('Saved photos removed.','已移除离线照片。'));
     }catch{say(t('Could not remove photos. Check your browser storage settings.','移除失败，请检查浏览器的存储设置。'))}
     finally{confirm(false);wait(false)}
@@ -90,14 +96,15 @@ export function OfflineGuide({onClose}:{onClose:()=>void}){
       {web&&<T raw kind="small">{t('For a home screen icon, use Share → Add to Home Screen in Safari, or Install app in Chrome. Export a trip backup before you go. Browsers may evict offline files.','Safari 中可点分享 → 添加到主屏幕，Chrome 可选择安装应用。浏览器可能清理缓存，出行前请导出行程备份。')}</T>}
     </Panel>
     {web&&!!base&&<Panel>
-      <T kind="card">Offline photos</T>
+      <T raw kind="card">{region?region.name+' · '+t('Offline photos','离线照片'):t('Offline photos','离线照片')}</T>
+      {region&&<T raw kind="small">{t('Just this region, including alternative stops. Save your itinerary in Trips separately.','仅缓存该地区的景点和备选实景。个人行程请另存到行程页。')}</T>}
       {state?<><T raw>{n} / {total} · {label(bytesOf(state.items)-bytesOf(missing))} / {label(bytesOf(state.items))}</T>
         <View accessibilityRole="progressbar" accessibilityLabel={t('Saved photos','已存照片')} accessibilityValue={{min:0,now:n,max:total}} style={{backgroundColor:palette.pale,height:8,borderRadius:8}}>
           <View style={{width:(n/total*100)+'%' as `${number}%`,height:8,borderRadius:8,backgroundColor:palette.green}}/>
         </View>
-        <T raw kind="small">{!missing.length?t('Photo pack complete.','照片已全部保存。'):t('Viewed photos are saved automatically. Use Wi-Fi for the full pack and leave this panel open. You can pause and resume.','浏览过的照片会自动缓存。建议使用 Wi-Fi 下载全部照片，并保持此窗口开启。可暂停和继续。')}</T>
+        <T raw kind="small">{!missing.length?t('Photo pack complete.','照片已全部保存。'):region?t('Keep this panel open while saving photos.','下载时请保持本窗口开启。'):t('Viewed photos are saved automatically. Use Wi-Fi for the full pack and leave this panel open. You can pause and resume.','浏览过的照片会自动缓存。建议使用 Wi-Fi 下载全部照片，并保持此窗口开启。可暂停和继续。')}</T>
         {busy&&job.current?<Button mode="soft" onPress={()=>job.current?.abort()}>Pause</Button>:!!missing.length&&<Button icon="download" disabled={busy} onPress={()=>void save()}>{t('Save remaining · ','下载剩余 · ')+label(bytesOf(missing))}</Button>}
-        {!!n&&!busy&&<Button mode="plain" icon="trash" onPress={()=>void remove()}>{removing?t('Confirm removal of photos only','确认仅移除离线照片'):t('Remove saved photos','移除离线照片')}</Button>}
+        {!!n&&!busy&&<Button mode="plain" icon="trash" onPress={()=>void remove()}>{region?(removing?t('Confirm removal for this region','确认移除此地区照片'):t('Remove region photos','移除此地区照片')):removing?t('Confirm removal of photos only','确认仅移除离线照片'):t('Remove saved photos','移除离线照片')}</Button>}
       </>:!notice&&<T>Checking…</T>}
       {!!notice&&<T raw kind="small">{notice}</T>}
       {!state&&!!notice&&<Button mode="soft" onPress={()=>{say('');load(i=>i+1)}}>Try again</Button>}

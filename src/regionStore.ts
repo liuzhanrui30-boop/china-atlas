@@ -1,0 +1,69 @@
+import {isRegionId,validRegionPreferences,regionalDays,regionalStays,type RegionalStay,type RegionalPreferences,type RegionId} from './regionPlan';
+import {completedFor} from './regionTasks';
+import {read,write} from './storage';
+
+export type LocalAddresses=Record<string,string>;
+export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses};
+export function addressKey(stay:RegionalStay){return [stay.base,stay.checkIn,stay.checkOut].join('/');}
+// A personal address belongs only to an exact stay. In particular two visits
+// to the same city must not share a hotel by accident.
+export function matchingAddresses(plan:RegionalPreferences,values?:LocalAddresses){
+  const kept:LocalAddresses={};
+  for(const s of regionalStays(regionalDays(plan))){
+    const key=addressKey(s);
+    const line=values?.[key];
+    if(typeof line==='string'&&line.trim()&&line.length<=320)kept[key]=line.trim();
+  }
+  return kept;
+}
+export class RegionalConflict extends Error{}
+export type RegionPlans=Partial<Record<RegionId,RegionRecord>>;
+export const regionPlanKey='region-plans-v1';
+export function readRegionPlans():RegionPlans{
+  return loadPlans(true);
+}
+function loadPlans(tolerateFailure:boolean){
+  const out:RegionPlans={};
+  try{
+    const raw=JSON.parse(read(regionPlanKey)??'{}');
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid trip data');
+    for(const [id,r] of Object.entries(raw) as [string,RegionRecord][]){
+      if(!isRegionId(id)||!validRegionPreferences(r?.plan)||r.plan.id!==id)continue;
+      const done=Array.isArray(r.done)?completedFor(r.plan,r.done.slice(0,20)):[];
+      out[id]={plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
+    }
+  }catch(err){if(!tolerateFailure)throw err;}
+  return out;
+}
+export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses}){
+  if(!validRegionPreferences(plan))throw new Error('Invalid regional route');
+  const plans=loadPlans(false);
+  const prior=plans[plan.id];
+  if(options&&(prior?.updated??null)!==options.expected)throw new RegionalConflict();
+  const addresses=matchingAddresses(plan,options?.addresses??prior?.addresses);
+  const next={plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
+  plans[plan.id]=next;
+  write(regionPlanKey,JSON.stringify(plans));
+  return next;
+}
+export function removeRegionPlan(id:RegionId,expected?:number){
+  const plans=loadPlans(false);
+  if(expected!==undefined&&plans[id]?.updated!==expected)throw new RegionalConflict();
+  delete plans[id];
+  write(regionPlanKey,JSON.stringify(plans));
+}
+
+// An allowlisted, bounded fragment. Excludes done flags, account details,
+// browsing history, booking references and URLs from the current session.
+export function regionFragment(p:RegionalPreferences){
+  return '#journey='+[1,p.id,p.start,p.order.join(''),p.people,p.budget,p.edges,p.relaxed?1:0,p.extra.join('')].join('.');
+}
+export function readRegionFragment(hash:string,id:RegionId):RegionalPreferences|undefined{
+  if(hash.length>96||!hash.startsWith('#journey=1.'))return;
+  const fields=hash.slice(9).split('.');
+  if(fields.length!==9||fields[1]!==id||!/^([0-3]{1,4})$/.test(fields[3]!)||!/^[0-3]{0,4}$/.test(fields[8]!))return;
+  const candidate={id,start:fields[2],order:fields[3]!.split('').map(Number),people:Number(fields[4]),budget:fields[5],
+    edges:fields[6],relaxed:fields[7]==='1',extra:fields[8]!.split('').map(Number)};
+  if(!validRegionPreferences(candidate)||regionFragment(candidate)!==hash)return;
+  return candidate;
+}

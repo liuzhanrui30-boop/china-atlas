@@ -7,7 +7,7 @@ import {weather} from './weather.mjs';
 import {feedback} from './support.mjs';
 export {manageFeedback} from './support.mjs';
 import {agentSettings, input, runAgent} from './ai-core.mjs';
-import {readSharedTrip, tripCode} from '../src/transfer.ts';
+import {canonicalTeamCode} from '../src/teamRoute.ts';
 import {places} from '../src/catalog.ts';
 
 const hex = bytes => Array.from(bytes, x=>x.toString(16).padStart(2,'0')).join('');
@@ -81,11 +81,11 @@ async function sync(db,data,client) {
       if(action==='delete')return {deleted:true};
       break;
     case 'push': {
-      const trip=typeof code==='string' && readSharedTrip(code,places);
-      if(!trip||!Number.isSafeInteger(revision)||revision<0)fail(400);
+      const payload=canonicalTeamCode(code,places);
+      if(!payload||!Number.isSafeInteger(revision)||revision<0)fail(400);
       if(data.room!==room)fail(409);
       const updated=await sql(`UPDATE atlas_travelers SET code=?,revision=revision+1 WHERE home=? AND revision=?
-        AND EXISTS(SELECT 1 FROM atlas_travelers WHERE home=? AND room=?)`,tripCode(trip),room,revision,home,room).run();
+        AND EXISTS(SELECT 1 FROM atlas_travelers WHERE home=? AND room=?)`,payload,room,revision,home,room).run();
       if(!updated.meta.changes)fail(409);
       break;
     }

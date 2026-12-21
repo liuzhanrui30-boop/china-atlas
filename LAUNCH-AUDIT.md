@@ -1,6 +1,6 @@
 # China Atlas 上线与商业化评审
 
-**0.3.0 · 2026 年 12 月 18 日**
+**0.5.0 · 2026 年 12 月 21 日**
 [产品预览](https://liuzhanrui30-boop.github.io/china-atlas/) · [管理与验收](LIVE-SERVICES.md) · [场馆复核](VENUE-REVIEW.md) · [地图来源](MAP-SOURCES.md) · [图片许可](PHOTO-SOURCES.md)
 
 ## 决策
@@ -40,7 +40,7 @@
 | 商业托管 | 公开仓库保留免费演示，密钥与用户库留在服务端 | 商用站点迁至有明确许可、监控、备份和数据条款的托管服务。GitHub Pages 对商业网站用途设限，软带宽限制为每月 100 GB。[GitHub Pages 限制](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) |
 | 地图与素材 | 可核查地形、逐张许可和素材上下架。用户可见的地点与示意路线分开 | 核对目标市场、边界表达、审图及互联网地图服务适用性，必要时采用合规供应方。逐文件核实名称、署名、许可、修改、肖像及再分发条件。公共领域数据不等于已完成审图。[地图管理条例](https://xzfg.moj.gov.cn/front/law/detail?LawID=421) · [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) · [Commons 复用说明](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) |
 | 数据、账号与第三方 AI | 主动授权、敏感格式提示、私密字段剔除、账号删除、反馈回执。未加入广告追踪 | 轮换曾通过对话传递的密钥。核验运营者、模型和托管服务商的处理地区、保留、备份、跨境规则、删除及日志。按真实数据流完成隐私申报、SDK 清单和审查访问。[Apple 隐私披露](https://developer.apple.com/app-store/app-privacy-details/) · [审核指南 5.1](https://developer.apple.com/app-store/review/guidelines/#privacy) · [删除账号](https://developer.apple.com/support/offering-account-deletion-in-your-app/) · [个人信息保护法](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_f374e8245320413181742e6d1baf4366.html) |
-| 行程可信度 | 34 地区 136 个日游选项。18 城 126 个可排程地点，14 个场馆本轮有专项复核。预约和酒店采用外部指引 | 开放付费行程的每一站须有日期、官方来源、外籍证件路径、末次入场、交通入口、替代方案和复核负责人。其余 112 处未计入本批。先限制售卖路线，避免把静态规则当成实时票况 |
+| 行程可信度 | 34 地区 136 个游览点和 67 个过夜基地支持按日排程，35 个场馆有入馆说明。另有 18 城 126 个可排程地点。预约和酒店采用外部指引 | 开放付费行程的每一站须有日期、官方来源、外籍证件路径、末次入场、交通入口、替代方案和复核负责人。覆盖数量不能替代实地核验。先限制售卖路线，避免把静态规则当成实时票况 |
 | 原生版和审核 | 完成代码、图标、iOS 与 Android 资源导出、无账号核心流程和 App 内删除 | 确认开发者账户、Bundle ID、签名、实际系统版本、TestFlight、真机语音和辅助功能。准备可用的审核账号或完整演示模式。核对 Xcode 和 SDK 门槛。[当前提交要求](https://developer.apple.com/support/upcoming-requirements/) · [审核指南 2.1 与 4.2](https://developer.apple.com/app-store/review/guidelines/) |
 | 收款与履约 | 未启用付费、分销、自动发信或代订。帮助页只收需求 | 区分数字功能和线下真实服务。按经营地、发行商店及商品类型确认支付路径。数字功能先按应用内购买评估，核对当地例外、价格、退款、恢复购买和收据验证。真实酒店或交通由提供方结算。开展行程代订或包价游前先核实相关资质和责任。[Apple 审核指南第 3 节](https://developer.apple.com/app-store/review/guidelines/#business) |
 
@@ -78,7 +78,12 @@
 
 试用期间可通过自愿观察、匿名访谈和工单做记录。指标分母要先约定。激活用“首次独立保存人数 ÷ 开始规划人数”，现场价值用“在旅途中独立完成地址出示、导航或翻译人数 ÷ 有对应任务的人数”。当前后台只有服务总量，不能从这些数字推导转化或留存。后续如添加统计，先更新披露，避免采集具体位置、聊天、旅馆地址和证件。
 
-## 验收证据
+## 0.5.0 验收证据
+
+- 143 项代码测试、类型检查、iOS 与 Android 资源导出通过。四档主流程、102 次地区行程、408 次站点点击、隔离双设备共享、离线冷启动与缓存删除通过。详见[逐区任务单](REGIONAL-REVIEW.md)。
+- 复核时间为 2026 年 12 月 21 日。真实运营者与客服邮箱仍为空，保持免费预览。无真机、百万级容量或付费结论。
+
+## 0.3.0 历史验收记录
 
 - 109 项代码测试、TypeScript 和 Expo 20 项环境检查通过。锁文件冻结安装成功。依赖审计在本次运行未报已知漏洞。另有 [浏览器回归](tests/browser.mjs) 覆盖 320、390、768、1366 像素和纽约时区。检查连接等待时不会自动提交，双向离线翻译无需写请求。
 - 12 条路线在 365 个起始日的规则测试通过。另在 4 档屏幕检查了地图站点文字和交互。在 Edge 本地模拟 503，已有缓存的页面可打开，照片重试一次，持续不可用时显示临时插画，恢复后可读取实景。首次未安装缓存的页面仍依赖网络。136 张地区卡有可读取照片与许可资料，125 个排程点有实景图，龙门浩暂用插画。部分照片跨两类目录共用。只有少量短片。

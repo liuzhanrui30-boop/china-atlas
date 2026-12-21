@@ -4,6 +4,12 @@ The regional selection geometry in [assets/map.json](assets/map.json) uses the p
 
 The shaded background is an offline rendering for this project, independent of the interactive shapes and labels. The source data are provided under [Natural Earth’s public domain terms](https://www.naturalearthdata.com/about/terms-of-use/). Confirm local publication and boundary requirements for every target market before commercial distribution. This preview has no government-issued map review number. For an assessment of distribution or mapping services in China see the [map management regulation](https://xzfg.moj.gov.cn/front/law/detail?LawID=421).
 
+## Regional route maps
+
+[Place locations](src/regionLocations.json) include 122 [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) identifiers (CC0) and 14 manually selected area reference points. Coordinates are rounded, and some entry points differ from the location of a building. Use the Chinese destination and check your ticket before navigating. The numbered dots show travel order, with displaced labels and targets on small screens.
+
+Overnight base data uses [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) (public domain), [GeoNames](https://www.geonames.org/about.html) via [cities.json](https://github.com/lutangar/cities.json) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and editorial area selections. The project selects names, translates, rounds and projects points for this map. [Regional routes](src/regionRoutes.json) record the selected bases and coordinates.
+
 ## Rebuild the optional terrain asset
 
 Normal builds use the existing JPEG. Rebuilding it is a separate design task.

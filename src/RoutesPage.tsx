@@ -10,6 +10,8 @@ import {clearFilter,matchesRoute,type RouteFilter} from './routeFilter';
 import {guideCopy,previewRoute,routeId} from './routeGuide';
 import { budgets, routeCategories, templatePreferences, templates, type RouteTemplate } from './planner';
 import { Button, Chip, common, depth, Icon, IconButton, palette, Panel, PhotoShade, radius, SegmentedControl, Sheet, T } from './ui';
+import {RegionalBrowser,initialRegionFilter,regionOptions,type RegionFilter} from './RegionalBrowser';
+import type {RegionId,RegionalPreferences} from './regionPlan';
 import { TravelDates } from './TravelDates';
 
 type SelectRoute = (template: RouteTemplate, start?: string, budget?: typeof budgets[number], people?:number) => void;
@@ -136,8 +138,9 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
   </Sheet>;
 }
 
-export type RouteBrowserState={filter:RouteFilter;pair:RouteTemplate[];start:string};
-export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo,onGuide,saved,onFavorite,cache,remember}:{
+export type RouteBrowserState={filter:RouteFilter;pair:RouteTemplate[];start:string;regional?:boolean;area?:RegionFilter};
+export function RoutesPage({onBack,onOpenRegion,onSelect,catalog,initialCity,compareTo,onGuide,saved,onFavorite,cache,remember}:{
+  onOpenRegion:(id:RegionId,preview?:RegionalPreferences)=>void;
   initialCity?:string; compareTo?:number; catalog:Place[]; compact:boolean; onBack:()=>void; onSelect:SelectRoute;
   onGuide:(template:RouteTemplate,start:string)=>void;saved:string[];onFavorite:(slug:string)=>void;
   cache?:RouteBrowserState;remember:(state:RouteBrowserState)=>void;
@@ -152,7 +155,9 @@ export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo,onGuid
   const [pair,setPair]=useState<RouteTemplate[]>(()=>cache?.pair??(compareTo!==undefined&&templates[compareTo]?[templates[compareTo]!]:[]));
   const [comparing,setComparing]=useState(false);
   const [start,setStart]=useState(()=>cache?.start??templatePreferences(templates[0]!).start);
-  useEffect(()=>remember({filter,pair,start}),[filter,pair,start,remember]);
+  const [regional,browse]=useState(cache?.regional??false);
+  const [area,modifyArea]=useState<RegionFilter>(()=>cache?.area??initialRegionFilter);
+  useEffect(()=>remember({filter,pair,start,regional,area}),[filter,pair,start,remember,area,regional]);
   const choices=useMemo(()=>templates.map(item=>previewRoute(item,catalog,{start})),[catalog,start]);
   const options=choices.filter(item=>matchesRoute(item,filter,saved));
   const hasFilter=days>0||!!city||lowTransfer||relaxed||!!limit||filter.saved;
@@ -165,12 +170,21 @@ export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo,onGuid
     setComparing(true);
   }
   const reset=()=>update(clearFilter);
+  const areaResults=query.trim()?regionOptions(query):[];
+  const byRegion=()=>{
+    const search=query.trim()||(city?cities[city].name:'');
+    if(search)modifyArea(prev=>({...prev,search,take:6}));
+    browse(true);
+  };
+  if(regional)return <RegionalBrowser filter={area} change={modifyArea} onOpen={onOpenRegion}
+    {...{onBack,saved,onFavorite}} featured={()=>browse(false)}/>;
   return <View style={{gap:15}}>
     <View style={common.row}>
       <IconButton round name="back" label="Back" onPress={onBack}/>
       <T kind="title" style={{flex:1,fontSize:width<370?22:28,lineHeight:34}}>Curated routes</T>
       <IconButton round name="filters" label="Filter routes" selected={hasFilter} onPress={()=>toggleFilters(true)}/>
     </View>
+    <SegmentedControl options={['Featured','By region']} value="Featured" onChange={v=>{if(v==='By region')byRegion()}}/>
     <View style={[common.row,{backgroundColor:palette.paper,minHeight:46,borderRadius:16,paddingLeft:15,paddingRight:3}]}>
       <Icon name="search" size={19} color={palette.muted}/>
       <TextInput accessibilityLabel={zh?'搜索路线和城市':'Search routes and cities'}
@@ -213,6 +227,9 @@ export function RoutesPage({onBack,onSelect,catalog,initialCity,compareTo,onGuid
       {pair.length===2 && <Button onPress={()=>setComparing(true)} style={{alignSelf:'stretch'}}>Compare routes</Button>}
     </Panel> : <T raw kind="small">{zh?options.length+' 条路线 · 轻点图片看攻略，或选择两条对比。':options.length+(options.length===1?' route':' routes')+' · Tap a photo for the guide or compare two trips.'}</T>}
     {comparing && <Comparison {...{pair,catalog,onSelect,start,setStart}} onClose={()=>setComparing(false)}/>}
+    {areaResults.length>0&&<Button mode="soft" icon="map" onPress={byRegion}>
+      {zh?'地区路线 · '+areaResults.length+' 项匹配':areaResults.length+' matching regional '+(areaResults.length===1?'route':'routes')}
+    </Button>}
     {!options.length && <Panel>
       <T kind="card">No routes match these filters</T>
       <Button onPress={reset}>Clear filters</Button>

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {regionalReply} from './regionAgent';
+import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
 import {AssistantAccess} from './AssistantAccess';
 import { RiverScene, ToolGlyph } from './TravelArt';
 import { Image, useWindowDimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -16,11 +18,12 @@ import { Button, common, depth, Icon, palette, Panel, Sheet, T } from './ui';
 
 import { planURL as endpoint } from './endpoints';
 import {looksPrivate} from './privacy';
-const replySchema = z.strictObject({content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
-  topics:z.array(z.string().max(40)).max(24).optional()});
+const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
+  topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
 
-export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+export function AIPlanner({ initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
   initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
+  onRegional:(plan:RegionalPreferences)=>void;
   trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
 }) {
@@ -46,7 +49,9 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
   const [links,setLinks]=useState<string[]>([]);
   const pending=useRef<AbortController|null>(null);
   const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
-  const {lines,draft}=session;
+  const {lines,draft,regional}=session;
+  const region=regional?regionalGuide(regional.id).region:undefined;
+  const regionDays=regional?regionalDays(regional):[];
   const {snapshot:account}=useAccount();
   const active=ready && session.online!==false;
   const itinerary=useMemo(()=>{
@@ -130,16 +135,18 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
         const messages=[...lines.slice(-10),user];
         while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
         const response=await fetch(endpoint,{method:'POST',signal:controller.signal,
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft,regionalSupport:true,regional,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
         if(response.status===401){await forgetSync();throw Error('login')}
         if(!response.ok)throw Error(response.status===429?'limit':'network');
         answer=replySchema.parse(await response.json());
-      } else answer=localAgent(q,draft,catalog,language);
+      } else answer=regional?regionalReply(q,regional,language):localAgent(q,draft,catalog,language);
+      if((answer.draft&&regional)||(answer.regional&&(draft||regional&&answer.regional.id!==regional.id)))throw Error('Unexpected route type');
       if(controller.signal.aborted) return;
       if(answer.draft) makePlan(answer.draft,catalog);
       setLinks([...new Set([...(answer.topics??[]),...(answer.guide?[answer.guide]:[])])].slice(0,3));
       update({...session,online:mode??session.online,
         lines:[...lines.slice(-38),user,{role:'assistant',content:answer.content}],
+        ...(answer.regional?{regional:answer.regional,previousRegion:regional,saved:false}:{}),
         ...(answer.draft?{draft:answer.draft,undo:draft,saved:false}:{})});
     } catch(e) {
       if(pending.current!==controller) return;
@@ -187,7 +194,17 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
       </View>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:14,paddingHorizontal:12,paddingVertical:16}}>
-        {!lines.length && !busy && <View style={{gap:wide?20:14}}>
+        {regional&&region&&!lines.length&&!busy&&<Panel style={{gap:11}}>
+          <T kind="card">Ask about this trip</T>
+          <T raw kind="small">{copy('Review or edit the message before sending. Changes stay in a draft until you open and save it. Hotel addresses and checklist progress stay private.',
+            '发送前可编辑问题。行程修改仅供预览，打开后需另行保存。酒店地址和勾选进度不会发送。')}</T>
+          <View style={common.wrap}>
+            {[copy('Where should we stay?','住哪里？'),copy('How much will it cost?','预算多少？'),copy('Add a free day','加一天自由活动')].map(s=>
+              <Button key={s} mode="soft" onPress={()=>setText(s)}>{s}</Button>)}
+          </View>
+          {session.online!==false&&(active||connecting)&&<Button mode="plain" onPress={()=>update({...session,online:false})}>{copy('Use offline guides','使用离线向导')}</Button>}
+        </Panel>}
+        {!regional&&!lines.length && !busy && <View style={{gap:wide?20:14}}>
           <View style={{minHeight:wide?220:height<740?145:177,justifyContent:'center',padding:wide?28:17,paddingBottom:wide?40:35,borderRadius:23,overflow:'hidden'}}>
             <RiverScene/>
             <View style={{width:wide?'55%':'57%',gap:7}}>
@@ -238,6 +255,18 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
           {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
       </ScrollView>
+      {regional&&region&&<View style={styles.draft}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy('Preview regional itinerary','预览地区行程')} disabled={busy}
+          onPress={()=>onRegional(regional)} style={[common.row,{minHeight:56,gap:7}]}>
+          <Icon name="map"/>
+          <View style={{flex:1,gap:1}}>
+            <T raw kind="label">{zh?region.chinese:region.name} · {regionDays.length}{copy(regionDays.length===1?' day':' days',' 天')}</T>
+            <T raw kind="small">{regional.start} · {regional.people}{copy(regional.people===1?' adult':' adults',' 人')}</T>
+          </View>
+          <T raw kind="label">{copy('View plan','看行程表')}</T><Icon name="chevron" size={15}/>
+        </Pressable>
+        {session.previousRegion&&<Button mode="plain" disabled={busy} onPress={()=>{update({...session,regional:session.previousRegion,previousRegion:undefined});setError('')}}>{copy('Undo change','撤销修改')}</Button>}
+      </View>}
       {itinerary && <View style={styles.draft}>
         <Pressable accessibilityRole="button" disabled={busy} onPress={openPlan} style={[common.row,{minHeight:48}]}>
           <Icon name="calendar"/><View style={{flex:1}}>
@@ -255,7 +284,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onSave, on
       <View style={styles.composer}>
         <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline numberOfLines={1} value={text} onChangeText={setText}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
-          maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft?copy('Change a day or ask a question…','调整某一天或继续提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
+          maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy('Change a day or ask a question…','调整某一天或继续提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
           style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:10}}/>
         <Pressable accessibilityRole="button" accessibilityLabel={busy?copy('Stop','停止'):copy('Send','发送')}
           disabled={!busy&&!text.trim()} onPress={busy?cancel:()=>void send(text)}

@@ -22,7 +22,8 @@ export const planSchema = z.strictObject({
 export type PlanSpec = z.infer<typeof planSchema>;
 export type DayRule = z.infer<typeof dayRule>;
 export type ChatLine = { role: 'user' | 'assistant'; content: string };
-export type ChatSession = { lines: ChatLine[]; draft?: PlanSpec; undo?: PlanSpec; saved?: boolean; online?: boolean };
+type RegionPlan=import('./regionPlan').RegionalPreferences;
+export type ChatSession = { regional?:RegionPlan;previousRegion?:RegionPlan;lines: ChatLine[]; draft?: PlanSpec; undo?: PlanSpec; saved?: boolean; online?: boolean };
 export const emptyChat: ChatSession = { lines: [] };
 
 // Explicit allowlist. Never send the stored trip object or its custom notes to the provider.

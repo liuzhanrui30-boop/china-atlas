@@ -1,5 +1,6 @@
 import {cities,places} from './catalog';
 import {browseCities,regions} from './regions';
+import {isRegionId} from './regionPlan';
 import {findRoute} from './routeGuide';
 import {decodeRoute,encodeRoute} from './router';
 import {read,write} from './storage';
@@ -13,13 +14,19 @@ const names=new Map<string,string>([
 ]);
 const byId=new Map(places.map(p=>[p.id,p.name]));
 
+export const regionalSlug=(id:string)=>'region-'+id;
+export function savedRegion(slug:string){
+  const id=slug.startsWith('region-')?slug.slice(7):'';
+  if(isRegionId(id))return id;
+}
+const known=(slug:string)=>!!findRoute(slug)||!!savedRegion(slug);
 export function lookupPage(path:string){
   if(typeof path!=='string'||path.length>250)return;
   const route=decodeRoute(path);
   if(encodeRoute(route)!==path)return;
   const title=route.name==='route'?findRoute(route.id)?.name:
     route.name==='city'?names.get(route.key):route.name==='place'?byId.get(route.id):
-    route.name==='region'?regions.find(r=>r.id===route.id)?.name:undefined;
+    (route.name==='region'||route.name==='journey')?regions.find(r=>r.id===route.id)?.name:undefined;
   if(title)return {route,title};
 }
 export function loadLibrary():TravelLibrary{
@@ -27,7 +34,7 @@ export function loadLibrary():TravelLibrary{
   try{raw=JSON.parse(read(libraryKey)??'null')}catch{}
   const enabled=raw?.enabled!==false;
   return {enabled,
-    saved:Array.isArray(raw?.saved)?[...new Set(raw.saved.filter(s=>typeof s==='string'&&findRoute(s)))]:[],
+    saved:Array.isArray(raw?.saved)?[...new Set(raw.saved.filter(s=>typeof s==='string'&&known(s)))]:[],
     recent:enabled&&Array.isArray(raw?.recent)?[...new Set(raw.recent.filter(lookupPage))].slice(0,20):[]};
 }
 export function saveLibrary(value:TravelLibrary){write(libraryKey,JSON.stringify(value));}
@@ -36,7 +43,7 @@ export function rememberPage(state:TravelLibrary,path:string):TravelLibrary{
   return {...state,recent:[path,...state.recent.filter(s=>s!==path)].slice(0,20)};
 }
 export function saveRoute(state:TravelLibrary,slug:string):TravelLibrary{
-  if(!findRoute(slug))return state;
+  if(!known(slug))return state;
   const old=state.saved;
   return {...state,saved:old.includes(slug)?old.filter(item=>item!==slug):[slug,...old]};
 }

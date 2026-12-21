@@ -121,7 +121,8 @@ import {Forecast} from './LiveTools';
 import {TripBudget} from './TripBudget';
 import {daysBetween,tripRange} from './dates';
 import { destination } from './visit';
-export function TripViews({ onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, store, onSelectTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+export function TripViews({ regionalShelf,onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, store, onSelectTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+  regionalShelf?:React.ReactNode;
   onAssistant:()=>void; savedCity?:CityId; favoriteCount:number;
   updateBudget:(trip:Trip)=>void;
   applyWeather:(trip:Trip)=>void;
@@ -156,7 +157,13 @@ export function TripViews({ onSearch,onRecent,onRoutes,onOffline,onSetup,onAssis
     const cover=savedCity??'guilin';
     return <View style={{gap:17}}>
       <T kind="title">My trip</T>
-      <Panel style={{padding:0,overflow:'hidden',gap:0,borderRadius:24}}>
+      {regionalShelf?<>
+        {regionalShelf}
+        <View style={common.wrap}>
+          <Button icon="plus" mode="soft" onPress={onPlan}>Plan a trip</Button>
+          <Button icon="route" mode="plain" onPress={onRoutes}>Browse routes</Button>
+        </View>
+      </>:<Panel style={{padding:0,overflow:'hidden',gap:0,borderRadius:24}}>
         <Pressable accessibilityRole="button" onPress={()=>onCity(cover)}
           style={({pressed})=>[{height:compact?196:245,justifyContent:'flex-end',padding:18,backgroundColor:palette.forest},pressed&&{opacity:.85}]}>
           <Image source={cityPhotos[cover]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
@@ -179,8 +186,10 @@ export function TripViews({ onSearch,onRecent,onRoutes,onOffline,onSetup,onAssis
           <Button style={[{minHeight:48},compact?{alignSelf:'stretch'}:{flex:1}]} icon="calendar" onPress={onPlan}>Plan a trip</Button>
           <Button mode="plain" style={compact?{alignSelf:'center'}:{flex:1}} icon="spark" onPress={onAssistant}>Ask the trip assistant</Button>
         </View>
-      </Panel>
+      </Panel>}
       <GroupedList>
+        {regionalShelf&&<ListRow title="Search cities" icon="search" onPress={onSearch}/>}
+        {regionalShelf&&<ListRow title="Recently viewed" icon="time" onPress={onRecent}/>}
         <ListRow title="Favorites" leading={<ToolGlyph icon="heart" tone="rose"/>} value={favoriteCount?String(favoriteCount):undefined} onPress={onFavorites}/>
         <ListRow title="Transfer itinerary" leading={<ToolGlyph icon="share" tone="blue"/>} onPress={onTransfer}/>
       </GroupedList>
