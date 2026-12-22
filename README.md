@@ -1,6 +1,6 @@
 # China Atlas
 
-**0.6.0 · Free public preview**
+**0.7.0 · Free public preview**
 
 [Open the travel planner](https://liuzhanrui30-boop.github.io/china-atlas/) · [Browse the source code](https://github.com/liuzhanrui30-boop/china-atlas/tree/source) · [Service setup and checks](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/LIVE-SERVICES.md)
 
@@ -11,6 +11,12 @@ This branch serves the GitHub Pages app. The Expo app, backend, tests and deploy
 Choose [Help me choose a route](https://liuzhanrui30-boop.github.io/china-atlas/assistant/) in the assistant. Set your dates, interests, party and optional budget. Compare up to three matching options. Estimates exclude travel to and from the route. A group cap uses the top of the estimate and excludes partial totals.
 
 Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) for the next preparation task or today’s itinerary in China. Use [Toolkit](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) to show a bilingual card offline. To read a public menu or sign, choose Translation → Menus & signs. Only send photos free of personal information. Online translation requires a separate confirmation.
+
+## Take the day with you
+
+In Trips, open **Take your trip offline**. On a regional trip, open Trip options first. Choose **Day card** for a date, check the gate or pier against your ticket, and save a bilingual image. You can also download a printable guide, export future preparation reminders, or save the photos for the route.
+
+Save visit times, flights and trains on your device. Keep a group spending ledger, split costs, check reference exchange rates and find rail stations or airports using their Chinese names. Check alternatives for a rainy day before changing the plan. [See travel data and limits](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/TRAVEL-SOURCES.md).
 
 ## Explore the regions
 
@@ -28,7 +34,7 @@ Choose two routes and compare the same arrival date. Keep a must-see stop, save 
 
 ## Share a trip
 
-Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) and choose **Transfer itinerary → Team sync**. If you have a saved trip, open its options first. Save your private account key in a password manager. Share only the one-use invitation with a companion. Share a city or regional itinerary. Publish changes manually and refresh before importing a teammate’s version. Private hotel addresses and checklist progress stay on your own device.
+Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) and choose **Transfer itinerary → Team sync**. If you have a saved trip, open its options first. Save your private account key in a password manager. Share only the one-use invitation with a companion. Share a city or regional itinerary. Publish changes manually and refresh before importing a teammate’s version. Compare the changed days before saving a copy. For city itineraries, including first-stop times is optional. Hotel addresses, reservations, expenses, notes and checklist progress stay on your device.
 
 ## Run locally
 

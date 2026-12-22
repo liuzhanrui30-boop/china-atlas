@@ -1,1 +1,1 @@
-if ('serviceWorker' in navigator) navigator.serviceWorker.register("/china-atlas/offline-worker.js",{updateViaCache:'none'}).catch(() => {}); setTimeout(()=>{const boot=document.getElementById('boot');if(boot){const btn=document.createElement('button');btn.textContent='Try again';btn.onclick=()=>location.reload();const a=document.createElement('a');a.href="/china-atlas/support/";a.textContent='Open help';boot.append(btn,a)}},8000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register("/china-atlas/offline-worker.js",{updateViaCache:'none'}).catch(() => {});
