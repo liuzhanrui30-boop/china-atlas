@@ -2,14 +2,24 @@
 
 [Open the map](https://liuzhanrui30-boop.github.io/china-atlas/) · [Plan a trip](https://liuzhanrui30-boop.github.io/china-atlas/plan/) · [Travel tools](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) · [Help](https://liuzhanrui30-boop.github.io/china-atlas/support/) · [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/)
 
-**Public preview 0.6.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
+**Public preview 0.7.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
 
 ## Try the new trip flow
 
-1. Swipe the featured trip on the map or choose [Assistant](https://liuzhanrui30-boop.github.io/china-atlas/assistant/) → **Help me choose a route**. Pick a theme, date, maximum duration and party size. The shortlist shows up to three dated itineraries. A CNY group ceiling excludes partial estimates, other currencies and estimates above the ceiling. Getting to and from the route costs extra.
+1. Swipe the featured trip on the map or choose [Assistant](https://liuzhanrui30-boop.github.io/china-atlas/assistant/) → **Help me choose a route**. Pick a theme, date, maximum duration and party size. The shortlist shows up to three dated itineraries. Set the currency and a group limit to filter by the upper estimate. Partial totals and options without a usable conversion are excluded. Getting to and from the route costs extra.
 2. Ask for “6 days in Yunnan for two adults” or open [the Yunnan route](https://liuzhanrui30-boop.github.io/china-atlas/journey/yn/). Review each transfer and the check-in and check-out dates. Changes to saved plans show the affected nights and tasks before replacement. Addresses belong to one exact stay and remain on the device.
 3. Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) during the trip to see the current day in China. In Toolkit, choose Taxi. Tap the card to show the address when there is a single matching hotel. Other pocket cards work without a data connection.
 4. To read a Chinese sign, go to Toolkit → Translation → Menus & signs. Review one resized photo, then confirm before sending it to the hosted service and DeepSeek. Keep faces, payment codes, passports and private details out of the frame. For allergy and safety decisions, verify with a person.
+
+5. In your itinerary open **Take your trip offline → Day card**. Pick a date and, when asked, match the entrance or pier to your ticket. Save the bilingual image before leaving Wi-Fi. Use separate calendar exports for full travel days and future preparation reminders.
+6. Try a shared trip with a friend. Compare the changed days, then open the full route. Including first-stop times in city plans is optional. Personal reservations and expenses stay on the device.
+
+## What’s new in 0.7
+
+- A quieter map with extra detail at higher zoom, your saved route, and a day view that prioritizes the next practical action. The first web JavaScript file shrank from 5.07 MB to 3.32 MB before compression. The measurement covers the initial script in the two Pages releases. Actual loading time depends on the device and connection.
+- Plan in English or Chinese with dates, nights per city, adults and children. Review stops, hotel areas, transport, estimated costs and preparation tasks before saving. Check suggested opening windows and add a sight to a compatible day.
+- Keep flight, train, hotel and visit records locally. See overlaps when plans change. Record costs, assign shares and settle a group bill. Currency conversions are estimates. See [Travel data and sources](TRAVEL-SOURCES.md).
+- Find 675 transport locations offline, including stations, airports and ferries. Check the forecast for a city or regional stop. Review rainy-day alternatives and keep confirmed visits protected. These checks depend on network and upstream availability.
 
 ## From the map to the next stop
 
@@ -48,12 +58,18 @@ $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
 pnpm export:pages
 $env:ATLAS_BROWSER = 'msedge'
 pnpm test:browser
+pnpm test:visits
+pnpm test:daily
+pnpm test:assistant
+pnpm test:preview
+pnpm test:conversation
+pnpm test:reservations
 pnpm test:regions
 pnpm test:team
 pnpm test:offline
 ~~~
 
-For a separate WebKit pass run `pnpm exec playwright install webkit` and `pnpm test:browser --webkit`. Its screenshots go to `dist/checks-webkit`. This run emulates a mobile viewport and uses the built-in route controls. Chromium additionally exercises the touch swipe. Both tests validate the locally encoded photo against the gateway schema and intercept writes. A WebKit pass does not replace testing a signed build on iPhone.
+The browser, visits, daily, assistant, preview, conversation and reservations scripts also take the `--webkit` flag. For a separate WebKit pass run `pnpm exec playwright install webkit` and `pnpm test:browser --webkit`. Its screenshots go to `dist/checks-webkit`. This run emulates a mobile viewport and uses the built-in route controls. Chromium additionally exercises the touch swipe. Both tests validate the locally encoded photo against the gateway schema and intercept writes. A WebKit pass does not replace testing a signed build on iPhone.
 
 On systems without Edge use `pnpm exec playwright install chromium` and leave `ATLAS_BROWSER` unset. [The browser suite](tests/browser.mjs) simulates the hosted origin with the local output, blocks writes and takes screenshots in `dist/checks` at four sizes. The regional suite exercises the 34 journeys at three widths. The team suite uses two browser contexts and an isolated database. The offline suite installs the worker in a local secure context, simulates downtime and checks recovery. Run a separate live smoke test after publishing. Copy only `dist/github-pages` into the Pages checkout, retaining the previous hashed assets during rollout. Never copy a workspace or credentials into a public web root.
 
