@@ -689,7 +689,7 @@ function Atlas() {
         else if(topic==='Payments'||topic==='Transport'||topic==='Connectivity')open({type:'guide',topic});
         else open({type:'survival',tool:topic});
       }}/>}
-    {opened?.type === 'offline' && <OfflineGuide onClose={close}/>}
+    {opened?.type === 'offline' && <OfflineGuide focused={focused} onClose={close}/>}
     {opened?.type==='finder'&&<RouteFinderSheet initial={finderInput} catalog={catalog} onClose={close} onPick={({choice},input)=>{
       setFinderInput(input);
       if(choice.kind==='region'){onJourney(choice.plan.id,choice.plan);return;}

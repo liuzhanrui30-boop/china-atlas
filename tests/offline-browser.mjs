@@ -106,8 +106,47 @@ try{
   await click('Close');await open('journey/yn/');await tab('Map');await has('Route map');
   await p.context().setOffline(false);missing=false;
   await save('yn');assert.equal(await count('js'),4);
+  await open('plan/');
+  await click('Build my itinerary');await has('Itinerary');
+  const saved=await p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2'));
+  const trip=JSON.parse(saved).items[0].trip;
+  const required=new Set(trip.days.flatMap(d=>['city/'+d.city,...d.stops.map(id=>'place/'+id)]));
+  const targets=manifest.photos.filter(photo=>photo.guides?.some(id=>required.has(id)));
+  const all=manifest.photos.flatMap(photo=>photo.guides??[]);
+  assert.equal(new Set(all).size,144);
+  assert.ok(targets.length>2&&targets.length<manifest.photos.length);
+  const lost=await p.evaluate(async()=>{
+    const name=(await caches.keys()).find(n=>/atlas-pages-.*-[0-9a-f]{16}$/.test(n));
+    const core=await caches.open(name);
+    const req=(await core.keys()).find(r=>r.url.includes('mapDetail-'));
+    await core.delete(req);
+    return req.url;
+  });
+  const offline=async()=>{
+    await click('Take your trip offline');
+    await click('Check offline maps & photos');
+    await has(/Shared photos count once/);
+  };
+  await offline();
+  await has('Download incomplete');await click('Repair offline guide');await has('Guides available offline');
+  assert.ok(await p.evaluate(async url=>!!(await caches.match(url)),lost));
+  assert.equal(await p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2')),saved);
+  await has(new RegExp('/ '+targets.length+' · photos$'));
+  if(await role('button',/^Save remaining/).count())await click(/^Save remaining/);
+  await has('Photo pack complete.');
+  const paths=await cached();
+  for(const item of targets)assert.ok(paths.includes(item.path),item.path);
+  await tab('All photos');await has(new RegExp('/ '+manifest.photos.length+' · photos$'));
+  await tab('This trip');await has('Photo pack complete.');
+  await click('Close');
+  await p.context().setOffline(true);
+  await open('trips/');await offline();await has('Photo pack complete.');await has('Guides available offline');
+  await click('Remove trip photos');await has(/Photos used by another trip/);await click('Confirm removal for this trip');
+  await has('Saved photos removed.');
+  assert.equal((await cached()).filter(path=>targets.some(item=>item.path===path)).length,0);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2')),saved);
   assert.deepEqual(errors,[]);
-  console.log('PASS · 136 photo references, merged retries, regional cache, stalled network, 503 and offline recovery, private hotel, directions card, HTML + calendar, selective cleanup');
+  console.log('PASS · 18 city + 126 sight + 136 regional references, trip-only pack, missing chunk detection and repair, merged retries, regional cache, stalled network, 503 and offline recovery, private hotel, directions card, HTML + calendar, selective cleanup');
 }finally{
   await browser.close();server.closeAllConnections();server.close();
 }

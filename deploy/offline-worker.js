@@ -22,6 +22,49 @@ self.addEventListener('activate', event => event.waitUntil((async()=>{
   }
   await self.clients.claim();
 })()));
+// Report the real shell in this scope, including optional JS chunks. The UI
+// may request a repair, never choose a path, origin or private record to store.
+async function inspectGuide(repair) {
+  const required=[root,...core];
+  const cache=await caches.open(key);
+  const present=new Set((await cache.keys()).map(r=>r.url));
+  const missing=required.filter(path=>!present.has(new URL(path,self.location.origin).href));
+  if(repair&&missing.length){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    try{
+      const downloads=[...missing];
+      const next=async()=>{
+        while(downloads.length&&!controller.signal.aborted){
+          const path=downloads.shift();
+          try{
+            const response=await fetch(path,{cache:'reload',redirect:'error',credentials:'omit',signal:controller.signal});
+            if(response.status!==200)continue;
+            // Do not combine a new HTML release with stale scripts from an older worker.
+            if(path===root){
+              const html=await response.clone().text();
+              if(!core.some(p=>p.includes('/_expo/')&&html.includes('src="'+p+'"')))continue;
+            }
+            if(path===root+'offline-photos.json'&&(await response.clone().json()).version!==version)continue;
+            if(path.endsWith('.js')&&!/javascript/i.test(response.headers.get('content-type')||''))continue;
+            await cache.put(path,response);
+          }catch{/* Keep partial successes. Retry only outstanding files next time. */}
+        }
+      };
+      await Promise.all([next(),next(),next()]);
+    }finally{clearTimeout(timeout)}
+    return inspectGuide(false);
+  }
+  return {version,missing:missing.length,total:required.length};
+}
+let repairing;
+self.addEventListener('message',event=>{
+  const action=event.data?.type,port=event.ports?.[0];
+  if(!port||!event.source?.url||!['atlas:check','atlas:repair'].includes(action))return;
+  const source=new URL(event.source.url);
+  if(source.origin!==self.location.origin||!source.pathname.startsWith(root))return;
+  if(action==='atlas:repair'&&!repairing)repairing=inspectGuide(true).finally(()=>{repairing=undefined});
+  event.waitUntil((repairing||inspectGuide(false)).then(status=>port.postMessage(status),()=>port.postMessage(null)));
+});
 // The same cover can appear as a hero and a thumbnail on one screen.
 // Share the network work, including a single retry, across all waiting views.
 const pendingImages=new Map();

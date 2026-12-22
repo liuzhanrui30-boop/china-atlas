@@ -7,7 +7,7 @@ import { sendFile } from './sendFile';
 import { calendarFile, preparationCalendar,travelCardFile } from './tripFiles';
 import { Button, palette, Sheet, T } from './ui';
 
-export function TripExport({trip,catalog,onClose,onCopy}:{trip:Trip;catalog:Place[];onClose:()=>void;onCopy:()=>void}) {
+export function TripExport({trip,catalog,onClose,onCopy,onOffline}:{onOffline:()=>void;trip:Trip;catalog:Place[];onClose:()=>void;onCopy:()=>void}) {
   const lang = useLanguage();
   const [busy,setBusy] = useState(false);
   const [failed,setFailed] = useState(false);
@@ -28,6 +28,7 @@ export function TripExport({trip,catalog,onClose,onCopy}:{trip:Trip;catalog:Plac
       {Platform.OS==='web'?'Download printable itinerary':'Save or share PDF'}
     </Button>
     <T kind="small">Suggested visit times and Chinese cards to show your driver.</T>
+    {Platform.OS==='web'&&!!process.env.EXPO_PUBLIC_PAGES_BASE&&<Button icon="offline" mode="soft" disabled={busy} onPress={onOffline}>{lang==='zh'?'检查离线地图和行程照片':'Check offline maps & photos'}</Button>}
     <Button disabled={busy} style={{alignSelf:'stretch'}} icon="addCalendar" mode="outline" onPress={()=>save(true)}>Export to calendar</Button>
     <T kind="small">One all-day event per day in an .ics file. Import it once to avoid duplicates.</T>
     {!!preparation.count&&<>

@@ -1,44 +1,75 @@
 import {useEffect,useRef,useState} from 'react';
 import {Platform,View} from 'react-native';
-import {useLanguage} from './language';
-import {Button,Icon,Panel,Sheet,T,common,palette} from './ui';
+import {useLanguage,useTranslate} from './language';
+import {Button,Icon,Panel,SegmentedControl,Sheet,T,common,palette} from './ui';
+import {byteLabel as label,bytesOf,photoPack,shellStatus,type Pack,type Asset,type ShellStatus} from './offlinePack';
+import {hubTitle,type TripSource} from './tripHub';
 
-type Asset = {path:string;bytes:number;stop?:string};
-type State = {items:Asset[];saved:Set<string>};
+type State={items:Asset[];saved:Set<string>};
 const base=process.env.EXPO_PUBLIC_PAGES_BASE;
 const web=Platform.OS==='web';
-const label=(bytes:number)=>bytes<1_000_000?Math.ceil(bytes/1000)+' KB':(bytes/1_000_000).toFixed(1)+' MB';
 const cacheKey='china-atlas-pages-'+base?.slice(1)+'-photos';
-const bytesOf=(list:Asset[])=>list.reduce((sum,p)=>sum+p.bytes,0);
 
-async function inspect(signal:AbortSignal,id?:string):Promise<State>{
-  if(!base||!navigator.serviceWorker || !('caches' in window))throw Error();
+async function inspect(signal:AbortSignal,selection?:Pack):Promise<State>{
+  if(!base||!navigator.serviceWorker||!('caches' in window))throw Error();
   const res=await fetch(base+'/offline-photos.json',{signal});
-  const data=await res.json();
-  const active=await navigator.serviceWorker.getRegistration(base+'/');
-  if(!res.ok||!active?.active||!Array.isArray(data.photos)||!data.photos.length||
-    !data.photos.every((p:Asset)=>p?.path?.startsWith(base+'/assets/')&&/^\/[a-z\d/_.-]+\.(jpg|jpeg|png|webp)$/i.test(p.path)
-      &&!p.path.includes('..')&&Number.isSafeInteger(p.bytes)&&p.bytes>0))throw Error();
+  if(!res.ok)throw Error();
+  const items=photoPack((await res.json()).photos,base,selection);
   const cache=await caches.open(cacheKey);
   const saved=new Set((await cache.keys()).map(request=>new URL(request.url).pathname));
-  const items:Asset[]=id?data.photos.filter((p:Asset)=>typeof p.stop==='string'&&p.stop.slice(0,-1)===id):data.photos;
-  if(id&&(items.length!==4||new Set(items.map(p=>p.path)).size!==4))throw Error('Photo pack unavailable');
   return {items,saved};
 }
 
-export function OfflineGuide({onClose,region}:{onClose:()=>void;region?:{id:string;name:string}}){
+function OfflineStatus({reload}:{reload:()=>void}){
+  const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
+  const [status,set]=useState<ShellStatus|null>(),[action,request]=useState(0);
+  useEffect(()=>{
+    if(!web||!base)return;
+    const ctl=new AbortController();
+    const timeout=setTimeout(()=>{ctl.abort();set(null)},action?18000:6500);
+    shellStatus(!!action,base,ctl.signal).then(data=>{
+      if(ctl.signal.aborted)return;
+      set(data);
+      if(action&&!data.missing)reload();
+    }).catch(()=>{if(!ctl.signal.aborted)set(null)}).finally(()=>clearTimeout(timeout));
+    return ()=>{clearTimeout(timeout);ctl.abort()};
+  },[action]);
+  const ready=!web||status?.missing===0;
+  const checking=web&&!!base&&status===undefined;
+  const tone=ready?palette.success:checking||!base?palette.green:palette.warning;
+  return <View style={{backgroundColor:ready?palette.successPale:checking||!base?palette.tint:palette.warningPale,padding:16,borderRadius:22,gap:9}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+      <View style={{borderRadius:15,backgroundColor:'#fff',padding:9}}><Icon name={ready?'done':checking||!base?'offline':'alert'} color={tone} size={26}/></View>
+      <View style={{flex:1}}>
+        <T raw kind="card">{ready?t('Guides available offline','离线攻略已就绪'):!base?t('Using the guide offline','离线使用'):checking?action?t('Repairing…','正在修复…'):t('Checking…','正在检查…'):status?t('Download incomplete','离线文件不完整'):t('Offline access unverified','暂时无法确认离线状态')}</T>
+        {!!status&&<T raw kind="small" style={{color:tone}}>{status.total-status.missing} / {status.total}{t(' essential files on this device',' 个核心文件已保存到本机')}</T>}
+      </View>
+    </View>
+    {ready||!base?<T raw>{t('Maps, saved plans, Chinese address cards and phrasebooks work here. Live tools and external maps need a connection.','地图、已保存行程、中文地址卡与常用语可随时查看。实时服务和外部地图需要联网。')}</T>:!checking&&<>
+      <T raw>{status?t('Connect to restore missing files. Your trips and photos stay in place.','联网即可补齐缺失文件，已有行程和照片保留。'):t('Reconnect and reload once. Private browsing may block offline storage.','请联网并重新载入。无痕模式可能限制离线存储。')}</T>
+      <Button mode="outline" icon="reload" onPress={()=>{set(undefined);request(n=>n+1)}}>{status?t('Repair offline guide','修复离线攻略'):t('Check again','重新检查')}</Button>
+    </>}
+  </View>;
+}
+
+export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:{id:string;name:string};focused?:TripSource}){
+  const tr=useTranslate();
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const [state,show]=useState<State>(),[busy,wait]=useState(false),[notice,say]=useState(''),[again,load]=useState(0);
-  const [removing,confirm]=useState(false);
+  const [removing,confirm]=useState(false),[all,setAll]=useState(false);
+  const chosen=all?undefined:focused;
+  const scope:Pack|undefined=region?{region:region.id}:chosen?.kind==='city'?{days:chosen.item.trip.days}:
+    chosen?.kind==='region'?{region:chosen.item.plan.id}:undefined;
+  const title=region?.name??(chosen?hubTitle(chosen,zh,tr):undefined);
   const job=useRef<AbortController|null>(null);
   useEffect(()=>{
     if(!web||!base)return;
     const ctl=new AbortController();
     const timer=setTimeout(()=>ctl.abort(),12000);
     let mounted=true;
-    inspect(ctl.signal,region?.id).then(s=>{if(mounted)show(s)}).catch(()=>{if(mounted)say(t('Connect once and reload the app. Check that private browsing or storage settings are not blocking downloads.','请联网刷新应用，确认未使用阻止下载的无痕模式或存储设置。'))}).finally(()=>clearTimeout(timer));
+    inspect(ctl.signal,scope).then(s=>{if(mounted)show(s)}).catch(()=>{if(mounted)say(t('Connect once and reload the app. Check that private browsing or storage settings are not blocking downloads.','请联网刷新应用，确认未使用阻止下载的无痕模式或存储设置。'))}).finally(()=>clearTimeout(timer));
     return ()=>{mounted=false;clearTimeout(timer);ctl.abort();job.current?.abort();job.current=null};
-  },[again,region?.id]);
+  },[again,region?.id,all,focused]);
   const missing=state?.items.filter(p=>!state.saved.has(p.path))??[];
   const total=state?.items.length??0;
   const n=total-missing.length;
@@ -80,7 +111,7 @@ export function OfflineGuide({onClose,region}:{onClose:()=>void;region?:{id:stri
     if(!removing){confirm(true);return}
     wait(true);
     try{
-      if(region){
+      if(scope){
         if(!state)return;
         const cache=await caches.open(cacheKey);
         await Promise.all(state.items.map(item=>cache.delete(item.path)));
@@ -90,24 +121,31 @@ export function OfflineGuide({onClose,region}:{onClose:()=>void;region?:{id:stri
     finally{confirm(false);wait(false)}
   }
   return <Sheet title="Offline access" onClose={onClose}>
-    <Panel>
-      <View style={common.row}><Icon name="offline"/><T raw kind="card">{!web||state?t('Guides available offline','离线攻略已就绪'):t('Using the guide offline','离线使用')}</T></View>
-      <T raw>{t('Keep your plans, destination cards, city guides and built-in phrases with you. Live services, external maps and videos need a connection.','行程、中文目的地卡、城市攻略和内置短语可离线使用。实时服务、外部地图和视频需要网络。')}</T>
-      {web&&<T raw kind="small">{t('For a home screen icon, use Share → Add to Home Screen in Safari, or Install app in Chrome. Export a trip backup before you go. Browsers may evict offline files.','Safari 中可点分享 → 添加到主屏幕，Chrome 可选择安装应用。浏览器可能清理缓存，出行前请导出行程备份。')}</T>}
-    </Panel>
+    <OfflineStatus reload={()=>{if(!busy)load(n=>n+1)}}/>
     {web&&!!base&&<Panel>
-      <T raw kind="card">{region?region.name+' · '+t('Offline photos','离线照片'):t('Offline photos','离线照片')}</T>
-      {region&&<T raw kind="small">{t('Just this region, including alternative stops. Save your itinerary in Trips separately.','仅缓存该地区的景点和备选实景。个人行程请另存到行程页。')}</T>}
-      {state?<><T raw>{n} / {total} · {label(bytesOf(state.items)-bytesOf(missing))} / {label(bytesOf(state.items))}</T>
+      {!!focused&&!region&&<SegmentedControl options={['This trip','All photos'] as const} value={all?'All photos':'This trip'} onChange={option=>{
+        if(busy||all===(option==='All photos'))return;
+        show(undefined);confirm(false);say('');setAll(option==='All photos');
+      }}/>}
+      <T raw kind="card">{title||t('Offline photos','离线照片')}</T>
+      {scope&&<T raw kind="small">{'region' in scope?t('This region and its alternatives. Save the plan in Trips separately.','包含本地区及备选景点照片。个人行程请另存到行程页。'):t('Only cities and sights on your route. Shared photos count once.','只下载行程内的城市与景点照片，共用的照片只计一次。')}</T>}
+      {state?<><View style={[common.wrap,{justifyContent:'space-between'}]}>
+        <T raw>{n} / {total} · {t('photos','张照片')}</T>
+        <T raw kind="small">{label(bytesOf(state.items)-bytesOf(missing))} / {label(bytesOf(state.items))}</T>
+      </View>
         <View accessibilityRole="progressbar" accessibilityLabel={t('Saved photos','已存照片')} accessibilityValue={{min:0,now:n,max:total}} style={{backgroundColor:palette.pale,height:8,borderRadius:8}}>
           <View style={{width:(n/total*100)+'%' as `${number}%`,height:8,borderRadius:8,backgroundColor:palette.green}}/>
         </View>
-        <T raw kind="small">{!missing.length?t('Photo pack complete.','照片已全部保存。'):region?t('Keep this panel open while saving photos.','下载时请保持本窗口开启。'):t('Viewed photos are saved automatically. Use Wi-Fi for the full pack and leave this panel open. You can pause and resume.','浏览过的照片会自动缓存。建议使用 Wi-Fi 下载全部照片，并保持此窗口开启。可暂停和继续。')}</T>
+        <T raw kind="small">{!missing.length?t('Photo pack complete.','照片已全部保存。'):scope?t('Keep this panel open while saving photos.','下载时请保持本窗口开启。'):t('Viewed photos are saved automatically. Use Wi-Fi for the full pack and leave this panel open. You can pause and resume.','浏览过的照片会自动缓存。建议使用 Wi-Fi 下载全部照片，并保持此窗口开启。可暂停和继续。')}</T>
         {busy&&job.current?<Button mode="soft" onPress={()=>job.current?.abort()}>Pause</Button>:!!missing.length&&<Button icon="download" disabled={busy} onPress={()=>void save()}>{t('Save remaining · ','下载剩余 · ')+label(bytesOf(missing))}</Button>}
-        {!!n&&!busy&&<Button mode="plain" icon="trash" onPress={()=>void remove()}>{region?(removing?t('Confirm removal for this region','确认移除此地区照片'):t('Remove region photos','移除此地区照片')):removing?t('Confirm removal of photos only','确认仅移除离线照片'):t('Remove saved photos','移除离线照片')}</Button>}
+        {!!n&&!busy&&<>
+          {scope&&removing&&<T raw kind="small" style={{color:palette.warning}}>{t('Photos used by another trip will also be removed from this device. Your plans will stay.','其他行程共用的离线照片也会移除。行程内容保留。')}</T>}
+          <Button mode="plain" icon="trash" onPress={()=>void remove()}>{region?(removing?t('Confirm removal for this region','确认移除此地区照片'):t('Remove region photos','移除此地区照片')):scope?(removing?t('Confirm removal for this trip','确认移除此行程照片'):t('Remove trip photos','移除行程照片')):removing?t('Confirm removal of photos only','确认仅移除离线照片'):t('Remove saved photos','移除离线照片')}</Button>
+        </>}
       </>:!notice&&<T>Checking…</T>}
       {!!notice&&<T raw kind="small">{notice}</T>}
       {!state&&!!notice&&<Button mode="soft" onPress={()=>{say('');load(i=>i+1)}}>Try again</Button>}
     </Panel>}
+    {web&&<T raw kind="small">{t('In Safari, choose Share → Add to Home Screen. In Chrome, choose Install app. Check downloads in the browser you’ll travel with and export a backup. Browsers can clear offline files.','Safari 选择“分享 → 添加到主屏幕”，Chrome 选择“安装应用”。请在旅行时使用的浏览器中检查下载并导出备份。浏览器可能清理离线文件。')}</T>}
   </Sheet>
 }

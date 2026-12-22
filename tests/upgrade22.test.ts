@@ -59,7 +59,7 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
     }
     const { licensedPhotos } = loader('../src/fieldPhotos') as typeof import('../src/fieldPhotos');
     assert.equal(photos.length, landmarkPhotos.size + sightCredits.length + Object.keys(licensedPhotos).length);
-    assert.ok(photos.length >= 125);
+    assert.equal(photos.length,places.length);
     const originals = new Set<string>();
     for (const [id,item] of Object.entries(licensedPhotos)) {
       assert.ok(places.some(p=>p.id===id),id);

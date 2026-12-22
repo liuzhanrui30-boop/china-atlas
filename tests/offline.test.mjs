@@ -14,6 +14,7 @@ function device(...responses){
   const media=new Map(),handlers={};
   let calls=0;
   const cache=store=>({
+    keys:async()=>[...store.keys()].map(path=>({url:origin+path})),
     match:async path=>store.get(path),
     put:async (path,response)=>{store.set(path,response)}
   });
@@ -21,7 +22,7 @@ function device(...responses){
   runInNewContext(code,{
     self,atlas:{root,version:'test',prefix:'atlas-',core:[help,fallback],photos:[photo]},
     caches:{open:async name=>cache(name==='atlas-photos'?media:core)},
-    Response,URL,AbortController,clearTimeout,setTimeout:(fn,ms)=>ms===2500?setTimeout(fn,5):fn(),
+    Response,URL,AbortController,clearTimeout,setTimeout:(fn,ms)=>ms===12000?setTimeout(fn,ms):ms===2500?setTimeout(fn,5):fn(),
     fetch:async(_,opts)=>{const reply=responses[calls++];if(!reply)throw Error('offline');return typeof reply==='function'?reply(opts):reply}
   });
   const read=async(path,mode='cors',method='GET')=>{
@@ -33,8 +34,34 @@ function device(...responses){
     await Promise.all(wait);
     return value;
   };
-  return {read,media,core,calls:()=>calls};
+  const report=async(type,url=origin+root+'trips/')=>{
+    let result,work;
+    handlers.message({source:{url},data:{type,path:'/api/sync'},ports:[{postMessage:data=>result=data}],waitUntil:p=>work=p});
+    await work;
+    return result;
+  };
+  return {read,media,core,report,calls:()=>calls};
 }
+
+test('a repair only requests missing guide assets for pages in scope, refuses mismatched releases',async()=>{
+  const d=device(new Response('help content'),new Response('<html>other version</html>'));
+  d.core.delete(help);
+  assert.equal(await d.report('atlas:repair','https://example.net'+root),undefined);
+  assert.equal(await d.report('atlas:repair',origin+'/other/'),undefined);
+  assert.equal(await d.report('any:repair'),undefined);
+  assert.equal((await d.report('atlas:check')).missing,1);
+  assert.equal(d.calls(),0);
+  assert.equal((await d.report('atlas:repair')).missing,0);
+  assert.equal(await d.core.get(help).text(),'help content');
+  assert.equal(d.calls(),1);
+  assert.equal((await d.report('atlas:repair')).missing,0);
+  assert.equal(d.calls(),1);
+  d.core.delete(root);
+  assert.equal((await d.report('atlas:repair')).missing,1);
+  assert.equal(d.core.has(root),false);
+  assert.equal(d.media.size,0);
+  assert.equal(d.calls(),2);
+});
 
 test('offline shell can open the matching help page or map during a transient outage, without masking 404',async()=>{
   const d=device(error(),error(),new Response('missing',{status:404}));

@@ -4,6 +4,7 @@ These are thumbnails provided by Wikimedia Commons. Each photograph is distribut
 
 |Destination|Creator|Original on Commons|License|
 |---|---|---|---|
+|[Longmenhao, night view over Nanbin Road](<assets/sights/longmenhao.jpg>)|Fumikas Sagisavas|[Night in Chongqing (20250501).jpg](<https://commons.wikimedia.org/wiki/File:Night_in_Chongqing_(20250501).jpg>)|[CC0](<https://creativecommons.org/publicdomain/zero/1.0/>)|
 |[798 Art District](<assets/sights/798.jpg>)|Cory M. Grenier|[Beijing 798 Art District.jpg](<https://commons.wikimedia.org/wiki/File:Beijing_798_Art_District.jpg>)|[CC BY-SA 2.0](<https://creativecommons.org/licenses/by-sa/2.0>)|
 |[Bai Causeway](<assets/sights/bai.jpg>)|钉钉|[Bai Causeway.jpg](<https://commons.wikimedia.org/wiki/File:Bai_Causeway.jpg>)|[CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)|
 |[Baisha old town](<assets/sights/baisha.jpg>)|G41rn8|[Lijiang Oct 2007 201.jpg](<https://commons.wikimedia.org/wiki/File:Lijiang_Oct_2007_201.jpg>)|[CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)|

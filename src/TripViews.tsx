@@ -276,7 +276,7 @@ export function TripViews({ regionalShelf,liveRegion,reservations,spending,canSw
     {wallet}
     {spend}
     {budget&&<TripBudget spending={spending} catalog={catalog} trip={trip} onSave={updateBudget} onClose={()=>openBudget(false)}/>}
-    {exporting && <TripExport {...{trip,catalog}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
+    {exporting && <TripExport {...{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
     {menu && <ActionSheet title="Trip options" onClose={() => setMenu(false)} actions={[
       { label: 'New trip', icon: 'plus', onPress: onPlan },
       { label: 'My trips', icon:'trip',onPress:onPickTrip },

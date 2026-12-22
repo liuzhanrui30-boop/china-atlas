@@ -63,6 +63,7 @@ export function PlacePage({ onRefresh,updating,catalog,trip,onPlace,place, favor
     <Callout title="Insider tip">{place.insiderTip??place.note}</Callout>
     {!!place.insiderTip&&place.note!==place.insiderTip&&<T>{place.note}</T>}
     <Gallery key={place.id} photo={key} tag={place.id} query={place.name+' '+city.name}/>
+    {place.id==='longmenhao'&&<T raw kind="small">{zh?'封面实景 · 从南滨路上方眺望东水门大桥，2025 年 5 月':'Cover · Night view over Nanbin Road towards Dongshuimen Bridge, May 2025'}</T>}
     {credit ? <View style={common.wrap}>
       <Button mode="plain" icon="photo" onPress={()=>openUrl(credit.original)}>{'Photo · '+credit.author}</Button>
       <Button mode="plain" onPress={()=>openUrl(credit.terms)}>{credit.license}</Button>

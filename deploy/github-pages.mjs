@@ -72,7 +72,7 @@ photos.sort((a,b)=>a.path.localeCompare(b.path));
 const impl=await readFile('deploy/offline-worker.js','utf8');
 // Resolve the same media registry used by the UI, including photos shared
 // with the city guides. No build paths leave this function.
-function tagRegionalPhotos(){
+function tagGuidePhotos(){
   const loader=createRequire(import.meta.url);
   const exts=['.jpg','.png','.mp4'];
   const before=exts.map(ext=>loader.extensions[ext]);
@@ -80,6 +80,17 @@ function tagRegionalPhotos(){
   try{
     for(const ext of exts)loader.extensions[ext]=(m,file)=>{m.exports=file};
     const {images}=loader('../src/regionMedia');
+    const {cityPhotos}=loader('../src/cityPhotos');
+    const {sightPhoto}=loader('../src/sightPhotos');
+    function associate(source,id){
+      if(!source)throw Error('Missing offline image for '+id);
+      const file=relative(process.cwd(),source).replaceAll('\\','/');
+      const item=byFile.get(root+'assets/'+file);
+      if(!item)throw Error('Missing exported photograph for '+id);
+      (item.guides??=[]).push(id);
+    }
+    for(const city of Object.keys(cities))associate(cityPhotos[city],'city/'+city);
+    for(const place of places)associate(sightPhoto(place),'place/'+place.id);
     for(const region of regions){
       for(let i=0;i<4;i++){
         const key=region.id+i,src=images[key]?.source;
@@ -94,7 +105,7 @@ function tagRegionalPhotos(){
     exts.forEach((ext,i)=>{if(before[i])loader.extensions[ext]=before[i];else delete loader.extensions[ext]});
   }
 }
-tagRegionalPhotos();
+tagGuidePhotos();
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
 const digest=createHash('sha256').update(shell+JSON.stringify({core,photos,manifest})+impl);
 for(const item of ['support/','support/zh/','privacy/','privacy/zh/','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
