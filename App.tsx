@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Destinations, Explore, SavedList } from './src/Explore';
 import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
-import { addCustomItemToDay, addStopToDay, availableStopsForDay, buildTrip, defaultPreferences, formatDayTitle, moveStop, removeCustomItemFromDay, templatePreferences, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
+import { addCustomItemToDay, addStopToDay, buildTrip, defaultPreferences, moveStop, removeCustomItemFromDay, templatePreferences, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
 import { OfflineGuide } from './src/OfflineGuide';
 import { infoLink, supportURL } from './src/endpoints';
 import { Credits, Phrasebook, TravelKit } from './src/TravelKit';
@@ -39,6 +39,7 @@ import type {BookingContext} from './src/bookings';
 import {saveRegionPlan,RegionalConflict} from './src/regionStore';
 import { deleteTrip, loadTrips, persistTrips, saveTrip, TripsChanged, updateCityBookings, updateSpending, type TripsStore } from './src/tripsStore';
 import { CityPage, resolveCity, type CitySection } from './src/CityPage';
+import {VisitPicker} from './src/VisitPicker';
 import { PlacePage } from './src/PlacePage';
 import { RegionPage } from './src/RegionPage';
 import {phraseKey} from './src/conversation';
@@ -131,6 +132,8 @@ function Atlas() {
   // the Back button must never reapply changes over a newer saved record.
   const journeyDrafts=useRef(new Map<number,JourneyDraft>());
   const [historyRevision,setHistoryRevision]=useState(0);
+  const [focusDay,landOnDay]=useState<{id:string;index:number}>();
+  useEffect(()=>{if(page!=='trips')landOnDay(undefined)},[page]);
   const [tripTab, setTripTab] = useState<TripTab>('itinerary');
   const [trips, setTrips] = useState(loadTrips);
   const committedTrips=useRef(trips);
@@ -380,6 +383,7 @@ function Atlas() {
     }
   }
   const destination = route.name === 'city' ? resolveCity(route.key) : undefined;
+  const [visitRequest,setVisitRequest]=useState<{id:string;date:string}>();
   const place = route.name === 'place' ? catalog.find(item => item.id === route.id) : undefined;
   const journey=route.name==='journey'&&isRegionId(route.id)?route.id:undefined;
   const region = route.name === 'region' ? regions.find(item => item.id === route.id) : undefined;
@@ -461,12 +465,10 @@ function Atlas() {
   const draftRegions=regions.filter(r=>regional[r.id]&&(!isRegionId(r.id)||!localPlans[r.id]));
   const city = destination?.city;
   const invalidDestination = (page==='journey'&&!journey) || (page === 'city' && !destination) || (page === 'place' && !place) || (page === 'region' && !region) || (page==='route'&&!guide);
+  const requested=visitRequest&&visitRequest.id===place?.id&&visitRequest.date>=localDate?visitRequest.date:undefined;
+  useEffect(()=>{if(visitRequest&&visitRequest.id!==place?.id)setVisitRequest(undefined)},[place?.id,visitRequest]);
   const addPlace = opened?.type === 'addPlace' ? opened.place : undefined;
-  const matchingTrips = addPlace ? trips.items.filter(item => item.trip.days.some(day => day.city === addPlace.city)) : [];
-  const eligibleTrips = matchingTrips.map(item => ({
-    item, days: item.trip.days.flatMap((day, index) => addPlace && day.city === addPlace.city &&
-      availableStopsForDay(item.trip, index, catalog).some(stop => stop.id === addPlace.id && !stop.closed && stop.fits) ? [{ day, index }] : []),
-  })).filter(item => item.days.length > 0);
+
   function onToggle(id: string) {
     if (!trip) return;
     save({ ...trip, checked: trip.checked.includes(id) ? trip.checked.filter(item => item !== id) : [...trip.checked, id] });
@@ -596,7 +598,7 @@ function Atlas() {
         <ScrollView horizontal contentContainerStyle={{gap:8}}>{draftRegions.map(r=>
           <Button key={r.id} mode="soft" icon="map" onPress={()=>onRegion(r.id)}>{(language==='zh'?r.chinese:r.name)+' · '+regional[r.id]!.length+(language==='zh'?' 站':regional[r.id]!.length===1?' stop':' stops')}</Button>)}</ScrollView>
       </View>}
-      {page === 'trips' && <TripViews spending={spending} regionalShelf={shelf} liveRegion={liveRegion} reservations={reservations} canSwitch={hub.list.length>1} onAssistant={()=>goto({name:'assistant'})}
+      {page === 'trips' && <TripViews initialDay={focusDay&&activeTrip?.id===focusDay.id?focusDay.index:undefined} spending={spending} regionalShelf={shelf} liveRegion={liveRegion} reservations={reservations} canSwitch={hub.list.length>1} onAssistant={()=>goto({name:'assistant'})}
         savedCity={favorites.cities.find((id):id is CityId=>Object.hasOwn(cities,id))}
         favoriteCount={favorites.places.length+favorites.cities.length+library.saved.length}
         updateBudget={next=>save(next,'Budget saved on this device.')} applyWeather={next=>save(next,language==='zh'?'已修改当天安排。':'Day plan updated.')} key={(focused?.key??'empty')+'-'+recordRevision} trip={trip} catalog={catalog} tab={tripTab}
@@ -646,7 +648,7 @@ function Atlas() {
         favorite={favorites.cities.includes(city?.id ?? destination.name)} favoritePlaces={favorites.places}
         onFavorite={() => favorite('city', city?.id ?? destination.name)} onFavoritePlace={id => favorite('place', id)}
         onBack={back} onShare={sharePage} onJournal={onGallery} />}
-      {place && <PlacePage onRefresh={contentUrl?refresh:undefined} {...{catalog,trip,onPlace,updating}} key={place.id} {...{ place, onShow, onCopy, openUrl }} favorite={favorites.places.includes(place.id)}
+      {place && <PlacePage requested={requested} chooseDate={date=>setVisitRequest({id:place.id,date})} onRefresh={contentUrl?refresh:undefined} {...{catalog,trip,onPlace,updating}} key={place.id} {...{ place, onShow, onCopy, openUrl }} favorite={favorites.places.includes(place.id)}
         onFavorite={() => favorite('place', place.id)} onBack={back} onShare={sharePage} />}
       {region && <RegionPage onJourney={plan=>{if(isRegionId(region.id))onJourney(region.id,plan)}} key={region.id} region={region} initialPick={screen.regionPick} onBack={back} {...{onCity,onShow,onCopy,onPlace}} />}
       {guide&&details&&<RouteGuidePage key={slug} template={guide} state={details} {...{onCity,onPlace,catalog,openUrl,onCopy}}
@@ -717,24 +719,17 @@ function Atlas() {
       <SavedRoutes ids={library.saved} goto={goto} remove={bookmark}/>
       <SavedList {...{ favorites, catalog, onCity, onPlace }} />
     </Sheet>}
-    {addPlace && <Sheet title="Add to trip" detail={addPlace.name} onClose={close}>
-      {eligibleTrips.map(({ item, days }) => <View key={item.id} style={common.stack}>
-        <T kind="card">{item.name}</T>
-        <GroupedList>{days.map(({ day, index }) => <ListRow key={day.date} icon="calendar"
-          title={formatDayTitle(index, day.date, language)} onPress={() => {
-            chooseTrip('city/'+item.id);
-            updateTrips(saveTrip(trips, addStopToDay(item.trip, index, addPlace.id, catalog), item.id), 'Added to your itinerary.');
-            close();
-          }} />)}</GroupedList>
-      </View>)}
-      {!eligibleTrips.length && <T>{matchingTrips.length ? 'Already added, closed or no suitable time. Swap an existing stop or plan another trip.' :
-        'You have no saved trip for this city.'}</T>}
-      <Button mode={eligibleTrips.length ? 'outline' : 'primary'} icon="calendar" onPress={() => goto({ name: 'plan' }, {
-        preferences: defaultPreferences(3, [addPlace.city]), pins: [addPlace.id],
-      })}>
-        {language === 'zh' ? '规划' + cities[addPlace.city].chinese + '行程' : 'Plan ' + cities[addPlace.city].name + ' trip'}
-      </Button>
-    </Sheet>}
+    {addPlace&&<VisitPicker preferred={requested} place={addPlace} catalog={catalog} items={trips.items} selected={activeTrip?.id} regions={localPlans} onClose={close}
+      onPlan={()=>goto({name:'plan'},{preferences:defaultPreferences(3,[addPlace.city]),pins:[addPlace.id]})}
+      onView={(id,index)=>{
+        chooseTrip('city/'+id);landOnDay({id,index});setTripTab('today');goto({name:'trips'});
+      }}
+      onRegional={(id,stop)=>{chooseTrip('region/'+id);goto({name:'journey',id},undefined,false,undefined,undefined,{tab:'Days',stop})}}
+      commit={(id,previous,next)=>{
+        if(trips.items.find(entry=>entry.id===id)?.trip!==previous||!updateTrips(saveTrip(trips,next,id),'',true))return false;
+        chooseTrip('city/'+id);return true;
+      }}
+    />}
     {opened?.type === 'swap' && trip && <SwapSheet trip={trip} dayIndex={opened.day} stopId={opened.id} catalog={catalog} onClose={close} onChange={swap}
       onMove={offset => { save(moveStop(trip, opened.day, opened.id, offset), 'Stop moved.'); close(); }} />}
     {opened?.type === 'addStop' && trip && <AddStopSheet trip={trip} dayIndex={opened.day} catalog={catalog} onClose={close}

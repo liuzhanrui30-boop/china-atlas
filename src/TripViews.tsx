@@ -122,8 +122,8 @@ import type {SpendingContext} from './spending';
 import {TripBudget} from './TripBudget';
 import {daysBetween,tripRange} from './dates';
 import { destination } from './visit';
-export function TripViews({ regionalShelf,liveRegion,reservations,spending,canSwitch,onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
-  spending?:SpendingContext;regionalShelf?:React.ReactNode;liveRegion?:LiveRegion;reservations?:BookingContext;canSwitch?:boolean;
+export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spending,canSwitch,onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+  initialDay?:number;spending?:SpendingContext;regionalShelf?:React.ReactNode;liveRegion?:LiveRegion;reservations?:BookingContext;canSwitch?:boolean;
   onAssistant:()=>void; savedCity?:CityId; favoriteCount:number;
   updateBudget:(trip:Trip)=>void;
   applyWeather:(trip:Trip)=>void;
@@ -140,7 +140,7 @@ export function TripViews({ regionalShelf,liveRegion,reservations,spending,canSw
   onSearch:()=>void;onRecent:()=>void;onRoutes:()=>void;onOffline:()=>void;onSetup:(id:'visa'|'apps')=>void;
   onShare: () => void; onHelp?: () => void;
 } & DayEditProps) {
-  const [selected, setSelected] = useState<number>();
+  const [selected, setSelected] = useState<number|undefined>(initialDay);
   const language = useLanguage();
   const [menu, setMenu] = useState(false);
   const [budget,openBudget]=useState(false);

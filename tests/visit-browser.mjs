@@ -1,0 +1,76 @@
+import {chromium,webkit} from 'playwright';
+import {existsSync,mkdirSync,statSync} from 'node:fs';
+import {resolve,sep} from 'node:path';
+import assert from 'node:assert/strict';
+import settings from '../src/publicConfig.json' with {type:'json'};
+
+
+const safari=process.argv.includes('--webkit');
+const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/visits'+(safari?'-webkit':''));
+mkdirSync(out,{recursive:true});
+const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+try{
+  for(const width of [320,390,1366]){
+    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+      isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
+    p.setDefaultTimeout(8000);
+    const errors=[],external=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
+    await p.route(/^https?:\/\//,async route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(url.origin===new URL(settings.cloud).origin&&url.pathname==='/api/plan/status')
+        return route.fulfill({json:{enabled:true,accountRequired:true},headers:{'Access-Control-Allow-Origin':'*'}});
+      if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
+      if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}
+      let file=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(base).pathname.length)));
+      if((file!==dir&&!file.startsWith(dir+sep))||!existsSync(file))return route.fulfill({status:404});
+      if(statSync(file).isDirectory())file=resolve(file,'index.html');
+      return route.fulfill({path:file});
+    });
+    const go=async name=>{await p.goto(base+(name?name+'/':''));await p.getByLabel('China Atlas home').waitFor()};
+    const button=name=>p.getByRole('button',{name,exact:typeof name==='string'});
+    const click=name=>button(name).first().click();
+    const has=name=>p.getByText(name,{exact:typeof name==='string'}).first().waitFor();
+    const tab=name=>p.getByRole('tab',{name,exact:typeof name==='string'}).first().click();
+    const shot=async name=>{
+      assert.ok(await p.evaluate(()=>document.body.scrollWidth<=window.innerWidth+1),name+' exceeds viewport');
+      if(process.env.ATLAS_SHOTS||name.endsWith('fail'))await p.screenshot({path:name+'-'+width+'.png'});
+    };
+    const save=async n=>{
+      await shot(out+'/'+n);
+      const clipped=await p.evaluate(()=>[...document.querySelectorAll('input,textarea,div')].filter(d=>{
+        const b=d.getBoundingClientRect(),s=getComputedStyle(d);
+        if(!b.width||!b.height||d.closest('[inert],[aria-hidden="true"]'))return false;
+        if(d.tagName!=='DIV')return b.left< -2||b.right>innerWidth+2;
+        return /auto|scroll/.test(s.overflowY)&&!(/auto|scroll/.test(s.overflowX))&&(d.scrollWidth>d.clientWidth+2||Math.abs(d.scrollLeft)>2);
+      }).map(d=>[d.tagName,d.getAttribute('aria-label'),d.scrollWidth,d.clientWidth,d.scrollLeft]));
+      assert.deepEqual(clipped,[],n+' clipped controls');
+    };
+    const trip={"preferences":{"start":"2030-05-05","days":6,"cities":["beijing"],"arrival":"beijing","departure":"beijing","budget":"Comfort","pace":"Balanced","interests":["History","Food"]},"days":[{"date":"2030-05-05","city":"beijing","stops":[],"kind":"arrival"},{"date":"2030-05-06","city":"beijing","stops":[],"kind":"explore"},{"date":"2030-05-07","city":"beijing","stops":["palace"],"kind":"explore"},{"date":"2030-05-08","city":"beijing","stops":["great-wall"],"kind":"explore"},{"date":"2030-05-09","city":"beijing","stops":[],"kind":"explore"},{"date":"2030-05-10","city":"beijing","stops":[],"kind":"departure"}],"checked":[]};
+    const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
+    try {
+      await go('place/palace');await save('palace');await tab('Tickets');await has('Check for a closure');await save('closed');
+      await click('Check Tuesday, May 7');await has('08:30 – 17:00');await save('time');
+      await click('Show at the ticket desk');await has(/2030-05-07 开放吗/);await click('Close');
+      await tab('Nearby');await has('Jingshan Park');await save('near');
+      await tab('Overview');await click('Add to trip');await has('You have no saved trip for this city.');await click('Close');
+      await p.evaluate(trip=>localStorage.setItem('china-atlas:trips-v2',JSON.stringify({activeId:'trip-001',items:[{name:'Beijing',trip,updatedAt:'2029-01-02T11:00:00.000Z',id:'trip-001'}]})),trip);
+      await go('place/jingshan');await click('Add to trip');await has('Best fit');await save('best');
+      await click('Add to day 3');await has('Undo change');assert.deepEqual((await read()).days[2].stops,['palace','jingshan']);await save('done');
+      await click('Undo change');await has('Best fit');assert.deepEqual(await read(),trip);await click('Close');
+      await tab('Tickets');await click('Visit date');await click('2030-05-09');await click('Add to trip');
+      await has('Your date');await button('Add to day 5').waitFor();await save('your-date');
+      await click(/All \d+ options/);await click(/Replace .*Wall/i);await save('swap');
+      await click('Replace stop on day 4');await click('View day 4');await has(/Preview · Day 4/);await save('day');
+      await go('place/jingshan');await click('Add to trip');await has('Already in this trip');await save('again');await click('Close');
+      await go('place/gulangyu');await click('Match your ticket');await click(/First Pier/);await has('厦门第一码头');
+      await click('Show to driver');await has(/请带我去 厦门第一码头/);await click('Close');await click('Navigate');await has('厦门第一码头');await click('Close');
+      await p.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
+      await p.goto(base+'place/palace/');await tab('门票');await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
+      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+      console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview');
+    }catch(error){await shot(out+'/fail');console.log((await p.locator('body').innerText()).slice(-420));throw error}
+    finally{await p.close()}
+  }
+}finally{await b.close()}

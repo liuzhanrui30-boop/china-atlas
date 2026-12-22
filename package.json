@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test:offline": "node tests/offline-browser.mjs",
     "test:conversation": "node tests/conversation-browser.mjs",
+    "test:visits": "node tests/visit-browser.mjs",
     "test:preview": "node tests/preview-browser.mjs",
     "test:assistant": "node tests/assistant-browser.mjs",
     "test:daily": "node tests/daily-browser.mjs",

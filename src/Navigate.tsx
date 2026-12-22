@@ -8,8 +8,8 @@ import {wayfinding} from './wayfinding';
 import {GatePicker} from './GatePicker';
 import {Button,common,GroupedList,ListRow,palette,SegmentedControl,Sheet,T} from './ui';
 
-export function Navigate({address:initial,from,hotel,onClose,openUrl,privateAddress=false}: {
-  address:string;from?:string;hotel?:string;onClose:()=>void;openUrl?:(s:string)=>void;privateAddress?:boolean;
+export function Navigate({address:initial,from,hotel,onClose,onGate,openUrl,privateAddress=false}: {
+  address:string;from?:string;hotel?:string;onGate?:(pin:string)=>void;onClose:()=>void;openUrl?:(s:string)=>void;privateAddress?:boolean;
 }) {
   const lang=useLanguage(),zh=lang==='zh';
   const modes=['Transit','Walk','Drive'] as const;
@@ -35,7 +35,7 @@ export function Navigate({address:initial,from,hotel,onClose,openUrl,privateAddr
   const feedback=!!message&&<View accessibilityLiveRegion="polite"><T raw kind="label">{message}</T></View>;
   const back=()=>{status('');display('route')};
   if(screen==='gate')return <GatePicker address={address} onClose={back} onPick={pin=>{
-    change({pin,from:initial});back();
+    change({pin,from:initial});onGate?.(pin);back();
   }}/>;
   if(screen==='driver')return <Sheet title={zh?'出示给司机':'Show to driver'} compact onClose={back}>
     <T raw kind="card">麻烦送我到</T>

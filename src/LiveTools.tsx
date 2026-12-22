@@ -19,7 +19,7 @@ import {Button,Chip,common,IconButton,SegmentedControl,Panel,T,Sheet} from './ui
 import {cities,type City,type Place} from './catalog';
 import {budgets,chinaDate,formatDate,nextDate,type Trip} from './planner';
 import {useLanguage} from './language';
-import {rainyPlan,directions,stayDates,pairing,visitCheck} from './services';
+import {rainyPlan,directions,stayDates} from './services';
 const open=(url:string)=>void Linking.openURL(url).catch(()=>{});
 function useCopy(){
  const zh=useLanguage()==='zh';
@@ -61,25 +61,7 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
  <Button mode="outline" icon="external" onPress={()=>open((kind==='video'?'https://www.youtube.com/results?search_query=':'https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&search=')+encodeURIComponent(query+' travel'))}>{kind==='video'?'YouTube':'Wikimedia Commons'}</Button>
  </Sheet>}</>
 }
-export function Visit({place,catalog,trip,onPlace}:{place:Place;catalog:Place[];trip?:Trip;onPlace:(p:Place)=>void}){
- const c=useCopy(),[expanded,toggle]=useState(false);
- const [date,set]=useState(trip?.days.find(d=>d.stops.includes(place.id)&&d.date>=chinaDate())?.date??chinaDate());
- const check=visitCheck(place,date);
- const nearby=pairing(place,catalog);
- return <Panel>
- <Button mode="plain" icon="calendar" onPress={()=>toggle(!expanded)}>{expanded?c('Hide visit plan','收起游览计划'):c('Check a date & plan nearby stops','核对日期与顺路景点')}</Button>
- {expanded&&<>
- <TravelDates type="visit" start={date<chinaDate()?chinaDate():date} onChange={set}/>
- <T raw>{check==='invalid'?c('Use a future date or today, YYYY-MM-DD.','请填写今天或之后的日期 YYYY-MM-DD。'):check==='closed'?c('Possible closure or off-season. Pick another date.','可能闭馆或不在开放季，建议换一天。'):c('No conflict in the saved guide. Opening and ticket availability still need confirmation.','本地攻略未发现冲突，实际开放及余票仍需核实。')}</T>
- <T raw kind="small">{c('Check the date and entry gate on the venue’s own booking page. If it asks for ID, choose passport where supported. Save the confirmation offline and bring the same document.','在场馆预约页确认日期和入口。需要证件时查看护照选项，保存预约凭证并携带同一证件。')}</T>
- <Button mode="soft" icon="external" onPress={()=>open(place.url)}>{c('Check visitor site','查看游客信息网站')}</Button>
- <T raw kind="small">{c('Show at the ticket desk','出示给售票处')}</T>
- {check!=='invalid'&&<T raw selectable>请问{date}开放吗？外国游客可以用护照预约吗？还有余票吗？</T>}
- {nearby.length?<T raw>{c('Same area · allow 25 min between stops as a rough estimate','同区域搭配 · 两站间暂按 25 分钟估算')}</T>:<T raw>{c('Keep the rest of the day flexible. No short pairing found in this area.','暂无同区短线搭配，建议预留机动时间。')}</T>}
- {nearby.map(p=><Button key={p.id} mode="outline" onPress={()=>onPlace(p)}>{p.name+' · '+(p.minutes+place.minutes+25)+' min'}</Button>)}
- </>}
- </Panel>
-}
+
 export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(url:string)=>void}){
  const c=useCopy(),dates=stayDates(city.id,trip);
  const blocks=trip?staysFor(trip.days).filter(b=>b.city===city.id&&b.nights>0&&b.checkOut>chinaDate()):[];
