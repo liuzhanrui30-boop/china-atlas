@@ -53,6 +53,8 @@ pnpm test:team
 pnpm test:offline
 ~~~
 
+For a separate WebKit pass run `pnpm exec playwright install webkit` and `pnpm test:browser --webkit`. Its screenshots go to `dist/checks-webkit`. This run emulates a mobile viewport and uses the built-in route controls. Chromium additionally exercises the touch swipe. Both tests validate the locally encoded photo against the gateway schema and intercept writes. A WebKit pass does not replace testing a signed build on iPhone.
+
 On systems without Edge use `pnpm exec playwright install chromium` and leave `ATLAS_BROWSER` unset. [The browser suite](tests/browser.mjs) simulates the hosted origin with the local output, blocks writes and takes screenshots in `dist/checks` at four sizes. The regional suite exercises the 34 journeys at three widths. The team suite uses two browser contexts and an isolated database. The offline suite installs the worker in a local secure context, simulates downtime and checks recovery. Run a separate live smoke test after publishing. Copy only `dist/github-pages` into the Pages checkout, retaining the previous hashed assets during rollout. Never copy a workspace or credentials into a public web root.
 
 The bundled defaults in [publicConfig.json](src/publicConfig.json) point to this project. Forks should change them and the origin allowlist before distribution. Keep secrets server-side. The preview is subject to [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Move the paid service to suitable hosting first.

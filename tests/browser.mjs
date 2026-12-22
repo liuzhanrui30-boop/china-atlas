@@ -1,18 +1,20 @@
 // Acceptance checks run against a local Pages export, with every external write blocked.
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
+import { photoInput } from '../server/sign.mjs';
 import { existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
 import settings from '../src/publicConfig.json' with {type:'json'};
 
 const root=settings.web+'/',dir=resolve('dist/github-pages');
-const output=resolve('dist/checks');
+const safariEngine=process.argv.includes('--webkit');
+const output=resolve(safariEngine?'dist/checks-webkit':'dist/checks');
 assert.ok(existsSync(resolve(dir,'index.html')),'Run the Pages export for /china-atlas first.');
 mkdirSync(output,{recursive:true});
-const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+const browser=safariEngine?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try {
   for(const [width,height] of [[320,680],[390,844],[768,1024],[1366,900]]){
-    const p=await browser.newPage({viewport:{width,height},hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
+    const p=await browser.newPage({viewport:{width,height},isMobile:safariEngine&&width<800,hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
     let signRequests=0;
@@ -22,14 +24,15 @@ try {
     const cors={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'};
     const statusGate=new Promise(resolve=>{resumeStatus=resolve});
     p.on('pageerror',e=>failures.push(e.message));
-    await p.route('**/*',async route=>{
+    // WebKit can intercept blob: URLs. Local file previews must stay inside the browser.
+    await p.route(/^https?:\/\//,async route=>{
       const request=route.request(),url=new URL(request.url());
       if(url.href===settings.cloud+'/api/sign'){
         const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
         const body=request.postDataJSON();
         assert.deepEqual(Object.keys(body).sort(),['jpeg','language']);
-        assert.ok(body.jpeg.startsWith('/9j/')&&body.jpeg.length<=600000);
+        assert.ok(photoInput.safeParse(body).success,'The production gateway must accept the preview JPEG');
         assert.equal(body.language,'en');
         signRequests++;
         return route.fulfill({headers,json:{items:[{original:'地铁入口',translated:'Metro entrance'}]}});
@@ -70,12 +73,18 @@ try {
       const box=await photo.boundingBox();
       assert.ok(box);
       if(width===320)await p.emulateMedia({reducedMotion:'reduce'});
-      const session=await p.context().newCDPSession(p);
-      for(let i=0;i<=9;i++){
-        await session.send('Input.dispatchTouchEvent',{type:i===0?'touchStart':i===9?'touchEnd':'touchMove',
-          touchPoints:i===9?[]:[{x:Math.round(box.x+box.width*.56-i*14),y:Math.round(box.y+box.height*.57)}]});
+      // Chromium exposes a touch injector. Exercise the equivalent navigation
+      // control on WebKit without depending on a Chromium-only protocol.
+      if(safariEngine)await click('Next route');
+      else{
+        const session=await p.context().newCDPSession(p);
+        for(let i=0;i<=9;i++){
+          await session.send('Input.dispatchTouchEvent',{type:i===0?'touchStart':i===9?'touchEnd':'touchMove',
+            touchPoints:i===9?[]:[{x:Math.round(box.x+box.width*.56-i*14),y:Math.round(box.y+box.height*.57)}]});
+        }
+        await session.detach();
       }
-      await session.detach();await has('Gardens of Jiangnan');assert.equal(p.url(),root);
+      await has('Gardens of Jiangnan');assert.equal(p.url(),root);
       await p.waitForTimeout(380);await click('Previous route');await has('Classic China');
       await photo.click();await has('Plan this route');await click('Back');await has('Classic China');
     }
@@ -191,6 +200,6 @@ try {
     await click('不限星级搜全城');await has('恢复推荐区域');await shot('stay');
     assert.deepEqual(failures,[]);assert.deepEqual(writes,[]);
     await p.close();
-    console.log('PASS '+width+'px • map, swipe, finder, photo consent, comparison, saved trip, checklist, calendar, assistant consent and offline draft, split stays, bilingual cards, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
+    console.log('PASS '+width+'px • map, '+(safariEngine?'WebKit route paging':'swipe')+', finder, photo consent, comparison, saved trip, checklist, calendar, assistant consent and offline draft, split stays, bilingual cards, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
   }
 } finally {await browser.close()}
