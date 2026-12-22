@@ -1,5 +1,5 @@
 import {normalize} from './sightNames';
-import {extraNightRequest,groupSize,priceRequest} from './requestRules';
+import {extraNightRequest,travelParty,partyNote,partyQuestion,priceRequest} from './requestRules';
 import {cities,type Place} from './catalog';
 import {makePlan,tripSpec,type PlanSpec} from './agent';
 import {rangeCny,estimateTrip} from './estimate';
@@ -57,8 +57,9 @@ export function requestedStay(trip:Trip,query:string){
 
 export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Language){
   if(!priceRequest(q))return;
-  const extra=extraNightRequest(q),people=groupSize(q);
-  if(!extra&&(people===undefined||people===(spec.people??1)))return;
+  const {party,ambiguous}=travelParty(q),extra=extraNightRequest(q),people=party?.people;
+  if(ambiguous)return lang==='zh'?toChinese(partyQuestion):partyQuestion;
+  if(!extra&&(people===undefined||people===(spec.people??1)&&spec.children===party?.children&&spec.seniors===party?.seniors))return;
   const t=(en:string,zh:string)=>lang==='zh'?zh:en;
   if(people!==undefined&&(people<1||people>20))return t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。');
   const current=makePlan(spec,catalog);
@@ -67,13 +68,15 @@ export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Langu
   const a=estimateTrip(current,catalog);
   try{
     const preview=extra?makePlan(addNight(spec,block!,catalog),catalog):current;
-    const b=estimateTrip(preview,catalog,{people});
+    const costs=party?{children:party.children,seniors:party.seniors,other:0,intercity:0,tickets:0}:preview.costs;
+    const b=estimateTrip(preview,catalog,{people,costs});
     const city=extra?cities[staysFor(current.days)[block!]!.city]:undefined;
     const base=city?t(city.name,city.chinese):'';
     return [
       t('Current group estimate','当前全组预估')+' · '+rangeCny(a.total)+' CNY',
       t('For '+b.people+' traveler'+(b.people===1?'':'s'),b.people+' 人')+
         (extra?t(', one more night in '+base,'，在'+base+'多住一晚'):'')+' · '+rangeCny(b.total)+' CNY',
+      ...(b.children||b.seniors?[t(partyNote,toChinese(partyNote))]:[]),
       t('Comparison only. Your trip is unchanged. Flights to China, shopping and private expenses are extra.',
         '仅供比较，原行程不变。赴华航班、购物及个人开支另计。'),
     ].join('\n');

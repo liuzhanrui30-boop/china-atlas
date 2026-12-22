@@ -1,11 +1,13 @@
 import type {Language} from './language';
 import {cities,cityIds} from './catalog';
-import {requestedDays} from './tripPrompt';
-import {chinaDate,nextDate} from './planner';
+import {tripTiming,windowMessages} from './dateRequest';
+import {toChinese} from './language';
 import {splitRequests} from './sightNames';
-import {adviceOnly,groupSize} from './requestRules';
+import {adviceOnly,travelParty,partyQuestion,regionalPartyNote} from './requestRules';
+import {fitNights,nightsConflict,regionalNights} from './regionalNights';
+import {stayQuestion,type StayRequest} from './stayRequest';
 import {money,regionEstimate} from './regionBudget';
-import {baseName,defaultRegionPlan,placeNames,regionalGuide,regionalIds,regionalDays,routeBases,suggestStart,
+import {baseName,defaultRegionPlan,placeNames,regionalGuide,regionalIds,regionalDays,regionalStays,routeBases,suggestStart,
   validRegionPreferences,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
 
 const aliases:Partial<Record<RegionId,string[]>>={
@@ -23,7 +25,7 @@ const cityNames=cityIds.flatMap(i=>[cities[i].name,cities[i].chinese]);
 const shared=new Set(['bj','sh','cq','hk']);
 const ambiguous=new Set(['old town','three gorges','palace museum','capital museum','art museum','wine country','central street','the peak','shilin']);
 const routeWords=/\b(?:regional|region|province|provincial)\b|全省|地区路线|省内|分区/iu;
-const requestWords=/\b(?:plan|itinerary|days?|trip|tour|weeks?|route|visit|travel|vacation)\b|行程|安排|旅游|路线|旅行|规划|玩|[一二两三四五六七八九十0-9]天/iu;
+const requestWords=/\b(?:plan|itinerary|days?|trip|tour|weeks?|route|visit|travel|vacation|nights?)\b|行程|安排|旅游|路线|旅行|规划|玩|[一二两三四五六七八九十0-9]天/iu;
 
 // Index once on demand. Leave a city-only request to the more detailed city planner.
 function indexFor(id:RegionId){
@@ -36,7 +38,7 @@ function indexFor(id:RegionId){
 }
 let index:ReturnType<typeof indexFor>[]|undefined;
 export function regionRequest(raw:string){
-  if((!requestWords.test(raw)&&!/\d{4}-\d\d-\d\d/.test(raw))||adviceOnly(raw))return;
+  if(adviceOnly(raw)||(!requestWords.test(raw)&&!tripTiming(raw).start&&!/[一二两三四五六七八九十0-9]\s*晚/.test(raw)))return;
   const input=raw.normalize('NFKC');
   const {positive,negative}=splitRequests(input);
   const q=fold(positive),avoid=fold(negative.join(' '));
@@ -87,7 +89,7 @@ type Intent=Extract<ReturnType<typeof regionRequest>,{multiple:false}>;
 
 // Four curated options per region give 64 possible nonempty visit sequences.
 // A station change consumes a day. Never shorten a transfer to meet a day count.
-function fit(intent:Intent,base:RegionalPreferences,count:number|undefined,fixed:boolean){
+function fit(intent:Intent,base:RegionalPreferences,count:number|undefined,fixed:boolean,stays:StayRequest<number>[]){
   const {stops}=regionalGuide(base.id);
   const target=base.order;
   let winner:RegionalPreferences|undefined,score=Infinity,near:number|undefined;
@@ -104,14 +106,19 @@ function fit(intent:Intent,base:RegionalPreferences,count:number|undefined,fixed
       if(intent.bases.some(i=>!bases.includes(i))||intent.blocked.some(i=>bases.includes(i)))continue;
       const moves=bases.length-1;
       if(moves>new Set(bases).size-1)continue;
+      if(stays.length){
+        const matched=fitNights(candidate,stays);
+        if(!matched)continue;
+        candidate.extra=matched.extra;
+      }
       const extra=count===undefined?0:count-days.length;
-      if(extra<0||extra>order.length){
+      if(!stays.length&&(extra<0||extra>order.length)){
         const achievable=days.length+(extra>0?order.length:0);
         if(count!==undefined&&(near===undefined||Math.abs(count-achievable)<Math.abs(count-near)))near=achievable;
         continue;
       }
       // A free day after the first half of a paired visit also splits the pair.
-      for(let i=order.length-1;i>=0&&count!==undefined;i--){
+      for(let i=order.length-1;i>=0&&count!==undefined&&!stays.length;i--){
         const n=regionalDays(candidate).length;
         if(n>=count)break;
         const maybe=[...candidate.extra,order[i]!];
@@ -144,16 +151,16 @@ export function regionalPrompt(raw:string,lang:Language){
   if(intent.multiple)return {content:t('Which region should we plan first? Offline regional trips cover one area at a time. Use the city planner for a route across several supported cities.',
     '想先安排哪个地区？地区路线每次规划一区。跨地区串联已支持的城市，可用城市规划器。')};
   const {id}=intent;
-  const dates=q.match(/(?:20\d\d|2100)-\d\d-\d\d/g)??[];
-  const date=dates[0];
-  const start=date??(/\btoday\b|今天/i.test(q)?chinaDate():/\btomorrow\b|明天/i.test(q)?nextDate(chinaDate(),1):undefined);
-  const badDate=!date&&/\d+月|\d{1,4}[/-]\d+|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i.test(q);
-  const people=groupSize(q);
+  const dates=tripTiming(q);
+  if(dates.issue){
+    const warning=windowMessages[dates.issue];
+    return {content:zh?toChinese(warning):warning};
+  }
+  const start=dates.start;
+  const {party,ambiguous}=travelParty(q),people=party?.people;
+  if(ambiguous)return {content:t(partyQuestion,toChinese(partyQuestion))};
   if(people!==undefined&&(people<1||people>20))return {content:t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。')};
-  if(/\b(?:children|child|kids?|babies|infants?)\b|儿童|小孩|孩子|宝宝/iu.test(q))
-    return {content:t('Regional budgets use adult rates. Please give the total group size in travelers and check child fares separately.',
-      '地区预算按成人估算。请提供总人数，儿童票价需另行核实。')};
-  if(badDate||(start&&(!validRegionPreferences({...defaultRegionPlan(id),start})||start<chinaDate())))
+  if(start&&!validRegionPreferences({...defaultRegionPlan(id),start}))
     return {content:t('Use a valid arrival date from today onward, in YYYY-MM-DD format.','请用 YYYY-MM-DD 填写今天或以后的有效抵达日期。')};
   const base=defaultRegionPlan(id,start);
   if(people)base.people=people;
@@ -162,21 +169,29 @@ export function regionalPrompt(raw:string,lang:Language){
   base.relaxed=/\b(?:slow|relaxed|leisurely|one stop per day)\b|慢游|慢节奏|轻松|每天一站/i.test(q);
   const g=regionalGuide(id);
   const name=t(g.region.name,g.region.chinese);
-  const requested=requestedDays(q);
-  let count=requested;
-  if(dates.length>1){
-    const length=(Date.parse(dates[1]!)-Date.parse(dates[0]!))/86400000+1;
-    if(dates.length!==2||!Number.isInteger(length)||length<1||nextDate(dates[0]!,length-1)!==dates[1]||
-      (requested!==undefined&&length!==requested))
-      return {content:t('Check the dates and trip length. Count both arrival and departure days.',
-        '请核对日期与天数，抵达日和离开日都计入行程。')};
-    count=length;
-  }
+  const {stays,ambiguous:unclear}=regionalNights(dates.rest,id);
+  if(unclear)return {content:t(stayQuestion,toChinese(stayQuestion))};
+  const nights=stays.reduce((n,s)=>n+s.nights,0);
+  if(nights&&dates.length!==undefined&&dates.length!==nights+1)
+    return {content:t(windowMessages.end,toChinese(windowMessages.end))};
+  const count=dates.length??(nights?nights+1:undefined);
   if(id==='hl'&&intent.required.includes(1)&&!base.order.includes(1))
     return {content:t('Harbin’s ice park is seasonal. Check the winter opening dates or choose a different stop.',
       '哈尔滨冰雪大世界为季节性项目。请核对当季开放日或换一个景点。')};
-  const {winner:p,near}=fit(intent,base,count,!!start);
+  const {winner:p,near}=fit(intent,base,count,!!start,stays);
   if(!p){
+    if(stays.length){
+      const warning=t(nightsConflict,toChinese(nightsConflict));
+      const alternate=fit(intent,base,count,!!start,[]).winner??fit(intent,base,undefined,!!start,[]).winner;
+      if(!alternate)return {content:warning};
+      const altDays=regionalDays(alternate);
+      const places=regionalStays(altDays);
+      const same=places.length===stays.length&&places.every((item,i)=>item.base===stays[i]!.city);
+      if(!same)return {content:warning};
+      const idea=places.map(row=>baseName(g.data.bases[row.base]!,lang)+t(' '+row.nights+(row.nights===1?' night':' nights'),'住 '+row.nights+' 晚')).join(t(', ','，'));
+      const n=altDays.length;
+      return {content:warning+'\n'+t('One option for '+n+' days in '+name+' · ',name+' '+n+' 天可选方案 · ')+idea};
+    }
     if(count!==undefined&&near!==undefined&&near!==count)return {content:t(
       'I can’t fit '+name+' into '+count+' days with those stops and transfers. Try '+near+' days or change a stop.',
       name+'按现有景点和转场无法排成 '+count+' 天。可尝试 '+near+' 天或调整景点。')};
@@ -189,6 +204,8 @@ export function regionalPrompt(raw:string,lang:Language){
   const places=routeBases(days).map(i=>baseName(g.data.bases[i]!,lang)).join(' → ');
   const summary=name+' · '+days.length+t(days.length===1?' day':' days',' 天')+' · '+places;
   return {regional:p,content:[summary,
+    party?.children||party?.seniors?t(regionalPartyNote,toChinese(regionalPartyNote)):'',
+    dates.inferred?t(windowMessages.inferred,toChinese(windowMessages.inferred)):'',
     !start?t('Suggested arrival · ','建议抵达 · ')+p.start:'',
     cost.requiresQuote?'':t('Estimated group cost · ','全组预估 · ')+money(cost.currency,cost.total)+t(' excluding travel to and from this region.','，未含抵离当地的大交通。'),
     warn.length?t('Check opening on ','核实开放安排 · ')+warn.map(w=>w.date+' '+visitName(g.stops[w.index]!,lang)).join(' · '):'',

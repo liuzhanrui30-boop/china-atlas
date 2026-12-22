@@ -45,7 +45,7 @@ test('uncertain dates, exclusions, conflicting length and unsupported combinatio
   for(const prompt of ['Plan 4 days in Yunnan from Kunming to Lijiang via Dali',
     'Plan 4 days in Yunnan 2032-04-01 to 2032-04-10','Plan Yunnan starting 2032-02-30',
     'Harbin Ice Festival in Heilongjiang 2032-07-02 for 4 days','Plan Hong Kong and Macau',
-    'Plan Yunnan for 22 people','Plan six days in Yunnan for two adults and a child']){
+    'Plan Yunnan for 22 people','Plan six days in Yunnan for two adults and children']){
     const res=ask(prompt);assert.ok(res.content,prompt);assert.equal(res.regional,undefined,prompt);assert.equal(res.draft,undefined,prompt);
   }
   for(const q of ['4 days in Chengdu for pandas and food','7 days in Beijing, Xi’an and Shanghai','Plan 3 days in Hong Kong']){

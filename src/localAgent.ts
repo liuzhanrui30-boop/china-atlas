@@ -1,5 +1,6 @@
+import {requestedArrival,tripTiming,windowMessages} from './dateRequest';
 import {regionalPrompt} from './regionPrompt';
-import {adviceOnly,extraNightRequest,groupEdit,priceRequest} from './requestRules';
+import {adviceOnly,extraNightRequest,groupEdit,priceRequest,travelParty,setParty,partyNote} from './requestRules';
 import { addNight,planAdvice,cityComparison,requestedStay } from './planAdvice';
 import { withDuration } from './planner';
 import { guides } from './essentials';
@@ -7,7 +8,7 @@ import { cities, type Place } from './catalog';
 import { searchAtlas } from './discovery';
 import { requestedSights } from './intent';
 import { makePlan, reviseDay, tripSpec, type PlanSpec } from './agent';
-import { buildTrip, chinaDate, nextDate, resolvePins } from './planner';
+import { buildTrip, resolvePins } from './planner';
 import { parseTripPrompt } from './tripPrompt';
 import { sightsInText, splitRequests } from './sightNames';
 import { toChinese, type Language } from './language';
@@ -22,20 +23,35 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
     : /sim\b|roaming|internet|mobile data|wi-?fi|流量|上网|电话卡/i.test(q) ? 'Connectivity'
     : /visa|immigration|entry rules|passport|入境|签证|护照/i.test(q) ? 'Arrival'
     : /12306|trains?\b|metro|subway|didi|taxi|rail|地铁|火车|高铁|打车/i.test(q) ? 'Transport' : undefined;
-  const day = q.match(/(?:day\s*|第\s*)(\d+)\s*天?/i);
+  const day = q.match(/(?:\bday\s*|第\s*)(\d+)\s*天?/i);
   const readOnly=adviceOnly(q);
-  const planning = !readOnly&&/\d+\s*[- ]?(days?|天)|\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+days?\b|[一二三四五六七八九十]+天|itinerary|行程|规划|plan (?:a|my)/i.test(q);
+  const timing=tripTiming(q);
+  const planning = !readOnly&&(timing.length!==undefined||!!timing.start||/\bnights?\b|[一二两三四五六七八九十0-9]晚|itinerary|行程|规划|plan (?:a|my)/i.test(q));
   if(!draft&&!readOnly&&(!topic||planning)){
     const response=regionalPrompt(q,lang);
     if(response)return response;
+  }
+  const arrival=draft&&!readOnly?requestedArrival(q):undefined;
+  if(draft&&arrival){
+    if(arrival.issue)return {content:t(windowMessages[arrival.issue])};
+    if(arrival.days!==undefined&&arrival.days!==draft.days)return {content:t(windowMessages.length)};
+    if(arrival.start){
+      const shifted={...draft,start:arrival.start};
+      try{
+        const trip=makePlan(shifted,catalog);
+        const dates=shifted.start+' → '+trip.days.at(-1)!.date;
+        return {draft:shifted,content:[dates,zh?'已按新日期排程，请核对车票和酒店。':'I moved the draft. Check train tickets and hotel dates.',arrival.inferred?t(windowMessages.inferred):''].filter(Boolean).join('\n')};
+      }catch{return {content:t(windowMessages.closed)}}
+    }
   }
   if(draft&&(!day||readOnly)){
     const party=groupEdit(q);
     if(party!==undefined){
       if(party<1||party>20)return {content:t('Choose between 1 and 20 travelers.')};
-      const next={...draft,people:party};
+      const next=setParty(draft,travelParty(q).party!);
       makePlan(next,catalog);
-      return {content:zh?'已更新人数，日期和景点不变。':'I updated the group size and kept your dates and stops.',draft:next};
+      const message=zh?'已更新人数，日期和景点不变。':'I updated the group size and kept your dates and stops.';
+      return {content:message+(next.children||next.seniors?'\n'+t(partyNote):''),draft:next};
     }
     const comparison=cityComparison(q,draft,catalog,lang);
     if(comparison)return {content:comparison};
@@ -65,8 +81,6 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
     const relaxed = /more relaxed|slower|slow down|轻松|放慢/i.test(q);
     const budget = /cheaper|less expensive|lower (?:my |the )?budget|省钱|更便宜/i.test(q);
     const round = /round trip|往返/i.test(q);
-    const start = q.match(/\d{4}-\d{2}-\d{2}/)?.[0];
-    const shift = /start|leave|出发|开始/i.test(q) && (start || (/tomorrow|明天/i.test(q)?nextDate(chinaDate(),1):undefined));
     const clock = q.match(/\b(\d{1,2}):(\d\d)\b/);
     if (!readOnly && day && clock) {
       const startTime = clock[1]!.padStart(2,'0')+':'+clock[2];
@@ -85,10 +99,10 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
       if (stops.length) return {content:zh?'仅修改了所选日期。':'I changed only the selected day.',draft:reviseDay(draft,{day:Number(day[1]),stops},catalog)};
     }
     if (day) return {content:zh?'可以告诉我“第 3 天 10:30 开始”或“第 3 天留空”。':'Try “Day 3 start at 10:30” or “Keep day 3 free”.'};
-    if (!readOnly && (delta || duration || (!planning && (relaxed || budget || round || shift || skip.length)))) {
+    if (!readOnly && (delta || duration || (!planning && (relaxed || budget || round || skip.length)))) {
       const updated:PlanSpec = {...draft,
         days:duration ? Number(duration[1]) : draft.days+Number(delta?.[1]??0),
-        start:shift || draft.start, roundTrip:draft.roundTrip || round,
+        roundTrip:draft.roundTrip || round,
         pace:relaxed?'Relaxed':draft.pace, budget:budget?'Value':draft.budget,
         excluded:[...new Set([...draft.excluded,...skip])],mustSee:draft.mustSee.filter(id=>!skip.includes(id)),
         details:draft.details.filter(rule=>rule.stops?.length===0)};
@@ -127,7 +141,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
   const pins=requestedSights(q,catalog);
   const {missing,suggestion}=resolvePins(prefs,pins,catalog);
   if(missing.length) return {content:(zh?'这些景点排不下，暂未修改行程。':'These stops do not fit. Your plan is unchanged. ')+missing.map(id=>t(catalog.find(p=>p.id===id)?.name??id)).join(', ')+(suggestion?(zh?'。建议改为 '+suggestion+' 天后重试。':' Try '+suggestion+' days.'):'')};
-  const next=tripSpec(buildTrip(prefs,catalog,pins),false);
+  const next={...tripSpec(buildTrip(prefs,catalog,pins),false),...parsed.party};
   makePlan(next,catalog);
   return {content:[...parsed.notes.map(t),zh?'已排好逐日草案。可以继续说「第二天留空」或「再加 2 天」。':'Your day-by-day draft is ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};
 }

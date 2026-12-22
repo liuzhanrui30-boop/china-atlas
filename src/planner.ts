@@ -82,6 +82,7 @@ export const maxCities = 6;
 export function minimumTripDays(pref: Preferences): number {
   const roundTrip = pref.arrival === pref.departure;
   const route = tripRoute(pref);
+  if(pref.cities.length>1&&validAllocation(pref))return route.length+(roundTrip?0:1);
   const allShort = route.slice(1).every((to, index) => isShortRail(route[index]!, to));
   return pref.cities.length > 1 && !roundTrip && allShort ? pref.cities.length * 2 : minimumDays(pref.cities.length, roundTrip);
 }
@@ -150,10 +151,15 @@ function minimumBlock(route:CityId[],index:number):number{
   const loop=route[0]===route.at(-1);
   return loop&&(index===0||index===route.length-1)?1:2;
 }
+// Explicit stays may be a single night. Only a return to the starting
+// city can end with a same-day transfer and no hotel.
+function bookedMinimum(route:CityId[],i:number):number{
+  return i===route.length-1&&route[0]!==route[i]?2:1;
+}
 export function validAllocation(pref:Preferences):boolean{
   const route=tripRoute(pref),days=pref.allocation;
   return Array.isArray(days)&&days.length===route.length&&days.every((count,i)=>Number.isInteger(count)
-    &&count>=minimumBlock(route,i))&&days.reduce((a,b)=>a+b,0)===pref.days;
+    &&count>=bookedMinimum(route,i))&&days.reduce((a,b)=>a+b,0)===pref.days;
 }
 function splitDays(pref:Preferences):number[]{
   if(validAllocation(pref))return [...pref.allocation!];
@@ -188,7 +194,7 @@ export function withDuration(pref:Preferences,days:number):Preferences{
     allocation[index]=allocation[index]!+1;
   }
   for(let i=pref.days;i>days;i--){
-    const slack=allocation.map((n,index)=>n-minimumBlock(route,index));
+    const slack=allocation.map((n,index)=>n-bookedMinimum(route,index));
     const index=slack.indexOf(Math.max(...slack));
     allocation[index]=allocation[index]!-1;
   }

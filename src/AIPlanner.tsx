@@ -310,7 +310,7 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
           <Image source={images[regional.id+regional.order[0]]!.source} style={{width:45,height:45,borderRadius:13}}/>
           <View style={{flex:1,gap:1}}>
             <T raw kind="label">{zh?region.chinese:region.name} · {regionDays.length}{copy(regionDays.length===1?' day':' days',' 天')}</T>
-            <T raw kind="small">{regional.start} · {regional.people}{copy(regional.people===1?' adult':' adults',' 人')}</T>
+            <T raw kind="small">{regional.start} · {regional.people}{copy(regional.people===1?' traveler':' travelers',' 人')}</T>
           </View>
           <T raw kind="label">{copy('View plan','看行程表')}</T><Icon name="chevron" size={15}/>
         </Pressable>

@@ -14,6 +14,8 @@ export const planSchema = z.strictObject({
   cities: z.array(z.enum(cityIds)).min(1).max(6).describe('In travel order without repeating the return city'),
   allocation:z.array(z.number().int().min(1).max(30)).min(1).max(7).optional().describe('Days per consecutive city in travel order. Sum equals days. On a loop include a separate final block in the origin. Keep existing split unless dates or route change.'),
   people:z.number().int().min(1).max(20).optional().describe('Total number of travelers, when specified.'),
+  children:z.number().int().min(0).max(19).optional().describe('Count within people, only when explicitly supplied. Do not request birth dates.'),
+  seniors:z.number().int().min(0).max(20).optional().describe('Count within people, only when specified.'),
   start: z.iso.date(), days: z.number().int().min(1).max(30), roundTrip: z.boolean(),
   pace: z.enum(paces), budget: z.enum(budgets), interests: z.array(z.enum(interests)).max(4),
   mustSee: ids.describe('Required sight IDs. Include every explicit request even if also present in details. Keep prior choices unless the user changes them.'),
@@ -57,6 +59,8 @@ export function makePlan(input: unknown, catalog = places): Trip {
   const p = defaultPreferences(spec.days, spec.cities);
   p.start = spec.start;
   if(spec.people)p.people=spec.people;
+  if((spec.children??0)+(spec.seniors??0)>(spec.people??0)||(spec.children&&spec.children===spec.people))
+    throw Error('Check the group size and number of children.');
   if(spec.allocation)p.allocation=[...spec.allocation];
   if (spec.roundTrip) p.departure = p.arrival;
   p.pace = spec.pace; p.budget = spec.budget; p.interests = spec.interests;
@@ -73,6 +77,7 @@ export function makePlan(input: unknown, catalog = places): Trip {
   if (new Set(fixed).size !== fixed.length) throw Error('Do not schedule the same place twice.');
   // Reserve explicit days and stops before filling the remaining days automatically.
   let trip = buildTrip(p, catalog, spec.mustSee, spec.details.filter(r => r.stops).map(r => r.day - 1), fixed);
+  if(spec.children||spec.seniors)trip.costs={intercity:0,tickets:0,other:0,children:spec.children,seniors:spec.seniors};
   for (const rule of spec.details) {
     const index = rule.day - 1;
     for (const id of rule.stops ?? []) {

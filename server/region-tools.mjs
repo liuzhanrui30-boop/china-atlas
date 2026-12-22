@@ -14,8 +14,8 @@ export const buildRegion=z.strictObject({
   budget:z.enum(budgets).optional(),
   relaxed:z.boolean().optional().describe('Limit visits to one per day.'),
   edges:z.enum(['smart','both','none']).optional().describe('Arrival/departure buffers. Use smart unless instructed. Never assume early arrival or late departure.'),
-  freeAfter:z.array(key).max(4).optional().describe('One free day after each listed stop. These must be in order.'),
-  addDayAfter:z.number().int().min(1).max(25).optional().describe('Add one free day after this existing visit day, counted from 1.'),
+  freeAfter:z.array(key).max(29).optional().describe('One free day per stop key, in visit order. Repeat a key for multiple free days at that base. Keep the total within 30 days.'),
+  addDayAfter:z.number().int().min(1).max(29).optional().describe('Add one free day after this existing visit day, counted from 1.'),
   days:z.number().int().min(1).max(30).optional().describe('Required total duration if the traveler specified it. The tool rejects mismatches.'),
 });
 export const regionDirectory=regionalIds.map(id=>id+'='+regionalGuide(id).region.name).join(', ');
@@ -42,7 +42,7 @@ export function scheduleRegion(input,current){
   if(addDayAfter!==undefined){
     if(order||freeAfter||patch.edges||patch.relaxed!==undefined)throw Error('Add a free day separately from changes to stops, pace or buffers.');
     const longer=extendRegion(plan,addDayAfter);
-    if(!longer)throw Error('This day is a transfer, arrival, departure, or already has a free day. Choose another visit day.');
+    if(!longer)throw Error('This day is a transfer, arrival, departure, or outside the 30-day limit. Choose another visit day.');
     plan=longer;
   }
   const computed=regionalDays(plan);

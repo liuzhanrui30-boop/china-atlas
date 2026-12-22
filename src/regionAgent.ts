@@ -1,20 +1,19 @@
 import {type Language,toChinese} from './language';
+import {requestedArrival,windowMessages} from './dateRequest';
 import {chinaDate} from './planner';
-import {type RegionalPreferences,areaName,baseName,dayLabel,regionalDays,regionalGuide,regionalStays,validRegionPreferences,visitIssues,visitName} from './regionPlan';
+import {type RegionalPreferences,areaName,baseName,changeFreeDay,dayLabel,regionalDays,regionalGuide,regionalStays,validRegionPreferences,visitIssues,visitName} from './regionPlan';
 import {rideNote,routeHubs,transferList} from './regionArrival';
 import {regionalTasks} from './regionTasks';
 import {money,regionEstimate} from './regionBudget';
 import {normalize} from './sightNames';
-import {adviceOnly,groupEdit,groupSize,extraNightRequest,priceRequest} from './requestRules';
+import {adviceOnly,groupEdit,travelParty,regionalPartyNote,partyQuestion,extraNightRequest,priceRequest} from './requestRules';
 
 // Suggestions are copies. A model or an offline shortcut cannot mutate a saved trip.
 export function extendRegion(p:RegionalPreferences,afterDay?:number){
   const days=regionalDays(p);
-  const allowed=(i:number)=>days[i]?.kind==='visit'&&!p.extra.includes(days[i]!.picks.at(-1)!);
-  const index=afterDay===undefined?days.map((_,i)=>i).reverse().find(allowed):afterDay-1;
-  if(index===undefined||!allowed(index))return;
-  const extra=days[index]!.picks.at(-1)!;
-  return {...p,extra:[...p.extra,extra]};
+  const index=afterDay===undefined?days.map(d=>d.kind).lastIndexOf('visit'):afterDay-1;
+  if(days[index]?.kind!=='visit')return;
+  return changeFreeDay(p,index,1);
 }
 
 export function regionalReview(p:RegionalPreferences,lang:Language){
@@ -48,7 +47,7 @@ function overnightTarget(q:string,p:RegionalPreferences){
     [b.en,b.zh].some(n=>query.includes(normalize(n))));
   if(!choices.length&&!dayNumber&&/\b(?:night|day) in \S|在.+多住/i.test(q))return;
   const valid=days.map((d,i)=>({d,i})).filter(({d,i})=>d.kind==='visit'&&
-    !p.extra.includes(d.picks.at(-1)!)&&(!dayNumber||i===Number(dayNumber)-1)&&
+    days.length<30&&(!dayNumber||i===Number(dayNumber)-1)&&
     (!choices.length||choices.some(c=>d.end===c.i)));
   if(new Set(valid.map(v=>v.d.end)).size===1)return valid.at(-1);
 }
@@ -56,8 +55,9 @@ function overnightTarget(q:string,p:RegionalPreferences){
 export function regionalComparison(q:string,p:RegionalPreferences,lang:Language){
   if(!priceRequest(q))return;
   const t=(en:string,zh:string)=>lang==='zh'?zh:en;
-  const party=groupSize(q),extra=extraNightRequest(q);
-  if(!extra&&(party===undefined||party===p.people))return;
+  const group=travelParty(q),extra=extraNightRequest(q),party=group.party?.people;
+  if(group.ambiguous)return t(partyQuestion,toChinese(partyQuestion));
+  if(!extra&&(party===undefined||party===p.people&&!group.party?.children&&!group.party?.seniors))return;
   if(party!==undefined&&(party<1||party>20))return t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。');
   const data=regionalGuide(p.id).data;
   const current=regionEstimate(p);
@@ -77,6 +77,7 @@ export function regionalComparison(q:string,p:RegionalPreferences,lang:Language)
     t('Current group estimate','当前全组预估')+' · '+money(current.currency,current.total),
     t('For '+preview.people+' traveler'+(preview.people===1?'':'s'),preview.people+' 人')+
       (extra?t(', one more night in '+where,'，在'+where+'多住一晚'):'')+' · '+money(estimate.currency,estimate.total),
+    ...(group.party?.children||group.party?.seniors?[t(regionalPartyNote,toChinese(regionalPartyNote))]:[]),
     t('Comparison only. Your trip has not changed. Travel here and back is extra.',
       '仅供比较，原行程不变。抵达和离开当地的大交通另计。'),
   ].join('\n');
@@ -88,8 +89,8 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
   const r=regionalReview(p,lang);
   const changed=(next?:RegionalPreferences)=>{
     if(!next||!validRegionPreferences(next)||next.start<chinaDate()){
-      return {content:t('Use a future date, 1–20 adults, or a visit day without a free day already attached. Your plan is unchanged.',
-        '请选择有效的未来日期、1 至 20 位成人，或尚未添加自由日的游览日。行程保持原样。')};
+      return {content:t('Use a future date, 1–20 travelers, or a visit day within the 30-day limit. Your plan is unchanged.',
+        '请选择有效的未来日期、1 至 20 位游客，或未超出 30 天上限的游览日。行程保持原样。')};
     }
     if(visitIssues(next).some(i=>i.season)&&(next.start!==p.start||!visitIssues(p).some(i=>i.season)))return {content:t(
       'Your dates conflict with a seasonal stop. Check opening dates before changing this draft.',
@@ -101,9 +102,22 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
   };
   // Only unambiguous edit requests can change a draft while offline.
   const people=groupEdit(q);
-  if(people!==undefined)return changed({...p,people});
-  const start=q.match(/^(?:start (?:on )?|arrive (?:on )?|出发日改为|改为|从)(20\d\d-\d\d-\d\d)(?:开始|出发)?[.。！!]?$/i);
-  if(start)return changed({...p,start:start[1]!});
+  if(people!==undefined){
+    const result=changed({...p,people});
+    const group=travelParty(q).party;
+    if(result.regional&&(group?.children||group?.seniors))result.content+='\n'+t(regionalPartyNote,toChinese(regionalPartyNote));
+    return result;
+  }
+  const arrival=adviceOnly(q)?undefined:requestedArrival(q);
+  if(arrival){
+    if(arrival.issue)return {content:zh?toChinese(windowMessages[arrival.issue]):windowMessages[arrival.issue]};
+    if(arrival.days!==undefined&&arrival.days!==r.schedule.length)return {content:t(windowMessages.length,toChinese(windowMessages.length))};
+    if(arrival.start){
+      const result=changed({...p,start:arrival.start});
+      if(result.regional)result.content=arrival.start+' · '+result.content+(arrival.inferred?'\n'+t(windowMessages.inferred,toChinese(windowMessages.inferred)):'');
+      return result;
+    }
+  }
   if(!adviceOnly(q)&&extraNightRequest(q)&&/^(?:(?:please )?(?:add|spend|stay|extend)|(?:请|帮我)?在.+多住)/iu.test(q)){
     const target=overnightTarget(q,p);
     if(!target)return {content:t('Choose a base or a visit day. Try “Add a night after day 2”. Your trip is unchanged.',

@@ -1,11 +1,14 @@
 import { cities, cityIds, places, type CityId } from './catalog';
 import { sightsInText, splitRequests } from './sightNames';
-import {groupSize} from './requestRules';
+import {partyNote,partyQuestion,travelParty,type Party} from './requestRules';
 import { regions } from './regions';
 import { toChinese } from './language';
-import { chinaDate, defaultPreferences, maxCities, minimumTripDays, nextDate, preferencesError, tripRoute, type Preferences } from './planner';
+import {requestedStays,bookedBlocks,stayQuestion} from './stayRequest';
+import {tripTiming,windowMessages} from './dateRequest';
+export {requestedDays} from './dateRequest';
+import { defaultPreferences, maxCities, minimumTripDays, tripRoute, type Preferences } from './planner';
 
-export type TripPromptResult = { preferences: Preferences; summary: string; notes: string[]; issue?: string; guide?: string };
+export type TripPromptResult = { preferences: Preferences; summary: string; notes: string[]; party?: Party; issue?: string; guide?: string };
 
 const cityPatterns: Record<CityId, RegExp> = {
   beijing: /\b(?:beijing|peking|forbidden city|mutianyu|great wall)\b|北京|故宫|长城/iu,
@@ -32,24 +35,7 @@ const overview = [...new Set(regions.flatMap(region => region.cities))]
   .filter(name => !cityIds.some(city => cities[city].name === name))
   .flatMap(name => [name, toChinese(name), ...(name === 'Macao' ? ['Macau'] : [])]
     .map(label => ({ name, match: new RegExp(/^[a-z]/i.test(label) ? '\\b' + label + '\\b' : label, 'iu') })));
-const counts = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve',
-  'thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
-export function requestedDays(query: string): number|undefined {
-  const duration = query.replace(/\b\d{4}-\d{2}-\d{2}\b/gu, ' ');
-  const written = duration.match(/\b([a-z]+|\d+)[\s-]*(days?|weeks?)\b/i);
-  if (written) {
-    const count = written[1]!.toLowerCase();
-    const n = count === 'a' ? 1 : /^\d+$/.test(count) ? Number(count) : counts.indexOf(count);
-    if (n >= 0) return n * (/week/i.test(written[2]!) ? 7 : 1);
-  }
-  const digits = duration.match(/(\d+)\s*[-–]?\s*(?:days?\b|天|日)/iu)?.[1];
-  if (digits) return Number(digits);
-  const number = duration.match(/([一二两三四五六七八九十]{1,3})\s*(?:天|日)/u)?.[1];
-  if (!number) return;
-  const digit = (value = '') => value ? (value === '两' ? 2 : '一二三四五六七八九'.indexOf(value) + 1) : 0;
-  const [tens, units] = number.split('十');
-  return units === undefined ? digit(tens) || 7 : (digit(tens) || 1) * 10 + digit(units);
-}
+
 
 export function parseTripPrompt(text: string): TripPromptResult {
   const { positive: query, negative } = splitRequests(text.normalize('NFKC'));
@@ -78,19 +64,35 @@ export function parseTripPrompt(text: string): TripPromptResult {
   if (selected && returnCity && !selected.includes(returnCity)) selected.splice(-1, 1, returnCity);
   if (!selected) notes.push('The classic route is selected. Name any of the 18 guide cities to customize it.');
   if (matches.length > maxCities) notes.push('A trip can include up to 6 cities. Some destinations were left out.');
-  const preferences = defaultPreferences(requestedDays(query)??7, selected);
-  const party=groupSize(text);
-  if(party!==undefined){
-    if(party<1||party>20)issue='Choose between 1 and 20 travelers.';
-    else preferences.people=party;
+  const dates=tripTiming(text);
+  const preferences = defaultPreferences(dates.length??7, selected);
+  const {party,ambiguous}=travelParty(text);
+  if(ambiguous)issue=partyQuestion;
+  if(party){
+    if(party.people<1||party.people>20)issue='Choose between 1 and 20 travelers.';
+    else preferences.people=party.people;
+    if(party.children||party.seniors)notes.push(partyNote);
   }
   if (excluded.length) preferences.excluded = excluded;
-  const roundTrip = !!returnCity || /\bround[\s-]?trip\b|往返|环线/iu.test(query);
+  const request=requestedStays(dates.rest);
+  const loop=request.stays.length>1&&request.stays[0]!.city===request.stays.at(-1)!.city;
+  const roundTrip = !!returnCity||loop || /\bround[\s-]?trip\b|往返|环线/iu.test(query);
   if (roundTrip) {
     if (returnCity) preferences.arrival = returnCity;
     preferences.departure = preferences.arrival;
   }
+  const blocks=bookedBlocks(request.stays,tripRoute(preferences));
+  if(request.ambiguous||request.stays.length&&!blocks)issue=stayQuestion;
+  if(blocks){
+    if(dates.length!==undefined&&dates.length!==blocks.days)issue=windowMessages.end;
+    else{
+      preferences.days=blocks.days;
+      preferences.allocation=blocks.allocation;
+      if(preferences.cities.length>1&&request.stays.some(s=>s.nights===1))notes.push('A one-night stop leaves little sightseeing time. Check the arrival and onward train before booking.');
+    }
+  }
   const minimum = minimumTripDays(preferences);
+  if(blocks&&(blocks.days<minimum||blocks.days>30))issue=windowMessages.fit;
   const adjustedDays = Math.min(30, Math.max(minimum, preferences.days));
   if (adjustedDays !== preferences.days) notes.push('The duration was adjusted to fit this route and the 30-day limit.');
   preferences.days = adjustedDays;
@@ -106,15 +108,12 @@ export function parseTripPrompt(text: string): TripPromptResult {
   ];
   const found = interests.filter(([, pattern]) => pattern.test(query)).map(([interest]) => interest);
   if (found.length) preferences.interests = found;
-  const start = query.match(/\d{4}-\d{2}-\d{2}/u)?.[0] ??
-    (/\btoday\b|今天/iu.test(query) ? chinaDate() : /\btomorrow\b|明天/iu.test(query) ? nextDate(chinaDate(), 1) : undefined);
-  if (start) {
-    if (preferencesError({ ...preferences, start })) issue = 'Enter a real date in YYYY-MM-DD format.';
-    else if (start < chinaDate()) issue = 'Choose today or a future arrival date.';
-    else preferences.start = start;
-  } else if (/\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d+月|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|today|tomorrow)\b/iu.test(query)) {
-    issue = 'Enter a real date in YYYY-MM-DD format.';
+  if(dates.issue)issue=windowMessages[dates.issue];
+  else if(dates.start){
+    if(dates.length!==undefined&&adjustedDays!==dates.length)issue=windowMessages.fit;
+    preferences.start=dates.start;
+    if(dates.inferred)notes.push(windowMessages.inferred);
   }
   const summary = tripRoute(preferences).map(city => cities[city].name).join(' → ');
-  return { preferences, summary, notes, issue, guide };
+  return { preferences, summary, notes, issue, guide, party };
 }

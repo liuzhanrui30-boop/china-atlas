@@ -31,12 +31,65 @@ export function groupSize(raw:string){
   return numberWord(match[1]??match[2]??match[3]!);
 }
 
+export type Party={people:number;children?:number;seniors?:number};
+export const partyQuestion='How many people are traveling in total? You can say “2 adults and 1 child”.';
+export const partyNote='Child and senior discounts vary. Check eligibility and room occupancy before booking.';
+export const regionalPartyNote='This estimate counts everyone at adult rates. Confirm child fares and room occupancy before booking.';
+const familyCount=new RegExp(
+  '\\b('+enCount+'|a|an)[-\\s]+(adults?|parents?|child(?:ren)?|kids?|infants?|bab(?:y|ies)|minors?|seniors?|grandparents?)\\b|'+
+  '('+zhCount+')\\s*(?:位|名|个)?(?:\\s*)(成人|大人|小孩|儿童|孩子|宝宝|婴儿|老人|长者|大(?=[0-9零一二两三四五六七八九十])|小(?!时|吃|镇|区))','giu');
+const familyWords=/\b(?:child(?:ren)?|kids?|infants?|bab(?:y|ies)|minors?|seniors?|grandparents?)\b(?![- ]friendly|['’]s)|孩子|儿童|小孩|宝宝|婴儿|老人|长者|大[0-9零一二两三四五六七八九十]+小/iu;
+const joins=/^[\s,，、+&和带及与]*(?:(?:and|plus|with|including|还有|包括|以及|另有|其中)[\s,，、+&]*)?$/iu;
+function readParty(raw:string):{party?:Party;ambiguous?:boolean;rest?:string}{
+  const q=raw.normalize('NFKC');
+  if(!familyWords.test(q)){
+    const n=groupSize(q);
+    return n===undefined?{}:{party:{people:n},rest:q.replace(countPattern,'').trim()};
+  }
+  const matches=Array.from(q.matchAll(familyCount));
+  const ambiguous={ambiguous:true};
+  if(!matches.length){
+    // "a family of five with kids" states a total, but no age split.
+    const total=groupSize(q.replace(/(?:with |including )?(?:kids|children|宝宝|孩子|小孩|儿童)/gi,''));
+    return total!==undefined&&/\b(?:family|group|party) of|\b(?:travelers|travellers|people)\b|[一二两三四五六七八九十0-9]个?人/i.test(q)?{party:{people:total}}:ambiguous;
+  }
+  const start=matches[0]!.index!,before=q.slice(0,start),last=matches.at(-1)!;
+  const after=q.slice(last.index!+last[0].length);
+  if(/(?:\b(?:add|remove|or|plus|another|except|minus|exclude)\s+|\d\s*[-–+]|另加|加上|减少|去掉|或)\s*$/iu.test(before)||
+    /^(?:\s*(?:per |each |more |每间|每房|或|至|or\b|to \d|[+–]))/iu.test(after))return ambiguous;
+  let children=0,seniors=0,adults=0;
+  for(const [index,m] of matches.entries()){
+    const prev=matches[index-1],bridge=prev?q.slice(prev.index!+prev[0].length,m.index):'';
+    if(prev&&!joins.test(bridge))return ambiguous;
+    const word=m[1]??m[3]!;
+    const n=/^an?$/i.test(word)?1:numberWord(word);
+    if(n<=0)return ambiguous;
+    const label=m[2]??m[4]!;
+    if(/^(?:adult|parent|大人|成人|大)/iu.test(label))adults+=n;
+    else if(/^(?:senior|grandparent|老人|长者)/iu.test(label))seniors+=n;
+    else children+=n;
+  }
+  const rest=(before+after).trim();
+  if(familyWords.test(rest))return ambiguous;
+  const total=groupSize(rest);
+  if(total!==undefined){
+    if(!adults&&/(?:including|includes?|incl\.?|其中|包括|含)/i.test(before))adults=total-children-seniors;
+    if(total!==adults+children+seniors)return ambiguous;
+  }
+  if(adults<0||adults+seniors<1)return ambiguous;
+  return {party:{people:adults+seniors+children,...(children?{children}:{}),...(seniors?{seniors}:{})},rest};
+}
+export const travelParty=(q:string)=>readParty(q);
+export function setParty(plan:PlanSpec,party:Party){
+  const {children,seniors,...others}=plan;
+  return {...others,...party};
+}
+
 export function groupEdit(raw:string){
   const q=raw.normalize('NFKC').trim().replace(/[。!！.]+$/,'').trim();
-  const value=groupSize(q);
-  if(value===undefined)return;
-  const rest=q.replace(countPattern,'').trim();
-  if(/^(?:(?:please )?(?:for|make it|change (?:it )?to|switch to|update to|set to|we (?:are|will be)|we['’]re|(?:change|set|update) (?:the |our )?(?:group|party)(?: size)? to)|请?(?:改成|改为|换成|设为|调整为|我们|我们有|共|一共))?$/i.test(rest))return value;
+  const {party,rest}=readParty(q);
+  if(!party||rest===undefined)return;
+  if(/^(?:(?:please )?(?:for|make it|change (?:it )?to|switch to|update to|set to|we (?:are|will be)|we['’]re|(?:change|set|update) (?:the |our )?(?:group|party)(?: size)? to)|请?(?:改成|改为|换成|设为|调整为|我们|我们有|共|一共))?$/i.test(rest))return party.people;
 }
 
 export const extraNightRequest=(q:string)=>/\b(?:(?:add|extend by) (?:an? |one |1 )?(?:extra |more |another )?night|(?:one (?:more|extra)|an extra|another|1 more|1 extra) night)\b|多住一晚|加一晚|住多一晚/iu.test(q);
@@ -79,8 +132,10 @@ export function protectSelections(previous:PlanSpec|undefined,candidate:PlanSpec
   const excluded=[...new Set([...(previous?.excluded??[]),...candidate.excluded,...skip])].filter(x=>!include.includes(x));
   if(mustSee.some(x=>excluded.includes(x)))throw Error('You changed a saved must-see or exclusion. Keep these unless the traveler explicitly changes them.');
   // A group-size-only edit must never replace a hand-picked schedule.
-  const justPeople=groupEdit(raw);
-  if(previous&&justPeople!==undefined)return {...previous,people:justPeople};
-  const people=groupSize(raw)??candidate.people??previous?.people;
-  return {...candidate,mustSee,excluded,...(people!==undefined?{people}:{})};
+  const {party,ambiguous}=readParty(raw);
+  if(ambiguous)throw Error(partyQuestion);
+  if(previous&&party&&groupEdit(raw)!==undefined)return setParty(previous,party);
+  const kept=party??(previous?.people!==undefined?{people:previous.people,...(previous.children?{children:previous.children}:{}),...(previous.seniors?{seniors:previous.seniors}:{})}:undefined);
+  const {children,seniors,...result}={...candidate,mustSee,excluded};
+  return kept?{...result,...kept}:result;
 }

@@ -81,7 +81,13 @@ test('route nights remain editable at each stop and survive share, duration, rou
   const base=sample();
   const alt=buildTrip(adjustStay(base.preferences,2,1)!);
   assert.equal(alt.days.filter(d=>d.city==='shanghai'&&d.kind==='explore').length,1);
-  for(const allocation of [[2,2,2],[1,4,2],[0,3,4],[2.1,2.9,2],[2,2,2,1],[],null]){
+  for(const allocation of [[1,4,2],[3,1,3],[1,1,2]]){
+    const trip=buildTrip({...base.preferences,days:allocation.reduce((a,b)=>a+b),allocation});
+    assert.ok(isTrip(trip));
+    assert.deepEqual(staysFor(trip.days).map(s=>s.nights),[allocation[0],allocation[1],allocation[2]!-1]);
+    assert.deepEqual(readSharedTrip(tripCode(trip),places)?.days.map(d=>d.date),trip.days.map(d=>d.date));
+  }
+  for(const allocation of [[2,2,2],[3,3,1],[0,3,4],[2.1,2.9,2],[2,2,2,1],[],null]){
     const bad={...base,preferences:{...base.preferences,allocation}} as Trip;
     assert.ok(preferencesError(bad.preferences));
     assert.equal(isTrip(bad),false);

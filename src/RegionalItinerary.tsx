@@ -4,7 +4,7 @@ import {formatDate,formatDayTitle,chinaDate} from './planner';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
 import {nightLabel,groupLabel} from './CostSummary';
-import {modeText,areaName,baseName,dayLabel,regionalDays,regionalGuide,regionalStays,timeHint,trainsFor,
+import {modeText,areaName,baseName,dayLabel,changeFreeDay,regionalDays,regionalGuide,regionalStays,timeHint,trainsFor,
   transferMode,visitName,type RegionalPreferences,type RegionalDay} from './regionPlan';
 import {money,regionEstimate} from './regionBudget';
 import {arrival,rideNote,routeHubs,transferList} from './regionArrival';
@@ -117,13 +117,7 @@ export function RegionalDaySheet({plan,addresses,reservations,done,dayIndex,open
   const local=arrival(plan.id,d.end,lang);
   const tonight=regionalStays(days).find(s=>s.checkIn<=d.date&&d.date<s.checkOut);
   const hotel=tonight&&addresses?.[addressKey(tonight)];
-  const prev=days[dayIndex-1];
-  const extraIndex=d.kind==='free'?prev?.picks.at(-1):d.picks.at(-1);
-  const changeStay=()=>{
-    if(extraIndex===undefined)return;
-    const extra=d.kind==='free'?plan.extra.filter(i=>i!==extraIndex):[...plan.extra,extraIndex];
-    onChange({...plan,extra});
-  };
+  const adjusted=changeFreeDay(plan,dayIndex,d.kind==='free'?-1:1);
   if(wallet&&reservations)return <BookingWallet context={reservations} date={d.date} onClose={()=>showWallet(false)}/>;
   return <Sheet title={formatDayTitle(dayIndex,d.date,lang)} onClose={onClose}>
     {reservations&&<ReservationLink subtle date={d.date} context={reservations} onPress={()=>showWallet(true)}/>}
@@ -178,7 +172,7 @@ export function RegionalDaySheet({plan,addresses,reservations,done,dayIndex,open
     {d.kind==='visit'&&d.base!==d.end&&<Panel style={{gap:5}}>
       <T kind="label">On arrival</T><T raw>{local.ride}</T>
     </Panel>}
-    {extraIndex!==undefined&&<Button mode="soft" icon={d.kind==='free'?'minus':'plus'} onPress={changeStay}>
+    {adjusted&&<Button mode="soft" icon={d.kind==='free'?'minus':'plus'} onPress={()=>onChange(adjusted)}>
       {d.kind==='free'?'Remove free day':'Add a free day after this'}
     </Button>}
     {backup&&<Navigate address={backup} openUrl={openUrl} onClose={()=>showBackup(undefined)}/>}

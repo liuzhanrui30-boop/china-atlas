@@ -66,7 +66,8 @@ export function RegionSettings({plan,onApply,onClose}:Props){
   const days=regionalDays(draft);
   const edge={Auto:'smart','Both days':'both',Neither:'none'} as const;
   return <Sheet title="Dates & budget" onClose={onClose}
-    footer={<Button icon="check" style={{minHeight:48}} onPress={()=>onApply(draft)}>Apply changes</Button>}>
+    footer={<Button icon="check" disabled={days.length>30} style={{minHeight:48}} onPress={()=>onApply(draft)}>Apply changes</Button>}>
+    {days.length>30&&<T>Choose a trip of 1 to 30 days.</T>}
     <Panel>
       <TravelDates start={draft.start} days={days.length} onChange={start=>change({...draft,start})}/>
       <T raw kind="label">{tripRange(draft.start,days.at(-1)!.date,lang)} · {regionalDuration(days.length,zh)}</T>
@@ -101,8 +102,9 @@ export function RegionStops({plan,onApply,onClose}:Props){
     if(n>0){order.splice(n,1);order.splice(n-1,0,i);setOrder(order);}
   }
   return <Sheet title="Edit stops" detail={regionalDuration(days.length,zh)+' · '+tripRange(draft.start,days.at(-1)!.date,lang)} onClose={onClose} footer={<>
-      <Button icon="check" style={{minHeight:48}} onPress={()=>onApply(draft)}>Apply changes</Button>
+      <Button icon="check" disabled={days.length>30} style={{minHeight:48}} onPress={()=>onApply(draft)}>Apply changes</Button>
   </>}>
+    {days.length>30&&<T>Choose a trip of 1 to 30 days.</T>}
     <Panel style={{gap:9}}>
       <T raw kind="small">{routeBases(days).map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
       {[...selected,...stops.map((_,i)=>i).filter(i=>!selected.includes(i))].map((i,k)=>{

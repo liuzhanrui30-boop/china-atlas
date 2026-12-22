@@ -84,7 +84,7 @@ export function regionFragment(p:RegionalPreferences){
 export function readRegionFragment(hash:string,id:RegionId):RegionalPreferences|undefined{
   if(hash.length>96||!hash.startsWith('#journey=1.'))return;
   const fields=hash.slice(9).split('.');
-  if(fields.length!==9||fields[1]!==id||!/^([0-3]{1,4})$/.test(fields[3]!)||!/^[0-3]{0,4}$/.test(fields[8]!))return;
+  if(fields.length!==9||fields[1]!==id||!/^([0-3]{1,4})$/.test(fields[3]!)||!/^[0-3]{0,29}$/.test(fields[8]!))return;
   const candidate={id,start:fields[2],order:fields[3]!.split('').map(Number),people:Number(fields[4]),budget:fields[5],
     edges:fields[6],relaxed:fields[7]==='1',extra:fields[8]!.split('').map(Number)};
   if(!validRegionPreferences(candidate)||regionFragment(candidate)!==hash)return;

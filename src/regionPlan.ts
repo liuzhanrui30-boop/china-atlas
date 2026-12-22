@@ -25,7 +25,7 @@ export type RegionalPreferences = {
   budget:typeof budgets[number];
   edges:EdgePolicy;
   relaxed:boolean;
-  // An optional free day just after a particular visit. Survives reordering.
+  // Each occurrence adds one free day after this visit, even after reordering.
   extra:number[];
 };
 export type RegionalDay = {
@@ -103,8 +103,9 @@ export function validRegionPreferences(value:unknown):value is RegionalPreferenc
     &&p.start<=lastArrival&&Number.isFinite(Date.parse(p.start))&&nextDate(p.start,0)===p.start
     &&validOrder(p.order)&&Number.isInteger(p.people)&&p.people>=1&&p.people<=20
     &&budgets.includes(p.budget)&&['smart','both','none'].includes(p.edges)&&typeof p.relaxed==='boolean'
-    &&Array.isArray(p.extra)&&p.extra.length<=p.order.length&&new Set(p.extra).size===p.extra.length
-    &&p.extra.every(i=>p.order.includes(i))&&Object.keys(p).length===8;
+    &&Array.isArray(p.extra)&&p.extra.length<=29
+    &&p.extra.every(i=>p.order.includes(i))&&Object.keys(p).length===8
+    &&(p.extra.length<=21||regionalDays(p).length<=30);
 }
 
 // Only two short, local stops may share a day, in the listed order.
@@ -160,14 +161,29 @@ export function regionalDays(p:RegionalPreferences) {
     // to a Guilin visit requires a real transfer, even if no hotel was chosen.
     base=stop.key==='gx0'?1:stop.base;
     push('visit',stop.base,base,picks);
-    if(p.extra.includes(picks.at(-1)!))push('free',base);
+    for(const anchor of p.extra)if(anchor===picks.at(-1))push('free',base);
   }
   // A user-added free day is a whole extra day, never a replacement for
   // a departure buffer that was already included in the itinerary.
-  const finalVisit=days.at(-1)!.kind==='free'?days.at(-2)!:days.at(-1)!;
+  const finalVisit=[...days].reverse().find(d=>d.kind==='visit')!;
   const protectEnd=last.type==='m'||last.mode!=='m'||evenings.has(last.key)||finalVisit.picks.length>1;
   if(p.edges==='both'||(p.edges==='smart'&&protectEnd))push('leave',base);
   return days;
+}
+
+// A free day belongs to the most recent visit. Remove just one occurrence.
+export function changeFreeDay(plan:RegionalPreferences,dayIndex:number,offset:1|-1){
+  const days=regionalDays(plan);
+  const current=days[dayIndex];
+  if(!current||offset===1&&days.length>=30||offset===-1&&current.kind!=='free')return;
+  let origin=dayIndex;
+  while(origin>=0&&days[origin]!.kind==='free')origin--;
+  const stop=days[origin]?.picks.at(-1);
+  if(stop===undefined)return;
+  const extra=[...plan.extra];
+  if(offset===1)extra.push(stop);
+  else extra.splice(extra.lastIndexOf(stop),1);
+  return {...plan,extra};
 }
 
 // The night belongs to the end of the day. A later return to the same base
