@@ -75,7 +75,10 @@ export function BookingEditor({context,initial,date,close,onSave}:{
         onBlur={()=>{const v=isEnd?until:start;if(v)setter(v)}}/>
     </View>;
   };
-  return <Sheet title={heading} onClose={()=>touched?setDiscard(true):close()} detail={zh?'中国时间 · UTC+8':'China time · UTC+8'} compact>
+  return <Sheet title={heading} onClose={()=>touched?setDiscard(true):close()} detail={zh?'中国时间 · UTC+8':'China time · UTC+8'} compact footer={<>
+      {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
+      <Button icon="check" style={{alignSelf:'stretch',minHeight:49}} onPress={save}>{zh?'保存时间':'Save reservation'}</Button>
+  </>}>
     <View style={[common.row,{backgroundColor:palette.paper,padding:4,gap:2,borderRadius:17}]}>
       <IconButton name="left" label="Previous day" disabled={index<=0} onPress={()=>changeDate(index-1)}/>
       <Pressable accessibilityRole="button" onPress={()=>showDays(true)} style={{flex:1,gap:2,minHeight:48,justifyContent:'center',alignItems:'center'}}>
@@ -131,7 +134,6 @@ export function BookingEditor({context,initial,date,close,onSave}:{
     </View>
     {overlap&&<T raw kind="small" style={{color:palette.warning}}>{zh?'时间重叠 · ':'Overlaps with '}{overlap.time} · {overlap.title}</T>}
     <T raw kind="small">{zh?'仅存于本机。请勿填写身份证件、支付信息或订单号。':'Saved only on this device. Leave out ID numbers, payment details and booking codes.'}</T>
-    {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
-    <Button icon="check" style={{alignSelf:'stretch',minHeight:49}} onPress={save}>{zh?'保存时间':'Save reservation'}</Button>
+
   </Sheet>;
 }

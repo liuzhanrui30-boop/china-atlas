@@ -6,7 +6,7 @@ import {places} from '../src/catalog';
 import {buildTrip,defaultPreferences} from '../src/planner';
 import {defaultRegionPlan,regionalIds} from '../src/regionPlan';
 import {readRegionPlans,regionFragment,RegionalConflict,removeRegionPlan,saveRegionPlan} from '../src/regionStore';
-import {saveTrip,loadTrips,persistTrips,deleteTrip,updateCityBookings,TripsChanged} from '../src/tripsStore';
+import {saveTrip,loadTrips,persistTrips,deleteTrip,updateCityBookings,TripsChanged,updateSpending} from '../src/tripsStore';
 import {canonicalTeamCode} from '../src/teamRoute';
 import {tripCode} from '../src/transfer';
 import {travelCardFile,calendarFile} from '../src/tripFiles';
@@ -77,19 +77,23 @@ test('reservations survive edits, stay off transfers, cloud codes, calendar, tex
   try{
     const first=saveTrip(loadTrips(),trip);
     persistTrips(first);
-    const store=updateCityBookings(first,first.activeId,[booking]);
+    const book={limit:7266451,entries:[{id:'e-one',title:'Private noodles',date,category:'food' as const,payer:1,members:[1],amount:985433}]};
+    const store=updateSpending(updateCityBookings(first,first.activeId,[booking]),first.activeId,book);
     persistTrips(store,first);
     assert.throws(()=>persistTrips(first,first),TripsChanged);
     assert.equal(loadTrips().items[0]?.bookings?.[0]?.title,booking.title);
     const edited=saveTrip(store,{...trip,checked:['visit']},store.activeId);
     persistTrips(edited,store);
     assert.deepEqual(edited.items[0]?.bookings,[booking]);
+    assert.deepEqual(loadTrips().items[0]?.spending,book);
+    assert.equal(saveTrip(edited,trip).items[1]?.spending,undefined);
     assert.equal(saveTrip(edited,trip).items[1]?.bookings,undefined);
     const plan=defaultRegionPlan('yn',date);
     const day=regionBookingDays(plan,'en')[0]!;
-    const region=saveRegionPlan(plan,[],{bookings:[{...booking,dayKey:day.key}],expected:null});
+    const region=saveRegionPlan(plan,[],{spending:book,bookings:[{...booking,dayKey:day.key}],expected:null});
     assert.throws(()=>saveRegionPlan(plan,[],{expected:null,bookings:[]}),RegionalConflict);
     const moved=saveRegionPlan({...plan,start:'2031-09-05'},[],{expected:region.updated});
+    assert.deepEqual(readRegionPlans().yn?.spending,book);
     assert.equal(readRegionPlans().yn?.bookings?.[0]?.date,booking.date);
     assert.equal(bookingAgenda(moved.bookings??[],regionBookingDays(moved.plan,'en')).needsReview.length,1);
     const publicTrip=edited.items[0]!.trip,code=tripCode(publicTrip),fragment=regionFragment(moved.plan);
@@ -98,10 +102,11 @@ test('reservations survive edits, stay off transfers, cloud codes, calendar, tex
     assert.equal(canonicalTeamCode(fragment,places),fragment);
     const publicText=JSON.stringify([publicTrip,moved.plan,fragment,code,tripSummary(publicTrip,places,'en'),
       calendarFile(publicTrip,places,'en'),travelCardFile(publicTrip,places,'en')]);
-    for(const sensitive of [booking.title,booking.address!])assert.ok(!publicText.includes(sensitive));
+    for(const sensitive of [booking.title,booking.address!,'Private noodles','7266451','985433'])assert.ok(!publicText.includes(sensitive));
     removeRegionPlan('yn',moved.updated);
     persistTrips(deleteTrip(edited,store.activeId),edited);
     assert.ok(!JSON.stringify([...memory.values()]).includes(booking.title));
+    assert.ok(!JSON.stringify([...memory.values()]).includes('Private noodles'));
   }finally{
     if(previous)Object.defineProperty(globalThis,'localStorage',previous);else Reflect.deleteProperty(globalThis,'localStorage');
   }

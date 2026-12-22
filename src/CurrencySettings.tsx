@@ -112,7 +112,10 @@ export function CurrencySettings({local='CNY',close,initial}:{
   </Sheet>;
   if(pick||!target)return <CurrencyPicker value={target} choose={v=>{edit(undefined);choose(v);picker(false);warn('')}}
     close={target?()=>picker(false):close} off={()=>save()}/>;
-  return <Sheet title={zh?'预算显示币种':'Show prices in'} onClose={close} compact>
+  return <Sheet title={zh?'预算显示币种':'Show prices in'} onClose={close} compact footer={<>
+      {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
+      <Button icon="check" onPress={()=>save(target)} style={{minHeight:48,alignSelf:'stretch'}}>{zh?'使用 '+target:'Use '+target}</Button>
+  </>}>
     <GroupedList>
       <ListRow icon="globe" title={target+' · '+currencyName(target,lang)} onPress={()=>picker(true)}/>
     </GroupedList>
@@ -134,7 +137,6 @@ export function CurrencySettings({local='CNY',close,initial}:{
     </Panel>}
     <T raw kind="small">{zh?'保留当地标价，在支持的预算旁显示换算结果。此偏好只保存在本机。':
       'Local prices stay visible. A second estimate appears where a rate is available. This setting stays on your device.'}</T>
-    {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
-    <Button icon="check" onPress={()=>save(target)} style={{minHeight:48,alignSelf:'stretch'}}>{zh?'使用 '+target:'Use '+target}</Button>
+
   </Sheet>;
 }

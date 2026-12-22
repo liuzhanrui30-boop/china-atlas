@@ -3,14 +3,17 @@ import { TextInput, View } from 'react-native';
 import type { Trip } from './planner';
 import type { Place } from './catalog';
 import { useLanguage, useTranslate } from './language';
-import { Button, Chip, common, Sheet, T, palette } from './ui';
+import type {SpendingContext} from './spending';
+import {SpendingSheet} from './SpendingSheet';
+import { Button, Chip, common, Sheet, SegmentedControl, T, palette } from './ui';
 import { estimateTrip,partyBreakdown,type ExpenseOverrides } from './estimate';
 import { CostSummary,Stepper } from './CostSummary';
 
-type Props={trip:Trip;catalog:Place[];onClose:()=>void;onSave:(t:Trip)=>void};
+type Props={spending?:SpendingContext;trip:Trip;catalog:Place[];onClose:()=>void;onSave:(t:Trip)=>void};
 const estimates=['lodging','intercity','tickets'] as const;
 type Key=typeof estimates[number];
-export function TripBudget({trip,catalog,onClose,onSave}:Props){
+export function TripBudget({trip,catalog,onClose,onSave,spending}:Props){
+  const [actual,changeTab]=useState(false);
   const t=useTranslate(),zh=useLanguage()==='zh';
   const [people,setPeople]=useState(trip.preferences.people??1);
   const [rooms,setRooms]=useState(trip.costs?.rooms);
@@ -25,7 +28,18 @@ export function TripBudget({trip,catalog,onClose,onSave}:Props){
   const costs:ExpenseOverrides={children,seniors,intercity:Number(draft.intercity),tickets:Number(draft.tickets),other:Number(draft.other),
     lodging:trip.days.length>1?Number(draft.lodging):0,rooms:rooms&&rooms>minRooms?Math.min(people,rooms):undefined,fixed};
   const estimate=estimateTrip(trip,catalog,{costs,people});
-  return <Sheet title="Trip budget" onClose={onClose}>
+  const labels=zh?['估算','实际支出'] as const:['Estimate','Spending'] as const;
+  const top=spending&&<><SegmentedControl options={labels} value={actual?labels[1]:labels[0]} onChange={label=>changeTab(label===labels[1])}/>
+    {actual&&people!==spending.people&&<T raw kind="small" style={{color:palette.warning}}>
+      {zh?'当前按已保存的 '+spending.people+' 人分摊。请先保存新人数。':'Splits use the saved party of '+spending.people+'. Save the new traveler count under Estimate first.'}
+    </T>}</>;
+  if(spending&&actual)return <SpendingSheet context={spending} onClose={onClose} top={top}/>;
+  return <Sheet title="Trip budget" onClose={onClose} footer={<>
+      <Button icon="check" style={{alignSelf:'stretch'}} onPress={()=>{
+        onSave({...trip,preferences:{...trip.preferences,people},costs:children||seniors||costs.rooms||fixed.length||costs.other?costs:undefined});onClose();
+      }}>Save budget</Button>
+  </>}>
+    {top}
     <CostSummary estimate={estimate} overrides={fixed}/>
     <Stepper value={people} onChange={n=>{
       const party=partyBreakdown(n,{children,seniors});
@@ -54,8 +68,6 @@ export function TripBudget({trip,catalog,onClose,onSave}:Props){
           onChangeText={value=>{if(/^\d{0,7}$/.test(value))change({...draft,[field]:value})}}/>
       </View>)}
     <T raw kind="small">{zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数仅存本机，不随行程分享。':'Your amounts stay fixed when the group changes. Prices, room counts and discount counts stay on this device and are excluded from shared itineraries.'}</T>
-    <Button icon="check" style={{alignSelf:'stretch'}} onPress={()=>{
-      onSave({...trip,preferences:{...trip.preferences,people},costs:children||seniors||costs.rooms||fixed.length||costs.other?costs:undefined});onClose();
-    }}>Save budget</Button>
+
   </Sheet>
 }

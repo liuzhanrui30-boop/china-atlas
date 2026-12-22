@@ -85,7 +85,11 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
   const theme=themes.find(v=>v[0]===input.theme)!;
   const title=zh?'帮我选路线':'Help me choose';
   const group=groupLabel(input.people,zh);
-  return <Sheet key={results?'results':'criteria'} title={results?(zh?'推荐路线':'Your shortlist'):title} onClose={onClose}>
+  return <Sheet key={results?'results':'criteria'} title={results?(zh?'推荐路线':'Your shortlist'):title} onClose={onClose} footer={!results&&<>
+        <Button style={{alignSelf:'stretch',minHeight:50}} disabled={invalid} icon="spark" onPress={()=>{
+          modify({limit:cap?Number(cap):undefined,limitCurrency:cap?unit:undefined});show(true);
+        }}>{zh?'查看推荐路线':'Find my route'}</Button>
+  </>}>
     {results?<><View style={[common.row,{gap:6}]}>
       <View style={{flex:1,gap:4}}>
         <T raw kind="card">{theme[zh?2:1]} · {zh?'最多 '+input.days+' 天':'Up to '+input.days+' days'}</T>
@@ -159,9 +163,7 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
           {!hasQuote&&<T raw kind="small" style={{color:palette.warning}}>{zh?'需要手填人民币汇率，才能筛选内地路线。':'Set a CNY rate to include mainland routes.'}</T>}
         </>}
       </Panel>
-      <Button style={{alignSelf:'stretch',minHeight:50}} disabled={invalid} icon="spark" onPress={()=>{
-        modify({limit:cap?Number(cap):undefined,limitCurrency:cap?unit:undefined});show(true);
-      }}>{zh?'查看推荐路线':'Find my route'}</Button>
+
     </>}
   </Sheet>;
 }

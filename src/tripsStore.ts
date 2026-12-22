@@ -1,16 +1,18 @@
 import { cities, cityIds, places } from './catalog';
 import { budgets, interests, nextDate, paces, preferencesError, tripRoute, type Trip } from './planner';
+import {readBook,checkedBook,type SpendBook} from './spending';
 import {readBookings,validatedBookings,type Booking} from './bookings';
 import { read, write } from './storage';
 
-export type SavedTrip = { id: string; name: string; updatedAt: string; trip: Trip; bookings?: Booking[] };
+export type SavedTrip = { id: string; name: string; updatedAt: string; trip: Trip; bookings?: Booking[]; spending?: SpendBook };
 export type TripsStore = { activeId: string; items: SavedTrip[]; damaged?: boolean };
 
 const key = 'trips-v2';
 export class TripsChanged extends Error {}
-function localRecord({id,name,updatedAt,trip,bookings}:SavedTrip):SavedTrip{
+function localRecord({id,name,updatedAt,trip,bookings,spending}:SavedTrip):SavedTrip{
   const items=readBookings(bookings);
-  return {id,name,updatedAt,trip,...(items.length?{bookings:items}:{})};
+  const book=readBook(spending,'CNY');
+  return {id,name,updatedAt,trip,...(book.entries.length||book.limit?{spending:book}:{}),...(items.length?{bookings:items}:{})};
 }
 
 const stopCities = new Map(places.map(place => [place.id, place.city]));
@@ -100,6 +102,7 @@ export function saveTrip(store: TripsStore, trip: Trip, id?: string): TripsStore
     id: id ?? 'trip-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
     name,
     updatedAt: new Date().toISOString(),
+    ...(previous?.spending?{spending:previous.spending}:{}),
     ...(previous?.bookings?.length?{bookings:previous.bookings}:{}),
     trip,
   };
@@ -112,6 +115,12 @@ export function updateCityBookings(store:TripsStore,id:string,bookings:Booking[]
   if(!store.items.some(item=>item.id===id))throw new TripsChanged();
   const list=validatedBookings(bookings);
   return {...store,items:store.items.map(item=>item.id!==id?item:localRecord({...item,bookings:list,updatedAt:new Date().toISOString()}))};
+}
+
+export function updateSpending(store:TripsStore,id:string,book:SpendBook):TripsStore{
+  if(!store.items.some(item=>item.id===id))throw new TripsChanged();
+  const spending=checkedBook(book,'CNY');
+  return {...store,items:store.items.map(item=>item.id!==id?item:localRecord({...item,spending,updatedAt:new Date().toISOString()}))};
 }
 
 export function deleteTrip(store: TripsStore, id: string): TripsStore {

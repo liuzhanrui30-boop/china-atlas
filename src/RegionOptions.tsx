@@ -65,7 +65,8 @@ export function RegionSettings({plan,onApply,onClose}:Props){
   const [draft,change]=useState(plan);
   const days=regionalDays(draft);
   const edge={Auto:'smart','Both days':'both',Neither:'none'} as const;
-  return <Sheet title="Dates & budget" onClose={onClose}>
+  return <Sheet title="Dates & budget" onClose={onClose}
+    footer={<Button icon="check" style={{minHeight:48}} onPress={()=>onApply(draft)}>Apply changes</Button>}>
     <Panel>
       <TravelDates start={draft.start} days={days.length} onChange={start=>change({...draft,start})}/>
       <T raw kind="label">{tripRange(draft.start,days.at(-1)!.date,lang)} · {regionalDuration(days.length,zh)}</T>
@@ -81,7 +82,7 @@ export function RegionSettings({plan,onApply,onClose}:Props){
         (zh?'默认第一天起床时已到当地，最后一天结束后再离开。':'Start in the region that morning and leave after your final activity.')}</T>
     </Panel>
     <RegionWarnings plan={draft} onChange={change}/>
-    <Button icon="check" onPress={()=>onApply(draft)}>Apply changes</Button>
+
     <Panel><RegionCost plan={draft}/></Panel>
   </Sheet>;
 }
@@ -99,7 +100,9 @@ export function RegionStops({plan,onApply,onClose}:Props){
     const n=order.indexOf(i);
     if(n>0){order.splice(n,1);order.splice(n-1,0,i);setOrder(order);}
   }
-  return <Sheet title="Edit stops" detail={regionalDuration(days.length,zh)+' · '+tripRange(draft.start,days.at(-1)!.date,lang)} onClose={onClose}>
+  return <Sheet title="Edit stops" detail={regionalDuration(days.length,zh)+' · '+tripRange(draft.start,days.at(-1)!.date,lang)} onClose={onClose} footer={<>
+      <Button icon="check" style={{minHeight:48}} onPress={()=>onApply(draft)}>Apply changes</Button>
+  </>}>
     <Panel style={{gap:9}}>
       <T raw kind="small">{routeBases(days).map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
       {[...selected,...stops.map((_,i)=>i).filter(i=>!selected.includes(i))].map((i,k)=>{
@@ -123,7 +126,6 @@ export function RegionStops({plan,onApply,onClose}:Props){
     <T raw kind="small">{zh?'相邻的短途景点可以排在同一天，换城单独留时间。点击某天可多留一天自由活动。':
       'Short visits nearby can share a day. Hotel moves get their own time. Tap a day in the itinerary to add a free day.'}</T>
     <RegionWarnings plan={draft} onChange={change}/>
-    <Button icon="check" onPress={()=>onApply(draft)}>Apply changes</Button>
     <Button mode="plain" icon="reset" onPress={()=>change({...draft,relaxed:false,extra:[],order:defaultRegionPlan(draft.id,draft.start).order})}>
       Recommended order
     </Button>

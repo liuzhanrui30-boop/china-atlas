@@ -39,7 +39,16 @@ try{
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=window.innerWidth+1),name+' exceeds viewport');
       if(process.env.ATLAS_SHOTS||name.endsWith('fail'))await p.screenshot({path:name+'-'+width+'.png'});
     };
-    const save=name=>shot(out+'/'+name),input=(name,v)=>p.getByRole('textbox',{name,exact:true}).fill(v);
+    const save=async n=>{
+      await shot(out+'/'+n);
+      const clipped=await p.evaluate(()=>[...document.querySelectorAll('input,textarea,div')].filter(d=>{
+        const b=d.getBoundingClientRect(),s=getComputedStyle(d);
+        if(!b.width||!b.height||d.closest('[inert],[aria-hidden="true"]'))return false;
+        if(d.tagName!=='DIV')return b.left< -2||b.right>innerWidth+2;
+        return /auto|scroll/.test(s.overflowY)&&!(/auto|scroll/.test(s.overflowX))&&(d.scrollWidth>d.clientWidth+2||Math.abs(d.scrollLeft)>2);
+      }).map(d=>[d.tagName,d.getAttribute('aria-label'),d.scrollWidth,d.clientWidth,d.scrollLeft]));
+      assert.deepEqual(clipped,[],n+' clipped controls');
+    },input=(name,v)=>p.getByRole('textbox',{name,exact:true}).fill(v);
     let action='today';
     try{
       const fixed=async(date,time)=>{await p.clock.setFixedTime(new Date(date+'T'+time+':00+08:00'));await p.reload()};
@@ -98,6 +107,33 @@ try{
       await has('Meet at park');await click('Close');await click('Check weather');await has(/A reservation or confirmed/);assert.equal(await button('Preview change').count(),0);
       await p.getByText(/A reservation or confirmed/).scrollIntoViewIfNeeded();await save('protected');
       assert.deepEqual(requests,['?city=stop-yn2','?city=stop-yn1','?city=stop-yn2']);
+      action='spending';
+      const txt=()=>p.locator('body').innerText();
+      const open=async()=>{await click('Trip budget');await tab('Spending')};
+      await p.evaluate(()=>localStorage.clear());
+      await go('plan');await click('Build my itinerary');await click('Trip budget');await click('Show in my currency');
+      await click('USD');await click('Use USD');await click('One more traveler');await click('Save budget');
+      await open();await has('Add expense');await save('empty');
+      await click('Set spending limit');await input('Spending limit','90');await save('limit');await click('Save limit');
+      await has('Left CNY 90');await click('Add expense');await save('form');
+      await input('Expense amount','80,20');await input('Expense label','Noodles');await click('Save expense');
+      await has('Left CNY 9.80');await has('Noodles');await save('added');
+      await click('Add expense');await click('Transport');await input('Expense amount','25.50');await click(/Paid by Traveler/);
+      await button('Traveler 2').first().click();await save('party');await click('Payer only');await click('Done');await click('Save expense');
+      await has('Over by CNY 15.70');await click('By category');await save('distribution');await click('Split costs');
+      await has('Traveler 2 → Traveler 1');await has('40.10');await save('split');await click('Close');
+      await click('Add expense');await click('Tickets');await click('USD');await input('Expense amount','15.50');await has(/About CNY/);
+      await input('Equivalent in CNY','102.35');await input('Expense label','Opera');await save('dollars');await click('Save expense');await has('208.05');
+      await click('Close');await p.reload();await open();await has('208.05');await save('reload');
+      await click(/Opera/);await input('Expense label','Opera night');await click('Save expense');await has('208.05');
+      await click(/Opera night/);await click('Delete expense');await has('Delete this expense?');await click('Delete expense');await has('105.70');
+      await click('Close');await go('journey/mo');await click('Save to Trips');await has('View trips');await click('View trips');
+      await click(/Spending/);await has('Total spent · MOP');assert.ok(!(await txt()).includes('Noodles'));
+      await click('Add expense');await input('Expense amount','65');await input('Expense label','Egg tarts');await click('Save expense');await has('Egg tarts');await save('macau');await click('Close');
+      await go('journey/mo');await click('Trip options');await click('Spending');await has('Egg tarts');await click('Close');
+      await go('trips');await click('My trips');await click(/Beijing → Xi’an → Shanghai/);await open();await has('Noodles');
+      assert.ok(!(await txt()).includes('Egg tarts'));
+      await p.evaluate(()=>localStorage.clear());
       action='currency';
       requests.length=0;
       intercept=async(route,req,url)=>{
@@ -128,7 +164,7 @@ try{
       assert.deepEqual(requests,[['GET','',null],['GET','',null]]);
       assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
       await p.close();
-      console.log('PASS',width,'China clock, planning windows, overnight wallet, weather backup and currency');
+      console.log('PASS',width,'China clock, planning windows, overnight wallet, weather, spending and currency');
     }catch(e){await save('fail');console.error(width,action,errors);throw e}
   }
 }finally{await b.close()}

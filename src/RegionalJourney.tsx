@@ -16,6 +16,8 @@ import {RegionCost,regionalDuration,RegionSettings,RegionStops,RegionWarnings} f
 import {baseName,dayLabel,defaultRegionPlan,regionalGuide,recommendedPlan,regionalDays,routeBases,visitName,type RegionalPreferences,type RegionId} from './regionPlan';
 import {regionBookingDays} from './bookingDays';
 import {BookingWallet,ReservationLink} from './BookingWallet';
+import {SpendingSheet} from './SpendingSheet';
+import type {SpendBook} from './spending';
 import type {Booking,BookingContext} from './bookings';
 import {matchingAddresses,RegionalConflict,type LocalAddresses,readRegionFragment,readRegionPlans,regionFragment,removeRegionPlan,saveRegionPlan} from './regionStore';
 import {completedFor,regionalTasks} from './regionTasks';
@@ -25,7 +27,7 @@ import {Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel,palet
 
 const tabs=['Days','Map','Stays','Prepare'] as const;
 export type RegionTab=typeof tabs[number];
-type Modal='reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
+type Modal='spending'|'reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
 // Ephemeral screen state. Never serialized into route links or browser history.
 export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];savedAt?:number;hash:string;sample:boolean};
 type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
@@ -117,12 +119,12 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     setDone(completedFor(next,done));dismissSheet();detail(undefined);
     storageError(false);
   }
-  function persist(next:string[],addresses?:LocalAddresses,bookings?:Booking[]){
+  function persist(next:string[],addresses?:LocalAddresses,bookings?:Booking[],spending?:SpendBook){
     try{
       const local=received?saved?.bookings?.map(b=>({...b,dayKey:'review'})):bookings;
-      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses,bookings:local,visits:received?[]:undefined});
+      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses,spending,bookings:local,visits:received?[]:undefined});
       changed(false);setSample(false);setSaved(value);setDone(value.done);setReceived(undefined);storageError(false);
-      if(!bookings)dismissSheet();
+      if(!bookings&&!spending)dismissSheet();
       onSaved();
       return true;
     }catch(error){
@@ -130,7 +132,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
         setSaved(readRegionPlans()[id]);changed(true);
         notify(zh?'本机已有更新，请先核对保存的版本。':'This trip changed elsewhere. Review the saved version.');
       }else{storageError(true);notify(zh?'存储不可用，未能保存。':'Storage unavailable. Unable to save.');}
-      if(!bookings||error instanceof RegionalConflict)dismissSheet();
+      if((!bookings&&!spending)||error instanceof RegionalConflict)dismissSheet();
       return false;
     }
   }
@@ -243,6 +245,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
             <RegionalTimeline plan={plan} onDay={detail}/>
             {!wide&&(!warning||differentStops&&id!=='xz')&&advice}
             <GroupedList>
+              {reservations&&<ListRow icon="wallet" title={zh?'旅行支出':'Spending'} value={cost.currency} onPress={()=>open('spending')}/>}
               <ListRow icon="train" title="Getting around" subtitle={names} onPress={()=>open('travel')}/>
               <ListRow icon="checklist" title="Before you go" subtitle={(zh?'查看准备清单':'Open checklist')+' · '+done.length+'/'+totalTasks}
                 onPress={()=>switchTo('Prepare',true)}/>
@@ -268,6 +271,10 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     {!wide&&<View aria-hidden={modalOpen||!!sheet||day!==undefined}>
       <StickyBottomBar label={actionLabel} icon={synced?'trip':'calendar'} onPress={save}/>
     </View>}
+    {sheet==='spending'&&reservations&&<SpendingSheet onClose={dismissSheet} context={{
+      book:saved?.spending??{entries:[]},days:reservations.days,currency:cost.currency,people:plan.people,
+      estimate:cost.requiresQuote?undefined:cost.total,commit:next=>persist(done,undefined,undefined,next)
+    }}/>}
     {sheet==='reservations'&&reservations&&<BookingWallet context={reservations} onClose={dismissSheet}/>}
     {sheet==='settings'&&<RegionSettings plan={plan} onApply={p=>{setSample(false);apply(p)}} onClose={dismissSheet}/>}
     {sheet==='stops'&&<RegionStops plan={plan} onApply={apply} onClose={dismissSheet}/>}
@@ -280,6 +287,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
         <ListRow icon="calendar" title="Dates & budget" onPress={()=>open('settings')}/>
         <ListRow icon="route" title="Edit stops" onPress={()=>open('stops')}/>
         <ListRow icon="train" title="Getting around" onPress={()=>open('travel')}/>
+        {reservations&&<ListRow icon="wallet" title={zh?'旅行支出':'Spending'} onPress={()=>open('spending')}/>}
         {reservations&&<ListRow icon="ticket" title={zh?'预订时间表':'Reservations'} onPress={()=>open('reservations')}/>}
         <ListRow icon="spark" title="Ask about this trip" onPress={()=>{
           const context=title+' · '+tripRange(plan.start,end,lang)+' · '+groupLabel(plan.people,zh)+'\n'+
@@ -310,6 +318,9 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
       </Panel>}
       <T raw>{sheet==='delete'?(zh?'仅移除本机的这条地区行程和勾选记录。外部订单不受影响。':'This removes this route and its checklist from this device. It does not cancel reservations.'):
         (zh?'每个地区在本机保留一条行程。本次更新会替换原行程，变更日期与安排的待办需重新确认。':'This device keeps one plan per region. Updating replaces the previous plan. Recheck tasks affected by your changes.')}</T>
+      {!!saved.spending?.entries.length&&<T raw style={{color:palette.warning}}>{sheet==='delete'?
+        (zh?'本机的支出明细也会删除。':'Local expense records will also be deleted.'):
+        (zh?'保留原始支出及分摊记录。':'The original expenses and splits stay on this device.')}</T>}
       {!!saved.bookings?.length&&<T raw style={{color:palette.warning}}>
         {sheet==='delete'?(zh?'本机预订时间也将移除。':'Your local reservation notes will be removed.'):
           (zh?'已记下的预订不会自动改期，请在更新后核对。':'Reservation times keep their original dates. Review them after updating.')}

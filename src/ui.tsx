@@ -87,10 +87,12 @@ export function Chip({ label, selected, onPress, disabled, style }: { label: str
 }
 export const SheetNotice = createContext('');
 
-export function Sheet({ title, detail, onClose, children, fullScreen = false, compact = false }: {
-  title: string; detail?: string; onClose: () => void; children: ReactNode; fullScreen?: boolean; compact?: boolean;
+export function Sheet({ title, detail, onClose, children, fullScreen = false, compact = false, footer }: {
+  title: string; detail?: string; onClose: () => void; children: ReactNode; fullScreen?: boolean; compact?: boolean; footer?:ReactNode;
 }) {
-  const mobile = useWindowDimensions().width < 620;
+  const {width,height,fontScale}=useWindowDimensions();
+  const mobile=width<620;
+  const pin=!!footer&&height>=530&&fontScale<=1.4;
   const insets = useSafeAreaInsets();
   const notice = useContext(SheetNotice);
   const sheetRef=useSheetFocus(useTranslate()(title));
@@ -108,7 +110,12 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
           </View>
           <IconButton name="close" round label="Close" onPress={onClose} />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>{children}</ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>
+          {children}
+          {!pin&&footer}
+        </ScrollView>
+        {pin&&<View style={{paddingHorizontal:17,paddingTop:12,paddingBottom:mobile?0:15,gap:8,
+          borderTopWidth:1,borderColor:palette.line,backgroundColor:palette.canvas}}>{footer}</View>}
         {!!notice && <View accessibilityLiveRegion="polite" style={{ padding: 12, backgroundColor: palette.tint }}><T kind="small">{notice}</T></View>}
       </View>
     </KeyboardAvoidingView>

@@ -16,7 +16,9 @@ import { Button, common, depth, EmptyState, GroupedList, Icon, ListRow, palette,
 import { applyContent, bundledVersion, contentUrl, decodePackage, fetchContent, type ContentPackage } from './src/updates';
 import { LanguageContext, toChinese,type Language } from './src/language';
 import { Journals } from './src/Journals';
-import {partyBreakdown} from './src/estimate';
+import type {SpendingContext,SpendBook} from './src/spending';
+import {regionEstimate} from './src/regionBudget';
+import {estimateTrip,partyBreakdown} from './src/estimate';
 import { FieldGuide, type GuideTopic } from './src/FieldGuide';
 import { read, write, removeKeys } from './src/storage';
 import { Rescue } from './src/Rescue';
@@ -35,7 +37,7 @@ import {forgetMoney,moneyKey} from './src/moneyStore';
 import {cityBookingDays,regionBookingDays} from './src/bookingDays';
 import type {BookingContext} from './src/bookings';
 import {saveRegionPlan,RegionalConflict} from './src/regionStore';
-import { deleteTrip, loadTrips, persistTrips, saveTrip, TripsChanged, updateCityBookings, type TripsStore } from './src/tripsStore';
+import { deleteTrip, loadTrips, persistTrips, saveTrip, TripsChanged, updateCityBookings, updateSpending, type TripsStore } from './src/tripsStore';
 import { CityPage, resolveCity, type CitySection } from './src/CityPage';
 import { PlacePage } from './src/PlacePage';
 import { RegionPage } from './src/RegionPage';
@@ -412,7 +414,7 @@ function Atlas() {
   const canResume=(page==='assistant'||page==='toolkit')&&journeyDrafts.current.has(screen.depth-1);
   const deviceRegion=journey&&regionDraft?.plan.id===journey?regionDraft.plan:activeRegion?.plan;
   const shelf=activeRegion?<RegionalShelf record={activeRegion} onOpen={resumeJourney}/>:undefined;
-  function changeLocalRegion(fields:{bookings?:BookingContext['items'];visits?:string[]}){
+  function changeLocalRegion(fields:{bookings?:BookingContext['items'];visits?:string[];spending?:SpendBook}){
     if(!activeRegion)return false;
     try{
       saveRegionPlan(activeRegion.plan,activeRegion.done,{...fields,expected:activeRegion.updated});
@@ -432,6 +434,24 @@ function Atlas() {
     items:activeRegion.bookings??[],days:regionBookingDays(activeRegion.plan,language),
     commit:bookings=>changeLocalRegion({bookings})
   }:undefined;
+  const spending=useMemo<SpendingContext|undefined>(()=>{
+    if(!reservations)return;
+    if(activeTrip){
+      const {trip}=activeTrip;
+      const estimate=estimateTrip(trip,catalog);
+      return {people:estimate.people,book:activeTrip.spending??{entries:[]},currency:'CNY',
+        estimate:estimate.preliminary?undefined:estimate.total,
+        days:reservations.days.map((d,i)=>({date:d.date,name:d.name,local:trip.days[i]?.city==='hongkong'?'HKD':'CNY'})),
+        commit:next=>updateTrips(updateSpending(trips,activeTrip.id,next),'',true)};
+    }
+    if(activeRegion){
+      const {plan}=activeRegion;
+      const estimate=regionEstimate(plan);
+      return {people:plan.people,book:activeRegion.spending??{entries:[]},currency:estimate.currency,
+        estimate:estimate.requiresQuote?undefined:estimate.total,
+        days:reservations.days,commit:next=>changeLocalRegion({spending:next})};
+    }
+  },[page,activeRegion,activeTrip,trips,language,catalog]);
   const todayIndex=reservations?.days.findIndex(d=>d.date===localDate)??-1;
   const liveRegion=activeRegion&&todayIndex>=0?{
     record:activeRegion,index:todayIndex,mark:(visits:string[])=>changeLocalRegion({visits}),
@@ -562,7 +582,7 @@ function Atlas() {
         <ScrollView horizontal contentContainerStyle={{gap:8}}>{draftRegions.map(r=>
           <Button key={r.id} mode="soft" icon="map" onPress={()=>onRegion(r.id)}>{(language==='zh'?r.chinese:r.name)+' · '+regional[r.id]!.length+(language==='zh'?' 站':regional[r.id]!.length===1?' stop':' stops')}</Button>)}</ScrollView>
       </View>}
-      {page === 'trips' && <TripViews regionalShelf={shelf} liveRegion={liveRegion} reservations={reservations} canSwitch={hub.list.length>1} onAssistant={()=>goto({name:'assistant'})}
+      {page === 'trips' && <TripViews spending={spending} regionalShelf={shelf} liveRegion={liveRegion} reservations={reservations} canSwitch={hub.list.length>1} onAssistant={()=>goto({name:'assistant'})}
         savedCity={favorites.cities.find((id):id is CityId=>Object.hasOwn(cities,id))}
         favoriteCount={favorites.places.length+favorites.cities.length+library.saved.length}
         updateBudget={next=>save(next,'Budget saved on this device.')} applyWeather={next=>save(next,language==='zh'?'已修改当天安排。':'Day plan updated.')} key={(focused?.key??'empty')+'-'+recordRevision} trip={trip} catalog={catalog} tab={tripTab}
@@ -710,6 +730,7 @@ function Atlas() {
     {opened?.type === 'deleteTrip' && activeTrip && <Sheet title="Delete this trip?" onClose={close}>
       <T kind="card">{activeTrip.name}</T>
       <T>This removes the itinerary and its checklist from this device.</T>
+      {!!activeTrip.spending?.entries.length&&<T raw style={{color:palette.warning}}>{language==='zh'?'本机的支出记录也会删除。':'Your local expense records will be deleted too.'}</T>}
       {!!activeTrip.bookings?.length&&<T raw style={{color:palette.warning}}>{language==='zh'?'本机预订时间也会移除，外部订单不受影响。':'Saved reservation times will also be removed. External bookings stay in place.'}</T>}
       <View style={common.wrap}>
         <Button mode="outline" onPress={close}>Cancel</Button>
