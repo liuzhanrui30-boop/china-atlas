@@ -2,7 +2,8 @@ import {readRegionalCode} from './teamRoute';
 import {regionFragment} from './regionStore';
 import {regionalGuide,regionalDays,type RegionalPreferences} from './regionPlan';
 import {AssistantAccess} from './AssistantAccess';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
+import {SharedReview,SharedTitle,TimeChoice} from './SharedReview';
 import {Image,Platform,TextInput,View} from 'react-native';
 import {Button,Chip,common,Icon,Panel,T,palette} from './ui';
 import {useLanguage} from './language';
@@ -25,9 +26,13 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    const r=regionalGuide(plan.id).region;
    return (zh?r.chinese:r.name)+' · '+plan.start+' · '+regionalDays(plan).length+t(' days',' 天');
  };
- const local=regional?regionFragment(regional):trip?tripCode(trip):undefined;
+ const [timing,setTiming]=useState(false);
+ const local=regional?regionFragment(regional):trip?tripCode(trip,timing):undefined;
+ const incoming=sharedRegion??remote;
+ useEffect(()=>{ask('')},[state?.revision,state?.room,local]);
+ useEffect(()=>{setTiming(false)},[state?.room,trip,regional]);
  const label=(v:Trip)=>tripRoute(v.preferences).map(id=>zh?cities[id].chinese:cities[id].name).join(' → ')+' · '+v.preferences.start+' · '+v.days.length+t('d',' 天');
- const reset=()=>{input('');invite('');ask('');say('');reveal(false);isNew(false);setKeep(false);pick('main')};
+ const reset=()=>{setTiming(false);input('');invite('');ask('');say('');reveal(false);isNew(false);setKeep(false);pick('main')};
  const storeLabel=Platform.OS==='web'?t('Remember in this tab','在此标签页记住登录'):t('Remember on this device','在此设备记住登录');
  async function run(action:string){
    if(busy)return;
@@ -111,11 +116,19 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'plain')}
        </>:<>
          <T raw kind="label">{t('Team route · Version ','团队路线 · 版本 ')+state.revision+(state.members&&state.members>1?t(' · Travelers ',' · 人数 ')+state.members:'')}</T>
-         <T raw>{sharedRegion?regionalLabel(sharedRegion):remote?label(remote):state.code?t('Update the app to read this shared plan.','请更新应用以读取共享路线。'):t('No shared route yet.','暂无共享路线。')}</T>
+         {incoming?<SharedTitle plan={incoming}/>:<T raw>{state.code?t('Update the app to read this shared plan.','请更新应用以读取共享路线。'):t('No shared route yet.','暂无共享路线。')}</T>}
+         {incoming&&<SharedReview key={state.room+'-'+state.revision} team incoming={incoming} catalog={catalog} device={regional??trip}/>}
          {sharedRegion&&<Button onPress={()=>onRegional(sharedRegion)}>{t('Preview team route','预览团队路线')}</Button>}
          {remote&&<Button onPress={()=>onImport(remote)}>{t('Import as new trip','导入为新行程')}</Button>}
          {(!!regional||!!trip)&&<T raw kind="small">{t('Device · ','本机 · ')+(regional?regionalLabel(regional):label(trip!))}</T>}
-         <T raw kind="small">{t('Sync is manual. All team members can replace one route. Only dates, preferences and sights are shared.','手动同步，所有旅伴可替换同一条路线。仅分享日期、偏好和景点。')}</T>
+         <T raw kind="small">{t('Manual sync shares dates, sights and preferences, including party size and budget level. Any member can replace the team route.','手动同步日期、景点及偏好，含人数与预算档位。所有成员都能替换团队路线。')}</T>
+         {!regional&&<TimeChoice trip={trip} checked={timing} onChange={setTiming} disabled={busy}/>}
+         {confirm==='push'&&<View style={{padding:12,gap:6,borderRadius:14,backgroundColor:palette.warningPale}}>
+           <T raw>{state.code?t('Replace this team version with the route on this device? Companions keep their saved copies.','用这台设备的行程替换团队版？旅伴已保存到本机的副本会保留。'):
+             t('Publish this route to the team? Your private reservations, addresses, notes and expenses stay on this device.','要将这份行程共享给团队吗？私人预订、住址、备注与支出保留在本机。')}</T>
+           {remote?.days.some(day=>day.agent?.startTime)&&!timing&&<T raw kind="small" style={{color:palette.warning}}>{t('This replacement will remove shared start times.','此次替换会移除原先共享的游览时间。')}</T>}
+           <Button mode="plain" onPress={()=>ask('')}>Cancel</Button>
+         </View>}
          <View style={common.wrap}>
            {local&&action('push',state.code?t('Replace team route','替换团队路线'):t('Share current trip','共享当前行程'))}
            {action('read',t('Refresh','刷新'),'plain')}

@@ -92,7 +92,7 @@ try{
   await a.has(/2 travelers/);
   assert.deepEqual(await a.memory(),{});
   await a.click('Back');await a.click('Undo change');
-  await a.has(/1 adult/);
+  await a.has(/^5 days · 1 traveler$/);
   await a.click('Back to itinerary');
   await a.click('Save to Trips');
   await a.has('View trips');
@@ -134,11 +134,17 @@ try{
   await b.click('Edit stops');await b.click(/^Add stop/);await b.click('Apply changes');
   await b.click('Save to Trips');await b.has('View trips');
   assert.equal((await b.memory()).gx.plan.order.length,4);
-  await b.team();await b.commit('Replace team route');await b.has('Shared version saved.');
+  await b.team();
+  await b.click('Compare plans');await b.has('Differences');
+  await b.tab('Full trip');await b.has(/^This device · /);
+  assert.equal(await b.p.getByText(address).count(),0);
+  await b.click('Close preview');
+  await b.commit('Replace team route');await b.has('Shared version saved.');
   await a.commit('Replace team route');
   await a.has(/A companion changed this trip/);
   assert.ok(events.some(([op,status])=>op==='push'&&status===409));
   await a.click('Refresh');await a.has('Up to date.');
+  await a.click('Compare plans');await a.has(/^Team · /);await a.click('Close preview');
   await a.click('Preview team route');await a.has('Shared itinerary');
   assert.deepEqual((await a.memory()).gx,stored);
   await a.click('Update trip');await a.click('Cancel');

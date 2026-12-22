@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { cityIds, type Place } from './catalog';
-import { budgets, buildTrip, interests, paces, preferencesError, type Trip } from './planner';
+import {schedule} from './agent';
+import { budgets, buildTrip, interests, paces, preferencesError, type Day,type Trip } from './planner';
 
 const city = z.enum(cityIds);
 const shared = z.strictObject({
-  v: z.literal(1),
+  v:z.union([z.literal(1),z.literal(2)]),
+  times:z.array(z.string().regex(/^(?:0[5-9]|1[0-9]|20):[0-5][0-9]$/).nullable()).max(30).optional(),
   preferences: z.strictObject({
     allocation:z.array(z.number().int().min(1).max(30)).min(1).max(7).optional(),
     people:z.number().int().min(1).max(20).optional(),
@@ -17,25 +19,45 @@ const shared = z.strictObject({
   mustSee: z.array(z.string().max(80)).max(90).optional(),
 });
 
-export function tripCode(trip: Trip): string {
-  return '#trip=' + encodeURIComponent(JSON.stringify({
-    v: 1, preferences: trip.preferences, stops: trip.days.map(day => day.stops), mustSee: trip.mustSee,
+// Only share the first planned activity time by explicit choice. Nothing
+// comes from the booking wallet, notes, hotel addresses or the spending book.
+export function plannedStart(day:Day,trip:Trip){
+  if(!day.stops.length||!day.agent)return null;
+  if(day.agent.startTime&&/^(?:0[5-9]|1[0-9]|20):[0-5][0-9]$/.test(day.agent.startTime))return day.agent.startTime;
+  const hour=day.agent.hour;
+  if(day.rail||day.kind!=='explore'||hour===(trip.preferences.pace==='Relaxed'?10:9)||!Number.isInteger(hour)||hour<6||hour>12)return null;
+  return String(hour).padStart(2,'0')+':00';
+}
+export function tripCode(trip:Trip,includeTimes=false):string{
+  const times=includeTimes?trip.days.map(d=>plannedStart(d,trip)):undefined;
+  const timed=!!times?.some(Boolean);
+  const {start,days,cities,arrival,departure,budget,pace,interests,people,allocation,excluded}=trip.preferences;
+  return '#trip='+encodeURIComponent(JSON.stringify({
+    v:timed?2:1,preferences:{start,days,cities,arrival,departure,budget,pace,interests,people,allocation,excluded},
+    stops:trip.days.map(day=>day.stops),mustSee:trip.mustSee,...(timed?{times}:{}),
   }));
 }
 
 export function readSharedTrip(hash: string, catalog: Place[]): Trip | undefined {
   if (!hash.startsWith('#trip=') || hash.length > 9000) return;
   try {
-    const { preferences, stops, mustSee } = shared.parse(JSON.parse(decodeURIComponent(hash.slice(6))));
+    const { v,preferences, stops, mustSee,times } = shared.parse(JSON.parse(decodeURIComponent(hash.slice(6))));
     if (new Set(preferences.cities).size !== preferences.cities.length || preferencesError(preferences)) return;
     const trip = buildTrip(preferences, catalog);
     if (stops.length !== trip.days.length) return;
+    if(v===1?!!times:!times?.some(Boolean)||times.length!==stops.length)return;
     const byId = new Map(catalog.map(place => [place.id, place.city]));
     const all = stops.flat();
     if (preferences.excluded?.some(id => !byId.has(id) || all.includes(id))) return;
     if (mustSee?.some(id => !all.includes(id))) return;
     if (new Set(all).size !== all.length || stops.some((ids, day) => ids.some(id => byId.get(id) !== trip.days[day]?.city))) return;
-    return { ...trip, ...(mustSee ? { mustSee: [...new Set(mustSee)] } : {}), days: trip.days.map((day, index) => ({ ...day, stops: stops[index]! })) };
+    const hour=preferences.pace==='Relaxed'?10:9;
+    const days:Day[]=trip.days.map((day,index)=>{
+      const ids=stops[index]!,startTime=times?.[index];
+      return {...day,stops:ids,...(startTime?{agent:{hour,startTime,original:[...ids]}}:{})};
+    });
+    if(days.some(d=>d.agent&&(!d.stops.length||schedule(d,catalog,hour).some(r=>r.end>=1440))))return;
+    return {...trip,...(mustSee?{mustSee:[...new Set(mustSee)]}:{}),days};
   } catch {
     return undefined;
   }

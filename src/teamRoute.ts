@@ -17,7 +17,7 @@ export function canonicalTeamCode(value:unknown,places:Place[]){
   const region=readRegionalCode(value);
   if(region)return regionFragment(region);
   const classic=readSharedTrip(value,places);
-  if(classic)return tripCode(classic);
+  if(classic)return tripCode(classic,true);
 }
 
 // Paste is local only. A URL can only contribute a recognized plan fragment.

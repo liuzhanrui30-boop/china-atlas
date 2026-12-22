@@ -38,6 +38,7 @@ try{
       if(process.env.ATLAS_SHOTS||name.endsWith('fail'))await p.screenshot({path:name+'-'+width+'.png'});
     };
     const save=async n=>{
+      if(process.env.ATLAS_SHOTS)await p.waitForTimeout(360);
       await shot(out+'/'+n);
       const clipped=await p.evaluate(()=>[...document.querySelectorAll('input,textarea,div')].filter(d=>{
         const b=d.getBoundingClientRect(),s=getComputedStyle(d);
@@ -64,12 +65,35 @@ try{
       await click(/All \d+ options/);await click(/Replace .*Wall/i);await save('swap');
       await click('Replace stop on day 4');await click('View day 4');await has(/Preview · Day 4/);await save('day');
       await go('place/jingshan');await click('Add to trip');await has('Already in this trip');await save('again');await click('Close');
+      // The URL is generated entirely on this device. Only explicitly
+      // selected first-stop times may leave with the public itinerary.
+      const reset=async value=>p.evaluate(value=>{
+        const key='china-atlas:trips-v2',store=JSON.parse(localStorage.getItem(key));
+        store.items[0].trip=value;localStorage.setItem(key,JSON.stringify(store));
+      },value);
+      const dated=structuredClone(trip);
+      dated.days[2].agent={hour:9,startTime:'10:30',original:['palace'],note:'PRIVATE-EXAMPLE'};
+      await reset(dated);await go('trips');
+      await click('Share this itinerary');await has('Include planned start times');
+      await save('share');await click('Show link');
+      const getLink=()=>p.getByText(/^https:.*#trip=/).first().innerText();
+      const untimed=decodeURIComponent(await getLink());
+      assert.doesNotMatch(untimed,/PRIVATE-EXAMPLE|10:30|times/);
+      await p.getByRole('checkbox',{name:'Include planned start times'}).click();
+      await has(/%2210%3A30%22/);
+      const timed=await getLink();
+      assert.doesNotMatch(decodeURIComponent(timed),/PRIVATE-EXAMPLE/);
+      await click('Close');await reset(trip);await p.goto('about:blank');
+      await p.goto(timed);await has('1 day differs');await click('Compare plans');
+      await has(/^10:30 · /);await has(/^This device · /);await save('compare-time');
+      await tab('Full trip');await has('Day 6');await click('Close preview');await click('Close');
+      assert.deepEqual(await read(),trip);
       await go('place/gulangyu');await click('Match your ticket');await click(/First Pier/);await has('厦门第一码头');
       await click('Show to driver');await has(/请带我去 厦门第一码头/);await click('Close');await click('Navigate');await has('厦门第一码头');await click('Close');
       await p.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
       await p.goto(base+'place/palace/');await tab('门票');await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-      console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview');
+      console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview, private and timed links, day comparison');
     }catch(error){await shot(out+'/fail');console.log((await p.locator('body').innerText()).slice(-420));throw error}
     finally{await p.close()}
   }

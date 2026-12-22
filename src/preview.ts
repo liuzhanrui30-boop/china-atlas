@@ -14,9 +14,9 @@ const site='https://liuzhanrui30-boop.github.io/china-atlas';
 export function publicLink(route:AppRoute){
   return site+encodeRoute(route)+'/';
 }
-export function tripLink(trip: Trip): string {
+export function tripLink(trip: Trip,includeTimes=false): string {
   const page=webShare&&typeof location!=='undefined'
     ?location.origin+(process.env.EXPO_PUBLIC_PAGES_BASE??'')+'/trips/'
     :publicLink({name:'trips'});
-  return page+tripCode(trip);
+  return page+tripCode(trip,includeTimes);
 }

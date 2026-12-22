@@ -39,6 +39,7 @@ import type {BookingContext} from './src/bookings';
 import {saveRegionPlan,RegionalConflict} from './src/regionStore';
 import { deleteTrip, loadTrips, persistTrips, saveTrip, TripsChanged, updateCityBookings, updateSpending, type TripsStore } from './src/tripsStore';
 import { CityPage, resolveCity, type CitySection } from './src/CityPage';
+import {SharedReview,SharedTitle} from './src/SharedReview';
 import {VisitPicker} from './src/VisitPicker';
 import { PlacePage } from './src/PlacePage';
 import { RegionPage } from './src/RegionPage';
@@ -792,19 +793,19 @@ function Atlas() {
     </Sheet>}
     {(opened?.type === 'feedback' || opened?.type === 'planning') && <PreviewForm key={opened.type} kind={opened.type}
       trip={opened.type === 'planning' ? opened.draft ?? trip : trip} onClose={close} />}
-    {opened?.type==='share'&&trip&&<LinkSheet url={tripLink(trip)} title={tripRoute(trip.preferences).map(city=>language==='zh'?cities[city].chinese:cities[city].name).join(' → ')}
+    {opened?.type==='share'&&trip&&<LinkSheet trip={trip} url={tripLink(trip)} title={tripRoute(trip.preferences).map(city=>language==='zh'?cities[city].chinese:cities[city].name).join(' → ')}
       onClose={close} onCopy={onCopy} invite={webPreview}/>}
     {opened?.type==='routeShare'&&guide&&<LinkSheet route url={publicLink(route)} title={language==='zh'?toChinese(guide.name):guide.name}
       onClose={close} onCopy={onCopy}/>}
     {shared && <Sheet title="Shared itinerary" onClose={closeShared}>
       {shared.trip ? <>
-        <T kind="card">{tripRoute(shared.trip.preferences).map(city => cities[city].name).join(' → ')}</T>
-        <T>{shared.trip.preferences.start} · {shared.trip.days.length} days</T>
+        <SharedTitle plan={shared.trip}/>
+        <SharedReview key={historyRevision} incoming={shared.trip} device={deviceRegion??trip} catalog={catalog}/>
         <Button onPress={() => {
           if (!shared.trip) return;
           closeShared();
           openItinerary(shared.trip);
-        }}>Save this itinerary</Button>
+        }}>Save as new trip</Button>
       </> : <T>This itinerary link is incomplete or no longer supported.</T>}
     </Sheet>}
     </SheetNotice.Provider>
