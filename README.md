@@ -1,10 +1,16 @@
 # China Atlas
 
-**0.5.0 · Free public preview**
+**0.6.0 · Free public preview**
 
 [Open the travel planner](https://liuzhanrui30-boop.github.io/china-atlas/) · [Browse the source code](https://github.com/liuzhanrui30-boop/china-atlas/tree/source) · [Service setup and checks](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/LIVE-SERVICES.md)
 
-This branch serves the GitHub Pages app. The Expo app, backend, tests and deployment scripts live on the `source` branch. The app connects to the hosted trip service. DeepSeek requires a server-side key, sign-in and consent. Offline planning remains available.
+This branch serves the GitHub Pages app. The Expo app, backend, tests and deployment scripts live on the `source` branch. The app connects to the hosted trip service. The online trip assistant requires sign-in and consent. Offline planning remains available.
+
+## Start with an idea
+
+Choose [Help me choose a route](https://liuzhanrui30-boop.github.io/china-atlas/assistant/) in the assistant. Set your dates, interests, party and optional budget. Compare up to three matching options. Estimates exclude travel to and from the route. A group cap uses the top of the estimate and excludes partial totals.
+
+Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) for the next preparation task or today’s itinerary in China. Use [Toolkit](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) to show a bilingual card offline. To read a public menu or sign, choose Translation → Menus & signs. Only send photos free of personal information. Online translation requires a separate confirmation.
 
 ## Explore the regions
 
