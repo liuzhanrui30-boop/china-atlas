@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {AppState,Pressable,View} from 'react-native';
 import {setStringAsync} from 'expo-clipboard';
 import {bookingAgenda,bookingLabel,maxBookings,type Booking,type BookingContext,type BookingRow} from './bookings';
+import {Navigate} from './Navigate';
 import {BookingPass,BookingListItem} from './BookingPass';
 import {BookingEditor} from './BookingEditor';
 import {bookingStyle} from './BookingArt';
@@ -55,7 +56,7 @@ export function ReservationLink({context,onPress,date,subtle=false}:{
   </Pressable>;
 }
 
-type Screen={mode:'list'}|{mode:'edit'|'view'|'show'|'remove';id?:string};
+type Screen={mode:'list'}|{mode:'edit'|'view'|'show'|'map'|'remove';id?:string};
 export function BookingWallet({context,date,onClose}:{
   context:BookingContext;date?:string;onClose:()=>void;
 }){
@@ -82,6 +83,7 @@ export function BookingWallet({context,date,onClose}:{
     return true;
   };
   if(screen.mode==='edit')return <BookingEditor context={context} initial={item} date={date} close={back} onSave={commit}/>;
+  if(screen.mode==='map'&&item?.address&&!row?.review)return <Navigate address={item.address} onClose={back} privateAddress/>;
   if(screen.mode==='show'&&item?.address)return <Sheet fullScreen title={zh?'出示地点':'Show place'} onClose={back}>
     <T raw kind="label">{formatDate(item.date,true,lang)} · {bookingLabel(item,zh)}</T>
     <T raw kind="heading">{item.title}</T>
@@ -105,7 +107,10 @@ export function BookingWallet({context,date,onClose}:{
     {!!row.conflicts.length&&<T raw style={{color:palette.warning}}>{zh?'时间重叠 · ':'Overlaps with '}{rows.filter(r=>row.conflicts.includes(r.item.id)).map(r=>r.item.title).join(' · ')}</T>}
     {item.address&&<Panel style={{gap:8}}>
       <T raw selectable kind="card">{item.address}</T>
-      <Button icon="expand" mode="soft" onPress={()=>change({mode:'show',id:item.id})}>{zh?'出示地点':'Show place'}</Button>
+      <View style={[common.wrap,{gap:8}]}>
+        {!row.review&&<Button icon="navigate" style={{flex:1,minWidth:115,paddingHorizontal:6}} onPress={()=>change({mode:'map',id:item.id})}>Navigate</Button>}
+        <Button icon="expand" style={{flex:1,minWidth:118,paddingHorizontal:6}} mode="soft" onPress={()=>change({mode:'show',id:item.id})}>{zh?'出示地点':'Show place'}</Button>
+      </View>
     </Panel>}
     {status}
     <Button mode={row.review?'primary':'soft'} onPress={()=>change({mode:'edit',id:item.id})}>{zh?'编辑时间':'Edit reservation'}</Button>

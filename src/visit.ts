@@ -21,7 +21,9 @@ export function destination(id:string,address:string){
  return routes[key.slice(0,2) as keyof typeof routes][Number(key[2])]!.pin||address;
 }
 export const amap=(point:string)=>'https://uri.amap.com/search?keyword='+encodeURIComponent(point)+'&src=ChinaAtlas&callnative=1';
-export const apple=(point:string)=>'https://maps.apple.com/?daddr='+encodeURIComponent(point)+'&dirflg=r';
+export const apple=(point:string,mode:'walking'|'transit'|'driving'='transit',origin='')=>
+ 'https://maps.apple.com/directions?destination='+encodeURIComponent(point)+'&mode='+mode+
+ (origin?'&source='+encodeURIComponent(origin):'');
 export const plans:Record<string,[string,string]>={
  m:['Full day · Check the entrance, shuttle and last descent. Confirm whether lift tickets are separate.','建议全天 · 确认入口、接驳和末班下山时间，索道是否另购。'],
  t:['2–4 hours · Check the official visitor page for a timed slot. Select passport if available, match the name exactly and bring the original.','建议 2–4 小时 · 查官方预约时段，支持护照时按原件填写姓名，携原件到场。'],
@@ -33,6 +35,6 @@ export const sourcesByKey:Record<string,string>={
  ah0:'https://www.xuancheng.gov.cn/Content/show/1219213.html',
  bj0:'https://young.dpm.org.cn/en/node/279',
  bj2:'https://en.mutianyugreatwall.com/article/4DlCYuBZ75h',
- gs0:'https://www.dha.ac.cn/skxl/mgk.htm',
+ gs0:'https://www.dha.ac.cn/info/1020/7498.htm',
  hn0:'https://whhlyt.hunan.gov.cn/whhlyt/wldh2022jt/202208/t20220823_27716245.html'
 };

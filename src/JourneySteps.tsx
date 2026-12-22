@@ -5,6 +5,7 @@ import {cityPhotos} from './cityPhotos';
 import {nightLabel} from './CostSummary';
 import {rangeCny,rideBand,roomRate} from './estimate';
 import {useLanguage,useTranslate} from './language';
+import {TransportFinder} from './TransportFinder';
 import {Navigate} from './Navigate';
 import {preferredHotel,type BaseStay} from './overnights';
 import {formatDate,formatDayTitle,type Rail,type Trip} from './planner';
@@ -23,6 +24,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
   leg:Rail;date:string;compact?:boolean;
 }&ActionProps){
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
+  const [find,lookup]=useState(false);
   const [address,navigate]=useState('');
   const [more,expand]=useState(!compact);
   const price=rideBand(leg);
@@ -61,10 +63,13 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
       {leg.compareFlights&&<T raw kind="small">{zh?'比较航空和铁路的门到门时间，包括去机场、行李及转机。':'Compare flights door to door, allowing for airport travel, baggage and connections.'}</T>}
       <View style={common.wrap}>
         <Button icon="external" mode="soft" onPress={()=>openUrl(sources.train)}>{zh?'查 12306 车次':'Check 12306'}</Button>
+        <Button mode="plain" icon="search" onPress={()=>lookup(true)}>{zh?'核对站名':'Check station name'}</Button>
         <Button icon="copy" mode="plain" onPress={()=>onCopy(leg.leaving+' → '+leg.arriving)}>{zh?'复制站名':'Copy stations'}</Button>
       </View>
     </>}
-    {!!address&&<Navigate {...{address,openUrl,onCopy}} onClose={()=>navigate('')}/>}
+    {find&&<TransportFinder onClose={()=>lookup(false)} openUrl={openUrl}
+      preferred={[leg.leaving,leg.arriving].map(s=>s.split(' · ').at(-1)!)}/>}
+    {!!address&&<Navigate {...{address,openUrl}} onClose={()=>navigate('')}/>}
   </Panel>;
 }
 

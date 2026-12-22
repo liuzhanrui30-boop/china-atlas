@@ -35,7 +35,7 @@ type ActionProps={
 type Wayfinding={index:number;from?:string};
 export function StopNavigator({plan,index,openUrl,onCopy,onClose,from}:Pick<ActionProps,'plan'|'onCopy'|'openUrl'>&Wayfinding&{onClose:()=>void}){
   const {stops}=regionalGuide(plan.id);
-  return <Navigate address={stops[index]!.pin} {...{openUrl,onCopy,onClose,from}}/>;
+  return <Navigate address={stops[index]!.pin} {...{openUrl,onClose,from}}/>;
 }
 
 export function TravelNotes({plan,openUrl,onCopy,day}:Pick<ActionProps,'plan'|'openUrl'|'onCopy'>&{day?:RegionalDay}){
@@ -58,7 +58,7 @@ export function TravelNotes({plan,openUrl,onCopy,day}:Pick<ActionProps,'plan'|'o
       </View>;
     })}
     {rail&&<Button mode="soft" icon="train" onPress={()=>openUrl(rail)}>{plan.id==='tw'?'Taiwan Railway':'Trains on 12306'}</Button>}
-    {target&&<Navigate {...{onCopy,openUrl}} onClose={()=>directions(undefined)} address={target}/>}
+    {target&&<Navigate openUrl={openUrl} onClose={()=>directions(undefined)} address={target}/>}
   </Panel>;
 }
 
@@ -181,7 +181,7 @@ export function RegionalDaySheet({plan,addresses,reservations,done,dayIndex,open
     {extraIndex!==undefined&&<Button mode="soft" icon={d.kind==='free'?'minus':'plus'} onPress={changeStay}>
       {d.kind==='free'?'Remove free day':'Add a free day after this'}
     </Button>}
-    {backup&&<Navigate address={backup} {...{openUrl,onCopy}} onClose={()=>showBackup(undefined)}/>}
+    {backup&&<Navigate address={backup} openUrl={openUrl} onClose={()=>showBackup(undefined)}/>}
     {nav&&<StopNavigator {...{plan,openUrl,onCopy,...nav}} onClose={()=>navigate(undefined)}/>}
   </Sheet>;
 }

@@ -164,7 +164,7 @@ export function DayCompass({day,index,title,count,context,onReservations,targets
         <Icon name={timed||rows.length||review?'chevron':'plus'} size={16}/>
       </Pressable>}
     </View>}
-    {map&&<Navigate {...{openUrl,onCopy,hotel,...map}} onClose={()=>directions(undefined)}/>}
+    {map&&<Navigate {...{openUrl,hotel,...map}} onClose={()=>directions(undefined)}/>}
     {pick&&context&&<Sheet title={zh?'选择日期':'Choose day'} onClose={()=>showDays(false)} compact>
       {context.days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" accessibilityState={{selected:i===index}} onPress={()=>change(i)}
         style={({pressed})=>[common.row,{minHeight:58,paddingVertical:10,paddingHorizontal:14,borderRadius:18,

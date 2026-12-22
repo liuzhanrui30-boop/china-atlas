@@ -43,6 +43,7 @@ const prepTools={
  Arrival:{icon:'plane',tone:'blue'},Payments:{icon:'wallet',tone:'green'},
  Transport:{icon:'train',tone:'indigo'}
 } as const;
+import {TransportFinder} from './TransportFinder';
 import {PocketCard} from './PocketCard';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ToolGlyph, TravelSymbol, type ToolArt } from './TravelArt';
@@ -66,6 +67,7 @@ export function TravelKit({ onShow,hotel,regionalShelf,onGallery, onOffline, ope
   onTool: (tool: SurvivalTool) => void;
 }) {
   const language=useLanguage();
+  const [stations,lookup]=useState(false);
   const [section, setSection] = useState<'On the go' | 'Prepare'>('On the go');
   return <View style={{gap:16}}>
     <View style={[common.wrap,{justifyContent:'space-between'}]}>
@@ -80,11 +82,13 @@ export function TravelKit({ onShow,hotel,regionalShelf,onGallery, onOffline, ope
         <Shortcut title="Travel help" hint="Quick fixes" kind="help" onPress={onRescue}/>
       </View>
       <GroupedList>
+        <ListRow title={language==='zh'?'车站与机场':'Stations & airports'} leading={<ToolGlyph icon="train" tone="blue"/>} onPress={()=>lookup(true)}/>
         {survivalTools.filter(tool=>tool.id in fieldTools).map(tool=>{
           const item=fieldTools[tool.id as keyof typeof fieldTools];
           return <ListRow key={tool.id} title={item.title} leading={<ToolGlyph {...item}/>} onPress={()=>onTool(tool.id)}/>;
         })}
       </GroupedList>
+      {stations&&<TransportFinder onClose={()=>lookup(false)} openUrl={openUrl}/>}
     </> : <>
       {regionalShelf}
       <View style={{flexDirection:'row',gap:12}}>
@@ -143,7 +147,7 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
   const support = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
   return <Sheet title="Privacy and credits" onClose={onClose}>
     <T kind="card">Privacy</T>
-    <T raw>{zh?'行程、酒店地址和笔记默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。':'Trips, addresses and notes stay on this device by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact.'}</T>
+    <T raw>{zh?'预订和支出仅保存在本机。行程、酒店地址和笔记默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。':'Reservations and expenses stay on this device. Trips, addresses and notes are local by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact.'}</T>
     <T raw>{zh?'在线翻译会发送所选文本。菜单与路牌照片只有单独确认后才发送压缩副本和目标语言至 DeepSeek。联网助手经确认后会把近期对话和行程草稿发送给 DeepSeek。天气、地图、照片搜索和酒店平台会读取本次查询所需的目的地、日期或人数。':'Online translation uses your selected text. Menu and sign translation sends a resized photo and your chosen language to DeepSeek with separate permission. With your permission the assistant sends recent messages and a draft to DeepSeek. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request.'}</T>
     {!!support && <Button mode="plain" icon="help" onPress={() => openUrl('mailto:' + support)}>Contact support</Button>}
     <View style={common.wrap}>
@@ -151,6 +155,9 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
       <Button mode="soft" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}>Help and feedback</Button>
     </View>
     <Button mode="outline" onPress={onClear}>Clear travel data</Button>
+    <Button mode="plain" icon="external" onPress={()=>openUrl('https://github.com/liuzhanrui30-boop/china-atlas/blob/source/TRAVEL-SOURCES.md')}>
+      {zh?'交通、天气与汇率数据来源':'Transport, weather & currency sources'}
+    </Button>
     <T kind="card">Map and photographs</T>
     <T raw kind="small">{zh?'示意地图使用 Natural Earth 公有领域资料。部分地名和坐标改编自 GeoNames（CC BY 4.0）及 Wikidata（CC0），部分为片区估计位置。照片为适应界面经过裁剪和压缩。':
       'Map outlines use Natural Earth public domain data. Place names and coordinates were adapted from GeoNames (CC BY 4.0) and Wikidata (CC0), with some approximate areas. Photos have been cropped and compressed.'}</T>

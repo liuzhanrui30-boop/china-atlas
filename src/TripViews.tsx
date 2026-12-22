@@ -60,7 +60,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
   const dish = meals[trip.days.slice(0,index).filter(d=>d.city===day.city).length % meals.length];
   const warning = (place: Place) => place.closure === new Date(day.date + 'T00:00:00Z').getUTCDay();
   return <Panel>
-    {!!direction && <Navigate {...direction} {...{openUrl,onCopy}} onClose={()=>setDirection(undefined)}/>}
+    {!!direction && <Navigate {...direction} openUrl={openUrl} onClose={()=>setDirection(undefined)}/>}
     {day.rail&&!hideRail&&<>
       {day.kind==='departure'&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
       <TransferCard leg={day.rail} date={day.date} {...{openUrl,onCopy}} compact={!!day.stops.length}/>

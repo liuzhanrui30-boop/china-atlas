@@ -99,6 +99,6 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
     {day.rail?<TransferCard leg={day.rail} date={day.date} {...{openUrl,onCopy}}/>:
       next?.rail&&<TransferCard compact leg={next.rail} date={next.date} {...{openUrl,onCopy}}/>}
     {base.nights>0&&<StayBlock short key={base.first} {...{base,trip,openUrl,rooms}}/>}
-    {!!direction&&<Navigate {...direction} {...{openUrl,onCopy}} onClose={()=>navigate(undefined)}/>}
+    {!!direction&&<Navigate {...direction} openUrl={openUrl} onClose={()=>navigate(undefined)}/>}
   </View>;
 }

@@ -1,44 +1,88 @@
-import { useState } from 'react';
-import { View } from 'react-native';
-import { useLanguage } from './language';
-import { directions } from './services';
-import { amap } from './visit';
-import { Button, common, GroupedList, ListRow, palette, SegmentedControl, Sheet, T } from './ui';
+import {useState} from 'react';
+import {Linking,View} from 'react-native';
+import {setStringAsync} from 'expo-clipboard';
+import {useLanguage} from './language';
+import {directions} from './services';
+import {amap,apple} from './visit';
+import {wayfinding} from './wayfinding';
+import {GatePicker} from './GatePicker';
+import {Button,common,GroupedList,ListRow,palette,SegmentedControl,Sheet,T} from './ui';
 
-export function Navigate({address,from,hotel,onClose,onCopy,openUrl}: {
-  address:string;from?:string;hotel?:string;onClose:()=>void;onCopy:(s:string)=>void;openUrl:(s:string)=>void;
+export function Navigate({address:initial,from,hotel,onClose,openUrl,privateAddress=false}: {
+  address:string;from?:string;hotel?:string;onClose:()=>void;openUrl?:(s:string)=>void;privateAddress?:boolean;
 }) {
-  const zh=useLanguage()==='zh';
+  const lang=useLanguage(),zh=lang==='zh';
   const modes=['Transit','Walk','Drive'] as const;
   const [mode,pick]=useState<typeof modes[number]>('Transit');
-  const appleMode={Transit:'r',Walk:'w',Drive:'d'}[mode];
-  const googleMode=({Transit:'transit',Walk:'walking',Drive:'driving'} as const)[mode];
+  const travelMode=({Transit:'transit',Walk:'walking',Drive:'driving'} as const)[mode];
   const [start,chooseStart]=useState('now');
+  const [override,change]=useState<{from:string;pin:string}>();
+  const [screen,display]=useState<'route'|'driver'|'gate'>('route');
+  const [info,showInfo]=useState(false);
+  const [message,status]=useState('');
+  const address=override?.from===initial?override.pin:initial;
+  const match=wayfinding(address,zh);
+  const currentGate=match?.choice?.list[match.index??0];
   const origins:{id:string;name:string;value?:string}[]=[{id:'now',name:'My location'}];
   if(from&&from!==address)origins.push({id:'prior',name:'Previous stop',value:from});
   if(hotel&&hotel!==from&&hotel!==address)origins.push({id:'stay',name:zh?'酒店':'Hotel',value:hotel});
   const current=origins.find(item=>item.id===start)??origins[0]!;
   const origin=current.value;
+  const launch=openUrl??(url=>void Linking.openURL(url).catch(()=>status(zh?'无法打开地图。':'Could not open this map.')));
+  const fallback=zh?'请长按地址复制。':'Select the address to copy it.';
+  const copy=()=>void setStringAsync(address)
+    .then(ok=>status(ok?(zh?'地址已复制':'Address copied'):fallback)).catch(()=>status(fallback));
+  const feedback=!!message&&<View accessibilityLiveRegion="polite"><T raw kind="label">{message}</T></View>;
+  const back=()=>{status('');display('route')};
+  if(screen==='gate')return <GatePicker address={address} onClose={back} onPick={pin=>{
+    change({pin,from:initial});back();
+  }}/>;
+  if(screen==='driver')return <Sheet title={zh?'出示给司机':'Show to driver'} compact onClose={back}>
+    <T raw kind="card">麻烦送我到</T>
+    <T raw selectable kind="title" style={{fontSize:32,lineHeight:47,letterSpacing:0}}>{address}</T>
+    <T raw kind="card">请在附近方便下车的地方停车，谢谢！</T>
+    {currentGate&&<T raw>{currentGate[lang]}</T>}
+    <Button mode="soft" icon="copy" onPress={copy}>{zh?'复制地址':'Copy address'}</Button>
+    {feedback}
+  </Sheet>;
   return <Sheet title="Navigate" onClose={onClose}>
-    <T raw selectable kind="heading" style={{lineHeight:30}}>{address}</T>
-    <View style={common.wrap}>
-      <Button mode="soft" icon="copy" onPress={()=>onCopy(address)}>Copy Chinese address</Button>
+    <View style={{gap:9}}>
+      {currentGate&&<T raw kind="label" style={{color:palette.green}}>{currentGate[lang]}</T>}
+      <T raw selectable kind="heading" style={{lineHeight:31}}>{address}</T>
+      {!!match?.choice&&<Button mode="soft" icon="ticket" onPress={()=>display('gate')}>
+        {zh?'对照票面选入口':'Match your ticket'}
+      </Button>}
+      <View style={[common.wrap,{gap:8}]}>
+        <Button mode="plain" icon="copy" onPress={copy}>{privateAddress?(zh?'复制地址':'Copy address'):'Copy Chinese address'}</Button>
+        <Button mode="plain" icon="expand" onPress={()=>{status('');display('driver')}}>Show to driver</Button>
+      </View>
+      {feedback}
+      {privateAddress&&<T raw kind="small">{zh?'仅在打开地图时，才会将上方地点传给所选地图。':
+        'Only the place above is shared with the map you open.'}</T>}
     </View>
     <GroupedList>
-      <ListRow title="Amap (高德)" icon="pin" subtitle="Open this destination, confirm the entrance and tap directions." onPress={()=>openUrl(amap(address))}/>
+      <ListRow title="Amap (高德)" icon="pin" subtitle="Open this destination, confirm the entrance and tap directions." onPress={()=>launch(amap(address))}/>
     </GroupedList>
     <T kind="card">Route in another map</T>
     {origins.length>1&&<View style={{gap:9}}>
       <SegmentedControl options={origins.map(item=>item.name)} value={current.name} onChange={key=>chooseStart(origins.find(item=>item.name===key)!.id)}/>
       {!!origin&&<T raw kind="small">{zh?'从 ':'From '}{origin}</T>}
-      {start==='stay'&&<T raw kind="small">{zh?'打开以下地图时会将酒店地址作为起点传给所选地图应用。':'Opening a map below shares your saved hotel address with that map as the starting point.'}</T>}
+      {current.id==='stay'&&<T raw kind="small">{zh?'打开以下地图时会将酒店地址作为起点传给所选地图应用。':'Opening a map below shares your saved hotel address with that map as the starting point.'}</T>}
     </View>}
     <SegmentedControl options={modes} value={mode} onChange={pick}/>
     <GroupedList>
-      <ListRow title="Apple Maps" icon="map"
-        onPress={()=>openUrl('https://maps.apple.com/?daddr='+encodeURIComponent(address)+'&dirflg='+appleMode+(origin?'&saddr='+encodeURIComponent(origin):''))}/>
-      <ListRow title="Google Maps" icon="map" onPress={()=>openUrl(directions(address,googleMode,origin))}/>
+      <ListRow title="Apple Maps" icon="map" onPress={()=>launch(apple(address,travelMode,origin))}/>
+      <ListRow title="Google Maps" icon="map" onPress={()=>launch(directions(address,travelMode,origin))}/>
     </GroupedList>
+    {match&&!match.choice&&<View style={{gap:8}}>
+      <Button icon={info?'up':'down'} mode="soft" onPress={()=>showInfo(!info)}>{zh?'到达提示':'Arrival tips'}</Button>
+      {info&&<>
+        <T raw>{match.tip}</T>
+        {match.source&&<Button mode="plain" icon="external" onPress={()=>launch(match.source!)}>
+          {zh?'查看参考资料':'View source'}
+        </Button>}
+      </>}
+    </View>}
     <T kind="small" style={{color:palette.muted}}>The map app handles location and live directions. Availability varies by city and network. Check the entrance before you leave.</T>
   </Sheet>;
 }

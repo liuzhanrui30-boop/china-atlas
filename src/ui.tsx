@@ -87,8 +87,8 @@ export function Chip({ label, selected, onPress, disabled, style }: { label: str
 }
 export const SheetNotice = createContext('');
 
-export function Sheet({ title, detail, onClose, children, fullScreen = false, compact = false, footer }: {
-  title: string; detail?: string; onClose: () => void; children: ReactNode; fullScreen?: boolean; compact?: boolean; footer?:ReactNode;
+export function Sheet({ title, detail, onClose, children, fullScreen = false, compact = false, expanded = false, footer }: {
+  title: string; detail?: string; onClose: () => void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode;
 }) {
   const {width,height,fontScale}=useWindowDimensions();
   const mobile=width<620;
@@ -100,6 +100,7 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, (mobile || fullScreen) && { justifyContent: 'flex-end', padding: 0 }]}>
       <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={onClose} />
       <View ref={sheetRef} accessibilityViewIsModal style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '90%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 22 },
+        expanded && { height: mobile?'90%':'87%' },
         fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top },
         (mobile || fullScreen) && { paddingBottom: Math.max(insets.bottom, 20) }]}>
         {mobile && !fullScreen && <View style={{ alignSelf: 'center', width: 38, height: 5, backgroundColor: '#CDD3DA', borderRadius: 4, marginTop: 9, marginBottom: -6 }} />}

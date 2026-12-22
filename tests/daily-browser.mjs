@@ -17,6 +17,8 @@ try{
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
     let intercept;
+    await p.addInitScript(()=>{window.outbound=[];window.open=url=>{window.outbound.push(String(url));return null}});
+    const destination=async()=>new URL(await p.evaluate(()=>window.outbound.at(-1)));
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
@@ -63,6 +65,9 @@ try{
       await click('Add hotel address');await input('Hotel name and address in Chinese','北京朝阳区 · 测试酒店');await click('Save hotel address');
       await click('Navigate');await tab('Hotel');await has(/shares your saved hotel/);await save('nav');await click('Close');
       await click('Add reservation');await has('Start time');await input('Reservation title','Train G121 to Xi’an');
+      await click('Find a station or airport');await input('Find a station or airport','Beijingxi');await click(/北京西站/);
+      await click('Use this place');assert.equal(await p.getByRole('textbox',{name:'Reservation title'}).inputValue(),'Train G121 to Xi’an');
+      assert.equal(await p.getByRole('textbox',{name:'Place or meeting point'}).inputValue(),'北京西站');
       await input('Start time','1000');await input('Place or meeting point','北京西站 · 北广场');await click('Save reservation');await has('Train G121 to Xi’an');await click('Close');
       await has('See planned stop');await has(/In 28 min/);await p.getByText('09:32',{exact:true}).scrollIntoViewIfNeeded();await save('train');await click('See planned stop');await has('Mark visited');
       await click(/In 28 min/);await has('See planned stop');await click('Show to driver');await has(/请带我去/);await save('taxi');await click('Close');
@@ -162,9 +167,24 @@ try{
       await save('manual');await go('journey/mo');await has(/≈ JPY /);await save('macau');
       await go('trips');await click('Trip budget');await has(/≈ JPY /);await save('after');
       assert.deepEqual(requests,[['GET','',null],['GET','',null]]);
+      action='transport';
+      await go('toolkit');await click('Stations & airports');await input('Find a station or airport','PVG T2');
+      await click(/^PVG · Shanghai Pudong/);await has('上海浦东机场 T2航站楼');await save('flight');
+      await input('Terminal','23');assert.ok(await button('Navigate').isDisabled());
+      await input('Terminal','T2');await click('Show to driver');await has('上海浦东机场 T2航站楼');await click('Close');
+      await click('Change place');await input('Find a station or airport','Nanjing');await has(/Nanjing · Jiangsu/);await has(/Nanjing · Fujian/);
+      await click(/南靖站/);await has(/share the spelling/);await click('Close');
+      await go('journey/fj');await tab('Map');await click(/^Map stop 1/);await click('Directions');
+      await click('Match your ticket');await save('piers');await click(/厦门第一码头/);
+      await click('Show to driver');await has('厦门第一码头');await click('Close');
+      await tab('Walk');await click(/^Amap/);assert.equal((await destination()).searchParams.get('keyword'),'厦门第一码头');
+      await click('Apple Maps');assert.equal((await destination()).searchParams.get('mode'),'walking');
+      assert.equal((await destination()).searchParams.get('destination'),'厦门第一码头');
+      await click('Google Maps');assert.equal((await destination()).searchParams.get('destination'),'厦门第一码头');
+      await click('Close');await click('Directions');await has('厦门东渡客运码头');
       assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
       await p.close();
-      console.log('PASS',width,'China clock, planning windows, overnight wallet, weather, spending and currency');
+      console.log('PASS',width,'China clock, planning windows, overnight wallet, weather, spending, currency, transport and map links');
     }catch(e){await save('fail');console.error(width,action,errors);throw e}
   }
 }finally{await b.close()}

@@ -1,5 +1,8 @@
 import {useRef,useState} from 'react';
 import {Pressable,TextInput,View} from 'react-native';
+import {wayfinding} from './wayfinding';
+import {GatePicker} from './GatePicker';
+import {TransportFinder} from './TransportFinder';
 import {bookingStyle} from './BookingArt';
 import {bookingAgenda,bookingKinds,bookingTime,checkedBooking,type Booking,type BookingContext,type BookingKind} from './bookings';
 import {useLanguage} from './language';
@@ -24,6 +27,8 @@ export function BookingEditor({context,initial,date,close,onSave}:{
   const [overnight,confirmNight]=useState(!!initial?.overnight);
   const [error,warn]=useState('');
   const [discard,setDiscard]=useState(false);
+  const [gates,selectGate]=useState(false);
+  const [stations,lookup]=useState(false);
   const [picking,showDays]=useState(false);
   const [fill,usedIdea]=useState(false);
   const [touched,changed]=useState(false);
@@ -52,6 +57,15 @@ export function BookingEditor({context,initial,date,close,onSave}:{
     if(!onSave(parsed))warn(zh?'未能保存，请检查本机存储。':'Could not save. Check device storage.');
   }
   const heading=initial?(zh?'编辑时间':'Edit reservation'):(zh?'记下预订':'Add reservation');
+  if(gates)return <GatePicker address={address} onClose={()=>selectGate(false)} onPick={s=>{
+    dirty();place(s);selectGate(false);
+  }}/>;
+  if(stations)return <TransportFinder onClose={()=>lookup(false)}
+    onPick={(hub,address)=>{
+      dirty();place(address);usedIdea(false);
+      if(!title.trim())name((hub.kind==='air'&&hub.code?hub.code+' · ':'')+(zh?hub.zh:hub.en));
+      choose(hub.kind==='air'?'flight':hub.kind==='rail'?'train':'other');lookup(false);
+    }}/>;
   if(discard)return <Sheet title={zh?'放弃更改？':'Discard changes?'} onClose={()=>setDiscard(false)} compact>
     <Button onPress={()=>setDiscard(false)}>{zh?'继续编辑':'Keep editing'}</Button>
     <Button mode="plain" onPress={close}>{zh?'放弃更改':'Discard changes'}</Button>
@@ -132,6 +146,12 @@ export function BookingEditor({context,initial,date,close,onSave}:{
         accessibilityLabel={zh?'地址或集合点':'Place or meeting point'} placeholder={zh?'可粘贴中文地址':'Paste a Chinese address'}
         onChangeText={v=>{dirty();usedIdea(false);place(v)}}/>
     </View>
+    {!!wayfinding(address,zh)?.choice&&<Button mode="soft" icon="ticket" onPress={()=>selectGate(true)}>
+      {zh?'对照票面选入口':'Match your ticket'}
+    </Button>}
+    {(kind==='flight'||kind==='train'||kind==='other')&&<Button mode="soft" icon="search" onPress={()=>lookup(true)}>
+      {zh?'查找车站或机场':'Find a station or airport'}
+    </Button>}
     {overlap&&<T raw kind="small" style={{color:palette.warning}}>{zh?'时间重叠 · ':'Overlaps with '}{overlap.time} · {overlap.title}</T>}
     <T raw kind="small">{zh?'仅存于本机。请勿填写身份证件、支付信息或订单号。':'Saved only on this device. Leave out ID numbers, payment details and booking codes.'}</T>
 

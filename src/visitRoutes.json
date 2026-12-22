@@ -80,9 +80,9 @@
   "fj": [
     {
       "type": "b",
-      "pin": "厦门邮轮中心厦鼓码头",
-      "en": "Check your departure pier on the ferry ticket. Sanqiutian is on the island. Keep the return pier handy.",
-      "zh": "按船票确认出发码头，三丘田在岛上，记好返程码头。"
+      "pin": "厦门东渡客运码头",
+      "en": "Check the pier on your ferry ticket. Dongdu is at 2 Donggang Road. Sanqiutian and Neicuo’ao are on Gulangyu.",
+      "zh": "按船票确认出发码头。东渡客运码头在东港路2号，三丘田和内厝澳在鼓浪屿岛上。"
     },
     {
       "type": "v",
@@ -107,8 +107,8 @@
     {
       "type": "t",
       "pin": "敦煌莫高窟数字展示中心",
-      "en": "Check in at the digital centre if your ticket specifies it. Keep the shuttle transfer inside the visit window.",
-      "zh": "按票面到数字展示中心，预留接驳时间。"
+      "en": "Check in at the digital centre, then take the shuttle. Ask your driver for the centre and check your ticket.",
+      "zh": "先到数字展示中心办理检票并换乘，别让司机直接开去窟区。"
     },
     {
       "type": "m",

@@ -68,6 +68,6 @@ export function PlacePage({ onRefresh,updating,catalog,trip,onPlace,place, favor
       <Button mode="plain" onPress={()=>openUrl(credit.terms)}>{credit.license}</Button>
     </View>:<T kind="small">Travel illustration · not a site photo</T>}
     <Button mode="plain" icon="flag" onPress={()=>openUrl(infoLink(supportURL,zh?'zh':'en')+'?topic=correction&place='+encodeURIComponent(place.id)+'#request')}>Report outdated information</Button>
-    {navigation&&<Navigate {...{address,openUrl,onCopy}} onClose={()=>setNavigation(false)}/>}
+    {navigation&&<Navigate {...{address,openUrl}} onClose={()=>setNavigation(false)}/>}
   </View>;
 }

@@ -116,7 +116,7 @@ export const extraCities: Record<ExtraCityId, Omit<City, 'hotels'>> = {
     subtitle: "Island lanes and seafood",
     stay: "3–4 days",
     summary: "Give Gulangyu a full outing and spend another day between the old port and the coast.",
-    airport: "Gaoqi Airport (XMN) is on Xiamen Island. Check your terminal and live bus or taxi options.",
+    airport: "The Xiamen airport move from Gaoqi to Xiang’an is planned for 21 Jan 2027. Check the airport and terminal on your updated booking before you leave.",
     transport: "Book the Gulangyu tourist ferry with your passport through the official operator up to 15 days ahead. Verify your exact pier.",
     food: "Ask for satay noodle toppings by pointing and order oyster omelette to share.",
     source: "https://english.xm.gov.cn/",

@@ -87,7 +87,7 @@ export function RegionPage({ region, onBack, onCity,onShow,onCopy,onPlace,initia
         <Button icon="map" mode="soft" onPress={()=>launch(amap(info.pin))}>{zh?'高德地图':'Amap (高德)'}</Button>
         <Button mode="plain" onPress={()=>maps(!map)}>{zh?'更多路线':'More directions'}</Button>
       </View>
-      {map&&<Navigate address={info.pin} onClose={()=>maps(false)} openUrl={launch} onCopy={onCopy}
+      {map&&<Navigate address={info.pin} onClose={()=>maps(false)} openUrl={launch}
         from={days.indexOf(pick)>0?visit(region.id,days[days.indexOf(pick)-1]!,choices[days[days.indexOf(pick)-1]!]!.chinese).pin:undefined}/>}
       {linkError&&<T raw>{zh?'无法打开，请复制上方地址。':'Could not open. Copy the address above.'}</T>}
 
