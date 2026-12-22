@@ -51,7 +51,17 @@ pnpm preview:local
 
 Open [the local preview](http://127.0.0.1:8737/). For interactive development use `pnpm web --localhost`. Cross-origin public APIs are limited to the hosted origin and the project’s Pages origin. Local checks can use the local preview server or fixtures.
 
+Run `pnpm check` to typecheck and then run the unit tests.
+
+运行 `pnpm check` 依次执行类型检查和单元测试。
+
 ### Pages and browser checks
+
+In PowerShell, set `$env:ATLAS_BROWSER = 'chrome'` or `'msedge'`, or leave it unset for Playwright Chromium.
+Run `pnpm check:browser` to export once at `/china-atlas` and see results and timings for all ten suites. The commands below run them individually.
+
+在 PowerShell 中将 `$env:ATLAS_BROWSER` 设为 `'chrome'` 或 `'msedge'`，留空则使用 Playwright Chromium。
+运行 `pnpm check:browser` 会以 `/china-atlas` 为基础路径导出一次，并显示十组测试各自的结果和耗时。下方命令可单独运行各组测试。
 
 ~~~powershell
 $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'

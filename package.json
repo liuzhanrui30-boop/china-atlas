@@ -12,6 +12,8 @@
     "preview:local": "expo export --platform web --output-dir dist/web && node deploy/local-preview.mjs",
     "agent:setup": "powershell.exe -NoProfile -File deploy/setup-deepseek.ps1",
     "typecheck": "tsc --noEmit",
+    "check": "pnpm run typecheck && pnpm test",
+    "check:browser": "node tests/check-browser.mjs",
     "test:offline": "node tests/offline-browser.mjs",
     "test:conversation": "node tests/conversation-browser.mjs",
     "test:visits": "node tests/visit-browser.mjs",
