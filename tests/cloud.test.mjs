@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readdirSync,readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {referenceRates,parseReference,referenceURL} from '../server/rates.mjs';
 import {includedRates} from '../src/rates.ts';
@@ -11,15 +11,31 @@ import {regionFragment} from '../src/regionStore.ts';
 import {defaultRegionPlan} from '../src/regionPlan.ts';
 import {tripCode} from '../src/transfer.ts';
 
+const sourceDir=new URL('../sites/china-atlas-cloud/drizzle/',import.meta.url);
+const migrations=existsSync(sourceDir)?sourceDir:new URL('../../drizzle/',import.meta.url);
+const journal=JSON.parse(readFileSync(new URL('meta/_journal.json',migrations),'utf8')).entries;
+const scripts=journal.map(entry=>readFileSync(new URL(entry.tag+'.sql',migrations),'utf8'));
+
+test('the deployment journal covers every SQL migration in order and upgrades existing cloud data',t=>{
+ assert.deepEqual(journal.map(v=>v.tag+'.sql'),readdirSync(migrations).filter(v=>v.endsWith('.sql')).sort());
+ journal.forEach((v,i)=>{
+   assert.equal(v.idx,i);
+   if(i)assert.ok(v.when>journal[i-1].when);
+ });
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ for(const sql of scripts.slice(0,6))db.exec(sql);
+ db.exec("INSERT INTO atlas_weather(city,lease) VALUES('beijing',123)");
+ for(const sql of scripts.slice(6))db.exec(sql);
+ assert.equal(db.prepare("SELECT lease FROM atlas_weather WHERE city='beijing'").get().lease,123);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM atlas_rates').get().n,0);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM atlas_forecast_limit').get().n,0);
+});
+
 function fixture(t){
  const db=new DatabaseSync(':memory:');
  t.after(()=>db.close());
- db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0001_trips.sql',import.meta.url),'utf8'));
- db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0003_support.sql',import.meta.url),'utf8'));
- db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0004_weather.sql',import.meta.url),'utf8'));
- db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0005_guides.sql',import.meta.url),'utf8'));
- db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0006_rates.sql',import.meta.url),'utf8'));
- db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0007_forecast_limit.sql',import.meta.url),'utf8'));
+ for(const sql of scripts)db.exec(sql);
  const env={DB:{
    prepare(sql){
      const query=db.prepare(sql);
