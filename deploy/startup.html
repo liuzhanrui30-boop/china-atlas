@@ -1,0 +1,88 @@
+<style>
+body{margin:0}#boot{position:fixed;inset:0;isolation:isolate;overflow:auto;text-align:center;color:#102a46;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:linear-gradient(#e3f2ff,#fafcff 36%,#fff5e8 67%,#c4e4f5);-webkit-font-smoothing:antialiased}
+#boot .horizon{position:absolute;bottom:0;left:0;width:100%;height:min(max(49%,34vw),64%);z-index:-1;pointer-events:none}
+#boot .wordmark{padding:max(env(safe-area-inset-top),min(17vh,136px)) 16px 0;letter-spacing:-1.2px;font-size:32px;line-height:1.2;font-weight:740}
+#boot img{display:block;margin:0 auto 16px;border-radius:22%;box-shadow:0 13px 32px #22549924}
+#boot p{margin:8px 8px 0;font-size:15px;letter-spacing:0;color:#4c6780}
+#boot .meter{height:3px;width:68px;overflow:hidden;margin:20px auto;border-radius:6px;background:#dceaf7}
+#boot .meter:after{display:block;content:"";width:52%;height:100%;border-radius:inherit;background:#2479e8;animation:atlas-load 1.25s ease-in-out infinite alternate}
+@keyframes atlas-load{from{transform:translateX(-25%)}to{transform:translateX(115%)}}
+@media(prefers-reduced-motion:reduce){#boot .meter:after{animation:none;width:100%}}
+#boot #boot-help{margin:18px auto max(20px,env(safe-area-inset-bottom));max-width:min(310px,90%);padding:20px 14px 10px;background:#fffffff5;box-sizing:border-box;border:1px solid #fff;border-radius:24px;box-shadow:0 16px 62px #235b8c20}
+#boot #boot-help strong{font-size:21px;line-height:1.4;font-weight:650}
+#boot #boot-help p{margin:8px 0 14px}
+#boot button,#boot a{line-height:46px;font-size:16px;display:block;border:0;border-radius:25px;cursor:pointer;color:#075bbe;text-decoration:none;font-weight:590;min-height:46px;font-family:inherit}
+#boot button{background:#0064de;color:white;width:100%}
+#boot.delayed .wordmark{padding-top:max(6vh,env(safe-area-inset-top))}
+#boot.delayed .meter{display:none}
+@media(max-height:600px){#boot .wordmark,#boot.delayed .wordmark{padding-top:max(20px,env(safe-area-inset-top));font-size:24px}#boot img{width:50px;height:50px;margin-bottom:10px}}
+</style>
+<div id="root">
+  <div id="boot">
+    <svg class="horizon" viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="b-mist" x2="0" y2="1"><stop stop-color="#97bad2"/><stop offset="1" stop-color="#ebf4f9"/></linearGradient>
+        <linearGradient id="b-jade" x2="0" y2="1"><stop stop-color="#5187ae"/><stop offset="1" stop-color="#b3d6e2"/></linearGradient>
+        <linearGradient id="b-pine" x2="0.3" y2="1"><stop stop-color="#225b87"/><stop offset="1" stop-color="#5d9abc"/></linearGradient>
+        <linearGradient id="b-water" x2="0" y2="1"><stop stop-color="#d3e9ed"/><stop offset="1" stop-color="#82bddb"/></linearGradient>
+        <linearGradient id="b-dawn" x2="0" y2="1"><stop stop-color="#ffb370"/><stop offset="1" stop-color="#ffddb0"/></linearGradient>
+      </defs>
+      <circle cx="652" cy="142" r="46" fill="url(#b-dawn)"/>
+      <g fill="none" stroke="#416384" stroke-width="1.7" stroke-linecap="round"><path d="M522 90q11-2 14 5 6-10 13-10M547 75q6 0 9 3 3-6 10-7M565 94q5 0 8 3 1-5 9-7"/></g>
+      <path fill="url(#b-mist)" d="M0 145Q144 128 192 162T287 158L356 126 396 164 428 166 449 185 478 169 507 148 517 154 528 150 566 185 592 173 632 183 646 178 674 183 691 167 702 168 727 145 750 140 765 160 816 129 837 140 926 94 1200 208V296H0Z"/>
+      <path fill="url(#b-jade)" d="M0 163L201 98 234 129 257 114 318 192Q392 132 423 186L450 206 472 199 502 183 514 192 525 195 563 230 599 216 623 228Q661 177 690 207L720 177 736 175 765 138 784 145 804 134 819 107 835 93 848 104 866 98 876 123Q901 145 920 113L976 86 1200 150V294H0Z"/>
+      <path opacity=".68" fill="#fff" d="M397 219q99-5 180-16l-45 11 137-2-86 9ZM663 184l104-3-32 5 96-1-61 7Z"/>
+      <path fill="url(#b-pine)" d="M0 98Q65 70 133 112L186 177 202 173 217 197 279 214 348 169 365 164 392 118 402 114 411 123 426 127 434 158 450 163 470 193Q503 232 540 244L559 263 582 287H0ZM640 289Q674 264 692 258L723 225 748 218 762 205Q779 189 794 204L811 212 832 200 855 210 890 182 916 170 926 153 941 155 989 119 1024 142 1098 134 1200 68V300Z"/>
+      <path fill="url(#b-water)" d="M0 281H1200V430H0Z"/>
+      <path fill="#fff5e4" opacity=".8" d="M606 287h87l-92 4 64 3-43 3h62l-21 3-52 1 67 4-74 4 56-6-48-1 4-11-32-2ZM575 311h117l-119 2ZM632 322h72l-29 2h-88ZM579 340l111 2-81 2Z"/>
+      <g fill="#285978">
+        <path d="M710 238v-16h3v-10h3v-11h3v-12h3v-12h3v12h3v12h3v11h3v10h3v16Z"/>
+        <path d="M723 180q-6 9-14 6 5 5 14 5t14-5q-8 3-14-6M723 191q-9 10-18 7 8 5 18 5t18-5q-9 3-18-7M723 202q-10 9-21 7 6 6 21 6t21-6q-11 2-21-7M723 213q-12 10-26 7 7 6 26 6t26-6q-14 3-26-7"/>
+        <path d="M450 235h310v6H450ZM478 242h236v3H478ZM500 244h6v38h-6ZM537 244h6v38h-6ZM574 244h6v38h-6ZM611 244h6v38h-6ZM648 244h6v38h-6ZM685 244h6v38h-6Z"/>
+      </g>
+      <path fill="white" d="M464 219h131q13 0 32 13l-1 3H464Z"/>
+      <path stroke="#2e5d86" stroke-width="5" stroke-dasharray="9 2" d="M465 226h124"/>
+      <path fill="#2e5d86" d="M594 223h13l9 6h-13Z"/><path stroke="#eb7250" stroke-width="2" d="M465 232h155"/>
+      <path fill="#225574" d="M0 201L104 187 266 235 341 173 359 194 383 179 398 191Q415 219 437 208T476 224L498 238 515 242Q533 268 563 278L565 285 258 293 0 292ZM649 285Q684 247 709 236L749 229 766 219 787 225 809 205 846 159 856 164 876 143 944 197 1026 175 1200 129V305L745 291Z"/>
+      <path opacity=".45" fill="#35769e" d="M0 288L521 288 452 296 524 299 478 301 498 305 364 323 288 359 0 390ZM728 293L1200 303V412L840 339 865 328 738 319 793 313 701 309 760 306 684 302 804 301Z"/>
+      <path fill="#25516a" d="M513 353q33 2 60-5l-11 8-37 2Z"/><path fill="#fff9eb" d="M543 309v40l-19-1q15-20 19-39"/><path fill="#ff9b61" d="M546 317l16 27-16 3Z"/>
+      <path opacity=".64" fill="#fff" d="M477 366l95-6 20 4-66-1ZM658 382h89l-37 4ZM576 399h109l-72 2ZM758 349h138l-33 3Z"/>
+    </svg>
+    <div class="wordmark"><img alt="" src="__ATLAS_BASE__atlas.png" width="80" height="80">China Atlas</div>
+    <p role="status" id="boot-status">Loading your guide…</p>
+    <div class="meter"></div>
+    <div id="boot-help" hidden>
+      <strong lang="zh-CN">请问，哪里有 Wi-Fi？</strong>
+      <p id="boot-phrase">Where can I connect to Wi-Fi?</p>
+      <button type="button" id="boot-retry">Try again</button>
+      <a id="boot-support" href="__ATLAS_BASE__support/">Open help</a>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const boot=document.getElementById('boot'),help=document.getElementById('boot-help'),status=document.getElementById('boot-status');
+  let zh=false;
+  try{zh=localStorage.getItem('china-atlas:language')==='zh'}catch{}
+  const retry=document.getElementById('boot-retry'),link=document.getElementById('boot-support');
+  if(zh){
+    boot.lang='zh-CN';
+    status.textContent='正在载入旅行指南…';
+    retry.textContent='重新载入';
+    link.textContent='打开帮助';
+    link.href+='zh/';
+  }
+  retry.onclick=()=>location.reload();
+  function delayed(failed){
+    if(!boot.isConnected)return;
+    status.textContent=failed?(zh?'未能载入，请检查网络后重试。':'Couldn’t load the guide. Check your connection.'):(zh?'网络较慢，仍在载入…':'Still loading. Check your connection.');
+    help.hidden=false;
+    boot.classList.add('delayed');
+  }
+  function failed(event){
+    if(event.target?.id==='atlas-shell'){clearTimeout(timer);delayed(true);window.removeEventListener('error',failed,true)}
+  }
+  const timer=setTimeout(()=>{window.removeEventListener('error',failed,true);delayed(false)},6800);
+  window.addEventListener('error',failed,true);
+})();
+</script>

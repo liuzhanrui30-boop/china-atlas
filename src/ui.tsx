@@ -5,8 +5,8 @@ import {useSheetFocus} from './useSheetFocus';
 import { useTranslate } from './language';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Sparkle, Clock3, HandCoins, Ellipsis, RefreshCw, WandSparkles, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from 'lucide-react-native';
-import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from 'lucide-react-native';
+import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Sparkle, Clock3, HandCoins, Ellipsis, RefreshCw, WandSparkles, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from './icons';
+import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from './icons';
 
 export const palette = {
   canvas: '#F4F6FA', paper: '#FFFFFF', ink: '#101622', soft: '#424F60', muted: '#596575', line: '#E0E5EC',

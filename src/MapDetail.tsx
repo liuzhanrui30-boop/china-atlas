@@ -1,9 +1,38 @@
-import {memo} from 'react';
+import {memo,useState,useEffect} from 'react';
 import {G,Path,Rect} from 'react-native-svg';
-import detail from '../assets/mapDetail.json';
+import {MapWater} from './MapWater';
 import type {Box} from './mapLayout';
 
 export const detailAt=2.85;
+
+type Detail=typeof import('../assets/mapDetail.json');
+let atlas:Detail|undefined;
+// On web, the first screen only needs the overview. The worker downloads
+// this chunk with the rest of the offline shell. Native bundles it locally.
+function useDetail(near:boolean){
+  const [data,set]=useState(atlas);
+  useEffect(()=>{
+    if(!near||data)return;
+    let alive=true,retry:ReturnType<typeof setTimeout>|undefined;
+    let attempt=0;
+    async function load(){
+      try{
+        atlas??=(await import('../assets/mapDetail.json')).default;
+        if(alive)set(atlas);
+      }catch{
+        if(alive&&++attempt<3)retry=setTimeout(load,1300*attempt);
+      }
+    }
+    void load();
+    const recover=()=>{if(!atlas){clearTimeout(retry);void load()}};
+    if(typeof window!=='undefined')window.addEventListener?.('online',recover);
+    return ()=>{
+      alive=false;clearTimeout(retry);
+      if(typeof window!=='undefined')window.removeEventListener?.('online',recover);
+    };
+  },[near,data]);
+  return data;
+}
 
 type Tile={l:number;t:number;r:number;b:number;d:string};
 function visible(tiles:Tile[],[x,y,w,h]:Box){
@@ -14,7 +43,9 @@ function visible(tiles:Tile[],[x,y,w,h]:Box){
 // The background is orientation only. The itinerary overlay and all taps
 // still use the same projected points. Never request street tiles or location.
 export const MapDetail=memo(function MapDetail({scale,box}:{scale:number;box:Box}){
+  const detail=useDetail(scale>=detailAt);
   if(scale<detailAt)return null;
+  if(!detail)return <MapWater scale={scale}/>;
   const opacity=Math.min(1,.30+(scale-detailAt)*.14);
   const unit=100/scale;
   const land=visible(detail.land,box),urban=visible(detail.urban,box);

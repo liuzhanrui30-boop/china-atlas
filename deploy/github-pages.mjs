@@ -15,14 +15,17 @@ const index = await readFile(title, 'utf8');
 if(index.includes('offline-register.js'))throw new Error('Pages was already processed. Run pnpm export:pages to rebuild from a clean Expo export.');
 if (!index.includes('src="' + base + '/_expo/')) throw new Error('Expo export is missing the GitHub Pages path prefix.');
 const root=base+'/';
+const launch=(await readFile('deploy/startup.html','utf8')).trim().replaceAll('__ATLAS_BASE__',root);
 const shell = index.replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
   .replace('</head>', `<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
 <link rel="manifest" href="${root}manifest.webmanifest"><link rel="apple-touch-icon" href="${root}pwa-192.png">
-<style>body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid #006add;outline-offset:2px}#boot{display:grid;place-content:center;justify-items:center;gap:10px;color:#1d344e;font:640 19px -apple-system,system-ui;height:100%;letter-spacing:-.4px}#boot{background:radial-gradient(ellipse at 50% 25%,#fff 10%,#eff6ff 65%,#deedff);gap:14px}#boot img{border-radius:18px;box-shadow:0 10px 28px #085bbc29}#boot a,#boot button{display:grid;align-items:center;padding:0 20px;min-height:44px;font:570 16px -apple-system,system-ui;color:#0656bb;text-decoration:none}#boot button{margin-top:12px;background:#075fda;color:#fff;border:none;border-radius:24px;cursor:pointer}</style></head>`)
-  .replace('<div id="root"></div>',`<div id="root"><div id="boot" role="status"><img alt="" src="${root}atlas.png" width="70" height="70">China Atlas</div></div>`)
+<style>body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid #006add;outline-offset:2px}</style></head>`)
+  .replace('<div id="root"></div>',()=>launch)
+  .replace('<script src="'+root+'_expo/','<script id="atlas-shell" src="'+root+'_expo/')
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>');
+if(!shell.includes('id="atlas-shell"')||!shell.includes('id="boot-help"'))throw Error('Offline startup and retry controls missing');
 if((shell.match(/offline-register\.js/g)||[]).length!==1 || (shell.match(/rel="manifest"/g)||[]).length!==1)throw new Error('Expected a single registration script and web manifest.');
 const regionCities = [...Object.keys(browseCities), ...regions.flatMap(region => region.cities)];
 const routeIds=JSON.parse(await readFile(resolve('src/routeIds.json'),'utf8'));
@@ -109,7 +112,7 @@ await Promise.all([
   writeFile(resolve(output, '.nojekyll'), ''),
   writeFile(resolve(output, 'offline-worker.js'), worker),
   writeFile(resolve(output, 'offline-register.js'),
-    "if ('serviceWorker' in navigator) navigator.serviceWorker.register(" + JSON.stringify(base + '/offline-worker.js') + ",{updateViaCache:'none'}).catch(() => {}); setTimeout(()=>{const boot=document.getElementById('boot');if(boot){const btn=document.createElement('button');btn.textContent='Try again';btn.onclick=()=>location.reload();const a=document.createElement('a');a.href=" + JSON.stringify(root+'support/') + ";a.textContent='Open help';boot.append(btn,a)}},8000);"),
+    "if ('serviceWorker' in navigator) navigator.serviceWorker.register(" + JSON.stringify(base + '/offline-worker.js') + ",{updateViaCache:'none'}).catch(() => {});"),
 ]);
 await Promise.all([...pageDirectories.values()].map(async directory => {
   await mkdir(directory, { recursive: true });

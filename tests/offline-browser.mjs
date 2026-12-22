@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
 import assert from 'node:assert/strict';
+import {gzipSync} from 'node:zlib';
 import config from '../src/publicConfig.json' with {type:'json'};
 
 const root=new URL(config.web).pathname+'/',dir=resolve('dist/github-pages');
@@ -12,9 +13,14 @@ const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'te
 const manifest=JSON.parse(readFileSync(resolve(dir,'offline-photos.json'),'utf8'));
 const area=id=>manifest.photos.filter(x=>x.stop?.startsWith(id));
 assert.equal(new Set(manifest.photos.map(x=>x.stop).filter(Boolean)).size,136);
-let requests=0,missing=false,slow=false,stalls=0;
+const shell=readFileSync(resolve(dir,'index.html'),'utf8');
+const entry=new URL(shell.match(/id="atlas-shell" src="([^"]+)"/)[1],'https://example.org');
+const first=readFileSync(resolve(dir,entry.pathname.slice(root.length)));
+assert.ok(first.length<4_000_000&&gzipSync(first).length<1_100_000,'Keep the initial JS bundle lean. Check icon and geography imports.');
+let requests=0,missing=false,slow=false,stalls=0,breakScript=false;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1');
+  if(breakScript&&pathname===entry.pathname){res.writeHead(503);return res.end()}
   let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
   if(!pathname.startsWith(root)||(!file.startsWith(dir+sep)&&file!==dir)||!existsSync(file)){res.writeHead(404);return res.end()}
   if(statSync(file).isDirectory())file=resolve(file,'index.html');
@@ -56,7 +62,14 @@ try{
     assert.equal(await count(id),4);
     await click('Close');
   };
-  await open('');
+  breakScript=true;
+  await p.goto(base);
+  await has('Couldn’t load the guide. Check your connection.');
+  await has('请问，哪里有 Wi-Fi？');
+  assert.equal((await p.locator('#boot').boundingBox()).width,375,'Startup fallback fills the entire viewport');
+  assert.equal(await role('link','Open help').getAttribute('href'),root+'support/');
+  breakScript=false;
+  await click('Try again');await p.getByLabel('China Atlas home').waitFor();
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   const parallel=await p.evaluate(async path=>Promise.all([1,2,3].map(async()=>{const res=await fetch(path);return (await res.blob()).size})),area('ah')[0].path);
   assert.ok(parallel.every(n=>n===area('ah')[0].bytes));assert.equal(requests,2);
@@ -74,7 +87,9 @@ try{
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
   await open('journey/yn/');await tab('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
-  await tab('Map');await click(/^Map stop 2/);await click('Show in Chinese');await has(/洱海/);await click('Close');
+  await tab('Map');await click('Fit stops');
+  await p.locator('path[fill="#D8EAD5" i]').first().waitFor({state:'attached'});
+  await click(/^Map stop 2/);await click('Show in Chinese');await has(/洱海/);await click('Close');
   await tab('Days');await click(/^Day 1 /);await click('Show to driver');await has(/Test 512/);await click('Close');
   const download=async name=>{
     await click('Trip options');
