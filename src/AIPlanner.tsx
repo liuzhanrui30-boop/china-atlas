@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {DraftStrip} from './DraftStrip';
+import {areaStops,cityStops,draftChanges} from './draftStops';
+import {tripRange} from './dates';
 import {changeSummary} from './regionChoices';
 import {regionalReply} from './regionAgent';
 import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
@@ -11,10 +14,10 @@ import { plannerAccess, useAccount, forgetSync } from './account';
 import { z } from 'zod';
 import { cities, cityIds, type Place } from './catalog';
 import { useLanguage, useTranslate } from './language';
-import { CostSummary } from './CostSummary';
-import { estimateTrip } from './estimate';
-import { tripRoute, type Trip } from './planner';
-import { emptyChat, makePlan, planSchema, schedule, tripSpec, type ChatLine, type ChatSession } from './agent';
+import { groupLabel } from './CostSummary';
+import {DraftPreview} from './DraftPreview';
+import type {Trip} from './planner';
+import { emptyChat, makePlan, planSchema, tripSpec, type ChatLine, type ChatSession } from './agent';
 import { localAgent, type AgentReply } from './localAgent';
 import { guides } from './essentials';
 import { Button, common, depth, Icon, palette, Panel, Sheet, T } from './ui';
@@ -27,9 +30,29 @@ import {looksPrivate} from './privacy';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
 
-export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+function DraftMessage({value,active}:{value:string;active:boolean}){
+  const [full,show]=useState(false);
+  const zh=useLanguage()==='zh';
+  const lines=value.split('\n').filter(Boolean);
+  const collapse=active&&(value.length>(zh?115:215)||lines.length>4);
+  const small=useWindowDimensions().height<720;
+  const summary=lines.filter((v,i)=>!i||/^(?:Check opening on|核实开放安排|This estimate counts|本次预估|Child and senior|各地儿童|I used the next|已按中国)/i.test(v)).join('\n');
+  return <>
+    <T raw selectable numberOfLines={collapse&&!full?small?2:4:undefined} style={{color:palette.ink,fontSize:16,lineHeight:24}}>
+      {collapse&&!full?summary:value}
+    </T>
+    {collapse&&<Pressable accessibilityRole="button" accessibilityState={{expanded:full}}
+      onPress={()=>show(!full)} style={[common.row,{gap:6,alignSelf:'flex-start',minHeight:44}]}>
+      <T raw kind="label">{full?(zh?'收起':'Show less'):(zh?'展开完整建议':'Read all advice')}</T>
+      <Icon name={full?'up':'down'} size={15}/>
+    </Pressable>}
+  </>;
+}
+
+export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
   device:OnDevice;onFind:()=>void;initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
-  onRegional:(plan:RegionalPreferences)=>void;
+  onRegional:(plan:RegionalPreferences,date?:string)=>void;
+  openUrl:(url:string)=>void;onCopy:(value:string)=>void;
   savedRegion?:RegionalPreferences;trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
 }) {
@@ -49,6 +72,7 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
   const [limit,setLimit]=useState<number>();
   const [requiresLogin,requireLogin]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [initialDay,setInitialDay]=useState(0);
   const [sheet,setSheet]=useState<'permission'|'info'|'reset'|'schedule'>();
   const [quick,request]=useState<QuickRequest>();
   useEffect(()=>request(undefined),[device.row?.key]);
@@ -66,13 +90,16 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
   const {lines,draft,regional}=session;
   const region=regional?regionalGuide(regional.id).region:undefined;
   const regionDays=regional?regionalDays(regional):[];
-  const changes=regional&&session.previousRegion?changeSummary(session.previousRegion,regional,zh):[];
+  const changes=regional&&session.previousRegion?changeSummary(session.previousRegion,regional,zh):
+    draft&&session.undo?draftChanges(session.undo,draft,language):[];
   const {snapshot:account}=useAccount();
   const active=ready && session.online!==false;
   const itinerary=useMemo(()=>{
     try { return draft ? makePlan(draft,catalog) : undefined; } catch { return undefined; }
   },[draft,catalog]);
-  const title=itinerary ? tripRoute(itinerary.preferences).map(id=>t(cities[id].name)).join(' → ') : '';
+  const journeyDays=itinerary?.days??regionDays;
+  const party=regional?.people??draft?.people??1;
+  const stops=useMemo(()=>itinerary?cityStops(itinerary,language):regional?areaStops(regional,language):[],[itinerary,regional,language]);
   const underway=device.row?.phase==='now';
   const saved=device.row&&device.row.phase!=='previous'&&device.bookings?.days.length?device.bookings:undefined;
   const samples=saved?(underway?[
@@ -116,7 +143,13 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
     pending.current?.abort();pending.current=null;
     probe.current?.abort();probe.current=null;
   };},[]);
-  const goBottom=()=>requestAnimationFrame(()=>scroll.current?.scrollToEnd({animated:false}));
+  const viewport=useRef(0),latest=useRef(0),contentHeight=useRef(0);
+  const goBottom=()=>requestAnimationFrame(()=>{
+    const end=Math.max(0,contentHeight.current-viewport.current);
+    // A long answer starts in view. A short answer stays with the newest request.
+    const top=busy||error?end:Math.min(end,Math.max(0,latest.current-12));
+    scroll.current?.scrollTo({y:top,animated:false});
+  });
   useEffect(()=>{if(lines.length)goBottom();},[lines,busy,error]);
   function loadTrip() {
     if(savedRegion){
@@ -128,7 +161,7 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
     const imported=tripSpec(trip);
     try {
       makePlan(imported,catalog);
-      update({...session,draft:imported,lines:[{role:'assistant',content:copy('I copied the route and stops. Your original trip stays unchanged.','已复制路线和景点。原行程保持不变。')}]});
+      update({...session,draft:imported,previewAt:0,lines:[{role:'assistant',content:copy('I copied the route and stops. Your original trip stays unchanged.','已复制路线和景点。原行程保持不变。')}]});
     } catch {setError(copy('This trip has past dates or conflicting stops. Start with new dates.','行程已过期或有景点冲突，请从新日期开始。'));}
   }
   function problem(e:unknown) {
@@ -183,8 +216,11 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
       if(controller.signal.aborted) return;
       if(answer.draft) makePlan(answer.draft,catalog);
       setLinks([...new Set([...(answer.topics??[]),...(answer.guide?[answer.guide]:[])])].slice(0,3));
-      update({...session,online:mode??session.online,
-        lines:[...lines.slice(-38),user,{role:'assistant',content:answer.content}],
+      const prior=lines.slice(-38);
+      const previewAt=answer.regional||answer.draft?prior.length+1:
+        session.previewAt===undefined?undefined:session.previewAt-(lines.length-prior.length);
+      update({...session,online:mode??session.online,previewAt,
+        lines:[...prior,user,{role:'assistant',content:answer.content}],
         ...(answer.regional?{regional:answer.regional,previousRegion:regional,saved:false}:{}),
         ...(answer.draft?{draft:answer.draft,undo:draft,saved:false}:{})});
     } catch(e) {
@@ -208,7 +244,23 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
   }
   const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?(narrow?copy('Sign in','登录'):copy('China Atlas · Sign in','登录 China Atlas')):narrow?'DeepSeek':session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):narrow?copy('Offline','离线'):copy('Offline guides','离线向导');
   const access=<AssistantAccess limit={limit} cloud={requiresLogin||!ready}/>;
-  const openPlan=()=>setSheet('schedule');
+  const openPlan=(day?:number)=>{
+    if(regional)return onRegional(regional,day===undefined?undefined:regionDays[day]?.date);
+    setInitialDay(day??0);setSheet('schedule');
+  };
+  const applyEdit=(next:NonNullable<ChatSession['draft']>,content:string)=>{
+    const trimmed=lines.slice(-38);
+    update({...session,draft:next,undo:draft,saved:false,previewAt:trimmed.length,
+      lines:[...trimmed,{role:'assistant',content}]});
+    setLinks([]);setError('');
+  };
+  const undoable=!!(regional&&session.previousRegion||itinerary&&session.undo);
+  const undo=()=>{
+    const trimmed=lines.slice(-38);
+    update({...session,draft:session.undo,regional:session.previousRegion,undo:undefined,previousRegion:undefined,saved:false,
+      previewAt:trimmed.length,lines:[...trimmed,{role:'assistant',content:copy('Restored your previous draft.','已恢复上一版行程。')}]});
+    setLinks([]);setError('');
+  };
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={styles.main}>
       <View style={[common.row,{paddingTop:lines.length?9:wide?23:14,paddingBottom:lines.length?8:0,flexWrap:'wrap',gap:6},
@@ -231,7 +283,8 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
             <Icon name="chevron" size={13} color={palette.muted}/>
           </Pressable>}
       </View>
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+      <ScrollView ref={scroll} onLayout={e=>{viewport.current=e.nativeEvent.layout.height}}
+        onContentSizeChange={(_,h)=>{contentHeight.current=h;if(lines.length)goBottom()}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:14,paddingHorizontal:12,paddingVertical:16}}>
         {regional&&region&&!lines.length&&!busy&&<Panel style={{gap:11}}>
           <T kind="card">Ask about this trip</T>
@@ -292,8 +345,12 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
           </Panel>
 
         </View>}
-        {lines.map((line,i)=> <View key={i} style={line.role==='user'?styles.user:styles.answer}>
-          <T raw selectable style={{color:line.role==='user'?'#FFFFFF':palette.ink,fontSize:16,lineHeight:25}}>{line.content}</T>
+        {lines.map((line,i)=><View key={i} style={{gap:13}} onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:undefined}>
+          <View style={line.role==='user'?styles.user:styles.answer}>
+            {line.role==='user'?<T raw selectable style={{color:'#FFFFFF',fontSize:16,lineHeight:24}}>{line.content}</T>:
+              <DraftMessage value={line.content} active={session.previewAt===i&&stops.length>0}/>}
+          </View>
+          {session.previewAt===i&&stops.length>0&&<DraftStrip disabled={busy} onView={openPlan} stops={stops}/>}
         </View>)}
         {!!links.length && <View style={common.wrap}>{links.map(link=>Object.hasOwn(guides,link)?
           <Button key={link} mode="soft" onPress={()=>onGuide(link as keyof typeof guides)}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
@@ -304,34 +361,25 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
           {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
       </ScrollView>
-      {regional&&region&&<View style={styles.draft}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy('Preview regional itinerary','预览地区行程')} disabled={busy}
-          onPress={()=>onRegional(regional)} style={[common.row,{minHeight:56,gap:7}]}>
-          <Image source={images[regional.id+regional.order[0]]!.source} style={{width:45,height:45,borderRadius:13}}/>
-          <View style={{flex:1,gap:1}}>
-            <T raw kind="label">{zh?region.chinese:region.name} · {regionDays.length}{copy(regionDays.length===1?' day':' days',' 天')}</T>
-            <T raw kind="small">{regional.start} · {regional.people}{copy(regional.people===1?' traveler':' travelers',' 人')}</T>
+      {journeyDays.length>0&&<View style={[styles.draft,{paddingRight:10}]}>
+        <View style={[common.row,{minHeight:49,gap:10}]}>
+          <View style={{flex:1,gap:2}}>
+            <T raw style={{fontWeight:'600',color:palette.ink,fontSize:15,letterSpacing:-.2,lineHeight:19}}>
+              {journeyDays.length}{copy(journeyDays.length===1?' day':' days',' 天')} · {groupLabel(party,zh)}
+            </T>
+            <T raw kind="small">{tripRange(journeyDays[0]!.date,journeyDays.at(-1)!.date,language)}</T>
           </View>
-          <T raw kind="label">{copy('View plan','看行程表')}</T><Icon name="chevron" size={15}/>
-        </Pressable>
-        {session.previousRegion&&<View style={[common.row,{justifyContent:'space-between'}]}>
-          <T raw kind="small" style={{flex:1}}>{changes.slice(0,2).join(' · ')}</T>
-          <Button mode="plain" disabled={busy} onPress={()=>{update({...session,regional:session.previousRegion,previousRegion:undefined});setError('')}}>{copy('Undo change','撤销修改')}</Button>
-        </View>}
-      </View>}
-      {itinerary && <View style={styles.draft}>
-        <Pressable accessibilityRole="button" disabled={busy} onPress={openPlan} style={[common.row,{minHeight:48}]}>
-          <Icon name="calendar"/><View style={{flex:1}}>
-            <T raw kind="label" numberOfLines={1}>{title}</T>
-            <T raw kind="small">{itinerary.days.length}{copy(itinerary.days.length===1?' day · ':' days · ',' 天 · ')}{itinerary.preferences.start} · {t(itinerary.preferences.pace)}</T>
-          </View>
-          <T raw kind="label">{copy('View plan','看行程表')}</T><Icon name="chevron" size={15}/>
-        </Pressable>
-        <View style={[common.row,{justifyContent:'space-between'}]}>
-          {session.undo ? <Button mode="plain" disabled={busy} onPress={()=>{update({...session,draft:session.undo,undo:undefined,saved:false});setError('');}}>{copy('Undo change','撤销修改')}</Button> :
-            <Button mode="plain" disabled={busy} onPress={()=>void send(copy('More relaxed','放慢节奏'))}>More relaxed</Button>}
-          <Button icon="check" disabled={busy||session.saved} onPress={save}>{session.saved?copy('Saved','已保存'):'Save to My trip'}</Button>
+          <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={regional?copy('Preview regional itinerary','预览地区行程'):copy('Preview itinerary','预览行程')}
+            onPress={()=>openPlan()} style={({pressed})=>[common.row,{gap:5,minHeight:44,paddingHorizontal:narrow?11:18,borderRadius:23,
+              backgroundColor:palette.green,opacity:busy?.56:pressed?.8:1}]}>
+            <T raw kind="label" style={{color:'white',fontSize:15}}>{copy('View plan','看行程表')}</T>
+            <Icon name="right" color="white" size={16}/>
+          </Pressable>
         </View>
+        {undoable&&<View style={[common.row,{justifyContent:'space-between',gap:3,borderTopWidth:1,borderColor:palette.separator,marginTop:5}]}>
+          <T raw kind="small" style={{flex:1}}>{changes.slice(0,narrow?1:2).join(' · ')}</T>
+          <Button mode="plain" disabled={busy} onPress={undo}>{copy('Undo change','撤销修改')}</Button>
+        </View>}
       </View>}
       <View style={styles.composer}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy('Travel tools','旅行工具')} disabled={busy} onPress={()=>showLocal({kind:'tools'})}
@@ -340,7 +388,7 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
         </Pressable>
         <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline numberOfLines={1} value={text} onChangeText={setText}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
-          maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy('Change a day or ask a question…','调整某一天或继续提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
+          maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy(narrow?'Edit or ask…':'Edit your trip or ask…','调整行程或提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
           style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:10}}/>
         <Pressable accessibilityRole="button" accessibilityLabel={busy?copy('Stop','停止'):copy('Send','发送')}
           disabled={!busy&&!text.trim()} onPress={busy?cancel:()=>void send(text)}
@@ -378,27 +426,11 @@ export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAc
       <Button onPress={()=>{update(emptyChat);setSheet(undefined);setLinks([]);setError('');setText('');setPendingText('');}}>{copy('New chat','新对话')}</Button>
       <Button mode="plain" onPress={()=>setSheet(undefined)}>Cancel</Button>
     </Sheet>}
-    {sheet==='schedule' && itinerary && draft && <Sheet title={title} detail={itinerary.preferences.start+' → '+itinerary.days.at(-1)!.date} onClose={()=>setSheet(undefined)}>
-      <CostSummary estimate={estimateTrip(itinerary,catalog)}/>
-      <T raw kind="small">{copy('Times are suggestions. Verify opening hours, transfers and tickets.','时间仅供参考，请核对开放时间、交通及门票。')}</T>
-      {itinerary.days.map((day,index)=><Panel key={day.date} style={{gap:10}}>
-        <T raw kind="label">{copy('Day ','第 ')}{index+1}{copy(' · ',' 天 · ')}{day.date}</T>
-        <T kind="card">{cities[day.city].name}</T>
-        {day.kind==='arrival' && <T raw kind="small">{copy('Arrival · Leave time for check-in','抵达日 · 预留入住时间')}</T>}
-        {day.kind==='departure' && <T raw kind="small">{copy('Departure · Check your onward journey','离开日 · 确认出发时间')}</T>}
-        {day.rail && <T>{cities[day.rail.from].name} → {cities[day.city].name} · {day.rail.estimate}</T>}
-        {schedule(day,catalog,draft.startHour).map(({when,place})=><View key={place.id} style={{gap:3}}>
-          <T kind="label">{when} · {place.minutes} min</T>
-          <T style={{color:palette.ink}}>{place.name}</T>
-          <T kind="small">{place.zone}{place.reservation?' · Reserve ahead':''}</T>
-        </View>)}
-        {!day.stops.length && <T>{day.rail?'Travel day':'Flexible time'}</T>}
-        {day.kind==='departure' && day.rail && <T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
-        {!!day.agent?.note && <T raw selectable>{day.agent.note}</T>}
-        <Button mode="plain" icon="filters" onPress={()=>{setText(zh?'第 '+(index+1)+' 天，':'Day '+(index+1)+': ');setSheet(undefined);}}>{copy('Change this day','修改这一天')}</Button>
-      </Panel>)}
-      <Button disabled={session.saved} onPress={save}>{session.saved?copy('Saved','已保存'):'Save to My trip'}</Button>
-    </Sheet>}
+    {sheet==='schedule'&&itinerary&&draft&&<DraftPreview trip={itinerary}
+      {...{catalog,draft,initialDay,onCopy,openUrl}} saved={session.saved} onSave={save}
+      onUndo={session.undo?undo:undefined} changeLabel={changes[0]}
+      onChange={applyEdit} onClose={()=>setSheet(undefined)}
+      onAsk={day=>{setText(zh?'第 '+day+' 天，':'Day '+day+': ');setSheet(undefined)}}/>}
   </KeyboardAvoidingView>;
 }
 

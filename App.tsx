@@ -343,7 +343,7 @@ function Atlas() {
     if(browser)history.replaceState({...history.state,chinaAtlas:next},'',location.pathname+location.search);
     setScreen(next);
   }
-  const onJourney=(id:RegionId,preview?:RegionalPreferences,tab?:RegionTab)=>goto({name:'journey',id},undefined,false,undefined,undefined,{tab,preview});
+  const onJourney=(id:RegionId,preview?:RegionalPreferences,tab?:RegionTab,date?:string)=>goto({name:'journey',id},undefined,false,undefined,undefined,{tab,preview,date});
   const importRegion=(preview:RegionalPreferences)=>goto({name:'journey',id:preview.id},undefined,false,undefined,undefined,{preview,shared:true});
   const resumeJourney=(id:RegionId,prep?:boolean,today?:boolean)=>goto({name:'journey',id},undefined,false,undefined,undefined,{tab:prep?'Prepare':'Days',today});
   const onRegion = (id: string) => goto({ name: 'region', id });
@@ -564,7 +564,7 @@ function Atlas() {
           setTripTab(kind==='prepare'?'checklist':kind==='hotel'||focused?.phase==='now'?'today':'itinerary');
           goto({name:'trips'});
         }else open({type:'finder'});
-      }}} savedRegion={activeRegion?.plan} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,trip,onCity}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={plan=>onJourney(plan.id,plan)} onSave={openItinerary} onRequest={requestHelp}
+      }}} savedRegion={activeRegion?.plan} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,trip,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary} onRequest={requestHelp}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : <ScrollView ref={scroll} scrollEventThrottle={64} onScroll={e=>{offset.current=e.nativeEvent.contentOffset.y}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, compact && { paddingHorizontal: 16, paddingTop: 16 }, page !== 'discover' && page !== 'journals' && { maxWidth: page === 'routes' || page==='route' ? 1136 : 896 },

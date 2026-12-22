@@ -56,7 +56,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   useEffect(()=>{onDraft({plan,tab,active,done,savedAt:saved?.updated,hash,sample})},[plan,tab,active,done,saved,hash,sample,onDraft]);
   const [sheet,open]=useState<Modal>();
   const [day,detail]=useState<number|undefined>(()=>{
-    if(current||!saved||received||preview)return;
+    if(current||received||(!preview&&!saved)||(preview&&!openDate))return;
     const date=openDate??chinaDate();
     const i=regionalDays(plan).findIndex(d=>openStop!==undefined?d.picks.includes(openStop):!!(openDate||openToday)&&d.date===date);
     return i>=0?i:undefined;
