@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {changeSummary} from './regionChoices';
 import {regionalReply} from './regionAgent';
 import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
 import {AssistantAccess} from './AssistantAccess';
-import { RiverScene, ToolGlyph } from './TravelArt';
+import {AtlasSky} from './AtlasSky';
+import {images} from './regionMedia';
+import { ToolGlyph } from './TravelArt';
 import { Image, useWindowDimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { plannerAccess, useAccount, forgetSync } from './account';
 import { z } from 'zod';
@@ -21,8 +24,8 @@ import {looksPrivate} from './privacy';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
 
-export function AIPlanner({ initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
-  initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
+export function AIPlanner({ onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+  onFind:()=>void;initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
   onRegional:(plan:RegionalPreferences)=>void;
   trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
@@ -52,6 +55,7 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onRegional
   const {lines,draft,regional}=session;
   const region=regional?regionalGuide(regional.id).region:undefined;
   const regionDays=regional?regionalDays(regional):[];
+  const changes=regional&&session.previousRegion?changeSummary(session.previousRegion,regional,zh):[];
   const {snapshot:account}=useAccount();
   const active=ready && session.online!==false;
   const itinerary=useMemo(()=>{
@@ -59,9 +63,9 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onRegional
   },[draft,catalog]);
   const title=itinerary ? tripRoute(itinerary.preferences).map(id=>t(cities[id].name)).join(' → ') : '';
   const examples=[
-    copy('4 days in Chengdu for pandas and food','成都四天，想看熊猫和吃美食'),
+    copy('6 days in Yunnan for two adults','两个人去云南玩六天'),
     copy('How can I pay in China?','在中国旅行怎么支付？'),
-    copy('7 days in Beijing, Xi’an and Shanghai','北京、西安、上海七天'),
+    copy('4 days in Chengdu for pandas and food','成都四天，想看熊猫和吃美食'),
   ];
   async function check() {
     if(!endpoint||probe.current)return;
@@ -205,22 +209,21 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onRegional
           {session.online!==false&&(active||connecting)&&<Button mode="plain" onPress={()=>update({...session,online:false})}>{copy('Use offline guides','使用离线向导')}</Button>}
         </Panel>}
         {!regional&&!lines.length && !busy && <View style={{gap:wide?20:14}}>
-          <View style={{minHeight:wide?220:height<740?145:177,justifyContent:'center',padding:wide?28:17,paddingBottom:wide?40:35,borderRadius:23,overflow:'hidden'}}>
-            <RiverScene/>
-            <View style={{width:wide?'55%':'57%',gap:7}}>
-              <T raw kind="heading" style={{fontSize:wide?32:narrow?21:23,lineHeight:wide?39:narrow?26:29,letterSpacing:-.6,color:'#112F57'}}>
-                {copy('Where to next?','下一站去哪？')}
+          <Pressable accessibilityRole="button" accessibilityLabel={copy('Help me choose a route','帮我选路线')} onPress={onFind}
+            style={({pressed})=>[depth.card,{minHeight:wide?282:height<740?198:236,alignItems:'center',paddingHorizontal:15,paddingTop:wide?35:height<740?15:23,
+              paddingBottom:wide?145:height<740?100:118,borderRadius:28,overflow:'hidden',gap:9},pressed&&{opacity:.92}]}>
+            <AtlasSky/>
+            <T raw kind="heading" style={{fontSize:wide?39:narrow?28:33,lineHeight:wide?46:narrow?35:39,letterSpacing:-1,color:'#fff',textAlign:'center'}}>
+              {copy('Where to next?','下一站去哪？')}
+            </T>
+            <View style={[common.row,{gap:6,borderColor:'rgba(255,255,255,.46)',borderWidth:1,paddingVertical:7,paddingHorizontal:14,
+              backgroundColor:'rgba(4,23,68,.35)',borderRadius:25}]}>
+              <T raw kind="label" style={{fontSize:wide?16:14,lineHeight:wide?21:19,color:'#FFF',flexShrink:1,textAlign:'center'}}>
+                {copy('Help me choose a route','帮我选路线')}
               </T>
-              <T raw style={{fontSize:wide?17:15,lineHeight:wide?25:21,color:'#22476C'}}>
-                {active||connecting?copy(wide?'Tell me your dates, pace and must‑sees.':'Share your dates and interests.','说说你的日期和出行偏好。'):
-                  copy('Use saved guides to plan a route offline.','用本地攻略离线规划路线。')}
-              </T>
+              <Icon name="right" color="#fff" size={15}/>
             </View>
-          </View>
-          <Panel>
-            {access}
-            {session.online!==false&&(active||connecting)&&<Button mode="soft" onPress={()=>update({...session,online:false})}>{copy('Use offline guides','使用离线向导')}</Button>}
-          </Panel>
+          </Pressable>
           {trip && <Pressable accessibilityRole="button" onPress={loadTrip} style={({pressed})=>[common.row,depth.card,
             {padding:13,borderRadius:18,backgroundColor:pressed?palette.tint:palette.paper}]}>
             <ToolGlyph icon="trip" tone="blue" size={39}/>
@@ -230,18 +233,27 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onRegional
             </View>
             <Icon name="chevron"/>
           </Pressable>}
-          <T raw kind="card" style={{marginBottom:-4}}>{copy('Try asking','可以这样问')}</T>
+          <View style={[common.row,{justifyContent:'space-between',marginBottom:-7,marginTop:-5,flexWrap:'wrap',gap:0}]}>
+            <T raw kind="card" style={{fontSize:19}}>{copy('Try asking','可以这样问')}</T>
+            {session.online!==false&&(active||connecting)?
+              <Pressable accessibilityRole="button" onPress={()=>update({...session,online:false})}
+                style={({pressed})=>[common.row,{gap:5,minHeight:44},pressed&&{opacity:.6}]}>
+                <Icon name="disconnected" size={15}/><T raw kind="label">{copy('Use offline guides','使用离线向导')}</T>
+              </Pressable>:<View style={[common.row,{minHeight:44,gap:5}]}><Icon name="disconnected" color={palette.success} size={15}/>
+                <T raw kind="label" style={{color:palette.success}}>{copy('Free · No sign-in','免费 · 无需登录')}</T></View>}
+          </View>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
             {examples.map((item,i)=><Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>void send(item)}
               style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
               {i===1?<View style={{width:46,alignItems:'center'}}><ToolGlyph icon="wallet" size={44} tone="teal"/></View>:
-               <Image source={i===0?require('../assets/sights/panda-base.jpg'):require('../assets/sights/great-wall.jpg')} style={{width:46,height:46,borderRadius:13}}/>}
+               <Image source={i===0?images.yn0!.source:require('../assets/sights/panda-base.jpg')} style={{width:46,height:46,borderRadius:13}}/>}
               <View style={[common.row,{flex:1,paddingRight:16,minHeight:wide?80:69,paddingVertical:10},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
                 <T raw style={{flex:1,color:palette.ink,lineHeight:22,fontSize:wide?17:16}}>{item}</T>
-                <Icon name="right" size={16} color={palette.muted}/>
+                <Icon name="external" size={17} color={palette.green}/>
               </View>
             </Pressable>)}
           </Panel>
+
         </View>}
         {lines.map((line,i)=> <View key={i} style={line.role==='user'?styles.user:styles.answer}>
           <T raw selectable style={{color:line.role==='user'?'#FFFFFF':palette.ink,fontSize:16,lineHeight:25}}>{line.content}</T>
@@ -258,14 +270,17 @@ export function AIPlanner({ initialText, consume, onAccount, catalog, onRegional
       {regional&&region&&<View style={styles.draft}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy('Preview regional itinerary','预览地区行程')} disabled={busy}
           onPress={()=>onRegional(regional)} style={[common.row,{minHeight:56,gap:7}]}>
-          <Icon name="map"/>
+          <Image source={images[regional.id+regional.order[0]]!.source} style={{width:45,height:45,borderRadius:13}}/>
           <View style={{flex:1,gap:1}}>
             <T raw kind="label">{zh?region.chinese:region.name} · {regionDays.length}{copy(regionDays.length===1?' day':' days',' 天')}</T>
             <T raw kind="small">{regional.start} · {regional.people}{copy(regional.people===1?' adult':' adults',' 人')}</T>
           </View>
           <T raw kind="label">{copy('View plan','看行程表')}</T><Icon name="chevron" size={15}/>
         </Pressable>
-        {session.previousRegion&&<Button mode="plain" disabled={busy} onPress={()=>{update({...session,regional:session.previousRegion,previousRegion:undefined});setError('')}}>{copy('Undo change','撤销修改')}</Button>}
+        {session.previousRegion&&<View style={[common.row,{justifyContent:'space-between'}]}>
+          <T raw kind="small" style={{flex:1}}>{changes.slice(0,2).join(' · ')}</T>
+          <Button mode="plain" disabled={busy} onPress={()=>{update({...session,regional:session.previousRegion,previousRegion:undefined});setError('')}}>{copy('Undo change','撤销修改')}</Button>
+        </View>}
       </View>}
       {itinerary && <View style={styles.draft}>
         <Pressable accessibilityRole="button" disabled={busy} onPress={openPlan} style={[common.row,{minHeight:48}]}>
@@ -351,5 +366,5 @@ const styles=StyleSheet.create({
   user:{maxWidth:'87%',alignSelf:'flex-end',backgroundColor:palette.green,padding:13,borderRadius:18,borderBottomRightRadius:5},
   answer:{alignSelf:'flex-start',paddingVertical:6,paddingHorizontal:4},
   composer:{...depth.card,flexDirection:'row',alignItems:'flex-end',gap:6,padding:7,borderWidth:1,borderRadius:29,borderColor:'#D5E1F0',backgroundColor:palette.paper},
-  draft:{borderWidth:1,borderColor:'#CDDDF4',borderRadius:16,paddingHorizontal:12,paddingVertical:6,marginBottom:9,backgroundColor:'#EFF5FF'},
+  draft:{...depth.card,borderWidth:1,borderColor:'#D9E7F7',borderRadius:22,paddingHorizontal:12,paddingVertical:7,marginBottom:9,backgroundColor:'#FFFFFF'},
 });

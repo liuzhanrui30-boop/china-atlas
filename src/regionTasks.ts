@@ -3,7 +3,7 @@ import {sources} from './catalog';
 import {nextDate} from './planner';
 import type {Language} from './language';
 import {rideNote,transferList} from './regionArrival';
-import {baseName,localCurrency,regionalDays,regionalGuide,regionalStays,trainsFor,travelRules,visitName,type RegionalPreferences} from './regionPlan';
+import {baseName,localCurrency,regionalDays,regionalGuide,regionalStays,trainsFor,travelRules,visitName,type RegionalPreferences,type RegionalStay} from './regionPlan';
 
 export type RegionTask={
   id:string;
@@ -13,8 +13,16 @@ export type RegionTask={
   url?:string;
   label?:string;
   pick?:number;
-  stays?:true;
+  checkIn?:string;
 };
+
+export function bookingId(p:RegionalPreferences,s:RegionalStay){
+  return ['rooms',p.id,s.base,s.checkIn,s.checkOut,p.people].join('-');
+}
+
+function taskScope(p:RegionalPreferences,end:string){
+  return [p.start,end,p.order.join(''),p.people,p.edges,p.extra.join(''),p.relaxed?1:0].join('-');
+}
 
 export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
   const t=(en:string,zh:string)=>lang==='zh'?zh:en;
@@ -25,7 +33,7 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
   const tasks:RegionTask[]=[];
   const start=p.start;
   const end=days.at(-1)!.date;
-  const scope=[start,end,p.order.join(''),p.people,p.edges,p.extra.join(''),p.relaxed?1:0].join('-');
+  const scope=taskScope(p,end);
   // Suggested planning dates, never inferred release windows.
   if(p.id==='xz')tasks.push({
     id:'permit-'+scope,due:nextDate(start,-60),name:t('Confirm the tour and permits first','先确认旅行社与入藏手续'),
@@ -39,12 +47,15 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
     url:entry.entry,label:t(entry.authority,'查看官方入境要求'),
   });
   const stays=regionalStays(days);
-  if(stays.length)tasks.push({
-    id:'rooms-'+scope+p.budget,due:nextDate(start,-21),stays:true,
-    name:p.id==='xz'?t('Confirm hotels with your operator','向旅行社确认住宿'):t('Reserve each overnight stay','按晚确认住宿'),
-    detail:stays.map(s=>baseName(data.bases[s.base]!,lang)+' × '+s.nights+t(s.nights===1?' night':' nights',' 晚')).join(' · ')+
-      t('. Ask for the address and drop-off point in Chinese.','。请住宿方提供中文地址与下车点。'),
-  });
+  for(const stay of stays){
+    const name=baseName(data.bases[stay.base]!,lang);
+    tasks.push({
+      id:bookingId(p,stay),due:nextDate(stay.checkIn,-21),checkIn:stay.checkIn,
+      name:(p.id==='xz'?t('Confirm hotel with operator','向旅行社确认酒店'):t('Book a stay','预订住宿'))+' · '+name,
+      detail:stay.checkIn+' → '+stay.checkOut+' · '+stay.nights+t(stay.nights===1?' night':' nights',' 晚')+
+        t('. Ask for the address and drop-off point in Chinese.','。请住宿方提供中文地址与下车点。'),
+    });
+  }
   const legs=transferList(p,lang);
   const checkRail=!!legs.length||p.order.some(i=>stops[i]!.mode==='k');
   tasks.push({
@@ -91,5 +102,8 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
 
 export function completedFor(p:RegionalPreferences,done:readonly string[]){
   const current=regionalTasks(p).map(t=>t.id);
-  return current.filter(id=>done.includes(id));
+  // In 0.5 a single check confirmed every night. Only expand an exact match.
+  const legacy=done.some(id=>id.startsWith('rooms-20'))&&
+    done.includes('rooms-'+taskScope(p,regionalDays(p).at(-1)!.date)+p.budget);
+  return current.filter(id=>done.includes(id)||legacy&&id.startsWith('rooms-'));
 }

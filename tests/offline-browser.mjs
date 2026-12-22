@@ -12,12 +12,17 @@ const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'te
 const manifest=JSON.parse(readFileSync(resolve(dir,'offline-photos.json'),'utf8'));
 const area=id=>manifest.photos.filter(x=>x.stop?.startsWith(id));
 assert.equal(new Set(manifest.photos.map(x=>x.stop).filter(Boolean)).size,136);
-let requests=0,missing=false;
+let requests=0,missing=false,slow=false,stalls=0;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1');
   let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
   if(!pathname.startsWith(root)||(!file.startsWith(dir+sep)&&file!==dir)||!existsSync(file)){res.writeHead(404);return res.end()}
   if(statSync(file).isDirectory())file=resolve(file,'index.html');
+  if(slow&&pathname===root+'journey/yn/'){
+    stalls++;
+    const timer=setTimeout(()=>res.end('Delayed page'),9000);
+    res.on('close',()=>clearTimeout(timer));return;
+  }
   if(missing&&pathname===root+'journey/yn/'){res.writeHead(503);return res.end()}
   if(pathname===area('ah')[0].path&&requests++===0){res.writeHead(503);return res.end()}
   const buf=readFileSync(file);
@@ -62,6 +67,10 @@ try{
   const local='示例酒店 · Test 512';
   await p.getByLabel('Hotel name and address in Chinese').fill(local);
   await click('Save hotel address');await has(local);
+  slow=true;const before=Date.now();
+  await open('journey/yn/');await has('View trips');
+  assert.ok(stalls>0&&Date.now()-before<6500,'Slow network must not block a cached trip');
+  slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
   await open('journey/yn/');await tab('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
@@ -83,7 +92,7 @@ try{
   await p.context().setOffline(false);missing=false;
   await save('yn');assert.equal(await count('js'),4);
   assert.deepEqual(errors,[]);
-  console.log('PASS · 136 photo references, merged retries, regional cache, 503 and offline recovery, private hotel, directions card, HTML + calendar, selective cleanup');
+  console.log('PASS · 136 photo references, merged retries, regional cache, stalled network, 503 and offline recovery, private hotel, directions card, HTML + calendar, selective cleanup');
 }finally{
   await browser.close();server.closeAllConnections();server.close();
 }

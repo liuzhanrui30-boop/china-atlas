@@ -120,12 +120,19 @@ export function seasonalWarning(template:RouteTemplate,trip:Trip,zh:boolean){
   if(template.cover==='saint-sophia'&&!trip.days.some(d=>d.stops.includes('ice-snow-world')))
     return zh?'本次日期未排入冰雪大世界。若专程看冰雪，请先查当季公告再选日期。':'The ice park is outside this plan. Check the seasonal opening notice before choosing dates for the ice displays.';
 }
+// A dated preview should never advertise an attraction that was left out.
+export function scheduledCover(template:RouteTemplate,trip:Trip){
+  const stops=trip.days.flatMap(d=>d.stops);
+  const desired=template.cover==='palace'?['great-wall','palace']:[template.cover];
+  return desired.find(id=>stops.includes(id))??stops[0]??null;
+}
+
 export function previewRoute(template:RouteTemplate,catalog:Place[],values:Partial<Pick<Preferences,'start'|'people'|'budget'>>={}){
   const preferences={...templatePreferences(template),...values};
   const trip=buildTrip(preferences,catalog);
   const estimate=estimateTrip(trip,catalog);
   const bases=staysFor(trip.days);
   const legs=trip.days.flatMap(d=>d.rail?[d.rail]:[]);
-  return {template,trip,estimate,bases,legs};
+  return {template,trip,estimate,bases,legs,cover:scheduledCover(template,trip)};
 }
 export type RoutePreview=ReturnType<typeof previewRoute>;

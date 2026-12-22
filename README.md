@@ -2,7 +2,14 @@
 
 [Open the map](https://liuzhanrui30-boop.github.io/china-atlas/) · [Plan a trip](https://liuzhanrui30-boop.github.io/china-atlas/plan/) · [Travel tools](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) · [Help](https://liuzhanrui30-boop.github.io/china-atlas/support/) · [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/)
 
-**Public preview 0.5.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
+**Public preview 0.6.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
+
+## Try the new trip flow
+
+1. Swipe the featured trip on the map or choose [Assistant](https://liuzhanrui30-boop.github.io/china-atlas/assistant/) → **Help me choose a route**. Pick a theme, date, maximum duration and party size. The shortlist shows up to three dated itineraries. A CNY group ceiling excludes partial estimates, other currencies and estimates above the ceiling. Getting to and from the route costs extra.
+2. Ask for “6 days in Yunnan for two adults” or open [the Yunnan route](https://liuzhanrui30-boop.github.io/china-atlas/journey/yn/). Review each transfer and the check-in and check-out dates. Changes to saved plans show the affected nights and tasks before replacement. Addresses belong to one exact stay and remain on the device.
+3. Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) during the trip to see the current day in China. In Toolkit, choose Taxi. Tap the card to show the address when there is a single matching hotel. Other pocket cards work without a data connection.
+4. To read a Chinese sign, go to Toolkit → Translation → Menus & signs. Review one resized photo, then confirm before sending it to the hosted service and DeepSeek. Keep faces, payment codes, passports and private details out of the frame. For allergy and safety decisions, verify with a person.
 
 ## From the map to the next stop
 
@@ -49,6 +56,10 @@ pnpm test:offline
 On systems without Edge use `pnpm exec playwright install chromium` and leave `ATLAS_BROWSER` unset. [The browser suite](tests/browser.mjs) simulates the hosted origin with the local output, blocks writes and takes screenshots in `dist/checks` at four sizes. The regional suite exercises the 34 journeys at three widths. The team suite uses two browser contexts and an isolated database. The offline suite installs the worker in a local secure context, simulates downtime and checks recovery. Run a separate live smoke test after publishing. Copy only `dist/github-pages` into the Pages checkout, retaining the previous hashed assets during rollout. Never copy a workspace or credentials into a public web root.
 
 The bundled defaults in [publicConfig.json](src/publicConfig.json) point to this project. Forks should change them and the origin allowlist before distribution. Keep secrets server-side. The preview is subject to [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Move the paid service to suitable hosting first.
+
+### Photo translation
+
+The hosted `POST /api/sign` endpoint takes one re-encoded JPEG and a target language. It accepts no remote URL. The gateway serves at most ten line pairs and does not save photos to its database or media store. Plan for three photo requests per network address per UTC day and shared provider limits. Use `EXPO_PUBLIC_SIGN_URL` to override the public HTTPS endpoint. Test with a public sign containing no personal data. Failure or cancellation leaves text and offline phrases available.
 
 ### DeepSeek travel agent
 The Assistant keeps a short chat in memory. A new chat or reload clears the thread. With consent, the gateway receives the latest message, up to ten previous messages and the structured draft. Choose “Start from my trip” or “Ask about this trip” to discuss the current city or regional route. The projection omits stored hotel addresses, notes, visited stops and checklists. Assistant day tips are part of the draft. Only saving adds a new trip. Ordinary questions leave the current draft alone.

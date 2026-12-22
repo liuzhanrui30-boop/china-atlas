@@ -4,6 +4,8 @@ import {type RegionalPreferences,areaName,baseName,dayLabel,regionalDays,regiona
 import {rideNote,routeHubs,transferList} from './regionArrival';
 import {regionalTasks} from './regionTasks';
 import {money,regionEstimate} from './regionBudget';
+import {normalize} from './sightNames';
+import {adviceOnly,groupEdit,groupSize,extraNightRequest,priceRequest} from './requestRules';
 
 // Suggestions are copies. A model or an offline shortcut cannot mutate a saved trip.
 export function extendRegion(p:RegionalPreferences,afterDay?:number){
@@ -38,6 +40,48 @@ export function regionalReview(p:RegionalPreferences,lang:Language){
   };
 }
 
+function overnightTarget(q:string,p:RegionalPreferences){
+  const data=regionalGuide(p.id).data;
+  const dayNumber=q.match(/(?:after day |第)(\d{1,2})(?:天后)?/i)?.[1];
+  const days=regionalDays(p),query=normalize(q);
+  const choices=data.bases.map((b,i)=>({b,i})).filter(({b})=>
+    [b.en,b.zh].some(n=>query.includes(normalize(n))));
+  if(!choices.length&&!dayNumber&&/\b(?:night|day) in \S|在.+多住/i.test(q))return;
+  const valid=days.map((d,i)=>({d,i})).filter(({d,i})=>d.kind==='visit'&&
+    !p.extra.includes(d.picks.at(-1)!)&&(!dayNumber||i===Number(dayNumber)-1)&&
+    (!choices.length||choices.some(c=>d.end===c.i)));
+  if(new Set(valid.map(v=>v.d.end)).size===1)return valid.at(-1);
+}
+
+export function regionalComparison(q:string,p:RegionalPreferences,lang:Language){
+  if(!priceRequest(q))return;
+  const t=(en:string,zh:string)=>lang==='zh'?zh:en;
+  const party=groupSize(q),extra=extraNightRequest(q);
+  if(!extra&&(party===undefined||party===p.people))return;
+  if(party!==undefined&&(party<1||party>20))return t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。');
+  const data=regionalGuide(p.id).data;
+  const current=regionEstimate(p);
+  if(current.requiresQuote)return t(data.tip,data.tipZh);
+  let preview=party?{...p,people:party}:p;
+  let where='';
+  if(extra){
+    const target=overnightTarget(q,p);
+    if(!target)
+      return t('Which visit day should the extra night follow? Your plan is unchanged.',
+        '想比较在哪个游览日后多住一晚的费用？原行程不变。');
+    preview=extendRegion(preview,target.i+1)!;
+    where=baseName(data.bases[target.d.end]!,lang);
+  }
+  const estimate=regionEstimate(preview);
+  return [
+    t('Current group estimate','当前全组预估')+' · '+money(current.currency,current.total),
+    t('For '+preview.people+' traveler'+(preview.people===1?'':'s'),preview.people+' 人')+
+      (extra?t(', one more night in '+where,'，在'+where+'多住一晚'):'')+' · '+money(estimate.currency,estimate.total),
+    t('Comparison only. Your trip has not changed. Travel here and back is extra.',
+      '仅供比较，原行程不变。抵达和离开当地的大交通另计。'),
+  ].join('\n');
+}
+
 export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
   const zh=lang==='zh',q=text.trim().normalize('NFKC');
   const t=(en:string,cn:string)=>zh?cn:en;
@@ -47,18 +91,25 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
       return {content:t('Use a future date, 1–20 adults, or a visit day without a free day already attached. Your plan is unchanged.',
         '请选择有效的未来日期、1 至 20 位成人，或尚未添加自由日的游览日。行程保持原样。')};
     }
+    if(visitIssues(next).some(i=>i.season)&&(next.start!==p.start||!visitIssues(p).some(i=>i.season)))return {content:t(
+      'Your dates conflict with a seasonal stop. Check opening dates before changing this draft.',
+      '所选日期与季节性景点冲突，请核实开放时间。原草案未变。')};
     const update=regionalReview(next,lang),n=update.schedule.length;
     const warning=update.possibleClosures.length?t(' Check possible closures at ',' 请核对可能闭馆的景点 ')+update.possibleClosures.join(' · '):'';
     return {regional:next,content:t('Updated draft · '+n+(n===1?' day':' days')+' · '+next.people+(next.people===1?' traveler':' travelers')+'. Review dates before saving.',
       '已更新草案 · '+n+' 天 · '+next.people+' 人。保存前请核对日期。')+warning};
   };
   // Only unambiguous edit requests can change a draft while offline.
-  const pair=/^(?:(?:change to|set to|make it|for) )?two (?:people|travel(?:l)?ers?|adults?)[.!]?$/i.test(q)||/^(?:改成|改为|换成|设为)?(?:两|二)(?:个?人|位成人)[。！]?$/.test(q);
-  if(pair)return changed({...p,people:2});
-  const people=q.match(/^(?:(?:change|set|switch)(?: the (?:group|party))? (?:to )?|(?:make it |for )|改成|改为|换成|设为)?(\d{1,3})\s*(?:people|persons?|travel(?:l)?ers?|adults?|位?成人|个?人)[.。！!]?$/i);
-  if(people)return changed({...p,people:Number(people[1])});
+  const people=groupEdit(q);
+  if(people!==undefined)return changed({...p,people});
   const start=q.match(/^(?:start (?:on )?|arrive (?:on )?|出发日改为|改为|从)(20\d\d-\d\d-\d\d)(?:开始|出发)?[.。！!]?$/i);
   if(start)return changed({...p,start:start[1]!});
+  if(!adviceOnly(q)&&extraNightRequest(q)&&/^(?:(?:please )?(?:add|spend|stay|extend)|(?:请|帮我)?在.+多住)/iu.test(q)){
+    const target=overnightTarget(q,p);
+    if(!target)return {content:t('Choose a base or a visit day. Try “Add a night after day 2”. Your trip is unchanged.',
+      '请指定住宿地点或游览日，例如“第2天后加一晚”。行程保持原样。')};
+    return changed(extendRegion(p,target.i+1));
+  }
   const more=q.match(/^(?:add (?:an? |one |1 )?(?:extra |free |more )?(?:day|night)(?: after day (\d{1,2}))?|(?:第(\d{1,2})天后)?(?:加一天|加一晚|多留一天|多住一晚|加一天自由活动))[.。！!]?$/i);
   if(more)return changed(extendRegion(p,more[1]||more[2]?Number(more[1]||more[2]):undefined));
   if(/^(?:more relaxed|one per day|slow down|放慢节奏|每天一站)[.。！!]?$/i.test(q))return changed({...p,relaxed:true});
@@ -68,7 +119,9 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
   if(/first three|prepare|before (?:we |i )?(?:go|leave)|checklist|three things|行前|三件事|要准备/i.test(q)){
     return {content:[r.caution,...r.suggestedChecks.slice(0,3)].join('\n')};
   }
-  if(/how much|cost|estimate|price|budget|多少钱|费用|预算/i.test(q)){
+  if(priceRequest(q)||/budget|预算/i.test(q)){
+    const comparison=regionalComparison(q,p,lang);
+    if(comparison)return {content:comparison};
     const cost=regionEstimate(p);
     return {content:cost.requiresQuote?r.caution:[r.estimatedGroup,...cost.breakdown.map(x=>(zh?toChinese(x.name):x.name)+' · '+money(cost.currency,x.band)),
       t('Estimate only. Travel here and back, visas, insurance and shopping are extra.','仅供估算。不含抵达与离开当地、签证、保险及购物。')].join('\n')};

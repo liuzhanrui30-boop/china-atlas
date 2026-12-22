@@ -15,6 +15,7 @@ try {
     const p=await browser.newPage({viewport:{width,height},hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
+    let signRequests=0;
     let resumeStatus,failPhoto=true;
     const photoId='11111111-1111-4111-8111-111111111111';
     const gallery=settings.cloud+'/public/media';
@@ -23,6 +24,16 @@ try {
     p.on('pageerror',e=>failures.push(e.message));
     await p.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url());
+      if(url.href===settings.cloud+'/api/sign'){
+        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
+        if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+        const body=request.postDataJSON();
+        assert.deepEqual(Object.keys(body).sort(),['jpeg','language']);
+        assert.ok(body.jpeg.startsWith('/9j/')&&body.jpeg.length<=600000);
+        assert.equal(body.language,'en');
+        signRequests++;
+        return route.fulfill({headers,json:{items:[{original:'地铁入口',translated:'Metro entrance'}]}});
+      }
       if(request.method()!=='GET'){writes.push(url.pathname);return route.abort()}
       if(url.href===settings.cloud+'/api/plan/status'){await statusGate;return route.fulfill({
         json:{enabled:true,accountRequired:true},headers:{'Access-Control-Allow-Origin':'*'}
@@ -54,6 +65,20 @@ try {
     };
     await go('');await has('Classic China');await shot('map');
     assert.equal(await p.locator('path[role=button]').count(),34);
+    if(width<500){
+      const photo=control('View guide · Classic China');
+      const box=await photo.boundingBox();
+      assert.ok(box);
+      if(width===320)await p.emulateMedia({reducedMotion:'reduce'});
+      const session=await p.context().newCDPSession(p);
+      for(let i=0;i<=9;i++){
+        await session.send('Input.dispatchTouchEvent',{type:i===0?'touchStart':i===9?'touchEnd':'touchMove',
+          touchPoints:i===9?[]:[{x:Math.round(box.x+box.width*.56-i*14),y:Math.round(box.y+box.height*.57)}]});
+      }
+      await session.detach();await has('Gardens of Jiangnan');assert.equal(p.url(),root);
+      await p.waitForTimeout(380);await click('Previous route');await has('Classic China');
+      await photo.click();await has('Plan this route');await click('Back');await has('Classic China');
+    }
     await click('Compare routes');
     await has('Pick a second route to compare');await click('Compare with A');
     await has('Plan B');await shot('compare');
@@ -79,8 +104,53 @@ try {
     resumeStatus();await has('Create account or sign in');
     await p.getByText(/Up to 20 free model calls/).first().waitFor();
     await click('Close');await shot('assistant');
-    await tab('Toolkit');await has('On the go');await shot('toolkit');
-    await click(/^Translation/);await click('Transport');await click(/Please take me to this address/);
+    await click('Help me choose a route');
+    await click('Nature');await click('One more traveler');
+    await control('Stay in one hotel','checkbox').click();await shot('finder');
+    await click('Find my route');await has('Your shortlist');await shot('shortlist');
+    const picks=await p.getByRole('button',{name:/^See plan/}).count();
+    assert.ok(picks>=1&&picks<=3);
+    await click('Edit');await click(/^Budget/);
+    const cap=p.getByLabel('Group maximum in CNY');
+    await cap.fill('1');await click('Find my route');await has('No exact match');
+    await click('Adjust preferences');await cap.fill('0');assert.ok(await control('Find my route').isDisabled());
+    await click('Close');
+    await click('Use offline guides');
+    await click('6 days in Yunnan for two adults');
+    await control('Preview regional itinerary').waitFor();
+    await has('View plan');await shot('offline-draft');
+    await click('Preview regional itinerary');
+    await p.getByText(/2 travelers/).first().waitFor();
+    await tab('Stays');
+    const booking=p.getByRole('checkbox',{name:/^Confirm stay/}).first();
+    await booking.click();assert.equal(await booking.getAttribute('aria-checked'),'true');
+    await tab('Prepare');
+    assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
+    await click('Save to Trips');await has('View trips');
+    await p.reload();await tab('Prepare');
+    assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
+    await go('toolkit/');await has('On the go');await shot('toolkit');
+    for(const [label,en,cn] of [
+      ['Restroom','Where is the restroom?','请问洗手间在哪里？'],
+      ['Cash','Can I pay in cash?','请问可以付现金吗？'],
+      ['Taxi','Please take me to this address.','请带我去这个地址。'],
+      ['Metro','Where is the metro entrance?','地铁入口在哪里？']
+    ]){
+      await click(label);await click(en);await has('Copy Chinese');await has(cn);await click('Close');
+    }
+    await click(/^Translation/);await click('Menus & signs');
+    const choosePhoto=async()=>{
+      const file=p.waitForEvent('filechooser');
+      await click('Choose photo');
+      await (await file).setFiles(resolve('assets/sights/army.jpg'));
+      await has('Send photo to DeepSeek');
+    };
+    await choosePhoto();await click('Remove photo');await choosePhoto();assert.equal(signRequests,0);
+    await click('Send photo to DeepSeek');await has('Metro entrance');assert.equal(signRequests,1);
+    await click(/地铁入口/);await has('Show in Chinese');
+    await p.getByRole('button',{name:'Close',exact:true}).last().click();
+    await p.getByRole('button',{name:'Close',exact:true}).last().click();
+    await click('Transport');await click(/Please take me to this address/);
     await has('请带我去这个地址。');await shot('driver');
     await click(/Reply in Chinese/);
     const input=p.getByLabel('Text to translate');
@@ -121,6 +191,6 @@ try {
     await click('不限星级搜全城');await has('恢复推荐区域');await shot('stay');
     assert.deepEqual(failures,[]);assert.deepEqual(writes,[]);
     await p.close();
-    console.log('PASS '+width+'px • map, comparison, saved trip, checklist, calendar, assistant consent, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
+    console.log('PASS '+width+'px • map, swipe, finder, photo consent, comparison, saved trip, checklist, calendar, assistant consent and offline draft, split stays, bilingual cards, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
   }
 } finally {await browser.close()}

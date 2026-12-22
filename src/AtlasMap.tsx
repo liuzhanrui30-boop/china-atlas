@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as WebPointer } from 'react';
 import { Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {MapWater} from './MapWater';
 import Svg, { G, Path } from 'react-native-svg';
 import geography from '../assets/map.json';
 import { classicCities, cities, type CityId } from './catalog';
 import { useLanguage, useTranslate } from './language';
 import { cityPoint } from './mapCities';
+import {useReducedMotion} from './useReducedMotion';
 import { fit, focusAreas, limit, markerLayout, national, routeBounds, type Box } from './mapLayout';
 import { tripRoute, type Trip } from './planner';
 import { regions } from './regions';
@@ -47,6 +49,8 @@ type Props = {
 export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlightCity, preview, height, insetRight = 0, onSearch}: Props) {
   const t = useTranslate();
   const zh = useLanguage() === 'zh';
+  const reduce=useReducedMotion();
+  const lastRoute=useRef<string>('');
   const web = Platform.OS === 'web';
   const {height: screenHeight, fontScale} = useWindowDimensions();
   const mobile = compact && !!onSearch;
@@ -98,9 +102,11 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
     stopAnimation();
     const bounds = routeBounds(route.map(cityPoint));
     const regional = !!trip || route.length > 1 && Math.max(bounds[2],bounds[3]) < 148;
-    setView(regional ? bounds : national);
-    setArea(regional ? 'Route' : 'All China');
-    setHovered(undefined);
+    const box=regional?bounds:national;
+    const label=regional?'Route':'All China';
+    if(lastRoute.current&&lastRoute.current!==routeKey&&size.width&&size.height)focus({box,label});
+    else{setView(box);setArea(label);setHovered(undefined);}
+    lastRoute.current=routeKey;
   }, [routeKey,!!trip]);
   useEffect(()=>{
     if(!focusRequest||!trip||!size.width)return;
@@ -166,8 +172,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
     setShowRegions(false);
     setArea(target.label);
     setHovered(undefined);
-    if (typeof requestAnimationFrame !== 'function' || (web && typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) {
+    if (typeof requestAnimationFrame !== 'function' || reduce) {
       setView(target.box);
       return;
     }
@@ -220,6 +225,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
   }
 
   const small = size.width < 550;
+  const tight=size.width/fontScale<347;
+  const compactActions=size.width/fontScale<276;
   const controlRight = size.width - (mobile ? 59 : 62);
   const labels = markerLayout(box, size.width, size.height, route, t, [
     {x: 0, y: size.height - (mobile ? 14 : 55), w: 240, h: 65},
@@ -233,7 +240,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
     {factor > 0 && <Image pointerEvents="none" source={terrain} resizeMode="stretch"
       style={{position:'absolute',width:1390*scale,height:856*scale,left:(-334-originX)*scale,top:(-228-originY)*scale}} />}
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={box.join(' ')} preserveAspectRatio={size.width ? 'none' : 'xMidYMid meet'}>
-      <G stroke="rgba(255,255,255,.54)" strokeWidth={.8/scale} strokeLinejoin="round">
+      <G stroke="rgba(255,255,255,.91)" strokeWidth={(scale<1?1.07:1.52)/scale} strokeLinejoin="round">
         {Object.entries(geography.regions).map(([id,shape]) => {
           const label = regions.find(item=>item.id === id)?.name;
           const fill = hovered === id ? 'rgba(9,106,213,.20)' : 'rgba(255,255,255,.002)';
@@ -246,6 +253,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
           return <Path key={id} d={shape} fill={fill} onPress={()=>onRegion(id)} accessibilityLabel={label && t(label)}/>;
         })}
       </G>
+      <MapWater scale={scale}/>
       {route.length > 1 && [paper,accent].map((stroke,i)=><Path key={stroke} d={activePath} pointerEvents="none"
         fill="none" stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale} strokeLinecap="round" strokeLinejoin="round"/>)}
     </Svg>
@@ -304,12 +312,12 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
       <Control icon="minus" label="Zoom out" action={()=>zoom(1/.65)} disabled={!zoomed}/>
     </View>
     <View style={[styles.controlRow,{bottom:mobile?25:23,left:mobile||trip?12:24}]}>
-      <Pressable accessibilityRole="button" style={[styles.pill,!!trip&&{paddingHorizontal:10}]} onPress={()=>setShowRegions(true)}>
+      <Pressable accessibilityRole="button" style={[styles.pill,(!!trip||tight)&&{paddingHorizontal:tight?9:10,gap:4}]} onPress={()=>setShowRegions(true)}>
         <Icon name="layers" size={18} color={palette.ink}/><T kind="label" style={styles.actionText}>Regions</T>
       </Pressable>
-      <Pressable accessibilityRole="button" style={[styles.pill,!!trip&&{paddingHorizontal:10}]} onPress={trip?()=>focus({label:'Route',box:routeBounds(route.map(cityPoint))}):zoomed || !area ? reset : ()=>focus({label:'Route',box:routeBounds(route.map(cityPoint))})}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t(!trip&&(zoomed||!area)?'Reset':'Fit route')} style={[styles.pill,(!!trip||tight)&&{paddingHorizontal:tight?9:10,gap:4}]} onPress={trip?()=>focus({label:'Route',box:routeBounds(route.map(cityPoint))}):zoomed || !area ? reset : ()=>focus({label:'Route',box:routeBounds(route.map(cityPoint))})}>
         <Icon name={!trip&&(zoomed||!area)?'reset':'route'} size={18}/>
-        <T kind="label" style={{fontSize:14}}>{!trip&&(zoomed||!area)?'Reset':'Fit route'}</T>
+        {!compactActions&&<T kind="label" style={{fontSize:14}}>{!trip&&(zoomed||!area)?'Reset':'Fit route'}</T>}
       </Pressable>
     </View>
     <View pointerEvents="none" style={[styles.attribution,{right:insetRight+13,bottom:mobile?8:5}]}><T raw kind="small" style={{fontSize:10,lineHeight:12,color:'#395568'}}>Natural Earth</T></View>
@@ -343,7 +351,7 @@ const styles = StyleSheet.create({
   halo: {textShadowColor:'rgba(255,255,255,.98)',textShadowRadius:3,textShadowOffset:{width:0,height:1}},
   search: {position:'absolute',...depth.glass,...depth.float,flexDirection:'row',alignItems:'center',gap:11,minHeight:49,borderRadius:27,paddingHorizontal:16},
   controlRow: {position:'absolute',flexDirection:'row',gap:8,alignItems:'center'},
-  pill: {...depth.glass,...depth.float,flexDirection:'row',alignItems:'center',gap:7,borderRadius:26,minHeight:44,paddingHorizontal:14},
+  pill: {...depth.glass,...depth.float,flexDirection:'row',alignItems:'center',gap:7,borderRadius:26,minHeight:44,paddingHorizontal:14,minWidth:44,justifyContent:'center'},
   separator: {height:1,backgroundColor:palette.separator,marginHorizontal:9},
   controls: {position:'absolute',...depth.glass,...depth.float,alignItems:'center',borderRadius:23,overflow:'hidden'},
   control:{height:44,width:44,alignItems:'center',justifyContent:'center'},

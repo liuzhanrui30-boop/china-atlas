@@ -1,3 +1,5 @@
+import {normalize} from './sightNames';
+import {extraNightRequest,groupSize,priceRequest} from './requestRules';
 import {cities,type Place} from './catalog';
 import {makePlan,tripSpec,type PlanSpec} from './agent';
 import {rangeCny,estimateTrip} from './estimate';
@@ -43,6 +45,42 @@ export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Lang
   });
   if(!legs.length)return t(cities[trip.preferences.arrival].transport);
   return [zh?'以下为查票参考。请在 12306 查车次，并以票面站名和时刻为准。':'Search examples only. Check China Railway 12306 and use the stations and times on your ticket.',...legs].join('\n\n');
+}
+
+export function requestedStay(trip:Trip,query:string){
+  const blocks=staysFor(trip.days);
+  const q=normalize(query);
+  const matches=blocks.map((b,i)=>({id:b.city,i})).filter(b=>
+    [cities[b.id].name,cities[b.id].chinese,b.id].some(key=>q.includes(normalize(key))));
+  return matches.length===1?matches[0]!.i:blocks.length===1?0:undefined;
+}
+
+export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Language){
+  if(!priceRequest(q))return;
+  const extra=extraNightRequest(q),people=groupSize(q);
+  if(!extra&&(people===undefined||people===(spec.people??1)))return;
+  const t=(en:string,zh:string)=>lang==='zh'?zh:en;
+  if(people!==undefined&&(people<1||people>20))return t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。');
+  const current=makePlan(spec,catalog);
+  const block=requestedStay(current,q);
+  if(extra&&block===undefined)return t('Which stay should I price for one more night? Your plan is unchanged.','想比较在哪一站多住一晚的费用？原行程不变。');
+  const a=estimateTrip(current,catalog);
+  try{
+    const preview=extra?makePlan(addNight(spec,block!,catalog),catalog):current;
+    const b=estimateTrip(preview,catalog,{people});
+    const city=extra?cities[staysFor(current.days)[block!]!.city]:undefined;
+    const base=city?t(city.name,city.chinese):'';
+    return [
+      t('Current group estimate','当前全组预估')+' · '+rangeCny(a.total)+' CNY',
+      t('For '+b.people+' traveler'+(b.people===1?'':'s'),b.people+' 人')+
+        (extra?t(', one more night in '+base,'，在'+base+'多住一晚'):'')+' · '+rangeCny(b.total)+' CNY',
+      t('Comparison only. Your trip is unchanged. Flights to China, shopping and private expenses are extra.',
+        '仅供比较，原行程不变。赴华航班、购物及个人开支另计。'),
+    ].join('\n');
+  }catch{
+    return t('I could not fit another night with those dates and stops. Your plan is unchanged.',
+      '现有日期和景点组合无法再加一晚。原行程不变。');
+  }
 }
 
 // Insert an unbooked day before leaving a selected city. Keep explicit stop sets,

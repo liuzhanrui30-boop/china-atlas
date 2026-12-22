@@ -31,7 +31,9 @@ export function sightsInText(text: string, catalog: Place[]) {
 
 export function splitRequests(text: string) {
   const negative: string[] = [];
-  const positive = text.replace(/(?:\b(?:skip|avoid|no|without|exclude|don['’]?t want(?: to (?:see|visit))?)\b|不去|不要|避开|跳过|不想去)[^,;，。；.!！\n]*?(?=[,;，。；.!！\n]|\b(?:but|instead|then|include)\b|但是|改去|想去|$)/giu,
+  const normalized=text.replace(/\b(?:do not|don['’]?t)\s+(?:miss|skip|exclude|leave out)\b|不要错过|别错过|不可错过/giu,' include ')
+    .replace(/\b(?:do not|don['’]?t)\s+(?:add|include|visit|go to)\b|不要安排|不想看|不包括/giu,' skip ');
+  const positive = normalized.replace(/(?:\b(?:skip|avoid|no|without|exclude|excluding|leave out|don['’]?t want(?: to (?:see|visit))?)\b|不去|不要|避开|跳过|不想去)[^,;，。；.!！\n]*?(?=[,;，。；.!！\n]|\b(?:but|instead|then|include)\b|但是|改去|想去|$)/giu,
     value => { negative.push(value); return ' '; });
   return { positive, negative };
 }

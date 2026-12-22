@@ -42,14 +42,18 @@ self.addEventListener('fetch', event=>{
   if(request.method!=='GET'||url.origin!==self.location.origin||!path.startsWith(root))return;
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
-      let response;
-      try {
-        response=await fetch(request);
-        if(!temporary.has(response.status))return response;
-      } catch {}
-      const cache=await caches.open(key);
       const page=path.replace(/index\.html$/,'').replace(/\/?$/,'/');
-      return await cache.match(coreSet.has(page)?page:root) || response || Response.error();
+      // A stalled connection is common on arrival. Only abandon a slow request
+      // if we already have a public shell, never an API response or user data.
+      const cached=await caches.open(key).then(cache=>cache.match(coreSet.has(page)?page:root)).catch(()=>undefined);
+      if(!cached)return fetch(request);
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),2500);
+      try {
+        const response=await fetch(request,{signal:controller.signal});
+        return temporary.has(response.status)?cached:response;
+      } catch {return cached}
+      finally {clearTimeout(timeout)}
     })());
     return;
   }

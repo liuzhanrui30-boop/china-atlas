@@ -105,3 +105,34 @@ test('HTTP gateway rejects invalid body and counts actual model requests, includ
     assert.equal(calls,2);
   }finally{server.close();db.close();}
 });
+
+test('the gateway keeps a named must-see and filters accidental itinerary edits on price questions',async()=>{
+  const missing={...plan,mustSee:[]};
+  let round=0;
+  const generated=await runAgent({...ask,messages:[{role:'user',content:'Plan four days in Chengdu for two adults. Include the Giant Panda Base.'}]},{
+    key:'mock',request:async(_url,opts)=>{
+      const body=JSON.parse(opts.body);
+      if(!round++)return call('build_itinerary',missing);
+      const draft=JSON.parse(body.messages.at(-1).content);
+      assert.deepEqual(draft.mustSee,['panda-base']);
+      assert.ok(draft.days.some(day=>day.stops.includes('panda-base')));
+      return reply('Look at your four-day draft.');
+    }
+  });
+  assert.deepEqual(generated.draft.mustSee,['panda-base']);
+  assert.equal(generated.draft.people,2);
+  round=0;
+  const advice=await runAgent({language:'en',draft:generated.draft,regionalSupport:true,
+    messages:[{role:'user',content:'How much would it cost to add one night?'}]},{
+    key:'mock',request:async(_url,opts)=>{
+      const body=JSON.parse(opts.body);
+      assert.ok(!body.tools.some(t=>['add_night','revise_day','build_region','build_itinerary'].includes(t.function.name)));
+      assert.match(body.messages[0].content,/one more night in Chengdu/);
+      if(!round++)return call('add_night',{block:1});
+      assert.match(body.messages.at(-1).content,/Read-only/);
+      return reply('Here is the estimate.');
+    }
+  });
+  assert.equal(advice.draft,undefined);
+  assert.equal(advice.regional,undefined);
+});

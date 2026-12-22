@@ -2,11 +2,11 @@
   "expo": {
     "name": "China Atlas",
     "slug": "china-atlas",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "icon": "./assets/icon.png",
     "orientation": "default",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#f4f6f9",
+    "backgroundColor": "#f4f6fa",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.chinaatlas.travel",
@@ -25,7 +25,12 @@
       "expo-sqlite",
       "expo-status-bar",
       "expo-video",
-      "expo-secure-store"
+      "expo-secure-store",
+      ["expo-image-picker", {
+        "photosPermission": "Choose one photo of a public sign or menu to translate. You approve it before it is sent.",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }]
     ]
   }
 }

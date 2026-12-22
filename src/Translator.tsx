@@ -6,6 +6,7 @@ import { canSpeakMandarin,speakMandarin } from './speech';
 import * as Clipboard from 'expo-clipboard';
 import { useLanguage, useTranslate } from './language';
 import { phrases } from './phrases';
+import {SignReader} from './SignReader';
 import { translateURL } from './endpoints';
 import { looksPrivate } from './privacy';
 import { read,write } from './storage';
@@ -24,6 +25,7 @@ function preference(){
 export function Translator() {
   const zh=useLanguage()==='zh';
   const t=useTranslate(),c=(en:string,cn:string)=>zh?cn:en;
+  const [photo,openPhoto]=useState(false);
   const [large,show]=useState(false),[copied,mark]=useState(false),[menu,setMenu]=useState(false);
   const [language,pick]=useState(preference),[category,change]=useState(0);
   const [reverse,setReverse]=useState(false);
@@ -116,6 +118,7 @@ export function Translator() {
         </View>:<T raw kind="small">{c('Saved phrases work offline. We’ll ask before sending other text to DeepSeek.','常用语可离线匹配。其他内容经确认后发送至 DeepSeek 翻译。')}</T>}
         <View style={common.wrap}>
           <Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{busy?'Translating…':confirm?c('Send to DeepSeek','发送至 DeepSeek'):'Translate'}</Button>
+          {!input&&!busy&&<Button icon="photo" mode="soft" onPress={()=>openPhoto(true)}>{c('Menus & signs','菜单与路牌')}</Button>}
           {(confirm||busy)&&<Button mode="plain" onPress={reset}>Cancel</Button>}
           {!!input&&!confirm&&!busy&&<Button mode="plain" onPress={()=>type('')}>Clear</Button>}
         </View>
@@ -134,6 +137,7 @@ export function Translator() {
         </Button>
       </View>
     </Sheet>}
+    {photo&&<SignReader language={language} onClose={()=>openPhoto(false)}/>}
     {menu&&<Sheet title="Choose language" onClose={()=>setMenu(false)}>
       <GroupedList>{Object.entries(languages).map(([id,label])=><ListRow key={id} title={label} trailing={language===id?<Icon name="check"/>:<View/>}
         onPress={()=>{reset();pick(id);setInput('');setMenu(false);try{write('translate-language',id)}catch{}}}/>)}</GroupedList>

@@ -43,7 +43,8 @@ const prepTools={
  Arrival:{icon:'plane',tone:'blue'},Payments:{icon:'wallet',tone:'green'},
  Transport:{icon:'train',tone:'indigo'}
 } as const;
-import { useEffect, useState } from 'react';
+import {PocketCard} from './PocketCard';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ToolGlyph, TravelSymbol, type ToolArt } from './TravelArt';
 import { Translator } from './Translator';
 import type { GuideTopic } from './FieldGuide';
@@ -58,7 +59,8 @@ import { phrases } from './phrases';
 import { survivalTools, type SurvivalTool } from './SurvivalTools';
 import { Button, common, Icon, palette, Panel, Sheet, T, type IconName } from './ui';
 
-export function TravelKit({ onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
+export function TravelKit({ onShow,hotel,regionalShelf,onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
+  onShow:(en:string,cn:string,pinyin?:string)=>void; hotel?:string;regionalShelf?:ReactNode;
   onRescue: () => void; onGallery:()=>void; onOffline:()=>void;
   onPhrases: () => void; openUrl: (url: string) => void; onAbout: () => void; onRefresh: () => void; version: string; updating: boolean; available: boolean; onGuide: (topic: GuideTopic) => void;
   onTool: (tool: SurvivalTool) => void;
@@ -72,6 +74,7 @@ export function TravelKit({ onGallery, onOffline, openUrl, onPhrases, onAbout, o
     </View>
     <SegmentedControl options={['On the go', 'Prepare']} value={section} onChange={setSection} />
     {section === 'On the go' ? <>
+      <PocketCard onShow={onShow} hotel={hotel}/>
       <View style={{flexDirection:'row',gap:12}}>
         <Shortcut title="Translation" hint="Offline phrases" kind="language" onPress={onPhrases}/>
         <Shortcut title="Travel help" hint="Quick fixes" kind="help" onPress={onRescue}/>
@@ -83,6 +86,7 @@ export function TravelKit({ onGallery, onOffline, openUrl, onPhrases, onAbout, o
         })}
       </GroupedList>
     </> : <>
+      {regionalShelf}
       <View style={{flexDirection:'row',gap:12}}>
         <Shortcut title="Entry requirements" hint="Visa & transit" kind="passport" onPress={()=>onTool('visa')}/>
         <Shortcut title="Essential apps" hint="Get set up" kind="apps" onPress={()=>onTool('apps')}/>
@@ -140,7 +144,7 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
   return <Sheet title="Privacy and credits" onClose={onClose}>
     <T kind="card">Privacy</T>
     <T raw>{zh?'行程、酒店地址和笔记默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。':'Trips, addresses and notes stay on this device by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact.'}</T>
-    <T raw>{zh?'在线翻译会发送所选文本，联网助手经确认后会把近期对话和行程草稿发送给 DeepSeek。天气、地图、照片搜索和酒店平台会读取本次查询所需的目的地、日期或人数。':'Online translation uses your selected text. With your permission the assistant sends recent messages and a draft to DeepSeek. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request.'}</T>
+    <T raw>{zh?'在线翻译会发送所选文本。菜单与路牌照片只有单独确认后才发送压缩副本和目标语言至 DeepSeek。联网助手经确认后会把近期对话和行程草稿发送给 DeepSeek。天气、地图、照片搜索和酒店平台会读取本次查询所需的目的地、日期或人数。':'Online translation uses your selected text. Menu and sign translation sends a resized photo and your chosen language to DeepSeek with separate permission. With your permission the assistant sends recent messages and a draft to DeepSeek. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request.'}</T>
     {!!support && <Button mode="plain" icon="help" onPress={() => openUrl('mailto:' + support)}>Contact support</Button>}
     <View style={common.wrap}>
       <Button mode="soft" icon="external" onPress={()=>openUrl(infoLink(privacyURL,language))}>Privacy policy</Button>

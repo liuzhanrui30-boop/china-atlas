@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import type {ViewStyle} from 'react-native';
+import {useReducedMotion} from './useReducedMotion';
+import { Animated, Easing, Platform, Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslate, useLanguage, toChinese } from './language';
 import { AtlasMap } from './AtlasMap';
 import { cities, type CityId, cityIds, type Place } from './catalog';
@@ -16,6 +18,7 @@ import { routeCover } from './RoutesPage';
 import { Button, common, depth, Icon, IconButton, PhotoShade, palette, Panel, radius, Sheet, T, type IconName } from './ui';
 
 
+const swipeStyle:ViewStyle&{touchAction?:'pan-y'}=Platform.OS==='web'?{touchAction:'pan-y'}:{};
 const preparation: { label: string; detail: string; color: string; icon: IconName }[] = [
   { label: 'Entry requirements', detail:'Passports and visas', color:'#407EEE', icon:'globe' },
   { label:'Payments & SIM',detail:'Cards, cash, SIMs and roaming',color:'#18A476',icon:'wallet' },
@@ -35,11 +38,11 @@ function RoundControl({icon,label,onPress,selected,small=false,disabled}: {
 const highlights: CityId[] = ['beijing','shanghai','zhangjiajie','chengdu','guilin','xian','lijiang','chongqing'];
 const showcase = [...new Set([...highlights, ...cityIds])];
 
-export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate, onRoutes, onVisa, onPayments,
+export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments,
   trip, tripName, onResume, favorites, onFavorite, onSaved, onPlan }: {
   memory:{selection:number;card:number};onResume: () => void; favorites: Favorites; onFavorite: (id:string)=>void; onSaved:()=>void; onPlan:()=>void;
   compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; tripName?: string;
-  onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onRoutes: (index?:number) => void;
+  onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onGuide:(template:RouteTemplate)=>void; onRoutes: (index?:number) => void;
   onVisa: () => void; onPayments: () => void;
 }) {
   const t = useTranslate();
@@ -49,6 +52,17 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
   const [lastCard, setLastCard] = useState(memory.card);
   const [atEnd, setEnd] = useState(false);
   const [selected,select]=useState(memory.selection);
+  const reduce=useReducedMotion();
+  const progress=useRef(new Animated.Value(1)).current;
+  const touch=useRef<{x:number;y:number}|null>(null);
+  const blockTap=useRef(0);
+  const direction=useRef(1);
+  useEffect(()=>{
+    if(reduce){progress.setValue(1);return;}
+    const animation=Animated.timing(progress,{toValue:1,duration:310,easing:Easing.out(Easing.cubic),useNativeDriver:Platform.OS!=='web'});
+    animation.start();
+    return ()=>animation.stop();
+  },[selected,reduce,progress]);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width, height, fontScale } = useWindowDimensions();
   const mobile = compact || fontScale > 1.25;
@@ -76,7 +90,12 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
   const photoCity = traveling ? chosen.days[today.index]!.city : route[0]!;
   const primary = traveling ? 'Open today' : chosen ? 'View itinerary' : 'Plan this route';
   const options = templates.length + (withTrip?1:0);
-  const change = (step:number)=>{memory.selection=(selection+step+options)%options;select(memory.selection)};
+  const change = (step:number)=>{
+    direction.current=step;
+    if(!reduce)progress.setValue(0);
+    memory.selection=(selection+step+options)%options;
+    select(memory.selection);
+  };
   const days = chosen?.days.length ?? template.days;
   const heading = chosen ? (traveling ? t(cities[photoCity].name) : t('My trip')) :
     index === 0 ? t('Classic China') : t(template.name);
@@ -85,22 +104,48 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
   const feature = <View style={[styles.feature, mobile
     ? {marginHorizontal:tiny?10:16,marginTop:-6,alignSelf:'center',maxWidth:660,width:width-(tiny?20:32)}
     : {position:'absolute',width:cardWidth,right:30,top:'50%',transform:[{translateY:'-50%'}]}]}>
-    <View style={[styles.photoTop,{height:mobile ? Math.min(188,Math.max(tiny?113:137,Math.round(height*.17))) : Math.round(frame*.44)}]}>
-      <Image source={chosen ? cityPhotos[photoCity] : routeCover(template)} resizeMode="cover"
-        style={styles.fill} key={selection}/>
+    <View onTouchStart={e=>{
+        const point=e.nativeEvent.touches[0];
+        touch.current=point&&e.nativeEvent.touches.length===1?{x:point.pageX,y:point.pageY}:null;
+      }} onTouchMove={e=>{
+        const start=touch.current,point=e.nativeEvent.touches[0];
+        if(!start||!point||e.nativeEvent.touches.length!==1){touch.current=null;return;}
+        const dx=point.pageX-start.x,dy=point.pageY-start.y;
+        if(Math.abs(dy)>27&&Math.abs(dy)>Math.abs(dx)){touch.current=null;return;}
+        if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.6){
+          touch.current=null;
+          blockTap.current=Date.now()+350;
+          change(dx<0?1:-1);
+        }
+      }} onTouchEnd={()=>{touch.current=null}} onTouchCancel={()=>{touch.current=null}}
+      style={[styles.photoTop,{minHeight:mobile ? Math.min(201,Math.max(tiny?130:153,Math.round(height*.19))) : Math.round(frame*.46)},
+        swipeStyle]}>
+      <Animated.Image source={chosen ? cityPhotos[photoCity] : routeCover(template)} resizeMode="cover"
+        style={[styles.fill,{opacity:progress.interpolate({inputRange:[0,1],outputRange:[.6,1]}),
+          transform:[{translateX:progress.interpolate({inputRange:[0,1],outputRange:[direction.current*12,0]})},
+            {scale:progress.interpolate({inputRange:[0,1],outputRange:[1.10,1]})}]}]} key={selection}/>
       <PhotoShade id="route-light" strong />
-      <View style={styles.overlayControls}>
-        <View style={styles.duration}><Icon name="calendar" color={palette.ink} size={15}/>
+      <Pressable style={({pressed})=>[StyleSheet.absoluteFill,pressed&&{backgroundColor:'rgba(2,19,46,.18)'}]}
+        accessibilityRole="button" accessibilityLabel={chosen?t(primary):(zh?'浏览攻略 · ':'View guide · ')+heading}
+        onPress={()=>{if(Date.now()>=blockTap.current){if(chosen)onResume();else onGuide(template);}}}/>
+      <View pointerEvents="box-none" style={styles.overlayControls}>
+        <View pointerEvents="none" style={styles.duration}><Icon name="calendar" color={palette.ink} size={15}/>
           <T kind="label" style={{color:palette.ink}}>{days} {days===1?'day':'days'}</T>
         </View>
         <View style={{flexDirection:'row'}}>
-          <RoundControl label="Previous route" icon="back" onPress={()=>change(-1)}/>
-          <RoundControl label="Next route" icon="chevron" onPress={()=>change(1)}/>
+          <RoundControl label="Previous route" icon="back" onPress={()=>{if(Date.now()>=blockTap.current)change(-1)}}/>
+          <RoundControl label="Next route" icon="chevron" onPress={()=>{if(Date.now()>=blockTap.current)change(1)}}/>
         </View>
       </View>
-      <View style={{paddingHorizontal:mobile?17:22,paddingBottom:mobile?12:19,gap:3}}>
-        {(!mobile || traveling) && <T kind="label" style={styles.eyebrow}>{chosen ? traveling ? 'Today' : 'Coming up' : 'Featured route'}</T>}
-        <T raw kind="heading" numberOfLines={2} style={[styles.white,{fontSize:mobile?24:30,lineHeight:mobile?28:35,letterSpacing:-.7}]}>{heading}</T>
+      <View pointerEvents="none" style={[common.row,{paddingHorizontal:mobile?17:22,paddingTop:14,paddingBottom:mobile?16:21}]}>
+        <View style={{flex:1,gap:3}}>
+          {(!mobile || traveling) && <T kind="label" style={styles.eyebrow}>{chosen ? traveling ? 'Today' : 'Coming up' : 'Featured route'}</T>}
+          <T raw kind="heading" style={[styles.white,{fontSize:mobile?(tiny?24:28):31,lineHeight:mobile?(tiny?28:33):36,letterSpacing:-.8}]}>{heading}</T>
+        </View>
+        <View style={{borderWidth:1,borderColor:'rgba(255,255,255,.48)',backgroundColor:'rgba(6,22,47,.35)',
+          width:33,height:33,alignItems:'center',justifyContent:'center',borderRadius:18}}>
+          <Icon name="right" color="#FFF" size={18}/>
+        </View>
       </View>
     </View>
     <View style={{gap:mobile?10:14,paddingTop:mobile?12:19,paddingBottom:mobile?14:17,paddingHorizontal:mobile?(tiny?11:15):22}}>

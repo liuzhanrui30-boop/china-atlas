@@ -17,9 +17,9 @@ import {mapLabels,projectRegion,regionMapLayout} from '../src/regionMapLayout';
 import {defaultRegionPlan,fewerMoves,planForSearch,isRegionId,localCurrency,matchesRegion,recommendedPlan,regionalDays,regionalGuide,regionalIds,
   regionalStays,routeBases,suggestStart,travelRules,validOrder,validRegionPreferences,visitIssues,type RegionalPreferences} from '../src/regionPlan';
 import {regionEstimate} from '../src/regionBudget';
-import {completedFor,regionalTasks} from '../src/regionTasks';
+import {bookingId,completedFor,regionalTasks} from '../src/regionTasks';
 import {arrival,rideNote,routeHubs} from '../src/regionArrival';
-import {addressKey,RegionalConflict,readRegionFragment,readRegionPlans,regionFragment,regionPlanKey,removeRegionPlan,saveRegionPlan} from '../src/regionStore';
+import {addressKey,hotelTonight,RegionalConflict,readRegionFragment,readRegionPlans,regionFragment,regionPlanKey,removeRegionPlan,saveRegionPlan} from '../src/regionStore';
 import {regionCalendar,regionTravelCard} from '../src/regionFiles';
 
 const start='2032-12-29';
@@ -350,4 +350,37 @@ test('malformed shared and stored plans stay isolated, and clear removes the dat
   assert.deepEqual(library.saved,['region-yn']);
   assert.deepEqual(rememberPage(library,'/journey/yn'+code).recent,[]);
   assert.deepEqual(rememberPage(library,'/journey/yn').recent,['/journey/yn']);
+});
+
+test('booking checklists follow exact stays and migrate the old combined confirmation without guessing',()=>{
+  for(const id of regionalIds){
+    const plan=defaultRegionPlan(id,start);
+    const days=regionalDays(plan),stays=regionalStays(days);
+    const tasks=regionalTasks(plan).filter(t=>t.checkIn);
+    assert.deepEqual(tasks.map(t=>t.checkIn),stays.map(s=>s.checkIn),id);
+    const keys=stays.map(s=>bookingId(plan,s));
+    assert.deepEqual(tasks.map(t=>t.id),keys);
+    assert.equal(new Set(keys).size,keys.length);
+    const old='rooms-'+[start,days.at(-1)!.date,plan.order.join(''),plan.people,plan.edges,plan.extra.join(''),plan.relaxed?1:0].join('-')+plan.budget;
+    assert.deepEqual(completedFor(plan,[old]),keys);
+    assert.deepEqual(completedFor({...plan,people:2},[old,...keys]),[]);
+    assert.deepEqual(completedFor({...plan,start:nextDate(start,1)},[old,...keys]),[]);
+    for(const key of keys)assert.deepEqual(completedFor(plan,[key,key,'other']),[key]);
+    assert.equal(regionFragment(plan).includes('rooms'),false);
+  }
+});
+
+test('taxi shortcut only suggests an unambiguous hotel for this exact night',()=>{
+  const plan=defaultRegionPlan('yn',start);
+  const stays=regionalStays(regionalDays(plan));
+  assert.ok(stays.length>1);
+  const addresses=Object.fromEntries(stays.map((s,i)=>[addressKey(s),'Hotel '+i]));
+  const record={plan,addresses,done:[],updated:10};
+  assert.equal(hotelTonight([record],nextDate(start,-1)),undefined);
+  assert.equal(hotelTonight([record],stays.at(-1)!.checkOut),undefined);
+  assert.equal(hotelTonight([record],start),'Hotel 0');
+  assert.equal(hotelTonight([record],stays[0]!.checkOut),'Hotel 1');
+  assert.equal(hotelTonight([record,{...record,addresses:{}}],start),undefined);
+  assert.equal(hotelTonight([record],start,{address:'Another hotel'}),undefined);
+  assert.equal(hotelTonight([],start,{address:'Hotel C'}),'Hotel C');
 });

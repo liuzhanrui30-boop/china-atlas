@@ -6,12 +6,13 @@ import {budgets,formatDate} from './planner';
 import {TravelDates} from './TravelDates';
 import {money,regionEstimate} from './regionBudget';
 import {images} from './regionMedia';
+import {compareRegions} from './regionChoices';
 import {regionalDuration} from './RegionOptions';
-import {baseName,matchesRegion,planForSearch,regionalDays,regionalGuide,regionalIds,routeBases,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
+import {baseName,matchesRegion,planForSearch,regionalDays,regionalGuide,regionalIds,regionalStays,routeBases,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
 import {regionalSlug} from './travelLibrary';
 import {Button,Chip,common,depth,Icon,IconButton,palette,Panel,PhotoShade,radius,SegmentedControl,Sheet,T} from './ui';
 
-export type RegionFilter={search:string;days:number;oneBase:boolean;starred:boolean;take:number;pair:RegionalPreferences[]};
+export type RegionFilter={people?:number;budget?:RegionalPreferences['budget'];search:string;days:number;oneBase:boolean;starred:boolean;take:number;pair:RegionalPreferences[]};
 export const initialRegionFilter:RegionFilter={search:'',days:0,oneBase:false,starred:false,take:6,pair:[]};
 export function regionOptions(search:string){
   return regionalIds.filter(id=>matchesRegion(id,search));
@@ -26,9 +27,12 @@ function compareView(p:RegionalPreferences,lang:'zh'|'en'){
   const cost=regionEstimate(p,days);
   const zh=lang==='zh';
   const issues=visitIssues(p,days);
+  const stays=regionalStays(days);
+  const perDay=cost.perPerson.map(n=>Math.round(n/days.length));
   const checks=issues.map(x=>formatDate(x.date,true,lang)+' · '+visitName(stops[x.index]!,lang));
   return {dates:formatDate(days.at(-1)!.date,false,lang),checks:checks.length?checks.join(' · '):(zh?'仍需核实开放':'Verify opening times'),title:zh?region.chinese:region.name,
-    bases:routeBases(days).map(i=>baseName(data.bases[i]!,lang)).join(' → '),
+    bases:stays.map(s=>baseName(data.bases[s.base]!,lang)+(zh?' '+s.nights+' 晚':' × '+s.nights)).join(' → ')||(zh?'当天往返':'Day trip'),
+    perDay:cost.requiresQuote?'—':money(cost.currency,[perDay[0]!,perDay[1]!]),
     duration:regionalDuration(days.length,zh),transfers:days.filter(d=>d.kind==='transfer').length,
     sights:p.order.map(i=>visitName(stops[i]!,lang)).join(' · '),tip:zh?data.tipZh:data.tip,
     season:region.bestSeason,price:cost.requiresQuote?(zh?'旅行社询价':'Tour quote needed'):money(cost.currency,cost.total),
@@ -37,23 +41,36 @@ function compareView(p:RegionalPreferences,lang:'zh'|'en'){
 
 function CompareRegions({pair,onOpen,close}:{pair:RegionalPreferences[];onOpen:Open;close:()=>void}){
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
-  const [budget,choose]=useState<RegionalPreferences['budget']>('Comfort');
-  const [people,setPeople]=useState(1);
+  const [budget,choose]=useState(pair[0]!.budget);
+  const [people,setPeople]=useState(pair[0]!.people);
   const [start,date]=useState(pair[0]!.start);
   const options=pair.map(p=>compareView({...p,budget,people,start},lang));
-  const items=['duration','dates','bases','price','sights','checks','season','tip'] as const;
-  const labels={dates:'Last day',checks:'Possible closures',duration:'Time needed',bases:'Overnight bases',price:'Estimated total',sights:'Highlights',season:'Best season',tip:'Before you book'};
+  const highlights=compareRegions(options.map(o=>o.plan),options.map(o=>o.title),zh);
+  const items=['perDay','dates','bases','sights','checks','season','tip'] as const;
+  const labels={perDay:zh?'日均预算 · 每人':'Per person per day',dates:'Last day',checks:'Possible closures',bases:'Overnight bases',sights:'Highlights',season:'Best season',tip:'Before you book'};
   return <Sheet title="Compare routes" onClose={close}>
     <Panel style={{gap:10}}>
       <TravelDates start={start} onChange={date}/>
       <Stepper value={people} onChange={setPeople}/>
       <SegmentedControl options={budgets} value={budget} onChange={choose}/>
     </Panel>
-    <View style={{flexDirection:'row',gap:12}}>
-      {options.map(({title,plan})=><View key={plan.id} style={{flex:1,gap:9,minWidth:0}}>
-        <Image source={images[plan.id+'0']!.source} style={{width:'100%',height:86,borderRadius:14}}/>
-        <T kind="card" raw>{title}</T>
-        <Button mode="soft" style={{marginTop:'auto',alignSelf:'stretch'}} onPress={()=>onOpen(plan.id,plan)}>Open route</Button>
+    <View style={{flexDirection:'row',gap:10}}>
+      {options.map(({title,plan,duration,price})=><View key={plan.id} style={[depth.card,{flex:1,minWidth:0,backgroundColor:palette.paper,borderRadius:21,overflow:'hidden'}]}>
+        <View style={{minHeight:125,backgroundColor:palette.forest,padding:12,paddingTop:55,justifyContent:'flex-end'}}>
+          <Image source={images[plan.id+plan.order[0]]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+          <PhotoShade strong id={'choice-'+plan.id}/>
+          <T kind="card" raw style={{color:'#fff',fontSize:19,lineHeight:23}}>{title}</T>
+        </View>
+        <View style={{flex:1,padding:10,gap:6}}>
+          <T raw kind="small">{duration}</T>
+          <T raw kind="card" style={{fontSize:15,lineHeight:21,paddingBottom:5}}>{price}</T>
+          <Button mode="soft" style={{marginTop:'auto',alignSelf:'stretch',paddingHorizontal:4}} onPress={()=>onOpen(plan.id,plan)}>Open route</Button>
+        </View>
+      </View>)}
+    </View>
+    <View style={{gap:6}}>
+      {highlights.map(line=><View key={line} style={common.row}>
+        <Icon name="done" size={17} color={palette.success}/><T raw style={{flex:1,color:palette.ink,fontSize:15,lineHeight:22}}>{line}</T>
       </View>)}
     </View>
     <T kind="small" raw>{groupLabel(people,zh)} · {zh?'预算不含抵达或离开当地的大交通。':'Excludes travel to and from each region.'}
@@ -72,15 +89,16 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const {width}=useWindowDimensions();
   const [comparing,show]=useState(false),[filters,toggle]=useState(false);
-  const {search,days,oneBase,starred,take,pair}=filter;
+  const {search,days,oneBase,starred,take,pair,people=1,budget='Comfort'}=filter;
   const modify=(patch:Partial<RegionFilter>)=>change({...filter,take:6,...patch});
   const all=useMemo(()=>regionalIds.map(id=>{
-    const {plan,focus}=planForSearch(id,search);
+    const {plan:base,focus}=planForSearch(id,search);
+    const plan={...base,people,budget};
     const list=regionalDays(plan);
     const bases=routeBases(list);
     const cost=regionEstimate(plan,list);
     return {id,plan,length:list.length,bases,cost,focus};
-  }),[search]);
+  }),[search,people,budget]);
   const options=all.filter(row=>matchesRegion(row.id,search)&&(!days||row.length<=days)
     &&(!oneBase||row.bases.length===1)&&(!starred||saved.includes(regionalSlug(row.id))));
   function compare(id:RegionId){
@@ -105,6 +123,10 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
       {!!search&&<IconButton name="close" label="Clear search" round onPress={()=>modify({search:''})}/>}
     </View>
     {filters&&<Sheet title="Filter routes" onClose={()=>toggle(false)}>
+      <Panel style={{gap:11}}>
+        <Stepper value={people} onChange={people=>modify({people})}/>
+        <SegmentedControl options={budgets} value={budget} onChange={budget=>modify({budget})}/>
+      </Panel>
       <T kind="card">Time available</T>
       <View style={common.wrap}>{[0,3,4,5,7].map(n=><Chip key={n} label={n?'≤ '+n+' '+t('days'):t('Any length')} selected={days===n} onPress={()=>modify({days:n})}/>)}</View>
       <View style={common.wrap}>
@@ -114,8 +136,12 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
       <Button onPress={()=>toggle(false)}>{zh?'查看 '+options.length+' 条路线':'Show '+options.length+' routes'}</Button>
       <Button mode="plain" onPress={()=>modify({days:0,oneBase:false,starred:false})}>Clear filters</Button>
     </Sheet>}
-    <View style={common.row}>
-      <T raw kind="small" style={{flex:1}}>{zh?options.length+' 条路线 · 默认按单人舒适档估算':options.length+' regional routes · Solo Comfort estimates'}</T>
+    <View style={[common.wrap,{justifyContent:'space-between',marginVertical:-8}]}>
+      <Pressable accessibilityRole="button" onPress={()=>toggle(true)} style={[common.wrap,{minHeight:44,gap:6}]}>
+        <T raw kind="small">{zh?options.length+' 条地区路线':options.length+(options.length===1?' regional route':' regional routes')}</T>
+        <T raw kind="label">· {groupLabel(people,zh)} · {t(budget)}</T>
+        <Icon name="down" size={15}/>
+      </Pressable>
       {filtered&&<Button mode="plain" onPress={()=>modify({days:0,oneBase:false,starred:false})}>Clear filters</Button>}
     </View>
     {!!pair.length&&<Panel style={{gap:5}}>
@@ -140,10 +166,10 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
           borderRadius:radius.card,overflow:'hidden',borderWidth:1.5,borderColor:selected<0?'transparent':palette.green}]}>
           <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看路线 · ':'View route · ')+title}
             onPress={()=>onOpen(id,plan)} style={({pressed})=>[{flex:1},pressed&&{opacity:.75}]}>
-            <View style={{minHeight:width>=724?163:147,backgroundColor:palette.forest,justifyContent:'flex-end',padding:15,paddingTop:55}}>
+            <View style={{minHeight:width>=724?198:182,backgroundColor:palette.forest,justifyContent:'flex-end',padding:15,paddingTop:55}}>
               <Image source={images[id+(id==='bj'?2:plan.order.includes(0)?0:plan.order[0])]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
               <PhotoShade id={'regional-'+id} strong/>
-              <T raw kind="heading" style={{color:'#fff',fontSize:24,lineHeight:30}}>{title}</T>
+              <T raw kind="heading" style={{color:'#fff',fontSize:29,lineHeight:34,letterSpacing:-.8}}>{title}</T>
               <T raw style={{color:'#fff',fontSize:15,lineHeight:21,fontWeight:'500'}}>{zh?data.titleZh:data.title}</T>
             </View>
             <View style={{paddingHorizontal:15,paddingTop:12,gap:4}}>
@@ -156,8 +182,8 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
           <View style={{position:'absolute',top:10,right:10}}>
             <IconButton round name="heart" selected={bookmarked} label={t(bookmarked?'Unsave route':'Save route')+' · '+title} onPress={()=>onFavorite(slug)}/>
           </View>
-          <View style={[common.row,{paddingHorizontal:15,paddingBottom:5,justifyContent:'space-between'}]}>
-            <Button mode="plain" onPress={()=>onOpen(id,plan)}>Open route</Button>
+          <View style={[common.row,{paddingHorizontal:15,paddingTop:10,paddingBottom:14,flexWrap:'wrap',justifyContent:'space-between'}]}>
+            <Button mode="soft" icon="route" onPress={()=>onOpen(id,plan)}>Open route</Button>
             <Button mode="plain" icon={selected>=0?'check':'switch'} onPress={()=>compare(id)}>
               {selected>=0?'Remove':pair.length?'Compare now':'Compare'}
             </Button>
@@ -166,6 +192,6 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
       })}
     </View>
     {options.length>take&&<Button mode="soft" icon="down" onPress={()=>change({...filter,take:take+6})}>More regions</Button>}
-    {comparing&&pair.length===2&&<CompareRegions pair={pair} close={()=>show(false)} onOpen={onOpen}/>}
+    {comparing&&pair.length===2&&<CompareRegions pair={pair.map(p=>({...p,people,budget}))} close={()=>show(false)} onOpen={onOpen}/>}
   </View>;
 }

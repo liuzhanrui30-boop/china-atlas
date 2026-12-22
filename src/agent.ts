@@ -16,7 +16,8 @@ export const planSchema = z.strictObject({
   people:z.number().int().min(1).max(20).optional().describe('Total number of travelers, when specified.'),
   start: z.iso.date(), days: z.number().int().min(1).max(30), roundTrip: z.boolean(),
   pace: z.enum(paces), budget: z.enum(budgets), interests: z.array(z.enum(interests)).max(4),
-  mustSee: ids, excluded: ids, startHour: z.number().int().min(6).max(12).describe('Preferred start hour on full sightseeing days'),
+  mustSee: ids.describe('Required sight IDs. Include every explicit request even if also present in details. Keep prior choices unless the user changes them.'),
+  excluded: ids.describe('Sight IDs the traveler wants to skip. Preserve prior exclusions until changed.'), startHour: z.number().int().min(6).max(12).describe('Preferred start hour on full sightseeing days'),
   details: z.array(dayRule).max(30).describe('Per-day customization. Use notes without stops to keep the generated route.'),
 });
 export type PlanSpec = z.infer<typeof planSchema>;

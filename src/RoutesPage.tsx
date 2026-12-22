@@ -16,9 +16,9 @@ import { TravelDates } from './TravelDates';
 
 type SelectRoute = (template: RouteTemplate, start?: string, budget?: typeof budgets[number], people?:number) => void;
 
-export function routeCover(template: RouteTemplate) {
-  if (template.cover === 'palace') return require('../assets/sights/great-wall.jpg');
-  const place = places.find(item => item.id === template.cover);
+export function routeCover(template: RouteTemplate, scheduled?:string|null) {
+  const id=scheduled===undefined?(template.cover==='palace'?'great-wall':template.cover):scheduled;
+  const place = id?places.find(item => item.id === id):undefined;
   return (place && sightPhoto(place)) ?? cityPhotos[template.cities[0]!];
 }
 
@@ -52,7 +52,8 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
   const [people, setPeople] = useState(1);
   const [costs, setCosts] = useState(false);
   const summaries = useMemo(()=>pair.map(item=>routeSummary(item,catalog,start)),[pair,catalog,start]);
-  const prices=useMemo(()=>pair.map(item=>previewRoute(item,catalog,{start,budget,people}).estimate),[pair,catalog,start,budget,people]);
+  const previews=useMemo(()=>pair.map(item=>previewRoute(item,catalog,{start,budget,people})),[pair,catalog,start,budget,people]);
+  const prices=previews.map(p=>p.estimate);
   const rows = [
     ['Trip length', 'days'], ['Travel pace', 'pace'], ['Intercity legs', 'transfers'],
     ['Long or uncertain legs', 'longTransfers'], ['Full sightseeing days', 'fullDays'],
@@ -69,7 +70,7 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
     <View style={[common.row,{alignItems:'stretch',gap:12}]}>
       {pair.map((item,index)=><View key={item.name} style={{flex:1,gap:7}}>
         <View>
-          <Image source={routeCover(item)} style={{width:'100%',height:86,borderRadius:radius.image}}/>
+          <Image source={routeCover(item,previews[index]!.cover)} style={{width:'100%',height:86,borderRadius:radius.image}}/>
           <View style={{position:'absolute',top:7,left:7}}><OptionLetter second={index===1}/></View>
         </View>
         <T kind="card" style={{fontSize:16,lineHeight:21}}>{item.name}</T>
@@ -139,8 +140,8 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
 }
 
 export type RouteBrowserState={filter:RouteFilter;pair:RouteTemplate[];start:string;regional?:boolean;area?:RegionFilter};
-export function RoutesPage({onBack,onOpenRegion,onSelect,catalog,initialCity,compareTo,onGuide,saved,onFavorite,cache,remember}:{
-  onOpenRegion:(id:RegionId,preview?:RegionalPreferences)=>void;
+export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialCity,compareTo,onGuide,saved,onFavorite,cache,remember}:{
+  onFind:()=>void;onOpenRegion:(id:RegionId,preview?:RegionalPreferences)=>void;
   initialCity?:string; compareTo?:number; catalog:Place[]; compact:boolean; onBack:()=>void; onSelect:SelectRoute;
   onGuide:(template:RouteTemplate,start:string)=>void;saved:string[];onFavorite:(slug:string)=>void;
   cache?:RouteBrowserState;remember:(state:RouteBrowserState)=>void;
@@ -225,7 +226,10 @@ export function RoutesPage({onBack,onOpenRegion,onSelect,catalog,initialCity,com
         <OptionLetter second={i===1}/><T kind="card" style={{flex:1,fontSize:16}}>{item.name}</T><Icon name="close" size={18}/>
       </Pressable>)}
       {pair.length===2 && <Button onPress={()=>setComparing(true)} style={{alignSelf:'stretch'}}>Compare routes</Button>}
-    </Panel> : <T raw kind="small">{zh?options.length+' 条路线 · 轻点图片看攻略，或选择两条对比。':options.length+(options.length===1?' route':' routes')+' · Tap a photo for the guide or compare two trips.'}</T>}
+    </Panel> : <View style={[common.wrap,{justifyContent:'space-between',marginVertical:-8}]}>
+      <T raw kind="small">{zh?options.length+' 条路线':options.length+(options.length===1?' route':' routes')}</T>
+      <Button icon="spark" mode="plain" onPress={onFind}>{zh?'帮我选路线':'Help me choose'}</Button>
+    </View>}
     {comparing && <Comparison {...{pair,catalog,onSelect,start,setStart}} onClose={()=>setComparing(false)}/>}
     {areaResults.length>0&&<Button mode="soft" icon="map" onPress={byRegion}>
       {zh?'地区路线 · '+areaResults.length+' 项匹配':areaResults.length+' matching regional '+(areaResults.length===1?'route':'routes')}
@@ -235,7 +239,7 @@ export function RoutesPage({onBack,onOpenRegion,onSelect,catalog,initialCity,com
       <Button onPress={reset}>Clear filters</Button>
     </Panel>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
-      {options.map(({template,estimate,bases,legs})=>{
+      {options.map(({template,estimate,bases,legs,cover})=>{
         const selected=pair.indexOf(template);
         const path=bases.map(b=>b.city);
         const slug=routeId(template),bookmarked=saved.includes(slug);
@@ -245,7 +249,7 @@ export function RoutesPage({onBack,onOpenRegion,onSelect,catalog,initialCity,com
           <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={()=>onGuide(template,start)}
             style={({pressed})=>[{gap:11},pressed&&{opacity:.79}]}>
             <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:14,gap:20,overflow:'hidden',backgroundColor:palette.forest}}>
-              <Image source={routeCover(template)} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+              <Image source={routeCover(template,cover)} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
               <PhotoShade strong id={'routeShot'+templates.indexOf(template)}/>
               <View style={[common.row,{justifyContent:'space-between'}]}>
                 <View style={[common.row,{gap:6,backgroundColor:'rgba(255,255,255,.96)',borderRadius:18,paddingHorizontal:10,paddingVertical:5}]}>

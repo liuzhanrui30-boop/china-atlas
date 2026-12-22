@@ -148,9 +148,29 @@ try{
   await a.has('Team updated.');
   await b.click('Refresh');await b.has('No shared route yet.');
   await b.remove();await a.remove();
+
+  // This phone is still on New York time. China has already begun the next day.
+  const {p,click,has,role}=await device(390,'America/New_York');
+  await p.clock.setFixedTime(new Date('2031-01-03T17:00:00Z'));
+  await p.goto(root);
+  assert.equal(await p.evaluate(()=>new Date().getDate()),3);
+  const gx={plan:{id:'gx',start:'2031-01-04',order:[0,1],people:1,budget:'Comfort',edges:'smart',relaxed:false,extra:[]},
+    done:[],updated:1,addresses:{'0/2031-01-04/2031-01-05':'桂林测试酒店 619','1/2031-01-05/2031-01-07':'阳朔测试酒店 907'}};
+  await p.evaluate(gx=>localStorage.setItem('china-atlas:region-plans-v1',JSON.stringify({gx})),gx);
+  await p.goto(root+'trips/');await click('Open today’s plan');
+  await click('Show to driver');await has(/桂林测试酒店 619/);await click('Close');
+  const taxi=async()=>{await p.goto(root+'toolkit/');await click('Taxi')};
+  const card='Show tonight’s hotel address';
+  await taxi();assert.doesNotMatch(await p.locator('body').innerText(),/测试酒店/);
+  await click(card);await has(/桂林测试酒店 619/);
+  await p.clock.setFixedTime(new Date('2031-01-04T17:00:00Z'));
+  await taxi();await click(card);await has(/阳朔测试酒店 907/);
+  assert.doesNotMatch(await p.locator('body').innerText(),/桂林测试酒店/);
+  await p.clock.setFixedTime(new Date('2031-01-06T17:00:00Z'));
+  await taxi();assert.equal(await role('button',card).count(),0);
   assert.equal(db.prepare('SELECT count(*) n FROM atlas_travelers').get().n,0);
   assert.deepEqual(errors,[]);
-  console.log('PASS · cross-timezone search, draft, opt-in assistant, hotel privacy, sharing, edit conflict, cancellation, revocation, cleanup');
+  console.log('PASS · cross-timezone search, draft, opt-in assistant, hotel privacy, sharing, edit conflict, cancellation, revocation, cleanup, China date, hotel transfer and checkout');
 }catch(e){
   console.error(events.map(e=>e.join('/')).join(' '),errors);
   console.error(String(e.stack).replace(/[a-f0-9]{50,}/g,'[redacted]').slice(0,740));

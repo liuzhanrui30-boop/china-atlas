@@ -28,7 +28,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const [options,edit]=useState(false);
   const {budget,start,people=1,tab='Days'}=state;
-  const {trip,bases,legs,estimate}=previewRoute(template,catalog,{budget,start,people});
+  const {trip,bases,legs,estimate,cover}=previewRoute(template,catalog,{budget,start,people});
   const {forWhom,length,watch}=guideCopy(template,zh);
   const warning=seasonalWarning(template,trip,zh);
   const {days}=template;
@@ -49,7 +49,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
     <SegmentedControl options={budgets} value={budget} onChange={value=>onChange({...state,budget:value})}/>
   </>;
   return <View style={{gap:15}}>
-    <HeroHeader title={template.name} image={routeCover(template)} onBack={onBack}
+    <HeroHeader title={template.name} image={routeCover(template,cover)} onBack={onBack}
       subtitle={bases.map(b=>t(cities[b.city].name)).join(' → ')}
       eyebrow={days+(zh?' 天 · ':' days · ')+nightLabel(days-1,zh)+' · '+railCount} rawSubtitle
       actions={<>

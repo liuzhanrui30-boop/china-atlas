@@ -1,4 +1,5 @@
 import {dailyModelCalls} from '../src/planLimits.ts';
+import {photoInput,readSign} from './sign.mjs';
 import {translationInput,translateOne} from './translate.mjs';
 import {looksPrivate} from '../src/privacy.ts';
 import {publicGuide} from './guide.mjs';
@@ -145,7 +146,8 @@ export async function gateway(request,env,readBody,provider=fetch) {
   try{
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
-    const bytes=await readBody(request,plan?96000:14000);
+    const photo=url.pathname==='/api/sign';
+    const bytes=await readBody(request,photo?605000:plan?96000:14000);
     if(!bytes)fail(413);
     let data;
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}
@@ -153,6 +155,16 @@ export async function gateway(request,env,readBody,provider=fetch) {
     const client=await digest(Math.floor(Date.now()/day)+'|'+(request.headers.get('CF-Connecting-IP')||'shared'));
     if(!await quota(db,'api:'+client,60000,120))fail(429);
     if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail}));
+    if(photo){
+      if(!enabled||model!=='deepseek-flash')fail(503);
+      const parsed=photoInput.safeParse(data);
+      if(!parsed.success)fail(400);
+      const max=Number(env.ATLAS_DAILY_TRANSLATIONS??50);
+      if(!Number.isSafeInteger(max)||max<1)fail(503);
+      if(!await quota(db,'sign:'+client,day,3)||!await quota(db,'translations',day,max)||!await quota(db,'provider',day,cap))fail(429);
+      try{return json(await readSign(parsed.data,{key,model,request:provider}))}
+      catch(e){fail(e.message==='LIMIT'?429:502)}
+    }
     if(url.pathname==='/api/language'){
       if(!enabled)fail(503);
       const parsed=translationInput.safeParse(data);

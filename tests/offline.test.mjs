@@ -21,8 +21,8 @@ function device(...responses){
   runInNewContext(code,{
     self,atlas:{root,version:'test',prefix:'atlas-',core:[help,fallback],photos:[photo]},
     caches:{open:async name=>cache(name==='atlas-photos'?media:core)},
-    Response,URL,setTimeout:fn=>fn(),
-    fetch:async()=>{const reply=responses[calls++];if(!reply)throw Error('offline');return reply}
+    Response,URL,AbortController,clearTimeout,setTimeout:(fn,ms)=>ms===2500?setTimeout(fn,5):fn(),
+    fetch:async(_,opts)=>{const reply=responses[calls++];if(!reply)throw Error('offline');return typeof reply==='function'?reply(opts):reply}
   });
   const read=async(path,mode='cors',method='GET')=>{
     const request={url:origin+path,mode,method,headers:new Headers()};
@@ -33,7 +33,7 @@ function device(...responses){
     await Promise.all(wait);
     return value;
   };
-  return {read,media,calls:()=>calls};
+  return {read,media,core,calls:()=>calls};
 }
 
 test('offline shell can open the matching help page or map during a transient outage, without masking 404',async()=>{
@@ -42,6 +42,20 @@ test('offline shell can open the matching help page or map during a transient ou
   assert.equal(await d.read(help+'index.html','navigate'),'HELP');
   assert.equal((await d.read(root+'bad/','navigate')).status,404);
   assert.equal(await d.read(help,'navigate'),'HELP');
+});
+
+test('only interrupt a stalled navigation if the public shell exists',async()=>{
+  let aborted=false;
+  const d=device(({signal})=>new Promise((_,reject)=>{
+    signal.addEventListener('abort',()=>{aborted=true;reject(new Error('Stalled'))});
+  }),opts=>{
+    assert.equal(opts?.signal,undefined);
+    return new Response('Fresh');
+  });
+  assert.equal(await d.read(root+'trips/','navigate'),'MAP');
+  assert.ok(aborted);
+  d.core.clear();
+  assert.equal(await (await d.read(root+'trips/','navigate')).text(),'Fresh');
 });
 
 test('an image is retried at most once, then cached only after real recovery',async()=>{

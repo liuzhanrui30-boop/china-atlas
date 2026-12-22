@@ -1,5 +1,6 @@
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,View} from 'react-native';
+import {MapWater} from './MapWater';
 import Svg,{Circle,G,Image as Terrain,Line,Path,Rect,LinearGradient,Stop,Defs} from 'react-native-svg';
 import geography from '../assets/map.json';
 import {useLanguage,useTranslate} from './language';
@@ -36,6 +37,7 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
               opacity=".87" preserveAspectRatio="none"/>}
             <Path d={region} fill={scale<23?'#518fe3':'#8acac1'} fillOpacity={scale<23?.14:.26}
               stroke="#ffffff" strokeWidth={3.8/scale} strokeLinejoin="round"/>
+            {scale<23&&<MapWater scale={scale}/>}
             <Path d={region} fill="none" stroke="#4679a7" strokeOpacity=".65" strokeWidth={1.25/scale} strokeLinejoin="round"/>
           </G>
           {pins.length>1&&<>

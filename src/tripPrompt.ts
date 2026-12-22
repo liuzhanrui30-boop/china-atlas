@@ -1,5 +1,6 @@
 import { cities, cityIds, places, type CityId } from './catalog';
 import { sightsInText, splitRequests } from './sightNames';
+import {groupSize} from './requestRules';
 import { regions } from './regions';
 import { toChinese } from './language';
 import { chinaDate, defaultPreferences, maxCities, minimumTripDays, nextDate, preferencesError, tripRoute, type Preferences } from './planner';
@@ -33,7 +34,7 @@ const overview = [...new Set(regions.flatMap(region => region.cities))]
     .map(label => ({ name, match: new RegExp(/^[a-z]/i.test(label) ? '\\b' + label + '\\b' : label, 'iu') })));
 const counts = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve',
   'thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
-function promptDays(query: string): number {
+export function requestedDays(query: string): number|undefined {
   const duration = query.replace(/\b\d{4}-\d{2}-\d{2}\b/gu, ' ');
   const written = duration.match(/\b([a-z]+|\d+)[\s-]*(days?|weeks?)\b/i);
   if (written) {
@@ -44,7 +45,7 @@ function promptDays(query: string): number {
   const digits = duration.match(/(\d+)\s*[-–]?\s*(?:days?\b|天|日)/iu)?.[1];
   if (digits) return Number(digits);
   const number = duration.match(/([一二两三四五六七八九十]{1,3})\s*(?:天|日)/u)?.[1];
-  if (!number) return 7;
+  if (!number) return;
   const digit = (value = '') => value ? (value === '两' ? 2 : '一二三四五六七八九'.indexOf(value) + 1) : 0;
   const [tens, units] = number.split('十');
   return units === undefined ? digit(tens) || 7 : (digit(tens) || 1) * 10 + digit(units);
@@ -77,7 +78,12 @@ export function parseTripPrompt(text: string): TripPromptResult {
   if (selected && returnCity && !selected.includes(returnCity)) selected.splice(-1, 1, returnCity);
   if (!selected) notes.push('The classic route is selected. Name any of the 18 guide cities to customize it.');
   if (matches.length > maxCities) notes.push('A trip can include up to 6 cities. Some destinations were left out.');
-  const preferences = defaultPreferences(promptDays(query), selected);
+  const preferences = defaultPreferences(requestedDays(query)??7, selected);
+  const party=groupSize(text);
+  if(party!==undefined){
+    if(party<1||party>20)issue='Choose between 1 and 20 travelers.';
+    else preferences.people=party;
+  }
   if (excluded.length) preferences.excluded = excluded;
   const roundTrip = !!returnCity || /\bround[\s-]?trip\b|往返|环线/iu.test(query);
   if (roundTrip) {

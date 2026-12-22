@@ -16,6 +16,16 @@ export function matchingAddresses(plan:RegionalPreferences,values?:LocalAddresse
   }
   return kept;
 }
+// Resolve only a single, unambiguous night. Never guess between two saved plans.
+export function hotelTonight(records:RegionRecord[],date:string,cityNight?:{address?:string}){
+  const matches=records.flatMap(({plan,addresses})=>{
+    if(plan.start>date)return [];
+    const stay=regionalStays(regionalDays(plan)).find(s=>s.checkIn<=date&&date<s.checkOut);
+    return stay?[addresses?.[addressKey(stay)]]:[];
+  });
+  if(cityNight)matches.push(cityNight.address);
+  return matches.length===1?matches[0]:undefined;
+}
 export class RegionalConflict extends Error{}
 export type RegionPlans=Partial<Record<RegionId,RegionRecord>>;
 export const regionPlanKey='region-plans-v1';

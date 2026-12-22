@@ -218,3 +218,38 @@ test('planner status exposes only service readiness, login requirement and publi
    assert.deepEqual(await response.json(),{enabled,accountRequired:true,dailyModelCalls:20});
  }
 });
+
+test('photo translation accepts only bounded local previews and never includes the account, filename or URL',async t=>{
+  const {env,send}=fixture(t);
+  const path='/api/sign';
+  const jpeg=readFileSync(new URL('../assets/sights/army.jpg',import.meta.url)).toString('base64');
+  const data={jpeg,language:'es'};
+  const items=[{original:'出口',translated:'Salida'}];
+  let count=0;
+  const provider=async(url,options)=>{
+    count++;
+    const body=JSON.parse(options.body);
+    assert.equal(options.redirect,'manual');
+    assert.equal(body.model,'deepseek-flash');
+    assert.match(body.messages[0].content,/Español/);
+    assert.equal(body.messages.length,2);
+    assert.equal(body.messages[1].content[1].image_url.url,'data:image/jpeg;base64,'+jpeg);
+    assert.ok(!options.body.includes('army.jpg'));
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items})}}]});
+  };
+  assert.equal((await send(data,path,provider)).status,503);
+  env.DEEPSEEK_API_KEY='fake';
+  for(const patch of [{url:'https://example.org'},{filename:'name.jpg'},{token:'anything'},{language:'unknown'},
+    {jpeg:'https://example.org/1.jpg'},{jpeg:'A'.repeat(600004)},{jpeg:jpeg.slice(0,600)}]){
+    assert.equal((await send({...data,...patch},path,provider)).status,400);
+  }
+  assert.equal(count,0);
+  const r=await send(data,path,provider);
+  assert.match(r.headers.get('cache-control'),/no-store/);
+  assert.deepEqual(await r.json(),{items});
+  const incomplete=async()=>Response.json({choices:[{finish_reason:'length',message:{content:'{}'}}]});
+  assert.equal((await send(data,path,incomplete)).status,502);
+  assert.equal((await send(data,path,provider)).status,200);
+  assert.equal((await send(data,path,provider)).status,429);
+  assert.equal(count,2);
+});

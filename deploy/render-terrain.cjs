@@ -40,7 +40,39 @@ const inside = new Path2D(Object.values(atlas.regions).join(' '));
 const lerp = (a,b,t) => a + t * (b - a);
 const clamp = x => Math.max(0, Math.min(1,x));
 const pixels = canvas.getContext('2d').createImageData(W, H);
+// Project only the nearby watersheds. At national scale an edge is a fraction
+// of a screen pixel. Keep bends to 0.08 map units for the closest route views.
+function waters(){
+  const out={lakes:'',rivers:'',minor:''};
+  function simplify(points){
+    if(points.length<3)return points;
+    const [x,y]=points[0],[u,v]=points.at(-1),dx=u-x,dy=v-y;
+    let best=.08**2,index=0;
+    for(let i=1;i<points.length-1;i++){
+      const [a,b]=points[i];
+      const t=clamp(((a-x)*dx+(b-y)*dy)/(dx*dx+dy*dy||1));
+      const d=(a-x-t*dx)**2+(b-y-t*dy)**2;
+      if(d>best){index=i;best=d;}
+    }
+    return index?[...simplify(points.slice(0,index+1)).slice(0,-1),...simplify(points.slice(index))]:[points[0],points.at(-1)];
+  }
+  const trace=(lines,key)=>{
+    if(!lines?.length)return;
+    if(typeof lines[0][0]!=='number')return lines.forEach(segment=>trace(segment,key));
+    if(!lines.some(([lon,lat])=>lon>=68&&lon<=142&&lat>=11&&lat<=57))return;
+    const line=simplify(lines.map(proj));
+    if(line.length<(key==='lakes'?4:2))return;
+    out[key]+='M'+line.map(point=>point.map(n=>+n.toFixed(2)).join(',')).join('L')+(key==='lakes'?'Z':'');
+  };
+  for(const f of features('lakes'))trace(f.geometry.coordinates,'lakes');
+  for(const f of features('rivers_lake_centerlines')){
+    const rank=f.properties.scalerank;
+    if(rank<=6)trace(f.geometry.coordinates,rank<4?'rivers':'minor');
+  }
+  fs.writeFileSync(dest('water.json'),JSON.stringify(out)+'\n');
+}
 async function render() {
+  waters();
   const hill = await sharp(source('relief/SR_50M.tif')).greyscale().raw().toBuffer();
   const tint = fs.existsSync(source('relief/HYP_50M_SR.tif')) ?
     await sharp(source('relief/HYP_50M_SR.tif')).removeAlpha().toColourspace('srgb').raw().toBuffer() : null;
@@ -77,13 +109,7 @@ async function render() {
   ctx.shadowColor='rgba(47,95,100,.22)';ctx.shadowBlur=13;ctx.shadowOffsetY=6;
   ctx.fillStyle='#8ab9a1'; ctx.fill(inside);ctx.restore();
   ctx.save();ctx.clip(inside);ctx.drawImage(domestic,left,top,width,height);ctx.restore();
-  ctx.strokeStyle='rgba(255,255,255,.90)';ctx.lineWidth=1.35;ctx.stroke(inside);
-  ctx.fillStyle='#96cde6';ctx.strokeStyle='rgba(144,200,227,.74)';
-  for(const f of features('lakes')) ctx.fill(outline(f),'evenodd');
-  for(const f of features('rivers_lake_centerlines')) {
-    if(f.properties.scalerank>6) continue;
-    ctx.lineWidth = Math.max(.17,.79 - .1*f.properties.scalerank);ctx.stroke(outline(f));
-  }
+  // Boundaries and fresh water are now resolution-independent SVG paths.
   // Transition off-map margins to the same ocean tint on wider devices.
   const margin = ctx.createLinearGradient(820, 0, left+width, 0);
   margin.addColorStop(0, 'rgba(173,217,237,0)');margin.addColorStop(1,'#ADD9ED');

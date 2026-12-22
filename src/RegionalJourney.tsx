@@ -7,11 +7,12 @@ import {OfflineGuide} from './OfflineGuide';
 import {LinkSheet} from './LinkSheet';
 import {chinaDate} from './planner';
 import {publicLink} from './preview';
+import {changeSummary} from './regionChoices';
 import {regionEstimate,money} from './regionBudget';
 import {regionCalendar,regionTravelCard} from './regionFiles';
 import {images} from './regionMedia';
 import {RegionCost,regionalDuration,RegionSettings,RegionStops,RegionWarnings} from './RegionOptions';
-import {baseName,dayLabel,defaultRegionPlan,regionalGuide,recommendedPlan,regionalDays,routeBases,type RegionalPreferences,type RegionId} from './regionPlan';
+import {baseName,dayLabel,defaultRegionPlan,regionalGuide,recommendedPlan,regionalDays,routeBases,visitName,type RegionalPreferences,type RegionId} from './regionPlan';
 import {matchingAddresses,RegionalConflict,type LocalAddresses,readRegionFragment,readRegionPlans,regionFragment,removeRegionPlan,saveRegionPlan} from './regionStore';
 import {completedFor,regionalTasks} from './regionTasks';
 import {RegionalDaySheet,RegionalHotels,RegionalMapView,RegionalPrep,RegionalTimeline,TravelNotes} from './RegionalItinerary';
@@ -24,13 +25,13 @@ type Modal='offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'rep
 // Ephemeral screen state. Never serialized into route links or browser history.
 export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];savedAt?:number;hash:string;sample:boolean};
 type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
-  resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialTab?:RegionTab;preview?:RegionalPreferences;favorite:boolean;
+  resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialTab?:RegionTab;openToday?:boolean;preview?:RegionalPreferences;favorite:boolean;
   onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
   onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;onCopy:(value:string)=>void;onShow:(en:string,zh:string)=>void;openUrl:(url:string)=>void;
   notify:(message:string)=>void;modalOpen:boolean;
 };
 
-export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,initialTab,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
+export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,initialTab,openToday,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
   openUrl,onShow,onCopy,onHelp,notify,modalOpen}:Props) {
   const lang=useLanguage(),zh=lang==='zh';
   const {width}=useWindowDimensions(),wide=width>=900;
@@ -43,11 +44,17 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [sample,setSample]=useState(()=>current?.sample??(!received&&!saved&&(!preview||preview.start===recommendedPlan(id,preview.order).start)));
   const [plan,setPlan]=useState<RegionalPreferences>(()=>current?.plan??received??preview??saved?.plan??recommendedPlan(id));
   const [done,setDone]=useState<string[]>(()=>current?.done??(received?[]:completedFor(plan,saved?.done??[])));
+  const [focusStay,focusHotel]=useState<string>();
   const [tab,select]=useState<RegionTab>(current?.tab??initialTab??'Days');
   const [active,pick]=useState(current?.active??plan.order[0]!);
   useEffect(()=>{onDraft({plan,tab,active,done,savedAt:saved?.updated,hash,sample})},[plan,tab,active,done,saved,hash,sample,onDraft]);
   const [sheet,open]=useState<Modal>();
-  const [day,detail]=useState<number>();
+  const [day,detail]=useState<number|undefined>(()=>{
+    if(!openToday||current||!saved||received||preview)return;
+    const date=chinaDate();
+    const i=regionalDays(plan).findIndex(d=>d.date===date);
+    return i>=0?i:undefined;
+  });
   const [blocked,storageError]=useState(false);
   const [conflict,changed]=useState(false);
   const [exportBusy,exporting]=useState(false);
@@ -71,6 +78,9 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const actionLabel=synced&&!conflict?'View trips':saved?'Update trip':'Save to Trips';
   const warning=id==='xz'||id==='gx'||id==='xj'||id==='hl';
   const orderId=id==='bj'&&plan.order.includes(2)?2:plan.order.includes(0)?0:plan.order[0]!;
+  const differentStops=custom&&(plan.order.length!==recommendation.order.length||plan.order.some(i=>!recommendation.order.includes(i)));
+  const summary=differentStops?plan.order.length===1?visitName(regionalGuide(id).stops[plan.order[0]!]!,lang):
+    (zh?'自选路线':'Your custom route'):(zh?data.titleZh:data.title);
   const caption=names===title?undefined:names;
   const props={plan,onShow,onCopy,openUrl,addresses:same?saved?.addresses:undefined};
   const dismissSheet=()=>open(undefined);
@@ -131,15 +141,21 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     }catch{notify(zh?'导出失败，请重试或复制路线链接。':'Export failed. Try again or copy a route link.');}
     finally{exporting(false);}
   }
-  const settings=<Panel style={{gap:wide?12:6,paddingVertical:wide?15:10}}>
+  const delta=saved?changeSummary(saved.plan,plan,zh):[];
+  const settings=<Panel style={{gap:wide?12:6,paddingVertical:wide?15:13}}>
     <Pressable accessibilityRole="button" accessibilityLabel={zh?'日期、人数与预算':'Dates, travelers and budget'}
       onPress={()=>open('settings')} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.7}]}>
-      <View style={{flex:1,gap:3}}>
+      <View style={{flex:1,gap:5}}>
+        <View style={[common.row,{gap:6}]}>
+          <Icon name="calendar" size={16}/><T raw kind="label" style={{flex:1}}>{tripRange(plan.start,end,lang)} · {groupLabel(plan.people,zh)}</T>
+        </View>
+        <T raw kind="card" style={{fontSize:width<365?16:18,lineHeight:24}}>
+          {cost.requiresQuote?(zh?'请先向旅行社询价':'Tour quote needed'):money(cost.currency,cost.total)+(zh?' 预估合计':' est. total')}
+        </T>
+        {plan.people>1&&!cost.requiresQuote&&<T raw kind="small">{money(cost.currency,cost.perPerson)}{zh?' / 人':' per person'}</T>}
         {sample&&<T kind="small">Suggested dates · tap to change</T>}
-        <T raw kind="label">{tripRange(plan.start,end,lang)} · {groupLabel(plan.people,zh)}</T>
-        <T raw kind="card">{cost.requiresQuote?(zh?'请先向旅行社询价':'Tour quote needed'):money(cost.currency,cost.total)+(zh?' 预估':' est.')}</T>
       </View>
-      <View style={{width:40,height:40,backgroundColor:palette.tint,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Icon name="filters"/></View>
+      <View style={{width:44,height:44,backgroundColor:palette.tint,borderRadius:22,alignItems:'center',justifyContent:'center'}}><Icon name="filters"/></View>
     </Pressable>
     {wide&&<Button style={{alignSelf:'stretch'}} icon={synced?'trip':'calendar'} onPress={save}>{actionLabel}</Button>}
   </Panel>;
@@ -160,8 +176,8 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     <T raw style={{fontSize:15,lineHeight:22}}>{zh?data.tipZh:data.tip}</T>
     {tip&&<>
       <View style={common.rule}/>
-      <T kind="label">Suggested route</T>
-      <T raw>{zh?data.ideaZh:data.idea}</T>
+      {!differentStops&&<><T kind="label">Suggested route</T>
+        <T raw>{zh?data.ideaZh:data.idea}</T></>}
       <T kind="small">{region.bestSeason}</T>
       <Button mode="plain" icon="external" onPress={()=>openUrl(data.reference.url)}>{zh?data.reference.zh:data.reference.en}</Button>
     </>}
@@ -191,7 +207,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   return <>
     <ScrollView ref={scroll} style={{flex:1}} aria-hidden={modalOpen||!!sheet||day!==undefined} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{width:'100%',maxWidth:1136,padding:wide?26:16,gap:15,alignSelf:'center',paddingBottom:32}}>
-      <HeroHeader title={zh?data.titleZh:data.title} onBack={onBack}
+      <HeroHeader title={summary} onBack={onBack}
         eyebrow={title+' · '+daysText}
         subtitle={caption} rawSubtitle image={images[id+orderId]!.source} imageLabel={title}
         actions={<>
@@ -206,13 +222,13 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
           {wide&&<Panel><RegionCost plan={plan}/></Panel>}
         </View>
         <View onLayout={e=>{layout.current.body=e.nativeEvent.layout.y}} style={[wide&&{flex:1,minWidth:0},{gap:13}]}>
-          <SegmentedControl options={tabs} value={tab} onChange={value=>switchTo(value)}/>
+          <SegmentedControl options={tabs} value={tab} onChange={value=>{if(value==='Stays')focusHotel(undefined);switchTo(value)}}/>
           {controls}
           {tab==='Days'&&<>
-            {!wide&&warning&&advice}
+            {!wide&&warning&&(!differentStops||id==='xz')&&advice}
             {!custom&&!warning&&<T raw style={{fontSize:15,lineHeight:22}}>{zh?data.ideaZh:data.idea}</T>}
             <RegionalTimeline plan={plan} onDay={detail}/>
-            {!wide&&!warning&&advice}
+            {!wide&&(!warning||differentStops&&id!=='xz')&&advice}
             <GroupedList>
               <ListRow icon="train" title="Getting around" subtitle={names} onPress={()=>open('travel')}/>
               <ListRow icon="checklist" title="Before you go" subtitle={(zh?'查看准备清单':'Open checklist')+' · '+done.length+'/'+totalTasks}
@@ -221,10 +237,10 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
             </GroupedList>
           </>}
           {tab==='Map'&&<RegionalMapView {...props} active={active} onPick={(i,fromList)=>{pick(i);if(fromList)revealTabs()}} onDay={detail}/>}
-          {tab==='Stays'&&<RegionalHotels {...props} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
+          {tab==='Stays'&&<RegionalHotels {...props} done={done} toggle={toggle} firstStay={focusStay} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
             onSettings={()=>open('settings')}/>}
           {tab==='Prepare'&&<>
-            <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={()=>switchTo('Stays',true)}
+            <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={date=>{focusHotel(date);switchTo('Stays',true)}}
               onDay={detail} download={()=>download(false)}/>
             <GroupedList>
               <ListRow icon="download" title="Download route" onPress={()=>download(false)}/>
@@ -273,6 +289,10 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
       url={publicLink({name:'journey',id})+(sheet==='share'?regionFragment(plan):'')}/>}
     {saved&&(sheet==='delete'||sheet==='replace')&&<Sheet title={sheet==='delete'?'Remove saved trip?':'Update saved trip?'} onClose={dismissSheet} compact>
       <T raw kind="card">{title} · {saved.plan.start}</T>
+      {sheet==='replace'&&delta.length>0&&<Panel style={{gap:7}}>
+        {delta.map(value=><View key={value} style={common.row}><Icon name="switch" size={16}/><T raw style={{flex:1}}>{value}</T></View>)}
+        {!cost.requiresQuote&&<T raw kind="label">{(zh?'新预算合计约 ':'New estimate · ')+money(cost.currency,cost.total)}</T>}
+      </Panel>}
       <T raw>{sheet==='delete'?(zh?'仅移除本机的这条地区行程和勾选记录。外部订单不受影响。':'This removes this route and its checklist from this device. It does not cancel reservations.'):
         (zh?'每个地区在本机保留一条行程。本次更新会替换原行程，变更日期与安排的待办需重新确认。':'This device keeps one plan per region. Updating replaces the previous plan. Recheck tasks affected by your changes.')}</T>
       {sheet==='replace'&&Object.keys(saved.addresses??{}).length>Object.keys(received?{}:matchingAddresses(plan,saved.addresses)).length&&

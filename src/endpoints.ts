@@ -9,5 +9,6 @@ export const mediaURL = https(process.env.EXPO_PUBLIC_MEDIA_URL, local ? '' : co
 export const syncURL = https(process.env.EXPO_PUBLIC_SYNC_URL, (local ? '' : config.cloud) + '/api/sync');
 export const planURL = https(process.env.EXPO_PUBLIC_PLANNER_URL, (local ? '' : config.cloud) + '/api/plan');
 export const translateURL = https(process.env.EXPO_PUBLIC_TRANSLATE_URL, config.cloud + '/api/language');
+export const signURL=https(process.env.EXPO_PUBLIC_SIGN_URL, config.cloud+'/api/sign');
 export const weatherURL = https(process.env.EXPO_PUBLIC_WEATHER_URL, config.cloud + '/api/weather');
 export const infoLink = (url:string, language:string) => language==='zh' && (url===config.support || url===config.privacy) ? url+'zh/' : url;

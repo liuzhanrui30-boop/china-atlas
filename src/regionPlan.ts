@@ -73,14 +73,14 @@ export const regionalIds=regions.map(r=>r.id).filter(isRegionId);
 const localNames:Record<string,string[]>={
   bj0:['Forbidden City','Gugong','紫禁城'],bj2:['Great Wall of China','Mutianyu'],
   fj0:['Kulangsu'],fj1:['Fujian tulou'],gs1:['Mingshashan','Crescent Lake','月牙泉'],
-  gx2:['Longsheng','Dragon’s Backbone','龙胜'],ha1:['Shaolin Temple','少林'],hl1:['Ice Festival','Harbin Ice World'],
+  gx0:['Li River','Guilin cruise'],gx2:['Longsheng','Dragon’s Backbone','龙胜'],ha1:['Shaolin Temple','少林'],hl1:['Ice Festival','Harbin Ice World'],
   hn0:['Zhangjiajie','Avatar mountains','张家界'],hn2:['Phoenix Ancient Town','Fenghuang Ancient Town'],
-  jl0:['Changbaishan'],jx2:['Sanqingshan'],nx0:['Xixia'],qh1:['Ta’er Temple'],sc0:['Pandas','熊猫基地'],
+  jl0:['Changbaishan'],jx2:['Sanqingshan'],nx0:['Xixia'],qh1:['Ta’er Temple'],sc0:['Pandas','Giant Panda Base','熊猫基地'],sc2:['Leshan Giant Buddha','乐山大佛'],
   sn0:['Terracotta Warriors','Bingmayong','兵马俑'],sn2:['Huashan','Hua Shan Mountain'],sd2:['Taishan'],
   sx0:['Yungang'],sx2:['Yingxian pagoda'],tw3:['Taipei Palace Museum','台北故宫','臺北故宮'],
-  xz2:['Yamdrok Tso','羊湖'],xj2:['Tianchi'],yn2:['Shilin'],zj0:['Xihu'],
+  xz2:['Yamdrok Tso','羊湖'],xj2:['Tianchi'],yn0:['Lijiang Old Town','Old Town of Lijiang'],yn1:['Erhai Lake'],yn2:['Shilin'],zj0:['Xihu'],
 };
-function placeNames(s:RegionGuide['stops'][number]){
+export function placeNames(s:RegionGuide['stops'][number]){
   return [s.name,s.chinese,s.pin,s.location.label,...(localNames[s.key]??[])];
 }
 

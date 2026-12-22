@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Image,Pressable,View} from 'react-native';
+import {Image,Pressable,StyleSheet,View} from 'react-native';
 import {formatDate,formatDayTitle,chinaDate} from './planner';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
@@ -9,7 +9,8 @@ import {modeText,areaName,baseName,dayLabel,regionalDays,regionalGuide,regionalS
 import {money,regionEstimate} from './regionBudget';
 import {arrival,rideNote,routeHubs,transferList} from './regionArrival';
 import {accessFor} from './regionAccess';
-import {regionalTasks} from './regionTasks';
+import {ProgressDial} from './Postcard';
+import {bookingId,regionalTasks} from './regionTasks';
 import {RegionalMap} from './RegionalMap';
 import {images} from './regionMedia';
 import {StayCard} from './StayCard';
@@ -18,7 +19,7 @@ import {LocalMedia} from './LocalMedia';
 import {Navigate} from './Navigate';
 import {plans} from './visit';
 import {stayUrl} from './services';
-import {common,Button,GroupedList,Icon,IconButton,ListRow,Panel,palette,Sheet,T,type IconName} from './ui';
+import {common,Button,GroupedList,Icon,IconButton,ListRow,Panel,palette,Sheet,T,PhotoShade,type IconName} from './ui';
 
 type ActionProps={
   plan:RegionalPreferences;
@@ -73,9 +74,9 @@ export function RegionalTimeline({plan,onDay}:{plan:RegionalPreferences;onDay:(i
       return <Pressable key={day.date} accessibilityRole="button" onPress={()=>onDay(i)}
         accessibilityLabel={formatDayTitle(i,day.date,lang)+' · '+title}
         style={({pressed})=>[common.row,{paddingVertical:14,gap:11,borderTopWidth:i===0?0:1,borderTopColor:palette.separator},pressed&&{opacity:.64}]}>
-        {stop?<Image source={images[stop.key]!.source} style={{width:54,height:64,borderRadius:13}}/>:
-          <View style={{width:54,height:52,borderRadius:13,backgroundColor:palette.pale,alignItems:'center',justifyContent:'center'}}>
-            <Icon name={icon} size={22} color={palette.soft}/>
+        {stop?<Image source={images[stop.key]!.source} style={{width:62,height:73,borderRadius:16}}/>:
+          <View style={{width:62,height:56,borderRadius:16,backgroundColor:day.kind==='free'?'#FFF1DE':palette.tint,alignItems:'center',justifyContent:'center'}}>
+            <Icon name={icon} size={24} color={day.kind==='free'?palette.orange:palette.green}/>
           </View>}
         <View style={{flex:1,gap:3}}>
           <T kind="label" raw style={{color:today===day.date?palette.success:palette.green}}>
@@ -83,7 +84,12 @@ export function RegionalTimeline({plan,onDay}:{plan:RegionalPreferences;onDay:(i
           </T>
           <T raw kind="card">{title}</T>
           {!!mode&&<T kind="small">{modeText[mode]}</T>}
-          {i<days.length-1&&<T raw kind="small">{zh?'住在 ':'Sleep in '}{baseName(guide.data.bases[day.end]!,lang)}</T>}
+          {i<days.length-1&&<View style={[common.row,{gap:5}]}>
+            <Icon name="bed" size={14} color={day.base!==day.end?palette.green:palette.muted}/>
+            <T raw kind="small" style={{flex:1,color:day.base!==day.end?palette.green:palette.muted}}>
+              {day.base!==day.end?(zh?'换住 · ':'Check in · '):(zh?'住在 ':'Sleep in ')}{baseName(guide.data.bases[day.end]!,lang)}
+            </T>
+          </View>}
         </View>
         <Icon name="chevron" size={16} color={palette.muted}/>
       </Pressable>;
@@ -96,6 +102,7 @@ export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,
 }){
   const lang=useLanguage(),zh=lang==='zh';
   const [nav,navigate]=useState<Wayfinding>();
+  const translate=useTranslate();
   const guide=regionalGuide(plan.id);
   const {data,stops,region}=guide;
   const days=regionalDays(plan);
@@ -124,9 +131,9 @@ export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,
       const spot=stops[index]!,name=visitName(spot,lang);
       const access=accessFor(spot.key,d.date,lang);
       const visitor=access?.url??spot.partner?.url;
-      return <Panel key={index} style={{gap:11}}>
-        <T kind="label">{timeHint(spot,i)} · {modeText[spot.mode]}</T>
-        <T raw kind="heading">{name}</T>
+      return <Panel key={index} style={{gap:0,padding:0,overflow:'hidden'}}>
+        <LocalMedia id={spot.key} headline={name} caption={(zh?translate(timeHint(spot,i)):timeHint(spot,i))+' · '+translate(modeText[spot.mode]!)}/>
+        <View style={{padding:16,gap:11}}>
         <T raw>{zh?spot.zh:spot.en}</T>
         <T raw kind="small">{access?(zh?'建议 2–4 小时 · ':'Allow 2–4 hours · ')+access.detail:plans[spot.type]![zh?1:0]}</T>
         <View style={{borderRadius:14,padding:13,gap:6,backgroundColor:palette.pale}}>
@@ -142,7 +149,7 @@ export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,
           <Button mode="plain" icon="external" onPress={()=>openUrl(spot.location.url)}>Local guide</Button>
         </View>
         {!!visitor&&visitor!==spot.location.url&&<Button mode="soft" icon="external" onPress={()=>openUrl(visitor)}>Visitor information</Button>}
-        <LocalMedia id={spot.key}/>
+        </View>
       </Panel>;
     })}
     {(d.kind==='arrive'||d.kind==='transfer'||d.kind==='leave'||dayIndex===0&&d.kind==='visit'||d.picks.some(i=>stops[i]!.mode==='k'))&&
@@ -209,13 +216,19 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
   </>;
 }
 
-export function RegionalHotels({plan,addresses,onAddress,openUrl,onShow,onSettings}:Pick<ActionProps,'plan'|'addresses'|'openUrl'|'onShow'>&{
-  onSettings:()=>void;onAddress?:(key:string,value:string)=>void;
+export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,openUrl,onShow,onSettings}:Pick<ActionProps,'plan'|'addresses'|'openUrl'|'onShow'>&{
+  done:string[];toggle:(key:string)=>void;firstStay?:string;onSettings:()=>void;onAddress?:(key:string,value:string)=>void;
 }){
   const lang=useLanguage(),zh=lang==='zh';
   const {data,stops,region}=regionalGuide(plan.id);
   const days=regionalDays(plan),stays=regionalStays(days);
   const {rooms,nightly,currency,requiresQuote}=regionEstimate(plan,days);
+  const today=chinaDate();
+  const [date,choose]=useState(()=>firstStay??stays.find(s=>s.checkIn<=today&&s.checkOut>today)?.checkIn??
+    stays.find(s=>s.checkOut>today&&!done.includes(bookingId(plan,s)))?.checkIn);
+  const selected=stays.find(s=>s.checkIn===date)??stays[0];
+  const booked=stays.filter(s=>done.includes(bookingId(plan,s))).reduce((n,s)=>n+s.nights,0);
+  const nightCount=days.length-1;
   return <>
     {requiresQuote&&<Panel style={{gap:8}}>
       <T kind="card">Tour quote needed</T>
@@ -228,28 +241,76 @@ export function RegionalHotels({plan,addresses,onAddress,openUrl,onShow,onSettin
       <T raw>{zh?'目前是当天往返，无需订房。可以在行程里加一天，或为抵达和离开预留时间。':'You leave the same day. Add a free day or leave both travel days clear to include accommodation.'}</T>
       <Button mode="soft" icon="calendar" onPress={onSettings}>Dates & budget</Button>
     </Panel>}
-    {stays.map(s=>{
+    {nightCount>0&&<View style={{gap:10}}>
+      <View style={common.row}>
+        <T raw kind="label" style={{flex:1,color:booked===nightCount?palette.success:palette.soft}}>
+          {zh?'已确认 '+booked+' / '+nightCount+' 晚':booked+' of '+nightLabel(nightCount,false)+' confirmed'}
+        </T>
+        <T raw kind="small">{groupLabel(plan.people,zh)} · {rooms}{zh?' 间':rooms===1?' room':' rooms'}</T>
+      </View>
+      {stays.length>1&&<View style={[common.wrap,{gap:7}]}>
+        {stays.map((s,i)=>{
+          const name=baseName(data.bases[s.base]!,lang),active=s===selected,confirmed=done.includes(bookingId(plan,s));
+          return <Pressable key={s.checkIn} accessibilityRole="button" aria-pressed={active} accessibilityState={{selected:active}}
+            accessibilityLabel={name+' · '+tripRange(s.checkIn,s.checkOut,lang)+(confirmed?(zh?' · 已确认':' · Confirmed'):'')}
+            onPress={()=>choose(s.checkIn)} style={({pressed})=>[common.row,{minHeight:44,maxWidth:'100%',gap:5,paddingHorizontal:12,
+              paddingVertical:6,borderRadius:24,backgroundColor:active?palette.forest:palette.paper},pressed&&{opacity:.74}]}>
+            {confirmed?<Icon name="done" size={16} color={active?'white':palette.success}/>:<T raw kind="small" style={{color:active?'#BFD6FF':palette.muted}}>{i+1}</T>}
+            <T raw kind="label" style={{flexShrink:1,color:active?'#FFF':palette.ink}}>{name}</T>
+          </Pressable>;
+        })}
+      </View>}
+    </View>}
+    {selected&&[selected].map(s=>{
       const base=data.bases[s.base]!;
       const focus=stops[plan.order.find(i=>stops[i]!.base===s.base)??plan.order[0]!]!;
       const key=addressKey(s),address=addresses?.[key]??'';
       const link=stayUrl(base.en+', '+region.name,s.checkIn,s.checkOut,plan.people,rooms);
-      return <Panel key={s.checkIn} style={{gap:11}}>
-        <View style={common.row}>
-          <Image source={images[focus.key]!.source} style={{width:58,height:65,borderRadius:14}}/>
-          <View style={{gap:3,flex:1}}>
-            <T kind="label" raw>{baseName(base,lang)} · {nightLabel(s.nights,zh)}</T>
-            <T kind="card" raw>{areaName(base,lang)}</T>
-          </View>
+      const id=bookingId(plan,s),checked=done.includes(id);
+      const total=s.nights*rooms;
+      const heading=baseName(base,lang)+' · '+nightLabel(s.nights,zh);
+      return <Panel key={s.checkIn} style={{gap:0,padding:0,overflow:'hidden'}}>
+        <View style={{minHeight:150,padding:18,paddingTop:62,backgroundColor:palette.forest,justifyContent:'flex-end',gap:3}}>
+          <Image accessible={false} source={images[focus.key]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+          <PhotoShade strong id="overnightBase"/>
+          <T kind="label" style={{color:'white'}} raw>{heading}</T>
+          <T kind="heading" style={{color:'white',fontSize:25,lineHeight:30}} raw>{areaName(base,lang)}</T>
         </View>
-        <T raw selectable>{base.zh} · {base.areaZh}</T>
-        <T raw kind="small">{tripRange(s.checkIn,s.checkOut,lang)} · {groupLabel(plan.people,zh)} · {rooms}{zh?' 间':rooms===1?' room':' rooms'}</T>
-        <T raw kind="small">{arrival(plan.id,s.base,lang).ride}</T>
-        {!requiresQuote&&<T raw kind="card">{money(currency,nightly)}{zh?' / 间夜':' / room per night'}</T>}
-        {!requiresQuote&&(link?<Button mode="soft" icon="external" onPress={()=>openUrl(link)}>Search on Booking.com</Button>:
-          <Button mode="soft" icon="calendar" onPress={onSettings}>Update travel dates</Button>)}
-        {!address&&<Button mode="plain" icon="translate" onPress={()=>onShow('I am looking for accommodation around here.',base.zh+' · '+base.areaZh)}>Show area in Chinese</Button>}
-        {onAddress&&<StayCard key={key+address} value={address} save={v=>onAddress(key,v)}
-          show={v=>onShow('Please take me to this hotel.','麻烦送我到这家酒店。\n'+v)}/>}
+        <View style={{padding:16,gap:11}}>
+          <View style={[common.row,{gap:8}]}>
+            {[s.checkIn,s.checkOut].map((value,i)=><View key={value} style={{flex:1,gap:3,paddingLeft:i?14:0,
+              borderLeftWidth:i?1:0,borderColor:palette.line}}>
+              <T raw kind="small">{i?(zh?'退房':'Check-out'):(zh?'入住':'Check-in')}</T>
+              <T raw kind="card" style={{fontSize:16}}>{tripRange(value,value,lang)}</T>
+            </View>)}
+          </View>
+          <View style={common.rule}/>
+          {!requiresQuote&&<View style={{gap:1}}>
+            <T raw kind="card">{money(currency,[nightly[0]*total,nightly[1]*total])}{zh?' 预估合计':' est. total'}</T>
+            {total>1&&<T raw kind="small">{money(currency,nightly)}{zh?' / 间夜':' / room per night'}</T>}
+          </View>}
+          {!requiresQuote&&!checked&&(link?<Button style={{alignSelf:'stretch'}} icon="external" onPress={()=>openUrl(link)}>Search on Booking.com</Button>:
+            <Button mode="soft" icon="calendar" onPress={onSettings}>Update travel dates</Button>)}
+          <Pressable accessibilityRole="checkbox" accessibilityState={{checked}} aria-checked={checked}
+            accessibilityLabel={(zh?'确认住宿 · ':'Confirm stay · ')+heading} onPress={()=>toggle(id)}
+            style={({pressed})=>[common.row,{minHeight:44,gap:9},pressed&&{opacity:.7}]}>
+            <View style={{width:24,height:24,borderRadius:12,borderWidth:1.5,alignItems:'center',justifyContent:'center',
+              backgroundColor:checked?palette.success:palette.paper,borderColor:checked?palette.success:'#8B9CAE'}}>
+              {checked&&<Icon name="check" color="#fff" size={17}/>}
+            </View>
+            <View style={{flex:1}}>
+              <T raw kind="card" style={{fontSize:16,color:checked?palette.success:palette.ink}}>
+                {checked?(zh?'已确认住宿':'Stay confirmed'):(zh?'我已确认住宿':'I’ve confirmed this stay')}
+              </T>
+              <T raw kind="small">{zh?'仅更新清单，无法在此下单。':'Checklist only. This won’t book a room.'}</T>
+            </View>
+          </Pressable>
+          <View style={common.rule}/>
+          {onAddress&&<StayCard key={key+address} value={address} save={v=>onAddress(key,v)}
+            show={v=>onShow('Please take me to this hotel.','麻烦送我到这家酒店。\n'+v)}/>}
+          <T raw kind="small">{arrival(plan.id,s.base,lang).ride}</T>
+          {!address&&<Button mode="plain" icon="translate" onPress={()=>onShow('I am looking for accommodation around here.',base.zh+' · '+base.areaZh)}>Show area in Chinese</Button>}
+        </View>
       </Panel>;
     })}
     {!!stays.length&&<T raw kind="small">{onAddress?(zh?'酒店地址只存在这台设备，分享和旅伴同步均不包含。':'Hotel addresses stay on this device and are excluded from shares, exports and team sync.'):
@@ -262,7 +323,7 @@ export function RegionalHotels({plan,addresses,onAddress,openUrl,onShow,onSettin
 
 export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onDay}:Pick<ActionProps,'plan'|'openUrl'>&{
   onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;
-  done:string[];toggle:(id:string)=>void;stays:()=>void;download:()=>void;onDay:(i:number)=>void;
+  done:string[];toggle:(id:string)=>void;stays:(checkIn:string)=>void;download:()=>void;onDay:(i:number)=>void;
 }){
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const tasks=regionalTasks(plan,lang),today=chinaDate();
@@ -271,15 +332,13 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
   const [expanded,expand]=useState<string>();
   const selected=expanded??first?.id;
   return <Panel style={{gap:13}}>
-    <View style={common.row}>
-      <T kind="heading" style={{flex:1}}>{past?'Past trip':first?'Before you go':'Ready to go'}</T>
-      <T raw kind="card">{done.length} / {tasks.length}</T>
+    <View style={[common.row,{gap:14}]}>
+      <ProgressDial size={54} count={done.length} total={tasks.length}/>
+      <View style={{flex:1,gap:2}}>
+        <T kind="heading">{past?'Past trip':first?'Before you go':'Ready to go'}</T>
+        <T raw kind="small">{done.length} / {tasks.length} {zh?'已完成 · 建议核对日期':'done · Suggested check-in dates'}</T>
+      </View>
     </View>
-    <View style={{height:6,backgroundColor:palette.pale,borderRadius:12}}>
-      <View style={{height:6,backgroundColor:palette.success,borderRadius:12,width:(100*done.length/tasks.length+'%') as `${number}%`}}/>
-    </View>
-    <T raw kind="small">{zh?'日期是建议检查时间，实际放票以官方为准。保存路线后，勾选会保留在这台设备。':
-      'Dates are suggested check-ins, not ticket release dates. Save the route to keep progress on this device.'}</T>
     {tasks.map(task=>{
       const checked=done.includes(task.id);
       const open=task.id===selected;
@@ -313,11 +372,13 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
             <Button mode="soft" icon="globe" onPress={()=>onHelp('Connectivity')}>Mobile data</Button>
           </View>}
           {task.id.startsWith('rides-')&&!['mo','hk','tw','xz'].includes(plan.id)&&<Button mode="soft" icon="train" onPress={()=>onHelp('Transport')}>Transport tips</Button>}
-          {task.stays&&<Button mode="soft" icon="bed" onPress={stays}>View stays</Button>}
+          {task.checkIn&&<Button mode="soft" icon="bed" onPress={()=>stays(task.checkIn!)}>View stays</Button>}
           {task.pick!==undefined&&<Button mode="soft" icon="ticket" onPress={()=>onDay(regionalDays(plan).findIndex(d=>d.picks.includes(task.pick!)))}>Visit details</Button>}
           {task.id.startsWith('offline-')&&<Button mode="soft" icon="download" onPress={download}>Download route</Button>}
         </View>}
       </View>;
     })}
+    <T raw kind="small">{zh?'日期为建议检查时间，实际放票以官方为准。保存后，勾选仅保留在这台设备。':
+       'These are reminders. Check ticket releases with the venue. Save to Trips to keep your progress on this device.'}</T>
   </Panel>;
 }

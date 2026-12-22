@@ -8,13 +8,13 @@ import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUse
 import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from 'lucide-react-native';
 
 export const palette = {
-  canvas: '#F5F6F9', paper: '#FFFFFF', ink: '#101622', soft: '#424F60', muted: '#596575', line: '#E0E5EC',
-  green: '#075FD3', forest: '#103263', tint: '#E8F2FF', pale: '#F1F4F8', orange: '#B14316', orangePale: '#FFF0E6',
+  canvas: '#F4F6FA', paper: '#FFFFFF', ink: '#101622', soft: '#424F60', muted: '#596575', line: '#E0E5EC',
+  green: '#0063DF', forest: '#103263', tint: '#E8F2FF', pale: '#F1F4F8', orange: '#B14316', orangePale: '#FFF0E6',
   success: '#08744D', successPale: '#E2F6ED', warning: '#9B4018', warningPale: '#FFF0E2',
   info: '#085DC9', infoPale: '#EBF4FF', separator: '#E7EAF0', scrim: 'rgba(13, 27, 46, 0.36)',
 };
 export const spacing = { xs: 8, sm: 16, md: 24, lg: 32 } as const;
-export const radius = { card: 22, group: 17, image: 16 } as const;
+export const radius = { card: 24, group: 21, image: 16 } as const;
 export const depth = StyleSheet.create({
   card: { boxShadow: '0 2px 4px rgba(16,33,55,0.025), 0 6px 24px rgba(16,33,55,0.055)' },
   float: { boxShadow: '0 2px 5px rgba(12,34,66,0.06), 0 6px 18px rgba(12,34,66,0.14)' },
@@ -122,7 +122,7 @@ export function SegmentedControl<Value extends string>({ options, value, onChang
   const segments = options.map(option => <Pressable key={option} accessibilityRole="tab" aria-selected={value === option}
     accessibilityState={{ selected: value === option }} onPress={() => onChange(option)}
     style={[product.segment, !scrollable && { flex: 1 }, value === option && product.activeSegment]}>
-    <T kind="label" style={{ color: value === option ? palette.ink : palette.soft, letterSpacing: 0 }}>{option}</T>
+    <T kind="label" style={{ color: value === option ? palette.ink : palette.soft, letterSpacing: -.1, textAlign: 'center' }}>{option}</T>
   </Pressable>);
   return <View accessibilityRole="tablist" style={product.track}>
     {scrollable ? <ScrollView horizontal showsHorizontalScrollIndicator={false}>{segments}</ScrollView> : segments}
@@ -267,8 +267,8 @@ export function EmptyState({ icon = 'explore', title, detail, action }: {
 }
 
 const product = StyleSheet.create({
-  track: { backgroundColor: '#E8ECF1', borderRadius: radius.group, flexDirection: 'row', padding: 4 },
-  segment: { borderRadius: 8, minHeight: 36, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  track: { backgroundColor: '#E6EAF1', borderRadius: 24, flexDirection: 'row', padding: 4 },
+  segment: { borderRadius: 19, minHeight: 39, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   activeSegment: { backgroundColor: palette.paper, boxShadow: '0 1px 3px rgba(15,32,60,.14)' },
   group: { backgroundColor: palette.paper, borderRadius: radius.group, ...depth.card, overflow: 'hidden' },
   separator: { borderTopWidth: 1, borderColor: palette.separator },
@@ -297,7 +297,7 @@ export const common = StyleSheet.create({
 const styles = StyleSheet.create({
   panel: { ...depth.card, backgroundColor: palette.paper, borderRadius: radius.card, padding: spacing.sm, gap: spacing.sm },
   button: { flexDirection: 'row', minHeight: 44, maxWidth: '100%', paddingVertical: 6, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 15, borderRadius: 22, alignSelf: 'flex-start' },
-  primary: { backgroundColor: palette.green },
+  primary: { backgroundColor: palette.green,boxShadow:'0 2px 5px rgba(0,79,188,.11)' },
   outline: { borderColor: palette.line, borderWidth: 1, backgroundColor: palette.paper },
   soft: { backgroundColor: palette.tint },
   plain: { paddingHorizontal: 0, minHeight: 44 },
