@@ -1,3 +1,4 @@
+import {regionalCutoff} from './roadToday';
 import {View} from 'react-native';
 import {DayCompass,type DayActions,type DayTarget} from './DayCompass';
 import {useLanguage,useTranslate} from './language';
@@ -39,7 +40,7 @@ export function RegionalNow({live,selected,onSelect,context,...actions}:DayActio
       const window=timeHint(spot,slot);
       const issue=visitIssues(plan,days).some(v=>v.date===date&&v.index===active);
       return {
-        untilMinute:window==='Late afternoon'?20*60:window==='Morning'?(day.picks.length>1?13:17)*60:18*60,
+        untilMinute:regionalCutoff(window,day.picks.length),
         title:visitName(spot,lang),label:t(window)+' · '+t(modeText[spot.mode]!),
         icon:'pin',address:issue?undefined:spot.pin,image:images[spot.key]?.source,
         from:slot?guide.stops[day.picks[slot-1]!]!.pin:undefined,

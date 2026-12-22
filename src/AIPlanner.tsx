@@ -20,12 +20,15 @@ import { guides } from './essentials';
 import { Button, common, depth, Icon, palette, Panel, Sheet, T } from './ui';
 
 import { planURL as endpoint } from './endpoints';
+import {AssistantJourney} from './AssistantJourney';
+import {AssistantTools,type OnDevice} from './AssistantTools';
+import {quickRequest,type QuickRequest} from './quickRequest';
 import {looksPrivate} from './privacy';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
 
-export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
-  onFind:()=>void;initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
+export function AIPlanner({ device,savedRegion,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+  device:OnDevice;onFind:()=>void;initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
   onRegional:(plan:RegionalPreferences)=>void;
   savedRegion?:RegionalPreferences;trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
@@ -47,6 +50,14 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
   const [requiresLogin,requireLogin]=useState(false);
   const [busy,setBusy]=useState(false);
   const [sheet,setSheet]=useState<'permission'|'info'|'reset'|'schedule'>();
+  const [quick,request]=useState<QuickRequest>();
+  useEffect(()=>request(undefined),[device.row?.key]);
+  const showLocal=(intent:QuickRequest)=>{
+    const {kind}=intent;
+    if(kind==='currency'||kind==='translate'||kind==='help'||kind==='prepare'&&device.row){
+      request(undefined);device.launch(kind);
+    }else request(intent);
+  };
   const [pendingText,setPendingText]=useState('');
   const [error,setError]=useState('');
   const [links,setLinks]=useState<string[]>([]);
@@ -62,6 +73,20 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
     try { return draft ? makePlan(draft,catalog) : undefined; } catch { return undefined; }
   },[draft,catalog]);
   const title=itinerary ? tripRoute(itinerary.preferences).map(id=>t(cities[id].name)).join(' → ') : '';
+  const underway=device.row?.phase==='now';
+  const saved=device.row&&device.row.phase!=='previous'&&device.bookings?.days.length?device.bookings:undefined;
+  const samples=saved?(underway?[
+    saved.items.some(item=>!item.done&&item.kind==='train')?
+      [copy('When is my next train?','我的火车几点出发？'),'bookings','ticket','indigo'] as const:
+      [copy('Which station do I need?','查找我的出发站'),'stations','train','indigo'] as const,
+    [copy('Where is my hotel?','我的酒店在哪？'),'hotel','bed','rose'],
+    [copy('How much have I spent?','我花了多少钱？'),'spending','wallet','green']
+  ] as const:[
+    [copy('What’s on my first day?','第一天怎么安排？'),'now','calendar','blue'],
+    [copy('What’s the forecast?','查看行程天气'),'weather','weather','sky'],
+    saved.items.length?[copy('Where are my reservations?','我的预订在哪？'),'bookings','ticket','indigo'] as const:
+      [copy('How can I pay in China?','在中国旅行怎么支付？'),'ask','wallet','teal'] as const
+  ] as const):undefined;
   const examples=[
     copy('6 days in Yunnan for two adults','两个人去云南玩六天'),
     copy('How can I pay in China?','在中国旅行怎么支付？'),
@@ -120,6 +145,11 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
   async function send(raw:string, mode?:boolean) {
     const q=raw.trim();
     if(!q || busy || pending.current) return;
+    const local=quickRequest(q,!!draft||!!regional);
+    if(local){
+      setSheet(undefined);setError('');setText('');setPendingText('');showLocal(local);
+      return;
+    }
     if(mode===undefined && (connecting || (ready && (session.online===undefined || (active&&requiresLogin&&!plannerAccess(endpoint)))))) {
       setPendingText(q);setSheet('permission');return;
     }
@@ -176,7 +206,7 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
     if(!itinerary || session.saved) return;
     update({...session,saved:true});setSheet(undefined);onSave(itinerary);
   }
-  const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?copy('China Atlas · Sign in','登录 China Atlas'):session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):copy('Offline guides','离线向导');
+  const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?(narrow?copy('Sign in','登录'):copy('China Atlas · Sign in','登录 China Atlas')):narrow?'DeepSeek':session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):narrow?copy('Offline','离线'):copy('Offline guides','离线向导');
   const access=<AssistantAccess limit={limit} cloud={requiresLogin||!ready}/>;
   const openPlan=()=>setSheet('schedule');
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
@@ -214,7 +244,10 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
           {session.online!==false&&(active||connecting)&&<Button mode="plain" onPress={()=>update({...session,online:false})}>{copy('Use offline guides','使用离线向导')}</Button>}
         </Panel>}
         {!regional&&!lines.length && !busy && <View style={{gap:wide?20:14}}>
-          <Pressable accessibilityRole="button" accessibilityLabel={copy('Help me choose a route','帮我选路线')} onPress={onFind}
+          {saved?<AssistantJourney bookings={saved} active={underway} onFind={onFind}
+            onNext={()=>showLocal({kind:underway?'now':'prepare'})}
+            onEdit={underway?()=>device.launch('now'):loadTrip}/>:<Pressable
+            accessibilityRole="button" accessibilityLabel={copy('Help me choose a route','帮我选路线')} onPress={onFind}
             style={({pressed})=>[depth.card,{minHeight:wide?282:height<740?198:236,alignItems:'center',paddingHorizontal:15,paddingTop:wide?35:height<740?15:23,
               paddingBottom:wide?145:height<740?100:118,borderRadius:28,overflow:'hidden',gap:9},pressed&&{opacity:.92}]}>
             <AtlasSky/>
@@ -228,18 +261,6 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
               </T>
               <Icon name="right" color="#fff" size={15}/>
             </View>
-          </Pressable>
-          {(trip||savedRegion) && <Pressable accessibilityRole="button" onPress={loadTrip} style={({pressed})=>[common.row,depth.card,
-            {padding:13,borderRadius:18,backgroundColor:pressed?palette.tint:palette.paper}]}>
-            {savedRegion?<Image accessible={false} source={images[savedRegion.id+savedRegion.order[0]]!.source} style={{width:45,height:45,borderRadius:13}}/>:
-              <ToolGlyph icon="trip" tone="blue" size={39}/>}
-            <View style={{flex:1,gap:2}}>
-              <T raw kind="card">{copy('Start from my trip','基于我的行程调整')}</T>
-              <T raw kind="small" numberOfLines={1}>{savedRegion?
-                (zh?regionalGuide(savedRegion.id).region.chinese:regionalGuide(savedRegion.id).region.name)+' · '+savedRegion.start:
-                tripRoute(trip!.preferences).map(id=>t(cities[id].name)).join(' → ')}</T>
-            </View>
-            <Icon name="chevron"/>
           </Pressable>}
           <View style={[common.row,{justifyContent:'space-between',marginBottom:-7,marginTop:-5,flexWrap:'wrap',gap:0}]}>
             <T raw kind="card" style={{fontSize:19}}>{copy('Try asking','可以这样问')}</T>
@@ -251,7 +272,15 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
                 <T raw kind="label" style={{color:palette.success}}>{copy('Free · No sign-in','免费 · 无需登录')}</T></View>}
           </View>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
-            {examples.map((item,i)=><Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>void send(item)}
+            {samples?samples.map(([item,kind,icon,tone],i)=>
+              <Pressable accessibilityRole="button" accessibilityLabel={item} key={kind} onPress={()=>kind==='ask'?void send(item):showLocal(quickRequest(item)??{kind})}
+                style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
+                <ToolGlyph icon={icon} size={38} tone={tone}/>
+                <View style={[common.row,{flex:1,paddingRight:15,minHeight:wide?73:65,paddingVertical:9},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
+                  <T raw style={{flex:1,color:palette.ink,lineHeight:21,fontSize:wide?17:16}}>{item}</T>
+                  <Icon name="chevron" size={16} color={palette.muted}/>
+                </View>
+              </Pressable>):examples.map((item,i)=><Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>void send(item)}
               style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
               {i===1?<View style={{width:46,alignItems:'center'}}><ToolGlyph icon="wallet" size={44} tone="teal"/></View>:
                <Image source={i===0?images.yn0!.source:require('../assets/sights/panda-base.jpg')} style={{width:46,height:46,borderRadius:13}}/>}
@@ -305,6 +334,10 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
         </View>
       </View>}
       <View style={styles.composer}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy('Travel tools','旅行工具')} disabled={busy} onPress={()=>showLocal({kind:'tools'})}
+          style={({pressed})=>[styles.avatar,{backgroundColor:pressed?palette.line:palette.canvas,opacity:busy?.55:1}]}>
+          <Icon name="plus" size={23} color={palette.green}/>
+        </Pressable>
         <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline numberOfLines={1} value={text} onChangeText={setText}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
           maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy('Change a day or ask a question…','调整某一天或继续提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
@@ -316,6 +349,8 @@ export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, 
         </Pressable>
       </View>
     </View>
+    {!!quick&&<AssistantTools key={(device.row?.key??'')+'-'+quick.kind} request={quick} device={device} catalog={catalog}
+      onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
     {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
       {access}
       <T raw>{copy('The operator and DeepSeek receive your message, up to 10 recent messages and this draft, including dates, stops and suggested notes. Saved hotel addresses and private notes are excluded. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前草案，包含日期、景点及助手建议。不附带保存的酒店地址或私人备注。请勿输入证件号码和隐私信息。')}</T>

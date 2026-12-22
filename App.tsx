@@ -427,7 +427,7 @@ function Atlas() {
       return false;
     }
   }
-  const reservations:BookingContext|undefined=page!=='trips'?undefined:activeTrip?{
+  const reservations:BookingContext|undefined=page!=='trips'&&page!=='assistant'?undefined:activeTrip?{
     items:activeTrip.bookings??[],days:cityBookingDays(activeTrip.trip,catalog,language),
     commit:items=>updateTrips(updateCityBookings(trips,activeTrip.id,items),'',true)
   }:activeRegion?{
@@ -551,7 +551,20 @@ function Atlas() {
         {...{onCopy,onShow,openUrl,modalOpen}} notify={setMessage}/>
     </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1}} aria-hidden={modalOpen}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start',marginHorizontal:16}} onPress={back}>Back to itinerary</Button>}
-      <AIPlanner savedRegion={activeRegion?.plan} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,trip,onCity}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={plan=>onJourney(plan.id,plan)} onSave={openItinerary} onRequest={requestHelp}
+      <AIPlanner device={{row:focused,bookings:reservations,spending,switchable:hub.list.length>1,launch:kind=>{
+        if(kind==='choose')return open({type:'picker'});
+        if(kind==='route')return open({type:'finder'});
+        if(kind==='translate')return onPhrases();
+        if(kind==='currency')return open({type:'survival',tool:'currency'});
+        if(kind==='help')return open({type:'rescue'});
+        if(activeRegion){
+          if(kind==='hotel')onJourney(activeRegion.plan.id,undefined,'Stays');
+          else resumeJourney(activeRegion.plan.id,kind==='prepare',kind==='now'&&focused?.phase==='now');
+        }else if(trip){
+          setTripTab(kind==='prepare'?'checklist':kind==='hotel'||focused?.phase==='now'?'today':'itinerary');
+          goto({name:'trips'});
+        }else open({type:'finder'});
+      }}} savedRegion={activeRegion?.plan} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,trip,onCity}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={plan=>onJourney(plan.id,plan)} onSave={openItinerary} onRequest={requestHelp}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : <ScrollView ref={scroll} scrollEventThrottle={64} onScroll={e=>{offset.current=e.nativeEvent.contentOffset.y}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, compact && { paddingHorizontal: 16, paddingTop: 16 }, page !== 'discover' && page !== 'journals' && { maxWidth: page === 'routes' || page==='route' ? 1136 : 896 },

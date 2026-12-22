@@ -125,7 +125,10 @@ try {
     await click('Adjust preferences');await cap.fill('0');assert.ok(await control('Find my route').isDisabled());
     await click('Close');
     await click('Use offline guides');
-    await click('6 days in Yunnan for two adults');
+    // A saved trip has its own prompts. Starting a second trip still works in the composer.
+    await has('What’s on my first day?');
+    await p.getByRole('textbox',{name:'Your trip preferences'}).fill('6 days in Yunnan for two adults');
+    await click('Send');
     await control('Preview regional itinerary').waitFor();
     await has('View plan');await shot('offline-draft');
     await click('Preview regional itinerary');

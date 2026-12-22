@@ -7,7 +7,8 @@ import { SightArt } from './SightArt';
 import {Dining} from './Dining';
 import { StayCard } from './StayCard';
 import { schedule } from './agent';
-import { openOn,seasonFits } from './planner';
+import {remainingCitySlots} from './roadToday';
+import { seasonFits } from './planner';
 import { stayKey,staysAt,staysFor,type StayKey } from './overnights';
 import { JourneyMap } from './JourneyMap';
 import {DayCompass,type DayTarget} from './DayCompass';
@@ -211,21 +212,11 @@ export function TripViews({ regionalShelf,liveRegion,reservations,spending,canSw
   const stage = selectedStage === undefined ? pending?.stage ?? '30d' : selectedStage;
   const activeDay = expanded;
   const active = phase === 'travel' && index === current;
-  const todayTargets:DayTarget[]=tab==='today'?schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9))
-    .flatMap(({place,end},i)=>{
-      if(!openOn(place,day.date)||trip.visited?.includes(place.id))return [];
-      const prev=i>0?catalog.find(p=>p.id===day.stops[i-1]):undefined;
-      const warn=!!place.reservation&&!trip.checked.includes('book-'+place.id);
-      const item:DayTarget={
-        title:translate(place.name),icon:'pin',label:translate(active?'Next stop':'First planned stop')+' · '+place.minutes+(zh?' 分钟':' min'),
-        address:destination(place.id,place.address),minutes:place.minutes,image:sightPhoto(place),
-        from:prev?destination(prev.id,prev.address):undefined,
-        untilMinute:day.rail&&!day.agent?.startTime?1200:end,
-        open:()=>onPlace(place),visit:active?()=>onVisit(place.id):undefined,
-        alert:warn,hint:warn?translate('Check your reservation before leaving.'):undefined,
-      };
-      return [item];
-    }):[];
+  const todayTargets:DayTarget[]=tab==='today'?remainingCitySlots(trip,day,catalog)
+    .map(({place,warn,...slot})=>({...slot,title:translate(place.name),icon:'pin',
+      label:translate(active?'Next stop':'First planned stop')+' · '+place.minutes+(zh?' 分钟':' min'),
+      image:sightPhoto(place),open:()=>onPlace(place),visit:active?()=>onVisit(place.id):undefined,
+      alert:warn,hint:warn?translate('Check your reservation before leaving.'):undefined})):[];
   const tonight=stay&&index<trip.days.length-1?stay:undefined;
   if(!todayTargets.length&&tonight)todayTargets.push({
     title:zh?'今晚的酒店':'Tonight’s hotel',label:translate(cities[day.city].name),icon:'bed',address:tonight,

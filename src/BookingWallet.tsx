@@ -57,18 +57,19 @@ export function ReservationLink({context,onPress,date,subtle=false}:{
 }
 
 type Screen={mode:'list'}|{mode:'edit'|'view'|'show'|'map'|'remove';id?:string};
-export function BookingWallet({context,date,onClose}:{
-  context:BookingContext;date?:string;onClose:()=>void;
+export function BookingWallet({context,date,ticket,onClose}:{
+  context:BookingContext;date?:string;ticket?:'train'|'flight';onClose:()=>void;
 }){
   const lang=useLanguage(),zh=lang==='zh';
   const {rows,upcoming,previous,needsReview,next,clashes}=useAgenda(context);
-  const [screen,change]=useState<Screen>(()=>date&&rows.length<maxBookings&&!rows.some(r=>r.item.date===date)?{mode:'edit'}:{mode:'list'});
+  const [direct,matchTicket]=useState(()=>ticket?upcoming.find(r=>r.item.kind===ticket)?.item.id??null:undefined);
+  const [screen,change]=useState<Screen>(()=>direct?{mode:'view',id:direct}:date&&rows.length<maxBookings&&!rows.some(r=>r.item.date===date)?{mode:'edit'}:{mode:'list'});
   const [message,notice]=useState('');
   const [history,reveal]=useState(false);
   const id=screen.mode==='list'?undefined:screen.id;
   const row=rows.find(r=>r.item.id===id);
   const item=row?.item;
-  const list=()=>{notice('');change({mode:'list'})};
+  const list=()=>{matchTicket(undefined);notice('');change({mode:'list'})};
   const view=(key:string)=>{notice('');change({mode:'view',id:key})};
   const back=()=>item?view(item.id):list();
   const title=zh?'预订时间表':'Reservations';
@@ -82,6 +83,15 @@ export function BookingWallet({context,date,onClose}:{
     if(toSave?.done)reveal(true);
     return true;
   };
+  if(direct===null&&ticket){
+    const review=needsReview.some(r=>r.item.kind===ticket);
+    return <Sheet title={ticket==='train'?(zh?'我的火车':'My train'):(zh?'我的航班':'My flight')} detail={zone} onClose={onClose} compact>
+      <T raw>{review?(zh?'这类预订需要重新核对。请先按订单确认日期和地点。':'There is a reservation to review. Check the date and place against your confirmation first.'):
+        ticket==='train'?(zh?'这趟行程里没有保存接下来的火车车次。':'There’s no upcoming train saved for this trip.'):
+        (zh?'这趟行程里没有保存接下来的航班。':'There’s no upcoming flight saved for this trip.')}</T>
+      <Button icon="ticket" onPress={list}>{zh?'全部预订':'All reservations'}</Button>
+    </Sheet>;
+  }
   if(screen.mode==='edit')return <BookingEditor context={context} initial={item} date={date} close={back} onSave={commit}/>;
   if(screen.mode==='map'&&item?.address&&!row?.review)return <Navigate address={item.address} onClose={back} privateAddress/>;
   if(screen.mode==='show'&&item?.address)return <Sheet fullScreen title={zh?'出示地点':'Show place'} onClose={back}>
@@ -101,7 +111,7 @@ export function BookingWallet({context,date,onClose}:{
     <Button icon="trash" onPress={()=>commit()}>{zh?'从本机移除':'Remove from device'}</Button>
     <Button mode="plain" onPress={back}>Cancel</Button>
   </Sheet>;
-  if(screen.mode==='view'&&row&&item)return <Sheet title={zh?'预订详情':'Reservation details'} onClose={list} detail={zone} compact>
+  if(screen.mode==='view'&&row&&item)return <Sheet title={zh?'预订详情':'Reservation details'} onClose={direct&&item.id===direct?onClose:list} detail={zone} compact>
     <BookingPass row={row}/>
     {row.review&&<T raw style={{color:palette.warning}}>{zh?'当天安排有变动。请核对预订后编辑保存。':'Your plan changed. Check your confirmation, then edit and save this time.'}</T>}
     {!!row.conflicts.length&&<T raw style={{color:palette.warning}}>{zh?'时间重叠 · ':'Overlaps with '}{rows.filter(r=>row.conflicts.includes(r.item.id)).map(r=>r.item.title).join(' · ')}</T>}

@@ -22,7 +22,7 @@ type Props=DayActions&{
   context?:BookingContext;targets:DayTarget[];hotel?:string;tonight?:string;
 };
 
-function useClock(){
+export function useChinaClock(){
   const [now,tick]=useState(()=>Date.now());
   useEffect(()=>{
     let timer:ReturnType<typeof setTimeout>;
@@ -41,7 +41,7 @@ function useClock(){
 
 export function DayCompass({day,index,title,count,context,onReservations,targets,hotel,tonight,onCopy,openUrl,onShow,onSelect}:Props){
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
-  const now=useClock(),clock=chinaClock(now);
+  const now=useChinaClock(),clock=chinaClock(now);
   const [pick,showDays]=useState(false);
   const [map,directions]=useState<{address:string;from?:string}>();
   const [preferPlan,setPlan]=useState(false);

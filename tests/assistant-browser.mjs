@@ -1,0 +1,116 @@
+import {chromium,webkit} from 'playwright';
+import {existsSync,mkdirSync,statSync} from 'node:fs';
+import {resolve,sep} from 'node:path';
+import assert from 'node:assert/strict';
+import settings from '../src/publicConfig.json' with {type:'json'};
+
+
+const safari=process.argv.includes('--webkit');
+const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/assistant'+(safari?'-webkit':''));
+mkdirSync(out,{recursive:true});
+const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+try{
+  for(const width of [320,390,1366]){
+    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+      isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
+    p.setDefaultTimeout(8000);
+    const errors=[],external=[];
+    const messages=[],weather=[];
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.route(/^https?:\/\//,async route=>{
+      const req=route.request(),url=new URL(req.url());
+      // No requests leave this browser context. Simulate the consent boundary,
+      // then inspect the would-be model payload for personal itinerary data.
+      if(url.origin===new URL(settings.cloud).origin){
+        if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
+        if(url.pathname==='/api/plan/status'&&req.method()==='GET')
+          return route.fulfill({headers,json:{enabled:true,accountRequired:false}});
+        if(url.pathname==='/api/plan'&&req.method()==='POST'){
+          messages.push(req.postDataJSON());
+          return route.fulfill({headers,json:{content:'Assistant fixture received.'}});
+        }
+        if(url.pathname==='/api/weather'&&req.method()==='GET'){
+          weather.push(url.search);
+          const checked=await p.evaluate(()=>Date.now());
+          const date=i=>new Date(checked+86400000*i+8*3600000).toISOString().slice(0,10);
+          return route.fulfill({headers,json:{checked,days:Array.from({length:4},(_,i)=>({
+            date:date(i),from:8,to:20,mm:8.2,low:7+i,high:14+i,periods:[{from:8,to:14,mm:8},{from:14,to:20,mm:.2}]
+          })),stale:false}});
+        }
+      }
+      if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
+      if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}
+      let file=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(base).pathname.length)));
+      if((file!==dir&&!file.startsWith(dir+sep))||!existsSync(file))return route.fulfill({status:404});
+      if(statSync(file).isDirectory())file=resolve(file,'index.html');
+      return route.fulfill({path:file});
+    });
+    const go=async name=>{await p.goto(base+(name?name+'/':''));await p.getByLabel('China Atlas home').waitFor()};
+    const button=name=>p.getByRole('button',{name,exact:typeof name==='string'});
+    const click=name=>button(name).first().click();
+    const has=name=>p.getByText(name,{exact:typeof name==='string'}).first().waitFor();
+    const tab=name=>p.getByRole('tab',{name,exact:true}).first().click();
+    const shot=async name=>{
+      assert.ok(await p.evaluate(()=>document.body.scrollWidth<=window.innerWidth+1),name+' exceeds viewport');
+      if(process.env.ATLAS_SHOTS||name.endsWith('fail'))await p.screenshot({path:name+'-'+width+'.png'});
+    };
+    const save=async n=>{
+      await shot(out+'/'+n);
+      const clipped=await p.evaluate(()=>[...document.querySelectorAll('input,textarea,div')].filter(d=>{
+        const b=d.getBoundingClientRect(),s=getComputedStyle(d);
+        if(!b.width||!b.height||d.closest('[inert],[aria-hidden="true"]'))return false;
+        if(d.tagName!=='DIV')return b.left< -2||b.right>innerWidth+2;
+        return /auto|scroll/.test(s.overflowY)&&!(/auto|scroll/.test(s.overflowX))&&(d.scrollWidth>d.clientWidth+2||Math.abs(d.scrollLeft)>2);
+      }).map(d=>[d.tagName,d.getAttribute('aria-label'),d.scrollWidth,d.clientWidth,d.scrollLeft]));
+      assert.deepEqual(clipped,[],n+' clipped controls');
+    },input=(name,v)=>p.getByRole('textbox',{name,exact:true}).fill(v);
+   const ask=async s=>{await input('Your trip preferences',s);await click('Send')};
+   const txt=()=>p.locator('body').innerText();
+   let action='fresh';
+   try{
+     await go('assistant');await has('Try asking');await save('fresh');
+     await ask('Where is my hotel?');await has('No saved trip yet');await save('empty');await click('Close');
+     await ask('How do I get to Beijing South Station?');await click(/北京南站/);await has('北京南站');await save('search');await click('Show to driver');await has('北京南站');await click('Close');await click('Navigate');await has('北京南站');await click('Close');await click('Close');
+     action='weather';
+     await ask('Will it rain in Shanghai tomorrow?');await has('Check weather');assert.deepEqual(weather,[]);
+     await click('Check weather');await has(/15°C/);await tab('Today');await has('Check weather');
+     assert.ok(!(await txt()).includes('15°C'));await click('Check weather');await has(/14°C/);
+     await click('Close');assert.deepEqual(weather,['?city=shanghai']); // Reuse the same forecast table for both dates.
+     action='before flight';await go('plan');await click('Build my itinerary');await has('Day by day');
+     const trip=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
+     await go('assistant');await has('Try asking');await save('planned');
+     await ask('weather');await has('Trip weather');await save('weather');await click('Close');
+     const fixed=async(date,time)=>{await p.clock.setFixedTime(new Date(date+'T'+time+':00+08:00'));await p.reload();await has('Try asking')};
+     await fixed(trip.days[1].date,'09:32');await click('Travel tools');await has('My hotel');await save('tools');await click('Close');
+     await ask("What's my next stop?");await has('Open today');await save('brief');await click('Open today');await has('Add reservation');
+     await click('Add hotel address');await input('Hotel name and address in Chinese','测试酒店九号');await click('Save hotel address');
+     await click('Add reservation');await has('Start time');await input('Reservation title','G8881 private');
+     await input('Start time','1000');await input('Place or meeting point','北京西站');await click('Save reservation');await has('G8881 private');await click('Close');
+     action='current';await go('assistant');await has('Try asking');await save('current');
+     await ask("What's next?");await has('G8881 private');await save('priority');await click('Navigate');await has('北京西站');await click('Close');await click('Close');
+     await ask('Where is my hotel?');await has('测试酒店九号');await save('hotel');await click('Close');
+     await ask('How much have I spent?');await click('Add expense');await input('Expense amount','80,20');await input('Expense label','Mock lunch');await click('Save expense');
+     await has('Mock lunch');await save('spent');await click('Close');
+     assert.ok(!/G8881|测试酒店|Mock lunch/.test(await txt()));
+     await ask('When is my next train?');await has('G8881 private');await has('Edit reservation');await click('Close');
+     await ask('What time is my flight?');await has(/no upcoming flight/);await click('Close');
+     action='model consent boundary';
+     await ask('What is a typical local breakfast?');await has('Allow for this chat');assert.equal(messages.length,0);
+     await click('Allow for this chat');await has('Assistant fixture received.');
+     assert.deepEqual(messages[0].messages,[{role:'user',content:'What is a typical local breakfast?'}]);
+     await ask('My reservations');await has('G8881 private');await click('Close');
+     await ask('Is the tea sweet?');await p.getByText('Assistant fixture received.',{exact:true}).nth(1).waitFor();
+     assert.equal(messages.length,2);
+     assert.ok(!/G8881|测试酒店|北京西站|Mock lunch|my reservations|what time is my flight|spending|hotel address|beijing south/i.test(JSON.stringify(messages)));
+     await go('trips');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');
+     action='region';await go('journey/mo');await click('Save to Trips');await has('View trips');await click('View trips');
+     await go('assistant');await has('Try asking');await click('Travel tools');await click('Spending');
+     await has('Total spent · MOP');assert.ok(!(await txt()).includes('Mock lunch'));await click('Close');
+     await ask('My bookings');await has('Add reservation');assert.ok(!(await txt()).includes('G8881'));await click('Close');
+     await click('Travel tools');await click('Switch trip');await save('picker');await click('Close');
+     assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+     await p.close();console.log(width,'personal assistant, local data separation, weather and privacy passed');
+   }catch(e){console.log(width,action,external);await save('fail');throw e}
+ }
+}finally{await b.close()}
