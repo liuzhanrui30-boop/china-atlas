@@ -305,7 +305,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
           suppressClick.current=false;
         }}>{map}</div> : map}
     </View>
-    {!!onSearch && <Pressable accessibilityRole="button" accessibilityLabel={t('Search China')} onPress={onSearch}
+    {!!onSearch && <Pressable accessibilityRole="button" accessibilityLabel={t('Search cities, sights or food')} onPress={onSearch}
       style={({pressed})=>[styles.search, {top:mobile?12:25,left:mobile?16:28}, mobile ? {right:16} : {width:328},pressed && {opacity:.85}]}>
       <Icon name="search" color={palette.muted} size={21}/>
       <T numberOfLines={1} style={{flex:1,color:palette.muted,fontSize:16}}>Search cities, sights or food</T>

@@ -71,7 +71,7 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
           <Button mode="soft" style={{flex:1,paddingHorizontal:6}} onPress={()=>onShow(place.name,'请带我去 '+address+'，谢谢！')}>Show to driver</Button>
         </View>
       </Panel>
-      <Pressable accessibilityRole="button" accessibilityLabel={tr('Tickets & hours')} onPress={()=>select('Tickets')}
+      <Pressable accessibilityRole="button" accessibilityHint={tr('Tickets & hours')} onPress={()=>select('Tickets')}
         style={({pressed})=>[common.row,{gap:13,borderRadius:21,padding:16,backgroundColor:place.reservation?palette.warningPale:palette.tint,opacity:pressed?.72:1}]}>
         <View style={{padding:10,borderRadius:15,backgroundColor:palette.paper}}>
           <Icon name={place.reservation?'ticket':'time'} color={place.reservation?palette.warning:palette.green} size={24}/>

@@ -151,7 +151,7 @@ try{
       await click('Show in my currency');await has('Local prices only');await save('pick');await click('USD');
       await click('Update rates');await has(/Checked the latest published table/);await save('currency');
       await click('Use USD');await has(/≈ USD /);await save('budget');await click('Close');
-      await go('assistant');await click('Help me choose a route');await click('Nature');await click('One more traveler');await click(/^Budget/);
+      await go('assistant');await click('New route');await click('Nature');await click('One more traveler');await click(/^Budget/);
       await input('Group maximum in USD','1500');await save('cap');await click('Find my route');
       await has('Your shortlist');await has(/≈ USD /);await save('shortlist');await click('Close');
       await go('toolkit');await click('Currency converter');await has('Everyday prices in China');await save('tool');

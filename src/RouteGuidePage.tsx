@@ -65,7 +65,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         </Panel>
         <CostSummary estimate={estimate} expanded/>
       </View>:<Panel style={{gap:4,paddingVertical:10}}>
-        <Pressable accessibilityRole="button" accessibilityLabel={zh?'日期、人数与预算':'Dates, travelers and budget'}
+        <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travelers and budget'}
           onPress={()=>edit(true)} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.69}]}>
           <View style={{flex:1,gap:3}}>
             <T raw kind="label">{dates} · {groupLabel(people,zh)}</T>

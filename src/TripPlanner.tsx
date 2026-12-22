@@ -53,6 +53,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   const ready=canBuild?draft:undefined;
   const estimate=ready?estimateTrip(ready,catalog):undefined;
   const stops = ready?.days.flatMap(day=>day.stops)??[];
+  const legs=ready?.days.filter(day=>day.rail).length??0;
   const togglePin = (id:string)=>setPins(items=>items.includes(id)?items.filter(k=>k!==id):[...items,id]);
   const buttons = (label:string, icon:IconName, text:string, action:()=>void)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={action}
@@ -129,10 +130,10 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
       </Button>}
       {!!suggestion && <Button mode="soft" icon="calendar" onPress={() => setForm(withDuration(form,suggestion))}>{'Allow ' + suggestion + ' days'}</Button>}
     </View>}
-    {estimate&&<Pressable accessibilityRole="button" accessibilityLabel={zh?'查看行程预算':'Preview trip costs'}
+    {estimate&&<Pressable accessibilityRole="button" accessibilityHint={zh?'查看行程预算':'Preview trip costs'}
       style={[common.wrap,{minHeight:48,justifyContent:'space-between',paddingHorizontal:4}]} onPress={()=>open('personal')}>
-      <T raw kind="small">{zh?stops.length+' 处景点 · '+ready!.days.filter(day=>day.rail).length+' 次换城':
-        stops.length+' sights · '+ready!.days.filter(day=>day.rail).length+' intercity legs'}</T>
+      <T raw kind="small">{zh?stops.length+' 处景点 · '+legs+' 次换城':
+        stops.length+(stops.length===1?' sight':' sights')+' · '+legs+(legs===1?' intercity leg':' intercity legs')}</T>
       <View style={[common.row,{gap:4}]}><Icon name="wallet" size={16}/>
         <T raw kind="label">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 全程':' total')}</T>
         <Icon name="chevron" size={15}/></View>

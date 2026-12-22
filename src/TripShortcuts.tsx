@@ -8,7 +8,7 @@ export function TripShortcuts({onSearch,onRoutes,onFavorites,onRecent,onShare}:Q
   const actions:[IconName,string,string,()=>void][]=[
     ['search',zh?'搜索':'Search',zh?'搜索城市和景点':'Search cities and sights',onSearch],
     ['route',zh?'路线':'Routes',zh?'浏览与筛选路线':'Browse and filter routes',onRoutes],
-    ['heart',zh?'收藏':'Saved',zh?'收藏夹':'Favorites',onFavorites],
+    ['heart',zh?'收藏':'Saved',zh?'收藏夹':'Saved places and routes',onFavorites],
     ['time',zh?'最近':'Recent',zh?'最近浏览':'Recently viewed',onRecent],
     ['share',zh?'分享':'Share',zh?'分享行程':'Share this itinerary',onShare],
   ];

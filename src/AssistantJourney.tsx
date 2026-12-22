@@ -37,7 +37,7 @@ export function AssistantJourney({bookings,onNext,onEdit,onFind,active}:{
     </Pressable>
     <View style={[common.row,{gap:0,paddingHorizontal:6,paddingVertical:4}]}>
       {([0,1] as const).map(n=><Pressable key={n} accessibilityRole="button"
-        accessibilityLabel={n?(zh?'帮我选路线':'Help me choose a route'):active?(zh?'打开行程':'Open my trip'):(zh?'基于我的行程调整':'Start from my trip')}
+        accessibilityHint={n?(zh?'按兴趣和日期帮我选路线':'Find routes by interest and date'):active?undefined:(zh?'以此行程为基础调整':'Start from my trip')}
         onPress={n?onFind:onEdit} style={({pressed})=>[common.row,{flex:n?1:1.16,gap:7,paddingHorizontal:6,minHeight:50,paddingVertical:5,
           justifyContent:'center',opacity:pressed?.56:1}]}>
         <Icon name={n?'route':active?'calendar':'spark'} color={palette.green} size={18}/>

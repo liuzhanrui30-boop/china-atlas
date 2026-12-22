@@ -67,6 +67,7 @@ try {
       await p.screenshot({path:resolve(output,name+'-'+width+'.png')});
     };
     await go('');await has('Classic China');await shot('map');
+    await control('Search cities, sights or food').waitFor();
     assert.equal(await p.locator('path[role=button]').count(),34);
     if(width<500){
       const photo=control('View guide · Classic China');
@@ -92,8 +93,10 @@ try {
     await has('Pick a second route to compare');await click('Compare with A');
     await has('Plan B');await shot('compare');
     await click('Plan A');await has('Build my itinerary');
+    await control(/sights? .*intercity legs?.*¥/).waitFor();
     await click('Must-see');await click(/Palace Museum|Forbidden City/);await click('Done');
     await click('Build my itinerary');await has('Itinerary');await shot('itinerary');
+    await control('Saved places and routes').waitFor();
     await click('Trip budget');
     await click('One more traveler');await click('Travelers & discounts');await click('+ Children');
     await click('Cost breakdown');await has('Shared');await has('Personal costs · group');await shot('budget');
@@ -113,7 +116,8 @@ try {
     resumeStatus();await has('Create account or sign in');
     await p.getByText(/Up to 20 free model calls/).first().waitFor();
     await click('Close');await shot('assistant');
-    await click('Help me choose a route');
+    await control('Edit my plan').waitFor();
+    await click('New route');
     await click('Nature');await click('One more traveler');
     await control('Stay in one hotel','checkbox').click();await shot('finder');
     await click('Find my route');await has('Your shortlist');await shot('shortlist');

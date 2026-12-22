@@ -148,7 +148,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const exportTrip=()=>open('export');
   const delta=saved?changeSummary(saved.plan,plan,zh):[];
   const settings=<Panel style={{gap:wide?12:6,paddingVertical:wide?15:13}}>
-    <Pressable accessibilityRole="button" accessibilityLabel={zh?'日期、人数与预算':'Dates, travelers and budget'}
+    <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travelers and budget'}
       onPress={()=>open('settings')} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.7}]}>
       <View style={{flex:1,gap:5}}>
         <View style={[common.row,{gap:6}]}>

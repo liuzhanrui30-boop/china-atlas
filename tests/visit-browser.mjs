@@ -51,7 +51,7 @@ try{
     const trip={"preferences":{"start":"2030-05-05","days":6,"cities":["beijing"],"arrival":"beijing","departure":"beijing","budget":"Comfort","pace":"Balanced","interests":["History","Food"]},"days":[{"date":"2030-05-05","city":"beijing","stops":[],"kind":"arrival"},{"date":"2030-05-06","city":"beijing","stops":[],"kind":"explore"},{"date":"2030-05-07","city":"beijing","stops":["palace"],"kind":"explore"},{"date":"2030-05-08","city":"beijing","stops":["great-wall"],"kind":"explore"},{"date":"2030-05-09","city":"beijing","stops":[],"kind":"explore"},{"date":"2030-05-10","city":"beijing","stops":[],"kind":"departure"}],"checked":[]};
     const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
     try {
-      await go('place/palace');await save('palace');await tab('Tickets');await has('Check for a closure');await save('closed');
+      await go('place/palace');await save('palace');await click(/^Reserve ahead/);await has('Check for a closure');await save('closed');
       await click('Check Tuesday, May 7');await has('08:30 – 17:00');await save('time');
       await click('Show at the ticket desk');await has(/2030-05-07 开放吗/);await click('Close');
       await tab('Nearby');await has('Jingshan Park');await save('near');
@@ -117,7 +117,7 @@ try{
       await go('place/gulangyu');await click('Match your ticket');await click(/First Pier/);await has('厦门第一码头');
       await click('Show to driver');await has(/请带我去 厦门第一码头/);await click('Close');await click('Navigate');await has('厦门第一码头');await click('Close');
       await p.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
-      await p.goto(base+'place/palace/');await tab('门票');await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
+      await p.goto(base+'place/palace/');await click(/^请提前预约/);await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
       console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview, private and timed links, day comparison, PNG day cards');
     }catch(error){await shot(out+'/fail');console.log((await p.locator('body').innerText()).slice(-420));throw error}
