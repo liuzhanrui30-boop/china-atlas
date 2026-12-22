@@ -1,3 +1,4 @@
+import {MoneyDisplay} from './MoneyDisplay';
 import {useState} from 'react';
 import {Image,View} from 'react-native';
 import {groupLabel,nightLabel,Stepper} from './CostSummary';
@@ -26,6 +27,7 @@ export function RegionCost({plan}:{plan:RegionalPreferences}){
     </View>
     <T raw kind="heading">{money(currency,total)}</T>
     {plan.people>1&&<T raw kind="small">{money(currency,perPerson)}{zh?' / 人':' per traveler'}</T>}
+    <MoneyDisplay currency={currency} total={total} days={requiresQuote?undefined:regionalDays(plan).length} people={plan.people}/>
     <View style={common.rule}/>
     {breakdown.map(row=><View key={row.name} style={[common.wrap,{justifyContent:'space-between',gap:5}]}>
       <T kind="small">{row.name}</T>

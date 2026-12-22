@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as WebPointer } from 'react';
 import { Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {rulerFor} from './mapMeasure';
+import {MapDetail,detailAt} from './MapDetail';
 import {MapWater} from './MapWater';
 import Svg, { G, Path } from 'react-native-svg';
 import geography from '../assets/map.json';
@@ -7,7 +9,7 @@ import { classicCities, cities, type CityId } from './catalog';
 import { useLanguage, useTranslate } from './language';
 import { cityPoint } from './mapCities';
 import {useReducedMotion} from './useReducedMotion';
-import { fit, focusAreas, limit, markerLayout, national, routeBounds, type Box } from './mapLayout';
+import { fit, focusAreas, limit, markerLayout, national, routeBounds, type MapStop, type Box } from './mapLayout';
 import { tripRoute, type Trip } from './planner';
 import { regions } from './regions';
 import { Button, common, depth, GroupedList, Icon, ListRow, palette, radius, Sheet, T, type IconName } from './ui';
@@ -16,11 +18,10 @@ const accent = '#0064EB';
 const paper = 'rgba(255,255,255,.96)';
 const terrain = require('../assets/terrain.jpg');
 
-function curve(route: readonly CityId[]) {
-  return route.map((id, index) => {
-    const [x,y] = cityPoint(id);
+function curve(route: readonly [number,number][]) {
+  return route.map(([x,y],index) => {
     if (!index) return 'M' + x + ' ' + y;
-    const [u,v] = cityPoint(route[index-1]!);
+    const [u,v] = route[index-1]!;
     return 'Q' + ((x+u)/2 + (y-v)*.14) + ' ' + ((y+v)/2 - (x-u)*.14) + ' ' + x + ' ' + y;
   }).join(' ');
 }
@@ -37,6 +38,8 @@ type Drag = { id: number; x: number; y: number; box: Box; active: boolean };
 type Props = {
   compact: boolean;
   trip?: Trip;
+  stops?: readonly MapStop[];
+  onStop?:(rank:number)=>void;
   focusRequest?:{city?:CityId};
   highlightCity?:CityId;
   preview?: readonly CityId[];
@@ -46,7 +49,7 @@ type Props = {
   onRegion: (id: string) => void;
   onCity: (name: string) => void;
 };
-export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlightCity, preview, height, insetRight = 0, onSearch}: Props) {
+export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusRequest, highlightCity, preview, height, insetRight = 0, onSearch}: Props) {
   const t = useTranslate();
   const zh = useLanguage() === 'zh';
   const reduce=useReducedMotion();
@@ -56,8 +59,11 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
   const mobile = compact && !!onSearch;
   const top = mobile ? 68 : onSearch ? 24 : trip ? 8 : 12;
   const bottom = mobile ? 56 : trip ? 30 : 15;
-  const route = trip ? tripRoute(trip.preferences) : (preview ?? classicCities);
-  const routeKey = route.join('|');
+  const route=stops?.length?[]:trip?tripRoute(trip.preferences):(preview??classicCities);
+  const points=stops?.length?stops.map(s=>s.point):route.map(cityPoint);
+  const routeKey=stops?.length?stops.map(s=>s.id).join('|'):route.join('|');
+  const openPin=(name:string,rank:number)=>stops?.length&&rank&&onStop?onStop(rank):onCity(name);
+  const highlight=(rank:number)=>!!rank&&highlightCity!==undefined&&route[rank-1]===highlightCity;
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState(national);
   const [area, setArea] = useState<string | undefined>('All China');
@@ -100,8 +106,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
   useEffect(() => {
     // Changing a route while zoomed should never leave its stops off screen.
     stopAnimation();
-    const bounds = routeBounds(route.map(cityPoint));
-    const regional = !!trip || route.length > 1 && Math.max(bounds[2],bounds[3]) < 148;
+    const bounds = routeBounds(points);
+    const regional = !!stops?.length || !!trip || route.length > 1 && Math.max(bounds[2],bounds[3]) < 148;
     const box=regional?bounds:national;
     const label=regional?'Route':'All China';
     if(lastRoute.current&&lastRoute.current!==routeKey&&size.width&&size.height)focus({box,label});
@@ -114,7 +120,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
     if(city){
       const [x,y]=cityPoint(city);
       focus({label:'Route',box:[x-48,y-48,96,96]});
-    }else focus({label:'Route',box:routeBounds(route.map(cityPoint))});
+    }else focus({label:'Route',box:routeBounds(points)});
   },[focusRequest,size.width]);
 
   useEffect(() => {
@@ -233,13 +239,18 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
     {x: controlRight, y: size.height - (mobile ? 60 : 108), w: 68, h: 150},
     ...(onSearch && !mobile ? [{x:0,y:0,w:355,h:52}] : []),
     ...(!mobile ? [{x:controlRight,y:0,w:70,h:62}] : []),
-  ], fontScale);
-  const activePath = curve(route);
+  ], fontScale,stops);
+  const activePath = curve(points);
   const openRegion = (id: string) => { setShowRegions(false); onRegion(id); };
+  // Cover the search and controls too. Keep points and accessible labels
+  // in the smaller interactive rectangle so overlays cannot occlude them.
+  const ruler=rulerFor({x:box[0]+box[2]/2,y:box[1]+box[3]/2},scale);
+  const art:Box=[originX,originY-top/scale,viewWidth+insetRight/scale,box[3]+(top+bottom)/scale];
   const map = <>
     {factor > 0 && <Image pointerEvents="none" source={terrain} resizeMode="stretch"
       style={{position:'absolute',width:1390*scale,height:856*scale,left:(-334-originX)*scale,top:(-228-originY)*scale}} />}
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={box.join(' ')} preserveAspectRatio={size.width ? 'none' : 'xMidYMid meet'}>
+    <Svg style={{position:'absolute',top:-top,left:0}} width={Math.max(1,size.width+insetRight)} height={Math.max(1,size.height+top+bottom)} viewBox={art.join(' ')} preserveAspectRatio="none">
+      <MapDetail scale={scale} box={art}/>
       <G stroke="rgba(255,255,255,.91)" strokeWidth={(scale<1?1.07:1.52)/scale} strokeLinejoin="round">
         {Object.entries(geography.regions).map(([id,shape]) => {
           const label = regions.find(item=>item.id === id)?.name;
@@ -253,8 +264,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
           return <Path key={id} d={shape} fill={fill} onPress={()=>onRegion(id)} accessibilityLabel={label && t(label)}/>;
         })}
       </G>
-      <MapWater scale={scale}/>
-      {route.length > 1 && [paper,accent].map((stroke,i)=><Path key={stroke} d={activePath} pointerEvents="none"
+      {scale<detailAt&&<MapWater scale={scale}/>}
+      {points.length > 1 && [paper,accent].map((stroke,i)=><Path key={stroke} d={activePath} pointerEvents="none"
         fill="none" stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale} strokeLinecap="round" strokeLinejoin="round"/>)}
     </Svg>
     {labels.map(p=>{
@@ -267,18 +278,19 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
       return <View key={'leader-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,left:p.x+(dx-line)/2,
         top:p.y+dy/2,backgroundColor:accent,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
     })}
-    {labels.map(p=><Pressable key={'pin-'+p.id} onPress={()=>onCity(p.name)} accessibilityRole="button"
+    {labels.map(p=><Pressable key={'pin-'+p.id} onPress={()=>openPin(p.name,p.rank)} accessibilityRole="button"
       accessibilityLabel={t('Explore')+' '+p.text} hitSlop={p.rank?6:5}
-      style={[styles.dot,{left:p.x,top:p.y},!!p.rank && styles.activeDot,!!p.rank&&route[p.rank-1]===highlightCity&&{backgroundColor:palette.success,width:18,height:18,borderRadius:10,marginLeft:-9,marginTop:-9}]}/>)}
+      style={[styles.dot,{left:p.x,top:p.y},!!p.rank && styles.activeDot,highlight(p.rank)&&{backgroundColor:palette.success,width:18,height:18,borderRadius:10,marginLeft:-9,marginTop:-9}]}/>)}
     {labels.map(({id,x,y,label:a,rank,name,text,fontSize})=>a && <Pressable key={id} accessibilityRole="button"
       accessibilityLabel={rank ? (zh?'第 '+rank+' 站，':'Stop '+rank+', ')+text : text}
-      onPress={()=>onCity(name)} hitSlop={5}
+      onPress={()=>openPin(name,rank)} hitSlop={5}
       style={({pressed})=>[styles.cityLabel,{left:a.x,top:a.y,width:a.w,height:a.h},!!rank && styles.activeLabel, pressed && {opacity:.65}]}>
-      {!!rank && <View style={[styles.number,{height:a.h-6,width:a.h-6},route[rank-1]===highlightCity&&{backgroundColor:palette.success}]}><T raw kind="label" style={{color:palette.paper,fontSize:fontSize-1}}>{rank}</T></View>}
-      <T raw numberOfLines={1} kind="label" style={[styles.cityText,{fontSize,lineHeight:fontSize+5},!rank && styles.halo,!!rank && {fontWeight:'700',paddingRight:4}]}>{text}</T>
+      {!!rank && <View style={[styles.number,{height:a.h-6,width:a.h-6},highlight(rank)&&{backgroundColor:palette.success}]}><T raw kind="label" style={{color:palette.paper,fontSize:fontSize-1}}>{rank}</T></View>}
+      {(!rank||a.w>a.h+14)&&<T raw numberOfLines={1} kind="label" style={[styles.cityText,{fontSize,lineHeight:fontSize+5},!rank && styles.halo,!!rank && {fontWeight:'700',paddingRight:4,flexShrink:1}]}>{text}</T>}
     </Pressable>)}
   </>;
   const frame = height ?? (compact ? Math.min(435,Math.max(310,screenHeight * .44)) : 465);
+  const showReset=!trip&&!stops?.length&&(zoomed||!area);
   const reset = ()=>focus(focusAreas[0]!);
   return <View style={[styles.frame,{height:frame},!onSearch && {borderRadius:radius.card}]}>
     <View {...(!web && nativePan.panHandlers)} style={[StyleSheet.absoluteFill,{top,bottom,right:insetRight}]} onLayout={event=>{
@@ -301,7 +313,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
     </Pressable>}
     {!mobile && <View style={[styles.north,{right:insetRight+18}]} pointerEvents="none">
       <T raw kind="label" style={{fontSize:10,color:palette.ink,lineHeight:12}}>N</T>
-      <Svg width={16} height={22} viewBox="0 0 16 22"><Path d="M8 0L14 11H2Z" fill="#EF5547"/><Path d="M8 22L2 11H14Z" fill="#485668"/></Svg>
+      <Svg style={{transform:[{rotate:(ruler?.north??0)+'deg'}]}} width={16} height={22} viewBox="0 0 16 22"><Path d="M8 0L14 11H2Z" fill="#EF5547"/><Path d="M8 22L2 11H14Z" fill="#485668"/></Svg>
     </View>}
     {!!region && web && !small && <View style={[styles.pill,{position:'absolute',alignSelf:'center',right:insetRight+22,bottom:138}]} pointerEvents="none">
       <T raw kind="label" style={{color:palette.ink}}>{region.name} · {region.chinese}</T>
@@ -311,13 +323,13 @@ export function AtlasMap({onRegion, onCity, compact, trip, focusRequest, highlig
       <View style={styles.separator}/>
       <Control icon="minus" label="Zoom out" action={()=>zoom(1/.65)} disabled={!zoomed}/>
     </View>
-    <View style={[styles.controlRow,{bottom:mobile?25:23,left:mobile||trip?12:24}]}>
-      <Pressable accessibilityRole="button" style={[styles.pill,(!!trip||tight)&&{paddingHorizontal:tight?9:10,gap:4}]} onPress={()=>setShowRegions(true)}>
+    <View style={[styles.controlRow,{bottom:mobile?25:23,left:mobile||trip||stops?.length?12:24}]}>
+      <Pressable accessibilityRole="button" style={[styles.pill,(!!trip||!!stops?.length||tight)&&{paddingHorizontal:tight?9:10,gap:4}]} onPress={()=>setShowRegions(true)}>
         <Icon name="layers" size={18} color={palette.ink}/><T kind="label" style={styles.actionText}>Regions</T>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={t(!trip&&(zoomed||!area)?'Reset':'Fit route')} style={[styles.pill,(!!trip||tight)&&{paddingHorizontal:tight?9:10,gap:4}]} onPress={trip?()=>focus({label:'Route',box:routeBounds(route.map(cityPoint))}):zoomed || !area ? reset : ()=>focus({label:'Route',box:routeBounds(route.map(cityPoint))})}>
-        <Icon name={!trip&&(zoomed||!area)?'reset':'route'} size={18}/>
-        {!compactActions&&<T kind="label" style={{fontSize:14}}>{!trip&&(zoomed||!area)?'Reset':'Fit route'}</T>}
+      <Pressable accessibilityRole="button" accessibilityLabel={t(showReset?'Reset':'Fit route')} style={[styles.pill,(!!trip||!!stops?.length||tight)&&{paddingHorizontal:tight?9:10,gap:4}]} onPress={showReset?reset:()=>focus({label:'Route',box:routeBounds(points)})}>
+        <Icon name={showReset?'reset':'route'} size={18}/>
+        {!compactActions&&<T kind="label" style={{fontSize:14}}>{showReset?'Reset':'Fit route'}</T>}
       </Pressable>
     </View>
     <View pointerEvents="none" style={[styles.attribution,{right:insetRight+13,bottom:mobile?8:5}]}><T raw kind="small" style={{fontSize:10,lineHeight:12,color:'#395568'}}>Natural Earth</T></View>

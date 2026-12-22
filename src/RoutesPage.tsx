@@ -1,3 +1,4 @@
+import {Converted,MoneyDisplay} from './MoneyDisplay';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, TextInput, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { cities, cityIds, places, type Place } from './catalog';
@@ -111,9 +112,11 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
         {pair.map((item,i)=><View key={item.name} style={{flex:1,alignItems:i?'flex-end':'flex-start'}}>
           <T raw kind="label" style={{color:routeColors[i?1:0]}}>{i?'B':'A'}{prices[i]!.preliminary?(zh?' · 小计':' · subtotal'):''}</T>
           <T raw kind="card" style={{fontSize:15}}>{rangeCny(prices[i]!.total)}</T>
+          <Converted total={prices[i]!.total}/>
           {people>1&&<T raw kind="small">{rangeCny(prices[i]!.perPerson)}{zh?' / 人':' each'}</T>}
         </View>)}
       </View>
+      <MoneyDisplay compact/>
       <T raw kind="small">{t(budget)} · {people} {zh?'人':people===1?'traveler':'travelers'} · {zh?'全程预估（人民币）':'Whole trip in CNY'}</T>
       <T raw kind="small">{zh?'含食宿、市内与城际交通及已知门票，不含国际航班、购物与未标价项目。':'Includes rooms, meals, local travel, intercity legs and known admission. Excludes international flights, shopping and unpriced items.'}</T>
       {costs&&prices.map((price,i)=><View key={i} style={{gap:3}}>
@@ -266,7 +269,10 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
           </Pressable>
           <Pressable accessibilityRole="button" onPress={()=>onGuide(template,start)}
             style={[common.row,{marginHorizontal:15,minHeight:44,gap:5}]}>
-            <T raw kind="label" style={{flex:1,fontSize:14}}>{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 预估':' est.')}</T>
+            <View style={{flex:1,gap:2,paddingVertical:6}}>
+              <T raw kind="label" style={{fontSize:14}}>{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 预估':' est.')}</T>
+              <Converted total={estimate.total}/>
+            </View>
             <T raw kind="small">{!legs.length?(zh?'一座城市':'One city'):legs.length+(zh?' 次换城':legs.length===1?' transfer':' transfers')}</T>
             <Icon name="chevron" size={15}/>
           </Pressable>

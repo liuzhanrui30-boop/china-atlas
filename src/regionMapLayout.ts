@@ -35,6 +35,7 @@ function arrange(points:Point[],width:number,height:number){
         const angle=k*2*Math.PI/count-Math.PI/2;
         const q={x:p.x+Math.cos(angle)*r,y:p.y+Math.sin(angle)*r};
         if(q.x<24||q.x>width-24||q.y<24||q.y>height-24)continue;
+        if(q.x<52&&q.y<64||q.x<104&&q.y>height-57)continue;
         if(out.some(v=>Math.abs(v.x-q.x)<45&&Math.abs(v.y-q.y)<45))continue;
         const cost=r+points.reduce((n,v,j)=>j===i?n:n+Math.max(0,26-gap(q,v))*.46,0);
         if(cost<score){best=q;score=cost;}
@@ -79,7 +80,7 @@ function labelWidth(label:string) {
 }
 export function mapLabels(pins:ReturnType<typeof regionMapLayout>['pins'],labels:string[],width:number,height:number,active:number){
   const placed:Rect[]=pins.map(({center:c})=>({x:c.x-21,y:c.y-21,width:42,height:42}));
-  placed.push({x:0,y:0,width:31,height:41});
+  placed.push({x:0,y:0,width:31,height:41},{x:0,y:height-36,width:82,height:36});
   const results:(Rect&{label:string;index:number})[]=[];
   for(const {center:c,index} of pins.slice().sort((a,b)=>Number(b.index===active)-Number(a.index===active))){
     const name=labels[index]!,w=labelWidth(name),h=22;

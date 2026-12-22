@@ -1,3 +1,4 @@
+import {Converted,MoneyDisplay} from './MoneyDisplay';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,TextInput,useWindowDimensions,View} from 'react-native';
 import {groupLabel,Stepper} from './CostSummary';
@@ -36,7 +37,7 @@ function compareView(p:RegionalPreferences,lang:'zh'|'en'){
     duration:regionalDuration(days.length,zh),transfers:days.filter(d=>d.kind==='transfer').length,
     sights:p.order.map(i=>visitName(stops[i]!,lang)).join(' · '),tip:zh?data.tipZh:data.tip,
     season:region.bestSeason,price:cost.requiresQuote?(zh?'旅行社询价':'Tour quote needed'):money(cost.currency,cost.total),
-    currency:cost.currency,plan:p};
+    currency:cost.currency,total:cost.requiresQuote?undefined:cost.total,plan:p};
 }
 
 function CompareRegions({pair,onOpen,close}:{pair:RegionalPreferences[];onOpen:Open;close:()=>void}){
@@ -53,9 +54,10 @@ function CompareRegions({pair,onOpen,close}:{pair:RegionalPreferences[];onOpen:O
       <TravelDates start={start} onChange={date}/>
       <Stepper value={people} onChange={setPeople}/>
       <SegmentedControl options={budgets} value={budget} onChange={choose}/>
+      <MoneyDisplay compact currency={options[0]?.currency}/>
     </Panel>
     <View style={{flexDirection:'row',gap:10}}>
-      {options.map(({title,plan,duration,price})=><View key={plan.id} style={[depth.card,{flex:1,minWidth:0,backgroundColor:palette.paper,borderRadius:21,overflow:'hidden'}]}>
+      {options.map(({title,plan,duration,price,total,currency})=><View key={plan.id} style={[depth.card,{flex:1,minWidth:0,backgroundColor:palette.paper,borderRadius:21,overflow:'hidden'}]}>
         <View style={{minHeight:125,backgroundColor:palette.forest,padding:12,paddingTop:55,justifyContent:'flex-end'}}>
           <Image source={images[plan.id+plan.order[0]]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
           <PhotoShade strong id={'choice-'+plan.id}/>
@@ -64,6 +66,7 @@ function CompareRegions({pair,onOpen,close}:{pair:RegionalPreferences[];onOpen:O
         <View style={{flex:1,padding:10,gap:6}}>
           <T raw kind="small">{duration}</T>
           <T raw kind="card" style={{fontSize:15,lineHeight:21,paddingBottom:5}}>{price}</T>
+          {total&&<Converted currency={currency} total={total}/>}
           <Button mode="soft" style={{marginTop:'auto',alignSelf:'stretch',paddingHorizontal:4}} onPress={()=>onOpen(plan.id,plan)}>Open route</Button>
         </View>
       </View>)}
@@ -74,7 +77,7 @@ function CompareRegions({pair,onOpen,close}:{pair:RegionalPreferences[];onOpen:O
       </View>)}
     </View>
     <T kind="small" raw>{groupLabel(people,zh)} · {zh?'预算不含抵达或离开当地的大交通。':'Excludes travel to and from each region.'}
-      {options[0]?.currency!==options[1]?.currency&&(zh?' 两边币种不同，未换算。':' Different currencies. No conversion applied.')}</T>
+      {options[0]?.currency!==options[1]?.currency&&(zh?' 两地标价币种不同，换算仅供参考。':' Different local currencies. Conversions are estimates.')}</T>
     {items.map(k=><View key={k} style={{gap:6}}>
       <T kind="label">{labels[k]}</T>
       <View style={{flexDirection:'row',gap:13}}>
@@ -177,6 +180,7 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
                 plan.order.slice(0,2).map(i=>{const stop=regionalGuide(id).stops[i]!;return zh?stop.chinese:stop.location.label}).join(' · '):
                 bases.map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
               <T raw kind="small">{regionalDuration(length,zh)} · {cost.requiresQuote?t('Tour quote needed'):money(cost.currency,cost.total)}</T>
+              {!cost.requiresQuote&&<Converted currency={cost.currency} total={cost.total}/>}
             </View>
           </Pressable>
           <View style={{position:'absolute',top:10,right:10}}>

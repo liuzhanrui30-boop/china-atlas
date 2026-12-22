@@ -4,6 +4,7 @@ import {translationInput,translateOne} from './translate.mjs';
 import {looksPrivate} from '../src/privacy.ts';
 import {publicGuide} from './guide.mjs';
 export {manageGuide} from './guide.mjs';
+import {referenceRates} from './rates.mjs';
 import {weather} from './weather.mjs';
 import {feedback} from './support.mjs';
 export {manageFeedback} from './support.mjs';
@@ -133,9 +134,19 @@ export async function gateway(request,env,readBody,provider=fetch) {
     if(request.method!=='GET')return json({},405);
     try{return json(await publicGuide(env.DB))}catch{return json({},503)}
   }
+  if(url.pathname==='/api/rates'){
+    if(request.method!=='GET')return json({},405);
+    if(url.search)return json({},400);
+    try{
+      const table=await referenceRates(env.DB,provider);
+      if(!table)return json({},503);
+      return Response.json(table,{headers:{...headers,'Cache-Control':'public, max-age='+(table.stale?180:3600)}});
+    }catch{return json({},503)}
+  }
   if(url.pathname==='/api/weather'){
     if(request.method!=='GET')return json({},405);
     try{
+      if([...url.searchParams.keys()].join()!=='city')return json({},400);
       const result=await weather(env.DB,url.searchParams.get('city'),provider);
       if(!result)return json({},result===null?503:400);
       return Response.json(result,{headers:{...headers,'Cache-Control':'public, max-age=300'}});

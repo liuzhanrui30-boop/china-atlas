@@ -42,7 +42,7 @@ export type RegionalStay = {
   nights:number;
 };
 
-export const localCurrency = (id:RegionId) => id==='hk'?'HKD':id==='mo'?'MOP':id==='tw'?'TWD':'CNY';
+export const localCurrency = (id:RegionId):'HKD'|'MOP'|'TWD'|'CNY' => id==='hk'?'HKD':id==='mo'?'MOP':id==='tw'?'TWD':'CNY';
 export const travelRules = (id:RegionId) => entryRules[id==='hk'?1:id==='mo'?2:id==='tw'?3:0];
 export const trainsFor = (id:RegionId) => id==='tw'
   ? 'https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/gobystation?lang=EN_US'

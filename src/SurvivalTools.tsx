@@ -1,10 +1,10 @@
 import {entryRules} from './entryRules';
 import { useState } from 'react';
 import { sources } from './catalog';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslate } from './language';
 import { canSpeakMandarin, speakMandarin } from './speech';
-import { convertCurrency, currencyRates, type Currency } from './survival';
+import {CurrencyTool} from './CurrencyTool';
 import { Button, Chip, common, palette, Panel, Sheet, T, type IconName } from './ui';
 
 export { checkEntryOption, convertCurrency } from './survival';
@@ -59,42 +59,6 @@ function VisaChecker({ openUrl }: Links) {
   </>;
 }
 
-const prices = [
-  ['Coffee', '¥18–25'], ['Metro ride', '¥4–7'], ['Bowl of noodles', '¥25–35'],
-  ['Taxi starting fare', '¥14'], ['Casual sit-down meal', '¥60–100'], ['Beijing–Shanghai rail, second class', '~¥553'],
-];
-
-function CurrencyTool() {
-  const [foreign, setForeign] = useState<Exclude<Currency, 'CNY'>>('USD');
-  const [input, setInput] = useState<{ side: 'CNY' | 'foreign'; value: string }>({ side: 'CNY', value: '100' });
-  const t = useTranslate();
-  const from = input.side === 'CNY' ? 'CNY' : foreign;
-  const to = input.side === 'CNY' ? foreign : 'CNY';
-  const output = input.value && Number.isFinite(Number(input.value)) ? convertCurrency(Number(input.value), from, to).toFixed(2) : '';
-  const amountField = (side: typeof input.side, label: Currency) => <View style={{ flex: 1, minWidth: 108, gap: 5 }}>
-    <T raw kind="label">{label}</T>
-    <TextInput accessibilityLabel={label + ' ' + t('Amount')} keyboardType="decimal-pad" maxLength={14}
-      value={side === input.side ? input.value : output}
-      onChangeText={value => { const normalized = value.replace(',', '.'); if (/^\d*\.?\d*$/.test(normalized)) setInput({ side, value: normalized }); }}
-      style={common.input} />
-  </View>;
-  return <>
-    <Panel>
-      <View style={common.wrap}>{(Object.keys(currencyRates) as Currency[]).filter(currency => currency !== 'CNY').map(currency =>
-        <Chip key={currency} label={currency} selected={currency === foreign} onPress={() => setForeign(currency)} />)}</View>
-      <View style={common.wrap}>{amountField('CNY', 'CNY')}{amountField('foreign', foreign)}</View>
-      <View style={common.wrap}>{[20, 50, 100, 300, 500].map(amount =>
-        <Button key={amount} mode="soft" onPress={() => setInput({ side: 'CNY', value: String(amount) })}>{'¥' + amount}</Button>)}</View>
-      <T kind="small">Uses rounded offline reference rates. Actual exchange rates and fees vary.</T>
-    </Panel>
-    <Panel><T kind="card">Everyday prices in China</T>
-      {prices.map(([name, price]) => <View key={name} style={[common.row, { justifyContent: 'space-between' }]}>
-        <T style={{ flex: 1 }}>{name}</T><T raw kind="label">{price}</T>
-      </View>)}
-      <T kind="small">Typical examples in RMB. Prices vary by city, venue and train.</T>
-    </Panel>
-  </>;
-}
 
 const diets = [
   { label: 'Vegetarian', chinese: '我吃素，不吃肉、鱼、海鲜，也不喝肉汤。' },

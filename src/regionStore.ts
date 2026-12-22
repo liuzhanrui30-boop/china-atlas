@@ -1,9 +1,10 @@
 import {isRegionId,validRegionPreferences,regionalDays,regionalStays,type RegionalStay,type RegionalPreferences,type RegionId} from './regionPlan';
+import {readBookings,validatedBookings,type Booking} from './bookings';
 import {completedFor} from './regionTasks';
 import {read,write} from './storage';
 
 export type LocalAddresses=Record<string,string>;
-export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses};
+export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[]};
 export function addressKey(stay:RegionalStay){return [stay.base,stay.checkIn,stay.checkOut].join('/');}
 // A personal address belongs only to an exact stay. In particular two visits
 // to the same city must not share a hotel by accident.
@@ -40,18 +41,20 @@ function loadPlans(tolerateFailure:boolean){
     for(const [id,r] of Object.entries(raw) as [string,RegionRecord][]){
       if(!isRegionId(id)||!validRegionPreferences(r?.plan)||r.plan.id!==id)continue;
       const done=Array.isArray(r.done)?completedFor(r.plan,r.done.slice(0,20)):[];
-      out[id]={plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
+      const bookings=readBookings(r.bookings);
+      out[id]={...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
     }
   }catch(err){if(!tolerateFailure)throw err;}
   return out;
 }
-export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses}){
+export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses;bookings?:Booking[]}){
   if(!validRegionPreferences(plan))throw new Error('Invalid regional route');
   const plans=loadPlans(false);
   const prior=plans[plan.id];
   if(options&&(prior?.updated??null)!==options.expected)throw new RegionalConflict();
   const addresses=matchingAddresses(plan,options?.addresses??prior?.addresses);
-  const next={plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
+  const bookings=validatedBookings(options?.bookings??prior?.bookings??[]);
+  const next={...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
   plans[plan.id]=next;
   write(regionPlanKey,JSON.stringify(plans));
   return next;

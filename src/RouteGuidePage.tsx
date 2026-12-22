@@ -1,3 +1,4 @@
+import {Converted} from './MoneyDisplay';
 import {useState} from 'react';
 import {Pressable,useWindowDimensions,View} from 'react-native';
 import {cities,type Place} from './catalog';
@@ -69,6 +70,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
           <View style={{flex:1,gap:3}}>
             <T raw kind="label">{dates} · {groupLabel(people,zh)}</T>
             <T raw kind="card">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 暂估小计':' subtotal'):(zh?' 预估':' est.')}</T>
+            <Converted total={estimate.total}/>
           </View>
           <View style={{alignItems:'center',justifyContent:'center',borderRadius:20,backgroundColor:palette.tint,width:40,height:40}}><Icon name="filters"/></View>
         </Pressable>

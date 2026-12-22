@@ -1,3 +1,4 @@
+import {MoneyDisplay} from './MoneyDisplay';
 import {useState} from 'react';
 import {Pressable, View} from 'react-native';
 import {rangeCny,type Band,type TripEstimate} from './estimate';
@@ -57,6 +58,7 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
           <View key={label} style={{flex:cost[0]+cost[1],backgroundColor:color}}/>)}
       </View>
     </Pressable>
+    <MoneyDisplay total={e.total} days={e.preliminary?undefined:e.nights+1} people={e.people}/>
     {show&&<>
       {rows.map(([name,amount,color,key])=><View key={key} style={{gap:7}}>
         {(key==='lodging'||key==='food')&&<View style={[common.row,{flexWrap:'wrap'}]}>

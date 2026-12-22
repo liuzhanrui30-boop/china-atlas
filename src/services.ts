@@ -4,7 +4,10 @@ import {cities,type CityId,type Place} from './catalog';
 import {availableStopsForDay,chinaDate,nextDate,openOn,type Trip} from './planner';
 
 import config from './publicConfig.json';
-export function forecastUrl(city:CityId,endpoint=config.cloud+'/api/weather'){
+import {protectedCityDay} from './rainPlans';
+import type {Booking} from './bookings';
+import type {ForecastId} from './forecastPoints';
+export function forecastUrl(city:ForecastId,endpoint=config.cloud+'/api/weather'){
  return endpoint+'?city='+encodeURIComponent(city);
 }
 export function directions(address:string,mode:'transit'|'walking'|'driving',origin=''){
@@ -46,9 +49,9 @@ export function stayDates(city:CityId,trip?:Trip){
  const start=nextDate(chinaDate(),14);
  return [start,nextDate(start,2)] as const;
 }
-export function rainyPlan(trip:Trip,index:number,catalog:Place[],rain:number|boolean){
+export function rainyPlan(trip:Trip,index:number,catalog:Place[],rain:number|boolean,bookings?:Booking[]){
  const day=trip.days[index];
- if(!day||(typeof rain==='boolean'?!rain:!Number.isFinite(rain)||rain<60||rain>100)||!day.stops.length||day.rail||day.stops.some(id=>trip.visited?.includes(id)||trip.mustSee?.includes(id)||trip.checked.includes('book-'+id)))return;
+ if(!day||(typeof rain==='boolean'?!rain:!Number.isFinite(rain)||rain<60||rain>100)||!day.stops.length||protectedCityDay(trip,index,bookings))return;
  const indoor=(p:Place)=>/museum|gallery|aquarium|exhibition/i.test(p.name)&&p.id!=='palace';
  if(catalog.some(p=>day.stops.includes(p.id)&&indoor(p)))return;
  const empty={...trip,days:trip.days.map((item,i)=>i===index?{...item,stops:[],agent:undefined}:item)};

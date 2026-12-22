@@ -6,6 +6,10 @@ import {budgets,defaultPreferences,templatePreferences,tripRoute} from './planne
 import {groupLabel,Stepper} from './CostSummary';
 import {TravelDates} from './TravelDates';
 import {money} from './regionBudget';
+import {useMoney} from './moneyStore';
+import {MoneyDisplay,Converted} from './MoneyDisplay';
+import {type MoneyCode,quote,dailyText,dailyRange} from './money';
+import {rateAge} from './rates';
 import {images} from './regionMedia';
 import {baseName,regionalDays,regionalGuide,routeBases,visitName} from './regionPlan';
 import {routeCover} from './RoutesPage';
@@ -30,7 +34,7 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
   const route=template?tripRoute(templatePreferences(template)).map(id=>t(cities[id].name)).join(' → '):
     routeBases(regionalDays(p!)).map(i=>baseName(data!.bases[i]!,zh?'zh':'en')).join(' → ');
   const image=choice.kind==='featured'?routeCover(choice.template,choice.cover):images[choice.plan.id+choice.highlight]!.source;
-  const daily=money(currency,[Math.floor(total[0]/(people*days)),Math.ceil(total[1]/(people*days))]);
+  const daily=dailyText(useMoney(),currency,total,days,people)??money(currency,dailyRange(total,days,people));
   const unpriced=choice.kind==='featured'?choice.unpriced.map(name=>t(name)).join(zh?'、':', '):'';
   const caption=zh?days+' 天 · '+(moves?'换 '+moves+' 次酒店':'不换酒店'):
     days+' days · '+(moves?moves+(moves===1?' hotel change':' hotel changes'):'One hotel base');
@@ -47,8 +51,9 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
         <View style={{flex:1,gap:4}}>
           <T raw kind="card">{route}</T>
           <T raw kind="label">{money(currency,total)}{preliminary?(zh?' · 部分小计':' · subtotal'):(zh?' · 预估合计':' · est. total')}</T>
+          <Converted currency={currency} total={total}/>
           {unpriced?<T raw kind="small" style={{color:palette.warning}}>{zh?'未含 '+unpriced:'Not priced · '+unpriced}</T>:
-            <T raw kind="small">{zh?'约 '+daily+' / 人 / 天':'About '+daily+' per person/day'}</T>}
+            <T raw kind="small">{zh?daily+' / 人 / 天':daily+' per person/day'}</T>}
         </View>
         <Icon name="chevron"/>
       </View>
@@ -63,10 +68,20 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
   const small=width/fontScale<355;
   const [input,change]=useState<FinderInput>(()=>initial??{start:defaultPreferences().start,days:7,people:1,budget:'Comfort',theme:'Classic',oneHotel:false});
   const [results,show]=useState(!!initial),[more,options]=useState(!!initial?.limit||initial?.budget==='Value'||initial?.budget==='Premium');
-  const [cap,set]=useState(input.limit?.toString()??'');
+  const rates=useMoney();
+  const unit=rates.currency??'CNY';
+  const [ceilings,changeCeilings]=useState<Partial<Record<MoneyCode,string>>>(()=>({
+    [input.limitCurrency??'CNY']:input.limit?.toString()??''
+  }));
+  const cap=ceilings[unit]??'';
+  const set=(v:string)=>changeCeilings(old=>({...old,[unit]:v.normalize('NFKC').trim()}));
+  const capCode=input.limitCurrency??'CNY';
+  const hasQuote=quote(rates,unit,'CNY');
+  const oldRate=rates.stale||rateAge(rates.table)>7;
   const modify=(patch:Partial<FinderInput>)=>change(p=>({...p,...patch}));
-  const invalid=cap!==''&&(!/^[0-9]{1,8}$/.test(cap)||Number(cap)<=0);
-  const matches=useMemo(()=>results?findRoutes(input,catalog):[],[input,results,catalog]);
+  const invalid=cap!==''&&(!/^[0-9]{1,11}$/.test(cap)||Number(cap)<=0);
+  const matches=useMemo(()=>results?findRoutes(input,catalog,rates):[],[input,results,catalog,rates]);
+  const references=new Set(matches.map(m=>quote(rates,m.currency,capCode)?.source));
   const theme=themes.find(v=>v[0]===input.theme)!;
   const title=zh?'帮我选路线':'Help me choose';
   const group=groupLabel(input.people,zh);
@@ -75,10 +90,15 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
       <View style={{flex:1,gap:4}}>
         <T raw kind="card">{theme[zh?2:1]} · {zh?'最多 '+input.days+' 天':'Up to '+input.days+' days'}</T>
         <T raw kind="small">{input.start} · {group} · {t(input.budget)}</T>
-        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ CNY '+input.limit:'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
+        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ '+capCode+' '+input.limit.toLocaleString('en-US'):'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
       </View>
       <Button mode="soft" icon="filters" onPress={()=>show(false)}>{zh?'更改':'Edit'}</Button>
     </View>
+    {!!input.limit&&<T raw kind="small" style={oldRate?{color:palette.warning}:undefined}>
+      {zh?'按全组估价上限筛选，已略过缺价或无汇率的路线。':'The group maximum uses the high estimate. Missing prices or rates are excluded.'}
+      {references.has('manual')&&(zh?' · 自定汇率':' · Custom rate')}
+      {references.has('ecb')&&' · ECB '+rates.table.date}
+    </T>}
     {matches.length===0?<Panel>
       <T raw kind="heading">{zh?'没有完全符合的路线':'No exact match'}</T>
       <T raw>{zh?'可以多留一天、允许换酒店，或调整预算。也可以直接问助手定制。':'Try one more day, allow a hotel change or adjust your budget. The assistant can also build a custom trip.'}</T>
@@ -125,20 +145,22 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
         <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} aria-expanded={more}
           onPress={()=>options(!more)} style={[common.row,{minHeight:44}]}>
           <Icon name="wallet"/><T raw style={{flex:1,color:palette.ink}}>{zh?'预算':'Budget'}</T>
-          <T raw kind="label">{cap&&!invalid?'≤ CNY '+cap:t(input.budget)}</T>
+          <T raw kind="label">{cap&&!invalid?'≤ '+unit+' '+cap:t(input.budget)}</T>
           <Icon name={more?'up':'down'} size={15}/>
         </Pressable>
         {more&&<>
           <SegmentedControl value={input.budget} options={budgets} onChange={budget=>modify({budget})}/>
-          <TextInput style={common.input} keyboardType="number-pad" maxLength={12} value={cap} onChangeText={set}
-            placeholderTextColor={palette.muted} placeholder={zh?'全组预算上限（人民币，选填）':'Group maximum in CNY (optional)'}
-            accessibilityLabel={zh?'全组人民币上限':'Group maximum in CNY'}/>
-          <T raw kind="small" style={invalid&&{color:palette.warning}}>{invalid?(zh?'请输入 1 至 8 位正整数。':'Use up to eight digits, greater than zero.'):
-            (zh?'预算上限按全组预估高值筛选，仅限人民币路线，不包含往返大交通。':'A cap uses the high end of the group estimate for CNY routes. Excludes getting to and from the route.')}</T>
+          <MoneyDisplay compact/>
+          <TextInput style={[common.input,{fontSize:16,minHeight:48}]} keyboardType="number-pad" maxLength={12} value={cap} onChangeText={set}
+            placeholderTextColor={palette.muted} placeholder={zh?'全组预算上限（'+unit+'，选填）':'Group maximum in '+unit+' (optional)'}
+            accessibilityLabel={zh?'全组'+(unit==='CNY'?'人民币':unit)+'上限':'Group maximum in '+unit}/>
+          <T raw kind="small" style={invalid&&{color:palette.warning}}>{invalid?(zh?'请输入 1 至 11 位正整数。':'Use a positive whole number of up to 11 digits.'):
+            (zh?'按全组费用高值筛选，不含往返大交通。缺价或无汇率的路线会略过。':'Uses the high group estimate and excludes travel to and from the route. Skips missing prices or rates.')}</T>
+          {!hasQuote&&<T raw kind="small" style={{color:palette.warning}}>{zh?'需要手填人民币汇率，才能筛选内地路线。':'Set a CNY rate to include mainland routes.'}</T>}
         </>}
       </Panel>
       <Button style={{alignSelf:'stretch',minHeight:50}} disabled={invalid} icon="spark" onPress={()=>{
-        modify({limit:cap?Number(cap):undefined});show(true);
+        modify({limit:cap?Number(cap):undefined,limitCurrency:cap?unit:undefined});show(true);
       }}>{zh?'查看推荐路线':'Find my route'}</Button>
     </>}
   </Sheet>;

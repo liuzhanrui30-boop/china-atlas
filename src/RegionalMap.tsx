@@ -1,5 +1,8 @@
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,View} from 'react-native';
+import {MapDetail,detailAt} from './MapDetail';
+import {rulerFor} from './mapMeasure';
+import {RouteScale} from './RouteScale';
 import {MapWater} from './MapWater';
 import Svg,{Circle,G,Image as Terrain,Line,Path,Rect,LinearGradient,Stop,Defs} from 'react-native-svg';
 import geography from '../assets/map.json';
@@ -15,6 +18,8 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
   const [close,zoom]=useState(false);
   const {stops}=regionalGuide(plan.id);
   const {pins,left,top,scale,path}=useMemo(()=>regionMapLayout(plan,Math.max(width,190),height,close),[plan,width,height,close]);
+  const ruler=rulerFor({x:left+width/(2*scale),y:top+height/(2*scale)},scale,56);
+  const anchor=pins.find(p=>p.index===active)?.point;
   const region=geography.regions[plan.id];
   const labels=mapLabels(pins,stops.map(s=>lang==='zh'?s.chinese:s.location.label),width,height,active);
   return <View style={{gap:8}}>
@@ -35,11 +40,17 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
           <G transform={'matrix('+scale+' 0 0 '+scale+' '+(-left*scale)+' '+(-top*scale)+')'}>
             {scale<23&&<Terrain href={require('../assets/terrain.jpg')} x={-334} y={-228} width={1390} height={856}
               opacity=".87" preserveAspectRatio="none"/>}
-            <Path d={region} fill={scale<23?'#518fe3':'#8acac1'} fillOpacity={scale<23?.14:.26}
+            <MapDetail scale={scale} box={[left,top,width/scale,height/scale]}/>
+            <Path d={region} fill="#478ED7" fillOpacity={scale<detailAt?.115:.05}
               stroke="#ffffff" strokeWidth={3.8/scale} strokeLinejoin="round"/>
-            {scale<23&&<MapWater scale={scale}/>}
+            {scale<detailAt&&<MapWater scale={scale}/>}
             <Path d={region} fill="none" stroke="#4679a7" strokeOpacity=".65" strokeWidth={1.25/scale} strokeLinejoin="round"/>
           </G>
+          {scale>24&&anchor&&ruler&&<G pointerEvents="none">
+            {[1,2,3,4,5].map(i=><Circle key={i} cx={anchor.x} cy={anchor.y} r={ruler.pixels*2*i}
+              stroke="#4286B9" strokeOpacity={.31/i+.055} strokeWidth={1.25} strokeDasharray={i===1?undefined:[3,4]}
+              fill={i===1?'#278FF5':'none'} fillOpacity={.085}/>)}
+          </G>}
           {pins.length>1&&<>
             <Path d={path} fill="none" stroke="#fff" strokeWidth={6}/>
             <Path d={path} fill="none" stroke="#1766cb" strokeWidth={3} strokeLinecap="round" strokeDasharray={[4,5]}/>
@@ -67,12 +78,13 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
           </Pressable>;
         })}
       </>}
+      <RouteScale ruler={ruler}/>
       <View pointerEvents="none" style={{position:'absolute',left:9,top:10,alignItems:'center',gap:2}}>
-        <Icon name="up" size={15} color={palette.forest}/><T kind="label" raw style={{fontSize:10,color:palette.forest,lineHeight:10}}>N</T>
+        <View style={{transform:[{rotate:(ruler?.north??0)+'deg'}]}}><Icon name="up" size={15} color={palette.forest}/></View><T kind="label" raw style={{fontSize:10,color:palette.forest,lineHeight:10}}>N</T>
       </View>
     </View>
     <View style={common.row}>
-      <T kind="small" style={{flex:1}}>{lang==='zh'?'按编号看游览顺序。点位为大致区域，导航请核对实际入口。':'Numbers show visit order. Areas are approximate. Check the entrance in Maps.'}</T>
+      <T kind="small" style={{flex:1}}>{lang==='zh'?'按编号游览。示意位置，入口请以导航为准。':'Visit in number order. Check entrances in Maps.'}</T>
       {pins.length>1&&<IconButton name={close?'shrink':'expand'} label={close?'Show whole region':'Fit stops'} onPress={()=>zoom(v=>!v)} round/>}
     </View>
   </View>;

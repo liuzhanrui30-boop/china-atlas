@@ -3,6 +3,11 @@ import type {ViewStyle} from 'react-native';
 import {useReducedMotion} from './useReducedMotion';
 import { Animated, Easing, Platform, Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslate, useLanguage, toChinese } from './language';
+import {regionalFeature} from './tripHub';
+import {images} from './regionMedia';
+import {tripRange} from './dates';
+import {useChinaDate} from './useChinaDate';
+import type {RegionalPreferences} from './regionPlan';
 import { AtlasMap } from './AtlasMap';
 import { cities, type CityId, cityIds, type Place } from './catalog';
 import { normalize, searchAtlas, suggestedTools, corrections, type Shortcut } from './discovery';
@@ -39,9 +44,9 @@ const highlights: CityId[] = ['beijing','shanghai','zhangjiajie','chengdu','guil
 const showcase = [...new Set([...highlights, ...cityIds])];
 
 export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments,
-  trip, tripName, onResume, favorites, onFavorite, onSaved, onPlan }: {
+  trip, savedRegion, onStop, onResume, favorites, onFavorite, onSaved, onPlan }: {
   memory:{selection:number;card:number};onResume: () => void; favorites: Favorites; onFavorite: (id:string)=>void; onSaved:()=>void; onPlan:()=>void;
-  compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; tripName?: string;
+  compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; savedRegion?:RegionalPreferences;onStop:(index:number)=>void;
   onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onGuide:(template:RouteTemplate)=>void; onRoutes: (index?:number) => void;
   onVisa: () => void; onPayments: () => void;
 }) {
@@ -72,8 +77,10 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
   const cityWidth = mobile ? Math.min(206,Math.round(width*.435)) : Math.round(Math.min(241, Math.max(180, (width-inset*2-80)/5.35)));
   const stride = cityWidth + (mobile?12:16);
   const count = Math.max(1,Math.floor((width-inset*2)/stride));
-  const today = trip && tripMoment(trip);
-  const withTrip = trip && today?.phase !== 'past';
+  const day=useChinaDate();
+  const today = trip && tripMoment(trip,day);
+  const regional=savedRegion&&regionalFeature(savedRegion,lang,day);
+  const withTrip = !!(trip && today?.phase!=='past'||regional&&regional.end>=day);
   const selection=Math.min(selected,templates.length-(withTrip?0:1));
   useEffect(()=>{
     if(!memory.card)return;
@@ -82,13 +89,15 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
   },[stride]);
   const showingTrip = !!withTrip && selection === 0;
   const chosen = showingTrip ? trip : undefined;
+  const places=showingTrip?regional:undefined;
   const index = Math.max(0, selection - (withTrip ? 1 : 0));
   const template = templates[index]!;
   const preview = tripRoute(templatePreferences(template));
   const route = chosen ? tripRoute(chosen.preferences) : preview;
   const traveling = !!chosen && today?.phase === 'travel';
   const photoCity = traveling ? chosen.days[today.index]!.city : route[0]!;
-  const primary = traveling ? 'Open today' : chosen ? 'View itinerary' : 'Plan this route';
+  const live=traveling||!!places&&places.active>=0;
+  const primary = live ? 'Open today' : showingTrip ? 'View itinerary' : 'Plan this route';
   const options = templates.length + (withTrip?1:0);
   const change = (step:number)=>{
     direction.current=step;
@@ -96,10 +105,11 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
     memory.selection=(selection+step+options)%options;
     select(memory.selection);
   };
-  const days = chosen?.days.length ?? template.days;
-  const heading = chosen ? (traveling ? t(cities[photoCity].name) : t('My trip')) :
+  const days = places?.days??chosen?.days.length??template.days;
+  const heading = places?places.title:chosen ? (traveling ? t(cities[photoCity].name) : t('My trip')) :
     index === 0 ? t('Classic China') : t(template.name);
-  const frame = mobile ? Math.min(524, Math.max(tiny?303:345, height*.496)) :
+  const shortMap=showingTrip&&mobile&&height<760;
+  const frame = mobile ? Math.min(524, Math.max(shortMap?265:tiny?303:345, height*(shortMap?.401:.496))) :
     Math.max(514,Math.min(Math.round(height*.61),Math.round(width*.47),684));
   const feature = <View style={[styles.feature, mobile
     ? {marginHorizontal:tiny?10:16,marginTop:-6,alignSelf:'center',maxWidth:660,width:width-(tiny?20:32)}
@@ -120,14 +130,14 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
       }} onTouchEnd={()=>{touch.current=null}} onTouchCancel={()=>{touch.current=null}}
       style={[styles.photoTop,{minHeight:mobile ? Math.min(201,Math.max(tiny?130:153,Math.round(height*.19))) : Math.round(frame*.46)},
         swipeStyle]}>
-      <Animated.Image source={chosen ? cityPhotos[photoCity] : routeCover(template)} resizeMode="cover"
+      <Animated.Image source={places?images[places.id+places.photoIndex]!.source:chosen ? cityPhotos[photoCity] : routeCover(template)} resizeMode="cover"
         style={[styles.fill,{opacity:progress.interpolate({inputRange:[0,1],outputRange:[.6,1]}),
           transform:[{translateX:progress.interpolate({inputRange:[0,1],outputRange:[direction.current*12,0]})},
             {scale:progress.interpolate({inputRange:[0,1],outputRange:[1.10,1]})}]}]} key={selection}/>
       <PhotoShade id="route-light" strong />
       <Pressable style={({pressed})=>[StyleSheet.absoluteFill,pressed&&{backgroundColor:'rgba(2,19,46,.18)'}]}
-        accessibilityRole="button" accessibilityLabel={chosen?t(primary):(zh?'浏览攻略 · ':'View guide · ')+heading}
-        onPress={()=>{if(Date.now()>=blockTap.current){if(chosen)onResume();else onGuide(template);}}}/>
+        accessibilityRole="button" accessibilityLabel={showingTrip?t(primary):(zh?'浏览攻略 · ':'View guide · ')+heading}
+        onPress={()=>{if(Date.now()>=blockTap.current){if(showingTrip)onResume();else onGuide(template);}}}/>
       <View pointerEvents="box-none" style={styles.overlayControls}>
         <View pointerEvents="none" style={styles.duration}><Icon name="calendar" color={palette.ink} size={15}/>
           <T kind="label" style={{color:palette.ink}}>{days} {days===1?'day':'days'}</T>
@@ -139,7 +149,7 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
       </View>
       <View pointerEvents="none" style={[common.row,{paddingHorizontal:mobile?17:22,paddingTop:14,paddingBottom:mobile?16:21}]}>
         <View style={{flex:1,gap:3}}>
-          {(!mobile || traveling) && <T kind="label" style={styles.eyebrow}>{chosen ? traveling ? 'Today' : 'Coming up' : 'Featured route'}</T>}
+          {(!mobile || showingTrip) && <T kind="label" style={styles.eyebrow}>{showingTrip ? live ? 'Today' : 'Coming up' : 'Featured route'}</T>}
           <T raw kind="heading" style={[styles.white,{fontSize:mobile?(tiny?24:28):31,lineHeight:mobile?(tiny?28:33):36,letterSpacing:-.8}]}>{heading}</T>
         </View>
         <View style={{borderWidth:1,borderColor:'rgba(255,255,255,.48)',backgroundColor:'rgba(6,22,47,.35)',
@@ -149,20 +159,23 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
       </View>
     </View>
     <View style={{gap:mobile?10:14,paddingTop:mobile?12:19,paddingBottom:mobile?14:17,paddingHorizontal:mobile?(tiny?11:15):22}}>
-      <View style={[common.wrap,{gap:mobile?5:7}]}>
+      {places?<View style={{gap:3}}>
+        {places.bases.join(' → ')!==heading&&<T raw numberOfLines={shortMap?1:2} kind="card" style={{fontSize:mobile?16:18}}>{places.bases.join(' → ')}</T>}
+        <T raw kind="small">{tripRange(places.start,places.end,lang)}</T>
+      </View>:<View style={[common.wrap,{gap:mobile?5:7}]}>
         {route.map((city,i)=><View key={city+i} style={{flexDirection:'row',alignItems:'center',gap:mobile?5:7}}>
           {i>0 && <Icon name="right" size={mobile?14:16} color={palette.muted}/>}
           <Pressable hitSlop={5} accessibilityRole="button" onPress={()=>onCity(city)} style={({pressed})=>pressed&&{opacity:.6}}>
             <T kind="card" style={{fontSize:mobile?15:17,lineHeight:23}}>{cities[city].name}</T>
           </Pressable>
         </View>)}
-      </View>
-      {(!mobile||!!chosen) && <T numberOfLines={3} style={{fontSize:15,lineHeight:22}}>
+      </View>}
+      {!places&&(!mobile||!!chosen) && <T numberOfLines={3} style={{fontSize:15,lineHeight:22}}>
         {chosen ? formatDate(chosen.preferences.start,false,lang)+' – '+formatDate(chosen.days.at(-1)!.date,false,lang) : template.description}
       </T>}
       <View style={{flexDirection:mobile?'row':'column',gap:mobile?7:2}}>
         <Button style={[{alignSelf:'stretch',paddingHorizontal:5}, mobile&&{flex:1}]}
-          onPress={chosen?onResume:()=>onTemplate(template)}>{primary}</Button>
+          onPress={showingTrip?onResume:()=>onTemplate(template)}>{primary}</Button>
         <Button mode={mobile?'soft':'plain'} style={[{alignSelf:'stretch',paddingHorizontal:4},mobile&&{flex:1}]}
           onPress={()=>onRoutes(showingTrip?undefined:index)}>Compare routes</Button>
       </View>
@@ -170,7 +183,8 @@ export function Explore({ memory,compact, onCity, onRegion, onSearch, onTemplate
   </View>;
   return <View style={{gap:mobile?19:24}}>
     <View>
-      <AtlasMap compact={mobile} onCity={onCity} onRegion={onRegion} trip={chosen} preview={preview}
+      <AtlasMap compact={mobile} onCity={onCity} onRegion={onRegion} trip={chosen} preview={preview} stops={places?.stops}
+        onStop={rank=>{const stop=places?.stops[rank-1];if(stop)onStop(stop.index)}}
         onSearch={onSearch} height={frame} insetRight={mobile?0:cardWidth+38}/>
       {feature}
     </View>

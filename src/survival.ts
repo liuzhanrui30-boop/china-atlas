@@ -8,9 +8,11 @@ export function checkEntryOption(group: PassportGroup, days: number, onward: boo
   return 'tourist-visa';
 }
 
-// Rounded offline planning references, in CNY per unit of foreign currency.
-export const currencyRates = { CNY: 1, USD: 7.0, EUR: 8.2, GBP: 9.4, AUD: 4.6, CAD: 5.1, JPY: .045, KRW: .0048, SGD: 5.5 } as const;
-export type Currency = keyof typeof currencyRates;
+// Backward-compatible offline converter for other consumers of this module.
+// UI amounts use the saved preference and refreshed table in moneyStore.
+import rates from './referenceRates.json';
+export type Currency=keyof typeof rates.units;
+export const currencyRates=Object.fromEntries(Object.entries(rates.units).map(([code,n])=>[code,rates.units.CNY/n])) as Record<Currency,number>;
 
 export function convertCurrency(amount: number, from: Currency, to: Currency): number {
   return amount * currencyRates[from] / currencyRates[to];

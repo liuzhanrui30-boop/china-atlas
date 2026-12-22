@@ -1,0 +1,6 @@
+CREATE TABLE atlas_rates (
+  source TEXT PRIMARY KEY NOT NULL,
+  payload TEXT,
+  checked INTEGER NOT NULL DEFAULT 0,
+  lease INTEGER NOT NULL DEFAULT 0
+);

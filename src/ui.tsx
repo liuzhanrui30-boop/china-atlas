@@ -1,6 +1,7 @@
 import { Children, createContext, useContext, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native';
+import {useSheetFocus} from './useSheetFocus';
 import { useTranslate } from './language';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -92,10 +93,11 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
   const mobile = useWindowDimensions().width < 620;
   const insets = useSafeAreaInsets();
   const notice = useContext(SheetNotice);
+  const sheetRef=useSheetFocus(useTranslate()(title));
   return <Modal visible animationType="fade" transparent onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, (mobile || fullScreen) && { justifyContent: 'flex-end', padding: 0 }]}>
-      <Pressable accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={onClose} />
-      <View accessibilityViewIsModal style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '90%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 22 },
+      <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={onClose} />
+      <View ref={sheetRef} accessibilityViewIsModal style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '90%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 22 },
         fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top },
         (mobile || fullScreen) && { paddingBottom: Math.max(insets.bottom, 20) }]}>
         {mobile && !fullScreen && <View style={{ alignSelf: 'center', width: 38, height: 5, backgroundColor: '#CDD3DA', borderRadius: 4, marginTop: 9, marginBottom: -6 }} />}

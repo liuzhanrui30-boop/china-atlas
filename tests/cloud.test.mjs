@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
+import {referenceRates,parseReference,referenceURL} from '../server/rates.mjs';
+import {includedRates} from '../src/rates.ts';
 import {daylight,weather} from '../server/weather.mjs';
 import {manageGuide,manageFeedback,gateway,checkLoginRate} from '../server/cloud.mjs';
 import {defaultPreferences,buildTrip} from '../src/planner.ts';
@@ -16,6 +18,8 @@ function fixture(t){
  db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0003_support.sql',import.meta.url),'utf8'));
  db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0004_weather.sql',import.meta.url),'utf8'));
  db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0005_guides.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0006_rates.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('../sites/china-atlas-cloud/drizzle/0007_forecast_limit.sql',import.meta.url),'utf8'));
  const env={DB:{
    prepare(sql){
      const query=db.prepare(sql);
@@ -38,6 +42,48 @@ function fixture(t){
  }
  return {env,send,call,db};
 }
+function sampleReference(date){
+ const rows=Object.entries(includedRates.units).filter(([k])=>k!=='EUR').map(([k,n])=>"<Cube currency='"+k+"' rate='"+n+"'/>");
+ return "<gesmes:Envelope><Cube><Cube time='"+date+"'>"+rows.join('\n')+'</Cube></Cube></gesmes:Envelope>';
+}
+test('ECB feed rejects stale, malformed, future or partial tables and uses one shared cache',async t=>{
+ const {env}=fixture(t),now=Date.parse('2030-06-11T04:00:00Z'),date='2030-06-10';
+ const sample=sampleReference(date);
+ assert.deepEqual(parseReference(sample,now),{...includedRates,date});
+ for(const wrong of [sampleReference('2030-02-31'),sampleReference('2030-06-12'),sampleReference('2000-00-00'),
+  sample.replace(/currency='CNY'/,"currency='BAD'"),sample.replace(/currency='USD'/,"currency='CNY'"),
+  sample.replace(/currency='CNY' rate='[^']+'/,"currency='CNY' rate='0'"),'<bad>',sample.slice(0,-10),'<!DOCTYPE html>'+sample]){
+  assert.equal(parseReference(wrong,now),undefined);
+ }
+ let count=0;
+ const valid=async url=>{count++;assert.equal(url,referenceURL);return new Response(sample)};
+ const values=await Promise.all(Array.from({length:6},()=>referenceRates(env.DB,valid,now)));
+ assert.ok(values.some(v=>v?.date===date));assert.equal(count,1);
+ const normal=await referenceRates(env.DB,valid,now+3600000);
+ assert.equal(count,1);assert.equal(normal.stale,false);
+ const bad=async()=>{count++;return new Response(sampleReference('2030-04-05'))};
+ const future=now+5*3600000;
+ const old=await referenceRates(env.DB,bad,future);
+ assert.deepEqual(old,{...normal,stale:true});assert.equal(count,2);
+ assert.equal((await referenceRates(env.DB,bad,future+60000)).date,date);assert.equal(count,2);
+ assert.equal(await referenceRates(env.DB,bad,future+15*86400000),null);
+});
+test('public rates reject an amount, currency, other site or POST body',async t=>{
+ const {env,send}=fixture(t);
+ let calls=0;
+ const fetchTable=async url=>{calls++;assert.equal(url,referenceURL);return new Response(sampleReference(new Date().toISOString().slice(0,10)))};
+ const get=(path='',origin='https://liuzhanrui30-boop.github.io')=>gateway(new Request('https://atlas.example/api/rates'+path,{headers:{origin}}),env,()=>assert.fail(),fetchTable);
+ assert.equal((await get('?amount=50')).status,400);
+ assert.equal((await get('','https://elsewhere.example')).status,403);
+ assert.equal((await send({},'/api/rates',fetchTable)).status,405);
+ assert.equal(calls,0);
+ const response=await get();
+ assert.equal(response.status,200);assert.equal(calls,1);
+ assert.deepEqual((await response.json()).units,includedRates.units);
+ assert.match(response.headers.get('Cache-Control'),/public/);
+ assert.equal(await (await get()).status,200);assert.equal(calls,1);
+});
+
 test('regional routes use the same team permissions and version rules without uploading personal fields',async t=>{
  const {call}=fixture(t);
  const owner=await call('create'),friend=await call('create');
@@ -167,6 +213,29 @@ test('weather respects city allowlist, daytime aggregation, shared lease, expiry
  const upstream=()=>{throw Error('unavailable')};
  assert.equal((await weather(env.DB,'beijing',upstream,now+11000000)).stale,true);
  assert.equal(await weather(env.DB,'beijing',upstream,now+33000000),null);
+});
+test('public weather accepts one place code and bounds concurrent upstream refreshes',async t=>{
+ const {env}=fixture(t);
+ const now=Date.parse('2026-12-18T00:00Z');
+ const timeseries=[0,1,2,4,12,24].map(i=>({time:new Date(now+i*3600000).toISOString(),data:{
+   instant:{details:{air_temperature:i}},next_1_hours:{details:{precipitation_amount:1}}
+ }}));
+ const source={properties:{timeseries}};
+ assert.deepEqual(daylight(source,true).map(({date,from,to,high,mm,periods})=>[date,from,to,high,mm,periods.length]),
+   [['2026-12-18',8,11,2,3,3],['2026-12-19',8,9,24,1,1]]);
+ let calls=0;
+ const get=async()=>{calls++;return Response.json(source)};
+ const check=qs=>gateway(new Request('https://atlas.example/api/weather?'+qs,
+   {headers:{origin:'https://liuzhanrui30-boop.github.io'}}),env,()=>{},get);
+ for(const qs of ['city=bad','city=stop-yn1&lat=30','city=stop-yn1&city=beijing','lon=130','city=35,120']){
+   assert.equal((await check(qs)).status,400);
+ }
+ assert.equal(calls,0);
+ const ids=['yn','sh','bj'].flatMap(id=>[0,1,2,3].map(i=>'stop-'+id+i));
+ const all=await Promise.all(ids.map(id=>weather(env.DB,id,get,now)));
+ assert.equal(calls,8);assert.equal(all.filter(Boolean).length,8);
+ const retry=await Promise.all(ids.map(id=>weather(env.DB,id,get,now+1700)));
+ assert.equal(calls,12);assert.equal(retry.filter(Boolean).length,12);
 });
 test('translation is a separate opt-in text-only call, language and cost limits are enforced',async t=>{
  const {send,env}=fixture(t);

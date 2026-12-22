@@ -102,7 +102,9 @@ test('checks entry options at the stay limits and requires onward transit', () =
 });
 
 test('converts all supported currencies in both directions', () => {
-  assert.equal(Object.keys(currencyRates).length, 9);
+  assert.ok(Object.keys(currencyRates).length>=30);
+  assert.equal(currencyRates.CNY,1);
+  assert.ok(currencyRates.USD>0&&currencyRates.EUR>0&&currencyRates.HKD>0);
   for (const currency of Object.keys(currencyRates) as Currency[]) {
     const cny = convertCurrency(100, currency, 'CNY');
     assert.equal(cny, 100 * currencyRates[currency]);

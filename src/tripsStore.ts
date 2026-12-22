@@ -1,11 +1,17 @@
 import { cities, cityIds, places } from './catalog';
 import { budgets, interests, nextDate, paces, preferencesError, tripRoute, type Trip } from './planner';
+import {readBookings,validatedBookings,type Booking} from './bookings';
 import { read, write } from './storage';
 
-export type SavedTrip = { id: string; name: string; updatedAt: string; trip: Trip };
+export type SavedTrip = { id: string; name: string; updatedAt: string; trip: Trip; bookings?: Booking[] };
 export type TripsStore = { activeId: string; items: SavedTrip[]; damaged?: boolean };
 
 const key = 'trips-v2';
+export class TripsChanged extends Error {}
+function localRecord({id,name,updatedAt,trip,bookings}:SavedTrip):SavedTrip{
+  const items=readBookings(bookings);
+  return {id,name,updatedAt,trip,...(items.length?{bookings:items}:{})};
+}
 
 const stopCities = new Map(places.map(place => [place.id, place.city]));
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
@@ -47,7 +53,7 @@ export function loadTrips(): TripsStore {
     if (saved !== null) {
       const data = JSON.parse(saved) as TripsStore | null;
       const items = Array.isArray(data?.items) ? data.items.filter(item => item && typeof item.id === 'string' &&
-        typeof item.name === 'string' && typeof item.updatedAt === 'string' && isTrip(item.trip)) : [];
+        typeof item.name === 'string' && typeof item.updatedAt === 'string' && isTrip(item.trip)).map(localRecord) : [];
       const damaged = !Array.isArray(data?.items) || items.length !== data.items.length;
       return { items, activeId: items.find(item => item.id === data?.activeId)?.id ?? items[0]?.id ?? '', ...(damaged ? { damaged } : {}) };
     }
@@ -63,12 +69,22 @@ export function loadTrips(): TripsStore {
   return empty;
 }
 
-export function persistTrips(store: TripsStore): void {
+export function persistTrips(store: TripsStore, expected?:TripsStore): void {
+  // A tab opened before the user edited or deleted a reservation must not
+  // silently replace those changes. The active selection is independent.
+  if(expected&&!expected.damaged){
+    const raw=read(key);
+    if(!raw&&expected.items.length)throw new TripsChanged();
+    if(raw){
+      const current=loadTrips();
+      if(current.damaged||JSON.stringify(current.items)!==JSON.stringify(expected.items.map(localRecord)))throw new TripsChanged();
+    }
+  }
   if (store.damaged) {
     const raw = read(key);
     if (raw && !read('trips-recovery')) write('trips-recovery', raw);
   }
-  write(key, JSON.stringify({ items: store.items, activeId: store.activeId }));
+  write(key, JSON.stringify({ items: store.items.map(localRecord), activeId: store.activeId }));
 }
 
 export function saveTrip(store: TripsStore, trip: Trip, id?: string): TripsStore {
@@ -84,11 +100,18 @@ export function saveTrip(store: TripsStore, trip: Trip, id?: string): TripsStore
     id: id ?? 'trip-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
     name,
     updatedAt: new Date().toISOString(),
+    ...(previous?.bookings?.length?{bookings:previous.bookings}:{}),
     trip,
   };
   return { activeId: item.id, items: store.items.some(saved => saved.id === id)
     ? store.items.map(saved => saved.id === id ? item : saved)
     : [...store.items, item] };
+}
+
+export function updateCityBookings(store:TripsStore,id:string,bookings:Booking[]):TripsStore{
+  if(!store.items.some(item=>item.id===id))throw new TripsChanged();
+  const list=validatedBookings(bookings);
+  return {...store,items:store.items.map(item=>item.id!==id?item:localRecord({...item,bookings:list,updatedAt:new Date().toISOString()}))};
 }
 
 export function deleteTrip(store: TripsStore, id: string): TripsStore {

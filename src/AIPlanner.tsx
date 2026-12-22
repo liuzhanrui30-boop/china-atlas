@@ -24,10 +24,10 @@ import {looksPrivate} from './privacy';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
 
-export function AIPlanner({ onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+export function AIPlanner({ savedRegion,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
   onFind:()=>void;initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
   onRegional:(plan:RegionalPreferences)=>void;
-  trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
+  savedRegion?:RegionalPreferences;trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
 }) {
   const {width,height,fontScale}=useWindowDimensions();
@@ -94,6 +94,11 @@ export function AIPlanner({ onFind,initialText, consume, onAccount, catalog, onR
   const goBottom=()=>requestAnimationFrame(()=>scroll.current?.scrollToEnd({animated:false}));
   useEffect(()=>{if(lines.length)goBottom();},[lines,busy,error]);
   function loadTrip() {
+    if(savedRegion){
+      setError('');
+      update({lines:[],regional:savedRegion,online:session.online===false?false:undefined});
+      return;
+    }
     if(!trip) return;
     const imported=tripSpec(trip);
     try {
@@ -224,12 +229,15 @@ export function AIPlanner({ onFind,initialText, consume, onAccount, catalog, onR
               <Icon name="right" color="#fff" size={15}/>
             </View>
           </Pressable>
-          {trip && <Pressable accessibilityRole="button" onPress={loadTrip} style={({pressed})=>[common.row,depth.card,
+          {(trip||savedRegion) && <Pressable accessibilityRole="button" onPress={loadTrip} style={({pressed})=>[common.row,depth.card,
             {padding:13,borderRadius:18,backgroundColor:pressed?palette.tint:palette.paper}]}>
-            <ToolGlyph icon="trip" tone="blue" size={39}/>
+            {savedRegion?<Image accessible={false} source={images[savedRegion.id+savedRegion.order[0]]!.source} style={{width:45,height:45,borderRadius:13}}/>:
+              <ToolGlyph icon="trip" tone="blue" size={39}/>}
             <View style={{flex:1,gap:2}}>
               <T raw kind="card">{copy('Start from my trip','基于我的行程调整')}</T>
-              <T raw kind="small" numberOfLines={1}>{tripRoute(trip.preferences).map(id=>t(cities[id].name)).join(' → ')}</T>
+              <T raw kind="small" numberOfLines={1}>{savedRegion?
+                (zh?regionalGuide(savedRegion.id).region.chinese:regionalGuide(savedRegion.id).region.name)+' · '+savedRegion.start:
+                tripRoute(trip!.preferences).map(id=>t(cities[id].name)).join(' → ')}</T>
             </View>
             <Icon name="chevron"/>
           </Pressable>}

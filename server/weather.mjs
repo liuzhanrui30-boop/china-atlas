@@ -1,10 +1,10 @@
-import { centers } from '../src/weatherCities.ts';
+import { forecastPoint } from '../src/forecastPoints.ts';
 import config from '../src/publicConfig.json' with { type:'json' };
 const hour=3600000;
 
 // Use disjoint time windows. Precipitation amount is never a probability.
 // China touring hours are 00–12 UTC (08–20 local), including part-days.
-export function daylight(source){
+export function daylight(source,detail=false){
   const groups=new Map();
   for (const item of source?.properties?.timeseries??[]) {
     if(!item||!Number.isFinite(Date.parse(item.time)))continue;
@@ -14,9 +14,9 @@ export function daylight(source){
     const fields=item.data;
     const temp=fields?.instant?.details?.air_temperature;
     if(!Number.isFinite(temp)||temp>65||temp< -80)continue;
-    if(!groups.has(time))groups.set(time,{date:time,temps:[],windows:new Map()});
+    if(!groups.has(time))groups.set(time,{date:time,temps:new Map(),windows:new Map()});
     const group=groups.get(time);
-    group.temps.push(temp);
+    group.temps.set(h,temp);
     for(const hours of [6,1]){
       if(hours===6 && h%6!==0)continue;
       const amount=fields['next_'+hours+'_hours']?.details?.precipitation_amount;
@@ -28,19 +28,26 @@ export function daylight(source){
   const items=[];
   for(const group of groups.values()){
     let amount=0,from,to;
+    const periods=[];
     for(let h=0;h<12;){
       const slot=group.windows.get(h);
       if(!slot){if(to)break;h++;continue}
-      from??=h+8;amount+=slot.amount;h+=slot.hours;to=h+8;
+      from??=h+8;
+      periods.push({from:h+8,to:h+8+slot.hours,mm:Math.round(slot.amount*10)/10});
+      amount+=slot.amount;h+=slot.hours;to=h+8;
     }
     if(from===undefined)continue;
-    items.push({date:group.date,from,to,mm:Math.round(10*amount)/10,low:Math.round(Math.min(...group.temps)),high:Math.round(Math.max(...group.temps))});
+    const readings=[...group.temps].filter(([h])=>h+8>=from&&h+8<to).map(([,v])=>v);
+    if(!readings.length)continue;
+    items.push({date:group.date,from,to,mm:Math.round(10*amount)/10,
+      low:Math.round(Math.min(...readings)),high:Math.round(Math.max(...readings)),...(detail&&{periods})});
   }
   return items;
 }
 
 export async function weather(db,city,request,now=Date.now()){
-  if(!Object.hasOwn(centers,city))return;
+  const point=forecastPoint(city);
+  if(!point)return;
   const cached=await db.prepare('SELECT payload,updated,expires,modified FROM atlas_weather WHERE city=?').bind(city).first();
   const read=(stale)=>cached?.payload&&now-cached.updated<6*hour?{days:JSON.parse(cached.payload),checked:cached.updated,stale}:null;
   if(cached?.expires>now)return read(false);
@@ -49,10 +56,22 @@ export async function weather(db,city,request,now=Date.now()){
     ON CONFLICT(city) DO UPDATE SET lease=excluded.lease WHERE atlas_weather.lease<=? AND atlas_weather.expires<=?`)
     .bind(city,now+30000,now,now).run();
   if(!locked.meta.changes)return read(true);
+  // Limit total upstream traffic across all instances, including bursts at
+  // the boundary between two one-second windows. Hits never need a slot.
+  const slot=await db.prepare(`INSERT INTO atlas_forecast_limit(provider,window,calls) VALUES(?,?,1)
+    ON CONFLICT(provider) DO UPDATE SET window=excluded.window,
+    calls=CASE WHEN atlas_forecast_limit.window<excluded.window THEN 1 ELSE atlas_forecast_limit.calls+1 END
+    WHERE atlas_forecast_limit.window<excluded.window OR
+    (atlas_forecast_limit.window=excluded.window AND atlas_forecast_limit.calls<8)`)
+    .bind('met',Math.floor(now/1000)).run();
+  if(!slot.meta.changes){
+    await db.prepare('UPDATE atlas_weather SET lease=? WHERE city=? AND lease=?').bind(now+1500,city,now+30000).run();
+    return read(true);
+  }
   try{
-    const [lat,lon]=centers[city];
-    const headers={'User-Agent':'ChinaAtlas/0.3 ('+config.support+')','Accept':'application/json'};
-    if(cached?.modified)headers['If-Modified-Since']=cached.modified;
+    const [lat,lon]=point;
+    const headers={'User-Agent':'ChinaAtlas/0.7 ('+config.support+')','Accept':'application/json'};
+    if(cached?.modified&&cached?.payload)headers['If-Modified-Since']=cached.modified;
     const response=await request('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat='+lat+'&lon='+lon,
       {headers,signal:AbortSignal.timeout(8000),redirect:'manual'});
     const expiry=Date.parse(response.headers.get('Expires'));
@@ -62,7 +81,7 @@ export async function weather(db,city,request,now=Date.now()){
       days=JSON.parse(cached.payload);modified=cached.modified;
     }else{
       if(!response.ok)throw Error('HTTP '+response.status);
-      days=daylight(await response.json());
+      days=daylight(await response.json(),true);
       if(!days.length)throw Error('Empty');
       modified=response.headers.get('Last-Modified');
     }

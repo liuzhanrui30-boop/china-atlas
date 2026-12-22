@@ -56,16 +56,19 @@ type Rect = { x: number; y: number; w: number; h: number };
 function intersects(a: Rect, b: Rect) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
+export type MapStop={id:string;name:string;point:[number,number];rank:number};
 export function markerLayout(box: Box, width: number, height: number, route: readonly CityId[],
-  t: (value: string) => string, reserved: Rect[], scale = 1) {
+  t: (value: string) => string, reserved: Rect[], scale = 1, stops:readonly MapStop[] = []) {
   if (!width || !height) return [];
   const factor = width / box[2];
   const routeMarkers = route.map(markerKey);
   const zoom = fit(national, width, height)[2] / box[2];
   const mobile = width < 540;
-  const points = markers.map(marker => ({
+  const geographic=markers.filter(marker=>!stops.some(s=>s.name===t(marker.name)))
+    .map(marker=>({...marker,rank:routeMarkers.indexOf(marker.id)+1,regional:false}));
+  const special=stops.map(s=>({...s,featured:true,priority:-1,regional:true}));
+  const points = [...geographic,...special].map(marker => ({
     ...marker, x: (marker.point[0]! - box[0]) * factor, y: (marker.point[1]! - box[1]) * factor,
-    rank: routeMarkers.indexOf(marker.id) + 1,
   })).filter(p => p.x >= 5 && p.x < width - 5 && p.y >= 5 && p.y < height - 5)
     .sort((a,b) => (a.rank || 99) - (b.rank || 99) || a.priority - b.priority);
   const occupied = [...reserved];
@@ -76,12 +79,12 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     if (!isStop && zoom < 1.25 && p.priority >= (mobile ? 11 : 18)) return [];
     const dot = { x: p.x-5, y: p.y-5, w: 10, h: 10 };
     if (!isStop && [...pins, ...occupied].some(r => intersects(r, dot))) return [];
-    const text = t(p.name);
+    const text = p.regional?p.name:t(p.name);
     const fontSize = Math.round((mobile ? (isStop ? 13 : 12) : (isStop ? 15 : 14)) * Math.min(1.4,scale));
     const textWidth = [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 500 && ch !== '’' ? 1.04 :
       'ilIjt’'.includes(ch) ? .34 : 'mwMWHQ'.includes(ch) ? .86 : .6),0) * fontSize;
     const h = isStop ? fontSize + 15 : fontSize + 9;
-    const w = Math.ceil(textWidth) + (isStop ? h + 10 : 6);
+    const w = Math.min(p.regional?Math.floor(width*.65):width,Math.ceil(textWidth) + (isStop ? h + 10 : 6));
     const left = Math.max(4,Math.min(width-w-4,p.x-w/2));
     const right = [p.x + 8, p.y-h/2], west = [p.x-w-8, p.y-h/2];
     const above = [left, p.y-h-7], below = [left,p.y+7];
@@ -91,12 +94,30 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     if (isStop && width < 375) choices.push([width-w-4,p.y-h-6], [width-w-4,p.y+5],[p.x-w+12,p.y+7]);
     if (isStop) for(let n=1; n<=4; n++) choices.push([left,p.y+8+n*h], [left,p.y-8-(n+1)*h],
       [p.x+8,p.y-h/2+n*h], [p.x-8-w,p.y-h/2-n*h]);
-    const label = choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(r =>
+    const fits=(r:Rect)=>
       r.x >= 3 && r.y >= 2 && r.x + r.w <= width - 3 && r.y + r.h <= height - 3 &&
       !occupied.some(other => intersects(other,r)) &&
-      !pins.some((other,index) => (index !== active.indexOf(p)) && intersects(other,r)));
+      !pins.some((other,index) => (index !== active.indexOf(p)) && intersects(other,r));
+    let label=choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(fits);
+    if(!label&&p.regional){
+      // A short route can have four points almost on top of one another.
+      // Try the edges of already occupied space, nearest to the anchor first.
+      const blocks=[...occupied,...pins];
+      const spaces=(start:number,end:number,values:number[])=>[...new Set([start,end,...values.filter(v=>v>start&&v<end)])];
+      for(const span of [...new Set([w,Math.min(w,116),Math.min(w,88),h+11])]){
+        const xs=spaces(4,width-span-4,[p.x-span/2,...blocks.flatMap(b=>[b.x-span-3,b.x+b.w+3])]);
+        const ys=spaces(3,height-h-3,[p.y-h/2,...blocks.flatMap(b=>[b.y-h-3,b.y+b.h+3])]);
+        let score=Infinity;
+        for(const x of xs)for(const y of ys){
+          const distance=(x+span/2-p.x)**2+(y+h/2-p.y)**2;
+          if(distance>=score||!fits({x,y,w:span,h}))continue;
+          score=distance;label={x,y,w:span,h};
+        }
+        if(label)break;
+      }
+    }
     if (!isStop && !label && (zoom < 1.6 || !p.featured)) return [];
-    if (label) occupied.push({x:label.x-2,y:label.y-2,w:w+4,h:h+4});
+    if (label) occupied.push({x:label.x-2,y:label.y-2,w:label.w+4,h:h+4});
     occupied.push(dot);
     return [{ ...p, text, label, fontSize }];
   });

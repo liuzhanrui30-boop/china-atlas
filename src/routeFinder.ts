@@ -3,16 +3,17 @@ import {templates,type Preferences,type RouteTemplate} from './planner';
 import {connectionCaution,previewRoute,seasonalWarning} from './routeGuide';
 import {regionEstimate} from './regionBudget';
 import {defaultRegionPlan,regionalDays,regionalIds,regionalStays,visitIssues,type RegionalPreferences,type RegionId} from './regionPlan';
+import {capsByCurrency,defaultMoney,type MoneyCode,type MoneyState,type LocalCurrency} from './money';
 import type {Band} from './estimate';
 
 type Theme=RouteTemplate['category'];
 export type FinderInput={
   start:string;days:number;people:number;budget:Preferences['budget'];theme:Theme;
-  oneHotel:boolean;limit?:number;
+  oneHotel:boolean;limit?:number;limitCurrency?:MoneyCode;
 };
 export type RouteMatch={
   choice:{kind:'featured';template:RouteTemplate;cover:string|null;unpriced:string[]}|{kind:'region';plan:RegionalPreferences;highlight:number};
-  days:number;moves:number;currency:string;total:Band;preliminary:boolean;priority:number;
+  days:number;moves:number;currency:LocalCurrency;total:Band;preliminary:boolean;priority:number;
 };
 
 // Editorial categories describe each whole route, not every individual stop.
@@ -48,13 +49,18 @@ const compact:Record<Theme,readonly [RegionId,number][]>={
   'Food & City':[['sc',1],['gz',2],['cq',0],['sh',0],['hk',2]],
 };
 
-export function findRoutes(q:FinderInput,catalog:Place[]):RouteMatch[]{
+export function findRoutes(q:FinderInput,catalog:Place[],money:MoneyState=defaultMoney):RouteMatch[]{
   const {start,people,budget}=q;
   const results:RouteMatch[]=[];
+  const ceilings=q.limit===undefined?undefined:q.limitCurrency?capsByCurrency(money,q.limitCurrency,q.limit):{CNY:q.limit};
   function add(candidate:RouteMatch){
     if(candidate.days>q.days||q.oneHotel&&candidate.moves>0)return;
-    // A hard group cap must cover the high end. Never compare across currencies.
-    if(q.limit!==undefined&&(candidate.preliminary||candidate.currency!=='CNY'||candidate.total[1]>q.limit))return;
+    // Cover the upper bound. An unknown conversion or partial estimate can
+    // never pass a hard ceiling. Old CNY-only saved searches keep their scope.
+    if(ceilings){
+      const max=ceilings[candidate.currency];
+      if(candidate.preliminary||max===undefined||candidate.total[1]>max)return;
+    }
     results.push(candidate);
   }
   for(const t of templates){

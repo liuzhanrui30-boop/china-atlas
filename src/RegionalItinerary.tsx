@@ -11,6 +11,10 @@ import {arrival,rideNote,routeHubs,transferList} from './regionArrival';
 import {accessFor} from './regionAccess';
 import {ProgressDial} from './Postcard';
 import {bookingId,regionalTasks} from './regionTasks';
+import {distanceText,separation} from './mapMeasure';
+import {BookingWallet,ReservationLink} from './BookingWallet';
+import type {BookingContext} from './bookings';
+import {RegionalOutlook} from './RegionalOutlook';
 import {RegionalMap} from './RegionalMap';
 import {images} from './regionMedia';
 import {StayCard} from './StayCard';
@@ -97,8 +101,8 @@ export function RegionalTimeline({plan,onDay}:{plan:RegionalPreferences;onDay:(i
   </Panel>;
 }
 
-export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,onClose,onChange,onMap}:ActionProps&{
-  dayIndex:number;onClose:()=>void;onChange:(p:RegionalPreferences)=>void;onMap:(i:number)=>void;
+export function RegionalDaySheet({plan,addresses,reservations,done,dayIndex,openUrl,onCopy,onShow,onClose,onChange,onMap}:ActionProps&{
+  reservations?:BookingContext;done:string[];dayIndex:number;onClose:()=>void;onChange:(p:RegionalPreferences)=>void;onMap:(i:number)=>void;
 }){
   const lang=useLanguage(),zh=lang==='zh';
   const [nav,navigate]=useState<Wayfinding>();
@@ -107,6 +111,8 @@ export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,
   const {data,stops,region}=guide;
   const days=regionalDays(plan);
   const d=days[dayIndex]!;
+  const [wallet,showWallet]=useState(false);
+  const [backup,showBackup]=useState<string>();
   const stay=data.bases[d.end]!;
   const local=arrival(plan.id,d.end,lang);
   const tonight=regionalStays(days).find(s=>s.checkIn<=d.date&&d.date<s.checkOut);
@@ -118,7 +124,9 @@ export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,
     const extra=d.kind==='free'?plan.extra.filter(i=>i!==extraIndex):[...plan.extra,extraIndex];
     onChange({...plan,extra});
   };
+  if(wallet&&reservations)return <BookingWallet context={reservations} date={d.date} onClose={()=>showWallet(false)}/>;
   return <Sheet title={formatDayTitle(dayIndex,d.date,lang)} onClose={onClose}>
+    {reservations&&<ReservationLink subtle date={d.date} context={reservations} onPress={()=>showWallet(true)}/>}
     {d.kind!=='visit'&&<Panel>
       <T kind="heading" raw>{dayLabel(guide,d,lang)}</T>
       {d.kind==='transfer'&&<T kind="label">{modeText[transferMode(plan.id,d.base,d.end)]}</T>}
@@ -149,6 +157,7 @@ export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,
           <Button mode="plain" icon="external" onPress={()=>openUrl(spot.location.url)}>Local guide</Button>
         </View>
         {!!visitor&&visitor!==spot.location.url&&<Button mode="soft" icon="external" onPress={()=>openUrl(visitor)}>Visitor information</Button>}
+        <RegionalOutlook {...{plan,done,index,openUrl}} bookings={reservations?.items} day={d} onApply={onChange} onMap={showBackup}/>
         </View>
       </Panel>;
     })}
@@ -172,6 +181,7 @@ export function RegionalDaySheet({plan,addresses,dayIndex,openUrl,onCopy,onShow,
     {extraIndex!==undefined&&<Button mode="soft" icon={d.kind==='free'?'minus':'plus'} onPress={changeStay}>
       {d.kind==='free'?'Remove free day':'Add a free day after this'}
     </Button>}
+    {backup&&<Navigate address={backup} {...{openUrl,onCopy}} onClose={()=>showBackup(undefined)}/>}
     {nav&&<StopNavigator {...{plan,openUrl,onCopy,...nav}} onClose={()=>navigate(undefined)}/>}
   </Sheet>;
 }
@@ -187,6 +197,10 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
   const day=days[dayIndex]!;
   const prior=day.picks[day.picks.indexOf(active)-1];
   const focus=stops[active]!;
+  const at=plan.order.indexOf(active);
+  const next=plan.order[at+1];
+  const neighbor=next??plan.order[at-1];
+  const distance=neighbor===undefined?null:distanceText(separation(focus.location,stops[neighbor]!.location),zh);
   return <>
     <Panel style={{gap:12}}>
       <RegionalMap {...{plan,active,onPick}}/>
@@ -198,6 +212,12 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
         </View>
         <IconButton round name="chevron" label="Day details" onPress={()=>onDay(dayIndex)}/>
       </View>
+      {distance&&<View style={[common.row,{gap:7}]}>
+        <Icon name="route" size={16} color={palette.muted}/>
+        <T kind="small" raw style={{flex:1}}>{zh
+          ?(next===undefined?'距上一站直线约 ':'距下一站直线约 ')+distance
+          :distance+' '+(next===undefined?'from the previous stop':'to the next stop')+' · straight line'}</T>
+      </View>}
       <T raw style={{fontSize:15,lineHeight:21}}>{zh?focus.zh:focus.en}</T>
       <T raw selectable kind="card">{focus.pin}</T>
       <View style={common.wrap}>
