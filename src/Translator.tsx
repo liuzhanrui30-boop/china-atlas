@@ -1,30 +1,31 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Linking,TextInput, View,ScrollView,Pressable, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Linking,TextInput, View,ScrollView,Pressable } from 'react-native';
 import { Button, Chip, common, palette, Panel, T, Sheet, GroupedList, ListRow, IconButton, Icon } from './ui';
-import { languages,quickPairs,quickTranslate } from './quickTranslate';
+import {languages} from './quickTranslate';
+import {categories,offlineMatch,questions,savePhrases,starredPhrases,talkLabels,type Question} from './conversation';
+import {ConversationCard,SpeechMark} from './ConversationCard';
 import { canSpeakMandarin,speakMandarin } from './speech';
 import * as Clipboard from 'expo-clipboard';
 import { useLanguage, useTranslate } from './language';
-import { phrases } from './phrases';
 import {SignReader} from './SignReader';
 import { translateURL } from './endpoints';
 import { looksPrivate } from './privacy';
 import { read,write } from './storage';
 
-const groups=[
-  {label:'Essentials',ids:[7,5,6,0]},
-  {label:'Transport',ids:[4,2,8,9,1]},
-  {label:'Hotel & food',ids:[10,11,14,15]},
-  {label:'Payments',ids:[3,12,13]},
-  {label:'Help',ids:[16,17]},
-];
 function preference(){
   try{const lang=read('translate-language');if(lang&&Object.hasOwn(languages,lang))return lang}catch{}
+  try{
+    const primary=new Intl.DateTimeFormat().resolvedOptions().locale.split(/[-_]/)[0]!.toLowerCase();
+    if(Object.hasOwn(languages,primary))return primary;
+  }catch{}
   return 'en';
 }
 export function Translator() {
   const zh=useLanguage()==='zh';
   const t=useTranslate(),c=(en:string,cn:string)=>zh?cn:en;
+  const [prior,remember]=useState<Question>();
+  const [saved,setSaved]=useState(starredPhrases);
+  const [unsaved,failed]=useState(false);
   const [photo,openPhoto]=useState(false);
   const [large,show]=useState(false),[copied,mark]=useState(false),[menu,setMenu]=useState(false);
   const [language,pick]=useState(preference),[category,change]=useState(0);
@@ -34,13 +35,30 @@ export function Translator() {
   const [online,setOnline]=useState(false),[error,setError]=useState('');
   const editor=useRef<ComponentRef<typeof TextInput>>(null);
   const pending=useRef<AbortController|null>(null);
-  const code=languages[language]!;
+  const code=languages[language]!,caption=talkLabels(language,zh);
   const from=reverse?'zh-CN':language,to=reverse?language:'zh-CN';
-  const pairs=quickPairs(language,reverse);
-  const {width,fontScale}=useWindowDimensions();
-  // Only short Chinese lines are fitted. Longer messages and enlarged system type can wrap.
-  const fit=Math.floor(Math.min(636,width-54)/Math.max(1,Array.from(output).length));
-  const largeType=output.length>90?29:!reverse&&fontScale<=1&&fit>=28?Math.min(42,fit):39;
+  const rows=useMemo(()=>questions(language),[language]);
+  const match=useMemo(()=>input.trim()&&!online?offlineMatch(language,reverse,input):undefined,[input,language,online,reverse]);
+  const row=match??{id:-1,chinese:reverse?input:output,visitor:reverse?output:input,py:''};
+  const list=category===-1?saved:categories[category]!.ids;
+  const suggestions=useMemo(()=>{
+    const fold=(s:string)=>s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').trim();
+    if(!input.trim()||output||busy||confirm||looksPrivate(input))return [];
+    const query=fold(input);
+    return rows.filter(a=>[a.visitor,a.chinese,a.py].some(item=>fold(item).includes(query))).slice(0,4);
+  },[input,output,busy,confirm,rows]);
+  function favorite(){
+    if(row.id<0)return;
+    const next=saved.includes(row.id)?saved.filter(i=>i!==row.id):[row.id,...saved];
+    if(category===-1&&!next.length)change(0);
+    failed(!savePhrases(next));setSaved(next);
+  }
+  function showPhrase(choice:Question){
+    reset();remember(undefined);
+    setInput(reverse?choice.chinese:choice.visitor);
+    setOutput(reverse?choice.visitor:choice.chinese);
+    show(true);
+  }
   useEffect(()=>()=>{pending.current?.abort();pending.current=null},[]);
   function reset(){
     show(false);mark(false);setConfirm(false);setOnline(false);
@@ -49,21 +67,18 @@ export function Translator() {
   }
   function type(value:string){
     reset();setInput(value);
-    const saved=quickTranslate(language,reverse,value);
-    if(saved){setOutput(saved);return}
-    if(language==='en'){
-      const pair=Object.values(phrases).flat().find(item=>item[reverse?1:0].toLowerCase()===value.trim().toLowerCase());
-      if(pair)setOutput(pair[reverse?0:1]);
-    }
+    const saved=offlineMatch(language,reverse,value);
+    if(saved)setOutput(reverse?saved.visitor:saved.chinese);
   }
   function swap(){
+    remember(!reverse&&output&&!looksPrivate(input)&&!looksPrivate(output)?row:undefined);
     reset();setReverse(!reverse);setInput('');
     requestAnimationFrame(()=>editor.current?.focus());
   }
   async function translate(){
     const query=input.trim();
     if(!query||busy||output)return;
-    if(looksPrivate(query)){setError(c('Remove private codes and document numbers first.','请先移除个人密钥、证件号和支付号码。'));return}
+    if(looksPrivate(query)){setError(caption('private'));return}
     if(!confirm){setConfirm(true);return}
     setConfirm(false);
     const controller=new AbortController();pending.current=controller;setBusy(true);setError('');
@@ -89,75 +104,85 @@ export function Translator() {
   </Pressable>;
   const chinese=<T raw style={{fontWeight:'600',textAlign:'center',flex:1,color:palette.ink}}>中文</T>;
   return <>
+    {prior&&<View style={{backgroundColor:palette.tint,padding:14,borderRadius:20,gap:4}}>
+      <View style={common.row}><T raw kind="label" style={{flex:1}}>{caption('ask')}</T>
+        <IconButton name="close" label={c('Forget question','清除上一句')} onPress={()=>remember(undefined)}/></View>
+      <T raw selectable style={{color:palette.forest,fontWeight:'600'}}>{prior.chinese}</T>
+      <T raw style={{textAlign:language==='ar'?'right':'left'}}>{prior.visitor}</T>
+    </View>}
     <Panel style={{gap:12}}>
       <View style={common.row}>
         {reverse?chinese:picker}
         <IconButton round label="Switch languages" name="switch" onPress={swap}/>
         {reverse?picker:chinese}
       </View>
-      <TextInput ref={editor} accessibilityLabel={t('Text to translate')} placeholder={reverse?'请在这里输入中文':t('Text to translate')} placeholderTextColor={palette.muted} multiline value={input} maxLength={360} onChangeText={type}
+      <TextInput ref={editor} accessibilityLabel={caption('placeholder')} placeholder={reverse?'请在这里输入中文':caption('placeholder')} placeholderTextColor={palette.muted} multiline value={input} maxLength={360} onChangeText={type}
         style={[common.input,{minHeight:90,maxHeight:158,padding:14,paddingVertical:14,fontSize:18,lineHeight:26,backgroundColor:'#F5F8FC',borderWidth:0,borderRadius:15,textAlign:from==='ar'?'right':'left',textAlignVertical:'top'}]} />
       {!!output?<View style={{gap:12}} accessibilityLiveRegion="polite">
         <View style={{backgroundColor:'#EAF3FF',borderRadius:15,padding:14,gap:7}}>
-          <T raw kind="label">{online?c('DeepSeek · Check important details','DeepSeek · 请核实重要细节'):c('Offline phrase','离线短语')}</T>
+          <T raw kind="label">{online?'DeepSeek · '+caption('check'):caption('offline')}</T>
           <T selectable raw kind="heading" style={{fontSize:24,lineHeight:34,color:'#153E75',textAlign:to==='ar'?'right':'left'}}>{output}</T>
         </View>
         <View style={common.wrap}>
-          <Button icon="expand" onPress={()=>show(true)}>{c('Show large','大字出示')}</Button>
-          {!reverse&&canSpeakMandarin()&&<Button mode="soft" onPress={()=>speakMandarin(output)}>{c('Speak Chinese','朗读中文')}</Button>}
-          <Button icon="copy" mode="plain" onPress={()=>void Clipboard.setStringAsync(output).then(mark).catch(()=>setError(t('Select the text to copy it.')))}>{copied?c('Copied','已复制'):c('Copy','复制')}</Button>
-          <Button icon="switch" mode="plain" onPress={swap}>{c('Translate a reply','请对方回复')}</Button>
-          <Button mode="plain" onPress={()=>type('')}>Clear</Button>
+          <Button icon="expand" style={{flexGrow:1}} onPress={()=>show(true)}>{caption('show')}</Button>
+          {!reverse&&canSpeakMandarin()&&<Button mode="soft" onPress={()=>speakMandarin(output)}>{caption('speak')}</Button>}
+          <Button icon="copy" mode="plain" onPress={()=>void Clipboard.setStringAsync(output).then(mark).catch(()=>setError(t('Select the text to copy it.')))}>{caption(copied?'copied':'copy')}</Button>
+          <Button icon="switch" mode="plain" onPress={swap}>{caption('translateReply')}</Button>
+          <Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>
         </View>
       </View>:<>
         {confirm?<View style={[common.row,{padding:12,backgroundColor:palette.tint,borderRadius:14}]}>
           <Icon name="privacy" size={19}/>
-          <T raw kind="small" style={{flex:1,color:palette.forest}}>{reverse?
-            c('Send to DeepSeek? 请确认发送给 DeepSeek 翻译，并移除个人信息。','将所选文字与语种发送给 DeepSeek 翻译？请勿输入个人信息。'):
-            c('Send this text and language pair to DeepSeek via China Atlas? Leave out personal information.','通过 China Atlas 将这段文字与语种发给 DeepSeek？请勿输入个人信息。')}</T>
-        </View>:<T raw kind="small">{c('Saved phrases work offline. We’ll ask before sending other text to DeepSeek.','常用语可离线匹配。其他内容经确认后发送至 DeepSeek 翻译。')}</T>}
+          <T raw kind="small" style={{flex:1,color:palette.forest}}>{caption('consent')}{reverse&&!zh?' 请确认将本句发送给 DeepSeek 翻译，请先移除个人信息。':''}</T>
+        </View>:<T raw kind="small">{caption('hint')}</T>}
         <View style={common.wrap}>
-          <Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{busy?'Translating…':confirm?c('Send to DeepSeek','发送至 DeepSeek'):'Translate'}</Button>
-          {!input&&!busy&&<Button icon="photo" mode="soft" onPress={()=>openPhoto(true)}>{c('Menus & signs','菜单与路牌')}</Button>}
-          {(confirm||busy)&&<Button mode="plain" onPress={reset}>Cancel</Button>}
-          {!!input&&!confirm&&!busy&&<Button mode="plain" onPress={()=>type('')}>Clear</Button>}
+          <Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{caption(busy?'busy':confirm?'send':'action')}</Button>
+          {!input&&!busy&&<Button icon="photo" mode="soft" onPress={()=>openPhoto(true)}>{caption('menus')}</Button>}
+          {(confirm||busy)&&<Button mode="plain" onPress={reset}>{caption('cancel')}</Button>}
+          {!!input&&!confirm&&!busy&&<Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>}
         </View>
       </>}
+      {!!suggestions.length&&<View style={{gap:4}}>
+        <T raw kind="label">{caption('quick')}</T>
+        {suggestions.map(r=><Pressable key={r.id} accessibilityRole="button" onPress={()=>showPhrase(r)}
+          style={[common.row,{minHeight:54,paddingVertical:5,borderTopWidth:1,borderColor:palette.separator}]}>
+          <View style={{flex:1}}><T raw style={{fontWeight:'600',textAlign:language==='ar'?'right':'left'}}>{r.visitor}</T>
+            <T raw kind="small">{r.chinese}</T></View>
+          <Icon name="expand" size={15}/>
+        </Pressable>)}
+      </View>}
       {!!error&&<T raw kind="small" style={{color:palette.warning}}>{error}</T>}
       {!!error&&!output&&!looksPrivate(input)&&<Button mode="soft" icon="external" onPress={()=>void Linking.openURL('https://translate.google.com/?sl='+from+'&tl='+to+'&text='+encodeURIComponent(input)+'&op=translate').catch(()=>setError(t('Unable to open translation.')))}>Send to Google Translate</Button>}
     </Panel>
-    {large&&<Sheet fullScreen title={to==='zh-CN'?'中文':code} onClose={()=>show(false)}>
-      <View style={{alignSelf:'center',width:'100%',maxWidth:640,paddingHorizontal:7,paddingTop:20,gap:22}}>
-        <T raw selectable style={{fontSize:largeType,lineHeight:Math.ceil(largeType*1.44),fontWeight:'600',color:palette.ink,textAlign:to==='ar'?'right':'left'}}>{output}</T>
-        <View style={common.rule}/>
-        <T raw selectable style={{fontSize:19,lineHeight:28,textAlign:from==='ar'?'right':'left'}}>{input}</T>
-        {!reverse&&canSpeakMandarin()&&<Button mode="soft" style={{alignSelf:'stretch'}} onPress={()=>speakMandarin(output)}>{c('Speak Chinese','朗读中文')}</Button>}
-        <Button style={{alignSelf:'stretch',minHeight:50}} icon="switch" onPress={swap}>
-          {reverse?c('Translate a reply','继续翻译'):c('Reply in Chinese · 请您回复','请对方用中文回复')}
-        </Button>
-      </View>
-    </Sheet>}
+    {large&&output&&<ConversationCard {...{row,code,language,reverse,prior}} starred={saved.includes(row.id)}
+      onStar={favorite} onWrite={swap} onClose={()=>show(false)}/>}
+    {unsaved&&<T raw style={{color:palette.warning}}>{c('Favorites are only available until you close this window.','收藏暂时只能保留到关闭此窗口。')}</T>}
     {photo&&<SignReader language={language} onClose={()=>openPhoto(false)}/>}
     {menu&&<Sheet title="Choose language" onClose={()=>setMenu(false)}>
       <GroupedList>{Object.entries(languages).map(([id,label])=><ListRow key={id} title={label} trailing={language===id?<Icon name="check"/>:<View/>}
-        onPress={()=>{reset();pick(id);setInput('');setMenu(false);try{write('translate-language',id)}catch{}}}/>)}</GroupedList>
+        onPress={()=>{reset();remember(undefined);pick(id);setInput('');setMenu(false);try{write('translate-language',id)}catch{}}}/>)}</GroupedList>
     </Sheet>}
-    <View style={[common.row,{gap:7}]}>
-      <Icon name="disconnected" size={17} color={palette.soft}/>
-      <T raw kind="card">{c('Quick phrases · offline','常用语 · 离线')}</T>
+    <View style={[common.row,{gap:11}]}>
+      <SpeechMark/>
+      <View style={{flex:1,gap:1}}>
+        <T raw kind="card">{caption('quick')}</T>
+        <T raw kind="small">{caption('intro')}</T>
+      </View>
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={common.row}>
-      {groups.map(({label},i)=><Chip key={label} label={label} selected={i===category} onPress={()=>change(i)}/>)}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={common.row}>
+      {!!saved.length&&<Chip label={caption('saved')} selected={category===-1} onPress={()=>change(-1)}/>}
+      {categories.map(({label},i)=><Chip key={label} label={caption(label)} selected={i===category} onPress={()=>change(i)}/>)}
     </ScrollView>
-    <GroupedList>{groups[category]!.ids.map(i=>{
-      const [a,b]=pairs[i]!;
-      return <Pressable key={a} accessibilityRole="button" onPress={()=>{reset();setInput(a);setOutput(b);show(true)}}
+    <GroupedList>{list.map(i=>{
+      const choice=rows[i]!;
+      const [a,b]=reverse?[choice.chinese,choice.visitor]:[choice.visitor,choice.chinese];
+      return <Pressable key={i} accessibilityRole="button" onPress={()=>showPhrase(choice)}
           style={({pressed})=>[common.row,{paddingHorizontal:16,paddingVertical:13,minHeight:73},pressed&&{backgroundColor:palette.pale}]}>
         <View style={{flex:1,gap:3}}>
           <T raw kind="card" style={{textAlign:from==='ar'?'right':'left'}}>{a}</T>
           <T raw kind="small" style={{fontSize:15,lineHeight:22,textAlign:to==='ar'?'right':'left'}}>{b}</T>
         </View>
-        <Icon name="expand" size={17}/>
+        <Icon name={saved.includes(i)?'heart':'expand'} filled={saved.includes(i)} size={17}/>
       </Pressable>;
     })}</GroupedList>
   </>;

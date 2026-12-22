@@ -41,6 +41,7 @@ import { deleteTrip, loadTrips, persistTrips, saveTrip, TripsChanged, updateCity
 import { CityPage, resolveCity, type CitySection } from './src/CityPage';
 import { PlacePage } from './src/PlacePage';
 import { RegionPage } from './src/RegionPage';
+import {phraseKey} from './src/conversation';
 import {RegionalJourney,type JourneyDraft,type RegionTab} from './src/RegionalJourney';
 import {RegionalShelf} from './src/RegionalShelf';
 import {isRegionId,validRegionPreferences,type RegionalPreferences,type RegionId} from './src/regionPlan';
@@ -777,7 +778,7 @@ function Atlas() {
       <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
-          removeKeys([moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys([phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};
           void forgetSync();setChat(emptyChat);
