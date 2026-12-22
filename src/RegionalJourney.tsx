@@ -10,7 +10,7 @@ import {chinaDate} from './planner';
 import {publicLink} from './preview';
 import {changeSummary} from './regionChoices';
 import {regionEstimate,money} from './regionBudget';
-import {regionCalendar,regionTravelCard} from './regionFiles';
+import {TripExport} from './TripExport';
 import {images} from './regionMedia';
 import {RegionCost,regionalDuration,RegionSettings,RegionStops,RegionWarnings} from './RegionOptions';
 import {baseName,dayLabel,defaultRegionPlan,regionalGuide,recommendedPlan,regionalDays,routeBases,visitName,type RegionalPreferences,type RegionId} from './regionPlan';
@@ -22,12 +22,11 @@ import type {Booking,BookingContext} from './bookings';
 import {matchingAddresses,RegionalConflict,type LocalAddresses,readRegionFragment,readRegionPlans,regionFragment,removeRegionPlan,saveRegionPlan} from './regionStore';
 import {completedFor,regionalTasks} from './regionTasks';
 import {RegionalDaySheet,RegionalHotels,RegionalMapView,RegionalPrep,RegionalTimeline,TravelNotes} from './RegionalItinerary';
-import {sendFile} from './sendFile';
 import {Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel,palette,SegmentedControl,Sheet,StickyBottomBar,T} from './ui';
 
 const tabs=['Days','Map','Stays','Prepare'] as const;
 export type RegionTab=typeof tabs[number];
-type Modal='spending'|'reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
+type Modal='export'|'spending'|'reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
 // Ephemeral screen state. Never serialized into route links or browser history.
 export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];savedAt?:number;hash:string;sample:boolean};
 type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
@@ -63,7 +62,6 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   });
   const [blocked,storageError]=useState(false);
   const [conflict,changed]=useState(false);
-  const [exportBusy,exporting]=useState(false);
   const [invalidLink,dismiss]=useState(()=>hash.startsWith('#journey=')&&!received);
   const [tip,more]=useState(false);
   const guide=regionalGuide(id);
@@ -147,13 +145,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     if(saved&&(!same||conflict)){open('replace');return;}
     if(persist(done))notify(zh?'已保存到行程，可离线查看。':'Saved in Trips on this device.');
   }
-  async function download(calendar:boolean){
-    exporting(true);dismissSheet();
-    try{
-      await sendFile('China-Atlas-'+id+'-'+plan.start,calendar?regionCalendar(plan,lang):regionTravelCard(plan,lang),calendar);
-    }catch{notify(zh?'导出失败，请重试或复制路线链接。':'Export failed. Try again or copy a route link.');}
-    finally{exporting(false);}
-  }
+  const exportTrip=()=>open('export');
   const delta=saved?changeSummary(saved.plan,plan,zh):[];
   const settings=<Panel style={{gap:wide?12:6,paddingVertical:wide?15:13}}>
     <Pressable accessibilityRole="button" accessibilityLabel={zh?'日期、人数与预算':'Dates, travelers and budget'}
@@ -212,7 +204,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     }}>Show my saved trip</Button>}
     {blocked&&<Panel style={{backgroundColor:palette.warningPale}}>
       <T kind="card">Could not save on this device</T>
-      <Button mode="soft" icon="download" onPress={()=>download(false)}>Download route</Button>
+      <Button mode="soft" icon="download" onPress={exportTrip}>Download route</Button>
     </Panel>}
     {end<today&&<Button mode="soft" onPress={()=>open('settings')}>Past trip · choose new dates</Button>}
     {todayIndex>=0&&<Button mode="soft" icon="pin" onPress={()=>detail(todayIndex)}>Open today’s plan</Button>}
@@ -257,9 +249,9 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
             onSettings={()=>open('settings')}/>}
           {tab==='Prepare'&&<>
             <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={date=>{focusHotel(date);switchTo('Stays',true)}}
-              onDay={detail} download={()=>download(false)}/>
+              onDay={detail} download={exportTrip}/>
             <GroupedList>
-              <ListRow icon="download" title="Download route" onPress={()=>download(false)}/>
+              <ListRow icon="download" title="Download route" onPress={exportTrip}/>
               {Platform.OS==='web'&&!!process.env.EXPO_PUBLIC_PAGES_BASE&&<ListRow icon="offline" title="Offline photos" subtitle={title} onPress={()=>open('offline')}/>}
               <ListRow icon="kit" title="Traveler toolkit" onPress={onToolkit}/>
             </GroupedList>
@@ -278,6 +270,8 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     {sheet==='reservations'&&reservations&&<BookingWallet context={reservations} onClose={dismissSheet}/>}
     {sheet==='settings'&&<RegionSettings plan={plan} onApply={p=>{setSample(false);apply(p)}} onClose={dismissSheet}/>}
     {sheet==='stops'&&<RegionStops plan={plan} onApply={apply} onClose={dismissSheet}/>}
+    {sheet==='export'&&<TripExport source={{plan,done}} initial={todayIndex>=0?todayIndex:Math.max(0,days.findIndex(d=>d.picks.includes(active)))}
+      onClose={dismissSheet} onOffline={()=>open('offline')}/>}
     {sheet==='offline'&&<OfflineGuide region={{id,name:title}} onClose={dismissSheet}/>}
     {sheet==='travel'&&<Sheet title="Transport" onClose={dismissSheet}><TravelNotes {...props}/></Sheet>}
     {day!==undefined&&<RegionalDaySheet {...props} done={same&&saved.visits?[...done,...saved.visits]:done} reservations={reservations} dayIndex={day} onClose={()=>detail(undefined)} onChange={apply}
@@ -298,8 +292,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
         <ListRow icon="people" title="Team sync" onPress={()=>{dismissSheet();onTeam()}}/>
         <ListRow icon="share" title="Share itinerary" onPress={()=>open('share')}/>
         <ListRow icon="globe" title="Share guide without dates" onPress={()=>open('guideLink')}/>
-        <ListRow icon="download" title="Download route" onPress={exportBusy?undefined:()=>download(false)}/>
-        <ListRow icon="addCalendar" title="Add to calendar" onPress={exportBusy?undefined:()=>download(true)}/>
+        <ListRow icon="download" title="Take your trip offline" onPress={exportTrip}/>
       </GroupedList>
       {saved&&<GroupedList>
         {!same&&<ListRow icon="reset" title="Show my saved trip" onPress={()=>{

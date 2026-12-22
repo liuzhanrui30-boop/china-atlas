@@ -1,5 +1,5 @@
 import {chromium,webkit} from 'playwright';
-import {existsSync,mkdirSync,statSync} from 'node:fs';
+import {readFileSync,existsSync,mkdirSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
 import settings from '../src/publicConfig.json' with {type:'json'};
@@ -88,12 +88,38 @@ try{
       await has(/^10:30 · /);await has(/^This device · /);await save('compare-time');
       await tab('Full trip');await has('Day 6');await click('Close preview');await click('Close');
       assert.deepEqual(await read(),trip);
+      const image=async title=>{
+        const [job]=await Promise.all([p.waitForEvent('download'),click('Download image')]);
+        assert.match(job.suggestedFilename(),/^China-Atlas-2030-.*\.png$/);
+        const bytes=readFileSync(await job.path());
+        assert.equal(bytes.subarray(1,4).toString(),'PNG');
+        assert.equal(bytes.readUInt32BE(16),1170);
+        assert.ok(bytes.readUInt32BE(20)>900&&bytes.length>26000);
+        if(process.env.ATLAS_SHOTS)await job.saveAs(out+'/'+title+'-file-'+width+'.png');
+      };
+      await go('trips');await click('Take your trip offline');await save('file-menu');await click(/^Day card/);
+      await click('Choose a day');await click(/^Day 3 ·/);
+      await has('Palace Museum');await save('beijing-card');await image('beijing');
+      await click('Next card');await has(/Great Wall/);await click('Previous card');await has('Palace Museum');
+      await click('More offline options');await click('Close');
+      await go('journey/xj');await click('Trip options');await click('Take your trip offline');
+      await button('Export preparation reminders').waitFor();await click(/^Day card/);
+      await button('Download image').waitFor();await save('regional-card');await image('regional');await click('Close');
+      await go('journey/fj');await click('Trip options');await click('Take your trip offline');
+      const [ics]=await Promise.all([p.waitForEvent('download'),click('Export preparation reminders')]);
+      assert.match(ics.suggestedFilename(),/Prep-fj-2030.*\.ics$/);
+      assert.match(readFileSync(await ics.path(),'utf8'),/BEGIN:VALARM/);
+      await click('Trip options');await click('Take your trip offline');await click(/^Day card/);
+      await has('请核对船票上的码头');await click(/^Match your ticket/);await click(/First Pier/);
+      await has('厦门第一码头');await save('ferry-card');await image('ferry');await click('Close');
+      await click('Trip options');await click('Take your trip offline');await click(/^Day card/);
+      await has('请核对船票上的码头');await click('Close');
       await go('place/gulangyu');await click('Match your ticket');await click(/First Pier/);await has('厦门第一码头');
       await click('Show to driver');await has(/请带我去 厦门第一码头/);await click('Close');await click('Navigate');await has('厦门第一码头');await click('Close');
       await p.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
       await p.goto(base+'place/palace/');await tab('门票');await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-      console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview, private and timed links, day comparison');
+      console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview, private and timed links, day comparison, PNG day cards');
     }catch(error){await shot(out+'/fail');console.log((await p.locator('body').innerText()).slice(-420));throw error}
     finally{await p.close()}
   }

@@ -92,7 +92,7 @@ try{
   await click(/^Map stop 2/);await click('Show in Chinese');await has(/洱海/);await click('Close');
   await tab('Days');await click(/^Day 1 /);await click('Show to driver');await has(/Test 512/);await click('Close');
   const download=async name=>{
-    await click('Trip options');
+    await click('Trip options');await click('Take your trip offline');
     const [file]=await Promise.all([p.waitForEvent('download'),click(name)]);
     return readFileSync(await file.path(),'utf8');
   };

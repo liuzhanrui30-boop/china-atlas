@@ -1,9 +1,10 @@
 import {arrival,rideNote,routeHubs} from './regionArrival';
 import {nextDate} from './planner';
-import {escapeText as html,escapeCalendar as ics,shortDate,foldCalendar} from './tripFiles';
+import {escapeText as html,escapeCalendar as ics,shortDate,foldCalendar,futureReminders} from './tripFiles';
 import {type Language,toChinese} from './language';
 import {regionEstimate,money} from './regionBudget';
 import {areaName,baseName,dayLabel,modeText,regionalDays,regionalGuide,regionalStays,transferMode,visitIssues,type RegionalPreferences,type RegionGuide,type RegionalDay} from './regionPlan';
+import {gateOptions,gateKey} from './wayfinding';
 import {accessFor} from './regionAccess';
 import {regionalTasks} from './regionTasks';
 
@@ -21,10 +22,21 @@ export function dayNotes(guide:RegionGuide,d:RegionalDay,lang:Language,plan:Regi
   return [
     ...d.picks.map(i=>{
       const s=stops[i]!;
-      return [tr(modeText[s.mode]!),s.pin,zh?s.zh:s.en,accessFor(s.key,d.date,lang)?.detail].filter(Boolean).join(' · ');
+      return [tr(modeText[s.mode]!),gateOptions(s.key,zh)??s.pin,zh?s.zh:s.en,accessFor(s.key,d.date,lang)?.detail].filter(Boolean).join(' · ');
     }),
     ...(d.end!==d.base?[zh?'行李另行确认，今晚住'+local+'。':'Arrange luggage and finish in '+local+'.']:[]),
   ];
+}
+
+export function regionReminders(p:RegionalPreferences,done:string[],lang:Language,now=new Date()){
+  const days=regionalDays(p);
+  const {region}=regionalGuide(p.id);
+  const entries=regionalTasks(p,lang).filter(t=>!done.includes(t.id)).map(t=>{
+    const visit=t.pick===undefined?undefined:days.find(d=>d.picks.includes(t.pick!))?.date;
+    const date=t.checkIn??visit;
+    return {date:t.due,text:t.name+(date?' · '+date:'')};
+  });
+  return futureReminders('area-'+p.id+'-'+p.start,lang==='zh'?region.chinese:region.name,entries,lang,now);
 }
 
 export function regionCalendar(p:RegionalPreferences,lang:Language,now=new Date()){
@@ -40,7 +52,8 @@ export function regionCalendar(p:RegionalPreferences,lang:Language,now=new Date(
       ...dayNotes(guide,d,lang,p),
       lang==='zh'?'仅供规划，请核实开放与预约。':'Tentative plan. Check opening and reservations.',
     ].join('\n');
-    const pin=d.kind==='visit'?guide.stops[d.picks[0]!]!.pin:guide.data.bases[d.end]!.zh;
+    const stop=d.kind==='visit'?guide.stops[d.picks[0]!]:undefined;
+    const pin=stop?(gateKey(stop.key)?stop.chinese:stop.pin):guide.data.bases[d.end]!.zh;
     lines.push('BEGIN:VEVENT','UID:area-'+[p.id,p.start,i,d.kind,...d.picks].join('-')+'@chinaatlas.travel','DTSTAMP:'+stamp,
       'DTSTART;VALUE=DATE:'+shortDate(d.date),'DTEND;VALUE=DATE:'+shortDate(nextDate(d.date,1)),
       'SUMMARY:'+ics(title),'DESCRIPTION:'+ics(note),'LOCATION:'+ics(pin),'STATUS:TENTATIVE','TRANSP:TRANSPARENT','END:VEVENT');

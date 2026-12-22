@@ -1,7 +1,7 @@
 import routes from './visitRoutes.json';
 import locations from './regionLocations.json';
 import {places} from './catalog';
-import {related} from './visit';
+import {related,regionalKey} from './visit';
 import {hubForAddress,hubNotice} from './transport';
 
 type Info={en:string;zh:string};
@@ -63,6 +63,19 @@ export const ticketGates:Record<string,Choice>={
       gate('上海博物馆东馆 浦东新区世纪大道1952号','East · 1952 Century Avenue','东馆 · 世纪大道1952号'),
     ]},
 };
+// A route only identifies a place. A ticket identifies the correct pier,
+// entrance or museum branch. Never publish a default as a known booking.
+export function gateKey(id:string){
+  const key=id==='golden-whip'?'hn0':regionalKey(id)??id;
+  return Object.hasOwn(ticketGates,key)?key:undefined;
+}
+export function gateOptions(id:string,zh:boolean){
+  const key=gateKey(id);
+  if(!key)return;
+  const group=ticketGates[key]!;
+  return (zh?group.zh:group.en)+' '+group.list.map(g=>g.pin).join(' / ');
+}
+
 export type Wayfinding={tip:string;source?:string;choice?:Choice;index?:number};
 type Match={key:string;info:Info;index:number};
 const pins=new Map<string,Match>();
