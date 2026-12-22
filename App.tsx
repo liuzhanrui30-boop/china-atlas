@@ -61,7 +61,7 @@ import { regions } from './src/regions';
 import { decodeRoute, encodeRoute, routeUrl, type AppRoute, type PrimaryRoute } from './src/router';
 import { loadFavorites, toggleFavoriteCity, toggleFavoritePlace } from './src/favorites';
 
-type Screen = { route: AppRoute; journey?:{tab?:RegionTab;today?:boolean;stop?:number;preview?:RegionalPreferences;shared?:boolean}; offset?:number; restoreSearch?:boolean; regionPick?:number; compareTo?:number; depth: number; plan?: { preferences: Preferences; tripId?: string; pins?: string[] }; citySection?: CitySection };
+type Screen = { route: AppRoute; journey?:{tab?:RegionTab;today?:boolean;date?:string;stop?:number;preview?:RegionalPreferences;shared?:boolean}; offset?:number; restoreSearch?:boolean; regionPick?:number; compareTo?:number; depth: number; plan?: { preferences: Preferences; tripId?: string; pins?: string[] }; citySection?: CitySection };
 const browser = Platform.OS === 'web' && typeof window !== 'undefined';
 const base = process.env.EXPO_PUBLIC_PAGES_BASE ?? '';
 function screenFromLocation(): Screen {
@@ -412,23 +412,30 @@ function Atlas() {
   const canResume=(page==='assistant'||page==='toolkit')&&journeyDrafts.current.has(screen.depth-1);
   const deviceRegion=journey&&regionDraft?.plan.id===journey?regionDraft.plan:activeRegion?.plan;
   const shelf=activeRegion?<RegionalShelf record={activeRegion} onOpen={resumeJourney}/>:undefined;
+  function changeLocalRegion(fields:{bookings?:BookingContext['items'];visits?:string[]}){
+    if(!activeRegion)return false;
+    try{
+      saveRegionPlan(activeRegion.plan,activeRegion.done,{...fields,expected:activeRegion.updated});
+      reloadPlans(v=>v+1);return true;
+    }catch(error){
+      if(error instanceof RegionalConflict){
+        refreshRecord(v=>v+1);reloadPlans(v=>v+1);
+        setMessage(language==='zh'?'行程已在其他窗口更改，请核对后重试。':'Trip changed in another window. Review the refreshed trip and try again.');
+      }else setMessage(language==='zh'?'无法存储，请检查设备空间。':'Could not save. Check device storage.');
+      return false;
+    }
+  }
   const reservations:BookingContext|undefined=page!=='trips'?undefined:activeTrip?{
     items:activeTrip.bookings??[],days:cityBookingDays(activeTrip.trip,catalog,language),
     commit:items=>updateTrips(updateCityBookings(trips,activeTrip.id,items),'',true)
   }:activeRegion?{
     items:activeRegion.bookings??[],days:regionBookingDays(activeRegion.plan,language),
-    commit:items=>{
-      try{
-        saveRegionPlan(activeRegion.plan,activeRegion.done,{bookings:items,expected:activeRegion.updated});
-        reloadPlans(v=>v+1);return true;
-      }catch(error){
-        if(error instanceof RegionalConflict){
-          refreshRecord(v=>v+1);reloadPlans(v=>v+1);
-          setMessage(language==='zh'?'行程已在其他窗口更改，请核对后重试。':'Trip changed in another window. Review the refreshed trip and try again.');
-        }
-        return false;
-      }
-    }
+    commit:bookings=>changeLocalRegion({bookings})
+  }:undefined;
+  const todayIndex=reservations?.days.findIndex(d=>d.date===localDate)??-1;
+  const liveRegion=activeRegion&&todayIndex>=0?{
+    record:activeRegion,index:todayIndex,mark:(visits:string[])=>changeLocalRegion({visits}),
+    openDay:(date?:string)=>goto({name:'journey',id:activeRegion.plan.id},undefined,false,undefined,undefined,{tab:'Days',date}),
   }:undefined;
   const draftRegions=regions.filter(r=>regional[r.id]&&(!isRegionId(r.id)||!localPlans[r.id]));
   const city = destination?.city;
@@ -516,7 +523,7 @@ function Atlas() {
         onTeam={()=>open({type:'account'})} onAsk={(value,regional)=>{
           setRegionalChat({lines:[],regional});setQuestion(value);goto({name:'assistant'});
         }}
-        onDraft={value=>{journeyDrafts.current.set(screen.depth,value)}} hash={browser?location.hash:''} initialTab={screen.journey?.tab} openToday={screen.journey?.today} openStop={screen.journey?.stop} preview={screen.journey?.preview}
+        onDraft={value=>{journeyDrafts.current.set(screen.depth,value)}} hash={browser?location.hash:''} initialTab={screen.journey?.tab} openToday={screen.journey?.today} openDate={screen.journey?.date} openStop={screen.journey?.stop} preview={screen.journey?.preview}
         favorite={library.saved.includes(regionalSlug(journey))} onFavorite={()=>bookmark(regionalSlug(journey))}
         onBack={back} onTrips={()=>{chooseTrip('region/'+journey);goto({name:'trips'})}} onRegion={()=>onRegion(journey)} onToolkit={()=>goto({name:'toolkit'})}
         onHelp={topic=>topic==='visa'?open({type:'survival',tool:topic}):open({type:'guide',topic})}
@@ -555,7 +562,7 @@ function Atlas() {
         <ScrollView horizontal contentContainerStyle={{gap:8}}>{draftRegions.map(r=>
           <Button key={r.id} mode="soft" icon="map" onPress={()=>onRegion(r.id)}>{(language==='zh'?r.chinese:r.name)+' · '+regional[r.id]!.length+(language==='zh'?' 站':regional[r.id]!.length===1?' stop':' stops')}</Button>)}</ScrollView>
       </View>}
-      {page === 'trips' && <TripViews regionalShelf={shelf} reservations={reservations} canSwitch={hub.list.length>1} onAssistant={()=>goto({name:'assistant'})}
+      {page === 'trips' && <TripViews regionalShelf={shelf} liveRegion={liveRegion} reservations={reservations} canSwitch={hub.list.length>1} onAssistant={()=>goto({name:'assistant'})}
         savedCity={favorites.cities.find((id):id is CityId=>Object.hasOwn(cities,id))}
         favoriteCount={favorites.places.length+favorites.cities.length+library.saved.length}
         updateBudget={next=>save(next,'Budget saved on this device.')} applyWeather={next=>save(next,language==='zh'?'已修改当天安排。':'Day plan updated.')} key={(focused?.key??'empty')+'-'+recordRevision} trip={trip} catalog={catalog} tab={tripTab}

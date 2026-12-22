@@ -98,6 +98,13 @@ export function bookingAgenda(items:Booking[],days:BookingDay[],now=Date.now()){
     for(const b of rows.slice(i+1)){
       if(b.start>=a.end)break;
       if(b.item.done||b.review)continue;
+      // Occupying a room is not an appointment for the entire night.
+      // Keep duplicate room nights and actual check-in time collisions.
+      if((a.item.kind==='stay')!==(b.item.kind==='stay')){
+        const room=a.item.kind==='stay'?a:b;
+        const event=room===a?b:a;
+        if(room.item.overnight&&(event.start>room.start||event.end<=room.start))continue;
+      }
       a.conflicts.push(b.item.id);
       b.conflicts.push(a.item.id);
     }
@@ -106,7 +113,10 @@ export function bookingAgenda(items:Booking[],days:BookingDay[],now=Date.now()){
   const upcoming=rows.filter(r=>!r.review&&!r.item.done&&!r.past);
   const previous=rows.filter(r=>!r.review&&(r.item.done||r.past)).reverse();
   const clashes=rows.filter(r=>r.conflicts.length&&!r.past);
-  return {rows,needsReview,upcoming,previous,clashes,next:upcoming[0]};
+  const current=upcoming[0];
+  const next=current?.current&&current.item.kind==='stay'?
+    upcoming.find(r=>r.item.kind!=='stay'&&r.start<current.end)??current:current;
+  return {rows,needsReview,upcoming,previous,clashes,next};
 }
 export type BookingRow=ReturnType<typeof bookingAgenda>['rows'][number];
 

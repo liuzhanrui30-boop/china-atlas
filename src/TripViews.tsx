@@ -7,9 +7,11 @@ import { SightArt } from './SightArt';
 import {Dining} from './Dining';
 import { StayCard } from './StayCard';
 import { schedule } from './agent';
-import { seasonFits } from './planner';
+import { openOn,seasonFits } from './planner';
 import { stayKey,staysAt,staysFor,type StayKey } from './overnights';
 import { JourneyMap } from './JourneyMap';
+import {DayCompass,type DayTarget} from './DayCompass';
+import {RegionalNow,type LiveRegion} from './RegionalNow';
 import {BookingWallet,ReservationLink} from './BookingWallet';
 import type {BookingContext} from './bookings';
 import { TripShortcuts } from './TripShortcuts';
@@ -117,8 +119,8 @@ import {Forecast} from './LiveTools';
 import {TripBudget} from './TripBudget';
 import {daysBetween,tripRange} from './dates';
 import { destination } from './visit';
-export function TripViews({ regionalShelf,reservations,canSwitch,onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
-  regionalShelf?:React.ReactNode;reservations?:BookingContext;canSwitch?:boolean;
+export function TripViews({ regionalShelf,liveRegion,reservations,canSwitch,onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+  regionalShelf?:React.ReactNode;liveRegion?:LiveRegion;reservations?:BookingContext;canSwitch?:boolean;
   onAssistant:()=>void; savedCity?:CityId; favoriteCount:number;
   updateBudget:(trip:Trip)=>void;
   applyWeather:(trip:Trip)=>void;
@@ -139,17 +141,17 @@ export function TripViews({ regionalShelf,reservations,canSwitch,onSearch,onRece
   const language = useLanguage();
   const [menu, setMenu] = useState(false);
   const [budget,openBudget]=useState(false);
-  const [schedule,setSchedule]=useState<string>();
-  const wallet=reservations&&schedule!==undefined&&<BookingWallet context={reservations} date={schedule||undefined} onClose={()=>setSchedule(undefined)}/>;
+  const [walletDate,setSchedule]=useState<string>();
+  const wallet=reservations&&walletDate!==undefined&&<BookingWallet context={reservations} date={walletDate||undefined} onClose={()=>setSchedule(undefined)}/>;
   const entry=reservations&&<ReservationLink context={reservations} onPress={()=>setSchedule('')}/>;
   const [exporting, setExport] = useState(false);
-  const [navigating, setNavigation] = useState(false);
+  const dayActions={onShow,onCopy,openUrl,onReservations:(date?:string)=>setSchedule(date??'')};
   const translate = useTranslate();
   const [expanded, setExpanded] = useState(-1);
   const [selectedStage, setStage] = useState<TaskStage | null>();
   const [selectedTask, setTask] = useState<string>();
   const [showArrival, setShowArrival] = useState(false);
-  useEffect(()=>{setNavigation(false);setShowArrival(false);},[selected,tab]);
+  useEffect(()=>{setShowArrival(false);},[selected,tab]);
   const date = useChinaDate();
   if (!trip) {
     const cover=savedCity??'guilin';
@@ -162,8 +164,8 @@ export function TripViews({ regionalShelf,reservations,canSwitch,onSearch,onRece
         </Pressable>}
       </View>
       {regionalShelf?<>
-        {regionalShelf}
-        {entry}{wallet}
+        {liveRegion&&reservations?<RegionalNow {...dayActions} live={liveRegion} selected={selected} onSelect={setSelected} context={reservations}/>:<>{regionalShelf}{entry}</>}
+        {wallet}
         <View style={common.wrap}>
           <Button icon="plus" mode="soft" onPress={onPlan}>Plan a trip</Button>
           <Button icon="route" mode="plain" onPress={onRoutes}>Browse routes</Button>
@@ -203,7 +205,25 @@ export function TripViews({ regionalShelf,reservations,canSwitch,onSearch,onRece
   const stage = selectedStage === undefined ? pending?.stage ?? '30d' : selectedStage;
   const activeDay = expanded;
   const active = phase === 'travel' && index === current;
-  const prevStop = stop && catalog.find(p=>p.id===day.stops[day.stops.indexOf(stop.id)-1]);
+  const todayTargets:DayTarget[]=tab==='today'?schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9))
+    .flatMap(({place,end},i)=>{
+      if(!openOn(place,day.date)||trip.visited?.includes(place.id))return [];
+      const prev=i>0?catalog.find(p=>p.id===day.stops[i-1]):undefined;
+      const warn=!!place.reservation&&!trip.checked.includes('book-'+place.id);
+      const item:DayTarget={
+        title:translate(place.name),icon:'pin',label:translate(active?'Next stop':'First planned stop')+' · '+place.minutes+(zh?' 分钟':' min'),
+        address:destination(place.id,place.address),minutes:place.minutes,image:sightPhoto(place),
+        from:prev?destination(prev.id,prev.address):undefined,
+        untilMinute:day.rail&&!day.agent?.startTime?1200:end,
+        open:()=>onPlace(place),visit:active?()=>onVisit(place.id):undefined,
+        alert:warn,hint:warn?translate('Check your reservation before leaving.'):undefined,
+      };
+      return [item];
+    }):[];
+  const tonight=stay&&index<trip.days.length-1?stay:undefined;
+  if(!todayTargets.length&&tonight)todayTargets.push({
+    title:zh?'今晚的酒店':'Tonight’s hotel',label:translate(cities[day.city].name),icon:'bed',address:tonight,
+  });
   const detail = tripRange(trip.preferences.start,trip.days.at(-1)!.date,language);
   const leg = day.rail;
   const until=daysBetween(date,trip.days[0]!.date);
@@ -396,41 +416,14 @@ export function TripViews({ regionalShelf,reservations,canSwitch,onSearch,onRece
       })}
     </View>}
     {tab === 'today' && <View key={day.date} style={common.stack}>
-      <View style={[common.row, { justifyContent: 'space-between' }]}>
-        <IconButton name="left" label="Previous day" disabled={index === 0} onPress={() => setSelected(index - 1)} />
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <T kind="label">{active ? 'Today' : phase === 'past' ? 'Trip recap' : 'Day preview'} · {cities[day.city].name}</T>
-          <T raw kind="card">{formatDate(day.date, true, language)}</T>
-        </View>
-        <IconButton name="right" label="Next day" disabled={index >= trip.days.length - 1} onPress={() => setSelected(index + 1)} />
-      </View>
-      {reservations&&<ReservationLink subtle context={reservations} date={day.date} onPress={()=>setSchedule(day.date)}/>}
+      <DayCompass {...dayActions} day={day.date} index={index} title={translate(cities[day.city].name)} targets={todayTargets} tonight={tonight}
+        context={reservations} hotel={index>0&&!day.rail?staysAt(trip,index-1):undefined} count={trip.days.length} onSelect={setSelected}/>
       {!!leg&&<>
         {day.kind==='departure'&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
         <TransferCard leg={leg} date={day.date} {...{openUrl,onCopy}} compact={!!stop}/>
       </>}
-      {stop && day.date>=date && <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
-        <Pressable accessibilityRole="button" onPress={()=>onPlace(stop)}
-          style={{minHeight:compact?169:231,justifyContent:'flex-end',padding:16,backgroundColor:palette.forest,gap:4}}>
-          <SightArt place={stop} hero/>
-          <PhotoShade strong id="nextStop"/>
-          <T kind="label" style={{color:'#FFF'}}>{active?'Next stop':'First planned stop'} · {stop.minutes} min</T>
-          <View style={common.row}><T kind="heading" style={{flex:1,color:'#FFF'}}>{stop.name}</T><Icon name="chevron" color="#fff"/></View>
-        </Pressable>
-        <View style={{padding:14,gap:9}}>
-
-          <T raw selectable kind="card">{destination(stop.id,stop.address)}</T>
-          {stop.reservation && <T kind="small" style={{color:palette.warning}}>Check your reservation before leaving.</T>}
-          <View style={[common.row,{gap:6}]}>
-            <Button icon="navigate" style={{flex:1,paddingHorizontal:6}} onPress={()=>setNavigation(true)}>Navigate</Button>
-            <Button mode="soft" style={{flex:1,paddingHorizontal:6}} onPress={()=>onShow(stop.name,'请带我去 '+destination(stop.id,stop.address)+'，谢谢！')}>Show to driver</Button>
-          </View>
-          {active && <Button style={{alignSelf:'center'}} mode="plain" icon="check" onPress={()=>onVisit(stop.id)}>Mark visited</Button>}
-        </View>
-        {navigating && <Navigate address={destination(stop.id,stop.address)}
-          from={prevStop?destination(prevStop.id,prevStop.address):undefined} {...{openUrl,onCopy}} onClose={()=>setNavigation(false)}/>}
-      </Panel>}
-
+      {active&&!!day.stops.length&&!stop&&!day.stops.every(id=>trip.visited?.includes(id))&&
+        <T raw kind="small" style={{color:palette.warning}}>{zh?'请先核对下方未游览景点的开放情况。':'Review opening days below before visiting the remaining stops.'}</T>}
       {active && !!day.stops.length && day.stops.every(id => trip.visited?.includes(id)) && <T kind="label">All planned stops visited</T>}
       {active && day.stops.some(id => trip.visited?.includes(id)) &&
         <Button mode="plain" onPress={() => onVisit(trip.visited!.filter(id => day.stops.includes(id)).at(-1)!)}>Undo last visit</Button>}

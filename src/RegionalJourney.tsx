@@ -29,13 +29,13 @@ type Modal='reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink
 // Ephemeral screen state. Never serialized into route links or browser history.
 export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];savedAt?:number;hash:string;sample:boolean};
 type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
-  resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialTab?:RegionTab;openToday?:boolean;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
+  resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialTab?:RegionTab;openToday?:boolean;openDate?:string;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
   onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
   onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;onCopy:(value:string)=>void;onShow:(en:string,zh:string)=>void;openUrl:(url:string)=>void;
   notify:(message:string)=>void;modalOpen:boolean;
 };
 
-export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,initialTab,openToday,openStop,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
+export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,initialTab,openToday,openDate,openStop,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
   openUrl,onShow,onCopy,onHelp,notify,modalOpen}:Props) {
   const lang=useLanguage(),zh=lang==='zh';
   const {width}=useWindowDimensions(),wide=width>=900;
@@ -55,8 +55,8 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [sheet,open]=useState<Modal>();
   const [day,detail]=useState<number|undefined>(()=>{
     if(current||!saved||received||preview)return;
-    const date=chinaDate();
-    const i=regionalDays(plan).findIndex(d=>openStop!==undefined?d.picks.includes(openStop):openToday&&d.date===date);
+    const date=openDate??chinaDate();
+    const i=regionalDays(plan).findIndex(d=>openStop!==undefined?d.picks.includes(openStop):!!(openDate||openToday)&&d.date===date);
     return i>=0?i:undefined;
   });
   const [blocked,storageError]=useState(false);
@@ -120,7 +120,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   function persist(next:string[],addresses?:LocalAddresses,bookings?:Booking[]){
     try{
       const local=received?saved?.bookings?.map(b=>({...b,dayKey:'review'})):bookings;
-      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses,bookings:local});
+      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses,bookings:local,visits:received?[]:undefined});
       changed(false);setSample(false);setSaved(value);setDone(value.done);setReceived(undefined);storageError(false);
       if(!bookings)dismissSheet();
       onSaved();
@@ -273,7 +273,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     {sheet==='stops'&&<RegionStops plan={plan} onApply={apply} onClose={dismissSheet}/>}
     {sheet==='offline'&&<OfflineGuide region={{id,name:title}} onClose={dismissSheet}/>}
     {sheet==='travel'&&<Sheet title="Transport" onClose={dismissSheet}><TravelNotes {...props}/></Sheet>}
-    {day!==undefined&&<RegionalDaySheet {...props} done={done} reservations={reservations} dayIndex={day} onClose={()=>detail(undefined)} onChange={apply}
+    {day!==undefined&&<RegionalDaySheet {...props} done={same&&saved.visits?[...done,...saved.visits]:done} reservations={reservations} dayIndex={day} onClose={()=>detail(undefined)} onChange={apply}
       onMap={i=>{pick(i);switchTo('Map',true)}}/>}
     {sheet==='menu'&&<Sheet title="Trip options" onClose={dismissSheet} compact>
       <GroupedList>

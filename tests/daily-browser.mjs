@@ -1,0 +1,134 @@
+import {chromium,webkit} from 'playwright';
+import {existsSync,mkdirSync,statSync} from 'node:fs';
+import {resolve,sep} from 'node:path';
+import assert from 'node:assert/strict';
+import settings from '../src/publicConfig.json' with {type:'json'};
+
+import seed from '../src/referenceRates.json' with {type:'json'};
+
+const safari=process.argv.includes('--webkit');
+const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/daily'+(safari?'-webkit':''));
+mkdirSync(out,{recursive:true});
+const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+try{
+  for(const width of [320,390,1366]){
+    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+      isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
+    p.setDefaultTimeout(8000);
+    const errors=[],external=[];
+    let intercept;
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.route(/^https?:\/\//,async route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
+      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:{enabled:true,accountRequired:true},
+        headers:{'Access-Control-Allow-Origin':'*'}});
+      if(intercept&&url.origin===new URL(settings.cloud).origin&&await intercept(route,req,url))return;
+      if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}
+      let file=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(base).pathname.length)));
+      if((file!==dir&&!file.startsWith(dir+sep))||!existsSync(file))return route.fulfill({status:404});
+      if(statSync(file).isDirectory())file=resolve(file,'index.html');
+      return route.fulfill({path:file});
+    });
+    const go=async name=>{await p.goto(base+(name?name+'/':''));await p.getByLabel('China Atlas home').waitFor()};
+    const button=name=>p.getByRole('button',{name,exact:typeof name==='string'});
+    const click=name=>button(name).first().click();
+    const has=name=>p.getByText(name,{exact:typeof name==='string'}).first().waitFor();
+    const tab=name=>p.getByRole('tab',{name,exact:true}).first().click();
+    const shot=async name=>{
+      assert.ok(await p.evaluate(()=>document.body.scrollWidth<=window.innerWidth+1),name+' exceeds viewport');
+      if(process.env.ATLAS_SHOTS||name.endsWith('fail'))await p.screenshot({path:name+'-'+width+'.png'});
+    };
+    const save=name=>shot(out+'/'+name),input=(name,v)=>p.getByRole('textbox',{name,exact:true}).fill(v);
+    let action='today';
+    try{
+      const fixed=async(date,time)=>{await p.clock.setFixedTime(new Date(date+'T'+time+':00+08:00'));await p.reload()};
+      await go('plan');await click('Build my itinerary');await has('Day by day');
+      const trip=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
+      const day=trip.days[1];
+      assert.equal(day.city,'beijing');
+      await fixed(day.date,'09:32');await tab('Today');await has('09:32');await has('Mark visited');await save('out');
+      await click('Choose day');await has('Choose day');await save('dates');await click('Close');
+      await click('Next day');await has('Back to today');await save('preview');await click('Back to today');await has('09:32');
+      await click('Mark visited');await has('Undo last visit');await save('recorded');await click('Undo last visit');await has('Mark visited');
+      await click('Add hotel address');await input('Hotel name and address in Chinese','北京朝阳区 · 测试酒店');await click('Save hotel address');
+      await click('Navigate');await tab('Hotel');await has(/shares your saved hotel/);await save('nav');await click('Close');
+      await click('Add reservation');await has('Start time');await input('Reservation title','Train G121 to Xi’an');
+      await input('Start time','1000');await input('Place or meeting point','北京西站 · 北广场');await click('Save reservation');await has('Train G121 to Xi’an');await click('Close');
+      await has('See planned stop');await has(/In 28 min/);await p.getByText('09:32',{exact:true}).scrollIntoViewIfNeeded();await save('train');await click('See planned stop');await has('Mark visited');
+      await click(/In 28 min/);await has('See planned stop');await click('Show to driver');await has(/请带我去/);await save('taxi');await click('Close');
+      await fixed(day.date,'18:15');await tab('Today');await has('18:15');await save('sunset');
+      await fixed(day.date,'21:46');await tab('Today');await has('21:46');await has('Back to the hotel');await save('night');
+      await click(/Review earlier visits/);await has('Earlier in your plan');await has(/The planned time has passed/);
+      await click('Next earlier visit');await has('Back to current plan');await click('Back to current plan');await has('Back to the hotel');
+      action='region';
+      await go('journey/yn');await click('Save to Trips');await has('View trips');
+      const start=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:region-plans-v1')).yn.plan.start);
+      const date=new Date(Date.parse(start)+86400000).toISOString().slice(0,10);
+      await go('trips');await fixed(date,'06:49');await has('06:49');await has('Mark visited');await save('yn');
+      await click('Mark visited');await has('Undo last visit');await p.reload();await has('Undo last visit');await save('ynDone');
+      await click('Undo last visit');await has('Mark visited');
+      await click('Next day');await has(/Kunming → Dali/);await save('transfer');
+      await click('Day details');await has(/take your bags/);await save('detail');await click('Close');
+      action='forecast';
+      const requests=[];
+      let stamp;
+      intercept=async(route,req,url)=>{
+        if(!url.pathname.includes('/api/weather'))return false;
+        requests.push(url.search);
+        const date=i=>new Date(stamp+86400000*i).toISOString().slice(0,10);
+        await route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},status:requests.length===2?503:200,json:{checked:stamp,stale:false,days:
+          Array.from({length:9},(_,i)=>({date:date(i),from:8,to:20,mm:8.2,low:7,high:14,periods:[{from:8,to:14,mm:8},{from:14,to:20,mm:.2}]}))}});
+        return true;
+      };
+
+      const common=/^Day [0-9]+.*Stone Forest/;
+      await go('journey/yn');
+      stamp=Date.parse(start+'T04:20:00Z');
+      await p.clock.setFixedTime(new Date(stamp));
+      await p.reload();await click(common);await has('Check weather');await save('day');await click('Check weather');
+      await has('Preview change');await has(/Precipitation 8.2 mm/);
+      await button('Use Fahrenheit').scrollIntoViewIfNeeded();await save('forecast');await click('Use Fahrenheit');await has(/57°F/);
+      await click('Preview change');await has('Apply to draft');await button('Apply to draft').scrollIntoViewIfNeeded();await save('change');await click('Keep original');
+      await click('Close');await click(/^Day [0-9]+.*Erhai/);await click('Check weather');await has(/No daytime forecast/);await click('Indoor alternative');await has('Find place');
+      assert.equal(await button('Preview change').count(),0);await button('Find place').scrollIntoViewIfNeeded();await save('different');await click('Find place');await has(/Amap/);
+      await click('Close');await click('Close');await click(common);await click('Indoor alternative');await click('Preview change');await click('Apply to draft');await has('Update trip');await save('draft');
+      await p.reload();await click(common);await click('Add reservation');await has('Start time');
+      await p.getByRole('textbox',{name:'Reservation title'}).fill('Meet at park');await p.getByRole('textbox',{name:'Start time'}).fill('1400');await click('Save reservation');
+      await has('Meet at park');await click('Close');await click('Check weather');await has(/A reservation or confirmed/);assert.equal(await button('Preview change').count(),0);
+      await p.getByText(/A reservation or confirmed/).scrollIntoViewIfNeeded();await save('protected');
+      assert.deepEqual(requests,['?city=stop-yn2','?city=stop-yn1','?city=stop-yn2']);
+      action='currency';
+      requests.length=0;
+      intercept=async(route,req,url)=>{
+        if(!url.href.includes('/api/rates'))return false;
+        requests.push([req.method(),url.search,req.postData()]);
+        await route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},status:requests.length>1?503:200,json:{...seed,stale:false}});
+        return true;
+      };
+      await go('plan');await click('Build my itinerary');await click('Trip budget');await save('before');
+      await click('Show in my currency');await has('Local prices only');await save('pick');await click('USD');
+      await click('Update rates');await has(/Checked the latest published table/);await save('currency');
+      await click('Use USD');await has(/≈ USD /);await save('budget');await click('Close');
+      await go('assistant');await click('Help me choose a route');await click('Nature');await click('One more traveler');await click(/^Budget/);
+      await input('Group maximum in USD','1500');await save('cap');await click('Find my route');
+      await has('Your shortlist');await has(/≈ USD /);await save('shortlist');await click('Close');
+      await go('toolkit');await click('Currency converter');await has('Everyday prices in China');await save('tool');
+      await input('USD Amount','300.50');await save('reverse');
+      const actual=await p.getByRole('textbox',{name:'CNY Amount'}).inputValue();
+      assert.equal(actual,(300.50*seed.units.CNY/seed.units.USD).toFixed(2));
+      await click('Convert to · USD');await input('Find a currency','JPY');await click('JPY');await input('CNY Amount','1.25');await save('jpy');
+      await click('Update rates');await has(/Couldn’t update/);await save('offline');
+      await click('Local currency · CNY');await click(/^MOP ·/);await has('Set a rate');await click('Set a rate');
+      await input('Custom rate','0');await click('Use JPY');await has(/Enter a positive/);
+      await input('Custom rate','0,05');await click('Use JPY');await has(/Using a rate saved/);
+      await input('MOP Amount','100');assert.equal(await p.getByRole('textbox',{name:'JPY Amount'}).inputValue(),'2000.00');
+      await save('manual');await go('journey/mo');await has(/≈ JPY /);await save('macau');
+      await go('trips');await click('Trip budget');await has(/≈ JPY /);await save('after');
+      assert.deepEqual(requests,[['GET','',null],['GET','',null]]);
+      assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+      await p.close();
+      console.log('PASS',width,'China clock, planning windows, overnight wallet, weather backup and currency');
+    }catch(e){await save('fail');console.error(width,action,errors);throw e}
+  }
+}finally{await b.close()}

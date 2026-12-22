@@ -44,7 +44,7 @@ export function regionalRainOption(plan:RegionalPreferences,index:number,done:st
   if(venue.order===undefined)return {reason:'different'};
   const later=days.find(d=>d.picks.includes(3));
   if(later&&later.date<day.date)return {reason:'planned'};
-  if([day,later].some(d=>d&&(reservedDate(d.date,bookings)||d.picks.some(i=>done.includes('stop-'+i+'-'+d.date+'-'+plan.people)))))return {reason:'protected'};
+  if([day,later].some(d=>d&&(reservedDate(d.date,bookings)||d.picks.some(i=>done.includes(d.date+'/'+i)||done.includes('stop-'+i+'-'+d.date+'-'+plan.people)))))return {reason:'protected'};
   // No hotel change, added day, shifted visit, new transfer or hidden drop
   // of other stops. An existing later visit can exchange days in place.
   const swap=(i:number)=>i===index?3:i===3?index:i;

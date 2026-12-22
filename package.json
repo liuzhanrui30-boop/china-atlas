@@ -13,6 +13,7 @@
     "agent:setup": "powershell.exe -NoProfile -File deploy/setup-deepseek.ps1",
     "typecheck": "tsc --noEmit",
     "test:offline": "node tests/offline-browser.mjs",
+    "test:daily": "node tests/daily-browser.mjs",
     "test:reservations": "node tests/reservations-browser.mjs",
     "test:team": "tsx tests/team-browser.mjs",
     "test:regions": "node tests/region-browser.mjs --full",

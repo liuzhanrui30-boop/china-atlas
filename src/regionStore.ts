@@ -4,7 +4,12 @@ import {completedFor} from './regionTasks';
 import {read,write} from './storage';
 
 export type LocalAddresses=Record<string,string>;
-export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[]};
+export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[]};
+export function readVisits(plan:RegionalPreferences,raw:unknown){
+  if(!Array.isArray(raw))return [];
+  const valid=new Set(regionalDays(plan).flatMap(d=>d.picks.map(i=>d.date+'/'+i)));
+  return [...new Set(raw.slice(0,4).filter((v):v is string=>typeof v==='string'&&valid.has(v)))];
+}
 export function addressKey(stay:RegionalStay){return [stay.base,stay.checkIn,stay.checkOut].join('/');}
 // A personal address belongs only to an exact stay. In particular two visits
 // to the same city must not share a hotel by accident.
@@ -42,19 +47,21 @@ function loadPlans(tolerateFailure:boolean){
       if(!isRegionId(id)||!validRegionPreferences(r?.plan)||r.plan.id!==id)continue;
       const done=Array.isArray(r.done)?completedFor(r.plan,r.done.slice(0,20)):[];
       const bookings=readBookings(r.bookings);
-      out[id]={...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
+      const visits=readVisits(r.plan,r.visits);
+      out[id]={...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
     }
   }catch(err){if(!tolerateFailure)throw err;}
   return out;
 }
-export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses;bookings?:Booking[]}){
+export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[]}){
   if(!validRegionPreferences(plan))throw new Error('Invalid regional route');
   const plans=loadPlans(false);
   const prior=plans[plan.id];
   if(options&&(prior?.updated??null)!==options.expected)throw new RegionalConflict();
   const addresses=matchingAddresses(plan,options?.addresses??prior?.addresses);
   const bookings=validatedBookings(options?.bookings??prior?.bookings??[]);
-  const next={...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
+  const visits=readVisits(plan,options?.visits??prior?.visits);
+  const next={...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
   plans[plan.id]=next;
   write(regionPlanKey,JSON.stringify(plans));
   return next;
