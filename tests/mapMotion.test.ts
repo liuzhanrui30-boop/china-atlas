@@ -4,7 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {mapMotion, transformBetween} from '../src/mapMotion';
 import {fit, national, type Box} from '../src/mapLayout';
 
-function viewport(t: TestContext) {
+function viewport(t: TestContext, height = 300) {
   let id = 0, now = 0;
   const frames = new Map<number, (time: number) => void>();
   const paints: number[][] = [], commits: Box[] = [];
@@ -18,9 +18,9 @@ function viewport(t: TestContext) {
     Object.defineProperty(globalThis, name, {value, configurable: true});
     t.after(() => { if (previous) Object.defineProperty(globalThis, name, previous); else Reflect.deleteProperty(globalThis, name); });
   }
-  const motion = mapMotion(390, 300, (...p) => paints.push(p), box => commits.push(box));
+  const motion = mapMotion(390, height, (...p) => paints.push(p), box => commits.push(box));
   t.after(motion.stop);
-  motion.sync(fit(national, 390, 300));
+  motion.sync(fit(national, 390, height));
   paints.length = 0;
   function tick(ms: number) {
     now += ms;
@@ -30,6 +30,32 @@ function viewport(t: TestContext) {
   }
   return {motion, paints, commits, tick};
 }
+
+test('the benchmark drag follows the entire finger path at national and closer scales without hitting a camera limit', t => {
+  // 844px less the search area and the part covered by the half-open panel.
+  const {motion, commits, tick} = viewport(t, 304);
+  for (const zoomed of [false, true]) {
+    if (zoomed) {
+      motion.sync(fit(national, 390, 304));
+      motion.zoom(.4);
+      motion.sync(commits.at(-1)!);
+    }
+    const before = commits.length, from = motion.current();
+    motion.begin([{x: 112, y: 155 - 68}]);
+    for (let i = 1; i <= 150; i++) {
+      tick(10);
+      const dx = 143 * i / 150, dy = 92 * i / 150;
+      motion.move([{x: 112 + dx, y: 155 - 68 + dy}]);
+      if (Math.hypot(dx, dy) <= 6) continue;
+      const [x, y, scale] = transformBetween(from, motion.current(), 390);
+      assert.ok(Math.abs(x - dx) < 1e-6 && Math.abs(y - dy) < 1e-6);
+      assert.equal(scale, 1);
+      assert.equal(commits.length, before);
+    }
+    motion.end(true);
+    assert.equal(commits.length, before + 1);
+  }
+});
 
 test('the camera leaves taps alone and coalesces drag samples without committing a view', t => {
   const {motion, paints, commits, tick} = viewport(t);

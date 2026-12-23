@@ -30,13 +30,15 @@ input:focus,textarea:focus{border-color:var(--accent-line)}
 @media(prefers-reduced-transparency:reduce){[data-glass]{background-color:var(--paper)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* The transparent spacer passes input to the map. A touch on the sheet can
    chain vertically from either rail, even close to the old half/full stops. */
-[data-detents]{overscroll-behavior-y:contain;scrollbar-width:none;pointer-events:none!important}
+[data-detents]{contain:strict;overscroll-behavior-y:contain;scrollbar-width:none;pointer-events:none!important}
 [data-detents]>div,[data-detents] [data-spacer]{pointer-events:none!important}
 [data-detents] [data-live]{pointer-events:auto!important}
 [data-rail]{touch-action:manipulation!important;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
 [data-snap]{scroll-snap-type:x mandatory;scroll-padding-inline:16px}
 [data-snap] [data-photo-card]{scroll-snap-align:start}
-[data-rail] [data-photo-card]{content-visibility:auto}
+/* Both rails and their cards have explicit dimensions. Keep the layout
+   stable when a whole row crosses the bottom edge of the phone. */
+[data-rail],[data-rail] [data-photo-card]{contain:strict}
 @media(hover:none){[data-rail] [data-photo-card],[data-rail] [data-photo-card] [role=button]{scale:none!important}}
 [data-line=draw] path{stroke-dasharray:1;stroke-dashoffset:0}
 [data-skeleton]{background-image:linear-gradient(100deg,transparent 30%,var(--glass-line) 50%,transparent 70%);background-size:240% 100%}

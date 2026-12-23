@@ -45,3 +45,8 @@ export const themeCss = ':root{color-scheme:light;' + variables(0) + '}'
 export const size = { display: 44, title: 34, large: 28, heading: 22, lead: 20, card: 17, body: 16, note: 15, small: 13, tiny: 12 } as const;
 export const spacing = { hair: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, huge: 40 } as const;
 export const radius = { small: 10, image: 16, card: 22, round: 999 } as const;
+
+// Same stops as PhotoShade. A background on each web card avoids a separate
+// SVG viewport and a document-wide gradient reference for every cover.
+export const cardShade = (strong: boolean) => 'linear-gradient(rgba(11,23,41,.16),rgba(11,23,41,.01) '
+  + (strong ? '18%' : '28%') + ',rgba(9,23,41,' + (strong ? '.57' : '.43') + ') 80%,rgba(8,20,38,.82))';

@@ -27,12 +27,16 @@ export function DiscoverPhoto({cover, width, height, near = true}: {
     };
     let observer: IntersectionObserver | undefined;
     if (web && host.current && typeof IntersectionObserver !== 'undefined') {
+      // Only horizontal progress changes which covers a rail needs. The
+      // panel moving vertically must not mount a row of images at once.
+      const card = host.current as unknown as Element;
+      const root = card.closest('[data-rail]');
       observer = new IntersectionObserver(entries => {
         if (!entries.some(e => e.isIntersecting)) return;
         observer?.disconnect();
         load();
-      }, {rootMargin: '180px', scrollMargin: '300px'} as IntersectionObserverInit);
-      observer.observe(host.current as unknown as Element);
+      }, {root, rootMargin: root ? '0px 300px' : '180px'});
+      observer.observe(card);
     } else load();
     return () => {
       active = false;

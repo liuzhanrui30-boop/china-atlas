@@ -1,7 +1,7 @@
-import {useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref} from 'react';
+import {memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref} from 'react';
 import {Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {AtlasMap, type MapCamera, type MapStatus} from './AtlasMap';
+import {AtlasMap, type MapCamera} from './AtlasMap';
 import {cities, cityIds, type CityId} from './catalog';
 import {DiscoverPhoto} from './DiscoverPhoto';
 import type {Cover} from './discoverMedia';
@@ -15,6 +15,7 @@ import {formatDate, templatePreferences, templates, tripRoute, type RouteTemplat
 import type {RegionalPreferences} from './regionPlan';
 import {regions} from './regions';
 import {tabHeight} from './Shell';
+import {cardShade} from './themeTokens';
 import {regionalFeature} from './tripHub';
 import {Button, common, depth, Icon, IconButton, OnPhoto, palette, PhotoShade, radius, T, type IconName} from './ui';
 import {useChinaDate} from './useChinaDate';
@@ -25,6 +26,11 @@ const web = Platform.OS === 'web';
 
 export type HomeMemory = {selection: number; card: number; view?: Box; offset?: number; picked?: string};
 type Card = {key: string; title: string; cities: string; note: string; image: Cover; saved?: boolean};
+
+function RailShade({id, strong = false}: {id: string; strong?: boolean}) {
+  return web ? <div aria-hidden style={{position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: cardShade(strong)}}/>
+    : <PhotoShade id={id} strong={strong}/>;
+}
 
 function MapButton({icon, label, text, onPress, disabled}: {icon: IconName; label: string; text?: string; onPress: () => void; disabled?: boolean}) {
   const t = useTranslate();
@@ -82,7 +88,8 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const day = useChinaDate();
   const [selected, select] = useState(memory.selection);
   const [picked, pick] = useState(memory.picked);
-  const [status, report] = useState<MapStatus>({canZoomIn: true, canZoomOut: false, away: false});
+  const reportAway = useRef<(away: boolean) => void>(null);
+  const onAway = useCallback((away: boolean) => reportAway.current?.(away), []);
   const camera = useRef<MapCamera>(null);
 
   // A sheet over the map on phones and small tablets. A side panel on wide screens and on a phone held sideways.
@@ -162,6 +169,26 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     else camera.current?.reset();
   };
 
+  // Web covers track their own horizontal viewport. Snapping to another
+  // route changes the preview on the map without rebuilding the cards.
+  const nativeSelection = web ? 0 : selection;
+  const routeCards = useMemo(() => cards.map((card, i) => {
+    const near = web || Math.abs(i - nativeSelection) <= 2;
+    const route = templates[Math.max(0, i - (withTrip ? 1 : 0))]!;
+    return <View key={card.key} {...mark('card', 'photo-card')} style={[styles.route, {width: cardWidth, height: cardHeight}]}>
+      <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near}/>
+      <RailShade id={'route-light-' + i} strong/>
+      <Pressable accessibilityRole="button" accessibilityLabel={card.saved ? t(primary) : (zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
+        onPress={event => { pickPhoto(event); if (card.saved) onResume(); else onGuide(route); }} style={styles.routePress}>
+        <T raw kind="heading" style={styles.white}>{card.title}</T>
+        <T raw numberOfLines={1} kind="small" style={[styles.white, styles.routeNote, !card.saved && {paddingRight: 80}]}>{card.note + ' · ' + card.cities}</T>
+      </Pressable>
+      {!card.saved && <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '规划 · ' : 'Plan · ') + card.title}
+        onPress={() => onTemplate(route)} style={({pressed}) => [styles.routePlan, pressed && {opacity: .75}]}>
+        <View style={styles.planPill}><T raw kind="label" style={{color: palette.accentFill, fontSize: 15}}>{zh ? '规划' : 'Plan'}</T></View>
+      </Pressable>}
+    </View>;
+  }), [cards, cardWidth, cardHeight, nativeSelection, withTrip, primary, t, zh, onResume, onGuide, onTemplate]);
   const cityWidth = compact ? Math.min(190, Math.round(width * .4)) : 172;
   const content = <View style={{gap: 32, paddingBottom: compact ? tabs + 32 : 24}}>
     {picked ? <RegionCard id={picked} onOpen={() => onRegion(picked)} onClose={() => open()}/> : <View style={{gap: 16}}>
@@ -180,7 +207,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         {!phone && <IconButton tone="bare" name="chevron" label="Next route" onPress={() => change(selection + 1)}/>}
         <Button mode="plain" onPress={() => onRoutes()}>See all</Button>
       </Title>
-      <ScrollView ref={rail} {...mark('rail', 'snap')} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false}
+      <ScrollView ref={rail} {...mark('rail', 'snap')} style={{height: cardHeight, flexGrow: 0, flexShrink: 0}} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false}
         decelerationRate="fast" snapToInterval={web ? undefined : step} scrollEventThrottle={32}
         onTouchStart={() => { touching.current = true; clearTimeout(settle.current); }}
         onTouchEnd={() => { touching.current = false; settleRoute(); }}
@@ -189,22 +216,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
           routeOffset.current = x;
           settleRoute();
         }}>
-        {cards.map((card, i) => {
-          const near = Math.abs(i - selection) <= 2;
-          return <View key={card.key} {...mark('card', 'photo-card')} style={[styles.route, {width: cardWidth, height: cardHeight}]}>
-            <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near}/>
-            <PhotoShade id={'route-light-' + i} strong/>
-            <Pressable accessibilityRole="button" accessibilityLabel={card.saved ? t(primary) : (zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
-              onPress={event => { pickPhoto(event); if (card.saved) onResume(); else onGuide(templates[i - (withTrip ? 1 : 0)]!); }} style={styles.routePress}>
-              <T raw kind="heading" style={styles.white}>{card.title}</T>
-              <T raw numberOfLines={1} kind="small" style={[styles.white, styles.routeNote, !card.saved && {paddingRight: 80}]}>{card.note + ' · ' + card.cities}</T>
-            </Pressable>
-            {!card.saved && <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '规划 · ' : 'Plan · ') + card.title}
-              onPress={() => onTemplate(templates[i - (withTrip ? 1 : 0)]!)} style={({pressed}) => [styles.routePlan, pressed && {opacity: .75}]}>
-              <View style={styles.planPill}><T raw kind="label" style={{color: palette.accentFill, fontSize: 15}}>{zh ? '规划' : 'Plan'}</T></View>
-            </Pressable>}
-          </View>;
-        })}
+        {routeCards}
       </ScrollView>
     </View>}
     <View style={{gap: 12}}>
@@ -222,7 +234,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   </View>;
   const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
   return <View style={{flex: 1}}>
-    <AtlasMap compact={compact} full={inset} camera={camera} memory={memory} picked={picked} onStatus={report} onCity={onCity} onRegion={open} trip={mine ? trip : undefined} preview={preview}
+    <AtlasMap compact={compact} full={inset} camera={camera} memory={memory} picked={picked} onAway={compact ? onAway : undefined} onCity={onCity} onRegion={open} trip={mine ? trip : undefined} preview={preview}
       stops={mine ? regional?.stops : undefined} onStop={rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); }}/>
     {compact ? <>
       <ScrollView ref={sheet} {...mark('detents')} pointerEvents="box-none" showsVerticalScrollIndicator={false} scrollEventThrottle={48} style={StyleSheet.absoluteFill}
@@ -233,7 +245,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         <View style={styles.controlRow}>
           <View {...mark('live')} style={{flexDirection: 'row', gap: 8}}>
             <MapButton icon="layers" label="Regions" text={zh ? '全部地区' : 'All regions'} onPress={() => camera.current?.browse()}/>
-            {(status.away || !!picked) && <View {...mark('pop')}><MapButton icon="reset" label="Reset" onPress={() => picked ? open() : camera.current?.reset()}/></View>}
+            <MapReset report={reportAway} picked={!!picked} onPress={() => picked ? open() : camera.current?.reset()}/>
           </View>
         </View>
         <View {...mark('live')} style={[styles.sheet, {minHeight: height}]}>
@@ -248,6 +260,14 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingTop: 8}}>{content}</ScrollView>
     </View>}
   </View>;
+}
+
+// The first pan only reveals this button. Updating Explore here would rebuild
+// the map, every city and all the featured routes in a second React commit.
+function MapReset({report, picked, onPress}: {report: Ref<(away: boolean) => void>; picked: boolean; onPress: () => void}) {
+  const [away, setAway] = useState(false);
+  useImperativeHandle(report, () => setAway, []);
+  return away || picked ? <View {...mark('pop')}><MapButton icon="reset" label="Reset" onPress={onPress}/></View> : null;
 }
 
 // Crossing the threshold only changes this control's accessible name.
@@ -269,15 +289,15 @@ function Title({text, children}: {text: string; children: ReactNode}) {
   </View>;
 }
 
-function CityRail({memory, cityWidth, favorites, onFavorite, onCity}: {
+const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorite, onCity}: {
   memory: HomeMemory; cityWidth: number; favorites: Favorites; onFavorite: (id: string) => void; onCity: (name: string) => void;
 }) {
   const t = useTranslate(), zh = useLanguage() === 'zh';
   const [first, setFirst] = useState(memory.card);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
-  const stride = cityWidth + 12;
+  const stride = cityWidth + 12, height = Math.round(cityWidth * 1.24);
   useLayoutEffect(() => { if (memory.card) strip.current?.scrollTo({x: memory.card * stride, animated: false}); }, []);
-  return <ScrollView ref={strip} {...mark('rail')} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 16, gap: 12}} scrollEventThrottle={100}
+  return <ScrollView ref={strip} {...mark('rail')} style={{height, flexGrow: 0, flexShrink: 0}} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 16, gap: 12}} scrollEventThrottle={100}
     onScroll={({nativeEvent: {contentOffset: {x}}}) => {
       const next = Math.max(0, Math.round(x / stride));
       if (next === memory.card) return;
@@ -286,9 +306,9 @@ function CityRail({memory, cityWidth, favorites, onFavorite, onCity}: {
     }}>
     {showcase.map((id, i) => {
       const city = cities[id], marked = favorites.cities.includes(id);
-      return <View key={id} {...mark('card', 'photo-card')} style={[styles.city, {width: cityWidth, height: Math.round(cityWidth * 1.24)}]}>
-        <DiscoverPhoto cover={{city: id}} width={cityWidth} height={Math.round(cityWidth * 1.24)} near={i >= first - 2 && i <= first + 4}/>
-        <PhotoShade id={'light-' + id}/>
+      return <View key={id} {...mark('card', 'photo-card')} style={[styles.city, {width: cityWidth, height}]}>
+        <DiscoverPhoto cover={{city: id}} width={cityWidth} height={height} near={i >= first - 2 && i <= first + 4}/>
+        <RailShade id={'light-' + id}/>
         <Pressable accessibilityRole="button" accessibilityLabel={t(city.name)} onPress={event => { pickPhoto(event); onCity(id); }} style={[StyleSheet.absoluteFill, {justifyContent: 'flex-end', padding: 16}]}>
           <T kind="card" numberOfLines={1} style={[styles.white, {fontSize: 20, lineHeight: 26}]}>{city.name}</T>
           <T raw kind="small" style={styles.white}>{zh ? city.name : city.chinese}</T>
@@ -299,7 +319,7 @@ function CityRail({memory, cityWidth, favorites, onFavorite, onCity}: {
       </View>;
     })}
   </ScrollView>;
-}
+});
 
 const styles = StyleSheet.create({
   white: {color: palette.onPhoto, textShadowColor: palette.photoShadow, textShadowRadius: 6, textShadowOffset: {width: 0, height: 1}},
