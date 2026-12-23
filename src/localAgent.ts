@@ -4,6 +4,7 @@ import {adviceOnly,extraNightRequest,groupEdit,priceRequest,travelParty,setParty
 import { addNight,planAdvice,cityComparison,requestedStay } from './planAdvice';
 import { withDuration } from './planner';
 import { guides } from './essentials';
+import { topicGuide } from './topicGuide';
 import { cities, type Place } from './catalog';
 import { searchAtlas } from './discovery';
 import { requestedSights } from './intent';
@@ -34,7 +35,7 @@ function entryAnswer(q:string,draft:PlanSpec|undefined,catalog:Place[],zh:boolea
   const cities=draft?.cities??[];
   const length=stays?.length?Math.max(...stays.map(stay=>stay.days)):tripTiming(q).length??10;
   const route=bestRoute({country:country.code,days:length,onward:true,start:draft?.start,cities,entries:stays?.length??1});
-  return {topics:['Arrival','arrival-card'],content:[
+  return {topics:['visa','arrival-card'],content:[
     (zh?country.zh+'普通护照 · ':country.en+' passport · ')+route.title[i],
     (zh?'按在内地停留 '+length+' 天判断。':'Checked for '+length+' days in the mainland. ')+route.detail[i],
     ...entryNotes({cities,entries:stays?.length??1}).map(note=>note[i]),
@@ -123,7 +124,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
   }
   if (topic && (!planning || /how (do|can)|怎么买|怎么用/i.test(q))) {
     const entry = guides[topic];
-    return {content:entry.steps.map((v,i) => (i+1)+'. '+v[zh?1:0]).join('\n\n'), topics:[topic]};
+    return {content:entry.steps.map((v,i) => (i+1)+'. '+v[zh?1:0]).join('\n\n'), topics:[topicGuide[topic]]};
   }
   if (draft) {
     const skip = splitRequests(q).negative.flatMap(part => sightsInText(part,catalog));

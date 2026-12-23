@@ -620,7 +620,7 @@ function Atlas() {
         if(kind==='choose')return open({type:'picker'});
         if(kind==='route')return open({type:'finder'});
         if(kind==='translate')return onPhrases();
-        if(kind==='currency')return open({type:'survival',tool:'currency'});
+        if(kind==='currency'||kind==='visa')return open({type:'survival',tool:kind});
         if(kind==='help')return open({type:'rescue'});
         if(activeRegion){
           if(kind==='hotel')onJourney(activeRegion.plan.id,undefined,'Stays');

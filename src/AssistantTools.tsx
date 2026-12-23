@@ -23,7 +23,7 @@ export type OnDevice={
   row?:HubTrip;
   bookings?:BookingContext;
   spending?:SpendingContext;
-  launch:(kind:'help'|'translate'|'currency'|'prepare'|'now'|'hotel'|'choose'|'route')=>void;
+  launch:(kind:'visa'|'help'|'translate'|'currency'|'prepare'|'now'|'hotel'|'choose'|'route')=>void;
   switchable?:boolean;
 };
 type Props={

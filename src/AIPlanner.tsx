@@ -20,7 +20,7 @@ import {DraftPreview} from './DraftPreview';
 import type {Trip} from './planner';
 import { emptyChat, makePlan, planSchema, tripSpec, type ChatLine, type ChatSession } from './agent';
 import { localAgent, type AgentReply } from './localAgent';
-import { guides, type GuideTopic } from './essentials';
+import type { GuideTopic } from './essentials';
 import { isKnowId, knowIndex, type KnowId } from './knowHowIndex';
 import { topicGuide } from './topicGuide';
 import { Button, common, depth, Icon, palette, Panel, Sheet, T } from './ui';
@@ -218,7 +218,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       if((answer.draft&&regional)||(answer.regional&&(draft||regional&&answer.regional.id!==regional.id)))throw Error('Unexpected route type');
       if(controller.signal.aborted) return;
       if(answer.draft) makePlan(answer.draft,catalog);
-      setLinks([...new Set([...(answer.topics??[]),...(answer.guide?[answer.guide]:[])])].slice(0,3));
+      setLinks([...new Set([...(answer.topics??[]),...(answer.guide?[answer.guide]:[])].map(id=>Object.hasOwn(topicGuide,id)?topicGuide[id as GuideTopic]:id))].slice(0,3));
       const prior=lines.slice(-38);
       const previewAt=answer.regional||answer.draft?prior.length+1:
         session.previewAt===undefined?undefined:session.previewAt-(lines.length-prior.length);
@@ -355,9 +355,9 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
           </View>
           {session.previewAt===i&&stops.length>0&&<DraftStrip disabled={busy} onView={openPlan} stops={stops}/>}
         </View>)}
-        {!!links.length && <View style={common.wrap}>{links.map(link=>isKnowId(link)?
-          <Button key={link} mode="soft" icon="book" onPress={()=>onGuide(link)}>{knowIndex.find(row=>row[0]===link)![zh?4:3]}</Button>:Object.hasOwn(guides,link)?
-          <Button key={link} mode="soft" onPress={()=>onGuide(topicGuide[link as GuideTopic])}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
+        {!!links.length && <View style={common.wrap}>{links.map(link=>link==='visa'?
+          <Button key={link} mode="soft" icon="globe" onPress={()=>device.launch('visa')}>{copy('Check how you can enter','查询入境方式')}</Button>:isKnowId(link)?
+          <Button key={link} mode="soft" icon="book" onPress={()=>onGuide(link)}>{knowIndex.find(row=>row[0]===link)![zh?4:3]}</Button>:
           <Button key={link} mode="soft" icon="map" onPress={()=>onCity(link)}>{t(cityIds.find(id=>id===link)?cities[link as keyof typeof cities].name:link)}</Button>)}</View>}
         {busy && <><View style={styles.user}><T raw style={{color:palette.onPhoto}}>{pendingText}</T></View>
           <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><View {...mark('typing')} style={[common.row,{gap:4}]}>{[0,1,2].map(n=><View key={n} style={[{width:8,height:8,borderRadius:999,backgroundColor:palette.accent},order(n)]}/>)}</View><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
