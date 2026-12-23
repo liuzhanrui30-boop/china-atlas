@@ -1,0 +1,57 @@
+import type {CityId} from './catalog';
+import locations from './dayPoints.json';
+import stations from './dayStations.json';
+import type {Mode} from './dayModel';
+import type {Point} from './sightGuides';
+import type {Band} from './estimate';
+
+type Locations={center:Point;hotels:Record<string,Point>;sights:Record<string,Point>;airports:Record<string,Point>;dining:Point};
+// WGS84, longitude first. These are area centres for budgeting, never a pin
+// for a particular hotel, an entrance or a ticketed departure.
+export const points=locations as unknown as Record<CityId,Locations>;
+export function distance(a:Point,b:Point){
+  const r=Math.PI/180;
+  const x=Math.sin((b[1]-a[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[0]-a[0])*r/2)**2;
+  return 12742*Math.asin(Math.sqrt(Math.min(x,1)));
+}
+export type Location={name:string;point?:Point;pin?:string;hotel?:boolean;area?:string;id?:string;mode?:Mode};
+export function terminal(city:CityId|undefined,name:string|undefined,air:boolean){
+  const key=name?.split(' · ').at(-1)?.trim();
+  const station=key&&Object.keys(stations).find(k=>key===k);
+  if(station)return {point:stations[station as keyof typeof stations] as unknown as Point};
+  if(!city||!air)return {};
+  const airports=points[city].airports;
+  const codes=Object.keys(airports);
+  const code=name?codes.find(c=>new RegExp('\\b'+c+'\\b','i').test(name)):codes.length===1?codes[0]:undefined;
+  return code?{point:airports[code],code}:{};
+}
+const nearestFive=(v:number)=>5*Math.round(v/5);
+export function taxiCost(km:number):Band{
+  const extra=Math.max(0,km*1.35-3);
+  return [nearestFive(10+extra*1.9),nearestFive(14+extra*3.6)];
+}
+const publicRides:Record<string,Mode>={
+  'great-wall':'bus',army:'bus','qd-laoshan':'metro','gy-huangguoshu':'train','gy-xijiang':'train',
+  'yj-changbai':'train','hs-mountain':'bus','dali-old-town':'train',erhai:'train',
+  tianchi:'bus','tp-jiufen':'bus','jd-wuyuan':'bus',wulingyuan:'bus','ngong-ping':'bus',
+  'km-stone-forest':'bus','xn-kumbum':'bus',
+};
+const airportModes:Record<string,Mode>={
+  PEK:'train',PKX:'train',XIY:'metro',PVG:'metro',SHA:'metro',HGH:'metro',TFU:'metro',CTU:'metro',CKG:'metro',
+  CAN:'metro',SZX:'metro',HKG:'train',NKG:'metro',HRB:'bus',TSN:'metro',TAO:'metro',WUH:'metro',CSX:'metro',
+  KWE:'metro',KMG:'metro',INC:'bus',TPE:'metro',
+};
+const round=(n:number)=>Math.ceil(n/5)*5;
+export function ride(from:Location,to:Location,slow:boolean,preferred?:Mode,allowance=35){
+  const km=from.point&&to.point?distance(from.point,to.point):undefined;
+  if(km===undefined)return {mode:'check' as const,minutes:allowance+(slow?10:0),km};
+  const road=1.35*km;
+  const transit=km>25&&(publicRides[to.id??'']??publicRides[from.id??'']??airportModes[from.id??'']??airportModes[to.id??'']);
+  const pudong=(id?:string)=>id==='lujiazui'||id==='tower';
+  const crossesRiver=(pudong(from.id)||pudong(to.id))&&pudong(from.id)!==pudong(to.id);
+  const mode=transit||preferred||(crossesRiver?'metro':undefined)||(km<=(slow?.35:1.25)?'walk':'taxi');
+  const speed=mode==='train'?125:mode==='bus'?(km>30?60:35):mode==='walk'?(slow?2.5:4):mode==='ferry'?25:km>18?45:24;
+  const minutes=mode==='taxi'?round(road/(road>15?45:20)*60+(slow?10:5)):
+    round(km*1.25/speed*60+(mode==='walk'?0:mode==='train'?45:12))+(slow&&mode!=='walk'?10:0);
+  return {mode,km,minutes:Math.max(5,minutes)};
+}
