@@ -71,7 +71,7 @@ const manifest={name:'China Atlas',short_name:'China Atlas',id:root,scope:root,s
   shortcuts:[{name:'Trips',url:root+'trips/'},{name:'Travel toolkit',url:root+'toolkit/'}]};
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
-const core=['manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
+const core=['manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
 for(const entry of await readdir(resolve(output,'_expo/static/js/web')))if(entry.endsWith('.js'))core.push(root+'_expo/static/js/web/'+entry);
 const photos=[];
 for (const p of paths){
@@ -122,7 +122,7 @@ function tagGuidePhotos(){
 tagGuidePhotos();
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
 const digest=createHash('sha256').update(shell+JSON.stringify({core,photos,manifest})+impl);
-for(const item of ['support/','support/zh/','privacy/','privacy/zh/','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
+for(const item of ['support/','support/zh/','privacy/','privacy/zh/','delete-account/','delete-account/zh/','delete-account.js','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
   digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
 }
 const version=digest.digest('hex').slice(0,16);

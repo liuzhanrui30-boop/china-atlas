@@ -76,7 +76,10 @@ export async function syncAction(action:string,typed='',code?:string,persist=fal
   const token=action==='create'?'':key||typed;
   const data=await request({action,token,room:active?.room,revision:active?.revision,invite:action==='join'?typed:undefined,code:action==='push'?code:undefined});
   if(id!==sequence)throw Error('cancelled');
-  if(action==='delete'){await forgetSync();return}
+  if(action==='delete'){
+    if(data?.deleted!==true)throw Error('invalid');
+    await forgetSync();return;
+  }
   if(action==='invite'){
     if(typeof data.invite!=='string'||!validKey(data.invite))throw Error('invalid');
     return data.invite as string;
