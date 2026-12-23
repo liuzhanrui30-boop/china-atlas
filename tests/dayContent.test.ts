@@ -6,6 +6,11 @@ import {editDay,proposeEdit} from '../src/dayEdits';
 import {indoors,nightGuide,rainOptions} from '../src/dayLocal';
 import {dishKinds} from '../src/dayMeals';
 import {dayTimeline} from '../src/dayTimeline';
+import {schedule} from '../src/agent';
+import {routeSummary} from '../src/compare';
+import {daySlots} from '../src/journey';
+import {defaultRegionPlan,regionalDays} from '../src/regionPlan';
+import {possibleClosure} from '../src/regionAccess';
 import {distance,points,ride,taxiCost,terminal} from '../src/dayTravel';
 import {loadSightGuides,type Point} from '../src/sightGuides';
 import {hotelFor,hotelStays,stayKey} from '../src/overnights';
@@ -91,7 +96,7 @@ test('61 itineraries protect first choices, evening slots and short transfers',a
           assert.ok(choices.some(v=>driving(v.items)>120),ctx+' avoidable drive from '+area);
         }
       }
-      const streets=visited.filter(s=>s.suggested&&(!s.place||/\b(streets?|road|alleys?|hutongs?|lanes?)\b/i.test(s.en)));
+      const streets=visited.filter(s=>s.suggested&&(!s.place&&(!s.activity||s.activity==='street')||/\b(streets?|road|alleys?|hutongs?|lanes?)\b/i.test(s.en)));
       assert.ok(streets.length<=1,ctx);
       for(const street of streets){
         assert.ok(street.note&&street.note.length>15,ctx);
@@ -127,6 +132,123 @@ test('61 itineraries protect first choices, evening slots and short transfers',a
   for(const id of ['hongyadong','tang-city','bund','victoria-harbour','fuzimiao'])assert.ok(seenNight.has(id),id);
   assert.ok(changes>=3);
   console.log('61 trips, '+changes+' same-city hotel changes, '+longDrives+' days with over two hours in taxis.');
+});
+
+
+test('the Lintong day keeps the gate check and all pits together before Huaqing Palace',async()=>{
+  const records=await guides();
+  const army=places.find(p=>p.id==='army')!;
+  const summary=routeSummary(templates[0]!,places,'2030-05-05');
+  assert.equal(summary.visits.find(p=>p.id==='army')!.minutes,210);
+  for(const pace of paces){
+    for(const profile of [{},{people:3,childAges:[5]},{mobility:'limited' as const}]){
+      const trip=build([['xian'],4,{pace,...profile}]);
+      const index=trip.days.findIndex(d=>d.stops.includes('army'));
+      assert.ok(index>=0);
+      assert.equal(daySlots(trip.days[index]!,places).find(s=>s.place.id==='army')!.place.minutes,210);
+      assert.equal(schedule(trip.days[index]!,places,9).find(s=>s.place.id==='army')!.place.minutes,210);
+      for(const lang of ['en','zh'] as const){
+        const {items,conflicts}=dayTimeline({trip,catalog:places},index,lang,records);
+        assert.deepEqual(conflicts,[]);
+        const pits=items.filter(r=>r.stop?.place?.id===army.id);
+        assert.equal(pits.length,1);
+        const visit=pits[0]!;
+        assert.equal(visit.end-visit.start,210);
+        const order=visit.details.find(l=>l.label===(lang==='zh'?'游览顺序':'Walking order'))!.value;
+        const steps=[...order.matchAll(/(\d+) (?:min|分钟)/g)].map(m=>Number(m[1]));
+        assert.equal(steps.length,records.army.steps.length);
+        assert.equal(steps[0],30);
+        assert.ok(steps.every(m=>m>0&&m%5===0));
+        assert.equal(steps.reduce((n,m)=>n+m,0),210);
+        const palace=items.find(r=>r.stop?.id==='huaqing')!;
+        const lunch=items.find(r=>r.id==='lunch')!,transfer=items.find(r=>r.id==='move:huaqing')!;
+        assert.ok(lunch.start>=visit.end&&transfer.start>=lunch.end&&palace.start===transfer.end);
+        assert.equal(transfer.end-transfer.start,ride(visit.stop!,palace.stop!,{slow:!!profile.people||!!profile.mobility,answers:profile}).minutes);
+        assert.equal(palace.end-palace.start,160);
+        assert.ok(palace.end<=palace.stop!.close!);
+        assert.ok(items.some(r=>r.kind==='return'&&r.start>=palace.end));
+      }
+    }
+    for(const lang of ['en','zh'] as const){
+      const late=build([['xian'],4,{pace,startTime:'12:00'}]);
+      const i=late.days.findIndex(d=>d.stops.includes('army'));
+      const v=dayTimeline({trip:late,catalog:places},i,lang,records);
+      assert.deepEqual(v.conflicts,[]);
+      const row=v.items.find(r=>r.id==='visit:army')!;
+      assert.equal(row.end-row.start,210);
+      assert.ok(!v.items.some(r=>r.stop?.id==='huaqing'||r.continuation));
+      assert.ok(row.details.some(d=>d.value.includes(lang==='zh'?'留足返回西安':'ride back to Xi’an')));
+      assert.ok(v.items.some(r=>r.kind==='return'&&r.start>=row.end));
+    }
+  }
+  const plan=defaultRegionPlan('sn',start);
+  const i=regionalDays(plan).findIndex(d=>d.picks.includes(0));
+  const outing=dayTimeline({plan},i,'en',records);
+  const pits=outing.items.filter(r=>r.stop?.place?.id==='army');
+  assert.equal(pits.length,1);
+  assert.equal(pits[0]!.end-pits[0]!.start,210);
+  assert.ok(outing.visited.some(s=>s.id==='huaqing'));
+  const excluded=build([['xian'],4,{excluded:['huaqing']}]);
+  assert.ok(!excluded.days.some((_,j)=>dayTimeline({trip:excluded,catalog:places},j,'en',records).visited.some(s=>s.id==='huaqing')));
+});
+
+test('time edits keep the paired palace, tea stop and regional museums on the day',async()=>{
+  const records=await guides();
+  for(const [which,index,id] of [[2,1,'huaqing'],[4,2,'food-chengdu'],[4,3,'sc3'],[6,2,'js3']] as const){
+    const trip=build(cases[which]!);
+    const src={trip,catalog:places},view=dayTimeline(src,index,'en',records);
+    const row=view.items.find(r=>r.stop?.id===id)!;
+    const length=row.end-row.start-10;
+    const edit=proposeEdit(src,view,{kind:'time',id:row.id,minutes:length},'en',records)!;
+    assert.equal(edit.message,undefined);
+    const revised=dayTimeline(edit.candidate,index,'zh',records);
+    const after=revised.items.find(r=>r.id===row.id)!;
+    assert.equal(after.end-after.start,length);
+    assert.deepEqual(revised.visited.map(s=>s.id),view.visited.map(s=>s.id));
+  }
+});
+
+test('Chengdu and Chongqing use short local visits for the four open afternoons',async()=>{
+  const records=await guides();
+  const trip=build(cases[4]!);
+  const expected:[number,string[]][]=[
+    [1,['Funan River at Hejiang Pavilion']],[2,['Kuanzhai Alleys']],[3,['Sichuan Museum']],
+    [5,['Huguang Guild Hall riverbank','Qiansimen Bridge south bank']],
+  ];
+  const seen=new Set<string>();
+  for(const [i,names] of expected){
+    const v=dayTimeline({trip,catalog:places},i,'en',records);
+    const zh=dayTimeline({trip,catalog:places},i,'zh',records);
+    assert.ok(!v.items.some(r=>r.kind==='free'&&r.end-r.start>=75),v.summary);
+    assert.ok(v.items.every(r=>!r.stop?.show&&!r.stop?.en.match(/shopping|mall|department store|Times Square|IFS/i)));
+    for(const name of names){
+      const j=v.items.findIndex(r=>r.stop?.en===name);
+      assert.ok(j>0,name);
+      const row=v.items[j]!,move=v.items[j-1]!;
+      assert.ok(row.stop!.suggested&&row.stop!.point&&!seen.has(row.stop!.id));
+      seen.add(row.stop!.id);
+      assert.equal(move.id,'move:'+row.stop!.id);
+      assert.ok(move.end===row.start&&move.end-move.start<=25,name);
+      assert.ok(row.details.some(l=>l.label==='Visit'&&l.value.length>20));
+      assert.ok(zh.items[j]!.details.some(l=>l.label==='看点'&&/[\u3400-\u9fff]/.test(l.value)));
+      const next=v.items.slice(j+1).find(m=>m.mode);
+      assert.ok(next&&next.end-next.start<=25&&!next.id.startsWith('resume-route:'));
+    }
+    if(i===2){
+      const jinli=v.items.find(r=>r.id==='move:jinli')!;
+      assert.equal(jinli.mode,'walk');
+      assert.equal(jinli.end-jinli.start,5);
+    }
+    if(i===5)assert.ok(!v.visited.some(s=>s.id==='three-gorges-museum')); // Monday
+  }
+  const later=build(cases[4]!);
+  later.days[2]!.agent={original:[],hour:11,startTime:'11:00'};
+  const revised=dayTimeline({trip:later,catalog:places},2,'en',records);
+  assert.ok(!revised.visited.some(s=>s.id==='food-chengdu'));
+  assert.ok(revised.visited.some(s=>s.id==='wuhou'));
+  const monday=build([['chengdu','chongqing'],7,{start:'2027-04-09'}]);
+  assert.equal(new Date(monday.days[3]!.date).getUTCDay(),1);
+  assert.ok(!dayTimeline({trip:monday,catalog:places},3,'en',records).visited.some(s=>s.id==='sc3'));
 });
 
 test('Guilin sails to the new base, keeps explicit hotels and leaves legacy bookings alone',async()=>{
@@ -283,7 +405,10 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
   assert.equal(templates.length,21);assert.equal(trips.length,40);
   assert.deepEqual(new Set(trips.flatMap(t=>t.preferences.cities)),new Set(cityIds));
   assert.deepEqual(new Set(trips.map(t=>t.preferences.pace)),new Set(paces));
-  let longest=0,blocks=0,days=0,additions=0;
+  let longest=0,blocks=0,days=0,additions=0,large=0,lintong=0;
+  // The two island/mountain routes, a Miao village excursion and the
+  // hill town at dusk each have a dedicated excursion day.
+  const excursions=new Set(['wulingyuan','gulangyu','gy-xijiang','tp-jiufen']);
   const repeated=new Set<CityId>(),localMeals=new Set<CityId>();
   for(const trip of [...templates.map(t=>buildTrip({...templatePreferences(t),start:'2030-05-05'})),...trips]){
     const before=JSON.stringify(trip),visited=new Set<string>(),menus=new Map<string,number>();
@@ -321,6 +446,27 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
       assert.equal(totals(view,'en'),'Est. '+walking+' km on foot · '+money('CNY',dayCost)+' per person');
       assert.equal(totals(zh,'zh'),'预计步行 '+walking+' 公里 · '+money('CNY',dayCost)+' / 人');
       if(d.rail)stay++;
+      for(const s of view.visited){
+        const parts=items.filter(r=>r.stop?.id===s.id);
+        const minutes=parts.reduce((n,r)=>n+r.end-r.start,0);
+        if(s.place)assert.ok(minutes<=s.place.minutes,ctx+' '+s.id+' exceeds the catalogue');
+        assert.ok(minutes<=300||excursions.has(s.id),ctx+' '+s.id+' exceeds five hours');
+        if(parts.length>1){
+          assert.equal(parts.length,2);
+          assert.ok(parts[1]!.continuation&&items.some(r=>r.id==='lunch'&&
+            r.start>=parts[0]!.end&&r.end<=parts[1]!.start));
+        }
+        if(s.id==='army'){
+          lintong++;
+          assert.equal(parts.length,1);
+          assert.ok(minutes>=180&&minutes<=240);
+          const palace=items.find(r=>r.id==='visit:huaqing')!;
+          assert.ok(palace&&palace.start>=parts[0]!.end&&palace.end-palace.start===160,ctx);
+          assert.ok(items.some(r=>r.id==='lunch'&&r.start>=parts[0]!.end&&r.end<=palace.start));
+        }
+        if(s.activity==='museum')assert.ok(s.access&&!possibleClosure(s.id,d.date));
+        if(s.activity)assert.ok(!s.show&&!s.night?.includes('shopping')&&!/mall|department store/i.test(s.en),s.en);
+      }
       for(const [j,r] of items.entries()){
         assert.ok(r.end>r.start&&(!j||r.start>=items[j-1]!.end&&r.start-items[j-1]!.end<45),ctx+' '+r.id);
         if(r.kind==='move'||r.kind==='return'){
@@ -335,6 +481,7 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
           }
         }
         if(r.kind==='free'){
+          if(r.end-r.start>=145)large++;
           blocks++;longest=Math.max(longest,r.end-r.start);
           assert.ok(r.ideas&&r.ideas.length>=2&&r.ideas.length<=3,ctx+' '+r.id);
           for(const o of r.ideas){
@@ -342,6 +489,7 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
             assert.ok(o.minutes<=30&&o.duration+o.minutes+o.returnMinutes<=r.end-r.start&&!o.stop.closed);
             additions++;
             assert.ok(o.stop.id&&o.stop.point&&o.stop.pin);
+            assert.ok(!o.stop.indoor&&o.stop.en!=='Quanyechang',ctx+' shopping suggestion');
             assert.ok(!view.visited.some(s=>s.id===o.stop.id),ctx+' already planned '+o.stop.id);
             const added=editDay({trip,catalog},view,{kind:'outing',id:o.key})!;
             const revised=dayTimeline(added,i,'en',records);
@@ -387,6 +535,14 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
             for(const [version,label] of [[r,/^(Visit|Why stop here)$/],[zh.items[j]!,/^看点$/]] as const)
               assert.ok(version.details.some(line=>label.test(line.label)&&line.value.trim().length>5),ctx+' bare '+r.title);
           }
+          if(r.outing?.startsWith('extra:home:')){
+            const back=items[j+1]!;
+            assert.equal(back.kind,'return');
+            assert.equal(back.start,r.end);
+            assert.equal(back.to,day.area);
+            assert.ok(items[j-1]!.end-items[j-1]!.start<=20);
+          }
+          if(stop.id==='food-tianjin')assert.ok(r.start<660,'Xibei Corner is a breakfast stop');
           if(r.outing?.startsWith('extra:dinner:')){
             assert.ok(!items.some(m=>m.id==='resume-route:'+stop.id),ctx);
             const after=items.slice(j+1);
@@ -484,6 +640,9 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
   assert.deepEqual(localMeals,new Set(cityIds));
   assert.deepEqual([...repeated],['beijing']);
   console.log(additions+' choices checked. More than twice per stay in '+repeated.size+' of 41 cities: '+[...repeated].sort().join(', '));
+  assert.equal(lintong,8);
+  assert.ok(large<=15&&longest<=225,'long rests grew beyond the reviewed itineraries');
+  console.log(lintong+' Lintong days. '+large+' remaining blocks of 145 minutes or more.');
   console.log(days+' days, '+blocks+' free blocks. Longest free block '+longest+' minutes. All have two or three ideas.');
 });
 

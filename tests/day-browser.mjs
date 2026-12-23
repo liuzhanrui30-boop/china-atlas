@@ -81,6 +81,23 @@ try{
       assert.deepEqual((await trip()).days[5].stops,firstVisit.days[5].stops);
     },false,{data:cityNight});
 
+    const lintong=structuredClone(cityNight);
+    lintong.items[0].trip.fillGaps=true;
+    await scenario('the warrior pits and palace fit either side of lunch',async({p,open,item,details})=>{
+      await open(3);
+      const pits=item('visit:army'),palace=item('visit:huaqing');
+      assert.match(await pits.getAttribute('aria-label'),/^10:00–13:30 .*210 (min|分钟)/);
+      assert.equal(await item('resume:army').count(),0);
+      const ids=await p.getByTestId('day-timeline').locator('[data-testid^="day-item-"]').evaluateAll(rows=>rows.map(r=>r.dataset.testid));
+      const required=['visit:army','lunch','rest','move:huaqing','visit:huaqing','return'];
+      assert.deepEqual(ids.filter(id=>required.includes(id.slice('day-item-'.length))),required.map(id=>'day-item-'+id));
+      await pits.click();
+      assert.match(await details.innerText(),/Walking order|游览顺序/);
+      assert.match(await palace.getAttribute('aria-label'),/^15:10–17:50 .*160 (min|分钟)/);
+      await palace.click();
+      assert.match(await details.innerText(),/华清路38号/);
+    },false,{data:lintong});
+
     const river=structuredClone(dayStore);
     river.items[0].name='Guilin';
     river.items[0].trip={
