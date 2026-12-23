@@ -1,4 +1,4 @@
-import {memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref} from 'react';
+import {memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type ReactNode, type Ref} from 'react';
 import {Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AtlasMap, type MapCamera} from './AtlasMap';
@@ -26,6 +26,33 @@ const web = Platform.OS === 'web';
 
 export type HomeMemory = {selection: number; card: number; view?: Box; offset?: number; picked?: string};
 type Card = {key: string; title: string; cities: string; note: string; image: Cover; saved?: boolean};
+
+// The rail's resting index belongs to home memory. The map reads the exact
+// index. On web the panel only needs to know if the saved trip is selected.
+function routeChoice(memory: HomeMemory) {
+  const listeners = new Set<() => void>();
+  return {
+    read: () => memory.selection,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    select(index: number) {
+      if (memory.selection === index) return;
+      memory.selection = index;
+      listeners.forEach(listener => listener());
+    },
+  };
+}
+
+function PreviewMap({choice, withTrip, count, map}: {
+  choice: ReturnType<typeof routeChoice>; withTrip: boolean; count: number; map: ComponentProps<typeof AtlasMap>;
+}) {
+  const selection = useSyncExternalStore(choice.subscribe, choice.read, choice.read);
+  const template = templates[Math.max(0, Math.min(selection, count - 1) - (withTrip ? 1 : 0))]!;
+  const preview = useMemo(() => tripRoute(templatePreferences(template)), [template]);
+  return <AtlasMap {...map} preview={preview}/>;
+}
 
 function RailShade({id, strong = false}: {id: string; strong?: boolean}) {
   return web ? <div aria-hidden style={{position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: cardShade(strong)}}/>
@@ -86,7 +113,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const {bottom, left} = useSafeAreaInsets();
   const {width, height, fontScale} = useWindowDimensions();
   const day = useChinaDate();
-  const [selected, select] = useState(memory.selection);
+  const choice = useMemo(() => routeChoice(memory), [memory]);
   const [picked, pick] = useState(memory.picked);
   const reportAway = useRef<(away: boolean) => void>(null);
   const onAway = useCallback((away: boolean) => reportAway.current?.(away), []);
@@ -127,11 +154,10 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     }
     return list;
   }, [withTrip, trip, regional?.id, regional?.start, traveling, lang]);
-  const selection = Math.min(selected, cards.length - 1);
-  const mine = withTrip && selection === 0;
-  const index = Math.max(0, selection - (withTrip ? 1 : 0));
-  const template = templates[index]!;
-  const preview = useMemo(() => tripRoute(templatePreferences(template)), [template]);
+  const panelIndex = () => web ? Math.min(choice.read(), withTrip ? 1 : 0) : choice.read();
+  const selected = useSyncExternalStore(choice.subscribe, panelIndex, panelIndex);
+  const selection = Math.min(choice.read(), cards.length - 1);
+  const mine = withTrip && selected === 0;
   const primary = mine ? live ? 'Open today' : 'View itinerary' : 'Plan this route';
 
   // The route on the map follows the card that comes to rest.
@@ -146,21 +172,21 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     clearTimeout(settle.current);
     const next = Math.max(0, Math.min(cards.length - 1, Math.round(routeOffset.current / step)));
     if (!touching.current && next !== memory.selection) {
-      settle.current = setTimeout(() => { memory.selection = next; select(next); }, 120);
+      settle.current = setTimeout(() => choice.select(next), 120);
     }
   };
   useEffect(() => () => clearTimeout(settle.current), [step, picked, cards.length]);
   useLayoutEffect(() => {
     if (picked) return;
     routeOffset.current = selection * step;
-    memory.selection = selection;
+    choice.select(selection);
     if (selection) rail.current?.scrollTo({x: routeOffset.current, animated: false});
   }, [step, picked, cards.length]);
   const change = (next: number) => {
     const target = (next + cards.length) % cards.length;
-    memory.selection = target;
-    select(target);
-    rail.current?.scrollTo({x: target * step, animated: !calm() && Math.abs(target - selection) === 1});
+    const previous = choice.read();
+    choice.select(target);
+    rail.current?.scrollTo({x: target * step, animated: !calm() && Math.abs(target - previous) === 1});
   };
   const open = (id?: string) => {
     memory.picked = id;
@@ -203,8 +229,8 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         {icon: 'translate', title: zh ? '翻译' : 'Translate', onPress: onTranslate},
       ]}/>
       <Title text={mine ? live ? 'Today' : 'Coming up' : 'Featured routes'}>
-        {!phone && <IconButton tone="bare" name="back" label="Previous route" onPress={() => change(selection - 1)}/>}
-        {!phone && <IconButton tone="bare" name="chevron" label="Next route" onPress={() => change(selection + 1)}/>}
+        {!phone && <IconButton tone="bare" name="back" label="Previous route" onPress={() => change(choice.read() - 1)}/>}
+        {!phone && <IconButton tone="bare" name="chevron" label="Next route" onPress={() => change(choice.read() + 1)}/>}
         <Button mode="plain" onPress={() => onRoutes()}>See all</Button>
       </Title>
       <ScrollView ref={rail} {...mark('rail', 'snap')} style={{height: cardHeight, flexGrow: 0, flexShrink: 0}} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false}
@@ -234,8 +260,11 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   </View>;
   const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
   return <View style={{flex: 1}}>
-    <AtlasMap compact={compact} full={inset} camera={camera} memory={memory} picked={picked} onAway={compact ? onAway : undefined} onCity={onCity} onRegion={open} trip={mine ? trip : undefined} preview={preview}
-      stops={mine ? regional?.stops : undefined} onStop={rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); }}/>
+    <PreviewMap choice={choice} withTrip={withTrip} count={cards.length} map={{
+      compact, full: inset, camera, memory, picked, onAway: compact ? onAway : undefined, onCity, onRegion: open,
+      trip: mine ? trip : undefined, stops: mine ? regional?.stops : undefined,
+      onStop: rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); },
+    }}/>
     {compact ? <>
       <ScrollView ref={sheet} {...mark('detents')} pointerEvents="box-none" showsVerticalScrollIndicator={false} scrollEventThrottle={48} style={StyleSheet.absoluteFill}
         directionalLockEnabled
@@ -255,7 +284,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         </View>
       </ScrollView>
       <View style={[styles.topRow, {top: top + 8}]}>{search}</View>
-    </> : <View style={[styles.panel, {width: panelWidth, top: top + edge, left: left + edge, bottom: tabs + edge}]}>
+    </> : <View {...mark('discover-panel')} style={[styles.panel, {width: panelWidth, top: top + edge, left: left + edge, bottom: tabs + edge}]}>
       <View style={{padding: phone ? 12 : 16, paddingBottom: 8, flexDirection: 'row', gap: 8}}>{search}</View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingTop: 8}}>{content}</ScrollView>
     </View>}

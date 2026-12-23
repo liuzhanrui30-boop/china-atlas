@@ -3,6 +3,7 @@ import {Image, Platform, StyleSheet, View} from 'react-native';
 import {chunk} from './chunks';
 import type {Cover} from './discoverMedia';
 import {imageSource, type PhotoSource} from './imageSource';
+import {waitForCover} from './railPhotos';
 
 const web = Platform.OS === 'web';
 const classic: PhotoSource = require('../assets/sights/great-wall.jpg');
@@ -25,29 +26,17 @@ export function DiscoverPhoto({cover, width, height, near = true}: {
         if (active && web) window.addEventListener('online', load, {once: true});
       });
     };
-    let observer: IntersectionObserver | undefined;
-    if (web && host.current && typeof IntersectionObserver !== 'undefined') {
-      // Only horizontal progress changes which covers a rail needs. The
-      // panel moving vertically must not mount a row of images at once.
-      const card = host.current as unknown as Element;
-      const root = card.closest('[data-rail]');
-      observer = new IntersectionObserver(entries => {
-        if (!entries.some(e => e.isIntersecting)) return;
-        observer?.disconnect();
-        load();
-      }, {root, rootMargin: root ? '0px 300px' : '180px'});
-      observer.observe(card);
-    } else load();
+    const cancel = web && host.current ? waitForCover(host.current as unknown as HTMLElement, load) : load();
     return () => {
       active = false;
-      observer?.disconnect();
+      cancel?.();
       if (web) window.removeEventListener('online', load);
     };
-  }, [first, near, catalog]);
+  }, [first, near, catalog, width]);
   const source = first ? classic : catalog?.coverSource(cover);
   return <View ref={host} pointerEvents="none" style={StyleSheet.absoluteFill}>
     {source != null && (web && typeof source !== 'number' ?
-      <img alt="" draggable={false} loading="lazy" decoding="async" width={width} height={height}
+      <img alt="" draggable={false} decoding="async" width={width} height={height}
         src={typeof source === 'string' ? source : source.uri} style={{width: '100%', height: '100%', objectFit: 'cover'}}/> :
       (web || near) && <Image accessible={false} source={imageSource(source)} resizeMethod="resize" resizeMode="cover" style={[StyleSheet.absoluteFill, {width: '100%', height: '100%'}]}/>)}
   </View>;
