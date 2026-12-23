@@ -1,12 +1,18 @@
 import { sourceLabel } from './venueUpdates';
 import {infoLink,supportURL} from './endpoints';
-import { useState } from 'react';
-import { View,Pressable } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { cities, type Place } from './catalog';
 import { SightArt } from './SightArt';
 import { sightAttribution } from './sightPhotos';
-import { Button, common, HeroHeader, Icon, IconButton, Panel, palette, spacing, T, SegmentedControl, ListRow, GroupedList } from './ui';
+import { Button, common, HeroHeader, Icon, IconButton, Panel, palette, T, ListRow, GroupedList } from './ui';
 
+import {chineseReady, loadChinese} from './dictionary';
+import {toChinese} from './language';
+import {placeSections, sectionRows, type PlaceSection} from './guideSections';
+import {GuideHeading} from './GuideHeading';
+import {useChinaClock} from './DayCompass';
+import {visitStatus} from './visitFit';
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 import {destination,regionalKey} from './visit';
@@ -20,21 +26,28 @@ import {wayfinding} from './wayfinding';
 import {Gallery} from './LiveTools';
 import { Navigate } from './Navigate';
 import { useLanguage,useTranslate } from './language';
-export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip,onPlace,place, favorite, onFavorite, onShare, onBack, onShow, onCopy, openUrl }: {
+export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,planned,onPlace,section,onSection,navigation,onNavigate,onAdd,place, favorite, onFavorite, onShare, onBack, onShow, onCopy, openUrl }: {
   requested?:string;chooseDate:(date:string)=>void;
   onRefresh?:()=>void;updating:boolean;
-  catalog:Place[];trip?:import('./planner').Trip;onPlace:(p:Place)=>void;
+  catalog:Place[];planned?:string;section?:PlaceSection;onSection:(value:PlaceSection)=>void;
+  navigation:boolean;onNavigate:(open:boolean)=>void;onAdd:()=>void;onPlace:(p:Place)=>void;
   place: Place; favorite: boolean; onFavorite: () => void; onShare?: () => void; onBack: () => void;
   onShow: (label: string, chinese: string) => void; onCopy: (text: string) => void; openUrl: (url: string) => void;
 }) {
-  const [navigation, setNavigation] = useState(false);
+  const [ready, setReady] = useState(chineseReady);
+  useEffect(() => {
+    if (!ready) void loadChinese().then(() => setReady(true), () => {});
+  }, [ready]);
   const [gate,changeGate]=useState<string>(),[picking,pick]=useState(false);
-  const [tab,select]=useState<'Overview'|'Tickets'|'Nearby'>('Overview');
   const city=cities[place.city];
   const lang=useLanguage(),zh=lang==='zh',tr=useTranslate(),t=(en:string,cn:string)=>zh?cn:en;
   const today=useChinaDate();
-  const planned=trip?.days.find(d=>d.stops.includes(place.id)&&d.date>=today);
-  const date=requested&&requested>=today?requested:planned?.date??today;
+  const date = requested ?? (planned && planned >= today ? planned : today);
+  const status = visitStatus(place, date, useChinaClock());
+  const state = {
+    closed: t('Usually closed', '通常闭馆'), ended: t('Entry has ended', '已过入场时间'),
+    late: t('Check last entry', '核对最晚入场时间'), open: t('Usually open', '通常开放'), unknown: t('Check hours', '请核实开放时间'),
+  }[status];
   const credit=sightAttribution(place);
   const base=destination(place.id,place.address),address=gate??base;
   const gateInfo=wayfinding(address,zh);
@@ -45,16 +58,30 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
   const elsewhere=catalog.filter(p=>p.city===place.city&&p.id!==place.id&&!pair.includes(p));
   const length=(m:number)=>m>=60?Math.floor(m/60)+t(' hr',' 小时')+(m%60?' '+m%60+t(' min',' 分钟'):''):m+t(' min',' 分钟');
   const duration=length(place.minutes);
-  const caption=duration+'  ·  '+tr(place.price);
   const official=<Button mode="soft" icon="external" style={{alignSelf:'stretch'}} onPress={()=>openUrl(place.url)}>{sourceLabel(place)}</Button>;
-  return <View style={{gap:spacing.sm}}>
-    <HeroHeader title={title} eyebrow={area} rawSubtitle subtitle={caption} artwork={<SightArt place={place} hero/>}
+  const selected = section && Object.hasOwn(placeSections, section) ? section : undefined;
+  const driver = () => onShow(place.name, '请带我去 ' + address + '，谢谢！');
+  const otherName = zh ? place.name : ready ? toChinese(place.name) : place.address;
+  return <View style={common.stack}>
+    {selected ? <GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/> : <>
+    <HeroHeader title={title} eyebrow={area} rawSubtitle subtitle={otherName} artwork={<SightArt place={place} hero/>}
       onBack={onBack} actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite?'Remove favorite':'Save favorite'} onPress={onFavorite}/>
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare}/>}
       </>}/>
-    <SegmentedControl options={['Overview','Tickets','Nearby'] as const} value={tab} onChange={select}/>
-    {tab==='Overview'&&<>
+      <Panel style={{gap: 8}}>
+        <T raw kind="card" style={{color: status === 'open' ? palette.ink : palette.warning}}>
+          {formatDate(date, false, lang)} · {state}
+        </T>
+        <T raw>{duration + ' · ' + tr(place.ticketCny ?? place.price)}</T>
+        {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
+        {gateInfo?.choice && <T raw kind="label" style={{color: palette.warning}}>{t('Match the entrance to your ticket', '按票面核对入口或码头')}</T>}
+      </Panel>
+      <GroupedList>{sectionRows(placeSections).map(({key, title, icon}) =>
+        <ListRow key={key} title={title} icon={icon} subtitle={key === 'Tickets' && place.reservation ? 'Reserve ahead' : undefined}
+          onPress={() => key === 'Driver' ? driver() : onSection(key)}/>)}</GroupedList>
+    </>}
+    {selected === 'Directions' && <>
       <Panel style={{gap:12}}>
         <View style={common.row}>
           <Icon name="pin" size={20}/>
@@ -66,24 +93,16 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
         </View>
         {address!==place.address&&!gateInfo?.choice&&<T raw kind="small" selectable>{place.address}</T>}
         {!!gateInfo?.choice&&<Button mode="outline" icon="ticket" onPress={()=>pick(true)}>{t('Match your ticket','对照票面选入口')}</Button>}
-        <View style={[common.row,{gap:8}]}>
-          <Button icon="navigate" style={{flex:1,paddingHorizontal:8}} onPress={()=>setNavigation(true)}>Navigate</Button>
-          <Button mode="soft" style={{flex:1,paddingHorizontal:8}} onPress={()=>onShow(place.name,'请带我去 '+address+'，谢谢！')}>Show to driver</Button>
-        </View>
+        {gateInfo && <T raw kind="small">{gateInfo.tip}</T>}
+        {!planned && <Button mode="soft" icon="navigate" onPress={() => onNavigate(true)}>Navigate</Button>}
+        <Button mode="plain" icon="translate" onPress={driver}>Show to driver</Button>
       </Panel>
-      <Pressable accessibilityRole="button" accessibilityHint={tr('Tickets & hours')} onPress={()=>select('Tickets')}
-        style={({pressed})=>[common.row,{gap:12,borderRadius:22,padding:16,backgroundColor:place.reservation?palette.warningPale:palette.tint,opacity:pressed?.72:1}]}>
-        <View style={{padding:12,borderRadius:16,backgroundColor:palette.paper}}>
-          <Icon name={place.reservation?'ticket':'time'} color={place.reservation?palette.warning:palette.accent} size={24}/>
-        </View>
-        <View style={{flex:1,gap:4}}>
-          <T kind="card">{place.reservation?'Reserve ahead':'Tickets & hours'}</T>
-          <T kind="small">{place.ticketCny??place.price}</T>
-          {place.closure!==undefined&&<T kind="small" style={{color:palette.warning}}>Usually closed · {weekdays[place.closure]}</T>}
-          {planned&&<T raw kind="label">{t('In your trip · ','已安排 · ')+formatDate(planned.date,true,lang)}</T>}
-        </View>
-        <Icon name="chevron" size={18} color={palette.soft}/>
-      </Pressable>
+    </>}
+    {selected === 'Driver' && <>
+      <T raw kind="title" selectable>{'请带我去 ' + address + '，谢谢！'}</T>
+      <Button mode="soft" icon="copy" onPress={() => onCopy(address)}>Copy destination</Button>
+    </>}
+    {selected === 'Visit' && <>
       <Panel style={{gap:12}}>
         {!!place.bestTime&&<>
           <View style={common.row}><Icon name="time" size={17}/><T kind="label">Best time to visit</T></View>
@@ -93,7 +112,6 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
         <View style={common.row}><Icon name="explore" size={17}/><T kind="label">Insider tip</T></View>
         <T>{place.insiderTip??place.note}</T>
         {!!place.insiderTip&&place.note!==place.insiderTip&&<T kind="small">{place.note}</T>}
-        {gateInfo&&<><View style={common.rule}/><T raw kind="small">{gateInfo.tip}</T></>}
       </Panel>
       <Gallery key={place.id} photo={key} tag={place.id} query={place.name+' '+city.name}/>
     {place.id==='longmenhao'&&<T raw kind="small">{zh?'封面实景 · 从南滨路上方眺望东水门大桥，2025 年 5 月':'Cover · Night view over Nanbin Road towards Dongshuimen Bridge, May 2025'}</T>}
@@ -102,9 +120,11 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
       <Button mode="plain" onPress={()=>openUrl(credit.terms)}>{credit.license==='Public domain'?t('Public domain','公有领域'):credit.license}</Button>
     </View>:<T kind="small">Travel illustration · not a site photo</T>}
     </>}
-    {tab==='Tickets'&&<>
+    {selected === 'Tickets' && <>
       <VisitHours place={place} date={date} onChange={chooseDate}/>
       <Panel style={{gap:12}}>
+        {place.closure !== undefined && <T kind="small">Usually closed · {weekdays[place.closure]}</T>}
+        {!!planned && <T raw kind="label">{t('In your trip · ', '已安排 · ') + formatDate(planned, true, lang)}</T>}
         <View style={common.row}><Icon name="ticket"/><T kind="heading">{place.reservation?'How to book':place.free?'Visitor tips':'Admission'}</T></View>
         <T>{place.ticketCny??place.price}</T>
         <T>{place.bookingTip??place.reservation??'Check ticket and reservation details with the venue before visiting.'}</T>
@@ -116,7 +136,9 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
         {onRefresh&&<Button icon="reload" mode="plain" onPress={onRefresh} disabled={updating}>{updating?'Checking…':'Check for guide updates'}</Button>}
       </Panel>
     </>}
-    {tab==='Nearby'&&<>
+    {selected === 'Notes' && <>
+      {gateInfo && <T raw>{gateInfo.tip}</T>}
+      {planned && <Button mode="outline" icon="calendar" onPress={onAdd}>{t('View or change trip', '查看或更换行程')}</Button>}
       <T raw kind="heading">{t('Pair this visit','顺路游览')}</T>
       <T raw>{pair.length?t('Same area. The combined visit time includes a 25-minute transfer estimate. Check the actual route.','下列景点在同一区域。合计时长按转场 25 分钟估算，请核对实际路线。'):
         t('No short pairing in this area. Leave room for the return journey.','附近暂无适合短途搭配的站点，建议给返程留出时间。')}</T>
@@ -128,9 +150,9 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
         <GroupedList>{elsewhere.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={p.name}
           subtitle={p.zone} tags={[p.minutes+' min',p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>
       </>}
-    </>}
     <Button mode="plain" icon="flag" onPress={()=>openUrl(infoLink(supportURL,zh?'zh':'en')+'?topic=correction&place='+encodeURIComponent(place.id)+'#request')}>Report outdated information</Button>
+    </>}
     {picking&&<GatePicker address={address} onClose={()=>pick(false)} onPick={pin=>{changeGate(pin);pick(false)}}/>}
-    {navigation&&<Navigate {...{address,openUrl}} onGate={changeGate} onClose={()=>setNavigation(false)}/>}
+    {navigation&&<Navigate {...{address,openUrl}} onGate={changeGate} onClose={()=>onNavigate(false)}/>}
   </View>;
 }

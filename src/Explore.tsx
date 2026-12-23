@@ -11,21 +11,21 @@ import {tripMoment} from './journey';
 import {useLanguage, useTranslate} from './language';
 import type {Box} from './mapLayout';
 import {calm, mark, pickPhoto, usePast} from './motion';
-import {formatDate, templatePreferences, templates, tripRoute, type RouteTemplate, type Trip} from './planner';
+import {templatePreferences, templates, tripRoute, type RouteTemplate, type Trip} from './planner';
 import type {RegionalPreferences} from './regionPlan';
 import {regions} from './regions';
 import {tabHeight} from './Shell';
 import {cardShade} from './themeTokens';
 import {regionalFeature} from './tripHub';
-import {Button, common, depth, Icon, IconButton, OnPhoto, palette, PhotoShade, radius, T, type IconName} from './ui';
+import {Button, common, depth, GroupedList, ListRow, Icon, IconButton, OnPhoto, palette, PhotoShade, radius, size, T, type IconName} from './ui';
 import {useChinaDate} from './useChinaDate';
 
 const highlights: CityId[] = ['beijing', 'shanghai', 'zhangjiajie', 'chengdu', 'guilin', 'xian', 'lijiang', 'chongqing'];
-const showcase = [...new Set([...highlights, ...cityIds])];
+const showcase = [...new Set([...highlights, ...cityIds])].slice(0, 12);
 const web = Platform.OS === 'web';
 
-export type HomeMemory = {selection: number; card: number; view?: Box; offset?: number; picked?: string};
-type Card = {key: string; title: string; cities: string; note: string; image: Cover; saved?: boolean};
+export type HomeMemory = {selection: number; previewing?: boolean; card: number; view?: Box; offset?: number; picked?: string};
+type Card = {key: string; title: string; note: string; image: Cover};
 
 // The rail's resting index belongs to home memory. The map reads the exact
 // index. On web the panel only needs to know if the saved trip is selected.
@@ -40,16 +40,17 @@ function routeChoice(memory: HomeMemory) {
     select(index: number) {
       if (memory.selection === index) return;
       memory.selection = index;
+      memory.previewing = true;
       listeners.forEach(listener => listener());
     },
   };
 }
 
-function PreviewMap({choice, withTrip, count, map}: {
-  choice: ReturnType<typeof routeChoice>; withTrip: boolean; count: number; map: ComponentProps<typeof AtlasMap>;
+function PreviewMap({choice, count, map}: {
+  choice: ReturnType<typeof routeChoice>; count: number; map: ComponentProps<typeof AtlasMap>;
 }) {
   const selection = useSyncExternalStore(choice.subscribe, choice.read, choice.read);
-  const template = templates[Math.max(0, Math.min(selection, count - 1) - (withTrip ? 1 : 0))]!;
+  const template = templates[Math.min(selection, count - 1)]!;
   const preview = useMemo(() => tripRoute(templatePreferences(template)), [template]);
   return <AtlasMap {...map} preview={preview}/>;
 }
@@ -69,7 +70,7 @@ function MapButton({icon, label, text, onPress, disabled}: {icon: IconName; labe
 
 /** The four things a new visitor most often needs, named in words. One quiet card, one colour. */
 function Start({items}: {items: {icon: IconName; title: string; onPress: () => void}[]}) {
-  return <View style={styles.start}>
+  return <View {...mark('shortcuts')} style={styles.start}>
     {items.map(({icon, title, onPress}) => <Pressable key={title} accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.startItem, pressed && {backgroundColor: palette.tint}]}>
       <Icon name={icon} size={24}/>
       <T raw kind="label" numberOfLines={2} style={{color: palette.ink, textAlign: 'center', fontWeight: '500'}}>{title}</T>
@@ -103,8 +104,8 @@ function RegionCard({id, onOpen, onClose}: {id: string; onOpen: () => void; onCl
 }
 
 export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
-  trip, savedRegion, onStop, onResume, favorites, onFavorite, onSaved, onPlan, onAccount, top}: {
-  memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onPlan: () => void;
+  trip, savedRegion, onStop, onResume, favorites, onFavorite, onSaved, onCities, onPlan, onAccount, top}: {
+  memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onCities: () => void; onPlan: () => void;
   compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; savedRegion?: RegionalPreferences; onStop: (index: number) => void;
   onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onGuide: (template: RouteTemplate) => void; onRoutes: (index?: number) => void;
   onVisa: () => void; onPayments: () => void; onTranslate: () => void; onAccount: () => void; top: number;
@@ -141,28 +142,25 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const live = traveling || !!regional && regional.active >= 0;
   const cards = useMemo<Card[]>(() => {
     // The rail stays short. The rest are one tap away under See all.
-    const list: Card[] = templates.slice(0, withTrip ? 5 : 6).map((template, index) => {
-      const route = tripRoute(templatePreferences(template));
-      return {key: template.name, title: index ? t(template.name) : t('Classic China'), image: {route: template}, cities: route.map(id => t(cities[id].name)).join(' → '),
-        note: template.days + ' ' + t(template.days === 1 ? 'day' : 'days')};
-    });
-    if (withTrip) {
-      const city = trip && (traveling ? trip.days[today!.index]!.city : tripRoute(trip.preferences)[0]!);
-      list.unshift(regional ? {key: 'mine', saved: true, title: regional.title, image: {region: regional.id, photo: regional.photoIndex}, cities: regional.bases.join(' → '), note: tripRange(regional.start, regional.end, lang)}
-        : {key: 'mine', saved: true, title: traveling ? t(cities[city!].name) : t('My trip'), image: {city: city!}, cities: tripRoute(trip!.preferences).map(id => t(cities[id].name)).join(' → '),
-          note: formatDate(trip!.preferences.start, false, lang) + ' – ' + formatDate(trip!.days.at(-1)!.date, false, lang)});
-    }
-    return list;
-  }, [withTrip, trip, regional?.id, regional?.start, traveling, lang]);
-  const panelIndex = () => web ? Math.min(choice.read(), withTrip ? 1 : 0) : choice.read();
+    return templates.slice(0, 6).map((template, index) => ({key: template.name, title: index ? t(template.name) : t('Classic China'), image: {route: template},
+        note: template.days + (zh ? ' 天 · ' : template.days === 1 ? ' day · ' : ' days · ') + template.cities.length + (zh ? ' 座城市' : template.cities.length === 1 ? ' city' : ' cities')}));
+  }, [lang]);
+  // The preview follows the saved trip until a different route settles.
+  const panelIndex = () => web ? Number(withTrip && memory.previewing) : choice.read();
   const selected = useSyncExternalStore(choice.subscribe, panelIndex, panelIndex);
   const selection = Math.min(choice.read(), cards.length - 1);
-  const mine = withTrip && selected === 0;
-  const primary = mine ? live ? 'Open today' : 'View itinerary' : 'Plan this route';
+  const mine = withTrip && !memory.previewing;
+  const city = trip && (traveling ? trip.days[today!.index]!.city : tripRoute(trip.preferences)[0]!);
+  const upcoming = withTrip && (regional ? {
+    image: {region: regional.id, photo: regional.photoIndex}, title: regional.title, dates: tripRange(regional.start, regional.end, lang),
+  } : trip && city && {
+    image: {city}, title: traveling ? t(cities[city].name) : tripRoute(trip.preferences).map(id => t(cities[id].name)).join(' → '),
+    dates: tripRange(trip.preferences.start, trip.days.at(-1)!.date, lang),
+  });
 
   // The route on the map follows the card that comes to rest.
   const cardWidth = Math.min(compact ? 420 : panelWidth - 32, panelWidth - (compact ? 56 : 32));
-  const cardHeight = Math.max(150, Math.min(compact ? 184 : 200, visible - 250));
+  const cardHeight = Math.max(164, Math.min(compact ? 184 : 200, visible - 250));
   const step = cardWidth + 12;
   const rail = useRef<ComponentRef<typeof ScrollView>>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -197,30 +195,29 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
 
   // Web covers track their own horizontal viewport. Snapping to another
   // route changes the preview on the map without rebuilding the cards.
-  const nativeSelection = web ? 0 : selection;
+  const nativeSelection = web ? 0 : selected;
   const routeCards = useMemo(() => cards.map((card, i) => {
     const near = web || Math.abs(i - nativeSelection) <= 2;
-    const route = templates[Math.max(0, i - (withTrip ? 1 : 0))]!;
+    const route = templates[i]!;
     return <View key={card.key} {...mark('card', 'photo-card')} style={[styles.route, {width: cardWidth, height: cardHeight}]}>
       <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near}/>
       <RailShade id={'route-light-' + i} strong/>
-      <Pressable accessibilityRole="button" accessibilityLabel={card.saved ? t(primary) : (zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
-        onPress={event => { pickPhoto(event); if (card.saved) onResume(); else onGuide(route); }} style={styles.routePress}>
-        <T raw kind="heading" style={styles.white}>{card.title}</T>
-        <T raw numberOfLines={1} kind="small" style={[styles.white, styles.routeNote, !card.saved && {paddingRight: 80}]}>{card.note + ' · ' + card.cities}</T>
+      <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
+        onPress={event => { pickPhoto(event); onGuide(route); }} style={styles.routePress}>
+        <T raw kind="heading" style={[styles.white, {paddingRight: 12}]}>{card.title}</T>
+        <T raw kind="small" style={[styles.white, styles.routeNote, {paddingRight: 80}]}>{card.note}</T>
       </Pressable>
-      {!card.saved && <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '规划 · ' : 'Plan · ') + card.title}
+      <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '规划 · ' : 'Plan · ') + card.title}
         onPress={() => onTemplate(route)} style={({pressed}) => [styles.routePlan, pressed && {opacity: .75}]}>
         <View style={styles.planPill}><T raw kind="label" style={{color: palette.accentFill, fontSize: 15}}>{zh ? '规划' : 'Plan'}</T></View>
-      </Pressable>}
+      </Pressable>
     </View>;
-  }), [cards, cardWidth, cardHeight, nativeSelection, withTrip, primary, t, zh, onResume, onGuide, onTemplate]);
+  }), [cards, cardWidth, cardHeight, nativeSelection, zh, onGuide, onTemplate]);
   const cityWidth = compact ? Math.min(190, Math.round(width * .4)) : 172;
   const content = <View style={{gap: 32, paddingBottom: compact ? tabs + 32 : 24}}>
     {picked ? <RegionCard id={picked} onOpen={() => onRegion(picked)} onClose={() => open()}/> : <View style={{gap: 16}}>
       <View style={{paddingHorizontal: 20, gap: 4}}>
         <T raw kind="heading">{zh ? '探索中国' : 'Explore China'}</T>
-        <T raw kind="small" style={{fontSize: 15, lineHeight: 20}}>{zh ? '点地图上的地方，或从这里开始' : 'Tap a place on the map, or start here'}</T>
       </View>
       <Start items={[
         {icon: 'calendar', title: zh ? '规划行程' : 'Plan a trip', onPress: onPlan},
@@ -228,7 +225,14 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         {icon: 'wallet', title: zh ? '支付和网络' : 'Pay & SIM', onPress: onPayments},
         {icon: 'translate', title: zh ? '翻译' : 'Translate', onPress: onTranslate},
       ]}/>
-      <Title text={mine ? live ? 'Today' : 'Coming up' : 'Featured routes'}>
+      {upcoming && <View {...mark('upcoming')} style={{paddingHorizontal: 16, gap: 8}}>
+        <T kind="card" style={{paddingLeft: 4}}>{live ? 'Today' : 'Coming up'}</T>
+        <GroupedList><ListRow title={upcoming.title} subtitle={upcoming.dates} onPress={onResume}
+          leading={<View style={{width: 56, height: 56, borderRadius: radius.small, overflow: 'hidden'}}>
+            <DiscoverPhoto cover={upcoming.image} width={56} height={56}/>
+          </View>}/></GroupedList>
+      </View>}
+      <Title text="Featured routes">
         {!phone && <IconButton tone="bare" name="back" label="Previous route" onPress={() => change(choice.read() - 1)}/>}
         {!phone && <IconButton tone="bare" name="chevron" label="Next route" onPress={() => change(choice.read() + 1)}/>}
         <Button mode="plain" onPress={() => onRoutes()}>See all</Button>
@@ -246,7 +250,10 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
       </ScrollView>
     </View>}
     <View style={{gap: 12}}>
-      <Title text="Explore cities"><Button mode="plain" onPress={onSaved}>Favorites</Button></Title>
+      <Title text="Cities">
+        <IconButton tone="bare" name="heart" label="Favorites" onPress={onSaved}/>
+        <Button mode="plain" onPress={onCities}>See all cities</Button>
+      </Title>
       <CityRail {...{memory, cityWidth, favorites, onFavorite, onCity}}/>
     </View>
   </View>;
@@ -260,7 +267,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   </View>;
   const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
   return <View style={{flex: 1}}>
-    <PreviewMap choice={choice} withTrip={withTrip} count={cards.length} map={{
+    <PreviewMap choice={choice} count={cards.length} map={{
       compact, full: inset, camera, memory, picked, onAway: compact ? onAway : undefined, onCity, onRegion: open,
       trip: mine ? trip : undefined, stops: mine ? regional?.stops : undefined,
       onStop: rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); },
@@ -312,7 +319,7 @@ function PanelHandle({limit, report, initial, onPress}: {
 }
 
 function Title({text, children}: {text: string; children: ReactNode}) {
-  return <View style={[common.row, {justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 44, marginBottom: -8}]}>
+  return <View style={[common.row, {justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 44, gap: 4, marginBottom: -8}]}>
     <T kind="heading" style={{flexShrink: 1}}>{text}</T>
     <View style={{flexDirection: 'row'}}>{children}</View>
   </View>;
@@ -339,7 +346,7 @@ const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorit
         <DiscoverPhoto cover={{city: id}} width={cityWidth} height={height} near={i >= first - 2 && i <= first + 4}/>
         <RailShade id={'light-' + id}/>
         <Pressable accessibilityRole="button" accessibilityLabel={t(city.name)} onPress={event => { pickPhoto(event); onCity(id); }} style={[StyleSheet.absoluteFill, {justifyContent: 'flex-end', padding: 16}]}>
-          <T kind="card" numberOfLines={1} style={[styles.white, {fontSize: 20, lineHeight: 26}]}>{city.name}</T>
+          <T kind="card" style={[styles.white, {fontSize: size.card, lineHeight: 22}]}>{city.name}</T>
           <T raw kind="small" style={styles.white}>{zh ? city.name : city.chinese}</T>
         </Pressable>
         <View style={{position: 'absolute', top: 8, right: 8}}><OnPhoto.Provider value>
@@ -354,7 +361,7 @@ const styles = StyleSheet.create({
   white: {color: palette.onPhoto, textShadowColor: palette.photoShadow, textShadowRadius: 6, textShadowOffset: {width: 0, height: 1}},
   route: {borderRadius: radius.card, overflow: 'hidden', backgroundColor: palette.night},
   routePress: {...StyleSheet.absoluteFill, padding: 16, justifyContent: 'flex-end', gap: 4},
-  routeNote: {fontWeight: '500'},
+  routeNote: {minHeight: 32, paddingTop: 6, fontWeight: '500'},
   routePlan: {position: 'absolute', right: 12, bottom: 8, minHeight: 44, justifyContent: 'center'},
   planPill: {minHeight: 34, minWidth: 68, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: radius.round, backgroundColor: palette.onPhoto},
   city: {borderRadius: radius.card, overflow: 'hidden', backgroundColor: palette.night},

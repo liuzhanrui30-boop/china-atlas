@@ -8,29 +8,29 @@ import {Dining} from './Dining';
 import { StayCard } from './StayCard';
 import { schedule } from './agent';
 import {remainingCitySlots} from './roadToday';
-import { seasonFits } from './planner';
+import { openOn, seasonFits } from './planner';
 import { stayKey,staysAt,staysFor,type StayKey } from './overnights';
 import { JourneyMap } from './JourneyMap';
-import {DayCompass,type DayTarget} from './DayCompass';
-import {RegionalNow,type LiveRegion} from './RegionalNow';
+import {dayFocus, plannedTarget} from './today';
+import {DayCompass,useChinaClock,type DayTarget} from './DayCompass';
 import {BookingWallet,ReservationLink} from './BookingWallet';
 import type {BookingContext} from './bookings';
 import { Tiles } from './Tiles';
-import { mark, order, Rise } from './motion';
+import { mark, Rise } from './motion';
 import { TransferCard,StayBlock } from './JourneySteps';
 import { estimateTrip } from './estimate';
 import { preparation,taskDate,taskFor,taskHeading } from './preparation';
 import { useContext, useEffect, useState } from 'react';
 import { daySlots, nextStop, tripMoment, tripSummary } from './journey';
-import {Postcard,ProgressDial} from './Postcard';
-import { ActionSheet, Bleed, CheckMark, depth, OnPhoto, Rolling, GroupedList, ListRow, PhotoShade, SegmentedControl } from './ui';
+import {ProgressDial} from './Postcard';
+import { ActionSheet, Bleed, CheckMark, depth, OnPhoto, Rolling, radius, size, PhotoShade, SegmentedControl } from './ui';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { cities, type CityId, type Place } from './catalog';
+import { cities, type Place } from './catalog';
 import {useChinaDate} from './useChinaDate';
 import type {KnowId} from './knowHowIndex';
-import { availableStopsForDay, formatDate, formatDayTitle, replacements, tripRoute, type Day, type TaskStage, type Trip } from './planner';
+import { availableStopsForDay, formatDayTitle, replacements, tripRoute, type Day, type TaskStage, type Trip } from './planner';
 import { useLanguage, useTranslate } from './language';
-import { Button, Chip, common, Icon, IconButton, palette, Panel, Sheet, T, type IconName } from './ui';
+import { Button, common, Icon, IconButton, palette, Panel, Sheet, T, type IconName } from './ui';
 
 export { Planner } from './TripPlanner';
 
@@ -86,7 +86,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
           }} style={{alignItems:'center',gap:4}}>
           <SightArt place={place}/>
           <View style={[common.row,{gap:3}]}><Icon name="navigate" size={13}/><T kind="label">Go</T></View>
-        </Pressable><Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 42, justifyContent: 'center' }}>
+        </Pressable><Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           {!!buffer && <T kind="small">Allow 25 min between stops · estimate</T>}
           <T kind="label">{suggested[i]?.when ?? slot} · {place.minutes} min</T>
           <T kind="card" style={{ fontSize: 15 }}>{place.name}</T><T kind="small">{place.zone} · {place.price}</T>
@@ -133,13 +133,12 @@ import {daysBetween,tripRange} from './dates';
 import { destination } from './visit';
 const taskGuide = (id: string): KnowId | undefined => id === 'alipay' ? 'pay-setup' : id === 'data' ? 'internet' : id.startsWith('holiday-') ? 'seasons' : id === 'permit-tibet' ? 'altitude' : undefined;
 
-export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spending,canSwitch,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
-  initialDay?:number;spending?:SpendingContext;regionalShelf?:React.ReactNode;liveRegion?:LiveRegion;reservations?:BookingContext;canSwitch?:boolean;
-  onAssistant:()=>void; savedCity?:CityId; favoriteCount:number;
+export function TripViews({ initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+  initialOptions?:boolean;initialDay?:number;spending?:SpendingContext;reservations?:BookingContext;
   updateBudget:(trip:Trip)=>void;
   applyWeather:(trip:Trip)=>void;
   onTransfer: () => void;
-  trip: Trip | undefined; catalog: Place[]; tab: TripTab; compact: boolean;
+  trip: Trip; catalog: Place[]; tab: TripTab; compact: boolean;
   onVisit: (id: string) => void; onRescue: (hotel?: string) => void;
   onShow: (english: string, chinese: string) => void; onCopy: (value: string) => void;
   onCity: (name: string) => void; onRegion: (id: string) => void; onFavorites: () => void;
@@ -153,13 +152,13 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
 } & DayEditProps) {
   const [selected, setSelected] = useState<number|undefined>(initialDay);
   const language = useLanguage();
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(!!initialOptions);
+  useEffect(() => { if (initialOptions) setMenu(true); }, [initialOptions]);
   const [budget,openBudget]=useState(false);
   const [expenses,seeCosts]=useState(false);
   const spend=expenses&&spending&&<SpendingSheet context={spending} onClose={()=>seeCosts(false)}/>;
   const [walletDate,setSchedule]=useState<string>();
   const wallet=reservations&&walletDate!==undefined&&<BookingWallet context={reservations} date={walletDate||undefined} onClose={()=>setSchedule(undefined)}/>;
-  const entry=reservations&&<ReservationLink context={reservations} onPress={()=>setSchedule('')}/>;
   const [exporting, setExport] = useState(false);
   const dayActions={onShow,onCopy,openUrl,onReservations:(date?:string)=>setSchedule(date??'')};
   const translate = useTranslate();
@@ -170,46 +169,8 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
   useEffect(()=>{setShowArrival(false);},[selected,tab]);
   const date = useChinaDate();
   const {x,top}=useContext(Bleed),full=x>0,above=full?top:0;
-  if (!trip) {
-    const cover=savedCity??'guilin';
-    return <View style={{gap:16}}>
-      <View style={[common.row,{justifyContent:'space-between',flexWrap:'wrap'}]}>
-        <T kind="title">My trip</T>
-        {regionalShelf&&canSwitch&&<Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
-          style={({pressed})=>[common.row,{backgroundColor:palette.paper,borderRadius:22,paddingHorizontal:12,minHeight:44,gap:8},pressed&&{opacity:.7}]}>
-          <T kind="label" raw>{language==='zh'?'切换行程':'Switch trip'}</T><Icon name="down" size={15}/>
-        </Pressable>}
-      </View>
-      {regionalShelf?<>
-        {liveRegion&&reservations?<RegionalNow {...dayActions} live={liveRegion} selected={selected} onSelect={setSelected} context={reservations}/>:<>{regionalShelf}{entry}</>}
-        {wallet}{spend}
-        <View style={common.wrap}>
-          <Button icon="plus" mode="soft" onPress={onPlan}>Plan a trip</Button>
-          <Button icon="route" mode="plain" onPress={onRoutes}>Browse routes</Button>
-        </View>
-      </>:<Panel style={{padding:0,overflow:'hidden',gap:0,borderRadius:22}}>
-        <Postcard large id="firstTrip" source={cityPhotos[cover]} kicker={translate(cities[cover].name)}
-          title="Build your itinerary" subtitle="Pick your cities and dates. Get a day-by-day plan you can take offline."
-          label={translate(cities[cover].name)} onPress={()=>onCity(cover)}/>
-        <View style={{gap:compact?4:16,paddingHorizontal:compact?16:24,paddingBottom:compact?8:20,paddingTop:16,
-            alignItems:'center',flexDirection:compact?'column':'row'}}>
-          <Button style={[{minHeight:49},compact?{alignSelf:'stretch'}:{flex:1}]} icon="calendar" onPress={onPlan}>Plan a trip</Button>
-          <View style={[common.wrap,{gap:compact?20:16,justifyContent:'center'}]}>
-            <Button mode="plain" icon="route" onPress={onRoutes}>Browse routes</Button>
-            <Button mode="plain" icon="spark" onPress={onAssistant}>{language==='zh'?'问助手':'Ask assistant'}</Button>
-          </View>
-        </View>
-      </Panel>}
-      <GroupedList>
-        {regionalShelf&&spending&&<ListRow title={language==='zh'?'旅行支出':'Spending'} leading={<ToolGlyph icon="wallet"/>}
-          value={spending.currency} onPress={()=>seeCosts(true)}/>}
-        {regionalShelf&&<ListRow title="Search cities" leading={<ToolGlyph icon="search"/>} onPress={onSearch}/>}
-        {regionalShelf&&<ListRow title="Recently viewed" leading={<ToolGlyph icon="time"/>} onPress={onRecent}/>}
-        <ListRow title="Favorites" leading={<ToolGlyph icon="heart"/>} value={favoriteCount?String(favoriteCount):undefined} onPress={onFavorites}/>
-        <ListRow title="Transfer itinerary" leading={<ToolGlyph icon="share"/>} onPress={onTransfer}/>
-      </GroupedList>
-    </View>;
-  }
+  const [allDays, showAllDays] = useState(false);
+  const clock = useChinaClock();
   const {tasks,done,next:pending}=preparation(trip,catalog,language);
   const { index: current, phase } = tripMoment(trip, date);
   const index = Math.min(selected ?? current, trip.days.length - 1);
@@ -237,12 +198,18 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
   const leg = day.rail;
   const until=daysBetween(date,trip.days[0]!.date);
   const countdown=language==='zh'?'距出发 '+until+' 天':until===1?'Tomorrow':until+' days to go';
-  const nowCity=cities[trip.days[current]!.city];
+  const currentDay = trip.days[current]!;
+  const next = plannedTarget(remainingCitySlots(trip, currentDay, catalog), currentDay.date, clock).next;
+  const {booking, priority} = dayFocus(reservations, currentDay.date, clock, next?.minutes);
+  const action = priority && booking ? booking.item.title : next ? translate(next.place.name) :
+    currentDay.rail ? translate('Check the station on your ticket') : translate(cities[currentDay.city].name);
+  const closeDays = !allDays && trip.days.length > 10;
+  const firstDay = closeDays ? Math.min(current, trip.days.length - 7) : 0;
   const dailyLabel=language==='zh'?'第 '+(current+1)+' 天 · 共 '+trip.days.length+' 天':'Day '+(current+1)+' of '+trip.days.length;
   return <View style={{gap:12}}>
     {tab==='itinerary'?<View style={{gap:12}}>
       <OnPhoto.Provider value><View {...mark('hero','parallax')} style={[styles.cover,{minHeight:(compact?270:300)+above},
-          full?{marginHorizontal:-x,marginTop:-above,paddingTop:Math.max(4,above-48),paddingHorizontal:x,paddingBottom:44}:{borderRadius:22,padding:20}]}>
+          full?{marginHorizontal:-x,marginTop:-above,paddingTop:Math.max(4,above-48),paddingHorizontal:x,paddingBottom:56}:{borderRadius:radius.card,padding:20}]}>
         <View {...mark('photo')} style={StyleSheet.absoluteFill}>
           <Image source={cityPhotos[trip.days[current]!.city]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
         </View>
@@ -261,7 +228,6 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
             <T raw kind="heading" style={{color:palette.onPhoto,fontSize:compact?28:34,lineHeight:compact?33:41,letterSpacing:-.8}}>{route}</T>
             <T kind="label" style={{color:palette.photoSoft,fontSize:15,lineHeight:20}}>{detail} · {trip.days.length} {trip.days.length===1?'day':'days'}</T>
           </View>
-          <IconButton name="download" label="Take your trip offline" onPress={()=>setExport(true)}/>
           <IconButton name="more" label="Trip options" onPress={()=>setMenu(true)}/>
         </View>
       </View></OnPhoto.Provider>
@@ -270,7 +236,7 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
         {phase==='before'?<ProgressDial size={46} count={done} total={tasks.length}/>:<ToolGlyph icon="navigate" size={42}/>}
         <View style={{flex:1,gap:3}}>
           <T kind="label">{phase==='travel'?translate('Open today'):zh?'下一步':'Next to do'}{phase==='before'?' · '+done+' / '+tasks.length:''}</T>
-          <T kind="card">{phase==='travel'?nowCity.name:pending?taskHeading(trip,pending,zh,translate):'Preparation complete'}</T>
+          <T kind="card">{phase==='travel'?action:pending?taskHeading(trip,pending,zh,translate):'Preparation complete'}</T>
         </View>
         <Icon name="chevron" size={18} color={palette.muted}/>
       </Pressable>}
@@ -278,22 +244,26 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
       <Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
         style={{flex:1,minHeight:48,gap:3,justifyContent:'center'}}>
         <View style={[common.row,{gap:4}]}>
-          <T raw numberOfLines={1} kind="card" style={{flexShrink:1,fontSize:17}}>{route}</T><Icon name="down" size={16}/>
+          <T raw kind="card" style={{flexShrink:1,fontSize:size.card}}>{route}</T><Icon name="down" size={16}/>
         </View>
         <T kind="small">{detail} · {trip.days.length} {trip.days.length===1?'day':'days'}</T>
       </Pressable>
-      <IconButton round name="download" label="Take your trip offline" onPress={()=>setExport(true)}/>
       <IconButton round name="more" label="Trip options" onPress={()=>setMenu(true)}/>
     </View>}
 
     {wallet}
     {spend}
     {budget&&<TripBudget spending={spending} catalog={catalog} trip={trip} onSave={updateBudget} onClose={()=>openBudget(false)}/>}
-    {exporting && <TripExport initial={tab==='itinerary'?(activeDay??index):index} source={{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
+    {exporting && <TripExport initial={tab==='itinerary'&&activeDay>=0?activeDay:index} source={{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
     {menu && <ActionSheet title="Trip options" onClose={() => setMenu(false)} actions={[
+      { label: 'Today', icon: 'time', onPress: () => {setSelected(undefined); onTab('today');} },
+      { label: 'Trip map', icon: 'map', onPress: () => onTab('map') },
+      { label: 'Prepare', icon: 'checklist', onPress: () => onTab('checklist') },
+      { label: 'Take your trip offline', icon: 'download', onPress: () => setExport(true) },
       { label: 'Edit trip preferences', icon: 'calendar', onPress: onEdit },
       { label:zh?'预订时间表':'Reservations', icon:'ticket',onPress:()=>setSchedule('') },
       { label:'Trip budget',icon:'wallet',onPress:()=>openBudget(true) },
+      ...(spending ? [{label: zh ? '旅行支出' : 'Spending', icon: 'wallet' as const, onPress: () => seeCosts(true)}] : []),
       { section:zh?'分享和保存':'Share and keep', label: 'Share this itinerary', icon:'share', onPress: onShare },
       { section:zh?'分享和保存':'Share and keep', label: 'Copy itinerary summary', icon: 'copy', onPress: () => onCopy(tripSummary(trip, catalog, language)) },
       { section:zh?'分享和保存':'Share and keep', label: 'Transfer itinerary', icon: 'external', onPress: onTransfer },
@@ -306,18 +276,19 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
       ...(onHelp ? [{ section:zh?'其他':'Other', label: 'Request tailored help', icon:'help' as const, onPress: onHelp }] : []),
       { section:zh?'其他':'Other', label: 'Delete trip', icon:'trash', onPress: onDeleteTrip },
     ]} />}
-    <SegmentedControl options={Object.values(tabs)} value={tabs[tab]} onChange={label => {
+    {tab !== 'itinerary' && <SegmentedControl options={Object.values(tabs)} value={tabs[tab]} onChange={label => {
       setSelected(undefined);
       onTab((Object.keys(tabs) as TripTab[]).find(key => tabs[key] === label)!);
-    }} />
+    }} />}
     {tab === 'itinerary' && <>
-      {entry}
-      <View style={[common.row,{justifyContent:'space-between',marginTop:8}]}>
+      {trip.days.some(item => item.city === 'lhasa') && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
+      <View style={[common.row, {justifyContent: 'space-between', marginTop: 8}]}>
         <T kind="heading">Day by day</T>
-        <Button mode="plain" icon="wallet" onPress={()=>openBudget(true)}>Trip budget</Button>
+        {closeDays && <Button mode="plain" onPress={() => showAllDays(true)}>See all days</Button>}
       </View>
-      <View style={{gap:12}}>
+      <View style={{gap: 8}}>
         {trip.days.map((item,position)=>{
+          if (closeDays && (position < firstDay || position >= firstDay + 7)) return null;
           const stops=item.stops.map(id=>catalog.find(place=>place.id===id)).filter((p):p is Place=>!!p);
           const first=stops[0];
           const photo=first&&sightPhoto(first);
@@ -331,12 +302,15 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
             zh?'游览约 '+hours+' 小时':'~'+hours+' h at sights'].join(' · '):
             stops.map(place=>translate(place.name)).join(' · ')||item.custom?.[0]?.title||translate('Flexible time');
           const open=position===activeDay,today=item.date===date;
+          const closed = stops.some(p => !openOn(p, item.date));
+          const alert = closed ? (zh ? '请核对开放日期' : 'Check opening days') :
+            item.rail ? translate('Check the station on your ticket') : undefined;
           return <View key={item.date} {...mark('reveal')} style={{gap:8}}>
             <Pressable accessibilityRole="button" accessibilityState={{expanded:open}}
               onPress={()=>setExpanded(open?-1:position)}
               style={({pressed})=>[common.row,depth.card,{backgroundColor:pressed?palette.infoPale:palette.paper,borderRadius:22,padding:12,
                 gap:12,borderColor:today?palette.accentLine:'transparent',borderWidth:1}]}>
-              <View style={{alignSelf:'center',width:compact?58:78,height:compact?66:70,borderRadius:16,backgroundColor:palette.tint,justifyContent:'center',alignItems:'center'}}>
+              <View style={{alignSelf:'center',width:compact?50:78,height:compact?50:70,borderRadius:radius.image,backgroundColor:palette.tint,justifyContent:'center',alignItems:'center'}}>
                 {photo?<Image source={photo} style={{width:'100%',height:'100%',borderRadius:16}}/>:
                   <Icon name={dayInfo[item.kind].icon} size={26}/>}
                 {!!photo&&item.kind!=='explore'&&<View style={{position:'absolute',bottom:-4,right:-4,backgroundColor:palette.paper,
@@ -345,13 +319,17 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
                 </View>}
               </View>
               <View style={{flex:1,gap:3}}>
-                <T raw kind="label">{formatDayTitle(position,item.date,language)}{explore?' · '+cityName:''}</T>
+                <T raw kind="label">{formatDayTitle(position,item.date,language)}</T>
                 <T raw kind="card">{dayHeader}</T>
-                {item.rail&&<T kind="small" style={item.kind==='departure'?{color:palette.warning}:undefined}>{item.rail.estimate}{item.kind==='departure'?' · Check your connection':''}</T>}
-                {!open&&(!item.rail||stops.length>0)&&facts!==dayHeader&&<T raw kind="small" numberOfLines={2}>{facts}</T>}
               </View>
               <View {...mark('turn')} style={{transform:[{rotate:open?'180deg':'0deg'}]}}><Icon name="down" size={17} color={palette.muted}/></View>
             </Pressable>
+            {alert && <T raw kind="label" style={{color: palette.warning, paddingLeft: 12}}>{alert}</T>}
+            {open && <View style={{gap: 4, paddingHorizontal: 12}}>
+              {explore && <T raw kind="card">{cityName}</T>}
+              {item.rail && <T kind="small">{item.rail.estimate}{item.kind==='departure'?' · Check your connection':''}</T>}
+              {facts !== dayHeader && <T raw kind="small">{facts}</T>}
+            </View>}
             {open&&reservations&&<Rise><ReservationLink subtle context={reservations} date={item.date} onPress={()=>setSchedule(item.date)}/></Rise>}
             {open&&<Rise index={1}><DayCard index={position} {...{trip,catalog,onPlace,onSwap,openUrl,compact,onCopy}} {...dayEdit}/></Rise>}
           </View>;

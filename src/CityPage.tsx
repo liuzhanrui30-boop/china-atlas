@@ -2,32 +2,23 @@ import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { cities, sources, type CityId, type Place } from './catalog';
 import { cityPhotos } from './cityPhotos';
+import {isRegionId, regionalGuide} from './regionPlan';
+import {LocalMedia} from './LocalMedia';
 import { images } from './regionMedia';
 import { regionIdeas } from './regional';
 import { fieldNotes } from './fieldNotes';
-import {addedHubs} from './moreCityGuides';
 import { SightArt } from './SightArt';
-import { toChinese, useLanguage, useTranslate } from './language';
+import { useLanguage, useTranslate } from './language';
 import { interests, templates } from './planner';
-import { browseCities, regions } from './regions';
-import { Button, Callout, Chip, common, depth, EmptyState, ExpandableText, GroupedList, HeroHeader, IconButton, KeyFactsBar, ListRow, palette, radius, SegmentedControl, spacing, T } from './ui';
-
+import { browseCities } from './regions';
+import { Button, Callout, Chip, common, depth, EmptyState, GroupedList, HeroHeader, IconButton, KeyFactsBar, ListRow, palette, radius, spacing, T } from './ui';
+import {citySections, hubs, neighbourhoods, sectionRows, type CitySection} from './guideSections';
+import {GuideHeading} from './GuideHeading';
 import type { resolveCity } from './cityLookup';
-
-const sections = ['Overview', 'Places', 'Food', 'Stay', 'Transit'] as const;
-export type CitySection = typeof sections[number];
-const hubs: Record<CityId, string> = {
-  beijing: 'Beijing Capital (PEK)', xian: 'Xi’an North', shanghai: 'Shanghai Hongqiao', suzhou: 'Suzhou Railway Station',
-  hangzhou: 'Hangzhou East', chengdu: 'Chengdu East', chongqing: 'Chongqing North', guilin: 'Guilin Railway Station',
-  zhangjiajie: 'Zhangjiajie West', lijiang: 'Lijiang Railway Station', guangzhou: 'Guangzhou South', shenzhen: 'Shenzhen North',
-  hongkong: 'Hong Kong West Kowloon', nanjing: 'Nanjing South', xiamen: 'Xiamen Railway Station', harbin: 'Harbin Railway Station',
-  dunhuang: 'Dunhuang Railway Station', urumqi: 'Ürümqi Railway Station', ...addedHubs,
-};
-
 import {Dining} from './Dining';
 import {HotelFinder} from './LiveTools';
-export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, onSection, favorite, favoritePlaces, onFavorite, onFavoritePlace, onShare, onBack, onPlace, onJournal, onShow, openUrl, onRoutes }: {
-  onCopy:(value:string)=>void;
+export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalog, section, onSection, favorite, favoritePlaces, onFavorite, onFavoritePlace, onShare, onBack, onPlace, onJournal, onShow, openUrl, onRoutes }: {
+  onCopy:(value:string)=>void; onPlanRegion:(id:string)=>void;
   onRoutes: (city: CityId) => void; onRegion:(id:string,focus?:number)=>void;
   trip?:import('./planner').Trip;
   destination: NonNullable<ReturnType<typeof resolveCity>>; catalog: Place[]; favorite: boolean; favoritePlaces: string[];
@@ -48,44 +39,66 @@ export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, o
   const t = useTranslate();
   const language = useLanguage();
   const places = catalog.filter(place => place.city === city?.id);
-  const journal = <ListRow icon="photo" title="Travel journals" subtitle="Photos and films from travellers" onPress={() => onJournal(name)} />;
-  return <View style={{ gap: spacing.sm }}>
+  const zh = language === 'zh';
+  const areas = neighbourhoods(places);
+  const regional = !city && region && isRegionId(region.id) ? regionalGuide(region.id).data : undefined;
+  const summary = city?.summary ?? browseCities[name] ?? region?.description ?? name;
+  const intro = city ? (zh ? t(city.subtitle) + '。' : city.subtitle + '.') : t(region?.description ?? summary).match(/^[^.。]*[.。]?/)?.[0];
+  const rows = sectionRows(citySections).filter(({key}) => key !== 'Areas' || areas.length > 0);
+  const selected = rows.find(({key, title}) =>
+    [key, title].some(label => label.toLowerCase() === String(section).toLowerCase()))?.key;
+  const regionalStops = region && ideas && <GroupedList>{[point,...[0,1,2,3].filter(i=>i!==point)].map(i=>
+    <ListRow key={i} title={zh?ideas[i]!.chinese:ideas[i]!.name} subtitle={zh?ideas[i]!.name:ideas[i]!.chinese}
+      leading={images[region.id+i]?<Image source={images[region.id+i]!.source} style={{width:56,height:66,borderRadius:radius.small}}/>:undefined}
+      onPress={()=>onRegion(region.id,i)}/>)}</GroupedList>;
+  if (!selected) return <View style={common.stack}>
     <HeroHeader title={name} subtitle={city ? (language === 'en' ? city.chinese : city.name) : region?.name} rawSubtitle={!!city}
       image={city ? cityPhotos[city.id] : media?.source} imageLabel={t(name)} onBack={onBack}
       actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favorite' : 'Save favorite'} onPress={onFavorite} />
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare} />}
       </>} />
-    {city && section==='Overview' && <KeyFactsBar facts={[
+    <T raw style={{paddingHorizontal: spacing.hair}}>{intro}</T>
+    {region?.id === 'xz' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
+    {city ? <KeyFactsBar facts={[
       { icon: 'calendar', label: 'Best season', value: city.bestSeason ?? region?.bestSeason ?? 'Check locally' },
       { icon: 'timer', label: 'Suggested stay', value: city.stay },
       { icon: 'train', label: 'Main hub', value: hubs[city.id] },
-    ]} />}
-    {!city && region && ideas && <>
-      <Button icon="calendar" style={{alignSelf:'stretch'}} onPress={()=>onRegion(region.id)}>Build a regional itinerary</Button>
-      <T kind="small">Pick one highlight per day. These regional plans save in Trips, separately from automatic city itineraries.</T>
-      <GroupedList>{[point,...[0,1,2,3].filter(i=>i!==point)].map(i=>
-        <ListRow key={i} title={language==='zh'?ideas[i]!.chinese:ideas[i]!.name}
-          subtitle={language==='zh'?ideas[i]!.name:ideas[i]!.chinese}
-          leading={images[region.id+i]?<Image source={images[region.id+i]!.source} style={{width:56,height:66,borderRadius:10}}/>:undefined}
-          onPress={()=>onRegion(region.id,i)}/>)}</GroupedList>
+    ]} /> : region && <KeyFactsBar facts={[
+      {icon: 'calendar', label: 'Best season', value: region.bestSeason},
+      {icon: 'timer', label: 'Suggested stay', value: region.stay},
+      {icon: 'map', label: zh ? '地区' : 'Region', value: region.name},
+    ]}/>}
+    {!city && region && <Button icon="calendar" style={{alignSelf: 'stretch'}} onPress={() => onPlanRegion(region.id)}>Plan a trip here</Button>}
+    <GroupedList>
+      {rows.map(({key, title, icon}) =>
+        <ListRow key={key} title={title} icon={icon} onPress={() => key === 'Photos' && city ? onJournal(name) : onSection(key)}/>)}
+    </GroupedList>
+  </View>;
+  return <View style={common.stack}>
+    <GuideHeading name={name} title={citySections[selected][0]} onBack={onBack}/>
+    {selected === 'Photos' && <>
+      {!city && region && <LocalMedia id={region.id + point}/>}
+      <Button icon="photo" mode="soft" onPress={() => onJournal(name)}>Travel journals</Button>
     </>}
-    {city && <SegmentedControl options={sections} value={section} onChange={onSection} />}
-    {section === 'Overview' && <>
-      <ExpandableText>{city?.summary ?? browseCities[name] ?? region?.description ?? name}</ExpandableText>
+    {regional && region && selected === 'Stay' && <>
+      <T kind="card">{region.name}</T>
+      <GroupedList>{regional.bases.map(base => <ListRow key={base.en} icon="bed"
+        title={zh ? base.zh : base.en} subtitle={zh ? base.areaZh : base.area}/>)}</GroupedList>
+    </>}
+    {regional && region && selected === 'Transit' && <>
+      <T kind="card">{region.name}</T>
+      <T raw>{zh ? regional.travelZh : regional.travel}</T>
+      <T raw selectable>{regional.gateway}</T>
+    </>}
+    {selected === 'Tips' && <>
+      <T>{summary}</T>
       {city ? <>
-        <Callout title="If you have one full day">{fieldNotes[city.id][language]}</Callout>
-        <GroupedList>{fieldNotes[city.id].ids.map((id, index) => {
-          const stop = places.find(item => item.id === id);
-          return stop && <ListRow key={id} leading={<SightArt place={stop} />} title={stop.name}
-            subtitle={['Start here', 'If time allows', 'Instead'][index]} tags={[stop.minutes + ' min', ...(stop.reservation ? ['Reserve ahead'] : [])]}
-            onPress={() => onPlace(stop)} />;
-        })}</GroupedList>
         {templates.some(template => template.cities.includes(city.id)) &&
           <Button mode="soft" icon="map" onPress={() => onRoutes(city.id)}>Routes through this city</Button>}
         {region && <Button mode="plain" icon="layers" onPress={()=>onRegion(region.id)}>Explore the region</Button>}
         <T kind="heading">Insider tips</T>
-        <GroupedList>{city.insiderTips?.slice(0, 3).map((tip, index) => <View key={tip} style={[common.row, { padding: 16, alignItems: 'flex-start' }]}>
+        <GroupedList>{city.insiderTips?.map((tip, index) => <View key={tip} style={[common.row, { padding: 16, alignItems: 'flex-start' }]}>
           <T raw kind="heading" style={{ color: palette.accent, minWidth: 20 }}>{index + 1}</T><T style={{ flex: 1, color: palette.ink }}>{tip}</T>
         </View>)}</GroupedList>
         <View style={common.wrap}>{city.vibe?.map(tag => <T key={tag} kind="label" style={common.badge}>{tag}</T>)}</View>
@@ -95,9 +108,25 @@ export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, o
         {region.highlights.map(highlight => <ListRow key={highlight} title={highlight} icon="pin" />)}
         <ListRow icon="help" title="Travel tip" subtitle={region.travelTip} />
       </GroupedList>}
-      {city && <GroupedList>{journal}</GroupedList>}
     </>}
-    {city && section === 'Places' && <>
+    {!city && region && selected === 'Food' && <T>{region.signatureFood}</T>}
+    {!city && selected === 'Places' && <>
+      <T kind="small">Pick one highlight per day. These regional plans save in Trips, separately from automatic city itineraries.</T>
+      {regionalStops}
+    </>}
+    {city && selected === 'Areas' && areas.map(area => <View key={area} style={common.stack}>
+      <T kind="card">{area}</T>
+      <GroupedList>{places.filter(place => place.zone === area).map(place =>
+        <ListRow key={place.id} leading={<SightArt place={place}/>} title={place.name} onPress={() => onPlace(place)}/>)}</GroupedList>
+    </View>)}
+    {city && selected === 'Places' && <>
+        <Callout title="If you have one full day">{fieldNotes[city.id][language]}</Callout>
+        <GroupedList>{fieldNotes[city.id].ids.map((id, index) => {
+          const stop = places.find(item => item.id === id);
+          return stop && <ListRow key={id} leading={<SightArt place={stop} />} title={stop.name}
+            subtitle={['Start here', 'If time allows', 'Instead'][index]} tags={[stop.minutes + ' min', ...(stop.reservation ? ['Reserve ahead'] : [])]}
+            onPress={() => onPlace(stop)} />;
+        })}</GroupedList>
       <View style={common.wrap}>{['All places', ...interests.filter(value => places.some(place => place.interest === value))]
         .map(value => <Chip key={value} label={value} selected={value === interest} onPress={() => setInterest(value)} />)}</View>
       {places.length ? <GroupedList>{places.filter(place => interest === 'All places' || place.interest === interest).map(place =>
@@ -107,13 +136,13 @@ export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, o
             label={(favoritePlaces.includes(place.id) ? t('Remove favorite') : t('Save favorite')) + ' · ' + t(place.name)} onPress={() => onFavoritePlace(place.id)} />} />)}
       </GroupedList> : <EmptyState title="No places available" icon="pin" />}
     </>}
-    {city && section === 'Food' && <>
+    {city && selected === 'Food' && <>
       <T>{city.food}</T>
       <Dining city={city.id} {...{openUrl,onCopy}}/>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         {city.dishes?.map(dish => <Pressable key={dish.chinese} accessibilityRole="button"
           accessibilityLabel={t('Show to server') + ' · ' + dish.chinese} onPress={() => onShow(dish.name, dish.chinese, dish.pinyin)}
-          style={({ pressed }) => ({ width: '48%', flexGrow: 1, maxWidth: '49%', padding: spacing.sm, gap: spacing.xs,
+          style={({ pressed }) => ({ flexBasis: 210, flexGrow: 1, minHeight: 44, padding: spacing.sm, gap: spacing.xs,
             ...depth.card, borderRadius: radius.card, backgroundColor: pressed ? palette.pale : palette.paper })}>
           <T raw kind="card">{language==='zh'?dish.chinese:dish.name}</T>{language==='en'&&<T raw>{dish.chinese}</T>}
           <T kind="label" style={{ color: dish.spice === 'Spicy' ? palette.warning : palette.info }}>{'Spice level: ' + dish.spice}</T>
@@ -121,10 +150,10 @@ export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, o
         </Pressable>)}
       </View>
     </>}
-    {city && section === 'Stay' && <>
+    {city && selected === 'Stay' && <>
       <HotelFinder {...{city,trip,openUrl}}/>
     </>}
-    {city && section === 'Transit' && <GroupedList>
+    {city && selected === 'Transit' && <GroupedList>
       <ListRow icon="plane" title="From the airport" subtitle={city.airport} />
       <ListRow icon="map" title="Getting around" subtitle={city.transport} />
       <ListRow icon="train" title="Rail and onward travel" subtitle="Check the departure station on your ticket and allow time for passport checks." onPress={() => openUrl(sources.railHelp)} />
