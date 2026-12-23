@@ -7,6 +7,7 @@ export const privacyURL = https(process.env.EXPO_PUBLIC_PRIVACY_URL, config.priv
 export const supportURL = https(process.env.EXPO_PUBLIC_SUPPORT_URL, config.support);
 export const mediaURL = https(process.env.EXPO_PUBLIC_MEDIA_URL, local ? '' : config.cloud).replace(/\/$/,'');
 export const syncURL = https(process.env.EXPO_PUBLIC_SYNC_URL, (local ? '' : config.cloud) + '/api/sync');
+export const reportURL = config.cloud + '/api/support';
 export const planURL = https(process.env.EXPO_PUBLIC_PLANNER_URL, (local ? '' : config.cloud) + '/api/plan');
 export const translateURL = https(process.env.EXPO_PUBLIC_TRANSLATE_URL, config.cloud + '/api/language');
 export const signURL=https(process.env.EXPO_PUBLIC_SIGN_URL, config.cloud+'/api/sign');

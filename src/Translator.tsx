@@ -1,3 +1,4 @@
+import {Report} from './Report';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking,TextInput, View,ScrollView,Pressable } from 'react-native';
 import { Button, Chip, common, palette, Panel, T, Sheet, GroupedList, ListRow, IconButton, Icon } from './ui';
@@ -123,6 +124,7 @@ export function Translator() {
           <T raw kind="label">{online?'DeepSeek · '+caption('check'):caption('offline')}</T>
           <T selectable raw kind="heading" style={{fontSize:22,lineHeight:34,color:palette.deep,textAlign:to==='ar'?'right':'left'}}>{output}</T>
         </View>
+        {online&&<Report key={output} subject={{answer:output}}/>}
         <View style={common.wrap}>
           <Button icon="expand" style={{flexGrow:1}} onPress={()=>show(true)}>{caption('show')}</Button>
           {!reverse&&canSpeakMandarin()&&<Button mode="soft" onPress={()=>speakMandarin(output)}>{caption('speak')}</Button>}

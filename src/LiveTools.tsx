@@ -1,3 +1,5 @@
+import {MediaSafety} from './MediaSafety';
+import {useMediaBlocks} from './mediaBlocks';
 import {staysFor} from './overnights';
 import {rangeCny,roomRate} from './estimate';
 import {Stepper} from './CostSummary';
@@ -32,12 +34,14 @@ async function get(url:string){
 type Media={title:string; imageinfo?:{thumburl?:string;descriptionurl:string}[]};
 export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:string}){
  const c=useCopy();
- const [uploads,show]=useState<Upload[]>([]),[playing,play]=useState('');
+ const {hidden}=useMediaBlocks();
+ const [received,show]=useState<Upload[]>([]),[playing,play]=useState('');
+ const uploads=received.filter(item=>!hidden(item.author));
  const [items,set]=useState<Media[]>(),[busy,wait]=useState(false),[kind,choose]=useState('');
  async function load(type:string){
    choose(type);wait(true);set(undefined);play('');
    if(publicMedia&&tag)void get(publicMedia+'/public/media?tag='+encodeURIComponent(tag)).then(data=>{
-     if(Array.isArray(data))show(data.filter(v=>v?.tag===tag&&/^[a-f0-9-]{36}$/.test(v.id)).slice(0,12))
+     if(Array.isArray(data))show(data.filter(v=>v?.tag===tag&&typeof v.author==='string'&&v.author.trim()&&typeof v.title==='string'&&['photo','video'].includes(v.kind)&&/^[a-f0-9-]{36}$/.test(v.id)).slice(0,12))
    }).catch(()=>show([]));
    try{
     const data=await get('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query+' filetype:'+type)+'&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*');
@@ -51,7 +55,7 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
  {uploads.map(v=><View key={v.id}>
  {v.kind==='photo'?<Image source={{uri:publicMedia+'/public/media/'+v.id}} resizeMode="contain" style={{width:'100%',height:180}}/>:
  playing===v.id?<Film media={publicMedia+'/public/media/'+v.id}/>:<Button onPress={()=>play(v.id)}>{c('Play video','播放视频')}</Button>}
- <T raw kind="small">{v.title} · {v.author}</T></View>)}
+ <T raw kind="small">{v.title} · {v.author}</T><MediaSafety item={v}/></View>)}
  <View style={common.wrap}>{['bitmap','video'].map((key,i)=><Chip key={key} disabled={busy} label={i?c('Videos','视频'):c('Photos','照片')} selected={key===kind} onPress={()=>void load(key)}/>)}</View>
  <T raw kind="small">{c('Wikimedia Commons search. Check each caption for location, author and license. Tap to view the original.','来自维基共享资源搜索，请核对地点、作者和许可。点击查看原作。')}</T>
  {busy&&<T>…</T>}

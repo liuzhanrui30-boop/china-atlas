@@ -1,3 +1,5 @@
+import {MediaSafety} from './MediaSafety';
+import {useMediaBlocks} from './mediaBlocks';
 import {mark} from './motion';
 import {depth,IconButton} from './ui';
 import { useEffect, useState } from 'react';
@@ -63,6 +65,7 @@ export function Film({ media }: { media: PhotoSource }) {
 function normalized(text: string) { return text.normalize('NFD').replace(/[\u0300-\u036f’'\s]/g,'').toLowerCase(); }
 export function Journals({ initialCity = '', onBack }: { initialCity?: string; onBack: () => void }) {
   const [query,setQuery]=useState(initialCity), [kind,setKind]=useState('All media');
+  const {hidden,count}=useMediaBlocks();
   const [remote,setRemote]=useState<Entry[]>([]), [active,setActive]=useState<Entry>();
   const [revision,setRevision]=useState(0),[failed,setFailed]=useState(false);
   const [author,setAuthor]=useState('');
@@ -80,7 +83,7 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
         const rows: unknown=await response.json();
         if(!Array.isArray(rows)) throw Error();
         const entries: Entry[]=rows.filter(row=>row && /^[a-f0-9-]{36}$/.test(row.id) && ['photo','video'].includes(row.kind) &&
-          [row.city,row.title,row.author].every(v=>typeof v==='string')).map(row=>({...row,media:endpoint+(webPreview?'/media/':'/public/media/')+row.id}));
+          [row.city,row.title,row.author].every(v=>typeof v==='string'&&v.trim())).map(({id,city,title,author,kind})=>({id,city,title,author,kind,media:endpoint+(webPreview?'/media/':'/public/media/')+id}));
         if(alive) {setRemote(entries);setFailed(false);}
       } catch {if(alive)setFailed(true);}
       finally { clearTimeout(timeout); }
@@ -89,7 +92,7 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
     return ()=>{alive=false;clearTimeout(timeout);abort.abort();};
   },[revision]);
   const needles=[normalized(query),normalized(toChinese(query))];
-  const entries=[...remote,...bundled].filter(entry=>(!author || entry.author===author) && (kind==='All media'||(kind==='Photos'?entry.kind==='photo':entry.kind==='video')) &&
+  const entries=[...remote.filter(row=>!hidden(row.author)),...bundled].filter(entry=>(!author || entry.author===author) && (kind==='All media'||(kind==='Photos'?entry.kind==='photo':entry.kind==='video')) &&
     [entry.author,entry.city,toChinese(entry.city),entry.title,toChinese(entry.title)].some(text=>needles.some(needle=>normalized(text).includes(needle))));
   return <View style={{gap:16}}>
     <View style={common.row}>
@@ -101,13 +104,14 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
       {!!author && <Button mode="soft" icon="close" onPress={()=>setAuthor('')}>{author}</Button>}
       <Button mode="plain" icon="reload" onPress={()=>setRevision(v=>v+1)}>Refresh gallery</Button>
     </View>
+    {count>0&&<MediaSafety/>}
     {failed && <T kind="small">Upload service unavailable. Showing the bundled collection.</T>}
     {!entries.length && <T>No matching media.</T>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
       {entries.map(entry=><View key={entry.id} {...mark('card')}
         style={[depth.card,{width:width<650?'100%':'48%',flexGrow:1,maxWidth:width<650?'100%':'49.4%',backgroundColor:palette.paper,borderRadius:22,overflow:'hidden'}]}>
         {(entry.kind==='photo'||entry.cover) ? <JournalImage onOpen={()=>setActive(entry)} key={revision} revision={revision} source={entry.cover??entry.media}/> :
-          <Pressable onPress={()=>setActive(entry)} style={{height:170,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint}}><T kind="heading">▶</T></Pressable>}
+          <Pressable accessibilityRole="button" accessibilityLabel={entry.title} onPress={()=>setActive(entry)} style={{height:170,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint}}><T kind="heading">▶</T></Pressable>}
         <Pressable accessibilityRole="button" onPress={()=>setActive(entry)} style={{padding:12,gap:3}}>
           <T raw kind="label">{t(entry.city)} · {t(entry.kind==='photo'?'Photos':'Videos')} {entry.year}</T>
           <T raw={!entry.original} kind="card">{entry.title}</T><T raw kind="small">{entry.author}</T></Pressable>
@@ -118,6 +122,7 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
       <T raw kind="card">{active.author}</T>
       {active.id==='1937-film' && <T>20-second excerpt from a family travel film. Source credited to John Kees. Excerpt and still under CC BY-SA 3.0.</T>}
       <Button mode="soft" onPress={()=>{setQuery('');setKind('All media');setAuthor(active.author);setActive(undefined);}}>View this traveller’s album</Button>
+      {remote.includes(active)&&<MediaSafety item={active} close={()=>{setActive(undefined);setAuthor('')}}/>}
       {active.original && <Button mode="plain" icon="external" onPress={()=>void Linking.openURL(active.original!)}>View original</Button>}
       {active.terms && <Button mode="plain" icon="external" onPress={()=>void Linking.openURL(active.terms!)}>{active.license!}</Button>}
     </Sheet>}

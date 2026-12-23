@@ -1,3 +1,4 @@
+import {Report} from './Report';
 import {useEffect,useRef,useState} from 'react';
 import {Image,Pressable,View} from 'react-native';
 import {z} from 'zod';
@@ -98,6 +99,7 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
           </View>
           <Icon name="expand" size={17}/>
         </Pressable>)}
+        <Report key={items.map(row=>row.translated).join('\n')} subject={{answer:items.map(row=>row.translated).join('\n')}}/>
       </Panel>:<T raw>{c('No clear Chinese text found. Try a closer photo in brighter light.','未识别到清晰中文。请靠近文字，在光线更好的地方拍照。')}</T>}
       {!!items&&<Button mode="soft" icon="photo" onPress={()=>void choose()}>{c('Choose another photo','换一张照片')}</Button>}
     </>}

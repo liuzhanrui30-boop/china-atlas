@@ -16,7 +16,7 @@ try{
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
-    const messages=[],weather=[];
+    const messages=[],weather=[],reports=[];
     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
@@ -27,6 +27,11 @@ try{
         if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
           return route.fulfill({headers,json:{enabled:true,accountRequired:false}});
+        if(url.pathname==='/api/support'&&req.method()==='POST'){
+          reports.push(req.postDataJSON());
+          assert.equal(req.headers().referer,undefined);
+          return route.fulfill({headers,json:reports.length===1?{}:{receipt:'e'.repeat(64)}});
+        }
         if(url.pathname==='/api/plan'&&req.method()==='POST'){
           messages.push(req.postDataJSON());
           return route.fulfill({headers,json:{content:'Assistant fixture received.'}});
@@ -103,6 +108,15 @@ try{
      assert.deepEqual(messages[0].messages,[{role:'user',content:'What is a typical local breakfast?'}]);
      await ask('My reservations');await has('G8881 private');await click('Close');
      await ask('Is the tea sweet?');await p.getByText('Assistant fixture received.',{exact:true}).nth(1).waitFor();
+     assert.equal(messages.length,2);
+     assert.equal(await button('Report this answer').count(),2);
+     await button('Report this answer').last().click();
+     assert.equal(await button('Send report').isDisabled(),true);
+     await click('Inaccurate');await click('Send report');
+     await has(/Could not confirm delivery/);
+     assert.equal(await p.getByText('Report sent to support.').count(),0);
+     await click('Send report');await has('Report sent to support.');await click('Close');
+     assert.deepEqual(reports,Array(2).fill({answer:'Assistant fixture received.',reason:'inaccurate'}));
      assert.equal(messages.length,2);
      assert.ok(!/G8881|测试酒店|北京西站|Mock lunch|my reservations|what time is my flight|spending|hotel address|beijing south/i.test(JSON.stringify(messages)));
      await go('trips');await click(/^Beijing → Xi’an → Shanghai/);await click('Trip options');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');

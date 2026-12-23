@@ -4,6 +4,7 @@ import {DraftStrip} from './DraftStrip';
 import {areaStops,cityStops,draftChanges} from './draftStops';
 import {tripRange} from './dates';
 import {changeSummary} from './regionChoices';
+import {Report} from './Report';
 import {regionalReply} from './regionAgent';
 import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
 import {AssistantAccess} from './AssistantAccess';
@@ -267,14 +268,16 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       previewAt:trimmed.length,lines:[...trimmed,{role:'assistant',content:copy('Restored your previous draft.','已恢复上一版行程。')}]});
     setLinks([]);setError('');
   };
-  return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
-    <View style={styles.main}>
-      <View style={[common.row,{paddingTop:lines.length?8:wide?24:12,paddingBottom:lines.length?8:0,flexWrap:'wrap',gap:8},
+  // Let long text and the keyboard share the scrollable area. Only the composer
+  // stays pinned when the available Android window becomes short.
+  const [short,setShort]=useState(false);
+  const flexible=Platform.OS==='android'&&(short||fontScale>1.3);
+  const header=<View style={[common.row,{paddingTop:lines.length?8:wide?24:12,paddingBottom:lines.length?8:0,flexWrap:'wrap',gap:8},
           !!lines.length&&{borderBottomWidth:1,borderColor:palette.line}]}>
-        {lines.length>0&&<ToolGlyph icon="spark" size={36}/>}
-        <View style={lines.length?{flex:1}:{flexGrow:1}}>
+        {lines.length>0&&!flexible&&<ToolGlyph icon="spark" size={36}/>}
+        <View style={flexible?{width:'100%'}:lines.length?{flex:1}:{flexGrow:1}}>
           <T kind={lines.length?'card':'title'} style={!lines.length&&{fontSize:wide?34:narrow?22:28,lineHeight:wide?41:35,letterSpacing:-.7}}>Trip assistant</T>
-          {lines.length>0&&<Pressable accessibilityRole="button" hitSlop={6} onPress={()=>{void check();setSheet('info');}} style={[common.row,{gap:4}]}>
+          {lines.length>0&&<Pressable accessibilityRole="button" hitSlop={6} onPress={()=>{void check();setSheet('info');}} style={[common.row,{gap:4},Platform.OS==='android'&&{minHeight:44}]}>
             <T raw kind="small">{status}</T><Icon name="chevron" size={12}/>
           </Pressable>}
         </View>
@@ -288,10 +291,34 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
             <T raw kind="small" style={{fontWeight:'500',color:palette.soft}}>{status}</T>
             <Icon name="chevron" size={13} color={palette.muted}/>
           </Pressable>}
-      </View>
+      </View>;
+  const summary=journeyDays.length>0&&<View style={[styles.draft,{paddingRight:12}]}>
+        <View style={[common.row,{minHeight:49,gap:12},flexible&&{flexWrap:'wrap'}]}>
+          <View style={flexible?{width:'100%',gap:2}:{flex:1,gap:2}}>
+            <T raw style={{fontWeight:'600',color:palette.ink,fontSize:15,letterSpacing:-.2,lineHeight:19}}>
+              {journeyDays.length}{copy(journeyDays.length===1?' day':' days',' 天')} · {groupLabel(party,zh)}
+            </T>
+            <T raw kind="small">{tripRange(journeyDays[0]!.date,journeyDays.at(-1)!.date,language)}</T>
+          </View>
+          <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={regional?copy('Preview regional itinerary','预览地区行程'):copy('Preview itinerary','预览行程')}
+            onPress={()=>openPlan()} style={({pressed})=>[common.row,{gap:4,minHeight:44,paddingHorizontal:narrow?12:16,borderRadius:22,
+              backgroundColor:palette.accentFill,opacity:busy?.56:pressed?.8:1}]}>
+            <T raw kind="label" style={{color:palette.onPhoto,fontSize:15}}>{copy('View plan','看行程表')}</T>
+            <Icon name="right" color={palette.onPhoto} size={16}/>
+          </Pressable>
+        </View>
+        {undoable&&<View style={[common.row,{justifyContent:'space-between',gap:3,borderTopWidth:1,borderColor:palette.separator,marginTop:4},flexible&&{flexDirection:'column',alignItems:'flex-start'}]}>
+          <T raw kind="small" style={flexible?undefined:{flex:1}}>{changes.slice(0,narrow?1:2).join(' · ')}</T>
+          <Button mode="plain" disabled={busy} onPress={undo}>{copy('Undo change','撤销修改')}</Button>
+        </View>}
+      </View>;
+  return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
+    <View style={styles.main} onLayout={Platform.OS==='android'?e=>setShort(e.nativeEvent.layout.height<460):undefined}>
+      {!flexible&&header}
       <ScrollView ref={scroll} onLayout={e=>{viewport.current=e.nativeEvent.layout.height}}
         onContentSizeChange={(_,h)=>{contentHeight.current=h;if(lines.length)goBottom()}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingVertical:16}}>
+        {flexible&&header}
         {regional&&region&&!lines.length&&!busy&&<Panel style={{gap:12}}>
           <T kind="card">Ask about this trip</T>
           <T raw kind="small">{copy('Review or edit the message before sending. Changes stay in a draft until you open and save it. Hotel addresses and checklist progress stay private.',
@@ -355,6 +382,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
             {line.role==='user'?<T raw selectable style={{color:palette.onPhoto,fontSize:16,lineHeight:24}}>{line.content}</T>:
               <DraftMessage value={line.content} active={session.previewAt===i&&stops.length>0}/>}
           </View>
+          {line.role==='assistant'&&<Report key={line.content} subject={{answer:line.content}}/>}
           {session.previewAt===i&&stops.length>0&&<DraftStrip disabled={busy} onView={openPlan} stops={stops}/>}
         </View>)}
         {!!links.length && <View style={common.wrap}>{links.map(link=>link==='visa'?
@@ -366,27 +394,9 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
         {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
           {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
+        {flexible&&summary}
       </ScrollView>
-      {journeyDays.length>0&&<View style={[styles.draft,{paddingRight:12}]}>
-        <View style={[common.row,{minHeight:49,gap:12}]}>
-          <View style={{flex:1,gap:2}}>
-            <T raw style={{fontWeight:'600',color:palette.ink,fontSize:15,letterSpacing:-.2,lineHeight:19}}>
-              {journeyDays.length}{copy(journeyDays.length===1?' day':' days',' 天')} · {groupLabel(party,zh)}
-            </T>
-            <T raw kind="small">{tripRange(journeyDays[0]!.date,journeyDays.at(-1)!.date,language)}</T>
-          </View>
-          <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={regional?copy('Preview regional itinerary','预览地区行程'):copy('Preview itinerary','预览行程')}
-            onPress={()=>openPlan()} style={({pressed})=>[common.row,{gap:4,minHeight:44,paddingHorizontal:narrow?12:16,borderRadius:22,
-              backgroundColor:palette.accentFill,opacity:busy?.56:pressed?.8:1}]}>
-            <T raw kind="label" style={{color:palette.onPhoto,fontSize:15}}>{copy('View plan','看行程表')}</T>
-            <Icon name="right" color={palette.onPhoto} size={16}/>
-          </Pressable>
-        </View>
-        {undoable&&<View style={[common.row,{justifyContent:'space-between',gap:3,borderTopWidth:1,borderColor:palette.separator,marginTop:4}]}>
-          <T raw kind="small" style={{flex:1}}>{changes.slice(0,narrow?1:2).join(' · ')}</T>
-          <Button mode="plain" disabled={busy} onPress={undo}>{copy('Undo change','撤销修改')}</Button>
-        </View>}
-      </View>}
+      {!flexible&&summary}
       <View style={styles.composer}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy('Travel tools','旅行工具')} disabled={busy} onPress={()=>showLocal({kind:'tools'})}
           style={({pressed})=>[styles.avatar,{backgroundColor:pressed?palette.line:palette.canvas,opacity:busy?.55:1}]}>
