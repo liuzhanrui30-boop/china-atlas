@@ -33,10 +33,40 @@ export function installCommitProbe(host = window) {
 // PerformanceObserver uses milliseconds. Keep the full task duration, even
 // when only part of a task overlaps the gesture or the release window.
 export const releaseWindowMs = 700;
-export function longTasks(tasks, start, end) {
+export const repeatCount = 3;
+
+export function taskWindow(tasks, start, end) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw Error('Missing gesture interval');
-  return tasks.filter(([t, ms]) => ms > 80 && t < end + releaseWindowMs && t + ms > start)
-    .map(([t, ms]) => ({ms, fromStartMs: Math.round(t - start), fromReleaseMs: Math.round(t - end)}));
+  const observed = tasks.filter(([t, ms]) => t < end + releaseWindowMs && t + ms > start);
+  return {
+    taskDurationsMs: observed.map(([, ms]) => ms),
+    longTasks: observed.filter(([, ms]) => ms > 80)
+      .map(([t, ms]) => ({ms, fromStartMs: t - start, fromReleaseMs: t - end})),
+  };
+}
+
+// A burst in one repeat counts once. Different gestures and builds never
+// share strikes. A missing observation cannot stand in for a clean repeat.
+export function repeatedLongTasks(runs) {
+  if (runs.length !== repeatCount) throw Error('Expected three gesture runs');
+  const names = new Set(runs.flatMap(run => Object.keys(run.gestures)));
+  if (!names.size) throw Error('Missing gesture measurements');
+  const failures = [];
+  for (const name of names) {
+    const repeats = [];
+    runs.forEach(({gestures}, index) => {
+      const tasks = gestures[name]?.longTasks;
+      if (!Array.isArray(tasks)) throw Error('Missing repeat ' + (index + 1) + ' of ' + name);
+      if (tasks.length) repeats.push(index + 1);
+    });
+    if (repeats.length >= 2) failures.push({name, repeats});
+  }
+  return failures;
+}
+
+export function requiredDragFps(referenceFps) {
+  if (!Number.isFinite(referenceFps) || referenceFps <= 0) throw Error('Missing plain layer frame rate');
+  return Math.min(50, referenceFps * .85);
 }
 
 // The new SVG has an overscan margin. Convert viewBox displacement back to
@@ -55,11 +85,13 @@ function median(values) {
   return sorted.length ? (sorted[mid] + sorted[(sorted.length - 1) >> 1]) / 2 : null;
 }
 
-export function summarizeTrace(events) {
+export function summarizeTrace(events, shadowNodes) {
   const marker = events.find(e => e.name === 'atlas:start');
   const start = marker?.ts;
   const end = events.find(e => e.name === 'atlas:end')?.ts;
   if (!(end > start)) throw Error('Gesture markers missing from Chrome trace');
+  const lift = events.find(e => e.name === 'atlas:lift')?.ts ?? end;
+  let shadowPaints = 0;
   const inGesture = e => e.ts >= start && e.ts < end;
   const seconds = (end - start) / 1e6;
   // Chrome emits both complete events and begin/end pairs depending on the tracing backend.
@@ -67,6 +99,9 @@ export function summarizeTrace(events) {
   const presentations = new Map(), drawn = new Set(), missed = new Set();
   let largestLayout = null, pointerUpMs = null;
   for (const e of events) {
+    // Label layout can change at pointerup, before the touchend marker.
+    if (shadowNodes && e.name === 'Paint' && e.pid === marker.pid && e.tid === marker.tid &&
+      e.ts >= start && e.ts < lift && shadowNodes.has(e.args?.data?.nodeId)) shadowPaints++;
     const thread = e.pid + '/' + e.tid;
     if (e.ph === 'B') {
       if (!stacks.has(thread)) stacks.set(thread, []);
@@ -107,6 +142,7 @@ export function summarizeTrace(events) {
   const dropped = frames.length ? frames.length - presented : missed.size;
   const drawEvent = ['DirectRenderer::DrawFrame', 'Display::DrawAndSwap', 'LayerTreeHostImpl::DrawLayers'].find(name => draws.has(name));
   return {seconds, presented, dropped, fps: presented / seconds, largestLayout, pointerUpMs,
+    shadowNodes: shadowNodes?.size, shadowPaints: shadowNodes ? shadowPaints : undefined,
     frameSource: frames.length ? 'PipelineReporter' : 'DevTools DrawFrame/DroppedFrame',
     drawEvent, drawMs: median(draws.get(drawEvent) ?? []), samples: draws.get(drawEvent)?.length ?? 0};
 }

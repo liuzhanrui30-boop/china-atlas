@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {installCommitProbe, longTasks, panPixels, summarizeTrace} from './smooth-trace.mjs';
+import {installCommitProbe, panPixels, repeatedLongTasks, requiredDragFps, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const start = {name: 'atlas:start', ts: 1000}, end = {name: 'atlas:end', ts: 1501000};
 const frame = (frame_sequence, state) => ({name: 'PipelineReporter', ts: 2000, args: {chrome_frame_reporter: {frame_sequence, state}}});
@@ -60,12 +60,47 @@ test('a separate renderer or a graphics draw call cannot inflate the page frame 
   assert.equal(older.presented, 1);
 });
 
-test('an 81 ms task starting 699 ms after release fails, including a task still running when the window ends', () => {
+test('an 81 ms task starting 699 ms after release counts even if still running when the window ends', () => {
   const tasks = [[0, 100], [19, 82], [100, 80], [275, 81], [300, 493], [700, 612], [999, 81], [1000, 120]];
-  const seen = longTasks(tasks, 100, 300);
+  const {longTasks: seen, taskDurationsMs} = taskWindow(tasks, 100, 300);
+  assert.deepEqual(taskDurationsMs, [82, 80, 81, 493, 612, 81]);
   assert.deepEqual(seen.map(task => task.ms), [82, 81, 493, 612, 81]);
   assert.deepEqual(seen.map(task => task.fromReleaseMs), [-281, -25, 0, 400, 699]);
-  assert.throws(() => longTasks([], 100, null), /interval/);
+  assert.throws(() => taskWindow([], 100, null), /interval/);
+});
+
+test('each drag needs 85 percent of the plain layer rate up to 50 fps, with no fallback for a missing trace', () => {
+  assert.equal(requiredDragFps(40), 34);
+  assert.equal(requiredDragFps(54.5), 54.5 * .85);
+  assert.equal(requiredDragFps(60), 50);
+  assert.equal(requiredDragFps(240), 50);
+  for (const value of [0, -1, NaN, Infinity, undefined]) assert.throws(() => requiredDragFps(value), /frame rate/);
+});
+
+test('the same gesture must exceed 80 ms in two distinct repeats, including the wheel release window', () => {
+  const sample = (...durations) => taskWindow(durations.map((ms, i) => [450 + i * 100, ms]), 100, 300);
+  const runs = [
+    {gestures: {drag: sample(83, 142), scroll: sample(80), wheel: sample(61)}},
+    {gestures: {drag: sample(), scroll: sample(81), wheel: sample(80)}},
+    {gestures: {drag: sample(80), scroll: sample(76), wheel: sample(90)}},
+  ];
+  assert.deepEqual(repeatedLongTasks(runs), []);
+  runs[2].gestures.drag = sample(81);
+  runs[0].gestures.wheel = sample(110);
+  assert.deepEqual(repeatedLongTasks(runs), [{name: 'drag', repeats: [1, 3]}, {name: 'wheel', repeats: [1, 3]}]);
+  runs[1].gestures.drag = sample(90);
+  assert.deepEqual(repeatedLongTasks(runs)[0], {name: 'drag', repeats: [1, 2, 3]});
+  assert.throws(() => repeatedLongTasks(runs.slice(0, 2)), /three/);
+  delete runs[1].gestures.drag;
+  assert.throws(() => repeatedLongTasks(runs), /Missing repeat/);
+});
+
+test('only paints attributed to shadowed elements before the finger lifts count against a drag', () => {
+  const paint = (ts, nodeId) => ({name: 'Paint', ts, args: {data: {nodeId}}});
+  const report = summarizeTrace([start, paint(2800, 1), paint(3000, 2), {...paint(3200, 1), pid: 99},
+    {name: 'atlas:lift', ts: 4500}, paint(4700, 1), end], new Set([1, 7]));
+  assert.equal(report.shadowNodes, 2);
+  assert.equal(report.shadowPaints, 1);
 });
 
 test('release layout and pointerup are reported without extending the frame interval', () => {
