@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 // Midweek museum, early inbound flight, two rail legs, late departure.
 // The saved object uses the 0.9.0 schema, without any R4 timing metadata.
 export const cityDays=[
@@ -28,4 +30,22 @@ export async function openDayTrip(page,root){
   await page.getByTestId('atlas-ready').waitFor();
   await page.getByRole('button',{name:/^(Beijing → Xi’an → Shanghai|北京 → 西安 → 上海)/}).click();
   await page.getByTestId('open-day-0').waitFor();
+}
+
+// Check which sheet is interactive after each dismissal. In particular the
+// saved address is also printed in the overview under the driver card.
+export async function closeHotelCard(page,address,lang='en',doubleClose=false){
+  const zh=lang==='zh';
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const close=button(zh?'关闭':'Close');
+  const card=page.getByTestId('day-card');
+  assert.match(await card.innerText(),address);
+  if(doubleClose)await close.dblclick();
+  else await close.click();
+  await card.waitFor({state:'detached'});
+  await button(zh?'给司机看':'Show to driver').waitFor();
+  await close.click();
+  await button(zh?'出门前':'Before you go').waitFor();
+  await close.click();
+  await page.locator('[data-testid^="day-page-"]').waitFor({state:'detached'});
 }

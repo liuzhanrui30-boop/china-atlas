@@ -1,6 +1,7 @@
 // Offline tests need a real service worker. Serve only the Pages export on loopback.
 import {chromium} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
+import {closeHotelCard} from './day-fixture.mjs';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
@@ -94,7 +95,7 @@ try{
   await p.locator('path[fill="var(--map-land)"]').first().waitFor({state:'attached'});
   await click(/^Map stop 2/);await click('Show in Chinese');await has(/洱海/);await click('Close');
   await tab('Days');await click(/^Day 1 /);await click('Before you go');await click('Show to driver');
-  await has(/Test 512/);await click('Close');await click('Close');await click('Close');
+  await closeHotelCard(p,/Test 512/);
   const download=async name=>{
     await click('Trip options');await click('Take your trip offline');
     const [file]=await Promise.all([p.waitForEvent('download'),click(name)]);

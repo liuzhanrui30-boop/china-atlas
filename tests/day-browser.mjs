@@ -6,7 +6,7 @@ import {readFileSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
 import {chromium} from 'playwright';
 import settings from '../src/publicConfig.json' with {type:'json'};
-import {cityDays,openDayTrip} from './day-fixture.mjs';
+import {cityDays,closeHotelCard,openDayTrip} from './day-fixture.mjs';
 
 const dir=resolve('dist/github-pages'),base=new URL(settings.web).pathname+'/';
 const mime={'.webmanifest':'application/manifest+json','.js':'application/javascript','.css':'text/css',
@@ -74,8 +74,67 @@ try{
       await row.click();await details.waitFor({state:'hidden'});
       await item('lunch').click();await click('Show to waiter','出示给服务员');
       await p.getByText(/请问有/).waitFor();await click('Close','关闭');
+      assert.equal(await item('lunch').getAttribute('aria-expanded'),'true');
       await item('move:palace').click();await click('Show to driver','给司机看');
-      await p.getByText(/麻烦送我到/).waitFor();
+      await p.getByText(/麻烦送我到/).waitFor();await click('Close','关闭');
+      assert.equal(await item('move:palace').getAttribute('aria-expanded'),'true');
+      await click('Navigate','导航');await click('Show to driver','给司机看');
+      await p.getByText(/麻烦送我到/).waitFor();await click('Close','关闭');
+      await p.getByRole('button',{name:/Amap|高德/}).waitFor();await click('Close','关闭');
+      await p.getByRole('button',{name:t('Edit item','编辑安排'),exact:true}).waitFor();
+      assert.equal(await item('move:palace').getAttribute('aria-expanded'),'true');
+    });
+    await scenario('a fast second close leaves the overview open',async({p,open,click})=>{
+      await open();await click('Before you go','出门前');
+      await p.emulateMedia({reducedMotion:'no-preference'});
+      await click('Show to driver','给司机看');
+      await closeHotelCard(p,/私人地址 425/,lang,true);
+      await p.getByTestId('open-day-1').waitFor();
+    });
+    await scenario('cancel a replacement or a conflict without losing the draft',async({p,open,edit,click,item})=>{
+      await open();await edit();
+      const time=p.getByLabel(t('Start time','开始时间'),{exact:true});
+      await time.fill('21:00');
+      await click('Replace visit','替换景点');await p.getByTestId('day-choice-beihai').waitFor();
+      await click('Close','关闭');assert.equal(await time.inputValue(),'21:00');
+      await click('Save time','保存时间');await p.getByTestId('day-conflict').waitFor();
+      await click('Close','关闭');assert.equal(await time.inputValue(),'21:00');
+      await click('Close','关闭');assert.equal(await item('visit:palace').getAttribute('aria-expanded'),'true');
+    });
+    await scenario('add a note with a compact viewport',async({p,open,click,trip})=>{
+      await open();await click('Add note','添加事项');
+      await p.setViewportSize({width:320,height:420});
+      await p.getByLabel(t('Title','标题'),{exact:true}).fill('R4');
+      const field=p.getByLabel(t('Note','备注'),{exact:true});
+      await field.fill(t('Meet in the lobby','在大堂见'));
+      await p.keyboard.press('ArrowLeft');
+      await click('Save note','保存事项');
+      await p.getByText('R4',{exact:true}).waitFor();
+      assert.equal((await trip()).days[1].custom[0].note,t('Meet in the lobby','在大堂见'));
+    });
+    await scenario('narrow day actions and secondary labels',async({p,open,item,details})=>{
+      await p.setViewportSize({width:320,height:844});await open();
+      const buttons=p.getByTestId('day-actions').getByRole('button');
+      const [first,second]=await buttons.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+      assert.ok(first.width>=44&&first.height>=44&&second.width>=44&&second.height>=44);
+      assert.ok(second.left-first.right>=16||second.top-first.bottom>=12);
+      const color=el=>getComputedStyle(el).color;
+      const total=p.getByTestId('day-page-1').getByText(/Est\. .*km on foot|预计步行/);
+      assert.equal(await total.evaluate(color),await item('breakfast').getByText('09:00',{exact:true}).evaluate(color));
+      await item('visit:palace').click();
+      const label=details.getByText(t('Why stop here','看点'),{exact:true});
+      const link=details.getByText(t('Edit item','编辑安排'),{exact:true});
+      assert.notEqual(await label.evaluate(color),await link.evaluate(color));
+    });
+    await scenario('free time accounts for the waits on arrival, sightseeing and departure',async({open,click,item})=>{
+      await open(0);
+      for(const [i,id,start,end] of [[0,'free:dinner','14:40','17:30'],[1,'free:dinner','15:05','17:30'],[6,'free:out','12:55','16:00']]){
+        if(i!==0)await open(i);
+        const row=await item(id).innerText();
+        assert.ok(row.includes(t('Free time','自由时间'))&&row.includes(start)&&row.includes(end),row);
+        if(i===6)assert.doesNotMatch(row,/hotel|酒店/i);
+        await click('Close','关闭');
+      }
     });
     await scenario('arrows, keyboard, reload and browser Back',async({p,page,click,open})=>{
       await open();await click('Next day','后一天');await page(2).waitFor();
@@ -107,10 +166,10 @@ try{
     await scenario('print view and downloaded itinerary',async({p,open,click})=>{
       await open();await click('Print view','打印预览');
       const preview=await p.getByTestId('day-print').innerText();
-      assert.match(preview,/Meridian Gate|午门/);assert.doesNotMatch(preview,/私人地址/);
+      assert.match(preview,/Free time|自由时间/);assert.match(preview,/Meridian Gate|午门/);assert.doesNotMatch(preview,/私人地址/);
       const [download]=await Promise.all([p.waitForEvent('download'),click('Download printable day','下载打印版')]);
       const html=readFileSync(await download.path(),'utf8');
-      assert.match(html,/Meridian Gate|午门/);assert.match(html,/Breakfast|早餐/);assert.doesNotMatch(html,/私人地址|<script/i);
+      assert.match(html,/Free time|自由时间/);assert.match(html,/Meridian Gate|午门/);assert.match(html,/Breakfast|早餐/);assert.doesNotMatch(html,/私人地址|<script/i);
     });
     for(const [type,i,visit,meal,ride] of cityDays)await scenario(type+' details',async({open,item,details})=>{
       await open(i);

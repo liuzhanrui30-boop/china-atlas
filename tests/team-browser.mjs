@@ -1,6 +1,7 @@
 // Two isolated browser contexts and the real cloud gateway on disposable SQLite.
 // No public endpoints, account keys, invitations or model messages leave this test.
 import {chromium} from 'playwright';
+import {closeHotelCard} from './day-fixture.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync,statSync,readdirSync,readFileSync} from 'node:fs';
@@ -105,8 +106,7 @@ try{
   await a.has('Your itinerary');
   await a.click(/^Day 1 /);
   await a.click('Before you go');await a.click('Show to driver');
-  await a.has(/Sample Street/);
-  await a.click('Close');await a.click('Close');await a.click('Close');
+  await closeHotelCard(a.p,/Sample Street/);
   const stored=(await a.memory()).gx;
   assert.equal(stored.done.length,1);
   assert.deepEqual(stored.plan.order,[2,0,1]);
@@ -164,7 +164,7 @@ try{
     done:[],updated:1,addresses:{'0/2031-01-04/2031-01-05':'桂林测试酒店 619','1/2031-01-05/2031-01-07':'阳朔测试酒店 907'}};
   await p.evaluate(gx=>localStorage.setItem('china-atlas:region-plans-v1',JSON.stringify({gx})),gx);
   await p.goto(root+'trips/');await click(/^Guangxi ·/);await click(/^Open today/);await click('Open today’s plan');
-  await click('Before you go');await click('Show to driver');await has(/桂林测试酒店 619/);await click('Close');await click('Close');await click('Close');
+  await click('Before you go');await click('Show to driver');await closeHotelCard(p,/桂林测试酒店 619/);
   const taxi=async()=>{await p.goto(root+'toolkit/');await click('All tools');await click('Quick phrases');await click('Taxi')};
   const card='Show tonight’s hotel address';
   await taxi();assert.doesNotMatch(await p.locator('body').innerText(),/测试酒店/);
