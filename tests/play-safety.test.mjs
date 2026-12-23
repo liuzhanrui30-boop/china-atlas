@@ -42,6 +42,9 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     const privacy=read('privacy/'+lang+'index.html');
     assert.match(privacy,/DeepSeek/);
     assert.ok(privacy.includes(lang?'安卓应用':'Android'));
+    assert.ok(privacy.includes(lang?'迁移到新设备':'transfer them to a new device'));
+    assert.ok(privacy.includes(lang?'登录凭据、邀请码、对话、客服回执':'Sign-in credentials, invitations, chats, support receipts'));
+    assert.doesNotMatch(privacy,/backup is disabled|已关闭安卓备份/);
     assert.ok(privacy.includes(lang?'举报和屏蔽':'Reports and blocked contributors'));
   }
   const pages=readFileSync('deploy/github-pages.mjs','utf8');

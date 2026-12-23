@@ -1,5 +1,5 @@
 import {useState,type ReactNode} from 'react';
-import {Pressable,TextInput,View} from 'react-native';
+import {Platform,Pressable,TextInput,View} from 'react-native';
 import {categories,inputAmount,maxExpenses,minorUnits,spendText,totals,type Expense,type SpendingContext} from './spending';
 import {ExpenseEditor} from './ExpenseEditor';
 import {expenseStyle,SpendSummary} from './SpendingArt';
@@ -126,7 +126,8 @@ export function SpendingSheet({context,onClose,top}:Props){
     </>}
     <View style={[common.row,{gap:8}]}>
       <Icon name="lock" size={15} color={palette.muted}/>
-      <T raw kind="small" style={{flex:1}}>{zh?'仅保存在本机，不随行程分享或同步。':'On this device only. Excluded from sharing and sync.'}</T>
+      <T raw kind="small" style={{flex:1}}>{Platform.OS==='android'?(zh?'可随行程备份，不随旅伴同步或分享。':'Android may back up expenses. Sharing and team sync exclude them.'):
+        zh?'仅保存在本机，不随行程分享或同步。':'On this device only. Excluded from sharing and sync.'}</T>
     </View>
   </Sheet>;
 }

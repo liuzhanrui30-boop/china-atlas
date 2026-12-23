@@ -1,6 +1,6 @@
 import {GovernmentNote} from './GovernmentNote';
 import {useState} from 'react';
-import {Image,Pressable,StyleSheet,View} from 'react-native';
+import {Platform,Image,Pressable,StyleSheet,View} from 'react-native';
 import {formatDate,formatDayTitle,chinaDate} from './planner';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
@@ -240,7 +240,8 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
         </View>
       </Panel>;
     })}
-    {!!stays.length&&<T raw kind="small">{onAddress?(zh?'酒店地址只存在这台设备，分享和旅伴同步均不包含。':'Hotel addresses stay on this device and are excluded from shares, exports and team sync.'):
+    {!!stays.length&&<T raw kind="small">{onAddress?(Platform.OS==='android'?(zh?'酒店地址可随行程备份，不随行程分享、导出或旅伴同步。':'Android may back up hotel addresses. Sharing, exports and team sync exclude them.'):
+      zh?'酒店地址只存在这台设备，分享和旅伴同步均不包含。':'Hotel addresses stay on this device and are excluded from shares, exports and team sync.'):
       (zh?'将路线保存到行程后，可以添加酒店地址并离线出示给司机。':'Save this trip to add private hotel addresses and show them to drivers offline.')}</T>}
     {!requiresQuote&&stays.length>0&&<T raw kind="small">{zh?'均为住宿片区和估算。外部搜索会带上城市、日期和成人房间数。下单前请确认实际片区、客人证件、入住时间、税费及退改规则。':
       'Prices are estimates. External searches include the destination, dates, adults and rooms. Confirm the neighborhood, ID requirements, check-in, taxes and cancellation terms with the property.'}</T>}
@@ -305,7 +306,7 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
         </View>}
       </View>;
     })}
-    <T raw kind="small">{zh?'日期为建议检查时间，实际放票以官方为准。保存后，勾选仅保留在这台设备。':
+    <T raw kind="small">{zh?(Platform.OS==='android'?'日期为建议检查时间，实际放票以官方为准。勾选进度可随行程备份。':'日期为建议检查时间，实际放票以官方为准。保存后，勾选仅保留在这台设备。'):
        'These are reminders. Check ticket releases with the venue. Save to Trips to keep your progress on this device.'}</T>
   </Panel>;
 }

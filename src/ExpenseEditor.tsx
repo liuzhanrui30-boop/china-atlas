@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import {Pressable,TextInput,View} from 'react-native';
+import {Platform,Pressable,TextInput,View} from 'react-native';
 import {categories,expenseTitle,minorUnits,inputAmount,spendText,validateExpense,type Expense,type SpendingContext} from './spending';
 import {useLanguage} from './language';
 import {chinaDate,formatDate} from './planner';
@@ -143,6 +143,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
       placeholderTextColor={palette.muted} style={[common.input,{minWidth:0,width:'100%',backgroundColor:palette.paper,fontSize:16}]}/>
 
     {expense&&<Button mode="plain" icon="trash" onPress={()=>{warn('');open('remove')}}>{zh?'删除支出':'Delete expense'}</Button>}
-    <T raw kind="small">{zh?'仅保存在本机。不填写银行卡、收据号码或证件信息。':'On this device only. Leave out card numbers, receipt codes and personal IDs.'}</T>
+    <T raw kind="small">{Platform.OS==='android'?(zh?'可随行程备份。请勿填写银行卡、收据号码或证件信息。':'May be backed up with your trip. Leave out card numbers, receipt codes and personal IDs.'):
+      zh?'仅保存在本机。不填写银行卡、收据号码或证件信息。':'On this device only. Leave out card numbers, receipt codes and personal IDs.'}</T>
   </Sheet>;
 }

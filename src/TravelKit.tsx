@@ -5,7 +5,7 @@ import { Translator } from './Translator';
 import type { KnowGroup, KnowId } from './knowHowIndex';
 import { infoLink, supportURL, privacyURL } from './endpoints';
 import { useTranslate, useLanguage } from './language';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import { cities, places } from './catalog';
 import { photoCredits } from './cityPhotos';
 import { sightCredits } from './sightPhotos';
@@ -131,7 +131,8 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
   const support = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
   return <Sheet title="Privacy and credits" onClose={onClose}>
     <T kind="card">Privacy</T>
-    <T raw>{zh?'预订和支出仅保存在本机。行程、酒店地址和笔记默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。':'Reservations and expenses stay on this device. Trips, addresses and notes are local by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact.'}</T>
+    {Platform.OS==='android'?<T raw>{zh?'安卓系统可按设备设置备份或迁移已保存的行程，包括酒店地址、笔记、预订和支出。登录凭据、对话和客服回执不参与备份。恢复后请重新登录。清除本机记录不会删除云端账号或旧备份。':'Android may back up or transfer saved trips, including addresses, notes, reservations and expenses. Sign-in credentials, chats and support receipts are excluded. Sign in again after a restore. Clearing this device leaves your account and earlier backups intact.'}</T>:
+    <T raw>{zh?'预订和支出仅保存在本机。行程、酒店地址和笔记默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。':'Reservations and expenses stay on this device. Trips, addresses and notes are local by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact.'}</T>}
     <T raw>{zh?'在线翻译会发送所选文本。菜单与路牌照片只有单独确认后才发送压缩副本和目标语言至 DeepSeek。联网助手经确认后会把近期对话和行程草稿发送给 DeepSeek。天气、地图、照片搜索和酒店平台会读取本次查询所需的目的地、日期或人数。':'Online translation uses your selected text. Menu and sign translation sends a resized photo and your chosen language to DeepSeek with separate permission. With your permission the assistant sends recent messages and a draft to DeepSeek. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request.'}</T>
     <T raw>{zh?'DeepSeek 是外部人工智能服务。举报回答只会向客服提交该回答和原因。安卓应用使用系统选图器，不申请整个相册、麦克风或定位权限。':'DeepSeek is an external AI service. Reports send only the answer and reason to support. Android uses the system photo picker and requests no library, microphone or location access.'}</T>
     {!!support && <Button mode="plain" icon="help" onPress={() => openUrl('mailto:' + support)}>Contact support</Button>}

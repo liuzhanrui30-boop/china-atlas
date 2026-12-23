@@ -128,6 +128,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          {!regional&&<TimeChoice trip={trip} checked={timing} onChange={setTiming} disabled={busy}/>}
          {confirm==='push'&&<View style={{padding:12,gap:8,borderRadius:16,backgroundColor:palette.warningPale}}>
            <T raw>{state.code?t('Replace this team version with the route on this device? Companions keep their saved copies.','用这台设备的行程替换团队版？旅伴已保存到本机的副本会保留。'):
+             Platform.OS==='android'?t('Publish this route to the team? Reservations, addresses, notes and expenses are excluded.','要将这份行程共享给团队吗？不会共享预订、住址、备注或支出。'):
              t('Publish this route to the team? Your private reservations, addresses, notes and expenses stay on this device.','要将这份行程共享给团队吗？私人预订、住址、备注与支出保留在本机。')}</T>
            {remote?.days.some(day=>day.agent?.startTime)&&!timing&&<T raw kind="small" style={{color:palette.warning}}>{t('This replacement will remove shared start times.','此次替换会移除原先共享的游览时间。')}</T>}
            <Button mode="plain" onPress={()=>ask('')}>Cancel</Button>

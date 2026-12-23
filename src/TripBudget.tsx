@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import {Platform, TextInput, View } from 'react-native';
 import type { Trip } from './planner';
 import type { Place } from './catalog';
 import { useLanguage, useTranslate } from './language';
@@ -69,7 +69,8 @@ export function TripBudget({trip,catalog,onClose,onSave,spending}:Props){
           accessibilityLabel={t(label)} value={draft[field]} maxLength={7}
           onChangeText={value=>{if(/^\d{0,7}$/.test(value))change({...draft,[field]:value})}}/>
       </View>)}
-    <T raw kind="small">{zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数仅存本机，不随行程分享。':'Your amounts stay fixed when the group changes. Prices, room counts and discount counts stay on this device and are excluded from shared itineraries.'}</T>
+    <T raw kind="small">{Platform.OS==='android'?(zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数可随行程备份，不随行程分享。':'Your amounts stay fixed when the group changes. Android may back up prices, room counts and discount counts. Shared itineraries exclude them.'):
+      zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数仅存本机，不随行程分享。':'Your amounts stay fixed when the group changes. Prices, room counts and discount counts stay on this device and are excluded from shared itineraries.'}</T>
 
   </Sheet>
 }
