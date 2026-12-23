@@ -1,3 +1,4 @@
+import {GovernmentNote} from './GovernmentNote';
 import {useState} from 'react';
 import {Image,Pressable,StyleSheet,View} from 'react-native';
 import {formatDate,formatDayTitle,chinaDate} from './planner';
@@ -292,7 +293,7 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
         {open&&<View style={{paddingLeft:40,gap:4}}>
           <T raw style={{fontSize:15,lineHeight:22}}>{task.detail}</T>
           {!!task.url&&<Button mode="plain" style={{alignSelf:'flex-start'}} icon="external" onPress={()=>openUrl(task.url!)}>{task.label??'Local guide'}</Button>}
-          {task.id.startsWith('entry-')&&<Button mode="soft" icon="globe" onPress={()=>onHelp('visa')}>Visa & transit</Button>}
+          {task.id.startsWith('entry-')&&<><GovernmentNote/><Button mode="soft" icon="globe" onPress={()=>onHelp('visa')}>Visa & transit</Button></>}
           {task.id.startsWith('connect-')&&!['mo','hk','tw'].includes(plan.id)&&<View style={common.wrap}>
             <Button mode="soft" icon="wallet" onPress={()=>onHelp('Payments')}>Payments</Button>
             <Button mode="soft" icon="globe" onPress={()=>onHelp('Connectivity')}>Mobile data</Button>

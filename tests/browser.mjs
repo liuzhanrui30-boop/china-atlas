@@ -19,6 +19,7 @@ async function checkWidth(width,height){
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
     let signRequests=0;
+    const reports=[],deletions=[];
     let resumeStatus,failPhoto=true;
     const photoId='11111111-1111-4111-8111-111111111111';
     const gallery=settings.cloud+'/public/media';
@@ -28,6 +29,16 @@ async function checkWidth(width,height){
     // WebKit can intercept blob: URLs. Local file previews must stay inside the browser.
     await p.route(/^https?:\/\//,async route=>{
       const request=route.request(),url=new URL(request.url());
+      if(url.href===settings.cloud+'/api/support'||url.href===settings.cloud+'/api/sync'){
+        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
+        if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+        if(request.method()==='POST'&&url.pathname==='/api/support'&&request.postDataJSON()?.media===photoId){
+          reports.push(request.postDataJSON());return route.fulfill({headers,json:{receipt:'f'.repeat(64)}});
+        }
+        if(request.method()==='POST'&&url.pathname==='/api/sync'&&new URL(p.url()).pathname.includes('/delete-account/')){
+          deletions.push(request.postDataJSON());return route.fulfill({headers,json:{deleted:deletions.length>1}});
+        }
+      }
       if(url.href===settings.cloud+'/api/sign'){
         const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -142,7 +153,7 @@ async function checkWidth(width,height){
     await p.getByRole('textbox',{name:'Your trip preferences'}).fill('6 days in Yunnan for two adults');
     await click('Send');
     await control('Preview regional itinerary').waitFor();
-    await has('View plan');await shot('offline-draft');
+    await has('View plan');await control('Report this answer').waitFor();await shot('offline-draft');
     await click('Preview regional itinerary');
     await p.getByText(/2 travelers/).first().waitFor();
     await tab('Stays');
@@ -171,7 +182,7 @@ async function checkWidth(width,height){
       await has('Send photo to DeepSeek');
     };
     await choosePhoto();await click('Remove photo');await choosePhoto();assert.equal(signRequests,0);
-    await click('Send photo to DeepSeek');await has('Metro entrance');assert.equal(signRequests,1);
+    await click('Send photo to DeepSeek');await has('Metro entrance');await control('Report this answer').waitFor();assert.equal(signRequests,1);
     await click(/地铁入口/);await has('Show in Chinese');
     await p.getByRole('button',{name:'Close',exact:true}).last().click();
     await p.getByRole('button',{name:'Close',exact:true}).last().click();
@@ -187,9 +198,11 @@ async function checkWidth(width,height){
     await click('Close');await has('Entry requirements');await shot('prepare');
     await click(/^Entry requirements/);
     // The answer follows the passport and the way out, and each separate border keeps its own rules.
-    await has('Which passport will you use?');await p.getByLabel('Search countries').fill('united st');await click('United States');
+    await has('Which passport will you use?');
+    await has('China Atlas is not a government app');await has('Foreign Ministry · Visa exemptions');await has('Immigration · Transit rules');
+    await p.getByLabel('Search countries').fill('united st');await click('United States');
     await has('Apply for a visa before you travel');await tab('On to another place');await has('240-hour visa-free transit');await shot('entry');
-    await click('Macao');await has('Macao Public Security Police');
+    await click('Macao');await has('Macao Public Security Police');await has('China Atlas is not a government app');
     await click('Mainland China');await has('United States passport');await click('Close');
     await click(/^Practical guides/);await p.getByLabel('Search practical guides').fill('toilet');await click('Find and use a toilet');
     await has('Show this in Chinese');await shot('guide');await click('Close');
@@ -217,11 +230,31 @@ async function checkWidth(width,height){
     const refresh=p.getByText(/^(Refresh gallery|刷新相册)$/).first();
     failPhoto=true;await refresh.click();await retry.waitFor();
     failPhoto=false;await refresh.click();await waitImages(43);
+    await p.getByText('Remote test image',{exact:true}).click();
+    await click('举报此内容');await click('侵犯隐私');await click('提交举报');await has('举报已提交给客服。');
+    assert.deepEqual(reports,[{media:photoId,reason:'privacy'}]);
+    await p.getByRole('button',{name:'关闭',exact:true}).last().click();
+    await p.getByText('举报已提交给客服。',{exact:true}).waitFor({state:'detached'});
+    await waitImages(44);await click('屏蔽这位发布者');await waitImages(42);
+    await p.reload();await has('取消屏蔽所有发布者');await waitImages(42);
+    await click('取消屏蔽所有发布者');await waitImages(43);
     await go('city/beijing/');await click('美食');await has('大众点评');
     await click('给司机看');await has('请带我去北京市东城区前门大街附近，谢谢！');await click('关闭');
     await click('返回');await click('住宿推荐');await tab('舒适');await has('Novotel Beijing Peace');
     await tab('高端');await has('The Peninsula Beijing');
     await click('不限星级搜全城');await has('恢复推荐区域');await shot('stay');
+    for(const lang of ['','zh/']){
+      await p.goto(root+'privacy/'+lang);
+      await has(lang?'安卓应用':'Android');await has(lang?'举报和屏蔽':'Reports and blocked contributors');
+      await p.locator('footer a[href*="delete-account"]').click();
+      await has(lang?'删除 China Atlas 账号':'Delete your China Atlas account');
+      await p.locator('#account-code').fill('c'.repeat(64));
+      await p.getByRole('checkbox').check();await p.locator('#delete-account button').click();
+      await has(lang?'已删除账号及本人拥有的云路线。本机行程保留。':'Deletion could not be confirmed. Check your connection and try again.');
+      assert.equal(await p.locator('#account-code').inputValue(),'');
+      assert.equal(p.url(),root+'delete-account/'+lang);
+    }
+    assert.deepEqual(deletions,Array(2).fill({action:'delete',token:'c'.repeat(64)}));
     await runChecks([
       ...(width===390 ? [['Quiet pages',()=>checkQuietPages(p,go)]] : []),
       ['Page errors',()=>assert.deepEqual(failures,[])],

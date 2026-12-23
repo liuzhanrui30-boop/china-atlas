@@ -58,7 +58,9 @@ try {
         if (request.method() !== 'GET') return route.abort();
         const headers = {'Access-Control-Allow-Origin': '*'};
         if (url.href === config.cloud + '/api/plan/status') return route.fulfill({headers, json: {enabled: false}});
-        if (url.href === config.cloud + '/public/media') return route.fulfill({headers, json: []});
+        const gallery=config.cloud+'/public/media', id='11111111-1111-4111-8111-111111111111';
+        if (url.href === gallery) return route.fulfill({headers, json: [{id,kind:'photo',city:'Shanghai',author:'CC0',title:'Shanghai · 外滩'}]});
+        if (url.href === gallery+'/'+id) return route.fulfill({headers,path:resolve('assets/shanghai.jpg')});
         const path = localFile(url);
         return path ? route.fulfill({path}) : route.abort();
       });
@@ -195,6 +197,22 @@ try {
         }
         await page.goBack();await day.waitFor({state:'detached'});
       }
+      await go('');await press('Visa & entry','签证入境');
+      await shot('21-entry',label('China Atlas is not a government app','China Atlas 不是政府应用。'),true);
+      await press('Macao');await shot('22-border',label('Macao Public Security Police'),true);
+      await go('assistant/');
+      await page.getByText(zh?/^离线(向导)?$/:/^Offline( guides)?$/).first().waitFor();
+      await page.getByRole('textbox',{name:zh?'你的旅行需求':'Your trip preferences'}).fill(zh?'在中国旅行怎么支付？':'How can I pay in China?');
+      await press('Send','发送');
+      const report=page.getByRole('button',{name:zh?'举报此回答':'Report this answer',exact:true}).first();
+      await shot('23-answer',report,true);await report.click();
+      await shot('24-report',label('Send report','提交举报'),true);
+      await go('journals/');await click('Shanghai · 外滩');
+      await shot('25-media',label('Block this contributor','屏蔽这位发布者'),true);
+      for (const path of ['delete-account','privacy']) {
+        await page.goto(new URL(path+'/'+(zh?'zh/':''),root).href);
+        await shot('26-'+path,page.locator('h1'),true);
+      }
       console.log('Captured', prefix);
     } catch (error) {
       failures.push(prefix + ' ' + page.url() + ' ' + error.message);
@@ -213,4 +231,4 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + planShots.length + cityDays.length * 4) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + planShots.length + cityDays.length * 4 + 7) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

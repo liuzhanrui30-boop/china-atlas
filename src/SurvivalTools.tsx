@@ -1,7 +1,10 @@
+import {GovernmentNote} from './GovernmentNote';
+import {entrySources} from './entryCheck';
+import {useLanguage} from './language';
 import {entryRules} from './entryRules';
 import { useState } from 'react';
 import { sources } from './catalog';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useTranslate } from './language';
 import { canSpeakMandarin, speakMandarin } from './speech';
 import {CurrencyTool} from './CurrencyTool';
@@ -34,6 +37,7 @@ const appStack = [
 
 function AppStack({ openUrl }: Links) {
   return <>
+    <GovernmentNote/>
     {appStack.map(([familiar, local, detail]) => <Panel key={familiar}>
       <T kind="small">{familiar}</T><T kind="card">{local}</T><T>{detail}</T>
     </Panel>)}
@@ -43,10 +47,18 @@ function AppStack({ openUrl }: Links) {
 
 function VisaChecker({ openUrl, stay }: Links & { stay?: EntryStay }) {
   const [region, setRegion] = useState<string>('Mainland China');
+  const zh=useLanguage()==='zh';
   const rule = entryRules.find(item => item.name === region)!;
   return <>
+    <GovernmentNote/>
     <View style={common.wrap}>{entryRules.map(item => <Chip key={item.name} label={item.name} selected={region === item.name} onPress={() => setRegion(item.name)} />)}</View>
-    {region === 'Mainland China' ? <EntryChecker {...{ openUrl, stay }} /> : <>
+    {region === 'Mainland China' ? <>
+      <View style={common.wrap}>
+        <Button mode="plain" icon="external" onPress={()=>openUrl(entrySources.exemption)}>{zh?'外交部 · 免签政策':'Foreign Ministry · Visa exemptions'}</Button>
+        <Button mode="plain" icon="external" onPress={()=>openUrl(entrySources.transit)}>{zh?'国家移民管理局 · 过境':'Immigration · Transit rules'}</Button>
+      </View>
+      <EntryChecker {...{ openUrl, stay }} />
+    </> : <>
       <T>Each destination applies its own entry rules. Verify every crossing with the authorities.</T>
       <Panel>
         <T kind="card">Visit</T><T>{rule.visit}</T>
@@ -121,13 +133,15 @@ const scams = [
 ];
 
 function EmergencyTool({ onClose, openUrl, onCopy }: Links & Copy & { onClose: () => void }) {
+  const t=useTranslate();
   const [doctor, setDoctor] = useState(false);
   if (doctor) return <ChineseCard title="I need a doctor." text="我需要看医生。" pinyin="Wǒ xūyào kàn yīshēng." onClose={() => setDoctor(false)} onCopy={onCopy} />;
   return <Sheet title="Emergency Hub & Scam Prevention" onClose={onClose}>
+    <GovernmentNote/>
     <T kind="card">Mainland China</T>
     <View style={common.wrap}>{emergencyNumbers.map(([number, label]) => <Panel key={number} style={{ flexGrow: 1, flexBasis: '28%', minWidth: 96, gap: 4 }}>
       <T raw kind="heading" style={{ color: palette.accent }}>{number}</T><T kind="label">{label}</T>
-      <Button mode="plain" onPress={() => openUrl('tel:' + number)}>Call</Button>
+      <Button mode="plain" onPress={() => openUrl('tel:' + number)}>{Platform.OS==='android'?t('Call')+' '+number:'Call'}</Button>
     </Panel>)}</View>
     <T kind="card">Hong Kong and Macao</T>
     <Button icon="phone" mode="outline" onPress={() => openUrl('tel:999')}>Emergency services · 999</Button>

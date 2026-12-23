@@ -1,3 +1,4 @@
+import {GovernmentNote} from './GovernmentNote';
 import { ReadinessRing, ToolGlyph } from './TravelArt';
 import { sightPhoto } from './sightPhotos';
 import { TripExport } from './TripExport';
@@ -410,7 +411,7 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
                       <Button mode="soft" icon="download" onPress={()=>setExport(true)}>Take your trip offline</Button>
                       <Button mode="plain" onPress={onOffline}>{zh?'离线包':'Offline pack'}</Button>
                     </View>}
-                    {(task.id==='entry'||task.id.startsWith('entry-'))&&<Button mode="soft" icon="globe" onPress={()=>onSetup('visa')}>Entry requirements</Button>}
+                    {(task.id==='entry'||task.id.startsWith('entry-'))&&<><GovernmentNote/><Button mode="soft" icon="globe" onPress={()=>onSetup('visa')}>Entry requirements</Button></>}
                     {['alipay','data'].includes(task.id)&&<Button mode="soft" icon="phone" onPress={()=>onSetup('apps')}>Essential apps</Button>}
                     {!!taskGuide(task.id)&&<Button mode="soft" icon="book" onPress={()=>onKnow(taskGuide(task.id)!)}>{zh?'分步指南':'Step by step'}</Button>}
                     {task.url&&<Button mode="plain" icon="external" onPress={()=>openUrl(task.url!)}>{task.link??'Open guide'}</Button>}

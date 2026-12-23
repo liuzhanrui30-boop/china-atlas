@@ -1,3 +1,4 @@
+import {GovernmentNote} from './GovernmentNote';
 import {useState} from 'react';
 import {Pressable, TextInput, View} from 'react-native';
 import {knowHow, knowVerified, type Article} from './knowHow';
@@ -26,6 +27,7 @@ export function KnowHowSheet({initial, onClose, openUrl, onShow, onTool}: {
     const article = knowHow[row[0]];
     const paying = row[0] === 'pay-setup' || row[0] === 'internet';
     return <Sheet key={paying ? 'pay' : row[0]} title={zh ? row[4] : row[3]} onClose={onClose}>
+      {article.links?.some(([, ,url])=>url.includes('.gov.cn/'))&&<GovernmentNote/>}
       {paying && <SegmentedControl options={['Payments', 'Mobile data'] as const} value={row[0] === 'internet' ? 'Mobile data' : 'Payments'}
         onChange={value => open(value === 'Payments' ? 'pay-setup' : 'internet')}/>}
       <Panel style={{backgroundColor: palette.tint}}><T raw kind="card" style={{color: palette.deep}}>{article.answer[side]}</T></Panel>
