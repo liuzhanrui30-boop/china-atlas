@@ -3,7 +3,7 @@ import {estimateTrip} from './estimate';
 import {staysFor} from './overnights';
 import {buildTrip, templatePreferences, templates, type RouteTemplate, type Trip, type Preferences} from './planner';
 import ids from './routeIds.json';
-import {addedLocations} from './moreCities';
+import {addedLocations} from './moreCityGuides';
 
 type Cover=keyof typeof ids;
 type Copy=readonly [audience:string,duration:string,pitfall:string];
@@ -80,6 +80,78 @@ const notes:Record<Cover,Localized<Copy>>={
       'Ten days leaves breathing room in all three cities. Add an extra night in Shanghai for a nearby water town.',
       'Book only the visits that need a time slot. Keep one afternoon free after a long train, especially with children.'],
     zh:['初次来华，希望有时间逛街巷、慢慢吃午饭。','10 天给三座城市都留了余量。想去周边水乡可再给上海加一晚。','优先预约需要时段的景点。长途火车后留出半天休息，带孩子时尤其有用。']
+  },
+  'ls-potala':{
+    en:['For travelers who can give their bodies time to adapt to the height.',
+      'Eight days starts lower in Xining, then leaves slow first days in Lhasa. Add two nights for Everest Base Camp.',
+      'Foreign visitors to Tibet need a permit and a guide arranged by a licensed agency. Start at least a month ahead, before buying the train ticket.'],
+    zh:['适合愿意慢慢适应海拔的游客。',
+      '8 天先在海拔较低的西宁适应，到拉萨后头几天放慢。想去珠峰大本营，再加两晚。',
+      '外国游客进藏须由有资质的旅行社代办入藏函并安排导游。至少提前一个月办理，再买火车票。']
+  },
+  'km-stone-forest':{
+    en:['For a first Yunnan trip with short train rides.',
+      'Eight days gives a full day in each place and spare time by Erhai Lake. Fly into Kunming and out of Lijiang.',
+      'Lijiang is higher than Dali. Leave the snow mountain until your second day there and book the cableway early.'],
+    zh:['适合第一次去云南，火车路程都不长。',
+      '8 天在每地都有完整的一天，洱海边也有空闲。从昆明进、丽江出最省路。',
+      '丽江海拔比大理高，雪山留到第二天再去，索道票要早订。']
+  },
+  'dt-yungang':{
+    en:['For travelers who love old buildings more than big cities.',
+      'Nine days gives Datong two full days, one for the caves and one for the temple, and a full day inside Pingyao’s walls.',
+      'The Hanging Temple limits how many people climb it. Buy that ticket separately and early, and check the wind forecast.'],
+    zh:['适合比起大城市更爱古建筑的游客。',
+      '9 天可在大同玩两整天，分别看石窟和悬空寺，再给平遥古城留一整天。',
+      '悬空寺登临限制人数，需单独提前购票，并留意大风天气。']
+  },
+  'hs-mountain':{
+    en:['For walkers who also want to make something by hand.',
+      'Eight days keeps one full day for the mountain and one for the kilns. Swap them with the villages if cloud hides the peaks.',
+      'Trains stop at Huangshan North, more than an hour from the mountain gate. Check the last cableway down before you climb.'],
+    zh:['适合爱走路、也想亲手做点东西的游客。',
+      '8 天给黄山和景德镇各留了完整的一天。遇到云雾天，可与古村那天对调。',
+      '高铁停黄山北站，到景区还要一个多小时。上山前先查末班下山索道。']
+  },
+  'ly-longmen':{
+    en:['For history and martial arts with one short train ride.',
+      'Seven days gives Shaolin its own day. Without it, five or six days is enough.',
+      'Shaolin Temple is a long day out from Luoyang. Check the last coach back or agree a return price with a driver first.'],
+    zh:['适合喜欢历史和武术，全程只坐一趟短途高铁。',
+      '7 天给少林寺单独留了一天。不去少林的话，五六天就够。',
+      '少林寺离洛阳较远，要用一整天。先查末班回程车，或与司机谈好往返价格。']
+  },
+  'gy-huangguoshu':{
+    en:['For summer travelers who want cool air and one hotel.',
+      'Five days covers the waterfall and a Miao village as day trips. Sleep one night in the village if you can.',
+      'Both big sights are long day trips. Leave Guiyang early and pack a rain jacket for the spray.'],
+    zh:['适合夏天想避暑、只住一家酒店的游客。',
+      '5 天可一日往返瀑布和苗寨。时间允许就在寨子里住一晚。',
+      '两处都是较远的一日游，要早出发，瀑布边水雾大，带雨衣。']
+  },
+  'sy-bay':{
+    en:['For winter sun, families and a slow end to a longer trip.',
+      'Five days leaves two easy beach days. Four is enough if you skip the island.',
+      'Swim only where lifeguards are on duty and check typhoon warnings from July to October. Ask for the price per 500 g before ordering seafood.'],
+    zh:['适合冬天避寒、带孩子，或给长途旅行收尾。',
+      '5 天能留出两天悠闲海滩。不上岛的话 4 天也够。',
+      '只在有救生员的海滩下水，7 月到 10 月留意台风预警。点海鲜前先问清每斤价格。']
+  },
+  'mo-senado':{
+    en:['For a short city break where English is widely used.',
+      'Six days is comfortable, with a full day in Macao. Start here before the mainland if you want an easy landing.',
+      'Each place checks passports separately. Entering the mainland afterwards is a new entry, so check that your visa or visa-free stay allows it.'],
+    zh:['适合英语通行的短途城市游。',
+      '6 天很从容，澳门也有完整的一天。想轻松入门，可以先来这里再去内地。',
+      '两地分别查验护照。之后进入内地算一次新的入境，请先确认签证或免签条件允许。']
+  },
+  'kg-old-city':{
+    en:['For travelers who have seen the big cities and want bazaars and mountains.',
+      'Eight days fits Kashgar’s Sunday livestock market and one long day on the Karakoram road.',
+      'Fly between the two cities. Carry your passport everywhere for checkpoints, and arrange the border permit for the Karakoram road through your hotel or agency.'],
+    zh:['适合去过大城市、想看巴扎和雪山的游客。',
+      '8 天能赶上喀什周日的牲畜市场，再走一天帕米尔公路。',
+      '两城之间建议坐飞机。随身带护照过检查站，去帕米尔高原的边防证请酒店或旅行社代办。']
   }
 };
 

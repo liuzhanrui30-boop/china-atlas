@@ -39,15 +39,15 @@ const fieldTools={
  emergency:{urgent:true,icon:'alert',title:'Emergency and safety'}
 } as const;
 const prepTools={
- Arrival:{icon:'plane'},Payments:{icon:'wallet'},
- Transport:{icon:'train'}
+ 'arrival-card':{icon:'plane',title:'Arrival'},'pay-setup':{icon:'wallet',title:'Payments & SIM'},
+ move:{icon:'train',title:'Trains and local transport'},leave:{icon:'trip',title:'Going home'}
 } as const;
 import {TransportFinder} from './TransportFinder';
 import {PocketCard} from './PocketCard';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ToolGlyph, TravelSymbol, type ToolArt } from './TravelArt';
 import { Translator } from './Translator';
-import type { GuideTopic } from './FieldGuide';
+import type { KnowGroup, KnowId } from './knowHowIndex';
 import { infoLink, supportURL, privacyURL } from './endpoints';
 import { useTranslate, useLanguage } from './language';
 import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
@@ -63,7 +63,7 @@ import { Button, common, Icon, palette, Sheet, T } from './ui';
 export function TravelKit({ onSearch,onShow,hotel,regionalShelf,onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
   onShow:(en:string,cn:string,pinyin?:string)=>void; hotel?:string;regionalShelf?:ReactNode;
   onSearch:()=>void;onRescue: () => void; onGallery:()=>void; onOffline:()=>void;
-  onPhrases: () => void; openUrl: (url: string) => void; onAbout: () => void; onRefresh: () => void; version: string; updating: boolean; available: boolean; onGuide: (topic: GuideTopic) => void;
+  onPhrases: () => void; openUrl: (url: string) => void; onAbout: () => void; onRefresh: () => void; version: string; updating: boolean; available: boolean; onGuide: (topic?: KnowId | KnowGroup) => void;
   onTool: (tool: SurvivalTool) => void;
 }) {
   const language=useLanguage();
@@ -71,19 +71,20 @@ export function TravelKit({ onSearch,onShow,hotel,regionalShelf,onGallery, onOff
   const [stations,lookup]=useState(false);
   const {width}=useWindowDimensions(),wide=width>=945;
   const tool=(id:keyof typeof fieldTools)=>{const item=fieldTools[id];return <ListRow key={id} title={item.title} leading={<ToolGlyph {...item}/>} onPress={()=>onTool(id)}/>};
-  const guide=(topic:keyof typeof prepTools)=><ListRow key={topic} title={topic==='Payments'?'Payments & SIM':topic==='Transport'?'Trains and local transport':topic} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>;
+  const guide=(topic:keyof typeof prepTools)=><ListRow key={topic} title={prepTools[topic].title} subtitle={topic==='leave'?'Tax refund and your last day':undefined} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>;
   const groups:[string,ReactNode][]=[
     [zh?'交通出行':'Get around',<GroupedList>
       <ListRow title={zh?'车站与机场':'Stations & airports'} leading={<ToolGlyph icon="pin"/>} onPress={()=>lookup(true)}/>
-      {guide('Transport')}
+      {guide('move')}
     </GroupedList>],
-    [zh?'支付与饮食':'Pay and eat',<GroupedList>{tool('currency')}{guide('Payments')}{tool('dietary')}</GroupedList>],
+    [zh?'支付与饮食':'Pay and eat',<GroupedList>{tool('currency')}{guide('pay-setup')}{tool('dietary')}</GroupedList>],
     [zh?'行前准备':'Before you go',<View style={{gap:12}}>
       {regionalShelf}
       <GroupedList>
         <ListRow title="Entry requirements" subtitle="Visa & transit" leading={<ToolGlyph icon="globe"/>} onPress={()=>onTool('visa')}/>
         <ListRow title="Essential apps" subtitle="Get set up" leading={<ToolGlyph icon="phone"/>} onPress={()=>onTool('apps')}/>
-        {guide('Arrival')}
+        {guide('arrival-card')}
+        {guide('leave')}
       </GroupedList>
     </View>],
     [zh?'安全与离线':'Safety and offline',<GroupedList>
@@ -106,6 +107,9 @@ export function TravelKit({ onSearch,onShow,hotel,regionalShelf,onGallery, onOff
       <Shortcut title="Translation" hint="Offline phrases" kind="language" onPress={onPhrases}/>
       <Shortcut title="Travel help" hint="Quick fixes" kind="help" onPress={onRescue}/>
     </View>
+    <GroupedList>
+      <ListRow title="Practical guides" subtitle="Toilets, tipping, taxis, hotels, tap water and more" leading={<ToolGlyph icon="book"/>} onPress={()=>onGuide()}/>
+    </GroupedList>
     <View style={wide?{flexDirection:'row',flexWrap:'wrap',columnGap:20,rowGap:20}:{gap:20}}>
       {groups.map(([title,body])=><View key={title} {...mark('reveal')} style={[{gap:8},wide&&{flexGrow:1,flexBasis:'45%'}]}>
         <T raw kind="heading" style={{paddingLeft:4}}>{title}</T>{body}

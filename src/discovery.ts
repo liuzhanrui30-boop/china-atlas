@@ -1,16 +1,11 @@
-import { cities, cityIds, type CityId, type Place } from './catalog';
-import { normalize, sightAliases } from './sightNames';
+import { cities, cityIds, type Place } from './catalog';
+import { cityNicknames, normalize, sightAliases } from './sightNames';
 export { normalize } from './sightNames';
 import { toChinese } from './language';
 import { phrases, type Phrase } from './phrases';
 
-const nicknames: Partial<Record<CityId, string[]>> = {
-  beijing: ['peking'], guangzhou: ['canton'], hongkong: ['hk', 'hksar'],
-  chongqing: ['chungking'], xiamen: ['amoy'], nanjing: ['nanking'], urumqi: ['wulumuqi', 'urumchi'],
-  macao: ['macau'], kashgar: ['kashi'], huangshan: ['yellowmountain'], hohhot: ['huhehaote'], lhasa: ['tibet'],
-};
 const cityKeys = cityIds.map(id => ({ city: cities[id],
-  keys: [cities[id].name, cities[id].chinese, id, ...nicknames[id] ?? []].map(normalize) }));
+  keys: [cities[id].name, cities[id].chinese, id, ...cityNicknames[id] ?? []].map(normalize) }));
 const cards: { group: string; card: Phrase }[] = Object.entries(phrases).flatMap(([group, items]) =>
   items.map(card => ({ group, card })));
 const dishes = cityIds.flatMap(city => (cities[city].dishes ?? []).map(dish => ({ city, dish })));

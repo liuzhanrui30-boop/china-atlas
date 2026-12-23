@@ -1,4 +1,5 @@
 import { cities, type CityId, type Place } from './catalog';
+import { ownBorder } from './catalogTypes';
 import { staysFor } from './overnights';
 import { type Trip, type Rail, type Preferences } from './planner';
 import { corridorHours, flightOnly } from './rail';
@@ -146,7 +147,7 @@ export function estimateTrip(trip:Trip,catalog:Place[],opts:{
     ...(fixed('tickets')?[]:missingSights.map(p=>p.name)),
   ];
   return {people,adults,children,seniors,saving,cars,cabShare,taxi,transit,shared,personal,budget,nights,rooms,hotel,intercity,tickets,food,local,other,total,perPerson:shareOf(total,people),
-    unpriced,preliminary:unpriced.length>0,usesHK:trip.days.some(day=>day.city==='hongkong'),
+    unpriced,preliminary:unpriced.length>0,foreign:[...new Set(trip.days.map(day=>day.city).filter(ownBorder))],
     raw:{lodging,intercity:fare,tickets:admission}};
 }
 export type TripEstimate=ReturnType<typeof estimateTrip>;

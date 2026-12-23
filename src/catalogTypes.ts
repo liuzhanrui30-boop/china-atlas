@@ -15,6 +15,7 @@ export const cityIds = [
 export type CityId = typeof cityIds[number];
 // These run their own border checks, so a mainland stay ends there.
 const separateBorders = new Set(['hongkong', 'macao', 'taipei']);
+export const cityCurrency = (city: string) => city === 'hongkong' ? 'HKD' : city === 'macao' ? 'MOP' : city === 'taipei' ? 'TWD' : 'CNY';
 export const ownBorder = (city: string) => separateBorders.has(city);
 export type Interest = 'History' | 'Food' | 'Nature' | 'Modern city';
 export type Dish = {

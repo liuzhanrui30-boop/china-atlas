@@ -1,6 +1,6 @@
 ﻿import type { CityId } from './catalog';
 import { cityPoint } from './mapCities';
-import { addedStations } from './moreCities';
+import {addedStations} from './moreCityGuides';
 
 export type Rail = { from: CityId; to: CityId; leaving: string; arriving: string; estimate: string; long: boolean; compareFlights?: boolean; ferry?: boolean };
 const stations: Record<CityId, string> = {

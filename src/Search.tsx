@@ -4,14 +4,16 @@ import { cities, type Place } from './catalog';
 import { corrections, normalize, searchAtlas, suggestedTools, type Shortcut } from './discovery';
 import type { Favorites } from './favorites';
 import { toChinese, useLanguage, useTranslate } from './language';
+import { findKnowHow, type KnowId } from './knowHowIndex';
+import { topicGuide } from './topicGuide';
 import { regionHit, regionIdeas } from './regional';
 import { regions } from './regions';
 import { SightArt } from './SightArt';
-import { Button, common, GroupedList, Icon, IconButton, ListRow, palette, Panel, Sheet, T } from './ui';
+import { Button, common, GroupedList, Icon, IconButton, ListRow, palette, Panel, Sheet, T, type IconName } from './ui';
 
-export function Destinations({ initial,onQuery,onShortcut, onAsk, onFocus, onRegion, onCity, onClose, catalog, favorites, onPlace, onShow }: {
+export function Destinations({ initial,onQuery,onShortcut,onGuide, onAsk, onFocus, onRegion, onCity, onClose, catalog, favorites, onPlace, onShow }: {
   initial:string; onQuery:(value:string)=>void;
-  onShortcut:(topic:Shortcut)=>void; onAsk:(value:string)=>void; onFocus:(id:string,index:number)=>void;
+  onShortcut:(topic:Shortcut)=>void; onGuide:(id:KnowId)=>void; onAsk:(value:string)=>void; onFocus:(id:string,index:number)=>void;
   catalog: Place[]; favorites: Favorites; onPlace: (place: Place) => void;
   onShow: (english: string, chinese: string, pinyin: string) => void;
   onRegion: (id: string) => void; onCity: (name: string) => void; onClose: () => void;
@@ -23,7 +25,9 @@ export function Destinations({ initial,onQuery,onShortcut, onAsk, onFocus, onReg
   const [limit,more]=useState(8);
   const change=(value:string)=>{setQuery(value);onQuery(value);more(8)};
   const results=searchAtlas(query,catalog),{city}=results;
-  const tools=suggestedTools(query);
+  const guides=findKnowHow(query,3);
+  // The same subject should not appear as both a tool and a guide.
+  const tools=suggestedTools(query).filter(tool=>!(guides.length&&Object.hasOwn(topicGuide,tool.topic)));
   const places=results.places.slice(0,limit),food=results.food.slice(0,limit),phrases=results.phrases.slice(0,limit);
   const match = normalize(query);
   const found = regions.flatMap(region => {
@@ -31,7 +35,7 @@ export function Destinations({ initial,onQuery,onShortcut, onAsk, onFocus, onReg
     const results = regionMatch ? region.cities : region.cities.filter(name => [name, toChinese(name)].some(value => normalize(value).includes(match)));
     return results.length ? [{ region, results }] : [];
   });
-  const empty=!!match&&!city&&!found.length&&!places.length&&!food.length&&!phrases.length&&!tools.length;
+  const empty=!!match&&!city&&!found.length&&!places.length&&!food.length&&!phrases.length&&!tools.length&&!guides.length;
   const guesses=empty?corrections(query,catalog,regions.flatMap(r=>[r.name,...r.cities])):[];
   const total=Math.max(places.length&&results.places.length,food.length&&results.food.length,phrases.length&&results.phrases.length,match&&!city?found.length:0);
   return <Sheet title="Search China" detail="Regions, cities, sights, dishes and phrases" onClose={onClose}>
@@ -41,6 +45,7 @@ export function Destinations({ initial,onQuery,onShortcut, onAsk, onFocus, onReg
       {!!query&&<IconButton round name="close" label="Clear search" onPress={()=>change('')}/>}
     </View>
     {!!tools.length&&<GroupedList>{tools.map(tool=><ListRow key={tool.topic} title={tool.label} subtitle="Toolkit" icon={tool.icon} onPress={()=>onShortcut(tool.topic)} />)}</GroupedList>}
+    {!!guides.length&&<GroupedList>{guides.map(guide=><ListRow key={guide.id} title={guide.title[language==='zh'?1:0]} subtitle="Practical guides" icon={guide.icon as IconName} onPress={()=>onGuide(guide.id)}/>)}</GroupedList>}
     {!match && <SavedList {...{ favorites, catalog, onCity, onPlace }} />}
     {!!city && <GroupedList><ListRow title={city.name} subtitle="Open city guide" icon="map" onPress={() => onCity(city.id)} />
       {regions.filter(r=>r.cities.includes(city.name)).map(r=><ListRow key={r.id} title={(language==='zh'?'地区路线 · ':'Regional plan · ')+(language==='zh'?r.chinese:r.name)} icon="calendar" onPress={()=>onRegion(r.id)}/>)}</GroupedList>}
@@ -49,7 +54,7 @@ export function Destinations({ initial,onQuery,onShortcut, onAsk, onFocus, onReg
       <Button icon="spark" onPress={()=>onAsk(query.trim())}>Ask the trip assistant</Button>
       <T kind="small">Review your question before sending.</T>
     </>}
-    {!match && <View style={common.wrap}>{['Forbidden City', 'Pandas', 'Great Wall', 'Taxi', 'Alipay', 'eSIM'].map(label =>
+    {!match && <View style={common.wrap}>{['Forbidden City', 'Pandas', 'Great Wall', 'Taxi', 'Alipay', 'Toilet', 'Tax refund'].map(label =>
       <Button key={label} mode="soft" onPress={() => change(label)}>{label}</Button>)}</View>}
     {!!places.length && <><T kind="heading">Places</T><GroupedList>{places.map(place =>
       <ListRow key={place.id} title={place.name} subtitle={cities[place.city].name} leading={<SightArt place={place} />} onPress={() => onPlace(place)} />)}</GroupedList></>}

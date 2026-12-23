@@ -92,9 +92,9 @@ test('34 regional guides include seasonal advice, highlights and representative 
   }
 });
 
-test('all 12 templates produce valid trips, preserve their selections and have Chinese titles', () => {
-  assert.equal(templates.length, 12);
-  assert.equal(new Set(templates.map(template => template.name)).size, 12);
+test('all 21 templates produce valid trips, preserve their selections and have Chinese titles', () => {
+  assert.equal(templates.length, 21);
+  assert.equal(new Set(templates.map(template => template.name)).size, 21);
   assert.ok(templates.some(template => template.roundTrip));
   const dictionary: Record<string, string> = chinese;
   assert.equal(dictionary.Trains, '火车');

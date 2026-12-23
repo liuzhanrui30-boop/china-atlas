@@ -3,13 +3,14 @@ import {OnPhoto} from './ui';
 import {Converted,MoneyDisplay} from './MoneyDisplay';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, TextInput, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { cities, cityIds, type Place } from './catalog';
+import { cities, cityIds, type CityId, type Place } from './catalog';
 import {routeCover} from './routeCover';
 import { routeSummary } from './compare';
 import { useLanguage, useTranslate } from './language';
 import {rangeCny} from './estimate';
 import {clearFilter,matchesRoute,type RouteFilter} from './routeFilter';
 import {guideCopy,previewRoute,routeId} from './routeGuide';
+import { CityChoices } from './CityChoices';
 import { budgets, routeCategories, templatePreferences, templates, type RouteTemplate } from './planner';
 import { Button, Chip, common, depth, Icon, IconButton, palette, Panel, PhotoShade, radius, SegmentedControl, Sheet, T } from './ui';
 import {RegionalBrowser,initialRegionFilter,regionOptions,type RegionFilter} from './RegionalBrowser';
@@ -139,6 +140,8 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
 }
 
 export type RouteBrowserState={filter:RouteFilter;pair:RouteTemplate[];start:string;regional?:boolean;area?:RegionFilter};
+const routeCities:readonly CityId[]=cityIds.filter(id=>templates.some(route=>route.cities.includes(id)));
+
 export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialCity,compareTo,onGuide,saved,onFavorite,cache,remember}:{
   onFind:()=>void;onOpenRegion:(id:RegionId,preview?:RegionalPreferences)=>void;
   initialCity?:string; compareTo?:number; catalog:Place[]; compact:boolean; onBack:()=>void; onSelect:SelectRoute;
@@ -212,9 +215,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
         <Chip key={value} label={value?'≤ ¥'+value.toLocaleString('en-US'):'All'} selected={limit===value} onPress={()=>change({limit:value})}/>)}</View>
       <T raw kind="small">{zh?'按舒适档单人独住的估算上限筛选。设定上限时排除有缺项的路线。':'Uses the upper estimate for a solo Comfort trip. A cap hides routes with missing prices.'}</T>
       <T kind="card">Include a city</T>
-      <View style={common.wrap}>
-        {cityIds.map(id=><Chip key={id} label={cities[id].name} selected={city===id} onPress={()=>change({city:city===id?undefined:id})}/>)}
-      </View>
+      <CityChoices ids={routeCities} isSelected={id=>city===id} onToggle={id=>change({city:city===id?undefined:id})}/>
       <View style={common.wrap}><Button mode="outline" onPress={reset}>Clear filters</Button>
         <Button onPress={()=>toggleFilters(false)}>{zh?'查看 '+options.length+' 条路线':'Show '+options.length+' routes'}</Button></View>
     </Sheet>}

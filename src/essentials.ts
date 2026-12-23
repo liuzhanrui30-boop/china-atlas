@@ -1,5 +1,6 @@
 import { sources } from './catalog';
 
+export type GuideTopic = keyof typeof guides;
 export const guides = {Payments:{title:['Pay at a shop','在店内付款'],steps:[
       ['Before departure, install Alipay or WeChat, add your phone number and link an eligible international bank card. Complete any identity check inside the official app.','出发前安装支付宝或微信，填写手机号，绑定支持的国际银行卡，并在官方应用内按提示完成身份验证。'],
       ['Ask whether to scan the merchant’s code or show your payment code. Verify the merchant name, amount in RMB and any fees before confirming.','先问商户是扫店内二维码还是出示付款码。确认商户名称、人民币金额及费用后再付款。'],

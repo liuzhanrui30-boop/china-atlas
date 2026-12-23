@@ -1,4 +1,4 @@
-import { places, type Place } from './catalog';
+import { places, type CityId, type Place } from './catalog';
 
 export const normalize = (value: string) => value.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f’'\s_.-]/g, '');
@@ -72,3 +72,10 @@ export function splitRequests(text: string) {
     value => { negative.push(value); return ' '; });
   return { positive, negative };
 }
+
+/** Other names people type for a city, already normalized. */
+export const cityNicknames: Partial<Record<CityId, string[]>> = {
+  beijing: ['peking'], guangzhou: ['canton'], hongkong: ['hk', 'hksar'],
+  chongqing: ['chungking'], xiamen: ['amoy'], nanjing: ['nanking'], urumqi: ['wulumuqi', 'urumchi'],
+  macao: ['macau'], kashgar: ['kashi'], huangshan: ['yellowmountain'], hohhot: ['huhehaote'], lhasa: ['tibet'],
+};

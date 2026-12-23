@@ -5,7 +5,7 @@ import { cityPhotos } from './cityPhotos';
 import { images } from './regionMedia';
 import { regionIdeas } from './regional';
 import { fieldNotes } from './fieldNotes';
-import { addedHubs } from './moreCities';
+import {addedHubs} from './moreCityGuides';
 import { SightArt } from './SightArt';
 import { toChinese, useLanguage, useTranslate } from './language';
 import { interests, templates } from './planner';

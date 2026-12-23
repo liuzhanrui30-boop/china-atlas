@@ -78,6 +78,7 @@ export function countryInText(text: string) {
 export type TransitArea = 'yes' | 'no' | 'separate';
 const outsideTransit = new Set(['dunhuang', 'urumqi', 'pingyao', 'lhasa', 'kashgar', 'hohhot', 'yinchuan', 'xining', 'yanji']);
 export { ownBorder };
+export { mainlandStays } from './mainland';
 export const transitArea = (city: string): TransitArea => ownBorder(city) ? 'separate' : outsideTransit.has(city) ? 'no' : 'yes';
 export const regionTransit: Record<string, Pair | 'yes' | 'no' | 'separate'> = {
   ...Object.fromEntries('ah bj cq fj gd gz hi he ha hb hn js ln sn sd sh tj zj'.split(' ').map(id => [id, 'yes' as const])),
@@ -90,21 +91,6 @@ export const regionTransit: Record<string, Pair | 'yes' | 'no' | 'separate'> = {
   sc: ['Chengdu, Leshan and nine other cities are covered in Sichuan. Jiuzhaigou is outside.', '四川的成都、乐山等 11 市在范围内，九寨沟不在。'],
   yn: ['Kunming, Dali, Lijiang, Xishuangbanna and five other prefectures are covered in Yunnan. Shangri-La is outside.', '云南的昆明、大理、丽江、西双版纳等 9 个州市在范围内，香格里拉不在。'],
 };
-
-// Consecutive days inside the mainland. Hong Kong, Macao and Taiwan each end a stay.
-export function mainlandStays(days: readonly {date: string; city: CityId | string}[]) {
-  const stays: {start: string; end: string; days: number; cities: string[]}[] = [];
-  let open = false;
-  for (const day of days) {
-    if (ownBorder(day.city)) { open = false; continue; }
-    if (!open) stays.push({start: day.date, end: day.date, days: 0, cities: []});
-    open = true;
-    const stay = stays.at(-1)!;
-    stay.end = day.date; stay.days++;
-    if (!stay.cities.includes(day.city)) stay.cities.push(day.city);
-  }
-  return stays;
-}
 
 export type EntryKind = 'exempt' | 'mutual' | 'transit' | 'hainan' | 'visa' | 'permit';
 export type EntryRoute = {kind: EntryKind; title: Pair; ok: boolean; detail: Pair; problems: Pair[]; url: string};

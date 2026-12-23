@@ -1,5 +1,5 @@
 import type { CityId } from './catalogTypes';
-import { addedNotes } from './moreCities';
+import {addedNotes} from './moreCityGuides';
 
 export const fieldNotes = {
   beijing: {

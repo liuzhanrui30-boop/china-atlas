@@ -27,6 +27,7 @@ import { ActionSheet, Bleed, CheckMark, depth, OnPhoto, Rolling, GroupedList, Li
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { cities, type CityId, type Place } from './catalog';
 import {useChinaDate} from './useChinaDate';
+import type {KnowId} from './knowHowIndex';
 import { availableStopsForDay, formatDate, formatDayTitle, replacements, tripRoute, type Day, type TaskStage, type Trip } from './planner';
 import { useLanguage, useTranslate } from './language';
 import { Button, Chip, common, Icon, IconButton, palette, Panel, Sheet, T, type IconName } from './ui';
@@ -130,7 +131,9 @@ import type {SpendingContext} from './spending';
 import {TripBudget} from './TripBudget';
 import {daysBetween,tripRange} from './dates';
 import { destination } from './visit';
-export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spending,canSwitch,onSearch,onRecent,onRoutes,onOffline,onSetup,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+const taskGuide = (id: string): KnowId | undefined => id === 'alipay' ? 'pay-setup' : id === 'data' ? 'internet' : id.startsWith('holiday-') ? 'seasons' : id === 'permit-tibet' ? 'altitude' : undefined;
+
+export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spending,canSwitch,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow,onAssistant, savedCity, favoriteCount, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   initialDay?:number;spending?:SpendingContext;regionalShelf?:React.ReactNode;liveRegion?:LiveRegion;reservations?:BookingContext;canSwitch?:boolean;
   onAssistant:()=>void; savedCity?:CityId; favoriteCount:number;
   updateBudget:(trip:Trip)=>void;
@@ -145,7 +148,7 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
   onTab: (tab: TripTab) => void; onEdit: () => void; onPlan: () => void;
   onPlace: (place: Place) => void; onSwap: (day: number, id: string) => void; onToggle: (id: string) => void;
   onPhrases: () => void; openUrl: (url: string) => void;
-  onSearch:()=>void;onRecent:()=>void;onRoutes:()=>void;onOffline:()=>void;onSetup:(id:'visa'|'apps')=>void;
+  onSearch:()=>void;onRecent:()=>void;onRoutes:()=>void;onOffline:()=>void;onSetup:(id:'visa'|'apps')=>void;onKnow:(id:KnowId)=>void;
   onShare: () => void; onHelp?: () => void;
 } & DayEditProps) {
   const [selected, setSelected] = useState<number|undefined>(initialDay);
@@ -410,8 +413,9 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
                       <Button mode="soft" icon="download" onPress={()=>setExport(true)}>Take your trip offline</Button>
                       <Button mode="plain" onPress={onOffline}>{zh?'离线包':'Offline pack'}</Button>
                     </View>}
-                    {task.id==='entry'&&<Button mode="soft" icon="globe" onPress={()=>onSetup('visa')}>Entry requirements</Button>}
+                    {(task.id==='entry'||task.id.startsWith('entry-'))&&<Button mode="soft" icon="globe" onPress={()=>onSetup('visa')}>Entry requirements</Button>}
                     {['alipay','data'].includes(task.id)&&<Button mode="soft" icon="phone" onPress={()=>onSetup('apps')}>Essential apps</Button>}
+                    {!!taskGuide(task.id)&&<Button mode="soft" icon="book" onPress={()=>onKnow(taskGuide(task.id)!)}>{zh?'分步指南':'Step by step'}</Button>}
                     {task.url&&<Button mode="plain" icon="external" onPress={()=>openUrl(task.url!)}>{task.link??'Open guide'}</Button>}
                   </>}
                 {base&&<Button mode="soft" icon="bed" onPress={()=>{setSelected(base.first);onTab('today');}}>Hotel address</Button>}

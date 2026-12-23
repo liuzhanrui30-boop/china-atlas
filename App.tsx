@@ -21,7 +21,12 @@ import { LanguageContext, toChinese,type Language } from './src/language';
 import type {SpendingContext,SpendBook} from './src/spending';
 import {regionEstimate} from './src/regionBudget';
 import {estimateTrip,partyBreakdown} from './src/estimate';
-import type { GuideTopic } from './src/FieldGuide';
+import type { KnowGroup, KnowId } from './src/knowHowIndex';
+import { topicGuide } from './src/topicGuide';
+import { cityCurrency } from './src/catalogTypes';
+import { mainlandStays } from './src/mainland';
+import type { EntryStay } from './src/EntryChecker';
+import { passportKey } from './src/passportKey';
 import { read, write, removeKeys } from './src/storage';
 import {forgetSync,restoreAccount,useAccount} from './src/account';
 import { SheetNotice } from './src/ui';
@@ -89,7 +94,7 @@ const RouteFinderSheet = lazyPage(() => import('./src/RouteFinderSheet').then(fi
 const RecentPages = lazyPage(() => import('./src/LibraryViews').then(file => file.RecentPages), true);
 const SavedRoutes = lazyPage(() => import('./src/LibraryViews').then(file => file.SavedRoutes), true);
 const LinkSheet = lazyPage(() => import('./src/LinkSheet').then(file => file.LinkSheet), true);
-const FieldGuide = lazyPage(() => import('./src/FieldGuide').then(file => file.FieldGuide), true);
+const KnowHowSheet = lazyPage(() => import('./src/KnowHow').then(file => file.KnowHowSheet), true);
 const SurvivalSheet = lazyPage(() => import('./src/SurvivalTools').then(file => file.SurvivalSheet), true);
 const early = [TripViews, AIPlanner, TravelKit, CityPage, RegionPage, RegionalJourney, RouteGuidePage, RoutesPage, PlacePage, Destinations, Phrasebook];
 
@@ -117,7 +122,7 @@ type Dialog =
   | { type: 'search' | 'phrases' | 'credits' | 'favorites' | 'recent' | 'routeShare' }
   | { type: 'feedback' | 'share' | 'deleteTrip' }
   | { type: 'planning'; draft?: Trip }
-  | { type: 'guide'; topic: GuideTopic }
+  | { type: 'guide'; topic?: KnowId | KnowGroup }
   | { type: 'addPlace'; place: Place }
   | { type: 'phrase'; english: string; chinese: string; pinyin?: string }
   | { type: 'addStop' | 'addNote'; day: number }
@@ -512,7 +517,7 @@ function Atlas() {
       const estimate=estimateTrip(trip,catalog);
       return {people:estimate.people,book:activeTrip.spending??{entries:[]},currency:'CNY',
         estimate:estimate.preliminary?undefined:estimate.total,
-        days:reservations.days.map((d,i)=>({date:d.date,name:d.name,local:trip.days[i]?.city==='hongkong'?'HKD':'CNY'})),
+        days:reservations.days.map((d,i)=>({date:d.date,name:d.name,local:cityCurrency(trip.days[i]?.city??'')})),
         commit:next=>updateTrips(updateSpending(trips,activeTrip.id,next),'',true)};
     }
     if(activeRegion){
@@ -528,6 +533,16 @@ function Atlas() {
     record:activeRegion,index:todayIndex,mark:(visits:string[])=>changeLocalRegion({visits}),
     openDay:(date?:string)=>goto({name:'journey',id:activeRegion.plan.id},undefined,false,undefined,undefined,{tab:'Days',date}),
   }:undefined;
+  // The entry checker starts from the trip in hand: how long, which places and how many separate mainland stays.
+  function entryStay():EntryStay|undefined{
+    if(activeTrip){
+      const days=activeTrip.trip.days,stays=mainlandStays(days);
+      if(stays.length)return {start:stays[0]!.start,days:Math.max(...stays.map(stay=>stay.days)),cities:[...new Set(days.map(day=>day.city))],entries:stays.length};
+    }else if(activeRegion&&!['hk','mo','tw'].includes(activeRegion.plan.id)){
+      const {id,start}=activeRegion.plan;
+      return {start,days:regionBookingDays(activeRegion.plan,language).length,cities:id==='xz'?['lhasa']:id==='hi'?['sanya']:[],entries:1};
+    }
+  }
   const draftRegions=regions.filter(r=>regional[r.id]&&(!isRegionId(r.id)||!localPlans[r.id]));
   const city = destination?.city;
   const invalidDestination = (page==='journey'&&!journey) || (page === 'city' && !destination) || (page === 'place' && !place) || (page === 'region' && !region) || (page==='route'&&!guide);
@@ -596,7 +611,7 @@ function Atlas() {
         onDraft={value=>{journeyDrafts.current.set(screen.depth,value)}} hash={browser?location.hash:''} initialTab={screen.journey?.tab} openToday={screen.journey?.today} openDate={screen.journey?.date} openStop={screen.journey?.stop} preview={screen.journey?.preview}
         favorite={library.saved.includes(regionalSlug(journey))} onFavorite={()=>bookmark(regionalSlug(journey))}
         onBack={back} onTrips={()=>{chooseTrip('region/'+journey);goto({name:'trips'})}} onRegion={()=>onRegion(journey)} onToolkit={()=>goto({name:'toolkit'})}
-        onHelp={topic=>topic==='visa'?open({type:'survival',tool:topic}):open({type:'guide',topic})}
+        onHelp={topic=>topic==='visa'?open({type:'survival',tool:topic}):open({type:'guide',topic:topicGuide[topic]})}
         onSaved={clearJourneyPreview}
         {...{onCopy,onShow,openUrl,modalOpen}} notify={setMessage}/>
     </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight+insets.bottom:0}} aria-hidden={modalOpen}>
@@ -627,7 +642,7 @@ function Atlas() {
         onGuide={item=>goto({name:'route',id:routeId(item)})}
         onRoutes={index => goto({ name: 'routes' },undefined,false,index)} onSaved={() => open({type:'favorites'})}
         onFavorite={id => favorite('city',id)} favorites={favorites} onPlan={()=>start()} onVisa={() => open({ type: 'survival', tool: 'visa' })}
-        onPayments={() => open({ type: 'guide', topic: 'Payments' })} onTranslate={onPhrases} />
+        onPayments={() => open({ type: 'guide', topic: 'pay-setup' })} onGuides={() => open({ type: 'guide' })} onTranslate={onPhrases} />
     </View> : <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, { paddingTop: headTop, paddingBottom: footBottom + 32 }, compact && { paddingHorizontal: 16 }, page !== 'journals' && { maxWidth: page === 'routes' || page==='route' || page === 'trips' ? 1136 : 896 }]}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
@@ -672,7 +687,7 @@ function Atlas() {
         }} onShowAddress={address => onShow('Hotel address', address)} onEdit={edit} onPlan={() => start()}
         onShare={() => open({type:'share'})}
         onSearch={()=>{searchText.current='';open({type:'search'})}}
-        onSetup={tool=>open({type:'survival',tool})}
+        onSetup={tool=>open({type:'survival',tool})} onKnow={topic=>open({type:'guide',topic})}
         onRoutes={()=>goto({name:'routes'})} onRecent={()=>open({type:'recent'})}
         onOffline={()=>open({type:'offline'})}
         onHelp={requestHelp ? () => requestHelp(trip) : undefined}
@@ -733,14 +748,15 @@ function Atlas() {
       <T kind="small" style={{ color: palette.onPhoto, fontWeight: '600', textAlign: 'center' }}>{message}</T>
     </View>}
     <SheetNotice.Provider value={message}>
-    {opened?.type === 'guide' && <FieldGuide initial={opened.topic} onClose={close} openUrl={openUrl} />}
+    {opened?.type === 'guide' && <KnowHowSheet key={opened.topic??'all'} initial={opened.topic} onTool={tool=>open({type:'survival',tool})} onClose={close} {...{ openUrl, onShow }} />}
     {opened?.type === 'search' && <Destinations initial={searchText.current} onQuery={value=>{searchText.current=value}} onClose={close} {...{ onCity, onRegion, onShow, onPlace, catalog, favorites }}
       onFocus={(id,index)=>goto({name:'region',id},undefined,false,undefined,index)}
       onAsk={value=>{setQuestion(value);goto({name:'assistant'})}}
+      onGuide={topic=>open({type:'guide',topic})}
       onShortcut={topic=>{
         if(topic==='translate')onPhrases();
         else if(topic==='offline')open({type:'offline'});
-        else if(topic==='Payments'||topic==='Transport'||topic==='Connectivity')open({type:'guide',topic});
+        else if(topic==='Payments'||topic==='Transport'||topic==='Connectivity')open({type:'guide',topic:topicGuide[topic]});
         else open({type:'survival',tool:topic});
       }}/>}
     {opened?.type === 'offline' && <OfflineGuide focused={focused} onClose={close}/>}
@@ -809,7 +825,7 @@ function Atlas() {
         <Button onPress={() => { updateTrips(deleteTrip(trips, activeTrip.id)); setTripTab('itinerary'); close(); }}>Delete trip</Button>
       </View>
     </Sheet>}
-    {opened?.type === 'survival' && <SurvivalSheet tool={opened.tool} onClose={close} {...{ onCopy, openUrl }} />}
+    {opened?.type === 'survival' && <SurvivalSheet tool={opened.tool} stay={entryStay()} onClose={close} {...{ onCopy, openUrl }} />}
     {opened?.type==='picker'&&<TripPicker items={hub.list} selected={focused?.key} onClose={close} onSelect={selectTrip} onNew={()=>start()}/>}
     {opened?.type === 'phrases' && <Phrasebook onClose={close} onShow={onShow} />}
     {opened?.type === 'phrase' && <Sheet title="Show this in Chinese" detail={opened.english} onClose={close} fullScreen>
@@ -838,8 +854,9 @@ function Atlas() {
       <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
-          removeKeys([phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys([passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
+          void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
           searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};
           void forgetSync();setChat(emptyChat);
           setLibrary(loadLibrary());setGuideOptions({});setFinderInput(undefined);routeCache.current=undefined;searchText.current='';

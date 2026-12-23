@@ -4,6 +4,7 @@ import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/pro
 import { resolve,relative } from 'node:path';
 import {createRequire} from 'node:module';
 import { cities, places } from '../src/catalog.ts';
+import { addedCityIds } from '../src/catalogTypes.ts';
 import { browseCities, regions } from '../src/regions.ts';
 import { encodeRoute } from '../src/router.ts';
 import { themeColor, themeCss } from '../src/themeTokens.ts';
@@ -102,7 +103,8 @@ function tagGuidePhotos(){
       (item.guides??=[]).push(id);
     }
     for(const city of Object.keys(cities))associate(cityPhotos[city],'city/'+city);
-    for(const place of places)associate(sightPhoto(place),'place/'+place.id);
+    // Sights in the newer cities may show drawn art until a licensed photo is added.
+    for(const place of places)if(sightPhoto(place)||!addedCityIds.includes(place.city))associate(sightPhoto(place),'place/'+place.id);
     for(const region of regions){
       for(let i=0;i<4;i++){
         const key=region.id+i,src=images[key]?.source;

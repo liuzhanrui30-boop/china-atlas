@@ -1,9 +1,10 @@
 import {useSyncExternalStore} from 'react';
 import {isCountry, type CountryCode} from './entryCheck';
+import {passportKey} from './passportKey';
 import {read, removeKeys, write} from './storage';
 
 // The passport choice stays on this device. It is never synced or sent with a question.
-export const passportKey = 'passport-country';
+export {passportKey};
 const listeners = new Set<() => void>();
 let current: CountryCode | null | undefined;
 export function passportCountry(): CountryCode | undefined {

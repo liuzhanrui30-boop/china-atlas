@@ -2,6 +2,7 @@ import {MoneyDisplay} from './MoneyDisplay';
 import {useState} from 'react';
 import {Pressable, View} from 'react-native';
 import {rangeCny,type Band,type TripEstimate} from './estimate';
+import {cities} from './catalog';
 import {useLanguage,useTranslate} from './language';
 import {common,Icon,IconButton,palette,Panel,T} from './ui';
 
@@ -79,7 +80,8 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
       {!!(e.children+e.seniors)&&<T raw kind="small">{zh?
         '儿童 '+e.children+' 人，老人 '+e.seniors+' 人。仅估算下限按儿童和老人门票半价、儿童铁路半价，机票及上限按全价。景区与铁路优惠依年龄、身高和证件而定，以官方购票页为准。':
         e.children+(e.children===1?' child, ':' children, ')+e.seniors+(e.seniors===1?' senior. ':' seniors. ')+'Low estimate assumes half admission for both and half rail fares for children. Flights and upper estimates use full fares. Check age, height and ID rules on official ticket sites.'}</T>}
-      {e.usesHK&&<T raw kind="small">{zh?'香港部分也按人民币预留，实际以港币结算价格为准。':'Hong Kong allowances are in CNY. Check actual prices in HKD.'}</T>}
+      {e.foreign.length>0&&<T raw kind="small">{zh?e.foreign.map(id=>cities[id].chinese).join('、')+'部分也按人民币预留，实际以当地货币结算价格为准。':
+        'Allowances for '+e.foreign.map(id=>cities[id].name).join(' and ')+' are in CNY. Check actual prices in local currency.'}</T>}
     </>}
     {e.preliminary&&<T raw kind="small" style={{color:palette.warning}}>{zh?'未计入，需另查费用：':'Check prices separately for '}{e.unpriced.map(t).join(' · ')}</T>}
     <T raw kind="small">{zh?'仅作规划参考，非实时报价。国际航班、购物和自填活动需另加。':'Planning range only. Add international flights, shopping and custom activities separately.'}</T>

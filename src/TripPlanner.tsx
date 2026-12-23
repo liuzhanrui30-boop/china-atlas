@@ -5,10 +5,12 @@ import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { cityPhotos } from './cityPhotos';
 import { easierOrder } from './routeOptions';
 import { TravelDates } from './TravelDates';
-import { cities, cityIds, type CityId, type Place } from './catalog';
-import { budgets, buildTrip, chinaDate, interests, maxCities, minimumTripDays, paces, preferencesError, resolvePins, setCities, tripRoute, withDuration, type Preferences } from './planner';
+import { cities, type CityId, type Place } from './catalog';
+import { budgets, buildTrip, chinaDate, interests, maxCities, minimumTripDays, nextDate, paces, preferencesError, resolvePins, setCities, tripRoute, withDuration, type Preferences } from './planner';
 import { useLanguage, useTranslate } from './language';
-import { Button, Chip, common, GroupedList, Icon, IconButton, ListRow, palette, Panel, PhotoShade, Sheet, T, type IconName } from './ui';
+import { Button, Callout, Chip, common, GroupedList, Icon, IconButton, ListRow, palette, Panel, PhotoShade, Sheet, T, type IconName } from './ui';
+import { CityChoices } from './CityChoices';
+import { holidayWarnings } from './holidays';
 import { StayEditor } from './StayEditor';
 import { staysFor } from './overnights';
 import { CostSummary } from './CostSummary';
@@ -42,6 +44,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   const people=form.people??1;
   const pinConflict = pins.some(id => !catalog.some(place => place.id === id && form.cities.includes(place.city)));
   const {missing,suggestion,move}=useMemo(()=>resolvePins(form,pinConflict?[]:pins,catalog),[form,pinConflict,pins,catalog]);
+  const busy = past?[]:holidayWarnings(form.start,nextDate(form.start,form.days-1),zh);
   const canBuild = !error && !pinConflict && !missing.length && (!past || edit);
   const route = tripRoute(form).map(city => t(cities[city].name)).join(' → ');
   const roundTrip = form.arrival === form.departure;
@@ -105,6 +108,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
         </View>
       </View>
     </Panel>
+    {busy.map(({title,detail})=><Callout key={title} tone="warning">{title+(zh?'。':'. ')+detail}</Callout>)}
     {!!error && <T style={{color:palette.warning}}>{error}</T>}
     {past && <T style={{color:palette.warning}}>{edit?'This trip starts in the past.':'Choose today or a future arrival date.'}</T>}
     {form.days<minimum && <Button mode="soft" onPress={()=>resize(minimum)}>{zh?'调整为 '+minimum+' 天':'Allow '+minimum+' days'}</Button>}
@@ -147,18 +151,14 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
     {sheet==='nights'&&draft&&<StayEditor {...{form,catalog,pins}} change={setForm} onClose={close}/>}
     {sheet==='cities' && <Sheet onClose={close} title="Edit cities" detail="Choose up to 6 cities.">
       <T raw kind="card">{route}</T>
-      <View style={common.wrap}>
-        {cityIds.map(id=>{
-          const selected = form.cities.includes(id);
-          return <Chip key={id} label={cities[id].name} selected={selected} onPress={()=>toggleCity(id)}
-            disabled={selected?form.cities.length===1:form.cities.length>=maxCities}/>;
-        })}
-      </View>
       {form.cities.length > 1 && <>
         <T kind="label">Arrive in</T><View style={common.wrap}>{form.cities.map(id => <Chip key={id} label={cities[id].name} selected={form.arrival === id} onPress={() => chooseEnd(id, true)} />)}</View>
         <T kind="label">Depart from</T><View style={common.wrap}>{form.cities.map(id => <Chip key={id} label={cities[id].name} selected={form.departure === id} onPress={() => chooseEnd(id, false)} />)}</View>
         <View style={common.wrap}><Chip label="Round trip" selected={roundTrip} onPress={() => chooseEnd(roundTrip ? form.cities.filter(id => id !== form.arrival).at(-1)! : form.arrival, false)} /></View>
+        <View style={common.rule}/>
       </>}
+      <CityChoices isSelected={id=>form.cities.includes(id)} onToggle={toggleCity}
+        isDisabled={id=>form.cities.includes(id)?form.cities.length===1:form.cities.length>=maxCities}/>
       <Button style={{alignSelf:'stretch'}} onPress={close}>Done</Button>
     </Sheet>}
     {sheet==='personal' && <Sheet onClose={close} title="Make it yours">

@@ -1,0 +1,610 @@
+{
+ "notes": {
+  "tianjin": {
+   "ids": [
+    "tj-avenues",
+    "tj-river",
+    "tj-old-street"
+   ],
+   "en": "Walk the avenues by day and save the river for after dark.",
+   "zh": "白天走五大道，海河留到天黑后。"
+  },
+  "qingdao": {
+   "ids": [
+    "qd-badaguan",
+    "qd-laoshan",
+    "qd-beer"
+   ],
+   "en": "Give Laoshan a clear day. Keep the beer museum for rain or a hot afternoon.",
+   "zh": "崂山选晴天，啤酒博物馆留给雨天或炎热下午。"
+  },
+  "chengde": {
+   "ids": [
+    "cd-resort",
+    "cd-putuo",
+    "cd-jinshanling"
+   ],
+   "en": "Do the lake park and temples on different days. The Wall needs its own car day.",
+   "zh": "园林和寺庙分两天，长城单独包车一天。"
+  },
+  "datong": {
+   "ids": [
+    "dt-yungang",
+    "dt-hanging",
+    "dt-yingxian"
+   ],
+   "en": "Pair the Hanging Temple with the wooden pagoda by car. Do not add Yungang to the same day.",
+   "zh": "悬空寺和应县木塔包车同一天，不要再加云冈。"
+  },
+  "pingyao": {
+   "ids": [
+    "py-wall",
+    "py-bank",
+    "py-shuanglin"
+   ],
+   "en": "Two half-days are enough. Use the evening for the main street when day visitors leave.",
+   "zh": "两个半天就够，傍晚游客散去后再逛主街。"
+  },
+  "hohhot": {
+   "ids": [
+    "hh-grassland",
+    "hh-dazhao",
+    "hh-museum"
+   ],
+   "en": "Book the grassland ride for a dry day. Keep city sights for the arrival day.",
+   "zh": "草原选晴天去，市区景点放在抵达日。"
+  },
+  "luoyang": {
+   "ids": [
+    "ly-longmen",
+    "ly-old-town",
+    "ly-shaolin"
+   ],
+   "en": "Start at the grottoes when they open. Shaolin is over an hour away, so do not combine them.",
+   "zh": "石窟一开门就去。少林寺车程超过 1 小时，不要排在同一天。"
+  },
+  "wuhan": {
+   "ids": [
+    "wh-museum",
+    "wh-crane",
+    "wh-ferry"
+   ],
+   "en": "Reserve the museum first and fit the tower around it. End with the evening ferry.",
+   "zh": "先约好省博，再安排黄鹤楼，最后坐傍晚的轮渡。"
+  },
+  "huangshan": {
+   "ids": [
+    "hs-mountain",
+    "hs-hongcun",
+    "hs-tunxi"
+   ],
+   "en": "Give the mountain a full day of its own. Keep a spare day in case of cloud or rain.",
+   "zh": "黄山单独留一整天，最好多备一天应对阴雨。"
+  },
+  "jingdezhen": {
+   "ids": [
+    "jd-taoxichuan",
+    "jd-kiln",
+    "jd-wuyuan"
+   ],
+   "en": "See the imperial kiln before a workshop, so you know what you are making. Give Wuyuan its own day.",
+   "zh": "先看御窑再去做瓷，更有感觉。婺源单独留一天。"
+  },
+  "changsha": {
+   "ids": [
+    "cs-museum",
+    "cs-yuelu",
+    "cs-pozi"
+   ],
+   "en": "Fix the museum slot first, then add Yuelu Hill on another half-day.",
+   "zh": "先定博物院时段，岳麓山放在另一个半天。"
+  },
+  "guiyang": {
+   "ids": [
+    "gy-huangguoshu",
+    "gy-xijiang",
+    "gy-qingyun"
+   ],
+   "en": "The waterfall and the village lie in opposite directions, so give each its own day.",
+   "zh": "瀑布和苗寨方向相反，请各留一天。"
+  },
+  "kunming": {
+   "ids": [
+    "km-stone-forest",
+    "km-green-lake",
+    "km-flower"
+   ],
+   "en": "Go to the Stone Forest early by train. Keep Green Lake for a slow last morning.",
+   "zh": "清早坐火车去石林，翠湖留给悠闲的最后一个上午。"
+  },
+  "dali": {
+   "ids": [
+    "dl-erhai",
+    "dl-xizhou",
+    "dl-town"
+   ],
+   "en": "Ride the lake path in the morning before the wind rises. Leave evenings for the old town.",
+   "zh": "清早无风时骑洱海，傍晚回古城。"
+  },
+  "sanya": {
+   "ids": [
+    "sy-yalong",
+    "sy-wuzhizhou",
+    "sy-nanshan"
+   ],
+   "en": "Give the island a full day in calm weather. Keep the temple for a cooler morning.",
+   "zh": "海岛选风平浪静的一整天，寺庙留给凉快的早晨。"
+  },
+  "shenyang": {
+   "ids": [
+    "sys-palace",
+    "sys-marshal",
+    "sys-museum"
+   ],
+   "en": "Visit the palace and mansion together, then take the metro to the museum on another day.",
+   "zh": "故宫和帅府同一天，辽博换一天去。"
+  },
+  "yanji": {
+   "ids": [
+    "yj-changbai",
+    "yj-market",
+    "yj-folk"
+   ],
+   "en": "Do not plan the mountain on your arrival or departure day. Weather can close the summit.",
+   "zh": "不要把长白山排在抵达或离开当天，天气可能封山。"
+  },
+  "yinchuan": {
+   "ids": [
+    "yc-tombs",
+    "yc-rock",
+    "yc-wine"
+   ],
+   "en": "The tombs, carvings and wineries line one road. Hire one car for the whole day.",
+   "zh": "西夏陵、岩画和酒庄在同一条线上，包一辆车即可。"
+  },
+  "xining": {
+   "ids": [
+    "xn-kumbum",
+    "xn-lake",
+    "xn-museum"
+   ],
+   "en": "Keep the lake for day two or later, after your body adjusts.",
+   "zh": "青海湖放在第二天以后，让身体先适应。"
+  },
+  "lhasa": {
+   "ids": [
+    "ls-potala",
+    "ls-jokhang",
+    "ls-yamdrok"
+   ],
+   "en": "Do nothing strenuous on day one. Yamdrok Lake is higher still, so leave it to day three or later.",
+   "zh": "第一天不做剧烈活动。羊湖更高，放在第三天以后。"
+  },
+  "kashgar": {
+   "ids": [
+    "kg-old-city",
+    "kg-karakul",
+    "kg-bazaar"
+   ],
+   "en": "Keep one early start for the lake road. The old city is best before noon and after 20:00.",
+   "zh": "湖区公路要早出发，古城中午前和晚上 8 点后最好逛。"
+  },
+  "macao": {
+   "ids": [
+    "mo-senado",
+    "mo-ama",
+    "mo-coloane"
+   ],
+   "en": "The old centre fits in one morning on foot. Leave Coloane for a slower afternoon.",
+   "zh": "历史城区一个上午走完，路环留给慢悠悠的下午。"
+  },
+  "taipei": {
+   "ids": [
+    "tp-palace",
+    "tp-shilin",
+    "tp-jiufen"
+   ],
+   "en": "The palace museum and Shilin market are close together. Give Jiufen a separate day.",
+   "zh": "故宫博物院和士林夜市相近，九份另排一天。"
+  }
+ },
+ "location": {
+  "tianjin": {
+   "en": "Stay between Tianjin station and Heping for easy river walks.",
+   "zh": "住天津站到和平区之间，方便沿河散步。"
+  },
+  "qingdao": {
+   "en": "Old town for villas and the pier, May Fourth Square for metro and dining.",
+   "zh": "看老建筑住老城，方便吃饭坐车住五四广场。"
+  },
+  "chengde": {
+   "en": "Stay near Lizheng Gate so you can enter the park early on foot.",
+   "zh": "住丽正门附近，清早可步行进园。"
+  },
+  "datong": {
+   "en": "Stay inside the rebuilt city walls. Datong South is 20 minutes away by taxi.",
+   "zh": "住在古城墙内，到大同南站打车约 20 分钟。"
+  },
+  "pingyao": {
+   "en": "Stay inside the walls near the south or west gate, and pack light.",
+   "zh": "住城内南门或西门附近，行李尽量轻。"
+  },
+  "hohhot": {
+   "en": "Stay in the centre and use one hotel for the grassland trip, leaving big bags behind.",
+   "zh": "住市中心，去草原时大件行李留在酒店。"
+  },
+  "luoyang": {
+   "en": "The old town is best for evenings. Choose near Longmen station only for an early train.",
+   "zh": "老城适合晚上逛，只有赶早班高铁才住龙门站附近。"
+  },
+  "wuhan": {
+   "en": "Choose Wuchang for the tower and museum, Hankou for old streets and the ferry.",
+   "zh": "看黄鹤楼和博物馆住武昌，逛老街坐轮渡住汉口。"
+  },
+  "huangshan": {
+   "en": "Choose Tunxi for villages, Tangkou for an early climb. They are an hour apart.",
+   "zh": "去古村住屯溪，早起爬山住汤口，两地相距约 1 小时。"
+  },
+  "jingdezhen": {
+   "en": "Taoxichuan is the easiest base for studios and evening walks.",
+   "zh": "陶溪川最方便逛工坊和夜间散步。"
+  },
+  "changsha": {
+   "en": "Wuyi Square is lively all night. Ask for a quiet room or stay a stop away.",
+   "zh": "五一广场通宵热闹，请选安静房间或隔一站住。"
+  },
+  "guiyang": {
+   "en": "Stay near a metro stop in Yunyan or Nanming. Guiyang North is across the city.",
+   "zh": "住云岩或南明的地铁站附近，贵阳北站在城市另一侧。"
+  },
+  "kunming": {
+   "en": "Green Lake is the most pleasant base. Check which station your train uses.",
+   "zh": "住翠湖最舒服，请确认列车从哪个站出发。"
+  },
+  "dali": {
+   "en": "Old town for food and company, the lakeside for quiet. Avoid Xiaguan unless you have an early train.",
+   "zh": "热闹住古城，安静住洱海边，赶早班车才住下关。"
+  },
+  "sanya": {
+   "en": "Sanya Bay is close to town, Yalong Bay has the better beach, Haitang Bay is quiet but far.",
+   "zh": "三亚湾靠近市区，亚龙湾海滩更好，海棠湾安静但较远。"
+  },
+  "shenyang": {
+   "en": "Zhongjie puts the palace, food and Metro Line 1 within a walk.",
+   "zh": "住中街，故宫、美食和地铁 1 号线都在步行范围。"
+  },
+  "yanji": {
+   "en": "Stay in Yanji for food. Move to Erdaobaihe for an early start on the mountain.",
+   "zh": "吃喝住延吉，想早上山就住二道白河。"
+  },
+  "yinchuan": {
+   "en": "Stay in Jinfeng for the station, Xingqing for old-town meals.",
+   "zh": "赶车住金凤区，吃老城美食住兴庆区。"
+  },
+  "xining": {
+   "en": "Stay central and rest on day one before going higher.",
+   "zh": "住市中心，第一天多休息再上高处。"
+  },
+  "lhasa": {
+   "en": "Ask your agency for a hotel with oxygen near the old town.",
+   "zh": "请旅行社安排老城附近、可供氧的酒店。"
+  },
+  "kashgar": {
+   "en": "Stay beside the old city and confirm the hotel accepts foreign passports.",
+   "zh": "住古城旁，并确认酒店可接待外国护照。"
+  },
+  "macao": {
+   "en": "Stay on the peninsula for old streets, Cotai for big resorts.",
+   "zh": "看老街住半岛，住度假村选路氹。"
+  },
+  "taipei": {
+   "en": "Main Station or Ximen makes airport and day trips easy.",
+   "zh": "住台北车站或西门，去机场和郊外都方便。"
+  }
+ },
+ "hubs": {
+  "tianjin": "Tianjin Railway Station",
+  "qingdao": "Qingdao North",
+  "chengde": "Chengde South",
+  "datong": "Datong South",
+  "pingyao": "Pingyao Gucheng",
+  "hohhot": "Hohhot East",
+  "luoyang": "Luoyang Longmen",
+  "wuhan": "Wuhan Railway Station",
+  "huangshan": "Huangshan North",
+  "jingdezhen": "Jingdezhen North",
+  "changsha": "Changsha South",
+  "guiyang": "Guiyang North",
+  "kunming": "Kunming Railway Station",
+  "dali": "Dali Railway Station",
+  "sanya": "Sanya Phoenix (SYX)",
+  "shenyang": "Shenyang North",
+  "yanji": "Yanji West",
+  "yinchuan": "Yinchuan Railway Station",
+  "xining": "Xining Railway Station",
+  "lhasa": "Lhasa Gonggar (LXA)",
+  "kashgar": "Kashgar Laining (KHG)",
+  "macao": "Zhuhai (Gongbei) or ferry",
+  "taipei": "Taipei Taoyuan (TPE)"
+ },
+ "stations": {
+  "tianjin": "Tianjin · 天津站",
+  "qingdao": "Qingdao North · 青岛北站",
+  "chengde": "Chengde South · 承德南站",
+  "datong": "Datong South · 大同南站",
+  "pingyao": "Pingyao Gucheng · 平遥古城站",
+  "hohhot": "Hohhot East · 呼和浩特东站",
+  "luoyang": "Luoyang Longmen · 洛阳龙门站",
+  "wuhan": "Wuhan · 武汉站",
+  "huangshan": "Huangshan North · 黄山北站",
+  "jingdezhen": "Jingdezhen North · 景德镇北站",
+  "changsha": "Changsha South · 长沙南站",
+  "guiyang": "Guiyang North · 贵阳北站",
+  "kunming": "Kunming · 昆明站",
+  "dali": "Dali · 大理站",
+  "sanya": "Sanya · 三亚站",
+  "shenyang": "Shenyang North · 沈阳北站",
+  "yanji": "Yanji West · 延吉西站",
+  "yinchuan": "Yinchuan · 银川站",
+  "xining": "Xining · 西宁站",
+  "lhasa": "Lhasa · 拉萨站",
+  "kashgar": "Kashgar · 喀什站",
+  "macao": "Zhuhai, for the Macao border · 珠海站",
+  "taipei": "Taipei Taoyuan Airport · 台北桃園機場"
+ },
+ "dining": {
+  "tianjin": [
+   "Xibei Corner",
+   "西北角",
+   "Hongqiao",
+   "红桥区",
+   "天津市红桥区西北角早点一条街",
+   "Jianbing guozi",
+   "煎饼果子",
+   15,
+   50
+  ],
+  "qingdao": [
+   "Yunxiao Road Food Street",
+   "云霄路美食街",
+   "Shinan",
+   "市南区",
+   "青岛市市南区云霄路美食街",
+   "Spicy clams",
+   "辣炒蛤蜊",
+   60,
+   140
+  ],
+  "chengde": [
+   "Nanyingzi Street",
+   "南营子大街",
+   "Shuangqiao",
+   "双桥区",
+   "承德市双桥区南营子大街",
+   "Donkey burger",
+   "驴肉火烧",
+   25,
+   65
+  ],
+  "datong": [
+   "Drum Tower East Street",
+   "鼓楼东街",
+   "Pingcheng",
+   "平城区",
+   "大同市平城区鼓楼东街",
+   "Knife-cut noodles",
+   "刀削面",
+   25,
+   65
+  ],
+  "pingyao": [
+   "Ming-Qing Street",
+   "明清街",
+   "Old Town",
+   "古城",
+   "晋中市平遥县平遥古城南大街 明清街",
+   "Oat noodle rolls",
+   "莜面栲栳栳",
+   35,
+   80
+  ],
+  "hohhot": [
+   "Saishang Old Street",
+   "塞上老街",
+   "Yuquan",
+   "玉泉区",
+   "呼和浩特市玉泉区大召前街 塞上老街",
+   "Hohhot shaomai",
+   "烧麦",
+   35,
+   85
+  ],
+  "luoyang": [
+   "Lijing Gate old street",
+   "丽景门老街",
+   "Old Town",
+   "老城区",
+   "洛阳市老城区西大街 丽景门老街",
+   "Luoyang water banquet",
+   "洛阳水席",
+   40,
+   95
+  ],
+  "wuhan": [
+   "Liangdao Street",
+   "粮道街",
+   "Wuchang",
+   "武昌区",
+   "武汉市武昌区粮道街",
+   "Hot dry noodles",
+   "热干面",
+   20,
+   60
+  ],
+  "huangshan": [
+   "Tunxi Old Street",
+   "屯溪老街",
+   "Tunxi",
+   "屯溪区",
+   "黄山市屯溪区屯溪老街",
+   "Fermented mandarin fish",
+   "臭鳜鱼",
+   50,
+   110
+  ],
+  "jingdezhen": [
+   "Taoxichuan",
+   "陶溪川文创街区",
+   "Zhushan",
+   "珠山区",
+   "景德镇市珠山区新厂西路150号 陶溪川文创街区",
+   "Jingdezhen cold noodles",
+   "景德镇冷粉",
+   25,
+   65
+  ],
+  "changsha": [
+   "Pozi Street",
+   "坡子街",
+   "Tianxin",
+   "天心区",
+   "长沙市天心区坡子街",
+   "Changsha stinky tofu",
+   "长沙臭豆腐",
+   35,
+   95
+  ],
+  "guiyang": [
+   "Qingyun Market",
+   "青云市集",
+   "Nanming",
+   "南明区",
+   "贵阳市南明区青云路 青云市集",
+   "Sour fish soup",
+   "酸汤鱼",
+   40,
+   95
+  ],
+  "kunming": [
+   "Nanqiang Street",
+   "南强街",
+   "Wuhua",
+   "五华区",
+   "昆明市五华区南强街",
+   "Crossing-the-bridge noodles",
+   "过桥米线",
+   35,
+   85
+  ],
+  "dali": [
+   "Renmin Road",
+   "人民路",
+   "Dali Old Town",
+   "大理古城",
+   "大理市大理古城人民路",
+   "Dali sour-spicy fish",
+   "酸辣鱼",
+   45,
+   100
+  ],
+  "sanya": [
+   "First Market",
+   "第一市场",
+   "Tianya",
+   "天涯区",
+   "三亚市天涯区新建街 第一市场",
+   "Coconut chicken hotpot",
+   "椰子鸡",
+   70,
+   160
+  ],
+  "shenyang": [
+   "Zhongjie",
+   "中街步行街",
+   "Shenhe",
+   "沈河区",
+   "沈阳市沈河区中街步行街",
+   "Laobian dumplings",
+   "老边饺子",
+   40,
+   90
+  ],
+  "yanji": [
+   "Yanji Water Market",
+   "延吉水上市场",
+   "Yanji",
+   "延吉市",
+   "延吉市参花街2599号 延吉水上市场",
+   "Yanji cold noodles",
+   "延吉冷面",
+   30,
+   75
+  ],
+  "yinchuan": [
+   "Huaiyuan Night Market",
+   "怀远夜市",
+   "Xixia",
+   "西夏区",
+   "银川市西夏区怀远路 怀远夜市",
+   "Hand-grabbed lamb",
+   "手抓羊肉",
+   45,
+   100
+  ],
+  "xining": [
+   "Mojia Street",
+   "莫家街",
+   "Chengzhong",
+   "城中区",
+   "西宁市城中区莫家街",
+   "Torn noodle soup",
+   "羊肉面片",
+   30,
+   75
+  ],
+  "lhasa": [
+   "Barkhor Street",
+   "八廓街",
+   "Chengguan",
+   "城关区",
+   "拉萨市城关区八廓街",
+   "Yak momo",
+   "牦牛肉藏包",
+   40,
+   90
+  ],
+  "kashgar": [
+   "Kashgar Old City Night Market",
+   "汗巴扎夜市",
+   "Old City",
+   "古城",
+   "喀什市喀什古城解放北路 汗巴扎夜市",
+   "Kashgar polo",
+   "喀什抓饭",
+   35,
+   85
+  ],
+  "macao": [
+   "Rua do Cunha",
+   "官也街",
+   "Taipa",
+   "氹仔",
+   "澳門氹仔官也街",
+   "Portuguese egg tart",
+   "葡撻",
+   80,
+   180
+  ],
+  "taipei": [
+   "Shilin Night Market",
+   "士林夜市",
+   "Shilin",
+   "士林區",
+   "台北市士林區大東路 士林夜市",
+   "Braised pork rice",
+   "滷肉飯",
+   150,
+   400
+  ]
+ }
+}

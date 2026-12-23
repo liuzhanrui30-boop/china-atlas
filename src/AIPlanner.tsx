@@ -20,7 +20,9 @@ import {DraftPreview} from './DraftPreview';
 import type {Trip} from './planner';
 import { emptyChat, makePlan, planSchema, tripSpec, type ChatLine, type ChatSession } from './agent';
 import { localAgent, type AgentReply } from './localAgent';
-import { guides } from './essentials';
+import { guides, type GuideTopic } from './essentials';
+import { isKnowId, knowIndex, type KnowId } from './knowHowIndex';
+import { topicGuide } from './topicGuide';
 import { Button, common, depth, Icon, palette, Panel, Sheet, T } from './ui';
 
 import { planURL as endpoint } from './endpoints';
@@ -55,7 +57,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
   onRegional:(plan:RegionalPreferences,date?:string)=>void;
   openUrl:(url:string)=>void;onCopy:(value:string)=>void;
   savedRegion?:RegionalPreferences;trip?: Trip; session: ChatSession; update: (next:ChatSession)=>void;
-  onCity:(name:string)=>void; onGuide:(key:keyof typeof guides)=>void;
+  onCity:(name:string)=>void; onGuide:(key:KnowId)=>void;
 }) {
   const {width,height,fontScale}=useWindowDimensions();
   const narrow=width<365||fontScale>1.19;
@@ -353,8 +355,9 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
           </View>
           {session.previewAt===i&&stops.length>0&&<DraftStrip disabled={busy} onView={openPlan} stops={stops}/>}
         </View>)}
-        {!!links.length && <View style={common.wrap}>{links.map(link=>Object.hasOwn(guides,link)?
-          <Button key={link} mode="soft" onPress={()=>onGuide(link as keyof typeof guides)}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
+        {!!links.length && <View style={common.wrap}>{links.map(link=>isKnowId(link)?
+          <Button key={link} mode="soft" icon="book" onPress={()=>onGuide(link)}>{knowIndex.find(row=>row[0]===link)![zh?4:3]}</Button>:Object.hasOwn(guides,link)?
+          <Button key={link} mode="soft" onPress={()=>onGuide(topicGuide[link as GuideTopic])}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
           <Button key={link} mode="soft" icon="map" onPress={()=>onCity(link)}>{t(cityIds.find(id=>id===link)?cities[link as keyof typeof cities].name:link)}</Button>)}</View>}
         {busy && <><View style={styles.user}><T raw style={{color:palette.onPhoto}}>{pendingText}</T></View>
           <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><View {...mark('typing')} style={[common.row,{gap:4}]}>{[0,1,2].map(n=><View key={n} style={[{width:8,height:8,borderRadius:999,backgroundColor:palette.accent},order(n)]}/>)}</View><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}

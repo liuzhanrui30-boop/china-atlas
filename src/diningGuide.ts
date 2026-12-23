@@ -1,6 +1,6 @@
 import type {AddedCityId,CityId} from './catalogTypes';
 import {cities} from './catalog';
-import {addedDining} from './moreCities';
+import {addedDining} from './moreCityGuides';
 import {amap} from './visit';
 
 // Street-level meeting points, not claims about a particular vendor or live proximity.
