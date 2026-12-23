@@ -219,3 +219,22 @@ test('Play artwork has the expected pixel dimensions and masks',()=>{
   }
   for(const file of Object.values(android.adaptiveIcon))assert.ok(existsSync(file));
 });
+
+test('the adaptive foreground and monochrome layers stay inside the mask with 10% motion',async()=>{
+  const fromExpo=createRequire(import.meta.resolve('expo/package.json'));
+  const {getPngInfo}=fromExpo('@expo/image-utils');
+  for(const file of [android.adaptiveIcon.foregroundImage,android.adaptiveIcon.monochromeImage]){
+    const {data,width,height}=await getPngInfo(file);
+    // A 72 dp circle on a 108 dp layer, with 10% travel in any direction.
+    // Checking just the outermost rows would miss the old inset square.
+    const limit=width*(36/108-0.1);
+    let visible=0;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      if(!data[(y*width+x)*4+3])continue;
+      if(Math.hypot(x+0.5-width/2,y+0.5-height/2)>limit)
+        assert.fail(file+' enters the motion margin at '+x+', '+y);
+      visible++;
+    }
+    assert.ok(visible>0,file+' must contain visible artwork');
+  }
+});
