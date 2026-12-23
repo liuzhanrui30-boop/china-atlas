@@ -85,12 +85,23 @@ export async function checkQuietPages(p, go) {
   });
 
   for (const [name, text] of [
-    ['Top sights', 'If you have one full day'], ['Food', 'Dianping'], ['Where to stay', 'Comfort'],
-    ['Getting around', 'From the airport'], ['Neighbourhoods', 'Imperial centre'], ['Local tips', 'Routes through this city'],
+    ['Top sights', 'If you have one full day'], ['Where to stay', 'Comfort'],
     ['Photos', 'Travel journals'],
   ]) check('Beijing / ' + name, 'city/beijing/', async () => {
     await has('Plan a trip here');
     await section(name, text);
+  });
+  for (const [name, link, fact] of [
+    ['What to eat', 'Dishes and ordering cards', 'Dianping'],
+    ['Getting around', 'Airport and rail', 'From the airport'],
+    ['Neighbourhoods', 'Sights by neighbourhood', 'Imperial centre'],
+    ['Good to know', 'Local tips', 'Routes through this city'],
+  ]) check('Beijing / ' + name, 'city/beijing/', async () => {
+    await has('Plan a trip here');
+    await click(name);
+    await section(link, fact);
+    await close();
+    await checkedButton(name);
   });
   check('Food link', 'city/beijing/?section=Food', () => has('Dianping'));
   check('Transit link', 'city/beijing/?section=transit', () => has('From the airport'));
