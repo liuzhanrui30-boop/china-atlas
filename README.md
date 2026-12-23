@@ -1,10 +1,18 @@
 # China Atlas
 
-**0.7.0 · Free public preview**
+**0.9.0 · Free public preview**
 
 [Open the travel planner](https://liuzhanrui30-boop.github.io/china-atlas/) · [Browse the source code](https://github.com/liuzhanrui30-boop/china-atlas/tree/source) · [Service setup and checks](https://github.com/liuzhanrui30-boop/china-atlas/blob/source/LIVE-SERVICES.md)
 
 This branch serves the GitHub Pages app. The Expo app, backend, tests and deployment scripts live on the `source` branch. The app connects to the hosted trip service. The online trip assistant requires sign-in and consent. Offline planning remains available.
+
+## New in 0.9
+
+Check how you can enter China with your passport, plan across 41 cities and 21 ready-made routes, and read 29 short guides on paying, getting online, trains, hotels, holidays, tax refunds and more. Trips with the newer cities are planned on the device for now.
+
+## New in 0.8
+
+A redesigned interface with a light and dark look, a map-first home page with four labelled shortcuts, a clearer trip page and a faster first load. Change the look under Account → Appearance.
 
 ## Start with an idea
 

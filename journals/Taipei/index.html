@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>China Atlas</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <link rel="icon" href="/china-atlas/favicon.ico"/><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F3F5F9"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
+<link rel="manifest" href="/china-atlas/manifest.webmanifest"><link rel="apple-touch-icon" href="/china-atlas/pwa-192.png">
+<style id="atlas-theme">:root{color-scheme:light;--map-filter:none;--canvas:#F3F5F9;--paper:#FFFFFF;--raised:#FFFFFF;--ink:#0E1420;--soft:#3F4B5C;--muted:#586373;--line:#DDE3EC;--separator:#E7EBF1;--control:#8391A5;--accent:#005FD6;--accent-fill:#0063DF;--accent-line:#A6CAFB;--deep:#103263;--tint:#E6F0FF;--pale:#F0F3F8;--track:#E4E8EF;--thumb:#FFFFFF;--skeleton:#E6EBF2;--orange:#B14316;--orange-pale:#FFF0E6;--success:#08744D;--success-pale:#E2F6ED;--success-fill:#08744D;--warning:#9B4018;--warning-pale:#FFF0E2;--info:#085DC9;--info-pale:#EBF4FF;--violet-fill:#5B40BE;--orange-fill:#B14316;--violet:#5B40BE;--violet-pale:#EEEBFF;--teal:#00696A;--teal-pale:#E0F4F1;--rose:#B92B4C;--rose-pale:#FFEAEF;--teal-fill:#087975;--chart1:#0967D9;--chart2:#E68131;--chart3:#038E88;--chart4:#7354CF;--chart5:#BC7624;--chart6:#C44073;--chart7:#7D8C9F;--scrim:rgba(10, 20, 36, .42);--bar:rgba(251, 252, 254, .93);--glass:rgba(255, 255, 255, .76);--glass-solid:rgba(255, 255, 255, .96);--glass-line:rgba(255, 255, 255, .8);--hairline:rgba(16, 32, 60, .13);--shade-near:rgba(16, 33, 55, .04);--shade-far:rgba(16, 33, 55, .08);--shade-lift:rgba(12, 34, 66, .2);--toast:#1B2536;--map-sea:#ADD9ED;--map-land:#D8EAD5;--map-coast:#94C2C0;--map-edge:rgba(255, 255, 255, .91);--map-water:#94C8E6;--map-river:#80BFDF;--map-urban:#F2F1EC;--map-road:#FFFFFF;--map-ink:#192F38;--map-halo:rgba(255, 255, 255, .98);--map-dot:#315963;--map-pick:rgba(0, 99, 223, .22);--map-veil:rgba(255, 255, 255, 0)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--canvas:#090B10;--paper:#161A21;--raised:#1F242D;--ink:#F3F6FB;--soft:#C6CEDA;--muted:#9CA7B7;--line:#2A313C;--separator:#252B35;--control:#75839A;--accent:#66AEFF;--accent-fill:#1768E0;--accent-line:#2F5C99;--deep:#D6E5FF;--tint:#142A49;--pale:#20262F;--track:#222832;--thumb:#414A59;--skeleton:#232A34;--orange:#FFAB82;--orange-pale:#38221A;--success:#5BD6A7;--success-pale:#11301F;--success-fill:#0C7A53;--warning:#FFB988;--warning-pale:#382417;--info:#76B6FF;--info-pale:#13263F;--violet-fill:#6D52D3;--orange-fill:#B94A1C;--violet:#BDADFF;--violet-pale:#272143;--teal:#63D6CE;--teal-pale:#10302F;--rose:#FF9FB2;--rose-pale:#3B1B25;--teal-fill:#0B7F7A;--chart1:#4C97FF;--chart2:#F2985A;--chart3:#3DBDB6;--chart4:#A48BF5;--chart5:#DDA04F;--chart6:#EC7DA7;--chart7:#94A3B7;--scrim:rgba(0, 0, 0, .62);--bar:rgba(16, 20, 27, .93);--glass:rgba(20, 24, 31, .74);--glass-solid:rgba(26, 31, 39, .97);--glass-line:rgba(255, 255, 255, .13);--hairline:rgba(255, 255, 255, .12);--shade-near:rgba(0, 0, 0, .4);--shade-far:rgba(0, 0, 0, .34);--shade-lift:rgba(0, 0, 0, .55);--toast:#3E485A;--map-sea:#0E2233;--map-land:#24342F;--map-coast:#3E5C5C;--map-edge:rgba(190, 214, 232, .34);--map-water:#1C4460;--map-river:#28597A;--map-urban:#343B40;--map-road:#56616B;--map-ink:#EAF2F8;--map-halo:rgba(8, 18, 28, .95);--map-dot:#A9C6D6;--map-pick:rgba(102, 174, 255, .3);--map-veil:rgba(6, 13, 24, .62);--map-veil:transparent;--map-filter:invert(1) hue-rotate(180deg) saturate(.8) brightness(.95) contrast(.92)}}:root[data-theme=dark]{color-scheme:dark;--canvas:#090B10;--paper:#161A21;--raised:#1F242D;--ink:#F3F6FB;--soft:#C6CEDA;--muted:#9CA7B7;--line:#2A313C;--separator:#252B35;--control:#75839A;--accent:#66AEFF;--accent-fill:#1768E0;--accent-line:#2F5C99;--deep:#D6E5FF;--tint:#142A49;--pale:#20262F;--track:#222832;--thumb:#414A59;--skeleton:#232A34;--orange:#FFAB82;--orange-pale:#38221A;--success:#5BD6A7;--success-pale:#11301F;--success-fill:#0C7A53;--warning:#FFB988;--warning-pale:#382417;--info:#76B6FF;--info-pale:#13263F;--violet-fill:#6D52D3;--orange-fill:#B94A1C;--violet:#BDADFF;--violet-pale:#272143;--teal:#63D6CE;--teal-pale:#10302F;--rose:#FF9FB2;--rose-pale:#3B1B25;--teal-fill:#0B7F7A;--chart1:#4C97FF;--chart2:#F2985A;--chart3:#3DBDB6;--chart4:#A48BF5;--chart5:#DDA04F;--chart6:#EC7DA7;--chart7:#94A3B7;--scrim:rgba(0, 0, 0, .62);--bar:rgba(16, 20, 27, .93);--glass:rgba(20, 24, 31, .74);--glass-solid:rgba(26, 31, 39, .97);--glass-line:rgba(255, 255, 255, .13);--hairline:rgba(255, 255, 255, .12);--shade-near:rgba(0, 0, 0, .4);--shade-far:rgba(0, 0, 0, .34);--shade-lift:rgba(0, 0, 0, .55);--toast:#3E485A;--map-sea:#0E2233;--map-land:#24342F;--map-coast:#3E5C5C;--map-edge:rgba(190, 214, 232, .34);--map-water:#1C4460;--map-river:#28597A;--map-urban:#343B40;--map-road:#56616B;--map-ink:#EAF2F8;--map-halo:rgba(8, 18, 28, .95);--map-dot:#A9C6D6;--map-pick:rgba(102, 174, 255, .3);--map-veil:rgba(6, 13, 24, .62);--map-veil:transparent;--map-filter:invert(1) hue-rotate(180deg) saturate(.8) brightness(.95) contrast(.92)}</style>
+<script>try{const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='#090B10'}catch{}</script>
+<style>html,body{background:var(--canvas)}body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}</style></head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <style>
+body{margin:0}#boot{position:fixed;inset:0;isolation:isolate;overflow:auto;text-align:center;color:#102a46;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:linear-gradient(#e3f2ff,#fafcff 36%,#fff5e8 67%,#c4e4f5);-webkit-font-smoothing:antialiased}
+#boot .horizon{position:absolute;bottom:0;left:0;width:100%;height:min(max(49%,34vw),64%);z-index:-1;pointer-events:none}
+#boot .wordmark{padding:max(env(safe-area-inset-top),min(17vh,136px)) 16px 0;letter-spacing:-1.2px;font-size:32px;line-height:1.2;font-weight:740}
+#boot img{display:block;margin:0 auto 16px;border-radius:22%;box-shadow:0 13px 32px #22549924}
+#boot p{margin:8px 8px 0;font-size:15px;letter-spacing:0;color:#4c6780}
+#boot .meter{height:3px;width:68px;overflow:hidden;margin:20px auto;border-radius:6px;background:#dceaf7}
+#boot .meter:after{display:block;content:"";width:52%;height:100%;border-radius:inherit;background:#2479e8;animation:atlas-load 1.25s ease-in-out infinite alternate}
+@keyframes atlas-load{from{transform:translateX(-25%)}to{transform:translateX(115%)}}
+@media(prefers-reduced-motion:reduce){#boot .meter:after{animation:none;width:100%}}
+#boot #boot-help{margin:18px auto max(20px,env(safe-area-inset-bottom));max-width:min(310px,90%);padding:20px 14px 10px;background:#fffffff5;box-sizing:border-box;border:1px solid #fff;border-radius:24px;box-shadow:0 16px 62px #235b8c20}
+#boot #boot-help strong{font-size:21px;line-height:1.4;font-weight:650}
+#boot #boot-help p{margin:8px 0 14px}
+#boot button,#boot a{line-height:46px;font-size:16px;display:block;border:0;border-radius:25px;cursor:pointer;color:#075bbe;text-decoration:none;font-weight:590;min-height:46px;font-family:inherit}
+#boot button{background:#0064de;color:white;width:100%}
+#boot.delayed .wordmark{padding-top:max(6vh,env(safe-area-inset-top))}
+#boot.delayed .meter{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root:not([data-theme=light]) #boot .horizon{filter:brightness(.42) saturate(.85)}:root:not([data-theme=light]) #boot p{color:#a9bbd0}:root:not([data-theme=light]) #boot .meter{background:#24364e}:root:not([data-theme=light]) #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root:not([data-theme=light]) #boot button{background:#1768e0}:root:not([data-theme=light]) #boot a{color:#66aeff}}
+:root[data-theme=dark] #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root[data-theme=dark] #boot .horizon{filter:brightness(.42) saturate(.85)}:root[data-theme=dark] #boot p{color:#a9bbd0}:root[data-theme=dark] #boot .meter{background:#24364e}:root[data-theme=dark] #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root[data-theme=dark] #boot button{background:#1768e0}:root[data-theme=dark] #boot a{color:#66aeff}
+@media(max-height:600px){#boot .wordmark,#boot.delayed .wordmark{padding-top:max(20px,env(safe-area-inset-top));font-size:24px}#boot img{width:50px;height:50px;margin-bottom:10px}}
+</style>
+<div id="root">
+  <div id="boot">
+    <svg class="horizon" viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="b-mist" x2="0" y2="1"><stop stop-color="#97bad2"/><stop offset="1" stop-color="#ebf4f9"/></linearGradient>
+        <linearGradient id="b-jade" x2="0" y2="1"><stop stop-color="#5187ae"/><stop offset="1" stop-color="#b3d6e2"/></linearGradient>
+        <linearGradient id="b-pine" x2="0.3" y2="1"><stop stop-color="#225b87"/><stop offset="1" stop-color="#5d9abc"/></linearGradient>
+        <linearGradient id="b-water" x2="0" y2="1"><stop stop-color="#d3e9ed"/><stop offset="1" stop-color="#82bddb"/></linearGradient>
+        <linearGradient id="b-dawn" x2="0" y2="1"><stop stop-color="#ffb370"/><stop offset="1" stop-color="#ffddb0"/></linearGradient>
+      </defs>
+      <circle cx="652" cy="142" r="46" fill="url(#b-dawn)"/>
+      <g fill="none" stroke="#416384" stroke-width="1.7" stroke-linecap="round"><path d="M522 90q11-2 14 5 6-10 13-10M547 75q6 0 9 3 3-6 10-7M565 94q5 0 8 3 1-5 9-7"/></g>
+      <path fill="url(#b-mist)" d="M0 145Q144 128 192 162T287 158L356 126 396 164 428 166 449 185 478 169 507 148 517 154 528 150 566 185 592 173 632 183 646 178 674 183 691 167 702 168 727 145 750 140 765 160 816 129 837 140 926 94 1200 208V296H0Z"/>
+      <path fill="url(#b-jade)" d="M0 163L201 98 234 129 257 114 318 192Q392 132 423 186L450 206 472 199 502 183 514 192 525 195 563 230 599 216 623 228Q661 177 690 207L720 177 736 175 765 138 784 145 804 134 819 107 835 93 848 104 866 98 876 123Q901 145 920 113L976 86 1200 150V294H0Z"/>
+      <path opacity=".68" fill="#fff" d="M397 219q99-5 180-16l-45 11 137-2-86 9ZM663 184l104-3-32 5 96-1-61 7Z"/>
+      <path fill="url(#b-pine)" d="M0 98Q65 70 133 112L186 177 202 173 217 197 279 214 348 169 365 164 392 118 402 114 411 123 426 127 434 158 450 163 470 193Q503 232 540 244L559 263 582 287H0ZM640 289Q674 264 692 258L723 225 748 218 762 205Q779 189 794 204L811 212 832 200 855 210 890 182 916 170 926 153 941 155 989 119 1024 142 1098 134 1200 68V300Z"/>
+      <path fill="url(#b-water)" d="M0 281H1200V430H0Z"/>
+      <path fill="#fff5e4" opacity=".8" d="M606 287h87l-92 4 64 3-43 3h62l-21 3-52 1 67 4-74 4 56-6-48-1 4-11-32-2ZM575 311h117l-119 2ZM632 322h72l-29 2h-88ZM579 340l111 2-81 2Z"/>
+      <g fill="#285978">
+        <path d="M710 238v-16h3v-10h3v-11h3v-12h3v-12h3v12h3v12h3v11h3v10h3v16Z"/>
+        <path d="M723 180q-6 9-14 6 5 5 14 5t14-5q-8 3-14-6M723 191q-9 10-18 7 8 5 18 5t18-5q-9 3-18-7M723 202q-10 9-21 7 6 6 21 6t21-6q-11 2-21-7M723 213q-12 10-26 7 7 6 26 6t26-6q-14 3-26-7"/>
+        <path d="M450 235h310v6H450ZM478 242h236v3H478ZM500 244h6v38h-6ZM537 244h6v38h-6ZM574 244h6v38h-6ZM611 244h6v38h-6ZM648 244h6v38h-6ZM685 244h6v38h-6Z"/>
+      </g>
+      <path fill="white" d="M464 219h131q13 0 32 13l-1 3H464Z"/>
+      <path stroke="#2e5d86" stroke-width="5" stroke-dasharray="9 2" d="M465 226h124"/>
+      <path fill="#2e5d86" d="M594 223h13l9 6h-13Z"/><path stroke="#eb7250" stroke-width="2" d="M465 232h155"/>
+      <path fill="#225574" d="M0 201L104 187 266 235 341 173 359 194 383 179 398 191Q415 219 437 208T476 224L498 238 515 242Q533 268 563 278L565 285 258 293 0 292ZM649 285Q684 247 709 236L749 229 766 219 787 225 809 205 846 159 856 164 876 143 944 197 1026 175 1200 129V305L745 291Z"/>
+      <path opacity=".45" fill="#35769e" d="M0 288L521 288 452 296 524 299 478 301 498 305 364 323 288 359 0 390ZM728 293L1200 303V412L840 339 865 328 738 319 793 313 701 309 760 306 684 302 804 301Z"/>
+      <path fill="#25516a" d="M513 353q33 2 60-5l-11 8-37 2Z"/><path fill="#fff9eb" d="M543 309v40l-19-1q15-20 19-39"/><path fill="#ff9b61" d="M546 317l16 27-16 3Z"/>
+      <path opacity=".64" fill="#fff" d="M477 366l95-6 20 4-66-1ZM658 382h89l-37 4ZM576 399h109l-72 2ZM758 349h138l-33 3Z"/>
+    </svg>
+    <div class="wordmark"><img alt="" src="/china-atlas/atlas.png" width="80" height="80">China Atlas</div>
+    <p role="status" id="boot-status">Loading your guide…</p>
+    <div class="meter"></div>
+    <div id="boot-help" hidden>
+      <strong lang="zh-CN">请问，哪里有 Wi-Fi？</strong>
+      <p id="boot-phrase">Where can I connect to Wi-Fi?</p>
+      <button type="button" id="boot-retry">Try again</button>
+      <a id="boot-support" href="/china-atlas/support/">Open help</a>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const boot=document.getElementById('boot'),help=document.getElementById('boot-help'),status=document.getElementById('boot-status');
+  let zh=false;
+  try{zh=localStorage.getItem('china-atlas:language')==='zh'}catch{}
+  const retry=document.getElementById('boot-retry'),link=document.getElementById('boot-support');
+  if(zh){
+    boot.lang='zh-CN';
+    status.textContent='正在载入旅行指南…';
+    retry.textContent='重新载入';
+    link.textContent='打开帮助';
+    link.href+='zh/';
+  }
+  retry.onclick=()=>location.reload();
+  function delayed(failed){
+    if(!boot.isConnected)return;
+    status.textContent=failed?(zh?'未能载入，请检查网络后重试。':'Couldn’t load the guide. Check your connection.'):(zh?'网络较慢，仍在载入…':'Still loading. Check your connection.');
+    help.hidden=false;
+    boot.classList.add('delayed');
+  }
+  function failed(event){
+    if(event.target?.id==='atlas-shell'){clearTimeout(timer);delayed(true);window.removeEventListener('error',failed,true)}
+  }
+  const timer=setTimeout(()=>{window.removeEventListener('error',failed,true);delayed(false)},6800);
+  window.addEventListener('error',failed,true);
+})();
+</script>
+  <script>var __BUNDLE_START_TIME__=globalThis.nativePerformanceNow?nativePerformanceNow():Date.now(),__DEV__=false,process=globalThis.process||{},__METRO_GLOBAL_PREFIX__='';process.env=process.env||{};process.env.NODE_ENV=process.env.NODE_ENV||"production";
+!(function(e){'use strict';const t=__METRO_GLOBAL_PREFIX__;e[`${t}__d`]||(e[`${t}__r`]=l,e[`${t}__d`]=function(e,t,n){if(r.has(t))return;const i={dependencyMap:n,factory:e,hasError:!1,importedAll:o,importedDefault:o,isInitialized:!1,publicModule:{exports:{}}};r.set(t,i)},e[`${t}__c`]=i,e[`${t}__registerSegment`]=function(e,t,o){s[e]=t,o&&o.forEach(t=>{r.has(t)||f.has(t)||f.set(t,e)})});var r=i();const o={},{hasOwnProperty:n}={};function i(){return r=new Map}function l(e,t){if(null===e)throw new Error('Cannot find module');const o=r.get(e);return o&&o.isInitialized?o.publicModule.exports:c(e,o,t)}function u(e,t){if(r.has(e)&&r.get(e)?.importedDefault!==o)return r.get(e).importedDefault;const n=l(e,t),i=n&&n.__esModule?n.default:n;return r.get(e).importedDefault=i}function d(e,t){if(r.has(e)&&r.get(e)?.importedAll!==o)return r.get(e).importedAll;if(null!=e&&!r.has(e)&&!s[f.get(e)??0])throw h(e,t);const i=l(e,t);let u;if(i&&i.__esModule)u=i;else{if(u={},i)for(const e in i)n.call(i,e)&&(u[e]=i[e]);u.default=i}return r.get(e).importedAll=u}l.importDefault=u,l[Symbol.for('expo.require')]=!0,l.importAll=d,l.context=function(){throw new Error('The experimental Metro feature `require.context` is not enabled in your project.')},l.resolveWeak=function(){throw new Error('require.resolveWeak cannot be called dynamically.')},l.unguarded=function(e,t){const o=r.get(e);return o&&o.isInitialized?o.publicModule.exports:p(e,o,t)};let a=!1;function c(t,r,o){if(!a&&e.ErrorUtils){let n;a=!0;try{n=p(t,r,o)}catch(t){e.ErrorUtils.reportFatalError(t)}return a=!1,n}return p(t,r,o)}l.unpackModuleId=function(e){if('number'!=typeof e)throw new Error('Module ID must be a number in unpackModuleId.');return{segmentId:e>>>16,localId:65535&e}},l.packModuleId=function(e){return(e.segmentId<<16)+e.localId};const s=[],f=new Map;function p(t,o,n){if(!o&&s.length>0){const e=f.get(t)??0,n=s[e];null!=n&&(n(t),o=r.get(t),f.delete(t))}if(!o)throw h(t,n);if(o.hasError)throw o.error;o.isInitialized=!0;const{factory:i,dependencyMap:a}=o;try{const r=o.publicModule;return r.id=t,i?.(e,l,u,d,r,r.exports,a),o.factory=void 0,o.dependencyMap=void 0,r.exports}catch(e){throw o.hasError=!0,o.error=e,o.isInitialized=!1,o.publicModule.exports=void 0,e}}function h(e,t){return Error('Requiring unknown module "'+(e??t??"[unknown optional import]")+'".')}})('undefined'!=typeof globalThis?globalThis:'undefined'!=typeof global?global:'undefined'!=typeof window?window:this);
+!(function(e){e.$$require_external="undefined"!=typeof require?e=>require(e):()=>null})('undefined'!=typeof globalThis?globalThis:'undefined'!=typeof global?global:'undefined'!=typeof window?window:this);
+'undefined'!=typeof globalThis?globalThis:'undefined'!=typeof global?global:'undefined'!=typeof window&&window;
+!(function(r){let n=0,t=!0===r.RN$useAlwaysAvailableJSErrorHandling?r.RN$handleException:(r,n)=>{throw r};const e={setGlobalHandler(r){t=r},getGlobalHandler(){return t},reportError(r){t&&t(r,!1)},reportFatalError(r){t&&t(r,!0)},applyWithGuard(r,t,l,a,o){try{return n++,r.apply(t,l)}catch(r){e.reportError(r)}finally{n--}return null},applyWithGuardIfNeeded(r,n,t){return e.inGuard()?r.apply(n,t):(e.applyWithGuard(r,n,t),null)},inGuard(){return!!n},guard(r,n,t){if('function'!=typeof r)return console.warn('A function must be passed to ErrorUtils.guard, got ',r),null;const l=n??r.name??'<generated guard>';return function(...n){return e.applyWithGuard(r,t??this,n,null,l)}}};r.ErrorUtils=e})('undefined'!=typeof globalThis?globalThis:'undefined'!=typeof global?global:'undefined'!=typeof window?window:this);</script><script>window.atlasShared=function(){let run;return()=>run??=new Promise((done,fail)=>{const s=document.createElement("script");s.src="/china-atlas/_expo/static/js/web/__common-7829ae6baaef6c67b4d9ed72b8966eec.js";s.onload=()=>done();s.onerror=()=>{run=undefined;s.remove();fail(Error("offline"))};document.head.append(s)})}()</script><script id="atlas-shell" src="/china-atlas/_expo/static/js/web/index-70f9bbbeca2628f971dbf010a7811c80.js" defer></script>
+<script src="/china-atlas/offline-register.js" defer></script></body>
+</html>
