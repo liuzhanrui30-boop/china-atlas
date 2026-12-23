@@ -1,3 +1,4 @@
+import {isNightSight} from './signatures';
 import { z } from 'zod';
 import { cities, cityIds, places, type Place } from './catalog';
 import { addStopToDay, budgets, buildTrip, chinaDate, defaultPreferences, interests, paces, preferencesError, tripRoute, type Trip } from './planner';
@@ -38,7 +39,7 @@ export function tripSpec(trip: Trip, includeStops = true): PlanSpec {
       ...(d.agent?.startTime ? {startTime:d.agent.startTime} : {}) })) : [] };
 }
 
-export function schedule(day: Trip['days'][number], catalog: Place[], hour: number) {
+export function schedule(day: Trip['days'][number], catalog: Place[], hour: number, firstVisit=true) {
   let time = (day.kind === 'arrival' ? 15 : day.kind === 'departure' ? 8 : hour) * 60;
   if (day.agent?.startTime) time = Number(day.agent.startTime.slice(0,2))*60 + Number(day.agent.startTime.slice(3));
   const clock = (m: number) => String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
@@ -48,6 +49,7 @@ export function schedule(day: Trip['days'][number], catalog: Place[], hour: numb
       time += 25;
       if (time >= 11 * 60 + 30 && time < 14 * 60) time += 60;
     }
+    if(firstVisit&&isNightSight(place.id)&&day.kind!=='departure')time=Math.max(time,19*60);
     const start = time;
     time += place.minutes;
     return { place, when: day.rail && !day.agent?.startTime ? 'After arrival' : clock(start) + ' – ' + clock(time), end: time };

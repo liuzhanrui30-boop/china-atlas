@@ -12,7 +12,7 @@ import {stopForecastId,type ForecastId} from './forecastPoints';
 
 export function remainingCitySlots(trip:Trip,day:Trip['days'][number],places:Place[]){
   const hour=day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9);
-  return schedule(day,places,hour).flatMap(({place,end},i)=>{
+  return schedule(day,places,hour,!!trip.firstVisit).flatMap(({place,end},i)=>{
     if(!openOn(place,day.date)||trip.visited?.includes(place.id))return [];
     const prev=i?places.find(p=>p.id===day.stops[i-1]):undefined;
     return [{place,minutes:place.minutes,address:destination(place.id,place.address),

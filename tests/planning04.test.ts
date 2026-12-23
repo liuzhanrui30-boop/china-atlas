@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { places, cities, cityIds } from '../src/catalog';
 import { resolvePins,buildTrip, adjustStay, preferencesError, templatePreferences, templates, tripTasks, defaultPreferences,
   withDuration, nextDate, minimumTripDays, type Trip } from '../src/planner';
-import { staysAt, staysFor, preservedAddresses } from '../src/overnights';
+import { hotelStays, staysAt, staysFor, preservedAddresses } from '../src/overnights';
 import { areaTip, findRoute, guideCopy, previewRoute, routeId, seasonalWarning } from '../src/routeGuide';
 import { matchesRoute, clearFilter } from '../src/routeFilter';
 import { decodeRoute, encodeRoute } from '../src/router';
@@ -45,7 +45,8 @@ test('every advertised route has a bilingual guide, a stable ID, a balanced cost
       const tasks=tripTasks(trip);
       assert.equal(new Set(tasks.map(item=>item.id)).size,tasks.length);
       const nights=tasks.filter(task=>task.id.startsWith('hotel-'));
-      assert.equal(nights.length,bases.filter(b=>b.nights).length);
+      assert.equal(nights.length,hotelStays(trip).filter(b=>b.nights).length);
+      assert.equal(hotelStays(trip).reduce((n,b)=>n+b.nights,0),entry.days-1);
       for(const item of nights){
         const {base}=taskFor(trip,item);
         assert.ok(base?.nights);
