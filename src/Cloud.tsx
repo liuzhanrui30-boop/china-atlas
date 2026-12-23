@@ -36,6 +36,9 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  const storeLabel=Platform.OS==='web'?t('Remember in this tab','在此标签页记住登录'):t('Remember on this device','在此设备记住登录');
  async function run(action:string){
    if(busy)return;
+   if(action==='push'&&!regional&&trip&&!hostedKnows(trip.preferences.cities)){
+     ask('');say(t('Team sharing does not cover one of these cities yet. Use Transfer itinerary to send this trip to a companion.','团队共享暂不支持行程中的部分城市。可用“迁移行程”把这趟行程发给旅伴。'));return;
+   }
    if(['push','delete','revoke','join','leave'].includes(action)&&confirm!==action){ask(action);return}
    ask('');say('');wait(true);
    try{

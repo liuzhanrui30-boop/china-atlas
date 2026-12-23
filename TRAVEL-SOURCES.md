@@ -2,6 +2,13 @@
 
 China Atlas · reviewed 22 December 2026. This page explains the sources behind the offline guide and online lookups. A station listed here may have limited service. Check the actual travel date, terminal, gate, direction, operating hours and pickup arrangement against your latest booking.
 
+## Entry rules, holidays and practical guides
+
+- Entry results use the National Immigration Administration, consular and Hainan pages linked beside each result, checked 23 December 2026. The lists cover ordinary passports and short visits. Border control makes the final decision.
+- Holiday dates for 2027 follow the [State Council notice](https://www.gov.cn/zhengce/content/202611/content_7085101.htm). Dates after that are estimates and are labelled as expected.
+- The practical guides summarize official and operator pages where a link is shown. Everyday advice without a link, such as tipping or toilets, is general knowledge. Report anything out of date through Help and feedback.
+- Travel times between cities are planning ranges. Check the actual service on 12306, with the ferry operator or with the airline.
+
 ## Finding the right stop
 
 The offline directory contains 675 named locations. The list covers 394 railway stops, 268 airports including a planned replacement, three metro stops and ten piers. It covers selected connections for visitors. It has no live timetable, platform allocation or airside terminal assignment. Search and terminal entry happen on the device.

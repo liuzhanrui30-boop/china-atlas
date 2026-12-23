@@ -2,7 +2,7 @@
 
 [Open the map](https://liuzhanrui30-boop.github.io/china-atlas/) · [Plan a trip](https://liuzhanrui30-boop.github.io/china-atlas/plan/) · [Travel tools](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) · [Help](https://liuzhanrui30-boop.github.io/china-atlas/support/) · [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/)
 
-**Public preview 0.8.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
+**Public preview 0.9.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
 
 ## Try the new trip flow
 
@@ -14,7 +14,18 @@
 5. In your itinerary open **Take your trip offline → Day card**. Pick a date and, when asked, match the entrance or pier to your ticket. Save the bilingual image before leaving Wi-Fi. Use separate calendar exports for full travel days and future preparation reminders.
 6. Try a shared trip with a friend. Compare the changed days, then open the full route. Including first-stop times in city plans is optional. Personal reservations and expenses stay on the device.
 
-## What’s new in 0.8
+## What’s new in 0.9
+
+- **Can I enter?** Choose a passport country, the number of days and where you go next. The app shows whether 30-day visa-free entry, a mutual agreement, 240-hour transit, Hainan entry or a visa applies, with the official page for each. It starts from the saved trip, so a Hong Kong side trip counts as a second entry. The passport choice stays on the device.
+- **29 practical guides** cover paying, getting online, arrival cards, medicines, plugs, holidays, airports, metro, taxis, trains, power banks, luggage, food, water, toilets, tipping, bookings, hotels that refuse foreign guests, registration, doctors, safety, altitude, tax refunds and the last day. Search them in Toolkit, in Search or by asking the assistant. They work offline.
+- **41 cities and 264 sights** can be combined in one trip, up from 18 and 126. New cities include Kunming, Dali, Datong, Pingyao, Huangshan, Sanya, Lhasa, Kashgar, Macao and Taipei. Trains, ferries, flights, separate borders and the Tibet permit appear as transfers and tasks.
+- **21 ready-made routes**, up from 12.
+- The offline assistant understands more everyday requests, such as “Beijing and Shanxi, 9 days”, “fly into Kunming, out of Lijiang”, “3 of us”, “with my parents, not too rushed” and “2 weeks in October”.
+- A trip that touches a Chinese public holiday shows a warning while you plan and in the checklist. 2027 dates follow the published notice. Later years are marked as expected.
+
+Online AI planning, team sync and the shared photo gallery for the 23 new cities need the hosted service to be redeployed. Until then those trips are planned on the device.
+
+## What arrived in 0.8
 
 - A redesigned interface with one set of colors, type sizes, corners and motion for every page. It follows the light or dark setting of the device, or a choice under Account → Appearance. Reduced motion is respected.
 - The map comes first. Four labelled shortcuts below it lead to planning, entry rules, payments and translation. One line above them says what to tap. On a phone held sideways, the map sits beside the panel.
@@ -31,8 +42,8 @@
 
 ## From the map to the next stop
 
-- Open a city or region on the relief map. Search by destination, landmark, dish or practical question. Compare two of 12 suggested routes for one arrival date and choose a budget and group size. The bars compare only the two values within each row.
-- Build a dated trip for any of [34 regions](REGIONAL-REVIEW.md). Choose from 136 regional stops and 67 overnight bases. Move or remove stops, add full days off, adjust arrival and departure time, and review hotel changes, local currency, suggested transit and likely closures. The city planner separately schedules 126 sights across 18 cities. See the [venue review](VENUE-REVIEW.md).
+- Open a city or region on the relief map. Search by destination, landmark, dish or practical question. Compare two of 21 suggested routes for one arrival date and choose a budget and group size. The bars compare only the two values within each row.
+- Build a dated trip for any of [34 regions](REGIONAL-REVIEW.md). Choose from 136 regional stops and 67 overnight bases. Move or remove stops, add full days off, adjust arrival and departure time, and review hotel changes, local currency, suggested transit and likely closures. The city planner separately schedules 264 sights across 41 cities. See the [venue review](VENUE-REVIEW.md).
 - Pick a date, pace and must-see sights. Save an editable itinerary for up to 30 days. Tickets, hotels, rail and directions open outside services. There is no inventory, payment, guaranteed admission, live transit feed or in-app GPS routing.
 - Trips has a checklist, day cards, a budget and a Today view with Chinese addresses. Export an all-day calendar or a printable guide. The browser can download an offline photo pack on request. Your browser can evict cached items. Keep a separate copy when travelling.
 - Open Toolkit for Mandarin phrases, large cards and replies in either direction, including offline matches across 16 language pairs. The app interface is English or Simplified Chinese. Online translation and planning require a separate affirmative action.

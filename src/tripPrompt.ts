@@ -56,6 +56,8 @@ const cityPatterns: Record<CityId, RegExp> = {
   taipei: /\btaipei\b|台北|臺北/iu,
 };
 
+export const citiesNamed = (text: string) => cityIds.filter(id => cityPatterns[id].test(text));
+
 const overview = [...new Set(regions.flatMap(region => region.cities))]
   .filter(name => !cityIds.some(city => cities[city].name === name))
   .flatMap(name => [name, toChinese(name), ...(name === 'Macao' ? ['Macau'] : [])]

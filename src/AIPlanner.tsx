@@ -20,6 +20,8 @@ import {DraftPreview} from './DraftPreview';
 import type {Trip} from './planner';
 import { emptyChat, makePlan, planSchema, tripSpec, type ChatLine, type ChatSession } from './agent';
 import { localAgent, type AgentReply } from './localAgent';
+import { hostedKnows } from './hosted';
+import { citiesNamed } from './tripPrompt';
 import type { GuideTopic } from './essentials';
 import { isKnowId, knowIndex, type KnowId } from './knowHowIndex';
 import { topicGuide } from './topicGuide';
@@ -206,7 +208,8 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
     const timeout=setTimeout(()=>controller.abort(),60000);
     try {
       let answer:AgentReply;
-      if(live && endpoint) {
+      // Newer cities are planned here until the hosted service has them.
+      if(live && endpoint && hostedKnows([...draft?.cities??[],...citiesNamed(q)])) {
         const messages=[...lines.slice(-10),user];
         while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
         const response=await fetch(endpoint,{method:'POST',signal:controller.signal,
