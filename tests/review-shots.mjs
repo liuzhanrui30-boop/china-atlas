@@ -99,15 +99,32 @@ try {
       await go('trips/'); await shot('13-empty-trips', label('Plan a trip'));
       const press = (en, cn) => page.getByRole('button', {name: t(en, cn), exact: true}).click();
       const next = () => press('Next', '下一步');
+      let lastStep;
       const plan = async (name, step) => {
         const ready = page.getByTestId('plan-' + (typeof step === 'number' ? 'step-' + step : step));
         await ready.waitFor();
-        // Return to the resting position after interacting below the fold.
-        await ready.evaluate(el => {
+        // Only undo scrolling caused by answering the same question below
+        // the fold. A newly opened question must reach the top on its own.
+        if (step === lastStep) await ready.evaluate(el => {
           for (let node = el.parentElement; node; node = node.parentElement) {
             if (node.scrollTop) node.scrollTop = 0;
           }
         });
+        lastStep = step;
+        // With the fixed clock RN Web can deliver the final scroll position
+        // only at scroll end. Wait for both the content and the header to settle.
+        // Always audit the real layout, even if the header stays in the way.
+        const settled = await page.waitForFunction(() => {
+          const screen = document.querySelector('[data-testid^="plan-"]');
+          if (!screen || document.querySelector('[data-pagebar]')) return false;
+          for (let node = screen.parentElement; node; node = node.parentElement)
+            if (node.scrollTop) return false;
+          return true;
+        }, undefined, {timeout: 1500}).catch(error => {
+          if (error.name !== 'TimeoutError') throw error;
+          return false;
+        });
+        if (!settled) failures.push(prefix + ' ' + name + ' planner did not settle at the top');
         await shot('14-' + name, ready);
       };
       await go('plan/'); await plan('cities-empty', 1);

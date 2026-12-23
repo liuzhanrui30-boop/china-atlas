@@ -10,11 +10,12 @@ import {CityQuiz, PlanCities} from './PlanCities';
 import {PlanDates} from './PlanDates';
 import {DayChoices, Logistics, MustSee, Travellers} from './PlanOptions';
 import {PlanReview, PricePreview} from './PlanReview';
+import {planHistory, type PlanNavigation} from './planHistory';
 import {Button, common, IconButton, palette, radius, size, T} from './ui';
 
 type Props = {
   entry:Entry; saved?:Trip; catalog:Place[]; favorites:string[]; toTop:()=>void;
-  onBack:()=>void; backRef:RefObject<(()=>void)|undefined>;
+  onBack:()=>void; navigation:RefObject<PlanNavigation|undefined>;
   onBuild:(p:Preferences,pins:string[])=>boolean|undefined;
 };
 const headings = [
@@ -27,12 +28,13 @@ const headings = [
   ['Review your trip','确认行程'],
 ] as const;
 
-export function Planner({entry,saved,catalog,favorites,onBack,backRef,toTop,onBuild}:Props) {
+export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,onBuild}:Props) {
   const zh=useLanguage()==='zh', t=useTranslate(), today=chinaDate();
   const editing=!!saved;
   const [pending,offer]=useState(()=>resume(entry));
   const key=useRef(scope(entry));
   const [flow,setFlow]=useState(()=>begin(entry,saved));
+  const initial=useRef(flow);
   const [failed,warn]=useState(false);
   const {answers:a,step,quiz,beforeEdit}=flow;
   const route=!!flow.routeId, review=step===7;
@@ -42,38 +44,34 @@ export function Planner({entry,saved,catalog,favorites,onBack,backRef,toTop,onBu
     if(editing)return;
     try {remember(key.current,value);warn(false)} catch {warn(true)}
   };
-  const go=(next:Flow)=>{
+  const display=(next:Flow)=>{
+    offer(undefined);
     setFlow(next);
-    persist(next);
+    // Start again clears a draft even when the entry supplied a city or route.
+    if(next!==initial.current) persist(next);
   };
+  const web=useRef<ReturnType<typeof planHistory>|undefined>(undefined);
+  const go=(next:Flow)=>web.current ? web.current.navigate(next) : display(next);
   const change=(answers:Answers)=>go({...flow,answers});
-  const previous=pending ? undefined : backStep(flow,editing);
-  const back=()=>previous ? go(previous) : onBack();
+  const back=()=>{
+    if(web.current) return web.current.back();
+    const previous=pending ? undefined : backStep(flow,editing);
+    if(previous) go(previous);
+    else onBack();
+  };
   const position=pending ? 'resume' : quiz ? 'quiz-'+quiz.question : 'step-'+step;
   useLayoutEffect(()=>{toTop()},[position]);
   useLayoutEffect(()=>{
-    backRef.current=back;
-    return ()=>{backRef.current=undefined};
+    navigation.current=web.current ?? {back};
+    return ()=>{navigation.current=undefined};
   });
-  // One same-URL history entry handles browser Back throughout the questions.
-  // Answers never enter browser history. The regular router owns exits and tab changes.
   useLayoutEffect(()=>{
     if (Platform.OS!=='web' || typeof window==='undefined') return;
-    const url=location.href;
-    if (previous && !history.state?.planStep) {
-      history.replaceState({...history.state,planBase:true},'');
-      history.pushState({...history.state,planStep:true},'');
-    }
-    if (!previous && !pending && history.state?.planStep) history.back();
-    const pop=(event:PopStateEvent)=>{
-      if (location.href!==url || !event.state?.planBase || event.state.planStep) return;
-      event.stopImmediatePropagation();
-      if (previous) go(previous);
-      else if (pending) onBack();
-    };
-    window.addEventListener('popstate',pop,true);
-    return ()=>window.removeEventListener('popstate',pop,true);
-  });
+    const controller=planHistory(history,location.pathname+location.search,editing,display,onBack);
+    navigation.current=web.current=controller;
+    if (!pending) controller.navigate(flow,false);
+    return ()=>{web.current=undefined};
+  },[]);
 
   const title=pending ? zh?'继续上次的规划？':'Finish your plan?' : quiz ?
     questions[quiz.question as 0|1|2]?.[0][zh?1:0] ?? (zh?'想去哪些城市？':'Which cities sound good?') :
@@ -113,11 +111,11 @@ export function Planner({entry,saved,catalog,favorites,onBack,backRef,toTop,onBu
     {failed && <T raw style={{color:palette.warning}}>{zh?'无法在本机保存进度。':'Couldn’t save your progress on this device.'}</T>}
     {pending ? <>
       <T raw>{zh?'本机上有一份未完成的规划。':'There’s an unfinished plan on this device.'}</T>
-      <Button style={s.main} onPress={()=>{key.current=pending.key;go(pending.flow);offer(undefined)}}>
+      <Button style={s.main} onPress={()=>{key.current=pending.key;go(pending.flow)}}>
         {zh?'继续规划':'Continue your plan'}
       </Button>
       <Button style={{alignSelf:'center'}} mode="plain" onPress={()=>{
-        key.current=pending.key;persist();key.current=scope(entry);setFlow(begin(entry));offer(undefined);
+        key.current=pending.key;persist();key.current=scope(entry);go(initial.current);
       }}>{zh?'重新开始':'Start again'}</Button>
     </> : quiz ? <CityQuiz quiz={quiz} change={next=>go({...flow,quiz:next})}
       pick={ids=>go({...flow,quiz:undefined,answers:chooseCities(a,ids,catalog)})}/> : <>

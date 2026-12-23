@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
 import type { Entry as PlanEntry } from './src/planFlow';
+import type { PlanNavigation } from './src/planHistory';
 import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
 import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
@@ -177,7 +178,7 @@ function Atlas() {
   }, []);
   const [screen, setScreen] = useState<Screen>(() => browser ? screenFromLocation() : { route: { name: 'discover' }, depth: 0 });
   const stack = useRef<Screen[]>([]);
-  const plannerBack = useRef<(() => void) | undefined>(undefined);
+  const plannerNav = useRef<PlanNavigation | undefined>(undefined);
   const route = screen.route;
   const page = route.name;
   // Memory only. Returning from a guide should not lose unsaved edits, and
@@ -265,6 +266,7 @@ function Atlas() {
   useEffect(() => {
     if (!browser) return;
     function onPopState(event: PopStateEvent) {
+      if (plannerNav.current?.pop?.(event.state)) return;
       const previous=screenFromLocation();
       const apply=()=>{setHistoryRevision(n=>n+1);setScreen(previous)};
       // Safari already animates its own edge swipe.
@@ -277,7 +279,7 @@ function Atlas() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   useLayoutEffect(() => {
-    const y=screen.offset??0;
+    const y=route.name==='plan'?0:screen.offset??0;
     offset.current=y;
     reportScroll(y);
     scroll.current?.scrollTo({y,animated:false});
@@ -292,12 +294,24 @@ function Atlas() {
     setMessage('');
     if (!replace && !plan && !journey && !detail && regionPick === undefined && encodeRoute(route) === encodeRoute(next)) return;
     if(next.name==='routes')routeCache.current=undefined;
-    const entry = { ...detail, route: next, offset:offsetY, compareTo, regionPick,journey, depth: screen.depth + (replace ? 0 : 1), plan };
+    const finish=browser && replace && page==='plan' && next.name==='trips' && plannerNav.current?.finish;
+    const entry = { ...detail, route: next, offset:offsetY, compareTo, regionPick,journey, depth: finish ? Math.max(1,screen.depth) : screen.depth + (replace ? 0 : 1), plan };
     for(const depth of journeyDrafts.current.keys())if(depth>=entry.depth||depth<entry.depth-32)journeyDrafts.current.delete(depth);
     const previous={...screen,offset:offset.current,restoreSearch:opened?.type==='search'};
+    if (finish) {
+      finish(screen.depth>0,()=>{
+        if (!screen.depth) history.replaceState({chinaAtlas:{route:{name:'discover'},depth:0}},'',routeUrl({name:'discover'}));
+        history.pushState({chinaAtlas:entry},'',routeUrl(next));
+        moveTo('tab',()=>setScreen(entry));
+      });
+      return;
+    }
     if (browser) {
       if(!replace)history.replaceState({...history.state,chinaAtlas:previous},'');
-      if (replace) history.replaceState({ ...history.state, chinaAtlas: entry }, '', routeUrl(next));
+      if (replace) {
+        const {planCursor,...rest}=history.state ?? {};
+        history.replaceState({...rest,chinaAtlas:entry},'',routeUrl(next));
+      }
       else history.pushState({ chinaAtlas: entry }, '', routeUrl(next));
     } else if (!replace) stack.current.push(previous);
     const isTab=(name:string)=>primary.includes(name as PrimaryRoute);
@@ -335,7 +349,7 @@ function Atlas() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (plannerBack.current) { plannerBack.current(); return true; }
+      if (plannerNav.current) { plannerNav.current.back(); return true; }
       if (!screen.depth) return false;
       back();
       return true;
@@ -671,7 +685,11 @@ function Atlas() {
         {volatile && <Button mode="plain" onPress={() => updateTrips(trips, 'Itinerary saved on this device.')}>Retry saving</Button>}
       </View>}
       {page === 'plan' && <View style={common.section}>
-        <Planner onBack={back} backRef={plannerBack} toTop={()=>scroll.current?.scrollTo({y:0,animated:false})}
+        <Planner onBack={back} navigation={plannerNav} toTop={()=>{
+          offset.current=0;
+          reportScroll(0);
+          scroll.current?.scrollTo({y:0,animated:false});
+        }}
           key={JSON.stringify(screen.plan)} entry={screen.plan ?? {}} onBuild={generate} catalog={catalog}
           favorites={favorites.places} saved={trips.items.find(item=>item.id===screen.plan?.tripId)?.trip} />
       </View>}
@@ -761,7 +779,7 @@ function Atlas() {
         onPress={() => planned ? open({type:'navigate'}) : open({type:'addPlace', place})} />}
     </View>
     {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>
-      <PageBar overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : ()=>(plannerBack.current ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
+      <PageBar overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : ()=>(plannerNav.current?.back ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
     </View>}
     {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} onTab={openTab}>{tools}</TopBar></View>}
     {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} onTab={openTab} /></View>}

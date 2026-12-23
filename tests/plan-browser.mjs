@@ -93,6 +93,13 @@ function scenario(name,language,touch,run) {
       const next=()=>press('Next','下一步'), skip=()=>press('Skip','跳过');
       await run({page,go,press,fill,step,text,button,empty,store,create,next,skip,zh});
       assert.deepEqual(errors,[]);
+    } catch (error) {
+      const where=await page.evaluate(()=>({
+        path:location.pathname,
+        screen:document.querySelector('[data-testid^="plan-"]')?.getAttribute('data-testid'),
+        position:history.state?.planCursor?.index,
+      })).catch(()=>undefined);
+      throw new Error(error.message+' '+JSON.stringify(where),{cause:error});
     } finally { await page.close() }
   }]);
 }
@@ -200,6 +207,120 @@ scenario('holiday fix keeps duration','en',true,async({go,press,next,skip,create
   await next();for(let i=0;i<4;i++)await skip();
   const p=(await create()).preferences;
   assert.equal(p.start,'2030-10-09');assert.equal(p.days,5);
+});
+
+async function toDates({go,press,next,step},path='trips/') {
+  await go(path);
+  if(path!=='plan/')await press('Plan a trip','规划行程');
+  await press('Food','美食');await press('Chengdu','成都');await next();await step(2);
+}
+async function toTravellers(ctx,path) {
+  await toDates(ctx,path);
+  await ctx.press('2030-05-08');await ctx.press('2030-05-14');await ctx.next();await ctx.step(3);
+}
+async function toReview(ctx,path) {
+  await toTravellers(ctx,path);
+  for(const n of [4,5,6,7]){await ctx.skip();await ctx.step(n)}
+}
+scenario('Back from the first question returns to the caller','en',true,async({go,page,press,empty,button})=>{
+  await go('trips/');await press('Plan a trip');await empty();
+  await page.goBack();await button('Plan a trip').waitFor();
+  assert.equal(await page.getByTestId('plan-step-1').count(),0);
+  await page.goForward();await empty();
+  await press('Back');await button('Plan a trip').waitFor();
+});
+scenario('Back on resume after a tab change keeps the draft','en',true,async ctx=>{
+  const {page,press,button,step}=ctx;
+  await toDates(ctx);
+  await page.getByRole('tab',{name:'Toolkit',exact:true}).tap();await button('All tools').waitFor();
+  await page.getByRole('tab',{name:'Trips',exact:true}).tap();
+  await press('Plan a trip');await button('Continue your plan').waitFor();
+  await page.goBack();await button('Plan a trip').waitFor();
+  await press('Plan a trip');await press('Continue your plan');await step(2);
+  await page.goBack();await step(1);await button('Remove Chengdu').waitFor();
+});
+scenario('Back on resume after a reload leaves the entire visit','en',true,async ctx=>{
+  const {page,button,press,step}=ctx;
+  await toTravellers(ctx);await page.reload();await button('Continue your plan').waitFor();
+  await page.goBack();await button('Plan a trip').waitFor();
+  await press('Plan a trip');await press('Continue your plan');await step(3);
+});
+scenario('repeated browser Back and Forward after Continue','en',false,async ctx=>{
+  const {page,step,press,button,next}=ctx;
+  await toTravellers(ctx);await press('Limited walking');await next();await step(4);
+  await page.reload();await press('Continue your plan');await step(4);
+  for(const n of [3,2,1]){await page.goBack();await step(n)}
+  await button('Remove Chengdu').waitFor();
+  for(const n of [2,3,4]){
+    await page.goForward();await step(n);
+    if(n===2)assert.equal(await button('2030-05-14').getAttribute('aria-pressed'),'true');
+    if(n===3)assert.equal(await button('Limited walking').getAttribute('aria-pressed'),'true');
+  }
+});
+scenario('Start again then Back does not restore the old answers','en',true,async ctx=>{
+  const {page,press,empty,button}=ctx;
+  await toTravellers(ctx);await page.reload();await press('Start again');await empty();
+  await page.goBack();await button('Plan a trip').waitFor();
+  await press('Plan a trip');await empty();
+});
+scenario('Back from the city suggestions and picking a set','en',true,async({page,go,empty,press,next,step,text})=>{
+  await go('plan/');await empty();await press('Not sure, help me choose');
+  await press('Scenery');await next();await press('Less familiar places');await next();
+  await press('Two cities');await press('See suggestions');await page.getByTestId('plan-quiz-3').waitFor();
+  await page.goBack();await page.getByTestId('plan-quiz-2').waitFor();
+  assert.equal(await page.getByRole('button',{name:'Two cities'}).getAttribute('aria-pressed'),'true');
+  await page.goForward();await press('Dali → Lijiang');await step(1);await text('2 / 6');
+  await next();await step(2);await page.goBack();await step(1);await text('2 / 6');
+});
+scenario('Back through route confirmation, travellers, dates and guide','en',true,async({go,press,next,skip,step,page,button})=>{
+  await go('route/jiangnan-gardens/');await press('Plan this route');
+  await press('2030-05-08');await next();await step(3);await skip();await step(7);
+  await page.goBack();await step(3);await page.goBack();await step(2);
+  assert.equal(await button('2030-05-08').getAttribute('aria-pressed'),'true');
+  await page.goBack();await button('Plan this route').waitFor();
+});
+scenario('Back cancels a summary edit and Done keeps it','en',false,async ctx=>{
+  const {page,press,step}=ctx;
+  await toReview(ctx);await press('Edit travellers');await press('+ Older travellers');
+  await page.goBack();await step(7);
+  assert.match(await page.getByTestId('plan-step-7').innerText(),/1 adult \(default\)/);
+  await page.goForward();await step(3);await press('Done');await step(7);
+  assert.match(await page.getByTestId('plan-step-7').innerText(),/1 older traveller/);
+  await page.goBack();await step(6);
+});
+scenario('Back through a saved trip edit returns to the saved itinerary','en',true,async ctx=>{
+  const {page,press,step,create,text,store}=ctx;
+  await toReview(ctx);await create();
+  await press('Trip options');await press('Edit trip preferences');await step(7);
+  await press('Edit travellers');await press('+ Children');
+  await page.goBack();await step(7);await page.goBack();await text('Day by day');
+  assert.equal((await store()).items[0].trip.preferences.people,1);
+});
+scenario('Back after copying a route returns to its guide','en',true,async({go,press,next,create,page,button})=>{
+  await go('route/jiangnan-gardens/');await press('Plan this route');
+  await press('2030-05-08');await next();await create();
+  await page.goBack();await button('Plan this route').waitFor();
+  assert.equal(await page.locator('[data-testid^="plan-"]').count(),0);
+});
+for(const entry of ['plan/','trips/']) scenario('Back after creation from '+entry,'en',true,async ctx=>{
+  const {page,create,button,store,text}=ctx;
+  await toReview(ctx,entry);await create();
+  await page.goBack();
+  if(entry==='plan/')await page.locator('[data-upcoming]').waitFor();
+  else await button('New trip').waitFor();
+  assert.equal(await page.locator('[data-testid^="plan-"]').count(),0);
+  await page.goForward();await text('Day by day');assert.equal((await store()).items.length,1);
+});
+scenario('a new question opens at the top after scrolling to Next','zh',true,async ctx=>{
+  const {page,step,next,press}=ctx;
+  await page.setViewportSize({width:320,height:844});
+  await toTravellers(ctx);await next();await step(4);await next();await step(5);
+  await press('Departure 12:00','离开 12:00');
+  await page.locator('[data-pagebar]').waitFor();
+  await next();await step(6);
+  const top=await page.getByTestId('plan-step-6').evaluate(el=>el.getBoundingClientRect().top);
+  assert.ok(top>=0 && top<30,'Unexpected progress position '+top);
+  assert.equal(await page.locator('[data-pagebar]').count(),0);
 });
 try {
   await runChecks(checks);
