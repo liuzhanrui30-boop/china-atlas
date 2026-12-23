@@ -19,7 +19,7 @@ export const tokens = {
   chart1: ['#0967D9', '#4C97FF'], chart2: ['#E68131', '#F2985A'], chart3: ['#038E88', '#3DBDB6'], chart4: ['#7354CF', '#A48BF5'],
   chart5: ['#BC7624', '#DDA04F'], chart6: ['#C44073', '#EC7DA7'], chart7: ['#7D8C9F', '#94A3B7'],
   scrim: ['rgba(10, 20, 36, .42)', 'rgba(0, 0, 0, .62)'],
-  // Translucent controls. The web build blurs whatever lies below them.
+  // Translucent controls. Only the fixed search and tab bars use backdrop blur.
   // Bars are denser, because text scrolls below them and a phone may not blur it.
   bar: ['rgba(251, 252, 254, .93)', 'rgba(16, 20, 27, .93)'],
   glass: ['rgba(255, 255, 255, .76)', 'rgba(20, 24, 31, .74)'], glassSolid: ['rgba(255, 255, 255, .96)', 'rgba(26, 31, 39, .97)'],
@@ -34,9 +34,10 @@ export const tokens = {
 export const variable = (token: string) => '--' + token.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
 export const themeColor = {light: tokens.canvas[0], dark: tokens.canvas[1]};
 const variables = (index: 0 | 1) => Object.entries(tokens).map(([token, pair]) => variable(token) + ':' + pair[index]).join(';');
-// Turning the relief itself dark keeps its shape. Native builds lay mapVeil over it instead.
-const night = ';--map-veil:transparent;--map-filter:invert(1) hue-rotate(180deg) saturate(.8) brightness(.95) contrast(.92)';
-export const themeCss = ':root{color-scheme:light;--map-filter:none;' + variables(0) + '}'
+// Regional SVG maps already supply their own web colours. The main relief
+// uses this veil on native and as the fallback for its pre-rendered night layer.
+const night = ';--map-veil:transparent';
+export const themeCss = ':root{color-scheme:light;' + variables(0) + '}'
   + '@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;' + variables(1) + night + '}}'
   + ':root[data-theme=dark]{color-scheme:dark;' + variables(1) + night + '}';
 

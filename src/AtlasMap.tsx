@@ -1,15 +1,17 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as WebPointer, type Ref } from 'react';
-import { Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import {rulerFor} from './mapMeasure';
 import {MapDetail,detailAt} from './MapDetail';
 import {MapWater} from './MapWater';
-import Svg, { G, Path, Rect } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import geography from '../assets/map.json';
 import { classicCities, cities, type CityId } from './catalog';
 import { useLanguage, useTranslate } from './language';
 import { cityPoint } from './mapCities';
 import {useReducedMotion} from './useReducedMotion';
-import { fit, focusAreas, limit, markerLayout, national, routeBounds, type MapStop, type Box } from './mapLayout';
+import {mapMotion, type Point} from './mapMotion';
+import {Terrain} from './Terrain';
+import { fit, focusAreas, markerLayout, national, routeBounds, type MapStop, type Box } from './mapLayout';
 import { tripRoute, type Trip } from './planner';
 import { nearbyRegions, regionBox } from './regionShapes';
 import { mark } from './motion';
@@ -18,7 +20,9 @@ import { Button, common, depth, GroupedList, Icon, ListRow, palette, radius, She
 
 const accent = palette.accentFill;
 const paper = palette.glassSolid;
-const terrain = require('../assets/terrain.jpg');
+const outlines = Object.entries(geography.regions).map(([id, shape]) => ({
+  id, shape, label: regions.find(item => item.id === id)?.name,
+}));
 
 function curve(route: readonly [number,number][]) {
   return route.map(([x,y],index) => {
@@ -36,7 +40,6 @@ function Control({icon,label,action,disabled}: {icon: IconName; label: string; a
   </Pressable>;
 }
 
-type Drag = { id: number; x: number; y: number; box: Box; active: boolean };
 export type MapStatus = { canZoomIn: boolean; canZoomOut: boolean; away: boolean };
 export type MapCamera = { zoom: (scale: number) => void; reset: () => void; browse: () => void };
 type Props = {
@@ -70,8 +73,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const top = full ? full.top : trip ? 8 : 12;
   const bottom = full ? full.bottom : trip ? 30 : 15;
   const left = full?.left ?? 0, insetRight = full?.right ?? 0;
-  const route=stops?.length?[]:trip?tripRoute(trip.preferences):(preview??classicCities);
-  const points=stops?.length?stops.map(s=>s.point):route.map(cityPoint);
+  const route = useMemo(() => stops?.length ? [] : trip ? tripRoute(trip.preferences) : preview ?? classicCities, [stops, trip, preview]);
+  const points = useMemo(() => stops?.length ? stops.map(s => s.point) : route.map(cityPoint), [stops, route]);
   const routeKey=stops?.length?stops.map(s=>s.id).join('|'):route.join('|');
   const openPin=(name:string,rank:number)=>stops?.length&&rank&&onStop?onStop(rank):onCity(name);
   const highlight=(rank:number)=>!!rank&&highlightCity!==undefined&&route[rank-1]===highlightCity;
@@ -82,46 +85,80 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const [showRegions, setShowRegions] = useState(false);
   const [hovered, setHovered] = useState<string>();
   const surface = useRef<HTMLDivElement>(null), plane = useRef<HTMLDivElement>(null);
-  const animation = useRef<number | undefined>(undefined);
-  const drag = useRef<Drag | undefined>(undefined);
+  const layer = useRef<HTMLDivElement>(null);
+  const nativePlane = useRef<ComponentRef<typeof View>>(null);
   const suppressClick = useRef(false);
-  const box = fit(view, size.width, size.height);
-  const renderedBox = useRef(box);
-  renderedBox.current = box;
+  const box = useMemo(() => fit(view, size.width, size.height), [view, size]);
   const [originX, originY, viewWidth] = box;
   const factor = size.width / viewWidth;
   const scale = factor || 1;
   const baseBox = fit(national, size.width, size.height);
   const zoomed = viewWidth < baseBox[2] * .99;
-  const nativeOrigin = useRef<Box>(national);
-  const nativePan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, gesture) => !web && (zoomed || !!full) && Math.hypot(gesture.dx, gesture.dy) > 7,
-    onPanResponderGrant: () => {
-      stopAnimation();
-      nativeOrigin.current = renderedBox.current;
-      setArea(undefined);
-    },
-    onPanResponderMove: (_, gesture) => {
-      if (!size.width || !size.height) return;
-      const [x, y, w, h] = nativeOrigin.current;
-      setView(limit([x - gesture.dx * w / size.width, y - gesture.dy * h / size.height, w, h]));
-    },
-  }), [web, zoomed, !!full, size.width, size.height]);
   const region = regions.find(item => item.id === hovered);
+  const targetLabel = useRef<string | undefined>(undefined);
+  const native = useMemo(() => web ? undefined : {
+    x: new Animated.Value(0), y: new Animated.Value(0), scale: new Animated.Value(1),
+  }, [web]);
+  const motion = useMemo(() => mapMotion(size.width, size.height, (x, y, k) => {
+    if (native) {
+      native.x.setValue(x);
+      native.y.setValue(y);
+      native.scale.setValue(k);
+    } else if (layer.current) {
+      layer.current.style.transform = x || y || k !== 1 ? `translate3d(${x}px,${y}px,0) scale(${k})` : '';
+    }
+  }, next => {
+    setView(next);
+    setArea(targetLabel.current);
+    setHovered(undefined);
+    setNear(undefined);
+  }), [native, size]);
+  useLayoutEffect(() => { motion.sync(box); }, [motion, box]);
+  useLayoutEffect(() => () => {
+    // A guide can open while a flick is still coasting.
+    if (memory && motion.busy()) memory.view = motion.current();
+    motion.stop();
+  }, [memory, motion]);
 
-  function stopAnimation() {
-    if (animation.current !== undefined && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(animation.current);
-    animation.current = undefined;
-  }
+  const nativePan = useMemo(() => {
+    if (web) return;
+    let left = 0, top = 0, active = false;
+    let latest: Point[] = [];
+    const points = (event: GestureResponderEvent) => event.nativeEvent.touches.map(touch =>
+      ({x: touch.pageX - left, y: touch.pageY - top}));
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (event, gesture) => event.nativeEvent.touches.length > 1 ||
+        (zoomed || !!full) && Math.hypot(gesture.dx, gesture.dy) > 7,
+      onPanResponderGrant: event => {
+        targetLabel.current = undefined;
+        active = true;
+        left = top = 0;
+        latest = points(event);
+        motion.begin(latest);
+        nativePlane.current?.measureInWindow((x, y) => {
+          if (!active) return;
+          left = x;
+          top = y;
+          motion.begin(latest.map(p => ({x: p.x - x, y: p.y - y})));
+        });
+      },
+      onPanResponderMove: event => {
+        latest = points(event);
+        if (motion.move(latest)) onMove?.();
+      },
+      onPanResponderEnd: event => { if (event.nativeEvent.touches.length) motion.begin(points(event)); },
+      onPanResponderRelease: () => { active = false; motion.end(reduce); },
+      onPanResponderTerminate: () => { active = false; motion.end(true); },
+    });
+  }, [web, motion, zoomed, !!full, reduce, onMove]);
 
-  useEffect(() => stopAnimation, []);
   const first = useRef(!!memory?.view);
-  useEffect(() => { if (memory) memory.view = view; }, [memory, view]);
+  useLayoutEffect(() => { if (memory) memory.view = view; }, [memory, view]);
   useEffect(() => {
     // Coming back from a guide returns to the same part of the map.
     if (first.current) { first.current = false; lastRoute.current = routeKey; return; }
     // Changing a route while zoomed should never leave its stops off screen.
-    stopAnimation();
+    motion.stop();
     const bounds = routeBounds(points);
     const regional = !!stops?.length || !!trip || route.length > 1 && Math.max(bounds[2],bounds[3]) < 148;
     const box=regional?bounds:national;
@@ -130,7 +167,6 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     else{setView(box);setArea(label);setHovered(undefined);}
     lastRoute.current=routeKey;
   }, [routeKey,!!trip]);
-  const pickedBefore = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!full || !size.width) return;
     if (picked) {
@@ -138,7 +174,6 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       const margin = Math.max(16, w * .3, h * .3);
       focus({ label: picked, box: [x - margin, y - margin, w + margin * 2, h + margin * 2] });
     }
-    pickedBefore.current = picked;
   }, [picked, size.width > 0]);
   useEffect(()=>{
     if(!focusRequest||!trip||!size.width)return;
@@ -150,114 +185,75 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   },[focusRequest,size.width]);
 
   useEffect(() => {
-    const node = surface.current;
-    if (!web || !node || !size.width) return;
+    const node = surface.current, rect = plane.current;
+    if (!web || !node || !rect || !size.width) return;
+    const pointers = new Map<number, Point>();
+    let bounds: DOMRect;
+    const position = (event: PointerEvent) => ({x: event.clientX - bounds.left, y: event.clientY - bounds.top});
+    const down = (event: PointerEvent) => {
+      if (event.button !== 0 || pointers.size >= 2) return;
+      if (!pointers.size) {
+        bounds = rect.getBoundingClientRect();
+        suppressClick.current = false;
+      }
+      pointers.set(event.pointerId, position(event));
+      if (pointers.size === 2) suppressClick.current = true;
+      motion.begin([...pointers.values()]);
+    };
+    const move = (event: PointerEvent) => {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, position(event));
+      // A single touch on an unzoomed inline itinerary map belongs to its parent list.
+      if (event.pointerType === 'touch' && !zoomed && !full && pointers.size === 1 && !suppressClick.current) return;
+      if (motion.move([...pointers.values()])) {
+        targetLabel.current = undefined;
+        suppressClick.current = true;
+        for (const id of pointers.keys()) if (node.hasPointerCapture(id) === false) node.setPointerCapture(id);
+        onMove?.();
+      }
+    };
+    const end = (event: PointerEvent) => {
+      if (event.type === 'lostpointercapture' && event.target !== node) return;
+      if (event.type === 'pointerleave' && (node.hasPointerCapture(event.pointerId) || event.pointerType === 'touch')) return;
+      if (!pointers.delete(event.pointerId)) return;
+      if (pointers.size) motion.begin([...pointers.values()]);
+      else motion.end(reduce || event.type !== 'pointerup');
+    };
+    let wheelBounds: DOMRect;
     const wheel = (event: WheelEvent) => {
       if (!full && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      const rect = (plane.current ?? node).getBoundingClientRect();
-      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
-      zoom(Math.exp(Math.max(-1, Math.min(1, event.deltaY * scale * .002))),
-        (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+      if (!motion.busy() || !wheelBounds) wheelBounds = rect.getBoundingClientRect();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? wheelBounds.height : 1;
+      targetLabel.current = undefined;
+      motion.zoom(Math.exp(Math.max(-1, Math.min(1, event.deltaY * unit * .002))),
+        {x: event.clientX - wheelBounds.left, y: event.clientY - wheelBounds.top}, true);
     };
-    let distance = 0;
-    const pinch = (event: TouchEvent) => {
-      if (event.touches.length !== 2) { distance = 0; return; }
-      const a = event.touches[0]!, b = event.touches[1]!;
-      const span = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-      if (event.cancelable) event.preventDefault();
-      if (span > 5 && distance) {
-        drag.current = undefined;
-        suppressClick.current = true;
-        const rect = (plane.current ?? node).getBoundingClientRect();
-        zoom(distance/span, ((a.clientX+b.clientX)/2-rect.left)/rect.width, ((a.clientY+b.clientY)/2-rect.top)/rect.height);
-      }
-      distance = span;
-    };
-    node.addEventListener('wheel', wheel, { passive: false });
-    node.addEventListener('touchmove',pinch,{passive:false});
-    node.addEventListener('touchend',pinch);
+    node.addEventListener('wheel', wheel, {passive: false});
+    node.addEventListener('pointerdown', down);
+    node.addEventListener('pointermove', move);
+    const ends = ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'] as const;
+    for (const name of ends) node.addEventListener(name, end);
     return () => {
       node.removeEventListener('wheel', wheel);
-      node.removeEventListener('touchmove',pinch);
-      node.removeEventListener('touchend',pinch);
+      node.removeEventListener('pointerdown', down);
+      node.removeEventListener('pointermove', move);
+      for (const name of ends) node.removeEventListener(name, end);
+      if (pointers.size && motion.busy()) motion.stop();
     };
-  }, [web, !!full, size.width, size.height]);
+  }, [web, motion, !!full, zoomed, reduce, onMove]);
 
-  function zoom(scale: number, anchorX = .5, anchorY = .5) {
-    stopAnimation();
-    setArea(undefined);
-    setHovered(undefined);
-    setNear(undefined);
-    setView(previous => {
-      const current = fit(previous, size.width, size.height);
-      const largest = fit(national, size.width, size.height)[2];
-      const width = Math.min(largest, Math.max(largest / 16, current[2] * scale));
-      if (Math.abs(width - current[2]) < .001) return previous;
-      if (width === largest) return national;
-      const height = current[3] * width / current[2];
-      return limit([current[0] + (current[2] - width) * anchorX, current[1] + (current[3] - height) * anchorY, width, height]);
-    });
+  function zoom(scale: number) {
+    targetLabel.current = undefined;
+    motion.zoom(scale);
   }
 
   function focus(target: typeof focusAreas[number]) {
-    stopAnimation();
     setShowRegions(false);
-    setArea(target.label);
     setHovered(undefined);
     setNear(undefined);
-    if (typeof requestAnimationFrame !== 'function' || reduce) {
-      setView(target.box);
-      return;
-    }
-    const destination = fit(target.box, size.width, size.height);
-    const [fromX, fromY, fromWidth, fromHeight] = renderedBox.current;
-    let start: number | undefined;
-    const frame = (time: number) => {
-      start ??= time;
-      const progress = Math.min(1, (time - start) / 560);
-      const eased = 1 - (1 - progress) ** 4;
-      setView(progress === 1 ? target.box : [
-        fromX + (destination[0] - fromX) * eased,
-        fromY + (destination[1] - fromY) * eased,
-        fromWidth + (destination[2] - fromWidth) * eased,
-        fromHeight + (destination[3] - fromHeight) * eased,
-      ]);
-      animation.current = progress < 1 ? requestAnimationFrame(frame) : undefined;
-    };
-    animation.current = requestAnimationFrame(frame);
-  }
-
-  function pointerDown(event: WebPointer<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
-    suppressClick.current = false;
-    if (event.pointerType === 'touch' && !zoomed && !full) return;
-    stopAnimation();
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, box, active: false };
-  }
-
-  function pointerMove(event: WebPointer<HTMLDivElement>) {
-    const gesture = drag.current;
-    if (!gesture || gesture.id !== event.pointerId || !factor) return;
-    if (!gesture.active && event.buttons === 0) { drag.current = undefined; return; }
-    const dx = event.clientX - gesture.x;
-    const dy = event.clientY - gesture.y;
-    if (!gesture.active) {
-      if (Math.hypot(dx, dy) <= 6) return;
-      gesture.active = true;
-      suppressClick.current = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setHovered(undefined);
-      setArea(undefined);
-      setNear(undefined);
-      onMove?.();
-    }
-    const [x, y, width, height] = gesture.box;
-    setView(limit([x - dx / factor, y - dy / factor, width, height]));
-  }
-
-  function pointerEnd(event: WebPointer<HTMLDivElement>) {
-    if (drag.current?.id === event.pointerId) drag.current = undefined;
+    targetLabel.current = target.label;
+    motion.glide(target.box, reduce ? 0 : 560);
   }
 
   const small = size.width < 550;
@@ -265,40 +261,48 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const controlRight = size.width - (mobile ? 59 : 62);
   // On a phone's home screen the map stays calm: numbers sit in the pins, names are plain text.
   const quiet = mobile && !stops?.length;
-  const labels = markerLayout(box, size.width, size.height, route, t, mobile ? [{x: size.width - 106, y: size.height - 34, w: 106, h: 34}] : [
+  const labels = useMemo(() => markerLayout(box, size.width, size.height, route, t, mobile ? [{x: size.width - 106, y: size.height - 34, w: 106, h: 34}] : [
     {x: full ? size.width - 330 : 0, y: size.height - (full ? bottom + 31 : 55), w: 240, h: 65},
     {x: controlRight, y: size.height - 108, w: 68, h: 150},
     {x: controlRight, y: 0, w: 70, h: 62},
-  ], fontScale,stops,quiet);
-  const activePath = curve(points);
+  ], fontScale, stops, quiet), [box, size, route, t, mobile, !!full, bottom, controlRight, fontScale, stops, quiet]);
+  const activePath = useMemo(() => curve(points), [points]);
   const openRegion = (id: string) => { setShowRegions(false); setNear(undefined); onRegion(id); };
   // Hong Kong and Macao are a few pixels wide on a phone. A tap close to one of
   // the small regions selects it, or offers the ones that are too close to tell apart.
-  const tapRegion = (id: string, clientX?: number, clientY?: number) => {
+  const tapRegion = (id: string, clientX: number, clientY: number, margin = false) => {
     const rect = plane.current?.getBoundingClientRect();
-    if (!rect || clientX === undefined || clientY === undefined || !clientX && !clientY) { openRegion(id); return; }
+    if (!rect || !size.width || !clientX && !clientY) {
+      if (!margin) openRegion(id);
+      return false;
+    }
     const x = clientX - rect.left, y = clientY - rect.top;
-    const ids = nearbyRegions(id, box[0] + x / scale, box[1] + y / scale, scale);
+    const live = motion.current(), unit = size.width / live[2];
+    const ids = nearbyRegions(id, live[0] + x / unit, live[1] + y / unit, unit);
     if (ids.length > 1) { setHovered(undefined); setNear({ x, y, ids }); }
-    else openRegion(ids[0] ?? id);
+    else if (!margin || ids[0] !== id) openRegion(ids[0] ?? id);
+    else return false;
+    return true;
   };
   // Cover the search and controls too. Keep points and accessible labels
   // in the smaller interactive rectangle so overlays cannot occlude them.
   const ruler=rulerFor({x:box[0]+box[2]/2,y:box[1]+box[3]/2},scale);
-  const art:Box=[originX-left/scale,originY-top/scale,viewWidth+(left+insetRight)/scale,box[3]+(top+bottom)/scale];
+  // Draw an extra strip around the viewport so panning can reveal outlines immediately.
+  const pad = Math.min(320, size.width);
+  const art = useMemo<Box>(() => [originX - (left + pad) / scale, originY - (top + pad) / scale,
+    viewWidth + (left + insetRight + pad * 2) / scale, box[3] + (top + bottom + pad * 2) / scale],
+    [box, scale, left, top, insetRight, bottom, pad]);
   const ordered = useMemo(() => zh ? regions : [...regions].sort((a,b) => a.name.localeCompare(b.name)), [zh]);
   const map = <>
-    {factor > 0 && <Image {...mark('terrain')} pointerEvents="none" source={terrain} resizeMode="stretch"
-      style={{position:'absolute',width:1390*scale,height:856*scale,left:(-334-originX)*scale,top:(-228-originY)*scale}} />}
-    <Svg style={{position:'absolute',top:-top,left:-left}} width={Math.max(1,size.width+left+insetRight)} height={Math.max(1,size.height+top+bottom)} viewBox={art.join(' ')} preserveAspectRatio="none">
-      <Rect x={art[0]} y={art[1]} width={art[2]} height={art[3]} fill={palette.mapVeil} pointerEvents="none"/>
+    {factor > 0 && <Terrain scale={scale} x={originX} y={originY}/>}
+    <Svg style={{position:'absolute',top:-top-pad,left:-left-pad}} width={Math.max(1,size.width+left+insetRight+pad*2)} height={Math.max(1,size.height+top+bottom+pad*2)} viewBox={art.join(' ')} preserveAspectRatio="none">
       <MapDetail scale={scale} box={art}/>
       <G stroke={palette.mapEdge} strokeWidth={(scale<1?1.07:1.52)/scale} strokeLinejoin="round">
-        {Object.entries(geography.regions).map(([id,shape]) => {
-          const label = regions.find(item=>item.id === id)?.name;
+        {outlines.map(({id, shape, label}) => {
           const fill = hovered === id ? palette.mapPick : palette.mapHit;
-          if(web) return <path key={id} d={shape} fill={fill} aria-label={label && t(label)} role="button" tabIndex={0}
-            onMouseEnter={() => { if (!drag.current?.active) setHovered(id); }} onMouseLeave={()=>setHovered(undefined)}
+          if(web) return <path key={id} data-region={id} d={shape} fill={fill} aria-label={label && t(label)} role="button" tabIndex={0}
+            onPointerEnter={e => { if (e.pointerType === 'mouse' && !motion.busy()) setHovered(id); }}
+            onPointerLeave={e => { if (e.pointerType === 'mouse' && !motion.busy()) setHovered(undefined); }}
             onFocus={event=>{if(event.target.matches(':focus-visible')) setHovered(id);}} onBlur={()=>setHovered(undefined)}
             style={{cursor:'pointer'}} onClick={event=>tapRegion(id,event.clientX,event.clientY)} onKeyDown={event=>{
               if(event.key==='Enter'||event.key===' '){event.preventDefault();openRegion(id);}
@@ -323,29 +327,39 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       return <View key={'leader-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,left:p.x+(dx-line)/2,
         top:p.y+dy/2,backgroundColor:accent,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
     })}
-    {labels.map(p=><Pressable key={'pin-'+p.id} onPress={()=>openPin(p.name,p.rank)} accessibilityRole="button"
-      accessibilityLabel={t('Explore')+' '+p.text} hitSlop={p.rank?6:5}
-      style={[styles.dot,{left:p.x,top:p.y},!!p.rank && styles.activeDot,!!p.rank && quiet && styles.numberedDot,highlight(p.rank)&&{backgroundColor:palette.successFill,width:18,height:18,borderRadius:10,marginLeft:-9,marginTop:-9}]}>
-      {!!p.rank && quiet && <T raw kind="label" style={styles.pinNumber}>{p.rank}</T>}
+    {labels.map(p => <Pressable {...mark('marker')} key={'pin-' + p.id} onPress={() => openPin(p.name, p.rank)} accessibilityRole="button"
+      accessibilityLabel={t('Explore') + ' ' + p.text} style={[styles.markerTarget, {left: p.x - 22, top: p.y - 22}]}>
+      <View style={[styles.dot, !!p.rank && styles.activeDot, !!p.rank && quiet && styles.numberedDot,
+        highlight(p.rank) && {backgroundColor: palette.successFill, width: 18, height: 18, borderRadius: radius.small}]}>
+        {!!p.rank && quiet && <T raw kind="label" style={styles.pinNumber}>{p.rank}</T>}
+      </View>
     </Pressable>)}
-    {labels.map(({id,x,y,label:a,rank,name,text,fontSize})=>a && <Pressable key={id} accessibilityRole="button"
-      accessibilityLabel={rank ? (zh?'第 '+rank+' 站，':'Stop '+rank+', ')+text : text}
-      onPress={()=>openPin(name,rank)} hitSlop={5}
-      style={({pressed})=>[styles.cityLabel,{left:a.x,top:a.y,width:a.w,height:a.h},!!rank && !quiet && styles.activeLabel, pressed && {opacity:.65}]}>
-      {!!rank && !quiet && <View style={[styles.number,{height:a.h-6,width:a.h-6},highlight(rank)&&{backgroundColor:palette.successFill}]}><T raw kind="label" style={{color:palette.onPhoto,fontSize:fontSize-1}}>{rank}</T></View>}
-      {(!rank||quiet||a.w>a.h+14)&&<T raw numberOfLines={1} kind="label" style={[styles.cityText,{fontSize,lineHeight:fontSize+5},(!rank||quiet) && styles.halo,!!rank && !quiet && {fontWeight:'700',paddingRight:4,flexShrink:1}]}>{text}</T>}
+    {labels.map(({id, label: a, rank, name, text, fontSize}) => a && <Pressable {...mark('marker')} key={id} accessibilityRole="button"
+      accessibilityLabel={rank ? (zh ? '第 ' + rank + ' 站，' : 'Stop ' + rank + ', ') + text : text}
+      onPress={() => openPin(name, rank)}
+      style={({pressed}) => [styles.markerTarget, {left: a.x - Math.max(0, 44 - a.w) / 2,
+        top: a.y - Math.max(0, 44 - a.h) / 2, width: Math.max(44, a.w), height: Math.max(44, a.h)}, pressed && {opacity: .65}]}>
+      <View style={[styles.cityLabel, {width: a.w, height: a.h}, !!rank && !quiet && styles.activeLabel]}>
+        {!!rank && !quiet && <View style={[styles.number,{height:a.h-6,width:a.h-6},highlight(rank)&&{backgroundColor:palette.successFill}]}><T raw kind="label" style={{color:palette.onPhoto,fontSize:fontSize-1}}>{rank}</T></View>}
+        {(!rank||quiet||a.w>a.h+14)&&<T raw numberOfLines={1} kind="label" style={[styles.cityText,{fontSize,lineHeight:fontSize+5},(!rank||quiet) && styles.halo,!!rank && !quiet && {fontWeight:'700',paddingRight:4,flexShrink:1}]}>{text}</T>}
+      </View>
     </Pressable>)}
   </>;
   const frame = height ?? (compact ? Math.min(435,Math.max(310,screenHeight * .44)) : 465);
-  const showReset=!trip&&!stops?.length&&(zoomed||!area);
+  const panned = Math.abs(originX - baseBox[0]) + Math.abs(originY - baseBox[1]) > .01;
+  const showReset = !trip && !stops?.length && (zoomed || panned || !area);
   const canZoomIn=viewWidth>baseBox[2]/16+.02;
   const reset = ()=>showReset||picked?focus(focusAreas[0]!):focus({label:'Route',box:routeBounds(points)});
   useImperativeHandle(camera, () => ({ zoom, reset, browse: () => setShowRegions(true) }));
   useEffect(() => onStatus?.({ canZoomIn, canZoomOut: zoomed, away: showReset }), [canZoomIn, zoomed, showReset]);
-  const measure = <View style={{position:'absolute',top,bottom,left,right:insetRight}} onLayout={event=>{
+  const measure = <View ref={nativePlane} style={{position:'absolute',top,bottom,left,right:insetRight}} onLayout={event=>{
     const {width,height} = event.nativeEvent.layout;
     setSize(prev=>prev.width===width && prev.height===height ? prev : {width,height});
-  }}>{web ? <div ref={plane} style={{position:'absolute',inset:0}}>{map}</div> : map}</View>;
+  }}>{native ? <Animated.View style={[StyleSheet.absoluteFill, {transformOrigin: 'left top', transform: [
+    {translateX: native.x}, {translateY: native.y}, {scale: native.scale},
+  ]}]}>{map}</Animated.View> : <div ref={plane} style={{position:'absolute',inset:0}}>
+    <div ref={layer} data-map-layer="" style={{position:'absolute',inset:0,transformOrigin:'0 0',willChange:'transform'}}>{map}</div>
+  </div>}</View>;
   const popover = near && <View {...mark('pop')} style={[styles.near,{left:left+Math.max(8,Math.min(size.width-196,near.x-94)),
     top:top+(near.y>near.ids.length*48+70?near.y-near.ids.length*48-22:near.y+18)}]}>
     {near.ids.map((id,index)=>{
@@ -356,32 +370,39 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     })}
   </View>;
   return <View style={[styles.frame,full?StyleSheet.absoluteFill:{height:frame,borderRadius:radius.card}]}>
-    <View {...(!web && nativePan.panHandlers)} style={StyleSheet.absoluteFill}>
+    <View {...nativePan?.panHandlers} style={StyleSheet.absoluteFill}>
       {web ? <div ref={surface} style={{position:'absolute',inset:0,cursor:'grab',touchAction:zoomed||full?'none':'pan-y',userSelect:'none'}}
-        onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd}
-        onPointerLeave={event=>{if(!drag.current?.active)pointerEnd(event);}} onLostPointerCapture={pointerEnd}
         onClickCapture={event=>{
-          if(suppressClick.current && event.detail>0){ event.stopPropagation();event.preventDefault(); }
-          suppressClick.current=false;
+          const dragged = suppressClick.current;
+          suppressClick.current = false;
+          if (!event.detail) return;
+          if (dragged) { event.stopPropagation(); event.preventDefault(); return; }
+          // A 44px city target can overlap Hong Kong or Macao. Keep the
+          // nearby-region chooser reachable in the transparent margin.
+          if (event.target instanceof HTMLElement && event.target.hasAttribute('data-marker')) {
+            const {clientX, clientY} = event;
+            const id = document.elementsFromPoint(clientX, clientY).find(el => el.hasAttribute('data-region'))?.getAttribute('data-region');
+            if (id && tapRegion(id, clientX, clientY, true)) { event.stopPropagation(); event.preventDefault(); }
+          }
         }}>{measure}{popover}</div> : measure}
     </View>
-    {!mobile && <View {...mark('glass')} style={[styles.north,{right:insetRight+18,top:full?top:23}]} pointerEvents="none">
+    {!mobile && <View style={[styles.north,{right:insetRight+18,top:full?top:23}]} pointerEvents="none">
       <T raw kind="label" style={{fontSize:12,color:palette.ink,lineHeight:12}}>N</T>
-      <Svg style={{transform:[{rotate:(ruler?.north??0)+'deg'}]}} width={14} height={19} viewBox="0 0 16 22"><Path d="M8 0L14 11H2Z" fill={palette.like}/><Path d="M8 22L2 11H14Z" fill={palette.muted}/></Svg>
+      <Svg style={{transform:[{rotate:(ruler?.north??0)+'deg'}]}} width={14} height={19} viewBox="0 0 16 22"><Path d="M8 0L14 11H2Z" fill={palette.accent}/><Path d="M8 22L2 11H14Z" fill={palette.muted}/></Svg>
     </View>}
-    {!!region && web && !small && <View {...mark('glass')} style={[styles.pill,{position:'absolute',alignSelf:'center',right:insetRight+22,bottom:bottom+138}]} pointerEvents="none">
+    {!!region && web && !small && <View style={[styles.pill,{position:'absolute',alignSelf:'center',right:insetRight+22,bottom:bottom+138}]} pointerEvents="none">
       <T raw kind="label" style={{color:palette.ink}}>{region.name} · {region.chinese}</T>
     </View>}
-    {!mobile && <View {...mark('glass')} style={[styles.controls,{right:insetRight+18,bottom:full?bottom+4:23}]}>
+    {!mobile && <View style={[styles.controls,{right:insetRight+18,bottom:full?bottom+4:23}]}>
       <Control icon="plus" label="Zoom in" action={()=>zoom(.65)} disabled={!canZoomIn}/>
       <View style={styles.separator}/>
       <Control icon="minus" label="Zoom out" action={()=>zoom(1/.65)} disabled={!zoomed}/>
     </View>}
     {!mobile && <View style={[styles.controlRow,{bottom:full?bottom+4:23},full?{right:insetRight+76}:{left:12}]}>
-      <Pressable {...mark('glass')} accessibilityRole="button" style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={()=>setShowRegions(true)}>
+      <Pressable accessibilityRole="button" style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={()=>setShowRegions(true)}>
         <Icon name="layers" size={18} color={palette.ink}/><T kind="label" style={styles.actionText}>Regions</T>
       </Pressable>
-      <Pressable {...mark('glass')} accessibilityRole="button" accessibilityLabel={t(showReset?'Reset':'Fit route')} style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={reset}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t(showReset?'Reset':'Fit route')} style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={reset}>
         <Icon name={showReset?'reset':'route'} size={18}/>
         {!compactActions&&<T kind="label" style={{fontSize:15}}>{showReset?'Reset':'Fit route'}</T>}
       </Pressable>
@@ -398,7 +419,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     </Sheet>}
     {!full && !trip && <View style={{position:'absolute',top:12,left:12,right:75,alignItems:'flex-start'}}>
       <ScrollView horizontal contentContainerStyle={styles.routeBar} showsHorizontalScrollIndicator={false}>
-        {route.map((id,index)=><Pressable key={id+index} accessibilityRole="button" onPress={()=>onCity(id)} style={common.row}>
+        {route.map((id,index)=><Pressable key={id+index} accessibilityRole="button" onPress={()=>onCity(id)} style={[common.row, {minWidth:44,minHeight:44}]}>
           {index>0 && <Icon name="chevron" size={14} color={palette.muted}/>}<T kind="label">{cities[id].name}</T>
         </Pressable>)}
       </ScrollView>
@@ -408,11 +429,12 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
 
 const styles = StyleSheet.create({
   frame: {position:'relative',overflow:'hidden',backgroundColor:palette.mapSea},
-  dot: {position:'absolute',width:9,height:9,marginLeft:-4.5,marginTop:-4.5,borderRadius:999,backgroundColor:palette.mapDot,borderWidth:1.6,borderColor:palette.onPhoto,boxShadow:'0 1px 3px rgba(0,15,35,.2)'},
-  activeDot: {backgroundColor:accent,width:15,height:15,marginLeft:-7.5,marginTop:-7.5,borderRadius:10,borderWidth:2.5},
-  numberedDot: {width:22,height:22,marginLeft:-11,marginTop:-11,borderRadius:999,borderWidth:2,alignItems:'center',justifyContent:'center'},
+  markerTarget: {position:'absolute', width:44, height:44, alignItems:'center', justifyContent:'center', borderRadius:radius.round},
+  dot: {width:9,height:9,borderRadius:radius.round,backgroundColor:palette.mapDot,borderWidth:1.6,borderColor:palette.onPhoto,boxShadow:`0 1px 3px ${palette.shadeLift}`},
+  activeDot: {backgroundColor:accent,width:15,height:15,borderRadius:radius.small,borderWidth:2.5},
+  numberedDot: {width:22,height:22,borderRadius:radius.round,borderWidth:2,alignItems:'center',justifyContent:'center'},
   pinNumber: {color:palette.onPhoto,fontSize:12,lineHeight:16,fontWeight:'700'},
-  cityLabel: {position:'absolute',justifyContent:'center',alignItems:'center',flexDirection:'row',gap:4},
+  cityLabel: {justifyContent:'center',alignItems:'center',flexDirection:'row',gap:4},
   number: {backgroundColor:accent,borderRadius:16,alignItems:'center',justifyContent:'center'},
   activeLabel: { ...depth.float,borderRadius:22,backgroundColor:paper},
   cityText: {color:palette.mapInk,letterSpacing:-.24,fontWeight:'600'},
