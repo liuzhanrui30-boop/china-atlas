@@ -1,9 +1,10 @@
-// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R3/after --check
+// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R4/after --check
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
+import {cityDays,openDayTrip} from './day-fixture.mjs';
 import {auditLayout, measureLayout} from './review-layout.mjs';
 import config from '../src/publicConfig.json' with {type: 'json'};
 import chinese from '../src/zh.json' with {type: 'json'};
@@ -12,7 +13,7 @@ import ids from '../src/routeIds.json' with {type: 'json'};
 const {values} = parseArgs({options: {
   build: {type: 'string', default: 'dist/github-pages'}, output: {type: 'string'}, out: {type: 'string'}, check: {type: 'boolean'},
 }});
-const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R3/after');
+const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R4/after');
 const root = new URL(config.web + '/');
 function localFile(url) {
   if (!url.href.startsWith(root.href)) return;
@@ -178,6 +179,22 @@ try {
       await press('Skip', '跳过'); await plan('route-summary', 7);
       for (const name of planShots) if (!shots.some(s => s.file === '14-' + name + '-' + prefix + '.png'))
         failures.push('Missing planner capture ' + name + ' ' + prefix);
+      await openDayTrip(page,root);
+      for(const [type,index,visit,meal,move] of cityDays){
+        await page.getByTestId('open-day-'+index).click();
+        const day=page.getByTestId('day-page-'+index);
+        await shot('20-'+type+'-closed',day);
+        for(const [kind,id] of [['visit',visit],['meal',meal],['move',move]]){
+          const item=page.getByTestId('day-item-'+id);
+          await item.click();
+          const details=page.getByTestId('day-item-details');
+          await details.waitFor();
+          await item.evaluate(el=>el.scrollIntoView({block:'start'}));
+          await shot('20-'+type+'-'+kind,details,true);
+          await item.click();await details.waitFor({state:'detached'});
+        }
+        await page.goBack();await day.waitFor({state:'detached'});
+      }
       console.log('Captured', prefix);
     } catch (error) {
       failures.push(prefix + ' ' + page.url() + ' ' + error.message);
@@ -189,5 +206,11 @@ try {
   await browser.close();
   writeFileSync(resolve(output, 'manifest.json'), JSON.stringify({build, gzipBytes, shots, failures}, null, 2) + '\n');
 }
+const opened=shots.filter(s=>s.width===390&&s.file.startsWith('20-')&&s.list);
+if(opened.length){
+  const heights=opened.map(s=>s.height);
+  console.log('Opened day at 390 px:',Math.min(...heights),'to',Math.max(...heights),'px,',
+    (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
+}
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + planShots.length) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + planShots.length + cityDays.length * 4) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

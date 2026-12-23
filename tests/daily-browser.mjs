@@ -84,7 +84,7 @@ try{
       await click('Mark visited');await has('Undo last visit');await p.reload();await click(/^Open today/);await has('Undo last visit');await save('ynDone');
       await click('Undo last visit');await has('Mark visited');
       await click('Next day');await has(/Kunming → Dali/);await save('transfer');
-      await click('Day details');await has(/take your bags/);await save('detail');await click('Close');
+      await click('Day details');await has('Pack and check out');await has('Luggage');await has('At the station');await save('detail');await click('Close');
       action='forecast';
       const requests=[];
       let stamp;
@@ -98,19 +98,20 @@ try{
       };
 
       const common=/^Day [0-9]+.*Stone Forest/;
+      const openVisit=async id=>{await p.getByTestId('day-item-visit:'+id).click();await p.getByTestId('day-item-details').waitFor()};
       await go('journey/yn');
       stamp=Date.parse(start+'T04:20:00Z');
       await p.clock.setFixedTime(new Date(stamp));
-      await p.reload();await click(common);await has('Check weather');await save('day');await click('Check weather');
+      await p.reload();await click(common);await openVisit('yn2');await has('Check weather');await save('day');await click('Check weather');
       await has('Preview change');await has(/Precipitation 8.2 mm/);
       await button('Use Fahrenheit').scrollIntoViewIfNeeded();await save('forecast');await click('Use Fahrenheit');await has(/57°F/);
       await click('Preview change');await has('Apply to draft');await button('Apply to draft').scrollIntoViewIfNeeded();await save('change');await click('Keep original');
-      await click('Close');await click(/^Day [0-9]+.*Erhai/);await click('Check weather');await has(/No daytime forecast/);await click('Indoor alternative');await has('Find place');
+      await click('Close');await click(/^Day [0-9]+.*Erhai/);await openVisit('yn1');await click('Check weather');await has(/No daytime forecast/);await click('Indoor alternative');await has('Find place');
       assert.equal(await button('Preview change').count(),0);await button('Find place').scrollIntoViewIfNeeded();await save('different');await click('Find place');await has(/Amap/);
-      await click('Close');await click('Close');await click(common);await click('Indoor alternative');await click('Preview change');await click('Apply to draft');await has('Update trip');await save('draft');
+      await click('Close');await click('Close');await click(common);await openVisit('yn2');await click('Indoor alternative');await click('Preview change');await click('Apply to draft');await has('Update trip');await save('draft');
       await p.reload();await click(common);await click('Add reservation');await has('Start time');
       await p.getByRole('textbox',{name:'Reservation title'}).fill('Meet at park');await p.getByRole('textbox',{name:'Start time'}).fill('1400');await click('Save reservation');
-      await has('Meet at park');await click('Close');await click('Check weather');await has(/A reservation or confirmed/);assert.equal(await button('Preview change').count(),0);
+      await has('Meet at park');await click('Close');await openVisit('yn2');await click('Check weather');await has(/A reservation or confirmed/);assert.equal(await button('Preview change').count(),0);
       await p.getByText(/A reservation or confirmed/).scrollIntoViewIfNeeded();await save('protected');
       assert.deepEqual(requests,['?city=stop-yn2','?city=stop-yn1','?city=stop-yn2']);
       action='spending';

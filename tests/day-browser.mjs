@@ -1,0 +1,187 @@
+// Operator-only, against the unmodified Pages export. Real service worker for
+// offline reload, independent browser contexts for every scenario.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFileSync,statSync} from 'node:fs';
+import {resolve,sep,extname} from 'node:path';
+import {chromium} from 'playwright';
+import settings from '../src/publicConfig.json' with {type:'json'};
+import {cityDays,openDayTrip} from './day-fixture.mjs';
+
+const dir=resolve('dist/github-pages'),base=new URL(settings.web).pathname+'/';
+const mime={'.webmanifest':'application/manifest+json','.js':'application/javascript','.css':'text/css',
+  '.html':'text/html; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png',
+  '.jpg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.mp4':'video/mp4'};
+const server=createServer((req,res)=>{
+  try{
+    const path=new URL(req.url,'http://127.0.0.1').pathname;
+    let file=resolve(dir,decodeURIComponent(path.slice(base.length)));
+    if(!path.startsWith(base)||file!==dir&&!file.startsWith(dir+sep))throw Error('outside export');
+    if(statSync(file).isDirectory())file=resolve(file,'index.html');
+    const content=readFileSync(file);
+    res.writeHead(200,{'Content-Type':mime[extname(file)]??'application/octet-stream','Content-Length':content.length});
+    res.end(content);
+  }catch{res.writeHead(404);res.end()}
+});
+const errors=[];
+const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||'chrome'});
+try{
+  await new Promise((done,reject)=>server.once('error',reject).listen(0,'127.0.0.1',done));
+  const root='http://127.0.0.1:'+server.address().port+base;
+  for(const lang of ['en','zh']){
+    const z=lang==='zh',t=(en,zh)=>z?zh:en;
+    async function scenario(name,run,offline=false){
+      let p;
+      const failures=[];
+      try{
+        p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',
+          timezoneId:'Asia/Shanghai',serviceWorkers:offline?'allow':'block'});
+        p.on('pageerror',error=>failures.push(error.message));
+        p.setDefaultTimeout(12000);
+        await p.context().route('https://**/*',r=>r.abort());
+        await p.addInitScript(lang=>localStorage.setItem('china-atlas:language',lang),lang);
+        await p.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
+        await p.goto(root);
+        await p.getByTestId('atlas-ready').waitFor();
+        if(offline)await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',undefined,{timeout:45000});
+        await openDayTrip(p,root);
+        const page=i=>p.getByTestId('day-page-'+i),item=id=>p.getByTestId('day-item-'+id);
+        const open=async(i=1)=>{await p.getByTestId('open-day-'+i).click();await page(i).waitFor()};
+        const click=(en,zh)=>p.getByRole('button',{name:t(en,zh),exact:true}).click();
+        const details=p.getByTestId('day-item-details');
+        const edit=async(id='visit:palace')=>{await item(id).click();await click('Edit item','编辑安排')};
+        const trip=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
+        const undo=async()=>{
+          await click('Undo','撤销');
+          await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor({state:'hidden'});
+          const day=(await trip()).days[1];
+          assert.deepEqual(day.stops,['palace','jingshan']);assert.equal(day.timing,undefined);
+        };
+        await run({p,page,item,open,click,edit,details,trip,undo});
+        assert.deepEqual(failures,[]);
+        console.log('PASS',lang,name);
+      }catch(cause){
+        const failure=new Error(lang+' · '+name+' — '+cause.message+' '+failures.join(' '),{cause});
+        errors.push(failure);console.error(failure.message);
+      }finally{await p?.close()}
+    }
+    await scenario('open, inspect and collapse',async({p,open,item,details,click})=>{
+      await open();assert.ok(await p.locator('[data-testid^="day-item-"]').count()>=10);
+      const row=item('visit:palace');
+      assert.equal(await row.getAttribute('aria-expanded'),'false');await row.click();
+      assert.equal(await row.getAttribute('aria-expanded'),'true');
+      assert.match(await details.innerText(),/故宫博物院/);assert.match(await details.innerText(),/Palace Museum/);
+      await row.click();await details.waitFor({state:'hidden'});
+      await item('lunch').click();await click('Show to waiter','出示给服务员');
+      await p.getByText(/请问有/).waitFor();await click('Close','关闭');
+      await item('move:palace').click();await click('Show to driver','给司机看');
+      await p.getByText(/麻烦送我到/).waitFor();
+    });
+    await scenario('arrows, keyboard, reload and browser Back',async({p,page,click,open})=>{
+      await open();await click('Next day','后一天');await page(2).waitFor();
+      await click('Previous day','前一天');await page(1).waitFor();
+      await p.keyboard.press('ArrowLeft');await page(0).waitFor();
+      await p.keyboard.press('ArrowRight');await page(1).waitFor();
+      await p.reload();await page(1).waitFor();
+      await p.goBack();await page(1).waitFor({state:'detached'});
+      await p.getByTestId('open-day-1').waitFor();
+      await p.goForward();await page(1).waitFor();
+    });
+    await scenario('touch swipe in both directions',async({p,page,open})=>{
+      await open();
+      const cdp=await p.context().newCDPSession(p);
+      for(const [x,end,day] of [[320,60,2],[60,320,1]]){
+        for(let i=0;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',
+          touchPoints:[{x:x+(end-x)*i/6,y:355}]});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await page(day).waitFor();
+      }
+    });
+    await scenario('offline first open, reload and change city',async({p,open,item,details,page,click})=>{
+      await p.context().setOffline(true);
+      await open();await p.reload();await page(1).waitFor();await item('visit:palace').click();
+      assert.match(await details.innerText(),/Meridian Gate|午门/);
+      await click('Next day','后一天');await page(2).waitFor();await item('visit:muslim-quarter').click();
+      assert.match(await details.innerText(),/Beiyuanmen|北院门/);
+    },true);
+    await scenario('print view and downloaded itinerary',async({p,open,click})=>{
+      await open();await click('Print view','打印预览');
+      const preview=await p.getByTestId('day-print').innerText();
+      assert.match(preview,/Meridian Gate|午门/);assert.doesNotMatch(preview,/私人地址/);
+      const [download]=await Promise.all([p.waitForEvent('download'),click('Download printable day','下载打印版')]);
+      const html=readFileSync(await download.path(),'utf8');
+      assert.match(html,/Meridian Gate|午门/);assert.match(html,/Breakfast|早餐/);assert.doesNotMatch(html,/私人地址|<script/i);
+    });
+    for(const [type,i,visit,meal,ride] of cityDays)await scenario(type+' details',async({open,item,details})=>{
+      await open(i);
+      for(const id of [visit,meal,ride]){
+        await item(id).click();await details.waitFor();assert.ok((await details.innerText()).length>12);
+        await item(id).click();await details.waitFor({state:'hidden'});
+      }
+    });
+    for(const [field,zh,value] of [['Start time','开始时间','10:00'],['Length in minutes','时长（分钟）','135']]){
+      await scenario(field+' and undo',async({p,open,item,edit,trip,click,undo})=>{
+        await open();const before=await item('rest').innerText();
+        await edit();await p.getByLabel(t(field,zh),{exact:true}).fill(value);await click('Save time','保存时间');
+        await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor();
+        assert.notEqual(await item('rest').innerText(),before);
+        const editValue=(await trip()).days[1].timing['visit:palace'];
+        assert.equal(field==='Start time'?editValue.at:editValue.minutes,field==='Start time'?600:135);
+        await undo();assert.equal(await item('rest').innerText(),before);
+      });
+    }
+    for(const [label,zh,expected] of [
+      ['Move later','往后移',['jingshan','palace']],['Move earlier','往前移',['jingshan','palace']],
+      ['Remove visit','移除景点',['jingshan']],['Replace visit','替换景点',['beihai','jingshan']],
+      ['Add visit','添加景点',['palace','jingshan','beihai']],
+    ])await scenario(label+' and undo',async({p,open,edit,click,trip,undo})=>{
+      await open();if(label!=='Add visit')await edit(label==='Move earlier'?'visit:jingshan':'visit:palace');
+      await click(label,zh);
+      if(expected.includes('beihai'))await p.getByTestId('day-choice-beihai').click();
+      await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor();
+      assert.deepEqual((await trip()).days[1].stops,expected);await undo();
+    });
+    for(const [field,zh,value] of [['Start time','开始时间','21:00'],['Length in minutes','时长（分钟）','600']]){
+      await scenario(field+' conflict, one-tap fix and undo',async({p,open,edit,click,trip,undo})=>{
+        await open();await edit();await p.getByLabel(t(field,zh),{exact:true}).fill(value);
+        await click('Save time','保存时间');
+        assert.match(await p.getByTestId('day-conflict').innerText(),/16:00/);
+        assert.equal((await trip()).days[1].timing,undefined);
+        await p.getByRole('button',{name:/^(Fit to day|按可用时段调整)/}).click();
+        await p.getByTestId('day-conflict').waitFor({state:'hidden'});await undo();
+      });
+    }
+    await scenario('long addition moves earlier, then undo',async({p,open,click,trip,undo})=>{
+      await open();await click('Add visit','添加景点');await p.getByTestId('day-choice-great-wall').click();
+      await p.getByTestId('day-conflict').waitFor();
+      assert.deepEqual((await trip()).days[1].stops,['palace','jingshan']);
+      await click('Move visit earlier','提前游览');
+      await p.getByTestId('day-item-visit:great-wall').waitFor();
+      assert.deepEqual((await trip()).days[1].stops.slice().sort(),['great-wall','jingshan','palace']);await undo();
+    });
+    for(const mode of ['order','replace']){
+      await scenario(mode+' conflicts with a saved start, resolve and undo both changes',async({p,open,edit,click,trip,undo})=>{
+        await open();await edit('visit:jingshan');
+        await p.getByLabel(t('Start time','开始时间'),{exact:true}).fill('15:30');
+        await click('Save time','保存时间');await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor();
+        const previous=(await trip()).days[1];
+        await edit();
+        if(mode==='replace'){
+          await click('Replace visit','替换景点');await p.getByTestId('day-choice-great-wall').click();
+        }else await click('Move later','往后移');
+        await p.getByTestId('day-conflict').waitFor();
+        assert.deepEqual((await trip()).days[1],previous);
+        await p.getByRole('button',{name:/^(Use |改为|Fit to day|按可用时段调整)/}).click();
+        await p.getByTestId('day-conflict').waitFor({state:'hidden'});
+        assert.notDeepEqual((await trip()).days[1],previous);
+        await click('Undo','撤销');assert.deepEqual((await trip()).days[1],previous);await undo();
+      });
+    }
+    await scenario('saved time survives reload',async({p,open,edit,click,item})=>{
+      await open();await edit();await p.getByLabel(t('Start time','开始时间'),{exact:true}).fill('10:00');
+      await click('Save time','保存时间');await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor();
+      await p.reload();await item('visit:palace').waitFor();assert.match(await item('visit:palace').innerText(),/10:00/);
+    });
+  }
+}finally{await browser.close();server.close()}
+if(errors.length)throw new AggregateError(errors,errors.map(e=>e.message).join('\n'));

@@ -191,8 +191,11 @@ export async function checkQuietPages(p, go) {
     assert.ok(await days.count() > 1);
     assert.equal(await p.locator('[aria-expanded=true]').count(), 0);
     assert.equal(await days.evaluateAll(rows => rows.every(row => row.getAttribute('aria-expanded') === 'false')), true);
-    await days.first().click(); assert.equal(await days.first().getAttribute('aria-expanded'), 'true');
-    await days.first().click(); assert.equal(await days.first().getAttribute('aria-expanded'), 'false');
+    await days.first().click();
+    await p.getByTestId('day-page-0').waitFor();
+    assert.equal(await p.getByTestId('open-day-0').getAttribute('aria-expanded'), 'true');
+    await close();
+    assert.equal(await days.first().getAttribute('aria-expanded'), 'false');
     await click('Trip options'); await click('Trip map'); await tab('Itinerary'); await has('Day by day');
   });
   check('Discover with a trip', '', async () => {
