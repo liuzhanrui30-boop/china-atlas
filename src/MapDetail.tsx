@@ -1,4 +1,4 @@
-import {memo,useState,useEffect} from 'react';
+import {memo,useState,useEffect,useMemo} from 'react';
 import {G,Path,Rect} from 'react-native-svg';
 import {MapWater} from './MapWater';
 import {palette} from './theme';
@@ -45,13 +45,16 @@ function visible(tiles:Tile[],[x,y,w,h]:Box){
 // still use the same projected points. Never request street tiles or location.
 export const MapDetail=memo(function MapDetail({scale,box}:{scale:number;box:Box}){
   const detail=useDetail(scale>=detailAt);
+  const paths=useMemo(()=>detail && scale>=detailAt ? {
+    land:visible(detail.land,box), urban:visible(detail.urban,box),
+    lakes:visible(detail.lakes,box), rivers:visible(detail.river,box),
+  } : undefined,[detail,box,scale>=detailAt]);
+  const roads=useMemo(()=>detail && scale>=4 ? visible(detail.roads,box) : '',[detail,box,scale>=4]);
   if(scale<detailAt)return null;
-  if(!detail)return <MapWater scale={scale}/>;
+  if(!paths)return <MapWater scale={scale}/>;
   const opacity=Math.min(1,.30+(scale-detailAt)*.14);
   const unit=100/scale;
-  const land=visible(detail.land,box),urban=visible(detail.urban,box);
-  const roads=scale>=4?visible(detail.roads,box):'';
-  const lakes=visible(detail.lakes,box),rivers=visible(detail.river,box);
+  const {land,urban,lakes,rivers}=paths;
   return <G pointerEvents="none" transform="scale(0.01)" strokeLinejoin="round" strokeLinecap="round">
     <G opacity={Math.min(.97,opacity)}>
       <Rect x={5800} y={-3900} width={62900} height={50500} fill={palette.mapSea}/>

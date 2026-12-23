@@ -53,6 +53,18 @@ export function limit(box: Box): Box {
   return [centerX - w / 2, centerY - h / 2, w, h];
 }
 
+// Keep a guard band around the already overscanned SVG. A nearby pan or
+// zoom can reuse the same complete detail paths, including the coastline.
+// Shrink the set again after a large zoom so it stays local to the view.
+export function detailCoverage([x, y, w, h]: Box, previous?: Box): Box {
+  if (previous) {
+    const [l, t, width, height] = previous;
+    if (width <= w * 2.5 && height <= h * 2.5 && x >= l && y >= t &&
+      x + w <= l + width && y + h <= t + height) return previous;
+  }
+  return [x - w / 4, y - h / 4, w * 1.5, h * 1.5];
+}
+
 type Rect = { x: number; y: number; w: number; h: number };
 function intersects(a: Rect, b: Rect) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {test, type TestContext} from 'node:test';
 import {setTimeout as delay} from 'node:timers/promises';
 import {mapMotion, transformBetween} from '../src/mapMotion';
-import {fit, national, type Box} from '../src/mapLayout';
+import {detailCoverage, fit, national, type Box} from '../src/mapLayout';
+import {bindMapDrag} from '../src/mapInput';
 
 function viewport(t: TestContext, height = 300) {
   let id = 0, now = 0;
@@ -75,6 +76,105 @@ test('the camera leaves taps alone and coalesces drag samples without committing
   assert.deepEqual(paints.at(-1), [0, 0, 1]);
   tick(250);
   assert.equal(commits.length, 1);
+});
+
+test('pushing past a map edge does not keep repainting a stationary camera or animating a blocked flick', t => {
+  const {motion, paints, commits, tick} = viewport(t);
+  motion.begin([{x: 100, y: 100}]);
+  motion.move([{x: 900, y: 900}]);
+  tick(16);
+  motion.move([{x: 950, y: 960}]);
+  tick(16);
+  assert.equal(paints.length, 1);
+  motion.end(false);
+  assert.equal(commits.length, 1);
+  assert.equal(motion.busy(), false);
+});
+
+test('nearby zoomed camera views keep the same detail geometry until the guard band runs out', () => {
+  const first = detailCoverage([440, 172, 135, 194]);
+  const pinch = detailCoverage([462, 195, 85, 122], first);
+  assert.equal(pinch, first);
+  assert.equal(detailCoverage([450, 187, 85, 122], pinch), first);
+  for (const next of [[190, 20, 85, 122], [458, 180, 25, 38], [100, 0, 510, 400]] as Box[]) {
+    const cover = detailCoverage(next, first);
+    assert.notEqual(cover, first);
+    assert.ok(cover[0] <= next[0] && cover[1] <= next[1]);
+    assert.ok(cover[0] + cover[2] >= next[0] + next[2] && cover[1] + cover[3] >= next[1] + next[3]);
+  }
+});
+
+function input(t: TestContext, panTouch = true) {
+  const {motion, paints, commits, tick} = viewport(t);
+  const host = new EventTarget(), captured = new Set<number>();
+  const node = Object.assign(new EventTarget(), {
+    ownerDocument: {defaultView: host}, getBoundingClientRect: () => ({left: 0, top: 68}),
+    contains: (target: unknown) => target === node,
+    hasPointerCapture: (id: number) => captured.has(id),
+    setPointerCapture: (id: number) => captured.add(id),
+  }) as unknown as HTMLElement;
+  const claims: boolean[] = [], starts: boolean[] = [];
+  const detach = bindMapDrag(node, node, motion, {panTouch, reduced: true,
+    start: multiple => starts.push(multiple), claim: () => claims.push(true)});
+  t.after(detach);
+  function send(type: string, fields: object = {}) {
+    let stopped = false;
+    const event = Object.assign(new Event(type), {button: 0, buttons: 1, pointerType: 'touch', pointerId: 1,
+      clientX: 100, clientY: 150, stopPropagation() { stopped = true; }, ...fields});
+    (type.endsWith('move') ? host : node).dispatchEvent(event);
+    return stopped;
+  }
+  return {node, send, detach, tick, claims, starts, paints, commits, captured};
+}
+
+test('only claimed map moves bypass delegation, with one paint per frame and normal press and release events', t => {
+  const {node, send, tick, claims, paints, commits, captured} = input(t);
+  assert.equal(send('pointerdown'), false);
+  tick(650);
+  assert.equal(send('pointermove', {clientX: 103}), false);
+  assert.equal(send('pointerup'), false);
+  assert.equal(claims.length, 0);
+  assert.equal(commits.length, 0);
+  send('pointerdown');
+  for (let x = 107; x < 180; x++) assert.ok(send('pointermove', {clientX: x}));
+  assert.equal(claims.length, 1);
+  assert.ok(captured.has(1));
+  assert.ok(send('touchmove', {changedTouches: [{target: node}]}));
+  assert.equal(send('touchmove', {changedTouches: [{target: node}, {target: new EventTarget()}]}), false);
+  assert.equal(send('pointermove', {pointerId: 4}), false);
+  assert.equal(send('mousemove'), false);
+  tick(16);
+  assert.equal(paints.length, 1);
+  assert.equal(commits.length, 0);
+  assert.equal(send('pointerup'), false);
+  assert.equal(commits.length, 1);
+  assert.equal(send('touchmove', {changedTouches: [{target: node}]}), false);
+});
+
+test('an inline map lets one finger scroll the parent and takes a pinch through the last release', t => {
+  const {send, starts, claims, commits} = input(t, false);
+  send('pointerdown');
+  assert.equal(send('pointermove', {clientY: 90}), false);
+  send('pointerdown', {pointerId: 2, clientX: 180});
+  assert.deepEqual(starts, [false, true]);
+  assert.ok(send('pointermove', {pointerId: 2, clientX: 230}));
+  assert.equal(claims.length, 1);
+  send('pointerup', {pointerId: 2});
+  assert.equal(commits.length, 0);
+  send('pointerup');
+  assert.equal(commits.length, 1);
+});
+
+test('mouse compatibility events stay local only during the drag and cleanup releases the listeners', t => {
+  const {send, detach} = input(t);
+  send('pointerdown', {pointerType: 'mouse'});
+  assert.equal(send('mousemove'), false);
+  assert.ok(send('pointermove', {pointerType: 'mouse', clientX: 122}));
+  assert.ok(send('mousemove'));
+  assert.equal(send('mousemove', {buttons: 0}), false);
+  detach();
+  assert.equal(send('mousemove'), false);
+  assert.equal(send('pointermove', {pointerType: 'mouse', clientX: 144}), false);
 });
 
 test('a released flick coasts briefly, and a new touch can interrupt it without a stale commit', t => {

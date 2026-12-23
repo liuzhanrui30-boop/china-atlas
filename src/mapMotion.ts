@@ -25,6 +25,8 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
   let moved = false, pinched = false, interrupted = false;
   const draw = () => { frame = undefined; paint(...transformBetween(base, live, width)); };
   function queue(next: Box) {
+    // Further motion against an edge cannot reveal any new pixels.
+    if (next.every((v, i) => v === live[i])) return;
     live = next;
     if (frame === undefined) frame = requestAnimationFrame(draw);
   }
@@ -45,7 +47,8 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
   function glide(target: Box, duration: number) {
     const from = live, to = fit(target, width, height);
     stop();
-    if (!duration || !width || !height || typeof requestAnimationFrame !== 'function') return finish(target);
+    if (!duration || !width || !height || typeof requestAnimationFrame !== 'function' ||
+      from.every((v, i) => v === to[i])) return finish(target);
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.max(0, (now - start) / duration);

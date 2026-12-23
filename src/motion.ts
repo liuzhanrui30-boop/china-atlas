@@ -27,17 +27,28 @@ const css = `[data-page]{view-transition-name:page}[data-tabbar]{view-transition
 :root[data-keyboard] svg path[role=button]:focus-visible{stroke:var(--accent);vector-effect:non-scaling-stroke;stroke-width:3;outline:none!important}
 input:focus,textarea:focus{border-color:var(--accent-line)}
 @media(prefers-reduced-transparency:reduce){[data-search],[data-tabbar],[data-topbar]{background-color:var(--paper)!important}}
+/* Keep the moving artwork out of the page's scrollable overflow. Even at
+   rest the transform node has the same translation and stacking context. */
+[data-map-frame]{overflow:clip!important;contain:strict;isolation:isolate}
+[data-map-layer]{contain:layout style;transform:translate3d(0,0,0)}
+[data-detents],[data-discover-panel]{isolation:isolate}
 /* The transparent spacer passes input to the map. A touch on the sheet can
    chain vertically from either rail, even close to the old half/full stops. */
 [data-detents]{contain:strict;overscroll-behavior-y:contain;scrollbar-width:none;pointer-events:none!important}
 [data-detents]>div,[data-detents] [data-spacer]{pointer-events:none!important}
 [data-detents] [data-live]{pointer-events:auto!important}
-[data-rail]{touch-action:manipulation!important;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
+/* Let the scroll nodes handle the two rails without RN Web's additional
+   translateZ on every nested ScrollView. */
+[data-rail]{transform:none!important;touch-action:manipulation!important;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
 [data-snap]{scroll-snap-type:x mandatory;scroll-padding-inline:16px}
 [data-snap] [data-photo-card]{scroll-snap-align:start}
 /* Both rails and their cards have explicit dimensions. Keep the layout
    stable when a whole row crosses the bottom edge of the phone. */
 [data-rail],[data-rail] [data-photo-card]{contain:strict}
+/* Distant cards keep their layout, snap offsets and accessible controls.
+   Paint them on approach or immediately when a control receives focus. */
+[data-rail] [data-photo-card]{transition-property:scale,background-color,border-color,box-shadow!important}
+[data-rail] [data-offrail]:not(:focus-within){opacity:0!important}
 @media(hover:none){[data-rail] [data-photo-card],[data-rail] [data-photo-card] [role=button]{scale:none!important}}
 [data-line=draw] path{stroke-dasharray:1;stroke-dashoffset:0}
 [data-skeleton]{background-image:linear-gradient(100deg,transparent 30%,var(--glass-line) 50%,transparent 70%);background-size:240% 100%}
