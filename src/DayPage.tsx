@@ -1,9 +1,10 @@
-import {useEffect,useRef,useState} from 'react';
-import {Image,Platform,Pressable,TextInput,View,type GestureResponderEvent} from 'react-native';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {Image,Keyboard,PanResponder,Platform,Pressable,TextInput,View,type GestureResponderEvent} from 'react-native';
 import {BookingWallet,ReservationLink} from './BookingWallet';
 import type {BookingContext} from './bookings';
 import {clock,min,minute,type Info} from './dayDetails';
 import {proposeEdit,repairDay,type DayEdit,type Proposal} from './dayEdits';
+import {dismissLayer,horizontalDrag,swipeDay} from './dayInteraction';
 import {cityForDay,type DaySource} from './dayModel';
 import {printableTimeline,publicDay,totals} from './dayPrint';
 import {dayTimeline,type Timeline,type TimelineItem} from './dayTimeline';
@@ -20,7 +21,7 @@ import {gateKey} from './wayfinding';
 import {Button,common,Icon,IconButton,palette,radius,Sheet,size,T,type IconName} from './ui';
 
 const symbols:Record<TimelineItem['kind'],IconName>={
-  breakfast:'food',lunch:'food',dinner:'food',leave:'bed',move:'navigate',return:'bed',rest:'time',visit:'pin',
+  free:'time',breakfast:'food',lunch:'food',dinner:'food',leave:'bed',move:'navigate',return:'bed',rest:'time',visit:'pin',
   evening:'walk',pack:'trip',station:'ticket',journey:'train',arrival:'plane',luggage:'trip',checkin:'bed',
 };
 type Props={
@@ -34,10 +35,10 @@ type Overlay={kind:'edit';row:TimelineItem}|{kind:'choose';replace?:string}|{kin
 
 function Lines({lines}:{lines:Info[]}){
   return <>{lines.map(({label,value},i)=><View key={i} style={{gap:3}}>
-    <T raw kind="label">{label}</T><T raw selectable>{value}</T>
+    <T raw kind="label" style={{color:palette.soft}}>{label}</T><T raw selectable>{value}</T>
   </View>)}</>;
 }
-function EditItem({view,row,close,change,replace}:{view:Timeline;row:TimelineItem;close:()=>void;
+function EditItem({view,row,close,change,replace,children}:{view:Timeline;row:TimelineItem;close:()=>void;children?:ReactNode;
   change:(edit:DayEdit)=>void;replace:(id:string)=>void}){
   const z=useLanguage()==='zh',stop=row.stop;
   const [at,setTime]=useState(clock(row.start).slice(0,5));
@@ -46,14 +47,14 @@ function EditItem({view,row,close,change,replace}:{view:Timeline;row:TimelineIte
   const valid=/^([01]\d|2[0-3]):[0-5]\d$/.test(at)&&/^\d{1,3}$/.test(length)&&Number(length)>=5&&Number(length)<=720;
   const pos=view.day.stops.findIndex(s=>s.id===stop?.id);
   const prior=view.day.timing[row.id];
-  return <Sheet title={z?'编辑安排':'Edit item'} detail={row.title} onClose={close}>
+  return <Sheet form title={z?'编辑安排':'Edit item'} detail={row.title} onClose={close}>
     <View style={common.row}>
       <View style={{flex:1,gap:6}}>
-        <T raw kind="label">{time}</T>
+        <T raw kind="label" style={{color:palette.soft}}>{time}</T>
         <TextInput value={at} accessibilityLabel={time} onChangeText={setTime} maxLength={5} style={[common.input,{minHeight:48}]}/>
       </View>
       <View style={{flex:1,gap:6}}>
-        <T raw kind="label">{duration}</T>
+        <T raw kind="label" style={{color:palette.soft}}>{duration}</T>
         <TextInput value={length} accessibilityLabel={duration} keyboardType="number-pad" onChangeText={setLength} maxLength={3} style={[common.input,{minHeight:48}]}/>
       </View>
     </View>
@@ -70,15 +71,16 @@ function EditItem({view,row,close,change,replace}:{view:Timeline;row:TimelineIte
       {!!view.day.options.length&&<Button mode="outline" icon="switch" onPress={()=>replace(stop.id)}>{z?'替换景点':'Replace visit'}</Button>}
       <Button mode="plain" icon="minus" onPress={()=>change({kind:'remove',id:stop.id})}>{z?'移除景点':'Remove visit'}</Button>
     </>}
+    {children}
   </Sheet>;
 }
 
 function Note({save,close}:{save:(title:string,note:string)=>void;close:()=>void}){
   const z=useLanguage()==='zh';
   const [title,name]=useState(''),[text,note]=useState('');
-  return <Sheet title="Add note" onClose={close}>
-    <T kind="label">Title</T><TextInput accessibilityLabel={z?'标题':'Title'} style={common.input} maxLength={100} value={title} onChangeText={name}/>
-    <T kind="label">Note (optional)</T><TextInput accessibilityLabel={z?'备注':'Note'} multiline style={[common.input,{minHeight:88}]} maxLength={500} value={text} onChangeText={note}/>
+  return <Sheet form title="Add note" onClose={close}>
+    <T kind="label" style={{color:palette.soft}}>Title</T><TextInput accessibilityLabel={z?'标题':'Title'} style={common.input} maxLength={100} value={title} onChangeText={name}/>
+    <T kind="label" style={{color:palette.soft}}>Note (optional)</T><TextInput accessibilityLabel={z?'备注':'Note'} multiline style={[common.input,{minHeight:88}]} maxLength={500} value={text} onChangeText={note}/>
     <Button disabled={!title.trim()} onPress={()=>save(title,text)}>Save note</Button>
   </Sheet>;
 }
@@ -102,7 +104,12 @@ export function DayPage(props:Props){
 function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openUrl,reservations,onApply,onMap,done}:Props&{guides:Guides;retry?:()=>void}){
   const lang=useLanguage(),z=lang==='zh';
   const [expanded,expand]=useState<string>();
-  const [overlay,show]=useState<Overlay>();
+  const [layers,setLayers]=useState<Overlay[]>([]);
+  const overlay=layers.at(-1);
+  function show(layer:Overlay){
+    if(overlay?.kind==='edit')Keyboard.dismiss();
+    setLayers(previous=>previous.at(-1)===overlay?[...previous,layer]:previous);
+  }
   const [history,remember]=useState<DaySource[]>([]);
   const [error,fail]=useState('');
   const [busy,working]=useState(false);
@@ -135,13 +142,23 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
     if(!start)return;
     const end=e.nativeEvent.changedTouches[0]??e.nativeEvent;
     const dx=end.pageX-start.x,dy=end.pageY-start.y;
-    if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.6)step(dx<0?1:-1);
+    const direction=swipeDay(dx,dy);
+    if(direction)step(direction);
   }
-  function close(){show(undefined);fail('')}
+  // PanResponder resets dx/dy when it takes over from a row press. Keep the
+  // original touch so even a short, fast swipe includes the first movement.
+  const nativePan=useMemo(()=>Platform.OS==='web'?undefined:PanResponder.create({
+    onStartShouldSetPanResponderCapture:e=>{touchStart(e);return false},
+    onMoveShouldSetPanResponderCapture:(_,g)=>!overlay&&!!touch.current&&g.numberActiveTouches===1&&horizontalDrag(g.dx,g.dy),
+    onPanResponderStart:(_,g)=>{if(g.numberActiveTouches>1)touch.current=undefined},
+    onPanResponderTerminate:()=>{touch.current=undefined},
+    onPanResponderRelease:touchEnd,
+  }),[index,day.count,overlay,onSelect]);
+  function clear(){setLayers([]);fail('')}
   function commit(value:DaySource,undo=false){
-    if(!onChange(value)){show(undefined);fail(z?'未能保存，请重试。':'Could not save this change.');return}
+    if(!onChange(value)){setLayers([]);fail(z?'未能保存，请重试。':'Could not save this change.');return}
     remember(list=>undo?list.slice(0,-1):[...list.slice(-19),source]);
-    close();expand(undefined);
+    clear();expand(undefined);
   }
   function change(edit:DayEdit){
     const proposal=proposeEdit(source,view,edit,lang,guides);
@@ -156,23 +173,86 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
     try{await sendFile('China-Atlas-'+day.date,await printableTimeline(source,lang,index),false)}
     catch{fail(z?'导出失败，请重试。':'Export failed. Try again.')}finally{working(false)}
   }
-  const print=overlay?.kind==='print'?publicDay(source,index,lang,guides):undefined;
   const undo=history.at(-1);
-  const issue=overlay?.kind==='issue'?overlay.proposal:undefined;
   const style={width:'100%' as const,maxWidth:700,alignSelf:'center' as const,gap:8};
+  // Keep each presenting sheet mounted. Closing a child restores the same
+  // scroll position, open item and unfinished form on both native and web.
+  function layerAt(depth:number):ReactNode{
+    const layer=layers[depth];
+    if(!layer)return null;
+    const close=()=>{
+      setLayers(previous=>dismissLayer(previous,layer));
+      fail('');
+    };
+    switch(layer.kind){
+      case 'notes':return <Sheet title={z?'出门前':'Before you go'} onClose={close}>
+        <T raw kind="card">{view.summary}</T>
+        <T raw kind="small">{totals(view,lang)}</T><Lines lines={view.notes}/>
+        {day.hotel&&<>
+          <T raw selectable>{day.hotel}</T>
+          <Button mode="soft" icon="translate" onPress={()=>driver(day.hotel!)}>Show to driver</Button>
+        </>}
+        {layerAt(depth+1)}
+      </Sheet>;
+      case 'card':return <Sheet title={layer.waiter?(z?'出示给服务员':'Show to waiter'):'Show to driver'} onClose={close}>
+        <View testID="day-card"><T raw selectable kind="card" style={{fontSize:size.large,lineHeight:40}}>{layer.value}</T></View>
+      </Sheet>;
+      case 'nav':return <Navigate address={layer.pin} privateAddress={layer.personal} from={layer.from} openUrl={openUrl} onClose={close}/>;
+      case 'wallet':return reservations&&<BookingWallet context={reservations} date={day.date} onClose={close}/>;
+      case 'edit':return <EditItem row={layer.row} {...{view,change,replace,close}}>{layerAt(depth+1)}</EditItem>;
+      case 'note':return 'trip' in source&&<Note close={close}
+        save={(label,text)=>commit({...source,trip:addCustomItemToDay(source.trip,index,label,text)})}/>;
+      case 'choose':return <Sheet title={layer.replace?(z?'替换景点':'Replace visit'):(z?'添加景点':'Add visit')} onClose={close}>
+        {day.options.map(s=><Pressable key={s.id} testID={'day-choice-'+s.id} accessibilityRole="button" accessibilityLabel={s.name}
+          onPress={()=>change(layer.replace?{kind:'replace',id:layer.replace,with:s.id}:{kind:'add',id:s.id})}
+          style={({pressed})=>[common.row,{minHeight:56},pressed&&{backgroundColor:palette.tint}]}>
+          <View style={{flex:1}}><T raw kind="card">{s.name}</T>
+            <T raw kind="small">{s.closed?(z?'通常不开放':'Usually closed'):s.area+' · '+min(s.minutes,z)}</T>
+          </View><Icon name="plus"/>
+        </Pressable>)}
+        {layerAt(depth+1)}
+      </Sheet>;
+      case 'issue':{
+        const issue=layer.proposal;
+        return <Sheet title={z?'调整行程':'Adjust the day'} onClose={close}>
+          <View testID="day-conflict"><T raw>{issue.message}</T></View>
+          {issue.fix&&<Button onPress={()=>issue.fix===source?clear():commit(issue.fix!)}>{issue.label!}</Button>}
+        </Sheet>;
+      }
+      case 'print':{
+        const print=publicDay(source,index,lang,guides);
+        return <Sheet fullScreen title={z?'打印预览':'Print view'} onClose={close}>
+          <View testID="day-print" style={style}>
+            <Button icon="download" onPress={savePrint} disabled={busy}>
+              {Platform.OS==='web'?(z?'下载打印版':'Download printable day'):'Save or share PDF'}
+            </Button>
+            {!!error&&<T raw style={{color:palette.warning}}>{error}</T>}
+            <T raw kind="card">{title} · {print.summary}</T><T raw kind="small">{totals(print,lang)}</T>
+            <Lines lines={print.notes}/>
+            {print.items.map(row=><View key={row.id} style={{gap:8,paddingVertical:12,borderTopWidth:1,borderTopColor:palette.separator}}>
+              <T raw kind="card">{clock(row.start)}–{clock(row.end)} · {row.title}</T>
+              <T raw kind="small">{row.context}</T><Lines lines={row.details}/>
+            </View>)}
+          </View>
+        </Sheet>;
+      }
+    }
+  }
   return <Sheet fullScreen title={title} onClose={onClose}>
     <View testID={'day-page-'+index} style={[style,Platform.OS==='web'&&({touchAction:'pan-y'} as object)]}
-      onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={()=>{touch.current=undefined}}>
+      {...(nativePan?nativePan.panHandlers:{
+        onTouchStart:touchStart,onTouchEnd:touchEnd,onTouchCancel:()=>{touch.current=undefined},
+      })}>
       <View style={[common.row,{gap:4}]}>
         <IconButton name="left" label={z?'前一天':'Previous day'} disabled={!prev} onPress={()=>step(-1)}/>
         <Pressable accessibilityRole="button" accessibilityLabel={z?'当天概要':'Day overview'} onPress={()=>show({kind:'notes'})}
           style={{flex:1,minHeight:48,justifyContent:'center',alignItems:'center',gap:3}}>
           <T raw kind="card" style={{textAlign:'center'}}>{view.summary}</T>
-          <T raw kind="label" style={{textAlign:'center'}}>{totals(view,lang)}</T>
+          <T raw kind="small" style={{textAlign:'center'}}>{totals(view,lang)}</T>
         </Pressable>
         <IconButton name="right" label={z?'后一天':'Next day'} disabled={!next} onPress={()=>step(1)}/>
       </View>
-      <View style={[common.wrap,{gap:4,justifyContent:'center'}]}>
+      <View testID="day-actions" style={[common.wrap,{columnGap:24,rowGap:12,justifyContent:'center'}]}>
         <Button mode="plain" icon="checklist" onPress={()=>show({kind:'notes'})}>{z?'出门前':'Before you go'}</Button>
         <Button mode="plain" icon="print" onPress={()=>show({kind:'print'})}>{z?'打印预览':'Print view'}</Button>
         {undo&&<Button mode="plain" icon="reset" onPress={()=>commit(undo,true)}>{z?'撤销':'Undo'}</Button>}
@@ -198,7 +278,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
               accessibilityState={{expanded:open}} aria-expanded={open} onPress={()=>expand(open?undefined:row.id)}
               style={({pressed})=>[common.row,{minHeight:68,paddingVertical:10,gap:8},pressed&&{backgroundColor:palette.pale}]}>
               <View style={{minWidth:48,gap:3}}>
-                <T raw kind="label" style={{fontVariant:['tabular-nums'],fontSize:size.note}}>{clock(row.start)}</T>
+                <T raw kind="label" style={{color:palette.ink,fontVariant:['tabular-nums'],fontSize:size.note}}>{clock(row.start)}</T>
                 <T raw kind="small" style={{fontVariant:['tabular-nums']}}>{clock(row.end)}</T>
               </View>
               {photo?<Image accessible={false} source={photo} style={{width:44,height:48,borderRadius:radius.small}}/>:
@@ -212,10 +292,10 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
               <Icon name={open?'up':'down'} size={16}/>
             </Pressable>
             {open&&<View testID="day-item-details" style={{gap:14,padding:14,marginBottom:12,backgroundColor:palette.pale,borderRadius:radius.image}}>
-              <View style={common.wrap}>
+              {(!row.fixed||row.waiter)&&<View style={common.wrap}>
                 {!row.fixed&&<Button icon="time" mode="outline" onPress={()=>show({kind:'edit',row})}>{z?'编辑安排':'Edit item'}</Button>}
                 {row.waiter&&<Button icon="translate" mode="soft" onPress={()=>show({kind:'card',value:row.waiter!,waiter:true})}>{z?'出示给服务员':'Show to waiter'}</Button>}
-              </View>
+              </View>}
               <Lines lines={row.details}/>
               {!!row.pin&&<View style={common.wrap}>
                 <Button mode="soft" icon="navigate" onPress={()=>navigate(row.pin!,row.from,row.privatePin)}>{z?'导航':'Navigate'}</Button>
@@ -231,7 +311,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
           </View>;
         })}
       </View>
-      <View style={common.wrap}>
+      <View style={[common.wrap,{columnGap:16}]}>
         {!!day.options.length&&<Button mode="soft" icon="plus" onPress={()=>show({kind:'choose'})}>{z?'添加景点':'Add visit'}</Button>}
         {cityDay&&<Button mode="plain" icon="plus" onPress={()=>show({kind:'note'})}>Add note</Button>}
         {reservations&&<ReservationLink subtle context={reservations} date={day.date} onPress={()=>show({kind:'wallet'})}/>}
@@ -246,48 +326,6 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
       </View>)}
       <T raw kind="small">{z?'当地时间与每人预算均为估算，住宿另计。':'Estimated local times and per-person costs, excluding hotels.'}</T>
     </View>
-    {overlay?.kind==='notes'&&<Sheet title={z?'出门前':'Before you go'} onClose={close}>
-      <T raw kind="card">{view.summary}</T>
-      <T raw>{totals(view,lang)}</T><Lines lines={view.notes}/>
-      {day.hotel&&<>
-        <T raw selectable>{day.hotel}</T>
-        <Button mode="soft" icon="translate" onPress={()=>driver(day.hotel!)}>Show to driver</Button>
-      </>}
-    </Sheet>}
-    {overlay?.kind==='wallet'&&reservations&&<BookingWallet context={reservations} date={day.date} onClose={close}/>}
-    {overlay?.kind==='edit'&&<EditItem row={overlay.row} {...{view,change,replace,close}}/>}
-    {overlay?.kind==='note'&&'trip' in source&&<Note close={close}
-      save={(label,text)=>commit({...source,trip:addCustomItemToDay(source.trip,index,label,text)})}/>}
-    {overlay?.kind==='choose'&&<Sheet title={overlay.replace?(z?'替换景点':'Replace visit'):(z?'添加景点':'Add visit')} onClose={close}>
-      {day.options.map(s=><Pressable key={s.id} testID={'day-choice-'+s.id} accessibilityRole="button" accessibilityLabel={s.name}
-        onPress={()=>change(overlay.replace?{kind:'replace',id:overlay.replace,with:s.id}:{kind:'add',id:s.id})}
-        style={({pressed})=>[common.row,{minHeight:56},pressed&&{backgroundColor:palette.tint}]}>
-        <View style={{flex:1}}><T raw kind="card">{s.name}</T>
-          <T raw kind="small">{s.closed?(z?'通常不开放':'Usually closed'):s.area+' · '+min(s.minutes,z)}</T>
-        </View><Icon name="plus"/>
-      </Pressable>)}
-    </Sheet>}
-    {issue&&<Sheet title={z?'调整行程':'Adjust the day'} onClose={close}>
-      <View testID="day-conflict"><T raw>{issue.message}</T></View>
-      {issue.fix&&<Button onPress={()=>issue.fix===source?close():commit(issue.fix!)}>{issue.label!}</Button>}
-    </Sheet>}
-    {overlay?.kind==='nav'&&<Navigate address={overlay.pin} privateAddress={overlay.personal} from={overlay.from} openUrl={openUrl} onClose={close}/>}
-    {overlay?.kind==='card'&&<Sheet title={overlay.waiter?(z?'出示给服务员':'Show to waiter'):'Show to driver'} onClose={close}>
-      <T raw selectable kind="card" style={{fontSize:size.large,lineHeight:40}}>{overlay.value}</T>
-    </Sheet>}
-    {print&&<Sheet fullScreen title={z?'打印预览':'Print view'} onClose={close}>
-      <View testID="day-print" style={style}>
-        <Button icon="download" onPress={savePrint} disabled={busy}>
-          {Platform.OS==='web'?(z?'下载打印版':'Download printable day'):'Save or share PDF'}
-        </Button>
-        {!!error&&<T raw style={{color:palette.warning}}>{error}</T>}
-        <T raw kind="card">{title} · {print.summary}</T><T raw>{totals(print,lang)}</T>
-        <Lines lines={print.notes}/>
-        {print.items.map(row=><View key={row.id} style={{gap:8,paddingVertical:12,borderTopWidth:1,borderTopColor:palette.separator}}>
-          <T raw kind="card">{clock(row.start)}–{clock(row.end)} · {row.title}</T>
-          <T raw kind="small">{row.context}</T><Lines lines={row.details}/>
-        </View>)}
-      </View>
-    </Sheet>}
+    {layerAt(0)}
   </Sheet>;
 }

@@ -7,7 +7,7 @@ import type {Language} from './language';
 import type {Guides,Point} from './sightGuides';
 import {gateOptions,wayfinding} from './wayfinding';
 
-export type ItemKind=Meal|'leave'|'move'|'visit'|'rest'|'evening'|'return'|'pack'|'luggage'|'station'|'journey'|'checkin'|'arrival';
+export type ItemKind=Meal|'free'|'leave'|'move'|'visit'|'rest'|'evening'|'return'|'pack'|'luggage'|'station'|'journey'|'checkin'|'arrival';
 export type TimelineItem={
   id:string;kind:ItemKind;start:number;end:number;title:string;context:string;details:Info[];
   stop?:Stop;mode?:Mode;pin?:string;from?:string;privatePin?:boolean;cost?:Band;walk?:number;
@@ -15,7 +15,7 @@ export type TimelineItem={
 };
 type Extra=Partial<Omit<TimelineItem,'id'|'kind'|'start'|'end'|'title'|'context'>>;
 export type Conflict={id:string;message:string;stop?:Stop};
-type PointOfInterest={name:string;point?:Point;pin?:string;hotel?:boolean;area?:string;guide?:Stop['guide'];revisit?:boolean};
+type PointOfInterest={name:string;point?:Point;pin?:string;hotel?:boolean;area?:string;place?:Stop['place'];guide?:Stop['guide'];revisit?:boolean};
 const round=(n:number)=>Math.ceil(n/5)*5;
 function ride(from:PointOfInterest,to:PointOfInterest,slow:boolean,preferred?:Mode,minutes?:number){
   const km=from.point&&to.point?distance(from.point,to.point):undefined;
@@ -49,6 +49,7 @@ export function dayTimeline(source:DaySource,index:number,lang:Language='en',gui
     departure?Math.min(preferred-45,cutoff-prep):preferred-(slow?45:35));
   let cursor=start,here=day.endPoint?{...hotel,point:day.point}:hotel;
   if(day.endPoint&&day.point&&distance(day.endPoint,day.point)===0)here=hotel;
+  let roomAvailable=!arrival;
   function conflict(id:string,message:string,stop?:Stop){
     if(!conflicts.some(c=>c.id===id))conflicts.push({id,message,stop});
   }
@@ -58,6 +59,20 @@ export function dayTimeline(source:DaySource,index:number,lang:Language='en',gui
     const floor=items.length?Math.max(cursor,earliest):edit?.at!==undefined?0:earliest;
     if(at<floor)conflict(id,t(title+' can start at '+clock(floor)+' after the previous stop.',title+'需等上一项结束，最早从 '+clock(floor)+' 开始。'));
     const begin=Math.max(floor,at),end=begin+(edit?.minutes??minutes);
+    // Use the last actual end, even when a checkout, opening time or saved
+    // appointment advanced the cursor. Free time never shifts a booking.
+    const previous=items.at(-1);
+    if(previous&&begin-previous.end>=45){
+      const gap=begin-previous.end;
+      const suggestion=here.hotel&&roomAvailable&&previous.kind!=='leave'?t('Rest at the hotel','在酒店休息'):
+        here.place?.free&&here.place.hours?.startsWith('Public outdoor route;')?
+          t('Walk around ','逛逛')+here.name:undefined;
+      items.push({id:'free:'+id,kind:'free',fixed:true,start:previous.end,end:begin,
+        title:t('Free time','自由时间'),context:[n(gap),suggestion].filter(Boolean).join(' · '),
+        details:line(t('Next','下一项'),clock(begin)+' · '+title)});
+    }
+    if(kind==='pack')roomAvailable=false;
+    if(kind==='checkin')roomAvailable=true;
     const row:TimelineItem={id,kind,start:begin,end,title,context,details:[],...extra};
     items.push(row);cursor=end;
     return row;

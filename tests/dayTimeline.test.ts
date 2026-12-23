@@ -25,7 +25,16 @@ function verify(view:Timeline){
   const kinds=items.map(r=>r.kind);
   for(const [i,row] of items.entries()){
     assert.ok(row.start<row.end,context+' '+row.id);
-    if(i)assert.ok(items[i-1]!.end<=row.start,context+' overlaps '+row.id);
+    if(i){
+      assert.ok(items[i-1]!.end<=row.start,context+' overlaps '+row.id);
+      assert.ok(row.start-items[i-1]!.end<45,context+' unexplained gap before '+row.id);
+    }
+    if(row.kind==='free'){
+      assert.equal(row.start,items[i-1]!.end);
+      assert.equal(row.end,items[i+1]!.start);
+      assert.ok(row.end-row.start>=45&&row.fixed&&row.details.length,context);
+      assert.equal(row.cost,undefined);assert.equal(row.walk,undefined);
+    }
     if(row.kind==='move'||row.kind==='return'){
       assert.ok(row.mode&&row.to&&row.context,context);
       if(day.costs)assert.ok(row.cost&&row.cost[0]<=row.cost[1],context);
@@ -193,6 +202,37 @@ function example(){
   trip.days.forEach(d=>{d.stops=[]});trip.days[1]!.stops=['palace','jingshan'];
   return source(trip);
 }
+test('free time covers long waits, including edited starts, and disappears below 45 minutes',async()=>{
+  const guides=await allGuides(),src=example();
+  const before=dayTimeline(src,1,'en',guides);
+  const afterVisit=before.items.find(r=>r.id==='visit:jingshan')!.end;
+  const idle=before.items.find(r=>r.id==='free:dinner')!;
+  assert.deepEqual([idle.start,idle.end],[afterVisit,1050]);
+  assert.equal(idle.title,'Free time');
+  assert.match(await printableTimeline(src,'zh',1),/自由时间/);
+  for(const wait of [44,45,90]){
+    const move=before.items.find(r=>r.id==='move:palace')!;
+    const moved=editDay(src,before,{kind:'time',id:move.id,at:move.start+wait})!;
+    const v=dayTimeline(moved,1,'en',guides);
+    verify(v);
+    assert.equal(v.items.some(r=>r.id==='free:move:palace'),wait>=45);
+    if(wait>=45)assert.equal(v.items.find(r=>r.id==='free:move:palace')!.end,move.start+wait);
+    assert.deepEqual(v.cost,before.cost);assert.equal(v.walking,before.walking);
+  }
+});
+test('a free block only suggests a rest while a room is available',async()=>{
+  const src=example(),guides=await allGuides();
+  const first=src.trip.days[0]!,last=src.trip.days.at(-1)!;
+  first.kind='arrival';src.trip.preferences.arrivalTime='07:00';src.trip.preferences.startTime='12:00';
+  last.kind='departure';src.trip.preferences.departureTime='20:00';
+  const arrival=dayTimeline(src,0,'en',guides),departure=dayTimeline(src,3,'en',guides);
+  verify(arrival);verify(departure);
+  assert.ok(arrival.items.some(r=>r.kind==='free'&&r.context.includes('Rest at the hotel')));
+  const outside=departure.items.find(r=>r.id==='free:out')!;
+  assert.ok(outside.start>=departure.items.find(r=>r.id==='bags')!.end);
+  assert.doesNotMatch(outside.context,/hotel/i);
+  assert.match(outside.details[0]!.value,/airport/);
+});
 test('every edit is immutable, reflows the next transfer, and restores from the original record',async()=>{
   const guides=await allGuides(),original=example(),v=dayTimeline(original,1,'en',guides);
   const snapshot=JSON.stringify(original);

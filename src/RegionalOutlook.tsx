@@ -9,7 +9,7 @@ import {indoorChoice,regionalRainOption,type RainOption} from './rainPlans';
 import {baseName,regionalGuide,visitName,type RegionalDay,type RegionalPreferences} from './regionPlan';
 import {money,regionEstimate} from './regionBudget';
 import {Converted} from './MoneyDisplay';
-import {Button,common,Icon,palette,Panel,T} from './ui';
+import {Button,common,Icon,palette,Panel,size,T} from './ui';
 import type {Booking} from './bookings';
 
 type Props={plan:RegionalPreferences;day:RegionalDay;index:number;done:string[];bookings?:Booking[];
@@ -41,7 +41,7 @@ export function RegionalOutlook({plan,day,index,done,bookings,onApply,openUrl,on
   const estimate=option.next&&review?regionEstimate(option.next):undefined;
   const alternative=fallback&&index!==3&&!day.picks.includes(3)?(wet:boolean)=><Panel style={{gap:12,backgroundColor:palette.pale,padding:12}}>
     <View style={[common.row,{gap:8}]}>
-      <Icon name="landmark" size={17}/><T raw kind="label" style={{flex:1,fontSize:15}}>
+      <Icon name="landmark" size={17}/><T raw kind="label" style={{flex:1,fontSize:size.note,color:palette.soft}}>
         {wet?(zh?'预计有降水 · ':'Precipitation forecast · '):(zh?'室内备选 · ':'Indoor idea · ')}
         {baseName(data.bases[day.base]!,lang)}
       </T>
@@ -49,7 +49,7 @@ export function RegionalOutlook({plan,day,index,done,bookings,onApply,openUrl,on
     <T raw kind="card">{fallback.title}</T>
     <T raw>{fallback.note}</T>
     {!!description&&<T raw kind="small" style={{color:fallback.closed?palette.warning:palette.soft}}>{description}</T>}
-    {!zh&&<T selectable raw kind="label" style={{color:palette.soft,fontSize:15,lineHeight:20}}>{fallback.pin}</T>}
+    {!zh&&<T selectable raw kind="label" style={{color:palette.soft,fontSize:size.note,lineHeight:20}}>{fallback.pin}</T>}
     <View style={common.wrap}>
       {!fallback.closed&&<Button icon="navigate" mode="soft" onPress={()=>onMap(fallback.pin)}>{zh?'查看位置':'Find place'}</Button>}
       <Button mode="plain" icon="external" onPress={()=>openUrl(fallback.url)}>{zh?'查看资料':'Source'}</Button>
@@ -57,9 +57,9 @@ export function RegionalOutlook({plan,day,index,done,bookings,onApply,openUrl,on
     {option.next&&<>
       {review&&estimate&&<>
         <View style={common.rule}/>
-        <T raw kind="label">{formatDate(day.date,true,lang)}</T>
+        <T raw kind="label" style={{color:palette.soft}}>{formatDate(day.date,true,lang)}</T>
         <T raw>{visitName(spot,lang)} → {fallback.title}</T>
-        {option.swapDate&&<><T raw kind="label">{formatDate(option.swapDate,true,lang)}</T>
+        {option.swapDate&&<><T raw kind="label" style={{color:palette.soft}}>{formatDate(option.swapDate,true,lang)}</T>
           <T raw>{fallback.title} → {visitName(spot,lang)}</T></>}
         <T raw kind="card">{money(estimate.currency,estimate.total)}</T>
         <Converted total={estimate.total} currency={estimate.currency}/>
