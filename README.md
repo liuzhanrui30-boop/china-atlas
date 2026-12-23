@@ -2,7 +2,7 @@
 
 [Open the map](https://liuzhanrui30-boop.github.io/china-atlas/) · [Plan a trip](https://liuzhanrui30-boop.github.io/china-atlas/plan/) · [Travel tools](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) · [Help](https://liuzhanrui30-boop.github.io/china-atlas/support/) · [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/)
 
-**Public preview 0.7.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
+**Public preview 0.8.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
 
 ## Try the new trip flow
 
@@ -14,7 +14,15 @@
 5. In your itinerary open **Take your trip offline → Day card**. Pick a date and, when asked, match the entrance or pier to your ticket. Save the bilingual image before leaving Wi-Fi. Use separate calendar exports for full travel days and future preparation reminders.
 6. Try a shared trip with a friend. Compare the changed days, then open the full route. Including first-stop times in city plans is optional. Personal reservations and expenses stay on the device.
 
-## What’s new in 0.7
+## What’s new in 0.8
+
+- A redesigned interface with one set of colors, type sizes, corners and motion for every page. It follows the light or dark setting of the device, or a choice under Account → Appearance. Reduced motion is respected.
+- The map comes first. Four labelled shortcuts below it lead to planning, entry rules, payments and translation. A short hint explains what to tap and disappears after first use. On a phone held sideways, the map sits beside the panel.
+- Trips opens on a photo cover with the next thing to do. Less frequent actions, such as sharing, exporting and changing trips, are under **Trip options**. Toolkit has search on top and four groups named after what you need.
+- The first web script is 455 KB after compression. The previous release sent about 970 KB. On a simulated slow phone connection (1.6 Mbit/s, 150 ms delay, 4× slower processor) the first usable screen took a median of 3.7 seconds. The previous release took 6.4 seconds on the same machine. Real devices will differ.
+- More of the city and region guides now appear in full Chinese when the app is set to Chinese.
+
+## What arrived in 0.7
 
 - A quieter map with extra detail at higher zoom, your saved route, and a day view that prioritizes the next practical action. The first web JavaScript file shrank from 5.07 MB to 3.32 MB before compression. The measurement covers the initial script in the two Pages releases. Actual loading time depends on the device and connection.
 - Plan in English or Chinese with dates, nights per city, adults and children. Review stops, hotel areas, transport, estimated costs and preparation tasks before saving. Check suggested opening windows and add a sight to a compatible day.

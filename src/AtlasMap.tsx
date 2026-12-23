@@ -264,7 +264,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const compactActions=size.width/fontScale<276;
   const controlRight = size.width - (mobile ? 59 : 62);
   const labels = markerLayout(box, size.width, size.height, route, t, mobile ? [] : [
-    {x: full ? size.width - 330 : 0, y: size.height - 55, w: 240, h: 65},
+    {x: full ? size.width - 330 : 0, y: size.height - (full ? bottom + 31 : 55), w: 240, h: 65},
     {x: controlRight, y: size.height - 108, w: 68, h: 150},
     {x: controlRight, y: 0, w: 70, h: 62},
   ], fontScale,stops);
@@ -368,12 +368,12 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     {!!region && web && !small && <View {...mark('glass')} style={[styles.pill,{position:'absolute',alignSelf:'center',right:insetRight+22,bottom:bottom+138}]} pointerEvents="none">
       <T raw kind="label" style={{color:palette.ink}}>{region.name} · {region.chinese}</T>
     </View>}
-    {!mobile && <View {...mark('glass')} style={[styles.controls,{right:insetRight+18,bottom:full?28:23}]}>
+    {!mobile && <View {...mark('glass')} style={[styles.controls,{right:insetRight+18,bottom:full?bottom+4:23}]}>
       <Control icon="plus" label="Zoom in" action={()=>zoom(.65)} disabled={!canZoomIn}/>
       <View style={styles.separator}/>
       <Control icon="minus" label="Zoom out" action={()=>zoom(1/.65)} disabled={!zoomed}/>
     </View>}
-    {!mobile && <View style={[styles.controlRow,{bottom:full?28:23},full?{right:insetRight+76}:{left:12}]}>
+    {!mobile && <View style={[styles.controlRow,{bottom:full?bottom+4:23},full?{right:insetRight+76}:{left:12}]}>
       <Pressable {...mark('glass')} accessibilityRole="button" style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={()=>setShowRegions(true)}>
         <Icon name="layers" size={18} color={palette.ink}/><T kind="label" style={styles.actionText}>Regions</T>
       </Pressable>
@@ -382,7 +382,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
         {!compactActions&&<T kind="label" style={{fontSize:15}}>{showReset?'Reset':'Fit route'}</T>}
       </Pressable>
     </View>}
-    <View pointerEvents="none" style={[styles.attribution,full?mobile?{alignSelf:'center',bottom:bottom+22}:{left:left+12,bottom:8}:{right:12,bottom:5}]}><T raw kind="small" style={{fontSize:12,lineHeight:14,color:palette.mapInk}}>Natural Earth</T></View>
+    <View pointerEvents="none" style={[styles.attribution,full?mobile?{alignSelf:'center',bottom:bottom+22}:{left:left+12,bottom:bottom-16}:{right:12,bottom:5}]}><T raw kind="small" style={{fontSize:12,lineHeight:14,color:palette.mapInk}}>Natural Earth</T></View>
     {showRegions && <Sheet title="Regions" onClose={()=>setShowRegions(false)}>
       <T kind="card">Zoom to an area</T>
       <View style={common.wrap}>

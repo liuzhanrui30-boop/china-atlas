@@ -74,7 +74,7 @@ function RegionCard({id, onOpen, onClose}: {id: string; onOpen: () => void; onCl
   </View>;
 }
 
-export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
+export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
   trip, savedRegion, onStop, onResume, favorites, onFavorite, onSaved, onPlan, actions, top}: {
   memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onPlan: () => void;
   compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; savedRegion?: RegionalPreferences; onStop: (index: number) => void;
@@ -82,7 +82,7 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
   onVisa: () => void; onPayments: () => void; onTranslate: () => void; actions: ReactNode; top: number;
 }) {
   const t = useTranslate(), lang = useLanguage(), zh = lang === 'zh';
-  const {bottom} = useSafeAreaInsets();
+  const {bottom, left} = useSafeAreaInsets();
   const {width, height, fontScale} = useWindowDimensions();
   const day = useChinaDate();
   const [selected, select] = useState(memory.selection);
@@ -90,9 +90,11 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
   const [status, report] = useState<MapStatus>({canZoomIn: true, canZoomOut: false, away: false});
   const camera = useRef<MapCamera>(null);
 
-  // A sheet over the map on phones and small tablets, a side panel on wide screens.
-  const panelWidth = compact ? width : Math.min(420, Math.max(360, width * .3));
-  const tabs = compact ? tabHeight + bottom : 0;
+  // A sheet over the map on phones and small tablets. A side panel on wide screens and on a phone held sideways.
+  const compact = phone && !(width >= 600 && height < 520);
+  const edge = phone ? 8 : 16;
+  const panelWidth = compact ? width : Math.min(420, Math.max(phone ? 300 : 360, width * (phone ? .42 : .3)));
+  const tabs = phone ? tabHeight + bottom : 0;
   const peek = 116, half = Math.round(Math.max(300, Math.min(440, height * .5)) * Math.min(1.25, Math.max(1, fontScale)));
   const visible = Math.min(half, height - tabs - 190);
   const spacer = height - tabs - peek;
@@ -223,14 +225,14 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
 
   const search = <Pressable {...mark('glass')} accessibilityRole="button" accessibilityLabel={t('Search cities, sights or food')} onPress={onSearch} style={styles.search}>
     <Icon name="search" color={palette.muted} size={20}/>
-    <T numberOfLines={1} style={{flex: 1, color: palette.muted}}>{compact ? 'Search China' : 'Search cities, sights or food'}</T>
+    <T numberOfLines={1} style={{flex: 1, color: palette.muted}}>{phone ? 'Search China' : 'Search cities, sights or food'}</T>
   </Pressable>;
-  const tip = hint && !picked && <View {...mark('glass', 'rise')} style={[styles.hint, compact ? {top: top + 66} : {top: top + 24, left: panelWidth + 40}]}>
+  const tip = hint && !picked && <View {...mark('glass', 'rise')} style={[styles.hint, compact ? {top: top + 66} : {top: top + edge + 8, left: left + panelWidth + edge * 2 + 8}]}>
     <Icon name="pin" size={18}/>
     <T raw kind="label" style={{color: palette.ink, flexShrink: 1}}>{zh ? '点一个地区或城市，查看攻略' : 'Tap a region or city to see its guide'}</T>
     <IconButton tone="bare" name="close" label={zh ? '知道了' : 'Got it'} onPress={learned}/>
   </View>;
-  const inset = compact ? {top: top + (tip ? 116 : 66), right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + 24, right: 0, left: panelWidth + 24, bottom: 24};
+  const inset = compact ? {top: top + (tip ? 116 : 66), right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
   return <View style={{flex: 1}}>
     <AtlasMap compact={compact} full={inset} camera={camera} memory={memory} picked={picked} onStatus={report} onCity={name => { learned(); onCity(name); }} onRegion={open} trip={mine ? trip : undefined} preview={preview}
       stops={mine ? regional?.stops : undefined} onStop={rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); }}/>
@@ -260,8 +262,8 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
       </ScrollView>
       <View style={[styles.topRow, {top: top + 8}]}>{search}{actions}</View>
       {tip}
-    </> : <View {...mark('glass')} style={[styles.panel, {width: panelWidth, top: top + 16}]}>
-      <View style={{padding: 16, paddingBottom: 8}}>{search}</View>
+    </> : <View {...mark('glass')} style={[styles.panel, {width: panelWidth, top: top + edge, left: left + edge, bottom: tabs + edge}]}>
+      <View style={{padding: phone ? 12 : 16, paddingBottom: 8, flexDirection: 'row', gap: 8}}>{search}{phone && actions}</View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingTop: 8}}>{content}</ScrollView>
     </View>}
     {!compact && tip}
@@ -317,5 +319,5 @@ const styles = StyleSheet.create({
   sheet: {...depth.float, width: '100%', maxWidth: 640, backgroundColor: palette.canvas, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card},
   grabberArea: {height: grabber, alignItems: 'center', justifyContent: 'center', width: '100%'},
   grabber: {width: 38, height: 5, borderRadius: radius.round, backgroundColor: palette.control, opacity: .6},
-  panel: {...depth.glass, ...depth.float, position: 'absolute', left: 16, bottom: 16, borderRadius: radius.card, overflow: 'hidden'},
+  panel: {...depth.glass, ...depth.float, position: 'absolute', borderRadius: radius.card, overflow: 'hidden'},
 });

@@ -33,7 +33,7 @@ export const variable = (token: string) => '--' + token.replace(/[A-Z]/g, letter
 export const themeColor = {light: tokens.canvas[0], dark: tokens.canvas[1]};
 const variables = (index: 0 | 1) => Object.entries(tokens).map(([token, pair]) => variable(token) + ':' + pair[index]).join(';');
 // Turning the relief itself dark keeps its shape. Native builds lay mapVeil over it instead.
-const night = ';--map-veil:transparent;--map-filter:invert(1) hue-rotate(180deg) saturate(.8) brightness(.62) contrast(1.06)';
+const night = ';--map-veil:transparent;--map-filter:invert(1) hue-rotate(180deg) saturate(.8) brightness(.95) contrast(.92)';
 export const themeCss = ':root{color-scheme:light;--map-filter:none;' + variables(0) + '}'
   + '@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;' + variables(1) + night + '}}'
   + ':root[data-theme=dark]{color-scheme:dark;' + variables(1) + night + '}';

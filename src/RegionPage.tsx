@@ -46,7 +46,7 @@ export function RegionPage({ region, onBack, onCity,onShow,onCopy,onPlace,initia
   const launch=(url:string)=>{warn(false);void Linking.openURL(url).catch(()=>warn(true))};
   const summary=[region.name+' · '+region.chinese,...days.map((n,i)=>label(i)+' · '+choices[n]!.name+' / '+choices[n]!.chinese+'\n'+visit(region.id,n,choices[n]!.chinese).pin+' · '+(zh?visit(region.id,n,choices[n]!.chinese).zh:visit(region.id,n,choices[n]!.chinese).en)),zh?cn:advice,region.signatureFood].join('\n');
   return <View style={{ gap: spacing.sm }}>
-    <HeroHeader title={region.name} subtitle={(zh?region.name:region.chinese)+' · '+duration} image={hero?.source}
+    <HeroHeader rawSubtitle title={region.name} subtitle={(zh?region.name:region.chinese)+' · '+duration} image={hero?.source}
       onBack={onBack} imageLabel={cover!==undefined?name(cover):region.name}
       actions={cover!==undefined?<IconButton round name="photo" label="Photo credits" onPress={()=>setPick(cover)}/>:undefined}/>
     {data&&<Panel style={{gap:12}}>

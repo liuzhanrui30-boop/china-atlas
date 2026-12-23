@@ -278,7 +278,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
               if(active&&requiresLogin&&!plannerAccess(endpoint))onAccount();
               else{void check();setSheet('info');}
             }}
-            style={({pressed})=>[common.row,{minHeight:36,gap:4,paddingHorizontal:12,borderRadius:22,backgroundColor:pressed?palette.tint:palette.paper},depth.card]}>
+            style={({pressed})=>[common.row,{minHeight:44,gap:4,paddingHorizontal:12,borderRadius:22,backgroundColor:pressed?palette.tint:palette.paper},depth.card]}>
             <View style={{width:7,height:7,borderRadius:999,backgroundColor:active&&(!requiresLogin||account)?palette.successFill:palette.muted}}/>
             <T raw kind="small" style={{fontWeight:'500',color:palette.soft}}>{status}</T>
             <Icon name="chevron" size={13} color={palette.muted}/>

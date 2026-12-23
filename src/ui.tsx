@@ -175,6 +175,8 @@ export function SegmentedControl<Value extends string>({ options, value, onChang
 }) {
   const [frames,setFrames]=useState<Record<string,{x:number;width:number}>>({});
   const frame=frames[value];
+  // Large system text would run the labels into each other, so the row scrolls instead.
+  if (useWindowDimensions().fontScale > 1.3 && options.length > 2) scrollable = true;
   const segments = <>
     {frame&&<Thumb x={frame.x} width={frame.width} height={44} style={product.thumb}/>}
     {options.map(option => <Pressable key={option} accessibilityRole="tab" aria-selected={value === option}
@@ -293,8 +295,10 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
 }
 
 export function KeyFactsBar({ facts }: { facts: readonly { label: string; value: string; icon: IconName }[] }) {
-  return <View style={[product.group, { flexDirection: 'row' }]}>
-    {facts.map(({ label, value, icon }, index) => <View key={label} style={[product.fact, index > 0 && { borderLeftWidth: 1, borderColor: palette.separator }]}>
+  // Large system text needs the full width for each fact.
+  const stacked = useWindowDimensions().fontScale > 1.4;
+  return <View style={[product.group, !stacked && { flexDirection: 'row' }]}>
+    {facts.map(({ label, value, icon }, index) => <View key={label} style={[product.fact, stacked && { flex: undefined }, index > 0 && { [stacked ? 'borderTopWidth' : 'borderLeftWidth']: 1, borderColor: palette.separator }]}>
       <Icon name={icon} size={20} /><T kind="small">{label}</T><T kind="label" style={{ color: palette.ink, fontSize: type.note, lineHeight: 20 }}>{value}</T>
     </View>)}
   </View>;
