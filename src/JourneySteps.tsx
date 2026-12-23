@@ -95,7 +95,7 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
   const {city,first,last,checkIn,checkOut,nights}=base;
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const info=cities[city];
-  const tier=trip.preferences.budget;
+  const tier=trip.preferences.hotel ?? trip.preferences.budget;
   const people=trip.preferences.people??1;
   const stops=trip.days.slice(first,last+1).flatMap(day=>day.stops);
   const main=preferredHotel(city,tier,stops);

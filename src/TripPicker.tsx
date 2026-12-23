@@ -27,7 +27,8 @@ function TripList({items, selected, onSelect}: TripListProps) {
             const isSelected=row.key===selected;
             const name=hubTitle(row,zh,t);
             const days=row.kind==='region'?regionalDays(row.item.plan).length:row.item.trip.days.length;
-            const dates=tripRange(row.start,row.end,language)+(zh?' · '+days+' 天':' · '+days+(days===1?' day':' days'));
+            const dates=(row.kind==='city' && row.item.trip.preferences.flexible ? zh?'暂定 · ':'Tentative · ' : '')+
+              tripRange(row.start,row.end,language)+(zh?' · '+days+' 天':' · '+days+(days===1?' day':' days'));
             return <View key={row.key}>
               {index>0&&<View style={common.rule}/>}
               <Pressable accessibilityRole="button" accessibilityLabel={name+' · '+dates}

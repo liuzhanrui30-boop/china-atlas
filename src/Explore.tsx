@@ -158,7 +158,8 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     image: {region: regional.id, photo: regional.photoIndex}, title: regional.title, dates: tripRange(regional.start, regional.end, lang),
   } : trip && city && {
     image: {city}, title: traveling ? t(cities[city].name) : tripRoute(trip.preferences).map(id => t(cities[id].name)).join(' → '),
-    dates: tripRange(trip.preferences.start, trip.days.at(-1)!.date, lang),
+    dates: (trip.preferences.flexible ? zh?'暂定 · ':'Tentative · ' : '') +
+      tripRange(trip.preferences.start, trip.days.at(-1)!.date, lang),
   });
 
   // The route on the map follows the card that comes to rest.

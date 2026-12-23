@@ -36,7 +36,9 @@ export function TripBudget({trip,catalog,onClose,onSave,spending}:Props){
   if(spending&&actual)return <SpendingSheet context={spending} onClose={onClose} top={top}/>;
   return <Sheet title="Trip budget" onClose={onClose} footer={<>
       <Button icon="check" style={{alignSelf:'stretch'}} onPress={()=>{
-        onSave({...trip,preferences:{...trip.preferences,people},costs:children||seniors||costs.rooms||fixed.length||costs.other?costs:undefined});onClose();
+        const childAges = Array.from({length:children},(_,i)=>trip.preferences.childAges?.[i] ?? null);
+        const defaults = trip.preferences.defaults?.filter(k => k !== 'party' || people === (trip.preferences.people ?? 1) && !children && !seniors);
+        onSave({...trip,preferences:{...trip.preferences,people,childAges,seniors,defaults},costs:children||seniors||costs.rooms||fixed.length||costs.other?costs:undefined});onClose();
       }}>Save budget</Button>
   </>}>
     {top}

@@ -90,7 +90,7 @@ export function estimateTrip(trip:Trip,catalog:Place[],opts:{
   const costs=opts.costs??trip.costs;
   const rooms=Math.max(Math.ceil(people/2),Math.min(people,opts.rooms??costs?.rooms??Math.ceil(people/2)));
   const bases=staysFor(trip.days).filter(s=>s.nights>0);
-  const lodging=sum(...bases.map(s=>times(roomRate(s.city,budget),s.nights*rooms)));
+  const lodging=sum(...bases.map(s=>times(roomRate(s.city,trip.preferences.hotel ?? budget),s.nights*rooms)));
   const {adults,children,seniors}=partyBreakdown(people,costs);
   // The floor assumes individual street meals. Only shared sit-down meals get cheaper.
   const saving=Math.min(12,(people-1)*4);

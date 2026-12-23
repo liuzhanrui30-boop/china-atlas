@@ -4,13 +4,14 @@ import { placesFor } from './sightNames';
 import { ownBorder } from './catalogTypes';
 import { flightOnly, isShortRail, train, type Rail } from './rail';
 import { holidayWarnings } from './holidays';
+import { activityTime, shortDays, suitableStop, validAnswers, visitWindow, type TravelAnswers } from './travelPreferences';
 import type { IconName } from './ui';
 export { train, type Rail } from './rail';
 
 export const interests: Interest[] = ['History', 'Food', 'Nature', 'Modern city'];
 export const budgets = ['Value', 'Comfort', 'Premium'] as const;
 export const paces = ['Relaxed', 'Balanced', 'Full'] as const;
-export type Preferences = {
+export type Preferences = TravelAnswers & {
   people?: number;
   // Consecutive day counts in tripRoute order. A return to the first city has its own block.
   allocation?: number[];
@@ -59,7 +60,7 @@ export function formatDayTitle(index: number, date: string, language: 'en' | 'zh
   return (language === 'zh' ? `第 ${index + 1} 天` : `Day ${index + 1}`) + ' · ' + formatDate(date, true, language);
 }
 
-function validDate(date: string): boolean {
+export function validDate(date: string): boolean {
   const time = new Date(date + 'T00:00:00Z');
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(time.valueOf()) && time.toISOString().slice(0, 10) === date;
 }
@@ -81,6 +82,7 @@ export function minimumDays(count: number, roundTrip = false): number {
 }
 
 export const maxCities = 6;
+export const planDraftKey = 'guided-plans-v1';
 
 export function minimumTripDays(pref: Preferences): number {
   const roundTrip = pref.arrival === pref.departure;
@@ -91,6 +93,7 @@ export function minimumTripDays(pref: Preferences): number {
 }
 
 export function preferencesError(pref: Preferences): string | undefined {
+  if (!validAnswers(pref)) return 'Check your travel preferences.';
   if (pref.people!==undefined && (!Number.isInteger(pref.people) || pref.people<1 || pref.people>20)) return 'Choose between 1 and 20 travelers.';
   if (!validDate(pref.start)) return 'Enter a real date in YYYY-MM-DD format.';
   if (pref.start > '2100-12-01' || pref.start < '2000-01-01') return 'Pick a travel date between 2000 and 2100.';
@@ -126,17 +129,20 @@ export function openOn(place: Place, date: string) {
   return seasonFits(place, date) && place.closure !== new Date(date + 'T00:00:00Z').getUTCDay();
 }
 
-function dayCapacity(day: Day, pace: Preferences['pace']): number {
+function dayCapacity(day: Day, pref: Preferences): number {
   if (day.rail) return day.rail.long || day.kind==='departure' || ownBorder(day.rail.from) || ownBorder(day.rail.to) ? 0 : 100;
-  if (day.kind !== 'explore') return 110;
-  return pace === 'Relaxed' ? 330 : pace === 'Full' ? 485 : 425;
+  const full = pref.pace === 'Relaxed' ? 330 : pref.pace === 'Full' ? 485 : 425;
+  const capacity = day.kind === 'explore' ? shortDays(pref) ? 240 : full : shortDays(pref) ? 90 : 110;
+  return Math.min(capacity, visitWindow(day,pref));
 }
 
-function canAdd(place: Place, previous: Place[], capacity: number): boolean {
+function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): boolean {
+  const capacity = dayCapacity(day,pref);
   // A full-day excursion may take the whole of a free day, whatever the pace.
-  if (!previous.length) return capacity >= 330 || place.minutes <= capacity;
+  if (!previous.length) return capacity >= 330 && place.minutes <= visitWindow(day,pref) || place.minutes <= capacity;
   if (place.minutes >= 330 || previous.some(item => item.minutes >= 330 || item.zone !== place.zone)) return false;
-  return previous.reduce((total, item) => total + item.minutes + 25, place.minutes) <= capacity;
+  const duration = previous.reduce((total, item) => total + item.minutes + 25, place.minutes);
+  return duration <= capacity && duration + 60 <= visitWindow(day,pref);
 }
 
 export function moveStop(trip: Trip, dayIndex: number, stopId: string, offset: -1 | 1): Trip {
@@ -232,22 +238,21 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
   const used = new Set<string>();
   const requested = new Set(typeof priority === 'string' ? [priority] : priority);
   // With Dali in the route, its own guide covers the two sights also listed under Lijiang.
-  const allowed = placesFor(!pref.cities.includes('dali'), catalog).filter(place => !pref.excluded?.includes(place.id) && !reservedIds.includes(place.id));
+  const allowed = placesFor(!pref.cities.includes('dali'), catalog).filter(place => !pref.excluded?.includes(place.id) && !reservedIds.includes(place.id) && suitableStop(place,pref));
   const automatic = days.filter((_, index) => !reservedDays.includes(index));
   const pinned = allowed.filter(place => requested.has(place.id)).map(place => ({
     place, options: automatic.filter(day => day.city === place.city && openOn(place, day.date)
-      && canAdd(place, [], dayCapacity(day, pref.pace))),
+      && canAdd(place, [], day, pref)),
   })).sort((first, second) => first.options.length - second.options.length || second.place.minutes - first.place.minutes);
   const byId = new Map(catalog.map(place => [place.id, place]));
   for (const { place, options } of pinned) {
     const day = options.sort((first, second) => first.stops.length - second.stops.length ||
-      dayCapacity(first, pref.pace) - dayCapacity(second, pref.pace))
+      dayCapacity(first, pref) - dayCapacity(second, pref))
       .find(item => item.stops.length < stopLimit(item, pref.pace) &&
-        canAdd(place, item.stops.map(id => byId.get(id)!), dayCapacity(item, pref.pace)));
+        canAdd(place, item.stops.map(id => byId.get(id)!), item, pref));
     if (day) { day.stops.push(place.id); used.add(place.id); }
   }
   const fill = (day: Day) => {
-    const capacity = dayCapacity(day, pref.pace);
     const maxStops = stopLimit(day, pref.pace);
     const candidates = allowed.filter(place => place.city === day.city && !used.has(place.id) && openOn(place, day.date));
     const score = (place: Place) => (highlights.has(place.id) ? 6 : 0)
@@ -257,7 +262,7 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
     const selected = day.stops.map(id => byId.get(id)!);
     for (const place of candidates) {
       if (selected.length >= maxStops) break;
-      if (!canAdd(place, selected, capacity)) continue;
+      if (!canAdd(place, selected, day, pref)) continue;
       selected.push(place);
       used.add(place.id);
     }
@@ -265,7 +270,13 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
   };
   automatic.filter(day => day.kind === 'explore').forEach(fill);
   automatic.filter(day => day.kind !== 'explore').forEach(fill);
-  return { preferences: pref, days, checked: [], ...(requested.size ? { mustSee: [...requested] } : {}) };
+  for (const day of days) {
+    const startTime = activityTime(day,pref);
+    if (startTime) day.agent = {hour: Number(pref.startTime?.slice(0,2) ?? 9), startTime, original: [...day.stops]};
+  }
+  const costs = pref.childAges?.length || pref.seniors
+    ? {children:pref.childAges?.length ?? 0,seniors:pref.seniors ?? 0,intercity:0,tickets:0,other:0} : undefined;
+  return { preferences: pref, days, checked: [], ...(costs ? {costs} : {}), ...(requested.size ? { mustSee: [...requested] } : {}) };
 }
 
 export function tripRoute(pref: Preferences): CityId[] {
@@ -308,9 +319,9 @@ export function availableStopsForDay(trip: Trip, dayIndex: number, catalog = pla
   const used = new Set(trip.days.flatMap(item => item.stops));
   const selected = catalog.filter(place => day.stops.includes(place.id));
   const pace = trip.preferences.pace;
-  return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id))
+  return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id) && suitableStop(place,trip.preferences))
     .map(place => ({ ...place, closed: !openOn(place, day.date),
-      fits: day.stops.length < stopLimit(day, pace) && canAdd(place, selected, dayCapacity(day, pace)) }));
+      fits: day.stops.length < stopLimit(day, pace) && canAdd(place, selected, day, trip.preferences) }));
 }
 
 function updateDay(trip: Trip, dayIndex: number, day: Day): Trip {
@@ -341,8 +352,8 @@ export function replacements(trip: Trip, dayIndex: number, stopId: string, catal
   if (!day || !day.stops.includes(stopId)) return [];
   const used = new Set(trip.days.flatMap(item => item.stops));
   const remaining = day.stops.filter(id => id !== stopId).flatMap(id => catalog.filter(place => place.id === id));
-  return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id) &&
-    openOn(place, day.date) && canAdd(place, remaining, dayCapacity(day, trip.preferences.pace)));
+  return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id) && suitableStop(place,trip.preferences) &&
+    openOn(place, day.date) && canAdd(place, remaining, day, trip.preferences));
 }
 
 // Hong Kong, Macao and Taiwan each run their own border.
@@ -384,7 +395,7 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
     ...essentialTasks.filter(task => !outsideMainland || task.id === 'passport' || task.id === 'data')
       .map(task=>({...task,target:nextDate(trip.preferences.start,task.stage==='30d'?-30:task.stage==='7d'?-7:-1)})),
     ...staysFor(trip.days).filter(stay=>stay.nights>0).map(({city,first,last,checkIn,checkOut}):Task=>{
-      const hotel=preferredHotel(city,trip.preferences.budget,trip.days.slice(first,last+1).flatMap(day=>day.stops));
+      const hotel=preferredHotel(city,trip.preferences.hotel ?? trip.preferences.budget,trip.days.slice(first,last+1).flatMap(day=>day.stops));
       return {
         stage:'30d',id:'hotel-'+stayKey(trip.days,first),label:'Book a hotel in '+cities[city].name,
         detail:checkIn+' → '+checkOut+' · '+(hotel?.area??cities[city].name)+'. Confirm your dates, check-in instructions and cancellation terms with the property.',

@@ -5,6 +5,7 @@ import { Navigate } from './Navigate';
 import { cityPhotos } from './cityPhotos';
 import { SightArt } from './SightArt';
 import {Dining} from './Dining';
+import {suitableDishes, type FoodNeed} from './travelPreferences';
 import { StayCard } from './StayCard';
 import { schedule } from './agent';
 import {remainingCitySlots} from './roadToday';
@@ -66,8 +67,10 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
   if (!day) return null;
   const note = dayNote(day);
   const suggested = schedule(day, catalog, day.agent?.hour ?? (trip.preferences.pace==='Relaxed'?10:9));
-  const meals = cities[day.city].dishes??[];
-  const dish = meals[trip.days.slice(0,index).filter(d=>d.city===day.city).length % meals.length];
+  const needs = trip.preferences.foodNeeds ?? [];
+  const meals = suitableDishes(cities[day.city].dishes ?? [], needs);
+  const dish = meals.length ? meals[trip.days.slice(0,index).filter(d=>d.city===day.city).length % meals.length] : undefined;
+  const {arrivalPoint,arrivalTime,departurePoint,departureTime} = trip.preferences;
   const warning = (place: Place) => place.closure === new Date(day.date + 'T00:00:00Z').getUTCDay();
   return <Panel>
     {!!direction && <Navigate {...direction} openUrl={openUrl} onClose={()=>setDirection(undefined)}/>}
@@ -76,6 +79,12 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
       <TransferCard leg={day.rail} date={day.date} {...{openUrl,onCopy}} compact={!!day.stops.length}/>
     </>}
     {!!note && <T kind="small">{note}</T>}
+    {index === 0 && (arrivalPoint || arrivalTime) && <T raw kind="card">
+      {[lang==='zh'?'抵达':'Arrival',arrivalPoint,arrivalTime].filter(Boolean).join(' · ')}
+    </T>}
+    {index === trip.days.length-1 && (departurePoint || departureTime) && <T raw kind="card">
+      {[lang==='zh'?'离开':'Departure',departurePoint,departureTime].filter(Boolean).join(' · ')}
+    </T>}
     {!!day.agent?.note && day.agent.original.join() === day.stops.join() && <T raw selectable>{day.agent.note}</T>}
     {daySlots(day, catalog).map(({ place, slot, buffer }, i) =>
       <View key={place.id} style={[common.row, { alignItems: 'center', borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 8 }]}>
@@ -102,8 +111,9 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
     {!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:16,padding:12}}>
       <View style={common.row}><Icon name="food" size={17}/><T kind="label">Local dish to try</T></View>
       <T raw kind="card" selectable>{lang==='zh'?dish.chinese:dish.name+' · '+dish.chinese}</T><T kind="small">{dish.description}</T>
-      <Dining key={day.city+dish.chinese} city={day.city} daily={dish} {...{openUrl,onCopy}}/>
+      {!needs.length && <Dining key={day.city+dish.chinese} city={day.city} daily={dish} {...{openUrl,onCopy}}/>}
     </View>}
+    {!!needs.length && day.kind!=='departure' && <MealRequest needs={needs}/>}
     {day.custom?.map(item => <View key={item.id} style={[common.row, { borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 8 }]}>
       <View style={{ flex: 1 }}>
         <T raw kind="card">{item.title}</T>
@@ -132,6 +142,21 @@ import {TripBudget} from './TripBudget';
 import {daysBetween,tripRange} from './dates';
 import { destination } from './visit';
 const taskGuide = (id: string): KnowId | undefined => id === 'alipay' ? 'pay-setup' : id === 'data' ? 'internet' : id.startsWith('holiday-') ? 'seasons' : id === 'permit-tibet' ? 'altitude' : undefined;
+
+function MealRequest({needs}: {needs: FoodNeed[]}) {
+  const zh = useLanguage()==='zh';
+  const requests = {
+    halal: ['I need halal food.', '我需要清真餐。'],
+    vegetarian: ['I eat vegetarian food.', '我吃素。'],
+    allergies: ['I have food allergies. Can we check ingredients and cross-contact?', '我有食物过敏，能一起确认食材和交叉接触风险吗？'],
+    noSpice: ['No chili, please.', '请不要放辣椒。'],
+  } as const;
+  return <View style={{gap:4}}>
+    <T raw kind="label">{zh?'点餐前请向店员确认':'Check with the server before ordering'}</T>
+    {!zh && <T raw kind="small">{needs.map(n=>requests[n][0]).join(' ')}</T>}
+    <T raw selectable>{needs.map(n=>requests[n][1]).join('')}</T>
+  </View>;
+}
 
 export function TripViews({ initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   initialOptions?:boolean;initialDay?:number;spending?:SpendingContext;reservations?:BookingContext;
@@ -194,10 +219,11 @@ export function TripViews({ initialOptions,initialDay,reservations,spending,onSe
   if(!todayTargets.length&&tonight)todayTargets.push({
     title:zh?'今晚的酒店':'Tonight’s hotel',label:translate(cities[day.city].name),icon:'bed',address:tonight,
   });
-  const detail = tripRange(trip.preferences.start,trip.days.at(-1)!.date,language);
+  const detail = (trip.preferences.flexible ? zh?'暂定 · ':'Tentative · ' : '') + tripRange(trip.preferences.start,trip.days.at(-1)!.date,language);
   const leg = day.rail;
   const until=daysBetween(date,trip.days[0]!.date);
-  const countdown=language==='zh'?'距出发 '+until+' 天':until===1?'Tomorrow':until+' days to go';
+  const countdown=trip.preferences.flexible ? zh?'日期待定':'Flexible dates' :
+    zh?'距出发 '+until+' 天':until===1?'Tomorrow':until+' days to go';
   const currentDay = trip.days[current]!;
   const next = plannedTarget(remainingCitySlots(trip, currentDay, catalog), currentDay.date, clock).next;
   const {booking, priority} = dayFocus(reservations, currentDay.date, clock, next?.minutes);
