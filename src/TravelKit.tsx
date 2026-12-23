@@ -34,13 +34,13 @@ function Shortcut({kind,title,hint,onPress}:{kind:ToolArt;title:string;hint:stri
   </Pressable>;
 }
 const fieldTools={
- currency:{tone:'green',icon:'wallet',title:'Currency converter'},
- dietary:{tone:'amber',icon:'food',title:'Food and allergy cards'},
- emergency:{tone:'red',icon:'alert',title:'Emergency and safety'}
+ currency:{icon:'wallet',title:'Currency converter'},
+ dietary:{icon:'food',title:'Food and allergy cards'},
+ emergency:{urgent:true,icon:'alert',title:'Emergency and safety'}
 } as const;
 const prepTools={
- Arrival:{icon:'plane',tone:'blue'},Payments:{icon:'wallet',tone:'green'},
- Transport:{icon:'train',tone:'indigo'}
+ Arrival:{icon:'plane'},Payments:{icon:'wallet'},
+ Transport:{icon:'train'}
 } as const;
 import {TransportFinder} from './TransportFinder';
 import {PocketCard} from './PocketCard';
@@ -74,22 +74,22 @@ export function TravelKit({ onSearch,onShow,hotel,regionalShelf,onGallery, onOff
   const guide=(topic:keyof typeof prepTools)=><ListRow key={topic} title={topic==='Payments'?'Payments & SIM':topic==='Transport'?'Trains and local transport':topic} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>;
   const groups:[string,ReactNode][]=[
     [zh?'交通出行':'Get around',<GroupedList>
-      <ListRow title={zh?'车站与机场':'Stations & airports'} leading={<ToolGlyph icon="pin" tone="blue"/>} onPress={()=>lookup(true)}/>
+      <ListRow title={zh?'车站与机场':'Stations & airports'} leading={<ToolGlyph icon="pin"/>} onPress={()=>lookup(true)}/>
       {guide('Transport')}
     </GroupedList>],
     [zh?'支付与饮食':'Pay and eat',<GroupedList>{tool('currency')}{guide('Payments')}{tool('dietary')}</GroupedList>],
     [zh?'行前准备':'Before you go',<View style={{gap:12}}>
       {regionalShelf}
       <GroupedList>
-        <ListRow title="Entry requirements" subtitle="Visa & transit" leading={<ToolGlyph icon="globe" tone="indigo"/>} onPress={()=>onTool('visa')}/>
-        <ListRow title="Essential apps" subtitle="Get set up" leading={<ToolGlyph icon="phone" tone="teal"/>} onPress={()=>onTool('apps')}/>
+        <ListRow title="Entry requirements" subtitle="Visa & transit" leading={<ToolGlyph icon="globe"/>} onPress={()=>onTool('visa')}/>
+        <ListRow title="Essential apps" subtitle="Get set up" leading={<ToolGlyph icon="phone"/>} onPress={()=>onTool('apps')}/>
         {guide('Arrival')}
       </GroupedList>
     </View>],
     [zh?'安全与离线':'Safety and offline',<GroupedList>
       {tool('emergency')}
-      <ListRow title="Offline access" leading={<ToolGlyph icon="offline" tone="sky"/>} onPress={onOffline} />
-      <ListRow title="Travel journals" leading={<ToolGlyph icon="photo" tone="indigo"/>} onPress={onGallery} />
+      <ListRow title="Offline access" leading={<ToolGlyph icon="offline"/>} onPress={onOffline} />
+      <ListRow title="Travel journals" leading={<ToolGlyph icon="photo"/>} onPress={onGallery} />
     </GroupedList>],
   ];
   return <View style={{gap:16}}>

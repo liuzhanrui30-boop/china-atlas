@@ -17,8 +17,8 @@
 ## What’s new in 0.8
 
 - A redesigned interface with one set of colors, type sizes, corners and motion for every page. It follows the light or dark setting of the device, or a choice under Account → Appearance. Reduced motion is respected.
-- The map comes first. Four labelled shortcuts below it lead to planning, entry rules, payments and translation. A short hint explains what to tap and disappears after first use. On a phone held sideways, the map sits beside the panel.
-- Trips opens on a photo cover with the next thing to do. Less frequent actions, such as sharing, exporting and changing trips, are under **Trip options**. Toolkit has search on top and four groups named after what you need.
+- The map comes first. Four labelled shortcuts below it lead to planning, entry rules, payments and translation. One line above them says what to tap. On a phone held sideways, the map sits beside the panel.
+- Trips opens on a photo cover with the next thing to do. Less frequent actions, such as sharing, exporting and changing trips, are under **Trip options**. Toolkit has search on top and four groups named after what you need. Icons share one color, and red is kept for emergencies.
 - The first web script is 455 KB after compression. The previous release sent about 970 KB. On a simulated slow phone connection (1.6 Mbit/s, 150 ms delay, 4× slower processor) the first usable screen took a median of 3.7 seconds. The previous release took 6.4 seconds on the same machine. Real devices will differ.
 - More of the city and region guides now appear in full Chinese when the app is set to Chinese.
 

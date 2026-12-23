@@ -105,15 +105,15 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
   const saved=device.row&&device.row.phase!=='previous'&&device.bookings?.days.length?device.bookings:undefined;
   const samples=saved?(underway?[
     saved.items.some(item=>!item.done&&item.kind==='train')?
-      [copy('When is my next train?','我的火车几点出发？'),'bookings','ticket','indigo'] as const:
-      [copy('Which station do I need?','查找我的出发站'),'stations','train','indigo'] as const,
-    [copy('Where is my hotel?','我的酒店在哪？'),'hotel','bed','rose'],
-    [copy('How much have I spent?','我花了多少钱？'),'spending','wallet','green']
+      [copy('When is my next train?','我的火车几点出发？'),'bookings','ticket'] as const:
+      [copy('Which station do I need?','查找我的出发站'),'stations','train'] as const,
+    [copy('Where is my hotel?','我的酒店在哪？'),'hotel','bed'],
+    [copy('How much have I spent?','我花了多少钱？'),'spending','wallet']
   ] as const:[
-    [copy('What’s on my first day?','第一天怎么安排？'),'now','calendar','blue'],
-    [copy('What’s the forecast?','查看行程天气'),'weather','weather','sky'],
-    saved.items.length?[copy('Where are my reservations?','我的预订在哪？'),'bookings','ticket','indigo'] as const:
-      [copy('How can I pay in China?','在中国旅行怎么支付？'),'ask','wallet','teal'] as const
+    [copy('What’s on my first day?','第一天怎么安排？'),'now','calendar'],
+    [copy('What’s the forecast?','查看行程天气'),'weather','weather'],
+    saved.items.length?[copy('Where are my reservations?','我的预订在哪？'),'bookings','ticket'] as const:
+      [copy('How can I pay in China?','在中国旅行怎么支付？'),'ask','wallet'] as const
   ] as const):undefined;
   const examples=[
     copy('6 days in Yunnan for two adults','两个人去云南玩六天'),
@@ -326,17 +326,17 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
                 <T raw kind="label" style={{color:palette.success}}>{copy('Free · No sign-in','免费 · 无需登录')}</T></View>}
           </View>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
-            {samples?samples.map(([item,kind,icon,tone],i)=>
+            {samples?samples.map(([item,kind,icon],i)=>
               <Pressable accessibilityRole="button" accessibilityLabel={item} key={kind} onPress={()=>kind==='ask'?void send(item):showLocal(quickRequest(item)??{kind})}
                 style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
-                <ToolGlyph icon={icon} size={38} tone={tone}/>
+                <ToolGlyph icon={icon} size={38}/>
                 <View style={[common.row,{flex:1,paddingRight:16,minHeight:wide?73:65,paddingVertical:8},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
                   <T raw style={{flex:1,color:palette.ink,lineHeight:21,fontSize:wide?17:16}}>{item}</T>
                   <Icon name="chevron" size={16} color={palette.muted}/>
                 </View>
               </Pressable>):examples.map((item,i)=><Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>void send(item)}
               style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
-              {i===1?<View style={{width:46,alignItems:'center'}}><ToolGlyph icon="wallet" size={44} tone="teal"/></View>:
+              {i===1?<View style={{width:46,alignItems:'center'}}><ToolGlyph icon="wallet" size={44}/></View>:
                <Image source={i===0?images.yn0!.source:require('../assets/sights/panda-base.jpg')} style={{width:46,height:46,borderRadius:16}}/>}
               <View style={[common.row,{flex:1,paddingRight:16,minHeight:wide?80:69,paddingVertical:12},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
                 <T raw style={{flex:1,color:palette.ink,lineHeight:22,fontSize:wide?17:16}}>{item}</T>

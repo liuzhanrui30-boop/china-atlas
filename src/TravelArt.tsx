@@ -1,25 +1,17 @@
 import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { Icon, palette, type IconName } from './ui';
+import { Icon, palette, radius, type IconName } from './ui';
 
 const useGradient = () => 'art'+useId().replace(/[^a-z0-9_-]/gi,'');
-const colors = {
-  blue:['#418DFF','#0957CF'], teal:['#20B8AE','#007F87'], amber:['#FFAD42','#DC601C'],
-  red:['#FF776C','#D62F48'], green:['#3BC887','#058361'], indigo:['#9380FF','#554AC7'],
-  rose:['#FF7898','#E53167'], sky:['#57BFFF','#1477DB'],
-} as const;
-type Tone = keyof typeof colors;
+const colors = {blue:['#418DFF','#0957CF'], amber:['#FFAD42','#DC601C'], indigo:['#9380FF','#554AC7']} as const;
 
-// Compact, decorative symbols. Each surrounding control provides its own accessible name.
-export function ToolGlyph({icon,tone='blue',size=35}:{icon:IconName;tone?:Tone;size?:number}){
-  const id=useGradient(), [light,deep]=colors[tone];
-  return <View aria-hidden pointerEvents="none" style={{width:size,height:size,alignItems:'center',justifyContent:'center',marginRight:3}}>
-    <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-      <Defs><LinearGradient id={id} x1="0" y1="0" x2=".2" y2="1"><Stop stopColor={light}/><Stop offset="1" stopColor={deep}/></LinearGradient></Defs>
-      <Rect width={size} height={size} rx={size*.28} fill={'url(#'+id+')'}/>
-    </Svg>
-    <View style={{zIndex:1}}><Icon name={icon} size={size*.58} color="#FFF"/></View>
+// Compact, decorative symbols in one colour. Red is kept for emergencies.
+// Each surrounding control provides its own accessible name.
+export function ToolGlyph({icon,urgent,size=38}:{icon:IconName;urgent?:boolean;size?:number}){
+  return <View aria-hidden pointerEvents="none" style={{width:size,height:size,alignItems:'center',justifyContent:'center',
+    borderRadius:radius.small,backgroundColor:urgent?palette.rosePale:palette.tint}}>
+    <Icon name={icon} size={size*.55} color={urgent?palette.rose:palette.accent}/>
   </View>;
 }
 

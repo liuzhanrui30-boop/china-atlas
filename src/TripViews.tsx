@@ -198,12 +198,12 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
         </View>
       </Panel>}
       <GroupedList>
-        {regionalShelf&&spending&&<ListRow title={language==='zh'?'旅行支出':'Spending'} leading={<ToolGlyph icon="wallet" tone="teal"/>}
+        {regionalShelf&&spending&&<ListRow title={language==='zh'?'旅行支出':'Spending'} leading={<ToolGlyph icon="wallet"/>}
           value={spending.currency} onPress={()=>seeCosts(true)}/>}
-        {regionalShelf&&<ListRow title="Search cities" leading={<ToolGlyph icon="search" tone="teal"/>} onPress={onSearch}/>}
-        {regionalShelf&&<ListRow title="Recently viewed" leading={<ToolGlyph icon="time" tone="indigo"/>} onPress={onRecent}/>}
-        <ListRow title="Favorites" leading={<ToolGlyph icon="heart" tone="rose"/>} value={favoriteCount?String(favoriteCount):undefined} onPress={onFavorites}/>
-        <ListRow title="Transfer itinerary" leading={<ToolGlyph icon="share" tone="blue"/>} onPress={onTransfer}/>
+        {regionalShelf&&<ListRow title="Search cities" leading={<ToolGlyph icon="search"/>} onPress={onSearch}/>}
+        {regionalShelf&&<ListRow title="Recently viewed" leading={<ToolGlyph icon="time"/>} onPress={onRecent}/>}
+        <ListRow title="Favorites" leading={<ToolGlyph icon="heart"/>} value={favoriteCount?String(favoriteCount):undefined} onPress={onFavorites}/>
+        <ListRow title="Transfer itinerary" leading={<ToolGlyph icon="share"/>} onPress={onTransfer}/>
       </GroupedList>
     </View>;
   }
@@ -264,7 +264,7 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
       </View></OnPhoto.Provider>
       {phase!=='past'&&<Pressable accessibilityRole="button" onPress={()=>{setSelected(undefined);onTab(phase==='travel'?'today':'checklist');}}
         style={({pressed})=>[common.row,depth.card,styles.next,full&&{marginTop:-44},pressed&&{backgroundColor:palette.pale}]}>
-        {phase==='before'?<ProgressDial size={46} count={done} total={tasks.length}/>:<ToolGlyph icon="navigate" tone="blue" size={42}/>}
+        {phase==='before'?<ProgressDial size={46} count={done} total={tasks.length}/>:<ToolGlyph icon="navigate" size={42}/>}
         <View style={{flex:1,gap:3}}>
           <T kind="label">{phase==='travel'?translate('Open today'):zh?'下一步':'Next to do'}{phase==='before'?' · '+done+' / '+tasks.length:''}</T>
           <T kind="card">{phase==='travel'?nowCity.name:pending?taskHeading(trip,pending,zh,translate):'Preparation complete'}</T>

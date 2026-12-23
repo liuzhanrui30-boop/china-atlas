@@ -263,11 +263,13 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const small = size.width < 550;
   const compactActions=size.width/fontScale<276;
   const controlRight = size.width - (mobile ? 59 : 62);
-  const labels = markerLayout(box, size.width, size.height, route, t, mobile ? [] : [
+  // On a phone's home screen the map stays calm: numbers sit in the pins, names are plain text.
+  const quiet = mobile && !stops?.length;
+  const labels = markerLayout(box, size.width, size.height, route, t, mobile ? [{x: size.width - 106, y: size.height - 34, w: 106, h: 34}] : [
     {x: full ? size.width - 330 : 0, y: size.height - (full ? bottom + 31 : 55), w: 240, h: 65},
     {x: controlRight, y: size.height - 108, w: 68, h: 150},
     {x: controlRight, y: 0, w: 70, h: 62},
-  ], fontScale,stops);
+  ], fontScale,stops,quiet);
   const activePath = curve(points);
   const openRegion = (id: string) => { setShowRegions(false); setNear(undefined); onRegion(id); };
   // Hong Kong and Macao are a few pixels wide on a phone. A tap close to one of
@@ -317,19 +319,21 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       const dx = Math.max(a.x+8, Math.min(p.x, a.x+a.w-8))-p.x;
       const dy = Math.max(a.y+5, Math.min(p.y, a.y+a.h-5))-p.y;
       const line = Math.hypot(dx,dy);
-      if (line < 17) return null;
+      if (line < (quiet ? 40 : 17)) return null;
       return <View key={'leader-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,left:p.x+(dx-line)/2,
         top:p.y+dy/2,backgroundColor:accent,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
     })}
     {labels.map(p=><Pressable key={'pin-'+p.id} onPress={()=>openPin(p.name,p.rank)} accessibilityRole="button"
       accessibilityLabel={t('Explore')+' '+p.text} hitSlop={p.rank?6:5}
-      style={[styles.dot,{left:p.x,top:p.y},!!p.rank && styles.activeDot,highlight(p.rank)&&{backgroundColor:palette.successFill,width:18,height:18,borderRadius:10,marginLeft:-9,marginTop:-9}]}/>)}
+      style={[styles.dot,{left:p.x,top:p.y},!!p.rank && styles.activeDot,!!p.rank && quiet && styles.numberedDot,highlight(p.rank)&&{backgroundColor:palette.successFill,width:18,height:18,borderRadius:10,marginLeft:-9,marginTop:-9}]}>
+      {!!p.rank && quiet && <T raw kind="label" style={styles.pinNumber}>{p.rank}</T>}
+    </Pressable>)}
     {labels.map(({id,x,y,label:a,rank,name,text,fontSize})=>a && <Pressable key={id} accessibilityRole="button"
       accessibilityLabel={rank ? (zh?'第 '+rank+' 站，':'Stop '+rank+', ')+text : text}
       onPress={()=>openPin(name,rank)} hitSlop={5}
-      style={({pressed})=>[styles.cityLabel,{left:a.x,top:a.y,width:a.w,height:a.h},!!rank && styles.activeLabel, pressed && {opacity:.65}]}>
-      {!!rank && <View style={[styles.number,{height:a.h-6,width:a.h-6},highlight(rank)&&{backgroundColor:palette.successFill}]}><T raw kind="label" style={{color:palette.onPhoto,fontSize:fontSize-1}}>{rank}</T></View>}
-      {(!rank||a.w>a.h+14)&&<T raw numberOfLines={1} kind="label" style={[styles.cityText,{fontSize,lineHeight:fontSize+5},!rank && styles.halo,!!rank && {fontWeight:'700',paddingRight:4,flexShrink:1}]}>{text}</T>}
+      style={({pressed})=>[styles.cityLabel,{left:a.x,top:a.y,width:a.w,height:a.h},!!rank && !quiet && styles.activeLabel, pressed && {opacity:.65}]}>
+      {!!rank && !quiet && <View style={[styles.number,{height:a.h-6,width:a.h-6},highlight(rank)&&{backgroundColor:palette.successFill}]}><T raw kind="label" style={{color:palette.onPhoto,fontSize:fontSize-1}}>{rank}</T></View>}
+      {(!rank||quiet||a.w>a.h+14)&&<T raw numberOfLines={1} kind="label" style={[styles.cityText,{fontSize,lineHeight:fontSize+5},(!rank||quiet) && styles.halo,!!rank && !quiet && {fontWeight:'700',paddingRight:4,flexShrink:1}]}>{text}</T>}
     </Pressable>)}
   </>;
   const frame = height ?? (compact ? Math.min(435,Math.max(310,screenHeight * .44)) : 465);
@@ -382,7 +386,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
         {!compactActions&&<T kind="label" style={{fontSize:15}}>{showReset?'Reset':'Fit route'}</T>}
       </Pressable>
     </View>}
-    <View pointerEvents="none" style={[styles.attribution,full?mobile?{alignSelf:'center',bottom:bottom+22}:{left:left+12,bottom:bottom-16}:{right:12,bottom:5}]}><T raw kind="small" style={{fontSize:12,lineHeight:14,color:palette.mapInk}}>Natural Earth</T></View>
+    <View pointerEvents="none" style={[styles.attribution,full?mobile?{right:12,bottom:bottom+14,backgroundColor:'transparent',opacity:.75}:{left:left+12,bottom:bottom-16}:{right:12,bottom:5}]}><T raw kind="small" style={{fontSize:12,lineHeight:14,color:palette.mapInk}}>Natural Earth</T></View>
     {showRegions && <Sheet title="Regions" onClose={()=>setShowRegions(false)}>
       <T kind="card">Zoom to an area</T>
       <View style={common.wrap}>
@@ -406,6 +410,8 @@ const styles = StyleSheet.create({
   frame: {position:'relative',overflow:'hidden',backgroundColor:palette.mapSea},
   dot: {position:'absolute',width:9,height:9,marginLeft:-4.5,marginTop:-4.5,borderRadius:999,backgroundColor:palette.mapDot,borderWidth:1.6,borderColor:palette.onPhoto,boxShadow:'0 1px 3px rgba(0,15,35,.2)'},
   activeDot: {backgroundColor:accent,width:15,height:15,marginLeft:-7.5,marginTop:-7.5,borderRadius:10,borderWidth:2.5},
+  numberedDot: {width:22,height:22,marginLeft:-11,marginTop:-11,borderRadius:999,borderWidth:2,alignItems:'center',justifyContent:'center'},
+  pinNumber: {color:palette.onPhoto,fontSize:12,lineHeight:16,fontWeight:'700'},
   cityLabel: {position:'absolute',justifyContent:'center',alignItems:'center',flexDirection:'row',gap:4},
   number: {backgroundColor:accent,borderRadius:16,alignItems:'center',justifyContent:'center'},
   activeLabel: { ...depth.float,borderRadius:22,backgroundColor:paper},

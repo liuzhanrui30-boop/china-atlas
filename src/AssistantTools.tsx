@@ -65,23 +65,23 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
       </>}
       {tools&&row&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         {([
-          ['now',say('What’s next?','下一站'),'navigate','blue'],['bookings',say('Reservations','预订时间表'),'ticket','indigo'],
-          ['spending',say('Spending','支出'),'wallet','green'],['hotel',say('My hotel','我的酒店'),'bed','rose'],
-          ['weather',say('Weather','天气'),'weather','sky'],['prepare',say('Prepare','行前准备'),'checklist','amber'],
-        ] as const).map(([k,label,icon,tone])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={label}
+          ['now',say('What’s next?','下一站'),'navigate'],['bookings',say('Reservations','预订时间表'),'ticket'],
+          ['spending',say('Spending','支出'),'wallet'],['hotel',say('My hotel','我的酒店'),'bed'],
+          ['weather',say('Weather','天气'),'weather'],['prepare',say('Prepare','行前准备'),'checklist'],
+        ] as const).map(([k,label,icon])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={label}
           onPress={()=>onPick(k)} style={({pressed})=>({backgroundColor:pressed?palette.tint:palette.paper,
             borderRadius:16,flexGrow:1,flexBasis:fontScale>1.28?'46%':'30%',gap:8,minHeight:83,
             justifyContent:'center',alignItems:'center',paddingHorizontal:2,paddingVertical:12})}>
-          <ToolGlyph icon={icon} tone={tone} size={34}/>
+          <ToolGlyph icon={icon} size={34}/>
           <T raw kind="label" style={{color:palette.ink,fontSize:width<350?12:13,lineHeight:17,textAlign:'center'}}>{label}</T>
         </Pressable>)}
       </View>}
       <GroupedList>
         <ListRow title={say('Stations & airports','车站与机场')} leading={<ToolGlyph icon="train"/>} onPress={()=>onPick('stations')}/>
-        {!row&&<ListRow title={say('Weather','天气')} leading={<ToolGlyph icon="weather" tone="sky"/>} onPress={()=>onPick('weather')}/>}
-        <ListRow title="Translation" leading={<ToolGlyph icon="translate" tone="teal"/>} onPress={()=>onPick('translate')}/>
-        <ListRow title="Currency converter" leading={<ToolGlyph icon="wallet" tone="green"/>} onPress={()=>onPick('currency')}/>
-        <ListRow title="Travel help" leading={<ToolGlyph icon="help" tone="amber"/>} onPress={()=>onPick('help')}/>
+        {!row&&<ListRow title={say('Weather','天气')} leading={<ToolGlyph icon="weather"/>} onPress={()=>onPick('weather')}/>}
+        <ListRow title="Translation" leading={<ToolGlyph icon="translate"/>} onPress={()=>onPick('translate')}/>
+        <ListRow title="Currency converter" leading={<ToolGlyph icon="wallet"/>} onPress={()=>onPick('currency')}/>
+        <ListRow title="Travel help" leading={<ToolGlyph icon="help"/>} onPress={()=>onPick('help')}/>
       </GroupedList>
       {tools&&missing&&<Button mode="soft" icon="route" onPress={closeAnd('route')}>{say('Help me choose a route','帮我选路线')}</Button>}
       {tools&&device.switchable&&<Button mode="soft" icon="trip" onPress={closeAnd('choose')}>{say('Switch trip','切换行程')}</Button>}
@@ -126,7 +126,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
       <T raw kind="small">{stamp}{today?' · '+clock.time+say(' China time',' 中国时间'):''}</T>
       <View style={{padding:16,borderRadius:22,backgroundColor:palette.paper,gap:8}}>
         <View style={common.row}>
-          <ToolGlyph size={37} icon={lodging?'bed':ticket?'ticket':'pin'} tone={lodging?'rose':ticket?'indigo':'blue'}/>
+          <ToolGlyph size={37} icon={lodging?'bed':ticket?'ticket':'pin'}/>
           <T raw kind="label" style={{flex:1}}>{label}{until?' · '+until:''}</T>
         </View>
         {place&&<T raw selectable kind="heading">{place}</T>}

@@ -58,7 +58,7 @@ function intersects(a: Rect, b: Rect) {
 }
 export type MapStop={id:string;name:string;point:[number,number];rank:number};
 export function markerLayout(box: Box, width: number, height: number, route: readonly CityId[],
-  t: (value: string) => string, reserved: Rect[], scale = 1, stops:readonly MapStop[] = []) {
+  t: (value: string) => string, reserved: Rect[], scale = 1, stops:readonly MapStop[] = [], quiet = false) {
   if (!width || !height) return [];
   const factor = width / box[2];
   const routeMarkers = route.map(markerKey);
@@ -73,23 +73,27 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     .sort((a,b) => (a.rank || 99) - (b.rank || 99) || a.priority - b.priority);
   const occupied = [...reserved];
   const active = points.filter(p=>p.rank);
-  const pins = active.map(p => ({x:p.x-10,y:p.y-10,w:20,h:20}));
+  // Quiet labels put the stop number in the pin and the name beside it, without a pill.
+  const pin = quiet ? 12 : 10;
+  const pins = active.map(p => ({x:p.x-pin,y:p.y-pin,w:pin*2,h:pin*2}));
   const results = points.flatMap(p => {
     const isStop = !!p.rank;
-    if (!isStop && zoom < 1.25 && p.priority >= (mobile ? 11 : 18)) return [];
+    if (!isStop && zoom < 1.25 && p.priority >= (quiet ? 8 : mobile ? 11 : 18)) return [];
     const dot = { x: p.x-5, y: p.y-5, w: 10, h: 10 };
     if (!isStop && [...pins, ...occupied].some(r => intersects(r, dot))) return [];
     const text = p.regional?p.name:t(p.name);
     const fontSize = Math.round((mobile ? (isStop ? 13 : 12) : (isStop ? 15 : 14)) * Math.min(1.4,scale));
     const textWidth = [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 500 && ch !== '’' ? 1.04 :
       'ilIjt’'.includes(ch) ? .34 : 'mwMWHQ'.includes(ch) ? .86 : .6),0) * fontSize;
-    const h = isStop ? fontSize + 15 : fontSize + 9;
-    const w = Math.min(p.regional?Math.floor(width*.65):width,Math.ceil(textWidth) + (isStop ? h + 10 : 6));
+    const pill = isStop && !quiet;
+    const h = pill ? fontSize + 15 : fontSize + 9;
+    const w = Math.min(p.regional?Math.floor(width*.65):width,Math.ceil(textWidth) + (pill ? h + 10 : 6));
+    const gap = isStop && quiet ? 13 : 8;
     const left = Math.max(4,Math.min(width-w-4,p.x-w/2));
-    const right = [p.x + 8, p.y-h/2], west = [p.x-w-8, p.y-h/2];
-    const above = [left, p.y-h-7], below = [left,p.y+7];
+    const right = [p.x + gap, p.y-h/2], west = [p.x-w-gap, p.y-h/2];
+    const above = [left, p.y-h-gap+1], below = [left,p.y+gap-1];
     const preferWest = ['xian','chengdu','lhasa','chongqing','lijiang','urumqi','guilin'].includes(p.id);
-    const choices = isStop ? [above,preferWest?west:right,preferWest?right:west,below] :
+    const choices = pill ? [above,preferWest?west:right,preferWest?right:west,below] :
       [preferWest?west:right,preferWest?right:west,above,below];
     if (isStop && width < 375) choices.push([width-w-4,p.y-h-6], [width-w-4,p.y+5],[p.x-w+12,p.y+7]);
     if (isStop) for(let n=1; n<=4; n++) choices.push([left,p.y+8+n*h], [left,p.y-8-(n+1)*h],

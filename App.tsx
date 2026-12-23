@@ -8,7 +8,7 @@ import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
 import { addCustomItemToDay, addStopToDay, buildTrip, defaultPreferences, moveStop, removeCustomItemFromDay, templatePreferences, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
 import { infoLink, supportURL } from './src/endpoints';
-import { Bleed, Button, common, depth, EmptyState, GroupedList, Icon, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
+import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
 import { chineseReady, loadChinese } from './src/dictionary';
 import { Explore, type HomeMemory } from './src/Explore';
@@ -584,11 +584,6 @@ function Atlas() {
     <IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />
     <IconButton tone={toolTone} name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
   </>;
-  const mapTools = [
-    <Pressable key="translate" {...mark('glass')} accessibilityRole="button" accessibilityLabel={say('Translate')} onPress={onPhrases} style={styles.mapTool}><Icon name="translate" size={21} color={palette.ink} /></Pressable>,
-    <Pressable key="account" {...mark('glass')} accessibilityRole="button" accessibilityLabel={say('Account and settings')} onPress={() => open({ type: 'account' })} style={styles.mapTool}><Icon name="account" size={22} color={palette.ink} /></Pressable>,
-  ];
-
   return <LanguageContext.Provider value={language}><View style={styles.root} testID="atlas-ready">
     <StatusBar style={isDark(appearance) || page === 'city' || page === 'place' || page === 'region' ? 'light' : 'dark'} />
     <Bleed.Provider value={{ x: compact ? 16 : 0, top: headTop }}>
@@ -622,7 +617,7 @@ function Atlas() {
       }}} savedRegion={activeRegion?.plan} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,trip,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary} onRequest={requestHelp}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : page === 'discover' ? <View style={{ flex: 1 }} aria-hidden={modalOpen}>
-      <Explore memory={home.current} {...{ compact, onCity, onRegion, trip }} top={compact ? insets.top : desktopHeight} actions={mapTools} savedRegion={activeRegion?.plan}
+      <Explore memory={home.current} {...{ compact, onCity, onRegion, trip }} top={compact ? insets.top : desktopHeight} onAccount={() => open({ type: 'account' })} savedRegion={activeRegion?.plan}
         onStop={stop=>{if(activeRegion)goto({name:'journey',id:activeRegion.plan.id},undefined,false,undefined,undefined,{stop})}}
         onResume={() => {
           if(activeRegion)resumeJourney(activeRegion.plan.id,false,focused?.phase==='now');
@@ -771,13 +766,13 @@ function Atlas() {
       </View>
       <Cloud expanded onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
       <GroupedList>
-        <ListRow title="Recently viewed" leading={<ToolGlyph icon="time" tone="blue"/>} onPress={()=>open({type:'recent'})}/>
-        <ListRow title="Favorites" leading={<ToolGlyph icon="heart" tone="rose"/>} onPress={()=>open({type:'favorites'})}/>
-        <ListRow title="Transfer itinerary" leading={<ToolGlyph icon="switch" tone="teal"/>} onPress={()=>open({type:'transfer'})}/>
-        <ListRow title="Offline access" leading={<ToolGlyph icon="offline" tone="sky"/>} onPress={()=>open({type:'offline'})}/>
-        <ListRow title="Help and feedback" leading={<ToolGlyph icon="message" tone="green"/>} onPress={()=>openUrl(infoLink(supportURL,language))}/>
-        <ListRow title="Privacy and credits" leading={<ToolGlyph icon="privacy" tone="indigo"/>} onPress={()=>open({type:'credits'})}/>
-        <ListRow title="Clear travel data" leading={<ToolGlyph icon="trash" tone="red"/>} onPress={()=>open({type:'clear'})}/>
+        <ListRow title="Recently viewed" leading={<ToolGlyph icon="time"/>} onPress={()=>open({type:'recent'})}/>
+        <ListRow title="Favorites" leading={<ToolGlyph icon="heart"/>} onPress={()=>open({type:'favorites'})}/>
+        <ListRow title="Transfer itinerary" leading={<ToolGlyph icon="switch"/>} onPress={()=>open({type:'transfer'})}/>
+        <ListRow title="Offline access" leading={<ToolGlyph icon="offline"/>} onPress={()=>open({type:'offline'})}/>
+        <ListRow title="Help and feedback" leading={<ToolGlyph icon="message"/>} onPress={()=>openUrl(infoLink(supportURL,language))}/>
+        <ListRow title="Privacy and credits" leading={<ToolGlyph icon="privacy"/>} onPress={()=>open({type:'credits'})}/>
+        <ListRow title="Clear travel data" leading={<ToolGlyph icon="trash"/>} onPress={()=>open({type:'clear'})}/>
       </GroupedList>
     </Sheet>}
     {opened?.type==='recent'&&<RecentPages {...{library,goto}} change={changeLibrary} onClose={close}/>}
@@ -925,7 +920,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, overflow: 'hidden', backgroundColor: palette.canvas },
   head: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, pointerEvents: 'box-none' },
   foot: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 4, pointerEvents: 'box-none' },
-  mapTool: { ...depth.glass, ...depth.float, width: 50, height: 50, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
   content: { width: '100%', maxWidth: 1260, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32, gap: 24 },
   toast: { ...depth.float, position: 'absolute', alignSelf: 'center', backgroundColor: palette.toast, borderRadius: radius.round, paddingHorizontal: 20, paddingVertical: 12, maxWidth: '91%', zIndex: 5 },
 });

@@ -74,9 +74,9 @@ try {
       const box=await photo.boundingBox();
       assert.ok(box);
       if(width===320)await p.emulateMedia({reducedMotion:'reduce'});
-      // Chromium exposes a touch injector. Exercise the equivalent navigation
-      // control on WebKit without depending on a Chromium-only protocol.
-      if(safariEngine)await click('Next route');
+      // Chromium exposes a touch injector. On WebKit scroll the next card into view
+      // without depending on a Chromium-only protocol.
+      if(safariEngine)await control('View guide · Gardens of Jiangnan').scrollIntoViewIfNeeded();
       else{
         const session=await p.context().newCDPSession(p);
         for(let i=0;i<=9;i++){
@@ -86,10 +86,10 @@ try {
         await session.detach();
       }
       await has('Gardens of Jiangnan');assert.equal(p.url(),root);
-      await p.waitForTimeout(380);await click('Previous route');await has('Classic China');
+      await p.waitForTimeout(380);await photo.scrollIntoViewIfNeeded();await p.waitForTimeout(300);
       await photo.click();await has('Plan this route');await click('Back');await has('Classic China');
     }
-    await click('Compare routes');
+    await click('See all');await click('Add to comparison');
     await has('Pick a second route to compare');await click('Compare with A');
     await has('Plan B');await shot('compare');
     await click('Plan A');await has('Build my itinerary');

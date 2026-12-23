@@ -59,7 +59,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   const buttons = (label:string, icon:IconName, text:string, action:()=>void)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={action}
       style={({pressed})=>[common.row,{minHeight:56,paddingVertical:8},pressed && {opacity:.65}]}>
-      <ToolGlyph tone={icon==='heart'?'rose':'indigo'} icon={icon} size={34}/>
+      <ToolGlyph icon={icon} size={34}/>
       <View style={{flex:1,gap:3}}>
         <T kind="card">{label}</T>
         <T raw kind="small" numberOfLines={2}>{text}</T>
