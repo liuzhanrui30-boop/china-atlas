@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "In Guilin a limestone hill can rise straight out of the next block. Walk to the river near Elephant Trunk Hill and you’ll see how the water cuts around its foot. Farther downstream the gaps between the hills open into fields. If you take the boat to Yangshuo, pack for a night there. Stay close enough to reach the Yulong River on foot before the cyclists arrive.",
+    "桂林街头，隔一个路口就能冒出一座石山。走到象鼻山附近的江边，看漓江怎样贴着山脚拐弯。再往下游走，山与山之间渐渐有了成片的田。坐船去阳朔的话，不妨带上一晚的行李。想赶在路上清静的时候去遇龙河边走走，前一晚住得近，早起就轻松多了。"
+  ],
+  "suits": [
+    "Choose this stretch of river for slow boat travel or short rides on country lanes.",
+    "想慢慢坐船看山，或是骑一小段乡间路，可以来漓江这一带。"
+  ],
+  "stay": [
+    "Over four days, spend two nights near Yangshuo to fit in both Xingping and the Yulong valley.",
+    "四天的行程里，兴坪和遇龙河都想去，就在阳朔一带住两晚。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Xiangshan",
+        "象山"
+      ],
+      "note": [
+        "Use the riverside park for a first look at the hills without leaving town.",
+        "住在江边公园一带，不出城就能看山。"
+      ]
+    },
+    {
+      "name": [
+        "Ronghu and Shanhu",
+        "榕湖和杉湖"
+      ],
+      "note": [
+        "Walk the linked lake paths after dinner instead of crossing town by car.",
+        "晚饭后沿两湖相连的步道散步，省得坐车穿城。"
+      ]
+    },
+    {
+      "name": [
+        "Yangshuo town",
+        "阳朔县城"
+      ],
+      "note": [
+        "Stay a few lanes back from West Street if music keeps you awake.",
+        "睡觉怕吵，住处选在离西街隔几条巷子的地方。"
+      ]
+    },
+    {
+      "name": [
+        "Xingping",
+        "兴坪"
+      ],
+      "note": [
+        "This riverside town is closer to Yangshuo railway station than West Street is.",
+        "从阳朔站过来，到江边的兴坪比到西街近。"
+      ]
+    },
+    {
+      "name": [
+        "Yulong River villages",
+        "遇龙河沿岸村落"
+      ],
+      "note": [
+        "Ask how far your lodging is from a bridge or a road a car can use.",
+        "订住处前，问问离桥头或汽车能开的路还有多远。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Cold damp air settles in the valley. Boat groups are smaller between holidays.",
+        "河谷里湿冷，节假日以外坐船的团队少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Spring Festival brings visitors back even in fine drizzle.",
+        "春节前后常飘细雨，来游江的人又多起来。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Mist hangs over the river. Early spring tours start to fill the piers.",
+        "江面起雾，春游团渐多，码头热闹起来。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Showers deepen the green of the fields. Weekend cyclists share the lanes.",
+        "阵雨后田里更绿，周末乡间路上骑车的人多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "May holiday crowds reach Yangshuo as heavier rains begin.",
+        "五一假期阳朔迎来客流高峰，雨势也渐渐大了。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "Piers can be busy after heavy rain delays sailings. Ask about river levels before setting out.",
+        "汛期水位可能影响通航，码头人多，排队前先问船况。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "School holidays bring long raft queues. The fields offer little midday shade.",
+        "暑假等竹筏的队伍长，正午田边很少有地方遮阳。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Tour groups set out early to avoid the heat. Afternoon storms can empty the paths.",
+        "天热，团队早早出发，午后雷雨一来路上就清静了。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Some heat remains. Riverside lanes grow quieter after schools reopen.",
+        "暑热还在，开学后河边小路人少些。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "National Day fills the river towns. Drier days later suit cycling.",
+        "国庆期间江边小镇人多，下旬少雨时适合骑车。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Cooler nights and lighter crowds make a stay in Xingping easier.",
+        "夜里渐凉，游客少了，住在兴坪更清静。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "The deck feels cold in the wind. Fewer visitors linger outside.",
+        "甲板上风冷，在外面久留的游客少。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Mix Guilin rice noodles with the marinade first. Try a mouthful before adding broth or pickled beans.",
+      "早餐吃卤菜粉，先拌匀卤水尝一口，再决定加不加汤和酸豆角。"
+    ],
+    [
+      "Lipu taro steamed with pork soaks up the juices. Share a plate over rice.",
+      "中午合点一盘荔浦芋扣肉，芋头吸饱了肉汁，很下饭。"
+    ],
+    [
+      "In Yangshuo, ask which fish will go into the beer braise. Expect small bones.",
+      "阳朔吃啤酒鱼先问用哪种鱼，吃的时候留意小刺。"
+    ],
+    [
+      "For a late snack, look for a bowl of oil tea with puffed rice. Ginger gives it a kick.",
+      "夜里尝碗油茶，撒点米花，喝得出姜的辣味。"
+    ]
+  ],
+  "transport": [
+    "Match the cruise pier to your voucher before leaving Guilin. On land, use the town name with your destination. A ride from Yangshuo station to West Street still takes time.",
+    "从桂林出发前按船票找码头。陆路叫车写上所在的镇，从阳朔站到西街还得坐一段车。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Longji rice terraces",
+        "龙脊梯田"
+      ],
+      "note": [
+        "Choose one village and walk above its fields. Leave time for the winding drive down.",
+        "只选一个村寨，沿梯田往上走，回程给盘山路留足时间。"
+      ]
+    },
+    {
+      "name": [
+        "Xingping from Yangshuo",
+        "阳朔往返兴坪"
+      ],
+      "note": [
+        "Take the road out and back. Walk from the old street to the bend while the light is low.",
+        "往返都走公路，趁太阳还低，从老街散步到江湾。"
+      ]
+    }
+  ],
+  "customs": [
+    "The paths beside paddies lead to working fields. Ask before crossing a ridge or photographing someone at work.",
+    "田边的小路通往农家耕地。要上田埂或拍劳作的人，先征得同意。"
+  ],
+  "mistakes": [
+    [
+      "Guilin North and Guilin West are separate stations. Show the full Chinese name from your train ticket.",
+      "桂林北和桂林西是两个站，给司机看车票上的完整站名。"
+    ],
+    [
+      "A Li River cruise and a Yulong River raft start in different places. Compare the river names before choosing a pier.",
+      "漓江游船和遇龙河竹筏出发地不同，先认河名再选码头。"
+    ],
+    [
+      "Check the weight and unit for a whole fish before it goes to the kitchen. A jin is half a kilogram.",
+      "整鱼下锅前看清重量和计量单位，一斤是半公斤。"
+    ]
+  ]
+}

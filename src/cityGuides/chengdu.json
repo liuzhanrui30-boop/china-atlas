@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The lid on a bowl of tea in People’s Park does several jobs. Use it to stir the leaves, then leave a gap to sip through. You may still be at the same table when the players nearby start another game. There’s no need to rush the last cup. Put the Panda Base early in the day and keep the afternoon free for the park or a walk by Du Fu’s cottage.",
+    "在人民公园喝盖碗茶，碗盖也派得上好几样用场。先拿盖子拨拨茶叶，再留条缝慢慢喝。隔桌的牌都开了下一局，你大概还舍不得起身。逛成都，日程松一点才坐得住。想看熊猫就趁早去，下午别约得太满，留点工夫在公园喝茶，或是去杜甫草堂边上散散步。"
+  ],
+  "suits": [
+    "Good for a family that wants one big outing a day and long breaks for food.",
+    "一家人一天只想排一处大景点，剩下的时间慢慢吃，成都很合适。"
+  ],
+  "stay": [
+    "Four days leave a morning for the pandas and a full day outside town. Give the west side its own afternoon.",
+    "住四天，留一早上看熊猫，一整天出城，城西也值得单留一个下午。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Shaocheng",
+        "少城"
+      ],
+      "note": [
+        "Start near People’s Park for teahouses and short walks along residential lanes.",
+        "从人民公园附近出发，喝杯茶，再走走居民区的小街。"
+      ]
+    },
+    {
+      "name": [
+        "Chunxi Road",
+        "春熙路"
+      ],
+      "note": [
+        "In the crowds on Chunxi Road, choose a particular shop door as a meeting point.",
+        "商业街上好碰头，记得约到某家店门口。"
+      ]
+    },
+    {
+      "name": [
+        "Wuhou",
+        "武侯祠一带"
+      ],
+      "note": [
+        "The shrine and Jinli share a short stretch of street. Visit the shrine while it’s light.",
+        "祠堂和锦里挨得很近，趁天亮先逛祠堂。"
+      ]
+    },
+    {
+      "name": [
+        "Huanhuaxi",
+        "浣花溪"
+      ],
+      "note": [
+        "After the park, walk over to the bamboo paths at Du Fu’s cottage.",
+        "浣花溪公园走完，去杜甫草堂的竹径上接着散步。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Grey, damp mornings leave space by the teahouse ponds.",
+        "清晨阴冷潮湿，临水的茶座容易找位子。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Chilly Spring Festival days bring families to the shrine area.",
+        "春节前后还凉，武侯祠一带全家出游的多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Blossoms and warmer air fill park paths on Sundays.",
+        "春花开了，天气回暖，周日公园里人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mild afternoons are popular for outdoor tea. Showers come and go.",
+        "午后气温舒服，露天茶座抢手，偶尔飘阵雨。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Expect long May holiday queues at the Panda Base even in light rain.",
+        "五一假期即使下小雨，熊猫基地也容易排长队，天气渐热。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Humidity builds. The shady tables go first on busy afternoons.",
+        "闷热起来，午后客人多时，树荫下的茶桌最先坐满。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Heavy rain and summer groups can mean crowded indoor panda viewing areas.",
+        "暑假赶上大雨，室内看熊猫的地方容易挤满人。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "On very hot days, families arrive early for the pandas. Afternoon streets thin out.",
+        "大热天，带孩子看熊猫的来得早，下午街上反倒人少。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "Damp spells cool the city. Museum crowds ease after school resumes.",
+        "连阴雨带来凉意，开学后馆里人少些。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "National Day fills Jinli. Later evenings turn cool enough for a jacket.",
+        "国庆锦里游人多，下旬夜里凉，要添件外套。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 15,
+      "note": [
+        "Misty mornings suit a quiet visit to the cottage before lunch.",
+        "早上雾蒙蒙，午饭前逛草堂人少清静。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Cold drizzle moves the tea crowd under cover. Outdoor seats are easy to find.",
+        "冷雨一飘，茶客往屋檐下坐，露天倒有空桌。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Order a small bowl of dan dan noodles. Fold the pork and chilli oil up from the bottom.",
+      "早上叫小碗担担面，把底下的肉臊子和红油翻上来。"
+    ],
+    [
+      "Spoon mapo tofu over rice. A tingling lip usually comes from Sichuan pepper.",
+      "午饭拿麻婆豆腐拌饭，嘴唇发麻多半是花椒的劲儿。"
+    ],
+    [
+      "Share a split hotpot if your table disagrees about chilli. Ask which broth contains beef fat.",
+      "同桌吃辣的程度不一样就点鸳鸯锅，问清哪边用了牛油。"
+    ],
+    [
+      "After hotpot, cool down with brown sugar ice jelly. Check the toppings if you avoid peanuts.",
+      "火锅后吃碗红糖冰粉解辣，忌花生的话先问配料。"
+    ]
+  ],
+  "transport": [
+    "Ride the metro across town via Chunxi Road. For the Panda Base, match your last ride to the entrance you plan to use. The grounds spread over a hillside.",
+    "跨区可以在春熙路换乘地铁。熊猫基地沿山坡铺开，最后一程坐车前先认准要进的门。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Leshan",
+        "乐山"
+      ],
+      "note": [
+        "See the Giant Buddha from the river if boats are running. A close look on foot involves steep stairs.",
+        "有船时可以从江上看大佛全身，走近看要上下陡梯。"
+      ]
+    },
+    {
+      "name": [
+        "Dujiangyan",
+        "都江堰"
+      ],
+      "note": [
+        "Follow the channels from the river split and watch how the current divides around the embankment.",
+        "从分水的地方沿渠走，看岷江水怎样绕过堤头分成两股。"
+      ]
+    }
+  ],
+  "customs": [
+    "You can sit over one bowl of tea for a long time. When you want more water, slide the lid aside and catch the attendant’s eye.",
+    "一碗盖碗茶能坐很久。想添水就把盖子错开一点，招呼茶馆里的人过来。"
+  ],
+  "mistakes": [
+    [
+      "Check the name of the panda site. The Chengdu base and the centres near Dujiangyan involve different journeys.",
+      "看清熊猫基地全名，成都市区这边和都江堰附近的几个园区走法不同。"
+    ],
+    [
+      "Asking for less chilli may leave plenty of numbing pepper. Ask for less huajiao too if that bothers you.",
+      "说了少辣，花椒可能照放。怕麻的话再说一句“少放花椒”。"
+    ],
+    [
+      "Leave time between the cottage and the Panda Base. They sit on different sides of town.",
+      "杜甫草堂和熊猫基地分在城的两头，别把两个行程紧挨着排。"
+    ]
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "In Guangzhou it’s easy to stay at the tea table until lunchtime. Order a basket of dumplings while you look at the rest of the menu. In Liwan, step out afterwards under the arcades on Enning Road. Shops open straight onto a covered pavement, so even a sudden shower leaves you room to wander. Save the wide river view near Canton Tower for the cooler end of the day.",
+    "在广州，早茶慢慢喝，一不留神就到了午饭时间。先叫一笼点心垫垫肚子，再仔细看点心纸。要是在荔湾，吃完可以去恩宁路走走。铺子一开门就是骑楼底下的人行道，赶上骤雨也有地方逛。想看广州塔旁边那一大片开阔的江面，等傍晚凉快些再过去。"
+  ],
+  "suits": [
+    "Bring a friend who likes to split a basket of dumplings and walk to the next meal.",
+    "几个人合点一桌点心，吃完再挑片街区慢慢逛，这样玩广州正合适。"
+  ],
+  "stay": [
+    "Stay three days so you can give Liwan a full day. Save one evening for the view across the Pearl River.",
+    "住三天，荔湾老街就能慢慢逛上一整天。挑个晚上到珠江边看对岸亮灯。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Xiguan",
+        "西关"
+      ],
+      "note": [
+        "Look for old wooden sliding grilles behind the arcades around Enning Road.",
+        "在恩宁路一带的骑楼街上，留意老屋门口的木趟栊。"
+      ]
+    },
+    {
+      "name": [
+        "Shamian",
+        "沙面"
+      ],
+      "note": [
+        "Step across the channel for shaded avenues and a river breeze.",
+        "过了河涌就是林荫道，往南走能吹到江风。"
+      ]
+    },
+    {
+      "name": [
+        "Yuexiu",
+        "越秀"
+      ],
+      "note": [
+        "A useful base for the hill park and older parts of the city centre.",
+        "住这里，去越秀山或老城中心一带都方便。"
+      ]
+    },
+    {
+      "name": [
+        "Zhujiang New Town",
+        "珠江新城"
+      ],
+      "note": [
+        "Walk down Huacheng Square from the museums towards the Pearl River.",
+        "从博物馆一带沿花城广场走到珠江边。"
+      ]
+    },
+    {
+      "name": [
+        "Haizhu",
+        "海珠"
+      ],
+      "note": [
+        "The south bank puts you beside Canton Tower with the new business district opposite.",
+        "南岸就是广州塔，隔江望过去是珠江新城。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "A cold spell makes uncovered tables less popular. Weekend tea rooms fill early.",
+        "寒潮来时露天桌冷清，周末室内茶楼一早就热闹了。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Spring Festival flower markets draw crowds. Light rain is common.",
+        "春节前后花市人多，常有小雨。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Damp air returns. Sheltered shopping arcades are busier on wet days.",
+        "空气潮起来，下雨天骑楼底下来往的人更多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "Heavy showers arrive. Hotels fill up during the Canton Fair.",
+        "强阵雨渐多，广交会期间住店的人也多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "The May holiday packs old food streets. Thunder can interrupt a river walk.",
+        "五一老街食肆人多，江边散步可能遇上雷雨。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Hot downpours send visitors into malls. The river paths empty quickly.",
+        "天闷热，大雨一来，江边人少了，商场里人多起来。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Strong sun pushes summer visitors into the museums by midday.",
+        "暑假太阳晒，到中午博物馆里的游客就多了。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "School holidays stay busy. Check storm warnings before a tower visit.",
+        "暑期客流大，天气炎热，登塔前看风暴预警。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Heat lingers after schools reopen. Early weekday tea is easier to find.",
+        "开学后暑气还在，平日早点喝茶容易有座。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Drier weather follows the National Day rush. The Canton Fair brings another wave of visitors.",
+        "国庆客流回落后天气渐干，广交会期间又有一拨客人。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Warm, less humid weekends draw walkers to Shamian.",
+        "周末暖和又没那么潮，去沙面散步的人多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Breezy evenings are cool by the river. The park paths fill in the sun.",
+        "江边晚风凉，太阳出来时公园里散步的人多。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Start yum cha with har gow, shrimp dumplings in translucent wrappers. Let the steam escape before lifting one.",
+      "早茶先来笼虾饺，等热气散一散再夹，皮子薄得透亮。"
+    ],
+    [
+      "A plate of beef chow fun makes a quick lunch. The flat rice noodles should still be separate.",
+      "午饭图快，叫碟干炒牛河，炒得好，河粉一条条都分得开。"
+    ],
+    [
+      "Try poached chicken with the ginger and scallion dip. Watch for bones in the chopped pieces.",
+      "晚饭点白切鸡，蘸姜葱蓉吃，斩件带骨，入口慢些。"
+    ],
+    [
+      "A bowl of double-skin milk pudding is a gentle end to a late supper. Ask for hot or cold.",
+      "宵夜想吃甜品，点碗双皮奶，冷热先问一声。"
+    ]
+  ],
+  "transport": [
+    "Use metro Line 1 for Liwan. For the skyline decide which bank you want first. Huacheng Square faces the tower across the water.",
+    "去荔湾可坐地铁一号线。看夜景先分清南北岸，花城广场和广州塔隔江相望。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Foshan",
+        "佛山"
+      ],
+      "note": [
+        "Go for the Ancestral Temple and look closely at its roof figures after seeing the Chen Clan Hall.",
+        "看完陈家祠再去佛山祖庙，比一比屋脊上陶塑人物的神态。"
+      ]
+    },
+    {
+      "name": [
+        "Shunde",
+        "顺德"
+      ],
+      "note": [
+        "Make lunch in Daliang the centre of the day. Walk through Qinghui Garden before dessert.",
+        "把午饭安排在大良，吃完去清晖园散步，再回来吃甜品。"
+      ]
+    }
+  ],
+  "customs": [
+    "When someone pours you tea, you may see diners tap two fingers lightly on the table in thanks. A spoken thank you works just as well.",
+    "别人添茶时，有人会用两根手指轻叩桌面道谢。说声谢谢也一样。"
+  ],
+  "mistakes": [
+    [
+      "At a busy teahouse, ask for a queue number before looking for a seat. An empty table may already be spoken for.",
+      "茶楼人多先问在哪儿取号，空桌可能已经叫到别人了。"
+    ],
+    [
+      "Guangzhou South is well away from the old centre. Read the whole station name before leaving for your train.",
+      "广州南站离老城区远，出门赶车前把车站全名看一遍。"
+    ],
+    [
+      "The city of Guangzhou and the province of Guangdong sound similar. Show the driver 广州 for the city.",
+      "广州是城市，广东是省。两个地名听起来像，指给司机看时认准“广州”。"
+    ]
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "At Hubin, city traffic is only a short walk behind the willow trees. Cross Broken Bridge onto Bai Causeway and the sound of it begins to fade. That’s a good first morning on West Lake. On another day go north to Gongchen Bridge, for a look at the Grand Canal. Allow time to stand on the bank and watch a boat ease through the stone arch.",
+    "在湖滨看柳树，背后不远就是车来车往的马路。过了断桥，踏上白堤，车声才渐渐远了。初到杭州，头一个早晨可以这样逛西湖。改天再往北去拱宸桥，看看大运河上来往的船。到了桥边不用急着过河，在岸上站一会儿，看船怎样慢慢穿过石拱桥洞。"
+  ],
+  "suits": [
+    "A comfortable stop for anyone who likes an early walk and a long afternoon over tea.",
+    "喜欢早起走路，午后又能坐下来喝半天茶，在杭州会很自在。"
+  ],
+  "stay": [
+    "Two days let you split the lake and tea hills. With three, add the canal and the old shopping streets.",
+    "两天可以分开逛西湖和茶山，三天就再去运河和老街。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Hubin",
+        "湖滨"
+      ],
+      "note": [
+        "For breakfast on the east shore, head a block or two inland from the water.",
+        "东岸走完湖边步道，往城里拐一点就能吃早饭。"
+      ]
+    },
+    {
+      "name": [
+        "Gushan",
+        "孤山"
+      ],
+      "note": [
+        "Walk across from Bai Causeway and linger on a shaded part of the shore.",
+        "从白堤走过来，找段背阴的湖岸坐坐。"
+      ]
+    },
+    {
+      "name": [
+        "Qinghefang",
+        "清河坊"
+      ],
+      "note": [
+        "Dajing Lane makes a short detour from the shops on Hefang Street.",
+        "逛河坊街时，拐进大井巷走一小圈。"
+      ]
+    },
+    {
+      "name": [
+        "Longjing",
+        "龙井"
+      ],
+      "note": [
+        "Choose a village table with a view of the slopes if you’d like to skip the climb.",
+        "不想爬坡，就在村里挑个看得见茶山的座位。"
+      ]
+    },
+    {
+      "name": [
+        "Qiaoxi",
+        "桥西"
+      ],
+      "note": [
+        "The west bank at Gongchen Bridge has a slower canal walk past old workshops.",
+        "过拱宸桥到西岸，沿运河慢慢走过老厂房。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Chilly mist keeps the causeways quiet. Snow brings photographers out fast.",
+        "冷雾里堤上人少，一下雪，拍照的人马上多起来。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Cold winds cross the open lake. Spring Festival crowds gather near Broken Bridge.",
+        "湖面空旷风冷，春节断桥附近人多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Warmer days bring flower watchers to the lake and visitors to the tea villages.",
+        "天一暖，湖边赏花和茶村春游的人都多起来。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Mild weekends are busy on the causeways. Rain comes in short spells.",
+        "周末气温适宜，堤上人多，时不时下一阵雨。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "May holiday walkers fill the east shore. It warms up quickly after breakfast.",
+        "五一假期东岸人多，早饭后气温升得快。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "The early summer rains make the bridges slippery. Covered places to sit fill first.",
+        "梅雨天桥面湿滑，有遮雨的座位最抢手。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Hot, still afternoons leave little shade on the bridges. Crowds return at dusk.",
+        "午后闷热，桥上没什么遮阴处，傍晚游人又多了。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Summer outings start early to beat the heat. Storms can interrupt boat trips.",
+        "暑期游客赶早避暑，遇上风雨，游船行程可能有变。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "School crowds thin out. The long walk beside the canal still feels warm.",
+        "开学后学生少了，沿运河走久了还会热。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "National Day crowds taper off as the air cools and osmanthus scents the paths.",
+        "国庆过后游人渐少，天气转凉，路旁常闻得到桂花香。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Weekend visitors gather under the changing leaves. Take a layer for sunset.",
+        "周末赏秋的人多，日落后湖边凉，添件衣服。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Damp cold shortens most lakeside walks. Tea rooms are busier than the paths.",
+        "湿冷天沿湖走不久，茶室里比路上热闹。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "At a noodle shop, try pian’er chuan with sliced pork and pickled greens in the broth.",
+      "早上进面馆点片儿川，雪菜和肉片的鲜味都在汤里。"
+    ],
+    [
+      "Longjing prawns have a delicate tea scent. Try one before adding vinegar.",
+      "午饭尝龙井虾仁，先空口吃一颗闻闻茶香，再决定蘸不蘸醋。"
+    ],
+    [
+      "A square of Dongpo pork goes a long way with rice. Check the portion before ordering several.",
+      "东坡肉一块就很下饭，点好几份之前先问大小。"
+    ],
+    [
+      "Look for a hot cong bao hui, a flattened wrap of scallions and fried dough brushed with sauce.",
+      "宵夜碰上葱包桧，趁热吃压扁烤香的油条和小葱，酱让摊主薄刷一层。"
+    ]
+  ],
+  "transport": [
+    "Take the metro to the east side of West Lake and continue on foot. For a ride from the tea hills, save the name of a village road your driver can reach.",
+    "坐地铁到西湖东边再步行。从茶山回来要叫车，记下汽车能到的村道路名。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Shaoxing",
+        "绍兴"
+      ],
+      "note": [
+        "Go by train for a walk among low bridges and canals near the old houses of Lu Xun’s neighbourhood.",
+        "坐火车去绍兴，沿鲁迅故里周围的水巷走，看看老房子和小桥。"
+      ]
+    },
+    {
+      "name": [
+        "Wuzhen",
+        "乌镇"
+      ],
+      "note": [
+        "Choose one part of the water town. A slow afternoon by the canal leaves time for the road back.",
+        "挑一个片区沿河逛，午后慢慢走，留足回程坐车的时间。"
+      ]
+    }
+  ],
+  "customs": [
+    "The tea gardens are working farms. Stick to public paths and ask before taking a close photograph of a picker.",
+    "茶园是茶农的生计，沿公共步道走，想近拍采茶人先打声招呼。"
+  ],
+  "mistakes": [
+    [
+      "Broken Bridge is intact. Read the signs for 断桥 and continue onto Bai Causeway.",
+      "断桥并没有断，认准“断桥”路牌，往前就能走上白堤。"
+    ],
+    [
+      "A full circuit of West Lake takes much longer than a stroll along Hubin. Pick the shore before setting a lunch date.",
+      "绕西湖一圈比逛湖滨远得多，约午饭前先选好走哪一岸。"
+    ],
+    [
+      "At a tea shop ask if the quoted amount covers one person or a shared pot.",
+      "进茶馆先问是按位算还是按壶算。"
+    ]
+  ]
+}
