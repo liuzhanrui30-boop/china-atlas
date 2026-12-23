@@ -14,10 +14,12 @@ import { stayKey,staysAt,staysFor,type StayKey } from './overnights';
 import { JourneyMap } from './JourneyMap';
 import {dayFocus, plannedTarget} from './today';
 import {DayCompass,useChinaClock,type DayTarget} from './DayCompass';
-import {BookingWallet,ReservationLink} from './BookingWallet';
+import {lazyPage} from './lazyPage';
+import {useDayPage} from './useDayPage';
+import {BookingWallet} from './BookingWallet';
 import type {BookingContext} from './bookings';
 import { Tiles } from './Tiles';
-import { mark, Rise } from './motion';
+import { mark } from './motion';
 import { TransferCard,StayBlock } from './JourneySteps';
 import { estimateTrip } from './estimate';
 import { preparation,taskDate,taskFor,taskHeading } from './preparation';
@@ -34,6 +36,7 @@ import { useLanguage, useTranslate } from './language';
 import { Button, common, Icon, IconButton, palette, Panel, Sheet, T, type IconName } from './ui';
 
 export { Planner } from './TripPlanner';
+const DayPage=lazyPage(()=>import('./DayPage').then(m=>m.DayPage),true);
 
 const styles=StyleSheet.create({
   cover:{overflow:'hidden',justifyContent:'space-between',gap:48,backgroundColor:palette.night},
@@ -158,7 +161,8 @@ function MealRequest({needs}: {needs: FoodNeed[]}) {
   </View>;
 }
 
-export function TripViews({ initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+  tripKey:string;saveDay:(trip:Trip)=>boolean;
   initialOptions?:boolean;initialDay?:number;spending?:SpendingContext;reservations?:BookingContext;
   updateBudget:(trip:Trip)=>void;
   applyWeather:(trip:Trip)=>void;
@@ -187,7 +191,7 @@ export function TripViews({ initialOptions,initialDay,reservations,spending,onSe
   const [exporting, setExport] = useState(false);
   const dayActions={onShow,onCopy,openUrl,onReservations:(date?:string)=>setSchedule(date??'')};
   const translate = useTranslate();
-  const [expanded, setExpanded] = useState(-1);
+  const [activeDay,showDay]=useDayPage('city/'+tripKey,trip.days.length);
   const [selectedStage, setStage] = useState<TaskStage | null>();
   const [selectedTask, setTask] = useState<string>();
   const [showArrival, setShowArrival] = useState(false);
@@ -208,7 +212,6 @@ export function TripViews({ initialOptions,initialDay,reservations,spending,onSe
   const tabs: Record<TripTab, string> = { itinerary: 'Itinerary', map: 'Trip map', checklist: 'Prepare', today: 'Today' };
   const zh=language==='zh';
   const stage = selectedStage === undefined ? pending?.stage ?? '30d' : selectedStage;
-  const activeDay = expanded;
   const active = phase === 'travel' && index === current;
   const todayTargets:DayTarget[]=tab==='today'?remainingCitySlots(trip,day,catalog)
     .map(({place,warn,...slot})=>({...slot,title:translate(place.name),icon:'pin',
@@ -280,7 +283,9 @@ export function TripViews({ initialOptions,initialDay,reservations,spending,onSe
     {wallet}
     {spend}
     {budget&&<TripBudget spending={spending} catalog={catalog} trip={trip} onSave={updateBudget} onClose={()=>openBudget(false)}/>}
-    {exporting && <TripExport initial={tab==='itinerary'&&activeDay>=0?activeDay:index} source={{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
+    {activeDay!==undefined&&<DayPage source={{trip,catalog}} index={activeDay} onSelect={showDay} onClose={()=>showDay()}
+      onChange={source=>'trip' in source&&saveDay(source.trip)} {...{reservations,openUrl}}/>}
+    {exporting && <TripExport initial={activeDay??index} source={{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
     {menu && <ActionSheet title="Trip options" onClose={() => setMenu(false)} actions={[
       { label: 'Today', icon: 'time', onPress: () => {setSelected(undefined); onTab('today');} },
       { label: 'Trip map', icon: 'map', onPress: () => onTab('map') },
@@ -322,18 +327,13 @@ export function TripViews({ initialOptions,initialDay,reservations,spending,onSe
           const cityName=translate(cities[item.city].name);
           const dayHeader=explore?(first?translate(first.name):item.custom?.[0]?.title||translate('Flexible time')):
             (item.rail?translate(cities[item.rail.from].name)+' → ':'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
-          const visiting=stops.reduce((n,p)=>n+p.minutes,0);
-          const hours=Math.round(visiting/6)/10;
-          const facts=explore&&visiting>0?[...stops.slice(1).map(place=>translate(place.name)),
-            zh?'游览约 '+hours+' 小时':'~'+hours+' h at sights'].join(' · '):
-            stops.map(place=>translate(place.name)).join(' · ')||item.custom?.[0]?.title||translate('Flexible time');
           const open=position===activeDay,today=item.date===date;
           const closed = stops.some(p => !openOn(p, item.date));
           const alert = closed ? (zh ? '请核对开放日期' : 'Check opening days') :
             item.rail ? translate('Check the station on your ticket') : undefined;
           return <View key={item.date} {...mark('reveal')} style={{gap:8}}>
             <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} aria-expanded={open}
-              onPress={()=>setExpanded(open?-1:position)}
+              testID={'open-day-'+position} onPress={()=>showDay(position)}
               style={({pressed})=>[common.row,depth.card,{backgroundColor:pressed?palette.infoPale:palette.paper,borderRadius:22,padding:12,
                 gap:12,borderColor:today?palette.accentLine:'transparent',borderWidth:1}]}>
               <View style={{alignSelf:'center',width:compact?50:78,height:compact?50:70,borderRadius:radius.image,backgroundColor:palette.tint,justifyContent:'center',alignItems:'center'}}>
@@ -348,16 +348,9 @@ export function TripViews({ initialOptions,initialDay,reservations,spending,onSe
                 <T raw kind="label">{formatDayTitle(position,item.date,language)}</T>
                 <T raw kind="card">{dayHeader}</T>
               </View>
-              <View {...mark('turn')} style={{transform:[{rotate:open?'180deg':'0deg'}]}}><Icon name="down" size={17} color={palette.muted}/></View>
+              <Icon name="chevron" size={17}/>
             </Pressable>
             {alert && <T raw kind="label" style={{color: palette.warning, paddingLeft: 12}}>{alert}</T>}
-            {open && <View style={{gap: 4, paddingHorizontal: 12}}>
-              {explore && <T raw kind="card">{cityName}</T>}
-              {item.rail && <T kind="small">{item.rail.estimate}{item.kind==='departure'?' · Check your connection':''}</T>}
-              {facts !== dayHeader && <T raw kind="small">{facts}</T>}
-            </View>}
-            {open&&reservations&&<Rise><ReservationLink subtle context={reservations} date={item.date} onPress={()=>setSchedule(item.date)}/></Rise>}
-            {open&&<Rise index={1}><DayCard index={position} {...{trip,catalog,onPlace,onSwap,openUrl,compact,onCopy}} {...dayEdit}/></Rise>}
           </View>;
         })}
       </View>

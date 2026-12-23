@@ -702,7 +702,7 @@ function Atlas() {
         drafts={draftRegions.length ? <GroupedList>{draftRegions.map(r =>
           <ListRow key={r.id} icon="map" title={r.name} subtitle={zh ? '已选景点' : 'Saved stops'} onPress={() => onRegion(r.id)}/>
         )}</GroupedList> : undefined}/>}
-      {page === 'trips' && detailTrip && trip && <TripViews initialDay={focusDay&&activeTrip?.id===focusDay.id?focusDay.index:undefined}
+      {page === 'trips' && detailTrip && trip && <TripViews tripKey={detailTrip.id} saveDay={next=>updateTrips(saveTrip(trips,next,detailTrip.id),'',true)} initialDay={focusDay&&activeTrip?.id===focusDay.id?focusDay.index:undefined}
         initialOptions={screen.options} spending={spending} reservations={reservations}
         updateBudget={next=>save(next,'Budget saved on this device.')} applyWeather={next=>save(next,language==='zh'?'已修改当天安排。':'Day plan updated.')} key={detailTrip.id+'-'+recordRevision+'-'+(screen.options ? screen.depth : '')} trip={trip} catalog={catalog} tab={tripTab}
         {...{ onCity, onRegion, onShow, onCopy }} onFavorites={() => open({ type: 'favorites' })}

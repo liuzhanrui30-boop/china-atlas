@@ -25,14 +25,18 @@ import type {SpendBook} from './spending';
 import type {Booking,BookingContext} from './bookings';
 import {matchingAddresses,RegionalConflict,type LocalAddresses,readRegionFragment,readRegionPlans,regionFragment,removeRegionPlan,saveRegionPlan} from './regionStore';
 import {completedFor,regionalTasks} from './regionTasks';
-import {RegionalDaySheet,RegionalHotels,RegionalMapView,RegionalPrep,RegionalTimeline,TravelNotes} from './RegionalItinerary';
+import {lazyPage} from './lazyPage';
+import {useDayPage} from './useDayPage';
+import type {DayTimes} from './dayTiming';
+import {RegionalHotels,RegionalMapView,RegionalPrep,RegionalTimeline,TravelNotes} from './RegionalItinerary';
 import {Bleed,Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel,palette,SegmentedControl,Sheet,StickyBottomBar,T} from './ui';
 
+const DayPage=lazyPage(()=>import('./DayPage').then(m=>m.DayPage),true);
 const tabs=['Days','Map','Stays','Prepare'] as const;
 export type RegionTab=typeof tabs[number];
 type Modal='today'|'advice'|'export'|'spending'|'reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
 // Ephemeral screen state. Never serialized into route links or browser history.
-export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];savedAt?:number;hash:string;sample:boolean};
+export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];times?:DayTimes;savedAt?:number;hash:string;sample:boolean};
 type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
   resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialOptions?:boolean;initialTab?:RegionTab;openToday?:boolean;openDate?:string;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
   onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
@@ -54,12 +58,13 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [sample,setSample]=useState(()=>current?.sample??(!received&&!saved&&(!preview||preview.start===recommendedPlan(id,preview.order).start)));
   const [plan,setPlan]=useState<RegionalPreferences>(()=>current?.plan??received??preview??saved?.plan??recommendedPlan(id));
   const [done,setDone]=useState<string[]>(()=>current?.done??(received?[]:completedFor(plan,saved?.done??[])));
+  const [times,setTimes]=useState<DayTimes|undefined>(()=>current?.times??(!received&&saved&&regionFragment(saved.plan)===regionFragment(plan)?saved.times:undefined));
   const [focusStay,focusHotel]=useState<string>();
   const [tab,select]=useState<RegionTab>(current?.tab??initialTab??'Days');
   const [active,pick]=useState(current?.active??plan.order[0]!);
-  useEffect(()=>{onDraft({plan,tab,active,done,savedAt:saved?.updated,hash,sample})},[plan,tab,active,done,saved,hash,sample,onDraft]);
+  useEffect(()=>{onDraft({plan,tab,active,done,times,savedAt:saved?.updated,hash,sample})},[plan,tab,active,done,times,saved,hash,sample,onDraft]);
   const [sheet,open]=useState<Modal | undefined>(initialOptions ? 'menu' : undefined);
-  const [day,detail]=useState<number|undefined>(()=>{
+  const [day,detail]=useDayPage('region/'+id,regionalDays(plan).length,()=>{
     if(current||received||(!preview&&!saved)||(preview&&!openDate))return;
     const date=openDate??chinaDate();
     const i=regionalDays(plan).findIndex(d=>openStop!==undefined?d.picks.includes(openStop):!!(openDate||openToday)&&d.date===date);
@@ -132,14 +137,15 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   }
   function apply(next:RegionalPreferences){
     if(next.start!==plan.start)setSample(false);
+    setTimes(saved&&regionFragment(saved.plan)===regionFragment(next)?saved.times:undefined);
     setPlan(next);pick(next.order.includes(active)?active:next.order[0]!);
     setDone(completedFor(next,done));dismissSheet();detail(undefined);
     storageError(false);
   }
-  function persist(next:string[],addresses?:LocalAddresses,bookings?:Booking[],spending?:SpendBook,visits?:string[]){
+  function persist(next:string[],addresses?:LocalAddresses,bookings?:Booking[],spending?:SpendBook,visits?:string[],dayTimes=times){
     try{
       const local=received?saved?.bookings?.map(b=>({...b,dayKey:'review'})):bookings;
-      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses,spending,bookings:local,visits:received?[]:visits});
+      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,times:dayTimes??{},addresses:received?{}:addresses,spending,bookings:local,visits:received?[]:visits});
       changed(false);setSample(false);setSaved(value);setDone(value.done);setReceived(undefined);storageError(false);
       if(!bookings&&!spending&&!visits)dismissSheet();
       onSaved();
@@ -298,11 +304,23 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     {sheet==='reservations'&&reservations&&<BookingWallet context={reservations} onClose={dismissSheet}/>}
     {sheet==='settings'&&<RegionSettings plan={plan} onApply={p=>{setSample(false);apply(p)}} onClose={dismissSheet}/>}
     {sheet==='stops'&&<RegionStops plan={plan} onApply={apply} onClose={dismissSheet}/>}
-    {sheet==='export'&&<TripExport source={{plan,done}} initial={todayIndex>=0?todayIndex:Math.max(0,days.findIndex(d=>d.picks.includes(active)))}
+    {sheet==='export'&&<TripExport source={{plan,done,times}} initial={todayIndex>=0?todayIndex:Math.max(0,days.findIndex(d=>d.picks.includes(active)))}
       onClose={dismissSheet} onOffline={()=>open('offline')}/>}
     {sheet==='offline'&&<OfflineGuide region={{id,name:title}} onClose={dismissSheet}/>}
     {sheet==='travel'&&<Sheet title="Transport" onClose={dismissSheet}><TravelNotes {...props}/></Sheet>}
-    {day!==undefined&&<RegionalDaySheet {...props} done={same&&saved.visits?[...done,...saved.visits]:done} reservations={reservations} dayIndex={day} onClose={()=>detail(undefined)} onChange={apply}
+    {day!==undefined&&<DayPage source={{plan,times,addresses:props.addresses}} index={day} onSelect={detail} onClose={()=>detail()}
+      {...{reservations,openUrl}} done={same&&saved.visits?[...done,...saved.visits]:done} onApply={apply}
+      onChange={next=>{
+        if(!('plan' in next))return false;
+        const sameRoute=regionFragment(next.plan)===regionFragment(plan);
+        if(sameRoute&&same&&!conflict&&!persist(done,undefined,undefined,undefined,undefined,next.times??{}))return false;
+        setTimes(next.times);
+        if(!sameRoute){
+          setPlan(next.plan);setDone(completedFor(next.plan,done));pick(next.plan.order[0]!);
+          notify(zh?'路线草案已更新，请在行程页保存。':'Route draft updated. Save it on the trip page.');
+        }
+        return true;
+      }}
       onMap={i=>{pick(i);switchTo('Map',true)}}/>}
     {sheet==='menu'&&<Sheet title="Trip options" onClose={dismissSheet} compact>
       <GroupedList>

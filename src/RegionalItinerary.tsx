@@ -4,26 +4,20 @@ import {formatDate,formatDayTitle,chinaDate} from './planner';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
 import {nightLabel,groupLabel} from './CostSummary';
-import {modeText,areaName,baseName,dayLabel,changeFreeDay,regionalDays,regionalGuide,regionalStays,timeHint,trainsFor,
+import {areaName,baseName,dayLabel,regionalDays,regionalGuide,regionalStays,trainsFor,
   transferMode,visitName,type RegionalPreferences,type RegionalDay} from './regionPlan';
 import {money,regionEstimate} from './regionBudget';
 import {arrival,rideNote,routeHubs,transferList} from './regionArrival';
-import {accessFor} from './regionAccess';
 import {ProgressDial} from './Postcard';
 import {bookingId,regionalTasks} from './regionTasks';
 import {distanceText,separation} from './mapMeasure';
-import {BookingWallet,ReservationLink} from './BookingWallet';
-import type {BookingContext} from './bookings';
-import {RegionalOutlook} from './RegionalOutlook';
 import {RegionalMap} from './RegionalMap';
 import {images} from './regionMedia';
 import {StayCard} from './StayCard';
 import {addressKey,type LocalAddresses} from './regionStore';
-import {LocalMedia} from './LocalMedia';
 import {Navigate} from './Navigate';
-import {plans} from './visit';
 import {stayUrl} from './services';
-import {common,Button,GroupedList,Icon,IconButton,ListRow,Panel,palette,radius,Sheet,T,PhotoShade,type IconName} from './ui';
+import {common,Button,GroupedList,Icon,IconButton,ListRow,Panel,palette,radius,T,PhotoShade,type IconName} from './ui';
 
 type ActionProps={
   plan:RegionalPreferences;
@@ -96,85 +90,6 @@ export function RegionalTimeline({plan,onDay}:{plan:RegionalPreferences;onDay:(i
       </Pressable>;
     })}
   </Panel>;
-}
-
-export function RegionalDaySheet({plan,addresses,reservations,done,dayIndex,openUrl,onCopy,onShow,onClose,onChange,onMap}:ActionProps&{
-  reservations?:BookingContext;done:string[];dayIndex:number;onClose:()=>void;onChange:(p:RegionalPreferences)=>void;onMap:(i:number)=>void;
-}){
-  const lang=useLanguage(),zh=lang==='zh';
-  const [nav,navigate]=useState<Wayfinding>();
-  const translate=useTranslate();
-  const guide=regionalGuide(plan.id);
-  const {data,stops,region}=guide;
-  const days=regionalDays(plan);
-  const d=days[dayIndex]!;
-  const [wallet,showWallet]=useState(false);
-  const [backup,showBackup]=useState<string>();
-  const stay=data.bases[d.end]!;
-  const local=arrival(plan.id,d.end,lang);
-  const tonight=regionalStays(days).find(s=>s.checkIn<=d.date&&d.date<s.checkOut);
-  const hotel=tonight&&addresses?.[addressKey(tonight)];
-  const adjusted=changeFreeDay(plan,dayIndex,d.kind==='free'?-1:1);
-  if(wallet&&reservations)return <BookingWallet context={reservations} date={d.date} onClose={()=>showWallet(false)}/>;
-  return <Sheet title={formatDayTitle(dayIndex,d.date,lang)} onClose={onClose}>
-    {reservations&&<ReservationLink subtle date={d.date} context={reservations} onPress={()=>showWallet(true)}/>}
-    {d.kind!=='visit'&&<Panel>
-      <T kind="heading" raw>{dayLabel(guide,d,lang)}</T>
-      {d.kind==='transfer'&&<T kind="label">{modeText[transferMode(plan.id,d.base,d.end)]}</T>}
-      {d.kind==='arrive'&&<T raw>{zh?'先寄放行李，确认酒店入口和明天的集合点。今天不安排定时门票。':'Drop your bags, check the hotel entrance and confirm tomorrow’s pickup. Leave today free of timed tickets.'}</T>}
-      {d.kind==='leave'&&<T raw>{zh?'留出退房、取行李、安检和换乘时间。':'Allow time for checkout, luggage, connections and security.'}</T>}
-      {d.kind==='free'&&<T raw>{zh?'留给休息、天气变化或临时发现。想删去这一天，可在下方调整。':'Keep this day for rest, a change in weather or a local discovery.'}</T>}
-      {d.kind==='transfer'&&<T raw>{zh?'退房后带行李前往下一站。请先核实当日车次、中转和末段交通。':'Check out and take your bags to the next base. Confirm the service, connections and final local ride for this date.'}</T>}
-    </Panel>}
-    {d.picks.map((index,i)=>{
-      const spot=stops[index]!,name=visitName(spot,lang);
-      const access=accessFor(spot.key,d.date,lang);
-      const visitor=access?.url??spot.partner?.url;
-      return <Panel key={index} style={{gap:0,padding:0,overflow:'hidden'}}>
-        <LocalMedia id={spot.key} headline={name} caption={(zh?translate(timeHint(spot,i)):timeHint(spot,i))+' · '+translate(modeText[spot.mode]!)}/>
-        <View style={{padding:16,gap:12}}>
-        <T raw>{zh?spot.zh:spot.en}</T>
-        <T raw kind="small">{access?(zh?'建议 2–4 小时 · ':'Allow 2–4 hours · ')+access.detail:plans[spot.type]![zh?1:0]}</T>
-        <View style={{borderRadius:16,padding:12,gap:8,backgroundColor:palette.pale}}>
-          <T kind="small">Check the entrance against your ticket</T>
-          <T raw kind="card" selectable>{spot.pin}</T>
-          <View style={common.wrap}>
-            <Button icon="navigate" onPress={()=>navigate({index,from:i>0?stops[d.picks[i-1]!]!.pin:undefined})}>Directions</Button>
-            <Button mode="plain" onPress={()=>{onClose();onShow(spot.name,spot.pin)}}>Show in Chinese</Button>
-          </View>
-        </View>
-        <View style={common.wrap}>
-          <Button mode="plain" icon="map" onPress={()=>onMap(index)}>Route map</Button>
-          <Button mode="plain" icon="external" onPress={()=>openUrl(spot.location.url)}>Local guide</Button>
-        </View>
-        {!!visitor&&visitor!==spot.location.url&&<Button mode="soft" icon="external" onPress={()=>openUrl(visitor)}>Visitor information</Button>}
-        <RegionalOutlook {...{plan,done,index,openUrl}} bookings={reservations?.items} day={d} onApply={onChange} onMap={showBackup}/>
-        </View>
-      </Panel>;
-    })}
-    {(d.kind==='arrive'||d.kind==='transfer'||d.kind==='leave'||dayIndex===0&&d.kind==='visit'||d.picks.some(i=>stops[i]!.mode==='k'))&&
-      <TravelNotes {...{plan,openUrl,onCopy}} day={d}/>}
-    {d.kind!=='leave'&&d.kind!=='visit'&&<Panel style={{gap:8}}>
-      <T kind="label">{plan.id==='xz'?'Take it easy':'If you have time'}</T>
-      <T raw>{local.walk}</T>
-      <T kind="small">{region.signatureFood}</T>
-    </Panel>}
-    {dayIndex<days.length-1&&<Panel style={{gap:8}}>
-      <T kind="label">Tonight</T>
-      <T raw kind="card">{baseName(stay,lang)} · {areaName(stay,lang)}</T>
-      {hotel?<><T raw selectable>{hotel}</T>
-        <Button mode="soft" icon="translate" onPress={()=>{onClose();onShow('Please take me to this hotel.','麻烦送我到这家酒店。\n'+hotel)}}>Show to driver</Button>
-      </>:<T raw selectable>{stay.zh} · {stay.areaZh}</T>}
-    </Panel>}
-    {d.kind==='visit'&&d.base!==d.end&&<Panel style={{gap:4}}>
-      <T kind="label">On arrival</T><T raw>{local.ride}</T>
-    </Panel>}
-    {adjusted&&<Button mode="soft" icon={d.kind==='free'?'minus':'plus'} onPress={()=>onChange(adjusted)}>
-      {d.kind==='free'?'Remove free day':'Add a free day after this'}
-    </Button>}
-    {backup&&<Navigate address={backup} openUrl={openUrl} onClose={()=>showBackup(undefined)}/>}
-    {nav&&<StopNavigator {...{plan,openUrl,onCopy,...nav}} onClose={()=>navigate(undefined)}/>}
-  </Sheet>;
 }
 
 export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}:ActionProps&{
