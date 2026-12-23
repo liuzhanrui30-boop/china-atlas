@@ -1,10 +1,10 @@
 import {useState} from 'react';
-import {TextInput, View} from 'react-native';
+import {Pressable, TextInput, View} from 'react-native';
 import {knowHow, knowVerified, type Article} from './knowHow';
 import {findKnowHow, knowGroups, knowIndex, type KnowGroup, type KnowId} from './knowHowIndex';
 import {useLanguage} from './language';
 import type {SurvivalTool} from './SurvivalTools';
-import {Button, common, GroupedList, ListRow, palette, Panel, SegmentedControl, Sheet, T, type IconName} from './ui';
+import {Button, common, GroupedList, Icon, ListRow, palette, Panel, SegmentedControl, Sheet, size, spacing, T} from './ui';
 
 const toolLabels: Record<NonNullable<Article['tool']>, readonly [string, string]> = {
   visa: ['Check how you can enter', '查询入境方式'], currency: ['Open the currency converter', '打开汇率换算'],
@@ -45,15 +45,20 @@ export function KnowHowSheet({initial, onClose, openUrl, onShow, onTool}: {
     </Sheet>;
   }
   const found = findKnowHow(query, 8);
-  const item = (key: KnowId, icon: string, title: string) => <ListRow key={key} title={title} icon={icon as IconName} onPress={() => open(key)}/>;
+  const item = (key: KnowId, title: string) => <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
+    style={({pressed}) => [common.row, {minHeight: 44, paddingHorizontal: spacing.md, paddingVertical: 2}, pressed && {backgroundColor: palette.pale}]}
+    onPress={() => open(key)}>
+    <T raw style={{flex: 1, fontSize: size.note, lineHeight: 20}}>{title}</T>
+    <Icon name="chevron" size={16}/>
+  </Pressable>;
   const label = zh ? '例如：厕所、Google、退税' : 'Try toilet, Google or tax refund';
   return <Sheet title={zh ? '实用指南' : 'Practical guides'} onClose={onClose}>
     <TextInput style={common.input} value={query} onChangeText={setQuery} placeholder={label} accessibilityLabel={zh ? '搜索实用指南' : 'Search practical guides'} placeholderTextColor={palette.muted}/>
-    {query.trim().length > 1 ? found.length ? <GroupedList>{found.map(f => item(f.id, f.icon, f.title[side]))}</GroupedList>
+    {query.trim().length > 1 ? found.length ? <GroupedList>{found.map(f => item(f.id, f.title[side]))}</GroupedList>
       : <T raw>{zh ? '没有找到，换个更短的词试试。' : 'No match. Try a shorter word.'}</T>
       : <>{knowGroups.filter(([group]) => !only || group === only).map(([group, en, cn]) => <View key={group} style={{gap: 8}}>
         <T raw kind="heading">{zh ? cn : en}</T>
-        <GroupedList>{knowIndex.filter(r => r[1] === group).map(r => item(r[0], r[2], zh ? r[4] : r[3]))}</GroupedList>
+        <GroupedList>{knowIndex.filter(r => r[1] === group).map(r => item(r[0], zh ? r[4] : r[3]))}</GroupedList>
       </View>)}
       {!!only && <Button mode="plain" onPress={() => narrow(undefined)}>{zh ? '全部实用指南' : 'All practical guides'}</Button>}</>}
   </Sheet>;
