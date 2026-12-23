@@ -86,7 +86,7 @@ export function futureReminders(scope:string,place:string,entries:{date:string;t
   return {count:groups.size,file:lines.concat('END:VCALENDAR','').map(foldCalendar).join('\r\n')};
 }
 
-export function travelCardFile(trip:Trip, catalog:Place[], lang:Language) {
+export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeline?:string) {
   const zh=lang==='zh', t=(s:string)=>escapeText(tr(s,lang));
   const route=tripRoute(trip.preferences).map(id=>t(cities[id].name)).join(' → ');
   const stays=staysFor(trip.days).filter(b=>b.nights>0);
@@ -94,7 +94,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language) {
     const area=preferredHotel(b.city,trip.preferences.hotel ?? trip.preferences.budget,trip.days.slice(b.first,b.last+1).flatMap(d=>d.stops)).area;
     return '<p><strong>'+t(cities[b.city].name)+'</strong> · '+b.checkIn+' → '+b.checkOut+' · '+t(area)+'</p>';
   }).join('');
-  const data=trip.days.map((day,i)=>{
+  const data=timeline??trip.days.map((day,i)=>{
     const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9));
     const rail=day.rail;
     const transfer=rail?'<p class="train">'+t(cities[rail.from].name)+' → '+t(cities[rail.to].name)+' · '+t(rail.estimate)
@@ -117,7 +117,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language) {
   return '<!doctype html><html lang="'+(zh?'zh-CN':'en')+'"><head><meta charset="utf-8">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>China Atlas · '+route+'</title>'+
-    '<style>@page{margin:14mm}*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#111b2d;max-width:760px;margin:0 auto;padding:22px;overflow-wrap:anywhere}header,h2{color:#0758be}header{font-weight:700}h1{font-size:26px;letter-spacing:-.5px}h2{font-size:18px;margin:24px 0 8px}span{color:#657285}p{margin:5px 0}section,article{break-inside:avoid}section{border-top:1px solid #dde4ee;padding-bottom:12px;margin-top:18px}article{padding:12px 0}small{color:#465469}em{display:inline-block;font-size:13px;color:#953910;margin-left:8px}.cn{font-size:22px;font-weight:600}.train{border-left:4px solid #0775e3;padding-left:12px}@media print{body{padding:0}h2{margin:8px 0}}</style></head>'+
+    '<style>@page{margin:14mm}*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#111b2d;max-width:760px;margin:0 auto;padding:22px;overflow-wrap:anywhere}header,h2{color:#0758be}header{font-weight:700}h1{font-size:26px;letter-spacing:-.5px}h2{font-size:18px;margin:24px 0 8px}span{color:#657285}p{margin:5px 0}article{break-inside:avoid}h2,h3{break-after:avoid}section{border-top:1px solid #dde4ee;padding-bottom:12px;margin-top:18px}article{padding:12px 0}small{color:#465469}em{display:inline-block;font-size:13px;color:#953910;margin-left:8px}.cn{font-size:22px;font-weight:600}.train{border-left:4px solid #0775e3;padding-left:12px}@media print{body{padding:0}h2{margin:8px 0}}</style></head>'+
     '<body><header>China Atlas</header><h1>'+route+'</h1><p>'+(zh?'当地时间，仅供参考。请核对开放时间、预约、实际入口与车票。':
     'Suggested local times. Check opening hours, reservations, entrances and tickets.')+'</p>'+
     '<p>'+(zh?'可以向司机出示下方中文目的地。':'Show the Chinese destination to your driver.')+'</p>'+

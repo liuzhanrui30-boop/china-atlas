@@ -3,9 +3,10 @@ import {Platform} from 'react-native';
 import type {ExportSource} from './dayPass';
 import {PassSheet} from './PassSheet';
 import {useLanguage} from './language';
-import {regionCalendar,regionReminders,regionTravelCard} from './regionFiles';
+import {chunk} from './chunks';
+import {regionCalendar,regionReminders} from './regionFiles';
 import {sendFile} from './sendFile';
-import {calendarFile,preparationCalendar,travelCardFile} from './tripFiles';
+import {calendarFile,preparationCalendar} from './tripFiles';
 import {Button,GroupedList,ListRow,palette,Sheet,T} from './ui';
 
 type Props={initial:number;source:ExportSource;onOffline:()=>void;onClose:()=>void;onCopy?:()=>void};
@@ -24,7 +25,7 @@ export function TripExport({source,initial,onClose,onCopy,onOffline}:Props){
     try{
       const text=which==='prep'?preparation.file:which==='calendar'?
         region?regionCalendar(source.plan,lang):calendarFile(source.trip,source.catalog,lang):
-        region?regionTravelCard(source.plan,lang):travelCardFile(source.trip,source.catalog,lang);
+        await (await chunk(()=>import('./dayPrint'))).printableTimeline(source,lang);
       await sendFile((which==='prep'?'China-Atlas-Prep-':'China-Atlas-')+label,text,which!=='guide');
       onClose();
     }catch{setFailed(true)}finally{setBusy(false)}

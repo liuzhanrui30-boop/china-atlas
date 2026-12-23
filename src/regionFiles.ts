@@ -62,7 +62,7 @@ export function regionCalendar(p:RegionalPreferences,lang:Language,now=new Date(
 }
 
 // All styles are inline. The card still works in airplane mode after download.
-export function regionTravelCard(p:RegionalPreferences,lang:Language) {
+export function regionTravelCard(p:RegionalPreferences,lang:Language,timeline?:string) {
   const t=(en:string,zh:string)=>lang==='zh'?zh:en;
   const guide=regionalGuide(p.id);
   const {region,data}=guide;
@@ -70,7 +70,7 @@ export function regionTravelCard(p:RegionalPreferences,lang:Language) {
   const issues=visitIssues(p,days);
   const cost=regionEstimate(p,days);
   const title=html(t(region.name,region.chinese));
-  const sections=days.map((day,i)=>{
+  const sections=timeline??days.map((day,i)=>{
     const stay=data.bases[day.end]!;
     const warn=issues.some(x=>x.date===day.date)?'<strong>'+t('Check possible closure before traveling.','出行前核实闭馆或季节限制。')+'</strong>':'';
     const night=i===days.length-1?'':'<small>'+t('Stay in ','今晚住')+html(baseName(stay,lang)+' · '+areaName(stay,lang)+(lang==='en'?' / '+stay.zh+' '+stay.areaZh:''))+'</small>';
@@ -90,7 +90,7 @@ export function regionTravelCard(p:RegionalPreferences,lang:Language) {
     t('Estimated group costs','全组预算')+' · '+money(cost.currency,cost.total)+' · '+t('Excludes travel to and from the region.','不含抵达和离开当地的大交通。');
   return '<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<title>China Atlas · '+title+'</title><style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;color:#17233a;margin:32px auto;padding:0 22px;max-width:680px;overflow-wrap:anywhere}'+
-    'h1{font-size:36px;letter-spacing:-1px}h1,h3,p{margin:4px 0 10px}b,small{color:#075ac5;font-weight:600}strong{color:#943500}section{padding:16px 0;border-top:1px solid #dee5ef;break-inside:avoid}li{margin-bottom:8px}'+
+    'h1{font-size:36px;letter-spacing:-1px}h1,h3,p{margin:4px 0 10px}b,small{color:#075ac5;font-weight:600}strong{color:#943500}section{padding:16px 0;border-top:1px solid #dee5ef}article{break-inside:avoid}h3{break-after:avoid}li{margin-bottom:8px}'+
     'summary{padding:10px 0;cursor:pointer}details p{white-space:pre-line}a{color:#075ac5}h2{break-after:avoid}@media print{body{font-size:11pt;margin:0}}</style><body><b>China Atlas</b><h1>'+title+
     '</h1><p>'+p.start+' → '+days.at(-1)!.date+' · '+t('Travelers','人数')+' '+p.people+'</p><p>'+html(costLine)+'</p>'+
     '<p><strong>'+html(t(data.tip,data.tipZh))+'</strong></p><p>'+html(routeHubs(p).join(' · '))+'</p>'+sections+

@@ -6,7 +6,7 @@ import {gateKey,ticketGates} from './wayfinding';
 import {destination} from './visit';
 import {modeText,regionalDays,regionalGuide,transferMode,visitIssues,type RegionalPreferences} from './regionPlan';
 
-export type ExportSource={trip:Trip;catalog:Place[]}|{plan:RegionalPreferences;done:string[]};
+export type ExportSource={trip:Trip;catalog:Place[]}|{plan:RegionalPreferences;done:string[];times?:import('./dayTiming').DayTimes};
 type Phrase='ticket'|'place'|'local'|'hotel'|'depart'|'match';
 export type PassRow={name:string;pin:string;hint:string;review?:boolean;gate?:string};
 export type PassDay={
