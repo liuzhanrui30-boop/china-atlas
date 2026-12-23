@@ -39,8 +39,8 @@ function RouteMeasure({value,other,right}:{value:string|number;other:string|numb
   </View>;
 }
 
-function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
-  start: string; setStart: (date:string)=>void;
+function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
+  start: string; setStart: (date:string)=>void; dated:boolean;
   pair: RouteTemplate[]; catalog: Place[]; onClose: ()=>void; onSelect: SelectRoute;
 }) {
   const t = useTranslate();
@@ -74,12 +74,13 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
         <T kind="card" style={{fontSize:16,lineHeight:21}}>{item.name}</T>
         <T raw kind="small">{summaries[index]!.route.map(id=>t(cities[id].name)).join(' → ')}</T>
         <T raw kind="small" style={{color:palette.ink}}>{guideCopy(item,zh).forWhom}</T>
-        <Button style={{alignSelf:'stretch',marginTop:'auto',backgroundColor:routeColors[index===1?1:0]}} onPress={()=>onSelect(item,start,budget,people)}>
+        <Button style={{alignSelf:'stretch',marginTop:'auto',backgroundColor:routeColors[index===1?1:0]}} onPress={()=>onSelect(item,dated ? start : undefined,budget,people)}>
           {index?'Plan B':'Plan A'}
         </Button>
       </View>)}
     </View>
     <Panel style={{gap:8,paddingVertical:8}}>
+      <T raw kind="small">{zh?'路线预览设置':'Route preview settings'}</T>
       <TravelDates start={start} onChange={setStart}/>
       {!!tradeoff && <T raw kind="label" style={{textAlign:'center',padding:8,color:tradeoff.startsWith('B')?routeColors[1]:routeColors[0],backgroundColor:tradeoff.startsWith('B')?palette.tealPale:palette.tint,borderRadius:10}}>{tradeoff}</T>}
       {rows.map(([label,key])=>{
@@ -139,13 +140,13 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart}: {
   </Sheet>;
 }
 
-export type RouteBrowserState={filter:RouteFilter;pair:RouteTemplate[];start:string;regional?:boolean;area?:RegionFilter};
+export type RouteBrowserState={filter:RouteFilter;pair:RouteTemplate[];start:string;dated?:boolean;regional?:boolean;area?:RegionFilter};
 const routeCities:readonly CityId[]=cityIds.filter(id=>templates.some(route=>route.cities.includes(id)));
 
 export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialCity,compareTo,onGuide,saved,onFavorite,cache,remember}:{
   onFind:()=>void;onOpenRegion:(id:RegionId,preview?:RegionalPreferences)=>void;
   initialCity?:string; compareTo?:number; catalog:Place[]; compact:boolean; onBack:()=>void; onSelect:SelectRoute;
-  onGuide:(template:RouteTemplate,start:string)=>void;saved:string[];onFavorite:(slug:string)=>void;
+  onGuide:(template:RouteTemplate,start?:string)=>void;saved:string[];onFavorite:(slug:string)=>void;
   cache?:RouteBrowserState;remember:(state:RouteBrowserState)=>void;
 }){
   const {width}=useWindowDimensions();
@@ -158,9 +159,11 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
   const [pair,setPair]=useState<RouteTemplate[]>(()=>cache?.pair??(compareTo!==undefined&&templates[compareTo]?[templates[compareTo]!]:[]));
   const [comparing,setComparing]=useState(false);
   const [start,setStart]=useState(()=>cache?.start??templatePreferences(templates[0]!).start);
+  const [dated,setDated]=useState(!!cache?.dated);
+  const chosenDate=dated ? start : undefined;
   const [regional,browse]=useState(cache?.regional??false);
   const [area,modifyArea]=useState<RegionFilter>(()=>cache?.area??initialRegionFilter);
-  useEffect(()=>remember({filter,pair,start,regional,area}),[filter,pair,start,remember,area,regional]);
+  useEffect(()=>remember({filter,pair,start,dated,regional,area}),[filter,pair,start,dated,remember,area,regional]);
   const choices=useMemo(()=>templates.map(item=>previewRoute(item,catalog,{start})),[catalog,start]);
   const options=choices.filter(item=>matchesRoute(item,filter,saved));
   const hasFilter=days>0||!!city||lowTransfer||relaxed||!!limit||filter.saved;
@@ -230,7 +233,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
       <T raw kind="small">{zh?options.length+' 条路线':options.length+(options.length===1?' route':' routes')}</T>
       <Button icon="spark" mode="plain" onPress={onFind}>{zh?'帮我选路线':'Help me choose'}</Button>
     </View>}
-    {comparing && <Comparison {...{pair,catalog,onSelect,start,setStart}} onClose={()=>setComparing(false)}/>}
+    {comparing && <Comparison {...{pair,catalog,onSelect,start,dated}} setStart={date=>{setDated(true);setStart(date)}} onClose={()=>setComparing(false)}/>}
     {areaResults.length>0&&<Button mode="soft" icon="map" onPress={byRegion}>
       {zh?'地区路线 · '+areaResults.length+' 项匹配':areaResults.length+' matching regional '+(areaResults.length===1?'route':'routes')}
     </Button>}
@@ -246,7 +249,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
         const button=selected!==-1?'Remove from comparison':pair.length?'Compare with A':'Add to comparison';
         return <View key={template.name} {...mark('card','photo-card')} style={[styles.routeCard,{width:width>=1040?'32.3%':width>=724?'48.8%':'100%'},
             selected!==-1&&{borderColor:routeColors[selected===1?1:0]}]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={event=>{pickPhoto(event);onGuide(template,start)}}
+          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={event=>{pickPhoto(event);onGuide(template,chosenDate)}}
             style={({pressed})=>[{gap:12},pressed&&{opacity:.79}]}>
             <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:12,gap:20,overflow:'hidden',backgroundColor:palette.night}}>
               <View style={StyleSheet.absoluteFill}><Image source={routeCover(template,cover)} style={{width:'100%',height:'100%'}}/></View>
@@ -264,7 +267,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
               {path.map(id=>t(cities[id].name)).join(' → ')}
             </T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={()=>onGuide(template,start)}
+          <Pressable accessibilityRole="button" onPress={()=>onGuide(template,chosenDate)}
             style={[common.row,{marginHorizontal:16,minHeight:44,gap:4}]}>
             <View style={{flex:1,gap:2,paddingVertical:8}}>
               <T raw kind="label" style={{fontSize:15}}>{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 预估':' est.')}</T>
@@ -282,7 +285,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
               style={({pressed})=>[common.row,{gap:4,flex:1,minHeight:44},pressed&&{opacity:.68}]}>
               <Icon name={selected!==-1?'done':'plus'} size={17}/><T kind="label" style={{flexShrink:1,fontSize:15}}>{button}</T>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={()=>onSelect(template,start)}
+            <Pressable accessibilityRole="button" onPress={()=>onSelect(template,chosenDate)}
               style={({pressed})=>[{minHeight:44,justifyContent:'center'},pressed&&{opacity:.72}]}>
               <View style={[common.row,{backgroundColor:palette.tint,gap:4,borderRadius:22,paddingHorizontal:12,minHeight:36}]}>
                 <T kind="label" style={{fontSize:15}}>Plan</T><Icon name="right" size={15}/>

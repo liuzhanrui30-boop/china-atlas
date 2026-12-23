@@ -134,7 +134,8 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
         </View>
       </View>
       <Panel style={{gap:8}}>
-        <TravelDates start={input.start} onChange={start=>modify({start})}/>
+        <T raw kind="small">{zh?'路线预览设置':'Route preview settings'}</T>
+        <TravelDates start={input.start} onChange={start=>modify({start,dated:true})}/>
         <View style={common.rule}/>
         <Stepper label={zh?'可用天数':'Days available'} value={input.days} min={2} max={30} onChange={days=>modify({days})}/>
         <Stepper value={input.people} onChange={people=>modify({people})}/>

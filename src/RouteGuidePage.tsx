@@ -46,7 +46,8 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
     </View>
   </Panel>;
   const settings=<>
-    <TravelDates start={start} days={days} onChange={value=>onChange({...state,start:value})}/>
+    <T raw kind="small">{zh?'路线预览设置':'Route preview settings'}</T>
+    <TravelDates start={start} days={days} onChange={value=>onChange({...state,start:value,dated:true})}/>
     <Stepper value={people} onChange={value=>onChange({...state,people:value})}/>
     <SegmentedControl options={budgets} value={budget} onChange={value=>onChange({...state,budget:value})}/>
   </>;
@@ -69,7 +70,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travelers and budget'}
           onPress={()=>edit(true)} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.69}]}>
           <View style={{flex:1,gap:3}}>
-            <T raw kind="label">{dates} · {groupLabel(people,zh)}</T>
+            <T raw kind="label">{zh?'预览 · ':'Preview · '}{dates} · {groupLabel(people,zh)}</T>
             <T raw kind="card">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 暂估小计':' subtotal'):(zh?' 预估':' est.')}</T>
             <Converted total={estimate.total}/>
           </View>

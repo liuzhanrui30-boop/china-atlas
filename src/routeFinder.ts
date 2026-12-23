@@ -8,7 +8,7 @@ import type {Band} from './estimate';
 
 type Theme=RouteTemplate['category'];
 export type FinderInput={
-  start:string;days:number;people:number;budget:Preferences['budget'];theme:Theme;
+  start:string;dated?:boolean;days:number;people:number;budget:Preferences['budget'];theme:Theme;
   oneHotel:boolean;limit?:number;limitCurrency?:MoneyCode;
 };
 export type RouteMatch={
