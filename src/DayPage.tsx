@@ -299,6 +299,10 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
                 {row.waiter&&<Button icon="translate" mode="soft" onPress={()=>show({kind:'card',value:row.waiter!,waiter:true})}>{z?'出示给服务员':'Show to waiter'}</Button>}
               </View>}
               <Lines lines={row.ideas?.length?row.details.slice(0,-row.ideas.length):row.details}/>
+              {s?.guide && <Lines lines={[
+                {label:z?'带孩子游览':'With children',value:s.guide.children[z?1:0]},
+                {label:z?'台阶与通行':'Steps and access',value:s.guide.access[z?1:0]},
+              ]}/>}
               {row.ideas?.map((idea,i)=><View key={idea.key} style={{gap:4}}>
                 <Lines lines={[row.details[row.details.length-row.ideas!.length+i]!]}/>
                 <Button mode="soft" icon="plus" onPress={()=>change({kind:'outing',id:idea.key})}>

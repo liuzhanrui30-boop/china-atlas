@@ -22,7 +22,7 @@ export const placeSections = {
 export const regionSections = {
   Picks: ['How to split your time', 'route'], Cities: ['Cities', 'map'], Tips: ['Local tips', 'help'],
 } as const;
-export type CitySection = 'Overview' | keyof typeof citySections;
+export type CitySection = 'Overview' | keyof typeof citySections | import('./cityReading').Topic;
 export type PlaceSection = keyof typeof placeSections;
 export type RegionSection = keyof typeof regionSections;
 

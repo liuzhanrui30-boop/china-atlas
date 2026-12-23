@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import {useEffect, useState} from 'react';
+import {hasReading, loadCityReading, topicKeys, topics, type CityReading} from './cityReading';
+import {CityReadingSheet} from './CityReadingSheet';
 import { Image, Pressable, View } from 'react-native';
 import { cities, sources, type CityId, type Place } from './catalog';
 import { cityPhotos } from './cityPhotos';
@@ -40,6 +42,17 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
   const language = useLanguage();
   const places = catalog.filter(place => place.city === city?.id);
   const zh = language === 'zh';
+  const [reading,setReading] = useState<CityReading>();
+  const [failed,setFailed] = useState(false);
+  const id = city?.id;
+  // CityPage is keyed by destination. Ignore late chunks after navigating away.
+  useEffect(() => {
+    if (!hasReading(id)) return;
+    let active = true;
+    void loadCityReading(id).then(value => { if (active) setReading(value); }, () => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [id]);
+  const topic = topicKeys.find(key => key === section);
   const areas = neighbourhoods(places);
   const regional = !city && region && isRegionId(region.id) ? regionalGuide(region.id).data : undefined;
   const summary = city?.summary ?? browseCities[name] ?? region?.description ?? name;
@@ -58,7 +71,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
         <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favorite' : 'Save favorite'} onPress={onFavorite} />
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare} />}
       </>} />
-    <T raw style={{paddingHorizontal: spacing.hair}}>{intro}</T>
+    <T raw style={{paddingHorizontal: spacing.hair}}>{reading?.intro[zh ? 1 : 0] ?? intro}</T>
     {region?.id === 'xz' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
     {city ? <KeyFactsBar facts={[
       { icon: 'calendar', label: 'Best season', value: city.bestSeason ?? region?.bestSeason ?? 'Check locally' },
@@ -70,10 +83,22 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
       {icon: 'map', label: zh ? '地区' : 'Region', value: region.name},
     ]}/>}
     {!city && region && <Button icon="calendar" style={{alignSelf: 'stretch'}} onPress={() => onPlanRegion(region.id)}>Plan a trip here</Button>}
-    <GroupedList>
+    {hasReading(id) && !failed ? <>
+      <GroupedList>
+        <ListRow title="Top sights" icon="landmark" onPress={() => onSection('Places')}/>
+        {topicKeys.map(key => <ListRow key={key} title={topics[key][0][zh ? 1 : 0]}
+          icon={topics[key][1]} onPress={() => onSection(key)}/>)}
+      </GroupedList>
+      <View style={common.wrap}>
+        <Button mode="plain" icon="bed" onPress={() => onSection('Stay')}>Where to stay</Button>
+        <Button mode="plain" icon="photo" onPress={() => onJournal(name)}>Photos</Button>
+      </View>
+    </> : <GroupedList>
       {rows.map(({key, title, icon}) =>
         <ListRow key={key} title={title} icon={icon} onPress={() => key === 'Photos' && city ? onJournal(name) : onSection(key)}/>)}
-    </GroupedList>
+    </GroupedList>}
+    {topic && hasReading(id) && <CityReadingSheet topic={topic} guide={reading} failed={failed}
+      name={name} city={id} trip={trip} close={onBack} onSection={onSection}/>}
   </View>;
   return <View style={common.stack}>
     <GuideHeading name={name} title={citySections[selected][0]} onBack={onBack}/>
