@@ -11,6 +11,12 @@ sources.push({name: 'App.tsx', text: readFileSync('App.tsx', 'utf8')});
 const drawings = ['AtlasSky.tsx', 'SpendingArt.tsx', 'TravelArt.tsx'];
 const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length;
 
+test('floating bars and panels use opaque fills in both appearances', () => {
+  for (const name of ['glassSolid', 'bar', 'glass'] as const) {
+    for (const color of tokens[name]) assert.match(color, /^#[0-9a-f]{6}$/i, name + ' must fully cover scrolling content');
+  }
+});
+
 test('styles take every colour from the shared tokens', () => {
   const found: string[] = [];
   for (const {name, text} of sources) {

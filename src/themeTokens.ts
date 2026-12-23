@@ -19,9 +19,9 @@ export const tokens = {
   chart1: ['#0967D9', '#4C97FF'], chart2: ['#E68131', '#F2985A'], chart3: ['#038E88', '#3DBDB6'], chart4: ['#7354CF', '#A48BF5'],
   chart5: ['#BC7624', '#DDA04F'], chart6: ['#C44073', '#EC7DA7'], chart7: ['#7D8C9F', '#94A3B7'],
   scrim: ['rgba(10, 20, 36, .42)', 'rgba(0, 0, 0, .62)'],
-  // Bars and search use dense fills so the content behind them can move independently.
-  bar: ['rgba(251, 252, 254, .93)', 'rgba(16, 20, 27, .93)'],
-  glass: ['rgba(255, 255, 255, .76)', 'rgba(20, 24, 31, .74)'], glassSolid: ['rgba(255, 255, 255, .96)', 'rgba(26, 31, 39, .97)'],
+  // Floating bars, search, map controls and the desktop panel cover moving content.
+  bar: ['#FBFCFE', '#10141B'],
+  glass: ['#FFFFFF', '#14181F'], glassSolid: ['#FFFFFF', '#1A1F27'],
   glassLine: ['rgba(255, 255, 255, .8)', 'rgba(255, 255, 255, .13)'], hairline: ['rgba(16, 32, 60, .13)', 'rgba(255, 255, 255, .12)'],
   shadeNear: ['rgba(16, 33, 55, .04)', 'rgba(0, 0, 0, .4)'], shadeFar: ['rgba(16, 33, 55, .08)', 'rgba(0, 0, 0, .34)'],
   shadeLift: ['rgba(12, 34, 66, .2)', 'rgba(0, 0, 0, .55)'], toast: ['#1B2536', '#3E485A'],
