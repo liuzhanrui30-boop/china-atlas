@@ -45,6 +45,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const lang=useLanguage(),zh=lang==='zh';
   const {width}=useWindowDimensions(),wide=width>=900;
   const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
+  const tabBody=useRef<ComponentRef<typeof View>>(null);
   const layout=useRef({row:0,body:0});
   const switching=useRef(false);
   const [saved,setSaved]=useState(()=>readRegionPlans()[id]);
@@ -102,7 +103,15 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const props={plan,onShow,onCopy,openUrl,addresses:same?saved?.addresses:undefined};
   const dismissSheet=()=>open(undefined);
   function revealTabs(){
-    scroll.current?.scrollTo({y:Math.max(0,layout.current.row+layout.current.body-(compact?insets.top+barHeight:desktopHeight)-12),animated:false});
+    let y=layout.current.row+layout.current.body;
+    if(Platform.OS==='web'&&scroll.current&&tabBody.current instanceof HTMLElement){
+      // Switching out of the saved overview moves the tabs without necessarily
+      // resizing them. ResizeObserver alone can leave the previous offset here.
+      const viewport:unknown=scroll.current.getScrollableNode();
+      if(viewport instanceof HTMLElement)
+        y=viewport.scrollTop+tabBody.current.getBoundingClientRect().top-viewport.getBoundingClientRect().top;
+    }
+    scroll.current?.scrollTo({y:Math.max(0,y-(compact?insets.top+barHeight:desktopHeight)-12),animated:false});
   }
   useEffect(()=>{
     if(!switching.current&&tab==='Days')return;
@@ -241,7 +250,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
           {notices}
           {wide && !overview && <Panel><RegionCost plan={plan}/></Panel>}
         </View>
-        <View onLayout={e=>{layout.current.body=e.nativeEvent.layout.y}} style={[wide&&{flex:1,minWidth:0},{gap:12}]}>
+        <View ref={tabBody} onLayout={e=>{layout.current.body=e.nativeEvent.layout.y}} style={[wide&&{flex:1,minWidth:0},{gap:12}]}>
           {!overview && <SegmentedControl options={tabs} value={tab} onChange={value=>{if(value==='Stays')focusHotel(undefined);switchTo(value)}}/>}
           {controls}
           {tab==='Days'&&<>

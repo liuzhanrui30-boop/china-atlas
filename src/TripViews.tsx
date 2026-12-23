@@ -306,7 +306,7 @@ export function TripViews({ initialOptions,initialDay,reservations,spending,onSe
           const alert = closed ? (zh ? '请核对开放日期' : 'Check opening days') :
             item.rail ? translate('Check the station on your ticket') : undefined;
           return <View key={item.date} {...mark('reveal')} style={{gap:8}}>
-            <Pressable accessibilityRole="button" accessibilityState={{expanded:open}}
+            <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} aria-expanded={open}
               onPress={()=>setExpanded(open?-1:position)}
               style={({pressed})=>[common.row,depth.card,{backgroundColor:pressed?palette.infoPale:palette.paper,borderRadius:22,padding:12,
                 gap:12,borderColor:today?palette.accentLine:'transparent',borderWidth:1}]}>
