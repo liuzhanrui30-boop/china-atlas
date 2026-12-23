@@ -1,203 +1,154 @@
-import {Rolling} from './ui';
-import { useMemo, useRef, useState } from 'react';
-import { ToolGlyph } from './TravelArt';
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { cityPhotos } from './cityPhotos';
-import { easierOrder } from './routeOptions';
-import { TravelDates } from './TravelDates';
-import { cities, type CityId, type Place } from './catalog';
-import { budgets, buildTrip, chinaDate, interests, maxCities, minimumTripDays, nextDate, paces, preferencesError, resolvePins, setCities, tripRoute, withDuration, type Preferences } from './planner';
-import { useLanguage, useTranslate } from './language';
-import { Button, Callout, Chip, common, GroupedList, Icon, IconButton, ListRow, palette, Panel, PhotoShade, Sheet, T, type IconName } from './ui';
-import { CityChoices } from './CityChoices';
-import { holidayWarnings } from './holidays';
-import { StayEditor } from './StayEditor';
-import { CostSummary } from './CostSummary';
-import { estimateTrip,rangeCny } from './estimate';
-import { SightArt } from './SightArt';
+import {useLayoutEffect, useMemo, useRef, useState, type RefObject} from 'react';
+import {Image, Platform, StyleSheet, View} from 'react-native';
+import {cities, type Place} from './catalog';
+import {cityPhotos} from './cityPhotos';
+import {useLanguage,useTranslate} from './language';
+import {advance, backStep, begin, canAdvance, chooseCities, editLine, preferences, questions, remember,
+  resume, scope, type Answers, type Entry, type Flow} from './planFlow';
+import {chinaDate, preferencesError, resolvePins, tripRoute, type Preferences, type Trip} from './planner';
+import {CityQuiz, PlanCities} from './PlanCities';
+import {PlanDates} from './PlanDates';
+import {DayChoices, Logistics, MustSee, Travellers} from './PlanOptions';
+import {PlanReview, PricePreview} from './PlanReview';
+import {Button, common, IconButton, palette, radius, size, T} from './ui';
 
-export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, favorites }: {
-  onBack:()=>void; initial: Preferences; edit: boolean; onBuild: (preferences: Preferences, mustSee: string[]) => void;
-  catalog: Place[]; initialPins: string[]; favorites: string[];
-}) {
-  const [pins, setPins] = useState(initialPins);
-  const [sheet, open] = useState<'cities'|'personal'|'pins'|'nights'|'warnings'|'order'>();
-  const [focus, setFocus] = useState<CityId>();
-  const zh = useLanguage()==='zh';
-  const {width,height} = useWindowDimensions();
-  const small = width<360 || height<710;
-  const close = ()=>open(undefined);
+type Props = {
+  entry:Entry; saved?:Trip; catalog:Place[]; favorites:string[]; toTop:()=>void;
+  onBack:()=>void; backRef:RefObject<(()=>void)|undefined>;
+  onBuild:(p:Preferences,pins:string[])=>boolean|undefined;
+};
+const headings = [
+  ['Where do you want to go?','想去哪里？'],
+  ['When are you going?','什么时候出发？'],
+  ['Who is travelling?','谁一起旅行？'],
+  ['How do you like to travel?','想怎样安排每天的行程？'],
+  ['Where will you stay and how will you travel?','住宿与交通怎么安排？'],
+  ['What do you want to see?','有哪些必去景点？'],
+  ['Review your trip','确认行程'],
+] as const;
 
-  const [form,updateForm]=useState(initial);
-  // Keep one anchor throughout a sequence of date edits, so +/- is reversible.
-  const anchor=useRef(initial);
-  const setForm=(next:Preferences)=>{
-    if(next.allocation!==form.allocation||tripRoute(next).join()!==tripRoute(form).join())anchor.current=next;
-    updateForm(next);
+export function Planner({entry,saved,catalog,favorites,onBack,backRef,toTop,onBuild}:Props) {
+  const zh=useLanguage()==='zh', t=useTranslate(), today=chinaDate();
+  const editing=!!saved;
+  const [pending,offer]=useState(()=>resume(entry));
+  const key=useRef(scope(entry));
+  const [flow,setFlow]=useState(()=>begin(entry,saved));
+  const [failed,warn]=useState(false);
+  const {answers:a,step,quiz,beforeEdit}=flow;
+  const route=!!flow.routeId, review=step===7;
+  const form=useMemo(()=>preferences(a,today),[a,today]);
+  const fit=useMemo(()=>review && form ? resolvePins(form,a.pins,catalog) : {missing:[]},[review,form,a.pins,catalog]);
+  const persist=(value?:Flow)=>{
+    if(editing)return;
+    try {remember(key.current,value);warn(false)} catch {warn(true)}
   };
-  const resize=(days:number)=>updateForm({...form,days,allocation:withDuration(anchor.current,days).allocation});
-  const t = useTranslate();
-  const error = preferencesError(form);
-  const today = chinaDate();
-  const past = form.start < today;
-  const people=form.people??1;
-  const pinConflict = pins.some(id => !catalog.some(place => place.id === id && form.cities.includes(place.city)));
-  const {missing,suggestion,move}=useMemo(()=>resolvePins(form,pinConflict?[]:pins,catalog),[form,pinConflict,pins,catalog]);
-  const busy = past?[]:holidayWarnings(form.start,nextDate(form.start,form.days-1),zh);
-  const canBuild = !error && !pinConflict && !missing.length && (!past || edit);
-  const route = tripRoute(form).map(city => t(cities[city].name)).join(' → ');
-  const roundTrip = form.arrival === form.departure;
-  const minimum = minimumTripDays(form);
-  const suggestionOrder = useMemo(()=>easierOrder(form),[form]);
-  const firstCity = focus && form.cities.includes(focus)?focus:form.arrival;
-  const byName = (id:string)=>t(catalog.find(place=>place.id===id)?.name??id);
-  const pinned = pins.length ? (zh ? '已选 '+pins.length+' 处' : pins.length+' selected') : '';
-  const draft=!error?buildTrip(form,catalog,pins):undefined;
-  const ready=canBuild?draft:undefined;
-  const estimate=ready?estimateTrip(ready,catalog):undefined;
-  const stops = ready?.days.flatMap(day=>day.stops)??[];
-  const legs=ready?.days.filter(day=>day.rail).length??0;
-  const togglePin = (id:string)=>setPins(items=>items.includes(id)?items.filter(k=>k!==id):[...items,id]);
-  const buttons = (label:string, icon:IconName, text:string, action:()=>void)=>
-    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={action}
-      style={({pressed})=>[common.row,{minHeight:56,paddingVertical:8},pressed && {opacity:.65}]}>
-      <ToolGlyph icon={icon} size={34}/>
-      <View style={{flex:1,gap:3}}>
-        <T kind="card">{label}</T>
-        {!!text && <T raw kind="small">{text}</T>}
-      </View>
-      <Icon name="chevron" size={17} color={palette.muted}/>
-    </Pressable>;
-  const toggleCity = (city: CityId) => {
-    const selected = form.cities.includes(city) ? form.cities.filter(id => id !== city) : [...form.cities, city];
-    if (selected.length) setForm(setCities(form, selected));
+  const go=(next:Flow)=>{
+    setFlow(next);
+    persist(next);
   };
-  const chooseEnd = (city: CityId, arrival: boolean) => {
-    if(!arrival)setForm({...form,allocation:undefined,departure:city});
-    else setForm({...form,allocation:undefined,arrival:city,departure:form.arrival===form.departure?city:form.departure});
+  const change=(answers:Answers)=>go({...flow,answers});
+  const previous=pending ? undefined : backStep(flow,editing);
+  const back=()=>previous ? go(previous) : onBack();
+  const position=pending ? 'resume' : quiz ? 'quiz-'+quiz.question : 'step-'+step;
+  useLayoutEffect(()=>{toTop()},[position]);
+  useLayoutEffect(()=>{
+    backRef.current=back;
+    return ()=>{backRef.current=undefined};
+  });
+  // One same-URL history entry handles browser Back throughout the questions.
+  // Answers never enter browser history. The regular router owns exits and tab changes.
+  useLayoutEffect(()=>{
+    if (Platform.OS!=='web' || typeof window==='undefined') return;
+    const url=location.href;
+    if (previous && !history.state?.planStep) {
+      history.replaceState({...history.state,planBase:true},'');
+      history.pushState({...history.state,planStep:true},'');
+    }
+    if (!previous && !pending && history.state?.planStep) history.back();
+    const pop=(event:PopStateEvent)=>{
+      if (location.href!==url || !event.state?.planBase || event.state.planStep) return;
+      event.stopImmediatePropagation();
+      if (previous) go(previous);
+      else if (pending) onBack();
+    };
+    window.addEventListener('popstate',pop,true);
+    return ()=>window.removeEventListener('popstate',pop,true);
+  });
+
+  const title=pending ? zh?'继续上次的规划？':'Finish your plan?' : quiz ?
+    questions[quiz.question as 0|1|2]?.[0][zh?1:0] ?? (zh?'想去哪些城市？':'Which cities sound good?') :
+    headings[step-1]![zh?1:0];
+  const total=quiz?3:route?2:6;
+  const current=quiz?Math.min(quiz.question+1,3):route?step-1:step;
+  const progress=zh?'第 '+current+' 步，共 '+total+' 步':current+' of '+total;
+  const ready=canAdvance(flow,today,editing) && !fit.missing.length;
+  const finish=(value:Answers)=>{
+    const p=preferences(value,today);
+    if (!p || preferencesError(p) || !editing && p.start<today) return;
+    if (onBuild(p,value.pins)) persist();
   };
-  return <View style={{gap:small?8:12}}>
-    <View style={[common.row,{marginBottom:2}]}>
-      <IconButton round name="back" label="Back" onPress={onBack}/>
-      <T kind="title" style={{fontSize:width<370?22:28,lineHeight:34,flex:1}}>{edit?'Adjust your trip':'Plan your trip'}</T>
+  const submit=(skip=false)=>{
+    const next=advance(flow,skip);
+    if (review || route && step===3 && !skip && !beforeEdit) finish(next.answers);
+    else go(next);
+  };
+  const action=review ? editing ? t('Rebuild itinerary') : zh?'创建行程':'Create my trip' :
+    beforeEdit ? zh?'完成':'Done' : route && step===3 ? zh?'创建行程':'Create my trip' :
+    step===6 ? zh?'查看行程摘要':'Review trip' : zh?'下一步':'Next';
+  const main={answers:a,change};
+  return <View style={s.page} testID={'plan-'+position}>
+    <View style={[common.row,{justifyContent:'space-between'}]}>
+      <IconButton name="back" label="Back" onPress={back}/>
+      {!pending && !review && <View style={{flex:1,gap:6}}>
+        <T raw kind="label">{progress}</T>
+        <View style={{flexDirection:'row',gap:4}}>
+          {Array.from({length:total},(_,i)=><View key={i} style={[s.progress,{backgroundColor:i<current?palette.accent:palette.track}]}/>)}
+        </View>
+      </View>}
+      {!pending && step>=3 && !review && <Button mode="plain" onPress={()=>submit(true)}>{zh?'跳过':'Skip'}</Button>}
     </View>
-    <Panel style={{padding:0,overflow:'hidden',gap:0}}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('Edit cities')} onPress={()=>open('cities')}
-        style={({pressed})=>[{minHeight:width>650?184:small?95:127,justifyContent:'flex-end',padding:small?12:16,gap:small?8:16,backgroundColor:palette.night},pressed&&{opacity:.85}]}>
-        <Image source={cityPhotos[form.arrival]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
-        <PhotoShade strong id="planner"/>
-        <View style={{alignSelf:'flex-start',backgroundColor:palette.paper,borderRadius:22,paddingVertical:8,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:8}}>
-          <Icon name="map" size={16}/><T kind="label">Edit cities</T>
+    <View accessibilityLiveRegion="polite">
+      <T raw kind="title" style={{fontSize:size.large,lineHeight:34}}>{title}</T>
+    </View>
+    {failed && <T raw style={{color:palette.warning}}>{zh?'无法在本机保存进度。':'Couldn’t save your progress on this device.'}</T>}
+    {pending ? <>
+      <T raw>{zh?'本机上有一份未完成的规划。':'There’s an unfinished plan on this device.'}</T>
+      <Button style={s.main} onPress={()=>{key.current=pending.key;go(pending.flow);offer(undefined)}}>
+        {zh?'继续规划':'Continue your plan'}
+      </Button>
+      <Button style={{alignSelf:'center'}} mode="plain" onPress={()=>{
+        key.current=pending.key;persist();key.current=scope(entry);setFlow(begin(entry));offer(undefined);
+      }}>{zh?'重新开始':'Start again'}</Button>
+    </> : quiz ? <CityQuiz quiz={quiz} change={next=>go({...flow,quiz:next})}
+      pick={ids=>go({...flow,quiz:undefined,answers:chooseCities(a,ids,catalog)})}/> : <>
+      {route && <View style={common.row}>
+        <Image accessible={false} source={cityPhotos[a.cities[0]!]} style={{width:64,height:64,borderRadius:radius.image}}/>
+        <View style={{flex:1,gap:2}}>
+          <T raw kind="card">{(form?tripRoute(form):a.cities).map(id=>t(cities[id].name)).join(' → ')}</T>
+          <T raw kind="small">{a.days}{zh?' 天 · 创建路线副本':' days · A copy of this route'}</T>
         </View>
-        <T raw kind="heading" style={{color:palette.onPhoto,letterSpacing:-.38,fontSize:width<440?20:28,lineHeight:width<440?26:34}}>{route}</T>
-      </Pressable>
-      <View style={{paddingHorizontal:small?12:16,paddingVertical:small?4:8,gap:small?1:8}}>
-        <TravelDates start={form.start} days={form.days} past={edit} onChange={start=>setForm({...form,start})}
-          onDays={days=>resize(days)}/>
-        <View style={common.rule}/>
-        <View style={[common.row,{justifyContent:'space-between',minHeight:49}]}>
-          <Rolling value={form.days}><T kind="card">{form.days} {form.days===1?'day':'days'}</T></Rolling>
-          <View style={common.row}>
-            <IconButton name="minus" label="One day shorter" disabled={form.days<=1}
-              onPress={()=>resize(form.days-1)} round/>
-            <IconButton name="plus" label="One day longer" disabled={form.days>=30}
-              onPress={()=>resize(form.days+1)} round/>
-          </View>
-        </View>
-      </View>
-    </Panel>
-    {busy.length > 0 && <GroupedList><ListRow icon="calendar" title={busy[0]!.title} onPress={() => open('warnings')}/></GroupedList>}
-    {sheet === 'warnings' && <Sheet title={zh ? '出行日期提示' : 'Travel dates'} onClose={close}>
-      {busy.map(({title, detail}) => <Callout key={title} title={title} tone="warning">{detail}</Callout>)}
-    </Sheet>}
-    {!!error && <T style={{color:palette.warning}}>{error}</T>}
-    {past && <T style={{color:palette.warning}}>{edit?'This trip starts in the past.':'Choose today or a future arrival date.'}</T>}
-    {form.days<minimum && <Button mode="soft" onPress={()=>resize(minimum)}>{zh?'调整为 '+minimum+' 天':'Allow '+minimum+' days'}</Button>}
-    {suggestionOrder && sheet === 'order' && <Sheet title={suggestionOrder.fewerLong?'Fewer long connections':'A smoother city order'} onClose={close}>
-      <T raw>{suggestionOrder.route.map(id=>t(cities[id].name)).join(' → ')}</T>
-      <T kind="small">Based on estimated connections. Check actual services first.</T>
-      <Button mode="soft" onPress={()=>{setForm({...form,allocation:undefined,cities:suggestionOrder.cities});close()}}>Use this order</Button>
-    </Sheet>}
-    <Panel style={{paddingVertical:4,gap:1}}>
-      {suggestionOrder && buttons(suggestionOrder.fewerLong?'Fewer long connections':'A smoother city order', 'route', '', () => open('order'))}
-      {draft&&form.cities.length>1&&<>
-        {buttons('Nights by city','bed',zh ? (form.days - 1) + ' 晚' : (form.days - 1) + (form.days === 2 ? ' night' : ' nights'),()=>open('nights'))}
-        <View style={common.rule}/>
+      </View>}
+      {step===1 && <PlanCities {...main} catalog={catalog} place={entry.place} help={()=>go({...flow,quiz:{question:0,choices:[]}})}/>}
+      {step===2 && <PlanDates {...main} {...{editing,today,route}}/>}
+      {step===3 && <Travellers {...main}/>}
+      {step===4 && <>
+        <DayChoices {...main}/>
+        {!!a.excluded?.length && <View style={common.wrap}>{catalog.filter(p=>a.excluded!.includes(p.id)).map(place=>
+          <Button key={place.id} mode="soft" onPress={()=>change({...a,excluded:a.excluded?.filter(id=>id!==place.id)})}>
+            {t(place.name)+' ×'}
+          </Button>)}</View>}
       </>}
-      {buttons('Make it yours','filters',[people+(zh?' 人':people===1?' traveler':' travelers'),form.budget].map(t).join(' · '),()=>open('personal'))}
-      <View style={common.rule}/>
-      {buttons('Must-see','heart',pinned,()=>open('pins'))}
-    </Panel>
-    {pinConflict && <T kind="small" style={{ color: palette.warning }}>Add the city back or deselect its must-see sights.</T>}
-    {!!missing.length && <View accessibilityLiveRegion="polite" style={common.stack}>
-      <T kind="small" style={{ color: palette.warning }}>Could not fit: {catalog.filter(place => missing.includes(place.id)).map(place => t(place.name)).join(', ')}. Check dates, city and pace or deselect a stop.</T>
-      {move&&<Button mode="soft" icon="switch" onPress={()=>setForm(move.plan)}>
-        {zh?'保持日期不变 · 从'+cities[move.from].chinese+'移一晚到'+cities[move.to].chinese:
-          'Move one night from '+cities[move.from].name+' to '+cities[move.to].name}
-      </Button>}
-      {!!suggestion && <Button mode="soft" icon="calendar" onPress={() => setForm(withDuration(form,suggestion))}>{'Allow ' + suggestion + ' days'}</Button>}
-    </View>}
-    {estimate&&<Pressable accessibilityRole="button" accessibilityHint={zh?'查看行程预算':'Preview trip costs'}
-      style={[common.wrap,{minHeight:48,justifyContent:'space-between',paddingHorizontal:4}]} onPress={()=>open('personal')}>
-      <T raw kind="small">{zh?stops.length+' 处景点 · '+legs+' 次换城':
-        stops.length+(stops.length===1?' sight':' sights')+' · '+legs+(legs===1?' intercity leg':' intercity legs')}</T>
-      <View style={[common.row,{gap:4}]}><Icon name="wallet" size={16}/>
-        <T raw kind="label">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 全程':' total')}</T>
-        <Icon name="chevron" size={15}/></View>
-    </Pressable>}
-    <Button style={{alignSelf:'stretch',minHeight:50,borderRadius:22}} icon="calendar" disabled={!canBuild} onPress={()=>onBuild(form,pins)}>
-      {edit?'Rebuild itinerary':'Build my itinerary'}
-    </Button>
-    <T kind="small" style={{textAlign:'center'}}>Editable plan · No bookings or payments</T>
-    {sheet==='nights'&&draft&&<StayEditor {...{form,catalog,pins}} change={setForm} onClose={close}/>}
-    {sheet==='cities' && <Sheet onClose={close} title="Edit cities" detail="Choose up to 6 cities.">
-      <T raw kind="card">{route}</T>
-      {form.cities.length > 1 && <>
-        <T kind="label">Arrive in</T><View style={common.wrap}>{form.cities.map(id => <Chip key={id} label={cities[id].name} selected={form.arrival === id} onPress={() => chooseEnd(id, true)} />)}</View>
-        <T kind="label">Depart from</T><View style={common.wrap}>{form.cities.map(id => <Chip key={id} label={cities[id].name} selected={form.departure === id} onPress={() => chooseEnd(id, false)} />)}</View>
-        <View style={common.wrap}><Chip label="Round trip" selected={roundTrip} onPress={() => chooseEnd(roundTrip ? form.cities.filter(id => id !== form.arrival).at(-1)! : form.arrival, false)} /></View>
-        <View style={common.rule}/>
-      </>}
-      <CityChoices isSelected={id=>form.cities.includes(id)} onToggle={toggleCity}
-        isDisabled={id=>form.cities.includes(id)?form.cities.length===1:form.cities.length>=maxCities}/>
-      <Button style={{alignSelf:'stretch'}} onPress={close}>Done</Button>
-    </Sheet>}
-    {sheet==='personal' && <Sheet onClose={close} title="Make it yours">
-      <View style={common.row}>
-        <T kind="card" style={{flex:1}}>Travelers</T>
-        <IconButton round name="minus" label="One fewer traveler" disabled={people<=1} onPress={()=>setForm({...form,people:people-1})}/>
-        <T raw kind="card">{people}</T>
-        <IconButton round name="plus" label="One more traveler" disabled={people>=20} onPress={()=>setForm({...form,people:people+1})}/>
-      </View>
-      <T kind="label">Pace</T><View style={common.wrap}>{paces.map(pace => <Chip key={pace} label={pace} selected={form.pace === pace} onPress={() => setForm({ ...form, pace })} />)}</View>
-      <T kind="label">Budget</T><View style={common.wrap}>{budgets.map(budget => <Chip key={budget} label={budget} selected={form.budget === budget} onPress={() => setForm({ ...form, budget })} />)}</View>
-
-      <T kind="label">Interests</T><View style={common.wrap}>{interests.map(interest => <Chip key={interest} label={interest} selected={form.interests.includes(interest)}
-        onPress={() => setForm({ ...form, interests: form.interests.includes(interest) ? form.interests.filter(item => item !== interest) : [...form.interests, interest] })} />)}</View>
-
-      {estimate&&<CostSummary expanded estimate={estimate}/>}
-      {!!form.excluded?.length && <>
-        <T kind="label">Skipped by request</T>
-        <View style={common.wrap}>{catalog.filter(place=>form.excluded?.includes(place.id)).map(place=>
-          <Button key={place.id} mode="soft" onPress={()=>setForm({...form,excluded:form.excluded?.filter(id=>id!==place.id)})}>{t(place.name)+' ×'}</Button>)}</View>
-      </>}
-      <Button style={{alignSelf:'stretch'}} onPress={close}>Done</Button>
-    </Sheet>}
-    {sheet==='pins' && <Sheet onClose={close} title="Must-see" detail="Tap a sight to include it. Tap again to remove it.">
-      {form.cities.length>1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={common.row}>
-        {form.cities.map(id=><Chip key={id} selected={firstCity===id} label={cities[id].name} onPress={()=>setFocus(id)}/>)}
-      </ScrollView>}
-      {!!pins.length && <View style={common.wrap}>{pins.map(id=>
-        <Button key={id} mode="soft" onPress={()=>togglePin(id)}>{byName(id)+' ×'}</Button>)}</View>}
-      <GroupedList>{catalog.filter(place=>place.city===firstCity && !form.excluded?.includes(place.id))
-        .sort((a,b)=>Number(favorites.includes(b.id))-Number(favorites.includes(a.id))).map(place=>
-        <ListRow title={place.id==='palace' && !zh?'Forbidden City · Palace Museum':place.name} key={place.id} leading={<SightArt place={place}/>}
-          subtitle={(favorites.includes(place.id)?'♥ · ':'')+place.minutes+(zh?' 分钟':' min')+(place.reservation?' · '+t('Reserve'):'')}
-          onPress={()=>togglePin(place.id)}
-          trailing={<Icon name={pins.includes(place.id)?'done':'plus'} color={pins.includes(place.id)?palette.accent:palette.muted}/>}/>
-      )}</GroupedList>
-      {missing.length>0 && <T kind="small" style={{color:palette.warning}}>Could not fit: {missing.map(byName).join(', ')}</T>}
-      <Button style={{alignSelf:'stretch'}} onPress={close}>Done</Button>
-    </Sheet>}
+      {step===5 && <Logistics {...main}/>}
+      {step===6 && form && <MustSee {...main} {...{form,catalog,favorites}}/>}
+      {review && form && <PlanReview {...main} {...{form,catalog,today,editing,fit,route}} pins={a.pins} edit={line=>go(editLine(flow,line))}/>}
+      {route && step===3 && form && !preferencesError(form) && <PricePreview {...{form,catalog}} pins={a.pins}/>}
+      <Button style={s.main} disabled={!ready} onPress={()=>submit()}>{action}</Button>
+    </>}
   </View>;
 }
+
+const s=StyleSheet.create({
+  page:{gap:16,maxWidth:640,width:'100%',alignSelf:'center'},
+  progress:{flex:1,height:4,borderRadius:radius.round},
+  main:{alignSelf:'stretch',minHeight:52},
+});

@@ -3,9 +3,10 @@ import { Text, BackHandler, Linking, Platform, Pressable, ScrollView, StyleSheet
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
+import type { Entry as PlanEntry } from './src/planFlow';
 import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
-import { addCustomItemToDay, addStopToDay, buildTrip, defaultPreferences, moveStop, removeCustomItemFromDay, templatePreferences, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
+import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
 import { infoLink, supportURL } from './src/endpoints';
 import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
@@ -19,7 +20,7 @@ import { applyContent, bundledVersion, contentUrl, type ContentPackage } from '.
 import { LanguageContext, toChinese,type Language } from './src/language';
 import type {SpendingContext,SpendBook} from './src/spending';
 import {regionEstimate} from './src/regionBudget';
-import {estimateTrip,partyBreakdown} from './src/estimate';
+import {estimateTrip} from './src/estimate';
 import type { KnowGroup, KnowId } from './src/knowHowIndex';
 import { topicGuide } from './src/topicGuide';
 import { cityCurrency } from './src/catalogTypes';
@@ -105,7 +106,7 @@ type Detail = {
   directory?: boolean; tool?: ToolId;
   options?: boolean; tripView?: TripTab; tripId?: string;
 };
-type Screen = Detail & { route: AppRoute; journey?:{options?:boolean;tab?:RegionTab;today?:boolean;date?:string;stop?:number;preview?:RegionalPreferences;shared?:boolean}; offset?:number; restoreSearch?:boolean; regionPick?:number; compareTo?:number; depth: number; plan?: { preferences: Preferences; tripId?: string; pins?: string[] } };
+type Screen = Detail & { route: AppRoute; journey?:{options?:boolean;tab?:RegionTab;today?:boolean;date?:string;stop?:number;preview?:RegionalPreferences;shared?:boolean}; offset?:number; restoreSearch?:boolean; regionPick?:number; compareTo?:number; depth: number; plan?: PlanEntry };
 const browser = Platform.OS === 'web' && typeof window !== 'undefined';
 const base = process.env.EXPO_PUBLIC_PAGES_BASE ?? '';
 function screenFromLocation(): Screen {
@@ -176,6 +177,7 @@ function Atlas() {
   }, []);
   const [screen, setScreen] = useState<Screen>(() => browser ? screenFromLocation() : { route: { name: 'discover' }, depth: 0 });
   const stack = useRef<Screen[]>([]);
+  const plannerBack = useRef<(() => void) | undefined>(undefined);
   const route = screen.route;
   const page = route.name;
   // Memory only. Returning from a guide should not lose unsaved edits, and
@@ -333,20 +335,18 @@ function Atlas() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (plannerBack.current) { plannerBack.current(); return true; }
       if (!screen.depth) return false;
       back();
       return true;
     });
     return () => subscription.remove();
   });
-  function start(days = 7, selected?: CityId[]) {
-    startPlan(defaultPreferences(days, selected));
-  }
-  function startPlan(preferences: Preferences) {
-    goto({ name: 'plan' }, { preferences });
+  function start(entry: PlanEntry = {}) {
+    goto({name:'plan'},entry);
   }
   function edit() {
-    if (activeTrip) goto({ name: 'plan' }, { preferences: activeTrip.trip.preferences, tripId: activeTrip.id });
+    if (activeTrip) start({tripId:activeTrip.id});
   }
   function updateTrips(next: TripsStore, notice = '', requireSave=false) {
     const pending = { ...next, damaged: trips.damaged || next.damaged };
@@ -391,9 +391,15 @@ function Atlas() {
   }
   function openItinerary(next: Trip, replaceId?: string) {
     const saved=saveTrip(trips,next,replaceId);
+    if (route.name==='plan' && !updateTrips(saved,'',true)) {
+      setMessage(language==='zh'?'未能保存，请检查存储空间并重试。':'Couldn’t save. Check device storage and try again.');
+      return false;
+    }
     chooseTrip('city/'+saved.activeId);
     showTrip(saved.activeId, 'itinerary', route.name === 'plan');
-    updateTrips(saved,'Itinerary saved on this device.');
+    if (route.name!=='plan') updateTrips(saved,'Itinerary saved on this device.');
+    else setMessage('Itinerary saved on this device.');
+    return true;
   }
   function generate(preferences: Preferences, pins: string[]) {
     const next = buildTrip(preferences, catalog, pins);
@@ -407,7 +413,7 @@ function Atlas() {
     const previous = edited?.trip;
     if (previous) {
       if(previous.costs){
-        const {children,seniors}=partyBreakdown(preferences.people??1,previous.costs);
+        const children=preferences.childAges?.length ?? 0, seniors=preferences.seniors ?? 0;
         next.costs={...previous.costs,children,seniors};
       }
       if(previous.visited)next.visited=previous.visited.filter(id=>next.days.some(day=>day.stops.includes(id)));
@@ -421,7 +427,7 @@ function Atlas() {
       });
     }
     if (edited) open({ type: 'rebuild', next, id: edited.id });
-    else openItinerary(next);
+    else return openItinerary(next);
   }
   function open(dialog: Dialog) { setMessage(''); setDialogs(previous => [...previous, dialog]); }
   function close() { setDialogs(previous => previous.slice(0, -1)); }
@@ -480,8 +486,8 @@ function Atlas() {
   const details=guide?guideOptions[slug]??guideDefaults(guide):undefined;
   const startGuide=()=>{
     if(!guide||!details)return;
-    const {start,budget,people}=details;
-    startPlan({...templatePreferences(guide),start,budget,people});
+    const {budget,people}=details;
+    start({routeId:slug,start:details.dated ? details.start : undefined,budget:budget==='Comfort'?undefined:budget,people:people===1?undefined:people});
   };
   function changeLibrary(next:TravelLibrary,quiet=false){
     setLibrary(next);
@@ -652,7 +658,7 @@ function Atlas() {
           if (upcoming.kind === 'region') resumeJourney(upcoming.item.plan.id, false, upcoming.phase === 'now');
           else showTrip(upcoming.item.id, upcoming.phase === 'now' ? 'today' : 'itinerary');
         }}
-        onSearch={() => {searchText.current='';open({ type: 'search' })}} onTemplate={template => startPlan(templatePreferences(template))}
+        onSearch={() => {searchText.current='';open({ type: 'search' })}} onTemplate={template => start({routeId:routeId(template)})}
         onGuide={item=>goto({name:'route',id:routeId(item)})}
         onRoutes={index => goto({ name: 'routes' },undefined,false,index)} onCities={() => open({type:'cities'})} onSaved={() => open({type:'favorites'})}
         onFavorite={id => favorite('city',id)} favorites={favorites} onPlan={()=>start()} onVisa={() => open({ type: 'survival', tool: 'visa' })}
@@ -665,9 +671,9 @@ function Atlas() {
         {volatile && <Button mode="plain" onPress={() => updateTrips(trips, 'Itinerary saved on this device.')}>Retry saving</Button>}
       </View>}
       {page === 'plan' && <View style={common.section}>
-        <Planner onBack={back} key={JSON.stringify(screen.plan)} initial={screen.plan?.preferences ?? defaultPreferences()} edit={!!screen.plan?.tripId} onBuild={generate}
-          catalog={catalog} favorites={favorites.places} initialPins={screen.plan?.pins ??
-            trips.items.find(item => item.id === screen.plan?.tripId)?.trip.mustSee ?? []} />
+        <Planner onBack={back} backRef={plannerBack} toTop={()=>scroll.current?.scrollTo({y:0,animated:false})}
+          key={JSON.stringify(screen.plan)} entry={screen.plan ?? {}} onBuild={generate} catalog={catalog}
+          favorites={favorites.places} saved={trips.items.find(item=>item.id===screen.plan?.tripId)?.trip} />
       </View>}
       {page === 'trips' && !detailTrip && <TripsHome items={hub.list} onNew={() => start()} onRoutes={() => goto({name: 'routes'})}
         onSelect={item => {
@@ -740,10 +746,7 @@ function Atlas() {
           setGuideOptions(prev=>({...prev,[id]:prev[id]??guideDefaults(item,start)}));
           goto({name:'route',id});
         }} compareTo={screen.compareTo} compact={compact} initialCity={route.city} catalog={catalog} onBack={back} onSelect={(template, start, budget, people) => {
-        const preferences = templatePreferences(template);
-        if (budget) preferences.budget = budget;
-        if (people) preferences.people = people;
-        startPlan(start ? { ...preferences, start } : preferences);
+        goto({name:'plan'}, {routeId:routeId(template),start,budget:budget==='Comfort'?undefined:budget,people:people===1?undefined:people});
       }} />}
       {invalidDestination && <EmptyState title="Destination unavailable" detail="Choose a destination from the map."
         action={{ label: 'Back to Discover', onPress: back }} />}
@@ -753,12 +756,12 @@ function Atlas() {
     <View aria-hidden={modalOpen} style={styles.foot}>
       {guide&&compact&&<StickyBottomBar icon="calendar" label="Plan this route" onPress={startGuide}/>}
       {city && <StickyBottomBar icon="calendar" label="Plan a trip here"
-        onPress={() => start(3, [city.id])} />}
+        onPress={() => start({city:city.id})} />}
       {place && <StickyBottomBar icon={planned ? 'navigate' : 'plus'} label={planned ? 'Navigate' : 'Add to trip'}
         onPress={() => planned ? open({type:'navigate'}) : open({type:'addPlace', place})} />}
     </View>
     {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>
-      <PageBar overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : back} onTop={toTop}>{rootTab && tools}</PageBar>
+      <PageBar overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : ()=>(plannerBack.current ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
     </View>}
     {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} onTab={openTab}>{tools}</TopBar></View>}
     {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} onTab={openTab} /></View>}
@@ -792,7 +795,7 @@ function Atlas() {
       if(choice.kind==='region'){onJourney(choice.plan.id,choice.plan);return;}
       const id=routeId(choice.template);
       const {start,budget,people}=input;
-      setGuideOptions(prev=>({...prev,[id]:{start,budget,people}}));
+      setGuideOptions(prev=>({...prev,[id]:{start,budget,people,dated:input.dated}}));
       goto({name:'route',id});
     }}/>}
     {opened?.type === 'account' && <Sheet title="Account and settings" onClose={close}>
@@ -826,7 +829,7 @@ function Atlas() {
       <SavedList {...{ favorites, catalog, onCity, onPlace }} />
     </Sheet>}
     {addPlace&&<VisitPicker preferred={requested} place={addPlace} catalog={catalog} items={trips.items} selected={activeTrip?.id} regions={localPlans} onClose={close}
-      onPlan={()=>goto({name:'plan'},{preferences:defaultPreferences(3,[addPlace.city]),pins:[addPlace.id]})}
+      onPlan={()=>start({place:addPlace.id})}
       onView={(id,index)=>{
         chooseTrip('city/'+id);landOnDay({id,index});showTrip(id, 'today');
       }}
@@ -881,7 +884,7 @@ function Atlas() {
       <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
-          removeKeys([passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys([planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
           searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};
