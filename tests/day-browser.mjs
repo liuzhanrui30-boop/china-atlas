@@ -150,7 +150,10 @@ try{
       assert.ok(entry);
       const stop=entry.slice('extra:dinner:'.length);
       await item('visit:'+stop).waitFor();
-      assert.equal(await item('dinner').innerText(),dinner);
+      assert.equal(stop,'temple-heaven');
+      assert.equal(await item('resume-route:'+stop).count(),0);
+      assert.ok(dinner.includes(t('Imperial centre','皇城中心')));
+      assert.equal(await item('dinner').innerText(),dinner.replace(t('Imperial centre','皇城中心'),t('Southern centre','南城')));
       await item('visit:'+stop).click();
       await details.getByRole('button',{name:t('Remove visit','移除景点'),exact:true}).click();
       await item('visit:'+stop).waitFor({state:'detached'});
@@ -240,10 +243,30 @@ try{
       await p.getByTestId('day-item-visit:great-wall').waitFor();
       assert.deepEqual((await trip()).days[1].stops.slice().sort(),['great-wall','jingshan','palace']);await undo();
     });
+    await scenario('the wall and return bus fit a saved 15:30 start',async({p,open,edit,click,item,trip,undo})=>{
+      await open();await edit('visit:jingshan');
+      await p.getByLabel(t('Start time','开始时间'),{exact:true}).fill('15:30');
+      await click('Save time','保存时间');await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor();
+      const previous=(await trip()).days[1];
+      await edit();await click('Replace visit','替换景点');await p.getByTestId('day-choice-great-wall').click();
+      await item('visit:great-wall').waitFor();
+      assert.equal(await p.getByTestId('day-conflict').count(),0);
+      for(const [id,start,end] of [
+        ['move:great-wall','08:00','09:30'],['visit:great-wall','09:30','12:30'],['lunch','12:30','13:20'],
+        ['rest','13:20','13:40'],['move:jingshan','13:40','15:10'],['visit:jingshan','15:30','16:40'],
+      ]){
+        const row=await item(id).innerText();
+        assert.ok(row.includes(start)&&row.includes(end),id+' '+row);
+      }
+      const day=(await trip()).days[1];
+      assert.deepEqual(day.stops,['great-wall','jingshan']);
+      assert.equal(day.timing['visit:jingshan'].at,930);
+      await click('Undo','撤销');assert.deepEqual((await trip()).days[1],previous);await undo();
+    });
     for(const mode of ['order','replace']){
       await scenario(mode+' conflicts with a saved start, resolve and undo both changes',async({p,open,edit,click,trip,undo})=>{
         await open();await edit('visit:jingshan');
-        await p.getByLabel(t('Start time','开始时间'),{exact:true}).fill('15:30');
+        await p.getByLabel(t('Start time','开始时间'),{exact:true}).fill(mode==='replace'?'15:00':'15:30');
         await click('Save time','保存时间');await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor();
         const previous=(await trip()).days[1];
         await edit();
@@ -252,6 +275,7 @@ try{
         }else await click('Move later','往后移');
         await p.getByTestId('day-conflict').waitFor();
         assert.deepEqual((await trip()).days[1],previous);
+        if(mode==='replace')assert.match(await p.getByTestId('day-conflict').innerText(),/15:10/);
         await p.getByRole('button',{name:/^(Use |改为|Fit to day|按可用时段调整)/}).click();
         await p.getByTestId('day-conflict').waitFor({state:'hidden'});
         assert.notDeepEqual((await trip()).days[1],previous);
