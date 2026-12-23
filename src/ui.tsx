@@ -373,7 +373,7 @@ const product = StyleSheet.create({
   heroText: { padding: spacing.md, paddingBottom: spacing.lg, gap: 4 },
   fact: { flex: 1, padding: spacing.sm, gap: 4, alignItems: 'flex-start' },
   callout: { flexDirection: 'row', borderRadius: radius.image, gap: spacing.sm, padding: spacing.md },
-  bottomBar: { backgroundColor: palette.glass, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
+  bottomBar: { backgroundColor: palette.bar, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
   measure: { position: 'absolute', opacity: 0, left: 0, right: 0 },
   empty: { alignItems: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.huge, gap: spacing.sm },
 });

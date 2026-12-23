@@ -19,7 +19,9 @@ export const tokens = {
   chart1: ['#0967D9', '#4C97FF'], chart2: ['#E68131', '#F2985A'], chart3: ['#038E88', '#3DBDB6'], chart4: ['#7354CF', '#A48BF5'],
   chart5: ['#BC7624', '#DDA04F'], chart6: ['#C44073', '#EC7DA7'], chart7: ['#7D8C9F', '#94A3B7'],
   scrim: ['rgba(10, 20, 36, .42)', 'rgba(0, 0, 0, .62)'],
-  // Translucent bars. The web build blurs whatever scrolls below them.
+  // Translucent controls. The web build blurs whatever lies below them.
+  // Bars are denser, because text scrolls below them and a phone may not blur it.
+  bar: ['rgba(251, 252, 254, .93)', 'rgba(16, 20, 27, .93)'],
   glass: ['rgba(255, 255, 255, .76)', 'rgba(20, 24, 31, .74)'], glassSolid: ['rgba(255, 255, 255, .96)', 'rgba(26, 31, 39, .97)'],
   glassLine: ['rgba(255, 255, 255, .8)', 'rgba(255, 255, 255, .13)'], hairline: ['rgba(16, 32, 60, .13)', 'rgba(255, 255, 255, .12)'],
   shadeNear: ['rgba(16, 33, 55, .04)', 'rgba(0, 0, 0, .4)'], shadeFar: ['rgba(16, 33, 55, .08)', 'rgba(0, 0, 0, .34)'],

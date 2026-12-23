@@ -74,9 +74,9 @@ export function PageBar({title, shown, onBack, onTop, children}: {title: string;
 
 const styles = StyleSheet.create({
   tabBar: {position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 4, flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 8,
-    backgroundColor: palette.glass, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},
+    backgroundColor: palette.bar, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},
   tab: {flex: 1, maxWidth: 156, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 2, paddingTop: 4},
-  topBar: {position: 'absolute', top: 0, left: 0, right: 0, height: desktopHeight, zIndex: 4, backgroundColor: palette.glass,
+  topBar: {position: 'absolute', top: 0, left: 0, right: 0, height: desktopHeight, zIndex: 4, backgroundColor: palette.bar,
     borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},
   topInner: {flex: 1, width: '100%', maxWidth: 1600, alignSelf: 'center', paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
   brand: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44},
@@ -84,6 +84,6 @@ const styles = StyleSheet.create({
   topTabs: {flexDirection: 'row', backgroundColor: palette.track, borderRadius: radius.round, padding: 4},
   topTab: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.round},
   pageBar: {position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, pointerEvents: 'box-none'},
-  pageBarShown: {backgroundColor: palette.glass, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},
+  pageBarShown: {backgroundColor: palette.bar, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},
   side: {width: 100, flexDirection: 'row', alignItems: 'center', gap: 8, pointerEvents: 'box-none'},
 });
