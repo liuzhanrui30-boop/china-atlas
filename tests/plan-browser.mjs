@@ -1,0 +1,207 @@
+// pnpm test:plan — use the operator's Pages export. No server or external writes.
+import assert from 'node:assert/strict';
+import {existsSync,statSync} from 'node:fs';
+import {resolve,sep} from 'node:path';
+import {chromium} from 'playwright';
+import config from '../src/publicConfig.json' with {type:'json'};
+import {runChecks} from './quiet-browser.mjs';
+
+const dir=resolve('dist/github-pages'), root=new URL(config.web+'/');
+assert.ok(existsSync(resolve(dir,'index.html')),'Missing dist/github-pages export');
+const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+const checks=[];
+function scenario(name,language,touch,run) {
+  checks.push([[name,language,touch?'touch':'keyboard'].join(' / '),async()=>{
+    const page=await browser.newPage({viewport:{width:touch?390:1024,height:844},isMobile:touch,hasTouch:touch,
+      timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
+    page.setDefaultTimeout(8000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    try {
+      await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
+      await page.addInitScript(lang=>localStorage.setItem('china-atlas:language',lang),language);
+      await page.route(/^https?:\/\//,route=>{
+        const req=route.request(), url=new URL(req.url());
+        if(req.method()!=='GET'){errors.push('Unexpected write '+url.pathname);return route.abort()}
+        const headers={'Access-Control-Allow-Origin':'*'};
+        if(url.href===config.cloud+'/api/plan/status')return route.fulfill({headers,json:{enabled:false}});
+        if(url.href===config.cloud+'/public/media')return route.fulfill({headers,json:[]});
+        if(!url.href.startsWith(root.href))return route.abort();
+        let file=resolve(dir,decodeURIComponent(url.pathname.slice(root.pathname.length)));
+        if((file!==dir&&!file.startsWith(dir+sep))||!existsSync(file))return route.fulfill({status:404});
+        if(statSync(file).isDirectory())file=resolve(file,'index.html');
+        return route.fulfill({path:file});
+      });
+      const zh=language==='zh';
+      const t=(en,cn)=>zh&&cn?cn:en;
+      const go=async path=>{
+        await page.goto(new URL(path,root).href);
+        await page.getByTestId('atlas-ready').waitFor();
+      };
+      const button=(en,cn)=>page.getByRole('button',{name:t(en,cn),exact:true});
+      const text=(en,cn)=>page.getByText(t(en,cn),{exact:true}).first().waitFor();
+      const step=async n=>{
+        const screen=page.getByTestId('plan-step-'+n);
+        await screen.waitFor();
+        assert.equal(await screen.getByRole('heading',{level:1}).count(),1);
+        const small=await screen.locator('[role=button],input').evaluateAll(elements=>elements.flatMap(el=>{
+          const {width,height}=el.getBoundingClientRect();
+          return width<43.99||height<43.99?[el.getAttribute('aria-label')||el.textContent]:[];
+        }));
+        assert.deepEqual(small,[],'Small controls on step '+n);
+      };
+      const focus=async target=>{
+        await target.waitFor();
+        await target.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
+        if(touch) await target.tap();
+        else {
+          // Walk the actual tab order, including the calendar, without pointer input.
+          for(let i=0;i<100;i++){
+            if(await target.evaluate(el=>document.activeElement===el))return;
+            await page.keyboard.press('Tab');
+          }
+          assert.fail('Unreachable by Tab: '+await target.innerText());
+        }
+      };
+      const press=async(en,cn)=>{
+        const target=button(en,cn);
+        await focus(target);
+        if(!touch)await page.keyboard.press('Enter');
+      };
+      const fill=async(en,cn,value)=>{
+        const target=page.getByRole('textbox',{name:t(en,cn),exact:true});
+        await focus(target);
+        await page.keyboard.insertText(value);
+        assert.equal(await target.inputValue(),value);
+      };
+      const empty=async()=>{
+        await step(1);await text('0 / 6');
+        assert.ok(await button('Next','下一步').isDisabled());
+        assert.equal(await page.getByTestId('plan-step-1').locator('[aria-pressed=true]').count(),0);
+      };
+      const store=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')??'{"items":[]}'));
+      const create=async()=>{
+        assert.deepEqual((await store()).items,[]);
+        await press('Create my trip','创建行程');
+        await text('Day by day','每日安排');
+        const saved=await store();
+        assert.equal(saved.items.length,1);
+        assert.equal(saved.activeId,saved.items[0].id);
+        assert.equal(await page.evaluate(()=>localStorage.getItem('china-atlas:guided-plans-v1')),null);
+        return saved.items[0].trip;
+      };
+      const next=()=>press('Next','下一步'), skip=()=>press('Skip','跳过');
+      await run({page,go,press,fill,step,text,button,empty,store,create,next,skip,zh});
+      assert.deepEqual(errors,[]);
+    } finally { await page.close() }
+  }]);
+}
+
+for(const lang of ['en','zh']) for(const touch of [false,true]) {
+  scenario('guided trip',lang,touch,async({page,go,press,step,text,empty,fill,button,next,skip,create,zh})=>{
+    await go(touch?'':'trips/');
+    await press('Plan a trip','规划行程');await empty();
+    await fill('Search cities','搜索城市',zh?'北京':'Beijing');
+    await press('Beijing','北京');await text('1 / 6');await next();
+    await step(2);await text('2 of 6','第 2 步，共 6 步');
+    assert.ok(await button('Next','下一步').isDisabled());
+    await press('2030-05-08');
+    assert.ok(await button('Next','下一步').isDisabled());
+    await press('2030-05-14');await next();await step(3);
+    await press('+ Adults','+ 成人');await press('+ Children','+ 儿童');
+    await fill('Age of child 1','儿童 1 年龄','4');
+    await press('Limited walking','步行受限');
+    await press('Back','返回');await step(2);
+    for(const date of ['2030-05-08','2030-05-14'])assert.equal(await button(date).getAttribute('aria-pressed'),'true');
+    await next();await step(3);
+    await page.reload();await press('Continue your plan','继续规划');await step(3);
+    assert.equal(await page.getByRole('textbox',{name:zh?'儿童 1 年龄':'Age of child 1'}).inputValue(),'4');
+    assert.equal(await button('Limited walking','步行受限').getAttribute('aria-pressed'),'true');
+    await next();await step(4);
+    await press('Nature','自然风景');await press('Relaxed','轻松');await press('10:00');await press('Vegetarian','素食');
+    await next();await step(5);await skip();await step(6);
+    await press('Forbidden City · Palace Museum','故宫博物院');
+    await press('Review trip','查看行程摘要');await step(7);
+    await press('Edit stay and travel','编辑住宿与交通');await step(5);
+    await press('Hotel level · Premium','酒店档次 · 高端');await press('Daily budget · Value','日常预算 · 经济');
+    await fill('Arrival · Airport or station (optional)','抵达 · 机场或车站（可选）','PEK');
+    await press('Arrival 16:00','抵达 16:00');await press('Departure 12:00','离开 12:00');
+    await press('Done','完成');await step(7);
+    const trip=await create(), p=trip.preferences;
+    assert.deepEqual(p.cities,['beijing']);assert.equal(p.days,7);assert.equal(p.start,'2030-05-08');
+    assert.equal(p.people,2);assert.deepEqual(p.childAges,[4]);assert.equal(p.mobility,'limited');
+    assert.equal(p.pace,'Relaxed');assert.deepEqual(p.interests,['Nature']);assert.deepEqual(p.foodNeeds,['vegetarian']);
+    assert.deepEqual([p.hotel,p.budget,p.arrivalPoint,p.arrivalTime,p.departureTime],['Premium','Value','PEK','16:00','12:00']);
+    assert.deepEqual(trip.mustSee,['palace']);assert.ok(trip.days.some(d=>d.stops.includes('palace')));
+    assert.equal(trip.days[1].agent.startTime,'10:00');
+    await press('Trip options','行程选项');await press('Edit trip preferences','编辑旅行偏好');await step(7);
+    await press('Edit travellers','编辑同行人员');await step(3);await press('Back','返回');await step(7);
+  });
+  scenario('flexible dates and all skips',lang,touch,async({go,press,next,skip,empty,step,create,page,zh})=>{
+    await go('plan/');await empty();await press('First visit','初次来华');
+    await press('Beijing','北京');await press('Xi’an','西安');await next();
+    await press("I don't know yet",'日期还没定');await press('3 days','3 天');await press('Use 5 days','调整为 5 天');
+    await next();
+    for(const n of [3,4,5,6]){await step(n);await skip()}
+    await step(7);
+    assert.match(await page.getByTestId('plan-step-7').innerText(),zh?/默认/:/default/);
+    const p=(await create()).preferences;
+    assert.equal(p.flexible,true);assert.equal(p.days,5);assert.deepEqual(p.cities,['beijing','xian']);
+    assert.equal(p.people,1);assert.deepEqual(p.interests,[]);assert.equal(p.budget,'Comfort');assert.equal(p.pace,'Balanced');
+    await go('');
+    assert.match(await page.locator('[data-upcoming]').innerText(),zh?/暂定/:/Tentative/);
+    await go('plan/');await empty();
+  });
+}
+
+scenario('leave, return and start again','en',true,async({page,go,empty,press,next,step,store})=>{
+  await go('plan/');await empty();await press('Food');await press('Chengdu');await next();await step(2);
+  await go('trips/');await press('Plan a trip');await press('Continue your plan');await step(2);
+  await page.goBack();await step(1);
+  await go('');await page.getByText('Classic China',{exact:true}).first().waitFor();
+  assert.equal(await page.locator('[data-upcoming]').count(),0);
+  await press('Plan a trip');await press('Start again');await empty();
+  assert.deepEqual((await store()).items,[]);
+});
+
+scenario('city entry and removal','en',false,async({go,press,step,empty,text})=>{
+  await go('city/beijing/');await press('Plan a trip here');await step(1);await text('1 / 6');
+  await press('Remove Beijing');await empty();
+});
+scenario('place entry requires an explicit city choice','en',true,async({go,press,empty,text,store})=>{
+  await go('place/palace/');await press('Add to trip');await press('Plan Beijing trip');await empty();
+  await press('Beijing · Palace Museum');await text('1 / 6');
+  assert.deepEqual((await store()).items,[]);
+});
+scenario('skipping route travellers waits for confirmation','en',false,async({go,press,next,skip,step,create})=>{
+  await go('route/jiangnan-gardens/');await press('Plan this route');await step(2);
+  await press('2030-05-08');await next();await step(3);await skip();await step(7);
+  const trip=await create();
+  assert.equal(trip.preferences.people,1);
+  assert.equal(trip.days.length,6);
+});
+scenario('two-question route copy','en',true,async({go,press,text,next,create})=>{
+  await go('route/jiangnan-gardens/');await press('Plan this route');await text('1 of 2');
+  await press('2030-05-08');await next();await text('2 of 2');await press('+ Adults');await press('+ Older travellers');
+  const trip=await create();
+  assert.deepEqual(trip.days.map(d=>d.city),['shanghai','suzhou','suzhou','hangzhou','hangzhou','shanghai']);
+  assert.equal(trip.preferences.people,2);assert.equal(trip.preferences.seniors,1);
+});
+scenario('three questions and two suggested sets','en',false,async({go,press,empty,next,page,text})=>{
+  await go('plan/');await empty();await press('Not sure, help me choose');
+  await press('Scenery');await next();await press('Less familiar places');await next();await press('Two cities');await press('See suggestions');
+  assert.equal(await page.getByTestId('plan-quiz-3').getByRole('button',{name:/→/}).count(),2);
+  await press('Dali → Lijiang');await text('2 / 6');
+});
+scenario('holiday fix keeps duration','en',true,async({go,press,next,skip,create})=>{
+  await go('plan/');await press('First visit');await press('Beijing');await next();
+  for(let i=0;i<5;i++)await press('Next month');
+  await press('2030-10-01');await press('2030-10-05');await press('Start 2030-10-09');
+  await next();for(let i=0;i<4;i++)await skip();
+  const p=(await create()).preferences;
+  assert.equal(p.start,'2030-10-09');assert.equal(p.days,5);
+});
+try {
+  await runChecks(checks);
+  console.log('PASS',checks.length,'guided planner scenarios');
+} finally { await browser.close() }

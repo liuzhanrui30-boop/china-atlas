@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 
 const suites = [
   'test:browser',
+  'test:plan',
   'test:team',
   'test:offline',
   'test:conversation',

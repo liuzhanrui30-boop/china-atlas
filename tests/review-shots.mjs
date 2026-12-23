@@ -1,5 +1,4 @@
-// Run this same file against both Pages exports. Only the updated build needs --check.
-// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R2/after --check
+// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R3/after --check
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -13,7 +12,7 @@ import ids from '../src/routeIds.json' with {type: 'json'};
 const {values} = parseArgs({options: {
   build: {type: 'string', default: 'dist/github-pages'}, output: {type: 'string'}, out: {type: 'string'}, check: {type: 'boolean'},
 }});
-const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R2/after');
+const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R3/after');
 const root = new URL(config.web + '/');
 function localFile(url) {
   if (!url.href.startsWith(root.href)) return;
@@ -28,6 +27,15 @@ const script = entry && localFile(new URL(entry, root));
 if (!script) throw Error('Missing first script in ' + build);
 const gzipBytes = gzipSync(readFileSync(script)).length;
 const shots = [], failures = [];
+const planShots = [
+  'cities-empty', 'cities-answered', 'theme', 'search', 'quiz-1-empty', 'quiz-1-answered',
+  'quiz-2-empty', 'quiz-2-answered', 'quiz-3-empty', 'quiz-3-answered', 'suggestions',
+  'dates-empty', 'dates-answered', 'flexible-empty', 'flexible-answered', 'travellers-empty',
+  'travellers-answered', 'resume', 'preferences-empty', 'preferences-answered', 'stay-empty',
+  'stay-answered', 'sights-empty', 'sights-answered', 'summary', 'summary-defaults', 'edit',
+  'route-dates-empty', 'route-dates-answered', 'route-travellers-empty', 'route-travellers-answered',
+  'route-summary',
+];
 if (gzipBytes > 505000) failures.push('First script exceeds 505 KB gzip');
 mkdirSync(output, {recursive: true});
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
@@ -89,9 +97,52 @@ try {
       await shot('11-guides', page.getByLabel(t('Search practical guides', '搜索实用指南')));
       await go('assistant/'); await shot('12-assistant', label('Try asking', '可以这样问'));
       await go('trips/'); await shot('13-empty-trips', label('Plan a trip'));
-      await go('plan/'); await shot('14-planner', label('Build my itinerary'));
-      await click('Build my itinerary');
+      const press = (en, cn) => page.getByRole('button', {name: t(en, cn), exact: true}).click();
+      const next = () => press('Next', '下一步');
+      const plan = async (name, step) => {
+        const ready = page.getByTestId('plan-' + (typeof step === 'number' ? 'step-' + step : step));
+        await ready.waitFor();
+        // Return to the resting position after interacting below the fold.
+        await ready.evaluate(el => {
+          for (let node = el.parentElement; node; node = node.parentElement) {
+            if (node.scrollTop) node.scrollTop = 0;
+          }
+        });
+        await shot('14-' + name, ready);
+      };
+      await go('plan/'); await plan('cities-empty', 1);
+      const search = page.getByLabel(t('Search cities', '搜索城市'), {exact: true});
+      await search.fill(zh ? '北京' : 'Beijing'); await plan('search', 1); await search.fill('');
+      await press('First visit', '初次来华'); await plan('theme', 1); await press('All themes', '浏览主题');
+      await press('Not sure, help me choose', '还没想好，帮我选');
+      const answers = [['History', '人文历史'], ['Big cities', '大城市'], ['Two cities', '去两座城市']];
+      for (const [i, choice] of answers.entries()) {
+        await plan('quiz-' + (i+1) + '-empty', 'quiz-' + i);
+        await press(...choice); await plan('quiz-' + (i+1) + '-answered', 'quiz-' + i);
+        if (i === 2) await press('See suggestions', '查看建议');
+        else await next();
+      }
+      await plan('suggestions', 'quiz-3'); await press('Beijing → Xi’an', '北京 → 西安');
+      await plan('cities-answered', 1); await next(); await plan('dates-empty', 2);
+      await press("I don't know yet", '日期还没定'); await plan('flexible-empty', 2);
+      await press('7 days', '7 天'); await plan('flexible-answered', 2);
+      await press('Pick dates', '选择日期'); await press('2030-05-08'); await press('2030-05-14');
+      await plan('dates-answered', 2); await next(); await plan('travellers-empty', 3);
+      await press('+ Adults', '+ 成人'); await press('+ Children', '+ 儿童');
+      await page.getByLabel(t('Age of child 1', '儿童 1 年龄')).fill('4');
+      await press('Limited walking', '步行受限'); await plan('travellers-answered', 3);
+      await page.reload(); await plan('resume', 'resume'); await press('Continue your plan', '继续规划');
+      await next(); await plan('preferences-empty', 4);
+      await press('History'); await press('Relaxed'); await press('10:00'); await press('Vegetarian', '素食');
+      await plan('preferences-answered', 4); await next(); await plan('stay-empty', 5);
+      await press('Hotel level · Comfort', '酒店档次 · 舒适'); await press('Daily budget · Value', '日常预算 · 经济');
+      await press('Arrival 16:00', '抵达 16:00'); await press('Departure 12:00', '离开 12:00');
+      await plan('stay-answered', 5); await next(); await plan('sights-empty', 6);
+      await press('Forbidden City · Palace Museum', '故宫博物院'); await plan('sights-answered', 6);
+      await press('Review trip', '查看行程摘要'); await plan('summary', 7);
+      await press('Create my trip', '创建行程');
       await shot('15-itinerary', label('Day by day'));
+      await press('Trip options'); await press('Edit trip preferences'); await plan('edit', 7);
       await go(''); await shot('16-discover-saved', label('Classic China'));
       await go('trips/'); await shot('17-saved-trips', label(directory ? 'New trip' : 'Day by day'), true);
       await go('journey/yn/'); await click('Save to Trips');
@@ -99,6 +150,17 @@ try {
       await go('toolkit/');
       if (directory) await click('All tools');
       await shot('19-tools-list', label('Get around'), true);
+      await go('plan/'); await press('First visit', '初次来华'); await press('Beijing'); await next();
+      await press("I don't know yet", '日期还没定'); await press('5 days', '5 天'); await next();
+      for (let i = 0; i < 4; i++) await press('Skip', '跳过');
+      await plan('summary-defaults', 7);
+      await go('route/' + ids.palace + '/'); await press('Plan this route');
+      await plan('route-dates-empty', 2); await press('2030-05-08'); await plan('route-dates-answered', 2);
+      await next(); await plan('route-travellers-empty', 3); await press('+ Older travellers', '+ 年长旅客');
+      await plan('route-travellers-answered', 3);
+      await press('Skip', '跳过'); await plan('route-summary', 7);
+      for (const name of planShots) if (!shots.some(s => s.file === '14-' + name + '-' + prefix + '.png'))
+        failures.push('Missing planner capture ' + name + ' ' + prefix);
       console.log('Captured', prefix);
     } catch (error) {
       failures.push(prefix + ' ' + page.url() + ' ' + error.message);
@@ -111,4 +173,4 @@ try {
   writeFileSync(resolve(output, 'manifest.json'), JSON.stringify({build, gzipBytes, shots, failures}, null, 2) + '\n');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== 19 * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + planShots.length) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
