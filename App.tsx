@@ -155,7 +155,9 @@ function Atlas() {
     let open = true;
     const wait = globalThis.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 600));
     wait(() => {
-      void loadChinese().then(() => { if (open) chineseArrived(true); }).catch(() => {});
+      // Switching languages already waits for the dictionary. Only a cold
+      // Chinese start can have visible text to refresh when it arrives.
+      void loadChinese().then(() => { if (open && language === 'zh') chineseArrived(true); }).catch(() => {});
       void early.reduce((before, next) => before.then(() => next.preload()).then(() => {}, () => {}), Promise.resolve());
     });
     return () => { open = false; };
