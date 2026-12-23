@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {cities,cityIds,places,type CityId} from '../src/catalog';
+import {mealDetails} from '../src/dayDetails';
+import {editDay,proposeEdit} from '../src/dayEdits';
+import {indoors,nightGuide} from '../src/dayLocal';
+import {dishKinds} from '../src/dayMeals';
+import {dayTimeline} from '../src/dayTimeline';
+import {distance,points,ride,taxiCost,terminal} from '../src/dayTravel';
+import {loadSightGuides,type Point} from '../src/sightGuides';
+import {buildTrip,defaultPreferences,openOn,paces,templatePreferences,templates,type Preferences} from '../src/planner';
+import {isTrip} from '../src/tripsStore';
+import stops from '../src/dayEveningStops.json';
+
+const start='2027-04-07';
+const cases:[CityId[],number,Partial<Preferences>?][]=[
+  [['beijing','xian','shanghai'],10],[['beijing'],7],[['xian'],4,{pace:'Full'}],
+  [['shanghai'],5],[['chengdu','chongqing'],7],[['guilin'],4,{people:3,childAges:[5]}],
+  [['suzhou','hangzhou'],6],
+];
+for(const [i,c] of cityIds.filter(c=>!cases.some(([ids])=>ids.includes(c))).entries()){
+  cases.push([[c],4,{pace:paces[i%3]}]);
+}
+const build=([ids,days,options]:typeof cases[number])=>buildTrip({...defaultPreferences(days,ids),start,pace:'Balanced',...options});
+const guides=async()=>Object.assign({},...await Promise.all((['beijing','xian','shanghai'] as const).map(loadSightGuides)));
+
+test('every city, hotel area, dining point and sight has a plausible WGS84 point',async()=>{
+  const guide=await guides();
+  assert.deepEqual(Object.keys(points).sort(),[...cityIds].sort());
+  const distinct=new Set<string>();
+  const excursions:Record<string,number>={
+    'dali-old-town':140,erhai:140,'yumen-pass':80,'jd-wuyuan':100,'gy-huangguoshu':130,
+    'gy-xijiang':155,'yj-changbai':145,'xn-lake':125,'ls-yamdrok':80,'kg-karakul':150,
+  };
+  for(const city of cityIds){
+    const p=points[city];
+    function near(point:Point,limit:number,label:string){
+      assert.ok(point.length===2&&point[0]>72&&point[0]<136&&point[1]>17&&point[1]<54,label);
+      assert.ok(distance(p.center,point)<limit,city+' / '+label);
+    }
+    near(p.center,1,city);near(p.dining,65,'dining');
+    for(const hotel of cities[city].hotels)near(p.hotels[hotel.area]!,city==='yanji'?135:65,hotel.area);
+    for(const [code,point] of Object.entries(p.airports))near(point,110,code);
+    for(const item of nightGuide[city]){
+      near(item.wgs84,70,item.name[0]);
+      for(const pair of [item.name,item.area,item.idea]){
+        assert.ok(pair[0].trim()&&/[\u3400-\u9fff]/.test(pair[1]));
+      }
+    }
+    for(const w of stops[city])near(w.wgs84 as unknown as Point,70,w.name[0]!);
+    assert.ok(nightGuide[city].length>=3&&nightGuide[city].length<=6);
+    for(const sight of places.filter(s=>s.city===city)){
+      const point=p.sights[sight.id]!;
+      near(point,excursions[sight.id]??70,sight.id);
+      if(guide[sight.id])assert.deepEqual(point,guide[sight.id].wgs84);
+      assert.ok(!distinct.has(point.join()),sight.id);
+      distinct.add(point.join());
+    }
+    const menu=cities[city].dishes!;
+    assert.deepEqual(Object.keys(dishKinds[city]).sort(),menu.map(v=>v.chinese).sort());
+    for(const kind of Object.values(dishKinds[city]))assert.ok(['breakfast','main','light','snack','dessert'].includes(kind));
+  }
+  assert.equal(distinct.size,places.length);
+});
+
+test('taxi allowances follow road distance, public alternatives lead and unknown endpoints have no quote',()=>{
+  const hill=points.guilin.sights['elephant-hill']!,base=points.guilin.hotels.Yangshuo!;
+  const leg=ride({name:'Yangshuo',point:base},{name:'Elephant Trunk Hill',point:hill},true);
+  assert.equal(leg.mode,'taxi');assert.ok(leg.minutes>=110&&leg.km!>55);
+  assert.deepEqual(taxiCost(61),[160,300]);
+  assert.deepEqual(taxiCost(1),[10,15]);
+  const c=points.chengdu.sights;
+  const next=ride({name:'Wuhou',point:c.wuhou},{name:'Jinli',point:c.jinli},false);
+  assert.equal(next.mode,'walk');assert.ok(next.minutes<=10);
+  assert.equal(terminal('beijing',undefined,true).point,undefined);
+  assert.ok(terminal('beijing','PEK',true).point);
+  const trip=build(cases[1]!);
+  trip.preferences.arrivalPoint='Private pickup';
+  const inbound=dayTimeline({trip,catalog:places},0).items.find(r=>r.id==='hotel')!;
+  assert.equal(inbound.cost,undefined);assert.match(inbound.context,/Check the route in your map app/);
+  const wall=dayTimeline({trip,catalog:places},trip.days.findIndex(d=>d.stops.includes('great-wall')));
+  const bus=wall.items.find(r=>r.id==='move:great-wall')!;
+  assert.equal(bus.mode,'bus');assert.ok(bus.details.some(l=>l.label==='Taxi alternative'));
+  assert.equal(wall.items.filter(r=>r.stop?.id==='great-wall').length,1);
+  assert.ok(wall.items.find(r=>r.id==='visit:great-wall')!.end<=990);
+});
+
+test('ticket review dates use the app date style across a year boundary',async()=>{
+  const trip=buildTrip({...defaultPreferences(7,['beijing']),start:'2027-01-12',pace:'Balanced'});
+  const records=await guides(),src={trip,catalog:places};
+  const i=trip.days.findIndex(d=>d.stops.includes('great-wall'));
+  assert.equal(dayTimeline(src,i,'en',records).book[0]!.value,'Check tickets from Thu, Dec 31');
+  assert.equal(dayTimeline(src,i,'zh',records).book[0]!.value,'2026 年 12 月 31 日起查票');
+});
+
+test('21 sample routes and 40 generated trips keep every day usable across all 41 cities',async()=>{
+  const catalog=places,records=await guides();
+  const trips=cases.map(build);
+  assert.equal(templates.length,21);assert.equal(trips.length,40);
+  assert.deepEqual(new Set(trips.flatMap(t=>t.preferences.cities)),new Set(cityIds));
+  assert.deepEqual(new Set(trips.map(t=>t.preferences.pace)),new Set(paces));
+  let longest=0,blocks=0,days=0;
+  for(const trip of [...templates.map(t=>buildTrip({...templatePreferences(t),start:'2030-05-05'})),...trips]){
+    const before=JSON.stringify(trip),visited=new Set<string>(),menus=new Map<string,number>();
+    let stay=0;
+    for(const [i,d] of trip.days.entries()){
+      const view=dayTimeline({trip,catalog},i,'en',records),ctx=d.city+' '+d.date;
+      const zh=dayTimeline({trip,catalog},i,'zh',records);
+      const dayDishes=new Set<string>();
+      const {items,day,rainStop}=view;
+      days++;
+      assert.deepEqual(zh.items.map(r=>[r.id,r.start,r.end]),items.map(r=>[r.id,r.start,r.end]),ctx);
+      assert.deepEqual(view.conflicts.map(c=>c.message),[],ctx);
+      for(const id of d.stops)assert.ok(view.visited.some(s=>s.id===id),ctx+' missing '+id);
+      assert.ok(day.rain&&!day.rain.includes('Skip the walk'),ctx);
+      assert.ok(rainStop,ctx);
+      assert.ok(rainStop.indoor||rainStop.show||rainStop.place&&indoors(rainStop.place),ctx);
+      assert.ok(!rainStop.closed&&(!rainStop.place||openOn(rainStop.place,d.date)),ctx);
+      assert.ok(!items.some(r=>r.stop?.id===rainStop.id||r.kind==='evening'&&r.to===rainStop.id),ctx);
+      if(!rainStop.place?.hours)assert.match(day.rain,/check opening times/);
+      const dayCost=items.reduce(([a,b],r)=>[a+(r.cost?.[0]??0),b+(r.cost?.[1]??0)] as [number,number],[0,0] as [number,number]);
+      assert.deepEqual(view.cost,dayCost);
+      if(d.rail)stay++;
+      for(const [j,r] of items.entries()){
+        assert.ok(r.end>r.start&&(!j||r.start>=items[j-1]!.end&&r.start-items[j-1]!.end<45),ctx+' '+r.id);
+        if(r.kind==='move'||r.kind==='return'){
+          if(r.mode==='check'){
+            assert.equal(r.cost,undefined);assert.match(r.context,/Check the route in your map app/);
+          }else assert.ok(r.km!==undefined&&r.km>=0);
+          if(r.mode==='taxi'){
+            const road=r.km!*1.35,extra=Math.max(0,road-3),time=road/(road>15?45:20)*60;
+            assert.deepEqual(r.cost,[5*Math.round((10+1.9*extra)/5),5*Math.round((14+3.6*extra)/5)]);
+            assert.ok(r.end-r.start>=time+5-1e-6&&r.end-r.start<time+15,ctx+' '+r.id);
+          }
+        }
+        if(r.kind==='free'){
+          blocks++;longest=Math.max(longest,r.end-r.start);
+          assert.ok(r.ideas&&r.ideas.length>=2&&r.ideas.length<=3,ctx+' '+r.id);
+          for(const o of r.ideas){
+            assert.ok(o.minutes<=30&&o.duration+2*o.minutes<=r.end-r.start&&!o.stop.closed);
+            assert.ok(o.stop.id&&o.stop.point&&o.stop.pin);
+            assert.ok(!view.visited.some(s=>s.id===o.stop.id),ctx+' already planned '+o.stop.id);
+            const added=editDay({trip,catalog},view,{kind:'outing',id:o.key})!;
+            const revised=dayTimeline(added,i,'en',records);
+            assert.ok(revised.items.some(m=>m.outing===o.key&&m.start>=r.start&&m.end<=r.end),ctx+' '+o.key);
+            assert.equal(revised.visited.length,view.visited.length+1);
+            assert.deepEqual(revised.items.filter(m=>!m.fixed).map(m=>[m.id,m.start,m.end]),
+              items.filter(m=>!m.fixed).map(m=>[m.id,m.start,m.end]),ctx);
+          }
+        }
+        if(r.kind==='visit'){
+          const stop=r.stop!;
+          assert.ok(!stop.closed&&r.start>=(stop.open??0)&&r.end<=(stop.close??1440),ctx+' '+r.title);
+          if(r.continuation)continue;
+          assert.ok(!visited.has(stop.id),ctx+' repeats '+stop.id);visited.add(stop.id);
+          const move=items.find(m=>m.id==='move:'+stop.id)!;
+          assert.ok(move&&move.end<=r.start);
+          if(r.outing)assert.ok(move.end-move.start<=30&&trip.preferences.pace!=='Relaxed');
+          if(stop.minutes>=300&&move.end-move.start>60){
+            assert.ok(move.start<=480,ctx+' '+r.title);
+            if(stop.close!==undefined)assert.ok(r.end<=stop.close-60);
+            assert.ok(!items.some(m=>m.continuation&&m.stop?.id===stop.id));
+          }
+        }
+        if(r.kind==='evening'){
+          if(!r.to)assert.equal(r.title,'Rest at the hotel');
+          else{
+            assert.ok(nightGuide[d.city].some(n=>n.name[0]===r.title));
+            assert.ok(!visited.has(r.to));visited.add(r.to);
+          }
+        }
+        if(['breakfast','lunch','dinner'].includes(r.kind)||r.kind==='journey'&&r.waiter){
+          assert.ok(r.dishes?.length);
+          if(r.kind==='breakfast')assert.ok(r.dishes.every(d=>d.kind==='breakfast'));
+          else assert.ok(r.dishes.some(d=>d.kind==='main'),ctx);
+        }
+        for(const food of r.dishes??[]){
+          if(food.kind==='dessert'||food.kind==='snack')assert.equal(r.kind,'rest');
+          assert.ok(!dayDishes.has(food.chinese),ctx+' '+food.chinese);dayDishes.add(food.chinese);
+          const leaving=d.rail&&(r.kind==='breakfast'||r.kind==='journey');
+          const id=(leaving?stay-1:stay)+'/'+food.chinese;
+          menus.set(id,(menus.get(id)??0)+1);assert.ok(menus.get(id)!<=2,ctx+' '+id);
+        }
+      }
+      assert.ok(items.filter(r=>r.id==='pickup').length<=1);
+      for(const b of view.book)assert.doesNotMatch(b.value,/\d{4}-\d{2}-\d{2}| · review/);
+      for(const r of items){
+        const visit=r.details.find(l=>l.label==='Visit');
+        if(visit)assert.ok(!r.details.some(l=>l.label==='Route'&&l.value===visit.value));
+      }
+    }
+    assert.equal(JSON.stringify(trip),before);
+  }
+  console.log(days+' days, '+blocks+' free blocks. Longest free block '+longest+' minutes. All have two or three ideas.');
+});
+
+test('saved plans and relaxed days offer optional outings without moving the departure or changing a stored day',async()=>{
+  const records=await guides();
+  for(const saved of [false,true]){
+    const trip=build(cases[5]!);
+    trip.preferences.departureTime='20:30';
+    if(saved)delete trip.fillGaps;
+    else trip.preferences.pace='Relaxed';
+    const src={trip,catalog:places},i=3,snapshot=JSON.stringify(trip);
+    const view=dayTimeline(src,i,'en',records);
+    assert.ok(!view.items.some(r=>r.outing));
+    const gap=view.items.find(r=>r.kind==='free'&&r.ideas?.length)!;
+    const choice=gap.ideas![0]!;
+    const edit={kind:'outing' as const,id:choice.key};
+    const proposed=proposeEdit(src,view,edit,'en',records)!;
+    assert.ok(!proposed.message&&'trip' in proposed.candidate&&isTrip(proposed.candidate.trip));
+    const reload=JSON.parse(JSON.stringify(proposed.candidate.trip));
+    const added=dayTimeline({trip:reload,catalog:places},i,'en',records);
+    assert.ok(added.items.some(r=>r.outing===choice.key));
+    assert.equal(added.items.at(-1)!.end,view.items.at(-1)!.end);
+    const removed=editDay(proposed.candidate,added,{...edit,remove:true})!;
+    assert.ok(!dayTimeline(removed,i,'en',records).items.some(r=>r.outing));
+    assert.equal(JSON.stringify(trip),snapshot);
+  }
+  const trip=build(cases[5]!);
+  const last=dayTimeline({trip,catalog:places},3,'en',records);
+  assert.ok(last.items.some(r=>r.outing));
+  const lunch=last.items.find(r=>r.kind==='lunch')!;
+  assert.ok(lunch.start>=660&&lunch.end<=last.items.find(r=>r.id==='pickup')!.start);
+  assert.ok(!last.items.some(r=>r.kind==='free'&&r.end-r.start>=90));
+  assert.equal(last.items.find(r=>r.id==='pickup')!.end,last.items.find(r=>r.id==='out')!.start);
+  assert.match(last.items.find(r=>r.id==='bags')!.details.at(-1)!.value,/storage/);
+  trip.preferences.foodNeeds=['allergies'];
+  const protectedMeal=mealDetails(dayTimeline({trip,catalog:places},1).day,'breakfast','Yangshuo','en');
+  assert.deepEqual(protectedMeal.dishes,[]);assert.match(protectedMeal.waiter,/过敏/);
+});

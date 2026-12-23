@@ -1,6 +1,6 @@
 # Day plans · content to check
 
-R4 uses the bundled place, access, dining, transport and budget records. These are open questions for a future content review. No live checks were made.
+The day planner uses the bundled place, access, dining, transport and budget records. These are open questions for a future content review. No live checks were made.
 
 ## Beijing, Xi’an and Shanghai
 
@@ -17,5 +17,9 @@ R4 uses the bundled place, access, dining, transport and budget records. These a
 
 - What are the current per-dish ranges for each local dish, and which dishes are available at breakfast? The catalog has names and transliterations, without a verified menu price for each dish. The three guide cities also have breakfast and takeaway phrases for foods to ask about. No vendor or availability is implied. Only the existing meal budget per person is apportioned. Can two suitable dishes be verified for each dietary need? A request card is available even where no suitable dish can be confirmed.
 - Which regional bases without a matching city menu have a second documented dish, Chinese spelling and a menu range? Confirm those before adding more choices.
-- Which local transport legs have a confirmed line, station, accessible exit, approximate fare and interchange time? Where is the correct station or terminal for each specific ticket? No station is inferred from a city name. A labelled time allowance is used when coordinates are unavailable. Local ride costs use the trip budget, without a live fare quote.
+- R4b classifies the 123 catalogue dishes by meal. Which everyday breakfast choices and other dishes from the catalogue are available in each district? A waiter card asks about availability. Confirm ingredients separately, especially for travellers with food needs.
+- Which local transport legs have a confirmed line, station, accessible exit, approximate fare and interchange time? Where is the correct station or terminal for each specific ticket? No station is inferred from a city name. A labelled time allowance is used when coordinates are unavailable. The taxi estimate uses 1.35 times straight-line distance, the R4b fare bands and a pickup allowance. Check actual routes, tolls, local tariffs and pickup points. The public transport figures remain budget allowances. Confirm the public option for each long leg and the airport on the traveller’s ticket.
+- All points in `dayPoints.json`, `dayStations.json`, `dayEvenings.json` and `dayEveningStops.json` are approximate WGS84 coordinates, longitude first. These planning estimates use existing guide records and own knowledge. Check the 41 city centres, 264 catalogue sights, hotel district centres, dining meeting points, stations, airports, evening venues and nearby walks against ground locations. They do not identify exact entrances.
 - Can each suggested overnight district be matched to a reliable centre? Hotel text is private and is never geocoded. First and last legs currently use base centres or time allowances. The precise location of the hotel and actual road conditions will affect timing.
+- Which evening streets, waterfronts, covered venues and nearby walks are accessible on each date? Verify the indoor alternatives on holidays and on days without recorded opening hours. Check programme times and access separately for theatres.
+- What are the final return lift, shuttle and gate times for the outlying day trips? The early return allowance is a planning target where a closing time is missing. It cannot confirm a last lift.
