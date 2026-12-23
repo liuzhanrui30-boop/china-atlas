@@ -1,5 +1,6 @@
+import {openLink} from './externalLink';
 import {useMemo,useState} from 'react';
-import {Linking,Pressable,TextInput,View,Keyboard} from 'react-native';
+import {Pressable,TextInput,View,Keyboard} from 'react-native';
 import {setStringAsync} from 'expo-clipboard';
 import {useLanguage} from './language';
 import {findHubs,hubLabel,hubNotice,terminalFrom,type Hub,type HubKind} from './transport';
@@ -38,7 +39,7 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
   const choose=(h?:Hub)=>{
     Keyboard.dismiss();status('');select(h);chooseTerminal(h?.kind==='air'?terminalFrom(search)??'':'');
   };
-  const launch=openUrl??(url=>void Linking.openURL(url).catch(()=>status(zh?'链接暂不可用。':'Could not open this link.')));
+  const launch=openUrl??(url=>void openLink(url).catch(()=>status(zh?'链接暂不可用。':'Could not open this link.')));
   const copy=(value:string)=>void setStringAsync(value).then(ok=>status(ok?(zh?'已复制':'Copied'):(zh?'请长按文字复制':'Select the text to copy it.')))
     .catch(()=>status(zh?'请长按文字复制':'Select the text to copy it.'));
   if(hub){

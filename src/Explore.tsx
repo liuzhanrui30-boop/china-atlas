@@ -72,10 +72,12 @@ function MapButton({icon, label, text, onPress, disabled, onWidth}: {icon: IconN
 
 /** The four things a new visitor most often needs, named in words. One quiet card, one colour. */
 function Start({items}: {items: {icon: IconName; title: string; onPress: () => void}[]}) {
-  return <View {...mark('shortcuts')} style={styles.start}>
-    {items.map(({icon, title, onPress}) => <Pressable key={title} accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.startItem, pressed && {backgroundColor: palette.tint}]}>
+  const {fontScale}=useWindowDimensions();
+  const large=Platform.OS==='android'&&fontScale>1.3;
+  return <View {...mark('shortcuts')} style={[styles.start,large&&{flexWrap:'wrap'}]}>
+    {items.map(({icon, title, onPress}) => <Pressable key={title} accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.startItem, large&&{flexBasis:'50%',paddingVertical:12}, pressed && {backgroundColor: palette.tint}]}>
       <Icon name={icon} size={24}/>
-      <T raw kind="label" numberOfLines={2} style={{color: palette.ink, textAlign: 'center', fontWeight: '500'}}>{title}</T>
+      <T raw kind="label" numberOfLines={large?undefined:2} style={{color: palette.ink, textAlign: 'center', fontWeight: '500'}}>{title}</T>
     </Pressable>)}
   </View>;
 }
@@ -127,7 +129,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const compact = phone && !(width >= 600 && height < 520);
   const edge = phone ? 8 : 16;
   const panelWidth = compact ? width : Math.min(420, Math.max(phone ? 300 : 360, width * (phone ? .42 : .3)));
-  const tabs = phone ? tabHeight + bottom : 0;
+  const tabs = phone ? tabHeight(fontScale) + bottom : 0;
   const peek = 116, half = Math.round(Math.max(300, Math.min(440, height * .5)) * Math.min(1.25, Math.max(1, fontScale)));
   const visible = Math.min(half, height - tabs - 190);
   const spacer = height - tabs - peek;
@@ -164,7 +166,8 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
 
   // The route on the map follows the card that comes to rest.
   const cardWidth = Math.min(compact ? 420 : panelWidth - 32, panelWidth - (compact ? 56 : 32));
-  const cardHeight = Math.max(164, Math.min(compact ? 184 : 200, visible - 250));
+  const large=Platform.OS==='android'&&fontScale>1.3;
+  const cardHeight = large?Math.ceil(192*fontScale):Math.max(164, Math.min(compact ? 184 : 200, visible - 250));
   const step = cardWidth + 12;
   const rail = useRef<ComponentRef<typeof ScrollView>>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -207,17 +210,17 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
       <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near}/>
       <RailShade id={'route-light-' + i} strong/>
       <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
-        onPress={event => { pickPhoto(event); onGuide(route); }} style={styles.routePress}>
+        onPress={event => { pickPhoto(event); onGuide(route); }} style={[styles.routePress,large&&{paddingBottom:72}]}>
         <T raw kind="heading" style={[styles.white, {paddingRight: 12}]}>{card.title}</T>
-        <T raw kind="small" style={[styles.white, styles.routeNote, {paddingRight: 80}]}>{card.note}</T>
+        <T raw kind="small" style={[styles.white, styles.routeNote, {paddingRight: large?0:80}]}>{card.note}</T>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '规划 · ' : 'Plan · ') + card.title}
         onPress={() => onTemplate(route)} style={({pressed}) => [styles.routePlan, pressed && {opacity: .75}]}>
         <View style={styles.planPill}><T raw kind="label" style={{color: palette.accentFill, fontSize: 15}}>{zh ? '规划' : 'Plan'}</T></View>
       </Pressable>
     </View>;
-  }), [cards, cardWidth, cardHeight, nativeSelection, zh, onGuide, onTemplate]);
-  const cityWidth = compact ? Math.min(190, Math.round(width * .4)) : 172;
+  }), [cards, cardWidth, cardHeight, large, nativeSelection, zh, onGuide, onTemplate]);
+  const cityWidth = large ? Math.min(panelWidth-48,260) : compact ? Math.min(190, Math.round(width * .4)) : 172;
   const content = <View style={{gap: 32, paddingBottom: compact ? tabs + 32 : 24}}>
     {picked ? <RegionCard id={picked} onOpen={() => onRegion(picked)} onClose={() => open()}/> : <View style={{gap: 16}}>
       <View style={{paddingHorizontal: 20, gap: 4}}>

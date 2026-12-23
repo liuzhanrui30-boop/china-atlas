@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {Linking,View} from 'react-native';
+import {openLink} from './externalLink';
+import {Platform,View} from 'react-native';
 import {setStringAsync} from 'expo-clipboard';
 import {useLanguage} from './language';
 import {directions} from './services';
@@ -28,7 +29,7 @@ export function Navigate({address:initial,from,hotel,onClose,onGate,openUrl,priv
   if(hotel&&hotel!==from&&hotel!==address)origins.push({id:'stay',name:zh?'酒店':'Hotel',value:hotel});
   const current=origins.find(item=>item.id===start)??origins[0]!;
   const origin=current.value;
-  const launch=openUrl??(url=>void Linking.openURL(url).catch(()=>status(zh?'无法打开地图。':'Could not open this map.')));
+  const launch=openUrl??(url=>void openLink(url).catch(()=>status(zh?'无法打开地图。':'Could not open this map.')));
   const fallback=zh?'请长按地址复制。':'Select the address to copy it.';
   const copy=()=>void setStringAsync(address)
     .then(ok=>status(ok?(zh?'地址已复制':'Address copied'):fallback)).catch(()=>status(fallback));
@@ -67,12 +68,15 @@ export function Navigate({address:initial,from,hotel,onClose,onGate,openUrl,priv
     {origins.length>1&&<View style={{gap:8}}>
       <SegmentedControl options={origins.map(item=>item.name)} value={current.name} onChange={key=>chooseStart(origins.find(item=>item.name===key)!.id)}/>
       {!!origin&&<T raw kind="small">{zh?'从 ':'From '}{origin}</T>}
-      {current.id==='stay'&&<T raw kind="small">{zh?'打开以下地图时会将酒店地址作为起点传给所选地图应用。':'Opening a map below shares your saved hotel address with that map as the starting point.'}</T>}
+      {current.id==='stay'&&<T raw kind="small">{Platform.OS==='android'
+        ?zh?'仅在使用 Google 地图规划路线时发送酒店起点。':'Only a Google Maps route includes your hotel as the starting point.'
+        :zh?'打开以下地图时会将酒店地址作为起点传给所选地图应用。':'Opening a map below shares your saved hotel address with that map as the starting point.'}</T>}
     </View>}
     <SegmentedControl options={modes} value={mode} onChange={pick}/>
     <GroupedList>
-      <ListRow title="Apple Maps" icon="map" onPress={()=>launch(apple(address,travelMode,origin))}/>
-      <ListRow title="Google Maps" icon="map" onPress={()=>launch(directions(address,travelMode,origin))}/>
+      {Platform.OS==='android'?<ListRow title={zh?'本机地图':'Maps on this device'} icon="map" subtitle={zh?'没有可用应用时，在高德搜索目的地。':'If no app is available, search in Amap.'} onPress={()=>launch('geo:0,0?q='+encodeURIComponent(address))}/>:
+        <ListRow title="Apple Maps" icon="map" onPress={()=>launch(apple(address,travelMode,origin))}/>}
+      <ListRow title="Google Maps" icon="map" subtitle={Platform.OS==='android'?(zh?'未安装时，改用本机地图或高德搜索目的地。':'If unavailable, search for the destination in a local map or Amap.'):undefined} onPress={()=>launch(directions(address,travelMode,origin))}/>
     </GroupedList>
     {match&&!match.choice&&<View style={{gap:8}}>
       <Button icon={info?'up':'down'} mode="soft" onPress={()=>showInfo(!info)}>{zh?'到达提示':'Arrival tips'}</Button>

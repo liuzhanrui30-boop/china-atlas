@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {Image,Keyboard,PanResponder,Platform,Pressable,TextInput,View,type GestureResponderEvent} from 'react-native';
+import {Image,Keyboard,PanResponder,Platform,Pressable,TextInput,useWindowDimensions,View,type GestureResponderEvent} from 'react-native';
 import {BookingWallet,ReservationLink} from './BookingWallet';
 import type {BookingContext} from './bookings';
 import {clock,min,minute,type Info} from './dayDetails';
@@ -103,6 +103,8 @@ export function DayPage(props:Props){
 
 function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openUrl,reservations,onApply,onMap,done}:Props&{guides:Guides;retry?:()=>void}){
   const lang=useLanguage(),z=lang==='zh';
+  const {width,fontScale}=useWindowDimensions();
+  const stackTime=Platform.OS==='android'&&width/fontScale<290;
   const [expanded,expand]=useState<string>();
   const [layers,setLayers]=useState<Overlay[]>([]);
   const overlay=layers.at(-1);
@@ -238,7 +240,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
       }
     }
   }
-  return <Sheet fullScreen title={title} onClose={onClose}>
+  return <Sheet fullScreen title={title} onClose={onClose} onBackDetail={expanded?()=>expand(undefined):undefined}>
     <View testID={'day-page-'+index} style={[style,Platform.OS==='web'&&({touchAction:'pan-y'} as object)]}
       {...(nativePan?nativePan.panHandlers:{
         onTouchStart:touchStart,onTouchEnd:touchEnd,onTouchCancel:()=>{touch.current=undefined},
@@ -276,8 +278,8 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
           return <View key={row.id} style={{borderTopWidth:1,borderTopColor:palette.separator}}>
             <Pressable testID={'day-item-'+row.id} accessibilityRole="button" accessibilityLabel={when+' · '+row.title+' · '+row.context}
               accessibilityState={{expanded:open}} aria-expanded={open} onPress={()=>expand(open?undefined:row.id)}
-              style={({pressed})=>[common.row,{minHeight:68,paddingVertical:10,gap:8},pressed&&{backgroundColor:palette.pale}]}>
-              <View style={{minWidth:48,gap:3}}>
+              style={({pressed})=>[common.row,{minHeight:68,paddingVertical:10,gap:8},stackTime&&{flexWrap:'wrap'},pressed&&{backgroundColor:palette.pale}]}>
+              <View style={[{minWidth:48,gap:3},stackTime&&{width:'100%',flexDirection:'row',gap:12}]}>
                 <T raw kind="label" style={{color:palette.ink,fontVariant:['tabular-nums'],fontSize:size.note}}>{clock(row.start)}</T>
                 <T raw kind="small" style={{fontVariant:['tabular-nums']}}>{clock(row.end)}</T>
               </View>

@@ -8,6 +8,9 @@ import type { PlanNavigation } from './src/planHistory';
 import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
 import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
+import {AppFrame} from './src/AppFrame';
+import {handleBack} from './src/backOrder';
+import {openLink} from './src/externalLink';
 import { infoLink, supportURL } from './src/endpoints';
 import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
@@ -163,6 +166,7 @@ function Atlas() {
     try { write('language', next); } catch { setMessage('Language changed for this session.'); }
   }
   const [appearance, showAppearance] = useState(savedAppearance);
+  const [nativeDark]=useState(()=>isDark(appearance));
   const [, chineseArrived] = useState(chineseReady);
   useEffect(() => {
     // Fetch the remaining screens and the Chinese text once the map is usable.
@@ -349,10 +353,8 @@ function Atlas() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (plannerNav.current) { plannerNav.current.back(); return true; }
-      if (!screen.depth) return false;
-      back();
-      return true;
+      return handleBack({sheet:opened?close:undefined, planner:plannerNav.current?.back,
+        page:screen.depth || page!=='discover' ? back : undefined});
     });
     return () => subscription.remove();
   });
@@ -471,7 +473,7 @@ function Atlas() {
   const onGallery = (name = '') => goto({ name: 'journals', city: name || undefined });
   const onSwap = (day: number, id: string) => open({ type: 'swap', day, id });
   const openUrl = (url: string) => {
-    Linking.openURL(url).catch(() => setMessage('This link could not open. Check your connection and try again.'));
+    openLink(url).catch(() => setMessage('This link could not open. Check your connection and try again.'));
   };
   const onCopy = (value: string) => {
     Clipboard.setStringAsync(value).then(result => setMessage(result ? 'Copied to clipboard.' : 'Select the text to copy it.'))
@@ -617,7 +619,7 @@ function Atlas() {
   // A page with one main action shows that button in place of the tab bar.
   const actionPage = !!city || !!place || !!guide || !!journey;
   const headTop = compact ? insets.top + (rootTab ? barHeight : 12) : desktopHeight + 24;
-  const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom : compact ? tabHeight + insets.bottom : 0;
+  const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
   const zh = language === 'zh';
   const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Assistant' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
     : destination?.name ?? place?.name ?? region?.name ?? guide?.name ?? '';
@@ -630,8 +632,11 @@ function Atlas() {
     <IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />
     <IconButton tone={toolTone} name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
   </>;
-  return <LanguageContext.Provider value={language}><View style={styles.root} testID="atlas-ready">
-    <StatusBar style={isDark(appearance) || page === 'city' || page === 'place' || page === 'region' ? 'light' : 'dark'} />
+  const photoBar=Platform.OS==='android'
+    ? compact&&!past&&(toolTone==='photo'||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
+    : page==='city'||page==='place'||page==='region';
+  return <LanguageContext.Provider value={language}><AppFrame style={styles.root} testID="atlas-ready">
+    <StatusBar style={(Platform.OS==='android'?nativeDark:isDark(appearance))||photoBar?'light':'dark'} />
     <Bleed.Provider value={{ x: compact ? 16 : 0, top: headTop }}>
     <View {...mark('page')} style={styles.page}>
     {journey?<SheetNotice.Provider value={message}>
@@ -645,7 +650,7 @@ function Atlas() {
         onHelp={topic=>topic==='visa'?open({type:'survival',tool:topic}):open({type:'guide',topic:topicGuide[topic]})}
         onSaved={clearJourneyPreview}
         {...{onCopy,onShow,openUrl,modalOpen}} notify={setMessage}/>
-    </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight+insets.bottom:0}} aria-hidden={modalOpen}>
+    </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight(fontScale)+insets.bottom:0}} aria-hidden={modalOpen}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start',marginHorizontal:16}} onPress={back}>Back to itinerary</Button>}
       <AIPlanner device={{row:focused,bookings:reservations,spending,switchable:hub.list.length>1,launch:kind=>{
         if(kind==='choose')return open({type:'picker'});
@@ -938,7 +943,7 @@ function Atlas() {
       </> : <T>This itinerary link is incomplete or no longer supported.</T>}
     </Sheet>}
     </SheetNotice.Provider>
-  </View></LanguageContext.Provider>;
+  </AppFrame></LanguageContext.Provider>;
 }
 
 function savedLanguage(): Language {

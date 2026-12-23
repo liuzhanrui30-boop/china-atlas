@@ -4,6 +4,7 @@ import { Animated, KeyboardAvoidingView, PanResponder } from 'react-native';
 import { palette, radius, size as type, spacing } from './theme';
 import { calm, mark, Rise, Thumb } from './motion';
 import { useReducedMotion } from './useReducedMotion';
+import {handleBack} from './backOrder';
 import {useSheetFocus} from './useSheetFocus';
 import { useTranslate } from './language';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
@@ -82,19 +83,21 @@ export function IconButton({ name, label, onPress, disabled, selected, tone }: {
 }
 export function Chip({ label, selected, onPress, disabled, style }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   return <Pressable accessibilityRole="button" aria-pressed={selected} accessibilityState={{ selected, disabled }} onPress={onPress} disabled={disabled}
-    style={({ pressed }) => [styles.chip, selected && { borderColor: palette.accent, backgroundColor: palette.tint }, style, (pressed || disabled) && { opacity: disabled ? .45 : .7 }]}>
+    style={({ pressed }) => [styles.chip, Platform.OS==='android'&&{maxWidth:'100%'}, selected && { borderColor: palette.accent, backgroundColor: palette.tint }, style, (pressed || disabled) && { opacity: disabled ? .45 : .7 }]}>
     <T kind="label" style={{ color: selected ? palette.accent : palette.soft, flexShrink: 1 }}>{label}</T>
     {selected && <Icon name="check" size={13} />}
   </Pressable>;
 }
 export const SheetNotice = createContext('');
 
-export function Sheet({ title, detail, onClose, children, fullScreen = false, compact = false, expanded = false, footer, form = false }: {
-  title: string; detail?: string; onClose: () => void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode; form?:boolean;
+export function Sheet({ title, detail, onClose, onBackDetail, children, fullScreen = false, compact = false, expanded = false, footer, form = false }: {
+  title: string; detail?: string; onClose: () => void; onBackDetail?:()=>void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode; form?:boolean;
 }) {
   const {width,height,fontScale}=useWindowDimensions();
   const mobile=width<620;
-  const pin=!!footer&&height>=530&&fontScale<=1.4;
+  const android=Platform.OS==='android';
+  const largeTitle=android&&fontScale>1.4;
+  const pin=!!footer&&height>=530&&fontScale<=1.4&&!(android&&form);
   const insets = useSafeAreaInsets();
   const notice = useContext(SheetNotice);
   const sheetRef=useSheetFocus(useTranslate()(title));
@@ -137,8 +140,8 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
     onPanResponderTerminate:()=>offset.setValue(0),
   }),[offset,web]);
   const fade=offset.interpolate({inputRange:[0,Math.max(1,height)],outputRange:[1,0],extrapolate:'clamp'});
-  return <Modal visible animationType="none" transparent onRequestClose={()=>leave()}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' && form ? 'height' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }]}>
+  return <Modal visible animationType="none" transparent statusBarTranslucent={android} navigationBarTranslucent={android} onRequestClose={()=>{handleBack({detail:android?onBackDetail:undefined,sheet:()=>leave()})}}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : android ? 'height' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }, android&&!fullScreen&&{paddingTop:insets.top,paddingLeft:insets.left,paddingRight:insets.right}]}>
       <Animated.View {...mark('scrim',away&&'leave=scrim')} style={[StyleSheet.absoluteFill,{backgroundColor:palette.scrim,opacity:fade}]}>
         <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={()=>leave()} />
       </Animated.View>
@@ -151,13 +154,15 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
           {mobile && !fullScreen && <View style={styles.grabber} />}
           <View style={styles.sheetHead}>
             <View style={{ flex: 1, gap: 2 }}>
-              <T kind="heading">{title}</T>
-              {!!detail && <T kind="small">{detail}</T>}
+              {!largeTitle&&<T kind="heading">{title}</T>}
+              {!!detail && !largeTitle && <T kind="small">{detail}</T>}
             </View>
             <IconButton name="close" label="Close" onPress={()=>leave()} />
           </View>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetBody,!pin&&slides&&{paddingBottom:Math.max(insets.bottom+16,28)}]}>
+          {largeTitle&&<T kind="heading">{title}</T>}
+          {largeTitle&&!!detail&&<T kind="small">{detail}</T>}
           {children}
           {!pin&&footer}
         </ScrollView>
@@ -179,7 +184,7 @@ export function SegmentedControl<Value extends string>({ options, value, onChang
   const [frames,setFrames]=useState<Record<string,{x:number;width:number}>>({});
   const frame=frames[value];
   // Large system text would run the labels into each other, so the row scrolls instead.
-  if (useWindowDimensions().fontScale > 1.3 && options.length > 2) scrollable = true;
+  if (useWindowDimensions().fontScale > 1.3 && (Platform.OS==='android'||options.length > 2)) scrollable = true;
   const segments = <>
     {frame&&<Thumb x={frame.x} width={frame.width} height={44} style={product.thumb}/>}
     {options.map(option => <Pressable key={option} accessibilityRole="tab" aria-selected={value === option}
@@ -295,7 +300,7 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
         <Rect width="100%" height="100%" fill="url(#hero-fade)" />
       </Svg>
     </View>
-    <OnPhoto.Provider value><View style={[product.heroActions,full&&{paddingTop:Math.max(8,top-16)}]}>
+    <OnPhoto.Provider value><View style={[product.heroActions,full&&{paddingTop:Math.max(8,top-(Platform.OS==='android'?4:16))}]}>
       <IconButton name="back" label="Back" onPress={onBack} />
       <View style={[common.row,{gap:8}]}>{actions}</View>
     </View></OnPhoto.Provider>

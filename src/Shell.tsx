@@ -1,12 +1,13 @@
 import {useState, type ReactNode} from 'react';
-import {Image, Pressable, StyleSheet, useWindowDimensions, View} from 'react-native';
+import {Image, Platform, Pressable, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useLanguage} from './language';
+import {useLanguage, useTranslate} from './language';
 import {mark, Thumb} from './motion';
 import type {PrimaryRoute} from './router';
 import {common, Icon, IconButton, palette, radius, T, type IconName} from './ui';
 
-export const barHeight = 52, tabHeight = 58, desktopHeight = 68;
+export const barHeight = 52, desktopHeight = 68;
+export const tabHeight=(scale:number)=>Platform.OS==='android'&&scale>1.4?Math.ceil(38+30*scale):58;
 const tabs: {page: PrimaryRoute; title: string; icon: IconName}[] = [
   {page: 'discover', title: 'Discover', icon: 'explore'},
   {page: 'trips', title: 'Trips', icon: 'trip'},
@@ -18,13 +19,15 @@ type TabProps = {current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};
 /** Full-width bar at the bottom of phones and tablets. The page scrolls underneath it. */
 export function TabBar({current, onTab}: TabProps) {
   const {bottom} = useSafeAreaInsets();
-  return <View {...mark('tabbar')} accessibilityRole="tablist" style={[styles.tabBar, {height: tabHeight + bottom, paddingBottom: bottom}]}>
+  const t=useTranslate(), {fontScale}=useWindowDimensions();
+  const large=Platform.OS==='android'&&fontScale>1.4;
+  return <View {...mark('tabbar')} accessibilityRole="tablist" style={[styles.tabBar, {height: tabHeight(fontScale) + bottom, paddingBottom: bottom}]}>
     {tabs.map(({page, title, icon}) => {
       const selected = current === page;
       const color = selected ? palette.accent : palette.muted;
-      return <Pressable key={page} accessibilityRole="tab" aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={styles.tab}>
+      return <Pressable key={page} accessibilityRole="tab" accessibilityLabel={t(title)} aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={styles.tab}>
         <View key={String(selected)} {...mark(selected && 'pop')}><Icon name={icon} size={25} color={color}/></View>
-        <T kind="label" numberOfLines={1} style={{color, fontSize: 12, lineHeight: 15}}>{title}</T>
+        <T kind="label" numberOfLines={large?2:1} style={{color, fontSize: 12, lineHeight: 15, textAlign:'center'}}>{title}</T>
       </Pressable>;
     })}
   </View>;

@@ -1,3 +1,4 @@
+import {openLink} from './externalLink';
 import locations from './regionLocations.json';
 import {isRegionId,recommendedPlan,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
 import {readRegionPlans} from './regionStore';
@@ -7,7 +8,7 @@ import {images} from './regionMedia';
 import { Navigate } from './Navigate';
 import { cities, type Place } from './catalog';
 import {LocalMedia} from './LocalMedia';
-import { Image, Linking,Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import {Gallery} from './LiveTools';
 import { regions } from './regions';
 import { Button, GroupedList, HeroHeader, ListRow, radius, T, Panel,common,Sheet,IconButton,palette } from './ui';
@@ -46,7 +47,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
   const info=choice&&pick!==undefined?visit(region.id,pick,choice.chinese):undefined;
   const [map,maps]=useState(false);
   const [linkError,warn]=useState(false);
-  const launch=(url:string)=>{warn(false);void Linking.openURL(url).catch(()=>warn(true))};
+  const launch=(url:string)=>{warn(false);void openLink(url).catch(()=>warn(true))};
   const summary=[region.name+' · '+region.chinese,...days.map((n,i)=>label(i)+' · '+choices[n]!.name+' / '+choices[n]!.chinese+'\n'+visit(region.id,n,choices[n]!.chinese).pin+' · '+(zh?visit(region.id,n,choices[n]!.chinese).zh:visit(region.id,n,choices[n]!.chinese).en)),zh?cn:advice,region.signatureFood].join('\n');
   const selected = section && Object.hasOwn(regionSections, section) ? section : undefined;
   return <View style={common.stack}>
