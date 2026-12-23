@@ -9,7 +9,7 @@ import {tripRange} from './dates';
 import type {Favorites} from './favorites';
 import {tripMoment} from './journey';
 import {useLanguage, useTranslate} from './language';
-import type {Box} from './mapLayout';
+import {phoneControls, type Box} from './mapLayout';
 import {calm, mark, pickPhoto, usePast} from './motion';
 import {templatePreferences, templates, tripRoute, type RouteTemplate, type Trip} from './planner';
 import type {RegionalPreferences} from './regionPlan';
@@ -60,11 +60,13 @@ function RailShade({id, strong = false}: {id: string; strong?: boolean}) {
     : <PhotoShade id={id} strong={strong}/>;
 }
 
-function MapButton({icon, label, text, onPress, disabled}: {icon: IconName; label: string; text?: string; onPress: () => void; disabled?: boolean}) {
+function MapButton({icon, label, text, onPress, disabled, onWidth}: {icon: IconName; label: string; text?: string; onPress: () => void; disabled?: boolean; onWidth?: (width: number) => void}) {
   const t = useTranslate();
-  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} style={[styles.glassButton, !!text && styles.glassLabel, disabled && {opacity: .45}]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled}
+    onLayout={onWidth && (event => onWidth(event.nativeEvent.layout.width))}
+    style={[styles.glassButton, !!text && styles.glassLabel, disabled && {opacity: .45}]}>
     <Icon name={icon} size={20} color={palette.ink}/>
-    {!!text && <T raw kind="label" style={{color: palette.ink, fontSize: 15}}>{text}</T>}
+    {!!text && <T raw kind="label" style={{color: palette.ink, fontSize: size.note}}>{text}</T>}
   </Pressable>;
 }
 
@@ -116,6 +118,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const day = useChinaDate();
   const choice = useMemo(() => routeChoice(memory), [memory]);
   const [picked, pick] = useState(memory.picked);
+  const [regionsWidth, setRegionsWidth] = useState(150);
   const reportAway = useRef<(away: boolean) => void>(null);
   const onAway = useCallback((away: boolean) => reportAway.current?.(away), []);
   const camera = useRef<MapCamera>(null);
@@ -265,7 +268,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     </Pressable>
     {phone && <IconButton tone="bare" name="account" label="Account and settings" onPress={onAccount}/>}
   </View>;
-  const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
+  const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - phoneControls.sheetInset, regionsWidth} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
   return <View style={{flex: 1}}>
     <PreviewMap choice={choice} count={cards.length} map={{
       compact, full: inset, camera, memory, picked, onAway: compact ? onAway : undefined, onCity, onRegion: open,
@@ -279,8 +282,8 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         contentContainerStyle={{pointerEvents: 'box-none', alignItems: 'center'}}>
         <View {...mark('spacer')} pointerEvents="none" style={{height: spacer, width: '100%'}}/>
         <View style={styles.controlRow}>
-          <View {...mark('live')} style={{flexDirection: 'row', gap: 8}}>
-            <MapButton icon="layers" label="Regions" text={zh ? '全部地区' : 'All regions'} onPress={() => camera.current?.browse()}/>
+          <View {...mark('live', 'map-controls')} style={{flexDirection: 'row', gap: phoneControls.gap}}>
+            <MapButton icon="layers" label="Regions" text={zh ? '全部地区' : 'All regions'} onWidth={setRegionsWidth} onPress={() => camera.current?.browse()}/>
             <MapReset report={reportAway} picked={!!picked} onPress={() => picked ? open() : camera.current?.reset()}/>
           </View>
         </View>
@@ -369,11 +372,11 @@ const styles = StyleSheet.create({
   topRow: {position: 'absolute', left: 12, right: 12, zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 640},
   search: {...depth.glass, ...depth.float, backgroundColor: palette.glassSolid, flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.round, paddingRight: 4},
   searchPress: {flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16},
-  glassButton: {...depth.glass, ...depth.float, width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.round},
+  glassButton: {...depth.glass, ...depth.float, width: phoneControls.button, height: phoneControls.button, alignItems: 'center', justifyContent: 'center', borderRadius: radius.round},
   glassLabel: {width: 'auto', paddingHorizontal: 16, flexDirection: 'row', gap: 8},
   start: {...depth.card, flexDirection: 'row', marginHorizontal: 16, padding: 4, borderRadius: radius.card, backgroundColor: palette.paper},
   startItem: {flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.image},
-  controlRow: {width: '100%', maxWidth: 640, height: 0, marginTop: 0, transform: [{translateY: -58}], paddingHorizontal: 12, flexDirection: 'row', pointerEvents: 'box-none', zIndex: 1},
+  controlRow: {width: '100%', maxWidth: phoneControls.maxWidth, height: 0, marginTop: 0, transform: [{translateY: -phoneControls.lift}], paddingHorizontal: phoneControls.side, flexDirection: 'row', pointerEvents: 'box-none', zIndex: 1},
   sheet: {...depth.float, width: '100%', maxWidth: 640, backgroundColor: palette.canvas, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card},
   grabberArea: {height: 44, marginBottom: -20, paddingBottom: 20, zIndex: 1, alignItems: 'center', justifyContent: 'center', width: 132, alignSelf: 'center'},
   grabber: {width: 38, height: 5, borderRadius: radius.round, backgroundColor: palette.control, opacity: .6},

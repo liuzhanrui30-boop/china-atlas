@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cities,places} from '../src/catalog';
 import {chinaDate,nextDate,defaultPreferences,templatePreferences,templates,tripRoute,buildTrip,dailyBudget,preferencesError} from '../src/planner';
-import {fit,markerLayout,national} from '../src/mapLayout';
+import {fit,markerLayout,national,phoneMapReservations,routeBounds} from '../src/mapLayout';
+import {cityPoint} from '../src/mapCities';
 import {daysBetween,monthGrid,shiftMonth,tripRange} from '../src/dates';
 import {toChinese} from '../src/language';
 import {calendarFile,foldCalendar,travelCardFile} from '../src/tripFiles';
@@ -27,6 +28,27 @@ test('month grid starts Sunday, keeps leap day and uses explicit dates across ti
     assert.ok(tripRange('2028-03-01','2028-03-06',lang).includes('2028'));
   }
   assert.equal(nextDate(chinaDate(),0),chinaDate());
+});
+
+test('Discover labels clear the translated Regions control and reset button on saved trips and previews',()=>{
+  for(const [width,height] of [[320,214],[320,304],[390,304],[430,304],[768,445]] as const){
+    for(const entry of templates)for(const translate of [(s:string)=>s,toChinese]){
+      const route=tripRoute(templatePreferences(entry));
+      const buttonWidth=translate===toChinese?125:150;
+      for(const reset of [false,true]){
+        const view=reset?national:routeBounds(route.map(cityPoint));
+        const reserved=phoneMapReservations(width,height,buttonWidth,reset);
+        const pins=markerLayout(fit(view,width,height),width,height,route,translate,reserved,1,[],true);
+        assert.equal(pins.filter(p=>p.rank&&p.label).length,new Set(route).size,entry.name);
+        const left=Math.max(0,(width-640)/2)+12, top=height-66;
+        const right=left+buttonWidth+(reset?54:0);
+        for(const {label:r,name} of pins)if(r){
+          assert.ok(r.x>=right||r.x+r.w<=left||r.y>=top+46||r.y+r.h<=top,
+            width+' '+entry.name+' '+name+' under controls');
+        }
+      }
+    }
+  }
 });
 
 test('labels stay on screen and avoid controls and each other in every curated route',()=>{

@@ -12,7 +12,7 @@ import {useReducedMotion} from './useReducedMotion';
 import {mapMotion, type Point} from './mapMotion';
 import {bindMapDrag} from './mapInput';
 import {Terrain} from './Terrain';
-import { detailCoverage, fit, focusAreas, markerLayout, national, routeBounds, type MapStop, type Box } from './mapLayout';
+import { detailCoverage, fit, focusAreas, markerLayout, national, phoneMapReservations, routeBounds, type MapStop, type Box } from './mapLayout';
 import { tripRoute, type Trip } from './planner';
 import { nearbyRegions, regionBox } from './regionShapes';
 import { mark } from './motion';
@@ -99,7 +99,7 @@ type Props = {
   preview?: readonly CityId[];
   height?: number;
   /** Fills the page. Keeps China inside the part that bars and panels leave free. */
-  full?: { top: number; right: number; bottom: number; left: number };
+  full?: { top: number; right: number; bottom: number; left: number; regionsWidth?: number };
   /** The region whose summary is open. */
   picked?: string;
   camera?: Ref<MapCamera>;
@@ -297,11 +297,14 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const controlRight = size.width - (mobile ? 59 : 62);
   // On a phone's home screen the map stays calm: numbers sit in the pins, names are plain text.
   const quiet = mobile && !stops?.length;
-  const labels = useMemo(() => markerLayout(box, size.width, size.height, route, t, mobile ? [{x: size.width - 106, y: size.height - 34, w: 106, h: 34}] : [
+  const panned = Math.abs(originX - baseBox[0]) + Math.abs(originY - baseBox[1]) > .01;
+  const showReset = !trip && !stops?.length && (zoomed || panned || !area);
+  const resetVisible = showReset || !!picked;
+  const labels = useMemo(() => markerLayout(box, size.width, size.height, route, t, mobile ? phoneMapReservations(size.width, size.height, full?.regionsWidth ?? 0, resetVisible) : [
     {x: full ? size.width - 330 : 0, y: size.height - (full ? bottom + 31 : 55), w: 240, h: 65},
     {x: controlRight, y: size.height - 108, w: 68, h: 150},
     {x: controlRight, y: 0, w: 70, h: 62},
-  ], fontScale, stops, quiet), [box, size, route, t, mobile, !!full, bottom, controlRight, fontScale, stops, quiet]);
+  ], fontScale, stops, quiet), [box, size, route, t, mobile, !!full, full?.regionsWidth, resetVisible, bottom, controlRight, fontScale, stops, quiet]);
   const activePath = useMemo(() => curve(points), [points]);
   const openRegion = useCallback((id: string) => { setShowRegions(false); setNear(undefined); onRegion(id); }, [onRegion]);
   // Hong Kong and Macao are a few pixels wide on a phone. A tap close to one of
@@ -381,8 +384,6 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     </Marker>)}
   </>;
   const frame = height ?? (compact ? Math.min(435,Math.max(310,screenHeight * .44)) : 465);
-  const panned = Math.abs(originX - baseBox[0]) + Math.abs(originY - baseBox[1]) > .01;
-  const showReset = !trip && !stops?.length && (zoomed || panned || !area);
   const canZoomIn=viewWidth>baseBox[2]/16+.02;
   const reset = ()=>showReset||picked?focus(focusAreas[0]!):focus({label:'Route',box:routeBounds(points)});
   useImperativeHandle(camera, () => ({ zoom, reset, browse: () => setShowRegions(true) }));

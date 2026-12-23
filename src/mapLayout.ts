@@ -66,6 +66,20 @@ export function detailCoverage([x, y, w, h]: Box, previous?: Box): Box {
 }
 
 type Rect = { x: number; y: number; w: number; h: number };
+export const phoneControls = {maxWidth: 640, side: 12, lift: 58, sheetInset: 8, button: 46, gap: 8};
+
+// The map plane extends slightly under the sheet at its middle detent. The
+// control row is centred on tablets and the translated button sizes to its text.
+export function phoneMapReservations(width: number, height: number, regionsWidth: number, reset: boolean): Rect[] {
+  const {maxWidth, side, lift, sheetInset, button, gap} = phoneControls;
+  const left = Math.max(0, (width - maxWidth) / 2) + side;
+  const top = height - sheetInset - lift;
+  return [
+    {x: width - 106, y: height - 34, w: 106, h: 34},
+    {x: left - 4, y: top - 4, w: regionsWidth + (reset ? gap + button : 0) + 8, h: button + 8},
+  ];
+}
+
 function intersects(a: Rect, b: Rect) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
