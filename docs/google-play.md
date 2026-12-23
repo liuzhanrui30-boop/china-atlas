@@ -69,6 +69,8 @@ Get-Content app/build/outputs/logs/manifest-merger-release-report.txt
 Set-Location ..
 ```
 
+预构建只生成源码和资源。基础主题支持 API 24，`values-v27` 才设置 `android:windowLightNavigationBar`，`values-v31` 才设置系统启动画面属性。两套主题按 `values` 和 `values-night` 取背景色及栏图标明暗。首次在有 JDK 和 Android SDK 的构建环境中，从 `android/` 运行 `.\gradlew.bat :app:processReleaseResources :app:compileReleaseKotlin :app:lintVitalRelease :app:bundleRelease`，确认 AAPT2 合并和链接资源、Kotlin 编译（含返回回调及导入）、发行版 lint（含 `FullBackupContent`）、R8 和 AAB 打包均通过。深浅色启动和栏图标显示仍需在设备上核对，尤其是 API 24–26、27–30 和 31 以上。
+
 在发行版、实机或模拟器上测中英文、200% 字体、TalkBack 和减少动态效果。检查按钮触控范围至少 44×44、触摸无额外焦点框、输入法不遮挡当前输入框。打开每日安排，展开景点，再打开编辑和替换。连续返回应依次回到编辑、景点详情、收起详情、行程日列表和前一页。另测规划问答逐步后退、取消预测返回时保留页面、根页交回系统。验证 0.9.0 行程及设置。
 
 本机无设备，未测帧率。对探索页滚动、地图拖动、每日时间线滚动分别先执行 `adb shell dumpsys gfxinfo app.chinaatlas.travel reset`，完成固定操作后执行 `adb shell dumpsys gfxinfo app.chinaatlas.travel framestats`。分别记录机型、系统、刷新率、构建号、帧数、卡顿帧比例及 P95 帧耗时。网页平滑度不能代替安卓测量。
@@ -96,15 +98,16 @@ Set-Location ..
 
 本次检查的 React Native 为 0.88.2。下列原生文件相对 `react-native/ReactAndroid/src/main/java/com/facebook/react/`。
 
-- `util/AndroidVersion.kt:58–60` 和 `ReactActivity.java:29–38,59–64` 要求系统和目标 SDK 都达到 36，才为 Activity 注册 AndroidX 回调。Android 13–15（API 33–35）由插件在 `MainActivity.onCreate` 注册系统的 `OnBackInvokedCallback`，仅在手势提交时调用 RN 的 `onBackPressed()`。API 24–32 走传统按键路径，36 用 RN 自带回调，避免双重注册。
-- `ReactActivity.java:115–129`、`ReactActivityDelegate.java:228–229`、`ReactDelegate.kt:174–180`、`runtime/ReactHostImpl.kt:351–358` 经宿主发出 `hardwareBackPress`。Expo 的 `ReactActivityDelegateWrapper.kt:297–305` 也会调用委托。JS 的 `react-native/Libraries/Utilities/BackHandler.android.js:21–36,59–64` 逆序调用监听者，直到有监听者消费事件。无人处理时调用系统默认行为。应用根页返回 false。
+- `util/AndroidVersion.kt:58–60` 和 `ReactActivity.java:29–38,59–64` 要求系统和目标 SDK 都达到 36，才为 Activity 注册 AndroidX 回调。Android 13–15（API 33–35）由插件在 `MainActivity.onCreate` 注册系统的 `OnBackInvokedCallback`，仅在手势提交时通过 `ReactActivity.java:89–91` 的 `getReactActivityDelegate()` 调用委托的 `onBackPressed()`。API 24–32 走传统按键路径，36 用 RN 自带回调，避免双重注册。
+- Expo 的 `ReactActivityDelegateWrapper.kt:297–305` 经 `ReactActivityDelegate.java:228–229`、`ReactDelegate.kt:174–183` 和 `runtime/ReactHostImpl.kt:351–359` 发出 `hardwareBackPress`。根页返回 false。若没有其他监听者处理，`react-native/Libraries/Utilities/BackHandler.android.js:21–36,59–64` 调用 `exitApp()`，经 `modules/core/DeviceEventManagerModule.kt:30–33,55–60` 和 `runtime/ReactHostImpl.kt:756–760` 回到当前 Activity 的 `invokeDefaultOnBackPressed()`。
+- API 33–35 在此处调用 `moveTaskToBack(false)` 将任务移到后台。如果系统返回 false，则调用 `finish()` 结束当前 Activity。两条路径都立即返回，不再派发返回事件。若委托尚未就绪并直接返回 false，也走同一出口。其他版本保留 Expo 和 RN 的处理。实机核对根页退出前台后能重新打开，且再次返回仍然有效。
 - `views/modal/ReactModalHostView.kt:291–317` 为每个对话框安装独立回调，并处理返回键松开事件，交给 `Modal.onRequestClose`。弹窗在前时不应同时弹出 Activity 的页面。应用不订阅系统手势进度，也不在开始或取消时修改导航。
 - `tests/android-screens.test.mjs` 在 Node 中用替代的原生控件和钩子运行实际行程、编辑、弹窗和规划器代码。它检查替换 → 编辑且保留输入 → 已展开景点 → 收起详情 → 日列表，再检查规划步骤、页面栈及根页。取消横滑时检查日期与展开状态不变。此测试没有运行 Android 框架或预测返回动画。
 - 实机至少覆盖 API 24–32、33–35、36。分别用按键、完整边缘手势和中途撤销，核对每次只退一层，取消不改变日期、展开项、输入和页面。键盘打开时先收键盘，再退弹窗。检查 33–35 回调在应用切换、旋转和系统返回根页时无重复派发，36 使用 RN 回调。
 
 ### 安卓备份和恢复
 
-`app.json` 开启 `allowBackup` 并关闭 SecureStore 插件的默认备份模板，交给 `deploy/with-android.cjs` 生成严格的文件白名单。安卓 7–11 使用 `fullBackupContent` 对应的 `res/xml/atlas_backup.xml`。安卓 12 起，`dataExtractionRules` 对应的 `res/xml/atlas_extraction.xml` 独立列出云备份和设备迁移。三个范围均只允许 `file` 域的 `SQLite/china-atlas-trips.db`、同名 `-wal`、`-shm`、`-journal`，排除全部 SharedPreferences 和 SecureStore。主数据库及其附属文件、缓存、图片和导出文件均不在白名单中。`expo-sqlite/android/src/main/java/expo/modules/sqlite/SQLiteModule.kt:39–40` 指向 `filesDir/SQLite`，用 `database` 域会漏掉行程。
+`app.json` 开启 `allowBackup` 并关闭 SecureStore 插件的默认备份模板，交给 `deploy/with-android.cjs` 生成严格的文件白名单。安卓 7–11 使用 `fullBackupContent` 对应的 `res/xml/atlas_backup.xml`。安卓 12 起，`dataExtractionRules` 对应的 `res/xml/atlas_extraction.xml` 独立列出云备份和设备迁移。三个范围均只允许 `file` 域的 `SQLite/china-atlas-trips.db`、同名 `-wal`、`-shm`、`-journal`。每段有 `include` 后，只有列出的四个文件可备份。未列出其他域，也无需 `exclude`，所以 SharedPreferences 和 SecureStore 均不参与备份。主数据库及其附属文件、缓存、图片和导出文件均不在白名单中。`expo-sqlite/android/src/main/java/expo/modules/sqlite/SQLiteModule.kt:39–40` 指向 `filesDir/SQLite`，用 `database` 域会漏掉行程。
 
 `src/storage.native.ts` 和 `src/localDatabase.ts` 用同一连接附加行程库。在事务中从旧版 `china-atlas.db` 迁移以下五项，保留原有值和数据格式。若恢复库和旧库中同一键的值不同，界面使用恢复库的值，旧副本在原库保留到清除旅行数据为止，不自动合并。其余键仍在原库，新增键默认不参与备份。iOS 沿用原库。下表覆盖原生本地状态的全部已知键，含只读兼容项及旧预览表单。
 

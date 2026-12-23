@@ -101,9 +101,26 @@ test('the Activity handles only committed predictive Back on 33–35 and leaves 
   assert.match(activity,/if \(AndroidVersion\.isAtLeastTargetSdk36\(this\)\)\s*\{\s*getOnBackPressedDispatcher\(\).addCallback/);
   assert.match(read(rn+'views/modal/ReactModalHostView.kt'),/newDialog\.onBackPressedDispatcher\.addCallback/);
   const code=read(generated?source+'java/app/chinaatlas/travel/MainActivity.kt':'deploy/with-android.cjs');
-  assert.match(code,/if \(Build\.VERSION\.SDK_INT in 33\.\.35\) \{\s*onBackInvokedDispatcher\.registerOnBackInvokedCallback\(\s*android\.window\.OnBackInvokedDispatcher\.PRIORITY_DEFAULT\s*\) \{ onBackPressed\(\) \}/);
-  if(generated)assert.equal(code.match(/registerOnBackInvokedCallback\(/g)?.length,1);
+  assert.match(activity,/public ReactActivityDelegate getReactActivityDelegate\(\)/);
+  assert.match(read(rn+'ReactActivityDelegate.java'),/public boolean onBackPressed\(\)/);
+  assert.match(code,/if \(Build\.VERSION\.SDK_INT >= 33 && Build\.VERSION\.SDK_INT < 36\) \{\s*onBackInvokedDispatcher\.registerOnBackInvokedCallback\(\s*android\.window\.OnBackInvokedDispatcher\.PRIORITY_DEFAULT\s*\) \{\s*if \(!getReactActivityDelegate\(\)\.onBackPressed\(\)\) invokeDefaultOnBackPressed\(\)\s*\}/);
+  if(generated){
+    assert.match(code,/import android\.os\.Build\b/);
+    assert.equal(code.match(/registerOnBackInvokedCallback\(/g)?.length,1);
+  }
   assert.doesNotMatch(code,/onBackStarted|onBackProgressed|onBackCancelled/);
+});
+
+test('unhandled Back on API 33–35 leaves the foreground without dispatching another Back',()=>{
+  const rn='node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/';
+  const handler=read('node_modules/react-native/Libraries/Utilities/BackHandler.android.js');
+  assert.match(handler,/BackHandler\.exitApp\(\);/);
+  assert.match(handler,/NativeDeviceEventManager\.invokeDefaultBackPressHandler\(\)/);
+  assert.match(read(rn+'modules/core/DeviceEventManagerModule.kt'),/backBtnHandler\?\.invokeDefaultOnBackPressed\(\)/);
+  assert.match(read(rn+'runtime/ReactHostImpl.kt'),/defaultHardwareBackBtnHandler\?\.invokeDefaultOnBackPressed\(\)/);
+  const code=read(generated?source+'java/app/chinaatlas/travel/MainActivity.kt':'deploy/with-android.cjs');
+  const start=generated?'override fun invokeDefaultOnBackPressed() {':'const leave = `';
+  assert.match(code.split(start)[1]??'',/^\s*if \(Build\.VERSION\.SDK_INT >= 33 && Build\.VERSION\.SDK_INT < 36\) \{\s*if \(!moveTaskToBack\(false\)\) finish\(\)\s*return\s*\}/);
 });
 
 test('photo imports and PDF or calendar shares use per-item access and internal cache paths',()=>{
@@ -130,23 +147,20 @@ test('all Android backup formats allow only the trip database and its SQLite sid
   assert.deepEqual(expo.plugins.find(entry=>entry[0]==='expo-secure-store'),
     ['expo-secure-store',{configureAndroidBackup:false}]);
   const plugin=read('deploy/with-android.cjs');
-  for(const name of ['fullBackupContent','dataExtractionRules','cloud-backup','device-transfer','SecureStore'])
+  assert.doesNotMatch(plugin,/<exclude\b|domain="sharedpref"/);
+  for(const name of ['fullBackupContent','dataExtractionRules','cloud-backup','device-transfer'])
     assert.ok(plugin.includes(name),name);
   if(!generated)return;
   const manifest=read(source+'AndroidManifest.xml');
   assert.ok(manifest.includes('android:fullBackupContent="@xml/atlas_backup"'));
   assert.ok(manifest.includes('android:dataExtractionRules="@xml/atlas_extraction"'));
   const legacy=read(source+'res/xml/atlas_backup.xml'),rules=read(source+'res/xml/atlas_extraction.xml');
-  const scopes=[legacy.match(/<full-backup-content>([\s\S]+)<\/full-backup-content>/)?.[1],
-    ...['cloud-backup','device-transfer'].map(name=>rules.match(new RegExp('<'+name+'>([\\s\\S]+)</'+name+'>'))?.[1])];
-  for(const scope of scopes){
-    assert.ok(scope);
-    const allowed=[...scope.matchAll(/<include\b[^>]*>/g)].map(m=>m[0]);
-    assert.deepEqual(allowed,['','-wal','-shm','-journal'].map(suffix=>
-      '<include domain="file" path="SQLite/china-atlas-trips.db'+suffix+'"/>'));
-    assert.ok(scope.includes('<exclude domain="sharedpref" path="SecureStore"/>'));
-    assert.ok(scope.includes('<exclude domain="sharedpref" path="."/>'));
-  }
+  const onlyTrips=['','-wal','-shm','-journal'].map(suffix=>
+    '<include domain="file" path="SQLite/china-atlas-trips.db'+suffix+'"/>').join('');
+  const compact=xml=>xml.trim().replace(/>\s+</g,'><');
+  assert.equal(compact(legacy),'<full-backup-content>'+onlyTrips+'</full-backup-content>');
+  assert.equal(compact(rules),'<data-extraction-rules><cloud-backup>'+onlyTrips+'</cloud-backup>'+
+    '<device-transfer>'+onlyTrips+'</device-transfer></data-extraction-rules>');
 });
 
 test('developer overlays are debug-only and system launch colors follow the app in both modes',()=>{
@@ -167,6 +181,35 @@ test('developer overlays are debug-only and system launch colors follow the app 
   const theme=read(source+'res/values/atlas_theme.xml');
   for(const bar of ['statusBarColor','navigationBarColor'])
     assert.ok(theme.includes('android:'+bar+'">@android:color/transparent'));
+});
+
+test('launch and day/night themes resolve from API 24 with navigation and splash attributes gated by API',()=>{
+  const plugin=read('deploy/with-android.cjs');
+  assert.match(plugin,/xml\('values-v27', 'atlas_theme'/);
+  assert.match(plugin,/xml\('values-v31', 'atlas_launch'/);
+  if(!generated)return;
+  const res=source+'res/', base=read(res+'values/atlas_theme.xml');
+  assert.match(read(source+'java/app/chinaatlas/travel/MainActivity.kt'),/setTheme\(R\.style\.AtlasTheme\)/);
+  assert.match(read(res+'values/styles.xml'),/<style name="AppTheme"/);
+  assert.match(base,/<style name="AtlasBaseTheme" parent="AppTheme">/);
+  assert.match(base,/android:windowLightStatusBar">@bool\/atlas_light_bars/);
+  assert.match(base,/<style name="AtlasTheme" parent="AtlasBaseTheme"\/>/);
+  assert.doesNotMatch(base,/windowLightNavigationBar|windowSplashScreen/);
+  const nav=read(res+'values-v27/atlas_theme.xml');
+  assert.match(nav,/<style name="AtlasTheme" parent="AtlasBaseTheme">\s*<item name="android:windowLightNavigationBar">@bool\/atlas_light_bars/);
+  assert.doesNotMatch(nav,/windowSplashScreen/);
+  const splash=read(res+'values-v31/atlas_launch.xml');
+  for(const xml of [base,splash])assert.match(xml,/<style name="AtlasLaunch" parent="AtlasTheme">/);
+  assert.match(base,/android:windowBackground">@drawable\/atlas_launch/);
+  assert.match(read(res+'drawable/atlas_launch.xml'),/android:drawable="@mipmap\/ic_launcher"/);
+  assert.match(splash,/android:windowSplashScreenBackground">@color\/atlas_canvas/);
+  assert.match(splash,/android:windowSplashScreenAnimatedIcon">@mipmap\/ic_launcher/);
+  assert.ok(existsSync(res+'mipmap-mdpi/ic_launcher.webp'));
+  for(const mode of ['values','values-night']){
+    const colors=read(res+mode+'/atlas_colors.xml');
+    assert.match(colors,/<color name="atlas_canvas">/);
+    assert.ok(colors.includes('<bool name="atlas_light_bars">'+(mode==='values')+'</bool>'));
+  }
 });
 
 test('Play artwork has the expected pixel dimensions and masks',()=>{

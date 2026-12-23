@@ -9,10 +9,8 @@ const {tripDatabase} = require('../src/localDatabase.ts');
 // Expo SQLite opens filesDir/SQLite, not Android's databases directory.
 // Android only derives journal names automatically in the database domain.
 function backupRules(indent) {
-  const include = ['', '-wal', '-shm', '-journal'].map(suffix =>
-    '<include domain="file" path="SQLite/' + tripDatabase + suffix + '"/>');
-  return [...include, '<exclude domain="sharedpref" path="SecureStore"/>',
-    '<exclude domain="sharedpref" path="."/>'].map(line => indent + line).join('\n');
+  return ['', '-wal', '-shm', '-journal'].map(suffix =>
+    indent + '<include domain="file" path="SQLite/' + tripDatabase + suffix + '"/>').join('\n');
 }
 
 module.exports = function withAtlasAndroid(config) {
@@ -41,6 +39,7 @@ module.exports = function withAtlasAndroid(config) {
   }
   withMainActivity(config, mod => {
     const code = mod.modResults;
+    code.contents = code.contents.replace(/\r\n/g, '\n');
     const anchor = 'setTheme(R.style.AppTheme);';
     if (!code.contents.includes(anchor) && !code.contents.includes('setTheme(R.style.AtlasTheme)'))
       throw Error('Check the Expo MainActivity theme before building.');
@@ -51,15 +50,34 @@ module.exports = function withAtlasAndroid(config) {
     // RN 0.88 registers the Activity dispatcher only when both target and OS
     // are 36+. On Android 13–15 bridge only committed system gestures to RN.
     const start = 'super.onCreate(null)';
-    if (!code.contents.includes('onBackInvokedDispatcher.registerOnBackInvokedCallback')) {
-      if (!code.contents.includes(start)) throw Error('Check MainActivity.onCreate before building.');
-      code.contents = code.contents.replace(start, start + `
+    const fallback = 'override fun invokeDefaultOnBackPressed() {';
+    if (!code.contents.includes(start) || !code.contents.includes(fallback))
+      throw Error('Check MainActivity Back handling before building.');
+    // Remove the previous generated bridge on an incremental prebuild.
+    const previousBridge = `
     if (Build.VERSION.SDK_INT in 33..35) {
       onBackInvokedDispatcher.registerOnBackInvokedCallback(
         android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
       ) { onBackPressed() }
-    }`);
-    }
+    }`;
+    code.contents = code.contents.replace(start + previousBridge, start);
+    const bridge = `
+    if (Build.VERSION.SDK_INT >= 33 && Build.VERSION.SDK_INT < 36) {
+      onBackInvokedDispatcher.registerOnBackInvokedCallback(
+        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+      ) {
+        if (!getReactActivityDelegate().onBackPressed()) invokeDefaultOnBackPressed()
+      }
+    }`;
+    // A declined event, including the asynchronous return from JS, must
+    // terminate here without going through either Back dispatcher again.
+    const leave = `
+      if (Build.VERSION.SDK_INT >= 33 && Build.VERSION.SDK_INT < 36) {
+          if (!moveTaskToBack(false)) finish()
+          return
+      }`;
+    if (!code.contents.includes(bridge)) code.contents = code.contents.replace(start, start + bridge);
+    if (!code.contents.includes(leave)) code.contents = code.contents.replace(fallback, fallback + leave);
     return mod;
   });
   return withDangerousMod(config, ['android', mod => {
@@ -98,15 +116,20 @@ ${backupRules('    ')}
 </resources>`);
     }
     xml('values', 'atlas_theme', `<resources>
-  <style name="AtlasTheme" parent="AppTheme">
+  <style name="AtlasBaseTheme" parent="AppTheme">
     <item name="android:windowBackground">@color/atlas_canvas</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">@bool/atlas_light_bars</item>
-    <item name="android:windowLightNavigationBar">@bool/atlas_light_bars</item>
   </style>
+  <style name="AtlasTheme" parent="AtlasBaseTheme"/>
   <style name="AtlasLaunch" parent="AtlasTheme">
     <item name="android:windowBackground">@drawable/atlas_launch</item>
+  </style>
+</resources>`);
+    xml('values-v27', 'atlas_theme', `<resources>
+  <style name="AtlasTheme" parent="AtlasBaseTheme">
+    <item name="android:windowLightNavigationBar">@bool/atlas_light_bars</item>
   </style>
 </resources>`);
     xml('values-v31', 'atlas_launch', `<resources>
