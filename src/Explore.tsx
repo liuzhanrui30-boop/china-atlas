@@ -109,7 +109,8 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const traveling = !!trip && today?.phase === 'travel';
   const live = traveling || !!regional && regional.active >= 0;
   const cards = useMemo<Card[]>(() => {
-    const list: Card[] = templates.map((template, index) => {
+    // The rail stays short. The rest are one tap away under See all.
+    const list: Card[] = templates.slice(0, 6).map((template, index) => {
       const route = tripRoute(templatePreferences(template));
       return {key: template.name, title: index ? t(template.name) : t('Classic China'), image: routeCover(template)!, cities: route.map(id => t(cities[id].name)).join(' → '),
         note: template.days + ' ' + t(template.days === 1 ? 'day' : 'days')};
