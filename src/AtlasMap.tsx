@@ -12,7 +12,7 @@ import {useReducedMotion} from './useReducedMotion';
 import {mapMotion, type Point} from './mapMotion';
 import {bindMapDrag} from './mapInput';
 import {Terrain} from './Terrain';
-import { detailCoverage, fit, focusAreas, markerLayout, national, phoneMapReservations, routeBounds, type MapStop, type Box } from './mapLayout';
+import { detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
 import { tripRoute, type Trip } from './planner';
 import { nearbyRegions, regionBox } from './regionShapes';
 import { mark } from './motion';
@@ -28,8 +28,8 @@ const outlines = Object.entries(geography.regions).map(([id, shape]) => ({
 function curve(route: readonly [number,number][]) {
   return route.map(([x,y],index) => {
     if (!index) return 'M' + x + ' ' + y;
-    const [u,v] = route[index-1]!;
-    return 'Q' + ((x+u)/2 + (y-v)*.14) + ' ' + ((y+v)/2 - (x-u)*.14) + ' ' + x + ' ' + y;
+    const [cx,cy]=routeBend(route[index-1]!,[x,y]);
+    return 'Q' + cx + ' ' + cy + ' ' + x + ' ' + y;
   }).join(' ');
 }
 
@@ -103,7 +103,7 @@ type Props = {
   /** The region whose summary is open. */
   picked?: string;
   camera?: Ref<MapCamera>;
-  memory?: { view?: Box };
+  memory?: { view?: Box; mapRoute?: string; fitted?: boolean };
   onAway?: (away: boolean) => void;
   onMove?: () => void;
   onRegion: (id: string) => void;
@@ -123,12 +123,15 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const route = useMemo(() => stops?.length ? [] : trip ? tripRoute(trip.preferences) : preview ?? classicCities, [stops, trip, preview]);
   const points = useMemo(() => stops?.length ? stops.map(s => s.point) : route.map(cityPoint), [stops, route]);
   const routeKey=stops?.length?stops.map(s=>s.id).join('|'):route.join('|');
+  const savedRoute=!!trip || !!stops?.length;
+  const mapRoute=(savedRoute?'trip:':'preview:')+routeKey;
+  const restored=memory?.mapRoute===mapRoute ? memory.view : undefined;
   const openPin=(name:string,rank:number)=>stops?.length&&rank&&onStop?onStop(rank):onCity(name);
   const highlight=(rank:number)=>!!rank&&highlightCity!==undefined&&route[rank-1]===highlightCity;
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [view, setView] = useState(memory?.view ?? national);
+  const [view, setView] = useState(restored ?? national);
   const [near, setNear] = useState<{x:number;y:number;ids:string[]}>();
-  const [area, setArea] = useState<string | undefined>('All China');
+  const [area, setArea] = useState<string | undefined>(restored && memory?.fitted ? 'Route' : 'All China');
   const [showRegions, setShowRegions] = useState(false);
   // Capture release can put a new path under the mouse. Only that path
   // and the desktop caption need to change, not the rest of the camera.
@@ -145,7 +148,9 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const layer = useRef<HTMLDivElement>(null);
   const nativePlane = useRef<ComponentRef<typeof View>>(null);
   const suppressClick = useRef(false);
-  const box = useMemo(() => fit(view, size.width, size.height), [view, size]);
+  const phoneTrip=useMemo(()=>mobile && savedRoute ? fitPhoneTrip(points,size.width,size.height) : undefined,
+    [mobile,savedRoute,points,size]);
+  const box = useMemo(() => area==='Route' && phoneTrip ? phoneTrip : fit(view, size.width, size.height), [area,phoneTrip,view,size]);
   const [originX, originY, viewWidth] = box;
   const factor = size.width / viewWidth;
   const scale = factor || 1;
@@ -167,7 +172,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   }, next => {
     setHovered(undefined);
     // A guide may open before the transition has finished rendering.
-    if (memory) memory.view = next;
+    if (memory) { memory.view = next; memory.fitted=targetLabel.current==='Route'; }
     const label = targetLabel.current;
     const settle = () => {
       setView(next);
@@ -182,7 +187,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   useLayoutEffect(() => { motion.sync(box); }, [motion, box]);
   useLayoutEffect(() => () => {
     // A guide can open while a flick is still coasting.
-    if (memory && motion.busy()) memory.view = motion.current();
+    if (memory && motion.busy()) { memory.view = motion.current(); memory.fitted=false; }
     motion.stop();
   }, [memory, motion]);
 
@@ -218,15 +223,17 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     });
   }, [web, motion, zoomed, !!full, reduce, onMove]);
 
-  const first = useRef(!!memory?.view);
-  useLayoutEffect(() => { if (memory) memory.view = view; }, [memory, view]);
+  const first = useRef(!!restored);
+  useLayoutEffect(() => {
+    if (memory) { memory.view=view; memory.mapRoute=mapRoute; memory.fitted=area==='Route'; }
+  }, [memory, view, mapRoute, area]);
   useEffect(() => {
     // Coming back from a guide returns to the same part of the map.
     if (first.current) { first.current = false; lastRoute.current = routeKey; return; }
     // Changing a route while zoomed should never leave its stops off screen.
     motion.stop();
     const bounds = routeBounds(points);
-    const regional = !!stops?.length || !!trip || route.length > 1 && Math.max(bounds[2],bounds[3]) < 148;
+    const regional = savedRoute || route.length > 1 && Math.max(bounds[2],bounds[3]) < 148;
     const box=regional?bounds:national;
     const label=regional?'Route':'All China';
     if(lastRoute.current&&lastRoute.current!==routeKey&&size.width&&size.height)focus({box,label});
@@ -289,7 +296,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     setHovered(undefined);
     setNear(undefined);
     targetLabel.current = target.label;
-    motion.glide(target.box, reduce ? 0 : 560);
+    motion.glide(target.label==='Route' && phoneTrip ? phoneTrip : target.box, reduce ? 0 : 560);
   }
 
   const small = size.width < 550;

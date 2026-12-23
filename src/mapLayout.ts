@@ -67,13 +67,36 @@ export function detailCoverage([x, y, w, h]: Box, previous?: Box): Box {
 
 type Rect = { x: number; y: number; w: number; h: number };
 export const phoneControls = {maxWidth: 640, side: 12, lift: 58, sheetInset: 8, button: 46, gap: 8};
+const controlsTop=(height:number)=>height-phoneControls.sheetInset-phoneControls.lift;
+
+export function routeBend([u,v]:[number,number],[x,y]:[number,number]):[number,number] {
+  return [(x+u)/2+(y-v)*.14,(y+v)/2-(x-u)*.14];
+}
+
+// The plane starts below Search but extends behind the controls. Fit the
+// curve's convex hull between the two, then extend the viewport downward
+// without recentering the artwork under the buttons.
+export function fitPhoneTrip(points:[number,number][],width:number,height:number):Box {
+  const bounds=routeBounds(points);
+  if (!width || !height) return bounds;
+  const hull=points.concat(points.slice(1).map((point,i)=>routeBend(points[i]!,point)));
+  const xs=hull.map(p=>p[0]), ys=hull.map(p=>p[1]);
+  const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
+  const available=controlsTop(height)-4;
+  // Leave a full 44-point pin target where possible, and at least the
+  // painted pin plus a gap on short screens. Retain the usual zoom limit.
+  const inset=Math.max(14,Math.min(24,available/5));
+  const unit=Math.max(bounds[2]/width,bounds[3]/height,
+    (right-left)/Math.max(1,width-2*inset),(bottom-top)/Math.max(1,available-2*inset));
+  return [(left+right-width*unit)/2,(top+bottom-available*unit)/2,width*unit,height*unit];
+}
 
 // The map plane extends slightly under the sheet at its middle detent. The
 // control row is centred on tablets and the translated button sizes to its text.
 export function phoneMapReservations(width: number, height: number, regionsWidth: number, reset: boolean): Rect[] {
-  const {maxWidth, side, lift, sheetInset, button, gap} = phoneControls;
+  const {maxWidth, side, button, gap} = phoneControls;
   const left = Math.max(0, (width - maxWidth) / 2) + side;
-  const top = height - sheetInset - lift;
+  const top = controlsTop(height);
   return [
     {x: width - 106, y: height - 34, w: 106, h: 34},
     {x: left - 4, y: top - 4, w: regionsWidth + (reset ? gap + button : 0) + 8, h: button + 8},
@@ -130,12 +153,12 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
       !occupied.some(other => intersects(other,r)) &&
       !pins.some((other,index) => (index !== active.indexOf(p)) && intersects(other,r));
     let label=choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(fits);
-    if(!label&&p.regional){
+    if(!label&&isStop){
       // A short route can have four points almost on top of one another.
       // Try the edges of already occupied space, nearest to the anchor first.
       const blocks=[...occupied,...pins];
       const spaces=(start:number,end:number,values:number[])=>[...new Set([start,end,...values.filter(v=>v>start&&v<end)])];
-      for(const span of [...new Set([w,Math.min(w,116),Math.min(w,88),h+11])]){
+      for(const span of p.regional ? new Set([w,Math.min(w,116),Math.min(w,88),h+11]) : [w]){
         const xs=spaces(4,width-span-4,[p.x-span/2,...blocks.flatMap(b=>[b.x-span-3,b.x+b.w+3])]);
         const ys=spaces(3,height-h-3,[p.y-h/2,...blocks.flatMap(b=>[b.y-h-3,b.y+b.h+3])]);
         let score=Infinity;
