@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createCityTrip, planUntilPace} from './plan-fixture.mjs';
 
 // Uses the same isolated page, local export and network interception as browser.mjs.
 export async function checkBars(page, desktop) {
@@ -180,9 +181,12 @@ export async function checkQuietPages(p, go) {
     await click(row); await has(fact);
   });
 
-  check('Planner options', 'plan/', () => openSheet('Make it yours', 'Pace'));
+  check('Planner options', 'plan/', async () => {
+    await planUntilPace(p);
+    await has('Pace'); await checkedButton('Balanced'); await checkedButton('Next');
+  });
   check('Itinerary', 'plan/', async () => {
-    await click('Build my itinerary'); await has('Day by day');
+    await createCityTrip(p); await has('Day by day');
     const days = p.getByRole('button', {name: /^Day \d+ /});
     assert.ok(await days.count() > 1);
     assert.equal(await p.locator('[aria-expanded=true]').count(), 0);

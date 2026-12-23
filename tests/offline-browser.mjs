@@ -1,5 +1,6 @@
 // Offline tests need a real service worker. Serve only the Pages export on loopback.
 import {chromium} from 'playwright';
+import {createCityTrip} from './plan-fixture.mjs';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
@@ -109,7 +110,7 @@ try{
   await p.context().setOffline(false);missing=false;
   await save('yn');assert.equal(await count('js'),4);
   await open('plan/');
-  await click('Build my itinerary');await has('Day by day');
+  await createCityTrip(p);await has('Day by day');
   const saved=await p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2'));
   const trip=JSON.parse(saved).items[0].trip;
   const required=new Set(trip.days.flatMap(d=>['city/'+d.city,...d.stops.map(id=>'place/'+id)]));

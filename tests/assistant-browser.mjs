@@ -1,4 +1,5 @@
 import {chromium,webkit} from 'playwright';
+import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
@@ -78,7 +79,7 @@ try{
      await click('Check weather');await has(/15°C/);await tab('Today');await has('Check weather');
      assert.ok(!(await txt()).includes('15°C'));await click('Check weather');await has(/14°C/);
      await click('Close');assert.deepEqual(weather,['?city=shanghai']); // Reuse the same forecast table for both dates.
-     action='before flight';await go('plan');await click('Build my itinerary');await has('Day by day');
+     action='before flight';await go('plan');await createCityTrip(p);await has('Day by day');
      const trip=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
      await go('assistant');await has('Try asking');await save('planned');
      await ask('weather');await has('Trip weather');await save('weather');await click('Close');

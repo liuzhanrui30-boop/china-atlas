@@ -94,10 +94,16 @@ async function checkWidth(width,height){
     await click('See all');await click('Add to comparison');
     await has('Pick a second route to compare');await click('Compare with A');
     await has('Plan B');await shot('compare');
-    await click('Plan A');await has('Build my itinerary');
+    await click('Plan A');await has('1 of 2');
+    await click("I don't know yet");await click('Next');await has('2 of 2');
     await control(/sights? .*intercity legs?.*¥/).waitFor();
-    await click('Must-see');await click(/Palace Museum|Forbidden City/);await click('Done');
-    await click('Build my itinerary');await has('Day by day');await shot('itinerary');
+    await click('Create my trip');await has('Day by day');
+    // A route copy keeps its own stops. Personalise it from the saved trip summary.
+    await click('Trip options');await click('Edit trip preferences');await has('Review your trip');
+    await click('Edit must-see places');await click(/Palace Museum|Forbidden City/);await click('Done');
+    await click('Rebuild itinerary');await click('Replace existing trip');await has('Day by day');
+    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip.mustSee),['palace']);
+    await shot('itinerary');
     await click('Trip options');for(const row of ['Favorites','Recently viewed','Browse routes','Delete trip'])await control(row).waitFor();await click('Close');
     await click('Trip options');await click('Trip budget');
     await click('One more traveler');await click('Travelers & discounts');await click('+ Children');

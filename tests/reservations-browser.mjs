@@ -1,4 +1,5 @@
 import {chromium,webkit} from 'playwright';
+import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ try{
     const save=name=>shot(out+'/'+name),input=(name,v)=>p.getByRole('textbox',{name,exact:true}).fill(v);
     let action='start';
     try{
-      await go('plan');await click('Build my itinerary');await has('Day by day');await save('start');
+      await go('plan');await createCityTrip(p);await has('Day by day');await save('start');
       await click('Trip options');await click('Reservations');await has('Right on time');await save('empty');action='add';
       await click('Add reservation');await has('Start time');await save('new');
       await input('Reservation title','G121 · Beijing to Xi’an');await input('Start time','930');await input('End (optional)','1:40 pm');

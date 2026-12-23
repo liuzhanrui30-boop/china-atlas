@@ -1,4 +1,5 @@
 import {chromium,webkit} from 'playwright';
+import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
@@ -54,7 +55,7 @@ try{
     let action='today';
     try{
       const fixed=async(date,time)=>{await p.clock.setFixedTime(new Date(date+'T'+time+':00+08:00'));await p.reload()};
-      await go('plan');await click('Build my itinerary');await has('Day by day');
+      await go('plan');await createCityTrip(p);await has('Day by day');
       const trip=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
       const day=trip.days[1];
       assert.equal(day.city,'beijing');
@@ -116,7 +117,7 @@ try{
       const txt=()=>p.locator('body').innerText();
       const open=async()=>{await click('Trip options');await click('Trip budget');await tab('Spending')};
       await p.evaluate(()=>localStorage.clear());
-      await go('plan');await click('Build my itinerary');await click('Trip options');await click('Trip budget');await click('Show in my currency');
+      await go('plan');await createCityTrip(p);await click('Trip options');await click('Trip budget');await click('Show in my currency');
       await click('USD');await click('Use USD');await click('One more traveler');await click('Save budget');
       await open();await has('Add expense');await save('empty');
       await click('Set spending limit');await input('Spending limit','90');await save('limit');await click('Save limit');
@@ -147,7 +148,7 @@ try{
         await route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},status:requests.length>1?503:200,json:{...seed,stale:false}});
         return true;
       };
-      await go('plan');await click('Build my itinerary');await click('Trip options');await click('Trip budget');await save('before');
+      await go('plan');await createCityTrip(p);await click('Trip options');await click('Trip budget');await save('before');
       await click('Show in my currency');await has('Local prices only');await save('pick');await click('USD');
       await click('Update rates');await has(/Checked the latest published table/);await save('currency');
       await click('Use USD');await has(/≈ USD /);await save('budget');await click('Close');
