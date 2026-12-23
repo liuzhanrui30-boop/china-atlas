@@ -47,7 +47,7 @@
   ],
   "guilin": [
     {"name":["Yitian West Street","益田西街"],"area":["Yangshuo","阳朔"],"idea":["Look for the lanterns reflected in the water beside the shops.","看看商铺旁水里的灯笼倒影。"],"wgs84":[110.49,24.773]},
-    {"name":["Binjiang Road riverbank","滨江路江岸"],"area":["Yangshuo","阳朔"],"idea":["Watch the last daylight fade from the karst ridges across the Li River.","看漓江对岸的山峰在暮色中变暗。"],"wgs84":[110.497,24.779]},
+    {"name":["Binjiang Road riverbank","滨江路江岸"],"area":["Yangshuo","阳朔"],"idea":["Look across the Li River for the dark outline of the peaks above the water.","隔着漓江看水面上方的山峰剪影。"],"wgs84":[110.497,24.779]},
     {"name":["Pantao Road","蟠桃路"],"area":["Yangshuo","阳朔"],"idea":["Walk past the fruit stalls with the peaks rising behind the houses.","沿街经过水果摊，抬头看屋后的山峰。"],"wgs84":[110.487,24.773]},
     {"name":["Yangshuo theatre district","阳朔千古情街区"],"area":["Yangshuo","阳朔"],"idea":["Check for an indoor stage performance before heading west of town.","去县城西边前先查室内演出场次。"],"wgs84":[110.477,24.77],"kind":"show"},
     {"name":["Shan Lake pagoda lights","杉湖双塔夜景"],"area":["Central Guilin","桂林市区"],"idea":["Stand on the lakeside path to see both towers reflected together.","从湖边步道看双塔倒映在一起。"],"wgs84":[110.291,25.275]},
@@ -57,12 +57,14 @@
     {"name":["Suoxi river walk","索溪河畔"],"area":["Wulingyuan","武陵源"],"idea":["Follow the town side of the river between the bridges.","沿靠近镇子的一侧走过两座桥之间的河岸。"],"wgs84":[110.55,29.344]},
     {"name":["Jundi Road","军邸路"],"area":["Wulingyuan","武陵源"],"idea":["Look for Tujia patterns on the brightly lit shopfronts.","留意亮灯店面上的土家纹样。"],"wgs84":[110.548,29.346]},
     {"name":["Charming Xiangxi Theatre","魅力湘西剧场"],"area":["Wulingyuan","武陵源"],"idea":["Check tonight’s programme for a seat at a folk dance performance.","查看今晚的民俗歌舞演出场次。"],"wgs84":[110.539,29.343],"kind":"show"},
-    {"name":["Dayong Ancient City waterfront","大庸古城河岸"],"area":["Yongding","永定"],"idea":["Watch the lights on the wooden balconies from the river path.","从河边步道看木楼阳台上的灯光。"],"wgs84":[110.475,29.116]}
+    {"name":["Dayong Ancient City waterfront","大庸古城河岸"],"area":["Yongding","永定"],"idea":["Watch the lights on the wooden balconies from the river path.","从河边步道看木楼阳台上的灯光。"],"wgs84":[110.475,29.116]},
+    {"name":["Xibu Street riverside","溪布街河边"],"area":["Wulingyuan","武陵源"],"idea":["Follow the riverside railings for views of the lit wooden balconies.","顺着河边栏杆走，看亮灯的木楼阳台。"],"wgs84":[110.557,29.34]}
   ],
   "lijiang": [
     {"name":["Jade River footbridges","玉河小桥"],"area":["Dayan","大研"],"idea":["Cross the stream by the waterwheels and follow the lamps upstream.","从水车旁过河，沿灯火往上游走。"],"wgs84":[100.232,26.878]},
     {"name":["Shuhe lanes","束河街巷"],"area":["Shuhe","束河"],"idea":["Listen for the sound of water beside the stone paving.","沿石板路听水渠里的流水声。"],"wgs84":[100.206,26.923]},
-    {"name":["Naxi music hall","纳西古乐会馆"],"area":["Dayan","大研"],"idea":["Check the programme for an evening of traditional string music.","查看今晚的传统弦乐演出安排。"],"wgs84":[100.232,26.869],"kind":"show"}
+    {"name":["Naxi music hall","纳西古乐会馆"],"area":["Dayan","大研"],"idea":["Check the programme for an evening of traditional string music.","查看今晚的传统弦乐演出安排。"],"wgs84":[100.232,26.869],"kind":"show"},
+    {"name":["South gate waterway","南门水巷"],"area":["Dayan","大研古城"],"idea":["Look down from a footbridge for lanterns reflected in the channel by the south gate.","从小桥上看南门水巷里晃动的灯笼倒影。"],"wgs84":[100.241,26.866]}
   ],
   "guangzhou": [
     {"name":["Pearl River embankment","珠江长堤"],"area":["Yuexiu","越秀"],"idea":["Watch the ferries pass the old waterfront buildings.","看渡船驶过沿江老楼。"],"wgs84":[113.255,23.113]},
@@ -82,7 +84,8 @@
   "nanjing": [
     {"name":["Laomendong lanes","老门东街巷"],"area":["Qinhuai","秦淮"],"idea":["Look for carved brickwork in the light of the hanging lanterns.","借着灯笼的光看砖雕。"],"wgs84":[118.792,32.015]},
     {"name":["Changjiang Road","长江路"],"area":["Xuanwu","玄武"],"idea":["Compare the lit façades on the theatre block.","看看剧院街区亮灯后的不同立面。"],"wgs84":[118.79,32.044]},
-    {"name":["Deji Plaza","德基广场"],"area":["Xinjiekou","新街口"],"idea":["Browse the art displays around the indoor walkways.","沿室内走道看看艺术陈列。"],"wgs84":[118.777,32.04],"kind":"indoor"}
+    {"name":["Deji Plaza","德基广场"],"area":["Xinjiekou","新街口"],"idea":["Browse the art displays around the indoor walkways.","沿室内走道看看艺术陈列。"],"wgs84":[118.777,32.04],"kind":"indoor"},
+    {"name":["Qinhuai river at Wuding Bridge","武定桥秦淮夜景"],"area":["Qinhuai","秦淮区"],"idea":["Watch boats pass under the bridge from the public riverbank.","在公共河岸上看游船穿过桥洞。"],"wgs84":[118.79,32.021]}
   ],
   "xiamen": [
     {"name":["Bashi market lanes","八市街巷"],"area":["Siming","思明"],"idea":["Walk through the food lanes as the dinner counters fill up.","晚饭时沿着热闹的食摊走一段。"],"wgs84":[118.08,24.461]},
@@ -97,7 +100,8 @@
   "dunhuang": [
     {"name":["Dang River promenade","党河风情线"],"area":["Shazhou","沙州"],"idea":["Watch the city lights stretch across the water.","看城里的灯光在水面拉成长线。"],"wgs84":[94.653,40.141]},
     {"name":["Flying Apsara square","反弹琵琶雕像广场"],"area":["Shazhou","沙州"],"idea":["Find the silhouette of the dancer above the evening traffic.","从车流上方找到反弹琵琶的剪影。"],"wgs84":[94.661,40.142]},
-    {"name":["Dunhuang Grand Theatre","敦煌大剧院"],"area":["Dunhuang","敦煌"],"idea":["Check the theatre programme for a dance inspired by the murals.","查查剧院有没有以壁画为灵感的舞剧。"],"wgs84":[94.702,40.131],"kind":"show"}
+    {"name":["Dunhuang Grand Theatre","敦煌大剧院"],"area":["Dunhuang","敦煌"],"idea":["Check the theatre programme for a dance inspired by the murals.","查查剧院有没有以壁画为灵感的舞剧。"],"wgs84":[94.702,40.131],"kind":"show"},
+    {"name":["Shazhou Square at dusk","沙州广场暮色"],"area":["Central Dunhuang","敦煌市区"],"idea":["Take a seat beside the square and watch the street lights come on along the avenues.","坐在广场边，看周围街道的路灯依次亮起。"],"wgs84":[94.663,40.141]}
   ],
   "urumqi": [
     {"name":["People’s Square","人民广场"],"area":["Tianshan","天山"],"idea":["Walk along the plaza edge to see the illuminated buildings.","沿广场边缘看亮灯的建筑。"],"wgs84":[87.609,43.8]},
@@ -127,7 +131,8 @@
   "pingyao": [
     {"name":["South gate forecourt","迎薰门外广场"],"area":["Old town","古城"],"idea":["Look back at the lit gate tower from outside the walls.","从城墙外回看亮灯的门楼。"],"wgs84":[112.179,37.195]},
     {"name":["West Street lanterns","西大街灯笼"],"area":["Old town","古城"],"idea":["Follow the lanterns west past old wooden shutters.","沿灯笼向西看老铺的木窗板。"],"wgs84":[112.176,37.205]},
-    {"name":["Encore Pingyao Theatre","又见平遥剧场"],"area":["West gate","西门"],"idea":["Check for a performance about the town’s merchant families.","查看讲述晋商家族故事的演出场次。"],"wgs84":[112.165,37.2],"kind":"show"}
+    {"name":["Encore Pingyao Theatre","又见平遥剧场"],"area":["West gate","西门"],"idea":["Check for a performance about the town’s merchant families.","查看讲述晋商家族故事的演出场次。"],"wgs84":[112.165,37.2],"kind":"show"},
+    {"name":["City wall outside the north gate","北门外城墙"],"area":["North gate","北门"],"idea":["Follow the foot of the wall to see the outline of the battlements at dusk.","沿城墙外侧走一段，看看暮色中的城垛轮廓。"],"wgs84":[112.177,37.213]}
   ],
   "hohhot": [
     {"name":["Dazhao square","大召广场"],"area":["Yuquan","玉泉"],"idea":["Look towards the temple roofs from the open square.","从广场上望向寺院屋顶。"],"wgs84":[111.651,40.802]},
@@ -142,7 +147,8 @@
   "wuhan": [
     {"name":["Hankou riverfront","汉口江滩"],"area":["Jiang’an","江岸"],"idea":["Watch ferries cross below the skyline of Wuchang.","看轮渡从武昌天际线下驶过。"],"wgs84":[114.299,30.587]},
     {"name":["Lihuangpi Road","黎黄陂路"],"area":["Hankou","汉口"],"idea":["Follow the brick façades to the cafés on the corner.","沿红砖楼走到街角的咖啡馆。"],"wgs84":[114.294,30.583]},
-    {"name":["Jianghan Road Happy Station","江汉路悦荟"],"area":["Jianghan","江汉"],"idea":["Take a short indoor shopping break off the pedestrian street.","从步行街拐进商场，逛一会儿歇歇脚。"],"wgs84":[114.283,30.581],"kind":"indoor"}
+    {"name":["Jianghan Road Happy Station","江汉路悦荟"],"area":["Jianghan","江汉"],"idea":["Take a short indoor shopping break off the pedestrian street.","从步行街拐进商场，逛一会儿歇歇脚。"],"wgs84":[114.283,30.581],"kind":"indoor"},
+    {"name":["Chu River footbridges","楚河步行桥"],"area":["Wuchang","武昌区"],"idea":["Look along the water from a footbridge to see the lights of Han Street.","从步行桥顺着楚河看汉街灯火。"],"wgs84":[114.336,30.555]}
   ],
   "huangshan": [
     {"name":["Xin’an River lights","新安江夜景"],"area":["Tunxi","屯溪"],"idea":["Watch the lights of the old town from the far bank.","从对岸看老街的灯火。"],"wgs84":[118.302,29.706]},
@@ -162,7 +168,8 @@
   "guiyang": [
     {"name":["Nanming River path","南明河步道"],"area":["Nanming","南明"],"idea":["Watch the bridge lights come on along the water.","沿河看桥灯次第亮起。"],"wgs84":[106.707,26.573]},
     {"name":["Minsheng Road","民生路"],"area":["Yunyan","云岩"],"idea":["Look for bowls of noodles being made at the street counters.","看看沿街档口现做的面食。"],"wgs84":[106.707,26.582]},
-    {"name":["Hunter City Plaza","亨特城市广场"],"area":["Nanming","南明"],"idea":["Take a sheltered shopping break near the river.","在河边的室内商场休息逛街。"],"wgs84":[106.71,26.583],"kind":"indoor"}
+    {"name":["Hunter City Plaza","亨特城市广场"],"area":["Nanming","南明"],"idea":["Take a sheltered shopping break near the river.","在河边的室内商场休息逛街。"],"wgs84":[106.71,26.583],"kind":"indoor"},
+    {"name":["Wenchang Pavilion street view","文昌阁街景"],"area":["Yunyan","云岩"],"idea":["View the upturned eaves against the sky from the street outside the pavilion.","从阁外街边看飞檐勾出的天际线。"],"wgs84":[106.721,26.579]}
   ],
   "kunming": [
     {"name":["Golden Horse archways","金马碧鸡坊"],"area":["Wuhua","五华"],"idea":["Stand between the two arches and compare the painted beams.","站在两座牌坊之间对比彩绘梁柱。"],"wgs84":[102.706,25.033]},
@@ -172,7 +179,8 @@
   "dali": [
     {"name":["Renmin Road lanes","人民路小巷"],"area":["Old town","古城"],"idea":["Listen for live music drifting from the courtyards.","沿街听庭院里传出的现场音乐。"],"wgs84":[100.157,25.694]},
     {"name":["Sifang Street square","四方街广场"],"area":["Xizhou","喜洲"],"idea":["Look up at the painted eaves as the shops light up.","沿街亮灯时抬头看彩绘屋檐。"],"wgs84":[100.126,25.851]},
-    {"name":["Dali theatre evening","大理白族歌舞演出"],"area":["Old town","古城"],"idea":["Ask about an indoor Bai music and dance performance.","问问古城里有没有白族歌舞室内演出。"],"wgs84":[100.16,25.7],"kind":"show"}
+    {"name":["Dali theatre evening","大理白族歌舞演出"],"area":["Old town","古城"],"idea":["Ask about an indoor Bai music and dance performance.","问问古城里有没有白族歌舞室内演出。"],"wgs84":[100.16,25.7],"kind":"show"},
+    {"name":["Xizhou village lanes","喜洲古巷"],"area":["Xizhou","喜洲"],"idea":["Look for painted gate lintels on a short circuit between the whitewashed courtyards.","沿白墙院落绕一小圈，找找门楣上的彩绘。"],"wgs84":[100.127,25.852]}
   ],
   "sanya": [
     {"name":["Sanya River footbridge","三亚河人行桥"],"area":["Tianya","天涯"],"idea":["Look towards the boats moored in the river mouth.","从桥上望向河口停泊的船只。"],"wgs84":[109.506,18.239]},
@@ -207,7 +215,8 @@
   "kashgar": [
     {"name":["Id Kah square","艾提尕尔广场"],"area":["Old city","老城"],"idea":["Stay on the public square to see the surrounding shop lights.","在公共广场上看四周的店灯。"],"wgs84":[75.992,39.47]},
     {"name":["East Lake shore","东湖岸边"],"area":["East Lake","东湖"],"idea":["Look west across the reflections as the sun drops.","日落时隔着湖面倒影向西看。"],"wgs84":[76.009,39.478]},
-    {"name":["Kashgar department store","喀什百货大楼"],"area":["City centre","市中心"],"idea":["Browse the indoor stalls for fabrics and embroidered caps.","在室内柜台看看布料和绣花帽。"],"wgs84":[75.989,39.468],"kind":"indoor"}
+    {"name":["Kashgar department store","喀什百货大楼"],"area":["City centre","市中心"],"idea":["Browse the indoor stalls for fabrics and embroidered caps.","在室内柜台看看布料和绣花帽。"],"wgs84":[75.989,39.468],"kind":"indoor"},
+    {"name":["Old town east gate","古城东门"],"area":["East side of the old town","古城东侧"],"idea":["Watch the evening light move across the arch and the earthen colours of the walls.","看傍晚的光线落在城门拱洞和土色墙面上。"],"wgs84":[75.998,39.473]}
   ],
   "macao": [
     {"name":["Nam Van lakeside","南湾湖畔"],"area":["Peninsula","澳门半岛"],"idea":["Watch the tower lights stretch across the lake.","看塔灯在湖面上拉出倒影。"],"wgs84":[113.541,22.19]},
