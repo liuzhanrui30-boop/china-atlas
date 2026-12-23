@@ -1,0 +1,54 @@
+import {useState} from 'react';
+import {TextInput, View} from 'react-native';
+import {knowHow, knowVerified, type Article} from './knowHow';
+import {findKnowHow, knowGroups, knowIndex, type KnowId} from './knowHowIndex';
+import {useLanguage} from './language';
+import type {SurvivalTool} from './SurvivalTools';
+import {Button, common, GroupedList, ListRow, palette, Panel, Sheet, T, type IconName} from './ui';
+
+const toolLabels: Record<NonNullable<Article['tool']>, readonly [string, string]> = {
+  visa: ['Check how you can enter', '查询入境方式'], currency: ['Open the currency converter', '打开汇率换算'],
+  dietary: ['Make a food or allergy card', '制作饮食过敏卡'], emergency: ['Open emergency help', '打开紧急求助'], apps: ['See useful apps', '查看常用应用'],
+};
+
+/** Every practical question in one searchable place. Each article opens with its answer. */
+export function KnowHowSheet({initial, onClose, openUrl, onShow, onTool}: {
+  initial?: KnowId; onClose: () => void; openUrl: (url: string) => void;
+  onShow: (english: string, chinese: string, pinyin: string) => void; onTool: (tool: SurvivalTool) => void;
+}) {
+  const zh = useLanguage() === 'zh', side = zh ? 1 : 0;
+  const [id, open] = useState(initial);
+  const [query, setQuery] = useState('');
+  const row = knowIndex.find(item => item[0] === id);
+  if (row) {
+    const article = knowHow[row[0]];
+    return <Sheet key={row[0]} title={zh ? row[4] : row[3]} onClose={onClose}>
+      <Panel style={{backgroundColor: palette.tint}}><T raw kind="card" style={{color: palette.deep}}>{article.answer[side]}</T></Panel>
+      {article.steps.map((step, i) => <View key={step[0]} style={[common.row, {alignItems: 'flex-start'}]}>
+        <T raw kind="card" style={{color: palette.accent, minWidth: 24, fontVariant: ['tabular-nums']}}>{i + 1}</T>
+        <T raw style={{flex: 1}}>{step[side]}</T>
+      </View>)}
+      {!!article.say && <>
+        <T raw kind="heading">{zh ? '出示这句中文' : 'Show this in Chinese'}</T>
+        <GroupedList>{article.say.map(([english, chinese, pinyin]) => <ListRow key={english} title={zh ? chinese : english} subtitle={zh ? pinyin : chinese}
+          icon="translate" onPress={() => onShow(english, chinese, pinyin)}/>)}</GroupedList>
+      </>}
+      {!!article.tool && <Button icon="right" onPress={() => onTool(article.tool!)}>{toolLabels[article.tool][side]}</Button>}
+      {article.links?.map(([en, cn, url]) => <Button key={url} mode="outline" icon="external" onPress={() => openUrl(url)}>{zh ? cn : en}</Button>)}
+      <Button mode="plain" icon="back" onPress={() => { open(undefined); setQuery(''); }}>{zh ? '全部实用指南' : 'All practical guides'}</Button>
+      <T raw kind="small">{zh ? '核对日期 ' + knowVerified + '。费用和规定会变化，请以官方为准。' : 'Checked ' + knowVerified + '. Fees and rules change, so confirm with the official source.'}</T>
+    </Sheet>;
+  }
+  const found = findKnowHow(query, 8);
+  const item = (key: KnowId, icon: string, title: string) => <ListRow key={key} title={title} icon={icon as IconName} onPress={() => open(key)}/>;
+  const label = zh ? '例如：厕所、Google、退税' : 'Try toilet, Google or tax refund';
+  return <Sheet title={zh ? '实用指南' : 'Practical guides'} onClose={onClose}>
+    <TextInput style={common.input} value={query} onChangeText={setQuery} placeholder={label} accessibilityLabel={zh ? '搜索实用指南' : 'Search practical guides'} placeholderTextColor={palette.muted}/>
+    {query.trim().length > 1 ? found.length ? <GroupedList>{found.map(f => item(f.id, f.icon, f.title[side]))}</GroupedList>
+      : <T raw>{zh ? '没有找到，换个更短的词试试。' : 'No match. Try a shorter word.'}</T>
+      : knowGroups.map(([group, en, cn]) => <View key={group} style={{gap: 8}}>
+        <T raw kind="heading">{zh ? cn : en}</T>
+        <GroupedList>{knowIndex.filter(r => r[1] === group).map(r => item(r[0], r[2], zh ? r[4] : r[3]))}</GroupedList>
+      </View>)}
+  </Sheet>;
+}

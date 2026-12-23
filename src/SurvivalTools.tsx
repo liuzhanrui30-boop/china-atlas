@@ -5,13 +5,14 @@ import { View } from 'react-native';
 import { useTranslate } from './language';
 import { canSpeakMandarin, speakMandarin } from './speech';
 import {CurrencyTool} from './CurrencyTool';
+import {EntryChecker, type EntryStay} from './EntryChecker';
 import { Button, Chip, common, palette, Panel, Sheet, T, type IconName } from './ui';
 
 export { checkEntryOption, convertCurrency } from './survival';
 
 export const survivalTools = [
   { id: 'apps', icon: 'checklist', title: 'China App Stack', description: 'Find Chinese alternatives for maps, rides, payments and more.' },
-  { id: 'visa', icon: 'globe', title: 'Entry requirements', description: 'Check official requirements for each border crossing.' },
+  { id: 'visa', icon: 'globe', title: 'Entry requirements', description: 'See how your passport lets you enter, then confirm it on the official page.' },
   { id: 'currency', icon: 'wallet', title: 'Currency & Price Sense', description: 'Convert RMB and compare everyday travel costs.' },
   { id: 'dietary', icon: 'translate', title: 'Dietary & Allergy Cards', description: 'Show restaurant staff your dietary needs in Chinese.' },
   { id: 'emergency', icon: 'alert', title: 'Emergency Hub & Scam Prevention', description: 'Find emergency numbers and what to do if you lose your passport.' },
@@ -40,25 +41,24 @@ function AppStack({ openUrl }: Links) {
   </>;
 }
 
-function VisaChecker({ openUrl }: Links) {
-  const [transit, setTransit] = useState(false);
+function VisaChecker({ openUrl, stay }: Links & { stay?: EntryStay }) {
+  const [region, setRegion] = useState<string>('Mainland China');
+  const rule = entryRules.find(item => item.name === region)!;
   return <>
-    <T>Each destination applies its own entry rules. Verify every crossing with the authorities. This guide cannot determine eligibility.</T>
-    <View style={common.wrap}>
-      <Chip label="Visit" selected={!transit} onPress={() => setTransit(false)} />
-      <Chip label="Transit stop" selected={transit} onPress={() => setTransit(true)} />
-    </View>
-    {entryRules.map(rule=><Panel key={rule.name}>
-      <T kind="card">{rule.name}</T>
-      <T>{transit?rule.transit:rule.visit}</T>
-      <Button mode="outline" icon="external" onPress={()=>openUrl(transit?rule.transfer:rule.entry)}>
-        {transit&&'transitAuthority' in rule?rule.transitAuthority:rule.authority}
-      </Button>
-      {rule.name==='Mainland China'&&<Button mode="plain" icon="external" onPress={()=>openUrl('https://www.visaforchina.cn/')}>Chinese Visa Application Service Centre</Button>}
-    </Panel>)}
+    <View style={common.wrap}>{entryRules.map(item => <Chip key={item.name} label={item.name} selected={region === item.name} onPress={() => setRegion(item.name)} />)}</View>
+    {region === 'Mainland China' ? <EntryChecker {...{ openUrl, stay }} /> : <>
+      <T>Each destination applies its own entry rules. Verify every crossing with the authorities.</T>
+      <Panel>
+        <T kind="card">Visit</T><T>{rule.visit}</T>
+        <Button mode="outline" icon="external" onPress={() => openUrl(rule.entry)}>{rule.authority}</Button>
+      </Panel>
+      <Panel>
+        <T kind="card">Transit stop</T><T>{rule.transit}</T>
+        <Button mode="outline" icon="external" onPress={() => openUrl(rule.transfer)}>{'transitAuthority' in rule ? rule.transitAuthority : rule.authority}</Button>
+      </Panel>
+    </>}
   </>;
 }
-
 
 const diets = [
   { label: 'Vegetarian', chinese: '我吃素，不吃肉、鱼、海鲜，也不喝肉汤。' },
@@ -147,12 +147,12 @@ function EmergencyTool({ onClose, openUrl, onCopy }: Links & Copy & { onClose: (
   </Sheet>;
 }
 
-export function SurvivalSheet({ tool, onClose, openUrl, onCopy }: { tool: SurvivalTool; onClose: () => void } & Links & Copy) {
+export function SurvivalSheet({ tool, onClose, openUrl, onCopy, stay }: { tool: SurvivalTool; onClose: () => void; stay?: EntryStay } & Links & Copy) {
   if (tool === 'dietary') return <DietaryTool {...{ onClose, onCopy }} />;
   if (tool === 'emergency') return <EmergencyTool {...{ onClose, openUrl, onCopy }} />;
   return <Sheet title={survivalTools.find(item => item.id === tool)!.title} onClose={onClose}>
     {tool === 'apps' && <AppStack openUrl={openUrl} />}
-    {tool === 'visa' && <VisaChecker openUrl={openUrl} />}
+    {tool === 'visa' && <VisaChecker {...{ openUrl, stay }} />}
     {tool === 'currency' && <CurrencyTool />}
   </Sheet>;
 }
