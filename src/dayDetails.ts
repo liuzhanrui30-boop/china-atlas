@@ -39,7 +39,7 @@ export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,pac
   const cost=day.costs?scale(day.costs.meals,kind==='breakfast'?.2:.4):undefined;
   return {cost,waiter,order,dishes,details:[
     ...line(z?'用餐区域':'Area',area),
-    ...dishes.flatMap(d=>line(z?d.chinese:d.name+' · '+d.chinese,d.pinyin)),
+    ...dishes.flatMap(d=>line(z?d.chinese:d.name+' · '+d.chinese,d.pinyin+(d.common?(z?' · 各地常见':' · Common everywhere'):''))),
     ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost)),
     {label:z?'饮食需求':'Food needs',value:note||(z?'点餐前确认配料与辣度':'Check ingredients and spice level'),personal:!!needs.length},
   ]};
@@ -59,7 +59,12 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
       return (i+1)+' · '+label(step.name)+' · '+min(Math.round(done*duration/total)-start,z);
     });
     lines.push(...line(z?'游览顺序':'Walking order',walk.join('\n')));
-  }else lines.push(...line(z?'看点':'Visit',stop.note),...line(z?'路线':'Route',tr(p?.insiderTip)===stop.note?undefined:tr(p?.insiderTip)));
+  }else{
+    const note=p?.id==='west-street'?label(['Walk to the river end first, then explore the side lanes.','先走到江边，再拐进小巷逛逛。']):
+      p?.id==='jinli'?label(['Try a snack on the main street, then explore the side streets.','在主街尝样小吃，再走进旁边的小巷。']):stop.note;
+    const tip=tr(p?.insiderTip);
+    lines.push(...line(z?'看点':'Visit',note),...line(z?'路线':'Route',tip===stop.note?undefined:tip));
+  }
   const rule=p?.reservation??p?.bookingTip;
   // Keep common entry requirements as short facts. Venue-specific
   // exceptions and instructions remain in the catalog's own translation.
@@ -79,7 +84,9 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
   const seasonal=(p?.id==='jingshan'||p?.id==='beihai')&&stop.open!==undefined&&stop.close!==undefined;
   const hours=outdoor?(z?'户外路线 · 商铺和场馆另有开放时间':'Outdoors · separate shop and venue hours'):tr(p?.hours);
   const exceptions=seasonal?hours?.match(/[^.。]+[.。]?/g)?.filter(s=>!s.includes(':')).join(' ').trim():undefined;
-  lines.push(...line(z?'门票':'Admission',tr(p?.ticketCny??p?.price)),
+  const admission=tr(p?.ticketCny??p?.price);
+  // The bare English tower names otherwise pick up Xi’an’s city prefix.
+  lines.push(...line(z?'门票':'Admission',z&&p?.id==='drum-tower'?admission?.replaceAll('西安',''):admission),
     ...line(z?'预约':'Booking',booking),...line(z?'入场':'Access',stop.access),
     ...line(z?'开放时间':'Hours',seasonal?clock(stop.open!)+'–'+clock(stop.close!):hours),
     ...line(z?'停止入园':'Last entry',seasonal&&stop.entry!==undefined?clock(stop.entry):undefined),
@@ -89,6 +96,11 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
   if(g?.passport!==undefined)lines.push(...line(z?'护照':'Passport',g.passport?(z?'带护照原件':'Bring the original'):(z?'公共步行路线无需出示':'Not needed for the public walk')));
   if(g)lines.push(...line(z?'拍照位置':'Photo spot',label(g.photo)),...line(z?'容易出错的地方':'Common mistake',label(g.avoid)));
   return lines.concat(line(z?'核对入口':'Match your ticket',gateOptions(stop.id,z)),line(z?'地址':'Address',p?.address??stop.pin));
+}
+
+export function shortRideNote(reason:'mobility'|'toddler'|undefined,z:boolean){
+  return line(z?'短途用车':'Short taxi ride',reason==='mobility'?(z?'减少步行距离':'Less walking for limited mobility'):
+    reason==='toddler'?(z?'有不满三岁的幼儿同行':'Travelling with a child under three'):undefined).map(l=>({...l,personal:true}));
 }
 
 export function estimateText(minutes:number,band:Band|undefined,currency:string,z:boolean){

@@ -1,9 +1,9 @@
-import {clock,estimateText,line,mealDetails,min,minute,modes,visitDetails,type Info,type Meal} from './dayDetails';
+import {clock,estimateText,line,mealDetails,min,minute,modes,shortRideNote,visitDetails,type Info,type Meal} from './dayDetails';
 import {dayModel,stayDistrict,rideBudget,type DayModel,type DaySource,type Mode,type Stop} from './dayModel';
 import {formatDate,nextDate} from './planner';
 import {distance,points,ride,taxiCost,terminal,type Location} from './dayTravel';
-import {fillBreaks} from './dayBreaks';
-import {nearby} from './dayLocal';
+import {fillBreak,offerIdeas} from './dayBreaks';
+import {nearby,rainOptions} from './dayLocal';
 import {choices,mealLog,type Choice,type MealLog} from './dayMeals';
 import {money} from './regionBudget';
 import type {Band} from './estimate';
@@ -15,25 +15,25 @@ export type ItemKind=Meal|'free'|'leave'|'move'|'visit'|'rest'|'evening'|'return
 export type TimelineItem={
   id:string;kind:ItemKind;start:number;end:number;title:string;context:string;details:Info[];
   stop?:Stop;mode?:Mode;pin?:string;from?:string;privatePin?:boolean;cost?:Band;walk?:number;
-  ideas?:Idea[];outing?:string;anchor?:Location;km?:number;dishes?:Choice[];
+  ideas?:Idea[];onward?:boolean;bags?:{hotel:Location;minutes:number};outing?:string;anchor?:Location;km?:number;dishes?:Choice[];
   waiter?:string;order?:string;fixed?:boolean;continuation?:boolean;visitMinutes?:number;to?:string;
 };
 type Extra=Partial<Omit<TimelineItem,'id'|'kind'|'start'|'end'|'title'|'context'>>;
 export type Conflict={id:string;message:string;stop?:Stop};
 type PointOfInterest=Location&{place?:Stop['place'];guide?:Stop['guide']};
-export type Idea={stop:Stop;mode:Mode;minutes:number;duration:number;key:string};
+export type Idea={stop:Stop;mode:Mode;minutes:number;returnMinutes:number;duration:number;key:string};
 const bookedDate=(date:string,z:boolean)=>{
   const d=new Date(date+'T00:00Z');
   return z?d.getUTCFullYear()+' 年 '+(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日起查票':
     'Check tickets from '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+', '+formatDate(date);
 };
-type Stay={used:Set<string>;meals:MealLog;last?:DayModel['city']};
+type Stay={used:Set<string>;rain:Map<string,number>;previousRain?:string;meals:MealLog;last?:DayModel['city']};
 // All times are minutes on a single local clock. Early overnight departures
 // and late hotel arrivals can cross midnight without wrapping the sequence.
 export function dayTimeline(source:DaySource,index:number,lang:Language='en',guides:Guides={}){
   // Replay earlier days with a private ledger. Opening day four first,
   // switching languages and printing all make the same choices.
-  const stay:Stay={used:new Set('trip' in source?source.trip.days.flatMap(d=>d.stops):[]),meals:mealLog()};
+  const stay:Stay={rain:new Map(),used:new Set('trip' in source?source.trip.days.flatMap(d=>d.stops):[]),meals:mealLog()};
   for(let i=0;i<index;i++)schedule(source,i,lang,guides,stay);
   return schedule(source,index,lang,guides,stay);
 }
@@ -49,19 +49,19 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   const mealtime=slow||pace==='Relaxed'?65:pace==='Full'?40:50;
   const arrivalMinute=arrival&&answers.arrivalTime?minute(answers.arrivalTime):arrival?
     Math.min(780,...stops.map(s=>Math.min(s.entry??1440,(s.close??1500)-Math.min(90,s.minutes))-
-      ride({name:'',point:terminal(day.city,answers.arrivalPoint,true).point},hotel,slow,'taxi',50).minutes-
-      ride(hotel,s,slow,s.mode).minutes-(slow?95:85))):undefined;
+      ride({name:'',point:terminal(day.city,answers.arrivalPoint,true).point},hotel,day,'taxi',50).minutes-
+      ride(hotel,s,day,s.mode).minutes-(slow?95:85))):undefined;
   const departing=departure&&answers.departureTime?minute(answers.departureTime):Math.max(1080,preferred+510);
   const departureMode=/station|rail|train|火车|高铁|站/i.test(answers.departurePoint??'')?'train':'flight';
   const wait=(mode:Mode)=>mode==='flight'?(slow?180:150):slow?90:75;
   const airport=terminal(day.city,answers.departurePoint,departureMode==='flight');
-  const travelOut=ride(hotel,{...airport,id:airport.code,name:''},slow,'taxi',departureMode==='flight'?60:35);
+  const travelOut=ride(hotel,{...airport,id:airport.code,name:''},day,'taxi',departureMode==='flight'?60:35);
   const leaveFor=timing.out?.minutes??travelOut.minutes;
   const buffer=wait(departureMode);
   const cutoff=departing-buffer-leaveFor;
   const prep=slow?50:35;
   const first=stops[0];
-  const excursion=first&&first.minutes>=300&&(ride(hotel,first,slow,first.mode).minutes>60||
+  const excursion=first&&first.minutes>=300&&(ride(hotel,first,day,first.mode).minutes>60||
     ['great-wall','cd-jinshanling','li-river','hs-mountain','wulingyuan','tianmen','jade-dragon'].includes(first.place?.id??''));
   const leave=excursion?Math.min(preferred,pace==='Full'?450:475):preferred;
   const start=arrivalMinute??(leg?Math.min(preferred-45,leg.minutes>540?330:450):
@@ -70,18 +70,22 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   if(day.endPoint&&day.point&&distance(day.endPoint,day.point)===0)here=hotel;
   let roomAvailable=!arrival;
   const originLog=stay.meals;
-  originLog.today.clear();
-  if(stay.last!==day.city)stay.meals={today:originLog.today,counts:new Map()};
+  originLog.yesterday=originLog.today;
+  originLog.today=new Set();
+  if(stay.last!==day.city){
+    let stayDays=1;
+    if('trip' in source)while(index+stayDays<source.trip.days.length&&source.trip.days[index+stayDays]!.city===day.city)stayDays++;
+    stay.meals={...originLog,counts:new Map(),stayDays};
+  }
   stay.last=day.city;
   const used=stay.used;
   const walks=day.walks??[];
-  const backup=day.indoor?.find(s=>!s.closed&&!stops.some(v=>v.id===s.id));
+  const backup=rainOptions(day,stops,stay.rain,stay.previousRain)[0];
   if(backup)day.rain=backup.pin;
-  // Select the rain alternative after scheduling so neither an evening nor
-  // an added visit can also be the backup for that day.
   function conflict(id:string,message:string,stop?:Stop){
     if(!conflicts.some(c=>c.id===id))conflicts.push({id,message,stop});
   }
+  let lunchReturn:number|undefined;
   function put(id:string,kind:ItemKind,minutes:number,title:string,context:string,extra:Extra={},earliest=cursor){
     const edit=extra.fixed?undefined:timing[id];
     const at=edit?.at??earliest;
@@ -96,9 +100,12 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
       const suggestion=here.hotel&&roomAvailable&&previous.kind!=='leave'?t('Rest at the hotel','在酒店休息'):
         here.place?.free&&here.place.hours?.startsWith('Public outdoor route;')?
           t('Walk around ','逛逛')+here.name:undefined;
-      items.push({id:'free:'+id,kind:'free',fixed:true,start:previous.end,end:begin,
+      const onward=!edit&&!day.timing.night&&!day.timing.evening&&
+        (kind==='dinner'||kind==='lunch'&&lunchReturn!==undefined);
+      here=fillBreak(items,{id:'free:'+id,kind:'free',fixed:true,start:previous.end,end:begin,onward,
+        bags:kind==='lunch'&&lunchReturn!==undefined?{hotel,minutes:lunchReturn}:undefined,
         anchor:here,title:t('Free time','自由时间'),context:[n(gap),suggestion].filter(Boolean).join(' · '),
-        details:line(t('Next','下一项'),clock(begin)+' · '+title)});
+        details:line(t('Next','下一项'),clock(begin)+' · '+title)},day,lang,used);
     }
     if(kind==='pack')roomAvailable=false;
     if(kind==='checkin')roomAvailable=true;
@@ -110,11 +117,13 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   function meal(kind:Meal,where:string,earliest=cursor){
     const title=kind==='breakfast'?t('Breakfast','早餐'):kind==='lunch'?t('Lunch','午餐'):t('Dinner','晚餐');
     const from=leg&&kind==='breakfast';
-    const {cost,waiter,order,details,dishes}=mealDetails(from?origin:day,kind,where,lang,false,from?originLog:stay.meals);
-    put(kind,kind,kind==='breakfast'?(slow?45:35):mealtime,title,where,{cost,waiter,order,details,dishes},earliest);
+    const anchor=here;
+    const row=put(kind,kind,kind==='breakfast'?(slow?45:35):mealtime,title,where,{},earliest);
+    if(here!==anchor)row.context=here.area??here.name;
+    Object.assign(row,mealDetails(from?origin:day,kind,row.context,lang,false,from?originLog:stay.meals));
   }
   function move(id:string,to:PointOfInterest,title:string,preferred?:Mode,minutes?:number,back=false){
-    const trip=ride(here,to,slow,preferred,minutes);
+    const trip=ride(here,to,day,preferred,minutes);
     const mode=trip.mode,label=mode==='ferry'&&[here.id,to.id].some(id=>id==='sy-wuzhizhou'||id==='gulangyu')?
       t('Transfer and ferry','接驳及渡船'):modes[mode][z?1:0];
     const length=timing[id]?.minutes??trip.minutes;
@@ -126,7 +135,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const row=put(id,back?'return':'move',trip.minutes,title,context,{
       mode,cost,km:trip.km,from:here.hotel?undefined:here.pin,pin:to.pin,privatePin:to.hotel&&!!day.hotel,to:to.name,
       walk:mode==='walk'?(trip.km??0)*1.25:0,
-      details:[...line(label,estimateText(length,cost,day.currency,z)),...line(t('Route','路线'),here.name+' → '+to.name),
+      details:[...line(label,estimateText(length,cost,day.currency,z)),...shortRideNote(trip.reason,z),...line(t('Route','路线'),(here.hotel&&here.name===to.name?t('Hotel','酒店'):here.name)+' → '+to.name),
         ...line(t('Taxi alternative','出租车备选'),trip.km!==undefined&&trip.km>25&&mode!=='taxi'&&mode!=='ferry'&&day.currency==='CNY'?money(day.currency,taxiCost(trip.km)):undefined),
         ...line(t('Approximate distance','估计距离'),km),...line(gates?t('Match your ticket','核对入口'):to.hotel&&!day.hotel?t('Area only','仅住宿区域'):t('Destination','目的地'),gates??to.pin),
         ...line(t('On arrival','到达后'),approach),
@@ -214,7 +223,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const before=items.length,prior=here,previous=cursor,hadLunch=lunch;
     const arriveBy=departure?cutoff-15:1320;
     if(visited.length===1&&!items.some(i=>i.kind==='rest'))rest();
-    const afterLunch=cursor+mealtime+ride(here,stop,slow,stop.mode).minutes;
+    const afterLunch=cursor+mealtime+ride(here,stop,day,stop.mode).minutes;
     const lunchFits=afterLunch<=Math.min(stop.entry??1440,(stop.close??1440)-45);
     if(!lunch&&visited.length&&cursor>=645&&lunchFits){
       meal('lunch',here.area??here.name,Math.max(cursor,675));lunch=true;
@@ -223,7 +232,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     move(go,stop,t('To ','前往')+stop.name,stop.mode);
     const afternoon=stop.late&&!stops[position+1]&&!timing.local&&!stored?960:0;
     let begin=Math.max(cursor,stop.open??0,stored?.at??afternoon);
-    const outlying=stop.minutes>=300&&(ride(hotel,stop,slow,stop.mode).minutes>60||stop.place?.id==='great-wall');
+    const outlying=stop.minutes>=300&&(ride(hotel,stop,day,stop.mode).minutes>60||stop.place?.id==='great-wall');
     const outing=!!excursion&&position===0;
     if(outing&&!lunch&&begin>=720){
       meal('lunch',stop.area);lunch=true;begin=Math.max(begin,cursor);
@@ -231,14 +240,14 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const long=!outing&&!lunch&&minutes>=300&&begin<870;
     const next=stops[position+1];
     const nextDeadline=next?Math.min(next.entry??1440,(next.close??1600)-45):Infinity;
-    const tight=!!next&&begin+minutes+mealtime+restTime+ride(stop,next,slow,next.mode).minutes>nextDeadline;
+    const tight=!!next&&begin+minutes+mealtime+restTime+ride(stop,next,day,next.mode).minutes>nextDeadline;
     if(!arrival&&!leg&&!lunch&&!long&&!tight&&lunchFits&&begin>=750&&begin+minutes>870&&!departure){
       meal('lunch',stop.area,Math.max(cursor,675));lunch=true;begin=Math.max(begin,cursor);
     }
     const gap=long?(timing.lunch?.minutes??mealtime)+(timing.rest?.minutes??restTime):0;
-    const back=ride(stop,hotel,slow,stop.mode).minutes;
+    const back=ride(stop,hotel,day,stop.mode).minutes;
     const reserve=departure?back:day.kind==='full'?back+mealtime+restTime+105:back;
-    const limit=next&&tight&&!stored?nextDeadline-restTime-ride(stop,next,slow,next.mode).minutes:Infinity;
+    const limit=next&&tight&&!stored?nextDeadline-restTime-ride(stop,next,day,next.mode).minutes:Infinity;
     const limitOut=outing?Math.min(stop.close!==undefined?stop.close-60:990,1440-back-mealtime-restTime-60):1440;
     const latest=Math.min(limitOut,stop.close??1440,arriveBy-(departure?reserve:0),1440-reserve,limit);
     // With a late start, use a shorter route through the same stops. Never
@@ -255,7 +264,8 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     if(stored?.at!==undefined&&stored.at<begin)conflict(id,t(stop.name+' can start at '+clock(begin)+' after travel and opening time.',stop.name+'考虑交通与开放时间，最早从 '+clock(begin)+' 开始。'),stop);
     const first=long?Math.min(length-15,Math.max(90,750-begin)):length;
     const details=visitDetails(stop,lang,length);
-    const subtitle=[stop.suggested?t('Suggested','建议'):undefined,stop.area,n(length)].filter(Boolean).join(' · ');
+    if(long)details.splice(1,0,...line(t('Total visit time','游览总时长'),n(length)));
+    const subtitle=[stop.suggested?t('Suggested','建议'):undefined,stop.name===stop.area?undefined:stop.area,n(first)].filter(Boolean).join(' · ');
     const row=put(id,'visit',length,stop.name,subtitle,{stop,visitMinutes:length,pin:stop.pin,details,cost:stop.cost,
       walk:length*(answers.mobility?0.005:slow?.008:.012)},begin);
     if(outing&&!lunch){meal('lunch',stop.area);lunch=true;}
@@ -271,7 +281,12 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
       (stop.guide?.ahead?t(' · up to '+stop.guide.ahead+' days ahead',' · 最多提前 '+stop.guide.ahead+' 天'):'')));
   }
   if(departure){
-    if(here!==hotel&&!leg)move('return',hotel,t('Back to the hotel','返回酒店'),undefined,undefined,true);
+    // On a new plan, eat near the last sight and route any extra stop
+    // straight to the stored luggage. Preserve fixed meals and saved times.
+    const back=ride(here,hotel,day).minutes;
+    const stayOut=day.auto&&!leg&&!arrival&&here!==hotel&&back<=30&&
+      (lunch||Math.max(cursor,675)+mealtime+back+15<=cutoff);
+    if(here!==hotel&&!leg&&!stayOut)move('return',hotel,t('Back to the hotel','返回酒店'),undefined,undefined,true);
     const bags=items.find(r=>r.id==='bags'&&r.kind==='luggage');
     const storage=!!bags&&!leg&&!arrival&&(!!stops.length||cutoff-cursor>=90)&&cursor+15<=cutoff;
     const available=cutoff-(storage?15:0);
@@ -279,8 +294,22 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     if(cursor>cutoff)conflict('departure',t('This plan reaches the terminal too late for '+clock(departing)+'.','按当前安排，来不及赶上 '+clock(departing)+' 的班次。'));
     // Bring lunch forward a little when a long airport transfer needs
     // the usual meal slot. Keep the full break and the bag pickup.
-    const lunchAt=Math.max(cursor,Math.min(690,available-mealtime));
-    if(!lunch&&lunchAt>=660&&lunchAt+mealtime<=available)meal('lunch',here.area??here.name,lunchAt);
+    const lunchAt=Math.max(cursor,Math.min(stayOut?675:690,available-mealtime));
+    if(!lunch&&lunchAt>=660&&lunchAt+mealtime<=available){
+      // Leave enough time to reach the stored luggage from the lunch area.
+      const flexible=storage&&day.auto&&lunchAt-cursor>=75;
+      const at=flexible?Math.max(660,Math.min(lunchAt,available-mealtime-30)):lunchAt;
+      if(storage&&(here===hotel||stayOut)&&available-mealtime-at>=5)lunchReturn=available-mealtime-at;
+      meal('lunch',here.area??here.name,at);
+    }
+    if((stayOut||lunchReturn!==undefined)&&here!==hotel){
+      if(storage&&available-cursor>=45){
+        here=fillBreak(items,{id:'free:bags-return',kind:'free',fixed:true,start:cursor,end:available,anchor:here,
+          title:t('Free time','自由时间'),context:n(available-cursor),details:[]},day,lang,used,hotel);
+        cursor=items.at(-1)!.end;
+      }
+      if(here!==hotel)move(stayOut?'return':'bags-return',hotel,t('Back for luggage','返回酒店取行李'),undefined,undefined,true);
+    }
     if(storage){
       bags.details.push(...line(t('At reception','前台确认'),t('Confirm storage until you return','确认可寄存到返回酒店时')));
       put('pickup','luggage',15,t('Pick up stored bags','取回寄存行李'),area,
@@ -289,25 +318,35 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     cursor=Math.max(cursor,cutoff);
     const point=answers.departurePoint;
     const title=departureMode==='train'?t('To the station','前往车站'):t('To the airport','前往机场');
-    const moveOut=move('out',{name:point??airport.code??title,pin:point,point:airport.point,id:airport.code},title,'taxi',departureMode==='flight'?60:35);
+    const moveOut=move('out',{name:point??airport.code??(departureMode==='train'?t('Station','车站'):t('Airport','机场')),pin:point,point:airport.point,id:airport.code},title,'taxi',departureMode==='flight'?60:35);
     moveOut.privatePin=true;
     station(departureMode,point);
   }else{
     if(!lunch&&(day.kind==='full'||day.kind==='free'||cursor<845))meal('lunch',here.area??here.name,Math.max(cursor,705));
     if(!items.some(i=>i.kind==='rest')&&(day.kind==='full'||day.kind==='free'||cursor<1000))rest();
-    const far=here!==hotel&&(ride(here,hotel,slow,visited.at(-1)?.mode).minutes>30||
-      cursor<=1005&&nearby(here,[...day.options,...walks].filter(s=>!used.has(s.id)),slow)
+    const far=here!==hotel&&(ride(here,hotel,day,visited.at(-1)?.mode).minutes>30||
+      cursor<=1005&&nearby(here,[...day.options,...walks].filter(s=>!used.has(s.id)),day)
         .filter(o=>o.trip.minutes*2+15<=1050-cursor).length<3);
     if(far)move('return',hotel,t('Back to the hotel','返回酒店'),visited.at(-1)?.mode,undefined,true);
     if(cursor<1320||day.kind==='full')meal('dinner',here.area??here.name,Math.max(cursor,1050));
     if(cursor<1360||day.kind==='full'){
       const easy=arrival||!!leg||slow;
       const length=easy||cursor>1380?25:45;
-      const option=nearby(here,walks.filter(s=>s.night&&!used.has(s.id)&&!s.show&&s!==backup),slow)
-        .find(({s,trip})=>cursor+trip.minutes+length+ride(s,hotel,slow).minutes<1350&&ride(s,hotel,slow).minutes<=35)?.s;
+      const planned=items.flatMap(r=>r.stop?[r.stop]:[]);
+      const sheltered=rainOptions(day,planned,stay.rain,stay.previousRain);
+      const onlyRain=sheltered.length===1?sheltered[0]?.id:undefined;
+      // Include a slightly longer transfer on active days. The return
+      // must still fit, and the only indoor fallback stays available.
+      const limit=pace==='Relaxed'?30:45;
+      const option=nearby(here,walks.filter(s=>s.night&&!used.has(s.id)&&s.id!==onlyRain),day,limit)
+        .sort((a,b)=>a.trip.km!-b.trip.km!)
+        .find(({s,trip})=>{
+          const home=ride(s,hotel,day).minutes;
+          return cursor+trip.minutes+length+home<1350&&home<=Math.max(35,limit);
+        })?.s;
       if(option){
         used.add(option.id);
-        const extension=nearby(option,walks.filter(s=>s.id.startsWith('lane-')&&!used.has(s.id)),slow)
+        const extension=nearby(option,walks.filter(s=>s.id.startsWith('lane-')&&!used.has(s.id)),day)
           .find(o=>o.trip.mode==='walk'&&o.trip.minutes<=15);
         move('night',option,t('To ','前往')+option.name);
         put('evening','evening',length,option.name,option.area,{pin:option.pin,to:option.id,
@@ -326,23 +365,26 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     if(stop?.close!==undefined&&row.end>stop.close)
       conflict('visit:'+stop.id,t(stop.name+' closes at '+clock(stop.close)+'.',stop.name+' 于 '+clock(stop.close)+' 关闭。'),stop);
   }
-  fillBreaks(items,day,lang,used,visited);
+  visited.splice(0,visited.length,...items.flatMap(r=>r.stop&&!r.continuation?[r.stop]:[]));
   day.options=day.options.filter(s=>!used.has(s.id));
   const available=(s:Stop)=>!s.closed&&!visited.some(v=>v.id===s.id)&&!items.some(r=>r.kind==='evening'&&r.to===s.id);
-  const availableIndoors=day.indoor?.filter(available)??[];
-  const local=availableIndoors.find(s=>s.id.startsWith('indoor-'));
-  const indoor=availableIndoors.filter(s=>s.place).sort((a,b)=>ride(hotel,a,slow).minutes-ride(hotel,b,slow).minutes)[0];
-  const rainStop=local??indoor??availableIndoors[0]??(!day.rain?walks.find(s=>available(s)&&(s.indoor||s.show)):undefined);
+  const indoor=rainOptions(day,visited,stay.rain,stay.previousRain).find(available);
+  const rainStop=indoor??(!day.rain?walks.find(s=>available(s)&&(s.indoor||s.show)):undefined);
+  // Use the same reserved indoor venue as the scheduler, before its
+  // address is formatted for display. Never offer the rain plan itself.
+  offerIdeas(items,day,lang,rainStop?new Set([...used,rainStop.id]):used);
   if(rainStop){
-    const {name,area,pin,place}=rainStop;
-    const label=local||place?(z?pin:name+' · '+pin):name+' · '+area;
-    day.rain=label+(place?.hours?'':t(' · check opening times',' · 先确认开放时间'));
+    const {name,area,pin,place,id}=rainStop;
+    const label=rainStop.night?name+' · '+area:z?pin:name+' · '+pin;
+    day.rain=label+(rainStop.show?t(' · check performance times',' · 先确认演出场次'):place?.hours?'':t(' · check opening times',' · 先确认开放时间'));
+    stay.rain.set(id,(stay.rain.get(id)??0)+1);
+    stay.previousRain=id;
   }
   const sum=items.reduce<Band>((a,i)=>[a[0]+(i.cost?.[0]??0),a[1]+(i.cost?.[1]??0)],[0,0]);
   const walking=Math.round(items.reduce((v,i)=>v+(i.walk??0),0)*10)/10;
   const summary=leg?leg.from+' → '+leg.to:[base,...visited.map(s=>s.name)].join(' · ');
   if(departure&&items.at(-1)!.end>departing)conflict('departure',t('This plan reaches the terminal too late for '+clock(departing)+'.','按当前安排，来不及赶上 '+clock(departing)+' 的班次。'));
-  const drop=visited.length>1?visited.at(-1)?.name:visited[0]?.guide?.steps.at(-1)?.name[+z]??items.find(i=>i.kind==='evening')?.title;
+  const drop=visited.length>1?visited.at(-1)?.name:items.find(i=>i.kind==='evening'&&i.to)?.title??visited[0]?.guide?.steps.at(-1)?.name[+z];
   const bring=[arrival||departure||leg||visited.some(s=>s.guide?.passport||s.place?.reservation)?t('Original passport','护照原件'):undefined,
     leg||departure?t('Ticket','车票或机票'):undefined,visited.length?t('Water','饮用水'):undefined,
   ].filter(Boolean).join(' · ');

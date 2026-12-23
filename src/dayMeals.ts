@@ -1,10 +1,11 @@
-import {cities,cityIds,type CityId,type Dish} from './catalog';
+import {cities,type CityId,type Dish} from './catalog';
+import {diningGuide} from './diningGuide';
 import categories from './dayDishKinds.json';
 import {suitableDishes,type FoodNeed} from './travelPreferences';
 
 export type DishKind='breakfast'|'light'|'main'|'snack'|'dessert';
 export type Course='breakfast'|'lunch'|'dinner'|'break';
-export type Choice=Pick<Dish,'name'|'chinese'|'pinyin'>&{kind:DishKind};
+export type Choice=Pick<Dish,'name'|'chinese'|'pinyin'>&{kind:DishKind;common?:boolean};
 export const dishKinds=categories as Record<CityId,Record<string,DishKind>>;
 const dish=(name:string,chinese:string,pinyin:string,kind:DishKind='breakfast'):Choice=>({name,chinese,pinyin,kind});
 const specials:Partial<Record<CityId,Choice[]>>={
@@ -27,38 +28,51 @@ const packedFoods:Partial<Record<CityId,Choice[]>>={
   xian:[dish('Baked flatbread','锅盔','guōkuī','light')],
   shanghai:[dish('Scallion flatbread','葱油饼','cōngyóubǐng','light')],
 };
-// Additional things to ask for, drawn from the existing menus. Never
-// advertise a restaurant or imply these are local specialities.
-const menus=cityIds.flatMap(c=>cities[c].dishes??[]);
-const staples=['牛肉面','小笼包','葱油拌面','刀削面','卤肉饭','炸酱面','羊肉面片','牛肉汤','担担面','麻婆豆腐','肠粉','叉烧','莲藕排骨汤','锅包肉']
-  .map(name=>menus.find(d=>d.chinese===name)!);
-export type MealLog={today:Set<string>;counts:Map<string,number>};
-export const mealLog=():MealLog=>({today:new Set(),counts:new Map()});
+// Keep regional choices tied to an actual local listing. Shenzhen's
+// dining guide names the rice rolls also listed in nearby Guangzhou.
+function regionalMenu(city:CityId,needs:FoodNeed[]):Choice[]{
+  if(city!=='shenzhen')return [];
+  const match=diningGuide[city].chinese;
+  return suitableDishes(cities.guangzhou.dishes??[],needs).filter(d=>d.chinese===match)
+    .map(d=>({...d,kind:dishKinds.guangzhou[d.chinese]!}));
+}
+const everyday=[
+  dish('Fried rice','炒饭','chǎofàn','main'),dish('Stir-fried greens','清炒时蔬','qīngchǎo shíshū','light'),
+  dish('Tomato and egg','番茄炒蛋','fānqié chǎo dàn','main'),dish('Noodle soup','汤面','tāngmiàn','main'),
+  dish('Dumplings','水饺','shuǐjiǎo','main'),dish('Steamed egg','蒸蛋','zhēng dàn','light'),
+  dish('Wonton soup','馄饨','húntun','main'),dish('Stir-fried shredded potatoes','炒土豆丝','chǎo tǔdòusī','light'),
+];
+export type MealLog={stayDays?:number;today:Set<string>;yesterday:Set<string>;counts:Map<string,number>};
+export const mealLog=():MealLog=>({today:new Set(),yesterday:new Set(),counts:new Map()});
 export function choices(city:CityId|undefined,course:Course,needs:FoodNeed[],log:MealLog,packed=false){
   const breakfast=course==='breakfast',snack=course==='break';
   const local=city?suitableDishes(cities[city].dishes??[],needs).map(d=>({...d,kind:dishKinds[city][d.chinese]!})):[];
-  const additional:Choice[]=suitableDishes(staples,needs).map(d=>({...d,kind:'main'}));
   const portable=packed&&city&&!needs.length?packedFoods[city]??[]:[];
-  const regional=city?specials[city]??[]:[];
-  const alternate=!log.counts.has('菜包子')&&regional.some(d=>log.counts.get(d.chinese)===1);
-  const foods=breakfast?[...local.filter(d=>d.kind==='breakfast'),...needs.length?[]:alternate?[...morning.filter(d=>!log.counts.has(d.chinese)),...regional,...morning]:[...regional,...morning]]:
-    snack?local.filter(d=>d.kind==='snack'||d.kind==='dessert'):
-    [...portable,...local.filter(d=>d.kind==='main'||d.kind==='light'),...additional];
-  const result:Choice[]=[];
+  const traditional=city&&!needs.length?specials[city]??[]:[];
+  const localMenu:Choice[]=breakfast?[...local.filter(d=>d.kind==='breakfast'),...traditional]:
+    snack?local.filter(d=>d.kind==='snack'||d.kind==='dessert'):local.filter(d=>d.kind==='main'||d.kind==='light');
+  const regional=city&&!snack&&!breakfast?regionalMenu(city,needs):[];
+  // Only catalogue entries carry dietary tags. Never infer them for a
+  // common request, even when the dish sounds compatible.
+  const common=needs.length||snack?[]:(breakfast?morning:everyday).map(d=>({...d,common:true}));
   const count=(d:Choice)=>log.counts.get(d.chinese)??0;
+  const allowed=(d:Choice)=>!log.today.has(d.chinese)&&!log.yesterday.has(d.chinese);
+  const result:Choice[]=[];
   function take(main:boolean){
-    const candidates=foods.filter(d=>(!main||d.kind==='main')&&!log.today.has(d.chinese));
-    const priority=(d:Choice)=>{
-      if(breakfast||snack)return 0;
-      if(portable.includes(d))return -1;
-      // Keep a local main for the next meal when the city's menu is short.
-      // The first meal still introduces two local dishes where possible.
-      const regionalDish=local.some(v=>v.chinese===d.chinese);
-      const saveMain=!main&&regionalDish&&d.kind==='main'&&local.some(v=>count(v)>0&&!log.today.has(v.chinese));
-      return (saveMain?4:regionalDish?0:2)+count(d);
-    };
-    candidates.sort((a,b)=>priority(a)-priority(b));
-    const next=candidates.find(d=>count(d)<2)??(!snack&&candidates.sort((a,b)=>count(a)-count(b))[0]);
+    const eligible=(d:Choice)=>allowed(d)&&(!main||d.kind==='main');
+    const byUse=(a:Choice,b:Choice)=>count(a)-count(b);
+    const here=localMenu.filter(eligible).sort(byUse);
+    // Spread scarce local mains over meals. In a city with just two
+    // mains, using both today can leave no local option tomorrow.
+    const mains=localMenu.filter(d=>d.kind==='main');
+    const scarce=mains.length===2||(log.stayDays??0)>mains.length*2;
+    const hold=course==='dinner'&&scarce&&!localMenu.some(d=>d.kind==='light')&&
+      mains.some(d=>log.today.has(d.chinese));
+    const save=hold||(!main&&(course==='lunch'||course==='dinner'&&mains.length>2)&&result.some(d=>localMenu.includes(d)));
+    const first=save?here.filter(d=>d.kind==='light'):here;
+    const options=[...portable.filter(eligible),...first,...regional.filter(eligible),
+      ...common.filter(eligible).sort(byUse),...save?here.filter(d=>d.kind==='main'):[]];
+    const next=options.find(d=>count(d)<2)??options[0];
     if(!next)return;
     log.today.add(next.chinese);log.counts.set(next.chinese,count(next)+1);result.push(next);
   }
