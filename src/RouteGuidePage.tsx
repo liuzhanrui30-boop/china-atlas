@@ -12,7 +12,7 @@ import {guideCopy,previewRoute,seasonalWarning} from './routeGuide';
 import {guideTabs as tabs,type GuideState} from './guideState';
 import {routeCover} from './routeCover';
 import {TravelDates} from './TravelDates';
-import {Button,common,HeroHeader,Icon,IconButton,palette,Panel,SegmentedControl,Sheet,T} from './ui';
+import {Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,palette,Panel,SegmentedControl,Sheet,T} from './ui';
 
 type Props={
   template:RouteTemplate;catalog:Place[];onBack:()=>void;onShare:()=>void;onFavorite:()=>void;favorite:boolean;
@@ -24,7 +24,12 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
   const {width}=useWindowDimensions(),wide=width>=890;
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const [options,edit]=useState(false);
-  const {budget,start,people=1,tab='Days'}=state;
+  const {budget,start,people=1,tab}=state;
+  const [advice, showAdvice] = useState(false);
+  const rows = {
+    Days: ['Day by day', 'calendar'], Transit: ['Getting around', 'train'],
+    Stays: ['Where to stay', 'bed'], Prepare: ['Prepare', 'checklist'],
+  } as const;
   const {trip,bases,legs,estimate,cover}=previewRoute(template,catalog,{budget,start,people});
   const {forWhom,length,watch}=guideCopy(template,zh);
   const warning=seasonalWarning(template,trip,zh);
@@ -72,9 +77,16 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         </Pressable>
       </Panel>}
       <View style={[wide&&{flex:1,minWidth:0},{gap:12}]}>
-        <SegmentedControl options={tabs} value={tab} onChange={key=>onChange({...state,tab:key})}/>
+        <T raw>{forWhom}</T>
+        {template.cities.includes('lhasa') && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
+        {warning && <T raw kind="label" style={{color: palette.warning}}>{zh ? '请核对冰雪季开放日期' : 'Check winter opening dates'}</T>}
+        <GroupedList>
+          {tabs.map(key => <ListRow key={key} icon={rows[key][1]} title={rows[key][0]} onPress={() => onChange({...state, tab: key})}/>)}
+          <ListRow title="Before you book" icon="flag" onPress={() => showAdvice(true)}/>
+        </GroupedList>
+        {advice && <Sheet title="Before you book" onClose={() => showAdvice(false)}>{overview}</Sheet>}
+        {tab && <Sheet key={tab} title={rows[tab][0]} onClose={() => onChange({...state, tab: undefined})}>
         {tab==='Days'&&<>
-          {overview}
           {bases.map((base,i)=><View key={base.first} style={{gap:12}}>
             {i>0&&<Pressable accessibilityRole="button" style={[common.row,{gap:8,marginLeft:12,minHeight:44}]} onPress={()=>onChange({...state,tab:'Transit'})}>
               <Icon name="train" size={17}/><T kind="label" style={{flex:1}}>{cities[legs[i-1]!.from].name} → {cities[base.city].name} · {legs[i-1]!.estimate}</T>
@@ -95,6 +107,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         </>}
         {tab==='Prepare'&&<PreparePreview {...{trip,catalog,openUrl}}/>}
         <Button icon="calendar" mode="soft" style={{alignSelf:'stretch'}} onPress={onPlan}>Customize in planner</Button>
+        </Sheet>}
       </View>
     </View>
     {options&&<Sheet title={zh?'日期与预算':'Dates & budget'} onClose={()=>edit(false)}>

@@ -12,7 +12,6 @@ import { Button, Callout, Chip, common, GroupedList, Icon, IconButton, ListRow, 
 import { CityChoices } from './CityChoices';
 import { holidayWarnings } from './holidays';
 import { StayEditor } from './StayEditor';
-import { staysFor } from './overnights';
 import { CostSummary } from './CostSummary';
 import { estimateTrip,rangeCny } from './estimate';
 import { SightArt } from './SightArt';
@@ -22,7 +21,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   catalog: Place[]; initialPins: string[]; favorites: string[];
 }) {
   const [pins, setPins] = useState(initialPins);
-  const [sheet, open] = useState<'cities'|'personal'|'pins'|'nights'>();
+  const [sheet, open] = useState<'cities'|'personal'|'pins'|'nights'|'warnings'|'order'>();
   const [focus, setFocus] = useState<CityId>();
   const zh = useLanguage()==='zh';
   const {width,height} = useWindowDimensions();
@@ -52,7 +51,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   const suggestionOrder = useMemo(()=>easierOrder(form),[form]);
   const firstCity = focus && form.cities.includes(focus)?focus:form.arrival;
   const byName = (id:string)=>t(catalog.find(place=>place.id===id)?.name??id);
-  const pinned = pins.map(byName).join(' · ');
+  const pinned = pins.length ? (zh ? '已选 '+pins.length+' 处' : pins.length+' selected') : '';
   const draft=!error?buildTrip(form,catalog,pins):undefined;
   const ready=canBuild?draft:undefined;
   const estimate=ready?estimateTrip(ready,catalog):undefined;
@@ -65,7 +64,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
       <ToolGlyph icon={icon} size={34}/>
       <View style={{flex:1,gap:3}}>
         <T kind="card">{label}</T>
-        <T raw kind="small" numberOfLines={2}>{text}</T>
+        {!!text && <T raw kind="small">{text}</T>}
       </View>
       <Icon name="chevron" size={17} color={palette.muted}/>
     </Pressable>;
@@ -82,7 +81,6 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
       <IconButton round name="back" label="Back" onPress={onBack}/>
       <T kind="title" style={{fontSize:width<370?22:28,lineHeight:34,flex:1}}>{edit?'Adjust your trip':'Plan your trip'}</T>
     </View>
-    {!edit&&!small&&<T raw style={{marginTop:-4,paddingHorizontal:4}}>{zh?'先为你填好了一趟示例行程，改成你想要的，再点生成。':'Here is a first trip to start from. Change anything you like, then build it.'}</T>}
     <Panel style={{padding:0,overflow:'hidden',gap:0}}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Edit cities')} onPress={()=>open('cities')}
         style={({pressed})=>[{minHeight:width>650?184:small?95:127,justifyContent:'flex-end',padding:small?12:16,gap:small?8:16,backgroundColor:palette.night},pressed&&{opacity:.85}]}>
@@ -108,24 +106,27 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
         </View>
       </View>
     </Panel>
-    {busy.map(({title,detail})=><Callout key={title} tone="warning">{title+(zh?'。':'. ')+detail}</Callout>)}
+    {busy.length > 0 && <GroupedList><ListRow icon="calendar" title={busy[0]!.title} onPress={() => open('warnings')}/></GroupedList>}
+    {sheet === 'warnings' && <Sheet title={zh ? '出行日期提示' : 'Travel dates'} onClose={close}>
+      {busy.map(({title, detail}) => <Callout key={title} title={title} tone="warning">{detail}</Callout>)}
+    </Sheet>}
     {!!error && <T style={{color:palette.warning}}>{error}</T>}
     {past && <T style={{color:palette.warning}}>{edit?'This trip starts in the past.':'Choose today or a future arrival date.'}</T>}
     {form.days<minimum && <Button mode="soft" onPress={()=>resize(minimum)}>{zh?'调整为 '+minimum+' 天':'Allow '+minimum+' days'}</Button>}
-    {suggestionOrder && <Panel style={{gap:8}}>
-      <T kind="label">{suggestionOrder.fewerLong?'Fewer long connections':'A smoother city order'}</T>
+    {suggestionOrder && sheet === 'order' && <Sheet title={suggestionOrder.fewerLong?'Fewer long connections':'A smoother city order'} onClose={close}>
       <T raw>{suggestionOrder.route.map(id=>t(cities[id].name)).join(' → ')}</T>
       <T kind="small">Based on estimated connections. Check actual services first.</T>
-      <Button mode="soft" onPress={()=>setForm({...form,allocation:undefined,cities:suggestionOrder.cities})}>Use this order</Button>
-    </Panel>}
+      <Button mode="soft" onPress={()=>{setForm({...form,allocation:undefined,cities:suggestionOrder.cities});close()}}>Use this order</Button>
+    </Sheet>}
     <Panel style={{paddingVertical:4,gap:1}}>
+      {suggestionOrder && buttons(suggestionOrder.fewerLong?'Fewer long connections':'A smoother city order', 'route', '', () => open('order'))}
       {draft&&form.cities.length>1&&<>
-        {buttons('Nights by city','bed',staysFor(draft.days).filter(b=>b.nights).map(b=>t(cities[b.city].name)+' '+b.nights+(zh?' 晚':'' )).join(' · '),()=>open('nights'))}
+        {buttons('Nights by city','bed',zh ? (form.days - 1) + ' 晚' : (form.days - 1) + (form.days === 2 ? ' night' : ' nights'),()=>open('nights'))}
         <View style={common.rule}/>
       </>}
-      {buttons('Make it yours','filters',[people+(zh?' 人':people===1?' traveler':' travelers'),form.pace,form.budget,...form.interests].map(t).join(' · '),()=>open('personal'))}
+      {buttons('Make it yours','filters',[people+(zh?' 人':people===1?' traveler':' travelers'),form.budget].map(t).join(' · '),()=>open('personal'))}
       <View style={common.rule}/>
-      {buttons('Must-see','heart',pinned || t('Pick sights to keep in your itinerary'),()=>open('pins'))}
+      {buttons('Must-see','heart',pinned,()=>open('pins'))}
     </Panel>
     {pinConflict && <T kind="small" style={{ color: palette.warning }}>Add the city back or deselect its must-see sights.</T>}
     {!!missing.length && <View accessibilityLiveRegion="polite" style={common.stack}>

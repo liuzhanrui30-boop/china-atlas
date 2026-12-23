@@ -86,7 +86,6 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
        <View style={[common.row,{gap:12}]}>
          <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:16}}/>
          <View style={{flex:1,gap:3}}>
-           <T raw kind="card">{t('China Atlas account','China Atlas 账号')}</T>
            <T raw kind="small">{t('Optional · No email needed','自愿使用 · 无需邮箱')}</T>
          </View>
        </View>

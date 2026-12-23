@@ -327,8 +327,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
               <Pressable accessibilityRole="button" onPress={()=>update({...session,online:false})}
                 style={({pressed})=>[common.row,{gap:4,minHeight:44},pressed&&{opacity:.6}]}>
                 <Icon name="disconnected" size={15}/><T raw kind="label">{copy('Use offline guides','使用离线向导')}</T>
-              </Pressable>:<View style={[common.row,{minHeight:44,gap:4}]}><Icon name="disconnected" color={palette.success} size={15}/>
-                <T raw kind="label" style={{color:palette.success}}>{copy('Free · No sign-in','免费 · 无需登录')}</T></View>}
+              </Pressable>:null}
           </View>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
             {samples?samples.map(([item,kind,icon],i)=>
