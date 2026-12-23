@@ -5,6 +5,7 @@ import {resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
+import {auditLayout, measureLayout} from './review-layout.mjs';
 import config from '../src/publicConfig.json' with {type: 'json'};
 import chinese from '../src/zh.json' with {type: 'json'};
 import ids from '../src/routeIds.json' with {type: 'json'};
@@ -64,7 +65,7 @@ try {
       const shot = async (name, ready, list = false) => {
         await ready.waitFor();
         const file = name + '-' + prefix + '.png';
-        const layout = await page.evaluate(inspect);
+        const layout = auditLayout(await page.evaluate(measureLayout));
         if (!list && width === 390 && layout.height > 844 * 2.5) layout.issues.push('Long page at rest');
         for (const issue of layout.issues) failures.push(file + ' ' + issue);
         await page.screenshot({path: resolve(output, file), animations: 'disabled', caret: 'hide'});
@@ -85,7 +86,7 @@ try {
       await go('toolkit/'); await shot('10-toolkit', label('Entry requirements'));
       const directory = await label('All tools').count() > 0;
       await click('Practical guides');
-      await shot('11-guides', page.getByLabel(t('Search practical guides', '搜索实用指南')), true);
+      await shot('11-guides', page.getByLabel(t('Search practical guides', '搜索实用指南')));
       await go('assistant/'); await shot('12-assistant', label('Try asking', '可以这样问'));
       await go('trips/'); await shot('13-empty-trips', label('Plan a trip'));
       await go('plan/'); await shot('14-planner', label('Build my itinerary'));
@@ -111,69 +112,3 @@ try {
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
 if (shots.length !== 19 * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
-
-// Use text fragments, not container boxes. Ignore clipped portions of scrollable
-// rails, map labels and the page behind a sheet. Flag findings for visual review.
-async function inspect() {
-  await document.fonts.ready;
-  await Promise.all([...document.images].filter(i => i.src && i.loading !== 'lazy').map(i => i.decode().catch(() => {})));
-  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-  const root = [...document.querySelectorAll('[data-dialog],[data-sheet]')].at(-1) ?? document.querySelector('[data-page]');
-  if (!root) throw Error('No active page');
-  const issues = new Set(), fragments = [];
-  const chrome = [...document.querySelectorAll('[data-tabbar],[data-search],[data-topbar],[data-discover-panel],[data-bottom-bar]')];
-  for (const bar of chrome) {
-    const style = getComputedStyle(bar);
-    const canvas = document.createElement('canvas').getContext('2d');
-    canvas.fillStyle = style.backgroundColor;
-    canvas.fillRect(0, 0, 1, 1);
-    if (canvas.getImageData(0, 0, 1, 1).data[3] !== 255 || Number(style.opacity) !== 1)
-      issues.add('Translucent bar · ' + Object.keys(bar.dataset).join(', '));
-  }
-  const shown = el => !el.closest('[aria-hidden=true],[inert],svg,[data-toast]') && el.getClientRects().length;
-  if (document.documentElement.scrollWidth > innerWidth + 1) issues.add('Horizontal overflow');
-  let height = root.clientHeight;
-  for (const el of [root, ...root.querySelectorAll('*')]) {
-    if (!shown(el)) continue;
-    const style = getComputedStyle(el);
-    if (style.overflowY.match(/auto|scroll/) && el.clientWidth >= innerWidth * .7) {
-      height = Math.max(height, el.scrollHeight + Math.max(0, root.clientHeight - el.clientHeight));
-    }
-  }
-  const surfaces = root.hasAttribute('data-page')
-    ? [root, ...document.querySelectorAll('[data-tabbar],[data-pagebar],[data-bottom-bar]')]
-    : [root];
-  for (const surface of surfaces) inspectText(surface);
-  return {height, issues: [...issues]};
-
-  function inspectText(surface) {
-    const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
-    for (let text; (text = walker.nextNode());) {
-      const el = text.parentElement, name = text.textContent.trim().slice(0, 48);
-      if (!name || !shown(el) || getComputedStyle(el).visibility !== 'visible') continue;
-      const range = new Range();
-      range.selectNodeContents(text);
-      const rail = el.closest('[data-rail]');
-      for (const r of range.getClientRects()) {
-        if (!r.width || !r.height) continue;
-        if (!rail && (r.left < -2 || r.right > innerWidth + 2)) issues.add('Outside screen · ' + name);
-        for (let box = el; box && box !== surface && box !== rail; box = box.parentElement) {
-          const style = getComputedStyle(box), b = box.getBoundingClientRect();
-          if (style.overflowX === 'hidden' && (r.left < b.left - 2 || r.right > b.right + 2) ||
-              style.overflowY === 'hidden' && (r.top < b.top - 3 || r.bottom > b.bottom + 3)) {
-            issues.add('Clipped · ' + name);
-            break;
-          }
-          if (style.overflowY.match(/auto|scroll/)) break;
-        }
-        for (const prev of fragments) {
-          if (prev.surface !== surface || prev.el === el || prev.rail !== rail) continue;
-          const x = Math.min(prev.r.right, r.right) - Math.max(prev.r.left, r.left);
-          const y = Math.min(prev.r.bottom, r.bottom) - Math.max(prev.r.top, r.top);
-          if (x > 3 && y > Math.min(prev.r.height, r.height) * .35) issues.add('Overlap · ' + name + ' / ' + prev.name);
-        }
-        fragments.push({surface, el, r, name, rail});
-      }
-    }
-  }
-}
