@@ -34,7 +34,7 @@ const shell = index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').re
 <link rel="manifest" href="${root}manifest.webmanifest"><link rel="apple-touch-icon" href="${root}pwa-192.png">
 <style id="atlas-theme">${themeCss}</style>
 <script>try{const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
-<style>html,body{background:var(--canvas)}body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}</style></head>`)
+<style>html,body{background:var(--canvas)}body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}</style></head>`)
   .replace('<div id="root"></div>',()=>launch)
   .replace('<script src="'+root+'_expo/','<script id="atlas-shell" src="'+root+'_expo/')
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>');

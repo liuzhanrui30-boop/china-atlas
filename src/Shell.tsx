@@ -34,7 +34,7 @@ export function TabBar({current, onTab}: TabProps) {
 export function TopBar({current, onTab, children}: TabProps & {children: ReactNode}) {
   const [frames, setFrames] = useState<Partial<Record<PrimaryRoute, {x: number; width: number}>>>({});
   const frame = current && frames[current];
-  return <View {...mark('glass', 'topbar')} style={styles.topBar}>
+  return <View {...mark('topbar')} style={styles.topBar}>
     <View style={styles.topInner}>
       <Pressable onPress={() => onTab('discover')} accessibilityRole="button" accessibilityLabel="China Atlas home" style={styles.brand}>
         <Image source={require('../assets/mark.png')} style={styles.mark}/>
@@ -63,7 +63,7 @@ export function PageBar({title, shown, onBack, onTop, children}: {title: string;
   const {width} = useWindowDimensions();
   // Pages with their own Back button bring this one in only after theirs has left the screen.
   if (onBack && !shown) return null;
-  return <View {...mark(shown && 'glass', 'pagebar')} style={[styles.pageBar, {height: barHeight + top, paddingTop: top}, shown && styles.pageBarShown]}>
+  return <View {...mark('pagebar')} style={[styles.pageBar, {height: barHeight + top, paddingTop: top}, shown && styles.pageBarShown]}>
     <View style={styles.side}>{onBack && <IconButton tone="bare" name="back" label={zh ? '返回上一页' : 'Back to previous page'} onPress={onBack}/>}</View>
     {shown ? <Pressable {...mark('rise')} accessibilityRole="button" accessibilityLabel={(zh ? '回到顶部 · ' : 'Scroll to top · ') + title} onPress={onTop} style={{flexShrink: 1, minHeight: 44, justifyContent: 'center'}}>
       <T numberOfLines={1} kind="card" style={{textAlign: 'center', maxWidth: width * .52}}>{title}</T>

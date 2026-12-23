@@ -247,7 +247,7 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
           <Image source={cityPhotos[trip.days[current]!.city]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
         </View>
         <PhotoShade id="tripCover" strong/>
-        <Pressable {...mark('glass')} accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
+        <Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
           style={({pressed})=>[common.row,styles.picker,pressed&&{opacity:.82}]}>
           <Icon name="trip" size={17} color={palette.onPhoto}/>
           <T kind="label" style={{color:palette.onPhoto,fontSize:15,flexShrink:1}}>My trips</T>

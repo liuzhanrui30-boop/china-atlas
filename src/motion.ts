@@ -21,12 +21,23 @@ function curve(damping: number, turns: number) {
 const css = `[data-page]{view-transition-name:page}[data-tabbar]{view-transition-name:tabbar}[data-topbar]{view-transition-name:topbar}
 :root{--ease:cubic-bezier(.22,1,.36,1);--spring:var(--ease);--bounce:var(--ease)}
 @supports(transition-timing-function:linear(0,1)){:root{--spring:${curve(.86, 1.35)};--bounce:${curve(.62, 1.9)}}}
-button,a,div[role=button],div[role=tab],div[role=checkbox],[role=radio]{-webkit-tap-highlight-color:transparent}
+*{-webkit-tap-highlight-color:transparent}
+:focus{outline:none!important}
+:root[data-keyboard] :focus-visible:not([role=dialog],[aria-modal=true],[data-dialog],[data-sheet],[tabindex="-1"]){outline:3px solid var(--accent)!important;outline-offset:-3px}
+:root[data-keyboard] svg path[role=button]:focus-visible{stroke:var(--accent);vector-effect:non-scaling-stroke;stroke-width:3;outline:none!important}
+input:focus,textarea:focus{border-color:var(--accent-line)}
 [data-glass]{-webkit-backdrop-filter:blur(26px) saturate(1.75);backdrop-filter:blur(26px) saturate(1.75)}
 @media(prefers-reduced-transparency:reduce){[data-glass]{background-color:var(--paper)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
-[data-snap]{scroll-snap-type:x mandatory;scroll-padding-inline:16px}[data-snap]>div>*{scroll-snap-align:start}
-[data-detents]{scroll-snap-type:y proximity;overscroll-behavior:contain;scrollbar-width:none}[data-detents],[data-detents]>div,[data-detents]>div>*{pointer-events:none!important}[data-detents] [data-live],[data-detents] [data-live]>*{pointer-events:auto!important}[data-detent]{scroll-snap-align:start}
-svg path[role=button]{outline:none}[data-terrain]{filter:var(--map-filter)}
+/* The transparent spacer passes input to the map. A touch on the sheet can
+   chain vertically from either rail, even close to the old half/full stops. */
+[data-detents]{overscroll-behavior-y:contain;scrollbar-width:none;pointer-events:none!important}
+[data-detents]>div,[data-detents] [data-spacer]{pointer-events:none!important}
+[data-detents] [data-live]{pointer-events:auto!important}
+[data-rail]{touch-action:manipulation!important;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
+[data-snap]{scroll-snap-type:x mandatory;scroll-padding-inline:16px}
+[data-snap] [data-photo-card]{scroll-snap-align:start}
+[data-rail] [data-photo-card]{content-visibility:auto}
+@media(hover:none){[data-rail] [data-photo-card],[data-rail] [data-photo-card] [role=button]{scale:none!important}}
 [data-line=draw] path{stroke-dasharray:1;stroke-dashoffset:0}
 [data-skeleton]{background-image:linear-gradient(100deg,transparent 30%,var(--glass-line) 50%,transparent 70%);background-size:240% 100%}
 ::view-transition-group(*){animation-duration:.4s;animation-timing-function:var(--ease)}
@@ -80,7 +91,7 @@ html[data-move=hero]::view-transition-new(page){animation:fade-in .3s .06s ease 
 @keyframes fade-out{to{opacity:0}}
 @keyframes pop-in{from{opacity:0;scale:.6}}
 @keyframes rise-in{from{opacity:0;translate:0 18px}}
-@keyframes roll-in{from{opacity:0;translate:0 .55em;filter:blur(3px)}}
+@keyframes roll-in{from{opacity:0;translate:0 .55em}}
 @keyframes toast-in{from{opacity:0;scale:.86;translate:0 26px}}
 @keyframes draw{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
 @keyframes line-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -99,6 +110,15 @@ if (canvas && !document.getElementById('atlas-motion')) {
   sheet.id = 'atlas-motion';
   sheet.textContent = css;
   document.head.append(sheet);
+  // Text editors can match :focus-visible even on touch. Only keyboard
+  // navigation opts in, including focus restored after closing a sheet.
+  const root = document.documentElement;
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Tab' || event.key === 'Escape' || event.key.startsWith('Arrow')) {
+      if (!root.hasAttribute('data-keyboard')) root.dataset.keyboard = '';
+    }
+  }, true);
+  document.addEventListener('pointerdown', () => { delete root.dataset.keyboard; }, true);
 }
 
 /** Adds data-* hooks for the rules above. Native views ignore them. */

@@ -66,7 +66,7 @@ export function Button({ children, icon, onPress, mode = 'primary', style, disab
     <T kind="label" style={{ color, fontSize: type.note, letterSpacing: -.15, flexShrink: 1, textAlign: 'center', lineHeight: 20 }}>{children}</T>
   </Pressable>;
 }
-/** Buttons placed over a photograph switch to dark glass on their own. */
+/** Buttons placed over a photograph use a dark translucent fill. */
 export const OnPhoto = createContext(false);
 export function IconButton({ name, label, onPress, disabled, selected, tone }: {
   name: IconName; label: string; onPress: () => void; disabled?: boolean; selected?: boolean; round?: boolean; tone?: 'plain' | 'photo' | 'bare';
@@ -74,10 +74,10 @@ export function IconButton({ name, label, onPress, disabled, selected, tone }: {
   const t = useTranslate();
   const over = useContext(OnPhoto);
   const photo = tone === 'photo' || over && !tone;
-  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} aria-pressed={selected} {...mark(photo && 'glass')}
+  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} aria-pressed={selected}
     style={({ pressed }) => [styles.iconButton, photo && styles.photoButton, tone === 'bare' && { backgroundColor: 'transparent' },
       !photo && (pressed || selected) && { backgroundColor: palette.tint }, disabled && { opacity: .4 }]}>
-    <Icon name={name} size={20} filled={selected} color={photo ? selected ? palette.like : palette.onPhoto : palette.accent} />
+    <Icon name={name} size={20} filled={selected} color={photo ? palette.onPhoto : palette.accent} />
   </Pressable>;
 }
 export function Chip({ label, selected, onPress, disabled, style }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
@@ -316,7 +316,7 @@ export function Callout({ title, children, tone = 'info' }: { title?: string; ch
 
 export function StickyBottomBar({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
   const insets = useSafeAreaInsets();
-  return <View {...mark('glass')} style={[product.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}><Button icon={icon} style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }} onPress={onPress}>{label}</Button></View>;
+  return <View style={[product.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}><Button icon={icon} style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }} onPress={onPress}>{label}</Button></View>;
 }
 
 export function ActionSheet({ title, actions, onClose }: {
