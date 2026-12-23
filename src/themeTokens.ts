@@ -11,7 +11,7 @@ export const tokens = {
   success: ['#08744D', '#5BD6A7'], successPale: ['#E2F6ED', '#11301F'], successFill: ['#08744D', '#0C7A53'],
   warning: ['#9B4018', '#FFB988'], warningPale: ['#FFF0E2', '#382417'],
   info: ['#085DC9', '#76B6FF'], infoPale: ['#EBF4FF', '#13263F'],
-  violet: ['#5B40BE', '#BDADFF'], violetPale: ['#EEEBFF', '#272143'],
+  violetFill: ['#5B40BE', '#6D52D3'], orangeFill: ['#B14316', '#B94A1C'], violet: ['#5B40BE', '#BDADFF'], violetPale: ['#EEEBFF', '#272143'],
   teal: ['#00696A', '#63D6CE'], tealPale: ['#E0F4F1', '#10302F'],
   rose: ['#B92B4C', '#FF9FB2'], rosePale: ['#FFEAEF', '#3B1B25'],
   tealFill: ['#087975', '#0B7F7A'],
@@ -23,7 +23,7 @@ export const tokens = {
   glass: ['rgba(255, 255, 255, .76)', 'rgba(20, 24, 31, .74)'], glassSolid: ['rgba(255, 255, 255, .96)', 'rgba(26, 31, 39, .97)'],
   glassLine: ['rgba(255, 255, 255, .8)', 'rgba(255, 255, 255, .13)'], hairline: ['rgba(16, 32, 60, .13)', 'rgba(255, 255, 255, .12)'],
   shadeNear: ['rgba(16, 33, 55, .04)', 'rgba(0, 0, 0, .4)'], shadeFar: ['rgba(16, 33, 55, .08)', 'rgba(0, 0, 0, .34)'],
-  shadeLift: ['rgba(12, 34, 66, .2)', 'rgba(0, 0, 0, .55)'], toast: ['rgba(20, 29, 45, .92)', 'rgba(62, 72, 90, .95)'],
+  shadeLift: ['rgba(12, 34, 66, .2)', 'rgba(0, 0, 0, .55)'], toast: ['#1B2536', '#3E485A'],
   mapSea: ['#ADD9ED', '#0E2233'], mapLand: ['#D8EAD5', '#24342F'], mapCoast: ['#94C2C0', '#3E5C5C'],
   mapEdge: ['rgba(255, 255, 255, .91)', 'rgba(190, 214, 232, .34)'], mapWater: ['#94C8E6', '#1C4460'], mapRiver: ['#80BFDF', '#28597A'],
   mapUrban: ['#F2F1EC', '#343B40'], mapRoad: ['#FFFFFF', '#56616B'], mapInk: ['#192F38', '#EAF2F8'], mapHalo: ['rgba(255, 255, 255, .98)', 'rgba(8, 18, 28, .95)'],
@@ -37,3 +37,8 @@ const night = ';--map-veil:transparent;--map-filter:invert(1) hue-rotate(180deg)
 export const themeCss = ':root{color-scheme:light;--map-filter:none;' + variables(0) + '}'
   + '@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;' + variables(1) + night + '}}'
   + ':root[data-theme=dark]{color-scheme:dark;' + variables(1) + night + '}';
+
+// Six text roles plus a display size for Chinese shown to another person.
+export const size = { display: 44, title: 34, large: 28, heading: 22, lead: 20, card: 17, body: 16, note: 15, small: 13, tiny: 12 } as const;
+export const spacing = { hair: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, huge: 40 } as const;
+export const radius = { small: 10, image: 16, card: 22, round: 999 } as const;

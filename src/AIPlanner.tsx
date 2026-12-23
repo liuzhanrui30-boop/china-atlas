@@ -1,3 +1,4 @@
+import {mark,order} from './motion';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {DraftStrip} from './DraftStrip';
 import {areaStops,cityStops,draftChanges} from './draftStops';
@@ -345,7 +346,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
           </Panel>
 
         </View>}
-        {lines.map((line,i)=><View key={i} style={{gap:12}} onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:undefined}>
+        {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:12}} onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:undefined}>
           <View style={line.role==='user'?styles.user:styles.answer}>
             {line.role==='user'?<T raw selectable style={{color:palette.onPhoto,fontSize:16,lineHeight:24}}>{line.content}</T>:
               <DraftMessage value={line.content} active={session.previewAt===i&&stops.length>0}/>}
@@ -356,7 +357,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
           <Button key={link} mode="soft" onPress={()=>onGuide(link as keyof typeof guides)}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
           <Button key={link} mode="soft" icon="map" onPress={()=>onCity(link)}>{t(cityIds.find(id=>id===link)?cities[link as keyof typeof cities].name:link)}</Button>)}</View>}
         {busy && <><View style={styles.user}><T raw style={{color:palette.onPhoto}}>{pendingText}</T></View>
-          <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><Icon name="spark" size={17}/><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
+          <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><View {...mark('typing')} style={[common.row,{gap:4}]}>{[0,1,2].map(n=><View key={n} style={[{width:8,height:8,borderRadius:999,backgroundColor:palette.accent},order(n)]}/>)}</View><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
         {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
           {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
@@ -438,8 +439,8 @@ const styles=StyleSheet.create({
   main:{flex:1,alignSelf:'center',width:'100%',maxWidth:800,paddingHorizontal:16,paddingBottom:12},
   avatar:{alignItems:'center',justifyContent:'center',width:44,height:44,borderRadius:22,backgroundColor:palette.accentFill},
   row:{flexDirection:'row',alignItems:'center',gap:12,paddingLeft:12,minHeight:64},
-  user:{maxWidth:'87%',alignSelf:'flex-end',backgroundColor:palette.accentFill,padding:12,borderRadius:16,borderBottomRightRadius:999},
+  user:{maxWidth:'87%',alignSelf:'flex-end',backgroundColor:palette.accentFill,padding:12,borderRadius:22,borderBottomRightRadius:10},
   answer:{alignSelf:'flex-start',paddingVertical:8,paddingHorizontal:4},
-  composer:{...depth.card,flexDirection:'row',alignItems:'flex-end',gap:8,padding:8,borderWidth:1,borderRadius:999,borderColor:palette.line,backgroundColor:palette.paper},
+  composer:{...depth.card,flexDirection:'row',alignItems:'flex-end',gap:8,padding:8,borderWidth:1,borderRadius:22,borderColor:palette.line,backgroundColor:palette.paper},
   draft:{...depth.card,borderWidth:1,borderColor:palette.line,borderRadius:22,paddingHorizontal:12,paddingVertical:8,marginBottom:8,backgroundColor:palette.paper},
 });

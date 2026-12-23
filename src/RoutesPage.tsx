@@ -1,3 +1,5 @@
+import {mark,pickPhoto} from './motion';
+import {OnPhoto} from './ui';
 import {Converted,MoneyDisplay} from './MoneyDisplay';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, TextInput, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -241,12 +243,12 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
         const path=bases.map(b=>b.city);
         const slug=routeId(template),bookmarked=saved.includes(slug);
         const button=selected!==-1?'Remove from comparison':pair.length?'Compare with A':'Add to comparison';
-        return <View key={template.name} style={[styles.routeCard,{width:width>=1040?'32.3%':width>=724?'48.8%':'100%'},
+        return <View key={template.name} {...mark('card','photo-card')} style={[styles.routeCard,{width:width>=1040?'32.3%':width>=724?'48.8%':'100%'},
             selected!==-1&&{borderColor:routeColors[selected===1?1:0]}]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={()=>onGuide(template,start)}
+          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={event=>{pickPhoto(event);onGuide(template,start)}}
             style={({pressed})=>[{gap:12},pressed&&{opacity:.79}]}>
             <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:12,gap:20,overflow:'hidden',backgroundColor:palette.night}}>
-              <Image source={routeCover(template,cover)} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+              <View style={StyleSheet.absoluteFill}><Image source={routeCover(template,cover)} style={{width:'100%',height:'100%'}}/></View>
               <PhotoShade strong id={'routeShot'+templates.indexOf(template)}/>
               <View style={[common.row,{justifyContent:'space-between'}]}>
                 <View style={[common.row,{gap:8,backgroundColor:palette.glassSolid,borderRadius:16,paddingHorizontal:12,paddingVertical:4}]}>
@@ -270,10 +272,10 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
             <T raw kind="small">{!legs.length?(zh?'一座城市':'One city'):legs.length+(zh?' 次换城':legs.length===1?' transfer':' transfers')}</T>
             <Icon name="chevron" size={15}/>
           </Pressable>
-          <View style={{position:'absolute',top:9,right:10}}>
+          <View style={{position:'absolute',top:8,right:8}}><OnPhoto.Provider value>
             <IconButton round name="heart" selected={bookmarked} label={t(bookmarked?'Unsave route':'Save route')+' · '+t(template.name)}
               onPress={()=>onFavorite(slug)}/>
-          </View>
+          </OnPhoto.Provider></View>
           <View style={[common.row,{paddingHorizontal:12,paddingVertical:8,marginTop:'auto',justifyContent:'space-between',borderTopWidth:1,borderColor:palette.separator}]}>
             <Pressable accessibilityRole="button" aria-pressed={selected!==-1} onPress={()=>toggle(template)}
               style={({pressed})=>[common.row,{gap:4,flex:1,minHeight:44},pressed&&{opacity:.68}]}>

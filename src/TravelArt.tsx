@@ -127,7 +127,7 @@ export function ReadinessRing({done,total}:{done:number;total:number}){
   return <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:total,now:done}}
       style={{width:66,height:66,alignItems:'center',justifyContent:'center'}}>
     <Svg style={StyleSheet.absoluteFill} width={66} height={66}>
-      <Circle cx={33} cy={33} r={27} stroke="#D8E9FD" strokeWidth={6} fill="none"/>
+      <Circle cx={33} cy={33} r={27} stroke={palette.track} strokeWidth={6} fill="none"/>
       {progress>0&&<Circle cx={33} cy={33} r={27} stroke={progress===1?palette.success:palette.accent} strokeWidth={6}
         strokeLinecap="round" rotation={-90} origin="33,33" strokeDasharray={[progress*length,length]} fill="none"/>}
     </Svg>

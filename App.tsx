@@ -577,10 +577,12 @@ function Atlas() {
     : destination?.name ?? place?.name ?? region?.name ?? guide?.name ?? '';
   const say = (value: string) => zh ? toChinese(value) : value;
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: true });
+  // The trip cover runs behind these buttons until it has scrolled away.
+  const toolTone = compact && page === 'trips' && trip && tripTab === 'itinerary' && !past ? 'photo' : 'bare';
   const tools = <>
-    {(!compact || page !== 'discover') && <IconButton tone="bare" name="globe" label={zh ? 'Switch to English' : '切换为中文'} onPress={toggleLanguage} />}
-    <IconButton tone="bare" name="translate" label="Translate" onPress={onPhrases} />
-    <IconButton tone="bare" name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
+    {!compact && <IconButton tone="bare" name="globe" label={zh ? 'Switch to English' : '切换为中文'} onPress={toggleLanguage} />}
+    <IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />
+    <IconButton tone={toolTone} name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
   </>;
   const mapTools = [
     <Pressable key="translate" {...mark('glass')} accessibilityRole="button" accessibilityLabel={say('Translate')} onPress={onPhrases} style={styles.mapTool}><Icon name="translate" size={21} color={palette.ink} /></Pressable>,
@@ -630,7 +632,7 @@ function Atlas() {
         onGuide={item=>goto({name:'route',id:routeId(item)})}
         onRoutes={index => goto({ name: 'routes' },undefined,false,index)} onSaved={() => open({type:'favorites'})}
         onFavorite={id => favorite('city',id)} favorites={favorites} onPlan={()=>start()} onVisa={() => open({ type: 'survival', tool: 'visa' })}
-        onPayments={() => open({ type: 'guide', topic: 'Payments' })} />
+        onPayments={() => open({ type: 'guide', topic: 'Payments' })} onTranslate={onPhrases} />
     </View> : <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, { paddingTop: headTop, paddingBottom: footBottom + 32 }, compact && { paddingHorizontal: 16 }, page !== 'journals' && { maxWidth: page === 'routes' || page==='route' || page === 'trips' ? 1136 : 896 }]}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
@@ -681,11 +683,10 @@ function Atlas() {
         onHelp={requestHelp ? () => requestHelp(trip) : undefined}
         {...{ onPlace, onSwap, onToggle, onPhrases, openUrl, compact }} />}
       {route.name === 'journals' && <View style={common.section}>
-        <Button mode="plain" icon="back" onPress={back}>Back</Button>
-        <Journals key={route.city ?? ''} initialCity={route.city && (resolveCity(route.city)?.name ?? route.city)} />
+        <Journals onBack={back} key={route.city ?? ''} initialCity={route.city && (resolveCity(route.city)?.name ?? route.city)} />
       </View>}
       {page === 'toolkit' && <View style={common.section}>
-        <TravelKit onShow={onShow} hotel={tonight} regionalShelf={activeRegion?<RegionalShelf record={activeRegion} onOpen={resumeJourney} kit/>:undefined}
+        <TravelKit onSearch={()=>{searchText.current='';open({type:'search'})}} onShow={onShow} hotel={tonight} regionalShelf={activeRegion?<RegionalShelf record={activeRegion} onOpen={resumeJourney} kit/>:undefined}
           onGallery={()=>onGallery()} onOffline={()=>open({type:'offline'})} onGuide={topic => open({ type: 'guide', topic })} {...{ onPhrases, openUrl, updating, version }}
           onRescue={() => open({ type: 'rescue', hotel: tonight??(!regionalRecords.length&&trip&&tripMoment(trip).phase==='before'?staysAt(trip,0):undefined) })}
           onTool={tool => open({ type: 'survival', tool })} onAbout={() => open({ type: 'credits' })}
@@ -728,7 +729,7 @@ function Atlas() {
       {place && <StickyBottomBar icon="plus" label="Add to trip" onPress={() => open({ type: 'addPlace', place })} />}
     </View>
     {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>
-      <PageBar title={say(barTitle)} shown={past || page === 'assistant'} onBack={rootTab ? undefined : back} onTop={toTop}>{rootTab && tools}</PageBar>
+      <PageBar title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : back} onTop={toTop}>{rootTab && tools}</PageBar>
     </View>}
     {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} onTab={openTab}>{tools}</TopBar></View>}
     {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} onTab={openTab} /></View>}
@@ -757,18 +758,18 @@ function Atlas() {
       goto({name:'route',id});
     }}/>}
     {opened?.type === 'account' && <Sheet title="Account and settings" onClose={close}>
-      <Cloud expanded onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
       <View style={{ gap: 8 }}>
-        <T kind="card">Appearance</T>
+        <T raw kind="card">Language · 语言</T>
+        <SegmentedControl options={['English', '中文']} value={zh ? '中文' : 'English'} onChange={value => chooseLanguage(value === '中文' ? 'zh' : 'en')} />
+        <T kind="card" style={{ marginTop: 8 }}>Appearance</T>
         <SegmentedControl options={['System', 'Light', 'Dark']} value={appearance === 'system' ? 'System' : appearance === 'light' ? 'Light' : 'Dark'} onChange={value => {
           const next = value.toLowerCase() as Appearances;
           showAppearance(next);
           try { setAppearance(next); } catch { /* The choice still applies until the app closes. */ }
           if (!browser) setMessage(zh ? '下次打开应用时生效。' : 'Applies the next time you open the app.');
         }} />
-        <T raw kind="card" style={{ marginTop: 8 }}>Language · 语言</T>
-        <SegmentedControl options={['English', '中文']} value={zh ? '中文' : 'English'} onChange={value => chooseLanguage(value === '中文' ? 'zh' : 'en')} />
       </View>
+      <Cloud expanded onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
       <GroupedList>
         <ListRow title="Recently viewed" leading={<ToolGlyph icon="time" tone="blue"/>} onPress={()=>open({type:'recent'})}/>
         <ListRow title="Favorites" leading={<ToolGlyph icon="heart" tone="rose"/>} onPress={()=>open({type:'favorites'})}/>
@@ -817,9 +818,11 @@ function Atlas() {
     {opened?.type==='picker'&&<TripPicker items={hub.list} selected={focused?.key} onClose={close} onSelect={selectTrip} onNew={()=>start()}/>}
     {opened?.type === 'phrases' && <Phrasebook onClose={close} onShow={onShow} />}
     {opened?.type === 'phrase' && <Sheet title="Show this in Chinese" detail={opened.english} onClose={close} fullScreen>
-      <T raw kind="heading" selectable style={{ fontFamily: undefined, fontSize: 34, lineHeight: 53, paddingVertical: 16 }}>{opened.chinese}</T>
-      {!!opened.pinyin && <T raw selectable>{opened.pinyin}</T>}
-      <View style={common.wrap}>
+      <View style={styles.showCard}>
+        <T raw kind="heading" selectable style={{ fontFamily: undefined, textAlign: 'center', fontSize: opened.chinese.length > 26 ? 34 : 44, lineHeight: opened.chinese.length > 26 ? 50 : 62, letterSpacing: 0 }}>{opened.chinese}</T>
+        {!!opened.pinyin && <T raw selectable style={{ textAlign: 'center' }}>{opened.pinyin}</T>}
+      </View>
+      <View style={[common.wrap, { justifyContent: 'center' }]}>
         <Button mode="soft" icon="copy" onPress={() => onCopy(opened.chinese)}>Copy Chinese</Button>
         {canSpeakMandarin() && <Button mode="outline" icon="translate" onPress={() => speakMandarin(opened.chinese)}>Speak Mandarin</Button>}
       </View>
@@ -917,6 +920,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  showCard: { minHeight: 340, justifyContent: 'center', gap: 16, paddingVertical: 24 },
   root: { flex: 1, backgroundColor: palette.canvas },
   page: { flex: 1, overflow: 'hidden', backgroundColor: palette.canvas },
   head: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, pointerEvents: 'box-none' },

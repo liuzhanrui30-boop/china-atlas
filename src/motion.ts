@@ -38,6 +38,8 @@ button:active:not([aria-disabled=true],[data-still]),div[role=button]:active:not
 [data-card]>button:active{scale:1!important}
 @media(hover:hover){[data-card] img,[data-card] [data-zoom]{transition:scale .7s var(--ease)}[data-card]:hover img{scale:1.035}}
 [data-thumb]{transition:transform .46s var(--spring),width .46s var(--spring),height .3s var(--ease)}
+circle{transition:stroke-dasharray .7s var(--ease),stroke .3s ease}
+[data-turn]{transition:transform .38s var(--spring)}
 [data-fade]{transition:opacity .26s ease,translate .36s var(--ease)}
 [data-sheet]{animation:sheet-up .5s var(--spring) both}
 [data-dialog]{animation:dialog-in .36s var(--spring) both}
@@ -49,6 +51,7 @@ button:active:not([aria-disabled=true],[data-still]),div[role=button]:active:not
 [data-check] svg :is(path,polyline){stroke-dasharray:32;animation:draw .34s .04s var(--ease) both}
 [data-line=draw] path{animation:line-draw 1s .1s var(--ease) both}
 [data-pulse]{animation:pulse 2.4s ease-out infinite}
+[data-typing]>*{animation:typing 1.1s calc(var(--order,0)*140ms) ease-in-out infinite}
 [data-skeleton]{animation:shimmer 1.5s linear infinite}
 @supports(animation-timeline:view()){
 [data-parallax]>img,[data-parallax]>div>img,[data-parallax]>[data-photo]{animation:parallax linear both;animation-timeline:scroll(nearest block);animation-range:0 380px}
@@ -77,6 +80,7 @@ html[data-move=hero]::view-transition-new(page){animation:fade-in .3s .06s ease 
 @keyframes draw{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
 @keyframes line-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes pulse{0%{scale:1;opacity:.5}70%,100%{scale:2.7;opacity:0}}
+@keyframes typing{0%,60%,100%{opacity:.35;translate:0 0}30%{opacity:1;translate:0 -4px}}
 @keyframes shimmer{from{background-position:120% 0}to{background-position:-120% 0}}
 @keyframes parallax{to{translate:0 26%;scale:1.12}}
 @keyframes reveal{from{opacity:.25;translate:0 26px;scale:.985}}

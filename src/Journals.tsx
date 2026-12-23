@@ -1,3 +1,5 @@
+import {mark} from './motion';
+import {depth,IconButton} from './ui';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -59,7 +61,7 @@ export function Film({ media }: { media: PhotoSource }) {
   return <VideoView player={player} nativeControls contentFit="contain" style={{ width:'100%',aspectRatio:1.6,backgroundColor:palette.night,borderRadius:10 }} />;
 }
 function normalized(text: string) { return text.normalize('NFD').replace(/[\u0300-\u036f’'\s]/g,'').toLowerCase(); }
-export function Journals({ initialCity = '' }: { initialCity?: string }) {
+export function Journals({ initialCity = '', onBack }: { initialCity?: string; onBack: () => void }) {
   const [query,setQuery]=useState(initialCity), [kind,setKind]=useState('All media');
   const [remote,setRemote]=useState<Entry[]>([]), [active,setActive]=useState<Entry>();
   const [revision,setRevision]=useState(0),[failed,setFailed]=useState(false);
@@ -89,9 +91,12 @@ export function Journals({ initialCity = '' }: { initialCity?: string }) {
   const needles=[normalized(query),normalized(toChinese(query))];
   const entries=[...remote,...bundled].filter(entry=>(!author || entry.author===author) && (kind==='All media'||(kind==='Photos'?entry.kind==='photo':entry.kind==='video')) &&
     [entry.author,entry.city,toChinese(entry.city),entry.title,toChinese(entry.title)].some(text=>needles.some(needle=>normalized(text).includes(needle))));
-  return <View style={common.section}>
-    <View><T kind="title">Travel journals</T><T>Photos and films from travellers</T></View>
-    <TextInput style={common.input} accessibilityLabel={t('Filter by city or photographer')} placeholder={t('Filter by city or photographer')} value={query} onChangeText={setQuery} />
+  return <View style={{gap:16}}>
+    <View style={common.row}>
+      <IconButton round name="back" label="Back" onPress={onBack}/>
+      <View style={{flex:1}}><T kind="title" style={{fontSize:28,lineHeight:34}}>Travel journals</T><T kind="small">Photos and films from travellers</T></View>
+    </View>
+    <TextInput style={common.input} placeholderTextColor={palette.muted} accessibilityLabel={t('Filter by city or photographer')} placeholder={t('Filter by city or photographer')} value={query} onChangeText={setQuery} />
     <View style={common.wrap}>{['All media','Photos','Videos'].map(mode=><Chip key={mode} label={mode} selected={kind===mode} onPress={()=>setKind(mode)} />)}
       {!!author && <Button mode="soft" icon="close" onPress={()=>setAuthor('')}>{author}</Button>}
       <Button mode="plain" icon="reload" onPress={()=>setRevision(v=>v+1)}>Refresh gallery</Button>
@@ -99,8 +104,8 @@ export function Journals({ initialCity = '' }: { initialCity?: string }) {
     {failed && <T kind="small">Upload service unavailable. Showing the bundled collection.</T>}
     {!entries.length && <T>No matching media.</T>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
-      {entries.map(entry=><View key={entry.id}
-        style={{width:width<650?'100%':'48%',backgroundColor:palette.paper,borderRadius:16,overflow:'hidden',borderColor:palette.line,borderWidth:1}}>
+      {entries.map(entry=><View key={entry.id} {...mark('card')}
+        style={[depth.card,{width:width<650?'100%':'48%',flexGrow:1,maxWidth:width<650?'100%':'49.4%',backgroundColor:palette.paper,borderRadius:22,overflow:'hidden'}]}>
         {(entry.kind==='photo'||entry.cover) ? <JournalImage onOpen={()=>setActive(entry)} key={revision} revision={revision} source={entry.cover??entry.media}/> :
           <Pressable onPress={()=>setActive(entry)} style={{height:170,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint}}><T kind="heading">▶</T></Pressable>}
         <Pressable accessibilityRole="button" onPress={()=>setActive(entry)} style={{padding:12,gap:3}}>

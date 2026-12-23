@@ -49,10 +49,14 @@ export function RegionPage({ region, onBack, onCity,onShow,onCopy,onPlace,initia
     <HeroHeader title={region.name} subtitle={(zh?region.name:region.chinese)+' · '+duration} image={hero?.source}
       onBack={onBack} imageLabel={cover!==undefined?name(cover):region.name}
       actions={cover!==undefined?<IconButton round name="photo" label="Photo credits" onPress={()=>setPick(cover)}/>:undefined}/>
-    {data&&<GroupedList><ListRow icon="route" title={zh?data.titleZh:data.title}
-      subtitle={prior?(zh?'打开已保存的行程 · ':'Open saved trip · ')+prior.plan.start:
-        (zh?'查看日程、地图、住宿和准备':'View days, map, stays and prep')}
-      onPress={()=>onJourney()}/></GroupedList>}
+    {data&&<Panel style={{gap:12}}>
+      <View style={{gap:4}}>
+        <T raw kind="label">{prior?(zh?'已保存 · ':'Saved trip · ')+prior.plan.start:(zh?'推荐行程 · ':'Suggested route · ')+duration}</T>
+        <T raw kind="heading">{zh?data.titleZh:data.title}</T>
+        <T raw kind="small">{zh?'每天去哪、怎么走、住哪里、提前准备什么':'What to do each day, how to get around, where to stay and what to prepare'}</T>
+      </View>
+      <Button icon="calendar" style={{alignSelf:'stretch'}} onPress={()=>onJourney()}>{prior?(zh?'打开已保存的行程':'Open saved trip'):(zh?'查看每日行程':'See the day-by-day plan')}</Button>
+    </Panel>}
     {!!guide.length && <GroupedList>{guide.map(city=><ListRow icon="map" key={city.id} title={city.name}
       subtitle={zh?'城市攻略、住宿与自动排程':'City guide, hotels and trip planner'} onPress={()=>onCity(city.name)}/>)}</GroupedList>}
     <Panel>
@@ -68,7 +72,7 @@ export function RegionPage({ region, onBack, onCity,onShow,onCopy,onPlace,initia
       {!!days.length&&<Button mode="soft" icon="copy" onPress={()=>onCopy(summary)}>{zh?'复制双语路线':'Copy bilingual plan'}</Button>}
       {failed&&<T style={{color:palette.warning}}>{zh?'未能保存，请检查存储空间':'Could not save. Check device storage.'}</T>}
     </Panel>
-    <T raw kind="card">{zh?'选择想去的景点':'Pick your stops'}</T>
+    <T raw kind="heading" style={{marginTop:8}}>{zh?'选择想去的景点':'Pick your stops'}</T>
     <GroupedList>{choices.map((item,i)=><ListRow key={item.name} icon={images[region.id+i]?undefined:(i===3?'landmark':'pin')} title={name(i)}
       leading={images[region.id+i]?<Image source={images[region.id+i]!.source} resizeMode="cover" style={{width:64,height:73,borderRadius:10}}/>:undefined}
       subtitle={(i===3?(zh?'室内备选 · ':'Indoor alternative · '):'')+(zh?item.name:item.chinese)}
@@ -102,7 +106,7 @@ export function RegionPage({ region, onBack, onCity,onShow,onCopy,onPlace,initia
       <ListRow title="Travel tip" icon="help" subtitle={region.travelTip} />
     </GroupedList>
     {region.cities.some(name=>!guide.some(city=>city.name===name)) && <>
-      <T kind="heading">Representative cities</T>
+      <T kind="heading" style={{marginTop:8}}>Representative cities</T>
       <GroupedList>{region.cities.filter(name=>!guide.some(city=>city.name===name)).map(city=>
         <ListRow key={city} title={city} icon="explore" onPress={()=>onCity(city)}/>)}</GroupedList>
     </>}

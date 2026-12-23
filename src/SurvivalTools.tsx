@@ -125,7 +125,7 @@ function EmergencyTool({ onClose, openUrl, onCopy }: Links & Copy & { onClose: (
   if (doctor) return <ChineseCard title="I need a doctor." text="我需要看医生。" pinyin="Wǒ xūyào kàn yīshēng." onClose={() => setDoctor(false)} onCopy={onCopy} />;
   return <Sheet title="Emergency Hub & Scam Prevention" onClose={onClose}>
     <T kind="card">Mainland China</T>
-    <View style={common.wrap}>{emergencyNumbers.map(([number, label]) => <Panel key={number} style={{ flexGrow: 1, minWidth: '43%' }}>
+    <View style={common.wrap}>{emergencyNumbers.map(([number, label]) => <Panel key={number} style={{ flexGrow: 1, flexBasis: '28%', minWidth: 96, gap: 4 }}>
       <T raw kind="heading" style={{ color: palette.accent }}>{number}</T><T kind="label">{label}</T>
       <Button mode="plain" onPress={() => openUrl('tel:' + number)}>Call</Button>
     </Panel>)}</View>

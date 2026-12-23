@@ -45,7 +45,7 @@ export function SpendSummary({context,data,onLimit}:{context:SpendingContext;dat
   const size=width<360?64:84;
   const compact=amount.length>8||width<360||fontScale>1.22;
   const over=remaining!==undefined&&remaining<0;
-  return <View style={[depth.card,{backgroundColor:'#053D52',borderRadius:25,overflow:'hidden',padding:18,gap:14}]}>
+  return <View style={[depth.card,{backgroundColor:'#053D52',borderRadius:22,overflow:'hidden',padding:18,gap:14}]}>
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%" viewBox="0 0 360 210" preserveAspectRatio="none">
         <Defs>
@@ -70,8 +70,8 @@ export function SpendSummary({context,data,onLimit}:{context:SpendingContext;dat
       </View>
       {amount.length<11&&fontScale<1.4&&<Segments {...{size,data}}/>}
     </View>
-    {!!book.limit&&<View style={{height:7,borderRadius:8,backgroundColor:'rgba(255,255,255,.19)'}}>
-      <View style={{height:7,borderRadius:8,backgroundColor:over?'#FFB584':'#66EAD4',
+    {!!book.limit&&<View style={{height:7,borderRadius:10,backgroundColor:'rgba(255,255,255,.19)'}}>
+      <View style={{height:7,borderRadius:10,backgroundColor:over?'#FFB584':'#66EAD4',
         width:(Math.min(100,spent/book.limit*100)+'%') as `${number}%`}}/>
     </View>}
     <Pressable accessibilityRole="button" accessibilityLabel={zh?(book.limit?'修改支出上限':'设置支出上限'):(book.limit?'Edit spending limit':'Set spending limit')}

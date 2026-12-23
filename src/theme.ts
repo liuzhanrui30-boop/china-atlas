@@ -2,6 +2,7 @@ import {Appearance, Platform} from 'react-native';
 import {read, write} from './storage';
 import {themeColor, themeCss, tokens, variable as name} from './themeTokens';
 
+export {radius, size, spacing} from './themeTokens';
 type Token = keyof typeof tokens;
 export type Appearances = 'system' | 'light' | 'dark';
 export const appearanceKey = 'appearance';
@@ -32,11 +33,6 @@ export const palette = {
   photoGlass: 'rgba(8, 20, 42, .42)', photoLine: 'rgba(255, 255, 255, .34)', photoSoft: '#DCEBFF',
   mapHit: 'rgba(255, 255, 255, .002)', photoShadow: 'rgba(4, 14, 32, .38)', like: '#E23A55',
 };
-
-// Six text roles plus a display size for Chinese shown to another person.
-export const size = { display: 44, title: 34, large: 28, heading: 22, lead: 20, card: 17, body: 16, note: 15, small: 13, tiny: 12 } as const;
-export const spacing = { hair: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, huge: 40 } as const;
-export const radius = { small: 10, image: 16, card: 22, round: 999 } as const;
 
 function paint(choice: Appearances) {
   if (choice === 'system') delete document.documentElement.dataset.theme;

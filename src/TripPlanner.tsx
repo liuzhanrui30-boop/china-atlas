@@ -1,3 +1,4 @@
+import {Rolling} from './ui';
 import { useMemo, useRef, useState } from 'react';
 import { ToolGlyph } from './TravelArt';
 import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -78,6 +79,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
       <IconButton round name="back" label="Back" onPress={onBack}/>
       <T kind="title" style={{fontSize:width<370?22:28,lineHeight:34,flex:1}}>{edit?'Adjust your trip':'Plan your trip'}</T>
     </View>
+    {!edit&&!small&&<T raw style={{marginTop:-4,paddingHorizontal:4}}>{zh?'先为你填好了一趟示例行程，改成你想要的，再点生成。':'Here is a first trip to start from. Change anything you like, then build it.'}</T>}
     <Panel style={{padding:0,overflow:'hidden',gap:0}}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Edit cities')} onPress={()=>open('cities')}
         style={({pressed})=>[{minHeight:width>650?184:small?95:127,justifyContent:'flex-end',padding:small?12:16,gap:small?8:16,backgroundColor:palette.night},pressed&&{opacity:.85}]}>
@@ -93,7 +95,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
           onDays={days=>resize(days)}/>
         <View style={common.rule}/>
         <View style={[common.row,{justifyContent:'space-between',minHeight:49}]}>
-          <T kind="card" style={{flexShrink:1}}>{form.days} {form.days===1?'day':'days'}</T>
+          <Rolling value={form.days}><T kind="card">{form.days} {form.days===1?'day':'days'}</T></Rolling>
           <View style={common.row}>
             <IconButton name="minus" label="One day shorter" disabled={form.days<=1}
               onPress={()=>resize(form.days-1)} round/>

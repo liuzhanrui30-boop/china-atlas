@@ -18,21 +18,34 @@ import {routeCover} from './routeCover';
 import {tabHeight} from './Shell';
 import {regionalFeature} from './tripHub';
 import {Button, common, depth, GroupedList, Icon, IconButton, ListRow, OnPhoto, palette, PhotoShade, radius, spacing, T, type IconName} from './ui';
+import {read, write} from './storage';
 import {useChinaDate} from './useChinaDate';
 
 const highlights: CityId[] = ['beijing', 'shanghai', 'zhangjiajie', 'chengdu', 'guilin', 'xian', 'lijiang', 'chongqing'];
 const showcase = [...new Set([...highlights, ...cityIds])];
 const web = Platform.OS === 'web';
 const grabber = 24;
+const hintKey = 'map-hint';
 
 export type HomeMemory = {selection: number; card: number; view?: Box; offset?: number; picked?: string};
 type Card = {key: string; title: string; cities: string; note: string; image: number; saved?: boolean};
 
-function Glass({icon, label, onPress, disabled}: {icon: IconName; label: string; onPress: () => void; disabled?: boolean}) {
+function Glass({icon, label, text, onPress, disabled}: {icon: IconName; label: string; text?: string; onPress: () => void; disabled?: boolean}) {
   const t = useTranslate();
-  return <Pressable {...mark('glass')} accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} style={[styles.glassButton, disabled && {opacity: .45}]}>
+  return <Pressable {...mark('glass')} accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} style={[styles.glassButton, !!text && styles.glassLabel, disabled && {opacity: .45}]}>
     <Icon name={icon} size={20} color={palette.ink}/>
+    {!!text && <T raw kind="label" style={{color: palette.ink, fontSize: 15}}>{text}</T>}
   </Pressable>;
+}
+
+/** The four things a new visitor most often needs, named in words. */
+function Start({items}: {items: {icon: IconName; title: string; color: string; onPress: () => void}[]}) {
+  return <View style={{flexDirection: 'row', gap: 4, paddingHorizontal: 12}}>
+    {items.map(({icon, title, color, onPress}) => <Pressable key={title} accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.start, pressed && {opacity: .7}]}>
+      <View style={[styles.startIcon, {backgroundColor: color}]}><Icon name={icon} size={22} color={palette.onAccent}/></View>
+      <T raw kind="label" numberOfLines={2} style={{color: palette.ink, textAlign: 'center', lineHeight: 17}}>{title}</T>
+    </Pressable>)}
+  </View>;
 }
 
 /** What a tap on the map says about a region before the full guide is opened. */
@@ -61,12 +74,12 @@ function RegionCard({id, onOpen, onClose}: {id: string; onOpen: () => void; onCl
   </View>;
 }
 
-export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments,
+export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
   trip, savedRegion, onStop, onResume, favorites, onFavorite, onSaved, onPlan, actions, top}: {
   memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onPlan: () => void;
   compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; savedRegion?: RegionalPreferences; onStop: (index: number) => void;
   onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onGuide: (template: RouteTemplate) => void; onRoutes: (index?: number) => void;
-  onVisa: () => void; onPayments: () => void; actions: ReactNode; top: number;
+  onVisa: () => void; onPayments: () => void; onTranslate: () => void; actions: ReactNode; top: number;
 }) {
   const t = useTranslate(), lang = useLanguage(), zh = lang === 'zh';
   const {bottom} = useSafeAreaInsets();
@@ -80,7 +93,7 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
   // A sheet over the map on phones and small tablets, a side panel on wide screens.
   const panelWidth = compact ? width : Math.min(420, Math.max(360, width * .3));
   const tabs = compact ? tabHeight + bottom : 0;
-  const peek = 132, half = Math.round(Math.max(292, Math.min(430, height * .45)) * Math.min(1.25, Math.max(1, fontScale)));
+  const peek = 116, half = Math.round(Math.max(300, Math.min(440, height * .5)) * Math.min(1.25, Math.max(1, fontScale)));
   const visible = Math.min(half, height - tabs - 190);
   const spacer = height - tabs - peek;
   const stops = {peek: 0, half: visible - peek, full: spacer - top - 72};
@@ -89,6 +102,9 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
   const slide = useCallback((y: number, animated = true) => sheet.current?.scrollTo({y, animated: animated && !calm()}), []);
   useLayoutEffect(() => { if (compact) slide(offset.current, false); }, [compact]);
   const [raised, raise] = useState(false);
+  // Shown until the first tap on the map, then never again.
+  const [hint, setHint] = useState(() => { try { return read(hintKey) !== '1'; } catch { return false; } });
+  const learned = () => { if (!hint) return; setHint(false); try { write(hintKey, '1'); } catch { /* It may show again next time. */ } };
 
   const today = trip && tripMoment(trip, day);
   const regional = savedRegion && regionalFeature(savedRegion, lang, day);
@@ -130,6 +146,7 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
     rail.current?.scrollTo({x: target * step, animated: !calm() && Math.abs(target - selection) === 1});
   };
   const open = (id?: string) => {
+    if (id) learned();
     memory.picked = id;
     pick(id);
     if (id) { if (compact) slide(stops.half); }
@@ -143,6 +160,12 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
   ];
   const content = <View style={{gap: 24, paddingBottom: compact ? tabs + 24 : 24}}>
     {picked ? <RegionCard id={picked} onOpen={() => onRegion(picked)} onClose={() => open()}/> : <View style={{gap: 12}}>
+      <Start items={[
+        {icon: 'calendar', title: zh ? '规划行程' : 'Plan a trip', color: palette.accentFill, onPress: onPlan},
+        {icon: 'globe', title: zh ? '签证入境' : 'Visa & entry', color: palette.violetFill, onPress: onVisa},
+        {icon: 'wallet', title: zh ? '支付和网络' : 'Pay & SIM', color: palette.tealFill, onPress: onPayments},
+        {icon: 'translate', title: zh ? '翻译' : 'Translate', color: palette.orangeFill, onPress: onTranslate},
+      ]}/>
       <View style={[common.row, {justifyContent: 'space-between', paddingLeft: 20, paddingRight: 12, minHeight: 44}]}>
         <T kind="heading">{mine ? live ? 'Today' : 'Coming up' : 'Featured routes'}</T>
         <View style={{flexDirection: 'row', gap: 4}}>
@@ -158,7 +181,7 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
         }}>
         {cards.map((card, i) => {
           const near = Math.abs(i - selection) <= 2;
-          return <View key={card.key} {...mark('card', 'photo-card')} style={[styles.route, {width: cardWidth, height: Math.max(150, Math.min(196, visible - 176))}]}>
+          return <View key={card.key} {...mark('card', 'photo-card')} style={[styles.route, {width: cardWidth, height: Math.max(150, Math.min(196, visible - 236))}]}>
             <View style={StyleSheet.absoluteFill}>{near && <Image source={card.image} style={styles.fill} resizeMode="cover" accessible={false}/>}</View>
             <PhotoShade id={'route-light-' + i} strong/>
             <Pressable accessibilityRole="button" accessibilityLabel={card.saved ? t(primary) : (zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
@@ -202,9 +225,14 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
     <Icon name="search" color={palette.muted} size={20}/>
     <T numberOfLines={1} style={{flex: 1, color: palette.muted}}>{compact ? 'Search China' : 'Search cities, sights or food'}</T>
   </Pressable>;
-  const inset = compact ? {top: top + 66, right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + 24, right: 0, left: panelWidth + 24, bottom: 24};
+  const tip = hint && !picked && <View {...mark('glass', 'rise')} style={[styles.hint, compact ? {top: top + 66} : {top: top + 24, left: panelWidth + 40}]}>
+    <Icon name="pin" size={18}/>
+    <T raw kind="label" style={{color: palette.ink, flexShrink: 1}}>{zh ? '点一个地区或城市，查看攻略' : 'Tap a region or city to see its guide'}</T>
+    <IconButton tone="bare" name="close" label={zh ? '知道了' : 'Got it'} onPress={learned}/>
+  </View>;
+  const inset = compact ? {top: top + (tip ? 116 : 66), right: 0, left: 0, bottom: tabs + visible - 8} : {top: top + 24, right: 0, left: panelWidth + 24, bottom: 24};
   return <View style={{flex: 1}}>
-    <AtlasMap compact={compact} full={inset} camera={camera} memory={memory} picked={picked} onStatus={report} onCity={onCity} onRegion={open} trip={mine ? trip : undefined} preview={preview}
+    <AtlasMap compact={compact} full={inset} camera={camera} memory={memory} picked={picked} onStatus={report} onCity={name => { learned(); onCity(name); }} onRegion={open} trip={mine ? trip : undefined} preview={preview}
       stops={mine ? regional?.stops : undefined} onStop={rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); }}/>
     {compact ? <>
       <ScrollView ref={sheet} {...mark('detents')} pointerEvents="box-none" showsVerticalScrollIndicator={false} scrollEventThrottle={48} style={StyleSheet.absoluteFill}
@@ -216,11 +244,11 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
         </View>
         <View style={styles.controlRow}>
           <View {...mark('live')} style={{flexDirection: 'row', gap: 8}}>
-            <Glass icon="layers" label="Regions" onPress={() => camera.current?.browse()}/>
-            <Glass icon={status.away || picked ? 'reset' : 'route'} label={status.away || picked ? 'Reset' : 'Fit route'} onPress={() => picked ? open() : camera.current?.reset()}/>
+            <Glass icon="layers" label="Regions" text={zh ? '全部地区' : 'All regions'} onPress={() => camera.current?.browse()}/>
+            {(status.away || !!picked) && <View {...mark('pop')}><Glass icon="reset" label="Reset" onPress={() => picked ? open() : camera.current?.reset()}/></View>}
           </View>
           <View {...mark('live')} style={{flexDirection: 'row', gap: 8}}>
-            <Glass icon="minus" label="Zoom out" disabled={!status.canZoomOut} onPress={() => camera.current?.zoom(1 / .6)}/>
+            {status.canZoomOut && <Glass icon="minus" label="Zoom out" onPress={() => camera.current?.zoom(1 / .6)}/>}
             <Glass icon="plus" label="Zoom in" disabled={!status.canZoomIn} onPress={() => camera.current?.zoom(.6)}/>
           </View>
         </View>
@@ -231,10 +259,12 @@ export function Explore({memory, compact, onCity, onRegion, onSearch, onTemplate
         </View>
       </ScrollView>
       <View style={[styles.topRow, {top: top + 8}]}>{search}{actions}</View>
+      {tip}
     </> : <View {...mark('glass')} style={[styles.panel, {width: panelWidth, top: top + 16}]}>
       <View style={{padding: 16, paddingBottom: 8}}>{search}</View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingTop: 8}}>{content}</ScrollView>
     </View>}
+    {!compact && tip}
   </View>;
 }
 
@@ -279,6 +309,10 @@ const styles = StyleSheet.create({
   topRow: {position: 'absolute', left: 12, right: 12, zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 640},
   search: {...depth.glass, ...depth.float, flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.round, paddingHorizontal: 16},
   glassButton: {...depth.glass, ...depth.float, width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.round},
+  glassLabel: {width: 'auto', paddingHorizontal: 16, flexDirection: 'row', gap: 8},
+  hint: {...depth.glass, ...depth.float, position: 'absolute', alignSelf: 'center', zIndex: 2, minHeight: 44, maxWidth: '92%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, borderRadius: radius.round},
+  start: {flex: 1, minHeight: 76, alignItems: 'center', gap: 8, paddingTop: 4},
+  startIcon: {width: 48, height: 48, borderRadius: radius.image, alignItems: 'center', justifyContent: 'center'},
   controlRow: {width: '100%', maxWidth: 640, height: 0, marginTop: 0, transform: [{translateY: -58}], paddingHorizontal: 12, flexDirection: 'row', justifyContent: 'space-between', pointerEvents: 'box-none', zIndex: 1},
   sheet: {...depth.float, width: '100%', maxWidth: 640, backgroundColor: palette.canvas, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card},
   grabberArea: {height: grabber, alignItems: 'center', justifyContent: 'center', width: '100%'},

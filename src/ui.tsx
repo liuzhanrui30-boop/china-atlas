@@ -287,7 +287,7 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
 export function KeyFactsBar({ facts }: { facts: readonly { label: string; value: string; icon: IconName }[] }) {
   return <View style={[product.group, { flexDirection: 'row' }]}>
     {facts.map(({ label, value, icon }, index) => <View key={label} style={[product.fact, index > 0 && { borderLeftWidth: 1, borderColor: palette.separator }]}>
-      <Icon name={icon} size={17} /><T kind="label">{label}</T><T kind="small" style={{ color: palette.ink }}>{value}</T>
+      <Icon name={icon} size={20} /><T kind="small">{label}</T><T kind="label" style={{ color: palette.ink, fontSize: type.note, lineHeight: 20 }}>{value}</T>
     </View>)}
   </View>;
 }
@@ -308,12 +308,14 @@ export function StickyBottomBar({ label, icon, onPress }: { label: string; icon?
 }
 
 export function ActionSheet({ title, actions, onClose }: {
-  title: string; actions: readonly { label: string; icon?: IconName; onPress: () => void }[]; onClose: () => void;
+  title: string; actions: readonly { label: string; icon?: IconName; section?: string; onPress: () => void }[]; onClose: () => void;
 }) {
-  return <Sheet title={title} onClose={onClose} compact><GroupedList>
-    {actions.map(action => <ListRow key={action.label} title={action.label} icon={action.icon}
-      onPress={() => { onClose(); action.onPress(); }} />)}
-  </GroupedList></Sheet>;
+  const sections = [...new Set(actions.map(action => action.section ?? ''))];
+  return <Sheet title={title} onClose={onClose} compact>{sections.map(section => <View key={section} style={{ gap: 8 }}>
+    {!!section && <T kind="card" style={{ paddingLeft: 4 }}>{section}</T>}
+    <GroupedList>{actions.filter(action => (action.section ?? '') === section).map(action => <ListRow key={action.label} title={action.label} icon={action.icon}
+      onPress={() => { onClose(); action.onPress(); }} />)}</GroupedList>
+  </View>)}</Sheet>;
 }
 
 export function ExpandableText({ children }: { children: string }) {
@@ -357,7 +359,7 @@ const product = StyleSheet.create({
   hero: { backgroundColor: palette.night, borderRadius: radius.card, overflow: 'hidden', justifyContent: 'space-between' },
   heroActions: { padding: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroText: { padding: spacing.md, paddingBottom: spacing.lg, gap: 4 },
-  fact: { flex: 1, padding: spacing.sm, gap: 4, alignItems: 'flex-start', justifyContent: 'center' },
+  fact: { flex: 1, padding: spacing.sm, gap: 4, alignItems: 'flex-start' },
   callout: { flexDirection: 'row', borderRadius: radius.image, gap: spacing.sm, padding: spacing.md },
   bottomBar: { backgroundColor: palette.glass, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
   measure: { position: 'absolute', opacity: 0, left: 0, right: 0 },
@@ -377,11 +379,11 @@ const styles = StyleSheet.create({
   panel: { ...depth.card, backgroundColor: palette.paper, borderRadius: radius.card, padding: spacing.md, gap: spacing.md },
   button: { flexDirection: 'row', minHeight: 46, maxWidth: '100%', paddingVertical: 8, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, borderRadius: radius.round, alignSelf: 'flex-start' },
   primary: { backgroundColor: palette.accentFill },
-  outline: { backgroundColor: palette.pale },
+  outline: { backgroundColor: palette.track },
   soft: { backgroundColor: palette.tint },
   plain: { paddingHorizontal: 0, minHeight: 44 },
   chip: { minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: radius.round, borderColor: palette.line, backgroundColor: palette.paper },
-  iconButton: { width: 44, height: 44, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.pale },
+  iconButton: { width: 44, height: 44, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.track },
   photoButton: { backgroundColor: palette.photoGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.photoLine },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   sheet: { ...depth.float, width: '100%', maxWidth: 645, maxHeight: '91%', backgroundColor: palette.canvas, borderRadius: radius.card, overflow: 'hidden' },

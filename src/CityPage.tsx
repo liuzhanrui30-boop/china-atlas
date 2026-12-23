@@ -9,7 +9,7 @@ import { SightArt } from './SightArt';
 import { toChinese, useLanguage, useTranslate } from './language';
 import { interests, templates } from './planner';
 import { browseCities, regions } from './regions';
-import { Button, Callout, Chip, common, EmptyState, ExpandableText, GroupedList, HeroHeader, IconButton, KeyFactsBar, ListRow, palette, radius, SegmentedControl, spacing, T } from './ui';
+import { Button, Callout, Chip, common, depth, EmptyState, ExpandableText, GroupedList, HeroHeader, IconButton, KeyFactsBar, ListRow, palette, radius, SegmentedControl, spacing, T } from './ui';
 
 import type { resolveCity } from './cityLookup';
 
@@ -84,7 +84,9 @@ export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, o
           <Button mode="soft" icon="map" onPress={() => onRoutes(city.id)}>Routes through this city</Button>}
         {region && <Button mode="plain" icon="layers" onPress={()=>onRegion(region.id)}>Explore the region</Button>}
         <T kind="heading">Insider tips</T>
-        <GroupedList>{city.insiderTips?.slice(0, 3).map(tip => <ListRow key={tip} title={tip} icon="pin" />)}</GroupedList>
+        <GroupedList>{city.insiderTips?.slice(0, 3).map((tip, index) => <View key={tip} style={[common.row, { padding: 16, alignItems: 'flex-start' }]}>
+          <T raw kind="heading" style={{ color: palette.accent, minWidth: 20 }}>{index + 1}</T><T style={{ flex: 1, color: palette.ink }}>{tip}</T>
+        </View>)}</GroupedList>
         <View style={common.wrap}>{city.vibe?.map(tag => <T key={tag} kind="label" style={common.badge}>{tag}</T>)}</View>
       </> : region && <GroupedList>
         <ListRow icon="calendar" title="Best season" subtitle={region.bestSeason} />
@@ -111,7 +113,7 @@ export function CityPage({ onCopy,onRegion,trip,destination, catalog, section, o
         {city.dishes?.map(dish => <Pressable key={dish.chinese} accessibilityRole="button"
           accessibilityLabel={t('Show to server') + ' · ' + dish.chinese} onPress={() => onShow(dish.name, dish.chinese, dish.pinyin)}
           style={({ pressed }) => ({ width: '48%', flexGrow: 1, maxWidth: '49%', padding: spacing.sm, gap: spacing.xs,
-            borderWidth: 1, borderColor: palette.line, borderRadius: radius.card, backgroundColor: pressed ? palette.pale : palette.paper })}>
+            ...depth.card, borderRadius: radius.card, backgroundColor: pressed ? palette.pale : palette.paper })}>
           <T raw kind="card">{language==='zh'?dish.chinese:dish.name}</T>{language==='en'&&<T raw>{dish.chinese}</T>}
           <T kind="label" style={{ color: dish.spice === 'Spicy' ? palette.warning : palette.info }}>{'Spice level: ' + dish.spice}</T>
           <T kind="small">{dish.description}</T>

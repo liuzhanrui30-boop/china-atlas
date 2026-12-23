@@ -13,24 +13,23 @@ function ChinaTime(){
   </View>;
 }
 const toolTheme = {
-  language:[palette.tint,palette.deep],help:[palette.orangePale,palette.orange],
-  passport:[palette.violetPale,palette.violet],apps:[palette.tealPale,palette.teal]
+  language:palette.accent,help:palette.orange,passport:palette.violet,apps:palette.teal
 } as const;
 function Shortcut({kind,title,hint,onPress}:{kind:ToolArt;title:string;hint:string;onPress:()=>void}){
   const {width,fontScale}=useWindowDimensions(), wide=width>=740&&fontScale<1.3;
-  const [paper,ink]=toolTheme[kind];
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed})=>[
-    {flex:1,borderRadius:22,padding:wide?20:width<365?12:16,paddingTop:wide?20:12,gap:wide?12:8,backgroundColor:paper,
+  const ink=toolTheme[kind];
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed})=>[depth.card,
+    {flex:1,borderRadius:22,padding:wide?20:width<365?12:16,paddingTop:wide?20:12,gap:wide?12:8,backgroundColor:palette.paper,
       flexDirection:wide?'row-reverse':'column',alignItems:wide?'center':'flex-start'},pressed&&{opacity:.68}]}>
     <View style={[!wide&&common.row,!wide&&{justifyContent:'space-between',width:'100%'}]}>
       <TravelSymbol {...{kind,wide}}/>
-      {!wide&&<View style={{height:29,width:29,borderRadius:16,backgroundColor:palette.glass,alignItems:'center',justifyContent:'center',alignSelf:'flex-start'}}>
+      {!wide&&<View style={{height:29,width:29,borderRadius:16,backgroundColor:palette.canvas,alignItems:'center',justifyContent:'center',alignSelf:'flex-start'}}>
         <Icon name="chevron" size={16} color={ink}/>
       </View>}
     </View>
     <View style={[{gap:3,width:'100%'},wide&&{flex:1}]}>
-      <T kind="card" style={{fontSize:wide?20:width<365?16:17,lineHeight:wide?26:23,letterSpacing:-.3,color:ink}}>{title}</T>
-      <T kind="small" style={{color:ink,lineHeight:18,fontSize:wide?15:13}}>{hint}</T>
+      <T kind="card" style={{fontSize:wide?20:width<365?16:17,lineHeight:wide?26:23,letterSpacing:-.3}}>{title}</T>
+      <T kind="small" style={{lineHeight:18,fontSize:wide?15:13}}>{hint}</T>
     </View>
   </Pressable>;
 }
@@ -55,59 +54,68 @@ import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { cities, places } from './catalog';
 import { photoCredits } from './cityPhotos';
 import { sightCredits } from './sightPhotos';
-import { GroupedList, ListRow, SegmentedControl } from './ui';
+import { depth, GroupedList, ListRow } from './ui';
+import { mark } from './motion';
 import { phrases } from './phrases';
-import { survivalTools, type SurvivalTool } from './SurvivalTools';
-import { Button, common, Icon, palette, Panel, Sheet, T, type IconName } from './ui';
+import type { SurvivalTool } from './SurvivalTools';
+import { Button, common, Icon, palette, Sheet, T } from './ui';
 
-export function TravelKit({ onShow,hotel,regionalShelf,onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
+export function TravelKit({ onSearch,onShow,hotel,regionalShelf,onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
   onShow:(en:string,cn:string,pinyin?:string)=>void; hotel?:string;regionalShelf?:ReactNode;
-  onRescue: () => void; onGallery:()=>void; onOffline:()=>void;
+  onSearch:()=>void;onRescue: () => void; onGallery:()=>void; onOffline:()=>void;
   onPhrases: () => void; openUrl: (url: string) => void; onAbout: () => void; onRefresh: () => void; version: string; updating: boolean; available: boolean; onGuide: (topic: GuideTopic) => void;
   onTool: (tool: SurvivalTool) => void;
 }) {
   const language=useLanguage();
+  const zh=language==='zh';
   const [stations,lookup]=useState(false);
-  const [section, setSection] = useState<'On the go' | 'Prepare'>('On the go');
+  const {width}=useWindowDimensions(),wide=width>=945;
+  const tool=(id:keyof typeof fieldTools)=>{const item=fieldTools[id];return <ListRow key={id} title={item.title} leading={<ToolGlyph {...item}/>} onPress={()=>onTool(id)}/>};
+  const guide=(topic:keyof typeof prepTools)=><ListRow key={topic} title={topic==='Payments'?'Payments & SIM':topic==='Transport'?'Trains and local transport':topic} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>;
+  const groups:[string,ReactNode][]=[
+    [zh?'交通出行':'Get around',<GroupedList>
+      <ListRow title={zh?'车站与机场':'Stations & airports'} leading={<ToolGlyph icon="pin" tone="blue"/>} onPress={()=>lookup(true)}/>
+      {guide('Transport')}
+    </GroupedList>],
+    [zh?'支付与饮食':'Pay and eat',<GroupedList>{tool('currency')}{guide('Payments')}{tool('dietary')}</GroupedList>],
+    [zh?'行前准备':'Before you go',<View style={{gap:12}}>
+      {regionalShelf}
+      <GroupedList>
+        <ListRow title="Entry requirements" subtitle="Visa & transit" leading={<ToolGlyph icon="globe" tone="indigo"/>} onPress={()=>onTool('visa')}/>
+        <ListRow title="Essential apps" subtitle="Get set up" leading={<ToolGlyph icon="phone" tone="teal"/>} onPress={()=>onTool('apps')}/>
+        {guide('Arrival')}
+      </GroupedList>
+    </View>],
+    [zh?'安全与离线':'Safety and offline',<GroupedList>
+      {tool('emergency')}
+      <ListRow title="Offline access" leading={<ToolGlyph icon="offline" tone="sky"/>} onPress={onOffline} />
+      <ListRow title="Travel journals" leading={<ToolGlyph icon="photo" tone="indigo"/>} onPress={onGallery} />
+    </GroupedList>],
+  ];
   return <View style={{gap:16}}>
     <View style={[common.wrap,{justifyContent:'space-between'}]}>
       <T kind="title">Toolkit</T>
       <ChinaTime/>
     </View>
-    <SegmentedControl options={['On the go', 'Prepare']} value={section} onChange={setSection} />
-    {section === 'On the go' ? <>
-      <PocketCard onShow={onShow} hotel={hotel}/>
-      <View style={{flexDirection:'row',gap:12}}>
-        <Shortcut title="Translation" hint="Offline phrases" kind="language" onPress={onPhrases}/>
-        <Shortcut title="Travel help" hint="Quick fixes" kind="help" onPress={onRescue}/>
-      </View>
-      <GroupedList>
-        <ListRow title={language==='zh'?'车站与机场':'Stations & airports'} leading={<ToolGlyph icon="train" tone="blue"/>} onPress={()=>lookup(true)}/>
-        {survivalTools.filter(tool=>tool.id in fieldTools).map(tool=>{
-          const item=fieldTools[tool.id as keyof typeof fieldTools];
-          return <ListRow key={tool.id} title={item.title} leading={<ToolGlyph {...item}/>} onPress={()=>onTool(tool.id)}/>;
-        })}
-      </GroupedList>
-      {stations&&<TransportFinder onClose={()=>lookup(false)} openUrl={openUrl}/>}
-    </> : <>
-      {regionalShelf}
-      <View style={{flexDirection:'row',gap:12}}>
-        <Shortcut title="Entry requirements" hint="Visa & transit" kind="passport" onPress={()=>onTool('visa')}/>
-        <Shortcut title="Essential apps" hint="Get set up" kind="apps" onPress={()=>onTool('apps')}/>
-      </View>
-      <GroupedList>
-        {(['Arrival','Payments','Transport'] as const).map(topic=>
-          <ListRow key={topic} title={topic==='Payments'?'Payments & SIM':topic} leading={<ToolGlyph {...prepTools[topic]}/>} onPress={()=>onGuide(topic)}/>)}
-      </GroupedList>
-      <View style={[common.wrap,{justifyContent:'space-between'}]}>
-        <T kind="small">Content version {version}</T>
-        {available && <Button mode="plain" icon="reload" disabled={updating} onPress={onRefresh}>{updating ? 'Checking…' : 'Check for guide updates'}</Button>}
-      </View>
-    </>}
-    <GroupedList>
-      <ListRow title="Offline access" leading={<ToolGlyph icon="offline" tone="sky"/>} onPress={onOffline} />
-      <ListRow title="Travel journals" leading={<ToolGlyph icon="photo" tone="indigo"/>} onPress={onGallery} />
-    </GroupedList>
+    <Pressable accessibilityRole="button" accessibilityLabel={zh?'搜索地点和工具':'Search places and tools'} onPress={onSearch}
+      style={({pressed})=>[common.row,{minHeight:48,gap:8,paddingHorizontal:16,borderRadius:999,backgroundColor:palette.track},pressed&&{opacity:.7}]}>
+      <Icon name="search" size={18} color={palette.muted}/><T raw style={{color:palette.soft}}>{zh?'搜索地点和工具':'Search places and tools'}</T>
+    </Pressable>
+    <PocketCard onShow={onShow} hotel={hotel}/>
+    <View style={{flexDirection:'row',gap:12}}>
+      <Shortcut title="Translation" hint="Offline phrases" kind="language" onPress={onPhrases}/>
+      <Shortcut title="Travel help" hint="Quick fixes" kind="help" onPress={onRescue}/>
+    </View>
+    <View style={wide?{flexDirection:'row',flexWrap:'wrap',columnGap:20,rowGap:20}:{gap:20}}>
+      {groups.map(([title,body])=><View key={title} {...mark('reveal')} style={[{gap:8},wide&&{flexGrow:1,flexBasis:'45%'}]}>
+        <T raw kind="heading" style={{paddingLeft:4}}>{title}</T>{body}
+      </View>)}
+    </View>
+    {stations&&<TransportFinder onClose={()=>lookup(false)} openUrl={openUrl}/>}
+    <View style={[common.wrap,{justifyContent:'space-between'}]}>
+      <T kind="small">Content version {version}</T>
+      {available && <Button mode="plain" icon="reload" disabled={updating} onPress={onRefresh}>{updating ? 'Checking…' : 'Check for guide updates'}</Button>}
+    </View>
     <View style={[common.wrap,{justifyContent:'space-between'}]}>
       <Button mode="plain" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}>Help and feedback</Button>
       <Button mode="plain" icon="privacy" onPress={onAbout}>Privacy and credits</Button>
@@ -134,7 +142,7 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
     {groups.map(({group, items}) => <View key={group} style={{ gap: 8 }}>
       <T kind="label">{group}</T>{items.map(([english, chinese, pinyin]) => <Pressable
         key={english} accessibilityRole="button" accessibilityLabel={t(english)} onPress={() => onShow(english, chinese, pinyin)}
-        style={{ backgroundColor: palette.paper, borderColor: palette.line, borderWidth: 1, borderRadius: 10, padding: 12, gap: 2 }}>
+        style={[depth.card, { backgroundColor: palette.paper, borderRadius: 16, padding: 12, gap: 2 }]}>
         <T raw kind="card" style={{ fontSize: 15 }}>{english}</T><T raw kind="small">{chinese}</T><T raw kind="small">{pinyin}</T>
       </Pressable>)}
     </View>)}

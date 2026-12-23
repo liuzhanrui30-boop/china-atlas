@@ -132,7 +132,7 @@ export function DayCompass({day,index,title,count,context,onReservations,targets
         </View>
         {display.open&&<Icon name="chevron" size={17} color={palette.muted}/>}
       </Pressable>
-      {!!display.address&&<T raw selectable style={{fontSize:16,lineHeight:23,fontWeight:'500'}}>{display.address}</T>}
+      {!!display.address&&<T raw selectable style={{fontSize:20,lineHeight:29,fontWeight:'600',color:palette.ink}}>{display.address}</T>}
       {!!display.hint&&<T raw kind="small" style={display.alert?{color:palette.warning}:undefined}>{display.hint}</T>}
       {!!display.address&&<View style={{...common.wrap,gap:8}}>
         <Button icon="navigate" style={{flex:1,minWidth:112,paddingHorizontal:8,minHeight:46}}
