@@ -21,7 +21,12 @@ const launch=(await readFile('deploy/startup.html','utf8')).trim().replaceAll('_
 const sharedTag=index.match(/<script src="([^"]*\/__common-[^"]+\.js)" defer><\/script>/);
 if(!sharedTag)throw new Error('Expected one shared script in the Expo export.');
 const sharedLoader='<script>window.atlasShared=function(){let run;return()=>run??=new Promise((done,fail)=>{const s=document.createElement("script");s.src="'+sharedTag[1]+'";s.onload=()=>done();s.onerror=()=>{run=undefined;s.remove();fail(Error("offline"))};document.head.append(s)})}()</script>';
-const shell = index.replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
+// The module loader is tiny. Inside the page it saves a request, and only one file is left that can fail to arrive.
+const runtimeTag=index.match(/<script src="[^"]*\/(__expo-metro-runtime-[^"]+\.js)" defer><\/script>/);
+if(!runtimeTag)throw new Error('Expected the module loader in the Expo export.');
+const runtime=await readFile(resolve(output,'_expo/static/js/web',runtimeTag[1]),'utf8');
+if(/<\/script/i.test(runtime))throw new Error('The module loader cannot be placed inside the page.');
+const shell = index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
   .replace('</head>', `<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="${themeColor.light}"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">

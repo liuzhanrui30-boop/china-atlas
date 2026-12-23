@@ -73,7 +73,7 @@ async function testRegion(width,lang,targets){
     for(const id of targets){
       const r=routes[id];
       await p.goto(root+'region/'+id+'/');
-      await click(new RegExp(lang==='zh'?'查看日程、地图':'View days, map'));
+      await click(new RegExp(lang==='zh'?'查看每日行程':'See the day-by-day plan'));
       await role('button','Edit stops').waitFor();
       assert.equal(new URL(p.url()).pathname.split('/').filter(Boolean).at(-1),id);
       await check(id,'days');

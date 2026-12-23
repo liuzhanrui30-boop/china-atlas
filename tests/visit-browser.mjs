@@ -74,7 +74,7 @@ try{
       const dated=structuredClone(trip);
       dated.days[2].agent={hour:9,startTime:'10:30',original:['palace'],note:'PRIVATE-EXAMPLE'};
       await reset(dated);await go('trips');
-      await click('Share this itinerary');await has('Include planned start times');
+      await click('Trip options');await click('Share this itinerary');await has('Include planned start times');
       await save('share');await click('Show link');
       const getLink=()=>p.getByText(/^https:.*#trip=/).first().innerText();
       const untimed=decodeURIComponent(await getLink());

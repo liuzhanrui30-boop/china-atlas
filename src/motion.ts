@@ -44,6 +44,9 @@ circle{transition:stroke-dasharray .7s var(--ease),stroke .3s ease}
 [data-sheet]{animation:sheet-up .5s var(--spring) both}
 [data-dialog]{animation:dialog-in .36s var(--spring) both}
 [data-scrim]{animation:fade-in .28s ease both}
+[data-leave=sheet]{animation:sheet-away .24s cubic-bezier(.4,0,.9,.6) forwards}
+[data-leave=dialog]{animation:dialog-away .2s ease forwards}
+[data-leave=scrim]{animation:fade-out .22s ease forwards}
 [data-pop]{animation:pop-in .42s var(--bounce) both}
 [data-rise]{animation:rise-in .52s var(--ease) both;animation-delay:calc(var(--order,0)*45ms)}
 [data-roll]{animation:roll-in .34s var(--spring)}
@@ -70,6 +73,8 @@ html[data-move=hero]::view-transition-new(page){animation:fade-in .3s .06s ease 
 }
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}[data-sheet],[data-dialog]{animation:fade-in .15s ease both}}
 @keyframes sheet-up{from{translate:0 100%}}
+@keyframes sheet-away{to{translate:0 100%}}
+@keyframes dialog-away{to{opacity:0;scale:.95}}
 @keyframes dialog-in{from{opacity:0;scale:.94;translate:0 14px}}
 @keyframes fade-in{from{opacity:0}}
 @keyframes fade-out{to{opacity:0}}

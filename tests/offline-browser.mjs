@@ -88,7 +88,7 @@ try{
   await p.context().setOffline(true);
   await open('journey/yn/');await tab('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
   await tab('Map');await click('Fit stops');
-  await p.locator('path[fill="#D8EAD5" i]').first().waitFor({state:'attached'});
+  await p.locator('path[fill="var(--map-land)"]').first().waitFor({state:'attached'});
   await click(/^Map stop 2/);await click('Show in Chinese');await has(/洱海/);await click('Close');
   await tab('Days');await click(/^Day 1 /);await click('Show to driver');await has(/Test 512/);await click('Close');
   const download=async name=>{

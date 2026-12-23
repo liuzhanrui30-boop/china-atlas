@@ -103,7 +103,9 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
   const slides=mobile||fullScreen;
   // Follows the finger down and carries the sheet away when it is let go.
   const offset=useRef(new Animated.Value(web||reduce?0:height)).current;
-  const leaving=useRef(false);
+  const [away,goAway]=useState(false);
+  const leaving=useRef(false),mounted=useRef(true);
+  useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[]);
   useEffect(()=>{
     if(web||reduce){offset.setValue(0);return;}
     Animated.spring(offset,{toValue:0,damping:27,stiffness:260,useNativeDriver:true}).start();
@@ -111,8 +113,14 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
   const leave=(speed=0)=>{
     if(leaving.current)return;
     leaving.current=true;
-    if(web?calm():reduce){onClose();return;}
-    Animated.timing(offset,{toValue:height,duration:Math.max(150,240-speed*50),useNativeDriver:!web}).start(()=>onClose());
+    // A sheet that steps back to its previous content stays open, so it has to be usable again.
+    const finish=()=>{
+      onClose();
+      setTimeout(()=>{if(mounted.current){leaving.current=false;goAway(false);offset.setValue(0);}},0);
+    };
+    if(web?calm():reduce){finish();return;}
+    if(web){goAway(true);setTimeout(finish,220);return;}
+    Animated.timing(offset,{toValue:height,duration:Math.max(150,240-speed*50),useNativeDriver:true}).start(finish);
   };
   const exit=useRef(leave);
   exit.current=leave;
@@ -128,10 +136,10 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
   const fade=offset.interpolate({inputRange:[0,Math.max(1,height)],outputRange:[1,0],extrapolate:'clamp'});
   return <Modal visible animationType="none" transparent onRequestClose={()=>leave()}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }]}>
-      <Animated.View {...mark('scrim')} style={[StyleSheet.absoluteFill,{backgroundColor:palette.scrim,opacity:fade}]}>
+      <Animated.View {...mark('scrim',away&&'leave=scrim')} style={[StyleSheet.absoluteFill,{backgroundColor:palette.scrim,opacity:fade}]}>
         <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={()=>leave()} />
       </Animated.View>
-      <Animated.View {...mark(slides?'sheet':'dialog')} style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '92%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+      <Animated.View {...mark(slides?'sheet':'dialog',away&&(slides?'leave=sheet':'leave=dialog'))} style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '92%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
         expanded && { height: mobile?'92%':'87%' },
         fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top },
         {transform:[{translateY:offset}]}]}>

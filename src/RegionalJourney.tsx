@@ -1,3 +1,6 @@
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {usePast} from './motion';
+import {barHeight,desktopHeight,PageBar} from './Shell';
 import {Converted} from './MoneyDisplay';
 import {useContext,useEffect,useRef,useState,type ComponentRef} from 'react';
 import {Platform,Pressable,ScrollView,useWindowDimensions,View} from 'react-native';
@@ -65,6 +68,8 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [invalidLink,dismiss]=useState(()=>hash.startsWith('#journey=')&&!received);
   const [tip,more]=useState(false);
   const bleed=useContext(Bleed);
+  const compact=bleed.x>0,insets=useSafeAreaInsets();
+  const [past,onPast]=usePast(230);
   const guide=regionalGuide(id);
   const {data,region}=guide;
   const days=regionalDays(plan);
@@ -93,7 +98,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const props={plan,onShow,onCopy,openUrl,addresses:same?saved?.addresses:undefined};
   const dismissSheet=()=>open(undefined);
   function revealTabs(){
-    scroll.current?.scrollTo({y:Math.max(0,layout.current.row+layout.current.body-9),animated:false});
+    scroll.current?.scrollTo({y:Math.max(0,layout.current.row+layout.current.body-(compact?insets.top+barHeight:desktopHeight)-12),animated:false});
   }
   useEffect(()=>{
     if(!switching.current&&tab==='Days')return;
@@ -212,7 +217,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     <RegionWarnings plan={plan} onChange={apply}/>
   </>;
   return <>
-    <ScrollView ref={scroll} style={{flex:1}} aria-hidden={modalOpen||!!sheet||day!==undefined} keyboardShouldPersistTaps="handled"
+    <ScrollView ref={scroll} style={{flex:1}} scrollEventThrottle={32} onScroll={e=>onPast(e.nativeEvent.contentOffset.y)} aria-hidden={modalOpen||!!sheet||day!==undefined} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{width:'100%',maxWidth:1136,paddingHorizontal:bleed.x||24,paddingTop:bleed.top,gap:16,alignSelf:'center',paddingBottom:32}}>
       <HeroHeader title={summary} onBack={onBack}
         eyebrow={title+' · '+daysText}
@@ -261,6 +266,9 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
         </View>
       </View>
     </ScrollView>
+    {compact&&<View aria-hidden={modalOpen||!!sheet||day!==undefined} style={{position:'absolute',top:0,left:0,right:0,height:0,zIndex:4}}>
+      <PageBar title={title} shown={past} onBack={onBack} onTop={()=>scroll.current?.scrollTo({y:0,animated:true})}/>
+    </View>}
     {!wide&&<View aria-hidden={modalOpen||!!sheet||day!==undefined}>
       <StickyBottomBar label={actionLabel} icon={synced?'trip':'calendar'} onPress={save}/>
     </View>}

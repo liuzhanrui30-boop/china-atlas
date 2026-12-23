@@ -50,6 +50,7 @@ try{
     const button=name=>p.getByRole('button',{name,exact:typeof name==='string'});
     const click=name=>button(name).first().click();
     const has=name=>p.getByText(name,{exact:typeof name==='string'}).first().waitFor();
+    const gone=name=>p.getByText(name,{exact:true}).first().waitFor({state:'detached'}); // Sheets take a moment to slide away.
     const tab=name=>p.getByRole('tab',{name,exact:true}).first().click();
     const shot=async name=>{
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=window.innerWidth+1),name+' exceeds viewport');
@@ -91,7 +92,7 @@ try{
      await ask("What's next?");await has('G8881 private');await save('priority');await click('Navigate');await has('北京西站');await click('Close');await click('Close');
      await ask('Where is my hotel?');await has('测试酒店九号');await save('hotel');await click('Close');
      await ask('How much have I spent?');await click('Add expense');await input('Expense amount','80,20');await input('Expense label','Mock lunch');await click('Save expense');
-     await has('Mock lunch');await save('spent');await click('Close');
+     await has('Mock lunch');await save('spent');await click('Close');await gone('Mock lunch');
      assert.ok(!/G8881|测试酒店|Mock lunch/.test(await txt()));
      await ask('When is my next train?');await has('G8881 private');await has('Edit reservation');await click('Close');
      await ask('What time is my flight?');await has(/no upcoming flight/);await click('Close');
