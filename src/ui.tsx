@@ -295,11 +295,12 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
 }
 
 export function KeyFactsBar({ facts }: { facts: readonly { label: string; value: string; icon: IconName }[] }) {
-  // Large system text needs the full width for each fact.
-  const stacked = useWindowDimensions().fontScale > 1.4;
+  // A narrow screen or larger text needs the full width for each fact.
+  const {width, fontScale} = useWindowDimensions();
+  const stacked = width / fontScale < 440;
   return <View style={[product.group, !stacked && { flexDirection: 'row' }]}>
-    {facts.map(({ label, value, icon }, index) => <View key={label} style={[product.fact, stacked && { flex: undefined }, index > 0 && { [stacked ? 'borderTopWidth' : 'borderLeftWidth']: 1, borderColor: palette.separator }]}>
-      <Icon name={icon} size={20} /><T kind="small">{label}</T><T kind="label" style={{ color: palette.ink, fontSize: type.note, lineHeight: 20 }}>{value}</T>
+    {facts.map(({ label, value, icon }, index) => <View key={label} style={[product.fact, stacked && { flex: undefined, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }, index > 0 && { [stacked ? 'borderTopWidth' : 'borderLeftWidth']: 1, borderColor: palette.separator }]}>
+      <Icon name={icon} size={20} /><T kind="small" style={stacked && {flex: 2}}>{label}</T><T kind="label" style={[{ color: palette.ink, fontSize: type.note, lineHeight: 20 }, stacked && {flex: 3, textAlign: 'right'}]}>{value}</T>
     </View>)}
   </View>;
 }
@@ -316,7 +317,7 @@ export function Callout({ title, children, tone = 'info' }: { title?: string; ch
 
 export function StickyBottomBar({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
   const insets = useSafeAreaInsets();
-  return <View style={[product.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}><Button icon={icon} style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }} onPress={onPress}>{label}</Button></View>;
+  return <View {...mark('bottom-bar')} style={[product.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}><Button icon={icon} style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }} onPress={onPress}>{label}</Button></View>;
 }
 
 export function ActionSheet({ title, actions, onClose }: {
@@ -361,7 +362,7 @@ export function EmptyState({ icon = 'explore', title, detail, action }: {
 
 const product = StyleSheet.create({
   track: { backgroundColor: palette.track, borderRadius: radius.round, flexDirection: 'row', padding: 4 },
-  segment: { borderRadius: radius.round, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  segment: { borderRadius: radius.round, minWidth: 44, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   thumb: { backgroundColor: palette.thumb, borderRadius: radius.round, boxShadow: `0 1px 2px ${palette.shadeNear}, 0 3px 10px ${palette.shadeFar}` },
   group: { backgroundColor: palette.paper, borderRadius: radius.card, ...depth.card, overflow: 'hidden' },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
@@ -389,12 +390,12 @@ export const common = StyleSheet.create({
 });
 const styles = StyleSheet.create({
   panel: { ...depth.card, backgroundColor: palette.paper, borderRadius: radius.card, padding: spacing.md, gap: spacing.md },
-  button: { flexDirection: 'row', minHeight: 46, maxWidth: '100%', paddingVertical: 8, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, borderRadius: radius.round, alignSelf: 'flex-start' },
+  button: { flexDirection: 'row', minWidth: 44, minHeight: 46, maxWidth: '100%', paddingVertical: 8, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, borderRadius: radius.round, alignSelf: 'flex-start' },
   primary: { backgroundColor: palette.accentFill },
   outline: { backgroundColor: palette.track },
   soft: { backgroundColor: palette.tint },
   plain: { paddingHorizontal: 0, minHeight: 44 },
-  chip: { minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: radius.round, borderColor: palette.line, backgroundColor: palette.paper },
+  chip: { minWidth: 44, minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: radius.round, borderColor: palette.line, backgroundColor: palette.paper },
   iconButton: { width: 44, height: 44, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.track },
   photoButton: { backgroundColor: palette.photoGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.photoLine },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
