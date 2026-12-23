@@ -6,6 +6,12 @@ export async function measureLayout() {
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   const root = [...document.querySelectorAll('[data-dialog],[data-sheet]')].at(-1) ?? document.querySelector('[data-page]');
   if (!root) throw Error('No active page');
+  // Even reduced motion can fade a modal in. Measure its final opacity and
+  // position, without waiting on any looping animations in the content.
+  if (root.matches('[data-sheet],[data-dialog]')) {
+    await Promise.all(root.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))
+      .map(a => a.finished.catch(() => {})));
+  }
   const issues = [], frames = [], bars = [], fragments = [];
   const shown = el => !el.closest('[aria-hidden=true],[inert],svg,[data-toast]') && el.getClientRects().length;
   const rect = ({left, top, right, bottom}) => ({left, top, right, bottom});
@@ -41,9 +47,13 @@ export async function measureLayout() {
     frames.push({left, top, right: left + el.clientWidth, bottom: top + el.clientHeight,
       clipX: overflowX !== 'visible', clipY: overflowY !== 'visible',
       dx: scrolls(overflowX) ? el.scrollWidth - el.clientWidth : 0, x: el.scrollLeft,
-      dy: scrolls(overflowY) ? el.scrollHeight - el.clientHeight : 0, y: el.scrollTop, end: top});
+      dy: scrolls(overflowY) ? el.scrollHeight - el.clientHeight : 0, y: el.scrollTop, start: top + el.clientHeight, end: top});
   }
-  for (const bar of document.querySelectorAll('[data-tabbar],[data-search],[data-topbar],[data-discover-panel],[data-bottom-bar]')) {
+  const barSelector = '[data-tabbar],[data-bottom-bar],[data-sheet-header]';
+  const contentTop = root.getBoundingClientRect().top + parseFloat(getComputedStyle(root).paddingTop);
+  for (const bar of document.querySelectorAll(barSelector + ',[data-search],[data-topbar],[data-discover-panel]')) {
+    const header = bar.hasAttribute('data-sheet-header');
+    if (header && (!root.contains(bar) || !shown(bar))) continue;
     const canvas = document.createElement('canvas').getContext('2d');
     canvas.fillStyle = getComputedStyle(bar).backgroundColor;
     canvas.fillRect(0, 0, 1, 1);
@@ -54,37 +64,40 @@ export async function measureLayout() {
       if (['fixed', 'absolute'].includes(style.position) && style.bottom === '0px') pinned = true;
     }
     if (!opaque) issues.push('Translucent bar · ' + Object.keys(bar.dataset).join(', '));
-    if (!bar.matches('[data-bottom-bar],[data-tabbar]') || !shown(bar)) continue;
+    if (!bar.matches(barSelector) || !shown(bar)) continue;
     const b = rect(bar.getBoundingClientRect());
     barIds.set(bar, bars.length);
-    bars.push({...b, opaque, pinned, anchored: Math.abs(b.bottom - innerHeight) <= 2 &&
+    const atEdge = header ? Math.abs(b.top - contentTop) <= 2 : Math.abs(b.bottom - innerHeight) <= 2;
+    bars.push({...b, opaque, pinned, header, anchored: atEdge &&
       !ancestors(bar.parentElement).some(i => frames[i].dy > 0)});
   }
 
-  // The effective end padding includes nested content containers and spacers.
-  // Use the furthest row edge, including the part below its last line of text.
-  function recordEnd(ids, bottom) {
+  // Track the outer edges of controls as well as text, including padding.
+  function recordExtent(ids, rect) {
     const scroll = ids.map(i => frames[i]).find(f => f.dy > 0);
-    if (scroll) scroll.end = Math.max(scroll.end, bottom);
+    if (scroll) {
+      scroll.start = Math.min(scroll.start, rect.top);
+      scroll.end = Math.max(scroll.end, rect.bottom);
+    }
   }
   const controls = [...root.querySelectorAll('[data-map-controls] [role=button]')]
     .filter(shown).map(el => rect(el.getBoundingClientRect()));
   const elements = new Map();
   for (const surface of surfaces) {
     for (const el of surface.querySelectorAll('button,input,textarea,a[href],[role=button],[role=tab],[role=checkbox]')) {
-      if (shown(el)) recordEnd(ancestors(el), el.getBoundingClientRect().bottom);
+      if (shown(el)) recordExtent(ancestors(el), el.getBoundingClientRect());
     }
     const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
     for (let text; (text = walker.nextNode());) {
       const el = text.parentElement, name = text.textContent.trim().slice(0, 48);
       if (!name || !shown(el) || getComputedStyle(el).visibility !== 'visible') continue;
       if (!elements.has(el)) elements.set(el, elements.size);
-      const ids = ancestors(el), bar = barIds.get(el.closest('[data-tabbar],[data-bottom-bar]'));
+      const ids = ancestors(el), bar = barIds.get(el.closest(barSelector));
       const range = new Range();
       range.selectNodeContents(text);
       for (const r of range.getClientRects()) {
         if (!r.width || !r.height) continue;
-        recordEnd(ids, r.bottom);
+        recordExtent(ids, r);
         fragments.push({el: elements.get(el), name, ids, bar, marker: !!el.closest('[data-marker]'), ...rect(r)});
       }
     }
@@ -116,6 +129,10 @@ function clearsBar(bar, row, frames) {
   if (!bar?.opaque || !bar.anchored || row.bar !== undefined) return false;
   const scroll = row.ids.map(i => frames[i]).find(f => f.dy > 0);
   if (!scroll) return false;
+  // A sheet header takes its own space above the viewport. At scroll zero
+  // even the first control must clear it. An obscured first row is a defect.
+  if (bar.header) return scroll.clipY && scroll.top >= bar.bottom - 1 &&
+    scroll.start + scroll.y >= bar.bottom - 1;
   // A fixed footer may either take its own space below the scroll viewport
   // or overlay it. In both cases the last row must scroll entirely clear.
   if (scroll.bottom > bar.top + 1 && !bar.pinned) return false;

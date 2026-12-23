@@ -89,8 +89,8 @@ export function Chip({ label, selected, onPress, disabled, style }: { label: str
 }
 export const SheetNotice = createContext('');
 
-export function Sheet({ title, detail, onClose, children, fullScreen = false, compact = false, expanded = false, footer }: {
-  title: string; detail?: string; onClose: () => void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode;
+export function Sheet({ title, detail, onClose, children, fullScreen = false, compact = false, expanded = false, footer, form = false }: {
+  title: string; detail?: string; onClose: () => void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode; form?:boolean;
 }) {
   const {width,height,fontScale}=useWindowDimensions();
   const mobile=width<620;
@@ -115,11 +115,14 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
     leaving.current=true;
     // A sheet that steps back to its previous content stays open, so it has to be usable again.
     const finish=()=>{
+      if(!mounted.current)return;
       onClose();
       setTimeout(()=>{if(mounted.current){leaving.current=false;goAway(false);offset.setValue(0);}},0);
     };
     if(web?calm():reduce){finish();return;}
-    if(web){goAway(true);setTimeout(finish,220);return;}
+    // Keep the modal in front for the entire slide (240 ms) and scrim
+    // fade (220 ms). A second tap during exit still hits this same guard.
+    if(web){goAway(true);setTimeout(finish,slides?260:220);return;}
     Animated.timing(offset,{toValue:height,duration:Math.max(150,240-speed*50),useNativeDriver:true}).start(finish);
   };
   const exit=useRef(leave);
@@ -135,16 +138,16 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
   }),[offset,web]);
   const fade=offset.interpolate({inputRange:[0,Math.max(1,height)],outputRange:[1,0],extrapolate:'clamp'});
   return <Modal visible animationType="none" transparent onRequestClose={()=>leave()}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }]}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' && form ? 'height' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }]}>
       <Animated.View {...mark('scrim',away&&'leave=scrim')} style={[StyleSheet.absoluteFill,{backgroundColor:palette.scrim,opacity:fade}]}>
         <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={()=>leave()} />
       </Animated.View>
       <Animated.View {...mark(slides?'sheet':'dialog',away&&(slides?'leave=sheet':'leave=dialog'))} style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '92%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
         expanded && { height: mobile?'92%':'87%' },
-        fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top },
+        fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
         {transform:[{translateY:offset}]}]}>
       <View ref={sheetRef} accessibilityViewIsModal style={{flexShrink:1,minHeight:0,height:expanded||fullScreen?'100%':undefined}}>
-        <View {...(slides?pan.panHandlers:{})} style={[styles.sheetTop,web&&slides&&({touchAction:'none',cursor:'grab'} as object)]}>
+        <View {...mark('sheet-header')} {...(slides?pan.panHandlers:{})} style={[styles.sheetTop,{backgroundColor:fullScreen?palette.paper:palette.canvas},web&&slides&&({touchAction:'none',cursor:'grab'} as object)]}>
           {mobile && !fullScreen && <View style={styles.grabber} />}
           <View style={styles.sheetHead}>
             <View style={{ flex: 1, gap: 2 }}>

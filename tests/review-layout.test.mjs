@@ -44,6 +44,23 @@ const row = {...chip, left: 40, right: 200, top: 790, bottom: 814};
 const action = {...row, el: 2, name: 'Two', ids: [], bar: 0};
 const overlap = ['Overlap · Two / One'];
 
+test('an opaque fixed header clears rows clipped by a separate scrolling body', () => {
+  const body = {...scroll, top: 80, start: -36, y: 132};
+  const header = {opaque: true, anchored: true, header: true, top: 0, bottom: 80};
+  const title = {...action, top: 22, bottom: 50};
+  const behind = {...row, top: 26, bottom: 46};
+  assert.deepEqual(audit([body], [behind, title], [header]), []);
+  assert.deepEqual(audit([body], [title, behind], [header]), []);
+  for (const change of [{opaque: false}, {anchored: false}])
+    assert.deepEqual(audit([body], [behind, title], [{...header, ...change}]), overlap);
+  assert.deepEqual(audit([{...body, dy: 0, y: 0}], [behind, title], [header]), ['Clipped · One', ...overlap]);
+  for (const change of [{clipY: false}, {top: 40}, {start: -60}])
+    assert.deepEqual(audit([{...body, ...change}], [behind, title], [header]), overlap);
+  // Overlapping rows or two labels in the header are still real collisions.
+  assert.deepEqual(audit([body], [behind, {...title, ids: [0], bar: undefined}], [header]), overlap);
+  assert.deepEqual(audit([body], [{...behind, ids: [], bar: 0}, title], [header]), overlap);
+});
+
 test('only an independent opaque footer with room to scroll the last row clear can cover a list', () => {
   assert.deepEqual(audit([scroll], [row, action], [footer]), []);
   assert.deepEqual(audit([{...scroll, bottom: 770}], [action, row], [{...footer, pinned: false}]), []);
