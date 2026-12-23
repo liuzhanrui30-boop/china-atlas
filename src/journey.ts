@@ -1,5 +1,5 @@
 import { cities, type Place } from './catalog';
-import { chinaDate, openOn, type Day, type Trip } from './planner';
+import { chinaDate, itineraryPlace, openOn, type Day, type Trip } from './planner';
 import { toChinese, type Language } from './language';
 
 export function tripMoment(trip: Trip, date = chinaDate()) {
@@ -33,8 +33,9 @@ export function tripSummary(trip: Trip, catalog: Place[], language: Language) {
 export function daySlots(day: Day, catalog: Place[]) {
   let minutes = 0;
   return day.stops.flatMap(id => {
-    const place = catalog.find(item => item.id === id);
-    if (!place) return [];
+    const match = catalog.find(item => item.id === id);
+    if (!match) return [];
+    const place=itineraryPlace(match);
     const buffer = minutes ? 25 : 0;
     minutes += buffer;
     const slot = day.kind === 'rail' || day.kind === 'arrival' ? 'After arrival'

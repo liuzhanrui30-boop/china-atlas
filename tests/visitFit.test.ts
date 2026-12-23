@@ -38,6 +38,13 @@ test('saved dates, usual closures, hours and last admission are read as constrai
   item.trip.days[2]!.agent={hour:9,startTime:'14:30',original:[]};
   assert.equal(options(item,'palace').blocked.find(b=>b.index===2)?.reason,'time');
 });
+test('the visit picker uses the same pit visit length as the itinerary when checking the current time',()=>{
+  const item=fixture('xian');
+  const today=options(item,'army',Date.parse('2030-05-07T08:05:00+08:00')).slots.find(s=>s.index===2)!;
+  assert.equal(today.when,'09:00 – 12:30');
+  assert.equal(today.shift,undefined);
+});
+
 test('prefer an intact same-area pairing over a different day or a replacement, with a lunch gap',()=>{
   const item=fixture(),before=JSON.stringify(item);
   const result=options(item,'jingshan'),first=result.slots[0]!;

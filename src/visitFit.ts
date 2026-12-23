@@ -84,7 +84,7 @@ export function visitOptions(saved:SavedTrip,place:Place,catalog:Place[],now=Dat
       let current=candidate.days[index]!;
       let plan=schedule(current,catalog,startHour);
       let added=plan.find(r=>r.place.id===place.id)!;
-      let start=added.end-place.minutes;
+      let start=added.end-added.place.minutes;
       let shift:string|undefined;
       if(!day.stops.length&&day.kind==='explore'&&!custom&&!booked&&!day.agent?.startTime){
         const earliest=Math.max(hours?.open??0,date===today?Math.ceil((minutes(time)+30)/15)*15:0);

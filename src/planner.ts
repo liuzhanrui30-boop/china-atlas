@@ -126,6 +126,12 @@ export function openOn(place: Place, date: string) {
   return seasonFits(place, date) && place.closure !== new Date(date + 'T00:00:00Z').getUTCDay();
 }
 
+// The catalogue and guide cover the whole site. Trip times cover the
+// warrior pits in one visit, with the journey and lunch counted separately.
+export function itineraryPlace(place:Place):Place{
+  return place.id==='army'?{...place,minutes:210}:place;
+}
+
 function dayCapacity(day: Day, pref: Preferences): number {
   if (day.rail) return day.rail.long || day.kind==='departure' || ownBorder(day.rail.from) || ownBorder(day.rail.to) ? 0 : 100;
   const full = pref.pace === 'Relaxed' ? 330 : pref.pace === 'Full' ? 485 : 425;
@@ -137,6 +143,8 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
   const capacity = dayCapacity(day,pref);
   if(['cs-xiejiaping','sy-bay'].includes(place.id)&&day.kind==='departure')return false;
   if(place.id==='yj-market'&&(day.kind==='arrival'||day.rail))return false;
+  if(!previous.length&&place.id==='army'&&day.kind==='explore'&&!day.rail&&
+    !(pref.days===1&&(pref.arrivalTime||pref.departureTime)))return capacity>=itineraryPlace(place).minutes;
   // Sailing is also the transfer to Yangshuo. Its elapsed time is not
   // six hours of walking for a family.
   if(!previous.length&&place.id==='li-river'&&day.kind==='explore'&&
@@ -293,6 +301,9 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
   const fill = (day: Day) => {
     const maxStops = stopLimit(day, pref.pace);
     const candidates = allowed.filter(place => !isNightSight(place.id)&&fits(day,place)&&
+      // Keep the palace available for the Lintong afternoon. The timeline
+      // will check the actual transfer, meal, hours and return journey.
+      !(place.id==='huaqing'&&used.has('army')&&!requested.has(place.id)&&(!pref.startTime||pref.startTime<='09:00'))&&
       !(place.id==='hs-xidi'&&day.stops.includes('hs-hongcun'))&&
       !(place.id==='mo-coloane'&&day.kind==='departure')&&
       !(place.id==='west-street'&&day.kind==='departure'&&used.has('yulong-river')));
