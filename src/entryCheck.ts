@@ -1,5 +1,5 @@
 import names from './countries.json';
-import type {CityId} from './catalogTypes';
+import {ownBorder,type CityId} from './catalogTypes';
 
 // Rules for ordinary passports entering mainland China as a visitor. Each list
 // follows the notice named beside it. Border control always decides on arrival.
@@ -49,12 +49,36 @@ export function findCountries(query: string, limit = 8) {
     .sort((a, b) => a.order - b.order || a.c.en.localeCompare(b.c.en)).slice(0, limit).map(item => item.c);
 }
 
+// “I'm German” or “with an Indian passport”. Countries whose adjective is simply
+// the name plus a common ending are matched by rule.
+const adjectives: Partial<Record<CountryCode, string>> = {
+  AF: 'afghan', AR: 'argentine argentinian', AT: 'austrian', BE: 'belgian', BR: 'brazilian', CA: 'canadian', CL: 'chilean', CO: 'colombian', HR: 'croatian', CZ: 'czech',
+  DK: 'danish', EG: 'egyptian', FI: 'finnish', GR: 'greek', HU: 'hungarian', IS: 'icelandic', IN: 'indian', ID: 'indonesian', IR: 'iranian', IQ: 'iraqi', IE: 'irish',
+  IL: 'israeli', IT: 'italian', JO: 'jordanian', KZ: 'kazakh', KE: 'kenyan', LT: 'lithuanian', LV: 'latvian', MY: 'malaysian', MX: 'mexican', MN: 'mongolian', MA: 'moroccan',
+  NP: 'nepali nepalese', NZ: 'kiwi', NG: 'nigerian', NO: 'norwegian', PK: 'pakistani', PE: 'peruvian', PL: 'polish', PT: 'portuguese', RO: 'romanian', SA: 'saudi',
+  RS: 'serbian', SG: 'singaporean', SK: 'slovak', SI: 'slovenian', ZA: 'south african', ES: 'spanish', LK: 'sri lankan', SE: 'swedish', TH: 'thai', TR: 'turkish', UA: 'ukrainian',
+  UY: 'uruguayan', UZ: 'uzbek', VN: 'vietnamese', BD: 'bangladeshi', AU: 'australian aussie', RU: 'russian', NL: 'dutch', US: 'american', GB: 'british', FR: 'french', BG: 'bulgarian', EE: 'estonian',
+};
+const mentions = countries.map(c => {
+  // Skip aliases that are ordinary words in a travel question.
+  const terms = [c.en.replace(/\s*\(.*$/, ''), ...(alias[c.code] ?? '').split(' ').filter(w => w.length > 2 && w !== 'states'), adjectives[c.code] === 'south african' || adjectives[c.code] === 'sri lankan'
+    ? adjectives[c.code]! : '', ...(adjectives[c.code]?.includes('south') || adjectives[c.code]?.includes('sri') ? [] : (adjectives[c.code] ?? '').split(' '))].filter(Boolean);
+  return {country: c, test: new RegExp('\\b(?:' + terms.map(term => plain(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')s?\\b')};
+});
+export function countryInText(text: string) {
+  if (/\bU\.?S\.?(?:A\.?)?(?=\W|$)/.test(text)) return countries.find(c => c.code === 'US');
+  if (/\bU\.?K\.?(?=\W|$)/.test(text)) return countries.find(c => c.code === 'GB');
+  const q = plain(text);
+  const hits = mentions.filter(({country, test}) => test.test(q) || text.includes(country.zh));
+  // “South Korea” also contains “Korea”; “Guinea” sits inside “Papua New Guinea”.
+  return hits.sort((a, b) => b.country.en.length - a.country.en.length)[0]?.country;
+}
+
 // Where a 240-hour transit visitor may stay. Cities with their own border are 'separate'.
 export type TransitArea = 'yes' | 'no' | 'separate';
 const outsideTransit = new Set(['dunhuang', 'urumqi', 'pingyao', 'lhasa', 'kashgar', 'hohhot', 'yinchuan', 'xining', 'yanji']);
-const separate = new Set(['hongkong', 'macao', 'taipei']);
-export const ownBorder = (city: string) => separate.has(city);
-export const transitArea = (city: string): TransitArea => separate.has(city) ? 'separate' : outsideTransit.has(city) ? 'no' : 'yes';
+export { ownBorder };
+export const transitArea = (city: string): TransitArea => ownBorder(city) ? 'separate' : outsideTransit.has(city) ? 'no' : 'yes';
 export const regionTransit: Record<string, Pair | 'yes' | 'no' | 'separate'> = {
   ...Object.fromEntries('ah bj cq fj gd gz hi he ha hb hn js ln sn sd sh tj zj'.split(' ').map(id => [id, 'yes' as const])),
   ...Object.fromEntries('gs xz xj qh nx nm jl'.split(' ').map(id => [id, 'no' as const])),
@@ -72,7 +96,7 @@ export function mainlandStays(days: readonly {date: string; city: CityId | strin
   const stays: {start: string; end: string; days: number; cities: string[]}[] = [];
   let open = false;
   for (const day of days) {
-    if (separate.has(day.city)) { open = false; continue; }
+    if (ownBorder(day.city)) { open = false; continue; }
     if (!open) stays.push({start: day.date, end: day.date, days: 0, cities: []});
     open = true;
     const stay = stays.at(-1)!;
@@ -100,7 +124,7 @@ export function entryRoutes({country, days, onward, start, cities = [], entries 
   const add = (kind: EntryKind, detail: Pair, problems: Pair[], url: string) =>
     routes.push({kind, title: routeTitles[kind], detail, problems, ok: !problems.length, url});
   const tooLong = (limit: number): Pair[] => days > limit ? [[`Your ${days} days in the mainland are over the ${limit}-day limit.`, `您在内地停留 ${days} 天，超过 ${limit} 天上限。`]] : [];
-  const mainland = cities.filter(city => !separate.has(city));
+  const mainland = cities.filter(city => !ownBorder(city));
 
   if (unilateral.has(country) || openEnded.has(country)) {
     const expired = unilateral.has(country) && !!start && start > unilateralUntil;

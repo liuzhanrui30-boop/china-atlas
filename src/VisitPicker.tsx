@@ -5,7 +5,7 @@ import {useLanguage,useTranslate} from './language';
 import {formatDayTitle,formatDate,type Trip} from './planner';
 import {regionalDays,regionalGuide,type RegionId} from './regionPlan';
 import type {RegionPlans} from './regionStore';
-import {sightPhoto} from './sightPhotos';
+import {SightArt} from './SightArt';
 import type {SavedTrip} from './tripsStore';
 import {Button,common,GroupedList,Icon,ListRow,Panel,Sheet,T,palette} from './ui';
 import {regionalKey} from './visit';
@@ -100,7 +100,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
   </View>;
   return <Sheet title="Add to trip" onClose={onClose} footer={footer}>
     <View style={[common.row,{gap:12}]}>
-      <Image source={sightPhoto(place)} style={{width:65,height:72,borderRadius:16}}/>
+      <SightArt place={place}/>
       <View style={{flex:1,gap:4}}>
         <T kind="card">{place.name}</T>
         <T raw kind="small">{tr(cities[place.city].name)} · {place.minutes}{t(' min',' 分钟')} · {tr(place.price)}</T>

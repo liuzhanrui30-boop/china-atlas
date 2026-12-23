@@ -18,9 +18,9 @@ const classicIds = [
   'bund', 'yuyuan', 'sh-museum', 'nanjing-road', 'xintiandi', 'fuxing', 'wukang', 'west-bund', 'lujiazui', 'tower', 'postal', 'jingan',
 ];
 
-test('18 destination guides have visit details, ordering cards and all three hotel tiers', () => {
-  assert.equal(Object.keys(cities).length, 18);
-  assert.equal(places.length, 126);
+test('41 destination guides have visit details, ordering cards and all three hotel tiers', () => {
+  assert.equal(Object.keys(cities).length, 41);
+  assert.equal(places.length, 264);
   const ids = new Set(places.map(place => place.id));
   assert.equal(ids.size, places.length);
   assert.equal(classicIds.length, 48);
@@ -40,6 +40,8 @@ test('18 destination guides have visit details, ordering cards and all three hot
     assert.match(new URL(links.trip).pathname, /-hotels-list-\d+\/$/u);
     assert.equal(new URL(links.booking).searchParams.get('ss'), city.name);
   }
+  for (const id of cityIds) for (const url of [cities[id].source, ...places.filter(place => place.city === id).map(place => place.url)])
+    assert.match(new URL(url).protocol, /^https?:$/, id + ' ' + url);
   for (const place of places) {
     assert.match(place.address, /\p{Script=Han}/u, place.id);
     assert.ok([place.ticketCny, place.hours, place.bestTime, place.bookingTip, place.insiderTip].every(value => value?.trim()), place.id);
@@ -50,9 +52,9 @@ test('18 destination guides have visit details, ordering cards and all three hot
   }
 });
 
-test('18 map markers and sample cross-country itineraries work, with unique task IDs', () => {
+test('41 map markers and sample cross-country itineraries work, with unique task IDs', () => {
   const markerKeys = new Set(cityIds.map(markerKey));
-  assert.equal(markerKeys.size, 18);
+  assert.equal(markerKeys.size, 41);
   assert.equal(markerKey('hongkong'), 'hong-kong');
   for (const id of cityIds) {
     const point = cityPoint(id);
@@ -63,6 +65,7 @@ test('18 map markers and sample cross-country itineraries work, with unique task
   const routes: CityId[][] = [
     ['chengdu', 'chongqing'], ['guilin', 'zhangjiajie'], ['guangzhou', 'shenzhen', 'hongkong'],
     ['xian', 'dunhuang', 'urumqi'], ['harbin', 'beijing', 'xiamen'], ['lijiang', 'shanghai', 'nanjing'],
+    ['beijing', 'datong', 'pingyao'], ['kunming', 'dali', 'lijiang'], ['xining', 'lhasa'], ['hongkong', 'macao'], ['shanghai', 'taipei'],
   ];
   for (const route of routes) {
     const preferences = defaultPreferences(10, route);
@@ -117,9 +120,9 @@ test('national prompts recognize both city names and common aliases', () => {
   }
   for (const [prompt, expected] of [
     ['pandas and Chungking', ['chengdu', 'chongqing']], ['Yangshuo and Avatar', ['guilin', 'zhangjiajie']],
-    ['Dali, Canton, Shenzhen and HK', ['lijiang', 'guangzhou', 'shenzhen', 'hongkong']],
-    ['Nanking, Amoy, Haerbin', ['nanjing', 'xiamen', 'harbin']], ['Mogao, Xinjiang and Kashgar', ['dunhuang', 'urumqi']],
-    ['阳朔、阿凡达、大理，最后回桂林', ['guilin', 'zhangjiajie', 'lijiang']],
+    ['Dali, Canton, Shenzhen and HK', ['dali', 'guangzhou', 'shenzhen', 'hongkong']],
+    ['Nanking, Amoy, Haerbin', ['nanjing', 'xiamen', 'harbin']], ['Mogao, Xinjiang and Kashgar', ['dunhuang', 'kashgar']],
+    ['阳朔、阿凡达、大理，最后回桂林', ['guilin', 'zhangjiajie', 'dali']],
   ] as const) {
     const { preferences } = parseTripPrompt(prompt);
     assert.deepEqual(preferences.cities, [...expected], prompt);

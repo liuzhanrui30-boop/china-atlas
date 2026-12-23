@@ -43,7 +43,7 @@ test('a request about an itinerary is not redirected to an unrelated private too
 });
 
 test('the weather tool supports the complete published list and disambiguates broad regions',()=>{
-  assert.equal(weatherPlaces().length,154);
+  assert.equal(weatherPlaces().length,177);
   for(const spot of weatherPlaces()){
     assert.ok(forecastPoint(spot.id));
     for(const name of [spot.zh,spot.en])assert.equal(findWeatherPlaces(name)[0]?.id,spot.id,name);

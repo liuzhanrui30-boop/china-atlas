@@ -1,6 +1,9 @@
 ﻿import { cities, classicCities, cityIds, places, sources, type CityId, type Interest, type Place } from './catalog';
 import { staysFor, preferredHotel,stayKey,type StayKey } from './overnights';
-import { isShortRail, train, type Rail } from './rail';
+import { placesFor } from './sightNames';
+import { ownBorder } from './catalogTypes';
+import { flightOnly, isShortRail, train, type Rail } from './rail';
+import { holidayWarnings } from './holidays';
 import type { IconName } from './ui';
 export { train, type Rail } from './rail';
 
@@ -103,6 +106,9 @@ const highlights = new Set([
   'palace', 'great-wall', 'army', 'wall', 'bund', 'yuyuan', 'humble-garden', 'west-lake',
   'panda-base', 'hongyadong', 'li-river', 'wulingyuan', 'tianmen', 'jade-dragon',
   'canton-tower', 'shenzhen-bay', 'victoria-harbour', 'sun-yat-sen', 'gulangyu', 'ice-snow-world', 'mogao', 'tianchi',
+  'tj-avenues', 'qd-badaguan', 'cd-resort', 'dt-yungang', 'py-wall', 'hh-grassland', 'ly-longmen', 'wh-crane', 'hs-mountain', 'hs-hongcun',
+  'jd-taoxichuan', 'cs-museum', 'gy-huangguoshu', 'gy-xijiang', 'km-stone-forest', 'dl-erhai', 'dl-xizhou', 'sy-yalong', 'sys-palace',
+  'yj-changbai', 'yc-tombs', 'xn-lake', 'xn-kumbum', 'ls-potala', 'ls-jokhang', 'kg-old-city', 'kg-karakul', 'mo-senado', 'tp-palace', 'tp-jiufen',
 ]);
 const spending = {Value:[250,450],Comfort:[450,900],Premium:[900,null]} as const;
 
@@ -121,13 +127,14 @@ export function openOn(place: Place, date: string) {
 }
 
 function dayCapacity(day: Day, pace: Preferences['pace']): number {
-  if (day.rail) return day.rail.long || day.kind==='departure' || day.rail.from==='hongkong' || day.rail.to==='hongkong' ? 0 : 100;
+  if (day.rail) return day.rail.long || day.kind==='departure' || ownBorder(day.rail.from) || ownBorder(day.rail.to) ? 0 : 100;
   if (day.kind !== 'explore') return 110;
   return pace === 'Relaxed' ? 330 : pace === 'Full' ? 485 : 425;
 }
 
 function canAdd(place: Place, previous: Place[], capacity: number): boolean {
-  if (!previous.length) return place.minutes <= (capacity >= 330 ? Math.max(capacity, 420) : capacity);
+  // A full-day excursion may take the whole of a free day, whatever the pace.
+  if (!previous.length) return capacity >= 330 || place.minutes <= capacity;
   if (place.minutes >= 330 || previous.some(item => item.minutes >= 330 || item.zone !== place.zone)) return false;
   return previous.reduce((total, item) => total + item.minutes + 25, place.minutes) <= capacity;
 }
@@ -224,7 +231,8 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
 
   const used = new Set<string>();
   const requested = new Set(typeof priority === 'string' ? [priority] : priority);
-  const allowed = catalog.filter(place => !pref.excluded?.includes(place.id) && !reservedIds.includes(place.id));
+  // With Dali in the route, its own guide covers the two sights also listed under Lijiang.
+  const allowed = placesFor(!pref.cities.includes('dali'), catalog).filter(place => !pref.excluded?.includes(place.id) && !reservedIds.includes(place.id));
   const automatic = days.filter((_, index) => !reservedDays.includes(index));
   const pinned = allowed.filter(place => requested.has(place.id)).map(place => ({
     place, options: automatic.filter(day => day.city === place.city && openOn(place, day.date)
@@ -337,6 +345,15 @@ export function replacements(trip: Trip, dayIndex: number, stopId: string, catal
     openOn(place, day.date) && canAdd(place, remaining, dayCapacity(day, trip.preferences.pace)));
 }
 
+// Hong Kong, Macao and Taiwan each run their own border.
+const separateEntry: { city: CityId; label: string; detail: string; url: string }[] = [
+  { city: 'hongkong', label: 'Hong Kong entry rules', url: sources.hongKongEntry,
+    detail: 'Verify Hong Kong entry separately. If you return to mainland China, check the requirements for that crossing too.' },
+  { city: 'macao', label: 'Macao entry rules', url: sources.macaoEntry,
+    detail: 'Verify Macao entry separately. If you return to mainland China, check the requirements for that crossing too.' },
+  { city: 'taipei', label: 'Taiwan entry rules', url: sources.taiwanEntry,
+    detail: 'Verify Taiwan entry separately. A mainland visa or visa exemption is not valid there.' },
+];
 export type TaskStage = '30d' | '7d' | 'before_flight' | 'arrival';
 export type Task = { id: string; label: string; detail: string; url?: string; link?: string; stage?: TaskStage; target?:string; forDate?:string };
 export const essentialTasks: Task[] = [
@@ -349,15 +366,22 @@ export const essentialTasks: Task[] = [
 export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 'en'): Task[] {
   const arrival = cities[trip.preferences.arrival];
   const ticketed = new Set<string>();
-  const includesHongKong = trip.preferences.cities.includes('hongkong');
-  const hongKongOnly = includesHongKong && trip.preferences.cities.length === 1;
-  const entryTasks: Task[] = includesHongKong ? [{
-    stage: '30d', id: 'entry-hongkong', target:nextDate(trip.preferences.start,-30), label: 'Hong Kong entry rules', url: sources.hongKongEntry,
-    detail: 'Verify Hong Kong entry separately. If you return to mainland China, check the requirements for that crossing too.',
-  }] : [];
+  const selected = trip.preferences.cities;
+  const outsideMainland = selected.every(ownBorder);
+  const month = nextDate(trip.preferences.start,-30);
+  const entryTasks: Task[] = [
+    ...separateEntry.filter(({ city }) => selected.includes(city)).map(({ city, label, detail, url }): Task =>
+      ({ stage: '30d', id: 'entry-' + city, target: month, label, detail, url })),
+    ...selected.includes('lhasa') ? [{ stage: '30d' as const, id: 'permit-tibet', target: nextDate(trip.preferences.start,-45), label: 'Arrange your Tibet permit',
+      detail: 'Foreign visitors need a Tibet travel permit and a tour with a licensed agency. Send passport and visa copies 20 to 30 days ahead, and ask whether the region is open on your dates.' }] : [],
+  ];
+  const holidays = outsideMainland ? [] : holidayWarnings(trip.preferences.start, trip.days.at(-1)!.date, language === 'zh').filter(item => item.peak).slice(0, 1)
+    .map((item): Task => ({ stage: '30d', id: 'holiday-' + item.id, target: nextDate(trip.preferences.start,-45),
+      label: 'Plan around a busy holiday', detail: item.title + ' · ' + item.detail }));
   return [
     ...entryTasks,
-    ...essentialTasks.filter(task => !hongKongOnly || task.id === 'passport' || task.id === 'data')
+    ...holidays,
+    ...essentialTasks.filter(task => !outsideMainland || task.id === 'passport' || task.id === 'data')
       .map(task=>({...task,target:nextDate(trip.preferences.start,task.stage==='30d'?-30:task.stage==='7d'?-7:-1)})),
     ...staysFor(trip.days).filter(stay=>stay.nights>0).map(({city,first,last,checkIn,checkOut}):Task=>{
       const hotel=preferredHotel(city,trip.preferences.budget,trip.days.slice(first,last+1).flatMap(day=>day.stops));
@@ -369,11 +393,13 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
     }),
     ...trip.days.flatMap(day => day.rail ? [{
       stage: '7d' as const,
-      id: 'rail-' + day.date, target:nextDate(day.date,-15), forDate:day.date, label: (day.rail.compareFlights ? 'Compare flights and trains to ' : 'Book the train to ') + cities[day.city].name,
-      detail: formatDate(day.date, false, language) + ' · ' + (day.rail.compareFlights
+      id: 'rail-' + day.date, target:nextDate(day.date,-15), forDate:day.date, label: (day.rail.ferry ? 'Book the ferry or bridge bus to ' : flightOnly(day.rail) ? 'Book the flight to ' : day.rail.compareFlights ? 'Compare flights and trains to ' : 'Book the train to ') + cities[day.city].name,
+      detail: formatDate(day.date, false, language) + ' · ' + (day.rail.ferry ? 'Ferries leave through the day and the bridge bus runs around the clock. Allow time for both border checks.'
+        : flightOnly(day.rail) ? 'There is no train. Compare direct flights for your dates and check the entry rules for the crossing.'
+        : day.rail.compareFlights
         ? 'Compare direct flights for your dates. For rail, check transfers and both stations.'
         : day.rail.leaving + ' → ' + day.rail.arriving + ' · Search for the live train and confirm both stations on the ticket. Bring your original passport.'),
-      url: sources.train, link: 'Open 12306 in English',
+      ...(day.rail.ferry || flightOnly(day.rail) ? {} : { url: sources.train, link: 'Open 12306 in English' }),
     }] : []),
     ...trip.days.flatMap(day => day.stops.flatMap(id => {
       const place = catalog.find(item => item.id === id);

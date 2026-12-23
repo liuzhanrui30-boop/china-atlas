@@ -5,6 +5,7 @@ import { cityPhotos } from './cityPhotos';
 import { images } from './regionMedia';
 import { regionIdeas } from './regional';
 import { fieldNotes } from './fieldNotes';
+import { addedHubs } from './moreCities';
 import { SightArt } from './SightArt';
 import { toChinese, useLanguage, useTranslate } from './language';
 import { interests, templates } from './planner';
@@ -20,7 +21,7 @@ const hubs: Record<CityId, string> = {
   hangzhou: 'Hangzhou East', chengdu: 'Chengdu East', chongqing: 'Chongqing North', guilin: 'Guilin Railway Station',
   zhangjiajie: 'Zhangjiajie West', lijiang: 'Lijiang Railway Station', guangzhou: 'Guangzhou South', shenzhen: 'Shenzhen North',
   hongkong: 'Hong Kong West Kowloon', nanjing: 'Nanjing South', xiamen: 'Xiamen Railway Station', harbin: 'Harbin Railway Station',
-  dunhuang: 'Dunhuang Railway Station', urumqi: 'Ürümqi Railway Station',
+  dunhuang: 'Dunhuang Railway Station', urumqi: 'Ürümqi Railway Station', ...addedHubs,
 };
 
 import {Dining} from './Dining';

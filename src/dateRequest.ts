@@ -1,5 +1,6 @@
 import {chinaDate,nextDate} from './planner';
 import {daysBetween,lastArrival} from './dates';
+import {holidaysIn,type HolidayKind} from './holidays';
 
 export const windowMessages={
   unclear:'Which day do you mean? Write the month in words or use YYYY-MM-DD.',
@@ -10,9 +11,10 @@ export const windowMessages={
   closed:'Those dates conflict with a stop in this draft. Your dates are unchanged. Try a nearby arrival or move the stop first.',
   many:'Please give one arrival and one departure date for this trip.',
   fit:'These dates do not fit the route. Change the stops or dates to keep the booked travel window.',
+  about:'You gave a month or holiday, so I picked an arrival day. Change it any time.',
   inferred:'I used the next occurrence of this date in China. Check the year before saving.',
 } as const;
-export type DateIssue=keyof Omit<typeof windowMessages,'inferred'|'length'|'closed'>;
+export type DateIssue=keyof Omit<typeof windowMessages,'inferred'|'about'|'length'|'closed'>;
 export type TravelWindow={
   start?:string;end?:string;days?:number;issue?:DateIssue;inferred?:boolean;
   // Suppress date tokens while reading number of days or nights.
@@ -142,6 +144,43 @@ export function tripTiming(query:string,today=chinaDate()){
   if(!span.issue&&nights!==undefined&&length!==nights+1&&
     !/(?:nights? (?:in|at|near) |住在)/iu.test(span.rest))span.issue='end';
   return {...span,length};
+}
+
+const parts:[RegExp,number][]=[[/early|beginning|start of|初|上旬/iu,5],[/late|end of|底|末|下旬/iu,21],[/mid|中/iu,15]];
+const monthOnly=new RegExp('(?:\\b(early|mid|late|(?:the )?(?:beginning|start|end|middle) of)[- ]+)?\\b(?:(?:in|during|for|around|this|next|from)\\s+)?('+monthName+')\\b\\.?(?:,?\\s+(\\d{4}))?(?!\\s*\\d)','giu');
+const zhMonth=/(?:(\d{4})年|(明年|今年))?(\d{1,2})月(?:份)?(初|中旬|中|上旬|下旬|底|末)?(?!\d)/u;
+const festivals:[RegExp,HolidayKind][]=[[/\b(?:national day|golden week)\b|国庆|十一(?:假期|黄金周|期间)/iu,'national'],
+  [/\b(?:chinese new year|lunar new year|spring festival)\b|春节|过年/iu,'spring'],[/\b(?:labou?r day|may day)\b|五一/iu,'labour']];
+/** For a new plan, a month or a holiday is enough. Pick a day and say so instead of asking. */
+export function looseTiming(query:string,today=chinaDate()):ReturnType<typeof tripTiming>&{about?:boolean}{
+  const strict=tripTiming(query,today);
+  if(strict.start||strict.issue&&strict.issue!=='unclear')return strict;
+  const q=query.normalize('NFKC');
+  const place=(index:number,text:string,date:string)=>{
+    const timing=tripTiming(q.slice(0,index)+' '+date+' '+q.slice(index+text.length),today);
+    return timing.issue?strict:{...timing,inferred:false,about:true};
+  };
+  const zh=q.match(zhMonth);
+  // “may” and “march” are also ordinary words, so ask for a year or a preposition.
+  const en=Array.from(q.matchAll(monthOnly)).find(m=>m[1]||m[3]||/^(?:in|during|for|around|this|next|from)\s/i.test(m[0])||!/^(?:may|march|mar)$/i.test(m[2]!));
+  const found=en?{index:en.index,text:en[0],m:month(en[2]!),y:en[3],when:en[1]??''}:zh?{index:zh.index!,text:zh[0],m:Number(zh[3]),y:zh[1],when:zh[4]??'',next:zh[2]==='明年'}:undefined;
+  if(found&&found.m>=1&&found.m<=12){
+    const d=parts.find(([rule])=>rule.test(found.when))?.[1]??10;
+    const now=Number(today.slice(0,4));
+    let year=found.y?Number(found.y):now+(found.next||/\bnext year\b|明年/iu.test(q)?1:0);
+    let date=iso(year,{m:found.m,d});
+    // The middle of the current month may already have passed.
+    if(date<today&&date.slice(0,7)===today.slice(0,7))date=nextDate(today,3);
+    if(date<today&&!found.y)date=iso(++year,{m:found.m,d});
+    if(date>=today)return place(found.index,found.text,date);
+    return strict;
+  }
+  if(strict.issue||/\b(?:after|before|avoid(?:ing)?|not (?:in|during|over)|except)\b|避开|之后|以后|过后|之前|不(?:要|在|赶)/iu.test(q))return strict;
+  const festival=festivals.find(([rule])=>rule.test(q));
+  if(!festival)return strict;
+  const now=Number(today.slice(0,4)),match=q.match(festival[0])!;
+  const next=[now,now+1].flatMap(holidaysIn).find(h=>h.id.startsWith(festival[1])&&h.from>=today);
+  return next?place(match.index!,match[0],next.from):strict;
 }
 
 export function requestedDays(query:string){return tripTiming(query).length;}

@@ -149,7 +149,7 @@ test('new city markers fit the map and have matching province-level guides', () 
     nanjing: 'Nanjing', shenzhen: 'Shenzhen', 'hong-kong': 'Hong Kong', guilin: 'Guilin', zhangjiajie: 'Zhangjiajie',
     dali: 'Dali', lijiang: 'Lijiang', xiamen: 'Xiamen', sanya: 'Sanya', dunhuang: 'Dunhuang', kashgar: 'Kashgar', qingdao: 'Qingdao',
   } as const;
-  assert.equal(Object.keys(map.markers).length, 24);
+  assert.equal(Object.keys(map.markers).length, 41);
   for (const [id, point] of Object.entries(map.markers)) {
     assert.ok(point[0]! > 0 && point[0]! < map.width);
     assert.ok(point[1]! > 0 && point[1]! < map.height);

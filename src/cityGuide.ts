@@ -1,4 +1,4 @@
-import { bookingSearch, type City, type CityId, type Dish, type Hotel } from './catalogTypes';
+import { bookingSearch, type AddedCityId, type City, type CityId, type Dish, type Hotel } from './catalogTypes';
 
 type DishRow = [Dish['name'], Dish['chinese'], Dish['pinyin'], Dish['description'], Dish['spice']];
 type HotelRow = [Hotel['area'], Hotel['example'], Hotel['detail']];
@@ -249,4 +249,4 @@ export const cityGuide = {
     ["City centre","Grand Mercure Urumqi Hualing","Compare location with your bazaar and museum days."],
     ["Hongguangshan","Hilton Urumqi","Good for the convention district and car transfers."],
   ]),
-} satisfies Record<CityId, Pick<City, 'bestSeason' | 'vibe' | 'insiderTips' | 'dishes' | 'hotels'>>;
+} satisfies Record<Exclude<CityId, AddedCityId>, Pick<City, 'bestSeason' | 'vibe' | 'insiderTips' | 'dishes' | 'hotels'>>;

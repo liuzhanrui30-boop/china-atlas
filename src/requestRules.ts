@@ -31,6 +31,19 @@ export function groupSize(raw:string){
   return numberWord(match[1]??match[2]??match[3]!);
 }
 
+// Rewrite common ways of naming a small group as a plain head count.
+export function plainParty(raw:string){
+  return raw.normalize('NFKC')
+    .replace(new RegExp('\\b(?:the |all )?('+enCount+') of us\\b','giu'),'$1 people')
+    .replace(/\b(?:me and |my |with my |i and )*(?:my )?(?:wife|husband|girlfriend|boyfriend|partner|fianc[eé]e?|spouse)(?: and (?:i|me|myself))?\b/giu,' 2 people ')
+    .replace(/\b(?:as|for|we are|we['’]re|we are both|just) a couple\b(?! of)|\bhoneymoon\b/giu,m=>/honeymoon/i.test(m)?'honeymoon 2 people':'2 people')
+    .replace(/\b(?:by myself|on my own|just me|solo|travell?ing alone)\b/giu,' 1 person ')
+    .replace(/\b(?:me and |with )(?:my |both )?(?:mum and dad|mom and dad|parents)\b/giu,' 3 people ')
+    .replace(/我(?:和|跟|与|带)(?:我)?(?:老婆|老公|妻子|丈夫|太太|先生|女朋友|男朋友|女友|男友|对象|爱人)|(?:情侣|夫妻|小两口|两口子|夫妇)(?:俩|两人|二人)?|蜜月/gu,m=>m==='蜜月'?'蜜月 2个人 ':' 2个人 ')
+    .replace(/一家([三四五六七八])口/gu,' $1个人 ')
+    .replace(/(?:带|和|跟|陪)(?:着|我)?(?:我)?(?:父母|爸妈|爸爸妈妈)/gu,' 3个人 ')
+    .replace(/(?:独自|自己一个人|我自己|单人)(?=.{0,3}(?:旅行|旅游|出行|去|玩|游))/gu,' 1个人 ');
+}
 export type Party={people:number;children?:number;seniors?:number};
 export const partyQuestion='How many people are traveling in total? You can say “2 adults and 1 child”.';
 export const partyNote='Child and senior discounts vary. Check eligibility and room occupancy before booking.';
@@ -41,7 +54,7 @@ const familyCount=new RegExp(
 const familyWords=/\b(?:child(?:ren)?|kids?|infants?|bab(?:y|ies)|minors?|seniors?|grandparents?)\b(?![- ]friendly|['’]s)|孩子|儿童|小孩|宝宝|婴儿|老人|长者|大[0-9零一二两三四五六七八九十]+小/iu;
 const joins=/^[\s,，、+&和带及与]*(?:(?:and|plus|with|including|还有|包括|以及|另有|其中)[\s,，、+&]*)?$/iu;
 function readParty(raw:string):{party?:Party;ambiguous?:boolean;rest?:string}{
-  const q=raw.normalize('NFKC');
+  const q=plainParty(raw);
   if(!familyWords.test(q)){
     const n=groupSize(q);
     return n===undefined?{}:{party:{people:n},rest:q.replace(countPattern,'').trim()};

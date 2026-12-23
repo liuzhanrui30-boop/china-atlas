@@ -38,16 +38,20 @@ test('offline constraints preserve endpoints, explicit arrival, night counts and
 });
 
 test('uncertain dates, exclusions, conflicting length and unsupported combinations never silently swap a place',()=>{
-  const wuhan=ask('Three days in Wuhan excluding Yellow Crane Tower').regional!;
-  assert.equal(wuhan.id,'hb');assert.ok(!wuhan.order.includes(1));
+  const wuhan=ask('Three days in Wuhan excluding Yellow Crane Tower').draft!;
+  assert.deepEqual(wuhan.cities,['wuhan']);assert.deepEqual(wuhan.excluded,['wh-crane']);
+  const hubei=ask('Three days in Hubei excluding Yellow Crane Tower').regional!;
+  assert.equal(hubei.id,'hb');assert.ok(!hubei.order.includes(1));
   const js=ask('Plan a trip to Jiangsu without Suzhou Museum').regional!;
   assert.ok(js.order.includes(0)&&!js.order.includes(3));
   for(const prompt of ['Plan 4 days in Yunnan from Kunming to Lijiang via Dali',
     'Plan 4 days in Yunnan 2032-04-01 to 2032-04-10','Plan Yunnan starting 2032-02-30',
-    'Harbin Ice Festival in Heilongjiang 2032-07-02 for 4 days','Plan Hong Kong and Macau',
+    'Harbin Ice Festival in Heilongjiang 2032-07-02 for 4 days',
     'Plan Yunnan for 22 people','Plan six days in Yunnan for two adults and children']){
     const res=ask(prompt);assert.ok(res.content,prompt);assert.equal(res.regional,undefined,prompt);assert.equal(res.draft,undefined,prompt);
   }
+  // Two separate borders still make one city trip, with a note for each crossing.
+  assert.deepEqual(ask('Plan Hong Kong and Macau').draft?.cities,['hongkong','macao']);
   for(const q of ['4 days in Chengdu for pandas and food','7 days in Beijing, Xi’an and Shanghai','Plan 3 days in Hong Kong']){
     assert.equal(regionRequest(q),undefined);
     assert.ok(ask(q).draft,q);

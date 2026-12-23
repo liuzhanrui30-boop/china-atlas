@@ -1,4 +1,4 @@
-import {tripCityId,type Hotel} from './catalogTypes';
+import {tripCityId,type AddedCityId,type Hotel} from './catalogTypes';
 import {staysFor} from './overnights';
 import {cities,type CityId,type Place} from './catalog';
 import {availableStopsForDay,chinaDate,nextDate,openOn,type Trip} from './planner';
@@ -7,8 +7,12 @@ import config from './publicConfig.json';
 import {protectedCityDay} from './rainPlans';
 import type {Booking} from './bookings';
 import type {ForecastId} from './forecastPoints';
+import {addedForecasts} from './moreCities';
+// The hosted service answers for the first 18 cities and for regional stops, so a
+// newer city asks for the stop at its centre.
 export function forecastUrl(city:ForecastId,endpoint=config.cloud+'/api/weather'){
- return endpoint+'?city='+encodeURIComponent(city);
+ const id=Object.hasOwn(addedForecasts,city)?addedForecasts[city as AddedCityId]:city;
+ return endpoint+'?city='+encodeURIComponent(id);
 }
 export function directions(address:string,mode:'transit'|'walking'|'driving',origin=''){
  return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(address)+'&travelmode='+mode+(origin?'&origin='+encodeURIComponent(origin):'');

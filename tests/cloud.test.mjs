@@ -277,7 +277,7 @@ test('guide desk checks fields, version, review flag and rollback without modify
  const {env}=fixture(t),db=env.DB;
  const {guide,inventory}=await manageGuide(db,{action:'list'});
  const initial={action:'publish',version:guide.version,id:'palace',patch:{hours:'Morning',closure:4}};
- assert.equal(inventory.length,126);
+ assert.equal(inventory.length,264);
  assert.equal(await manageGuide(db,initial),undefined);
  const valid={...initial,checked:true};
  for(const patch of [{closure:-1},{url:'https://bad.example'},{note:'<script>'},{hours:'1234 1234 1234 1234'},{price:''}])

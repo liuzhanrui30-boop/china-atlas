@@ -11,7 +11,7 @@ import {languages,quickPairs,quickTranslate} from '../src/quickTranslate';
 
 test('all 34 regional plans have bilingual directions, admission guidance, published media tags and a photo',()=>{
  const files=readdirSync('assets/regions');
- const credits=readFileSync('src/regionMedia.ts','utf8')+readFileSync('src/fieldPhotos.ts','utf8');
+ const credits=readFileSync('src/regionPhotos.ts','utf8')+readFileSync('src/regionMedia.ts','utf8')+readFileSync('src/fieldPhotos.ts','utf8');
  for(const file of files)assert.ok(credits.includes('/'+file+"'"));
  for(const p of places)assert.ok(Object.hasOwn(tags,p.id));
  for(const region of regions){

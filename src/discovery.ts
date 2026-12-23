@@ -7,6 +7,7 @@ import { phrases, type Phrase } from './phrases';
 const nicknames: Partial<Record<CityId, string[]>> = {
   beijing: ['peking'], guangzhou: ['canton'], hongkong: ['hk', 'hksar'],
   chongqing: ['chungking'], xiamen: ['amoy'], nanjing: ['nanking'], urumqi: ['wulumuqi', 'urumchi'],
+  macao: ['macau'], kashgar: ['kashi'], huangshan: ['yellowmountain'], hohhot: ['huhehaote'], lhasa: ['tibet'],
 };
 const cityKeys = cityIds.map(id => ({ city: cities[id],
   keys: [cities[id].name, cities[id].chinese, id, ...nicknames[id] ?? []].map(normalize) }));

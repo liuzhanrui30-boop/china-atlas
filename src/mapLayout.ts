@@ -19,6 +19,7 @@ export const markerNames = {
   zhangjiajie: 'Zhangjiajie', guilin: 'Guilin', qingdao: 'Qingdao', xiamen: 'Xiamen',
   'hong-kong': 'Hong Kong', chongqing: 'Chongqing', kashgar: 'Kashgar', sanya: 'Sanya',
   hangzhou: 'Hangzhou', nanjing: 'Nanjing', suzhou: 'Suzhou', shenzhen: 'Shenzhen', kunming: 'Kunming', dali: 'Dali',
+  tianjin: 'Tianjin', chengde: 'Chengde', datong: 'Datong', pingyao: 'Pingyao', hohhot: 'Hohhot', luoyang: 'Luoyang', wuhan: 'Wuhan', huangshan: 'Huangshan', jingdezhen: 'Jingdezhen', changsha: 'Changsha', guiyang: 'Guiyang', shenyang: 'Shenyang', yanji: 'Yanji', yinchuan: 'Yinchuan', xining: 'Xining', macao: 'Macao', taipei: 'Taipei',
 } satisfies Record<keyof typeof geography.markers, string>;
 const featured = new Set(cityIds.map(markerKey));
 const markers = Object.entries(markerNames).map(([key, name], priority) => {

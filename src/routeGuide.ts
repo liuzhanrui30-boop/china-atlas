@@ -3,6 +3,7 @@ import {estimateTrip} from './estimate';
 import {staysFor} from './overnights';
 import {buildTrip, templatePreferences, templates, type RouteTemplate, type Trip, type Preferences} from './planner';
 import ids from './routeIds.json';
+import {addedLocations} from './moreCities';
 
 type Cover=keyof typeof ids;
 type Copy=readonly [audience:string,duration:string,pitfall:string];
@@ -107,7 +108,8 @@ const locationNotes:Record<CityId,Localized<string>>={
   xiamen:{en:'Stay on the mainland for a short visit. Check the visitor ferry terminal before choosing a waterfront hotel.',zh:'短途可住鼓浪屿对岸的厦门本岛，先核对游客码头再选海边酒店。'},
   harbin:{en:'Stay near your evening plans and ask about heating. Allow extra time for the ride back after the ice park.',zh:'尽量住在晚间活动附近，确认供暖。冰雪园区散场后留出回程时间。'},
   dunhuang:{en:'A central base works for the night market. Check pickup times for Mogao and your ride back from the dunes.',zh:'市区住处便于逛夜市，另确认莫高窟上车时间和沙丘返程车辆。'},
-  urumqi:{en:'Confirm pickup times with the host in writing, including which time convention is used, before an early tour.',zh:'清晨跟团前，请酒店或接车方文字确认接送时间及所用时间标准。'}
+  urumqi:{en:'Confirm pickup times with the host in writing, including which time convention is used, before an early tour.',zh:'清晨跟团前，请酒店或接车方文字确认接送时间及所用时间标准。'},
+  ...addedLocations,
 };
 export function areaTip(city:CityId,zh:boolean){return locationNotes[city][zh?'zh':'en'];}
 export function connectionCaution(trip:Trip,zh:boolean){

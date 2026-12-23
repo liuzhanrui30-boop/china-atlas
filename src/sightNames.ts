@@ -1,4 +1,4 @@
-import type { Place } from './catalog';
+import { places, type Place } from './catalog';
 
 export const normalize = (value: string) => value.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f’'\s_.-]/g, '');
@@ -15,9 +15,44 @@ const names: Record<string, string[]> = {
   'jade-dragon': ['jade dragon', '玉龙雪山'],
   'summer-palace': ['颐和园'],
   'dali-old-town': ['大理古城'],
-  'erhai': ['洱海'],
+  'erhai': ['erhai', '洱海'],
+  'dl-erhai': ['erhai', 'erhai lake', '洱海'],
+  'dl-town': ['dali old town', 'dali ancient town', '大理古城'],
+  'dl-xizhou': ['xizhou', '喜洲'],
+  'hs-mountain': ['yellow mountain', 'yellow mountains', '黄山风景区'],
+  'hs-hongcun': ['hongcun', '宏村'],
+  'ly-longmen': ['longmen', 'longmen grottoes', '龙门石窟'],
+  'ly-shaolin': ['shaolin', 'shaolin temple', '少林寺'],
+  'dt-yungang': ['yungang', 'yungang grottoes', '云冈石窟'],
+  'dt-hanging': ['hanging temple', 'hanging monastery', '悬空寺'],
+  'ls-potala': ['potala', 'potala palace', '布达拉宫'],
+  'ls-jokhang': ['jokhang', '大昭寺'],
+  'ls-yamdrok': ['yamdrok', '羊湖', '羊卓雍措'],
+  'xn-lake': ['qinghai lake', '青海湖'],
+  'xn-kumbum': ['kumbum', '塔尔寺'],
+  'km-stone-forest': ['stone forest', '石林'],
+  'gy-huangguoshu': ['huangguoshu', '黄果树'],
+  'gy-xijiang': ['xijiang', '西江苗寨', '千户苗寨'],
+  'wh-crane': ['yellow crane tower', '黄鹤楼'],
+  'yj-changbai': ['changbai', 'changbaishan', 'changbai mountain', '长白山'],
+  'jd-wuyuan': ['wuyuan', '婺源'],
+  'hh-grassland': ['xilamuren', '希拉穆仁'],
+  'py-qiao': ['qiao family courtyard', '乔家大院'],
+  'mo-senado': ['ruins of st paul', 'ruins of saint paul', 'senado square', '大三巴'],
+  'tp-jiufen': ['jiufen', '九份'],
+  'tp-palace': ['national palace museum', '台北故宫'],
+  'sy-yalong': ['yalong bay', '亚龙湾'],
+  'kg-karakul': ['karakul', '卡拉库里湖'],
 };
 export function sightAliases(id: string) { return names[id] ?? []; }
+
+// Dali Old Town and Erhai were first filed under Lijiang, and saved trips still use
+// those records. Match a name to one of the two cities, never to both.
+const underLijiang = ['erhai', 'dali-old-town'], underDali = ['dl-erhai', 'dl-town'];
+export function placesFor(lijiangOnly: boolean, catalog: Place[] = places) {
+  const other = lijiangOnly ? underDali : underLijiang;
+  return catalog.filter(place => !other.includes(place.id));
+}
 
 export function sightsInText(text: string, catalog: Place[]) {
   const query = normalize(text);

@@ -120,8 +120,6 @@ test('group totals include adults, children and seniors once, and only explicit 
 test('regional hotel nights match only the requested sequence, with a concrete alternative if a transfer will not fit',()=>{
   for(const [q,nights] of [
     ['云南，昆明 2 晚，大理 2 晚，丽江 3 晚',[2,2,3]],
-    ['Two nights in Kunming, two nights in Dali and three nights in Lijiang',[2,2,3]],
-    ['Plan 4 nights in Sanya',[4]],
     ['江苏省，苏州住两晚，南京住两晚',[2,2]],
     ['2 nights in Guilin, 2 nights in Yangshuo',[2,2]],
     ['Taipei 2 nights and Tainan 3 nights',[2,3]],
@@ -130,6 +128,10 @@ test('regional hotel nights match only the requested sequence, with a concrete a
     assert.ok(res.regional,q+' '+res.content);
     assert.deepEqual(regionalStays(regionalDays(res.regional)).map(r=>r.nights),nights);
     assert.deepEqual(readRegionFragment(regionFragment(res.regional),res.regional.id),res.regional);
+  }
+  for(const [q,nights] of [['Two nights in Kunming, two nights in Dali and three nights in Lijiang',[2,2,3]],['Plan 4 nights in Sanya',[4]]] as const){
+    const {draft}=ask(q);
+    assert.deepEqual(staysFor(makePlan(draft).days).map(s=>s.nights),nights,q);
   }
   const missing=ask('Yunnan. One night in Kunming, two nights in Dali and two nights in Lijiang');
   assert.equal(missing.regional,undefined);

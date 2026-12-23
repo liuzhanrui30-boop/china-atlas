@@ -1,4 +1,19 @@
-import type { CityId } from './catalogTypes';
+import type { AddedCityId, CityId } from './catalogTypes';
+import { licensedPhotos } from './fieldPhotos';
+import { addedCovers } from './moreCities';
+import { regionPhotos } from './regionPhotos';
+
+// Added cities reuse a licensed photo already bundled for the same place.
+const titleOf = (url: string) => decodeURIComponent(url.split('File:')[1] ?? url).replaceAll('_', ' ');
+const dali = licensedPhotos.erhai!;
+const covers = [
+  { city: 'dali' as AddedCityId, image: dali.image, title: dali.title, author: dali.author, original: dali.original, license: dali.license, terms: dali.terms },
+  ...Object.entries(addedCovers).map(([city, key]) => {
+    const photo = regionPhotos[key]!;
+    return { city: city as AddedCityId, image: photo.source, title: titleOf(photo.url), author: photo.artist,
+      original: photo.url, license: photo.license, terms: photo.terms };
+  }),
+];
 
 export const cityPhotos: Record<CityId, number> = {
   beijing: require('../assets/beijing.jpg'),
@@ -19,6 +34,7 @@ export const cityPhotos: Record<CityId, number> = {
   harbin: require('../assets/cities/harbin.jpg'),
   dunhuang: require('../assets/cities/dunhuang.jpg'),
   urumqi: require('../assets/cities/urumqi.jpg'),
+  ...Object.fromEntries(covers.map(cover => [cover.city, cover.image])) as Record<AddedCityId, number>,
 };
 
 export type PhotoCredit = {
@@ -116,4 +132,5 @@ export const photoCredits: readonly PhotoCredit[] = [
     original: "https://commons.wikimedia.org/wiki/File:Tianchi_Lake_of_Tian_Shan.jpg",
     license: "CC BY-SA 4.0", terms: "https://creativecommons.org/licenses/by-sa/4.0",
   },
+  ...covers.map(({ image, ...credit }) => credit),
 ];

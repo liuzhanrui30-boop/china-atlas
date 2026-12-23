@@ -1,4 +1,4 @@
-import {requestedArrival,tripTiming,windowMessages} from './dateRequest';
+import {looseTiming,requestedArrival,tripTiming,windowMessages} from './dateRequest';
 import {regionalPrompt} from './regionPrompt';
 import {adviceOnly,extraNightRequest,groupEdit,priceRequest,travelParty,setParty,partyNote} from './requestRules';
 import { addNight,planAdvice,cityComparison,requestedStay } from './planAdvice';
@@ -12,11 +12,49 @@ import { buildTrip, resolvePins } from './planner';
 import { parseTripPrompt } from './tripPrompt';
 import { sightsInText, splitRequests } from './sightNames';
 import { toChinese, type Language } from './language';
+import {asksWhere,findTheme,firstTrip,themeReply} from './tripIntent';
+import {bestRoute,countryInText,entryNotes,mainlandStays} from './entryCheck';
+import {findKnowHow} from './knowHowIndex';
+import {knowHow} from './knowHow';
+import {holidayWarnings} from './holidays';
+import {placesFor} from './sightNames';
+import {staysFor} from './overnights';
 
 export type AgentReply = {content:string; regional?:import('./regionPlan').RegionalPreferences; draft?:PlanSpec; topics?:string[]; guide?:string};
 
-export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[], lang:Language):AgentReply {
+const asksEntry=/\b(?:visas?|visa[- ]free|immigration|passports?|entry (?:rules|requirements)|(?:enter|allowed into|get into) china|transit without)\b|签证|免签|入境|过境/iu;
+/** What this passport needs, for the current draft when there is one. */
+function entryAnswer(q:string,draft:PlanSpec|undefined,catalog:Place[],zh:boolean):AgentReply|undefined{
+  if(!asksEntry.test(q))return;
+  const country=countryInText(q);
+  if(!country)return;
+  const i=zh?1:0;
+  const days=draft?makePlan(draft,catalog).days:undefined;
+  const stays=days&&mainlandStays(days);
+  const cities=draft?.cities??[];
+  const length=stays?.length?Math.max(...stays.map(stay=>stay.days)):tripTiming(q).length??10;
+  const route=bestRoute({country:country.code,days:length,onward:true,start:draft?.start,cities,entries:stays?.length??1});
+  return {topics:['Arrival','arrival-card'],content:[
+    (zh?country.zh+'普通护照 · ':country.en+' passport · ')+route.title[i],
+    (zh?'按在内地停留 '+length+' 天判断。':'Checked for '+length+' days in the mainland. ')+route.detail[i],
+    ...entryNotes({cities,entries:stays?.length??1}).map(note=>note[i]),
+    zh?'规则会变化，订机票前请打开“签证入境”核对官方页面。':'Rules change. Open Entry requirements and check the official page before you book flights.',
+  ].join('\n')};
+}
+const offlineHelp=(zh:boolean)=>zh?'离线时我能回答签证、支付、上网、交通、点餐、看病和退税等问题，也可以帮你排行程。比如“北京西安 7 天”或“地铁怎么坐”。':
+  'Offline I can help with visas, payments, internet, transport, food, health, tax refunds and trip planning. Try “7 days in Beijing and Xi’an” or “How do I ride the metro?”';
+const question=/[?？]|^(?:how|what|which|can|could|do|does|is|are|should|where|when|why|will|need)\b|\b(?:how (?:do|to|can)|do i need|can i|is it|what if|what about)\b|怎么|如何|吗|能不能|可以|需要|怎样|哪里|多少|什么/iu;
+function practicalAnswer(q:string,zh:boolean):AgentReply|undefined{
+  const best=findKnowHow(q,1)[0];
+  if(!best||best.score<4)return;
+  const {answer,steps}=knowHow[best.id],i=zh?1:0;
+  return {content:[best.title[i],answer[i],...steps.slice(0,4).map((step,n)=>(n+1)+'. '+step[i])].join('\n'),topics:[best.id]};
+}
+
+export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[], lang:Language):AgentReply {
   const zh = lang === 'zh';
+  const lijiang=draft?draft.cities.includes('lijiang')&&!draft.cities.includes('dali'):/lijiang|丽江/i.test(text)&&!/\bdali\b(?! old)|大理(?!古城)/i.test(text);
+  const catalog=placesFor(lijiang,bundled);
   const t = (s:string) => zh ? toChinese(s) : s;
   const q = text.trim().normalize('NFKC');
   const topic = /alipay|wechat pay|cash|payment|credit card|\bpay\b|支付|现金|信用卡/i.test(q) ? 'Payments'
@@ -25,8 +63,17 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
     : /12306|trains?\b|metro|subway|didi|taxi|rail|地铁|火车|高铁|打车/i.test(q) ? 'Transport' : undefined;
   const day = q.match(/(?:\bday\s*|第\s*)(\d+)\s*天?/i);
   const readOnly=adviceOnly(q);
-  const timing=tripTiming(q);
-  const planning = !readOnly&&(timing.length!==undefined||!!timing.start||/\bnights?\b|[一二两三四五六七八九十0-9]晚|itinerary|行程|规划|plan (?:a|my)/i.test(q));
+  const timing=looseTiming(q);
+  const planning = !readOnly&&(timing.length!==undefined||!!timing.start||/\b(?:\d+|[a-z]+)[- ]nights\b|\b(?:1|one|a)[- ]night\b|[一二两三四五六七八九十0-9]晚|itinerary|行程|规划|plan (?:a|my)/i.test(q));
+  const edits=!!draft&&(!!day||/\b(?:add|remove|skip|change|replace|make it)\b|增加|去掉|改成|换成/iu.test(q));
+  // “Do I need a visa for 12 days?” gives a length but does not ask for a plan.
+  if(!edits&&!/\b(?:plan|itinerary)\b|行程|规划/iu.test(q)){
+    const entry=entryAnswer(q,draft,bundled,zh);
+    if(entry)return entry;
+  }
+  const theme=!draft&&!planning&&asksWhere(q)&&!/\b(?:stay|hotels?|eat|toilets?|buy|exchange|station)\b|住|酒店|厕所|买|车站/iu.test(q)?findTheme(q)??firstTrip:undefined;
+  if(theme&&!sightsInText(q,catalog).length&&!Object.values(cities).some(c=>q.toLowerCase().includes(c.name.toLowerCase())||q.includes(c.chinese)))
+    return {content:themeReply(theme,zh),topics:theme.picks.slice(0,3).map(pick=>pick.city)};
   if(!draft&&!readOnly&&(!topic||planning)){
     const response=regionalPrompt(q,lang);
     if(response)return response;
@@ -69,6 +116,10 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
       }
       if(advice)return {content:planAdvice(trip,catalog,advice,lang)};
     }
+  }
+  if(!edits&&(!planning||/how (?:do|can|to)|怎么/i.test(q))&&(question.test(q)||q.length<40)&&!(draft&&/\b(?:eat|stay)\b|吃什么|住哪/i.test(q))){
+    const practical=practicalAnswer(q,zh);
+    if(practical)return practical;
   }
   if (topic && (!planning || /how (do|can)|怎么买|怎么用/i.test(q))) {
     const entry = guides[topic];
@@ -121,27 +172,37 @@ export function localAgent(text:string, draft:PlanSpec|undefined, catalog:Place[
       }).join('\n\n'),topics:draft.cities};
     }
   }
-  if (!planning && /where|how|when|what|should|cost|hotel|哪里|几点|怎么|住哪|多少钱|\?|？/iu.test(q)) {
+  if (!planning && /where|how|when|what|should|cost|hotel|\bis\b|\bare\b|\bcan\b|哪里|几点|怎么|住哪|多少钱|什么|吗|\?|？/iu.test(q)) {
     const named = sightsInText(q,catalog);
     const sight = catalog.find(p=>named.includes(p.id));
     if(sight) return {content:[t(sight.name),sight.address,t(sight.hours??sight.note),t(sight.price),t(sight.reservation??'')].filter(Boolean).join('\n'), topics:[sight.city]};
     const city=Object.values(cities).find(c=>q.toLowerCase().includes(c.name.toLowerCase())||q.includes(c.chinese));
+    if (city&&/\b(?:food|eat|dish(?:es)?|restaurants?|cuisine)\b|吃|美食|菜/iu.test(q))
+      return {content:[t(city.food),...(city.dishes??[]).map(d=>(zh?d.chinese:d.name+' · '+d.chinese)+'\n'+t(d.description))].join('\n\n'),topics:[city.id,'food']};
+    if (city&&/weather|temperature|climate|rain|cold|hot|when (?:to|should|is)|best (?:time|month|season)|天气|气温|下雨|冷|热|什么时候|几月|季节/iu.test(q))
+      return {content:[t(city.name)+' · '+t(city.bestSeason??''),t(city.insiderTips?.[0]??city.summary),zh?'出发前几天可在“今天”页查看当地预报。':'Open Today in the app a few days before you go for the local forecast.'].join('\n'),topics:[city.id]};
     if (city) return {content:t(/hotel|stay|住/.test(q.toLowerCase())?city.hotels.map(h=>h.area+' · '+h.detail).join('\n'):city.summary),topics:[city.id]};
   }
+  if(readOnly&&!draft)return {content:offlineHelp(zh)};
   if(readOnly)return {content:zh?'我没有改动行程。离线时可以查预算、住宿、交通和行前准备。':'I kept your plan unchanged. Offline I can check costs, stays, transport and preparation.'};
   const parsed=parseTripPrompt(q);
   if(parsed.issue) {
     const phrase=searchAtlas(q,catalog).phrases[0];
     if(phrase) return {content:phrase.card.join('\n')};
+    const idea=findTheme(q);
+    if(idea&&!parsed.guide)return {content:themeReply(idea,zh),topics:idea.picks.slice(0,3).map(pick=>pick.city)};
     return {content:t(parsed.issue),guide:parsed.guide};
   }
   if (!planning && /[?？]|^how |^what |^why |^can /i.test(q))
-    return {content:zh?'离线时我能回答支付、网络、交通和入境准备问题，也可以帮你排行程。':'Offline I can help with payments, mobile data, transport, arrival and trip planning.'};
+    return {content:offlineHelp(zh)};
   const prefs=parsed.preferences;
   const pins=requestedSights(q,catalog);
   const {missing,suggestion}=resolvePins(prefs,pins,catalog);
   if(missing.length) return {content:(zh?'这些景点排不下，暂未修改行程。':'These stops do not fit. Your plan is unchanged. ')+missing.map(id=>t(catalog.find(p=>p.id===id)?.name??id)).join(', ')+(suggestion?(zh?'。建议改为 '+suggestion+' 天后重试。':' Try '+suggestion+' days.'):'')};
   const next={...tripSpec(buildTrip(prefs,catalog,pins),false),...parsed.party};
-  makePlan(next,catalog);
-  return {content:[...parsed.notes.map(t),zh?'已排好逐日草案。可以继续说「第二天留空」或「再加 2 天」。':'Your day-by-day draft is ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};
+  const planned=makePlan(next,catalog);
+  const people=prefs.people?(zh?' · '+prefs.people+' 人':' · '+prefs.people+(prefs.people===1?' traveler':' travelers')):'';
+  const route=staysFor(planned.days).map(stay=>t(cities[stay.city].name)).join(' → ')+' · '+planned.days.length+(zh?' 天':planned.days.length===1?' day':' days')+people;
+  const holidays=holidayWarnings(prefs.start,planned.days.at(-1)!.date,zh).slice(0,1).map(item=>item.title+'\n'+item.detail);
+  return {content:[route,...parsed.notes.map(t),...holidays,zh?'已排好逐日草案。可以继续说「第二天留空」或「再加 2 天」。':'Your day-by-day draft is ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};
 }

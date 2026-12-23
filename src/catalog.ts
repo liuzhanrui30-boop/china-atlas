@@ -1,5 +1,6 @@
 ﻿import { extraCities } from './extraCities';
 import { extraPlaces } from './extraPlaces';
+import { addedCities, addedPlaces } from './moreCities';
 import { cityGuide } from './cityGuide';
 import { classicPlaceGuide } from './classicPlaceGuide';
 import type { City, CityId, ClassicCityId, Interest, Place } from './catalogTypes';
@@ -152,7 +153,8 @@ const classicPlaces: Place[] = Object.entries(rows).flatMap(([city, entries]) =>
 export const classicCities = ['beijing', 'xian', 'shanghai'] as const;
 
 export const cities = Object.fromEntries(
-  Object.entries({ ...classic, ...extraCities }).map(([id, city]) => [id, { ...city, ...cityGuide[id as CityId] }]),
+  [...Object.entries({ ...classic, ...extraCities }).map(([id, city]) => [id, { ...city, ...cityGuide[id as keyof typeof cityGuide] }]),
+    ...Object.entries(addedCities)],
 ) as Record<CityId, City>;
 import { applyVenueReview } from './venueUpdates';
-export const places: Place[] = [...classicPlaces, ...extraPlaces].map(applyVenueReview);
+export const places: Place[] = [...classicPlaces, ...extraPlaces, ...addedPlaces].map(applyVenueReview);

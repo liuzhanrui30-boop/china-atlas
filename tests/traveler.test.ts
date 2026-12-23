@@ -30,7 +30,7 @@ test('spoken duration and China-local dates are preserved, impossible dates and 
   assert.equal(parseTripPrompt('two weeks in Chengdu').preferences.days, 14);
   assert.equal(parseTripPrompt('Chengdu for two days').preferences.days, 2);
   assert.equal(parseTripPrompt('明天去北京三天').preferences.start, nextDate(chinaDate(), 1));
-  for (const text of ['3 days Taipei', 'Kashgar', '3 days in Beijing 2027-02-29', 'Lhasa', '2020-01-01 in Shanghai', '北京不去博物馆', '3 days in Mars']) {
+  for (const text of ['3 days in Yichang', 'Tainan', '3 days in Beijing 2027-02-29', 'Yangzhou', '2020-01-01 in Shanghai', '北京不去博物馆', '3 days in Mars']) {
     assert.ok(parseTripPrompt(text).issue, text);
   }
 });

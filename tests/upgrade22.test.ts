@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { cityIds, places } from '../src/catalog';
+import { addedCityIds } from '../src/catalogTypes';
 import { routeSummary } from '../src/compare';
 import { fieldNotes } from '../src/fieldNotes';
 import { buildTrip, nextDate, templatePreferences, templates } from '../src/planner';
@@ -43,7 +44,8 @@ test('updated reservations affect comparisons and invalid dates are rejected', (
 test('photographs are local, distinct, credited and tied to real sight IDs', () => {
   const loader = createRequire(import.meta.url);
   const previous = loader.extensions['.jpg'];
-  loader.extensions['.jpg'] = (module, filename) => { module.exports = filename; };
+  const others = ['.png', '.mp4'].map(ext => [ext, loader.extensions[ext]] as const);
+  for (const ext of ['.jpg', '.png', '.mp4']) loader.extensions[ext] = (module, filename) => { module.exports = filename; };
   try {
     const { sightCredits, sightPhoto, landmarkPhotos } = loader('../src/sightPhotos') as typeof import('../src/sightPhotos');
     assert.equal(new Set(sightCredits.map(credit => credit.original)).size, 17);
@@ -58,8 +60,12 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
       assert.ok(place && template.cities.includes(place.city) && sightPhoto(place), template.name);
     }
     const { licensedPhotos } = loader('../src/fieldPhotos') as typeof import('../src/fieldPhotos');
-    assert.equal(photos.length, landmarkPhotos.size + sightCredits.length + Object.keys(licensedPhotos).length);
-    assert.equal(photos.length,places.length);
+    // Added cities reuse photos of the same sight from the regional guides. The rest show drawn art.
+    const { addedStops } = loader('../src/moreCities') as typeof import('../src/moreCities');
+    const shared = ['dl-erhai', 'dl-town'];
+    assert.equal(photos.length, landmarkPhotos.size + sightCredits.length + Object.keys(licensedPhotos).length + Object.keys(addedStops).length + shared.length);
+    const added = new Set<string>(addedCityIds);
+    for (const place of places) assert.ok(sightPhoto(place) || added.has(place.city), place.id);
     const originals = new Set<string>();
     for (const [id,item] of Object.entries(licensedPhotos)) {
       assert.ok(places.some(p=>p.id===id),id);
@@ -68,7 +74,7 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
       assert.ok(!originals.has(item.original)); originals.add(item.original);
       assert.match(item.terms,/^https:\/\/(creativecommons\.org\/|commons\.wikimedia\.org\/)/);
     }
-    assert.equal(new Set(photos).size, photos.length);
+    assert.equal(new Set(photos).size, photos.length - shared.length);
     for (const source of photos) {
       const data = readFileSync(String(source));
       assert.equal(data.readUInt16BE(), 0xffd8);
@@ -77,5 +83,6 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
   } finally {
     if (previous) loader.extensions['.jpg'] = previous;
     else delete loader.extensions['.jpg'];
+    for (const [ext, value] of others) if (value) loader.extensions[ext] = value; else delete loader.extensions[ext];
   }
 });

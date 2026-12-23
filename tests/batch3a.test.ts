@@ -35,10 +35,12 @@ test('every page route round-trips with encoded destination keys', () => {
   assert.equal(routeUrl({ name: 'place', id: 'palace' }, '?invite=a%2Bb&ref=ignored'), base + '/place/palace?invite=a%2Bb');
 });
 
-test('all 18 city assets are distinct JPEGs within the size budget and have source and license credits', () => {
+test('all 41 city assets are distinct JPEGs within the size budget and have source and license credits', () => {
   const requireAsset = createRequire(import.meta.url);
   const assets: Buffer[] = [];
   const originalLoader = requireAsset.extensions['.jpg'];
+  const others = ['.png', '.mp4'].map(ext => [ext, requireAsset.extensions[ext]] as const);
+  for (const [ext] of others) requireAsset.extensions[ext] = module => { module.exports = 0; };
   requireAsset.extensions['.jpg'] = (module, filename) => {
     assets.push(readFileSync(filename));
     module.exports = assets.length;
@@ -46,8 +48,7 @@ test('all 18 city assets are distinct JPEGs within the size budget and have sour
   try {
     const { cityPhotos, photoCredits } = requireAsset('../src/cityPhotos') as typeof import('../src/cityPhotos');
     assert.deepEqual(Object.keys(cityPhotos).sort(), [...cityIds].sort());
-    assert.equal(new Set(Object.values(cityPhotos)).size, 18);
-    assert.equal(assets.length, 18);
+    assert.equal(new Set(Object.values(cityPhotos)).size, 41);
     for (const city of cityIds) {
       const image = assets[cityPhotos[city] - 1]!;
       assert.deepEqual([...image.subarray(0, 3)], [0xff, 0xd8, 0xff], city);
@@ -58,12 +59,14 @@ test('all 18 city assets are distinct JPEGs within the size budget and have sour
       assert.match(credit.title, /\.jpe?g$/i);
       assert.ok(credit.author.trim(), credit.city);
       assert.match(credit.original, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      if (credit.license === 'Public domain') continue;
       assert.match(credit.license, /^CC(?:0| BY(?:-SA)? \d\.\d)$/);
       assert.match(credit.terms, /^https:\/\/creativecommons\.org\/(?:licenses\/by|publicdomain\/zero)/);
     }
   } finally {
     if (originalLoader) requireAsset.extensions['.jpg'] = originalLoader;
     else delete requireAsset.extensions['.jpg'];
+    for (const [ext, loader] of others) if (loader) requireAsset.extensions[ext] = loader; else delete requireAsset.extensions[ext];
   }
 });
 

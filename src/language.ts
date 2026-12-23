@@ -20,6 +20,9 @@ export function toChinese(source: string): string {
   const { words: dictionary, guide } = chineseText();
   if(Object.hasOwn(guide,key))return source.replace(key,()=>guide[key]!);
   if(Object.hasOwn(dictionary,key))return source.replace(key,()=>dictionary[key]!);
+  // A dated task joins its parts with a dot. Whole guide sentences inside it still match.
+  const parts = key.split(' · ');
+  if (parts.length > 1 && parts.some(part => Object.hasOwn(guide, part))) return parts.map(toChinese).join(' · ');
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const dated = source.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g,
     (_, month: string, day: string) => (months.indexOf(month)+1) + '月' + day + '日');

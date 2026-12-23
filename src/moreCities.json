@@ -1,0 +1,4708 @@
+{
+ "cities": {
+  "tianjin": {
+   "id": "tianjin",
+   "name": "Tianjin",
+   "chinese": "天津",
+   "subtitle": "River bridges and old concessions",
+   "stay": "1–2 days",
+   "summary": "An easy trip from Beijing. Walk the European-style avenues, then ride the bridge wheel at night.",
+   "airport": "Binhai Airport (TSN) is on Metro Line 2. Trains from Beijing South take about half an hour to Tianjin station.",
+   "transport": "The main sights sit along the Hai River, close to Tianjin Railway Station.",
+   "food": "Try jianbing, Goubuli buns and fried dough twists.",
+   "source": "https://www.tj.gov.cn/",
+   "bestSeason": "April–May or September–October",
+   "vibe": [
+    "Riverfront",
+    "Western architecture",
+    "Comedy teahouses"
+   ],
+   "insiderTips": [
+    "Works as a day trip from Beijing. Stay one night for the river lights.",
+    "Tianjin, Tianjin West and Tianjin South are different stations.",
+    "Eat jianbing at breakfast. Many stalls close by 10:00."
+   ],
+   "dishes": [
+    {
+     "name": "Jianbing guozi",
+     "chinese": "煎饼果子",
+     "pinyin": "jiānbing guǒzi",
+     "description": "Mung-bean crepe folded with egg and crisp dough.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Goubuli buns",
+     "chinese": "狗不理包子",
+     "pinyin": "gǒubùlǐ bāozi",
+     "description": "Pleated steamed buns with juicy pork.",
+     "spice": "None"
+    },
+    {
+     "name": "Fried dough twist",
+     "chinese": "十八街麻花",
+     "pinyin": "shíbājiē máhuā",
+     "description": "Crunchy sesame-filled twist.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Heping",
+     "example": "JI Hotel Tianjin Binjiang Avenue",
+     "detail": "Metro and food on the doorstep.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Tianjin%20Binjiang%20Avenue"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Hai River",
+     "example": "Holiday Inn Tianjin Riverside",
+     "detail": "An easy riverside base.",
+     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Tianjin%20Riverside"
+    },
+    {
+     "tier": "Premium",
+     "area": "Heping",
+     "example": "The Astor Hotel Tianjin",
+     "detail": "A historic hotel from 1863 by the river.",
+     "url": "https://www.booking.com/searchresults.html?ss=The%20Astor%20Hotel%20Tianjin"
+    }
+   ]
+  },
+  "qingdao": {
+   "id": "qingdao",
+   "name": "Qingdao",
+   "chinese": "青岛",
+   "subtitle": "Seaside villas, beer and Laoshan",
+   "stay": "3–4 days",
+   "summary": "Walk the red-roofed old town and Badaguan, then hike Laoshan where the mountain meets the sea.",
+   "airport": "Jiaodong Airport (TAO) is about 40 km from the coast. Metro Line 8 links it to the city, or take the airport bus.",
+   "transport": "Metro Lines 2 and 3 cover the coast. Laoshan is best by Metro Line 11 and scenic buses.",
+   "food": "Try spicy clams, mackerel dumplings and fresh draught beer.",
+   "source": "http://www.qingdao.gov.cn/",
+   "bestSeason": "May–June or September–October",
+   "vibe": [
+    "Seaside",
+    "Beer",
+    "Old villas"
+   ],
+   "insiderTips": [
+    "Locals carry fresh beer home in plastic bags. Ask for a small glass first.",
+    "July and August beaches are packed. Swim early.",
+    "Choose one Laoshan route. Taiqing by the sea and Jufeng for the peak are far apart."
+   ],
+   "dishes": [
+    {
+     "name": "Spicy clams",
+     "chinese": "辣炒蛤蜊",
+     "pinyin": "làchǎo gálá",
+     "description": "Small clams stir-fried with chilli and ginger.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Mackerel dumplings",
+     "chinese": "鲅鱼水饺",
+     "pinyin": "bàyú shuǐjiǎo",
+     "description": "Large dumplings filled with bouncy Spanish mackerel.",
+     "spice": "None"
+    },
+    {
+     "name": "Grilled squid",
+     "chinese": "烤鱿鱼",
+     "pinyin": "kǎo yóuyú",
+     "description": "Squid pressed on a hot plate with chilli sauce.",
+     "spice": "Mild"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Shinan",
+     "example": "JI Hotel Qingdao Zhanqiao",
+     "detail": "Walk to the pier and old town.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Qingdao%20Zhanqiao"
+    },
+    {
+     "tier": "Comfort",
+     "area": "May Fourth Square",
+     "example": "Holiday Inn Qingdao City Center",
+     "detail": "Metro and waterfront close by.",
+     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Qingdao%20City%20Center"
+    },
+    {
+     "tier": "Premium",
+     "area": "May Fourth Square",
+     "example": "Shangri-La Qingdao",
+     "detail": "Coast walks from the door.",
+     "url": "https://www.booking.com/searchresults.html?ss=Shangri-La%20Qingdao"
+    }
+   ]
+  },
+  "chengde": {
+   "id": "chengde",
+   "name": "Chengde",
+   "chinese": "承德",
+   "subtitle": "Imperial summer retreat",
+   "stay": "2–3 days",
+   "summary": "Spend one day in the emperor’s lake park and one at the Tibetan-style temples. Add Jinshanling for a quiet Great Wall.",
+   "airport": "Most visitors come by high-speed train from Beijing Chaoyang, in about an hour. Chengde South is 12 km from the centre.",
+   "transport": "Taxis are cheap in town. Hire a car for Jinshanling and agree waiting time.",
+   "food": "Try donkey burgers, buckwheat noodles and hawthorn sweets.",
+   "source": "https://www.chengde.gov.cn/",
+   "bestSeason": "May–June or September–October",
+   "vibe": [
+    "Imperial gardens",
+    "Tibetan-style temples",
+    "Quiet Great Wall"
+   ],
+   "insiderTips": [
+    "Buy a combined temple ticket only if you have a full day for it.",
+    "Winter hours are short and some halls close. Check the season first.",
+    "Jinshanling is halfway to Beijing, so visit it on the way with a car."
+   ],
+   "dishes": [
+    {
+     "name": "Donkey burger",
+     "chinese": "驴肉火烧",
+     "pinyin": "lǘròu huǒshāo",
+     "description": "Shredded braised donkey in a hot flaky bun.",
+     "spice": "None"
+    },
+    {
+     "name": "Buckwheat noodles",
+     "chinese": "荞面饸饹",
+     "pinyin": "qiáomiàn héle",
+     "description": "Pressed buckwheat noodles in meat gravy.",
+     "spice": "None"
+    },
+    {
+     "name": "Fresh flower cake",
+     "chinese": "鲜花玫瑰饼",
+     "pinyin": "xiānhuā méigui bǐng",
+     "description": "Flaky pastry filled with rose petals.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Shuangqiao",
+     "example": "JI Hotel Chengde Mountain Resort",
+     "detail": "Walk to the resort’s main gate.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Chengde%20Mountain%20Resort"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Shuangqiao",
+     "example": "Yunshan Hotel Chengde",
+     "detail": "A practical central hotel for one or two nights.",
+     "url": "https://www.booking.com/searchresults.html?ss=Yunshan%20Hotel%20Chengde"
+    },
+    {
+     "tier": "Premium",
+     "area": "Mountain Resort",
+     "example": "Qiwanglou Hotel Chengde",
+     "detail": "Courtyard rooms beside the imperial park.",
+     "url": "https://www.booking.com/searchresults.html?ss=Qiwanglou%20Hotel%20Chengde"
+    }
+   ]
+  },
+  "datong": {
+   "id": "datong",
+   "name": "Datong",
+   "chinese": "大同",
+   "subtitle": "Yungang Buddhas and a cliffside temple",
+   "stay": "2–3 days",
+   "summary": "Give Yungang a full morning. Hire a car another day for the Hanging Temple and the wooden pagoda.",
+   "airport": "Datong South is the high-speed station, about two hours from Beijing. The airport (DAT) is small.",
+   "transport": "Buses reach Yungang from the city. The Hanging Temple is 65 km out, so share or hire a car.",
+   "food": "Try knife-cut noodles, shaomai and buckwheat jelly.",
+   "source": "https://www.dt.gov.cn/",
+   "bestSeason": "May–June or September–October",
+   "vibe": [
+    "Buddhist caves",
+    "Cliff temple",
+    "Knife-cut noodles"
+   ],
+   "insiderTips": [
+    "Climbing the Hanging Temple needs its own ticket. Numbers are capped and booking opens seven days ahead.",
+    "Yungang opens booking up to 15 days ahead and may not sell on the day.",
+    "Winter mornings are well below freezing. Cave visits are cold."
+   ],
+   "dishes": [
+    {
+     "name": "Knife-cut noodles",
+     "chinese": "刀削面",
+     "pinyin": "dāoxiāo miàn",
+     "description": "Thick noodles shaved into the pot, topped with pork sauce.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Datong shaomai",
+     "chinese": "百花烧麦",
+     "pinyin": "bǎihuā shāomài",
+     "description": "Flower-shaped steamed dumplings with lamb or pork.",
+     "spice": "None"
+    },
+    {
+     "name": "Hunyuan jelly",
+     "chinese": "浑源凉粉",
+     "pinyin": "húnyuán liángfěn",
+     "description": "Potato-starch jelly with chilli oil and beans.",
+     "spice": "Mild"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Old city",
+     "example": "JI Hotel Datong Ancient City",
+     "detail": "Walk to the drum tower and noodles.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Datong%20Ancient%20City"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Old city",
+     "example": "Garden Hotel Datong",
+     "detail": "A small hotel that is used to foreign guests.",
+     "url": "https://www.booking.com/searchresults.html?ss=Garden%20Hotel%20Datong"
+    },
+    {
+     "tier": "Premium",
+     "area": "City centre",
+     "example": "Yungang Meigao Hotel",
+     "detail": "More space and a hotel desk that can book cars.",
+     "url": "https://www.booking.com/searchresults.html?ss=Yungang%20Meigao%20Hotel"
+    }
+   ]
+  },
+  "pingyao": {
+   "id": "pingyao",
+   "name": "Pingyao",
+   "chinese": "平遥",
+   "subtitle": "A walled Ming and Qing town",
+   "stay": "2 days",
+   "summary": "Sleep in a courtyard inn inside the walls and see the lanes before and after the day crowds.",
+   "airport": "Pingyao Gucheng is the high-speed station, about 10 km from the walls. Taiyuan (TYN) is the nearest big airport.",
+   "transport": "Cars cannot enter most of the walled town. Electric carts take luggage to guesthouses.",
+   "food": "Try Pingyao beef, oat noodles and aged vinegar.",
+   "source": "https://www.pingyao.gov.cn/",
+   "bestSeason": "April–June or September–October",
+   "vibe": [
+    "Walled town",
+    "Courtyard inns",
+    "Old banks"
+   ],
+   "insiderTips": [
+    "One combined ticket covers the walls, old bank and museums for several days.",
+    "Ask your inn for a pick-up at the nearest gate.",
+    "Pingyao is outside the 240-hour transit area. You need visa-free entry or a visa."
+   ],
+   "dishes": [
+    {
+     "name": "Pingyao beef",
+     "chinese": "平遥牛肉",
+     "pinyin": "píngyáo niúròu",
+     "description": "Cold sliced salt-cured beef.",
+     "spice": "None"
+    },
+    {
+     "name": "Oat noodle rolls",
+     "chinese": "莜面栲栳栳",
+     "pinyin": "yóumiàn kǎolǎolǎo",
+     "description": "Steamed oat tubes dipped in tomato or lamb sauce.",
+     "spice": "None"
+    },
+    {
+     "name": "Wantuo",
+     "chinese": "碗托",
+     "pinyin": "wǎntuō",
+     "description": "Steamed buckwheat slabs, fried or cold with vinegar.",
+     "spice": "Mild"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Old town",
+     "example": "Harmony Guesthouse Pingyao",
+     "detail": "A courtyard stay on a budget.",
+     "url": "https://www.booking.com/searchresults.html?ss=Harmony%20Guesthouse%20Pingyao"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Old town",
+     "example": "Pingyao Yide Hotel",
+     "detail": "Traditional rooms in a quiet lane.",
+     "url": "https://www.booking.com/searchresults.html?ss=Pingyao%20Yide%20Hotel"
+    },
+    {
+     "tier": "Premium",
+     "area": "Old town",
+     "example": "Jing’s Residence",
+     "detail": "Designer courtyard rooms near the main street.",
+     "url": "https://www.booking.com/searchresults.html?ss=Jing%E2%80%99s%20Residence"
+    }
+   ]
+  },
+  "hohhot": {
+   "id": "hohhot",
+   "name": "Hohhot",
+   "chinese": "呼和浩特",
+   "subtitle": "Grasslands and Mongolian food",
+   "stay": "3–4 days",
+   "summary": "See the old monastery and museum in town, then drive to the grassland for a day or a night in a yurt.",
+   "airport": "Check your ticket for the airport name. Hohhot has been moving flights to its new Shengle airport.",
+   "transport": "Two metro lines cover the centre. Book a car and driver for the grassland.",
+   "food": "Try hand-held lamb, milk tea and shaomai.",
+   "source": "http://www.huhhot.gov.cn/",
+   "bestSeason": "July–August for green grassland",
+   "vibe": [
+    "Grassland",
+    "Mongolian food",
+    "Monasteries"
+   ],
+   "insiderTips": [
+    "The grass is green only from about late June to early September.",
+    "Nights are cold even in July. Pack a jacket.",
+    "Agree riding prices and time before mounting a horse, and wear a helmet."
+   ],
+   "dishes": [
+    {
+     "name": "Hand-held lamb",
+     "chinese": "手把肉",
+     "pinyin": "shǒubǎròu",
+     "description": "Boiled lamb on the bone, eaten by hand with leek-flower sauce.",
+     "spice": "None"
+    },
+    {
+     "name": "Hohhot shaomai",
+     "chinese": "烧麦",
+     "pinyin": "shāomài",
+     "description": "Thin-skinned lamb and onion dumplings for breakfast.",
+     "spice": "None"
+    },
+    {
+     "name": "Salty milk tea",
+     "chinese": "蒙古奶茶",
+     "pinyin": "měnggǔ nǎichá",
+     "description": "Brick tea with milk, fried millet and butter.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Yuquan",
+     "example": "JI Hotel Hohhot",
+     "detail": "Close to the old monastery lanes.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Hohhot"
+    },
+    {
+     "tier": "Comfort",
+     "area": "City centre",
+     "example": "Holiday Inn Hohhot",
+     "detail": "A steady base for early pick-ups.",
+     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Hohhot"
+    },
+    {
+     "tier": "Premium",
+     "area": "City centre",
+     "example": "Shangri-La Hohhot",
+     "detail": "Comfort after a long grassland day.",
+     "url": "https://www.booking.com/searchresults.html?ss=Shangri-La%20Hohhot"
+    }
+   ]
+  },
+  "luoyang": {
+   "id": "luoyang",
+   "name": "Luoyang",
+   "chinese": "洛阳",
+   "subtitle": "Buddhist grottoes and Tang streets",
+   "stay": "2–3 days",
+   "summary": "See the Longmen Grottoes in the morning, the old town at night, and keep a day for Shaolin.",
+   "airport": "Most visitors arrive at Luoyang Longmen station, a short taxi or metro ride from the grottoes.",
+   "transport": "Metro Lines 1 and 2 cover the centre and Longmen station. Buses and taxis reach the grottoes.",
+   "food": "Try the Luoyang water banquet, beef soup and peppery soup at breakfast.",
+   "source": "https://www.ly.gov.cn/",
+   "bestSeason": "April–May or September–October",
+   "vibe": [
+    "Grottoes",
+    "Tang dynasty",
+    "Kung fu"
+   ],
+   "insiderTips": [
+    "Peonies bloom around mid-April. Hotels sell out, so book early.",
+    "Longmen has two banks. Cross the bridge for the best view of the big Buddha.",
+    "Many people rent Hanfu for the old town. It is fine for visitors to join in."
+   ],
+   "dishes": [
+    {
+     "name": "Luoyang water banquet",
+     "chinese": "洛阳水席",
+     "pinyin": "luòyáng shuǐxí",
+     "description": "A series of light, peppery soup dishes served one after another.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Beef soup",
+     "chinese": "牛肉汤",
+     "pinyin": "niúròu tāng",
+     "description": "Clear morning soup with flatbread strips.",
+     "spice": "None"
+    },
+    {
+     "name": "Peppery soup",
+     "chinese": "胡辣汤",
+     "pinyin": "húlà tāng",
+     "description": "Thick breakfast soup with pepper, gluten and beef.",
+     "spice": "Spicy"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Old Town",
+     "example": "JI Hotel Luoyang Old Town",
+     "detail": "Walk to Lijing Gate and night food.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Luoyang%20Old%20Town"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Jianxi",
+     "example": "Luoyang Peony Hotel",
+     "detail": "A steady central choice.",
+     "url": "https://www.booking.com/searchresults.html?ss=Luoyang%20Peony%20Hotel"
+    },
+    {
+     "tier": "Premium",
+     "area": "Luolong",
+     "example": "Christian’s Hotel Luoyang",
+     "detail": "Larger rooms and help with car hire.",
+     "url": "https://www.booking.com/searchresults.html?ss=Christian%E2%80%99s%20Hotel%20Luoyang"
+    }
+   ]
+  },
+  "wuhan": {
+   "id": "wuhan",
+   "name": "Wuhan",
+   "chinese": "武汉",
+   "subtitle": "River crossings and noodle breakfasts",
+   "stay": "2–3 days",
+   "summary": "Eat breakfast like a local, see the bronze bells, then cross the Yangtze by ferry at dusk.",
+   "airport": "Tianhe Airport (WUH) is on Metro Line 2. Wuhan, Hankou and Wuchang are three different rail stations.",
+   "transport": "The metro is quick. The Yangtze ferry costs a few yuan and gives the best river view.",
+   "food": "Try hot dry noodles, three-fresh bean skin and lotus root soup.",
+   "source": "https://www.wuhan.gov.cn/",
+   "bestSeason": "March–April or October–November",
+   "vibe": [
+    "Yangtze River",
+    "Breakfast culture",
+    "Cherry blossoms"
+   ],
+   "insiderTips": [
+    "Breakfast stalls close by about 10:00. Go early and share.",
+    "Cherry blossoms peak in mid to late March, and campus visits need a reservation.",
+    "Check the station name on every ticket. Changing between them takes an hour."
+   ],
+   "dishes": [
+    {
+     "name": "Hot dry noodles",
+     "chinese": "热干面",
+     "pinyin": "règān miàn",
+     "description": "Springy noodles tossed in sesame paste.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Three-fresh bean skin",
+     "chinese": "三鲜豆皮",
+     "pinyin": "sānxiān dòupí",
+     "description": "Crisp pancake layered with sticky rice, pork and mushrooms.",
+     "spice": "None"
+    },
+    {
+     "name": "Lotus root and rib soup",
+     "chinese": "莲藕排骨汤",
+     "pinyin": "lián’ǒu páigǔ tāng",
+     "description": "Slow soup with soft lotus root.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Jianghan Road",
+     "example": "JI Hotel Wuhan Jianghan Road",
+     "detail": "Walk to the ferry and night snacks.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Wuhan%20Jianghan%20Road"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Hankou",
+     "example": "Novotel Wuhan Xinhua",
+     "detail": "Metro access on the Hankou side.",
+     "url": "https://www.booking.com/searchresults.html?ss=Novotel%20Wuhan%20Xinhua"
+    },
+    {
+     "tier": "Premium",
+     "area": "Wuchang",
+     "example": "The Westin Wuhan Wuchang",
+     "detail": "River views across the Yangtze.",
+     "url": "https://www.booking.com/searchresults.html?ss=The%20Westin%20Wuhan%20Wuchang"
+    }
+   ]
+  },
+  "huangshan": {
+   "id": "huangshan",
+   "name": "Huangshan",
+   "chinese": "黄山",
+   "subtitle": "Granite peaks and white-walled villages",
+   "stay": "3–4 days",
+   "summary": "Sleep in Tunxi for the villages, then spend one full day, or a night on the summit, for Yellow Mountain.",
+   "airport": "Huangshan Tunxi Airport (TXN) is small. Most visitors arrive at Huangshan North, about 40 minutes by bus from Tunxi and an hour from the mountain gateway at Tangkou.",
+   "transport": "Buses link Huangshan North with Tangkou and Tunxi. Check the last bus before a late train.",
+   "food": "Try fermented mandarin fish, stone-pot dishes and crisp sesame cakes.",
+   "source": "https://www.huangshan.gov.cn/",
+   "bestSeason": "April–May or September–November",
+   "vibe": [
+    "Granite peaks",
+    "Huizhou villages",
+    "Tea hills"
+   ],
+   "insiderTips": [
+    "Reserve the mountain entry with a date, time and gate. Gate sales are not guaranteed.",
+    "Carry only a small bag to the summit and leave the suitcase in Tunxi or Tangkou.",
+    "Take one cable car up and walk along the top. The full stairs are very tiring."
+   ],
+   "dishes": [
+    {
+     "name": "Fermented mandarin fish",
+     "chinese": "臭鳜鱼",
+     "pinyin": "chòu guìyú",
+     "description": "Lightly fermented river fish braised with chilli and garlic. Stronger smell than taste.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Hairy tofu",
+     "chinese": "毛豆腐",
+     "pinyin": "máo dòufu",
+     "description": "Mould-ripened tofu, pan-fried until crisp.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Huizhou stewed pork and bamboo",
+     "chinese": "腌笃鲜",
+     "pinyin": "yāndǔxiān",
+     "description": "Slow soup of cured pork, fresh pork and bamboo shoots.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Tunxi Old Street",
+     "example": "JI Hotel Huangshan Tunxi Old Street",
+     "detail": "Walk to food and village buses.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Huangshan%20Tunxi%20Old%20Street"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Tunxi",
+     "example": "Crowne Plaza Huangshan Yucheng",
+     "detail": "A calm riverside base with car transfers.",
+     "url": "https://www.booking.com/searchresults.html?ss=Crowne%20Plaza%20Huangshan%20Yucheng"
+    },
+    {
+     "tier": "Premium",
+     "area": "Hongcun",
+     "example": "Banyan Tree Huangshan",
+     "detail": "Quiet villas near Hongcun. Arrange every transfer ahead.",
+     "url": "https://www.booking.com/searchresults.html?ss=Banyan%20Tree%20Huangshan"
+    }
+   ]
+  },
+  "jingdezhen": {
+   "id": "jingdezhen",
+   "name": "Jingdezhen",
+   "chinese": "景德镇",
+   "subtitle": "A thousand years of porcelain",
+   "stay": "2–3 days",
+   "summary": "Watch craftspeople, make a piece yourself, and browse the young makers’ weekend market.",
+   "airport": "Jingdezhen Luojia Airport (JDZ) is near the city. High-speed trains stop at Jingdezhen North.",
+   "transport": "Taxis are short and cheap. Hire a car for Wuyuan’s villages.",
+   "food": "Try cold rice noodles, clay-baked chicken and dumpling cakes.",
+   "source": "https://www.jdz.gov.cn/",
+   "bestSeason": "March–May or September–November",
+   "vibe": [
+    "Porcelain",
+    "Workshops",
+    "Village lanes"
+   ],
+   "insiderTips": [
+    "Ask the workshop to fire and post your piece. It takes two to four weeks.",
+    "The Letian creative market is usually on Saturday morning. Check the date.",
+    "Wrap porcelain in your cabin bag, and keep receipts for customs."
+   ],
+   "dishes": [
+    {
+     "name": "Jingdezhen cold noodles",
+     "chinese": "景德镇冷粉",
+     "pinyin": "jǐngdézhèn lěngfěn",
+     "description": "Thick rice noodles with chilli, garlic and pickles.",
+     "spice": "Spicy"
+    },
+    {
+     "name": "Clay-baked chicken",
+     "chinese": "瓷泥煨鸡",
+     "pinyin": "cíní wēijī",
+     "description": "Whole chicken baked in porcelain clay.",
+     "spice": "None"
+    },
+    {
+     "name": "Dumpling cakes",
+     "chinese": "饺子粑",
+     "pinyin": "jiǎozi bā",
+     "description": "Steamed rice dumplings with leek or radish.",
+     "spice": "Mild"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Taoxichuan",
+     "example": "JI Hotel Jingdezhen Taoxichuan",
+     "detail": "Walk to studios and cafés.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Jingdezhen%20Taoxichuan"
+    },
+    {
+     "tier": "Comfort",
+     "area": "City centre",
+     "example": "Jingdezhen Kaimenzi Grand Hotel",
+     "detail": "Central and convenient for taxis.",
+     "url": "https://www.booking.com/searchresults.html?ss=Jingdezhen%20Kaimenzi%20Grand%20Hotel"
+    },
+    {
+     "tier": "Premium",
+     "area": "Taoxichuan",
+     "example": "Taoxichuan Hotel, The Unbound Collection by Hyatt",
+     "detail": "Design rooms inside the ceramic district.",
+     "url": "https://www.booking.com/searchresults.html?ss=Taoxichuan%20Hotel%2C%20The%20Unbound%20Collection%20by%20Hyatt"
+    }
+   ]
+  },
+  "changsha": {
+   "id": "changsha",
+   "name": "Changsha",
+   "chinese": "长沙",
+   "subtitle": "Late nights and fiery Hunan food",
+   "stay": "2–3 days",
+   "summary": "See the 2,000-year-old silk robes, climb Yuelu Hill and eat until midnight.",
+   "airport": "Huanghua Airport (CSX) has metro and maglev links. Changsha South is the high-speed station.",
+   "transport": "Metro Line 2 links Changsha South with Wuyi Square and Yuelu.",
+   "food": "Try stinky tofu, chopped-chilli fish head and spicy crayfish.",
+   "source": "http://www.changsha.gov.cn/",
+   "bestSeason": "April–May or October–November",
+   "vibe": [
+    "Night food",
+    "Han dynasty treasures",
+    "Riverside hill"
+   ],
+   "insiderTips": [
+    "Reserve Hunan Museum several days ahead. Weekend slots go first.",
+    "Hunan food is hotter than Sichuan for many visitors. Ask for no chilli.",
+    "Queues for famous milk tea and restaurants can pass an hour. Take a number in the mini program first."
+   ],
+   "dishes": [
+    {
+     "name": "Changsha stinky tofu",
+     "chinese": "长沙臭豆腐",
+     "pinyin": "chángshā chòu dòufu",
+     "description": "Black fermented tofu fried and filled with chilli sauce.",
+     "spice": "Spicy"
+    },
+    {
+     "name": "Chopped-chilli fish head",
+     "chinese": "剁椒鱼头",
+     "pinyin": "duòjiāo yútóu",
+     "description": "Steamed fish head under salted chillies.",
+     "spice": "Spicy"
+    },
+    {
+     "name": "Sugar-oil rice cake",
+     "chinese": "糖油粑粑",
+     "pinyin": "tángyóu bābā",
+     "description": "Sticky rice cakes in caramel.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Wuyi Square",
+     "example": "JI Hotel Changsha Wuyi Square",
+     "detail": "Night food at the door.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Changsha%20Wuyi%20Square"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Furong",
+     "example": "Wyndham Grand Plaza Royale Furongguo Changsha",
+     "detail": "Central with metro access.",
+     "url": "https://www.booking.com/searchresults.html?ss=Wyndham%20Grand%20Plaza%20Royale%20Furongguo%20Changsha"
+    },
+    {
+     "tier": "Premium",
+     "area": "IFS",
+     "example": "Niccolo Changsha",
+     "detail": "High rooms over the river.",
+     "url": "https://www.booking.com/searchresults.html?ss=Niccolo%20Changsha"
+    }
+   ]
+  },
+  "guiyang": {
+   "id": "guiyang",
+   "name": "Guiyang",
+   "chinese": "贵阳",
+   "subtitle": "Waterfalls, hill villages and sour soup",
+   "stay": "3–4 days",
+   "summary": "Use Guiyang for food and easy trains, with separate days for Huangguoshu waterfall and a Miao village.",
+   "airport": "Longdongbao Airport (KWE) has a metro and railway link to the centre. Check which station your onward train uses.",
+   "transport": "High-speed trains reach Anshun West for Huangguoshu and Kaili South for Xijiang. Book the last ride back first.",
+   "food": "Try sour fish soup, siwawa vegetable wraps and changwang noodles.",
+   "source": "https://www.guiyang.gov.cn/",
+   "bestSeason": "April–June or September–October",
+   "vibe": [
+    "Waterfalls",
+    "Miao villages",
+    "Sour and spicy food"
+   ],
+   "insiderTips": [
+    "Bring a light raincoat for Huangguoshu. The path behind the falls is wet.",
+    "Guizhou food is hot and sour. Say “not spicy” before ordering.",
+    "Guiyang is cool in July and August, so rooms fill up. Book early."
+   ],
+   "dishes": [
+    {
+     "name": "Sour fish soup",
+     "chinese": "酸汤鱼",
+     "pinyin": "suāntāng yú",
+     "description": "River fish in a tangy fermented tomato and rice broth.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Siwawa wraps",
+     "chinese": "丝娃娃",
+     "pinyin": "sīwáwa",
+     "description": "Thin wrappers you fill with shredded vegetables and spicy dip.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Changwang noodles",
+     "chinese": "肠旺面",
+     "pinyin": "chángwàng miàn",
+     "description": "Egg noodles with pork intestine, blood curd and crisp pork.",
+     "spice": "Spicy"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Yunyan",
+     "example": "JI Hotel Guiyang Penshuichi",
+     "detail": "Close to food streets and the metro.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Guiyang%20Penshuichi"
+    },
+    {
+     "tier": "Comfort",
+     "area": "City centre",
+     "example": "Novotel Guiyang Downtown",
+     "detail": "Central, with an easy taxi to the station.",
+     "url": "https://www.booking.com/searchresults.html?ss=Novotel%20Guiyang%20Downtown"
+    },
+    {
+     "tier": "Premium",
+     "area": "City centre",
+     "example": "Sofitel Guiyang Hunter",
+     "detail": "A comfortable base for early day trips.",
+     "url": "https://www.booking.com/searchresults.html?ss=Sofitel%20Guiyang%20Hunter"
+    }
+   ]
+  },
+  "kunming": {
+   "id": "kunming",
+   "name": "Kunming",
+   "chinese": "昆明",
+   "subtitle": "Spring City and the Stone Forest",
+   "stay": "2–3 days",
+   "summary": "Enjoy mild weather, a flower market and lake walks, with one day at the Stone Forest.",
+   "airport": "Changshui Airport (KMG) is on Metro Line 6. High-speed trains leave from Kunming and Kunming South.",
+   "transport": "Trains to Dali take about two hours and to Lijiang about three to four.",
+   "food": "Try crossing-the-bridge noodles, wild mushrooms and steam-pot chicken.",
+   "source": "https://www.km.gov.cn/",
+   "bestSeason": "All year, best March–May and September–November",
+   "vibe": [
+    "Flowers",
+    "Mild weather",
+    "Karst rocks"
+   ],
+   "insiderTips": [
+    "Eat wild mushrooms only in a proper restaurant that cooks them fully.",
+    "Kunming is at 1,900 m. Take it slowly on arrival.",
+    "Avoid very cheap Yunnan tours. They rely on shopping stops."
+   ],
+   "dishes": [
+    {
+     "name": "Crossing-the-bridge noodles",
+     "chinese": "过桥米线",
+     "pinyin": "guòqiáo mǐxiàn",
+     "description": "Rice noodles and raw slices cooked in a bowl of very hot broth.",
+     "spice": "None"
+    },
+    {
+     "name": "Steam-pot chicken",
+     "chinese": "汽锅鸡",
+     "pinyin": "qìguō jī",
+     "description": "Chicken steamed in a clay pot with herbs.",
+     "spice": "None"
+    },
+    {
+     "name": "Wild mushroom hotpot",
+     "chinese": "野生菌火锅",
+     "pinyin": "yěshēngjūn huǒguō",
+     "description": "Seasonal mushrooms boiled fully before eating.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Green Lake",
+     "example": "JI Hotel Kunming Green Lake",
+     "detail": "Walk to the lake and noodle shops.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Kunming%20Green%20Lake"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Green Lake",
+     "example": "Grand Park Kunming",
+     "detail": "Beside Green Lake Park.",
+     "url": "https://www.booking.com/searchresults.html?ss=Grand%20Park%20Kunming"
+    },
+    {
+     "tier": "Premium",
+     "area": "City centre",
+     "example": "Sofitel Kunming",
+     "detail": "High rooms with metro access.",
+     "url": "https://www.booking.com/searchresults.html?ss=Sofitel%20Kunming"
+    }
+   ]
+  },
+  "dali": {
+   "id": "dali",
+   "name": "Dali",
+   "chinese": "大理",
+   "subtitle": "Erhai Lake and Bai villages",
+   "stay": "3–4 days",
+   "summary": "Slow down between the old town and the lake. Cycle the shore path and spend a morning in Xizhou.",
+   "airport": "Dali Airport (DLU) is small. Most people arrive at Dali railway station in Xiaguan, 40 minutes from the old town.",
+   "transport": "Use taxis or DiDi between the old town, Xizhou and the lake. Rent an e-bike for short rides.",
+   "food": "Try baked Xizhou flatbread, grilled milk fan and sour-spicy fish.",
+   "source": "https://www.dali.gov.cn/",
+   "bestSeason": "March–May or September–November",
+   "vibe": [
+    "Lake cycling",
+    "Bai culture",
+    "Slow days"
+   ],
+   "insiderTips": [
+    "Sun is strong at 2,000 m, even when it is cool. Use sunscreen.",
+    "Agree the photo and boat price before you pose or board.",
+    "Dali connects well with Lijiang by a two-hour train."
+   ],
+   "dishes": [
+    {
+     "name": "Xizhou flatbread",
+     "chinese": "喜洲粑粑",
+     "pinyin": "xǐzhōu bābā",
+     "description": "Charcoal-baked bread, sweet with rose or savoury with pork.",
+     "spice": "None"
+    },
+    {
+     "name": "Milk fan",
+     "chinese": "乳扇",
+     "pinyin": "rǔshàn",
+     "description": "Thin sheets of cheese grilled with rose jam.",
+     "spice": "None"
+    },
+    {
+     "name": "Dali sour-spicy fish",
+     "chinese": "酸辣鱼",
+     "pinyin": "suānlà yú",
+     "description": "Lake-style fish stew with papaya and chilli.",
+     "spice": "Spicy"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Old town",
+     "example": "Jade Emu International Guesthouse",
+     "detail": "A friendly base used to foreign guests.",
+     "url": "https://www.booking.com/searchresults.html?ss=Jade%20Emu%20International%20Guesthouse"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Xizhou",
+     "example": "The Linden Centre",
+     "detail": "A restored Bai courtyard with activities.",
+     "url": "https://www.booking.com/searchresults.html?ss=The%20Linden%20Centre"
+    },
+    {
+     "tier": "Premium",
+     "area": "Lakeside",
+     "example": "Hilton Dali Resort & Spa",
+     "detail": "Mountain and lake views with a shuttle.",
+     "url": "https://www.booking.com/searchresults.html?ss=Hilton%20Dali%20Resort%20%26%20Spa"
+    }
+   ]
+  },
+  "sanya": {
+   "id": "sanya",
+   "name": "Sanya",
+   "chinese": "三亚",
+   "subtitle": "Tropical beaches and warm winters",
+   "stay": "3–5 days",
+   "summary": "Pick one bay and settle in. Add a rainforest walk, an island day or a temple by the sea.",
+   "airport": "Phoenix Airport (SYX) is on the city side. Yalong Bay is about 40 minutes by car and Haitang Bay about an hour.",
+   "transport": "The island railway loops around Hainan. Use DiDi or hotel shuttles between the bays.",
+   "food": "Try Wenchang chicken, fresh seafood and coconut desserts.",
+   "source": "https://www.sanya.gov.cn/",
+   "bestSeason": "November–April",
+   "vibe": [
+    "Beaches",
+    "Rainforest",
+    "Seafood"
+   ],
+   "insiderTips": [
+    "Agree seafood prices by weight before cooking, or choose a restaurant with printed prices.",
+    "Swim only where flags and lifeguards allow. Currents can be strong.",
+    "Prices jump at Spring Festival. Book flights and rooms two months ahead."
+   ],
+   "dishes": [
+    {
+     "name": "Wenchang chicken",
+     "chinese": "文昌鸡",
+     "pinyin": "wénchāng jī",
+     "description": "Poached free-range chicken with ginger and lime dip.",
+     "spice": "None"
+    },
+    {
+     "name": "Coconut chicken hotpot",
+     "chinese": "椰子鸡",
+     "pinyin": "yēzi jī",
+     "description": "Chicken simmered at the table in fresh coconut water.",
+     "spice": "None"
+    },
+    {
+     "name": "Qingbuliang",
+     "chinese": "清补凉",
+     "pinyin": "qīngbǔliáng",
+     "description": "Iced coconut milk with beans, jelly and fruit.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Sanya Bay",
+     "example": "JI Hotel Sanya Bay",
+     "detail": "Close to the airport and local restaurants.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Sanya%20Bay"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Sanya Bay",
+     "example": "Holiday Inn Resort Sanya Bay",
+     "detail": "Beach access without a long transfer.",
+     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Resort%20Sanya%20Bay"
+    },
+    {
+     "tier": "Premium",
+     "area": "Yalong Bay",
+     "example": "The Ritz-Carlton Sanya, Yalong Bay",
+     "detail": "Clear water and a quiet beach.",
+     "url": "https://www.booking.com/searchresults.html?ss=The%20Ritz-Carlton%20Sanya%2C%20Yalong%20Bay"
+    }
+   ]
+  },
+  "shenyang": {
+   "id": "shenyang",
+   "name": "Shenyang",
+   "chinese": "沈阳",
+   "subtitle": "Qing palace and northeastern cooking",
+   "stay": "2–3 days",
+   "summary": "See the early Qing palace and Marshal Zhang’s mansion on foot, then warm up over dumplings.",
+   "airport": "Taoxian Airport (SHE) has a tram and shuttle buses. Shenyang and Shenyang North stations are both central.",
+   "transport": "Metro Line 1 stops near the palace at Zhongjie.",
+   "food": "Try Laobian dumplings, crisp pork in sweet-sour sauce and chicken frames.",
+   "source": "https://www.shenyang.gov.cn/",
+   "bestSeason": "May–June or September–October",
+   "vibe": [
+    "Qing palace",
+    "Dumplings",
+    "Bathhouses"
+   ],
+   "insiderTips": [
+    "The Imperial Palace closes on Mondays in winter. Check the notice.",
+    "A bathhouse with buffet and rest hall is a local evening out. Ask about tattoos and swimwear rules first.",
+    "Winter pavements are icy. Wear shoes with grip."
+   ],
+   "dishes": [
+    {
+     "name": "Laobian dumplings",
+     "chinese": "老边饺子",
+     "pinyin": "lǎobiān jiǎozi",
+     "description": "Thin-skinned dumplings with cooked filling.",
+     "spice": "None"
+    },
+    {
+     "name": "Sweet-sour crisp pork",
+     "chinese": "锅包肉",
+     "pinyin": "guōbāoròu",
+     "description": "Crisp pork slices in a sharp sweet-sour glaze.",
+     "spice": "None"
+    },
+    {
+     "name": "Grilled chicken frame",
+     "chinese": "烤鸡架",
+     "pinyin": "kǎo jījià",
+     "description": "Chicken carcass grilled with cumin and chilli.",
+     "spice": "Mild"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Zhongjie",
+     "example": "JI Hotel Shenyang Zhongjie",
+     "detail": "Walk to the palace and night market.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Shenyang%20Zhongjie"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Heping",
+     "example": "Crowne Plaza Shenyang Parkview",
+     "detail": "Good for metro and restaurants.",
+     "url": "https://www.booking.com/searchresults.html?ss=Crowne%20Plaza%20Shenyang%20Parkview"
+    },
+    {
+     "tier": "Premium",
+     "area": "Heping",
+     "example": "Conrad Shenyang",
+     "detail": "High rooms with city views.",
+     "url": "https://www.booking.com/searchresults.html?ss=Conrad%20Shenyang"
+    }
+   ]
+  },
+  "yanji": {
+   "id": "yanji",
+   "name": "Yanji",
+   "chinese": "延吉",
+   "subtitle": "Korean Chinese food and Changbai Mountain",
+   "stay": "3–4 days",
+   "summary": "Eat your way through the morning market, then give Changbai Mountain a full day or a night nearby.",
+   "airport": "Yanji Airport (YNJ) is close to the city. Yanji West is the high-speed rail station.",
+   "transport": "Trains link Yanji West with Changbaishan station. Buses and shared cars continue to the mountain.",
+   "food": "Try cold noodles, grilled beef and rice cakes.",
+   "source": "https://www.yanji.gov.cn/",
+   "bestSeason": "June–September, or December–February for snow",
+   "vibe": [
+    "Korean Chinese food",
+    "Crater lake",
+    "Snow"
+   ],
+   "insiderTips": [
+    "The lake at the top is often in cloud. Keep a spare day and check the live view before leaving.",
+    "The north and west slopes have separate gates far apart. Match your ticket and hotel.",
+    "Winter can drop below −25°C at the summit. Bring boots, gloves and a face cover."
+   ],
+   "dishes": [
+    {
+     "name": "Yanji cold noodles",
+     "chinese": "延吉冷面",
+     "pinyin": "yánjí lěngmiàn",
+     "description": "Buckwheat noodles in icy sweet-sour beef broth.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Grilled beef",
+     "chinese": "延边烤牛肉",
+     "pinyin": "yánbiān kǎo niúròu",
+     "description": "Sliced beef grilled at the table with leaves and dips.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Pounded rice cake",
+     "chinese": "打糕",
+     "pinyin": "dǎgāo",
+     "description": "Soft rice cake rolled in bean powder.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "City centre",
+     "example": "JI Hotel Yanji",
+     "detail": "Close to food streets.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Yanji"
+    },
+    {
+     "tier": "Comfort",
+     "area": "City centre",
+     "example": "Yanbian International Hotel",
+     "detail": "A central base with easy taxis.",
+     "url": "https://www.booking.com/searchresults.html?ss=Yanbian%20International%20Hotel"
+    },
+    {
+     "tier": "Premium",
+     "area": "Changbai Mountain",
+     "example": "Holiday Inn Resort Changbaishan",
+     "detail": "Consider one night near the mountain. Check which slope it serves.",
+     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Resort%20Changbaishan"
+    }
+   ]
+  },
+  "yinchuan": {
+   "id": "yinchuan",
+   "name": "Yinchuan",
+   "chinese": "银川",
+   "subtitle": "Desert tombs and vineyards",
+   "stay": "3–4 days",
+   "summary": "Combine the Western Xia tombs with rock carvings and a winery at the foot of the Helan Mountains.",
+   "airport": "Hedong Airport (INC) is east of the city, linked by train and bus.",
+   "transport": "Sights sit along the mountains west of town. A car for the day saves hours.",
+   "food": "Try hand-grabbed lamb, lamb offal soup and eight-treasure tea.",
+   "source": "https://www.yinchuan.gov.cn/",
+   "bestSeason": "May–June or September–October",
+   "vibe": [
+    "Desert",
+    "Wine",
+    "Western Xia"
+   ],
+   "insiderTips": [
+    "Book wineries a day ahead and do not drink and drive.",
+    "Sun is strong and air is dry. Carry water and a hat.",
+    "Shapotou desert is two hours away by rail and car. Give it a full day."
+   ],
+   "dishes": [
+    {
+     "name": "Hand-grabbed lamb",
+     "chinese": "手抓羊肉",
+     "pinyin": "shǒuzhuā yángròu",
+     "description": "Tender boiled Tan lamb with garlic and vinegar.",
+     "spice": "None"
+    },
+    {
+     "name": "Lamb offal soup",
+     "chinese": "羊杂碎",
+     "pinyin": "yáng zásuì",
+     "description": "Peppery breakfast soup with lamb offal.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Eight-treasure tea",
+     "chinese": "八宝茶",
+     "pinyin": "bābǎo chá",
+     "description": "Tea with rock sugar, dates, goji and walnuts.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Xingqing",
+     "example": "JI Hotel Yinchuan Drum Tower",
+     "detail": "Old-centre food within a walk.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Yinchuan%20Drum%20Tower"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Jinfeng",
+     "example": "Crowne Plaza Yinchuan Helan Mountain",
+     "detail": "Handy for the museum and station.",
+     "url": "https://www.booking.com/searchresults.html?ss=Crowne%20Plaza%20Yinchuan%20Helan%20Mountain"
+    },
+    {
+     "tier": "Premium",
+     "area": "Jinfeng",
+     "example": "Kempinski Hotel Yinchuan",
+     "detail": "Large rooms and help with cars.",
+     "url": "https://www.booking.com/searchresults.html?ss=Kempinski%20Hotel%20Yinchuan"
+    }
+   ]
+  },
+  "xining": {
+   "id": "xining",
+   "name": "Xining",
+   "chinese": "西宁",
+   "subtitle": "Gateway to Qinghai Lake",
+   "stay": "3–5 days",
+   "summary": "Rest one day at 2,260 metres, visit Kumbum Monastery, then drive to the lake.",
+   "airport": "Caojiabao Airport (XNN) is about 30 km east. The train station is central.",
+   "transport": "Hire a licensed driver for the lake. City buses and taxis cover Xining.",
+   "food": "Try hand-pulled noodles, thick yoghurt and roasted lamb.",
+   "source": "https://www.xining.gov.cn/",
+   "bestSeason": "June–September",
+   "vibe": [
+    "Blue lake",
+    "Tibetan Buddhism",
+    "High plateau"
+   ],
+   "insiderTips": [
+    "Climb gently. The lake is at 3,200 m, and passes near it reach 3,800 m.",
+    "Rapeseed fields by the lake bloom in July.",
+    "Some areas of Qinghai are closed to foreign visitors. Ask your driver to confirm the route."
+   ],
+   "dishes": [
+    {
+     "name": "Qinghai yoghurt",
+     "chinese": "青海老酸奶",
+     "pinyin": "qīnghǎi lǎo suānnǎi",
+     "description": "Thick set yoghurt with a layer of cream.",
+     "spice": "None"
+    },
+    {
+     "name": "Torn noodle soup",
+     "chinese": "羊肉面片",
+     "pinyin": "yángròu miànpiàn",
+     "description": "Hand-torn noodles in lamb broth.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Niang pi",
+     "chinese": "酿皮",
+     "pinyin": "niàngpí",
+     "description": "Cold wheat noodles with chilli and vinegar.",
+     "spice": "Mild"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "City centre",
+     "example": "JI Hotel Xining Mojia Street",
+     "detail": "Close to night food.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Xining%20Mojia%20Street"
+    },
+    {
+     "tier": "Comfort",
+     "area": "City centre",
+     "example": "Yinlong Hotel Xining",
+     "detail": "Central with practical services.",
+     "url": "https://www.booking.com/searchresults.html?ss=Yinlong%20Hotel%20Xining"
+    },
+    {
+     "tier": "Premium",
+     "area": "Chengxi",
+     "example": "Sofitel Xining",
+     "detail": "A comfortable night to adjust to altitude.",
+     "url": "https://www.booking.com/searchresults.html?ss=Sofitel%20Xining"
+    }
+   ]
+  },
+  "lhasa": {
+   "id": "lhasa",
+   "name": "Lhasa",
+   "chinese": "拉萨",
+   "subtitle": "Potala Palace and pilgrim streets",
+   "stay": "4–6 days",
+   "summary": "Every foreign visitor needs a permit and a tour with a licensed agency. Rest on day one, then see the palace and temples.",
+   "airport": "Gonggar Airport (LXA) is about an hour from Lhasa. You must show the permit to board the plane or train.",
+   "transport": "Your guide arranges cars outside the city. You can walk the Barkhor area on your own.",
+   "food": "Try yak momo, sweet milk tea and barley tsampa.",
+   "source": "https://potala-palace.org/",
+   "bestSeason": "May–June or September–October",
+   "vibe": [
+    "Tibetan Buddhism",
+    "High altitude",
+    "Pilgrim paths"
+   ],
+   "insiderTips": [
+    "Send passport and visa copies to the agency 20 to 30 days ahead. The permit is posted to you.",
+    "Tibet usually closes to foreign visitors for some weeks around February and March. Ask the agency before booking flights.",
+    "Lhasa is at 3,650 m. Skip alcohol and hot showers on the first night."
+   ],
+   "dishes": [
+    {
+     "name": "Yak momo",
+     "chinese": "牦牛肉藏包",
+     "pinyin": "máoniúròu zàngbāo",
+     "description": "Steamed dumplings with yak meat.",
+     "spice": "None"
+    },
+    {
+     "name": "Sweet milk tea",
+     "chinese": "甜茶",
+     "pinyin": "tiánchá",
+     "description": "Black tea with milk and sugar, served in busy teahouses.",
+     "spice": "None"
+    },
+    {
+     "name": "Tibetan noodles",
+     "chinese": "藏面",
+     "pinyin": "zàngmiàn",
+     "description": "Firm noodles in light yak broth.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Barkhor",
+     "example": "Banak Shol Hotel",
+     "detail": "Simple rooms by the old town.",
+     "url": "https://www.booking.com/searchresults.html?ss=Banak%20Shol%20Hotel"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Barkhor",
+     "example": "House of Shambhala",
+     "detail": "Tibetan-style rooms in a small lane.",
+     "url": "https://www.booking.com/searchresults.html?ss=House%20of%20Shambhala"
+    },
+    {
+     "tier": "Premium",
+     "area": "Chengguan",
+     "example": "Shangri-La Lhasa",
+     "detail": "Oxygen lounge and larger rooms.",
+     "url": "https://www.booking.com/searchresults.html?ss=Shangri-La%20Lhasa"
+    }
+   ]
+  },
+  "kashgar": {
+   "id": "kashgar",
+   "name": "Kashgar",
+   "chinese": "喀什",
+   "subtitle": "Silk Road lanes and the Pamirs",
+   "stay": "3–5 days",
+   "summary": "Wander the old city at a slow pace and take one long day towards the Pamir plateau.",
+   "airport": "Kashgar Laining Airport (KHG) is close to the city. Most visitors fly through Ürümqi, Xi’an or Chengdu.",
+   "transport": "Taxis are cheap. Hire a driver for the Karakoram road and carry your passport for checkpoints.",
+   "food": "Try polo rice, pigeon soup and pomegranate juice.",
+   "source": "http://www.kashi.gov.cn/",
+   "bestSeason": "May–June or September–October",
+   "vibe": [
+    "Old city lanes",
+    "Bazaars",
+    "Pamir peaks"
+   ],
+   "insiderTips": [
+    "Clocks show Beijing time but daily life runs about two hours later.",
+    "Tashkurgan and the border area may need an extra permit. Ask a licensed agency first.",
+    "Ask before photographing people, and avoid police and checkpoints."
+   ],
+   "dishes": [
+    {
+     "name": "Kashgar polo",
+     "chinese": "喀什抓饭",
+     "pinyin": "kāshí zhuāfàn",
+     "description": "Rice with lamb, carrots and raisins.",
+     "spice": "None"
+    },
+    {
+     "name": "Baked buns",
+     "chinese": "烤包子",
+     "pinyin": "kǎo bāozi",
+     "description": "Lamb and onion baked on the oven wall.",
+     "spice": "None"
+    },
+    {
+     "name": "Pigeon soup",
+     "chinese": "鸽子汤",
+     "pinyin": "gēzi tāng",
+     "description": "Clear soup with a whole pigeon and noodles.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Old city",
+     "example": "JI Hotel Kashgar Old City",
+     "detail": "Walk to Id Kah Square.",
+     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Kashgar%20Old%20City"
+    },
+    {
+     "tier": "Comfort",
+     "area": "City centre",
+     "example": "Kashgar Tianyuan International Hotel",
+     "detail": "Central and used to tour groups.",
+     "url": "https://www.booking.com/searchresults.html?ss=Kashgar%20Tianyuan%20International%20Hotel"
+    },
+    {
+     "tier": "Premium",
+     "area": "East Lake",
+     "example": "Radisson Blu Hotel Kashgar",
+     "detail": "Quiet rooms and larger bathrooms.",
+     "url": "https://www.booking.com/searchresults.html?ss=Radisson%20Blu%20Hotel%20Kashgar"
+    }
+   ]
+  },
+  "macao": {
+   "id": "macao",
+   "name": "Macao",
+   "chinese": "澳门",
+   "subtitle": "Portuguese squares and egg tarts",
+   "stay": "1–2 days",
+   "summary": "Walk the old Portuguese centre in the morning, then eat and stroll in Taipa and Coloane.",
+   "airport": "Macao Airport (MFM) is on Taipa. Ferries and the bridge bus come from Hong Kong, and Zhuhai station is beside the Gongbei crossing.",
+   "transport": "Buses and hotel shuttles cover the city. Carry patacas or Hong Kong dollars for small fares.",
+   "food": "Try pork chop buns, egg tarts and African chicken.",
+   "source": "https://www.macaotourism.gov.mo/en/",
+   "bestSeason": "October–December",
+   "vibe": [
+    "Portuguese heritage",
+    "Egg tarts",
+    "Resort lights"
+   ],
+   "insiderTips": [
+    "Macao has its own border check. Leaving the mainland uses up a single-entry visa.",
+    "Prices are in patacas. Hong Kong dollars are accepted almost everywhere.",
+    "Hotel rooms cost far less from Sunday to Thursday."
+   ],
+   "dishes": [
+    {
+     "name": "Portuguese egg tart",
+     "chinese": "葡式蛋挞",
+     "pinyin": "púshì dàntà",
+     "description": "Flaky tart with caramelised custard.",
+     "spice": "None"
+    },
+    {
+     "name": "Pork chop bun",
+     "chinese": "猪扒包",
+     "pinyin": "zhūpā bāo",
+     "description": "Fried pork chop in a crusty roll.",
+     "spice": "None"
+    },
+    {
+     "name": "African chicken",
+     "chinese": "非洲鸡",
+     "pinyin": "fēizhōu jī",
+     "description": "Grilled chicken in coconut, peanut and chilli sauce.",
+     "spice": "Mild"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "Senado",
+     "example": "Ole London Hotel",
+     "detail": "Walk to the old centre.",
+     "url": "https://www.booking.com/searchresults.html?ss=Ole%20London%20Hotel"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Peninsula",
+     "example": "Hotel Sintra",
+     "detail": "Central on the peninsula.",
+     "url": "https://www.booking.com/searchresults.html?ss=Hotel%20Sintra"
+    },
+    {
+     "tier": "Premium",
+     "area": "Peninsula",
+     "example": "Mandarin Oriental Macau",
+     "detail": "Calm waterfront rooms without a casino.",
+     "url": "https://www.booking.com/searchresults.html?ss=Mandarin%20Oriental%20Macau"
+    }
+   ]
+  },
+  "taipei": {
+   "id": "taipei",
+   "name": "Taipei",
+   "chinese": "台北",
+   "subtitle": "Night markets, temples and hills",
+   "stay": "3–4 days",
+   "summary": "See the National Palace Museum, eat at a night market and take a day out to the hill town of Jiufen.",
+   "airport": "Taoyuan Airport (TPE) has a metro line to Taipei Main Station. Songshan (TSA) is inside the city.",
+   "transport": "The metro is simple with an EasyCard. Mainland payment apps are not accepted everywhere, so carry NT dollars.",
+   "food": "Try beef noodle soup, braised pork rice and oyster omelette.",
+   "source": "https://www.travel.taipei/en",
+   "bestSeason": "March–April or October–November",
+   "vibe": [
+    "Night markets",
+    "Hot springs",
+    "Hill towns"
+   ],
+   "insiderTips": [
+    "Taiwan has separate entry rules. A mainland visa or visa exemption does not apply.",
+    "Fly from Shanghai, Beijing, Xiamen or Hong Kong. There is no train.",
+    "Call 110 for police and 119 for ambulance or fire in Taiwan."
+   ],
+   "dishes": [
+    {
+     "name": "Beef noodle soup",
+     "chinese": "牛肉面",
+     "pinyin": "niúròu miàn",
+     "description": "Slow-braised beef in a deep soy broth.",
+     "spice": "Mild"
+    },
+    {
+     "name": "Braised pork rice",
+     "chinese": "卤肉饭",
+     "pinyin": "lǔròu fàn",
+     "description": "Minced braised pork over rice.",
+     "spice": "None"
+    },
+    {
+     "name": "Oyster omelette",
+     "chinese": "蚵仔煎",
+     "pinyin": "hézǎi jiān",
+     "description": "Small oysters in a starchy omelette with sweet sauce.",
+     "spice": "None"
+    }
+   ],
+   "hotels": [
+    {
+     "tier": "Value",
+     "area": "North Gate",
+     "example": "citizenM Taipei North Gate",
+     "detail": "By the airport metro line.",
+     "url": "https://www.booking.com/searchresults.html?ss=citizenM%20Taipei%20North%20Gate"
+    },
+    {
+     "tier": "Comfort",
+     "area": "Main Station",
+     "example": "Caesar Park Taipei",
+     "detail": "Opposite the main station.",
+     "url": "https://www.booking.com/searchresults.html?ss=Caesar%20Park%20Taipei"
+    },
+    {
+     "tier": "Premium",
+     "area": "Xinyi",
+     "example": "Grand Hyatt Taipei",
+     "detail": "Next to Taipei 101.",
+     "url": "https://www.booking.com/searchresults.html?ss=Grand%20Hyatt%20Taipei"
+    }
+   ]
+  }
+ },
+ "places": {
+  "tianjin": [
+   {
+    "id": "tj-avenues",
+    "city": "tianjin",
+    "name": "Five Great Avenues",
+    "address": "天津市和平区 五大道民园广场",
+    "zone": "Heping",
+    "interest": "History",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Rent a bike or join a carriage from Minyuan Square.",
+    "reserve": false,
+    "url": "https://www.tj.gov.cn/"
+   },
+   {
+    "id": "tj-porcelain",
+    "city": "tianjin",
+    "name": "Porcelain House",
+    "address": "天津市和平区赤峰道72号 瓷房子",
+    "zone": "Heping",
+    "interest": "Modern city",
+    "minutes": 60,
+    "ticketCny": "About ¥50",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "The outside is the best part and costs nothing to see.",
+    "reserve": false,
+    "url": "https://www.tj.gov.cn/"
+   },
+   {
+    "id": "tj-river",
+    "city": "tianjin",
+    "name": "Hai River and Tianjin Eye",
+    "address": "天津市河北区李公祠大街 天津之眼摩天轮",
+    "zone": "Hai River",
+    "interest": "Modern city",
+    "minutes": 130,
+    "ticketCny": "Riverside free, wheel about ¥70",
+    "hours": "Wheel usually evening, closed on some Mondays",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Buy the wheel time slot ahead for sunset.",
+    "insiderTip": "Walk from Jinwan Square across Liberation Bridge.",
+    "reserve": false,
+    "url": "https://www.tj.gov.cn/"
+   },
+   {
+    "id": "tj-old-street",
+    "city": "tianjin",
+    "name": "Ancient Culture Street",
+    "address": "天津市南开区东北角 古文化街天后宫",
+    "zone": "Hai River",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Look for painted clay figures and kite shops.",
+    "reserve": false,
+    "url": "https://www.tj.gov.cn/"
+   },
+   {
+    "id": "tj-museum",
+    "city": "tianjin",
+    "name": "Tianjin Museum",
+    "address": "天津市河西区平江道62号 天津博物馆",
+    "zone": "Culture Centre",
+    "interest": "History",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Pair it with the futuristic Binhai Library only if you have another half-day.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.tj.gov.cn/"
+   },
+   {
+    "id": "tj-italian",
+    "city": "tianjin",
+    "name": "Italian Style Town",
+    "address": "天津市河北区自由道 意式风情区",
+    "zone": "Hai River",
+    "interest": "Food",
+    "minutes": 80,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Better for a drink and a walk than for dinner prices.",
+    "reserve": false,
+    "url": "https://www.tj.gov.cn/"
+   }
+  ],
+  "qingdao": [
+   {
+    "id": "qd-badaguan",
+    "city": "qingdao",
+    "name": "Badaguan villas and beach",
+    "address": "山东省青岛市市南区黄海路 八大关花石楼",
+    "zone": "Badaguan",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "Streets free, Huashi House about ¥8",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Each street is planted with a different tree. Finish on No. 2 beach.",
+    "reserve": false,
+    "url": "http://www.qingdao.gov.cn/"
+   },
+   {
+    "id": "qd-zhanqiao",
+    "city": "qingdao",
+    "name": "Zhanqiao Pier and old town",
+    "address": "山东省青岛市市南区太平路12号 栈桥",
+    "zone": "Old town",
+    "interest": "History",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Walk up to St Michael’s Cathedral and Signal Hill for the red roofs.",
+    "reserve": false,
+    "url": "http://www.qingdao.gov.cn/"
+   },
+   {
+    "id": "qd-beer",
+    "city": "qingdao",
+    "name": "Tsingtao Beer Museum",
+    "address": "山东省青岛市市北区登州路56-1号 青岛啤酒博物馆",
+    "zone": "Old town",
+    "interest": "Food",
+    "minutes": 120,
+    "ticketCny": "About ¥60 with tasting",
+    "hours": "Usually 08:30–17:00",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "The ticket includes a small raw beer at the end.",
+    "reserve": true,
+    "url": "http://www.qingdao.gov.cn/"
+   },
+   {
+    "id": "qd-laoshan",
+    "city": "qingdao",
+    "name": "Mount Laoshan coast",
+    "address": "山东省青岛市崂山区 崂山风景区大河东游客服务中心",
+    "zone": "Laoshan",
+    "interest": "Nature",
+    "minutes": 450,
+    "ticketCny": "About ¥120–180 with shuttle",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "A clear morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Take the Taiqing route for sea views and a Taoist temple.",
+    "reserve": true,
+    "url": "http://www.qingdao.gov.cn/"
+   },
+   {
+    "id": "qd-may-fourth",
+    "city": "qingdao",
+    "name": "May Fourth Square and Olympic Sailing Centre",
+    "address": "山东省青岛市市南区东海西路 五四广场",
+    "zone": "May Fourth Square",
+    "interest": "Modern city",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Evening light shows play on some dates. Check before going.",
+    "reserve": false,
+    "url": "http://www.qingdao.gov.cn/"
+   },
+   {
+    "id": "qd-museum",
+    "city": "qingdao",
+    "name": "Qingdao Museum",
+    "address": "山东省青岛市崂山区梅岭东路51号 青岛市博物馆",
+    "zone": "Laoshan city",
+    "interest": "History",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Two giant stone Buddhas greet you in the hall.",
+    "reserve": true,
+    "closure": 1,
+    "url": "http://www.qingdao.gov.cn/"
+   }
+  ],
+  "chengde": [
+   {
+    "id": "cd-resort",
+    "city": "chengde",
+    "name": "Chengde Mountain Resort",
+    "address": "河北省承德市双桥区丽正门路20号 避暑山庄丽正门",
+    "zone": "Mountain Resort",
+    "interest": "History",
+    "minutes": 300,
+    "ticketCny": "¥90–130 by season",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Follow the lakes first, then take the shuttle around the hills.",
+    "reserve": true,
+    "url": "https://whc.unesco.org/en/list/703"
+   },
+   {
+    "id": "cd-putuo",
+    "city": "chengde",
+    "name": "Putuo Zongcheng Temple",
+    "address": "河北省承德市双桥区狮子沟路1号 普陀宗乘之庙",
+    "zone": "Outer temples",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "¥50–80 by season",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Climb to the golden roof for a view back to the resort.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/703"
+   },
+   {
+    "id": "cd-puning",
+    "city": "chengde",
+    "name": "Puning Temple",
+    "address": "河北省承德市双桥区普宁寺路1号 普宁寺",
+    "zone": "Outer temples",
+    "interest": "History",
+    "minutes": 110,
+    "ticketCny": "¥50–80 by season",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "See the giant wooden Guanyin, over 20 metres tall.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/703"
+   },
+   {
+    "id": "cd-jinshanling",
+    "city": "chengde",
+    "name": "Jinshanling Great Wall",
+    "address": "河北省承德市滦平县巴克什营镇花楼沟村 金山岭长城游客中心",
+    "zone": "Jinshanling",
+    "interest": "History",
+    "minutes": 420,
+    "ticketCny": "About ¥65, cable car extra",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Walk east from the cable car for the best restored towers.",
+    "reserve": false,
+    "url": "https://www.chengde.gov.cn/"
+   },
+   {
+    "id": "cd-museum",
+    "city": "chengde",
+    "name": "Chengde Museum",
+    "address": "河北省承德市双桥区狮子园路6号 承德博物馆",
+    "zone": "Outer temples",
+    "interest": "History",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "The terrace has a wide view over the temples.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.chengde.gov.cn/"
+   },
+   {
+    "id": "cd-luohe",
+    "city": "chengde",
+    "name": "Wulie River promenade",
+    "address": "河北省承德市双桥区 武烈河滨河路",
+    "zone": "Mountain Resort",
+    "interest": "Nature",
+    "minutes": 60,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "An easy evening walk after the resort closes.",
+    "reserve": false,
+    "url": "https://www.chengde.gov.cn/"
+   }
+  ],
+  "datong": [
+   {
+    "id": "dt-yungang",
+    "city": "datong",
+    "name": "Yungang Grottoes",
+    "address": "山西省大同市云冈区云冈镇 云冈石窟游客中心",
+    "zone": "Yungang",
+    "interest": "History",
+    "minutes": 240,
+    "ticketCny": "¥120, ¥100 in winter",
+    "hours": "08:30–16:30 in winter, longer in summer",
+    "bestTime": "Early morning",
+    "bookingTip": "Book 1 to 15 days ahead in the official mini program, surname first as in your passport.",
+    "insiderTip": "See caves 5, 6 and 20 first. Some close in turn for protection.",
+    "reserve": true,
+    "url": "https://www.datong.tours/en/attractions/yungang-grottoes"
+   },
+   {
+    "id": "dt-hanging",
+    "city": "datong",
+    "name": "Hanging Temple",
+    "address": "山西省大同市浑源县 恒山风景名胜区悬空寺",
+    "zone": "Hunyuan",
+    "interest": "History",
+    "minutes": 300,
+    "ticketCny": "View ¥15, climb about ¥100 more",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Reserve the climbing ticket seven days ahead. The view from below needs no climb.",
+    "insiderTip": "Skip the climb if you dislike heights. The view from below is the famous one.",
+    "reserve": true,
+    "url": "https://www.datong.tours/en/attractions/yungang-grottoes"
+   },
+   {
+    "id": "dt-yingxian",
+    "city": "datong",
+    "name": "Yingxian Wooden Pagoda",
+    "address": "山西省朔州市应县 佛宫寺释迦塔",
+    "zone": "Yingxian",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "About ¥50",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Built in 1056 without nails. Upper floors are closed.",
+    "reserve": false,
+    "url": "https://www.dt.gov.cn/"
+   },
+   {
+    "id": "dt-huayan",
+    "city": "datong",
+    "name": "Huayan Temple",
+    "address": "山西省大同市平城区下寺坡街459号 华严寺",
+    "zone": "Old city",
+    "interest": "History",
+    "minutes": 110,
+    "ticketCny": "About ¥50",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "The Liao dynasty hall holds a smiling Bodhisattva with bare teeth.",
+    "reserve": false,
+    "url": "https://www.dt.gov.cn/"
+   },
+   {
+    "id": "dt-wall",
+    "city": "datong",
+    "name": "Datong city wall and old streets",
+    "address": "山西省大同市平城区 大同古城墙南门",
+    "zone": "Old city",
+    "interest": "Food",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Walk or cycle the wall at sunset, then eat by the Drum Tower.",
+    "reserve": false,
+    "url": "https://www.dt.gov.cn/"
+   },
+   {
+    "id": "dt-museum",
+    "city": "datong",
+    "name": "Datong Museum",
+    "address": "山西省大同市平城区太和路506号 大同市博物馆",
+    "zone": "Yudong",
+    "interest": "History",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Northern Wei tomb figures explain what you see at Yungang.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.dt.gov.cn/"
+   }
+  ],
+  "pingyao": [
+   {
+    "id": "py-wall",
+    "city": "pingyao",
+    "name": "Pingyao city wall",
+    "address": "山西省晋中市平遥县 平遥古城南门",
+    "zone": "Old town",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "¥125 combined ticket",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Walk one side between two gates rather than the full 6 km.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/812"
+   },
+   {
+    "id": "py-bank",
+    "city": "pingyao",
+    "name": "Rishengchang old bank",
+    "address": "山西省晋中市平遥县西大街38号 日升昌票号旧址",
+    "zone": "Old town",
+    "interest": "History",
+    "minutes": 70,
+    "ticketCny": "Included in the ¥125 ticket",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "China’s first draft bank, set behind a plain shopfront.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/812"
+   },
+   {
+    "id": "py-county",
+    "city": "pingyao",
+    "name": "Ancient county office",
+    "address": "山西省晋中市平遥县政府街60号 平遥县衙",
+    "zone": "Old town",
+    "interest": "History",
+    "minutes": 80,
+    "ticketCny": "Included in the ¥125 ticket",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Costumed court scenes run on many days.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/812"
+   },
+   {
+    "id": "py-street",
+    "city": "pingyao",
+    "name": "Ming-Qing Street at night",
+    "address": "山西省晋中市平遥县南大街 市楼",
+    "zone": "Old town",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Side lanes have better noodles than the main strip.",
+    "reserve": false,
+    "url": "https://www.pingyao.gov.cn/"
+   },
+   {
+    "id": "py-shuanglin",
+    "city": "pingyao",
+    "name": "Shuanglin Temple",
+    "address": "山西省晋中市平遥县中都乡桥头村 双林寺",
+    "zone": "Pingyao outskirts",
+    "interest": "History",
+    "minutes": 110,
+    "ticketCny": "About ¥35",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Two thousand painted clay figures in quiet halls.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/812"
+   },
+   {
+    "id": "py-qiao",
+    "city": "pingyao",
+    "name": "Qiao Family Compound",
+    "address": "山西省晋中市祁县东观镇乔家堡村 乔家大院",
+    "zone": "Qixian",
+    "interest": "History",
+    "minutes": 210,
+    "ticketCny": "About ¥115",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Used in the film Raise the Red Lantern.",
+    "reserve": false,
+    "url": "https://www.pingyao.gov.cn/"
+   }
+  ],
+  "hohhot": [
+   {
+    "id": "hh-grassland",
+    "city": "hohhot",
+    "name": "Xilamuren Grassland",
+    "address": "内蒙古自治区包头市达茂旗 希拉穆仁草原",
+    "zone": "Grassland",
+    "interest": "Nature",
+    "minutes": 540,
+    "ticketCny": "Entry often free, rides from ¥150",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Early morning",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Choose a family camp over a big show village for a calmer visit.",
+    "reserve": true,
+    "url": "http://www.huhhot.gov.cn/"
+   },
+   {
+    "id": "hh-dazhao",
+    "city": "hohhot",
+    "name": "Dazhao Temple",
+    "address": "内蒙古自治区呼和浩特市玉泉区大召前街 大召寺",
+    "zone": "Yuquan",
+    "interest": "History",
+    "minutes": 100,
+    "ticketCny": "About ¥35",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "A silver Buddha sits in the main hall. Walk clockwise.",
+    "reserve": false,
+    "url": "http://www.huhhot.gov.cn/"
+   },
+   {
+    "id": "hh-saishang",
+    "city": "hohhot",
+    "name": "Saishang Old Street",
+    "address": "内蒙古自治区呼和浩特市玉泉区大召前街 塞上老街",
+    "zone": "Yuquan",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Good for shaomai, yoghurt and dried beef.",
+    "reserve": false,
+    "url": "http://www.huhhot.gov.cn/"
+   },
+   {
+    "id": "hh-museum",
+    "city": "hohhot",
+    "name": "Inner Mongolia Museum",
+    "address": "内蒙古自治区呼和浩特市新城区新华东街27号 内蒙古博物院",
+    "zone": "Xincheng",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Dinosaurs upstairs, nomad gold downstairs. Confirm which building your slot is for.",
+    "reserve": true,
+    "closure": 1,
+    "url": "http://www.huhhot.gov.cn/"
+   },
+   {
+    "id": "hh-zhaojun",
+    "city": "hohhot",
+    "name": "Zhaojun Tomb museum",
+    "address": "内蒙古自治区呼和浩特市玉泉区桃花乡 昭君博物院",
+    "zone": "South Hohhot",
+    "interest": "History",
+    "minutes": 110,
+    "ticketCny": "About ¥65",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Tells the story of a Han bride on the steppe.",
+    "reserve": false,
+    "url": "http://www.huhhot.gov.cn/"
+   },
+   {
+    "id": "hh-horqin",
+    "city": "hohhot",
+    "name": "Hohhot Horse Racing Ground park",
+    "address": "内蒙古自治区呼和浩特市新城区呼伦贝尔北路 内蒙古赛马场",
+    "zone": "Xincheng",
+    "interest": "Modern city",
+    "minutes": 60,
+    "ticketCny": "Free",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Walk the outside of the yurt-roofed grandstand. Races are seasonal.",
+    "reserve": false,
+    "url": "http://www.huhhot.gov.cn/"
+   }
+  ],
+  "luoyang": [
+   {
+    "id": "ly-longmen",
+    "city": "luoyang",
+    "name": "Longmen Grottoes",
+    "address": "河南省洛阳市洛龙区龙门镇 龙门石窟西北服务区",
+    "zone": "Longmen",
+    "interest": "History",
+    "minutes": 240,
+    "ticketCny": "¥90",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "The giant Vairocana Buddha faces east and glows in morning light.",
+    "reserve": true,
+    "url": "https://whc.unesco.org/en/list/1003"
+   },
+   {
+    "id": "ly-shaolin",
+    "city": "luoyang",
+    "name": "Shaolin Temple and Mount Song",
+    "address": "河南省郑州市登封市嵩山少林风景区 少林寺游客中心",
+    "zone": "Dengfeng",
+    "interest": "History",
+    "minutes": 480,
+    "ticketCny": "About ¥80",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Check the kung fu show times as soon as you arrive, then plan the temple around them.",
+    "reserve": true,
+    "url": "https://whc.unesco.org/en/list/1305"
+   },
+   {
+    "id": "ly-old-town",
+    "city": "luoyang",
+    "name": "Luoyang old town and Lijing Gate",
+    "address": "河南省洛阳市老城区西大街 丽景门老街",
+    "zone": "Old Town",
+    "interest": "Food",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Eat on the lanes away from the main gate for calmer tables.",
+    "reserve": false,
+    "url": "https://www.ly.gov.cn/"
+   },
+   {
+    "id": "ly-museum",
+    "city": "luoyang",
+    "name": "Luoyang Museum",
+    "address": "河南省洛阳市洛龙区聂泰路 洛阳博物馆",
+    "zone": "Luolong",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Look for the Tang tri-colour horses and the jade figures.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.ly.gov.cn/"
+   },
+   {
+    "id": "ly-yingtian",
+    "city": "luoyang",
+    "name": "Yingtian Gate",
+    "address": "河南省洛阳市西工区定鼎南路 应天门遗址博物馆",
+    "zone": "Old Town",
+    "interest": "History",
+    "minutes": 80,
+    "ticketCny": "About ¥30",
+    "hours": "Usually 09:00–22:00",
+    "bestTime": "Evening",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "The rebuilt palace gate looks best lit up after dark.",
+    "reserve": false,
+    "url": "https://www.ly.gov.cn/"
+   },
+   {
+    "id": "ly-white-horse",
+    "city": "luoyang",
+    "name": "White Horse Temple",
+    "address": "河南省洛阳市洛龙区白马寺镇 白马寺",
+    "zone": "East Luoyang",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "About ¥35",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "China’s first official Buddhist temple also has Indian, Thai and Burmese halls.",
+    "reserve": false,
+    "url": "https://www.ly.gov.cn/"
+   }
+  ],
+  "wuhan": [
+   {
+    "id": "wh-crane",
+    "city": "wuhan",
+    "name": "Yellow Crane Tower",
+    "address": "湖北省武汉市武昌区蛇山西山坡特1号 黄鹤楼公园南门",
+    "zone": "Wuchang riverside",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "¥70",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "The tower is a modern rebuild with lifts and a wide river view.",
+    "reserve": true,
+    "url": "https://www.wuhan.gov.cn/"
+   },
+   {
+    "id": "wh-hubu",
+    "city": "wuhan",
+    "name": "Hubu Lane breakfast street",
+    "address": "湖北省武汉市武昌区自由路 户部巷",
+    "zone": "Wuchang riverside",
+    "interest": "Food",
+    "minutes": 70,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Busy but handy. Locals prefer nearby Liangdao Street.",
+    "reserve": false,
+    "url": "https://www.wuhan.gov.cn/"
+   },
+   {
+    "id": "wh-ferry",
+    "city": "wuhan",
+    "name": "Yangtze ferry",
+    "address": "湖北省武汉市武昌区临江大道 中华路码头",
+    "zone": "Wuchang riverside",
+    "interest": "Modern city",
+    "minutes": 60,
+    "ticketCny": "¥1.5–5",
+    "hours": "Daytime to evening, check the last boat",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Ride from Zhonghua Road to Wuhan Pass at dusk as the skyline lights up.",
+    "reserve": false,
+    "url": "https://www.wuhan.gov.cn/"
+   },
+   {
+    "id": "wh-museum",
+    "city": "wuhan",
+    "name": "Hubei Provincial Museum",
+    "address": "湖北省武汉市武昌区东湖路160号 湖北省博物馆",
+    "zone": "East Lake",
+    "interest": "History",
+    "minutes": 180,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Early morning",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "See the ancient bronze bells and ask for the performance time.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.wuhan.gov.cn/"
+   },
+   {
+    "id": "wh-east-lake",
+    "city": "wuhan",
+    "name": "East Lake greenway",
+    "address": "湖北省武汉市武昌区沿湖大道 东湖听涛景区",
+    "zone": "East Lake",
+    "interest": "Nature",
+    "minutes": 150,
+    "ticketCny": "Free",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Rent a bike for the lake road, which has few cars.",
+    "reserve": false,
+    "url": "https://www.wuhan.gov.cn/"
+   },
+   {
+    "id": "wh-tanhualin",
+    "city": "wuhan",
+    "name": "Tanhualin and Hankou lanes",
+    "address": "湖北省武汉市武昌区 昙华林历史文化街区",
+    "zone": "Tanhualin",
+    "interest": "History",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Small cafés and old mission buildings line the hill lanes.",
+    "reserve": false,
+    "url": "https://www.wuhan.gov.cn/"
+   }
+  ],
+  "huangshan": [
+   {
+    "id": "hs-mountain",
+    "city": "huangshan",
+    "name": "Yellow Mountain",
+    "address": "安徽省黄山市黄山区汤口镇 黄山风景区南大门换乘中心",
+    "zone": "Yellow Mountain",
+    "interest": "Nature",
+    "minutes": 480,
+    "ticketCny": "¥190, cable car ¥80–100 each way",
+    "hours": "07:00–17:10 in season, shorter in winter",
+    "bestTime": "Early morning",
+    "bookingTip": "Reserve a date, time and gate with your passport name at least one day ahead, three around holidays.",
+    "insiderTip": "Go up by the Yungu cable car and down from Yuping if both are running.",
+    "reserve": true,
+    "url": "https://huangshan-mountain.org/tickets/"
+   },
+   {
+    "id": "hs-hongcun",
+    "city": "huangshan",
+    "name": "Hongcun village",
+    "address": "安徽省黄山市黟县宏村镇 宏村景区南湖",
+    "zone": "Yi county",
+    "interest": "History",
+    "minutes": 180,
+    "ticketCny": "About ¥94",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Walk once around South Lake before the tour groups arrive.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/1002"
+   },
+   {
+    "id": "hs-xidi",
+    "city": "huangshan",
+    "name": "Xidi village",
+    "address": "安徽省黄山市黟县西递镇 西递景区",
+    "zone": "Yi county",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "About ¥94",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Quieter than Hongcun, with fine carved gateways.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/1002"
+   },
+   {
+    "id": "hs-huizhou",
+    "city": "huangshan",
+    "name": "Huizhou ancient city",
+    "address": "安徽省黄山市歙县徽城镇 徽州古城许国石坊",
+    "zone": "Shexian",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "Free streets, houses ticketed separately",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Look for the eight-legged Xu Guo stone arch in the middle of town.",
+    "reserve": false,
+    "url": "https://govt.chinadaily.com.cn/s/201812/19/WS65015e54498ed2d7b7e9aed8/ancient-huizhou-culture-tourist-zone.html"
+   },
+   {
+    "id": "hs-tunxi",
+    "city": "huangshan",
+    "name": "Tunxi Old Street",
+    "address": "安徽省黄山市屯溪区 屯溪老街",
+    "zone": "Tunxi",
+    "interest": "Food",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Try tea before buying, and compare prices on the side lanes.",
+    "reserve": false,
+    "url": "https://www.huangshan.gov.cn/"
+   },
+   {
+    "id": "hs-museum",
+    "city": "huangshan",
+    "name": "Huizhou Culture Museum",
+    "address": "安徽省黄山市屯溪区 安徽中国徽州文化博物馆",
+    "zone": "Tunxi",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "See it before the villages to understand the carvings and merchant houses.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://govt.chinadaily.com.cn/s/201811/29/WS5bff3f42498eefb3fe46d63c/china-huizhou-culture-museum.html"
+   }
+  ],
+  "jingdezhen": [
+   {
+    "id": "jd-taoxichuan",
+    "city": "jingdezhen",
+    "name": "Taoxichuan ceramic district",
+    "address": "江西省景德镇市珠山区新厂西路150号 陶溪川文创街区",
+    "zone": "Taoxichuan",
+    "interest": "Modern city",
+    "minutes": 150,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Weekend evenings bring a market run by young makers.",
+    "reserve": false,
+    "url": "https://www.jdz.gov.cn/"
+   },
+   {
+    "id": "jd-workshop",
+    "city": "jingdezhen",
+    "name": "Hands-on pottery class",
+    "address": "江西省景德镇市珠山区 雕塑瓷厂",
+    "zone": "Taoxichuan",
+    "interest": "Modern city",
+    "minutes": 120,
+    "ticketCny": "From ¥60, firing extra",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Message the studio a day ahead and ask for a simple class.",
+    "insiderTip": "Wear dark clothes and choose a cup or bowl for a first try.",
+    "reserve": false,
+    "url": "https://www.jdz.gov.cn/"
+   },
+   {
+    "id": "jd-kiln",
+    "city": "jingdezhen",
+    "name": "Imperial Kiln Museum",
+    "address": "江西省景德镇市珠山区中华北路187号 御窑博物馆",
+    "zone": "Old city",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Late morning",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "The brick vaults are as striking as the porcelain.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.jdz.gov.cn/"
+   },
+   {
+    "id": "jd-taoyangli",
+    "city": "jingdezhen",
+    "name": "Taoyangli old lanes",
+    "address": "江西省景德镇市珠山区中华北路 陶阳里历史文化街区",
+    "zone": "Old city",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Restored kiln-worker lanes beside the Imperial Kiln.",
+    "reserve": false,
+    "url": "https://www.jdz.gov.cn/"
+   },
+   {
+    "id": "jd-museum",
+    "city": "jingdezhen",
+    "name": "China Ceramics Museum",
+    "address": "江西省景德镇市昌江区紫晶北路1号 景德镇中国陶瓷博物馆",
+    "zone": "Changjiang",
+    "interest": "History",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Look for the small “speechless Bodhisattva” that became famous online.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.jdz.gov.cn/"
+   },
+   {
+    "id": "jd-wuyuan",
+    "city": "jingdezhen",
+    "name": "Wuyuan villages and Huangling",
+    "address": "江西省上饶市婺源县江湾镇 篁岭景区游客中心",
+    "zone": "Wuyuan",
+    "interest": "Nature",
+    "minutes": 480,
+    "ticketCny": "About ¥120–160 with cable car",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Rapeseed flowers peak in mid to late March. Autumn brings crops drying on roofs.",
+    "reserve": true,
+    "url": "https://www.jdz.gov.cn/"
+   }
+  ],
+  "changsha": [
+   {
+    "id": "cs-museum",
+    "city": "changsha",
+    "name": "Hunan Museum",
+    "address": "湖南省长沙市开福区东风路50号 湖南博物院",
+    "zone": "Kaifu",
+    "interest": "History",
+    "minutes": 180,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Early morning",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Lady Dai and her silk robe are in the Mawangdui hall.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.hnmuseum.com/"
+   },
+   {
+    "id": "cs-yuelu",
+    "city": "changsha",
+    "name": "Yuelu Hill and Academy",
+    "address": "湖南省长沙市岳麓区麓山路 岳麓书院",
+    "zone": "Yuelu",
+    "interest": "History",
+    "minutes": 200,
+    "ticketCny": "Hill free, academy ¥40",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "The academy is over 1,000 years old. Maples turn red in November.",
+    "reserve": false,
+    "url": "http://www.changsha.gov.cn/"
+   },
+   {
+    "id": "cs-orange",
+    "city": "changsha",
+    "name": "Orange Isle",
+    "address": "湖南省长沙市岳麓区 橘子洲景区",
+    "zone": "Yuelu",
+    "interest": "Nature",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Metro Line 2 stops on the island. Walk or take the small train to the southern tip.",
+    "reserve": false,
+    "url": "http://www.changsha.gov.cn/"
+   },
+   {
+    "id": "cs-pozi",
+    "city": "changsha",
+    "name": "Pozi Street and Huogongdian",
+    "address": "湖南省长沙市天心区坡子街 火宫殿",
+    "zone": "Wuyi Square",
+    "interest": "Food",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Order small plates of stinky tofu and rice cakes to share.",
+    "reserve": false,
+    "url": "http://www.changsha.gov.cn/"
+   },
+   {
+    "id": "cs-taiping",
+    "city": "changsha",
+    "name": "Taiping Old Street",
+    "address": "湖南省长沙市天心区 太平老街",
+    "zone": "Wuyi Square",
+    "interest": "History",
+    "minutes": 80,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Look up at the timber shopfronts between the snack stalls.",
+    "reserve": false,
+    "url": "http://www.changsha.gov.cn/"
+   },
+   {
+    "id": "cs-xiejiaping",
+    "city": "changsha",
+    "name": "Super Wenheyou food hall",
+    "address": "湖南省长沙市天心区湘江中路 海信广场 超级文和友",
+    "zone": "Wuyi Square",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "A whole 1980s street rebuilt inside a mall. Take a queue number early.",
+    "reserve": false,
+    "url": "http://www.changsha.gov.cn/"
+   }
+  ],
+  "guiyang": [
+   {
+    "id": "gy-huangguoshu",
+    "city": "guiyang",
+    "name": "Huangguoshu waterfall",
+    "address": "贵州省安顺市镇宁布依族苗族自治县 黄果树景区游客服务中心",
+    "zone": "Anshun",
+    "interest": "Nature",
+    "minutes": 480,
+    "ticketCny": "About ¥160, shuttle about ¥50",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "See Doupotang and Tianxingqiao first, and keep the big waterfall for the end.",
+    "reserve": true,
+    "url": "https://chinaexplorertour.com/2026/blog/huangguoshu-waterfall-2026-guide-for-international-travelers/"
+   },
+   {
+    "id": "gy-xijiang",
+    "city": "guiyang",
+    "name": "Xijiang Miao village",
+    "address": "贵州省黔东南苗族侗族自治州雷山县西江镇 西江千户苗寨",
+    "zone": "Kaili",
+    "interest": "History",
+    "minutes": 450,
+    "ticketCny": "About ¥90, shuttle extra",
+    "hours": "Open all day, shuttles stop in the evening",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "The lights at night are the highlight. Stay over if you can.",
+    "reserve": false,
+    "url": "https://www.guiyang.gov.cn/"
+   },
+   {
+    "id": "gy-jiaxiu",
+    "city": "guiyang",
+    "name": "Jiaxiu Pavilion",
+    "address": "贵州省贵阳市南明区翠微巷8号 甲秀楼",
+    "zone": "Old Guiyang",
+    "interest": "History",
+    "minutes": 60,
+    "ticketCny": "Free",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Cross the old bridge after dark, when the river pavilion lights up.",
+    "reserve": false,
+    "url": "https://www.guiyang.gov.cn/"
+   },
+   {
+    "id": "gy-qingyun",
+    "city": "guiyang",
+    "name": "Qingyun Market food street",
+    "address": "贵州省贵阳市南明区青云路 青云市集",
+    "zone": "Old Guiyang",
+    "interest": "Food",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Share small plates so you can try more stalls.",
+    "reserve": false,
+    "url": "https://www.guiyang.gov.cn/"
+   },
+   {
+    "id": "gy-museum",
+    "city": "guiyang",
+    "name": "Guizhou Provincial Museum",
+    "address": "贵州省贵阳市观山湖区林城东路107号 贵州省博物馆",
+    "zone": "Guanshanhu",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Look for Miao silver and batik before visiting a village.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.gzmuseum.com/"
+   },
+   {
+    "id": "gy-qianling",
+    "city": "guiyang",
+    "name": "Qianling Mountain Park",
+    "address": "贵州省贵阳市云岩区枣山路187号 黔灵山公园",
+    "zone": "Yunyan",
+    "interest": "Nature",
+    "minutes": 150,
+    "ticketCny": "¥5",
+    "hours": "06:30–22:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Keep food out of sight. The wild macaques grab bags.",
+    "reserve": false,
+    "url": "https://www.guiyang.gov.cn/"
+   }
+  ],
+  "kunming": [
+   {
+    "id": "km-stone-forest",
+    "city": "kunming",
+    "name": "Stone Forest",
+    "address": "云南省昆明市石林彝族自治县 石林风景区游客中心",
+    "zone": "Shilin county",
+    "interest": "Nature",
+    "minutes": 420,
+    "ticketCny": "About ¥130, cart extra",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Walk past the first viewpoints to the quieter Lesser Stone Forest.",
+    "reserve": true,
+    "url": "https://whc.unesco.org/en/list/1248"
+   },
+   {
+    "id": "km-green-lake",
+    "city": "kunming",
+    "name": "Green Lake Park and Yunnan University",
+    "address": "云南省昆明市五华区翠湖南路67号 翠湖公园",
+    "zone": "Green Lake",
+    "interest": "Nature",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Red-billed gulls visit from November to March.",
+    "reserve": false,
+    "url": "https://www.km.gov.cn/"
+   },
+   {
+    "id": "km-flower",
+    "city": "kunming",
+    "name": "Dounan Flower Market",
+    "address": "云南省昆明市呈贡区斗南街道 斗南花卉市场",
+    "zone": "Chenggong",
+    "interest": "Food",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Asia’s largest flower market gets lively after 20:00.",
+    "reserve": false,
+    "url": "https://www.km.gov.cn/"
+   },
+   {
+    "id": "km-western-hills",
+    "city": "kunming",
+    "name": "Western Hills and Dragon Gate",
+    "address": "云南省昆明市西山区 西山森林公园",
+    "zone": "Dianchi",
+    "interest": "Nature",
+    "minutes": 210,
+    "ticketCny": "¥30, cable car extra",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "A clear morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Ride up and walk down past the cliff grottoes above the lake.",
+    "reserve": false,
+    "url": "https://www.km.gov.cn/"
+   },
+   {
+    "id": "km-museum",
+    "city": "kunming",
+    "name": "Yunnan Provincial Museum",
+    "address": "云南省昆明市官渡区广福路6393号 云南省博物馆",
+    "zone": "Guandu",
+    "interest": "History",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Do not miss the bronze ox and tiger table.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.km.gov.cn/"
+   },
+   {
+    "id": "km-old-street",
+    "city": "kunming",
+    "name": "Kunming old streets",
+    "address": "云南省昆明市五华区光华街 昆明老街",
+    "zone": "Green Lake",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Finish with flower cakes still warm from the oven.",
+    "reserve": false,
+    "url": "https://www.km.gov.cn/"
+   }
+  ],
+  "dali": [
+   {
+    "id": "dl-erhai",
+    "city": "dali",
+    "name": "Erhai lakeside path at Longkan",
+    "address": "云南省大理白族自治州大理市 洱海生态廊道龙龛码头",
+    "zone": "Erhai west shore",
+    "interest": "Nature",
+    "minutes": 200,
+    "ticketCny": "Free",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Rent a bike by the path and ride north with the mountains on your left.",
+    "reserve": false,
+    "url": "https://www.dali.gov.cn/"
+   },
+   {
+    "id": "dl-xizhou",
+    "city": "dali",
+    "name": "Xizhou village",
+    "address": "云南省大理白族自治州大理市喜洲镇 喜洲古镇四方街",
+    "zone": "Xizhou",
+    "interest": "History",
+    "minutes": 160,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "See the Yan family house, then walk into the fields.",
+    "reserve": false,
+    "url": "https://www.dali.gov.cn/"
+   },
+   {
+    "id": "dl-town",
+    "city": "dali",
+    "name": "Dali ancient town",
+    "address": "云南省大理白族自治州大理市 大理古城南门",
+    "zone": "Old town",
+    "interest": "Food",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Leave Fuxing Road for the quieter side lanes.",
+    "reserve": false,
+    "url": "https://www.dali.gov.cn/"
+   },
+   {
+    "id": "dl-pagodas",
+    "city": "dali",
+    "name": "Three Pagodas of Chongsheng Temple",
+    "address": "云南省大理白族自治州大理市 崇圣寺三塔文化旅游区",
+    "zone": "Old town",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "About ¥75",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Find the pond behind the towers for their reflection.",
+    "reserve": false,
+    "url": "https://www.dali.gov.cn/"
+   },
+   {
+    "id": "dl-cangshan",
+    "city": "dali",
+    "name": "Cangshan mountain cable car",
+    "address": "云南省大理白族自治州大理市 苍山感通索道",
+    "zone": "Cangshan",
+    "interest": "Nature",
+    "minutes": 240,
+    "ticketCny": "About ¥120–320 by route",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "A clear morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Pick one cable car. The highest one passes 3,900 m, so go slowly.",
+    "reserve": false,
+    "url": "https://www.dali.gov.cn/"
+   },
+   {
+    "id": "dl-shuanglang",
+    "city": "dali",
+    "name": "Shuanglang fishing village",
+    "address": "云南省大理白族自治州大理市双廊镇 双廊古镇",
+    "zone": "Erhai east shore",
+    "interest": "Nature",
+    "minutes": 180,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Stay for sunset over the mountains across the lake.",
+    "reserve": false,
+    "url": "https://www.dali.gov.cn/"
+   }
+  ],
+  "sanya": [
+   {
+    "id": "sy-yalong",
+    "city": "sanya",
+    "name": "Yalong Bay beach",
+    "address": "海南省三亚市吉阳区 亚龙湾国家旅游度假区中心广场",
+    "zone": "Yalong Bay",
+    "interest": "Nature",
+    "minutes": 180,
+    "ticketCny": "Free",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Use the public entrance by the central square, not a hotel lobby.",
+    "reserve": false,
+    "url": "https://www.sanya.gov.cn/"
+   },
+   {
+    "id": "sy-rainforest",
+    "city": "sanya",
+    "name": "Yalong Bay rainforest park",
+    "address": "海南省三亚市吉阳区博后村 亚龙湾热带天堂森林公园",
+    "zone": "Yalong Bay",
+    "interest": "Nature",
+    "minutes": 210,
+    "ticketCny": "About ¥150 with shuttle",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Take the shuttle to the top and walk down through the canopy bridges.",
+    "reserve": false,
+    "url": "https://www.sanya.gov.cn/"
+   },
+   {
+    "id": "sy-wuzhizhou",
+    "city": "sanya",
+    "name": "Wuzhizhou Island",
+    "address": "海南省三亚市海棠区林旺镇后海村 蜈支洲岛码头",
+    "zone": "Haitang Bay",
+    "interest": "Nature",
+    "minutes": 420,
+    "ticketCny": "About ¥130 with ferry",
+    "hours": "First ferry about 08:00, last return about 17:30",
+    "bestTime": "Early morning",
+    "bookingTip": "Buy the ferry and entry ticket ahead with your passport. Boats stop in strong wind.",
+    "insiderTip": "Bring reef-safe sunscreen and check the last boat before you swim.",
+    "reserve": true,
+    "url": "https://www.sanya.gov.cn/"
+   },
+   {
+    "id": "sy-nanshan",
+    "city": "sanya",
+    "name": "Nanshan Temple and Guanyin",
+    "address": "海南省三亚市崖州区南山村 南山文化旅游区",
+    "zone": "Nanshan",
+    "interest": "History",
+    "minutes": 240,
+    "ticketCny": "About ¥108",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Cover your shoulders. The 108-metre Guanyin stands at the end of the sea bridge.",
+    "reserve": false,
+    "url": "https://www.sanya.gov.cn/"
+   },
+   {
+    "id": "sy-bay",
+    "city": "sanya",
+    "name": "Sanya Bay coconut promenade",
+    "address": "海南省三亚市天涯区三亚湾路 椰梦长廊",
+    "zone": "Sanya city",
+    "interest": "Nature",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Come for sunset, when locals dance and walk along the beach.",
+    "reserve": false,
+    "url": "https://www.sanya.gov.cn/"
+   },
+   {
+    "id": "sy-market",
+    "city": "sanya",
+    "name": "First Market seafood",
+    "address": "海南省三亚市天涯区新建街 第一市场",
+    "zone": "Sanya city",
+    "interest": "Food",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Check the scales and pay the kitchen separately for cooking.",
+    "reserve": false,
+    "url": "https://www.sanya.gov.cn/"
+   }
+  ],
+  "shenyang": [
+   {
+    "id": "sys-palace",
+    "city": "shenyang",
+    "name": "Shenyang Imperial Palace",
+    "address": "辽宁省沈阳市沈河区沈阳路171号 沈阳故宫博物院",
+    "zone": "Zhongjie",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "¥50",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Look for the eight banner pavilions, unlike anything in Beijing.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://whc.unesco.org/en/list/439"
+   },
+   {
+    "id": "sys-marshal",
+    "city": "shenyang",
+    "name": "Marshal Zhang’s Mansion",
+    "address": "辽宁省沈阳市沈河区朝阳街少帅府巷46号 张氏帅府博物馆",
+    "zone": "Zhongjie",
+    "interest": "History",
+    "minutes": 110,
+    "ticketCny": "About ¥48",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "The green-tiled Western building and the courtyard house show two worlds.",
+    "reserve": false,
+    "closure": 1,
+    "url": "https://www.shenyang.gov.cn/"
+   },
+   {
+    "id": "sys-zhongjie",
+    "city": "shenyang",
+    "name": "Zhongjie street and night market",
+    "address": "辽宁省沈阳市沈河区中街路 中街步行街",
+    "zone": "Zhongjie",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Try frozen pears and grilled chicken frames.",
+    "reserve": false,
+    "url": "https://www.shenyang.gov.cn/"
+   },
+   {
+    "id": "sys-museum",
+    "city": "shenyang",
+    "name": "Liaoning Provincial Museum",
+    "address": "辽宁省沈阳市浑南区智慧三街157号 辽宁省博物馆",
+    "zone": "Hunnan",
+    "interest": "History",
+    "minutes": 160,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Strong painting and silk collections. Check which scrolls are on show.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.shenyang.gov.cn/"
+   },
+   {
+    "id": "sys-beiling",
+    "city": "shenyang",
+    "name": "Beiling Park and Zhao Mausoleum",
+    "address": "辽宁省沈阳市皇姑区泰山路12号 北陵公园",
+    "zone": "Huanggu",
+    "interest": "Nature",
+    "minutes": 150,
+    "ticketCny": "¥6, mausoleum extra",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Lotus in summer, ice slides in winter.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/1004"
+   },
+   {
+    "id": "sys-industry",
+    "city": "shenyang",
+    "name": "China Industrial Museum",
+    "address": "辽宁省沈阳市铁西区卫工北街14号 中国工业博物馆",
+    "zone": "Tiexi",
+    "interest": "Modern city",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Old foundry halls tell the city’s factory story.",
+    "reserve": false,
+    "closure": 1,
+    "url": "https://www.shenyang.gov.cn/"
+   }
+  ],
+  "yanji": [
+   {
+    "id": "yj-changbai",
+    "city": "yanji",
+    "name": "Changbai Mountain north slope",
+    "address": "吉林省延边朝鲜族自治州安图县二道白河镇 长白山北景区游客集散中心",
+    "zone": "Changbai Mountain",
+    "interest": "Nature",
+    "minutes": 540,
+    "ticketCny": "About ¥225–300 with shuttles",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Reserve entry and the summit car with your passport as early as you can.",
+    "insiderTip": "Go to the summit first if the sky is clear, then the waterfall and hot springs.",
+    "reserve": true,
+    "url": "https://www.wanderinchina.com/destinations/changbai-mountain/heaven-lake/"
+   },
+   {
+    "id": "yj-market",
+    "city": "yanji",
+    "name": "Yanji Water Market",
+    "address": "吉林省延边朝鲜族自治州延吉市参花街2599号 延吉水上市场",
+    "zone": "Yanji city",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Early morning, winding down by about 09:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Arrive before 07:30 for rice cakes, soup and fried snacks.",
+    "reserve": false,
+    "url": "https://www.yanji.gov.cn/"
+   },
+   {
+    "id": "yj-folk",
+    "city": "yanji",
+    "name": "Korean Chinese folk village",
+    "address": "吉林省延边朝鲜族自治州延吉市 中国朝鲜族民俗园",
+    "zone": "Yanji city",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "Free or small fee, costumes extra",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Rent traditional dress for photos around the wooden houses.",
+    "reserve": false,
+    "url": "https://www.yanji.gov.cn/"
+   },
+   {
+    "id": "yj-museum",
+    "city": "yanji",
+    "name": "Yanbian Museum",
+    "address": "吉林省延边朝鲜族自治州延吉市长白西路8627号 延边博物馆",
+    "zone": "Yanji city",
+    "interest": "History",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Clear displays on Korean Chinese homes, food and weddings.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.yanji.gov.cn/"
+   },
+   {
+    "id": "yj-university",
+    "city": "yanji",
+    "name": "Yanbian University sign street",
+    "address": "吉林省延边朝鲜族自治州延吉市公园路 延边大学正门对面",
+    "zone": "Yanji city",
+    "interest": "Modern city",
+    "minutes": 60,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "A whole building of Korean and Chinese shop signs, brightest after dark.",
+    "reserve": false,
+    "url": "https://www.yanji.gov.cn/"
+   },
+   {
+    "id": "yj-river",
+    "city": "yanji",
+    "name": "Buerhatong riverside",
+    "address": "吉林省延边朝鲜族自治州延吉市 布尔哈通河青年湖段",
+    "zone": "Yanji city",
+    "interest": "Nature",
+    "minutes": 60,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "The bridges light up in the evening.",
+    "reserve": false,
+    "url": "https://www.yanji.gov.cn/"
+   }
+  ],
+  "yinchuan": [
+   {
+    "id": "yc-tombs",
+    "city": "yinchuan",
+    "name": "Western Xia Imperial Tombs",
+    "address": "宁夏回族自治区银川市西夏区 西夏陵国家考古遗址公园",
+    "zone": "Helan foothills",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "About ¥75",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Start at the museum, then ride to Tomb No. 3 against the mountains.",
+    "reserve": true,
+    "url": "https://whc.unesco.org/en/list/1736"
+   },
+   {
+    "id": "yc-rock",
+    "city": "yinchuan",
+    "name": "Helan Mountain rock carvings",
+    "address": "宁夏回族自治区银川市贺兰县金山乡 贺兰山岩画景区",
+    "zone": "Helan foothills",
+    "interest": "History",
+    "minutes": 130,
+    "ticketCny": "About ¥60",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Find the sun-god face on the cliff. Blue sheep often come down to drink.",
+    "reserve": false,
+    "url": "https://www.yinchuan.gov.cn/"
+   },
+   {
+    "id": "yc-wine",
+    "city": "yinchuan",
+    "name": "Helan Mountain winery visit",
+    "address": "宁夏回族自治区银川市西夏区镇北堡镇 贺兰山东麓酒庄",
+    "zone": "Helan foothills",
+    "interest": "Food",
+    "minutes": 110,
+    "ticketCny": "Tastings from ¥80",
+    "hours": "Daytime by appointment",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Message the winery a day ahead and ask for an English host.",
+    "insiderTip": "Autumn harvest is the best season. Use a driver.",
+    "reserve": true,
+    "url": "https://www.yinchuan.gov.cn/"
+   },
+   {
+    "id": "yc-zhenbeibu",
+    "city": "yinchuan",
+    "name": "Zhenbeibu Western Film Studio",
+    "address": "宁夏回族自治区银川市西夏区镇北堡镇 镇北堡西部影城",
+    "zone": "Helan foothills",
+    "interest": "Modern city",
+    "minutes": 170,
+    "ticketCny": "About ¥80",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Mud forts used in many Chinese films. Try the costume booths.",
+    "reserve": false,
+    "url": "https://www.yinchuan.gov.cn/"
+   },
+   {
+    "id": "yc-museum",
+    "city": "yinchuan",
+    "name": "Ningxia Museum",
+    "address": "宁夏回族自治区银川市金凤区人民广场东街6号 宁夏博物馆",
+    "zone": "Jinfeng",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "See the gilded bronze ox before the tombs.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.yinchuan.gov.cn/"
+   },
+   {
+    "id": "yc-market",
+    "city": "yinchuan",
+    "name": "Huaiyuan Night Market",
+    "address": "宁夏回族自治区银川市西夏区怀远路 怀远夜市",
+    "zone": "Xixia",
+    "interest": "Food",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Students fill this market. Try grilled lamb and yoghurt.",
+    "reserve": false,
+    "url": "https://www.yinchuan.gov.cn/"
+   }
+  ],
+  "xining": [
+   {
+    "id": "xn-lake",
+    "city": "xining",
+    "name": "Qinghai Lake",
+    "address": "青海省海南藏族自治州共和县 青海湖二郎剑景区",
+    "zone": "Qinghai Lake",
+    "interest": "Nature",
+    "minutes": 540,
+    "ticketCny": "About ¥90 in season",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Early morning",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Cross Riyue Pass slowly and drink water. Bring a windproof layer.",
+    "reserve": true,
+    "url": "https://www.xining.gov.cn/"
+   },
+   {
+    "id": "xn-kumbum",
+    "city": "xining",
+    "name": "Kumbum Monastery",
+    "address": "青海省西宁市湟中区鲁沙尔镇金塔路 塔尔寺",
+    "zone": "Huangzhong",
+    "interest": "History",
+    "minutes": 210,
+    "ticketCny": "¥70",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Book with your passport on the official channel or Trip.com, and bring the original.",
+    "insiderTip": "Hire a monastery guide to see the butter sculptures. No photos inside halls.",
+    "reserve": true,
+    "url": "https://www.xining.gov.cn/"
+   },
+   {
+    "id": "xn-museum",
+    "city": "xining",
+    "name": "Qinghai Provincial Museum",
+    "address": "青海省西宁市城西区西关大街58号 青海省博物馆",
+    "zone": "Chengxi",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Look for the dancing-figures pottery bowl.",
+    "reserve": false,
+    "closure": 1,
+    "url": "https://www.xining.gov.cn/"
+   },
+   {
+    "id": "xn-tibetan",
+    "city": "xining",
+    "name": "Tibetan Medicine and Culture Museum",
+    "address": "青海省西宁市城北区经二路36号 青海藏文化博物院",
+    "zone": "Chengbei",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "About ¥60",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "The Thangka painting inside is over 600 metres long.",
+    "reserve": false,
+    "url": "https://www.xining.gov.cn/"
+   },
+   {
+    "id": "xn-mojia",
+    "city": "xining",
+    "name": "Mojia Street food",
+    "address": "青海省西宁市城中区莫家街",
+    "zone": "Xining centre",
+    "interest": "Food",
+    "minutes": 80,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Finish with a bowl of thick yoghurt.",
+    "reserve": false,
+    "url": "https://www.xining.gov.cn/"
+   },
+   {
+    "id": "xn-dongguan",
+    "city": "xining",
+    "name": "Dongguan Mosque",
+    "address": "青海省西宁市城东区东关大街30号 东关清真大寺",
+    "zone": "Xining centre",
+    "interest": "History",
+    "minutes": 60,
+    "ticketCny": "About ¥25",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Visit outside prayer times and dress modestly.",
+    "reserve": false,
+    "url": "https://www.xining.gov.cn/"
+   }
+  ],
+  "lhasa": [
+   {
+    "id": "ls-potala",
+    "city": "lhasa",
+    "name": "Potala Palace",
+    "address": "西藏自治区拉萨市城关区北京中路35号 布达拉宫",
+    "zone": "Central Lhasa",
+    "interest": "History",
+    "minutes": 150,
+    "ticketCny": "¥100–200 by season, winter offers vary",
+    "hours": "Last entry about 15:20–15:40, closed Mondays",
+    "bestTime": "Late morning",
+    "bookingTip": "Your agency books a fixed time with your passport details.",
+    "insiderTip": "There are many steps. Go slowly, and do not bring liquids or lighters.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://potala-palace.org/tickets/"
+   },
+   {
+    "id": "ls-jokhang",
+    "city": "lhasa",
+    "name": "Jokhang Temple",
+    "address": "西藏自治区拉萨市城关区八廓西街 大昭寺",
+    "zone": "Barkhor",
+    "interest": "History",
+    "minutes": 110,
+    "ticketCny": "¥85",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Late morning",
+    "bookingTip": "Ask your agency to reserve. Mornings are for worshippers.",
+    "insiderTip": "Watch from the roof terrace. Do not photograph inside the halls.",
+    "reserve": true,
+    "url": "https://whc.unesco.org/en/list/707"
+   },
+   {
+    "id": "ls-barkhor",
+    "city": "lhasa",
+    "name": "Barkhor pilgrim circuit",
+    "address": "西藏自治区拉萨市城关区 八廓街",
+    "zone": "Barkhor",
+    "interest": "Food",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Walk clockwise with the pilgrims and stop at a sweet-tea house.",
+    "reserve": false,
+    "url": "https://potala-palace.org/"
+   },
+   {
+    "id": "ls-yamdrok",
+    "city": "lhasa",
+    "name": "Yamdrok Lake",
+    "address": "西藏自治区山南市浪卡子县 羊卓雍措岗巴拉山口",
+    "zone": "Yamdrok",
+    "interest": "Nature",
+    "minutes": 480,
+    "ticketCny": "About ¥60",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Early morning",
+    "bookingTip": "Your agency must add this place to your permit route.",
+    "insiderTip": "The pass is near 5,000 m. Keep the stop short and stay warm.",
+    "reserve": true,
+    "url": "https://potala-palace.org/"
+   },
+   {
+    "id": "ls-sera",
+    "city": "lhasa",
+    "name": "Sera Monastery debates",
+    "address": "西藏自治区拉萨市城关区色拉路1号 色拉寺",
+    "zone": "North Lhasa",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "¥50",
+    "hours": "Debates usually 15:00–17:00, not Sundays",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Sit quietly at the edge of the courtyard while the monks debate.",
+    "reserve": false,
+    "url": "https://potala-palace.org/"
+   },
+   {
+    "id": "ls-museum",
+    "city": "lhasa",
+    "name": "Tibet Museum",
+    "address": "西藏自治区拉萨市城关区民族南路2号 西藏博物馆",
+    "zone": "Norbulingka",
+    "interest": "History",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Any time, useful on a wet day",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "A gentle first stop while you adjust to the altitude.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://potala-palace.org/"
+   }
+  ],
+  "kashgar": [
+   {
+    "id": "kg-old-city",
+    "city": "kashgar",
+    "name": "Kashgar Old City",
+    "address": "新疆维吾尔自治区喀什地区喀什市 喀什古城东门",
+    "zone": "Old city",
+    "interest": "History",
+    "minutes": 180,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "An opening ceremony is held at the east gate on many mornings.",
+    "reserve": false,
+    "url": "http://www.kashi.gov.cn/"
+   },
+   {
+    "id": "kg-id-kah",
+    "city": "kashgar",
+    "name": "Id Kah Mosque and square",
+    "address": "新疆维吾尔自治区喀什地区喀什市 艾提尕尔清真寺",
+    "zone": "Old city",
+    "interest": "History",
+    "minutes": 60,
+    "ticketCny": "About ¥45",
+    "hours": "Closed during prayer times",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Dress modestly. The square is free to enjoy at any time.",
+    "reserve": false,
+    "url": "http://www.kashi.gov.cn/"
+   },
+   {
+    "id": "kg-bazaar",
+    "city": "kashgar",
+    "name": "Kashgar Grand Bazaar",
+    "address": "新疆维吾尔自治区喀什地区喀什市艾孜热特路 中西亚国际贸易市场",
+    "zone": "East Kashgar",
+    "interest": "Food",
+    "minutes": 100,
+    "ticketCny": "Free",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Compare prices for dried fruit, spices and scarves.",
+    "reserve": false,
+    "url": "http://www.kashi.gov.cn/"
+   },
+   {
+    "id": "kg-livestock",
+    "city": "kashgar",
+    "name": "Sunday livestock market",
+    "address": "新疆维吾尔自治区喀什地区喀什市荒地乡 喀什牛羊巴扎",
+    "zone": "Outskirts",
+    "interest": "Food",
+    "minutes": 120,
+    "ticketCny": "Free",
+    "hours": "Mainly Sundays from late morning",
+    "bestTime": "Late morning",
+    "bookingTip": "Arrange a car or day tour for the round trip, and agree the return time first.",
+    "insiderTip": "Only worth the trip on a Sunday. Wear old shoes.",
+    "reserve": false,
+    "url": "http://www.kashi.gov.cn/"
+   },
+   {
+    "id": "kg-karakul",
+    "city": "kashgar",
+    "name": "Karakul Lake and Baisha Lake",
+    "address": "新疆维吾尔自治区克孜勒苏柯尔克孜自治州阿克陶县 卡拉库里湖",
+    "zone": "Pamir road",
+    "interest": "Nature",
+    "minutes": 600,
+    "ticketCny": "Small fees at lakes",
+    "hours": "Outdoor route by daylight",
+    "bestTime": "Early morning",
+    "bookingTip": "Hire a licensed driver, and ask whether your nationality needs a border permit.",
+    "insiderTip": "The lake is at 3,600 m. Bring warm layers, snacks and your passport.",
+    "reserve": true,
+    "url": "http://www.kashi.gov.cn/"
+   },
+   {
+    "id": "kg-tomb",
+    "city": "kashgar",
+    "name": "Afaq Khoja Mausoleum",
+    "address": "新疆维吾尔自治区喀什地区喀什市浩罕乡 香妃园",
+    "zone": "East Kashgar",
+    "interest": "History",
+    "minutes": 90,
+    "ticketCny": "About ¥30",
+    "hours": "Daytime, check today’s notice",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Green-tiled domes glow in the late sun.",
+    "reserve": false,
+    "url": "http://www.kashi.gov.cn/"
+   }
+  ],
+  "macao": [
+   {
+    "id": "mo-senado",
+    "city": "macao",
+    "name": "Senado Square and Ruins of St Paul’s",
+    "address": "澳門議事亭前地",
+    "zone": "Historic centre",
+    "interest": "History",
+    "minutes": 130,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Go before 9:00 for photos without the crowd.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/1110"
+   },
+   {
+    "id": "mo-fortress",
+    "city": "macao",
+    "name": "Macao Museum and Mount Fortress",
+    "address": "澳門博物館前地112號 大炮台 澳門博物館",
+    "zone": "Historic centre",
+    "interest": "History",
+    "minutes": 100,
+    "ticketCny": "Fortress free, museum MOP 15",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Late morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "The cannon terrace looks across the whole city.",
+    "reserve": false,
+    "closure": 1,
+    "url": "https://www.macaotourism.gov.mo/en/"
+   },
+   {
+    "id": "mo-ama",
+    "city": "macao",
+    "name": "A-Ma Temple",
+    "address": "澳門媽閣廟前地 媽閣廟",
+    "zone": "A-Ma",
+    "interest": "History",
+    "minutes": 70,
+    "ticketCny": "Free",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Early morning",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Follow the lane from Lilau Square for the prettiest approach.",
+    "reserve": false,
+    "url": "https://whc.unesco.org/en/list/1110"
+   },
+   {
+    "id": "mo-taipa",
+    "city": "macao",
+    "name": "Taipa Village food streets",
+    "address": "澳門氹仔官也街",
+    "zone": "Taipa",
+    "interest": "Food",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Try serradura pudding and almond biscuits.",
+    "reserve": false,
+    "url": "https://www.macaotourism.gov.mo/en/"
+   },
+   {
+    "id": "mo-coloane",
+    "city": "macao",
+    "name": "Coloane village",
+    "address": "澳門路環市區 聖方濟各聖堂",
+    "zone": "Coloane",
+    "interest": "Food",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Lord Stow’s bakery started the local egg tart craze here.",
+    "reserve": false,
+    "url": "https://www.macaotourism.gov.mo/en/"
+   },
+   {
+    "id": "mo-cotai",
+    "city": "macao",
+    "name": "Cotai resort lights",
+    "address": "澳門路氹金光大道",
+    "zone": "Taipa",
+    "interest": "Modern city",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Fountains, canals and light shows are free to watch.",
+    "reserve": false,
+    "url": "https://www.macaotourism.gov.mo/en/"
+   }
+  ],
+  "taipei": [
+   {
+    "id": "tp-palace",
+    "city": "taipei",
+    "name": "National Palace Museum, Taipei",
+    "address": "台北市士林區至善路二段221號 國立故宮博物院",
+    "zone": "Shilin",
+    "interest": "History",
+    "minutes": 180,
+    "ticketCny": "NT$350",
+    "hours": "Usually 09:00–17:00, closed Mondays",
+    "bestTime": "Early morning",
+    "bookingTip": "Reserve a free or timed slot on the museum’s official channel. Bring your passport.",
+    "insiderTip": "Ask where the jadeite cabbage is on show before you start.",
+    "reserve": true,
+    "closure": 1,
+    "url": "https://www.npm.gov.tw/"
+   },
+   {
+    "id": "tp-shilin",
+    "city": "taipei",
+    "name": "Shilin Night Market",
+    "address": "台北市士林區大東路 士林夜市",
+    "zone": "Shilin",
+    "interest": "Food",
+    "minutes": 110,
+    "ticketCny": "Free",
+    "hours": "Late afternoon to late evening",
+    "bestTime": "Evening",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Share portions. Pay in cash.",
+    "reserve": false,
+    "url": "https://www.travel.taipei/en"
+   },
+   {
+    "id": "tp-101",
+    "city": "taipei",
+    "name": "Taipei 101",
+    "address": "台北市信義區信義路五段7號 台北101",
+    "zone": "Xinyi",
+    "interest": "Modern city",
+    "minutes": 110,
+    "ticketCny": "Around NT$600",
+    "hours": "Usually 10:00–21:00",
+    "bestTime": "Dusk into evening",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Climb nearby Elephant Mountain for a free view of the tower.",
+    "reserve": false,
+    "url": "https://www.taipei-101.com.tw/en/"
+   },
+   {
+    "id": "tp-longshan",
+    "city": "taipei",
+    "name": "Longshan Temple and Wanhua",
+    "address": "台北市萬華區廣州街211號 艋舺龍山寺",
+    "zone": "Wanhua",
+    "interest": "History",
+    "minutes": 90,
+    "ticketCny": "Free",
+    "hours": "Usually 08:00–17:00",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Walk in. No ticket is needed.",
+    "insiderTip": "Watch evening prayers, then snack on Huaxi Street.",
+    "reserve": false,
+    "url": "https://www.travel.taipei/en"
+   },
+   {
+    "id": "tp-jiufen",
+    "city": "taipei",
+    "name": "Jiufen hill town",
+    "address": "新北市瑞芳區基山街 九份老街",
+    "zone": "North coast",
+    "interest": "Food",
+    "minutes": 360,
+    "ticketCny": "Free",
+    "hours": "Open all day, shops set their own hours",
+    "bestTime": "Late afternoon",
+    "bookingTip": "Take the train to Ruifang and a bus up the hill, or join a day tour.",
+    "insiderTip": "Teahouses light their lanterns at dusk. Leave before the last bus.",
+    "reserve": false,
+    "url": "https://www.travel.taipei/en"
+   },
+   {
+    "id": "tp-beitou",
+    "city": "taipei",
+    "name": "Beitou hot springs",
+    "address": "台北市北投區中山路 北投溫泉",
+    "zone": "Beitou",
+    "interest": "Nature",
+    "minutes": 150,
+    "ticketCny": "Public bath from NT$60",
+    "hours": "Sessions through the day",
+    "bestTime": "Early morning",
+    "bookingTip": "Usually sold at the entrance. Bring your passport.",
+    "insiderTip": "Bring swimwear for the public outdoor bath.",
+    "reserve": false,
+    "url": "https://www.travel.taipei/en"
+   }
+  ]
+ },
+ "notes": {
+  "tianjin": {
+   "ids": [
+    "tj-avenues",
+    "tj-river",
+    "tj-old-street"
+   ],
+   "en": "Walk the avenues by day and save the river for after dark.",
+   "zh": "白天走五大道，海河留到天黑后。"
+  },
+  "qingdao": {
+   "ids": [
+    "qd-badaguan",
+    "qd-laoshan",
+    "qd-beer"
+   ],
+   "en": "Give Laoshan a clear day. Keep the beer museum for rain or a hot afternoon.",
+   "zh": "崂山选晴天，啤酒博物馆留给雨天或炎热下午。"
+  },
+  "chengde": {
+   "ids": [
+    "cd-resort",
+    "cd-putuo",
+    "cd-jinshanling"
+   ],
+   "en": "Do the lake park and temples on different days. The Wall needs its own car day.",
+   "zh": "园林和寺庙分两天，长城单独包车一天。"
+  },
+  "datong": {
+   "ids": [
+    "dt-yungang",
+    "dt-hanging",
+    "dt-yingxian"
+   ],
+   "en": "Pair the Hanging Temple with the wooden pagoda by car. Do not add Yungang to the same day.",
+   "zh": "悬空寺和应县木塔包车同一天，不要再加云冈。"
+  },
+  "pingyao": {
+   "ids": [
+    "py-wall",
+    "py-bank",
+    "py-shuanglin"
+   ],
+   "en": "Two half-days are enough. Use the evening for the main street when day visitors leave.",
+   "zh": "两个半天就够，傍晚游客散去后再逛主街。"
+  },
+  "hohhot": {
+   "ids": [
+    "hh-grassland",
+    "hh-dazhao",
+    "hh-museum"
+   ],
+   "en": "Book the grassland ride for a dry day. Keep city sights for the arrival day.",
+   "zh": "草原选晴天去，市区景点放在抵达日。"
+  },
+  "luoyang": {
+   "ids": [
+    "ly-longmen",
+    "ly-old-town",
+    "ly-shaolin"
+   ],
+   "en": "Start at the grottoes when they open. Shaolin is over an hour away, so do not combine them.",
+   "zh": "石窟一开门就去。少林寺车程超过 1 小时，不要排在同一天。"
+  },
+  "wuhan": {
+   "ids": [
+    "wh-museum",
+    "wh-crane",
+    "wh-ferry"
+   ],
+   "en": "Reserve the museum first and fit the tower around it. End with the evening ferry.",
+   "zh": "先约好省博，再安排黄鹤楼，最后坐傍晚的轮渡。"
+  },
+  "huangshan": {
+   "ids": [
+    "hs-mountain",
+    "hs-hongcun",
+    "hs-tunxi"
+   ],
+   "en": "Give the mountain a full day of its own. Keep a spare day in case of cloud or rain.",
+   "zh": "黄山单独留一整天，最好多备一天应对阴雨。"
+  },
+  "jingdezhen": {
+   "ids": [
+    "jd-taoxichuan",
+    "jd-kiln",
+    "jd-wuyuan"
+   ],
+   "en": "See the imperial kiln before a workshop, so you know what you are making. Give Wuyuan its own day.",
+   "zh": "先看御窑再去做瓷，更有感觉。婺源单独留一天。"
+  },
+  "changsha": {
+   "ids": [
+    "cs-museum",
+    "cs-yuelu",
+    "cs-pozi"
+   ],
+   "en": "Fix the museum slot first, then add Yuelu Hill on another half-day.",
+   "zh": "先定博物院时段，岳麓山放在另一个半天。"
+  },
+  "guiyang": {
+   "ids": [
+    "gy-huangguoshu",
+    "gy-xijiang",
+    "gy-qingyun"
+   ],
+   "en": "The waterfall and the village lie in opposite directions, so give each its own day.",
+   "zh": "瀑布和苗寨方向相反，请各留一天。"
+  },
+  "kunming": {
+   "ids": [
+    "km-stone-forest",
+    "km-green-lake",
+    "km-flower"
+   ],
+   "en": "Go to the Stone Forest early by train. Keep Green Lake for a slow last morning.",
+   "zh": "清早坐火车去石林，翠湖留给悠闲的最后一个上午。"
+  },
+  "dali": {
+   "ids": [
+    "dl-erhai",
+    "dl-xizhou",
+    "dl-town"
+   ],
+   "en": "Ride the lake path in the morning before the wind rises. Leave evenings for the old town.",
+   "zh": "清早无风时骑洱海，傍晚回古城。"
+  },
+  "sanya": {
+   "ids": [
+    "sy-yalong",
+    "sy-wuzhizhou",
+    "sy-nanshan"
+   ],
+   "en": "Give the island a full day in calm weather. Keep the temple for a cooler morning.",
+   "zh": "海岛选风平浪静的一整天，寺庙留给凉快的早晨。"
+  },
+  "shenyang": {
+   "ids": [
+    "sys-palace",
+    "sys-marshal",
+    "sys-museum"
+   ],
+   "en": "Visit the palace and mansion together, then take the metro to the museum on another day.",
+   "zh": "故宫和帅府同一天，辽博换一天去。"
+  },
+  "yanji": {
+   "ids": [
+    "yj-changbai",
+    "yj-market",
+    "yj-folk"
+   ],
+   "en": "Do not plan the mountain on your arrival or departure day. Weather can close the summit.",
+   "zh": "不要把长白山排在抵达或离开当天，天气可能封山。"
+  },
+  "yinchuan": {
+   "ids": [
+    "yc-tombs",
+    "yc-rock",
+    "yc-wine"
+   ],
+   "en": "The tombs, carvings and wineries line one road. Hire one car for the whole day.",
+   "zh": "西夏陵、岩画和酒庄在同一条线上，包一辆车即可。"
+  },
+  "xining": {
+   "ids": [
+    "xn-kumbum",
+    "xn-lake",
+    "xn-museum"
+   ],
+   "en": "Keep the lake for day two or later, after your body adjusts.",
+   "zh": "青海湖放在第二天以后，让身体先适应。"
+  },
+  "lhasa": {
+   "ids": [
+    "ls-potala",
+    "ls-jokhang",
+    "ls-yamdrok"
+   ],
+   "en": "Do nothing strenuous on day one. Yamdrok Lake is higher still, so leave it to day three or later.",
+   "zh": "第一天不做剧烈活动。羊湖更高，放在第三天以后。"
+  },
+  "kashgar": {
+   "ids": [
+    "kg-old-city",
+    "kg-karakul",
+    "kg-bazaar"
+   ],
+   "en": "Keep one early start for the lake road. The old city is best before noon and after 20:00.",
+   "zh": "湖区公路要早出发，古城中午前和晚上 8 点后最好逛。"
+  },
+  "macao": {
+   "ids": [
+    "mo-senado",
+    "mo-ama",
+    "mo-coloane"
+   ],
+   "en": "The old centre fits in one morning on foot. Leave Coloane for a slower afternoon.",
+   "zh": "历史城区一个上午走完，路环留给慢悠悠的下午。"
+  },
+  "taipei": {
+   "ids": [
+    "tp-palace",
+    "tp-shilin",
+    "tp-jiufen"
+   ],
+   "en": "The palace museum and Shilin market are close together. Give Jiufen a separate day.",
+   "zh": "故宫博物院和士林夜市相近，九份另排一天。"
+  }
+ },
+ "location": {
+  "tianjin": {
+   "en": "Stay between Tianjin station and Heping for easy river walks.",
+   "zh": "住天津站到和平区之间，方便沿河散步。"
+  },
+  "qingdao": {
+   "en": "Old town for villas and the pier, May Fourth Square for metro and dining.",
+   "zh": "看老建筑住老城，方便吃饭坐车住五四广场。"
+  },
+  "chengde": {
+   "en": "Stay near Lizheng Gate so you can enter the park early on foot.",
+   "zh": "住丽正门附近，清早可步行进园。"
+  },
+  "datong": {
+   "en": "Stay inside the rebuilt city walls. Datong South is 20 minutes away by taxi.",
+   "zh": "住在古城墙内，到大同南站打车约 20 分钟。"
+  },
+  "pingyao": {
+   "en": "Stay inside the walls near the south or west gate, and pack light.",
+   "zh": "住城内南门或西门附近，行李尽量轻。"
+  },
+  "hohhot": {
+   "en": "Stay in the centre and use one hotel for the grassland trip, leaving big bags behind.",
+   "zh": "住市中心，去草原时大件行李留在酒店。"
+  },
+  "luoyang": {
+   "en": "The old town is best for evenings. Choose near Longmen station only for an early train.",
+   "zh": "老城适合晚上逛，只有赶早班高铁才住龙门站附近。"
+  },
+  "wuhan": {
+   "en": "Choose Wuchang for the tower and museum, Hankou for old streets and the ferry.",
+   "zh": "看黄鹤楼和博物馆住武昌，逛老街坐轮渡住汉口。"
+  },
+  "huangshan": {
+   "en": "Choose Tunxi for villages, Tangkou for an early climb. They are an hour apart.",
+   "zh": "去古村住屯溪，早起爬山住汤口，两地相距约 1 小时。"
+  },
+  "jingdezhen": {
+   "en": "Taoxichuan is the easiest base for studios and evening walks.",
+   "zh": "陶溪川最方便逛工坊和夜间散步。"
+  },
+  "changsha": {
+   "en": "Wuyi Square is lively all night. Ask for a quiet room or stay a stop away.",
+   "zh": "五一广场通宵热闹，请选安静房间或隔一站住。"
+  },
+  "guiyang": {
+   "en": "Stay near a metro stop in Yunyan or Nanming. Guiyang North is across the city.",
+   "zh": "住云岩或南明的地铁站附近，贵阳北站在城市另一侧。"
+  },
+  "kunming": {
+   "en": "Green Lake is the most pleasant base. Check which station your train uses.",
+   "zh": "住翠湖最舒服，请确认列车从哪个站出发。"
+  },
+  "dali": {
+   "en": "Old town for food and company, the lakeside for quiet. Avoid Xiaguan unless you have an early train.",
+   "zh": "热闹住古城，安静住洱海边，赶早班车才住下关。"
+  },
+  "sanya": {
+   "en": "Sanya Bay is close to town, Yalong Bay has the better beach, Haitang Bay is quiet but far.",
+   "zh": "三亚湾靠近市区，亚龙湾海滩更好，海棠湾安静但较远。"
+  },
+  "shenyang": {
+   "en": "Zhongjie puts the palace, food and Metro Line 1 within a walk.",
+   "zh": "住中街，故宫、美食和地铁 1 号线都在步行范围。"
+  },
+  "yanji": {
+   "en": "Stay in Yanji for food. Move to Erdaobaihe for an early start on the mountain.",
+   "zh": "吃喝住延吉，想早上山就住二道白河。"
+  },
+  "yinchuan": {
+   "en": "Stay in Jinfeng for the station, Xingqing for old-town meals.",
+   "zh": "赶车住金凤区，吃老城美食住兴庆区。"
+  },
+  "xining": {
+   "en": "Stay central and rest on day one before going higher.",
+   "zh": "住市中心，第一天多休息再上高处。"
+  },
+  "lhasa": {
+   "en": "Ask your agency for a hotel with oxygen near the old town.",
+   "zh": "请旅行社安排老城附近、可供氧的酒店。"
+  },
+  "kashgar": {
+   "en": "Stay beside the old city and confirm the hotel accepts foreign passports.",
+   "zh": "住古城旁，并确认酒店可接待外国护照。"
+  },
+  "macao": {
+   "en": "Stay on the peninsula for old streets, Cotai for big resorts.",
+   "zh": "看老街住半岛，住度假村选路氹。"
+  },
+  "taipei": {
+   "en": "Main Station or Ximen makes airport and day trips easy.",
+   "zh": "住台北车站或西门，去机场和郊外都方便。"
+  }
+ },
+ "hubs": {
+  "tianjin": "Tianjin Railway Station",
+  "qingdao": "Qingdao North",
+  "chengde": "Chengde South",
+  "datong": "Datong South",
+  "pingyao": "Pingyao Gucheng",
+  "hohhot": "Hohhot East",
+  "luoyang": "Luoyang Longmen",
+  "wuhan": "Wuhan Railway Station",
+  "huangshan": "Huangshan North",
+  "jingdezhen": "Jingdezhen North",
+  "changsha": "Changsha South",
+  "guiyang": "Guiyang North",
+  "kunming": "Kunming Railway Station",
+  "dali": "Dali Railway Station",
+  "sanya": "Sanya Phoenix (SYX)",
+  "shenyang": "Shenyang North",
+  "yanji": "Yanji West",
+  "yinchuan": "Yinchuan Railway Station",
+  "xining": "Xining Railway Station",
+  "lhasa": "Lhasa Gonggar (LXA)",
+  "kashgar": "Kashgar Laining (KHG)",
+  "macao": "Zhuhai (Gongbei) or ferry",
+  "taipei": "Taipei Taoyuan (TPE)"
+ },
+ "stations": {
+  "tianjin": "Tianjin · 天津站",
+  "qingdao": "Qingdao North · 青岛北站",
+  "chengde": "Chengde South · 承德南站",
+  "datong": "Datong South · 大同南站",
+  "pingyao": "Pingyao Gucheng · 平遥古城站",
+  "hohhot": "Hohhot East · 呼和浩特东站",
+  "luoyang": "Luoyang Longmen · 洛阳龙门站",
+  "wuhan": "Wuhan · 武汉站",
+  "huangshan": "Huangshan North · 黄山北站",
+  "jingdezhen": "Jingdezhen North · 景德镇北站",
+  "changsha": "Changsha South · 长沙南站",
+  "guiyang": "Guiyang North · 贵阳北站",
+  "kunming": "Kunming · 昆明站",
+  "dali": "Dali · 大理站",
+  "sanya": "Sanya · 三亚站",
+  "shenyang": "Shenyang North · 沈阳北站",
+  "yanji": "Yanji West · 延吉西站",
+  "yinchuan": "Yinchuan · 银川站",
+  "xining": "Xining · 西宁站",
+  "lhasa": "Lhasa · 拉萨站",
+  "kashgar": "Kashgar · 喀什站",
+  "macao": "Zhuhai, for the Macao border · 珠海站",
+  "taipei": "Taipei Taoyuan Airport · 台北桃園機場"
+ },
+ "centers": {
+  "tianjin": [
+   39.13,
+   117.2
+  ],
+  "qingdao": [
+   36.07,
+   120.38
+  ],
+  "chengde": [
+   40.97,
+   117.94
+  ],
+  "datong": [
+   40.08,
+   113.3
+  ],
+  "pingyao": [
+   37.2,
+   112.18
+  ],
+  "hohhot": [
+   40.84,
+   111.75
+  ],
+  "luoyang": [
+   34.62,
+   112.45
+  ],
+  "wuhan": [
+   30.58,
+   114.3
+  ],
+  "huangshan": [
+   29.71,
+   118.32
+  ],
+  "jingdezhen": [
+   29.29,
+   117.2
+  ],
+  "changsha": [
+   28.2,
+   112.97
+  ],
+  "guiyang": [
+   26.65,
+   106.63
+  ],
+  "kunming": [
+   24.88,
+   102.83
+  ],
+  "dali": [
+   25.6,
+   100.24
+  ],
+  "sanya": [
+   18.25,
+   109.51
+  ],
+  "shenyang": [
+   41.8,
+   123.43
+  ],
+  "yanji": [
+   42.9,
+   129.51
+  ],
+  "yinchuan": [
+   38.49,
+   106.23
+  ],
+  "xining": [
+   36.62,
+   101.78
+  ],
+  "lhasa": [
+   29.65,
+   91.13
+  ],
+  "kashgar": [
+   39.47,
+   75.99
+  ],
+  "macao": [
+   22.19,
+   113.54
+  ],
+  "taipei": [
+   25.04,
+   121.55
+  ]
+ },
+ "trip": {
+  "tianjin": "tianjin-hotels-list-3",
+  "qingdao": "qingdao-hotels-list-7",
+  "chengde": "chengde-hotels-list-562",
+  "datong": "datong-hotels-list-136",
+  "pingyao": "pingyao-hotels-list-104",
+  "hohhot": "hohhot-hotels-list-103",
+  "luoyang": "luoyang-hotels-list-350",
+  "wuhan": "wuhan-hotels-list-477",
+  "huangshan": "huangshan-hotels-list-23",
+  "jingdezhen": "jingdezhen-hotels-list-305",
+  "changsha": "changsha-hotels-list-206",
+  "guiyang": "guiyang-hotels-list-38",
+  "kunming": "kunming-hotels-list-34",
+  "dali": "dali-hotels-list-36",
+  "sanya": "sanya-hotels-list-43",
+  "shenyang": "shenyang-hotels-list-451",
+  "yanji": "yanji-hotels-list-523",
+  "yinchuan": "yinchuan-hotels-list-99",
+  "xining": "xining-hotels-list-124",
+  "lhasa": "lhasa-hotels-list-41",
+  "kashgar": "kashgar-hotels-list-109",
+  "macao": "macau-hotels-list-59",
+  "taipei": "taipei-hotels-list-617"
+ },
+ "forecast": {
+  "tianjin": "stop-tj0",
+  "qingdao": "stop-sd0",
+  "chengde": "stop-he0",
+  "datong": "stop-sx3",
+  "pingyao": "stop-sx1",
+  "hohhot": "stop-nm0",
+  "luoyang": "stop-ha3",
+  "wuhan": "stop-hb0",
+  "huangshan": "stop-ah3",
+  "jingdezhen": "stop-jx0",
+  "changsha": "stop-hn1",
+  "guiyang": "stop-gz2",
+  "kunming": "stop-yn3",
+  "dali": "stop-yn1",
+  "sanya": "stop-hi0",
+  "shenyang": "stop-ln0",
+  "yanji": "stop-jl1",
+  "yinchuan": "stop-nx3",
+  "xining": "stop-qh2",
+  "lhasa": "stop-xz0",
+  "kashgar": "stop-xj1",
+  "macao": "stop-mo0",
+  "taipei": "stop-tw0"
+ },
+ "cover": {
+  "tianjin": "tj0",
+  "qingdao": "sd0",
+  "chengde": "he0",
+  "datong": "sx0",
+  "pingyao": "sx1",
+  "hohhot": "nm1",
+  "luoyang": "ha0",
+  "wuhan": "hb1",
+  "huangshan": "ah0",
+  "jingdezhen": "jx0",
+  "changsha": "hn1",
+  "guiyang": "gz0",
+  "kunming": "yn2",
+  "sanya": "hi0",
+  "shenyang": "ln0",
+  "yanji": "jl0",
+  "yinchuan": "nx0",
+  "xining": "qh0",
+  "lhasa": "xz0",
+  "kashgar": "xj1",
+  "macao": "mo0",
+  "taipei": "tw0"
+ },
+ "dining": {
+  "tianjin": [
+   "Xibei Corner",
+   "西北角",
+   "Hongqiao",
+   "红桥区",
+   "天津市红桥区西北角早点一条街",
+   "Jianbing guozi",
+   "煎饼果子",
+   15,
+   50
+  ],
+  "qingdao": [
+   "Yunxiao Road Food Street",
+   "云霄路美食街",
+   "Shinan",
+   "市南区",
+   "青岛市市南区云霄路美食街",
+   "Spicy clams",
+   "辣炒蛤蜊",
+   60,
+   140
+  ],
+  "chengde": [
+   "Nanyingzi Street",
+   "南营子大街",
+   "Shuangqiao",
+   "双桥区",
+   "承德市双桥区南营子大街",
+   "Donkey burger",
+   "驴肉火烧",
+   25,
+   65
+  ],
+  "datong": [
+   "Drum Tower East Street",
+   "鼓楼东街",
+   "Pingcheng",
+   "平城区",
+   "大同市平城区鼓楼东街",
+   "Knife-cut noodles",
+   "刀削面",
+   25,
+   65
+  ],
+  "pingyao": [
+   "Ming-Qing Street",
+   "明清街",
+   "Old Town",
+   "古城",
+   "晋中市平遥县平遥古城南大街 明清街",
+   "Oat noodle rolls",
+   "莜面栲栳栳",
+   35,
+   80
+  ],
+  "hohhot": [
+   "Saishang Old Street",
+   "塞上老街",
+   "Yuquan",
+   "玉泉区",
+   "呼和浩特市玉泉区大召前街 塞上老街",
+   "Hohhot shaomai",
+   "烧麦",
+   35,
+   85
+  ],
+  "luoyang": [
+   "Lijing Gate old street",
+   "丽景门老街",
+   "Old Town",
+   "老城区",
+   "洛阳市老城区西大街 丽景门老街",
+   "Luoyang water banquet",
+   "洛阳水席",
+   40,
+   95
+  ],
+  "wuhan": [
+   "Liangdao Street",
+   "粮道街",
+   "Wuchang",
+   "武昌区",
+   "武汉市武昌区粮道街",
+   "Hot dry noodles",
+   "热干面",
+   20,
+   60
+  ],
+  "huangshan": [
+   "Tunxi Old Street",
+   "屯溪老街",
+   "Tunxi",
+   "屯溪区",
+   "黄山市屯溪区屯溪老街",
+   "Fermented mandarin fish",
+   "臭鳜鱼",
+   50,
+   110
+  ],
+  "jingdezhen": [
+   "Taoxichuan",
+   "陶溪川文创街区",
+   "Zhushan",
+   "珠山区",
+   "景德镇市珠山区新厂西路150号 陶溪川文创街区",
+   "Jingdezhen cold noodles",
+   "景德镇冷粉",
+   25,
+   65
+  ],
+  "changsha": [
+   "Pozi Street",
+   "坡子街",
+   "Tianxin",
+   "天心区",
+   "长沙市天心区坡子街",
+   "Changsha stinky tofu",
+   "长沙臭豆腐",
+   35,
+   95
+  ],
+  "guiyang": [
+   "Qingyun Market",
+   "青云市集",
+   "Nanming",
+   "南明区",
+   "贵阳市南明区青云路 青云市集",
+   "Sour fish soup",
+   "酸汤鱼",
+   40,
+   95
+  ],
+  "kunming": [
+   "Nanqiang Street",
+   "南强街",
+   "Wuhua",
+   "五华区",
+   "昆明市五华区南强街",
+   "Crossing-the-bridge noodles",
+   "过桥米线",
+   35,
+   85
+  ],
+  "dali": [
+   "Renmin Road",
+   "人民路",
+   "Dali Old Town",
+   "大理古城",
+   "大理市大理古城人民路",
+   "Dali sour-spicy fish",
+   "酸辣鱼",
+   45,
+   100
+  ],
+  "sanya": [
+   "First Market",
+   "第一市场",
+   "Tianya",
+   "天涯区",
+   "三亚市天涯区新建街 第一市场",
+   "Coconut chicken hotpot",
+   "椰子鸡",
+   70,
+   160
+  ],
+  "shenyang": [
+   "Zhongjie",
+   "中街步行街",
+   "Shenhe",
+   "沈河区",
+   "沈阳市沈河区中街步行街",
+   "Laobian dumplings",
+   "老边饺子",
+   40,
+   90
+  ],
+  "yanji": [
+   "Yanji Water Market",
+   "延吉水上市场",
+   "Yanji",
+   "延吉市",
+   "延吉市参花街2599号 延吉水上市场",
+   "Yanji cold noodles",
+   "延吉冷面",
+   30,
+   75
+  ],
+  "yinchuan": [
+   "Huaiyuan Night Market",
+   "怀远夜市",
+   "Xixia",
+   "西夏区",
+   "银川市西夏区怀远路 怀远夜市",
+   "Hand-grabbed lamb",
+   "手抓羊肉",
+   45,
+   100
+  ],
+  "xining": [
+   "Mojia Street",
+   "莫家街",
+   "Chengzhong",
+   "城中区",
+   "西宁市城中区莫家街",
+   "Torn noodle soup",
+   "羊肉面片",
+   30,
+   75
+  ],
+  "lhasa": [
+   "Barkhor Street",
+   "八廓街",
+   "Chengguan",
+   "城关区",
+   "拉萨市城关区八廓街",
+   "Yak momo",
+   "牦牛肉藏包",
+   40,
+   90
+  ],
+  "kashgar": [
+   "Kashgar Old City Night Market",
+   "汗巴扎夜市",
+   "Old City",
+   "古城",
+   "喀什市喀什古城解放北路 汗巴扎夜市",
+   "Kashgar polo",
+   "喀什抓饭",
+   35,
+   85
+  ],
+  "macao": [
+   "Rua do Cunha",
+   "官也街",
+   "Taipa",
+   "氹仔",
+   "澳門氹仔官也街",
+   "Portuguese egg tart",
+   "葡撻",
+   80,
+   180
+  ],
+  "taipei": [
+   "Shilin Night Market",
+   "士林夜市",
+   "Shilin",
+   "士林區",
+   "台北市士林區大東路 士林夜市",
+   "Braised pork rice",
+   "滷肉飯",
+   150,
+   400
+  ]
+ },
+ "stops": {
+  "tj-avenues": "tj1",
+  "tj-river": "tj0",
+  "tj-old-street": "tj2",
+  "tj-museum": "tj3",
+  "qd-badaguan": "sd0",
+  "qd-museum": "sd3",
+  "cd-resort": "he0",
+  "cd-jinshanling": "he1",
+  "cd-museum": "he3",
+  "dt-yungang": "sx0",
+  "dt-yingxian": "sx2",
+  "dt-museum": "sx3",
+  "py-wall": "sx1",
+  "hh-grassland": "nm1",
+  "hh-dazhao": "nm0",
+  "hh-museum": "nm3",
+  "ly-longmen": "ha0",
+  "ly-shaolin": "ha1",
+  "ly-museum": "ha3",
+  "wh-crane": "hb1",
+  "wh-museum": "hb3",
+  "wh-east-lake": "hb0",
+  "hs-mountain": "ah0",
+  "hs-hongcun": "ah1",
+  "hs-huizhou": "ah2",
+  "hs-museum": "ah3",
+  "jd-taoxichuan": "jx0",
+  "jd-museum": "jx3",
+  "jd-wuyuan": "jx1",
+  "cs-museum": "hn3",
+  "cs-pozi": "hn1",
+  "gy-huangguoshu": "gz0",
+  "gy-qingyun": "gz2",
+  "gy-museum": "gz3",
+  "km-stone-forest": "yn2",
+  "km-museum": "yn3",
+  "sy-bay": "hi0",
+  "sys-palace": "ln0",
+  "sys-museum": "ln3",
+  "yj-changbai": "jl0",
+  "yj-market": "jl1",
+  "yc-tombs": "nx0",
+  "yc-wine": "nx1",
+  "yc-museum": "nx3",
+  "xn-lake": "qh0",
+  "xn-kumbum": "qh1",
+  "xn-museum": "qh3",
+  "xn-mojia": "qh2",
+  "ls-potala": "xz0",
+  "ls-barkhor": "xz1",
+  "ls-yamdrok": "xz2",
+  "ls-museum": "xz3",
+  "kg-old-city": "xj1",
+  "mo-senado": "mo0",
+  "mo-fortress": "mo3",
+  "mo-ama": "mo1",
+  "mo-coloane": "mo2",
+  "tp-palace": "tw3",
+  "tp-shilin": "tw0"
+ }
+}

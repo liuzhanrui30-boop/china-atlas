@@ -1,4 +1,5 @@
 import type { CityId } from './catalogTypes';
+import { addedNotes } from './moreCities';
 
 export const fieldNotes = {
   beijing: {
@@ -91,4 +92,5 @@ export const fieldNotes = {
     en: 'Start with regional history, then browse the market. Give Tianchi a full excursion day and confirm the return pickup time before leaving.',
     zh: '先了解地方历史，再逛巴扎。天池单独安排一日，出发前确认返程接车时间。',
   },
+  ...addedNotes,
 } satisfies Record<CityId, { ids: [string, string, string]; en: string; zh: string }>;

@@ -1,12 +1,14 @@
 import routes from './visitRoutes.json';
 import {places} from './catalog';
+import {addedStops} from './moreCities';
 export const related:Record<string,string>={
  bj0:'palace',bj1:'shichahai',bj2:'great-wall',cq1:'liziba',cq3:'three-gorges-museum',fj0:'gulangyu',
  gs0:'mogao',gs1:'crescent-lake',gs3:'dunhuang-museum',gd0:'yongqing',gd1:'shenzhen-bay',gd3:'guangdong-museum',
  gx0:'li-river',gx1:'yulong-river',hl0:'central-street-hl',hl1:'ice-snow-world',hl3:'heilongjiang-museum',
  hn0:'wulingyuan',js0:'humble-garden',js1:'zhonghua-gate',sn0:'army',sn1:'wall',sh0:'bund',sh1:'wukang',
  sh2:'west-bund',sh3:'sh-museum',sc0:'panda-base',sc1:'chengdu-teahouse',xj0:'grand-bazaar',xj2:'tianchi',
- xj3:'xinjiang-museum',yn0:'lijiang-old-town',yn1:'erhai',zj0:'west-lake',zj1:'longjing',hk1:'victoria-peak'
+ xj3:'xinjiang-museum',yn0:'lijiang-old-town',yn1:'erhai',zj0:'west-lake',zj1:'longjing',hk1:'victoria-peak',
+ ...Object.fromEntries(Object.entries(addedStops).map(([place,stop])=>[stop,place])),
 };
 export const regionalKey=(id:string)=>Object.keys(related).find(k=>related[k]===id);
 export function visit(id:string,index:number,cn:string){

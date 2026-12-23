@@ -31,7 +31,7 @@ test('only named destinations are eligible, and every base has a bilingual indoo
       assert.match(b.pin,/[\u3400-\u9fff]/);count++;
     });
   }
-  assert.equal(count,67);assert.equal(ids.size,154);
+  assert.equal(count,67);assert.equal(ids.size,177);
   for(const point of ids){
     const coords=forecastPoint(point);
     assert.ok(coords&&coords[0]>=14&&coords[0]<55&&coords[1]>=72&&coords[1]<136,point);

@@ -1,7 +1,8 @@
 ﻿import type { CityId } from './catalog';
 import { cityPoint } from './mapCities';
+import { addedStations } from './moreCities';
 
-export type Rail = { from: CityId; to: CityId; leaving: string; arriving: string; estimate: string; long: boolean; compareFlights?: boolean };
+export type Rail = { from: CityId; to: CityId; leaving: string; arriving: string; estimate: string; long: boolean; compareFlights?: boolean; ferry?: boolean };
 const stations: Record<CityId, string> = {
   beijing: 'Beijing West · 北京西站', xian: 'Xi’an North · 西安北站', shanghai: 'Shanghai Hongqiao · 上海虹桥站',
   suzhou: 'Suzhou · 苏州站', hangzhou: 'Hangzhou East · 杭州东站', chengdu: 'Chengdu East · 成都东站',
@@ -9,11 +10,14 @@ const stations: Record<CityId, string> = {
   lijiang: 'Lijiang · 丽江站', guangzhou: 'Guangzhou South · 广州南站', shenzhen: 'Shenzhen North · 深圳北站',
   hongkong: 'Hong Kong West Kowloon · 香港西九龙站', nanjing: 'Nanjing South · 南京南站', xiamen: 'Xiamen North · 厦门北站',
   harbin: 'Harbin West · 哈尔滨西站', dunhuang: 'Dunhuang · 敦煌站', urumqi: 'Ürümqi · 乌鲁木齐站',
+  ...addedStations,
 };
 const beijingSouth = 'Beijing South · 北京南站';
 const guilinNorth = 'Guilin North · 桂林北站';
 const suzhouNorth = 'Suzhou North · 苏州北站';
 const futian = 'Futian · 福田站';
+const beijingChaoyang = 'Beijing Chaoyang · 北京朝阳站';
+const beijingNorth = 'Beijing North · 北京北站';
 type Corridor = [CityId, CityId, string, number, [string?, string?]?];
 const corridors: Corridor[] = [
   ['beijing', 'xian', 'about 4–6 hours', 6],
@@ -21,7 +25,7 @@ const corridors: Corridor[] = [
   ['beijing', 'nanjing', 'about 3½–5 hours', 5, [beijingSouth]],
   ['beijing', 'hangzhou', 'about 4½–6 hours', 6, [beijingSouth]],
   ['beijing', 'suzhou', 'about 4–5½ hours', 5.5, [beijingSouth, suzhouNorth]],
-  ['beijing', 'harbin', 'about 4½–6 hours', 6, ['Beijing Chaoyang · 北京朝阳站']],
+  ['beijing', 'harbin', 'about 4½–6 hours', 6, [beijingChaoyang]],
   ['xian', 'shanghai', 'about 6–8 hours', 8],
   ['xian', 'chengdu', 'about 3–4½ hours', 4.5],
   ['xian', 'chongqing', 'about 4½–6 hours', 6],
@@ -55,10 +59,63 @@ const corridors: Corridor[] = [
   ['guangzhou', 'xiamen', 'about 3½–5½ hours', 5.5],
   ['shenzhen', 'xiamen', 'about 2½–4 hours', 4],
   ['hongkong', 'xiamen', 'about 3½–5 hours', 5],
+  ['beijing', 'tianjin', 'about 30–40 minutes', 0.7, [beijingSouth]],
+  ['beijing', 'chengde', 'about 1–1½ hours', 1.5, [beijingChaoyang]],
+  ['beijing', 'datong', 'about 2–2½ hours', 2.5, [beijingNorth]],
+  ['beijing', 'hohhot', 'about 2–3 hours', 3, [beijingNorth]],
+  ['beijing', 'pingyao', 'about 3½–4½ hours', 4.5],
+  ['beijing', 'luoyang', 'about 3½–4½ hours', 4.5],
+  ['beijing', 'shenyang', 'about 2½–4 hours', 4, [beijingChaoyang]],
+  ['beijing', 'qingdao', 'about 3–4½ hours', 4.5, [beijingSouth]],
+  ['beijing', 'wuhan', 'about 4–5½ hours', 5.5],
+  ['beijing', 'changsha', 'about 5½–7 hours', 7],
+  ['datong', 'pingyao', 'about 2½–3½ hours', 3.5],
+  ['datong', 'hohhot', 'about 1–2 hours', 2],
+  ['pingyao', 'xian', 'about 2½–3½ hours', 3.5],
+  ['xian', 'luoyang', 'about 1½–2 hours', 2],
+  ['xian', 'xining', 'about 4½–5½ hours', 5.5],
+  ['xian', 'yinchuan', 'about 3–4 hours', 4],
+  ['xian', 'wuhan', 'about 4–5½ hours', 5.5],
+  ['luoyang', 'wuhan', 'about 3½–5 hours, check connections', 5],
+  ['luoyang', 'shanghai', 'about 5–6½ hours', 6.5],
+  ['huangshan', 'shanghai', 'about 2½–4 hours', 4],
+  ['huangshan', 'hangzhou', 'about 1½–2½ hours', 2.5],
+  ['huangshan', 'suzhou', 'about 3–4 hours', 4],
+  ['huangshan', 'nanjing', 'about 2½–4 hours', 4],
+  ['huangshan', 'jingdezhen', 'about 1–1½ hours', 1.5],
+  ['jingdezhen', 'hangzhou', 'about 2½–3½ hours', 3.5],
+  ['jingdezhen', 'shanghai', 'about 3½–5 hours', 5],
+  ['shanghai', 'wuhan', 'about 4–6 hours', 6],
+  ['shanghai', 'qingdao', 'about 5–7 hours', 7],
+  ['nanjing', 'wuhan', 'about 2½–4 hours', 4],
+  ['wuhan', 'changsha', 'about 1½–2 hours', 2],
+  ['wuhan', 'chongqing', 'about 5–7 hours', 7, [undefined, 'Chongqing North · 重庆北站']],
+  ['changsha', 'zhangjiajie', 'about 2½–3½ hours', 3.5],
+  ['changsha', 'guangzhou', 'about 2½–3½ hours', 3.5],
+  ['changsha', 'shenzhen', 'about 3–4 hours', 4],
+  ['changsha', 'guilin', 'about 3–4½ hours', 4.5],
+  ['changsha', 'guiyang', 'about 3–4 hours', 4],
+  ['chongqing', 'guiyang', 'about 2–3 hours', 3],
+  ['chengdu', 'guiyang', 'about 3–4 hours', 4],
+  ['guilin', 'guiyang', 'about 2½–3 hours', 3],
+  ['guiyang', 'guangzhou', 'about 4½–6 hours', 6],
+  ['guiyang', 'kunming', 'about 2–3 hours', 3],
+  ['kunming', 'dali', 'about 2–2½ hours', 2.5],
+  ['kunming', 'lijiang', 'about 3–4 hours', 4],
+  ['dali', 'lijiang', 'about 1½–2 hours', 2],
+  ['harbin', 'shenyang', 'about 2–3 hours', 3],
+  ['harbin', 'yanji', 'about 4–6 hours, check connections', 6],
+  ['shenyang', 'yanji', 'about 4–5½ hours', 5.5],
+  ['tianjin', 'qingdao', 'about 4–5½ hours', 5.5],
+  ['tianjin', 'shenyang', 'about 3½–4½ hours', 4.5],
+  ['xining', 'dunhuang', 'allow 7–9 hours, check connections', 9],
+  ['xining', 'lhasa', 'about 21–22 hours by sleeper train', 22],
+  ['guangzhou', 'macao', 'about 1½–2½ hours to Zhuhai, then the border', 2.5],
+  ['hongkong', 'macao', 'about 1–2 hours by ferry or bridge bus', 2, ['Hong Kong Macau Ferry Terminal · 香港上環港澳碼頭', 'Macao Outer Harbour Ferry Terminal · 澳門外港客運碼頭']],
   ['dunhuang', 'urumqi', 'allow 8–11 hours with connections', 11],
 ];
 const routes = new Map(corridors.map(route => [route[0] + ':' + route[1], route]));
-const distant = new Set<CityId>(['urumqi', 'dunhuang', 'harbin', 'lijiang']);
+const distant = new Set<CityId>(['urumqi', 'dunhuang', 'harbin', 'lijiang', 'sanya', 'lhasa', 'kashgar', 'taipei', 'yanji', 'xining', 'dali', 'kunming']);
 
 export function train(from: CityId, to: CityId): Rail {
   const onward = routes.get(from + ':' + to);
@@ -69,15 +126,17 @@ export function train(from: CityId, to: CityId): Rail {
   const far = Math.hypot(x1 - x2, y1 - y2) > 115 || distant.has(from) || distant.has(to);
   const compareFlights = corridor ? corridor[3] >= 9 && !(from === 'guilin' && to === 'zhangjiajie' || from === 'zhangjiajie' && to === 'guilin') : far;
   const overrides = corridor?.[4];
+  const ferry = from === 'hongkong' && to === 'macao' || from === 'macao' && to === 'hongkong';
   const beijingStation = (city: CityId, other: CityId) =>
     city === 'beijing' && ['nanjing', 'suzhou', 'shanghai', 'hangzhou', 'xiamen'].includes(other) ? beijingSouth : stations[city];
   return {
     from, to,
     leaving: overrides?.[onward ? 0 : 1] ?? beijingStation(from, to),
     arriving: overrides?.[onward ? 1 : 0] ?? beijingStation(to, from),
-    estimate: corridor?.[2] ?? (far ? 'allow a full travel day and check connections' : 'allow roughly 3–8 hours, including possible changes'),
+    estimate: flightOnly({ from, to }) ? 'about 1½–4 hours by air, plus airport time' : corridor?.[2] ?? (far ? 'allow a full travel day and check connections' : 'allow roughly 3–8 hours, including possible changes'),
     long: corridor ? corridor[3] >= 6 : true,
     ...(compareFlights ? { compareFlights } : {}),
+    ...(ferry ? { ferry } : {}),
   };
 }
 
@@ -93,6 +152,9 @@ export function connectionWeight(from: CityId, to: CityId) {
 export function corridorHours(from: CityId, to: CityId) {
   return (routes.get(from + ':' + to) ?? routes.get(to + ':' + from))?.[3];
 }
+
+// Taiwan has no rail link with the other guide cities.
+export const flightOnly = (leg: Pick<Rail, 'from' | 'to'>) => leg.from === 'taipei' || leg.to === 'taipei';
 
 export function isShortRail(from: CityId, to: CityId) {
   const corridor = routes.get(from + ':' + to) ?? routes.get(to + ':' + from);

@@ -1,8 +1,9 @@
 import type {Language} from './language';
 import {cities,cityIds} from './catalog';
-import {tripTiming,windowMessages} from './dateRequest';
+import {looseTiming,tripTiming,windowMessages} from './dateRequest';
 import {toChinese} from './language';
 import {splitRequests} from './sightNames';
+import {parseTripPrompt} from './tripPrompt';
 import {adviceOnly,travelParty,partyQuestion,regionalPartyNote} from './requestRules';
 import {fitNights,nightsConflict,regionalNights} from './regionalNights';
 import {stayQuestion,type StayRequest} from './stayRequest';
@@ -148,10 +149,12 @@ export function regionalPrompt(raw:string,lang:Language){
   if(!intent)return;
   const zh=lang==='zh';
   const t=(en:string,cn:string)=>zh?cn:en;
+  // Several regions, or a region plus distant cities, work better in the city planner.
+  if(intent.multiple&&!parseTripPrompt(q).issue)return;
   if(intent.multiple)return {content:t('Which region should we plan first? Offline regional trips cover one area at a time. Use the city planner for a route across several supported cities.',
     '想先安排哪个地区？地区路线每次规划一区。跨地区串联已支持的城市，可用城市规划器。')};
   const {id}=intent;
-  const dates=tripTiming(q);
+  const dates=looseTiming(q);
   if(dates.issue){
     const warning=windowMessages[dates.issue];
     return {content:zh?toChinese(warning):warning};
@@ -206,6 +209,7 @@ export function regionalPrompt(raw:string,lang:Language){
   return {regional:p,content:[summary,
     party?.children||party?.seniors?t(regionalPartyNote,toChinese(regionalPartyNote)):'',
     dates.inferred?t(windowMessages.inferred,toChinese(windowMessages.inferred)):'',
+    dates.about?t(windowMessages.about,toChinese(windowMessages.about)):'',
     !start?t('Suggested arrival · ','建议抵达 · ')+p.start:'',
     cost.requiresQuote?'':t('Estimated group cost · ','全组预估 · ')+money(cost.currency,cost.total)+t(' excluding travel to and from this region.','，未含抵离当地的大交通。'),
     warn.length?t('Check opening on ','核实开放安排 · ')+warn.map(w=>w.date+' '+visitName(g.stops[w.index]!,lang)).join(' · '):'',

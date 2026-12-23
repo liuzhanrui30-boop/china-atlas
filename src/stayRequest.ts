@@ -4,12 +4,31 @@ import {normalize} from './sightNames';
 
 const aliases:Partial<Record<CityId,string[]>>={
   beijing:['Peking'],guangzhou:['Canton'],hongkong:['HK'],xian:["Xi'an",'Xi’an','Xi An','Xian'],
-  chongqing:['Chungking'],urumqi:['Urumqi','Urumchi'],xiamen:['Amoy'],nanjing:['Nanking'],
+  chongqing:['Chungking'],urumqi:['Urumqi','Urumchi'],xiamen:['Amoy'],nanjing:['Nanking'],macao:['Macau','澳門'],taipei:['臺北'],kashgar:['Kashi'],huangshan:['Yellow Mountain'],
 };
 const labels=cityIds.flatMap(id=>[cities[id].name,cities[id].chinese,...(aliases[id]??[])].map(label=>({id,label})));
 const count='(?:(?<![a-z0-9])(?:[0-9]{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]*nights?\\b|(?:[0-9]{1,2}|[一二两三四五六七八九十]{1,3})\\s*晚(?!上|饭|餐|间))';
 export type StayRequest<T=CityId>={city:T;nights:number};
 export const requestedStays=(raw:string)=>matchStays(raw,labels);
+// “Beijing 3 days, Xi’an 4 days” means three nights, then three nights and a departure day.
+const dayCount=new RegExp('(?<![a-z0-9])([0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)[- ]*days?\\b|([0-9]{1,2}|[一二两三四五六七八九十]{1,2})\\s*天','giu');
+export function daysAsNights(raw:string):string|undefined{
+  const text=raw.normalize('NFKC');
+  let found=Array.from(text.matchAll(dayCount),m=>({index:m.index,text:m[0],n:durationDays(m[0])??0}));
+  if(found.length<2)return;
+  // A total such as “10 days: 3 days in …” can stand beside the parts.
+  const sum=found.reduce((n,item)=>n+item.n,0),total=found.find(item=>item.n*2===sum&&found.length>2);
+  if(total)found=found.filter(item=>item!==total);
+  const last=found.at(-1)!;
+  if(found.length<2||last.n<2||found.some(item=>!item.n))return;
+  let out=text;
+  for(const item of [...found,...total?[total]:[]].sort((a,b)=>b.index-a.index)){
+    const word=item===total?' ':(item===last?item.n-1:item.n)+' nights ';
+    out=out.slice(0,item.index)+word+out.slice(item.index+item.text.length);
+  }
+  const {stays,ambiguous}=requestedStays(out);
+  return !ambiguous&&stays.length===found.length?out:undefined;
+}
 export const stayQuestion='How many nights in each city? For example, 3 nights in Beijing and 2 nights in Shanghai.';
 
 // Match each count once. If a mixed sentence permits two interpretations,

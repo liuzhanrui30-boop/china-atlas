@@ -1,6 +1,8 @@
 import { licensedPhotos } from './fieldPhotos';
 import { cityPhotos, photoCredits } from './cityPhotos';
 import type { Place } from './catalogTypes';
+import { addedStops } from './moreCities';
+import { regionPhotos } from './regionPhotos';
 
 export const sightCredits: readonly { id: string; author: string; image: number; original: string }[] = [
   {
@@ -78,15 +80,22 @@ export const landmarkPhotos = new Set([
   'lijiang-old-town', 'canton-tower', 'victoria-harbour', 'gulangyu', 'saint-sophia', 'crescent-lake', 'tianchi',
 ]);
 
+// Dali has its own guide now. The two sights kept under Lijiang for saved trips share their photos.
+const sameSight: Record<string, string> = { 'dl-erhai': 'erhai', 'dl-town': 'dali-old-town' };
+const licensed = (place: Place) => licensedPhotos[sameSight[place.id] ?? place.id];
+
 export function sightPhoto(place: Place) {
-  return licensedPhotos[place.id]?.image ?? (landmarkPhotos.has(place.id)
-    ? cityPhotos[place.city] : sightCredits.find(credit => credit.id === place.id)?.image);
+  return licensed(place)?.image ?? (landmarkPhotos.has(place.id)
+    ? cityPhotos[place.city] : sightCredits.find(credit => credit.id === place.id)?.image)
+    ?? regionPhotos[addedStops[place.id] ?? '']?.source;
 }
 
 export function sightAttribution(place: Place) {
-  const photo = licensedPhotos[place.id];
+  const photo = licensed(place);
   if (photo) return photo;
   if (landmarkPhotos.has(place.id)) return photoCredits.find(item=>item.city===place.city);
+  const shared = regionPhotos[addedStops[place.id] ?? ''];
+  if (shared) return {author:shared.artist,original:shared.url,license:shared.license,terms:shared.terms};
   const credit = sightCredits.find(item=>item.id===place.id);
   return credit ? {...credit,license:'Unsplash',terms:'https://unsplash.com/license'} : undefined;
 }

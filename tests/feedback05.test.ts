@@ -52,20 +52,24 @@ test('large parties need explicit rooms and broad searches retain dates',()=>{
  assert.equal(stayUrl('',start,end,2,1),undefined);
  assert.equal(stayUrl('Beijing',start,end,21,11),undefined);
 });
-test('18 dining stops have addresses, estimates and native dish searches',()=>{
+test('41 dining stops have addresses, estimates and native dish searches',()=>{
  assert.deepEqual(Object.keys(diningGuide).sort(),[...cityIds].sort());
  const ids=new Set();
  for(const id of cityIds){
    const spot=diningGuide[id];
    assert(spot.address.includes(spot.district)&&spot.address.includes(spot.zh));
    assert(spot.low>0&&spot.high>spot.low&&spot.dish&&spot.name);
-   assert.equal(spot.currency,id==='hongkong'?'HKD':'CNY');
-   if(id!=='hongkong')ids.add(spot.id);
+   assert.equal(spot.currency,id==='hongkong'?'HKD':id==='macao'?'MOP':id==='taipei'?'TWD':'CNY');
+   if(spot.id!==null)ids.add(spot.id);
    for(const dish of [spot.chinese,...cities[id].dishes!.map(d=>d.chinese),'鱼 & 面']){
-     const url=new URL(diningSearch(id,dish));
+     const url=new URL(diningSearch(id,dish).url);
      if(id==='hongkong'){
        assert.equal(url.origin+url.pathname,'https://www.openrice.com/en/hongkong/restaurants');
        assert.equal(url.searchParams.get('what'),dish);
+     }else if(spot.id===null){
+       // Without a Dianping city number, search a map that works in that place.
+       assert.equal(url.origin,id==='macao'||id==='taipei'?'https://www.google.com':'https://uri.amap.com');
+       assert.ok((url.searchParams.get('keyword')??url.searchParams.get('query'))?.endsWith(dish));
      }else{
        assert.equal(url.origin,'https://www.dianping.com');
        assert.equal(decodeURIComponent(url.pathname),'/search/keyword/'+spot.id+'/0_'+dish);

@@ -269,6 +269,19 @@ export const knowHow: Record<KnowId, Article> = {
     ],
     tool: 'emergency',
   },
+  safety: {
+    answer: ['Violent crime against visitors is rare and streets are busy late into the night. Watch for traffic and a few well-known tourist scams.', '针对游客的暴力犯罪很少，街上到深夜也很热闹。要留意的是交通和几种常见的游客骗局。'],
+    steps: [
+      ['Say no if a friendly stranger invites you to a tea house, an art show or a bar. The bill can reach thousands of yuan.', '陌生人热情邀请去茶馆、画展或酒吧，请直接谢绝，账单可能高达数千元。'],
+      ['At airports and stations, ignore people offering a taxi. Use the official queue or DiDi, and check the plate.', '机场和车站不理会拉客的人，走正规出租车候车区或用滴滴，并核对车牌。'],
+      ['Look both ways, even on a green light. Turning cars and silent electric scooters may not stop.', '绿灯时也要左右看，转弯的车和安静的电动车可能不会停。'],
+      ['Keep your passport and phone in a front pocket in crowds, and carry a photo of the passport page.', '人多时把护照和手机放在前侧口袋，另存一张护照照片。'],
+      ['Travelling alone is common, women included. Share your ride from the DiDi app and choose a hotel near a metro stop.', '独自旅行很常见，女性也一样。可在滴滴里分享行程，并选地铁站附近的酒店。'],
+      ['Call 110 for the police. If you pay too much, keep the receipt and call 12345.', '报警拨 110。被多收钱请留好凭证，拨打 12345 投诉。'],
+    ],
+    say: [['No, thank you.', '不用了，谢谢。', 'Búyòng le, xièxie.'], ['Please call the police.', '请帮我报警。', 'Qǐng bāng wǒ bàojǐng.']],
+    tool: 'emergency',
+  },
   altitude: {
     answer: ['Lhasa is at 3,650 m. Rest on the first day, drink water, skip alcohol, and go down and see a doctor if you feel worse.', '拉萨海拔约 3,650 米。第一天多休息、多喝水、不喝酒，症状加重请下撤并就医。'],
     steps: [

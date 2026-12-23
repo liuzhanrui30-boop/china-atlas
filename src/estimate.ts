@@ -1,7 +1,7 @@
 import { cities, type CityId, type Place } from './catalog';
 import { staysFor } from './overnights';
 import { type Trip, type Rail, type Preferences } from './planner';
-import { corridorHours } from './rail';
+import { corridorHours, flightOnly } from './rail';
 
 export type Band = readonly [low:number, high:number];
 const zero:Band=[0,0];
@@ -20,6 +20,9 @@ export function shareOf(range:Band,people:number):Band {
 // These are planning assumptions, not measured cost-of-living indices.
 export function cityFactors(city:CityId){
  if(city==='hongkong')return {room:1.9,meal:1.65,ride:1.6};
+ if(city==='macao')return {room:1.9,meal:1.5,ride:1.2};
+ if(city==='taipei')return {room:1.5,meal:1.2,ride:1.3};
+ if(city==='sanya')return {room:1.4,meal:1.2,ride:1.2};
  if(['beijing','shanghai','shenzhen'].includes(city))return {room:1.25,meal:1.2,ride:1.25};
  if(city==='guangzhou')return {room:1.1,meal:1.1,ride:1.15};
  return {room:1,meal:1,ride:1};
@@ -34,10 +37,12 @@ export function roomRate(city:CityId,tier:Preferences['budget']):Band {
 }
 
 export function rideBand(leg:Rail):Band|undefined{
+  if(flightOnly(leg))return [900,2600];
   const hours=corridorHours(leg.from,leg.to);
   if(hours===undefined)return;
   // These are intentionally broad reserves, not train or flight quotes.
   if(leg.compareFlights)return [420,1400];
+  if(leg.ferry)return [150,220];
   if(leg.from==='hongkong'||leg.to==='hongkong')return hours<=2?[60,290]:[200,780];
   if(hours<=1)return [25,110];
   if(hours<=2.5)return [50,220];
@@ -61,6 +66,9 @@ export function visitBand(place:Place):Band|undefined {
   if(place.id==='jade-dragon')return [100,340];
   if(place.id==='wulingyuan')return [227,410];
   if(place.id==='gulangyu')return [35,70];
+  // Admission plus the shuttle or cable car that nearly everyone needs.
+  if(place.id==='hs-mountain')return [350,390];
+  if(place.id==='gy-huangguoshu')return [200,240];
   // For open-ended package or starting prices, hold extra spending room.
   const low=Math.min(...amounts),high=Math.max(...amounts);
   return [low,/\bfrom\b/i.test(entry)?Math.ceil(high*1.6):high];

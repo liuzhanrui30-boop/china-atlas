@@ -160,5 +160,189 @@
     "tianchi": "Heavenly Lake of Tian Shan",
     "shuimogou": "Shuimogou Park",
     "xinjiang-ich": "Xinjiang Intangible Heritage Museum"
+  },
+  "tianjin": {
+    "tj-avenues": "Five Great Avenues",
+    "tj-porcelain": "Porcelain House",
+    "tj-river": "Hai River and Tianjin Eye",
+    "tj-old-street": "Ancient Culture Street",
+    "tj-museum": "Tianjin Museum",
+    "tj-italian": "Italian Style Town"
+  },
+  "qingdao": {
+    "qd-badaguan": "Badaguan villas and beach",
+    "qd-zhanqiao": "Zhanqiao Pier and old town",
+    "qd-beer": "Tsingtao Beer Museum",
+    "qd-laoshan": "Mount Laoshan coast",
+    "qd-may-fourth": "May Fourth Square and Olympic Sailing Centre",
+    "qd-museum": "Qingdao Museum"
+  },
+  "chengde": {
+    "cd-resort": "Chengde Mountain Resort",
+    "cd-putuo": "Putuo Zongcheng Temple",
+    "cd-puning": "Puning Temple",
+    "cd-jinshanling": "Jinshanling Great Wall",
+    "cd-museum": "Chengde Museum",
+    "cd-luohe": "Wulie River promenade"
+  },
+  "datong": {
+    "dt-yungang": "Yungang Grottoes",
+    "dt-hanging": "Hanging Temple",
+    "dt-yingxian": "Yingxian Wooden Pagoda",
+    "dt-huayan": "Huayan Temple",
+    "dt-wall": "Datong city wall and old streets",
+    "dt-museum": "Datong Museum"
+  },
+  "pingyao": {
+    "py-wall": "Pingyao city wall",
+    "py-bank": "Rishengchang old bank",
+    "py-county": "Ancient county office",
+    "py-street": "Ming-Qing Street at night",
+    "py-shuanglin": "Shuanglin Temple",
+    "py-qiao": "Qiao Family Compound"
+  },
+  "hohhot": {
+    "hh-grassland": "Xilamuren Grassland",
+    "hh-dazhao": "Dazhao Temple",
+    "hh-saishang": "Saishang Old Street",
+    "hh-museum": "Inner Mongolia Museum",
+    "hh-zhaojun": "Zhaojun Tomb museum",
+    "hh-horqin": "Hohhot Horse Racing Ground park"
+  },
+  "luoyang": {
+    "ly-longmen": "Longmen Grottoes",
+    "ly-shaolin": "Shaolin Temple and Mount Song",
+    "ly-old-town": "Luoyang old town and Lijing Gate",
+    "ly-museum": "Luoyang Museum",
+    "ly-yingtian": "Yingtian Gate",
+    "ly-white-horse": "White Horse Temple"
+  },
+  "wuhan": {
+    "wh-crane": "Yellow Crane Tower",
+    "wh-hubu": "Hubu Lane breakfast street",
+    "wh-ferry": "Yangtze ferry",
+    "wh-museum": "Hubei Provincial Museum",
+    "wh-east-lake": "East Lake greenway",
+    "wh-tanhualin": "Tanhualin and Hankou lanes"
+  },
+  "huangshan": {
+    "hs-mountain": "Yellow Mountain",
+    "hs-hongcun": "Hongcun village",
+    "hs-xidi": "Xidi village",
+    "hs-huizhou": "Huizhou ancient city",
+    "hs-tunxi": "Tunxi Old Street",
+    "hs-museum": "Huizhou Culture Museum"
+  },
+  "jingdezhen": {
+    "jd-taoxichuan": "Taoxichuan ceramic district",
+    "jd-workshop": "Hands-on pottery class",
+    "jd-kiln": "Imperial Kiln Museum",
+    "jd-taoyangli": "Taoyangli old lanes",
+    "jd-museum": "China Ceramics Museum",
+    "jd-wuyuan": "Wuyuan villages and Huangling"
+  },
+  "changsha": {
+    "cs-museum": "Hunan Museum",
+    "cs-yuelu": "Yuelu Hill and Academy",
+    "cs-orange": "Orange Isle",
+    "cs-pozi": "Pozi Street and Huogongdian",
+    "cs-taiping": "Taiping Old Street",
+    "cs-xiejiaping": "Super Wenheyou food hall"
+  },
+  "guiyang": {
+    "gy-huangguoshu": "Huangguoshu waterfall",
+    "gy-xijiang": "Xijiang Miao village",
+    "gy-jiaxiu": "Jiaxiu Pavilion",
+    "gy-qingyun": "Qingyun Market food street",
+    "gy-museum": "Guizhou Provincial Museum",
+    "gy-qianling": "Qianling Mountain Park"
+  },
+  "kunming": {
+    "km-stone-forest": "Stone Forest",
+    "km-green-lake": "Green Lake Park and Yunnan University",
+    "km-flower": "Dounan Flower Market",
+    "km-western-hills": "Western Hills and Dragon Gate",
+    "km-museum": "Yunnan Provincial Museum",
+    "km-old-street": "Kunming old streets"
+  },
+  "dali": {
+    "dl-erhai": "Erhai lakeside path at Longkan",
+    "dl-xizhou": "Xizhou village",
+    "dl-town": "Dali ancient town",
+    "dl-pagodas": "Three Pagodas of Chongsheng Temple",
+    "dl-cangshan": "Cangshan mountain cable car",
+    "dl-shuanglang": "Shuanglang fishing village"
+  },
+  "sanya": {
+    "sy-yalong": "Yalong Bay beach",
+    "sy-rainforest": "Yalong Bay rainforest park",
+    "sy-wuzhizhou": "Wuzhizhou Island",
+    "sy-nanshan": "Nanshan Temple and Guanyin",
+    "sy-bay": "Sanya Bay coconut promenade",
+    "sy-market": "First Market seafood"
+  },
+  "shenyang": {
+    "sys-palace": "Shenyang Imperial Palace",
+    "sys-marshal": "Marshal Zhang’s Mansion",
+    "sys-zhongjie": "Zhongjie street and night market",
+    "sys-museum": "Liaoning Provincial Museum",
+    "sys-beiling": "Beiling Park and Zhao Mausoleum",
+    "sys-industry": "China Industrial Museum"
+  },
+  "yanji": {
+    "yj-changbai": "Changbai Mountain north slope",
+    "yj-market": "Yanji Water Market",
+    "yj-folk": "Korean Chinese folk village",
+    "yj-museum": "Yanbian Museum",
+    "yj-university": "Yanbian University sign street",
+    "yj-river": "Buerhatong riverside"
+  },
+  "yinchuan": {
+    "yc-tombs": "Western Xia Imperial Tombs",
+    "yc-rock": "Helan Mountain rock carvings",
+    "yc-wine": "Helan Mountain winery visit",
+    "yc-zhenbeibu": "Zhenbeibu Western Film Studio",
+    "yc-museum": "Ningxia Museum",
+    "yc-market": "Huaiyuan Night Market"
+  },
+  "xining": {
+    "xn-lake": "Qinghai Lake",
+    "xn-kumbum": "Kumbum Monastery",
+    "xn-museum": "Qinghai Provincial Museum",
+    "xn-tibetan": "Tibetan Medicine and Culture Museum",
+    "xn-mojia": "Mojia Street food",
+    "xn-dongguan": "Dongguan Mosque"
+  },
+  "lhasa": {
+    "ls-potala": "Potala Palace",
+    "ls-jokhang": "Jokhang Temple",
+    "ls-barkhor": "Barkhor pilgrim circuit",
+    "ls-yamdrok": "Yamdrok Lake",
+    "ls-sera": "Sera Monastery debates",
+    "ls-museum": "Tibet Museum"
+  },
+  "kashgar": {
+    "kg-old-city": "Kashgar Old City",
+    "kg-id-kah": "Id Kah Mosque and square",
+    "kg-bazaar": "Kashgar Grand Bazaar",
+    "kg-livestock": "Sunday livestock market",
+    "kg-karakul": "Karakul Lake and Baisha Lake",
+    "kg-tomb": "Afaq Khoja Mausoleum"
+  },
+  "macao": {
+    "mo-senado": "Senado Square and Ruins of St Paul’s",
+    "mo-fortress": "Macao Museum and Mount Fortress",
+    "mo-ama": "A-Ma Temple",
+    "mo-taipa": "Taipa Village food streets",
+    "mo-coloane": "Coloane village",
+    "mo-cotai": "Cotai resort lights"
+  },
+  "taipei": {
+    "tp-palace": "National Palace Museum, Taipei",
+    "tp-shilin": "Shilin Night Market",
+    "tp-101": "Taipei 101",
+    "tp-longshan": "Longshan Temple and Wanhua",
+    "tp-jiufen": "Jiufen hill town",
+    "tp-beitou": "Beitou hot springs"
   }
 }

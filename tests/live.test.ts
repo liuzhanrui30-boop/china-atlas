@@ -1,6 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {places,cityIds} from '../src/catalog';
+import type {AddedCityId} from '../src/catalogTypes';
+import {addedForecasts} from '../src/moreCities';
+import {forecastPoint} from '../src/forecastPoints';
+import {centers} from '../src/weatherCities';
 import {buildTrip,defaultPreferences,chinaDate,nextDate} from '../src/planner';
 import {forecastUrl,stayDates,stayUrl,rainyPlan,visitCheck,directions,pairing} from '../src/services';
 import {applyContent,decodePackage} from '../src/updates';
@@ -9,7 +13,12 @@ test('forecast coverage and directions keep Chinese destination and travel mode'
  for(const city of cityIds){
    const url=new URL(forecastUrl(city));
    assert.equal(url.pathname,'/api/weather');
-   assert.deepEqual([...url.searchParams.entries()],[['city',city]]);
+   assert.deepEqual([...url.searchParams.entries()],[['city',addedForecasts[city as AddedCityId]??city]]);
+ }
+ // The stand-in stop must be close enough to share the city's weather.
+ for(const [city,stop] of Object.entries(addedForecasts)){
+   const a=centers[city as AddedCityId],b=forecastPoint(stop)!;
+   assert.ok(b&&Math.hypot(a[0]-b[0],a[1]-b[1])<.4,city+' '+stop);
  }
  for(const p of places){
   const url=new URL(directions(p.address,'transit'));

@@ -9,13 +9,16 @@ import {TransportFinder} from './TransportFinder';
 import {Navigate} from './Navigate';
 import {preferredHotel,type BaseStay} from './overnights';
 import {formatDate,formatDayTitle,type Rail,type Trip} from './planner';
-import {corridorHours} from './rail';
+import {corridorHours,flightOnly} from './rail';
+import {ownBorder} from './catalogTypes';
 import {areaTip} from './routeGuide';
 import {StaySearch} from './StaySearch';
 import {Button,common,Icon,palette,Panel,T} from './ui';
 
 type ActionProps={openUrl:(url:string)=>void;onCopy:(value:string)=>void};
 export function legLabel(leg:Rail,zh:boolean){
+  if(leg.ferry)return zh?'渡轮或大桥巴士':'Ferry or bridge bus';
+  if(flightOnly(leg))return zh?'航班':'Flight';
   return leg.compareFlights?(zh?'比较火车与航班':'Rail or flight'):
     corridorHours(leg.from,leg.to)===undefined?(zh?'核对换乘':'Check connections'):
     (zh?'火车':'Train');
@@ -28,7 +31,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
   const [address,navigate]=useState('');
   const [more,expand]=useState(!compact);
   const price=rideBand(leg);
-  const crossing=leg.to==='hongkong'||leg.from==='hongkong';
+  const crossing=ownBorder(leg.to)||ownBorder(leg.from),air=flightOnly(leg),rail=!air&&!leg.ferry;
   const route=t(cities[leg.from].name)+' → '+t(cities[leg.to].name);
   return <Panel style={{gap:12}}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>expand(!more)} style={{gap:4}}>
@@ -38,7 +41,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
         <Icon name={more?'up':'down'} size={17}/>
       </View>
       <T raw kind="card">{route}</T>
-      <T raw style={{fontSize:15,lineHeight:22}}>{zh?'铁路约耗时 · ':'By rail · '}{t(leg.estimate)}</T>
+      <T raw style={{fontSize:15,lineHeight:22}}>{rail?(zh?'铁路约耗时 · ':'By rail · '):''}{t(leg.estimate)}</T>
       {price&&<T raw kind="small">{rangeCny(price)}{zh?' / 人 · 规划预留':' per person · planning allowance'}</T>}
     </Pressable>
     {more&&<>
@@ -59,10 +62,10 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
           </Pressable>;
         })}
       </View>
-      {crossing&&<T raw style={{color:palette.warning,fontSize:15}}>{zh?'预留过关时间，分别核对香港与中国内地的入境资格。':'Allow time for border checks. Verify Hong Kong and mainland entry separately.'}</T>}
-      {leg.compareFlights&&<T raw kind="small">{zh?'比较航空和铁路的门到门时间，包括去机场、行李及转机。':'Compare flights door to door, allowing for airport travel, baggage and connections.'}</T>}
+      {crossing&&<T raw style={{color:palette.warning,fontSize:15}}>{zh?'预留过关时间，两边的入境资格请分别核对。离开内地会用掉一次入境签证。':'Allow time for border checks and verify entry on each side. Leaving the mainland uses up a single-entry visa.'}</T>}
+      {leg.compareFlights&&!air&&<T raw kind="small">{zh?'比较航空和铁路的门到门时间，包括去机场、行李及转机。':'Compare flights door to door, allowing for airport travel, baggage and connections.'}</T>}
       <View style={common.wrap}>
-        <Button icon="external" mode="soft" onPress={()=>openUrl(sources.train)}>{zh?'查 12306 车次':'Check 12306'}</Button>
+        {rail&&<Button icon="external" mode="soft" onPress={()=>openUrl(sources.train)}>{zh?'查 12306 车次':'Check 12306'}</Button>}
         <Button mode="plain" icon="search" onPress={()=>lookup(true)}>{zh?'核对站名':'Check station name'}</Button>
         <Button icon="copy" mode="plain" onPress={()=>onCopy(leg.leaving+' → '+leg.arriving)}>{zh?'复制站名':'Copy stations'}</Button>
       </View>
