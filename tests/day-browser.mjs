@@ -128,13 +128,35 @@ try{
     });
     await scenario('free time accounts for the waits on arrival, sightseeing and departure',async({open,click,item})=>{
       await open(0);
-      for(const [i,id,start,end] of [[0,'free:dinner','14:40','17:30'],[1,'free:dinner','15:05','17:30'],[6,'free:out','12:55','16:00']]){
+      for(const [i,id,start,end] of [[0,'free:dinner','14:45','17:30'],[1,'free:dinner','15:00','17:30'],[6,'free:pickup','12:25','15:45']]){
         if(i!==0)await open(i);
         const row=await item(id).innerText();
         assert.ok(row.includes(t('Free time','自由时间'))&&row.includes(start)&&row.includes(end),row);
         if(i===6)assert.doesNotMatch(row,/hotel|酒店/i);
         await click('Close','关闭');
       }
+    });
+    await scenario('add a nearby walk to a saved day and undo',async({open,p,item,details,click,trip,undo})=>{
+      await open();
+      const gap=item('free:dinner'),dinner=await item('dinner').innerText();
+      await gap.click();
+      const choices=details.getByRole('button',{name:/^(Add to this day|添加到当天) · /});
+      assert.ok([2,3].includes(await choices.count()));
+      const original=(await trip()).days[1];
+      assert.equal(original.timing,undefined);
+      await choices.first().click();
+      await p.getByRole('button',{name:t('Undo','撤销'),exact:true}).waitFor();
+      const entry=Object.keys((await trip()).days[1].timing).find(k=>k.startsWith('extra:dinner:'));
+      assert.ok(entry);
+      const stop=entry.slice('extra:dinner:'.length);
+      await item('visit:'+stop).waitFor();
+      assert.equal(await item('dinner').innerText(),dinner);
+      await item('visit:'+stop).click();
+      await details.getByRole('button',{name:t('Remove visit','移除景点'),exact:true}).click();
+      await item('visit:'+stop).waitFor({state:'detached'});
+      await click('Undo','撤销');await item('visit:'+stop).waitFor();
+      await undo();await gap.waitFor();
+      assert.deepEqual((await trip()).days[1],original);
     });
     await scenario('arrows, keyboard, reload and browser Back',async({p,page,click,open})=>{
       await open();await click('Next day','后一天');await page(2).waitFor();

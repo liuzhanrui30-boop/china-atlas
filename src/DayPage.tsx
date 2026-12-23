@@ -114,7 +114,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
   const [error,fail]=useState('');
   const [busy,working]=useState(false);
   const touch=useRef<{x:number;y:number}|undefined>(undefined);
-  const view=dayTimeline(source,index,lang,guides),{day,items}=view;
+  const view=useMemo(()=>dayTimeline(source,index,lang,guides),[source,index,lang,guides]),{day,items}=view;
   const regional='plan' in source?regionalDays(source.plan)[index]:undefined;
   const cityDay='trip' in source?source.trip.days[index]:undefined;
   const adjust=regional&&'plan' in source?changeFreeDay(source.plan,index,regional.kind==='free'?-1:1):undefined;
@@ -296,7 +296,16 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
                 {!row.fixed&&<Button icon="time" mode="outline" onPress={()=>show({kind:'edit',row})}>{z?'编辑安排':'Edit item'}</Button>}
                 {row.waiter&&<Button icon="translate" mode="soft" onPress={()=>show({kind:'card',value:row.waiter!,waiter:true})}>{z?'出示给服务员':'Show to waiter'}</Button>}
               </View>}
-              <Lines lines={row.details}/>
+              <Lines lines={row.ideas?.length?row.details.slice(0,-row.ideas.length):row.details}/>
+              {row.ideas?.map((idea,i)=><View key={idea.key} style={{gap:4}}>
+                <Lines lines={[row.details[row.details.length-row.ideas!.length+i]!]}/>
+                <Button mode="soft" icon="plus" onPress={()=>change({kind:'outing',id:idea.key})}>
+                  {(z?'添加到当天':'Add to this day')+' · '+idea.stop.name}
+                </Button>
+              </View>)}
+              {row.outing&&<Button mode="plain" icon="minus" onPress={()=>change({kind:'outing',id:row.outing!,remove:true})}>
+                {z?'移除景点':'Remove visit'}
+              </Button>}
               {!!row.pin&&<View style={common.wrap}>
                 <Button mode="soft" icon="navigate" onPress={()=>navigate(row.pin!,row.from,row.privatePin)}>{z?'导航':'Navigate'}</Button>
                 <Button mode="plain" icon="translate" onPress={()=>gates?navigate(row.pin!):driver(row.pin!)}>Show to driver</Button>

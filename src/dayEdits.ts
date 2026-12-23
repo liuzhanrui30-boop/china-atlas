@@ -8,6 +8,7 @@ import {regionalDays,validRegionPreferences,visitIssues} from './regionPlan';
 
 export type DayEdit=
   |{kind:'time';id:string;at?:number;minutes?:number}
+  |{kind:'outing';id:string;remove?:boolean}
   |{kind:'order';id:string;offset:-1|1}
   |{kind:'replace';id:string;with:string}
   |{kind:'remove';id:string}|{kind:'add';id:string};
@@ -24,6 +25,15 @@ function changeTimes(source:DaySource,index:number,timing:Timing):DaySource{
 // Work on a candidate. Undo restores the old day's ordering and timing together.
 export function editDay(source:DaySource,view:Timeline,edit:DayEdit):DaySource|undefined{
   const {index,stops,options,timing}=view.day;
+  if(edit.kind==='outing'){
+    const row=view.items.find(r=>edit.remove?r.outing===edit.id:r.ideas?.some(o=>o.key===edit.id));
+    if(!row)return;
+    const next={...timing};
+    // Keep the earlier outing when adding to the time left after it.
+    for(const item of view.items)if(item.outing)next[item.outing]={at:item.start};
+    next[edit.id]=edit.remove?{omitted:true}:{at:row.start};
+    return changeTimes(source,index,next);
+  }
   if(edit.kind==='time'){
     if(!view.items.some(row=>row.id===edit.id&&!row.fixed))return;
     const next={...timing};
@@ -49,7 +59,7 @@ export function editDay(source:DaySource,view:Timeline,edit:DayEdit):DaySource|u
     const {trip,catalog}=source;
     const valid=ids.filter(id=>catalog.some(p=>p.id===id&&p.city===trip.days[index]!.city));
     const days=trip.days.map((d,i)=>i!==index?d:{...d,stops:valid,editedStops:true,
-      timing:Object.fromEntries(Object.entries(timing).filter(([key])=>!key.includes(':')||valid.includes(key.split(':')[1]!)))});
+      timing:Object.fromEntries(Object.entries(timing).filter(([key])=>key.startsWith('extra:')||!key.includes(':')||valid.includes(key.split(':')[1]!)))});
     return {...source,trip:{...trip,days}};
   }
   if(edit.kind==='order'&&stops.some(s=>s.suggested)){
