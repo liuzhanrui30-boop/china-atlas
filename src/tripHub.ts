@@ -71,3 +71,13 @@ export function regionalFeature(plan:RegionalPreferences,lang:'en'|'zh',date:str
     title:lang==='zh'?guide.region.chinese:guide.region.name,
     subtitle:active?baseName(guide.data.bases[active.end]!,lang):bases.join(' → ')};
 }
+
+// Only count a stop on the trip in hand. A matching place on a different trip
+// must not prevent the traveller from adding it to this one.
+export function plannedVisit(row: TripSource | undefined, placeId: string) {
+  if (!row) return;
+  if (row.kind === 'city') return row.item.trip.days.find(day => day.stops.includes(placeId))?.date;
+  const {plan} = row.item;
+  const {stops} = regionalGuide(plan.id);
+  return regionalDays(plan).find(day => day.picks.some(i => stops[i]?.partner?.id === placeId))?.date;
+}

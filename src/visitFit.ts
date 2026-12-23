@@ -36,6 +36,19 @@ export function guideHours(place:Place,date:string){
   return {open,close,entry,label:clock(open)+' – '+clock(close)};
 }
 
+// A guide range describes a usual opening day, never live admission or inventory.
+export function visitStatus(place: Place, date: string, now: number) {
+  if (!openOn(place, date)) return 'closed';
+  const range = guideHours(place, date);
+  const local = chinaClock(now);
+  if (range && local.date === date) {
+    const minute = minutes(local.time);
+    if (minute >= range.close || range.entry !== undefined && minute > range.entry) return 'ended';
+    if (minute + place.minutes > range.close) return 'late';
+  }
+  return range || /\b(daily|open 24 hours)\b/i.test(place.hours ?? '') ? 'open' : 'unknown';
+}
+
 export type BlockReason='past'|'closed'|'skip'|'busy'|'late'|'time'|'full'|'held';
 export type VisitSlot={
   index:number;date:string;when:string;trip:Trip;rank:number;removed?:Place;booked:boolean;
