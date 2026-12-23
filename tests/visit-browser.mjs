@@ -51,20 +51,22 @@ try{
     const trip={"preferences":{"start":"2030-05-05","days":6,"cities":["beijing"],"arrival":"beijing","departure":"beijing","budget":"Comfort","pace":"Balanced","interests":["History","Food"]},"days":[{"date":"2030-05-05","city":"beijing","stops":[],"kind":"arrival"},{"date":"2030-05-06","city":"beijing","stops":[],"kind":"explore"},{"date":"2030-05-07","city":"beijing","stops":["palace"],"kind":"explore"},{"date":"2030-05-08","city":"beijing","stops":["great-wall"],"kind":"explore"},{"date":"2030-05-09","city":"beijing","stops":[],"kind":"explore"},{"date":"2030-05-10","city":"beijing","stops":[],"kind":"departure"}],"checked":[]};
     const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
     try {
-      await go('place/palace');await save('palace');await click(/^Reserve ahead/);await has('Check for a closure');await save('closed');
+      await go('place/palace');await save('palace');await has(/Usually closed/);await click(/^Tickets and booking/);await has('Check for a closure');await save('closed');
       await click('Check Tuesday, May 7');await has('08:30 – 17:00');await save('time');
       await click('Show at the ticket desk');await has(/2030-05-07 开放吗/);await click('Close');
-      await tab('Nearby');await has('Jingshan Park');await save('near');
-      await tab('Overview');await click('Add to trip');await has('You have no saved trip for this city.');await click('Close');
+      await click('Back');await click('Good to know');await has('Jingshan Park');await save('near');
+      await click('Back');await click('Add to trip');await has('You have no saved trip for this city.');await click('Close');
       await p.evaluate(trip=>localStorage.setItem('china-atlas:trips-v2',JSON.stringify({activeId:'trip-001',items:[{name:'Beijing',trip,updatedAt:'2029-01-02T11:00:00.000Z',id:'trip-001'}]})),trip);
       await go('place/jingshan');await click('Add to trip');await has('Best fit');await save('best');
       await click('Add to day 3');await has('Undo change');assert.deepEqual((await read()).days[2].stops,['palace','jingshan']);await save('done');
       await click('Undo change');await has('Best fit');assert.deepEqual(await read(),trip);await click('Close');
-      await tab('Tickets');await click('Visit date');await click('2030-05-09');await click('Add to trip');
+      await click(/^Tickets and booking/);await click('Visit date');await click('2030-05-09');await click('Add to trip');
       await has('Your date');await button('Add to day 5').waitFor();await save('your-date');
       await click(/All \d+ options/);await click(/Replace .*Wall/i);await save('swap');
       await click('Replace stop on day 4');await click('View day 4');await has(/Preview · Day 4/);await save('day');
-      await go('place/jingshan');await click('Add to trip');await has('Already in this trip');await save('again');await click('Close');
+      await go('place/jingshan');await button('Navigate').first().waitFor();assert.equal(await button('Add to trip').count(),0);
+      await click('Navigate');await has(/Amap/);await click('Close');
+      await click('Good to know');await click('View or change trip');await has('Already in this trip');await save('again');await click('Close');
       // The URL is generated entirely on this device. Only explicitly
       // selected first-stop times may leave with the public itinerary.
       const reset=async value=>p.evaluate(value=>{
@@ -73,7 +75,7 @@ try{
       },value);
       const dated=structuredClone(trip);
       dated.days[2].agent={hour:9,startTime:'10:30',original:['palace'],note:'PRIVATE-EXAMPLE'};
-      await reset(dated);await go('trips');
+      await reset(dated);await go('trips');await click(/^Beijing ·/);
       await click('Trip options');await click('Share this itinerary');await has('Include planned start times');
       await save('share');await click('Show link');
       const getLink=()=>p.getByText(/^https:.*#trip=/).first().innerText();
@@ -97,7 +99,7 @@ try{
         assert.ok(bytes.readUInt32BE(20)>900&&bytes.length>26000);
         if(process.env.ATLAS_SHOTS)await job.saveAs(out+'/'+title+'-file-'+width+'.png');
       };
-      await go('trips');await click('Take your trip offline');await save('file-menu');await click(/^Day card/);
+      await go('trips');await click(/^Beijing ·/);await click('Trip options');await click('Take your trip offline');await save('file-menu');await click(/^Day card/);
       await click('Choose a day');await click(/^Day 3 ·/);
       await has('Palace Museum');await save('beijing-card');await image('beijing');
       await click('Next card');await has(/Great Wall/);await click('Previous card');await has('Palace Museum');
@@ -114,10 +116,10 @@ try{
       await has('厦门第一码头');await save('ferry-card');await image('ferry');await click('Close');
       await click('Trip options');await click('Take your trip offline');await click(/^Day card/);
       await has('请核对船票上的码头');await click('Close');
-      await go('place/gulangyu');await click('Match your ticket');await click(/First Pier/);await has('厦门第一码头');
+      await go('place/gulangyu');await click('How to get there');await click('Match your ticket');await click(/First Pier/);await has('厦门第一码头');
       await click('Show to driver');await has(/请带我去 厦门第一码头/);await click('Close');await click('Navigate');await has('厦门第一码头');await click('Close');
       await p.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
-      await p.goto(base+'place/palace/');await click(/^请提前预约/);await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
+      await p.goto(base+'place/palace/');await click(/^门票与预约/);await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
       console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview, private and timed links, day comparison, PNG day cards');
     }catch(error){await shot(out+'/fail');console.log((await p.locator('body').innerText()).slice(-420));throw error}

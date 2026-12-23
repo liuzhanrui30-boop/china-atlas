@@ -5,6 +5,7 @@ import { existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
 import settings from '../src/publicConfig.json' with {type:'json'};
+import {checkBars, checkQuietPages} from './quiet-browser.mjs';
 
 const root=settings.web+'/',dir=resolve('dist/github-pages');
 const safariEngine=process.argv.includes('--webkit');
@@ -67,6 +68,7 @@ try {
       await p.screenshot({path:resolve(output,name+'-'+width+'.png')});
     };
     await go('');await has('Classic China');await shot('map');
+    await checkBars(p, width >= 945);
     await control('Search cities, sights or food').waitFor();
     assert.equal(await p.locator('path[role=button]').count(),34);
     if(width<500){
@@ -95,21 +97,21 @@ try {
     await click('Plan A');await has('Build my itinerary');
     await control(/sights? .*intercity legs?.*¥/).waitFor();
     await click('Must-see');await click(/Palace Museum|Forbidden City/);await click('Done');
-    await click('Build my itinerary');await has('Itinerary');await shot('itinerary');
+    await click('Build my itinerary');await has('Day by day');await shot('itinerary');
     await click('Trip options');for(const row of ['Favorites','Recently viewed','Browse routes','Delete trip'])await control(row).waitFor();await click('Close');
-    await click('Trip budget');
+    await click('Trip options');await click('Trip budget');
     await click('One more traveler');await click('Travelers & discounts');await click('+ Children');
     await click('Cost breakdown');await has('Shared');await has('Personal costs · group');await shot('budget');
     await click('Cost breakdown');await p.getByLabel('Admission tickets').fill('310');await click('Save budget');
-    await tab('Prepare');await click('Trip options');await click('Trip budget');
+    await click('Trip options');await click('Prepare');await click('Trip options');await click('Trip budget');
     await has('Children');
     assert.equal(await p.getByLabel('Admission tickets').inputValue(),'310');
     await click('Close');const first=p.getByRole('checkbox').first();
     await first.click();await shot('checklist');
-    await tab('Itinerary');await click('Take your trip offline');
+    await tab('Itinerary');await click('Trip options');await click('Take your trip offline');
     const [calendar]=await Promise.all([p.waitForEvent('download'),click('Export to calendar')]);
     assert.match(calendar.suggestedFilename(),/\.ics$/i);
-    await go('trips/');await has('Itinerary');await has('Day by day');
+    await go('trips/');await has('New trip');await click(/^Beijing → Xi’an → Shanghai/);await has('Day by day');
     await tab('Assistant');await has('Try asking');await has('Connecting…');
     await click('How can I pay in China?');await has('Stay offline');
     assert.equal(await control('Allow for this chat').count(),0);
@@ -143,18 +145,19 @@ try {
     await tab('Prepare');
     assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
     await click('Save to Trips');await has('View trips');
-    await p.reload();await tab('Prepare');
+    await p.reload();await click('Trip options');await click('Prepare');
     assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
-    await go('toolkit/');await has('Get around');await shot('toolkit');
+    await go('toolkit/');await has('All tools');await shot('toolkit');
+    await click('All tools');await has('Get around');await click('Quick phrases');
     for(const [label,en,cn] of [
       ['Restroom','Where is the restroom?','请问洗手间在哪里？'],
       ['Cash','Can I pay in cash?','请问可以付现金吗？'],
       ['Taxi','Please take me to this address.','请带我去这个地址。'],
       ['Metro','Where is the metro entrance?','地铁入口在哪里？']
     ]){
-      await click(label);await click(en);await has('Copy Chinese');await has(cn);await click('Close');
+      await click(label);await click(en);await has('Copy Chinese');await has(cn);await p.getByRole('button',{name:'Close',exact:true}).last().click();
     }
-    await click(/^Translation/);await click('Menus & signs');
+    await click('Close');await click(/^Translation/);await click('Menus & signs');
     const choosePhoto=async()=>{
       const file=p.waitForEvent('filechooser');
       await click('Choose photo');
@@ -186,7 +189,8 @@ try {
     await has('Show this in Chinese');await shot('guide');await click('Close');
     if(width<945){await click('Account and settings');await tab('中文');await click('关闭');}
     else await click('切换为中文');
-    await has('行前准备');await shot('toolkit-zh');
+    await has('全部工具');await shot('toolkit-zh');
+    await click('返回');await has('行前准备');await click('全部工具');
     await has('支付与手机上网');
     await p.getByText('支付与手机上网',{exact:true}).first().click();
     await has('开通支付宝和微信支付');await tab('手机上网');await has('上网、Google 与 WhatsApp');
@@ -207,11 +211,12 @@ try {
     const refresh=p.getByText(/^(Refresh gallery|刷新相册)$/).first();
     failPhoto=true;await refresh.click();await retry.waitFor();
     failPhoto=false;await refresh.click();await waitImages(43);
-    await go('city/beijing/');await tab('美食');await has('大众点评');
+    await go('city/beijing/');await click('美食');await has('大众点评');
     await click('给司机看');await has('请带我去北京市东城区前门大街附近，谢谢！');await click('关闭');
-    await tab('住宿');await tab('舒适');await has('Novotel Beijing Peace');
+    await click('返回');await click('住宿推荐');await tab('舒适');await has('Novotel Beijing Peace');
     await tab('高端');await has('The Peninsula Beijing');
     await click('不限星级搜全城');await has('恢复推荐区域');await shot('stay');
+    if(width===390)await checkQuietPages(p,go);
     assert.deepEqual(failures,[]);assert.deepEqual(writes,[]);
     await p.close();
     console.log('PASS '+width+'px • map, '+(safariEngine?'WebKit route paging':'swipe')+', finder, photo consent, comparison, saved trip, checklist, calendar, assistant consent and offline draft, split stays, bilingual cards, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');

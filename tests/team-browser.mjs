@@ -102,7 +102,7 @@ try{
   await a.click('Save hotel address');
   await a.has(address);
   await a.p.reload();
-  await a.tab('Days');
+  await a.has('Your itinerary');
   await a.click(/^Day 1 /);
   await a.click('Show to driver');
   await a.has(/Sample Street/);
@@ -149,7 +149,7 @@ try{
   assert.deepEqual((await a.memory()).gx,stored);
   await a.click('Update trip');await a.click('Cancel');
   assert.deepEqual((await a.memory()).gx,stored);
-  await a.click('Show my saved trip');await a.tab('Stays');await a.has(address);
+  await a.click('Show my saved trip');await a.click('Trip options');await a.click('Stays');await a.has(address);
   await a.team();await a.click('Manage companions');await a.commit('Remove all companions');
   await a.has('Team updated.');
   await b.click('Refresh');await b.has('No shared route yet.');
@@ -163,9 +163,9 @@ try{
   const gx={plan:{id:'gx',start:'2031-01-04',order:[0,1],people:1,budget:'Comfort',edges:'smart',relaxed:false,extra:[]},
     done:[],updated:1,addresses:{'0/2031-01-04/2031-01-05':'桂林测试酒店 619','1/2031-01-05/2031-01-07':'阳朔测试酒店 907'}};
   await p.evaluate(gx=>localStorage.setItem('china-atlas:region-plans-v1',JSON.stringify({gx})),gx);
-  await p.goto(root+'trips/');await click('Open today’s plan');
+  await p.goto(root+'trips/');await click(/^Guangxi ·/);await click(/^Open today/);await click('Open today’s plan');
   await click('Show to driver');await has(/桂林测试酒店 619/);await click('Close');
-  const taxi=async()=>{await p.goto(root+'toolkit/');await click('Taxi')};
+  const taxi=async()=>{await p.goto(root+'toolkit/');await click('All tools');await click('Quick phrases');await click('Taxi')};
   const card='Show tonight’s hotel address';
   await taxi();assert.doesNotMatch(await p.locator('body').innerText(),/测试酒店/);
   await click(card);await has(/桂林测试酒店 619/);

@@ -100,7 +100,8 @@ try{
      action='reschedule';
      await ask('Start on 2 May 2032');await has('Undo change');await save('shifted');await click('Undo change');
      await ask('Start on 05/06/2032');await has(/Which day do you mean/);
-     await click('Preview itinerary');await click('Save to My trip');await has('Trip budget');await save('saved');
+     await click('Preview itinerary');await click('Save to My trip');await has('Day by day');await save('saved');
+     await click('Trip options');await has('Trip budget');await click('Close');
      const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
      assert.equal(saved.days[0].date,'2032-04-04');
      assert.equal(saved.days.at(-1).date,'2032-04-12');

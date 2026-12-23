@@ -39,7 +39,7 @@ try{
     let action='start';
     try{
       await go('plan');await click('Build my itinerary');await has('Day by day');await save('start');
-      await click('Reservations');await has('Right on time');await save('empty');action='add';
+      await click('Trip options');await click('Reservations');await has('Right on time');await save('empty');action='add';
       await click('Add reservation');await has('Start time');await save('new');
       await input('Reservation title','G121 · Beijing to Xi’an');await input('Start time','930');await input('End (optional)','1:40 pm');
       await input('Place or meeting point','北京西站 · 北广场');
@@ -53,15 +53,15 @@ try{
       assert.equal(await button(/Palace Museum/).count(),1);await click(/Palace Museum/);await click('Edit reservation');await click('Next day');await click('Save reservation');await has('Up next');
       assert.ok(!(await txt()).includes('Some times overlap'));
       await click('Close');await save('updated');action='reload';
-      await p.reload();await has('Day by day');await click('Reservations');await has('Up next');
+      await p.reload();await has('Day by day');await click('Trip options');await click('Reservations');await has('Up next');
       await click(entry);await click('Mark as done');await has(/Past & done/);await save('done');
       await click(entry);await click('Remove reservation');await click('Remove from device');await has('Up next');await click('Close');
-      action='region';await go('journey/yn');await click('Save to Trips');await has('View trips');await click('Reservations');await has('Right on time');
+      action='region';await go('journey/yn');await click('Save to Trips');await has('View trips');await click('Trip options');await click('Reservations');await has('Right on time');
       await click('Add reservation');await click('Flight');await input('Reservation title','Kunming · Flight');await input('Start time','2310');await input('End (optional)','140');
       await click('Save reservation');await has(/Confirm the next day/);await p.getByRole('checkbox',{name:/Ends the next day/}).click();await click('Save reservation');
-      await has('Up next');await save('region');await click('Close');await click('View trips');await has('Open trip');await save('hub');
-      await click('Reservations');await has('Up next');assert.ok(!(await txt()).includes('Palace Museum'));
-      await click('Close');await click('My trips');await click(/Beijing → Xi’an → Shanghai/);await has('Day by day');await click('Reservations');
+      await has('Up next');await save('region');await click('Close');await click('View trips');await has('New trip');await save('hub');await click(/^Yunnan ·/);
+      await click('Trip options');await click('Reservations');await has('Up next');assert.ok(!(await txt()).includes('Palace Museum'));
+      await click('Close');await click('View trips');await click(/Beijing → Xi’an → Shanghai/);await has('Day by day');await click('Trip options');await click('Reservations');
       await has('Palace Museum');assert.ok(!(await txt()).includes('Kunming · Flight'));
       assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
       await p.close();

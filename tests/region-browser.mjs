@@ -133,6 +133,7 @@ async function testRegion(width,lang,targets){
       assert.equal(record.done.length,1);
       assert.equal(record.plan.order.length,4);
       await p.reload();
+      await click('Trip options');await click('Prepare');
       await tab('Prepare');
       assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
       assert.deepEqual(problems,[]);

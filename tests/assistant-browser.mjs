@@ -104,7 +104,7 @@ try{
      await ask('Is the tea sweet?');await p.getByText('Assistant fixture received.',{exact:true}).nth(1).waitFor();
      assert.equal(messages.length,2);
      assert.ok(!/G8881|测试酒店|北京西站|Mock lunch|my reservations|what time is my flight|spending|hotel address|beijing south/i.test(JSON.stringify(messages)));
-     await go('trips');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');
+     await go('trips');await click(/^Beijing → Xi’an → Shanghai/);await click('Trip options');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');
      action='region';await go('journey/mo');await click('Save to Trips');await has('View trips');await click('View trips');
      await go('assistant');await has('Try asking');await click('Travel tools');await click('Spending');
      await has('Total spent · MOP');assert.ok(!(await txt()).includes('Mock lunch'));await click('Close');

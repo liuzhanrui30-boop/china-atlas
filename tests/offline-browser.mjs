@@ -56,6 +56,8 @@ try{
   const count=async id=>{const list=await cached();return area(id).filter(x=>list.includes(x.path)).length};
   const save=async id=>{
     await open('journey/'+id+'/');
+    await role('button','Trip options').waitFor();
+    if(await role('button','View trips').count()){await click('Trip options');await click('Prepare');}
     await tab('Prepare');await click(/^Offline photos/);await has(/\/ 4 ·/);
     if(await role('button',/^Save remaining/).count())await click(/^Save remaining/);
     await has('Photo pack complete.');
@@ -86,7 +88,7 @@ try{
   slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
-  await open('journey/yn/');await tab('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
+  await open('journey/yn/');await click('Trip options');await click('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
   await tab('Map');await click('Fit stops');
   await p.locator('path[fill="var(--map-land)"]').first().waitFor({state:'attached'});
   await click(/^Map stop 2/);await click('Show in Chinese');await has(/洱海/);await click('Close');
@@ -99,15 +101,15 @@ try{
   const guide=await download('Download route'),calendar=await download('Add to calendar');
   assert.match(guide,/Kunming/);assert.match(guide,/丽江/);assert.match(calendar,/BEGIN:VEVENT/);
   for(const data of [guide,calendar])assert.doesNotMatch(data,/Test 512|#journey=|<script|entry-20/);
-  await tab('Prepare');await click(/^Offline photos/);await has('Photo pack complete.');
+  await click('Trip options');await click('Prepare');await click(/^Offline photos/);await has('Photo pack complete.');
   await click('Remove region photos');await click('Confirm removal for this region');
   await has('Saved photos removed.');
   assert.equal(await count('js'),4);assert.equal(await count('yn'),0);
-  await click('Close');await open('journey/yn/');await tab('Map');await has('Route map');
+  await click('Close');await open('journey/yn/');await click('Trip options');await click('Map');await has('Route map');
   await p.context().setOffline(false);missing=false;
   await save('yn');assert.equal(await count('js'),4);
   await open('plan/');
-  await click('Build my itinerary');await has('Itinerary');
+  await click('Build my itinerary');await has('Day by day');
   const saved=await p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2'));
   const trip=JSON.parse(saved).items[0].trip;
   const required=new Set(trip.days.flatMap(d=>['city/'+d.city,...d.stops.map(id=>'place/'+id)]));
@@ -123,7 +125,7 @@ try{
     return req.url;
   });
   const offline=async()=>{
-    await click('Take your trip offline');
+    await click('Trip options');await click('Take your trip offline');
     await click('Check offline maps & photos');
     await has(/Shared photos count once/);
   };
@@ -140,7 +142,7 @@ try{
   await tab('This trip');await has('Photo pack complete.');
   await click('Close');
   await p.context().setOffline(true);
-  await open('trips/');await offline();await has('Photo pack complete.');await has('Guides available offline');
+  await open('trips/');await click(/^Beijing → Xi’an → Shanghai/);await offline();await has('Photo pack complete.');await has('Guides available offline');
   await click('Remove trip photos');await has(/Photos used by another trip/);await click('Confirm removal for this trip');
   await has('Saved photos removed.');
   assert.equal((await cached()).filter(path=>targets.some(item=>item.path===path)).length,0);
