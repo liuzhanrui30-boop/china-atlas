@@ -158,7 +158,7 @@ export async function gateway(request,env,readBody,provider=fetch) {
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
     const photo=url.pathname==='/api/sign';
-    const bytes=await readBody(request,photo?605000:plan?96000:14000);
+    const bytes=await readBody(request,photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
     if(!bytes)fail(413);
     let data;
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}

@@ -170,6 +170,25 @@ test('cloud DeepSeek requires account, enforces provider cap and never forwards 
  assert.equal(calls,1);
 });
 
+test('reports reach the private inbox with just the selected answer or published media ID and reason',async t=>{
+ const {send,env}=fixture(t);
+ const post=data=>send(data,'/api/support');
+ const answer='答'.repeat(4800),media=crypto.randomUUID();
+ for(const invalid of [{answer},{answer,reason:'unknown'},{answer:' ',reason:'other'},
+   {answer:answer+'a',reason:'other'},{answer,reason:'unsafe',messages:[]},
+   {answer:'e'.repeat(64),reason:'privacy'},{media:'invalid',reason:'unsafe'},{media,answer,reason:'other'}])
+   assert.equal((await post(invalid)).status,400);
+ const result=await post({answer,reason:'inaccurate'});
+ assert.equal(result.status,200);
+ const {receipt}=await result.json();
+ assert.equal((await post({media,reason:'unsafe'})).status,200);
+ const {rows}=await manageFeedback(env.DB,{action:'list',pending:true});
+ assert.deepEqual(Object.fromEntries(rows.map(row=>[row.category,row.message])),
+   {answer:'inaccurate\n'+answer,media:'unsafe\n'+media});
+ assert.equal((await post({action:'delete',receipt})).status,200);
+ assert.equal((await manageFeedback(env.DB,{action:'list'})).rows.length,1);
+});
+
 test('support tickets are private capabilities with opt-in, owner replies, deletion and expiry',async t=>{
  const {send,db,env}=fixture(t);
  const post=(args)=>send(args,'/api/support');

@@ -2,6 +2,7 @@
 const retention = 30 * 86400000;
 const categories = new Set(['help','correction','privacy','suggestion','trip-review','group','offline']);
 const clean = value => typeof value === 'string' ? value.trim() : '';
+import {reasons} from '../src/reports.ts';
 import {looksPrivate as sensitive} from '../src/privacy.ts';
 
 export async function purge(db) {
@@ -10,15 +11,29 @@ export async function purge(db) {
 }
 
 export async function feedback(db, data, client, { randomKey, valid, digest, quota, fail }) {
-  const {action,category,receipt}=data;
-  const message=clean(data.message);
+  const {action,receipt,reason}=data;
+  let category=data.category, message=clean(data.message);
   await purge(db);
-  if (action==='create') {
-    if (!categories.has(category) || message.length<5 || message.length>1500 || sensitive(message) || data.consent!==true) fail(400);
+  const reporting='reason' in data||'answer' in data||'media' in data;
+  if (reporting || action==='create') {
+    if (reporting) {
+      // A separate two-field contract keeps transcripts and credentials out of the inbox.
+      if (Object.keys(data).length!==2 || !reasons.includes(reason)) fail(400);
+      if ('answer' in data) {
+        if (!clean(data.answer) || data.answer.length>4800 || sensitive(data.answer)) fail(400);
+        category='answer';
+        message=reason+'\n'+data.answer;
+      } else {
+        if (typeof data.media!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(data.media)) fail(400);
+        category='media';
+        message=reason+'\n'+data.media;
+      }
+    } else if (!categories.has(category) || message.length<5 || message.length>1500 || sensitive(message) || data.consent!==true) fail(400);
     if (!await quota(db,'feedback:'+client,3600000,6) || !await quota(db,'inbox',60000,30)) fail(429);
     const ticket=randomKey(),created=Date.now();
-    await db.prepare('INSERT INTO atlas_feedback(id,receipt_hash,category,message,created) VALUES(?,?,?,?,?)')
+    const saved=await db.prepare('INSERT INTO atlas_feedback(id,receipt_hash,category,message,created) VALUES(?,?,?,?,?)')
       .bind(crypto.randomUUID(),await digest(ticket),category,message,created).run();
+    if(saved.meta.changes!==1)fail(503);
     return {receipt:ticket,expires:created+retention};
   }
   if (!valid(receipt)) fail(400);
