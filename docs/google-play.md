@@ -7,11 +7,12 @@
 1. 在 Play Console 完成开发者身份、联系方式及设备验证，创建免费应用 China Atlas，默认英语，增加简体中文，类别选旅行与本地。核对开发者展示名称、运营主体、支持渠道和版权授权。联系信息使用 `ATLAS_OPERATOR_NAME`、`EXPO_PUBLIC_SUPPORT_EMAIL` 对应的已核实资料。不要把凭据放进仓库、截图或普通反馈。
 2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。核实数据库已应用现有迁移，尤其是 `0003_support.sql`，本轮无需新表。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
 3. 由操作员构建并发布同版网页。以 `src/publicConfig.json` 的 `web` 值为站点根，保留仓库子路径。将 `privacy` 的完整公开地址填入隐私政策，将站点根拼接 `/delete-account/` 填入删除账号网址。中文分别为 `/privacy/zh/`、`/delete-account/zh/`。用未登录的浏览器打开两个语言版本，核对联系方式、服务商、保留期、页面可达性和隐私承诺。若正式账号服务改变，先使静态页面的 `config.cloud` 与应用的 `syncURL` 指向同一服务。
-4. 用专门的测试账号做端到端核对。发送一条无个人信息的助手举报，在管理后台“游客服务”确认出现原因和回答。再举报一张测试影像，核对编号，试用下架、屏蔽和取消屏蔽。安排值班人员处理举报和侵权请求，确认处置时限。用两个可丢弃账号分别从应用和网页删除，确认旧登录失效、旅伴退出共享、本机行程保留。不要删除真实旅客账号。
+4. 用专门的测试账号做端到端核对。发送一条无个人信息的助手举报，在管理后台“游客服务”确认出现原因和回答。再举报一张测试影像，核对编号，试用下架、屏蔽和取消屏蔽。用两个可丢弃账号分别从应用和网页删除，确认旧登录失效、旅伴退出共享、本机行程保留。不要删除真实旅客账号。
 5. 在负责人管理的 EAS 项目中核对项目归属、签名和历史版本。首次关联由负责人完成 `eas init`，按提示把项目关联写入动态 Expo 配置。核对 `eas build:version:get --platform android`。如已有上架版本，先用 `eas build:version:set --platform android` 对齐远端最大版本号。生产构建自动递增。不要把生成项目里的本地版本号当作上传号。
 6. 完成下方检查后，使用 `eas build --platform android --profile production` 生成 AAB。首次在 Play Console 手动上传至内部测试并配置 Play 应用签名，检查安装、升级和权限。之后可以在 Play Console 把同一制品提升到封闭测试，避免为相同版本重复上传。
-7. 若采用 EAS Submit，负责人在 Play Console 授予服务账号所需的最小测试轨道权限。将本机凭据放在仓库外，与 `eas.json` 中两个 `android.serviceAccountKeyPath` 设置一致。后续新制品可选择 `eas submit --platform android --profile internal --id <构建编号>` 或 `eas submit --platform android --profile closed --id <构建编号>`。前者对应 internal，后者暂定默认封闭轨道 alpha。自定义轨道应先核对控制台的实际标识。两者都创建草稿，负责人审核后再发布到相应测试轨道。
+7. 若采用 EAS Submit，负责人在 Play Console 授予服务账号所需的最小测试轨道权限。将本机凭据放在仓库外，与 `eas.json` 中两个 `android.serviceAccountKeyPath` 设置一致。后续新制品可选择 `eas submit --platform android --profile internal --id <构建编号>` 或 `eas submit --platform android --profile closed --id <构建编号>`。前者对应内部测试轨道 `internal`，后者对应已选定的封闭测试轨道 `alpha`。两者都创建草稿，负责人审核后再发布到相应测试轨道。
 8. 完成“应用内容”、商店资料、测试国家或地区及测试人员名单。发布封闭测试后发放加入链接。按本项目给出的个人账号要求，至少 12 人连续选择加入满 14 天，建议留有替补。以控制台显示为准，内部测试时间不计入。记录实际使用、问题和改动，达到门槛后由负责人申请正式发布权限。
+9. 从封闭测试开始，负责人每天至少一次打开管理后台“游客服务”，刷新待回复留言，检查回答举报、影像举报和侵权请求。优先处理涉及人身安全和隐私的问题。对照举报原因核查原回答，记录需要修正的问题并跟进复测。按影像编号核对作品和授权，必要时先在“相册管理”取消公开，确认违规后删除文件。在原留言中回复处理结果。
 
 ## 操作员验证
 
@@ -38,12 +39,12 @@ node tests/play-shots.mjs
 
 ### Expo Doctor 复查
 
-下列四项在这台机器上因缺少 npm 未能运行，由审核人用正式工具复查。这里核对的是检查目标、`package.json`、`pnpm-lock.yaml` 及已安装 Expo 包的依赖声明。此副本没有可运行的 expo-doctor，也没有其完整源码，无法在本机核实对应版本的全部判定条件。不可据此标记为通过。
+首次检查时本机缺少 npm。审核人已在有 npm 的环境中运行下列四项 `expo-doctor` 检查，四项均通过。表中另列检查目标和本地依赖证据。
 
 | 检查原名 | 检查目标及锁文件证据 |
 | --- | --- |
 | Check npm/yarn versions | 检查实际调用的包管理器版本是否受支持。项目声明 `pnpm@11.25.0`，锁文件格式为 9.0，未锁入 npm 或 Yarn。锁文件无法证明审核环境里这些命令可用或版本合适。 |
-| Check that native modules do not use incompatible support packages | 排查原生模块间接拉入不兼容的 Expo 配置、预构建等工具。锁文件中 `@expo/config@58.0.13`、`@expo/config-plugins@58.0.14`、`@expo/prebuild-config@58.0.21`、`@expo/metro-config@58.0.28`、`expo-modules-autolinking@58.1.0` 分别只有一版，符合 `expo@58.1.4`、`@expo/cli@58.1.26` 和预构建包的声明。需关注两条 Metro 依赖链，`@expo/metro@58.1.1` 使用 0.88.2，`@react-native/community-cli-plugin@0.88.2` 使用 0.87.3。共存本身不能证明冲突，复查实际依赖树后再决定是否处理。 |
+| Check that native modules do not use incompatible support packages | 排查原生模块间接拉入不兼容的 Expo 配置、预构建等工具。锁文件中 `@expo/config@58.0.13`、`@expo/config-plugins@58.0.14`、`@expo/prebuild-config@58.0.21`、`@expo/metro-config@58.0.28`、`expo-modules-autolinking@58.1.0` 分别只有一版，符合 `expo@58.1.4`、`@expo/cli@58.1.26` 和预构建包的声明。锁文件中有两条 Metro 依赖链，`@expo/metro@58.1.1` 使用 0.88.2，`@react-native/community-cli-plugin@0.88.2` 使用 0.87.3。审核人的检查未报告支持包冲突。 |
 | Check for legacy global CLI installed locally | 排查项目内误装的旧全局 CLI。锁文件未见 `expo-cli`、`react-native-cli` 或独立的 `@react-native-community/cli`。存在的是 Expo 自带的 `@expo/cli` 及 RN 配套插件。 |
 | Check that @expo/vector-icons package is not installed together with other potentially conflicting icon packages. | 排查同一项目重复引入图标字体包。锁文件不含 `@expo/vector-icons`、`react-native-vector-icons` 或 `@react-native-vector-icons/*`。应用用 `lucide-react-native@1.89.0` 与 `react-native-svg`，未见这类组合。 |
 
@@ -147,14 +148,14 @@ Set-Location ..
 | 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本、预订记录保存在行程中，可参与系统备份。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
 | 广告和购买 | 无广告、数字会员或应用内购买。外部交通和住宿为实体旅行服务。 | `package.json`、`src/services.ts`、`src/StaySearch.tsx` |
 | 内容分级 | 旅行工具。无模拟赌博、付费随机物品或刻意的暴力色情内容。存在网络内容、外链、后台审核发布的影像和私有路线协作，按问卷具体问题如实勾选。最终分级由 IARC 生成。 | `src/Journals.tsx`、`src/LiveTools.tsx`、`src/Cloud.tsx`、`server/admin.html` |
-| 目标受众 | 建议仅选 18 岁及以上，由负责人确认市场定位。可规划儿童同行，应用无年龄验证。 | `src/PlanOptions.tsx`、`src/TripPlanner.tsx` |
+| 目标受众 | 已确定仅选“18 岁及以上”。可规划儿童同行，应用无年龄验证。 | `src/PlanOptions.tsx`、`src/TripPlanner.tsx` |
 | 政府应用 | 否。独立旅行工具，不代表政府。入境信息显示声明及官方链接。 | `src/GovernmentNote.tsx`、`src/SurvivalTools.tsx`、`src/entryCheck.ts`、`src/entryRules.ts` |
 | AI 内容及举报 | 有生成式问答及翻译。用户先确认外部处理。选择“举报此回答”并选择原因即可在应用内提交。用户影像支持举报和屏蔽，按发布署名匹配，可能影响同名者。 | `src/Report.tsx`、`src/MediaSafety.tsx`、`src/mediaBlocks.ts`、`server/support.mjs` |
 | 应用访问权限 | 部分受限。探索、本地规划、离线向导无需登录。账户和设置 → 一键创建匿名账号 → 已保存密钥，可使用旅伴同步。联网助手另需确认且有配额。若审核要求可复用凭据，仅在控制台受限栏提供专用测试账号，确保审核地区可访问、额度充足。 | `src/Cloud.tsx`、`src/AIPlanner.tsx`、`src/planLimits.ts`、`server/cloud.mjs` |
 
 ## 商店素材
 
-- `assets/play/icon.png` 为 512×512 RGBA。自适应前景、背景和单色层各为 1024×1024，源图是 `assets/atlas-mark.svg`。圆形遮罩预览由 `node deploy/play-art.mjs` 输出到 `dist/g1/masks.png`。
+- `assets/play/icon.png` 为 512×512 RGBA。自适应前景、背景和单色层各为 1024×1024，源图是 `assets/atlas-mark.svg`。山景和河流铺满背景，太阳单独放在透明前景。运行 `node deploy/play-art.mjs` 生成 `dist/g1/masks.png`。首行查看各图层及单色图标，后续各行对照静止和向八个方向移动约 10% 的效果。四列依次为无遮罩、72 dp 圆形、72 dp 圆角方形和 108 dp 圆形。
 - `assets/play/feature.png` 为 1024×500。使用项目标志及 `assets/shanghai.jpg` 的裁剪图。照片来自 [Pxfuel / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Shanghai_skyline_from_the_bund.jpg)，[CC0](https://creativecommons.org/publicdomain/zero/1.0/)，署名依据 `src/cityPhotos.ts`。重绘脚本使用现有 sharp 运行时，可通过 `ATLAS_SHARP_PATH` 指定模块位置。
 - `node tests/play-shots.mjs` 从网页导出打开规划器，创建北京、西安、上海七日行程。每种语言生成 7 张 1080×1920 的 PNG 及清单。旧版 14 张网页截图已经验收。第二轮第 3 至第 5 张依次为北京的一天、成都大熊猫繁育研究基地、上海城市页。请操作员在新导出上重拍，输出到 `dist/google-play/web-preview-v2/`。这些仍是同一代码的网页预览，正式上线前须换成安卓发行版实机截图，逐张检查个人资料、测试标记和缺图。
 
