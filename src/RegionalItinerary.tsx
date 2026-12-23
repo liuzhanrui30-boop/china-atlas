@@ -23,7 +23,7 @@ import {LocalMedia} from './LocalMedia';
 import {Navigate} from './Navigate';
 import {plans} from './visit';
 import {stayUrl} from './services';
-import {common,Button,GroupedList,Icon,IconButton,ListRow,Panel,palette,Sheet,T,PhotoShade,type IconName} from './ui';
+import {common,Button,GroupedList,Icon,IconButton,ListRow,Panel,palette,radius,Sheet,T,PhotoShade,type IconName} from './ui';
 
 type ActionProps={
   plan:RegionalPreferences;
@@ -68,32 +68,29 @@ export function RegionalTimeline({plan,onDay}:{plan:RegionalPreferences;onDay:(i
   const guide=regionalGuide(plan.id);
   const days=regionalDays(plan);
   const today=chinaDate();
+  const [all, showAll] = useState(false);
+  const limited = !all && days.length > 10;
+  const first = Math.max(0, Math.min(days.length - 7, days.findIndex(day => day.date === today)));
   return <Panel style={{gap:0,paddingVertical:4}}>
+    {limited && <Button mode="plain" onPress={() => showAll(true)}>See all days</Button>}
     {days.map((day,i)=>{
+      if (limited && (i < first || i >= first + 7)) return null;
       const stop=guide.stops[day.picks[0]!];
       const change=day.kind==='transfer'?transferMode(plan.id,day.base,day.end):undefined;
-      const mode=change??stop?.mode;
       const icon=change==='road'?'route':change==='flight'?'plane':symbols[day.kind];
       const title=dayLabel(guide,day,lang);
       return <Pressable key={day.date} accessibilityRole="button" onPress={()=>onDay(i)}
         accessibilityLabel={formatDayTitle(i,day.date,lang)+' · '+title}
         style={({pressed})=>[common.row,{paddingVertical:12,gap:12,borderTopWidth:i===0?0:1,borderTopColor:palette.separator},pressed&&{opacity:.64}]}>
-        {stop?<Image source={images[stop.key]!.source} style={{width:62,height:73,borderRadius:16}}/>:
-          <View style={{width:62,height:56,borderRadius:16,backgroundColor:day.kind==='free'?palette.orangePale:palette.tint,alignItems:'center',justifyContent:'center'}}>
-            <Icon name={icon} size={24} color={day.kind==='free'?palette.orange:palette.accent}/>
+        {stop?<Image source={images[stop.key]!.source} style={{width:52,height:56,borderRadius:radius.image}}/>:
+          <View style={{width:52,height:56,borderRadius:radius.image,backgroundColor:palette.tint,alignItems:'center',justifyContent:'center'}}>
+            <Icon name={icon} size={24} color={palette.accent}/>
           </View>}
         <View style={{flex:1,gap:3}}>
           <T kind="label" raw style={{color:today===day.date?palette.success:palette.accent}}>
             {today===day.date?(zh?'今天 · ':'Today · '):''}{zh?'第 '+(i+1)+' 天':'Day '+(i+1)} · {formatDate(day.date,false,lang)}
           </T>
           <T raw kind="card">{title}</T>
-          {!!mode&&<T kind="small">{modeText[mode]}</T>}
-          {i<days.length-1&&<View style={[common.row,{gap:4}]}>
-            <Icon name="bed" size={14} color={day.base!==day.end?palette.accent:palette.muted}/>
-            <T raw kind="small" style={{flex:1,color:day.base!==day.end?palette.accent:palette.muted}}>
-              {day.base!==day.end?(zh?'换住 · ':'Check in · '):(zh?'住在 ':'Sleep in ')}{baseName(guide.data.bases[day.end]!,lang)}
-            </T>
-          </View>}
         </View>
         <Icon name="chevron" size={16} color={palette.muted}/>
       </Pressable>;

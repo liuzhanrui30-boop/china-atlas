@@ -1,5 +1,5 @@
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {usePast} from './motion';
+import {calm, usePast} from './motion';
 import {barHeight,desktopHeight,PageBar} from './Shell';
 import {Converted} from './MoneyDisplay';
 import {useContext,useEffect,useRef,useState,type ComponentRef} from 'react';
@@ -18,7 +18,8 @@ import {images} from './regionMedia';
 import {RegionCost,regionalDuration,RegionSettings,RegionStops,RegionWarnings} from './RegionOptions';
 import {baseName,dayLabel,defaultRegionPlan,regionalGuide,recommendedPlan,regionalDays,routeBases,visitName,type RegionalPreferences,type RegionId} from './regionPlan';
 import {regionBookingDays} from './bookingDays';
-import {BookingWallet,ReservationLink} from './BookingWallet';
+import {RegionalNow} from './RegionalNow';
+import {BookingWallet} from './BookingWallet';
 import {SpendingSheet} from './SpendingSheet';
 import type {SpendBook} from './spending';
 import type {Booking,BookingContext} from './bookings';
@@ -29,17 +30,17 @@ import {Bleed,Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel
 
 const tabs=['Days','Map','Stays','Prepare'] as const;
 export type RegionTab=typeof tabs[number];
-type Modal='export'|'spending'|'reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
+type Modal='today'|'advice'|'export'|'spending'|'reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
 // Ephemeral screen state. Never serialized into route links or browser history.
 export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];savedAt?:number;hash:string;sample:boolean};
 type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
-  resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialTab?:RegionTab;openToday?:boolean;openDate?:string;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
+  resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialOptions?:boolean;initialTab?:RegionTab;openToday?:boolean;openDate?:string;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
   onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
   onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;onCopy:(value:string)=>void;onShow:(en:string,zh:string)=>void;openUrl:(url:string)=>void;
   notify:(message:string)=>void;modalOpen:boolean;
 };
 
-export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,initialTab,openToday,openDate,openStop,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
+export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,initialOptions,initialTab,openToday,openDate,openStop,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
   openUrl,onShow,onCopy,onHelp,notify,modalOpen}:Props) {
   const lang=useLanguage(),zh=lang==='zh';
   const {width}=useWindowDimensions(),wide=width>=900;
@@ -56,7 +57,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [tab,select]=useState<RegionTab>(current?.tab??initialTab??'Days');
   const [active,pick]=useState(current?.active??plan.order[0]!);
   useEffect(()=>{onDraft({plan,tab,active,done,savedAt:saved?.updated,hash,sample})},[plan,tab,active,done,saved,hash,sample,onDraft]);
-  const [sheet,open]=useState<Modal>();
+  const [sheet,open]=useState<Modal | undefined>(initialOptions ? 'menu' : undefined);
   const [day,detail]=useState<number|undefined>(()=>{
     if(current||received||(!preview&&!saved)||(preview&&!openDate))return;
     const date=openDate??chinaDate();
@@ -66,7 +67,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [blocked,storageError]=useState(false);
   const [conflict,changed]=useState(false);
   const [invalidLink,dismiss]=useState(()=>hash.startsWith('#journey=')&&!received);
-  const [tip,more]=useState(false);
+  const [selectedDay, setSelectedDay] = useState<number>();
   const bleed=useContext(Bleed);
   const compact=bleed.x>0,insets=useSafeAreaInsets();
   const [past,onPast]=usePast(230);
@@ -84,9 +85,12 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const synced=same&&done.join()===saved.done.join();
   const today=chinaDate(),end=days.at(-1)!.date;
   const todayIndex=days.findIndex(day=>day.date===today);
-  const totalTasks=regionalTasks(plan,lang).length;
+  const todayDay = days[todayIndex];
+  const nextStop = todayDay?.picks.find(i => !saved?.visits?.includes(today + '/' + i));
+  const tasks=regionalTasks(plan,lang);
+  const pending=tasks.find(task => !done.includes(task.id));
+  const overview=same && tab==='Days';
   const actionLabel=synced&&!conflict?'View trips':saved?'Update trip':'Save to Trips';
-  const warning=id==='xz'||id==='gx'||id==='xj'||id==='hl';
   const orderId=id==='bj'&&plan.order.includes(2)?2:plan.order.includes(0)?0:plan.order[0]!;
   const differentStops=custom&&(plan.order.length!==recommendation.order.length||plan.order.some(i=>!recommendation.order.includes(i)));
   const summary=differentStops?plan.order.length===1?visitName(regionalGuide(id).stops[plan.order[0]!]!,lang):
@@ -123,12 +127,12 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     setDone(completedFor(next,done));dismissSheet();detail(undefined);
     storageError(false);
   }
-  function persist(next:string[],addresses?:LocalAddresses,bookings?:Booking[],spending?:SpendBook){
+  function persist(next:string[],addresses?:LocalAddresses,bookings?:Booking[],spending?:SpendBook,visits?:string[]){
     try{
       const local=received?saved?.bookings?.map(b=>({...b,dayKey:'review'})):bookings;
-      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses,spending,bookings:local,visits:received?[]:undefined});
+      const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,addresses:received?{}:addresses,spending,bookings:local,visits:received?[]:visits});
       changed(false);setSample(false);setSaved(value);setDone(value.done);setReceived(undefined);storageError(false);
-      if(!bookings&&!spending)dismissSheet();
+      if(!bookings&&!spending&&!visits)dismissSheet();
       onSaved();
       return true;
     }catch(error){
@@ -174,26 +178,19 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const controls=<View style={[common.row,{gap:8}]}>
     <View style={{flex:1}}>
       <T kind="heading" style={{fontSize:width<365?20:22}}>{tab==='Days'?'Your itinerary':tab==='Stays'?'Where to stay':tab==='Map'?'Route map':'Checklist'}</T>
-      {tab==='Days'&&<T raw kind="small">{zh?'轻点某天查看交通与预约':'Tap a day for travel and tickets'}</T>}
     </View>
-    {tab==='Days'&&<Button mode="plain" onPress={()=>open('stops')}>Edit stops</Button>}
+    {tab==='Days'&&!same&&<Button mode="plain" onPress={()=>open('stops')}>Edit stops</Button>}
     <IconButton round label="Trip options" name="more" onPress={()=>open('menu')}/>
   </View>;
-  const advice=<Panel style={{gap:8}}>
-    <Pressable accessibilityRole="button" aria-expanded={tip} onPress={()=>more(!tip)} style={[common.row,{minHeight:44}]}>
-      <Icon name="flag" color={palette.warning}/>
-      <T kind="card" style={{flex:1}}>Before you book</T>
-      <Icon name={tip?'up':'down'} size={16}/>
-    </Pressable>
-    <T raw style={{fontSize:15,lineHeight:22}}>{zh?data.tipZh:data.tip}</T>
-    {tip&&<>
-      <View style={common.rule}/>
-      {!differentStops&&<><T kind="label">Suggested route</T>
-        <T raw>{zh?data.ideaZh:data.idea}</T></>}
-      <T kind="small">{region.bestSeason}</T>
-      <Button mode="plain" icon="external" onPress={()=>openUrl(data.reference.url)}>{zh?data.reference.zh:data.reference.en}</Button>
+  const advice = <Sheet title="Before you book" onClose={dismissSheet}>
+    <T raw>{zh ? data.tipZh : data.tip}</T>
+    {!differentStops && <>
+      <T kind="label">Suggested route</T>
+      <T raw>{zh ? data.ideaZh : data.idea}</T>
     </>}
-  </Panel>;
+    <T kind="small">{region.bestSeason}</T>
+    <Button mode="plain" icon="external" onPress={() => openUrl(data.reference.url)}>{zh ? data.reference.zh : data.reference.en}</Button>
+  </Sheet>;
   const notices=<>
     {(received||invalidLink)&&<Panel style={{gap:8}}>
       <T kind="card">{received?'Shared itinerary':'Link unavailable'}</T>
@@ -213,7 +210,9 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
       <Button mode="soft" icon="download" onPress={exportTrip}>Download route</Button>
     </Panel>}
     {end<today&&<Button mode="soft" onPress={()=>open('settings')}>Past trip · choose new dates</Button>}
-    {todayIndex>=0&&<Button mode="soft" icon="pin" onPress={()=>detail(todayIndex)}>Open today’s plan</Button>}
+    {!same&&todayIndex>=0&&<Button mode="soft" icon="pin" onPress={()=>detail(todayIndex)}>Open today’s plan</Button>}
+    {id === 'xz' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
+    {days[todayIndex]?.kind === 'transfer' && <T kind="label" style={{color: palette.warning}}>Check the station on your ticket</T>}
     <RegionWarnings plan={plan} onChange={apply}/>
   </>;
   return <>
@@ -224,30 +223,32 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
         subtitle={caption} rawSubtitle image={images[id+orderId]!.source} imageLabel={title}
         actions={<>
           <IconButton round name="heart" selected={favorite} label={favorite?'Unsave route':'Save route'} onPress={onFavorite}/>
-          <IconButton round name="share" label="Share itinerary" onPress={()=>open('share')}/>
+
         </>}/>
       <View onLayout={e=>{layout.current.row=e.nativeEvent.layout.y}} style={{flexDirection:wide?'row-reverse':'column',gap:wide?20:12}}>
         <View style={[wide?{width:342}:undefined,{gap:12}]}>
-          {settings}
+          {overview ? <>
+            <T raw kind="card">{tripRange(plan.start,end,lang)} · {groupLabel(plan.people,zh)}</T>
+            {todayIndex >= 0 ? <GroupedList>
+              <ListRow icon="navigate" title={zh ? '查看今天' : 'Open today'} subtitle={nextStop === undefined ? dayLabel(guide, days[todayIndex]!, lang) : visitName(guide.stops[nextStop]!, lang)}
+                onPress={() => {setSelectedDay(undefined); open('today');}}/>
+            </GroupedList> : end >= today && <GroupedList>
+              <ListRow icon="checklist" title={zh ? '下一步' : 'Next to do'} subtitle={pending?.name ?? (zh ? '已完成出发清单' : 'Checklist complete')}
+                onPress={() => switchTo('Prepare')}/>
+            </GroupedList>}
+            {wide && <Button icon="trip" onPress={save}>{actionLabel}</Button>}
+          </> : settings}
           {notices}
-          {wide&&advice}
-          {wide&&<Panel><RegionCost plan={plan}/></Panel>}
+          {wide && !overview && <Panel><RegionCost plan={plan}/></Panel>}
         </View>
         <View onLayout={e=>{layout.current.body=e.nativeEvent.layout.y}} style={[wide&&{flex:1,minWidth:0},{gap:12}]}>
-          <SegmentedControl options={tabs} value={tab} onChange={value=>{if(value==='Stays')focusHotel(undefined);switchTo(value)}}/>
+          {!overview && <SegmentedControl options={tabs} value={tab} onChange={value=>{if(value==='Stays')focusHotel(undefined);switchTo(value)}}/>}
           {controls}
           {tab==='Days'&&<>
-            {!wide&&warning&&(!differentStops||id==='xz')&&advice}
-            {!custom&&!warning&&<T raw style={{fontSize:15,lineHeight:22}}>{zh?data.ideaZh:data.idea}</T>}
-            {reservations&&<ReservationLink context={reservations} onPress={()=>open('reservations')}/>}
             <RegionalTimeline plan={plan} onDay={detail}/>
-            {!wide&&(!warning||differentStops&&id!=='xz')&&advice}
             <GroupedList>
-              {reservations&&<ListRow icon="wallet" title={zh?'旅行支出':'Spending'} value={cost.currency} onPress={()=>open('spending')}/>}
-              <ListRow icon="train" title="Getting around" subtitle={names} onPress={()=>open('travel')}/>
-              <ListRow icon="checklist" title="Before you go" subtitle={(zh?'查看准备清单':'Open checklist')+' · '+done.length+'/'+totalTasks}
-                onPress={()=>switchTo('Prepare',true)}/>
-              <ListRow icon="book" title="Regional guide" subtitle={title} onPress={onRegion}/>
+              <ListRow icon="flag" title="Before you book" onPress={() => open('advice')}/>
+              <ListRow icon="book" title="Regional guide" onPress={onRegion}/>
             </GroupedList>
           </>}
           {tab==='Map'&&<RegionalMapView {...props} active={active} onPick={(i,fromList)=>{pick(i);if(fromList)revealTabs()}} onDay={detail}/>}
@@ -267,11 +268,20 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
       </View>
     </ScrollView>
     {compact&&<View aria-hidden={modalOpen||!!sheet||day!==undefined} style={{position:'absolute',top:0,left:0,right:0,height:0,zIndex:4}}>
-      <PageBar title={title} shown={past} onBack={onBack} onTop={()=>scroll.current?.scrollTo({y:0,animated:true})}/>
+      <PageBar title={title} shown={past} onBack={onBack} onTop={()=>scroll.current?.scrollTo({y:0,animated:!calm()})}/>
     </View>}
     {!wide&&<View aria-hidden={modalOpen||!!sheet||day!==undefined}>
       <StickyBottomBar label={actionLabel} icon={synced?'trip':'calendar'} onPress={save}/>
     </View>}
+    {sheet === 'advice' && advice}
+    {sheet === 'today' && reservations && saved && todayIndex >= 0 && <Sheet title="Today" onClose={dismissSheet} expanded>
+      <RegionalNow live={{record: saved, index: todayIndex, mark: visits => persist(done, undefined, undefined, undefined, visits),
+        openDay: date => {
+          dismissSheet();
+          if (date) detail(days.findIndex(day => day.date === date));
+        }}} selected={selectedDay} onSelect={setSelectedDay} context={reservations}
+        {...{onShow, onCopy, openUrl}} onReservations={() => open('reservations')}/>
+    </Sheet>}
     {sheet==='spending'&&reservations&&<SpendingSheet onClose={dismissSheet} context={{
       book:saved?.spending??{entries:[]},days:reservations.days,currency:cost.currency,people:plan.people,
       estimate:cost.requiresQuote?undefined:cost.total,commit:next=>persist(done,undefined,undefined,next)
@@ -287,6 +297,9 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
       onMap={i=>{pick(i);switchTo('Map',true)}}/>}
     {sheet==='menu'&&<Sheet title="Trip options" onClose={dismissSheet} compact>
       <GroupedList>
+        <ListRow icon="map" title="Map" onPress={() => switchTo('Map')}/>
+        <ListRow icon="bed" title="Stays" onPress={() => {focusHotel(undefined); switchTo('Stays');}}/>
+        <ListRow icon="checklist" title="Prepare" onPress={() => switchTo('Prepare')}/>
         <ListRow icon="calendar" title="Dates & budget" onPress={()=>open('settings')}/>
         <ListRow icon="route" title="Edit stops" onPress={()=>open('stops')}/>
         <ListRow icon="train" title="Getting around" onPress={()=>open('travel')}/>

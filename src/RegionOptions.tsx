@@ -42,21 +42,26 @@ export function RegionCost({plan}:{plan:RegionalPreferences}){
 export function RegionWarnings({plan,onChange}:{plan:RegionalPreferences;onChange:(next:RegionalPreferences)=>void}){
   const lang=useLanguage(),zh=lang==='zh';
   const issues=visitIssues(plan);
+  const [show, setShow] = useState(false);
   if(!issues.length)return null;
   const start=suggestStart(plan);
   const {stops}=regionalGuide(plan.id);
   return <View style={{backgroundColor:palette.warningPale,padding:12,gap:8,borderRadius:16}}>
-    <T kind="card" style={{color:palette.warning}}>Check these dates</T>
+    <Button mode="plain" icon="alert" onPress={() => setShow(!show)}>{issues.some(issue => issue.season)
+      ? zh ? '核对开放季节' : 'Check seasonal dates'
+      : zh ? '可能闭馆，查看日期' : 'Possible closure · Check dates'}</Button>
+    {show && <Sheet title={zh ? '开放日期' : 'Opening dates'} onClose={() => setShow(false)}>
     {issues.map(s=><T key={s.index} kind="small" raw style={{color:palette.warning}}>
       {formatDate(s.date,true,lang)} · {visitName(stops[s.index]!,lang)}{s.season?
         (zh?' 可能不在冬季开放期，先查当季公告。':' may be outside the winter season. Verify the opening notice.'):
         (zh?' 可能遇到常规闭馆日，节假日安排或有调整。':' may be closed on this weekday. Holiday hours can differ.')}
     </T>)}
-    {start&&start>=chinaDate()&&<Button icon="calendar" mode="outline" onPress={()=>onChange({...plan,start})}>
+    {start&&start>=chinaDate()&&<Button icon="calendar" mode="outline" onPress={()=>{setShow(false);onChange({...plan,start})}}>
       {(zh?'改为从 ':'Start on ')+formatDate(start,false,lang)+(zh?' 开始':'')}
     </Button>}
-    {issues.some(s=>s.season)&&plan.order.length>1&&<Button mode="outline" onPress={()=>onChange({
-      ...plan,order:plan.order.filter(i=>i!==1),extra:plan.extra.filter(i=>i!==1)})}>Skip the ice park</Button>}
+    {issues.some(s=>s.season)&&plan.order.length>1&&<Button mode="outline" onPress={()=>{setShow(false);onChange({
+      ...plan,order:plan.order.filter(i=>i!==1),extra:plan.extra.filter(i=>i!==1)})}}>Skip the ice park</Button>}
+    </Sheet>}
   </View>;
 }
 
