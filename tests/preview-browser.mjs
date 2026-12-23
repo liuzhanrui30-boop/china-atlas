@@ -106,7 +106,7 @@ try{
      assert.equal(saved.days.at(-1).date,'2032-04-12');
      assert.equal(saved.preferences.people,3);assert.equal(saved.costs.children,1);
      action='region';
-     await go('assistant');await ask('Two nights in Kunming, two nights in Dali and three nights in Lijiang');
+     await go('assistant');await ask('Yunnan. Two nights in Kunming, two nights in Dali and three nights in Lijiang');
      await click('Stay offline');await has('View plan');await save('regional');
      await tab(/Dali · Day 3/);await click(/Open itinerary · Dali/);await has(/Day 3 ·/);await save('arrival');
      assert.deepEqual(messages,[]);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);

@@ -113,7 +113,7 @@ try{
   const required=new Set(trip.days.flatMap(d=>['city/'+d.city,...d.stops.map(id=>'place/'+id)]));
   const targets=manifest.photos.filter(photo=>photo.guides?.some(id=>required.has(id)));
   const all=manifest.photos.flatMap(photo=>photo.guides??[]);
-  assert.equal(new Set(all).size,144);
+  assert.equal(new Set(all).size,228);
   assert.ok(targets.length>2&&targets.length<manifest.photos.length);
   const lost=await p.evaluate(async()=>{
     const name=(await caches.keys()).find(n=>/atlas-pages-.*-[0-9a-f]{16}$/.test(n));

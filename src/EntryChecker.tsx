@@ -22,7 +22,7 @@ export function EntryChecker({openUrl, stay}: {openUrl: (url: string) => void; s
 
   if (!country || choosing) return <>
     <T raw kind="heading">{zh ? '你持哪国护照？' : 'Which passport will you use?'}</T>
-    <TextInput style={common.input} value={query} onChangeText={setQuery} autoCorrect={false}
+    <TextInput style={common.input} value={query} onChangeText={setQuery} autoCorrect={false} placeholderTextColor={palette.muted}
       placeholder={zh ? '搜索国家或地区' : 'Search countries'} accessibilityLabel={zh ? '搜索国家或地区' : 'Search countries'}/>
     {query.trim() ? found.length ? <GroupedList>{found.map(c =>
       <ListRow key={c.code} title={zh ? c.zh : c.en} onPress={() => select(c.code)}/>)}</GroupedList>

@@ -81,7 +81,7 @@ try {
         const session=await p.context().newCDPSession(p);
         for(let i=0;i<=9;i++){
           await session.send('Input.dispatchTouchEvent',{type:i===0?'touchStart':i===9?'touchEnd':'touchMove',
-            touchPoints:i===9?[]:[{x:Math.round(box.x+box.width*.56-i*14),y:Math.round(box.y+box.height*.57)}]});
+            touchPoints:i===9?[]:[{x:Math.round(box.x+box.width*(.85-i*.07)),y:Math.round(box.y+box.height*.57)}]});
         }
         await session.detach();
       }
@@ -176,14 +176,20 @@ try {
     await input.fill('请带我去这个地址。');
     await has('Offline phrase');await shot('reply');
     await click('Close');await has('Entry requirements');await shot('prepare');
-    await click(/^Entry requirements/);await has('Macao Tourism Office');await has('Bureau of Consular Affairs');
-    await click('Transit stop');await has('Macao Public Security Police');await click('Close');
+    await click(/^Entry requirements/);
+    // The answer follows the passport and the way out, and each separate border keeps its own rules.
+    await has('Which passport will you use?');await p.getByLabel('Search countries').fill('united st');await click('United States');
+    await has('Apply for a visa before you travel');await tab('On to another place');await has('240-hour visa-free transit');await shot('entry');
+    await click('Macao');await has('Macao Public Security Police');
+    await click('Mainland China');await has('United States passport');await click('Close');
+    await click(/^Practical guides/);await p.getByLabel('Search practical guides').fill('toilet');await click('Find and use a toilet');
+    await has('Show this in Chinese');await shot('guide');await click('Close');
     if(width<945){await click('Account and settings');await tab('中文');await click('关闭');}
     else await click('切换为中文');
     await has('行前准备');await shot('toolkit-zh');
     await has('支付与手机上网');
     await p.getByText('支付与手机上网',{exact:true}).first().click();
-    await has('在店内付款');await tab('手机上网');await has('抵达后联网');
+    await has('开通支付宝和微信支付');await tab('手机上网');await has('上网、Google 与 WhatsApp');
     await click('关闭');await p.getByText('旅行相册',{exact:true}).first().click();
     const waitImages=async count=>p.waitForFunction(expected=>{
       const boxes=[...document.querySelectorAll('[data-testid="journal-image"]')];
@@ -194,13 +200,13 @@ try {
     },count);
     const retry=p.getByText(/^(Retry photo|重试这张照片)$/).first();
     await retry.waitFor();failPhoto=false;await retry.click();
-    // 18 city images, a film poster and one remote fixture.
-    await waitImages(20);await shot('journals');
-    await p.getByText('Remote test image',{exact:true}).click();await waitImages(21);
+    // 41 city images, a film poster and one remote fixture.
+    await waitImages(43);await shot('journals');
+    await p.getByText('Remote test image',{exact:true}).click();await waitImages(44);
     await p.getByRole('button',{name:/^(Close|关闭)$/}).first().click();
     const refresh=p.getByText(/^(Refresh gallery|刷新相册)$/).first();
     failPhoto=true;await refresh.click();await retry.waitFor();
-    failPhoto=false;await refresh.click();await waitImages(20);
+    failPhoto=false;await refresh.click();await waitImages(43);
     await go('city/beijing/');await tab('美食');await has('大众点评');
     await click('给司机看');await has('请带我去北京市东城区前门大街附近，谢谢！');await click('关闭');
     await tab('住宿');await tab('舒适');await has('Novotel Beijing Peace');

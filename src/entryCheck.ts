@@ -134,7 +134,7 @@ export function entryRoutes({country, days, onward, start, cities = [], entries 
   const hainanOnly = mainland.length > 0 && mainland.every(city => city === 'sanya');
   if (hainan.has(country) && (hainanOnly || !routes.some(route => route.ok))) add('hainan',
     ['For a trip that stays within Hainan Province. Going on to another mainland city needs a different entry option.', '仅限在海南省内停留，前往内地其他城市需另行符合入境条件。'],
-    [...tooLong(30), ...mainland.length && !hainanOnly ? [['Your route includes cities outside Hainan.', '行程包含海南以外的城市。'] as Pair] : []], entrySources.hainan);
+    [...tooLong(30), ...hainanOnly ? [] : [mainland.length ? ['Your route includes cities outside Hainan.', '行程包含海南以外的城市。'] as Pair : ['It only works if you spend the whole trip in Hainan.', '仅适用于全程都在海南的行程。'] as Pair]], entrySources.hainan);
   if (!routes.some(route => route.ok)) add('visa',
     [`Apply for a tourist (L) visa through the Chinese visa centre or embassy for where you live. Aim for at least a month before departure, with a passport valid for 6 months or more${entries > 1 ? `, and ask for ${entries === 2 ? 'a double' : 'a multiple'}-entry visa because your route enters the mainland ${entries} times` : ''}.`,
       `请通过居住地的中国签证中心或使领馆申请旅游（L）签证，建议至少提前一个月办理，护照有效期不少于 6 个月${entries > 1 ? `。行程会进入内地 ${entries} 次，请申请${entries === 2 ? '两次' : '多次'}入境签证` : ''}。`], [], entrySources.visa);

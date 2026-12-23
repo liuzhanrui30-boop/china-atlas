@@ -35,6 +35,8 @@ test('entry advice follows nationality, length, onward travel and the cities on 
   assert.equal(kind('PH',10,false,['sanya']),'hainan');
   assert.equal(kind('PH',10,false,['sanya','beijing']),'visa');
   assert.equal(kind('IN',10,true),'visa');
+  // Without a route, never assume the whole trip stays on Hainan.
+  assert.equal(kind('US',10,false,[]),'visa');assert.equal(kind('PH',10,false,[]),'visa');
   for(const c of countries)for(const days of [3,10,40]){
     const routes=entryRoutes({country:c.code,days,onward:false,cities:['shanghai']});
     assert.ok(routes[0]?.ok,c.code);
