@@ -1,8 +1,8 @@
 import {cities, type CityId, type Place} from './catalog';
 import {estimateTrip} from './estimate';
 import {staysFor} from './overnights';
-import {buildTrip, templatePreferences, templates, type RouteTemplate, type Trip, type Preferences} from './planner';
-import ids from './routeIds.json';
+import {buildTrip, templatePreferences, type RouteTemplate, type Trip, type Preferences} from './planner';
+import type ids from './routeIds.json';
 import {addedLocations} from './moreCityGuides';
 
 type Cover=keyof typeof ids;
@@ -155,8 +155,7 @@ const notes:Record<Cover,Localized<Copy>>={
   }
 };
 
-export function routeId(template:RouteTemplate){return ids[template.cover as Cover];}
-export function findRoute(slug:string){return templates.find(item=>routeId(item)===slug);}
+export {findRoute, routeId} from './routeLookup';
 export function guideCopy(template:RouteTemplate,zh:boolean){
   const [forWhom,length,watch]=notes[template.cover as Cover][zh?'zh':'en'];
   return {forWhom,length,watch};

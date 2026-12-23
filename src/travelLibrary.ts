@@ -1,7 +1,7 @@
 import {cities,places} from './catalog';
 import {browseCities,regions} from './regions';
 import {isRegionId} from './regionPlan';
-import {findRoute} from './routeGuide';
+import {findRoute} from './routeLookup';
 import {decodeRoute,encodeRoute} from './router';
 import {read,write} from './storage';
 
