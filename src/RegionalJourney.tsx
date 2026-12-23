@@ -2,7 +2,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {calm, usePast} from './motion';
 import {barHeight,desktopHeight,PageBar} from './Shell';
 import {Converted} from './MoneyDisplay';
-import {useContext,useEffect,useRef,useState,type ComponentRef} from 'react';
+import {useContext,useEffect,useMemo,useRef,useState,type ComponentRef} from 'react';
 import {Platform,Pressable,ScrollView,useWindowDimensions,View} from 'react-native';
 import {groupLabel} from './CostSummary';
 import {tripRange} from './dates';
@@ -27,7 +27,7 @@ import {matchingAddresses,RegionalConflict,type LocalAddresses,readRegionFragmen
 import {completedFor,regionalTasks} from './regionTasks';
 import {lazyPage} from './lazyPage';
 import {useDayPage} from './useDayPage';
-import type {DayTimes} from './dayTiming';
+import {readDayTimes,type DayTimes} from './dayTiming';
 import {RegionalHotels,RegionalMapView,RegionalPrep,RegionalTimeline,TravelNotes} from './RegionalItinerary';
 import {Bleed,Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel,palette,SegmentedControl,Sheet,StickyBottomBar,T} from './ui';
 
@@ -58,16 +58,18 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [sample,setSample]=useState(()=>current?.sample??(!received&&!saved&&(!preview||preview.start===recommendedPlan(id,preview.order).start)));
   const [plan,setPlan]=useState<RegionalPreferences>(()=>current?.plan??received??preview??saved?.plan??recommendedPlan(id));
   const [done,setDone]=useState<string[]>(()=>current?.done??(received?[]:completedFor(plan,saved?.done??[])));
-  const [times,setTimes]=useState<DayTimes|undefined>(()=>current?.times??(!received&&saved&&regionFragment(saved.plan)===regionFragment(plan)?saved.times:undefined));
+  const days=useMemo(()=>regionalDays(plan),[plan]);
+  const savedTimes=useMemo(()=>saved?.times?readDayTimes(saved.times,regionalDays(saved.plan).map(d=>d.date)):undefined,[saved]);
+  const [times,setTimes]=useState<DayTimes|undefined>(()=>current?.times??(!received&&saved&&regionFragment(saved.plan)===regionFragment(plan)?savedTimes:undefined));
   const [focusStay,focusHotel]=useState<string>();
   const [tab,select]=useState<RegionTab>(current?.tab??initialTab??'Days');
   const [active,pick]=useState(current?.active??plan.order[0]!);
   useEffect(()=>{onDraft({plan,tab,active,done,times,savedAt:saved?.updated,hash,sample})},[plan,tab,active,done,times,saved,hash,sample,onDraft]);
   const [sheet,open]=useState<Modal | undefined>(initialOptions ? 'menu' : undefined);
-  const [day,detail]=useDayPage('region/'+id,regionalDays(plan).length,()=>{
+  const [day,detail]=useDayPage('region/'+id,days.length,()=>{
     if(current||received||(!preview&&!saved)||(preview&&!openDate))return;
     const date=openDate??chinaDate();
-    const i=regionalDays(plan).findIndex(d=>openStop!==undefined?d.picks.includes(openStop):!!(openDate||openToday)&&d.date===date);
+    const i=days.findIndex(d=>openStop!==undefined?d.picks.includes(openStop):!!(openDate||openToday)&&d.date===date);
     return i>=0?i:undefined;
   });
   const [blocked,storageError]=useState(false);
@@ -79,7 +81,6 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [past,onPast]=usePast(230);
   const guide=regionalGuide(id);
   const {data,region}=guide;
-  const days=regionalDays(plan);
   const bases=routeBases(days);
   const cost=regionEstimate(plan,days);
   const daysText=regionalDuration(days.length,zh);
@@ -137,7 +138,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   }
   function apply(next:RegionalPreferences){
     if(next.start!==plan.start)setSample(false);
-    setTimes(saved&&regionFragment(saved.plan)===regionFragment(next)?saved.times:undefined);
+    setTimes(saved&&regionFragment(saved.plan)===regionFragment(next)?savedTimes:undefined);
     setPlan(next);pick(next.order.includes(active)?active:next.order[0]!);
     setDone(completedFor(next,done));dismissSheet();detail(undefined);
     storageError(false);

@@ -19,10 +19,39 @@ import {defaultRegionPlan,fewerMoves,planForSearch,isRegionId,localCurrency,matc
 import {regionEstimate} from '../src/regionBudget';
 import {bookingId,completedFor,regionalTasks} from '../src/regionTasks';
 import {arrival,rideNote,routeHubs} from '../src/regionArrival';
+import {readDayTimes} from '../src/dayTiming';
 import {addressKey,hotelTonight,RegionalConflict,readRegionFragment,readRegionPlans,regionFragment,regionPlanKey,removeRegionPlan,saveRegionPlan} from '../src/regionStore';
 import {regionCalendar,regionTravelCard} from '../src/regionFiles';
 
 const start='2032-12-29';
+test('regional edits stay local across unrelated saves, validate on opening, and clear on route changes',()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  const memory=new Map<string,string>();
+  try{
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+      getItem:(key:string)=>memory.get(key),setItem:(key:string,value:string)=>memory.set(key,value),
+    }});
+    const plan=defaultRegionPlan('bj',start);
+    const dates=regionalDays(plan).map(d=>d.date),date=dates[0]!;
+    const times={[date]:{breakfast:{at:520,minutes:40}}};
+    const first=saveRegionPlan(plan,[],{expected:null,times});
+    saveRegionPlan(defaultRegionPlan('yn',start),[]);
+    const record=readRegionPlans().bj!;
+    assert.deepEqual(readDayTimes(record.times,dates),times);
+    assert.equal(regionFragment(record.plan),regionFragment(plan));
+    const updated=saveRegionPlan(plan,[],{expected:first.updated,visits:[]});
+    assert.deepEqual(readDayTimes(updated.times,dates),times);
+    const invalid={[date]:{...times[date],dinner:{at:1500}},[nextDate(start,-1)]:{leave:{minutes:20}}};
+    assert.deepEqual(readDayTimes(invalid,dates),times);
+    const reset=saveRegionPlan(plan,[],{expected:updated.updated,times:{}});
+    assert.equal(reset.times,undefined);
+    saveRegionPlan(plan,[],{expected:reset.updated,times});
+    assert.equal(saveRegionPlan({...plan,start:nextDate(start,1)},[]).times,undefined);
+  }finally{
+    if(original)Object.defineProperty(globalThis,'localStorage',original);else Reflect.deleteProperty(globalThis,'localStorage');
+  }
+});
+
 function orders(prefix:number[]=[],left=[0,1,2,3]):number[][]{
   return [...(prefix.length?[prefix]:[]),...left.flatMap(n=>orders([...prefix,n],left.filter(x=>x!==n)))];
 }
