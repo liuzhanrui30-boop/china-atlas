@@ -1,0 +1,222 @@
+{
+  "beijing": [
+    {"name":["Wangfujing pedestrian street","王府井步行街"],"area":["Dongcheng","东城"],"idea":["Follow the illuminated shop signs south towards the avenue.","沿着灯火通明的店招向南走到长街。"],"wgs84":[116.411,39.915]},
+    {"name":["Nanluoguxiang","南锣鼓巷"],"area":["Dongcheng","东城"],"idea":["Start at the southern arch and compare the carved doorways along the main lane.","从南口出发，沿主巷看雕花门楼。"],"wgs84":[116.398,39.932]},
+    {"name":["Chang’an Avenue at Muxidi","木樨地长安街"],"area":["Xicheng","西城"],"idea":["Watch the evening traffic reflected in the canal from the bridge.","站在桥上看车灯映进河面。"],"wgs84":[116.335,39.904]},
+    {"name":["Sanlitun Taikoo Li","三里屯太古里"],"area":["Chaoyang","朝阳"],"idea":["Cross the courtyards to see the colours change across the glass façades.","穿过庭院，看玻璃幕墙上的光影变化。"],"wgs84":[116.448,39.935]},
+    {"name":["Yangmeizhu Street","杨梅竹斜街"],"area":["Xicheng","西城"],"idea":["Walk past old bookshop fronts and the low courtyard houses.","经过老书店门面，看看沿街的低矮院落。"],"wgs84":[116.382,39.892]},
+    {"name":["Oriental Plaza","东方新天地"],"area":["Wangfujing","王府井"],"idea":["Follow the indoor shopping gallery towards the food counters.","沿室内商廊走到餐饮区。"],"wgs84":[116.409,39.911],"kind":"indoor"}
+  ],
+  "xian": [
+    {"name":["South Street","南大街"],"area":["Beilin","碑林"],"idea":["Walk south with the lit Bell Tower behind you.","背向亮灯的钟楼，沿南大街向南走。"],"wgs84":[108.941,34.259]},
+    {"name":["Dongxin Street","东新街"],"area":["Xincheng","新城"],"idea":["Compare the grills and noodle counters along the food street.","沿街看看烤炉和面摊。"],"wgs84":[108.948,34.265]},
+    {"name":["Yongxing Fang","永兴坊"],"area":["East gate","东门"],"idea":["Trace the lanterns through lanes of Shaanxi food stalls.","沿着灯笼走进陕西小吃街巷。"],"wgs84":[108.956,34.259]},
+    {"name":["West gate moat","安定门外护城河"],"area":["Lianhu","莲湖"],"idea":["Look back across the water at the lights on the stone bridge.","隔水回望石桥上的灯光。"],"wgs84":[108.918,34.259]},
+    {"name":["Wenchangmen exterior","文昌门外"],"area":["Beilin","碑林"],"idea":["Look along the floodlit battlements from outside the gate.","在城门外远看灯光勾勒的城垛。"],"wgs84":[108.947,34.25]},
+    {"name":["Xi’an SKP","西安SKP"],"area":["South gate","南门"],"idea":["Take the escalator through the indoor galleries and look for the book displays.","沿扶梯逛室内商场，找找图书展台。"],"wgs84":[108.94,34.249],"kind":"indoor"}
+  ],
+  "shanghai": [
+    {"name":["Sihang Warehouse waterfront","四行仓库滨水步道"],"area":["Jing’an","静安"],"idea":["Watch lights ripple on Suzhou Creek from the north bank.","在北岸看苏州河上的粼粼灯影。"],"wgs84":[121.469,31.246]},
+    {"name":["Changle Road","长乐路"],"area":["Huangpu","黄浦"],"idea":["Follow the plane trees past small boutiques and old lane gates.","沿梧桐树走过小店和老弄堂门口。"],"wgs84":[121.456,31.222]},
+    {"name":["North Bund promenade","北外滩滨江步道"],"area":["Hongkou","虹口"],"idea":["Face south from the riverside for a wide view of the towers.","在江边朝南看浦东高楼的全景。"],"wgs84":[121.489,31.253]},
+    {"name":["Zhangyuan lanes","张园街巷"],"area":["Jing’an","静安"],"idea":["Look for stone doorframes picked out by light on the lane fronts.","看看巷口灯光下的石库门门框。"],"wgs84":[121.461,31.237]},
+    {"name":["Anfu Road","安福路"],"area":["Xuhui","徐汇"],"idea":["Browse the theatre posters and shop windows along the pavement.","沿人行道看剧院海报和橱窗。"],"wgs84":[121.453,31.218]},
+    {"name":["Shanghai Hong Kong Plaza","香港广场"],"area":["Huaihai Road","淮海路"],"idea":["Walk through the indoor galleries above the lights of Huaihai Road.","逛逛室内商廊，俯看淮海路灯火。"],"wgs84":[121.474,31.229],"kind":"indoor"}
+  ],
+  "suzhou": [
+    {"name":["Guanqian temple forecourt","玄妙观前广场"],"area":["Gusu","姑苏"],"idea":["Look back at the rooflines above the shop lights.","从商铺灯光上方望向屋脊。"],"wgs84":[120.615,31.311]},
+    {"name":["River at Xiangmen","相门护城河"],"area":["Gusu","姑苏"],"idea":["Trace the city wall from the opposite bank.","隔河沿着城墙的轮廓走。"],"wgs84":[120.64,31.302]},
+    {"name":["Suzhou Center","苏州中心商场"],"area":["Jinji Lake","金鸡湖"],"idea":["Look through the atrium towards the lake end of the mall.","穿过中庭，往临湖一侧看。"],"wgs84":[120.665,31.316],"kind":"indoor"}
+  ],
+  "hangzhou": [
+    {"name":["Hubin music fountain shore","湖滨音乐喷泉岸边"],"area":["Hubin","湖滨"],"idea":["Watch the far hills fade behind the lights on the lake.","看远山渐暗，湖面亮起灯光。"],"wgs84":[120.155,30.253]},
+    {"name":["Wulin night market","武林夜市"],"area":["Gongshu","拱墅"],"idea":["Walk the main row of stalls from the canal end.","从河边一头沿主街逛夜市。"],"wgs84":[120.168,30.266]},
+    {"name":["Hubin Intime in77","湖滨银泰in77"],"area":["Hubin","湖滨"],"idea":["Pick one indoor wing for a short browse through the shops.","选一栋室内商场，慢慢逛几家店。"],"wgs84":[120.16,30.254],"kind":"indoor"}
+  ],
+  "chengdu": [
+    {"name":["Anshun Bridge","安顺廊桥"],"area":["Jinjiang","锦江"],"idea":["View the lit bridge from the riverside before crossing.","过桥前先从江岸看亮灯的廊桥。"],"wgs84":[104.09,30.644]},
+    {"name":["Tianfu Square","天府广场"],"area":["Qingyang","青羊"],"idea":["Walk the plaza edge to see the towers light up beyond the fountains.","沿广场边缘看喷泉后的楼群亮灯。"],"wgs84":[104.065,30.658]},
+    {"name":["Daci Temple Lane","大慈寺巷"],"area":["Jinjiang","锦江"],"idea":["Follow the outside wall past the old eaves and modern shopfronts.","沿外墙看老屋檐和现代店面。"],"wgs84":[104.082,30.654]},
+    {"name":["Chengdu IFS","成都国际金融中心"],"area":["Chunxi Road","春熙路"],"idea":["Look for the giant panda above the entrance before exploring the indoor galleries.","进室内商场前先抬头找入口上方的大熊猫。"],"wgs84":[104.078,30.654],"kind":"indoor"}
+  ],
+  "chongqing": [
+    {"name":["Luohan Temple street","罗汉寺街"],"area":["Yuzhong","渝中"],"idea":["Frame the old roofs against the high rises from the pavement.","从人行道看老屋顶和高楼同框。"],"wgs84":[106.576,29.559]},
+    {"name":["Chaotianmen river view","朝天门江景"],"area":["Yuzhong","渝中"],"idea":["Watch the boats turn at the meeting of the two rivers.","看游船在两江交汇处转向。"],"wgs84":[106.585,29.57]},
+    {"name":["Shibati lanes","十八梯街巷"],"area":["Yuzhong","渝中"],"idea":["Stay on the upper terrace for a view down the lantern-lined steps.","从上层平台俯看挂满灯笼的台阶。"],"wgs84":[106.574,29.553]},
+    {"name":["Chongqing Times Square","重庆时代广场"],"area":["Jiefangbei","解放碑"],"idea":["Browse the covered shopping floors just off the pedestrian street.","从步行街转进室内商场逛逛。"],"wgs84":[106.571,29.56],"kind":"indoor"}
+  ],
+  "guilin": [
+    {"name":["Yitian West Street","益田西街"],"area":["Yangshuo","阳朔"],"idea":["Look for the lanterns reflected in the water beside the shops.","看看商铺旁水里的灯笼倒影。"],"wgs84":[110.49,24.773]},
+    {"name":["Binjiang Road riverbank","滨江路江岸"],"area":["Yangshuo","阳朔"],"idea":["Watch the last daylight fade from the karst ridges across the Li River.","看漓江对岸的山峰在暮色中变暗。"],"wgs84":[110.497,24.779]},
+    {"name":["Pantao Road","蟠桃路"],"area":["Yangshuo","阳朔"],"idea":["Walk past the fruit stalls with the peaks rising behind the houses.","沿街经过水果摊，抬头看屋后的山峰。"],"wgs84":[110.487,24.773]},
+    {"name":["Yangshuo theatre district","阳朔千古情街区"],"area":["Yangshuo","阳朔"],"idea":["Check for an indoor stage performance before heading west of town.","去县城西边前先查室内演出场次。"],"wgs84":[110.477,24.77],"kind":"show"},
+    {"name":["Shan Lake pagoda lights","杉湖双塔夜景"],"area":["Central Guilin","桂林市区"],"idea":["Stand on the lakeside path to see both towers reflected together.","从湖边步道看双塔倒映在一起。"],"wgs84":[110.291,25.275]},
+    {"name":["Guilin Zhengyang Plaza","正阳广场"],"area":["Central Guilin","桂林市区"],"idea":["Browse the indoor shops off the busy pedestrian street.","从热闹的步行街转入室内商铺。"],"wgs84":[110.295,25.282],"kind":"indoor"}
+  ],
+  "zhangjiajie": [
+    {"name":["Suoxi river walk","索溪河畔"],"area":["Wulingyuan","武陵源"],"idea":["Follow the town side of the river between the bridges.","沿靠近镇子的一侧走过两座桥之间的河岸。"],"wgs84":[110.55,29.344]},
+    {"name":["Jundi Road","军邸路"],"area":["Wulingyuan","武陵源"],"idea":["Look for Tujia patterns on the brightly lit shopfronts.","留意亮灯店面上的土家纹样。"],"wgs84":[110.548,29.346]},
+    {"name":["Charming Xiangxi Theatre","魅力湘西剧场"],"area":["Wulingyuan","武陵源"],"idea":["Check tonight’s programme for a seat at a folk dance performance.","查看今晚的民俗歌舞演出场次。"],"wgs84":[110.539,29.343],"kind":"show"},
+    {"name":["Dayong Ancient City waterfront","大庸古城河岸"],"area":["Yongding","永定"],"idea":["Watch the lights on the wooden balconies from the river path.","从河边步道看木楼阳台上的灯光。"],"wgs84":[110.475,29.116]}
+  ],
+  "lijiang": [
+    {"name":["Jade River footbridges","玉河小桥"],"area":["Dayan","大研"],"idea":["Cross the stream by the waterwheels and follow the lamps upstream.","从水车旁过河，沿灯火往上游走。"],"wgs84":[100.232,26.878]},
+    {"name":["Shuhe lanes","束河街巷"],"area":["Shuhe","束河"],"idea":["Listen for the sound of water beside the stone paving.","沿石板路听水渠里的流水声。"],"wgs84":[100.206,26.923]},
+    {"name":["Naxi music hall","纳西古乐会馆"],"area":["Dayan","大研"],"idea":["Check the programme for an evening of traditional string music.","查看今晚的传统弦乐演出安排。"],"wgs84":[100.232,26.869],"kind":"show"}
+  ],
+  "guangzhou": [
+    {"name":["Pearl River embankment","珠江长堤"],"area":["Yuexiu","越秀"],"idea":["Watch the ferries pass the old waterfront buildings.","看渡船驶过沿江老楼。"],"wgs84":[113.255,23.113]},
+    {"name":["Beijing Road","北京路"],"area":["Yuexiu","越秀"],"idea":["Find the old paving under the glass along the shopping street.","找找步行街玻璃下的古道遗迹。"],"wgs84":[113.268,23.124]},
+    {"name":["Grandview Mall","正佳广场"],"area":["Tianhe","天河"],"idea":["Explore the indoor walkways around the central atrium.","沿中庭四周的室内连廊走走。"],"wgs84":[113.325,23.135],"kind":"indoor"}
+  ],
+  "shenzhen": [
+    {"name":["Civic Centre plaza","市民中心广场"],"area":["Futian","福田"],"idea":["Look up from the plaza towards the sweeping roof and skyline.","从广场仰看舒展的屋顶和天际线。"],"wgs84":[114.052,22.539]},
+    {"name":["Sea World square","海上世界广场"],"area":["Shekou","蛇口"],"idea":["Circle the square for a view of the ship against the lights.","绕广场看灯光前的轮船。"],"wgs84":[113.912,22.484]},
+    {"name":["COCO Park","星河COCO Park"],"area":["Futian","福田"],"idea":["Walk through the indoor galleries beside the dining terraces.","沿餐饮露台旁的室内商廊散步。"],"wgs84":[114.052,22.534],"kind":"indoor"}
+  ],
+  "hongkong": [
+    {"name":["Temple Street","庙街"],"area":["Jordan","佐敦"],"idea":["Browse the evening stalls between the neon signs.","在霓虹招牌之间逛夜市摊位。"],"wgs84":[114.17,22.31]},
+    {"name":["Central waterfront","中环海滨"],"area":["Central","中环"],"idea":["Look north across the water to the lit Kowloon shore.","隔海向北看九龙岸边的灯火。"],"wgs84":[114.157,22.285]},
+    {"name":["Harbour City","海港城"],"area":["Tsim Sha Tsui","尖沙咀"],"idea":["Follow the indoor passages to windows facing the harbour.","沿室内通道走到临海的窗边。"],"wgs84":[114.168,22.296],"kind":"indoor"}
+  ],
+  "nanjing": [
+    {"name":["Laomendong lanes","老门东街巷"],"area":["Qinhuai","秦淮"],"idea":["Look for carved brickwork in the light of the hanging lanterns.","借着灯笼的光看砖雕。"],"wgs84":[118.792,32.015]},
+    {"name":["Changjiang Road","长江路"],"area":["Xuanwu","玄武"],"idea":["Compare the lit façades on the theatre block.","看看剧院街区亮灯后的不同立面。"],"wgs84":[118.79,32.044]},
+    {"name":["Deji Plaza","德基广场"],"area":["Xinjiekou","新街口"],"idea":["Browse the art displays around the indoor walkways.","沿室内走道看看艺术陈列。"],"wgs84":[118.777,32.04],"kind":"indoor"}
+  ],
+  "xiamen": [
+    {"name":["Bashi market lanes","八市街巷"],"area":["Siming","思明"],"idea":["Walk through the food lanes as the dinner counters fill up.","晚饭时沿着热闹的食摊走一段。"],"wgs84":[118.08,24.461]},
+    {"name":["Lujiang waterfront","鹭江道海滨"],"area":["Siming","思明"],"idea":["Watch the island lights from the promenade across the channel.","从滨海步道眺望海峡对岸的岛上灯火。"],"wgs84":[118.073,24.455]},
+    {"name":["China City mall","中华城"],"area":["Siming","思明"],"idea":["Take the indoor route past the shop windows and cafés.","沿室内走道逛橱窗和咖啡店。"],"wgs84":[118.082,24.454],"kind":"indoor"}
+  ],
+  "harbin": [
+    {"name":["Songhua River embankment","松花江堤"],"area":["Daoli","道里"],"idea":["Watch the bridge lights from the city side of the river.","从市区一侧的江堤看桥灯。"],"wgs84":[126.611,45.783]},
+    {"name":["Zhaolin Street","兆麟街"],"area":["Daoli","道里"],"idea":["Look up at the cornices above the illuminated shops.","抬头看灯光下店面上方的檐口。"],"wgs84":[126.625,45.769]},
+    {"name":["Parkson department store","百盛购物中心"],"area":["Daoli","道里"],"idea":["Warm up on a short indoor shopping circuit near the river.","在江边商场里逛一圈暖暖身。"],"wgs84":[126.611,45.78],"kind":"indoor"}
+  ],
+  "dunhuang": [
+    {"name":["Dang River promenade","党河风情线"],"area":["Shazhou","沙州"],"idea":["Watch the city lights stretch across the water.","看城里的灯光在水面拉成长线。"],"wgs84":[94.653,40.141]},
+    {"name":["Flying Apsara square","反弹琵琶雕像广场"],"area":["Shazhou","沙州"],"idea":["Find the silhouette of the dancer above the evening traffic.","从车流上方找到反弹琵琶的剪影。"],"wgs84":[94.661,40.142]},
+    {"name":["Dunhuang Grand Theatre","敦煌大剧院"],"area":["Dunhuang","敦煌"],"idea":["Check the theatre programme for a dance inspired by the murals.","查查剧院有没有以壁画为灵感的舞剧。"],"wgs84":[94.702,40.131],"kind":"show"}
+  ],
+  "urumqi": [
+    {"name":["People’s Square","人民广场"],"area":["Tianshan","天山"],"idea":["Walk along the plaza edge to see the illuminated buildings.","沿广场边缘看亮灯的建筑。"],"wgs84":[87.609,43.8]},
+    {"name":["Riverside Road bridges","河滩路桥景"],"area":["Saybag","沙依巴克"],"idea":["Look along the stream of headlights from a pedestrian bridge.","从人行天桥上看连成线的车灯。"],"wgs84":[87.596,43.806]},
+    {"name":["Friendship department store","友好商场"],"area":["Saybag","沙依巴克"],"idea":["Browse the indoor counters for dried fruit and gifts.","在室内柜台看看干果和伴手礼。"],"wgs84":[87.589,43.825],"kind":"indoor"}
+  ],
+  "tianjin": [
+    {"name":["Jinwan riverbank","津湾河岸"],"area":["Heping","和平"],"idea":["Look across the bends of the Hai River towards the station clock.","沿海河的弯道望向车站时钟。"],"wgs84":[117.194,39.128]},
+    {"name":["Binjiang Road","滨江道"],"area":["Heping","和平"],"idea":["Compare the old department store fronts with the modern signs.","沿街看老百货楼和现代招牌。"],"wgs84":[117.193,39.125]},
+    {"name":["Joy City","大悦城"],"area":["Nankai","南开"],"idea":["Browse the indoor food streets before choosing a snack.","逛逛室内美食街，再选一样小吃。"],"wgs84":[117.184,39.119],"kind":"indoor"}
+  ],
+  "qingdao": [
+    {"name":["Fushan Bay marina","浮山湾游艇港"],"area":["Shinan","市南"],"idea":["Watch masts cut through the reflections of the tower lights.","看桅杆划过高楼的灯影。"],"wgs84":[120.395,36.055]},
+    {"name":["Zhongshan Road","中山路"],"area":["Shinan","市南"],"idea":["Look for the stone arches over the old shop windows.","留意老店橱窗上方的石拱。"],"wgs84":[120.315,36.068]},
+    {"name":["Qingdao MixC","青岛万象城"],"area":["Shinan","市南"],"idea":["Explore the indoor floors above the avenue.","走进商场，逛逛大道上方的楼层。"],"wgs84":[120.378,36.069],"kind":"indoor"}
+  ],
+  "chengde": [
+    {"name":["Lizhengmen forecourt","丽正门前广场"],"area":["Shuangqiao","双桥"],"idea":["See the outline of the palace gate from the public square.","从广场上看宫门的轮廓。"],"wgs84":[117.938,40.978]},
+    {"name":["Erxianju Street","二仙居商业街"],"area":["Shuangqiao","双桥"],"idea":["Browse the small food shops along the main strip.","沿主街逛逛小吃铺。"],"wgs84":[117.933,40.973]},
+    {"name":["Chengde shopping centre","承德商厦"],"area":["Shuangqiao","双桥"],"idea":["Take a sheltered stroll through the department store.","在百货商场里慢慢逛一圈。"],"wgs84":[117.937,40.97],"kind":"indoor"}
+  ],
+  "datong": [
+    {"name":["Drum Tower square","鼓楼广场"],"area":["Pingcheng","平城"],"idea":["Walk around the tower for a different view of each arch.","绕鼓楼走一圈，看不同方向的门洞。"],"wgs84":[113.293,40.088]},
+    {"name":["Daiwang Residence exterior","代王府外街"],"area":["Old city","古城"],"idea":["View the long palace wall from the street opposite.","从对街看延伸出去的府墙。"],"wgs84":[113.302,40.092]},
+    {"name":["Hualin Xintiandi","华林新天地"],"area":["Pingcheng","平城"],"idea":["Follow the indoor aisles towards the food floor.","沿室内走廊往餐饮楼层逛。"],"wgs84":[113.287,40.088],"kind":"indoor"}
+  ],
+  "pingyao": [
+    {"name":["South gate forecourt","迎薰门外广场"],"area":["Old town","古城"],"idea":["Look back at the lit gate tower from outside the walls.","从城墙外回看亮灯的门楼。"],"wgs84":[112.179,37.195]},
+    {"name":["West Street lanterns","西大街灯笼"],"area":["Old town","古城"],"idea":["Follow the lanterns west past old wooden shutters.","沿灯笼向西看老铺的木窗板。"],"wgs84":[112.176,37.205]},
+    {"name":["Encore Pingyao Theatre","又见平遥剧场"],"area":["West gate","西门"],"idea":["Check for a performance about the town’s merchant families.","查看讲述晋商家族故事的演出场次。"],"wgs84":[112.165,37.2],"kind":"show"}
+  ],
+  "hohhot": [
+    {"name":["Dazhao square","大召广场"],"area":["Yuquan","玉泉"],"idea":["Look towards the temple roofs from the open square.","从广场上望向寺院屋顶。"],"wgs84":[111.651,40.802]},
+    {"name":["Tongshun Lane","通顺大巷"],"area":["Yuquan","玉泉"],"idea":["Compare the steaming pots at the evening food counters.","看看夜间食摊上冒着热气的锅。"],"wgs84":[111.657,40.809]},
+    {"name":["Victory shopping centre","维多利购物中心"],"area":["Zhongshan Road","中山路"],"idea":["Look around the indoor shops along the central arcade.","沿中央商廊逛逛室内店铺。"],"wgs84":[111.669,40.818],"kind":"indoor"}
+  ],
+  "luoyang": [
+    {"name":["Luoyi Ancient City","洛邑古城"],"area":["Old town","老城"],"idea":["Find the reflection of the pagoda between the lanterns.","在灯笼之间找古塔的倒影。"],"wgs84":[112.498,34.681]},
+    {"name":["Luo River walkway","洛河步道"],"area":["Xigong","西工"],"idea":["Watch the evening traffic cross the bridges over the Luo.","看晚间车流跨过洛河上的桥。"],"wgs84":[112.449,34.669]},
+    {"name":["Wanda Plaza","万达广场"],"area":["Jianxi","涧西"],"idea":["Browse the indoor restaurants around the atrium.","沿中庭看看室内餐饮店。"],"wgs84":[112.4,34.654],"kind":"indoor"}
+  ],
+  "wuhan": [
+    {"name":["Hankou riverfront","汉口江滩"],"area":["Jiang’an","江岸"],"idea":["Watch ferries cross below the skyline of Wuchang.","看轮渡从武昌天际线下驶过。"],"wgs84":[114.299,30.587]},
+    {"name":["Lihuangpi Road","黎黄陂路"],"area":["Hankou","汉口"],"idea":["Follow the brick façades to the cafés on the corner.","沿红砖楼走到街角的咖啡馆。"],"wgs84":[114.294,30.583]},
+    {"name":["Jianghan Road Happy Station","江汉路悦荟"],"area":["Jianghan","江汉"],"idea":["Take a short indoor shopping break off the pedestrian street.","从步行街拐进商场，逛一会儿歇歇脚。"],"wgs84":[114.283,30.581],"kind":"indoor"}
+  ],
+  "huangshan": [
+    {"name":["Xin’an River lights","新安江夜景"],"area":["Tunxi","屯溪"],"idea":["Watch the lights of the old town from the far bank.","从对岸看老街的灯火。"],"wgs84":[118.302,29.706]},
+    {"name":["Liyang lanes","黎阳老街"],"area":["Tunxi","屯溪"],"idea":["Walk under white walls and dark rooflines on the old lanes.","沿老巷看白墙黛瓦。"],"wgs84":[118.296,29.709]},
+    {"name":["Huishang theatre evening","徽商主题演出"],"area":["Tunxi","屯溪"],"idea":["Ask about an indoor performance tracing the old trading routes.","问问当地有没有讲述徽商商路的室内演出。"],"wgs84":[118.302,29.712],"kind":"show"}
+  ],
+  "jingdezhen": [
+    {"name":["Chang River esplanade","昌江滨江路"],"area":["Zhushan","珠山"],"idea":["Look for the light on the water below the bridge.","看看桥下水面上的灯影。"],"wgs84":[117.206,29.29]},
+    {"name":["Fuzhou Road market","抚州弄夜市"],"area":["Zhushan","珠山"],"idea":["Walk past the snacks and watch the street grills at work.","走过小吃摊，看烤架上升起的烟火。"],"wgs84":[117.212,29.291]},
+    {"name":["Jinding shopping plaza","金鼎商业广场"],"area":["Zhushan","珠山"],"idea":["Pick out ceramic details among the indoor shop displays.","看看室内橱窗里的陶瓷细节。"],"wgs84":[117.216,29.292],"kind":"indoor"}
+  ],
+  "changsha": [
+    {"name":["Xiang River promenade","湘江风光带"],"area":["Tianxin","天心"],"idea":["Look across to Orange Isle as the river traffic slows.","江面船只渐少时眺望橘子洲。"],"wgs84":[112.965,28.196]},
+    {"name":["Huangxing Road","黄兴路步行街"],"area":["Tianxin","天心"],"idea":["Follow the neon shop signs from the square towards the south.","从广场顺着霓虹招牌往南走。"],"wgs84":[112.969,28.193]},
+    {"name":["Changsha IFS","长沙国金中心"],"area":["Wuyi Square","五一广场"],"idea":["Look around the indoor galleries below the twin towers.","逛逛双塔下的室内商场。"],"wgs84":[112.972,28.194],"kind":"indoor"}
+  ],
+  "guiyang": [
+    {"name":["Nanming River path","南明河步道"],"area":["Nanming","南明"],"idea":["Watch the bridge lights come on along the water.","沿河看桥灯次第亮起。"],"wgs84":[106.707,26.573]},
+    {"name":["Minsheng Road","民生路"],"area":["Yunyan","云岩"],"idea":["Look for bowls of noodles being made at the street counters.","看看沿街档口现做的面食。"],"wgs84":[106.707,26.582]},
+    {"name":["Hunter City Plaza","亨特城市广场"],"area":["Nanming","南明"],"idea":["Take a sheltered shopping break near the river.","在河边的室内商场休息逛街。"],"wgs84":[106.71,26.583],"kind":"indoor"}
+  ],
+  "kunming": [
+    {"name":["Golden Horse archways","金马碧鸡坊"],"area":["Wuhua","五华"],"idea":["Stand between the two arches and compare the painted beams.","站在两座牌坊之间对比彩绘梁柱。"],"wgs84":[102.706,25.033]},
+    {"name":["Wenlin Street","文林街"],"area":["Wuhua","五华"],"idea":["Browse the small cafés and bookshop windows.","沿街看看小咖啡馆和书店橱窗。"],"wgs84":[102.704,25.041]},
+    {"name":["Shuncheng centre","顺城购物中心"],"area":["Wuhua","五华"],"idea":["Explore the indoor shops around the courtyard.","逛逛庭院旁的室内店铺。"],"wgs84":[102.713,25.04],"kind":"indoor"}
+  ],
+  "dali": [
+    {"name":["Renmin Road lanes","人民路小巷"],"area":["Old town","古城"],"idea":["Listen for live music drifting from the courtyards.","沿街听庭院里传出的现场音乐。"],"wgs84":[100.157,25.694]},
+    {"name":["Sifang Street square","四方街广场"],"area":["Xizhou","喜洲"],"idea":["Look up at the painted eaves as the shops light up.","沿街亮灯时抬头看彩绘屋檐。"],"wgs84":[100.126,25.851]},
+    {"name":["Dali theatre evening","大理白族歌舞演出"],"area":["Old town","古城"],"idea":["Ask about an indoor Bai music and dance performance.","问问古城里有没有白族歌舞室内演出。"],"wgs84":[100.16,25.7],"kind":"show"}
+  ],
+  "sanya": [
+    {"name":["Sanya River footbridge","三亚河人行桥"],"area":["Tianya","天涯"],"idea":["Look towards the boats moored in the river mouth.","从桥上望向河口停泊的船只。"],"wgs84":[109.506,18.239]},
+    {"name":["Phoenix Island viewpoint","凤凰岛观景点"],"area":["Sanya Bay","三亚湾"],"idea":["Watch the lights on the island from the mainland shore.","留在岸边看岛上的灯光。"],"wgs84":[109.509,18.235]},
+    {"name":["Sanya International Shopping Centre","三亚国际购物中心"],"area":["Tianya","天涯"],"idea":["Take a cool indoor break between the shops.","在室内商铺之间逛逛纳凉。"],"wgs84":[109.512,18.252],"kind":"indoor"}
+  ],
+  "shenyang": [
+    {"name":["Shifu Square","市府广场"],"area":["Shenhe","沈河"],"idea":["Watch the skyline brighten over the wide square.","看广场上空的楼群亮起灯光。"],"wgs84":[123.422,41.802]},
+    {"name":["Taiyuan Street","太原街"],"area":["Heping","和平"],"idea":["Look for the old department store signs on the shopping street.","逛商街时找找老百货的招牌。"],"wgs84":[123.395,41.793]},
+    {"name":["Zhongxing shopping centre","中兴商业大厦"],"area":["Heping","和平"],"idea":["Browse the indoor counters along Taiyuan Street.","在太原街边逛逛室内专柜。"],"wgs84":[123.396,41.793],"kind":"indoor"}
+  ],
+  "yanji": [
+    {"name":["Gongyuan Road signs","公园路招牌"],"area":["Yanji","延吉"],"idea":["Compare the two scripts on the neon signs above the cafés.","看看咖啡馆上方霓虹灯牌上的两种文字。"],"wgs84":[129.487,42.905]},
+    {"name":["TianChi Bridge","天池大桥"],"area":["Yanji","延吉"],"idea":["Stop on the riverbank for a view of the bridge lights.","在河岸停下看桥上灯光。"],"wgs84":[129.507,42.899]},
+    {"name":["Yanji department store","延吉百货大楼"],"area":["Yanji","延吉"],"idea":["Look around the indoor counters for local packaged snacks.","在室内柜台找找本地包装小吃。"],"wgs84":[129.507,42.907],"kind":"indoor"}
+  ],
+  "yinchuan": [
+    {"name":["Drum Tower crossing","鼓楼路口"],"area":["Xingqing","兴庆"],"idea":["Walk around the intersection for a view through the tower arch.","绕路口走一段，从门洞看街景。"],"wgs84":[106.273,38.465]},
+    {"name":["People’s Square","人民广场"],"area":["Jinfeng","金凤"],"idea":["Take in the wide plaza and the lights on the civic buildings.","沿开阔的广场看周围楼宇的灯光。"],"wgs84":[106.225,38.488]},
+    {"name":["Jinfeng Wanda Plaza","金凤万达广场"],"area":["Jinfeng","金凤"],"idea":["Take the indoor route around the dining floor.","沿室内餐饮楼层走一圈。"],"wgs84":[106.229,38.486],"kind":"indoor"}
+  ],
+  "xining": [
+    {"name":["Dongguan evening lanes","东关夜巷"],"area":["Chengdong","城东"],"idea":["Watch flatbreads being stacked outside the bakeries.","看看饼铺门前摞起的面饼。"],"wgs84":[101.78,36.62]},
+    {"name":["Huangshui embankment","湟水河岸"],"area":["Chengzhong","城中"],"idea":["Walk a level section beside the lights on the river.","沿水边平坦的一段看河灯。"],"wgs84":[101.775,36.625]},
+    {"name":["Wangfujing department store","王府井百货"],"area":["Chengzhong","城中"],"idea":["Browse the indoor counters off West Street.","从西大街拐进百货商场逛逛。"],"wgs84":[101.775,36.621],"kind":"indoor"}
+  ],
+  "lhasa": [
+    {"name":["Potala Square","布达拉宫广场"],"area":["Chengguan","城关"],"idea":["Look up at the palace from the square and take the walk slowly.","从广场仰望宫殿，慢慢走。"],"wgs84":[91.122,29.651]},
+    {"name":["Beijing East Road","北京东路"],"area":["Chengguan","城关"],"idea":["Watch the hand-painted shop signs catch the evening light.","看看暮色里的手绘店招。"],"wgs84":[91.134,29.656]},
+    {"name":["Lhasa department store","拉萨百货大楼"],"area":["Chengguan","城关"],"idea":["Take a quiet indoor break browsing local textiles.","在室内看看当地织物，歇歇脚。"],"wgs84":[91.129,29.651],"kind":"indoor"}
+  ],
+  "kashgar": [
+    {"name":["Id Kah square","艾提尕尔广场"],"area":["Old city","老城"],"idea":["Stay on the public square to see the surrounding shop lights.","在公共广场上看四周的店灯。"],"wgs84":[75.992,39.47]},
+    {"name":["East Lake shore","东湖岸边"],"area":["East Lake","东湖"],"idea":["Look west across the reflections as the sun drops.","日落时隔着湖面倒影向西看。"],"wgs84":[76.009,39.478]},
+    {"name":["Kashgar department store","喀什百货大楼"],"area":["City centre","市中心"],"idea":["Browse the indoor stalls for fabrics and embroidered caps.","在室内柜台看看布料和绣花帽。"],"wgs84":[75.989,39.468],"kind":"indoor"}
+  ],
+  "macao": [
+    {"name":["Nam Van lakeside","南湾湖畔"],"area":["Peninsula","澳门半岛"],"idea":["Watch the tower lights stretch across the lake.","看塔灯在湖面上拉出倒影。"],"wgs84":[113.541,22.19]},
+    {"name":["Wynn waterfront","永利湖畔"],"area":["Peninsula","澳门半岛"],"idea":["Look across the water from the wide pavement.","从宽阔的人行道隔水看夜景。"],"wgs84":[113.549,22.191]},
+    {"name":["New Yaohan","新八佰伴"],"area":["Peninsula","澳门半岛"],"idea":["Explore the indoor food floor for packaged treats.","在室内食品楼层找找伴手礼。"],"wgs84":[113.545,22.194],"kind":"indoor"}
+  ],
+  "taipei": [
+    {"name":["Ningxia Night Market","宁夏夜市"],"area":["Datong","大同"],"idea":["Walk the length of the market before joining a food queue.","先走一遍夜市，再选摊位排队。"],"wgs84":[121.515,25.057]},
+    {"name":["Dadaocheng wharf","大稻埕码头"],"area":["Datong","大同"],"idea":["Look across the Tamsui River from the wharf railings.","从码头栏杆旁眺望淡水河对岸。"],"wgs84":[121.506,25.055]},
+    {"name":["Q Square","京站时尚广场"],"area":["Main Station","台北车站"],"idea":["Browse the indoor galleries on the north side of the station.","在车站北侧的室内商场逛逛。"],"wgs84":[121.517,25.049],"kind":"indoor"}
+  ]
+}

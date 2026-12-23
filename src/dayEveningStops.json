@@ -1,0 +1,415 @@
+{
+  "beijing": [
+    {"name":["Donghuamen Street","东华门大街"],"wgs84":[116.401,39.915]},
+    {"name":["Jinyu Hutong","金鱼胡同"],"wgs84":[116.412,39.916]},
+    {"name":["Dengshikou Street","灯市口大街"],"wgs84":[116.412,39.92]},
+    {"name":["Dongsi South Street","东四南大街"],"wgs84":[116.418,39.919]},
+    {"name":["Meishuguan East Street","美术馆东街"],"wgs84":[116.405,39.925]},
+    {"name":["Dongdan North Street","东单北大街"],"wgs84":[116.418,39.912]},
+    {"name":["Changpu River lane","菖蒲河沿"],"wgs84":[116.402,39.908]},
+    {"name":["Dongjiaomin Lane","东交民巷"],"wgs84":[116.402,39.901]},
+    {"name":["Yandai Byway","烟袋斜街"],"wgs84":[116.388,39.939]},
+    {"name":["Gulou East Street","鼓楼东大街"],"wgs84":[116.397,39.941]},
+    {"name":["Xidan North Street","西单北大街"],"wgs84":[116.366,39.912]},
+    {"name":["Baochao Hutong","宝钞胡同"],"wgs84":[116.395,39.945]},
+    {"name":["Di’anmen Street","地安门外大街"],"wgs84":[116.39,39.933]},
+    {"name":["Wangfujing church square","东堂广场"],"wgs84":[116.411,39.917]},
+    {"name":["Dong’an street corner","东安门大街"],"wgs84":[116.406,39.914]}
+  ],
+  "xian": [
+    {"name":["East Street","东大街"],"wgs84":[108.949,34.26]},
+    {"name":["Defu Lane","德福巷"],"wgs84":[108.94,34.254]},
+    {"name":["Zhuba Market Street","竹笆市"],"wgs84":[108.939,34.258]},
+    {"name":["Fenxiang","粉巷"],"wgs84":[108.941,34.256]},
+    {"name":["Xiangzimiao Street","湘子庙街"],"wgs84":[108.938,34.252]},
+    {"name":["Luomashi","骡马市"],"wgs84":[108.945,34.26]},
+    {"name":["North Street","北大街"],"wgs84":[108.942,34.268]},
+    {"name":["West Street","西大街"],"wgs84":[108.933,34.261]},
+    {"name":["Tianshuijing Street","甜水井街"],"wgs84":[108.928,34.258]},
+    {"name":["Dongmutoushi","东木头市"],"wgs84":[108.947,34.257]},
+    {"name":["Xiyangshi","西羊市"],"wgs84":[108.935,34.264]},
+    {"name":["Dongcangmen","东仓门"],"wgs84":[108.952,34.257]}
+  ],
+  "shanghai": [
+    {"name":["Fuzhou Road","福州路"],"wgs84":[121.479,31.234]},
+    {"name":["Yunnan South Road","云南南路"],"wgs84":[121.476,31.23]},
+    {"name":["Xizang Middle Road","西藏中路"],"wgs84":[121.472,31.234]},
+    {"name":["Sichuan Middle Road","四川中路"],"wgs84":[121.483,31.236]},
+    {"name":["Madang Road","马当路"],"wgs84":[121.47,31.216]},
+    {"name":["Sinan Road","思南路"],"wgs84":[121.463,31.215]},
+    {"name":["Yuyuan Road","愚园路"],"wgs84":[121.433,31.222]},
+    {"name":["Maoming North Road","茂名北路"],"wgs84":[121.459,31.231]},
+    {"name":["Tianzifang","田子坊"],"wgs84":[121.461,31.208]},
+    {"name":["Shaanxi South Road","陕西南路"],"wgs84":[121.453,31.219]},
+    {"name":["Shimen First Road","石门一路"],"wgs84":[121.462,31.231]},
+    {"name":["Songshan Road","嵩山路"],"wgs84":[121.472,31.225]},
+    {"name":["People’s Avenue","人民大道"],"wgs84":[121.47,31.23]},
+    {"name":["Huanghe Road","黄河路"],"wgs84":[121.467,31.235]}
+  ],
+  "suzhou": [
+    {"name":["Ganjiang Road","干将路"],"wgs84":[120.616,31.308]},
+    {"name":["Lindun Road","临顿路"],"wgs84":[120.627,31.314]},
+    {"name":["Shiquan Street","十全街"],"wgs84":[120.628,31.296]},
+    {"name":["Fenghuang Street","凤凰街"],"wgs84":[120.629,31.3]},
+    {"name":["Changmen","阊门"],"wgs84":[120.599,31.318]},
+    {"name":["Xueshi Street","学士街"],"wgs84":[120.611,31.308]}
+  ],
+  "hangzhou": [
+    {"name":["Nanshan Road","南山路"],"wgs84":[120.155,30.242]},
+    {"name":["Yan’an Road","延安路"],"wgs84":[120.16,30.258]},
+    {"name":["Longxiang Bridge","龙翔桥"],"wgs84":[120.158,30.255]},
+    {"name":["Qingchun Road","庆春路"],"wgs84":[120.168,30.261]},
+    {"name":["Southern Mountain art street","南山艺术街"],"wgs84":[120.154,30.239]},
+    {"name":["Wushan Square","吴山广场"],"wgs84":[120.162,30.237]}
+  ],
+  "chengdu": [
+    {"name":["Chunxi Road","春熙路"],"wgs84":[104.077,30.655]},
+    {"name":["Zongfu Road","总府路"],"wgs84":[104.075,30.659]},
+    {"name":["Jianshe Road","建设路"],"wgs84":[104.099,30.674]},
+    {"name":["Wangping Street","望平街"],"wgs84":[104.09,30.658]},
+    {"name":["Shuijing Street","水井街"],"wgs84":[104.087,30.646]},
+    {"name":["Jiuyan Bridge","九眼桥"],"wgs84":[104.092,30.641]},
+    {"name":["Yulin Road","玉林路"],"wgs84":[104.058,30.626]},
+    {"name":["Chengdu Yulin West Road","玉林西路"],"wgs84":[104.052,30.626]},
+    {"name":["Qintai Road","琴台路"],"wgs84":[104.044,30.66]},
+    {"name":["Funan River at Hejiang Pavilion","合江亭河岸"],"wgs84":[104.086,30.648]}
+  ],
+  "chongqing": [
+    {"name":["Jiefangbei pedestrian street","解放碑步行街"],"wgs84":[106.57,29.558]},
+    {"name":["Minzu Road","民族路"],"wgs84":[106.574,29.561]},
+    {"name":["Qiansimen Bridge south bank","千厮门大桥南岸"],"wgs84":[106.574,29.565]},
+    {"name":["Jiaochangkou","较场口"],"wgs84":[106.568,29.553]},
+    {"name":["Wuyi Road","五一路"],"wgs84":[106.574,29.559]},
+    {"name":["Huguang Guild Hall riverbank","湖广会馆江岸"],"wgs84":[106.582,29.56]}
+  ],
+  "guilin": [
+    {"name":["Diecui Road","叠翠路"],"wgs84":[110.493,24.778]},
+    {"name":["Chengzhong Road","城中路"],"wgs84":[110.49,24.777]},
+    {"name":["Osmanthus Road","桂花路"],"wgs84":[110.494,24.775]},
+    {"name":["Furong Road","芙蓉路"],"wgs84":[110.494,24.779]},
+    {"name":["Xianqian Street","县前街"],"wgs84":[110.496,24.78]},
+    {"name":["Rong Lake walkway","榕湖步道"],"wgs84":[110.287,25.276]},
+    {"name":["Jiefang Bridge","解放桥"],"wgs84":[110.301,25.28]},
+    {"name":["Zhengyang Street","正阳步行街"],"wgs84":[110.295,25.28]},
+    {"name":["South Gate Bridge","南门桥"],"wgs84":[110.285,25.269]},
+    {"name":["Shan Lake North Road","杉湖北路"],"wgs84":[110.292,25.276]},
+    {"name":["Xicheng pedestrian street","西城路步行街"],"wgs84":[110.287,25.274]},
+    {"name":["Jiefang East Road","解放东路"],"wgs84":[110.295,25.282]}
+  ],
+  "zhangjiajie": [
+    {"name":["Wujiayu lane","吴家峪街"],"wgs84":[110.544,29.348]},
+    {"name":["Wuling Road","武陵路"],"wgs84":[110.545,29.345]},
+    {"name":["Gaoyun Road","高云路"],"wgs84":[110.54,29.34]},
+    {"name":["Baofeng Road","宝峰路"],"wgs84":[110.551,29.338]},
+    {"name":["Ziyuan Road","紫园路"],"wgs84":[110.553,29.344]},
+    {"name":["Jiefang Road","解放路"],"wgs84":[110.478,29.121]},
+    {"name":["Lishui promenade","澧水河岸"],"wgs84":[110.474,29.116]}
+  ],
+  "lijiang": [
+    {"name":["Qiyi Street","七一街"],"wgs84":[100.235,26.868]},
+    {"name":["Wuyi Street","五一街"],"wgs84":[100.238,26.872]},
+    {"name":["Xinhua Street","新华街"],"wgs84":[100.231,26.875]},
+    {"name":["Dongda Street","东大街"],"wgs84":[100.234,26.875]},
+    {"name":["Guangyi Street","光义街"],"wgs84":[100.231,26.868]},
+    {"name":["Nanmen Bridge","南门桥"],"wgs84":[100.24,26.866]},
+    {"name":["Lion Hill lane","狮子山巷"],"wgs84":[100.229,26.873]},
+    {"name":["Dashui Che square","大水车广场"],"wgs84":[100.23,26.878]},
+    {"name":["Shuhe Sifang Street","束河四方街"],"wgs84":[100.205,26.925]},
+    {"name":["Baisha market street","白沙街"],"wgs84":[100.212,26.955]},
+    {"name":["East River lane","东河巷"],"wgs84":[100.238,26.872]},
+    {"name":["Mishi Lane","密士巷"],"wgs84":[100.235,26.873]},
+    {"name":["Wenzhi Lane","文治巷"],"wgs84":[100.238,26.873]}
+  ],
+  "guangzhou": [
+    {"name":["Liwan Lake waterfront","荔湾湖畔"],"wgs84":[113.228,23.119]},
+    {"name":["Baohua Road","宝华路"],"wgs84":[113.238,23.119]},
+    {"name":["Duobao Road","多宝路"],"wgs84":[113.234,23.119]},
+    {"name":["Renmin Bridge","人民桥"],"wgs84":[113.248,23.107]},
+    {"name":["Yanjiang West Road","沿江西路"],"wgs84":[113.254,23.11]},
+    {"name":["Haizhu Square","海珠广场"],"wgs84":[113.26,23.113]},
+    {"name":["Shamian South Street","沙面南街"],"wgs84":[113.24,23.106]},
+    {"name":["Shamian North Street","沙面北街"],"wgs84":[113.238,23.109]},
+    {"name":["Canton Tower East Square","广州塔东广场"],"wgs84":[113.32,23.107]},
+    {"name":["Binjiang East Road","滨江东路"],"wgs84":[113.314,23.109]},
+    {"name":["Yiyuan Road","艺苑路"],"wgs84":[113.32,23.105]}
+  ],
+  "shenzhen": [
+    {"name":["Fuhua Road","福华路"],"wgs84":[114.053,22.533]},
+    {"name":["Futian Central Walk","中心城"],"wgs84":[114.056,22.534]},
+    {"name":["Shennan Avenue","深南大道"],"wgs84":[114.05,22.537]},
+    {"name":["Shopping Park","购物公园"],"wgs84":[114.048,22.533]},
+    {"name":["Shenzhen Concert Hall plaza","音乐厅广场"],"wgs84":[114.053,22.547]},
+    {"name":["Futian book mall","福田中心书城"],"wgs84":[114.055,22.548]},
+    {"name":["Fuhua Third Road","福华三路"],"wgs84":[114.053,22.53]},
+    {"name":["Yitian Road","益田路"],"wgs84":[114.05,22.537]},
+    {"name":["Jintian Road","金田路"],"wgs84":[114.06,22.539]}
+  ],
+  "hongkong": [
+    {"name":["Canton Road","广东道"],"wgs84":[114.168,22.299]},
+    {"name":["Nathan Road","弥敦道"],"wgs84":[114.172,22.302]},
+    {"name":["Kowloon Clock Tower","尖沙咀钟楼"],"wgs84":[114.17,22.294]},
+    {"name":["Avenue of Stars","星光大道"],"wgs84":[114.176,22.293]},
+    {"name":["Haiphong Road","海防道"],"wgs84":[114.17,22.298]},
+    {"name":["Salisbury Road","梳士巴利道"],"wgs84":[114.175,22.295]},
+    {"name":["Knutsford Terrace","诺士佛台"],"wgs84":[114.175,22.301]},
+    {"name":["Lugard Road","卢吉道"],"wgs84":[114.148,22.271]},
+    {"name":["Harlech Road","夏力道"],"wgs84":[114.149,22.27]}
+  ],
+  "nanjing": [
+    {"name":["Hanzhong Road","汉中路"],"wgs84":[118.773,32.041]},
+    {"name":["Zhongshan South Road","中山南路"],"wgs84":[118.779,32.035]},
+    {"name":["Huaihai Road","淮海路"],"wgs84":[118.782,32.039]},
+    {"name":["Fengfu Road","丰富路"],"wgs84":[118.775,32.038]},
+    {"name":["Shigu Road","石鼓路"],"wgs84":[118.772,32.039]},
+    {"name":["Yangtze River Road square","长江路广场"],"wgs84":[118.79,32.042]}
+  ],
+  "xiamen": [
+    {"name":["Jukou Street","局口街"],"wgs84":[118.078,24.456]},
+    {"name":["Dazhong Road","大中路"],"wgs84":[118.076,24.457]},
+    {"name":["Datong Road","大同路"],"wgs84":[118.075,24.46]},
+    {"name":["Zhenbang Road","镇邦路"],"wgs84":[118.074,24.455]},
+    {"name":["Siming South Road","思明南路"],"wgs84":[118.082,24.454]},
+    {"name":["Kaiyuan Road","开元路"],"wgs84":[118.076,24.462]}
+  ],
+  "harbin": [
+    {"name":["Tongjiang Street","通江街"],"wgs84":[126.612,45.774]},
+    {"name":["West 13th Street","西十三道街"],"wgs84":[126.615,45.77]},
+    {"name":["Shangzhi Street","尚志大街"],"wgs84":[126.617,45.773]},
+    {"name":["Flood Control Monument","防洪纪念塔"],"wgs84":[126.615,45.783]},
+    {"name":["Friendship Road","友谊路"],"wgs84":[126.606,45.776]},
+    {"name":["Zhongyang side street","西七道街"],"wgs84":[126.614,45.776]},
+    {"name":["Daoli food market","道里菜市场"],"wgs84":[126.621,45.77]},
+    {"name":["Yueliangwan waterfront","月亮湾河岸"],"wgs84":[126.583,45.8]},
+    {"name":["Songbei Avenue","松北大道"],"wgs84":[126.565,45.804]},
+    {"name":["Forest Street","森林街"],"wgs84":[126.62,45.774]}
+  ],
+  "dunhuang": [
+    {"name":["Shazhou North Road","沙州北路"],"wgs84":[94.662,40.146]},
+    {"name":["Mingshan Road","鸣山路"],"wgs84":[94.661,40.139]},
+    {"name":["Yangguan Middle Road","阳关中路"],"wgs84":[94.666,40.143]},
+    {"name":["Danghe Bridge","党河大桥"],"wgs84":[94.652,40.143]},
+    {"name":["West Street","西大街"],"wgs84":[94.658,40.144]},
+    {"name":["Shazhou Square","沙州广场"],"wgs84":[94.661,40.143]}
+  ],
+  "urumqi": [
+    {"name":["Youhao Road","友好路"],"wgs84":[87.59,43.824]},
+    {"name":["Renmin Road","人民路"],"wgs84":[87.614,43.796]},
+    {"name":["Zhongshan Road","中山路"],"wgs84":[87.614,43.798]},
+    {"name":["South Gate square","南门广场"],"wgs84":[87.618,43.79]},
+    {"name":["Jiefang South Road","解放南路"],"wgs84":[87.618,43.783]},
+    {"name":["Hongshan Road","红山路"],"wgs84":[87.605,43.809]}
+  ],
+  "tianjin": [
+    {"name":["Jiefang Bridge","解放桥"],"wgs84":[117.205,39.133]},
+    {"name":["Quanyechang","劝业场"],"wgs84":[117.199,39.128]},
+    {"name":["Dagu Bridge","大沽桥"],"wgs84":[117.2,39.13]},
+    {"name":["Jin Street","金街"],"wgs84":[117.198,39.129]},
+    {"name":["Heping Road","和平路"],"wgs84":[117.197,39.13]},
+    {"name":["Minzu Road","民族路"],"wgs84":[117.193,39.135]}
+  ],
+  "qingdao": [
+    {"name":["Hong Kong Middle Road","香港中路"],"wgs84":[120.384,36.068]},
+    {"name":["Macau Road","澳门路"],"wgs84":[120.381,36.061]},
+    {"name":["Music Square","音乐广场"],"wgs84":[120.376,36.061]},
+    {"name":["Donghai West Road","东海西路"],"wgs84":[120.373,36.064]},
+    {"name":["Nanjing Road","南京路"],"wgs84":[120.388,36.069]}
+  ],
+  "chengde": [
+    {"name":["Nanyingzi Street","南营子大街"],"wgs84":[117.936,40.971]},
+    {"name":["Dutongfu Street","都统府大街"],"wgs84":[117.934,40.977]},
+    {"name":["Wulie Road","武烈路"],"wgs84":[117.943,40.975]},
+    {"name":["Xinhua Road","新华路"],"wgs84":[117.94,40.969]},
+    {"name":["Xi Street","西大街"],"wgs84":[117.928,40.977]},
+    {"name":["Puning Road","普宁路"],"wgs84":[117.953,41.01]},
+    {"name":["Puning Street","普宁街"],"wgs84":[117.955,41.009]},
+    {"name":["Shanzhuang East Road","山庄东路"],"wgs84":[117.95,40.992]}
+  ],
+  "datong": [
+    {"name":["Huayan square","华严广场"],"wgs84":[113.29,40.09]},
+    {"name":["Yongtai Street","永泰街"],"wgs84":[113.294,40.085]},
+    {"name":["Heyang Street","和阳街"],"wgs84":[113.301,40.091]},
+    {"name":["Fanggu Street","仿古街"],"wgs84":[113.292,40.091]},
+    {"name":["Yingbin Street","迎宾街"],"wgs84":[113.293,40.079]},
+    {"name":["South Ring Road","南环路"],"wgs84":[113.304,40.067]},
+    {"name":["Taihe Road","太和路"],"wgs84":[113.346,40.087]},
+    {"name":["Wenying Lake promenade","文瀛湖畔"],"wgs84":[113.358,40.079]},
+    {"name":["Dongnan Yi lanes","东南邑街巷"],"wgs84":[113.299,40.087]},
+    {"name":["Qingyuan Street","清远街"],"wgs84":[113.292,40.091]},
+    {"name":["Daxi Street","大西街"],"wgs84":[113.29,40.09]}
+  ],
+  "pingyao": [
+    {"name":["East Street","东大街"],"wgs84":[112.183,37.205]},
+    {"name":["North Street","北大街"],"wgs84":[112.179,37.208]},
+    {"name":["Yamen Street","衙门街"],"wgs84":[112.176,37.2]},
+    {"name":["Chenghuangmiao Street","城隍庙街"],"wgs84":[112.185,37.2]},
+    {"name":["Shuyuan Street","书院街"],"wgs84":[112.184,37.196]},
+    {"name":["Leijia Street","雷家街"],"wgs84":[112.177,37.203]},
+    {"name":["Nancheng lane","南城巷"],"wgs84":[112.18,37.196]},
+    {"name":["Zhaobi South Street","照壁南街"],"wgs84":[112.182,37.198]},
+    {"name":["Majia Lane","马家巷"],"wgs84":[112.183,37.207]}
+  ],
+  "hohhot": [
+    {"name":["Zhongshan West Road","中山西路"],"wgs84":[111.662,40.817]},
+    {"name":["Xilin South Road","锡林南路"],"wgs84":[111.67,40.812]},
+    {"name":["Qingcheng lakeside","青城公园湖畔"],"wgs84":[111.662,40.812]},
+    {"name":["Gongyuan East Road","公园东路"],"wgs84":[111.666,40.814]},
+    {"name":["Xinhua Square","新华广场"],"wgs84":[111.671,40.823]}
+  ],
+  "luoyang": [
+    {"name":["Peony Square","牡丹广场"],"wgs84":[112.392,34.657]},
+    {"name":["Guangzhou Market","广州市场"],"wgs84":[112.38,34.666]},
+    {"name":["Peony Road","牡丹路"],"wgs84":[112.39,34.66]},
+    {"name":["Liaoning Road","辽宁路"],"wgs84":[112.399,34.651]},
+    {"name":["Jinghua Road","景华路"],"wgs84":[112.39,34.666]},
+    {"name":["Wanda east street","万达步行街"],"wgs84":[112.402,34.654]}
+  ],
+  "wuhan": [
+    {"name":["Jianghan Road night market","江汉路夜市"],"wgs84":[114.282,30.58]},
+    {"name":["Hankou Customs House","江汉关"],"wgs84":[114.294,30.578]},
+    {"name":["Jiqing Street","吉庆街"],"wgs84":[114.288,30.587]},
+    {"name":["Wuhan Art Museum square","武汉美术馆广场"],"wgs84":[114.287,30.586]},
+    {"name":["Huangpi Street","黄陂街"],"wgs84":[114.291,30.581]}
+  ],
+  "huangshan": [
+    {"name":["Yan’an Road","延安路"],"wgs84":[118.306,29.711]},
+    {"name":["Tunxi Old Bridge","屯溪老大桥"],"wgs84":[118.299,29.708]},
+    {"name":["Binjiang West Road","滨江西路"],"wgs84":[118.301,29.707]},
+    {"name":["Liyang water street","黎阳水街"],"wgs84":[118.295,29.709]},
+    {"name":["Tunxi riverside square","滨江广场"],"wgs84":[118.31,29.706]},
+    {"name":["Xin’an North Road","新安北路"],"wgs84":[118.31,29.713]}
+  ],
+  "jingdezhen": [
+    {"name":["People’s Square","人民广场"],"wgs84":[117.213,29.292]},
+    {"name":["Zhushan Middle Road","珠山中路"],"wgs84":[117.211,29.292]},
+    {"name":["Guomao ceramic market","国贸陶瓷市场"],"wgs84":[117.215,29.295]},
+    {"name":["Zhongshan South Road","中山南路"],"wgs84":[117.207,29.287]},
+    {"name":["Taoyang Road","陶阳路"],"wgs84":[117.248,29.29]},
+    {"name":["Xinchang West Road","新厂西路"],"wgs84":[117.233,29.294]},
+    {"name":["Lianshe Road","莲社路"],"wgs84":[117.217,29.291]},
+    {"name":["Cidu Avenue","瓷都大道"],"wgs84":[117.195,29.285]},
+    {"name":["Changjiang Avenue","昌江大道"],"wgs84":[117.208,29.305]}
+  ],
+  "changsha": [
+    {"name":["Jiefang West Road","解放西路"],"wgs84":[112.969,28.191]},
+    {"name":["Huangxing Square","黄兴广场"],"wgs84":[112.969,28.187]},
+    {"name":["Chaozong Street","潮宗街"],"wgs84":[112.971,28.204]},
+    {"name":["Fanxi Lane","藩西巷"],"wgs84":[112.975,28.192]},
+    {"name":["Duzheng Street","都正街"],"wgs84":[112.978,28.185]},
+    {"name":["Furong Square","芙蓉广场"],"wgs84":[112.984,28.194]},
+    {"name":["Wuyi Avenue","五一大道"],"wgs84":[112.993,28.195]},
+    {"name":["Yuanjialing","袁家岭"],"wgs84":[112.995,28.196]},
+    {"name":["Shaoshan North Road","韶山北路"],"wgs84":[112.994,28.19]}
+  ],
+  "guiyang": [
+    {"name":["Dashizi","大十字"],"wgs84":[106.707,26.578]},
+    {"name":["Fountain square","喷水池"],"wgs84":[106.707,26.585]},
+    {"name":["Taiping Road","太平路"],"wgs84":[106.708,26.584]},
+    {"name":["Dade School frontage","达德学校旧址外街"],"wgs84":[106.707,26.575]},
+    {"name":["Guanshui Road","观水路"],"wgs84":[106.719,26.57]},
+    {"name":["Hengfeng pedestrian street","恒峰步行街"],"wgs84":[106.704,26.58]}
+  ],
+  "kunming": [
+    {"name":["Zhengyi Road","正义路"],"wgs84":[102.707,25.041]},
+    {"name":["Qianju Street","钱局街"],"wgs84":[102.696,25.045]},
+    {"name":["Wenhua Lane","文化巷"],"wgs84":[102.696,25.052]},
+    {"name":["Green Lake South Road","翠湖南路"],"wgs84":[102.699,25.044]},
+    {"name":["Jingxing Street","景星街"],"wgs84":[102.705,25.038]}
+  ],
+  "dali": [
+    {"name":["Fuxing Road","复兴路"],"wgs84":[100.157,25.694]},
+    {"name":["Huguo Road","护国路"],"wgs84":[100.156,25.697]},
+    {"name":["Yeyu Road","叶榆路"],"wgs84":[100.162,25.698]},
+    {"name":["South Gate square","南门广场"],"wgs84":[100.158,25.69]},
+    {"name":["Yu’er Road","玉洱路"],"wgs84":[100.157,25.698]},
+    {"name":["Bo’ai Road","博爱路"],"wgs84":[100.153,25.695]},
+    {"name":["Xizhou market lane","喜洲市场街"],"wgs84":[100.128,25.85]},
+    {"name":["Xizhou East Gate","喜洲东门"],"wgs84":[100.13,25.851]},
+    {"name":["Xizhou village square","喜洲古镇广场"],"wgs84":[100.126,25.852]},
+    {"name":["Zhengyi Gate","正义门"],"wgs84":[100.128,25.849]},
+    {"name":["Daliangchang","大凉场"],"wgs84":[100.125,25.85]},
+    {"name":["Shangguan Road","上关路"],"wgs84":[100.125,25.849]},
+    {"name":["Xizhou North Street","喜洲北街"],"wgs84":[100.126,25.853]}
+  ],
+  "sanya": [
+    {"name":["Jiefang Road","解放路"],"wgs84":[109.507,18.249]},
+    {"name":["Jixiang Street","吉祥街"],"wgs84":[109.497,18.256]},
+    {"name":["Haiyue Square","海月广场"],"wgs84":[109.49,18.257]},
+    {"name":["Shengli Road","胜利路"],"wgs84":[109.502,18.248]},
+    {"name":["Yalong Bay central square","亚龙湾中心广场"],"wgs84":[109.638,18.231]},
+    {"name":["Baihua Valley","百花谷"],"wgs84":[109.635,18.235]},
+    {"name":["Yingbin Road","迎宾路"],"wgs84":[109.491,18.257]},
+    {"name":["Binhai Road","滨海路"],"wgs84":[109.486,18.262]},
+    {"name":["Tuanjie Street","团结街"],"wgs84":[109.501,18.25]}
+  ],
+  "shenyang": [
+    {"name":["Zhongshan Square","中山广场"],"wgs84":[123.401,41.803]},
+    {"name":["Zhongshan Road","中山路"],"wgs84":[123.403,41.8]},
+    {"name":["Minzu North Street","民族北街"],"wgs84":[123.393,41.794]},
+    {"name":["Nanjing North Street","南京北街"],"wgs84":[123.4,41.799]},
+    {"name":["Zhongxing Street","中兴街"],"wgs84":[123.399,41.786]}
+  ],
+  "yanji": [
+    {"name":["West Market","西市场"],"wgs84":[129.5,42.905]},
+    {"name":["Renmin Road","人民路"],"wgs84":[129.508,42.906]},
+    {"name":["Jiefang Road","解放路"],"wgs84":[129.509,42.908]},
+    {"name":["Juzi Street","局子街"],"wgs84":[129.515,42.904]},
+    {"name":["Yanbian Bridge","延边大桥"],"wgs84":[129.508,42.897]}
+  ],
+  "yinchuan": [
+    {"name":["Beijing Middle Road","北京中路"],"wgs84":[106.231,38.487]},
+    {"name":["Yuehai waterfront","阅海水岸"],"wgs84":[106.214,38.51]},
+    {"name":["Yinchuan theatre square","银川剧院广场"],"wgs84":[106.271,38.465]},
+    {"name":["Phoenix North Street","凤凰北街"],"wgs84":[106.255,38.473]},
+    {"name":["Jinfeng pedestrian street","金凤万达步行街"],"wgs84":[106.231,38.49]},
+    {"name":["Wanshou Road","万寿路"],"wgs84":[106.221,38.488]}
+  ],
+  "xining": [
+    {"name":["West Street","西大街"],"wgs84":[101.777,36.621]},
+    {"name":["South Street","南大街"],"wgs84":[101.779,36.617]},
+    {"name":["Central Square","中心广场"],"wgs84":[101.773,36.625]},
+    {"name":["Daxin Street","大新街"],"wgs84":[101.781,36.621]},
+    {"name":["Limeng pedestrian street","力盟步行街"],"wgs84":[101.749,36.629]},
+    {"name":["East Street","东大街"],"wgs84":[101.783,36.62]},
+    {"name":["North Street","北大街"],"wgs84":[101.779,36.624]},
+    {"name":["Shuijing Lane","水井巷"],"wgs84":[101.774,36.62]}
+  ],
+  "lhasa": [
+    {"name":["Yutuo Road","宇拓路"],"wgs84":[91.126,29.651]},
+    {"name":["Duo Sen Ge Road","朵森格路"],"wgs84":[91.127,29.65]},
+    {"name":["Balangxue lanes","八朗学巷"],"wgs84":[91.139,29.658]},
+    {"name":["Linkuo East Road","林廓东路"],"wgs84":[91.142,29.654]},
+    {"name":["Zangyiyuan Road","藏医院路"],"wgs84":[91.132,29.656]},
+    {"name":["Jiangsu Road","江苏路"],"wgs84":[91.133,29.645]},
+    {"name":["Norbulingka Road","罗布林卡路"],"wgs84":[91.097,29.651]},
+    {"name":["Minzu South Road","民族南路"],"wgs84":[91.1,29.648]}
+  ],
+  "kashgar": [
+    {"name":["Renmin Square","人民广场"],"wgs84":[75.99,39.466]},
+    {"name":["Tuman River path","吐曼河步道"],"wgs84":[76.004,39.476]},
+    {"name":["People’s East Road","人民东路"],"wgs84":[75.996,39.467]},
+    {"name":["Handicrafts Street","吾斯塘博依路"],"wgs84":[75.987,39.472]},
+    {"name":["Khan Bazaar","汗巴扎"],"wgs84":[75.994,39.474]},
+    {"name":["Gaotai lanes","高台民居巷"],"wgs84":[76.002,39.474]},
+    {"name":["South Lake waterfront","南湖水岸"],"wgs84":[75.991,39.447]},
+    {"name":["Renmin West Road","人民西路"],"wgs84":[75.985,39.467]},
+    {"name":["Jiefang North Road","解放北路"],"wgs84":[75.99,39.47]},
+    {"name":["Jiefang South Road","解放南路"],"wgs84":[75.989,39.463]}
+  ],
+  "macao": [
+    {"name":["Rua da Felicidade","福隆新街"],"wgs84":[113.537,22.194]},
+    {"name":["Lilau Square","亚婆井前地"],"wgs84":[113.536,22.189]},
+    {"name":["Rua do Campo","水坑尾街"],"wgs84":[113.546,22.194]},
+    {"name":["St Anthony’s square","圣安多尼前地"],"wgs84":[113.54,22.201]},
+    {"name":["Sai Van waterfront","西湾湖畔"],"wgs84":[113.536,22.184]}
+  ],
+  "taipei": [
+    {"name":["Huayin Street","华阴街"],"wgs84":[121.516,25.05]},
+    {"name":["North Gate plaza","北门广场"],"wgs84":[121.511,25.048]},
+    {"name":["Dihua Street","迪化街"],"wgs84":[121.51,25.055]},
+    {"name":["Chifeng Street","赤峰街"],"wgs84":[121.52,25.054]},
+    {"name":["Zhongshan linear walk","中山线形公园步道"],"wgs84":[121.52,25.052]},
+    {"name":["Xinyi plaza","信义广场"],"wgs84":[121.565,25.035]},
+    {"name":["Songshou Road","松寿路"],"wgs84":[121.565,25.036]},
+    {"name":["Songzhi Road","松智路"],"wgs84":[121.565,25.034]}
+  ]
+}
