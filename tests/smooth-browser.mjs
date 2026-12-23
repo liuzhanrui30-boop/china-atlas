@@ -3,11 +3,11 @@
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
-import {setTimeout as delay} from 'node:timers/promises';
+import {setImmediate} from 'node:timers/promises';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import config from '../src/publicConfig.json' with {type: 'json'};
-import {installCommitProbe, panPixels, releaseWindowMs, repeatCount, repeatedLongTasks, requiredDragFps, summarizeTrace, taskWindow} from './smooth-trace.mjs';
+import {installCommitProbe, panelPaint, panPixels, releaseWindowMs, repeatCount, repeatedLongTasks, requiredDragFps, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {
   build: {type: 'string', default: 'dist/github-pages'}, before: {type: 'string'}, 'report-only': {type: 'boolean'},
@@ -75,7 +75,7 @@ function instrument() {
   addEventListener('touchstart', start, capture);
   addEventListener('touchend', event => { if (!event.touches.length) end(); }, capture);
   addEventListener('wheel', () => {
-    state.lastWheel = performance.now();
+    state.lastWheel = state.measuringWheel ? performance.mark('atlas:end').startTime : performance.now();
     state.wheelCommits = state.commits;
   }, capture);
   addEventListener('contentvisibilityautostatechange', event => {
@@ -89,7 +89,7 @@ async function startTrace(session) {
   const trace = [];
   const collect = ({value}) => { for (const event of value) trace.push(event); };
   session.on('Tracing.dataCollected', collect);
-  await session.send('Tracing.start', {categories: 'benchmark,cc,viz,devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing',
+  await session.send('Tracing.start', {categories: 'benchmark,cc,viz,devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing',
     transferMode: 'ReportEvents'});
   return async shadowNodes => {
     const done = new Promise(resolve => session.once('Tracing.tracingComplete', resolve));
@@ -169,14 +169,16 @@ async function watchShadows(page, session) {
       if (style.boxShadow !== 'none' || style.textShadow !== 'none') state.resizeObserver.observe(node);
     }
   });
-  const {documents, strings} = await session.send('DOMSnapshot.captureSnapshot', {computedStyles: ['box-shadow', 'text-shadow']});
+  const {documents, strings} = await session.send('DOMSnapshot.captureSnapshot', {
+    computedStyles: ['box-shadow', 'text-shadow'], includePaintOrder: true,
+  });
   const ids = new Set();
   for (const {nodes, layout} of documents) {
     layout.styles.forEach((styles, index) => {
       if (styles.some(i => strings[i] && strings[i] !== 'none')) ids.add(nodes.backendNodeId[layout.nodeIndex[index]]);
     });
   }
-  return ids;
+  return {ids, panel: panelPaint(documents, strings)};
 }
 
 async function run(folder, label, reportOnly) {
@@ -282,26 +284,44 @@ async function measure({label, repeat, output, fileFor, check}) {
   async function gesture(name, points, duration, {mouse = false, drag = false} = {}) {
     if (mouse) await page.mouse.move(points(0)[0].x, points(0)[0].y);
     if (drag) drags.push(name);
-    const shadowNodes = drag ? await watchShadows(page, session) : undefined;
+    const snapshot = drag ? await watchShadows(page, session) : undefined;
     await page.evaluate(({mouse, scrolling}) => {
       performance.clearMarks('atlas:start');
       performance.clearMarks('atlas:end');
       const state = window.atlasTest;
       Object.assign(state, {armed: true, mouse, scrolling, start: null, end: null, delta: null, transformed: false,
-        releasing: false, atLift: null, input: {down: [], moves: 0, cancels: 0, lost: []}});
+        releasing: false, atLift: null, input: {down: [], moves: 0, cancels: 0, lost: []}, otherWrites: undefined});
+      // Observe the artwork and panel, excluding the transform node itself.
+      // A clean drag should incur no observer callbacks on its hot path.
+      if (!scrolling && state.layer) {
+        state.otherWrites = {count: 0, examples: []};
+        state.mutations = new MutationObserver(records => {
+          if (state.start == null || state.releasing) return;
+          const writes = state.otherWrites;
+          writes.count += records.length;
+          for (const record of records) {
+            if (writes.examples.length === 4) break;
+            writes.examples.push([record.target.nodeName, record.attributeName ?? record.type]);
+          }
+        });
+        for (const node of [state.panel, ...state.layer.children]) {
+          state.mutations.observe(node, {attributes: true, characterData: true, childList: true, subtree: true});
+        }
+      }
     }, {mouse, scrolling: /scroll|rail/.test(name)});
     const finishTrace = await startTrace(session);
     if (mouse) await mouseEvent('mousePressed', points(0));
     else await touch('touchStart', points(0));
-    // Schedule against the clock, not a sleep after each protocol round trip.
+    // The Windows timer quantum can exceed the 10 ms sample interval. Yield
+    // to CDP I/O until each absolute deadline, without waiting for its ACK.
     const start = performance.now(), steps = Math.ceil(duration * .1);
     const pending = [];
     for (let i = 1; i <= steps; i++) {
       const target = start + duration * i / steps;
-      const wait = target - performance.now();
-      if (wait > 0) await delay(wait);
+      while (performance.now() < target) await setImmediate();
       pending.push(mouse ? mouseEvent('mouseMoved', points(i / steps)) : touch('touchMove', points(i / steps)));
     }
+    const sentMovesPerSecond = steps * 1000 / (performance.now() - start);
     await Promise.all(pending);
     if (mouse) await mouseEvent('mouseReleased', points(1));
     else await touch('touchEnd', []);
@@ -315,15 +335,22 @@ async function measure({label, repeat, output, fileFor, check}) {
       const shadowResizes = s.resizeObserver && s.shadowResizes;
       s.resizeObserver?.disconnect();
       s.resizeObserver = undefined;
+      s.mutations?.disconnect();
+      s.mutations = undefined;
       return {start: s.start, end: s.end, tasks: s.readTasks(), atLift: s.atLift, transformed: s.transformed,
-        shadowResizes,
+        shadowResizes, otherWrites: s.otherWrites,
         input: s.input, commits: s.delta, commitsThroughSettle: s.commits - s.base, exploreCommits: s.explore - s.parentBase,
         lastExploreFromReleaseMs: s.explore > s.parentBase ? Math.round(s.lastExplore - s.end) : null,
         unlockedCards: s.cardLayouts - s.beforeLayouts,
         viewBoxChanges: s.atLiftChanges - s.beforeChanges, changesThroughSettle: s.readChanges() - s.beforeChanges};
     }, releaseWindowMs);
-    const stats = await finishTrace(shadowNodes);
-    const result = gestures[name] = {...stats, ...work, atLift, transformed, ...taskWindow(tasks, from, end)};
+    const stats = await finishTrace(snapshot?.ids);
+    // Chrome cancels the pointer stream when it takes over native scrolling.
+    // Keep pointer delivery separate from the parallel touch/mouse stream.
+    const result = gestures[name] = {fps: stats.fps, deliveredPointerMovesPerSecond: work.input.moves / stats.seconds,
+      deliveredMovesPerSecond: stats.dispatched[mouse ? 'mousemove' : 'touchmove'] / stats.seconds,
+      sentMoves: steps, sentMovesPerSecond, panelBefore: snapshot?.panel, ...stats,
+      ...work, atLift, transformed, ...taskWindow(tasks, from, end)};
     console.log(tag, name, JSON.stringify(result));
     if (drag) check(!work.shadowResizes && !stats.shadowPaints, name + ' resized or repainted an element with a shadow');
     check(stats.presented > 0 && stats.samples > 0, name + ' missing frame or compositor measurements');
@@ -383,9 +410,14 @@ async function measure({label, repeat, output, fileFor, check}) {
   const crossing = await swipe('map across panel', 260, 245, -110, 220, 720, {drag: true});
   check(crossing.commits <= 2 && await view() !== atRest && Math.abs(await top() - initialTop) < 4, 'Drag changed owners over sheet');
   const r = await onCard(route, .85), railTop = await top(), x = await left(rail);
+  const preview = () => page.evaluate(() => document.querySelector('[data-line="draw"] path')?.getAttribute('d'));
+  const previousRoute = await preview();
   const routeSwipe = await swipe('route rail', r.x, r.y, -250, -6, 850);
   check(routeSwipe.atLift.rail > x + 120 && await left(rail) > x + 120 && Math.abs(await top() - railTop) < 4, 'Rail failed to move independently');
   await page.waitForTimeout(550);
+  const nextRoute = await preview();
+  check(routeSwipe.exploreCommits === 0 && nextRoute && previousRoute && nextRoute !== previousRoute,
+    'Route preview failed to update independently of Discover');
   const zoomBefore = await view();
   const pinch = await gesture('pinch', t => [{id: 1, x: 150 - 55 * t, y: 160}, {id: 2, x: 240 + 55 * t, y: 160}], 500);
   check(pinch.transformed && pinch.commits <= 2 && await view() !== zoomBefore, 'Pinch failed to settle once');
@@ -395,9 +427,13 @@ async function measure({label, repeat, output, fileFor, check}) {
   await mapDrag('zoomed mouse drag', true, true);
   const wheelBefore = await view();
   await page.mouse.move(190, 165);
-  const wheelStart = await page.evaluate(() => ({time: performance.now(), commits: window.atlasTest.commits}));
+  const finishWheelTrace = await startTrace(session);
+  const wheelStart = await page.evaluate(() => {
+    window.atlasTest.measuringWheel = true;
+    return {time: performance.mark('atlas:start').startTime, commits: window.atlasTest.commits};
+  });
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 30);
-  const wheelEnd = await page.evaluate(() => ({time: performance.now(), commits: window.atlasTest.commits}));
+  const wheelEnd = await page.evaluate(() => ({time: performance.mark('atlas:end').startTime, commits: window.atlasTest.commits}));
   const wheel = await page.evaluate(async ({sent, windowMs}) => {
     const state = window.atlasTest;
     // mouse.wheel can resolve before Chrome delivers the last wheel event.
@@ -405,11 +441,12 @@ async function measure({label, repeat, output, fileFor, check}) {
     while ((remaining = Math.max(sent, state.lastWheel ?? 0) + windowMs - performance.now()) > 0) {
       await new Promise(resolve => setTimeout(resolve, remaining + 1));
     }
+    state.measuringWheel = false;
     return {last: state.lastWheel, commits: state.wheelCommits, tasks: state.readTasks()};
   }, {sent: wheelEnd.time, windowMs: releaseWindowMs});
   const end = Math.max(wheel.last, wheelEnd.time);
   const commits = Math.max(wheel.commits, wheelEnd.commits) - wheelStart.commits;
-  gestures.wheel = {commits, seconds: (end - wheelStart.time) / 1000, ...taskWindow(wheel.tasks, wheelStart.time, end)};
+  gestures.wheel = {commits, ...await finishWheelTrace(), ...taskWindow(wheel.tasks, wheelStart.time, end)};
   console.log(tag, 'wheel', JSON.stringify(gestures.wheel));
   check(await view() !== wheelBefore && commits <= 2, 'Wheel zoom failed to settle once');
 

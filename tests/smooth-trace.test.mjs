@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {installCommitProbe, panPixels, repeatedLongTasks, requiredDragFps, summarizeTrace, taskWindow} from './smooth-trace.mjs';
+import {installCommitProbe, panelPaint, panPixels, repeatedLongTasks, requiredDragFps, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const start = {name: 'atlas:start', ts: 1000}, end = {name: 'atlas:end', ts: 1501000};
 const frame = (frame_sequence, state) => ({name: 'PipelineReporter', ts: 2000, args: {chrome_frame_reporter: {frame_sequence, state}}});
@@ -29,6 +29,13 @@ test('the commit probe counts repeated alternating map renders and excludes chil
   assert.equal(counts.commits, 121);
 });
 
+test('panel paint orders count shared orders once and exclude map siblings and unpainted nodes', () => {
+  const nodes = {parentIndex: [-1, 0, 0, 2, 3, 2, 0], attributes: [[], [0, 1], [1, 2], [], [], [], []]};
+  const layout = {nodeIndex: [0, 1, 2, 3, 4, 5, 6], paintOrders: [1, 2, 3, 4, 4, 0, 5]};
+  assert.deepEqual(panelPaint([{nodes, layout}], ['aria-label', 'data-detents', '']), {layoutNodes: 4, paintOrders: 2});
+  assert.equal(panelPaint([{nodes, layout: {}}], []), null);
+});
+
 test('the gesture report counts each presentation once and measures compositor work in ms', () => {
   const report = summarizeTrace([start, frame(0, 'STATE_NO_UPDATE_DESIRED'), frame(1, 'STATE_PRESENTED_ALL'),
     frame(1, 'STATE_PRESENTED_ALL'), frame(2, 'STATE_PRESENTED_PARTIAL'), frame(3, 'STATE_DROPPED'),
@@ -49,6 +56,36 @@ test('older traces use DevTools frames and never substitute zero for missing dra
   assert.equal(report.dropped, 1);
   assert.equal(report.drawMs, null);
   assert.throws(() => summarizeTrace([]), /markers/);
+});
+
+test('Layerize and Commit counts and inclusive times belong to the gesture on the renderer main thread', () => {
+  const main = {pid: 15, tid: 1};
+  const report = summarizeTrace([{...start, ...main},
+    {...main, ph: 'X', name: 'Layerize', ts: 2000, dur: 2250},
+    {...main, ph: 'B', name: 'Layerize', ts: 5000},
+    {...main, ph: 'X', name: 'Commit', ts: 5200, dur: 250},
+    {...main, ph: 'E', ts: 8000},
+    {...main, ph: 'B', name: 'Commit', ts: 8100},
+    {...main, ph: 'E', ts: 9100},
+    {...main, tid: 2, ph: 'X', name: 'Commit', ts: 10000, dur: 5555},
+    {...main, pid: 18, ph: 'X', name: 'Layerize', ts: 3000, dur: 5555},
+    end, {...main, ph: 'X', name: 'Commit', ts: end.ts, dur: 5555}]);
+  assert.deepEqual(report.main.Layerize, {count: 2, ms: 5.25});
+  assert.deepEqual(report.main.Commit, {count: 2, ms: 1.25});
+  assert.deepEqual(report.afterRelease.Commit, {count: 1, ms: 5.555});
+});
+
+test('delivery counts distinguish pointer and touch events and include a late wheel delivery', () => {
+  const event = (ts, type) => ({ph: 'X', name: 'EventDispatch', ts, dur: 200, args: {data: {type}}});
+  const report = summarizeTrace([start, event(2600, 'pointermove'), event(2820, 'touchmove'),
+    {ph: 'X', name: 'IntersectionObserverController::computeIntersections', ts: 3100, dur: 800},
+    {...end, ts: 4000}, event(4300, 'wheel'), end, event(end.ts + 500, 'mousemove'),
+    {ph: 'X', name: 'Layerize', ts: end.ts + 701000, dur: 600}]);
+  assert.equal(report.seconds, 1.5);
+  assert.deepEqual(report.dispatched, {pointermove: 1, touchmove: 1, mousemove: 0, wheel: 1});
+  assert.deepEqual(report.main.computeIntersections, {count: 1, ms: .8});
+  assert.deepEqual(report.afterRelease.EventDispatch, {count: 1, ms: .2});
+  assert.equal(report.afterRelease.Layerize.count, 0);
 });
 test('a separate renderer or a graphics draw call cannot inflate the page frame rate', () => {
   const report = summarizeTrace([{...start, pid: 9}, {...frame(1, 'STATE_PRESENTED_ALL'), pid: 9},

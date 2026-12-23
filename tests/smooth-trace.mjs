@@ -78,6 +78,28 @@ export function panPixels(before, after, width) {
   return {x: (x - nextX) * width / w, y: (y - nextY) * width / w};
 }
 
+// DOMSnapshot groups nodes painted together under one paint order. This is
+// a panel-specific measure of paint complexity, not a Blink paint chunk count.
+export function panelPaint(documents, strings) {
+  for (const {nodes, layout} of documents) {
+    if (!layout.paintOrders || !nodes.attributes || !nodes.parentIndex) continue;
+    const root = nodes.attributes.findIndex(attrs => attrs.some((key, i) => !(i % 2) && strings[key] === 'data-detents'));
+    if (root < 0) continue;
+    const descendants = new Set([root]), orders = new Set();
+    for (let i = root + 1; i < nodes.parentIndex.length; i++) {
+      if (descendants.has(nodes.parentIndex[i])) descendants.add(i);
+    }
+    let layoutNodes = 0;
+    layout.nodeIndex.forEach((index, i) => {
+      if (!descendants.has(index)) return;
+      layoutNodes++;
+      if (layout.paintOrders[i] > 0) orders.add(layout.paintOrders[i]);
+    });
+    return {layoutNodes, paintOrders: orders.size};
+  }
+  return null;
+}
+
 // Trace timestamps and durations are in microseconds. Only count frames
 // inside the gesture. A requestAnimationFrame callback isn't a presented frame.
 function median(values) {
@@ -88,7 +110,9 @@ function median(values) {
 export function summarizeTrace(events, shadowNodes) {
   const marker = events.find(e => e.name === 'atlas:start');
   const start = marker?.ts;
-  const end = events.find(e => e.name === 'atlas:end')?.ts;
+  // Wheel acknowledgements and actual delivery can arrive in either order.
+  // Both are marked on the same renderer thread. Use the later boundary.
+  const end = events.findLast(e => e.name === 'atlas:end')?.ts;
   if (!(end > start)) throw Error('Gesture markers missing from Chrome trace');
   const lift = events.find(e => e.name === 'atlas:lift')?.ts ?? end;
   let shadowPaints = 0;
@@ -97,6 +121,10 @@ export function summarizeTrace(events, shadowNodes) {
   // Chrome emits both complete events and begin/end pairs depending on the tracing backend.
   const draws = new Map(), stacks = new Map();
   const presentations = new Map(), drawn = new Set(), missed = new Set();
+  const totals = () => Object.fromEntries(['Layerize', 'Commit', 'Paint', 'Layout', 'FunctionCall', 'EventDispatch', 'computeIntersections']
+    .map(name => [name, {count: 0, ms: 0}]));
+  const main = totals(), afterRelease = totals();
+  const dispatched = {pointermove: 0, touchmove: 0, mousemove: 0, wheel: 0};
   let largestLayout = null, pointerUpMs = null;
   for (const e of events) {
     // Label layout can change at pointerup, before the touchend marker.
@@ -110,6 +138,18 @@ export function summarizeTrace(events, shadowNodes) {
     const begin = e.ph === 'E' ? stacks.get(thread)?.pop() : e;
     if (begin && begin.ts >= start && begin.ts < end + releaseWindowMs * 1000 && (e.ph === 'X' || e.ph === 'E')) {
       const duration = e.ph === 'X' ? e.dur : e.ts - begin.ts;
+      // Count renderer main-thread spans only. The compositor and GPU can
+      // both emit a Commit on different threads. Keep release work separate.
+      if (begin.pid === marker.pid && begin.tid === marker.tid && Number.isFinite(duration) && duration >= 0) {
+        const key = /computeIntersections$/i.test(begin.name) ? 'computeIntersections' : begin.name;
+        if (Object.hasOwn(main, key)) {
+          const total = (inGesture(begin) ? main : afterRelease)[key];
+          total.count++;
+          total.ms += duration / 1000;
+        }
+        const type = begin.args?.data?.type;
+        if (inGesture(begin) && key === 'EventDispatch' && Object.hasOwn(dispatched, type)) dispatched[type]++;
+      }
       if (begin.pid === marker.pid && begin.tid === marker.tid && duration > 0) {
         if (begin.name === 'Layout' && duration / 1000 > (largestLayout?.ms ?? 0)) {
           const {dirtyObjects, totalObjects, partialLayout} = begin.args?.beginData ?? {};
@@ -141,7 +181,7 @@ export function summarizeTrace(events, shadowNodes) {
   const presented = frames.length ? frames.filter(Boolean).length : drawn.size;
   const dropped = frames.length ? frames.length - presented : missed.size;
   const drawEvent = ['DirectRenderer::DrawFrame', 'Display::DrawAndSwap', 'LayerTreeHostImpl::DrawLayers'].find(name => draws.has(name));
-  return {seconds, presented, dropped, fps: presented / seconds, largestLayout, pointerUpMs,
+  return {seconds, presented, dropped, fps: presented / seconds, main, afterRelease, dispatched, largestLayout, pointerUpMs,
     shadowNodes: shadowNodes?.size, shadowPaints: shadowNodes ? shadowPaints : undefined,
     frameSource: frames.length ? 'PipelineReporter' : 'DevTools DrawFrame/DroppedFrame',
     drawEvent, drawMs: median(draws.get(drawEvent) ?? []), samples: draws.get(drawEvent)?.length ?? 0};
