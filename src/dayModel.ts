@@ -1,10 +1,11 @@
 import {coveredPlace,eveningOnly,indoors,localStops,nearby} from './dayLocal';
-import {distance,points,ride,taxiCost} from './dayTravel';
+import {distance,points,ride,taxiCost,type Location} from './dayTravel';
 export {distance} from './dayTravel';
 import {cities,cityIds,places,type CityId,type Place} from './catalog';
 import {cityFactors,rates,rideBand,visitBand,type Band} from './estimate';
 import {toChinese,type Language} from './language';
-import {preferredHotel,staysAt,staysFor} from './overnights';
+import {hotelFor,staysAt,hotelStays} from './overnights';
+import {isNightSight,rank} from './signatures';
 import {openOn,type Trip} from './planner';
 import {corridorHours,flightOnly} from './rail';
 import {indoorChoice} from './rainPlans';
@@ -27,7 +28,7 @@ export type Stop={
   id:string;name:string;en:string;zh:string;area:string;pin:string;point?:Point;
   minutes:number;place?:Place;guide?:SightGuide;regionKey?:string;mode?:Mode;
   access?:string;note?:string;closed:boolean;open?:number;close?:number;entry?:number;
-  cost?:Band;suggested?:boolean;night?:string;indoor?:boolean;show?:boolean;late?:boolean;url?:string;
+  cost?:Band;suggested?:boolean;reserve?:boolean;night?:string;indoor?:boolean;show?:boolean;late?:boolean;url?:string;
 };
 export type Leg={mode:Mode;from:string;fromCity?:CityId;to:string;minutes:number;leaving?:string;arriving?:string;note?:string;cost?:Band};
 export type DayModel={
@@ -35,6 +36,7 @@ export type DayModel={
   base:string;area:string;areaPin:string;hotel?:string;point?:Point;endPoint?:Point;city?:CityId;currency:string;food?:string;
   stops:Stop[];options:Stop[];leg?:Leg;answers:TravelAnswers;pace:Trip['preferences']['pace'];
   slow:boolean;timing:ReturnType<typeof readTiming>;rain?:string;evening?:string;
+  firstVisit?:boolean;change?:Location;nightSight?:Stop;
   auto?:boolean;walks?:Stop[];indoor?:Stop[];all?:Stop[];
   costs?:{local:Band;meals:Band};arrival?:boolean;departure?:boolean;start?:string;airport?:string;
 };
@@ -81,9 +83,8 @@ function sight(place:Place,date:string,lang:Language,guides:Guides):Stop{
 }
 
 export function stayDistrict(trip:Trip,index:number){
-  const stay=staysFor(trip.days).find(v=>v.first<=index&&v.last>=index)!;
-  return preferredHotel(stay.city,trip.preferences.hotel??trip.preferences.budget,
-    trip.days.slice(stay.first,stay.last+1).flatMap(d=>d.stops)).area;
+  const stay=hotelStays(trip).find(v=>v.first<=index&&v.last>=index)!;
+  return hotelFor(trip,stay).area;
 }
 // Reserve every original stop across the trip before suggesting anything.
 // Keep the selected order for edited days and saved plans.
@@ -98,33 +99,66 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
   const district=stayDistrict(trip,index);
   const point=points[city].hotels[district];
   const walks=localStops(city,lang);
+  // Save the last described walk for a short, otherwise solitary visit.
+  // It can still be chosen by hand in an earlier gap.
+  const remainingWalks=walks.filter(s=>s.note&&!used.has(s.id));
+  const needsWalk=trip.firstVisit&&remainingWalks.length===1&&trip.days.slice(index+1).some(d=>
+    d.city===city&&d.kind==='explore'&&d.stops.length===1&&(catalog.find(p=>p.id===d.stops[0])?.minutes??0)<330);
+  if(needsWalk)remainingWalks[0]!.reserve=true;
   const all=local.map(p=>sight(p,day.date,lang,guides));
   const options=all.filter(s=>!used.has(s.id));
   const auto=trip.fillGaps===true&&!day.editedStops&&!day.custom?.length&&!Object.keys(day.timing??{}).some(k=>!k.startsWith('extra:'))&&!day.agent?.note;
   const profile={slow:shortDays(pref)||!!pref.childAges?.length,answers:pref};
-  const anchor=stops[0];
+  let nightSight=trip.firstVisit&&day.kind!=='departure'?stops.find(s=>isNightSight(s.id)):undefined;
+  // The railway plan keeps a long journey clear of appointments. If this
+  // is the only evening, use an unbooked waterfront instead of a side street.
+  if(!nightSight&&auto&&trip.firstVisit&&day.rail?.long&&day.kind!=='departure'&&
+    (corridorHours(day.rail.from,day.rail.to)??Infinity)<=8){
+    nightSight=options.find(s=>isNightSight(s.id)&&rank(city,s.id)===0&&!s.closed&&!s.place?.reservation&&
+      ride({name:district,point},s,profile).minutes<=25);
+    if(nightSight){nightSight={...nightSight,suggested:true};stops.push(nightSight)}
+  }
+  if(nightSight?.id==='gy-jiaxiu'){
+    nightSight.name=lang==='zh'?'甲秀楼桥边夜景':'Jiaxiu Pavilion from the bridge';
+    nightSight.night=lang==='zh'?'在桥边看亮灯的甲秀楼外观，楼内参观须另查白天开放时间。':
+      'See the lit pavilion from the bridge. Check daytime hours separately for entry.';
+  }
+  const anchor=stops.find(s=>s!==nightSight);
   const full=day.kind==='explore'&&!day.rail&&!(pref.days===1&&(pref.arrivalTime||pref.departureTime));
-  if(auto&&full&&anchor&&stops.length===1&&anchor.minutes<330){
+  // If the evening is beside the daytime sight, keep the two neighbours
+  // together. Use a real, open sight earlier in the day if there is room.
+  const adjacent=nightSight&&anchor&&anchor.minutes<180&&ride(anchor,nightSight,profile).mode==='walk';
+  if(auto&&full&&anchor&&(stops.length===1||stops.length===2&&adjacent)&&anchor.minutes<330){
     const at=day.agent?.startTime??pref.startTime;
     const earliest=at?Number(at.slice(0,2))*60+Number(at.slice(3)):540;
     const described=walks.filter(s=>s.note&&!s.night&&!used.has(s.id));
+    const moving=!!index&&trip.days[index-1]?.city===city&&stayDistrict(trip,index-1)!==district;
     const extra=nearby(anchor,[...options,...described],profile)
-      .filter(({s})=>(s.note||s.guide)&&!eveningOnly(s))
+      .filter(({trip})=>!moving||trip.mode==='walk')
+      .filter(({s})=>(s.note||s.guide)&&!eveningOnly(s)&&(!trip.firstVisit||!isNightSight(s.id)))
       .filter(({s,trip})=>s.minutes<=(shortDays(pref)?120:240)&&
         Math.max(s.open??0,earliest+ride({name:district,point},anchor,profile).minutes+anchor.minutes+trip.minutes+105)
           <=Math.min(s.entry??1440,(s.close??1320)-s.minutes))
-      .sort((a,b)=>Number(!a.s.place)-Number(!b.s.place)||Number(!!a.s.place?.reservation)-Number(!!b.s.place?.reservation))[0]?.s;
+      .sort((a,b)=>(trip.firstVisit?rank(city,a.s.id)-rank(city,b.s.id):0)||Number(!a.s.place)-Number(!b.s.place)||Number(!!a.s.place?.reservation)-Number(!!b.s.place?.reservation))[0]?.s;
     const nearHotel=nearby({name:district,point},described,profile)[0]?.s;
-    const choice=extra??nearHotel;
-    if(choice)stops.push({...choice,suggested:true});
+    const west=trip.firstVisit&&anchor.id==='yulong-river'?options.find(o=>o.id==='west-street'&&!o.closed):undefined;
+    const choice=adjacent?(extra?.place&&extra.minutes+anchor.minutes<=330?extra:undefined):west??extra??nearHotel;
+    if(choice){
+      const suggested={...choice,suggested:true};
+      if(adjacent||trip.firstVisit&&((anchor.open??0)>=840||anchor.id==='ice-snow-world'))stops.unshift(suggested);
+      else stops.push(suggested);
+    }
   }
   if(stops.length>1&&!day.editedStops){
     const latest=(s:Stop)=>Math.min(s.entry??1440,(s.close??1800)-s.minutes);
-    const urgent=stops.some((s,i)=>i>0&&!s.suggested&&latest(s)<1000&&
+    const urgent=stops.some((s,i)=>i>0&&!s.suggested&&(!trip.firstVisit||(s.open??0)<840)&&latest(s)<1000&&
       (stops.length>2||!stops[i-1]?.close&&!stops[i-1]?.entry));
-    if(urgent)stops.sort((a,b)=>latest(a)-latest(b));
+    if(urgent&&!adjacent)stops.sort((a,b)=>latest(a)-latest(b));
   }
-  for(const stop of stops)used.add(stop.id);
+  for(const stop of stops){
+    if(trip.firstVisit&&['ice-snow-world','cs-xiejiaping','sy-bay'].includes(stop.id))stop.late=true;
+    used.add(stop.id);
+  }
   const available=options.filter(s=>!used.has(s.id));
   const covered=coveredPlace(city,district,lang);
   const indoor=all.filter(s=>s.place&&indoors(s.place)&&!s.closed).concat(walks.filter(s=>s.indoor||city==='guilin'&&s.show));
@@ -146,12 +180,12 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
     indoor.push({...galleries,place:undefined,indoor:true,name:lang==='zh'?'798 艺术区画廊':'Galleries at 798',
       pin:'北京 798 艺术区画廊'});
   }
-  return {stops,options:available,walks,indoor,point,district,auto,all};
+  return {stops,options:available,walks,indoor,point,district,auto,all,nightSight};
 }
 function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>):DayModel{
   const {trip}=source,p=trip.preferences,day=trip.days[index]!;
   const {date,city,rail}=day,base=cities[city],z=lang==='zh';
-  const {stops,options,walks,indoor,point,district,auto,all}=cityStops(source,index,lang,guides,used);
+  const {stops,options,walks,indoor,point,district,auto,all,nightSight}=cityStops(source,index,lang,guides,used);
   const arrive=day.kind==='arrival'||index===0&&!!p.arrivalTime;
   const depart=day.kind==='departure'||index===trip.days.length-1&&!!p.departureTime;
   const tier=rates[p.budget],factor=cityFactors(city);
@@ -166,11 +200,16 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
       leaving:mode==='train'?rail.leaving:undefined,arriving:mode==='train'?rail.arriving:undefined,
       note:tr(rail.estimate,lang)};
   }
+  const previous=index&&trip.days[index-1]?.city===city?stayDistrict(trip,index-1):undefined;
+  const change=previous&&previous!==district?{name:tr(previous,lang),point:points[city].hotels[previous],hotel:true}:undefined;
+  const plannedStart=day.agent?.startTime??p.startTime??(day.agent?String(day.agent.hour).padStart(2,'0')+':00':undefined);
+  const start=stops[0]?.id==='yj-market'?'06:30':plannedStart??(trip.firstVisit&&stops[0]?.id==='tp-jiufen'?'09:30':undefined);
   return {date,kind,index,count:trip.days.length,base:z?base.chinese:base.name,point,walks,indoor,auto,all,
+    firstVisit:trip.firstVisit,change,nightSight,
     area:tr(district,lang),areaPin:toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:staysAt(trip,index),city,currency:'CNY',
     stops,options,leg,answers:p,pace:p.pace,slow:shortDays(p)||!!p.childAges?.length,
     timing:readTiming(day.timing),arrival:arrive,departure:depart,
-    start:stops[0]?.id==='yj-market'?'06:30':day.agent?.startTime??p.startTime??(day.agent?String(day.agent.hour).padStart(2,'0')+':00':undefined),
+    start,
     costs:{local:scale(tier.local,factor.ride),meals:scale(tier.meals,factor.meal)},
   };
 }

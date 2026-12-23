@@ -1,9 +1,12 @@
+import {isNightSight,rank} from './signatures';
 import type {Language} from './language';
 import {rideBudget,type DayModel,type Stop} from './dayModel';
 import {eveningOnly,nearby} from './dayLocal';
 import {estimateText,line,min,modes,shortRideNote,visitDetails} from './dayDetails';
 import {ride,type Location} from './dayTravel';
 import type {Idea,TimelineItem} from './dayTimeline';
+
+const street=(s:Stop)=>!s.place||/\b(streets?|road|alleys?|hutongs?|lanes?)\b/i.test(s.en);
 
 function ideas(gap:TimelineItem,day:DayModel,used:Set<string>,destination?:Location){
   const {start,end}=gap,origin=gap.anchor!;
@@ -17,22 +20,24 @@ function ideas(gap:TimelineItem,day:DayModel,used:Set<string>,destination?:Locat
     const returnMinutes=gap.onward?0:back;
     const duration=Math.min(s.minutes,end-at-returnMinutes,(s.close??1320)-at);
     if(at<(s.open??0)||at>(s.entry??1440)||duration<(s.place&&!s.place.free?Math.min(60,s.minutes):s.place?20:10))return [];
-    if(eveningOnly(s)&&at<1020)return [];
+    if(day.firstVisit&&s.id==='cs-xiejiaping'&&at<960)return [];
+    if(eveningOnly(s)&&at<1020||day.firstVisit&&isNightSight(s.id)&&at<1140)return [];
     if(s.place&&!s.open&&/daylight|daytime|sunset/i.test(s.place.hours??'')&&at+duration>1050)return [];
     return [{stop:s,minutes:trip.minutes,mode:trip.mode,duration,returnMinutes,key:'extra:'+gap.id.slice(5)+':'+s.id}];
-  }).sort((a,b)=>Number(!a.stop.place)-Number(!b.stop.place)||Number(!a.stop.note)-Number(!b.stop.note)||
+  }).sort((a,b)=>(day.firstVisit&&day.city?rank(day.city,a.stop.id)-rank(day.city,b.stop.id):0)||Number(!a.stop.place)-Number(!b.stop.place)||Number(!a.stop.note)-Number(!b.stop.note)||
     b.duration-a.duration||a.minutes-b.minutes);
 }
 
 // Schedule before choosing the next meal or evening. An appointment at a
 // specific place (including stored bags) needs the return journey as well.
-export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lang:Language,used:Set<string>,destination?:Location){
+export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lang:Language,used:Set<string>,destination?:Location,reservedDrive=0){
   const z=lang==='zh',t=(en:string,zh:string)=>z?zh:en;
-  const key='extra:'+gap.id.slice(5)+':';
+  // An outing edit stores every existing suggestion. Replay those choices
+  // without generating another detour in a different gap.
   // A longer, unbooked afternoon can fit a second stop. Keep the last
   // stretch free when another visit would squeeze the next appointment.
   const atBags=gap.id==='free:pickup'&&items.some(r=>r.kind==='return');
-  const auto=!atBags&&day.auto&&day.pace!=='Relaxed'&&!Object.keys(day.timing).some(k=>k.startsWith(key));
+  const auto=!atBags&&day.auto&&day.pace!=='Relaxed'&&!Object.keys(day.timing).some(k=>k.startsWith('extra:'));
   let added=0;
   while(gap.end-gap.start>=45){
     const anchor=gap.anchor!;
@@ -42,6 +47,22 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
     const room=added===0||added===1&&gap.id==='free:dinner'&&gap.onward&&gap.end-gap.start>=120&&
       items.filter(r=>r.kind==='visit'&&!r.stop?.place).length<2;
     const chosen=selected??(auto&&room?options.find(o=>{
+      if(o.stop.reserve)return false;
+      if(day.firstVisit){
+        const rideOut=ride(anchor,o.stop,day,o.stop.mode);
+        const hotel={name:day.area,point:day.point};
+        const target=gap.onward?(day.nightSight??hotel):destination??anchor;
+        const drive=(from:Location,to:Location)=>{const leg=ride(from,to,day);return leg.mode==='taxi'?leg.minutes:0};
+        const direct=drive(anchor,target);
+        // A nearby evening stop can be reached on foot. Don't insert a
+        // return taxi trip to a side street between the two.
+        if(gap.onward&&day.nightSight&&!o.stop.place&&ride(anchor,target,day).mode==='walk'&&rideOut.mode==='taxi')return false;
+        const detour=(rideOut.mode==='taxi'?rideOut.minutes:0)+drive(o.stop,target);
+        const driven=items.reduce((n,r)=>n+(r.mode==='taxi'?r.end-r.start:0),0);
+        if(detour>direct&&driven+detour+reservedDrive>120)return false;
+      }
+      if(day.firstVisit&&street(o.stop)&&(day.stops.some(s=>s.suggested&&street(s))||
+        items.some(i=>i.stop?.suggested&&street(i.stop))))return false;
       if(!o.stop.note&&!o.stop.guide||o.duration<Math.min(45,o.stop.minutes))return false;
       const start=gap.start+o.minutes+o.duration+o.returnMinutes;
       if(gap.end-start<45)return true;

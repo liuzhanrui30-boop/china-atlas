@@ -51,7 +51,10 @@ export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?
   const km=from.point&&to.point?distance(from.point,to.point):undefined;
   if(km===undefined)return {mode:'check' as const,minutes:allowance+(slow?10:0),km};
   const road=1.35*km;
-  const transit=km>25&&(publicRides[to.id??'']??publicRides[from.id??'']??airportModes[from.id??'']??airportModes[to.id??'']);
+  // Both of these airport links are recorded in the city guide. Depending
+  // on the hotel, their straight-line distance can fall just below 25 km.
+  const connected=[from.id,to.id].some(code=>code==='KMG'||code==='INC');
+  const transit=(km>25||connected)&&(publicRides[to.id??'']??publicRides[from.id??'']??airportModes[from.id??'']??airportModes[to.id??'']);
   const pudong=(id?:string)=>id==='lujiazui'||id==='tower';
   const crossesRiver=(pudong(from.id)||pudong(to.id))&&pudong(from.id)!==pudong(to.id);
   // Slower walking changes the time estimate. Only a mobility need or

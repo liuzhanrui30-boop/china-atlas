@@ -3,7 +3,7 @@
     {"name":["Wangfujing pedestrian street","王府井步行街"],"area":["Dongcheng","东城"],"idea":["Follow the illuminated shop signs south towards the avenue.","沿着灯火通明的店招向南走到长街。"],"wgs84":[116.411,39.915]},
     {"name":["Nanluoguxiang","南锣鼓巷"],"area":["Dongcheng","东城"],"idea":["Start at the southern arch and compare the carved doorways along the main lane.","从南口出发，沿主巷看雕花门楼。"],"wgs84":[116.398,39.932]},
     {"name":["Chang’an Avenue at Muxidi","木樨地长安街"],"area":["Xicheng","西城"],"idea":["Watch the evening traffic reflected in the canal from the bridge.","站在桥上看车灯映进河面。"],"wgs84":[116.335,39.904]},
-    {"name":["Sanlitun Taikoo Li","三里屯太古里"],"area":["Chaoyang","朝阳"],"idea":["Cross the courtyards to see the colours change across the glass façades.","穿过庭院，看玻璃幕墙上的光影变化。"],"wgs84":[116.448,39.935]},
+    {"name":["Sanlitun Road","三里屯路"],"area":["Chaoyang","朝阳"],"idea":["Walk along Sanlitun Road and watch the changing colours reflected in the glass façades.","沿三里屯路散步，看沿街玻璃幕墙映着变换的灯光。"],"wgs84":[116.448,39.935]},
     {"name":["Yangmeizhu Street","杨梅竹斜街"],"area":["Xicheng","西城"],"idea":["Walk past old bookshop fronts and the low courtyard houses.","经过老书店门面，看看沿街的低矮院落。"],"wgs84":[116.382,39.892]},
     {"name":["Oriental Plaza","东方新天地"],"area":["Wangfujing","王府井"],"idea":["Follow the indoor shopping gallery towards the food counters.","沿室内商廊走到餐饮区。"],"wgs84":[116.409,39.911],"kind":"indoor"}
   ],
@@ -46,7 +46,7 @@
     {"name":["Chongqing Times Square","重庆时代广场"],"area":["Jiefangbei","解放碑"],"idea":["Browse the covered shopping floors just off the pedestrian street.","从步行街转进室内商场逛逛。"],"wgs84":[106.571,29.56],"kind":"indoor"}
   ],
   "guilin": [
-    {"name":["Yitian West Street","益田西街"],"area":["Yangshuo","阳朔"],"idea":["Look for the lanterns reflected in the water beside the shops.","看看商铺旁水里的灯笼倒影。"],"wgs84":[110.49,24.773]},
+    {"name":["Streamside path by West Street","西街溪边步道"],"area":["Yangshuo","阳朔"],"idea":["Follow the stream past the little bridges and look for lanterns reflected in the water.","沿溪走过小桥，看灯笼倒映在水面上。"],"wgs84":[110.49,24.773]},
     {"name":["Binjiang Road riverbank","滨江路江岸"],"area":["Yangshuo","阳朔"],"idea":["Look across the Li River for the dark outline of the peaks above the water.","隔着漓江看水面上方的山峰剪影。"],"wgs84":[110.497,24.779]},
     {"name":["Pantao Road","蟠桃路"],"area":["Yangshuo","阳朔"],"idea":["Walk past the fruit stalls with the peaks rising behind the houses.","沿街经过水果摊，抬头看屋后的山峰。"],"wgs84":[110.487,24.773]},
     {"name":["Yangshuo theatre district","阳朔千古情街区"],"area":["Yangshuo","阳朔"],"idea":["Check for an indoor stage performance before heading west of town.","去县城西边前先查室内演出场次。"],"wgs84":[110.477,24.77],"kind":"show"},
@@ -153,7 +153,8 @@
   "huangshan": [
     {"name":["Xin’an River lights","新安江夜景"],"area":["Tunxi","屯溪"],"idea":["Watch the lights of the old town from the far bank.","从对岸看老街的灯火。"],"wgs84":[118.302,29.706]},
     {"name":["Liyang lanes","黎阳老街"],"area":["Tunxi","屯溪"],"idea":["Walk under white walls and dark rooflines on the old lanes.","沿老巷看白墙黛瓦。"],"wgs84":[118.296,29.709]},
-    {"name":["Huishang theatre evening","徽商主题演出"],"area":["Tunxi","屯溪"],"idea":["Ask about an indoor performance tracing the old trading routes.","问问当地有没有讲述徽商商路的室内演出。"],"wgs84":[118.302,29.712],"kind":"show"}
+    {"name":["Huishang theatre evening","徽商主题演出"],"area":["Tunxi","屯溪"],"idea":["Ask about an indoor performance tracing the old trading routes.","问问当地有没有讲述徽商商路的室内演出。"],"wgs84":[118.302,29.712],"kind":"show"},
+    {"name":["Hongcun South Lake","宏村南湖"],"area":["Hongcun","宏村"],"idea":["Watch the village roofs reflected in South Lake from the southern bank.","在南岸看南湖水面映出的村舍屋顶。"],"wgs84":[117.987,29.9998]}
   ],
   "jingdezhen": [
     {"name":["Chang River esplanade","昌江滨江路"],"area":["Zhushan","珠山"],"idea":["Look for the light on the water below the bridge.","看看桥下水面上的灯影。"],"wgs84":[117.206,29.29]},

@@ -196,7 +196,7 @@
     {"name":["Renmin Road","人民路"],"wgs84":[87.614,43.796]},
     {"name":["Zhongshan Road","中山路"],"wgs84":[87.614,43.798]},
     {"name":["South Gate square","南门广场"],"wgs84":[87.618,43.79]},
-    {"name":["Jiefang South Road","解放南路"],"wgs84":[87.618,43.783]},
+    {"name":["Jiefang South Road","解放南路"],"wgs84":[87.618,43.783],"idea":["Follow the shopfronts towards the bazaar and compare the displays of dried fruit.","沿街往大巴扎方向走，看看各家铺子陈列的干果。"]},
     {"name":["Hongshan Road","红山路"],"wgs84":[87.605,43.809]}
   ],
   "tianjin": [
@@ -251,9 +251,9 @@
   "hohhot": [
     {"name":["Zhongshan West Road","中山西路"],"wgs84":[111.662,40.817]},
     {"name":["Xilin South Road","锡林南路"],"wgs84":[111.67,40.812]},
-    {"name":["Qingcheng lakeside","青城公园湖畔"],"wgs84":[111.662,40.812]},
+    {"name":["Qingcheng lakeside","青城公园湖畔"],"wgs84":[111.662,40.812],"idea":["Follow the shore for views of the willow branches over the lake.","沿湖看柳枝垂向水面。"]},
     {"name":["Gongyuan East Road","公园东路"],"wgs84":[111.666,40.814]},
-    {"name":["Xinhua Square","新华广场"],"wgs84":[111.671,40.823]}
+    {"name":["Xinhua Square","新华广场"],"wgs84":[111.671,40.823],"idea":["Look across the open square at the glass towers behind it.","隔着广场看看后面的玻璃高楼。"]}
   ],
   "luoyang": [
     {"name":["Peony Square","牡丹广场"],"wgs84":[112.392,34.657],"idea":["Look for the peony motifs in the centre of the square.","找找广场中央的牡丹造型。"]},
@@ -261,7 +261,12 @@
     {"name":["Peony Road","牡丹路"],"wgs84":[112.39,34.66]},
     {"name":["Liaoning Road","辽宁路"],"wgs84":[112.399,34.651]},
     {"name":["Jinghua Road","景华路"],"wgs84":[112.39,34.666]},
-    {"name":["Wanda east street","万达步行街"],"wgs84":[112.402,34.654]}
+    {"name":["Wanda east street","万达步行街"],"wgs84":[112.402,34.654]},
+    {"name":["East Street","东大街"],"wgs84":[112.478,34.681],"idea":["Follow the old shopfronts towards the drum tower.","沿老商铺向鼓楼走。"]},
+    {"name":["West Street","西大街"],"wgs84":[112.47,34.681],"idea":["Walk past the low shop signs to the arch of Lijing Gate.","沿低矮的店招走向丽景门的门洞。"]},
+    {"name":["Old town drum tower","老城鼓楼"],"wgs84":[112.4775,34.68],"idea":["Stand across the junction to see the tiled eaves above the arch.","从路口对面看门洞上方的瓦檐。"]},
+    {"name":["Cross Street","十字街"],"wgs84":[112.474,34.681]},
+    {"name":["Nanguan Street","南关大街"],"wgs84":[112.48,34.676]}
   ],
   "wuhan": [
     {"name":["Jianghan Road night market","江汉路夜市"],"wgs84":[114.282,30.58]},
@@ -272,11 +277,14 @@
   ],
   "huangshan": [
     {"name":["Yan’an Road","延安路"],"wgs84":[118.306,29.711]},
-    {"name":["Tunxi Old Bridge","屯溪老大桥"],"wgs84":[118.299,29.708]},
+    {"name":["Tunxi Old Bridge","屯溪老大桥"],"wgs84":[118.299,29.708],"idea":["Look upstream from the stone arches towards the river bend.","从石拱桥上望向上游的河湾。"]},
     {"name":["Binjiang West Road","滨江西路"],"wgs84":[118.301,29.707]},
     {"name":["Liyang water street","黎阳水街"],"wgs84":[118.295,29.709]},
     {"name":["Tunxi riverside square","滨江广场"],"wgs84":[118.31,29.706]},
-    {"name":["Xin’an North Road","新安北路"],"wgs84":[118.31,29.713]}
+    {"name":["Xin’an North Road","新安北路"],"wgs84":[118.31,29.713]},
+    {"name":["Moon Pond","月沼"],"wgs84":[117.9872,30.0027],"idea":["Follow the half-moon curve of the pond past the whitewashed houses.","沿半月形池塘看岸边的白墙民居。"]},
+    {"name":["Hongcun water lanes","宏村水圳小巷"],"wgs84":[117.988,30.0035],"idea":["Trace a narrow water channel between the courtyard walls.","沿院墙边的水圳走进小巷。"]},
+    {"name":["Hongcun village entrance","宏村村口"],"wgs84":[117.984,30.001]}
   ],
   "jingdezhen": [
     {"name":["People’s Square","人民广场"],"wgs84":[117.213,29.292],"idea":["Look for blue and white porcelain on the lamp posts around the square.","绕广场找找路灯杆上的青花瓷。"]},
@@ -291,8 +299,8 @@
   ],
   "changsha": [
     {"name":["Jiefang West Road","解放西路"],"wgs84":[112.969,28.191]},
-    {"name":["Huangxing Square","黄兴广场"],"wgs84":[112.969,28.187]},
-    {"name":["Chaozong Street","潮宗街"],"wgs84":[112.971,28.204]},
+    {"name":["Huangxing Square","黄兴广场"],"wgs84":[112.969,28.187],"idea":["Start at the statue of Huang Xing and walk along the old shopfronts.","从黄兴铜像出发，沿街看老店门面。"]},
+    {"name":["Chaozong Street","潮宗街"],"wgs84":[112.971,28.204],"idea":["Look for the old stone paving and brick façades between the cafés.","在咖啡馆之间找找老石板路和砖墙。"]},
     {"name":["Fanxi Lane","藩西巷"],"wgs84":[112.975,28.192]},
     {"name":["Duzheng Street","都正街"],"wgs84":[112.978,28.185]},
     {"name":["Furong Square","芙蓉广场"],"wgs84":[112.984,28.194]},
@@ -342,8 +350,8 @@
     {"name":["Tuanjie Street","团结街"],"wgs84":[109.501,18.25]}
   ],
   "shenyang": [
-    {"name":["Zhongshan Square","中山广场"],"wgs84":[123.401,41.803]},
-    {"name":["Zhongshan Road","中山路"],"wgs84":[123.403,41.8]},
+    {"name":["Zhongshan Square","中山广场"],"wgs84":[123.401,41.803],"idea":["Compare the old bank façades around the circular square.","沿环形广场看看老银行楼的不同立面。"]},
+    {"name":["Zhongshan Road","中山路"],"wgs84":[123.403,41.8],"idea":["Trace the line of older buildings from the square towards the station.","从广场往车站方向走，看沿街的老建筑。"]},
     {"name":["Minzu North Street","民族北街"],"wgs84":[123.393,41.794]},
     {"name":["Nanjing North Street","南京北街"],"wgs84":[123.4,41.799]},
     {"name":["Zhongxing Street","中兴街"],"wgs84":[123.399,41.786]}
@@ -357,8 +365,8 @@
   ],
   "yinchuan": [
     {"name":["Beijing Middle Road","北京中路"],"wgs84":[106.231,38.487]},
-    {"name":["Yuehai waterfront","阅海水岸"],"wgs84":[106.214,38.51]},
-    {"name":["Yinchuan theatre square","银川剧院广场"],"wgs84":[106.271,38.465]},
+    {"name":["Yuehai waterfront","阅海水岸"],"wgs84":[106.214,38.51],"idea":["Walk to the water’s edge and look back at the towers along the shore.","走到水边，回望沿岸的高楼。"]},
+    {"name":["Yinchuan theatre square","银川剧院广场"],"wgs84":[106.271,38.465],"idea":["Step across the square to take in the theatre’s full façade.","走到广场对面看剧院立面全景。"]},
     {"name":["Phoenix North Street","凤凰北街"],"wgs84":[106.255,38.473]},
     {"name":["Jinfeng pedestrian street","金凤万达步行街"],"wgs84":[106.231,38.49]},
     {"name":["Wanshou Road","万寿路"],"wgs84":[106.221,38.488]}

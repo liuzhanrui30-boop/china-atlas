@@ -60,16 +60,20 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
     });
     lines.push(...line(z?'游览顺序':'Walking order',walk.join('\n')));
   }else{
-    const note=p?.id==='west-street'?label(['Walk to the river end first, then explore the side lanes.','先走到江边，再拐进小巷逛逛。']):
+    const note=stop.id==='gy-jiaxiu'&&stop.night?stop.night:p?.id==='west-street'?label(['Walk to the river end first, then explore the side lanes.','先走到江边，再拐进小巷逛逛。']):
       p?.id==='jinli'?label(['Try a snack on the main street, then explore the side streets.','在主街尝样小吃，再走进旁边的小巷。']):stop.note;
     const tip=tr(p?.insiderTip);
-    lines.push(...line(z?'看点':'Visit',note),...line(z?'路线':'Route',tip===stop.note?undefined:tip));
+    lines.push(...line(z?'看点':'Visit',note),...line(z?'路线':'Route',tip===stop.note||tip===note?undefined:tip));
   }
   const rule=p?.reservation??p?.bookingTip;
   // Keep common entry requirements as short facts. Venue-specific
   // exceptions and instructions remain in the catalog's own translation.
   const facts:Record<string,Pair>={
+    'Reserve a free or timed slot on the museum’s official channel. Bring your passport.':
+      ['Official museum booking · free or timed slot · bring passport','博物馆官方渠道预约 · 免费或分时段名额 · 携带护照'],
     'No ticket needed for the public route.':['Public walk · no ticket','公共路线免票'],
+    'Walk in. Book a performance only if you want seats.':['Walk-in · reserve seats for a performance','自由进入 · 看演出可订座'],
+    'Walk in. Check menus and confirm fish prices by weight before ordering.':['Walk-in · confirm the price by weight before ordering fish','自由进入 · 点鱼前确认计价单位和单价'],
     'Walk in. No ticket is needed.':['Walk-in · no ticket','直接进入 · 免票'],
     'Usually sold at the entrance. Bring your passport.':['Usually at the entrance · bring passport','通常入口购票 · 携带护照'],
     'Book with your passport on the official channel or Trip.com, and bring the original.':
@@ -95,7 +99,7 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
     ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][p.closure]));
   if(g?.passport!==undefined)lines.push(...line(z?'护照':'Passport',g.passport?(z?'带护照原件':'Bring the original'):(z?'公共步行路线无需出示':'Not needed for the public walk')));
   if(g)lines.push(...line(z?'拍照位置':'Photo spot',label(g.photo)),...line(z?'容易出错的地方':'Common mistake',label(g.avoid)));
-  return lines.concat(line(z?'核对入口':'Match your ticket',gateOptions(stop.id,z)),line(z?'地址':'Address',p?.address??stop.pin));
+  return lines.concat(line(z?'核对入口':'Match your ticket',gateOptions(stop.id,z)),line(z?'地址':'Address',p?.id==='yulong-river'?stop.pin:p?.address??stop.pin));
 }
 
 export function shortRideNote(reason:'mobility'|'toddler'|undefined,z:boolean){

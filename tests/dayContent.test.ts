@@ -8,7 +8,9 @@ import {dishKinds} from '../src/dayMeals';
 import {dayTimeline} from '../src/dayTimeline';
 import {distance,points,ride,taxiCost,terminal} from '../src/dayTravel';
 import {loadSightGuides,type Point} from '../src/sightGuides';
-import {buildTrip,defaultPreferences,openOn,paces,templatePreferences,templates,type Preferences} from '../src/planner';
+import {hotelFor,hotelStays,stayKey} from '../src/overnights';
+import {isNightSight,rank,signatures} from '../src/signatures';
+import {availableStopsForDay,buildTrip,defaultPreferences,openOn,paces,templatePreferences,templates,type Preferences} from '../src/planner';
 import {totals} from '../src/dayPrint';
 import {money} from '../src/regionBudget';
 import {isTrip} from '../src/tripsStore';
@@ -25,6 +27,135 @@ for(const [i,c] of cityIds.filter(c=>!cases.some(([ids])=>ids.includes(c))).entr
 }
 const build=([ids,days,options]:typeof cases[number])=>buildTrip({...defaultPreferences(days,ids),start,pace:'Balanced',...options});
 const guides=async()=>Object.assign({},...await Promise.all((['beijing','xian','shanghai'] as const).map(loadSightGuides)));
+
+test('first visits cover the ranked catalogue at the suggested stay length',async()=>{
+  const records=await guides();
+  assert.deepEqual(new Set(Object.keys(signatures)),new Set(cityIds));
+  const absent:string[]=[];
+  for(const city of cityIds){
+    const ids=signatures[city];
+    assert.ok(ids.length>=3&&ids.length===new Set(ids).size,city);
+    for(const id of ids)assert.equal(places.find(p=>p.id===id)?.city,city,id);
+    const days=Number(cities[city].stay.match(/\d+/g)!.at(-1));
+    const trip=build([[city],days]);
+    const views=trip.days.map((_,i)=>dayTimeline({trip,catalog:places},i,'en',records));
+    assert.deepEqual(views.flatMap(v=>v.conflicts),[],city);
+    for(const view of views.filter(v=>v.day.kind==='full')){
+      assert.ok(view.visited.length>=2||view.visited[0]!.minutes>=330,city+' needs a second visit');
+    }
+    for(const id of ids)if(!views.some(v=>v.visited.some(s=>s.id===id)))absent.push(id);
+  }
+  // April is outside the ice season. A three-day Datong stay has just
+  // one full excursion day. A second one makes room for the Hanging Temple.
+  assert.deepEqual(absent,['ice-snow-world','dt-hanging']);
+  assert.ok(build([['datong'],4]).days.some(d=>d.stops.includes('dt-hanging')));
+  assert.ok(buildTrip({...defaultPreferences(4,['harbin']),start:'2027-01-15'}).days.some(d=>d.stops.includes('ice-snow-world')));
+});
+
+test('61 itineraries protect first choices, evening slots and short transfers',async()=>{
+  const trips=[...templates.map(t=>buildTrip({...templatePreferences(t),start:'2030-05-05'})),...cases.map(build)];
+  assert.equal(trips.length,61);
+  const records=await guides(),seenNight=new Set<string>();
+  let changes=0,longDrives=0;
+  const driving=(items:ReturnType<typeof dayTimeline>['items'])=>items.reduce((m,r)=>m+(r.mode==='taxi'?r.end-r.start:0),0);
+  for(const trip of trips){
+    const views=trip.days.map((_,i)=>dayTimeline({trip,catalog:places},i,'en',records));
+    const ids=new Set(views.flatMap(v=>v.visited.map(s=>s.id)));
+    const stays=hotelStays(trip);
+    assert.equal(stays.reduce((n,b)=>n+b.nights,0),trip.days.length-1);
+    for(const [i,d] of trip.days.entries()){
+      const {day,visited,items,summary}=views[i]!,city=d.city,ctx=city+' '+d.date;
+      const base=stays.find(b=>b.first<=i&&b.last>=i)!;
+      assert.equal(day.area,hotelFor(trip,base).area,ctx);
+      assert.ok(points[city].hotels[day.area],ctx);
+      const changed=i>0&&trip.days[i-1]!.city===city&&views[i-1]!.day.area!==day.area;
+      assert.equal(!!day.change,changed,ctx);
+      if(changed){
+        changes++;
+        const flow=items.filter(r=>['pack','bags','checkin'].includes(r.id));
+        assert.deepEqual(flow.map(r=>r.id),['pack','bags','checkin'],ctx);
+        assert.equal(flow[0]!.context,views[i-1]!.day.area,ctx);
+        assert.equal(flow[2]!.context,day.area,ctx);
+        assert.ok(flow[1]!.details.some(l=>l.label==='Bags for the next hotel'));
+      }
+      if(driving(items)>120){
+        longDrives++;
+        // Compare the same route from every other listed base. A switch
+        // on departure morning cannot change where the party slept.
+        for(const area of new Set(cities[city].hotels.map(h=>h.area))){
+          if(area===day.area)continue;
+          const key=stayKey(trip.days,i);
+          const alternative={...trip,stays:{[key]:area}};
+          const from=day.departure?base.first:i;
+          const choices=trip.days.slice(from,i+1).map((_,j)=>dayTimeline({trip:alternative,catalog:places},j+from,'en',records));
+          assert.ok(choices.some(v=>driving(v.items)>120),ctx+' avoidable drive from '+area);
+        }
+      }
+      const streets=visited.filter(s=>s.suggested&&(!s.place||/\b(streets?|road|alleys?|hutongs?|lanes?)\b/i.test(s.en)));
+      assert.ok(streets.length<=1,ctx);
+      for(const street of streets){
+        assert.ok(street.note&&street.note.length>15,ctx);
+        if(!street.place)assert.ok(!summary.includes(street.name),ctx);
+      }
+      assert.equal(summary,day.leg?day.leg.from+' → '+day.leg.to:[day.base,...visited.filter(s=>s.place).map(s=>s.name)].join(' · '));
+      for(const r of items){
+        if(r.stop&&isNightSight(r.stop.id)){
+          assert.equal(r.kind,'evening',ctx);
+          assert.ok(r.start>=19*60,ctx);
+          seenNight.add(r.stop.id);
+        }
+        if(r.kind==='evening'&&r.to){
+          assert.ok(!day.walks?.find(s=>s.id===r.to)?.indoor,ctx);
+          assert.doesNotMatch(r.title,/mall|shopping cent|Taikoo Li|Yitian West Street/i);
+        }
+      }
+      // Try the missing signature both in free space and in place of any
+      // lower-ranked appointment. Daylight, closure and transfer limits apply.
+      for(const id of signatures[city].filter(id=>!ids.has(id))){
+        if(city==='guilin'&&day.area==='Yangshuo'&&id==='elephant-hill'){
+          assert.ok(ride({name:day.area,point:day.point},{name:id,point:points.guilin.sights[id]},day).minutes>90);
+          continue;
+        }
+        for(const remove of [undefined,...d.stops.filter(s=>rank(city,s)>rank(city,id))]){
+          const candidate={...trip,days:trip.days.map((a,j)=>j===i?{...d,stops:d.stops.filter(s=>s!==remove)}:a)};
+          const choice=availableStopsForDay(candidate,i).find(s=>s.id===id);
+          assert.ok(!choice?.fits||choice.closed,ctx+' missed '+id+' before '+remove);
+        }
+      }
+    }
+  }
+  for(const id of ['hongyadong','tang-city','bund','victoria-harbour','fuzimiao'])assert.ok(seenNight.has(id),id);
+  assert.ok(changes>=3);
+  console.log('61 trips, '+changes+' same-city hotel changes, '+longDrives+' days with over two hours in taxis.');
+});
+
+test('Guilin sails to the new base, keeps explicit hotels and leaves legacy bookings alone',async()=>{
+  const trip=build(cases[5]!);
+  const views=trip.days.map((_,i)=>dayTimeline({trip,catalog:places},i));
+  assert.deepEqual(hotelStays(trip).map(s=>[s.area,s.nights]),[['Guilin centre',1],['Yangshuo',2]]);
+  assert.deepEqual(trip.days.slice(0,3).map(d=>d.stops[0]),['elephant-hill','li-river','yulong-river']);
+  const cruise=views[1]!.items;
+  assert.ok(cruise.findIndex(r=>r.id==='bags')<cruise.findIndex(r=>r.id==='visit:li-river'));
+  assert.ok(cruise.findIndex(r=>r.id==='visit:li-river')<cruise.findIndex(r=>r.id==='checkin'));
+  assert.ok(cruise.some(r=>r.id==='hotel'&&r.mode==='check'&&!r.cost));
+  assert.equal(views[2]!.items.find(r=>r.id==='lunch')!.start,views[2]!.items.find(r=>r.id==='visit:yulong-river')!.end);
+  for(const hotel of cities.guilin.hotels){
+    const fixed={...trip,stays:{guilin:hotel.example}};
+    assert.ok(isTrip(fixed));
+    assert.equal(hotelStays(fixed).length,1);
+    for(const i of fixed.days.keys()){
+      const {day}=dayTimeline({trip:fixed,catalog:places},i);
+      assert.equal(day.area,hotel.area);
+      assert.equal(day.hotel,hotel.example);
+      assert.equal(day.change,undefined);
+    }
+  }
+  const saved={...trip,firstVisit:undefined};
+  const before=JSON.stringify(saved);
+  assert.equal(hotelStays(saved).length,1);
+  assert.equal(dayTimeline({trip:saved,catalog:places},2).day.change,undefined);
+  assert.equal(JSON.stringify(saved),before);
+});
 
 test('every city, hotel area, dining point and sight has a plausible WGS84 point',async()=>{
   const guide=await guides();
@@ -92,6 +223,11 @@ test('taxi allowances follow road distance, public alternatives lead and unknown
 
 test('short walks stay on foot with a five-year-old and a short taxi explains its purpose',()=>{
   const src={trip:build(cases[5]!),catalog:places};
+  // Isolate the same short walk from a fixed Yangshuo hotel. In a new
+  // itinerary the second day now starts in Guilin and follows the river.
+  src.trip.stays={guilin:'Yangshuo'};
+  src.trip.days[1]!.stops=['west-street'];
+  src.trip.days[1]!.editedStops=true;
   const run=()=>dayTimeline(src,1).items.find(row=>row.id==='move:west-street')!;
   const walk=run();
   assert.equal(walk.mode,'walk');assert.ok(walk.km!*1.35<=1.2);
@@ -214,7 +350,7 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
             // After an onward stop, travel to the evening, home or bags can
             // change. Every other appointment, including dinner, stays put.
             const stable=(m:typeof r)=>!m.fixed&&!(r.onward&&m.start>=r.end&&
-              ['night','evening','return','after-night','bags-return'].includes(m.id));
+              ['night','evening','return','after-night','bags-return','move:'+day.nightSight?.id,'visit:'+day.nightSight?.id].includes(m.id));
             assert.deepEqual(revised.items.filter(stable).map(m=>[m.id,m.start,m.end]),
               items.filter(stable).map(m=>[m.id,m.start,m.end]),ctx);
             assert.deepEqual(revised.conflicts,[],ctx);
@@ -223,10 +359,18 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
               assert.ok(!revised.items.some(m=>m.id==='resume-route:'+o.stop.id));
               const meal=revised.items.slice(n+1).find(m=>m.kind==='dinner'||m.kind==='lunch');
               assert.equal(meal?.context,o.stop.area,ctx);
+              if(day.nightSight){
+                const id=day.nightSight.id;
+                const leg=revised.items.find(m=>m.id==='move:'+id)!;
+                const visit=revised.items.find(m=>m.id==='visit:'+id)!;
+                assert.equal(leg.end-leg.start,ride(o.stop,day.nightSight,day,day.nightSight.mode).minutes);
+                assert.equal(visit.start,Math.max(19*60,leg.end),ctx);
+                assert.equal(visit.end-visit.start,items.find(m=>m.id===visit.id)!.visitMinutes);
+              }
             }else assert.equal(revised.items[n+1]?.id,'resume-route:'+o.stop.id);
           }
         }
-        if(r.kind==='visit'){
+        if(r.kind==='visit'||r.kind==='evening'&&r.stop){
           const stop=r.stop!;
           assert.ok(!stop.closed&&r.start>=(stop.open??0)&&r.end<=(stop.close??1440),ctx+' '+r.title);
           assert.ok(r.context.endsWith(min(r.end-r.start,false)),ctx+' '+r.title);
@@ -265,7 +409,7 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
             assert.ok(!items.some(m=>m.continuation&&m.stop?.id===stop.id));
           }
         }
-        if(r.kind==='evening'){
+        if(r.kind==='evening'&&!r.stop){
           if(!r.to){
             assert.equal(r.title,'Rest at the hotel');
             if(day.pace!=='Relaxed'&&items.some(m=>m.kind==='free'&&m.end-m.start>=90)){
@@ -273,15 +417,25 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
               const dinner=items.findIndex(m=>m.kind==='dinner');
               const prior=items.slice(0,dinner).reverse().find(m=>m.kind==='visit'||m.kind==='return');
               const origin=prior?.stop??hotel;
-              const options=day.walks!.filter(s=>s.night&&!s.show&&!visited.has(s.id)&&s.id!==rainStop.id);
+              const options=day.walks!.filter(s=>s.night&&!s.indoor&&!s.show&&!visited.has(s.id)&&s.id!==rainStop.id);
               for(const s of options){
                 const out=ride(origin,s,day).minutes,back=ride(s,hotel,day).minutes;
-                assert.ok(out>45||back>45||items[dinner]!.end+out+back+r.end-r.start>=1350,ctx+' missed '+s.en);
+                const drive=items.slice(0,dinner).filter(m=>m.mode==='taxi').reduce((n,m)=>n+m.end-m.start,0);
+                const driving=(ride(origin,s,day).mode==='taxi'?out:0)+(ride(s,hotel,day).mode==='taxi'?back:0);
+                const direct=ride(origin,hotel,day);
+                const detour=drive+driving>120&&driving>(direct.mode==='taxi'?direct.minutes:0);
+                assert.ok(detour||out>45||back>45||items[dinner]!.end+out+back+r.end-r.start>=1350,ctx+' missed '+s.en);
               }
             }
           }
           else{
-            assert.ok(nightGuide[d.city].some(n=>n.name[0]===r.title));
+            if(r.to.startsWith('dusk:')){
+              const sight=r.to.slice(5);
+              assert.ok(['gy-xijiang','tp-jiufen'].includes(sight)&&visited.has(sight),ctx);
+              assert.equal(items[j-1]!.kind,'dinner',ctx);
+              assert.equal(items[j+1]!.kind,'return',ctx);
+              assert.ok(r.start>=1080&&r.details.some(l=>l.value.includes('last')),ctx);
+            }else assert.ok(nightGuide[d.city].some(n=>n.name[0]===r.title));
             assert.ok(!visited.has(r.to));visited.add(r.to);
           }
         }

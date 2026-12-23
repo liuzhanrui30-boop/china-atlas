@@ -42,7 +42,7 @@ function verify(view:Timeline){
         assert.match(row.context,/Check the route in your map app|请在地图应用中确认路线/);
       }else if(day.costs)assert.ok(row.cost&&row.cost[0]<=row.cost[1],context);
     }
-    if(row.kind==='visit'){
+    if(row.kind==='visit'||row.kind==='evening'&&row.stop){
       const stop=row.stop!;
       if(!row.continuation){
         const before=items.slice(0,i).reverse().find(r=>r.kind==='visit'||r.kind==='move');
@@ -67,7 +67,7 @@ function verify(view:Timeline){
   if(day.kind==='full'){
     assert.ok(items.length>=10,context);
     for(const expected of ['breakfast','leave','rest','lunch','dinner','evening','return'] as const)assert.ok(kinds.includes(expected),context+' '+expected);
-    const visits=items.filter(r=>r.kind==='visit'&&!r.continuation);
+    const visits=items.filter(r=>(r.kind==='visit'||r.kind==='evening'&&r.stop)&&!r.continuation);
     assert.ok(visits.length>=2||visits.length===1&&visits[0]!.stop!.minutes>=330,context+' missing second visit');
   }
   if(day.leg){
