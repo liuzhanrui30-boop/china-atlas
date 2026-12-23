@@ -20,6 +20,9 @@ export async function measureLayout() {
     return ids;
   };
   if (document.documentElement.scrollWidth > innerWidth + 1) issues.push('Horizontal overflow');
+  const tabHeading = root.querySelector('[data-tab-heading]'), pageBar = document.querySelector('[data-pagebar]');
+  const tabGap = tabHeading && pageBar && shown(tabHeading)
+    ? tabHeading.getBoundingClientRect().top - pageBar.getBoundingClientRect().bottom : undefined;
   let height = root.clientHeight;
   const surfaces = [root];
   if (root.hasAttribute('data-page')) {
@@ -86,7 +89,7 @@ export async function measureLayout() {
       }
     }
   }
-  return {width: innerWidth, height, issues, frames, bars, fragments, controls};
+  return {width: innerWidth, height, issues, frames, bars, fragments, controls, tabGap};
 }
 
 // Propagate the possible translations from the text outwards. Scrolling can
@@ -119,8 +122,9 @@ function clearsBar(bar, row, frames) {
   return scroll.end - (scroll.dy - scroll.y) <= bar.top + 1;
 }
 
-export function auditLayout({width, height, issues, frames, bars, fragments, controls = []}) {
+export function auditLayout({width, height, issues, frames, bars, fragments, controls = [], tabGap}) {
   const findings = new Set(issues);
+  if (tabGap !== undefined && tabGap < 11.5) findings.add('Less than 12px above the tab title');
   for (const [index, r] of fragments.entries()) {
     const fits = reachable(r, frames, true, width);
     if (!fits && (r.left < -2 || r.right > width + 2)) findings.add('Outside screen · ' + r.name);

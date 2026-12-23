@@ -5,7 +5,7 @@ import {useLanguage,useTranslate} from './language';
 import {images} from './regionMedia';
 import {regionalDays} from './regionPlan';
 import {hubTitle,type HubTrip} from './tripHub';
-import {Button,common,Icon,palette,Panel,radius,Sheet,T} from './ui';
+import {Button,common,Icon,palette,Panel,radius,Sheet,T,TabHeading} from './ui';
 
 function art(row:HubTrip){
   if(row.kind==='region')return images[row.item.plan.id+row.item.plan.order[0]]!.source;
@@ -54,10 +54,9 @@ export function TripsHome({items, onSelect, onNew, onRoutes, drafts}: TripListPr
 }) {
   const zh = useLanguage() === 'zh';
   return <View style={{gap: 16}}>
-    <View style={[common.wrap, {justifyContent: 'space-between'}]}>
-      <T kind="title">Trips</T>
+    <TabHeading title="Trips">
       {(items.length > 0 || !!drafts) && <Button icon="plus" onPress={onNew}>New trip</Button>}
-    </View>
+    </TabHeading>
     {!items.length && !drafts ? <View style={{gap: 16, alignItems: 'center'}}>
       <Image accessible={false} source={cityPhotos.guilin} style={{width: '100%', height: 248, borderRadius: radius.card}}/>
       <T raw style={{textAlign: 'center'}}>{zh ? '选好城市和日期，就能安排每天的行程。' : 'Choose cities and dates to plan each day.'}</T>

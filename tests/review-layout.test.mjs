@@ -6,6 +6,12 @@ const frame = {left: 16, right: 304, top: 10, bottom: 60, clipX: true, clipY: tr
 const chip = {el: 1, name: 'One', ids: [0], left: 285, right: 360, top: 24, bottom: 42};
 const audit = (frames, fragments, bars = []) => auditLayout({width: 320, height: 844, issues: [], frames, fragments, bars}).issues;
 
+test('compact tab titles leave a 12px gap under the fixed bar', () => {
+  const page = {width: 390, height: 844, issues: [], frames: [], fragments: [], bars: []};
+  assert.deepEqual(auditLayout({...page, tabGap: 0}).issues, ['Less than 12px above the tab title']);
+  assert.deepEqual(auditLayout({...page, tabGap: 12}).issues, []);
+});
+
 test('a sideways rail must have enough travel to show the whole chip at either end', () => {
   assert.deepEqual(audit([frame], [chip]), []);
   assert.deepEqual(audit([{...frame, x: 450}], [{...chip, left: -165, right: -90}]), []);

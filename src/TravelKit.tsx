@@ -12,7 +12,7 @@ import { sightCredits } from './sightPhotos';
 import { depth, GroupedList, ListRow, radius, SegmentedControl } from './ui';
 import { phrases } from './phrases';
 import type { SurvivalTool } from './SurvivalTools';
-import { Button, common, Icon, palette, Sheet, T } from './ui';
+import { Button, common, Icon, palette, Sheet, T, TabHeading } from './ui';
 
 import {mark} from './motion';
 import {stageTools, toolGroups, tools, type ToolId} from './toolDirectory';
@@ -79,10 +79,7 @@ export function TravelKit({ onSearch,onShow,live,directory,onDirectory,onBack,in
       <Button mode="plain" icon="privacy" onPress={onAbout}>Privacy and credits</Button>
     </View>
     </> : <>
-    <View style={[common.wrap,{justifyContent:'space-between'}]}>
-      <T kind="title">Toolkit</T>
-      <ChinaTime/>
-    </View>
+    <TabHeading title="Toolkit"><ChinaTime/></TabHeading>
     <Pressable accessibilityRole="button" accessibilityLabel={zh?'搜索地点和工具':'Search places and tools'} onPress={onSearch}
       style={({pressed})=>[common.row,{minHeight:48,gap:8,paddingHorizontal:16,borderRadius:radius.round,backgroundColor:palette.track},pressed&&{opacity:.7}]}>
       <Icon name="search" size={18} color={palette.muted}/><T raw style={{color:palette.soft}}>{zh?'搜索地点和工具':'Search places and tools'}</T>

@@ -255,6 +255,16 @@ export function PhotoShade({id, strong = false}: {id: string; strong?: boolean})
 
 /** How far a page photograph reaches past the padding of the page. */
 export const Bleed = createContext({ x: 0, top: 0 });
+
+/** Compact tabs start directly under the fixed bar. Wide pages already have a top gutter. */
+export function TabHeading({title,children}: {title:string; children:ReactNode}) {
+  const compact=useContext(Bleed).x>0;
+  return <View {...mark('tab-heading')} style={[common.wrap,{justifyContent:'space-between'},compact && {marginTop:spacing.sm}]}>
+    <T kind="title">{title}</T>
+    {children}
+  </View>;
+}
+
 export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, imageLabel, onBack, actions, artwork }: {
   artwork?: ReactNode;
   title: string; eyebrow?: string; subtitle?: string; rawSubtitle?: boolean; image?: ImageSourcePropType; imageLabel?: string; onBack: () => void; actions?: ReactNode;
