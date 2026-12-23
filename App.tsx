@@ -9,7 +9,7 @@ import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
 import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
 import {AppFrame} from './src/AppFrame';
-import {handleBack} from './src/backOrder';
+import {activityBack} from './src/backOrder';
 import {openLink} from './src/externalLink';
 import { infoLink, supportURL } from './src/endpoints';
 import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
@@ -353,8 +353,7 @@ function Atlas() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      return handleBack({sheet:opened?close:undefined, planner:plannerNav.current?.back,
-        page:screen.depth || page!=='discover' ? back : undefined});
+      return activityBack(screen,{sheet:opened?close:undefined, planner:plannerNav.current?.back, page:back});
     });
     return () => subscription.remove();
   });

@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {compileFunction} from 'node:vm';
+import React from 'react';
+import ts from 'typescript';
+import {places} from '../src/catalog.ts';
+import {buildTrip,defaultPreferences} from '../src/planner.ts';
+import {activityBack} from '../src/backOrder.ts';
+
+// Run the screen functions and their event closures without loading a native
+// binary. Substitute only the host, unloaded media and unrelated child pages.
+function load(file,bindings){
+  const url=new URL('../src/'+file,import.meta.url), local=createRequire(url);
+  const {outputText}=ts.transpileModule(readFileSync(url,'utf8'),{fileName:file,compilerOptions:{
+    target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,
+  }});
+  const result={};
+  compileFunction(outputText,['exports','require','fetch'],{filename:file})(result,
+    id=>Object.hasOwn(bindings,id)?bindings[id]:local(id),()=>assert.fail('Unexpected network access'));
+  return result;
+}
+
+// Keep hook slots per mounted function. Every event below comes from the
+// returned React element, including the Edit form and Modal.onRequestClose.
+function host(){
+  let slots,cursor;
+  const hooks={
+    ...React,
+    useState(initial){
+      const values=slots,i=cursor++;
+      if(!(i in values))values[i]=typeof initial==='function'?initial():initial;
+      return [values[i],value=>{values[i]=typeof value==='function'?value(values[i]):value}];
+    },
+    useRef(value){return hooks.useState(()=>({current:value}))[0]},
+    useMemo:compute=>compute(),useContext:()=>'',
+    useEffect(effect){if(!slots[cursor++]){slots[cursor-1]=true;effect()}},
+    useLayoutEffect:effect=>effect(),
+  };
+  const mount=component=>{
+    const state=[];
+    return props=>{slots=state;cursor=0;return component(props)};
+  };
+  const native={Platform:{OS:'android'},Keyboard:{dismiss(){}},StyleSheet:{create:s=>s},
+    useWindowDimensions:()=>({width:360,height:800,fontScale:1}),PanResponder:{create:panHandlers=>({panHandlers})},
+    Animated:{Value:class{interpolate(){return 1}setValue(){}},View:'AnimatedView'},
+    ...Object.fromEntries(['Modal','Pressable','View','Image','Text','TextInput','KeyboardAvoidingView','ScrollView'].map(s=>[s,s]))};
+  const deps={react:hooks,'react-native':native,'./language':{useLanguage:()=>'en',useTranslate:()=>s=>s}};
+  const ui=load('ui.tsx',{...deps,'./icons':{},'react-native-svg':{},'./motion':{mark:()=>({})},
+    './theme':{palette:{},size:{},spacing:{},radius:{}},'./useSheetFocus':{useSheetFocus:()=>null},
+    './useReducedMotion':{useReducedMotion:()=>true},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,bottom:0})}});
+  return {mount,ui,bindings:{...deps,'./ui':ui}};
+}
+function all(element){
+  if(Array.isArray(element))return element.flatMap(all);
+  return React.isValidElement(element)?[element,...all(element.props.children)]:[];
+}
+function press(root,caption){
+  const el=all(root).find(e=>e.props.children===caption&&e.props.onPress);
+  assert.ok(el&&!el.props.disabled,caption);
+  el.props.onPress();
+}
+
+test('Android Modal and Activity Back use the actual day, edit stack, planner navigation and root state',async()=>{
+  assert.equal(JSON.parse(readFileSync('app.json','utf8')).expo.android.predictiveBackGestureEnabled,true);
+  const {mount,ui,bindings}=host();
+  const {useDayPage}=load('useDayPage.ts',bindings);
+  const {DayPage}=load('DayPage.tsx',{...bindings,'./BookingWallet':{},'./Navigate':{},'./RegionalOutlook':{},
+    './regionMedia':{images:{}},'./sendFile':{},'./sightGuides':{loadSightGuides:async()=>({})},'./sightPhotos':{sightPhoto:()=>null}});
+  const {Planner}=load('TripPlanner.tsx',{...bindings,'./cityPhotos':{},'./PlanCities':{},'./PlanDates':{},
+    './PlanOptions':{},'./PlanReview':{}});
+  const stack=[{route:{name:'discover'},depth:0},{route:{name:'trips'},depth:1}];
+  let screen={route:{name:'trips'},depth:2,tripView:'itinerary',tripId:'local'};
+  const pop=()=>{screen=stack.pop();assert.ok(screen)};
+  const navigation={current:undefined};
+  const activity=()=>activityBack(screen,{planner:navigation.current?.back,page:pop});
+  const source={trip:buildTrip({...defaultPreferences(),start:'2030-05-20'}),catalog:places};
+  const selection=mount(()=>useDayPage('city/local',source.trip.days.length));
+  const page=mount(DayPage);
+  selection()[1](1);
+  const props=()=>({source,index:selection()[0],onClose:()=>selection()[1](),onSelect:selection()[1]});
+  page(props());
+  await Promise.resolve();
+  const timeline=mount(page(props()).type);
+  const render=()=>timeline(page(props()).props);
+  const row=()=>all(render()).find(e=>e.props.testID?.startsWith('day-item-visit:'));
+  const edit=()=>all(render()).find(e=>e.type.name==='EditItem');
+  const close=sheet=>{
+    assert.equal(sheet.type,ui.Sheet);
+    const modal=mount(ui.Sheet)(sheet.props);
+    assert.equal(modal.type,'Modal');
+    modal.props.onRequestClose();
+  };
+  row().props.onPress();
+  assert.equal(row().props['aria-expanded'],true);
+  press(render(),'Edit item');
+  const editor=mount(edit().type);
+  const form=()=>editor(edit().props);
+  const field=()=>all(form()).find(e=>e.props.accessibilityLabel==='Start time');
+  field().props.onChangeText('10:15');
+  press(form(),'Replace visit');
+  const picker=()=>all(form()).find(e=>e.type===ui.Sheet&&e.props.title==='Replace visit');
+  assert.ok(picker());
+  close(picker());
+  assert.equal(picker(),undefined);
+  assert.equal(field().props.value,'10:15');
+  close(form());
+  assert.equal(edit(),undefined);
+  assert.equal(row().props['aria-expanded'],true);
+
+  // A cancelled edge swipe terminates the day pan. RN does not issue a
+  // committed Back on cancellation. Even a late touch release must do nothing.
+  const pan=all(render()).find(e=>e.props.testID==='day-page-1').props;
+  pan.onStartShouldSetPanResponderCapture({nativeEvent:{touches:[{pageX:1,pageY:140}]}});
+  assert.equal(pan.onMoveShouldSetPanResponderCapture(null,{dx:95,dy:1,numberActiveTouches:1}),true);
+  pan.onPanResponderTerminate();
+  pan.onPanResponderRelease({nativeEvent:{pageX:96,pageY:141}});
+  assert.equal(selection()[0],1);
+  assert.equal(row().props['aria-expanded'],true);
+  assert.equal(screen.depth,2);
+  close(render());
+  assert.equal(row().props['aria-expanded'],false);
+  assert.equal(selection()[0],1);
+  close(render());
+  assert.equal(selection()[0],undefined);
+  assert.equal(screen.depth,2);
+
+  // Start the real planner from the itinerary, then use its published back
+  // callback. The final planner step must pop exactly one screen.
+  stack.push(screen);screen={route:{name:'plan'},depth:3};
+  const planner=mount(Planner);
+  const plan=()=>planner({entry:{city:'beijing'},catalog:places,favorites:[],navigation,onBack:pop,toTop(){}});
+  press(plan(),'Next');
+  assert.equal(plan().props.testID,'plan-step-2');
+  assert.equal(activity(),true);
+  assert.equal(plan().props.testID,'plan-step-1');
+  assert.equal(screen.depth,3);
+  assert.equal(activity(),true);
+  navigation.current=undefined;
+  assert.equal(screen.tripId,'local');
+  assert.equal(activity(),true);
+  assert.equal(screen.depth,1);
+  assert.equal(activity(),true);
+  assert.equal(screen.route.name,'discover');
+  assert.equal(activity(),false);
+  assert.equal(stack.length,0);
+});
+
+test('restoring on a new Android device with empty SecureStore finishes signed out without a request',async()=>{
+  let reads=0;
+  const store=load('keyStore.native.ts',{'expo-secure-store':{getItemAsync:async()=>{reads++;return null}}});
+  const account=load('account.ts',{'./keyStore':store,'./endpoints':{syncURL:'/api/sync'},
+    react:{useSyncExternalStore:(_,get)=>get()}});
+  assert.equal(account.useAccount().restoring,true);
+  await account.restoreAccount();
+  assert.equal(reads,1);
+  assert.deepEqual(account.useAccount(),{restoring:false,remembered:false,offline:false,epoch:0});
+  assert.equal(account.myKey(),'');
+  assert.equal(account.plannerAccess('/api/plan'),'');
+});
