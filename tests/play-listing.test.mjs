@@ -15,5 +15,7 @@ test('both listing drafts fit Play limits and cite the same official pages as th
     const full=fields[offset+2];
     for(const link of [entrySources.exemption,entrySources.transit])assert.ok(full.includes(link));
     assert.ok(full.includes(offset?'China Atlas 不是政府应用':'China Atlas is not a government app'));
+    for(const feature of offset?['停留时长','出租车司机','常用语','火车站','过敏原']:['start time','taxi driver','phrases','railway station','allergy'])
+      assert.ok(full.includes(feature),feature);
   }
 });

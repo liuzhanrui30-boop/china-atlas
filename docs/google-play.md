@@ -26,13 +26,26 @@ node node_modules/tsx/dist/cli.mjs --test tests/android-manifest.test.mjs
 npx expo-doctor
 pnpm run check:browser
 pnpm run test:smooth
-node tests/review-shots.mjs --build dist/github-pages --output dist/review/G1 --check
+node tests/review-shots.mjs --build dist/github-pages --output dist/review/G1/second --check
 node tests/play-shots.mjs
 ```
 
-- `check:browser` 包括网页导出及常规套件。另运行平滑度和截图审核，首脚本 gzip 不超过 505000 字节。导出、浏览器、截图和本轮 doctor 结果留待操作员填写。基线导出不是本轮结果。
-- 基线 doctor 为 15/20，四项受缺少 npm 影响。另需负责人批准升级到 `expo@58.1.5`、`expo-sharing@58.0.25`、`expo-sqlite@58.0.20`，再更新锁文件、重新生成并复查。预构建仍提示自动外观缺少 `expo-system-ui@58.0.7`。这是当前 Expo 版本目录给出的补丁版本。若批准，加入该官方模块后重新预构建并验证系统跟随。现有代码可在未安装它时运行。原生应用内选择的外观在下次打开时生效。
+- 操作员在 `661961b`（含 `expo-system-ui@58.0.7`）验证了类型检查、344/344 项单元测试、安卓导出、Pages 导出、预构建及 12 组浏览器测试。以上命令均退出 0。浏览器套件为 `browser`、`plan`、`day`、`team`、`offline`、`conversation`、`visits`、`preview`、`assistant`、`daily`、`reservations`、`regions`。首版商店截图脚本退出 0，14 张已由操作员看过。
+- 同版 `dist/review/G1/after/manifest.json` 记录首脚本 gzip 469620 字节，上限 505000。截图审核退出 1，876 张中只有 320 像素英文的两种外观报错。问题已滚出消息区，文字几何范围与新对话按钮相交。第二轮调整短问题的滚动位置，未放宽审核规则。重跑时确认问题和回答开头可见、两个位置都能正确命中、无障碍树可读。首版数字不能作为修改后的实测值。尚未收到 `test:smooth` 结果。
+- 第二轮已在本机通过离线预构建、类型检查和单元测试。已安装的系统外观模块无需再添加。生成的 `activityBackground` 和 `splashscreen_background` 在日间和夜间都引用主题色 `atlas_canvas`，透明系统栏使用对应的明暗图标。应用内手动选择的外观在重新打开后生效。请在补丁安装及本轮合并后重跑上述验证，重新导出网页后再拍图。
+- 首次 doctor 结果为 15/20。负责人已批准 `expo@58.1.5`、`expo-sharing@58.0.25`、`expo-sqlite@58.0.20`，由操作员等 pnpm 正常等待期结束后单独更新依赖及锁文件。本轮未依赖这些补丁。
 - `eas build --platform android --profile development` 生成配合 Metro 的调试包，不含额外开发客户端。直接安装测试用 `eas build --platform android --profile preview` 生成发行版 APK。生产 AAB 需经 Play 测试轨道安装。
+
+### Expo Doctor 复查
+
+下列四项在这台机器上因缺少 npm 未能运行，由审核人用正式工具复查。这里核对的是检查目标、`package.json`、`pnpm-lock.yaml` 及已安装 Expo 包的依赖声明。此副本没有可运行的 expo-doctor，也没有其完整源码，无法在本机核实对应版本的全部判定条件。不可据此标记为通过。
+
+| 检查原名 | 检查目标及锁文件证据 |
+| --- | --- |
+| Check npm/yarn versions | 检查实际调用的包管理器版本是否受支持。项目声明 `pnpm@11.25.0`，锁文件格式为 9.0，未锁入 npm 或 Yarn。锁文件无法证明审核环境里这些命令可用或版本合适。 |
+| Check that native modules do not use incompatible support packages | 排查原生模块间接拉入不兼容的 Expo 配置、预构建等工具。锁文件中 `@expo/config@58.0.13`、`@expo/config-plugins@58.0.14`、`@expo/prebuild-config@58.0.21`、`@expo/metro-config@58.0.28`、`expo-modules-autolinking@58.1.0` 分别只有一版，符合 `expo@58.1.4`、`@expo/cli@58.1.26` 和预构建包的声明。需关注两条 Metro 依赖链，`@expo/metro@58.1.1` 使用 0.88.2，`@react-native/community-cli-plugin@0.88.2` 使用 0.87.3。共存本身不能证明冲突，复查实际依赖树后再决定是否处理。 |
+| Check for legacy global CLI installed locally | 排查项目内误装的旧全局 CLI。锁文件未见 `expo-cli`、`react-native-cli` 或独立的 `@react-native-community/cli`。存在的是 Expo 自带的 `@expo/cli` 及 RN 配套插件。 |
+| Check that @expo/vector-icons package is not installed together with other potentially conflicting icon packages. | 排查同一项目重复引入图标字体包。锁文件不含 `@expo/vector-icons`、`react-native-vector-icons` 或 `@react-native-vector-icons/*`。应用用 `lucide-react-native@1.89.0` 与 `react-native-svg`，未见这类组合。 |
 
 ### 原生证据和设备验收
 
@@ -40,7 +53,7 @@ node tests/play-shots.mjs
 
 | 核查对象 | 本轮证据 |
 | --- | --- |
-| 权限推算 | `tests/android-manifest.test.mjs` 对生成的主清单及 23 份本地库清单应用移除标记，只剩 `android.permission.INTERNET`。用于在线助手、同步、举报、指南、天气、汇率和媒体。未覆盖 Maven 二进制依赖、构建变体或最终合并。 |
+| 权限推算 | `tests/android-manifest.test.mjs` 对生成的主清单及 24 份本地库清单应用移除标记，只剩 `android.permission.INTERNET`。用于在线助手、同步、举报、指南、天气、汇率和媒体。未覆盖 Maven 二进制依赖、构建变体或最终合并。 |
 | 已移除 | 模板的悬浮窗和振动，文件系统及选图模块的旧外部存储读写，选图模块的相机。另阻止麦克风、全部媒体读取、所有文件管理、前后台定位及广告标识权限。见 `app.json`。 |
 | 照片 | `src/photoPreview.native.ts` 仅调用系统单选，关闭旧式选择、编辑和 EXIF 输出。已安装的 `ImageLibraryContract.kt` 使用 AndroidX PickVisualMedia。无系统照片选择器时需在无 Google 服务设备核对系统文档选择回退。 |
 | 窗口与按键 | `deploy/with-android.cjs`、`src/AppFrame.android.tsx`、`src/ui.tsx`、`src/backOrder.ts`。手机竖屏，最小宽度至少 600 dp 时解除方向限制。验证深浅色启动、状态栏和导航栏，手势和三键导航均要测。 |
@@ -60,6 +73,60 @@ Set-Location ..
 
 本机无设备，未测帧率。对探索页滚动、地图拖动、每日时间线滚动分别先执行 `adb shell dumpsys gfxinfo app.chinaatlas.travel reset`，完成固定操作后执行 `adb shell dumpsys gfxinfo app.chinaatlas.travel framestats`。分别记录机型、系统、刷新率、构建号、帧数、卡顿帧比例及 P95 帧耗时。网页平滑度不能代替安卓测量。
 
+### 照片和文件分享的权限依据
+
+以下行号取自本次实际安装版本。路径从各包根目录算起，Kotlin 文件在该包的 `android/src/main/java/expo/modules/` 下。pnpm 的间接依赖可在对应版本的 `node_modules/.pnpm` 目录中找到。
+
+| 步骤 | 代码证据 |
+| --- | --- |
+| 选择范围 | `src/photoPreview.native.ts:6–14` 调用图片单选，关闭旧式界面、裁剪和 EXIF 返回。没有调用相机或相册权限申请。仅接受选中后返回的本地文件。 |
+| 打开系统选择器 | `expo-image-picker@58.0.10` 的 `imagepicker/ImagePickerModule.kt:85–88` 启动图库合约。相机权限检查在第 71 行的另一条路径。`imagepicker/contracts/ImageLibraryContract.kt:35–59,79–80` 选择 `ImageOnly`，经 AndroidX `PickVisualMedia().createIntent`。第 115 行的旧式 `ACTION_GET_CONTENT` 不会被本配置选中。`android/build.gradle:22` 声明 `androidx.activity:activity-ktx:1.11.0`。 |
+| 读取单张图片 | `ImageLibraryContract.kt:82–112` 接收用户选定的 URI。`imagepicker/MediaHandler.kt:43–44,50–69` 在本应用缓存中建文件。质量 1 走 `exporters/RawImageExporter.kt:9–15`，经 `ImagePickerUtils.kt:178–199` 用 ContentResolver 打开选中项的流并复制。访问依据是所选 URI 的授权，无需遍历图库或申请外部存储权限。 |
+| 生成文件 | `src/sendFile.native.ts:5–16` 把日历写入 `Paths.cache`，PDF 使用 `printToFileAsync` 返回的文件。分享完成或失败后在 finally 清理。`expo-file-system/src/Paths.ts:10–11`、`filesystem/FileSystemModule.kt:32–33,89–90` 指向应用缓存。`expo-print` 的 `print/PrintModule.kt:79–93,115` 与 `print/FileUtils.kt:56–57` 将 PDF 写到 `context.cacheDir/Print/`。未写公共下载目录，也未读写系统日历数据库。 |
+| 缓存访问 | `expo-modules-core` 的 `kotlin/AppContext.kt:211–212`、`kotlin/services/AppDirectoriesService.kt:16–17` 确认缓存为应用内部的 `context.cacheDir`。`kotlin/services/FilePermissionService.kt:15–24,42–46` 允许应用读写自己的文件和缓存目录。 |
+| 交给其他应用 | `expo-sharing@58.0.24` 的 `sharing/SharingModule.kt:29–52,106–122` 经 FileProvider 生成 content URI，以 `ACTION_SEND`、`EXTRA_STREAM`、`FLAG_GRANT_READ_URI_PERMISSION` 授权读取该文件。`android/src/main/AndroidManifest.xml:3–11,14–20` 声明不导出的 `app.chinaatlas.travel.SharingFileProvider` 和发送查询。其 `res/xml/sharing_provider_paths.xml:3–5` 包含缓存路径。提供者还声明了其他目录，应用的这两种导出只用内部缓存。 |
+
+从 API 24 到 36 的选图入口相同。按 AndroidX 单选合约，API 33–36 首选系统照片选择器。API 30–32（安卓 11 至 12L）如具备相应的系统扩展，也可使用系统选择器。API 24–29（安卓 7 至 10）以及没有该扩展的 30–32 可使用可用的系统回退选择器，否则走 `ACTION_OPEN_DOCUMENT` 的系统文件界面。无 Google Play 服务时不能假设有回移植模块，系统或厂商选择器及文档界面仍可独立工作。若定制系统连文档处理器也没有，应确认应用显示失败，不索取全库权限。
+
+证据边界在 Expo 调用 AndroidX 的位置。此副本没有 Gradle 下载的 AndroidX 源码或 AAR，上述分支按合约说明，尚无本机逐行证据或实机结果。审核人可运行 `gradlew.bat :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.activity:activity` 核对实际解析版本，查看对应 `ActivityResultContracts.kt` 中 `PickVisualMedia.createIntent`，在无 Google 服务的旧系统分别测试选图、取消、PDF 和日历的接收与打开。
+
+`react-native/ReactAndroid/src/main/java/com/facebook/react/devsupport/DebugOverlayController.kt:63–82` 检查悬浮窗授权，供开发调试使用。`src/main/AndroidManifest.xml` 移除 `SYSTEM_ALERT_WINDOW`，`src/debug` 和 `src/debugOptimized` 的高优先级清单用 `tools:node="replace"` 保留该声明。仅声明不会自动授权。另运行 `gradlew.bat :app:processDebugMainManifest` 对照调试与发行清单。
+
+### 返回键和预测返回
+
+本次检查的 React Native 为 0.88.2。下列原生文件相对 `react-native/ReactAndroid/src/main/java/com/facebook/react/`。
+
+- `util/AndroidVersion.kt:58–60` 和 `ReactActivity.java:29–38,59–64` 要求系统和目标 SDK 都达到 36，才为 Activity 注册 AndroidX 回调。Android 13–15（API 33–35）由插件在 `MainActivity.onCreate` 注册系统的 `OnBackInvokedCallback`，仅在手势提交时调用 RN 的 `onBackPressed()`。API 24–32 走传统按键路径，36 用 RN 自带回调，避免双重注册。
+- `ReactActivity.java:115–129`、`ReactActivityDelegate.java:228–229`、`ReactDelegate.kt:174–180`、`runtime/ReactHostImpl.kt:351–358` 经宿主发出 `hardwareBackPress`。Expo 的 `ReactActivityDelegateWrapper.kt:297–305` 也会调用委托。JS 的 `react-native/Libraries/Utilities/BackHandler.android.js:21–36,59–64` 逆序调用监听者，直到有监听者消费事件。无人处理时调用系统默认行为。应用根页返回 false。
+- `views/modal/ReactModalHostView.kt:291–317` 为每个对话框安装独立回调，并处理返回键松开事件，交给 `Modal.onRequestClose`。弹窗在前时不应同时弹出 Activity 的页面。应用不订阅系统手势进度，也不在开始或取消时修改导航。
+- `tests/android-screens.test.mjs` 在 Node 中用替代的原生控件和钩子运行实际行程、编辑、弹窗和规划器代码。它检查替换 → 编辑且保留输入 → 已展开景点 → 收起详情 → 日列表，再检查规划步骤、页面栈及根页。取消横滑时检查日期与展开状态不变。此测试没有运行 Android 框架或预测返回动画。
+- 实机至少覆盖 API 24–32、33–35、36。分别用按键、完整边缘手势和中途撤销，核对每次只退一层，取消不改变日期、展开项、输入和页面。键盘打开时先收键盘，再退弹窗。检查 33–35 回调在应用切换、旋转和系统返回根页时无重复派发，36 使用 RN 回调。
+
+### 安卓备份和恢复
+
+`app.json` 开启 `allowBackup` 并关闭 SecureStore 插件的默认备份模板，交给 `deploy/with-android.cjs` 生成严格的文件白名单。安卓 7–11 使用 `fullBackupContent` 对应的 `res/xml/atlas_backup.xml`。安卓 12 起，`dataExtractionRules` 对应的 `res/xml/atlas_extraction.xml` 独立列出云备份和设备迁移。三个范围均只允许 `file` 域的 `SQLite/china-atlas-trips.db`、同名 `-wal`、`-shm`、`-journal`，排除全部 SharedPreferences 和 SecureStore。主数据库及其附属文件、缓存、图片和导出文件均不在白名单中。`expo-sqlite/android/src/main/java/expo/modules/sqlite/SQLiteModule.kt:39–40` 指向 `filesDir/SQLite`，用 `database` 域会漏掉行程。
+
+`src/storage.native.ts` 和 `src/localDatabase.ts` 用同一连接附加行程库。在事务中从旧版 `china-atlas.db` 迁移以下五项，保留原有值和数据格式。若恢复库和旧库中同一键的值不同，界面使用恢复库的值，旧副本在原库保留到清除旅行数据为止，不自动合并。其余键仍在原库，新增键默认不参与备份。iOS 沿用原库。下表覆盖原生本地状态的全部已知键，含只读兼容项及旧预览表单。
+
+| 本地键 | 内容及隐私 | 安卓备份或迁移 | 写入或读取处 |
+| --- | --- | --- | --- |
+| `trips-v2`、`trip-v1` | 私人城市行程、同行偏好、日期、酒店地址、备注、预订、支出及分摊。后者只用于旧版读取迁移。 | 是 | `src/tripsStore.ts` |
+| `region-plans-v1`、`regional-days-v1` | 私人地区行程、景点选择、住宿、预订、消费、时间和进度 | 是 | `src/regionStore.ts`、`src/regional.ts` |
+| `trip-focus-v1` | 私人行程选择和日期 | 是 | `App.tsx`、`src/tripHub.ts` |
+| `trips-recovery` | 异常存档的原始恢复副本，可能含私人行程 | 否 | `src/tripsStore.ts` |
+| `guided-plans-v1` | 问卷草稿、出行日期和偏好，可能涉及饮食或行动需求 | 否 | `src/planFlow.ts` |
+| `passport-country` | 护照所属国家或地区，不保存证件号码 | 否 | `src/entryProfile.ts` |
+| `specialist-requests-v1` | 旧预览表单的联系方式、说明、路线和本地编号，属于私人内容。本地编号无法访问客服工单。 | 否 | `src/PreviewForms.tsx` |
+| `starred-phrases-v1`、`favorites-v1`、`travel-library-v1` | 收藏短语、城市、景点、路线及最近查看记录，可能透露旅行偏好 | 否 | `src/conversation.ts`、`src/favorites.ts`、`src/travelLibrary.ts` |
+| `blocked-photographers-v1` | 私人屏蔽名单 | 否 | `src/mediaBlocks.ts` |
+| `money-v1` | 币种、自填汇率和公开汇率缓存，不含支付凭据 | 否 | `src/moneyStore.ts` |
+| `language`、`appearance`、`translate-language` | 界面语言、外观和翻译语言偏好 | 否 | `App.tsx`、`src/theme.ts`、`src/Translator.tsx` |
+| `catalog-v1` | 公开指南更新缓存 | 否 | `App.tsx` |
+
+账号凭据从未通过这些键写入 SQLite，无需迁移登录凭据。选择记住登录时，`src/account.ts` 只用 `src/keyStore.native.ts` 的 SecureStore。团队访问依赖该登录凭据，邀请码与团队快照只存在运行中的账号界面和内存。主动另存的路线是本地行程，无法用它登录。助手对话和未保存的助手草案在 `App.tsx` 的会话状态中。举报回执在 `src/reports.ts` 中验证，`src/Report.tsx` 不持久化。网页客服回执只在 `deploy/help.js` 的当前表单中。不要把登录资料或私人代码粘贴到行程笔记，自填内容会跟随行程备份。
+
+恢复测试应使用专用测试数据。先在旧版保存城市及地区行程并登录，升级后核对行程和设备设置，再分别验证云恢复及换机迁移。新设备应能离线打开行程、显示未登录、无旧聊天和客服回执，必须重新登录才能读取团队。验证新建、清除和再次启动，不应恢复已清除的记录。系统备份取决于设备设置、备份服务和配额，清除本机或删除账号不会立即清除系统旧副本。
+
 ## Play 表单建议
 
 以下为代码核对稿。正式填写前，负责人须核对托管日志、处理地、服务商合同、保留期限和最终制品。尤其不能仅因服务器未保存输入就勾选“仅临时处理”。服务商是否只受托处理决定相关“共享”选项。
@@ -68,12 +135,13 @@ Set-Location ..
 | --- | --- | --- |
 | 数据安全总览 | 收集数据选是。远程服务使用 HTTPS。支持删除账号和相关数据。无独立安全审查证明，不申报认证。 | `src/endpoints.ts`、`src/account.ts`、`server/cloud.mjs`、`deploy/delete-account.js` |
 | 账号及用户 ID | 可选。匿名账号以随机登录凭据验证，云端存摘要、团队关系和邀请，用于账号管理及功能。选择记住登录才在安全存储中保存。 | `src/Cloud.tsx`、`src/keyStore.native.ts`、`server/cloud.mjs` |
+| 安卓系统备份 | 在设备设置允许时，系统可备份和迁移保存的行程，包括地址、备注、预订和支出。China Atlas 服务器不接收系统备份。登录凭据、邀请、客服回执、聊天和其他本机偏好不参与。核对实际备份服务和表单对系统传输的说明，勿承诺所有旅行数据永不离开设备。 | `src/storage.native.ts`、`src/localDatabase.ts`、`deploy/with-android.cjs`、`deploy/store-pages.mjs` |
 | 用户生成内容、其他应用内消息 | 可选。共享路线含目的地、日期、人数、偏好等。用户主动分享给旅伴。客服留言、举报和回复用于处理请求，30 天到期后分批清除。账号删除不会自动删除独立工单。 | `src/teamRoute.ts`、`src/reports.ts`、`server/support.mjs`、`deploy/help.js` |
 | AI 输入及搜索 | 可选。最近对话、草稿、所选翻译文本、城市或景点查询用于提供功能。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |
 | 照片和视频 | 可选收集照片用于翻译。仅确认后向外部 AI 传压缩图及语言。应用服务不将图存入数据库。不采集视频、麦克风或整个相册。公开影像由后台发布。 | `src/SignReader.tsx`、`src/photoPreview.native.ts`、`server/sign.mjs`、`sites/china-atlas-cloud/worker.mjs` |
 | 位置和地址 | 不读 GPS。天气按选中地点而非设备位置查询。外部地图可收到用户选定的目的地和起点，按用户主动操作披露。核对托管商是否利用 IP 推断粗略位置。 | `app.json`、`src/Navigate.tsx`、`src/androidIntents.ts`、`server/weather.mjs` |
 | 设备或其他标识符、应用活动 | 无广告 ID 或广告 SDK。联网会产生连接信息、每日 IP 摘要及限流计数，用于安全防滥用。按实际日志核对是否申报其他标识符和活动，联网时不可单独关闭安全计数。 | `server/cloud.mjs`、`server/support.mjs`、`app.json`、`package.json` |
-| 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本、预订记录默认在本机。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
+| 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本、预订记录保存在行程中，可参与系统备份。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
 | 广告和购买 | 无广告、数字会员或应用内购买。外部交通和住宿为实体旅行服务。 | `package.json`、`src/services.ts`、`src/StaySearch.tsx` |
 | 内容分级 | 旅行工具。无模拟赌博、付费随机物品或刻意的暴力色情内容。存在网络内容、外链、后台审核发布的影像和私有路线协作，按问卷具体问题如实勾选。最终分级由 IARC 生成。 | `src/Journals.tsx`、`src/LiveTools.tsx`、`src/Cloud.tsx`、`server/admin.html` |
 | 目标受众 | 建议仅选 18 岁及以上，由负责人确认市场定位。可规划儿童同行，应用无年龄验证。 | `src/PlanOptions.tsx`、`src/TripPlanner.tsx` |
@@ -85,7 +153,7 @@ Set-Location ..
 
 - `assets/play/icon.png` 为 512×512 RGBA。自适应前景、背景和单色层各为 1024×1024，源图是 `assets/atlas-mark.svg`。圆形遮罩预览由 `node deploy/play-art.mjs` 输出到 `dist/g1/masks.png`。
 - `assets/play/feature.png` 为 1024×500。使用项目标志及 `assets/shanghai.jpg` 的裁剪图。照片来自 [Pxfuel / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Shanghai_skyline_from_the_bund.jpg)，[CC0](https://creativecommons.org/publicdomain/zero/1.0/)，署名依据 `src/cityPhotos.ts`。重绘脚本使用现有 sharp 运行时，可通过 `ATLAS_SHARP_PATH` 指定模块位置。
-- `node tests/play-shots.mjs` 从网页导出打开规划器，创建北京、西安、上海七日行程，每种语言生成 7 张 1080×1920 的 PNG 及清单。输出到 `dist/google-play/web-preview/`。这些是同一代码的网页预览，尚未在本机拍摄。正式商店上线前必须用安卓发行版设备截图替换，逐张确认没有个人资料、测试标记或缺图。
+- `node tests/play-shots.mjs` 从网页导出打开规划器，创建北京、西安、上海七日行程。每种语言生成 7 张 1080×1920 的 PNG 及清单。旧版 14 张网页截图已经验收。第二轮第 3 至第 5 张依次为北京的一天、成都大熊猫繁育研究基地、上海城市页。请操作员在新导出上重拍，输出到 `dist/google-play/web-preview-v2/`。这些仍是同一代码的网页预览，正式上线前须换成安卓发行版实机截图，逐张检查个人资料、测试标记和缺图。
 
 ## English
 
@@ -99,9 +167,15 @@ Plan trips in China, explore maps and keep your daily itinerary offline.
 
 **Full description**
 
-Choose cities and dates, then review your trip one day at a time. Explore places on the map, adjust stops and keep reservation notes and expenses on your device.
+Plan a trip to China in English or Simplified Chinese. Pick cities on the map, choose your dates and set a pace for the people travelling with you. You can also start with a suggested route and change the stops.
 
-Use Chinese address cards, saved routes and built-in phrases offline. Switch between English and Simplified Chinese. Online translation and the optional trip assistant use DeepSeek with your permission. You can report a reply in the app.
+Open a day to see visits, meals and travel time in order. Tap a stop for details. Change its start time or length, move it earlier or later, or replace it with another sight. Add a note for a stop you have planned yourself.
+
+Keep your hotel address, reservation times and expenses with the trip. Review what is coming up and how much each person has spent. You can save a day as a PDF or share a calendar file for trip preparation.
+
+Find a railway station or airport by name, pinyin or airport code. Check the name against your ticket and show a taxi driver the destination in large Chinese text. For a meal, use a Chinese card to explain vegetarian or halal food needs or ask staff to check ingredients for an allergy.
+
+Saved itineraries, destination cards and built-in phrases work offline. Star a phrase to find it again. For a menu or sign, choose one photo and review it before sending. Online translation and the optional online trip assistant use DeepSeek with your permission. You can report a reply in the app.
 
 China Atlas is not a government app. Confirm entry requirements with the authorities before booking.
 
@@ -123,9 +197,15 @@ China Atlas 中国旅行地图
 
 **完整说明**
 
-选好城市和日期，逐日查看行程，调整景点顺序。预订备注和旅行支出保存在本机。
+用英语或简体中文规划中国行程。在地图上选城市，填入日期和同行人数，安排适合自己的旅行节奏。也可以从已有路线出发，按需要增减景点。
 
-离线时也能打开已保存的路线、中文地址卡和内置常用语。界面可在英语和简体中文之间切换。在线翻译和可选的联网旅行助手经你同意后使用 DeepSeek。可在应用内举报回答。
+打开某一天，按时间查看游览、用餐和路上要花的时间。点开景点可以查看详情，调整开始时间和停留时长，前后移动或更换景点。临时想去的地方也可以自己添加备注。
+
+把酒店地址、预订时间和支出记在行程里。出发前核对下一项安排，和旅伴一起查看费用与分摊。可以把当天安排保存为 PDF，也可以导出行前准备日历。
+
+用站名、拼音或机场三字码查找火车站和机场。对照车票或机票核对目的地，再把大字中文地址卡出示给出租车司机。点餐时，可用中文卡片说明素食、清真等饮食需求，或请店员核对食材和过敏原。
+
+没有网络时，仍能查看已保存的行程、目的地卡片和内置常用语。常用的句子可以收藏。需要翻译菜单或路牌时，先选择一张照片，预览后再决定是否发送。在线翻译和联网旅行助手经你同意后使用 DeepSeek。可以在应用内举报回答。
 
 China Atlas 不是政府应用。订票前请向主管部门核实入境要求。
 
