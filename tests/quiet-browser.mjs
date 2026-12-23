@@ -15,15 +15,27 @@ export async function checkBars(page, desktop) {
   }
 }
 
+// Run serially so dependent fixtures are saved before their readers. A broken
+// page must not hide the results for the rest of the export.
+export async function runChecks(checks) {
+  const errors = [];
+  for (const [name, run] of checks) {
+    try { await run(); }
+    catch (cause) { errors.push(new Error(name + ' — ' + cause.message, {cause})); }
+  }
+  if (errors.length) throw new AggregateError(errors, errors.map(e => e.message).join('\n'));
+}
+
 export async function checkQuietPages(p, go) {
   const button = name => p.getByRole('button', {name, exact: typeof name === 'string'}).first();
-  const click = async name => {
+  const checkedButton = async name => {
     const target = button(name);
     await target.waitFor();
     const box = await target.boundingBox();
     assert.ok(box && box.width >= 44 && box.height >= 44, String(name) + ' target ' + JSON.stringify(box));
-    await target.click();
+    return target;
   };
+  const click = async name => (await checkedButton(name)).click();
   const tab = name => p.getByRole('tab', {name, exact: true}).first().click();
   const has = text => p.getByText(text, {exact: typeof text === 'string'}).first().waitFor();
   const sheet = p.locator('[data-dialog],[data-sheet]').last();
@@ -36,9 +48,10 @@ export async function checkQuietPages(p, go) {
     await sheet.getByText(text, {exact: true}).first().waitFor();
     await close();
   };
-  const section = async (name, text) => {
+  const section = async (name, expected) => {
     await click(name);
-    await has(text);
+    if (typeof expected === 'function') await expected();
+    else await has(expected);
     await click('Back');
     await button(name).waitFor();
   };
@@ -48,59 +61,89 @@ export async function checkQuietPages(p, go) {
     for (const key of Object.keys(localStorage)) if (key.startsWith('china-atlas:')) localStorage.removeItem(key);
     localStorage.setItem('china-atlas:appearance', 'dark');
   });
-  await go(''); await has('Classic China'); await checkBars(p, false);
-  assert.equal(await p.locator('[data-shortcuts] [role=button]').count(), 4);
-  assert.equal(await p.locator('[data-upcoming]').count(), 0);
+  const checks = [];
+  const check = (name, path, run) => checks.push([name, async () => {
+    // A fresh document also clears any sheet left open by a failed assertion.
+    await go(path);
+    await run();
+  }]);
   const samples = p.locator('[data-snap] [data-photo-card]');
-  assert.equal(await samples.count(), 6);
-  assert.equal(await p.locator('[data-rail]:not([data-snap]) [data-photo-card]').count(), 12);
-  await click('See all cities'); await sheet.getByText('Lhasa', {exact: true}).waitFor(); await close();
-  await go('trips/'); await has('Plan a trip');
-  assert.equal(await button('Trip options').count(), 0);
-  assert.equal(await p.getByText('Classic China', {exact: true}).count(), 0);
-  await click('Featured routes'); await has('Curated routes');
+  check('Discover', '', async () => {
+    await has('Classic China'); await checkBars(p, false);
+    assert.equal(await p.locator('[data-shortcuts] [role=button]').count(), 4);
+    assert.equal(await p.locator('[data-upcoming]').count(), 0);
+    assert.equal(await samples.count(), 6);
+    assert.equal(await p.locator('[data-rail]:not([data-snap]) [data-photo-card]').count(), 12);
+    await click('See all cities'); await sheet.getByText('Lhasa', {exact: true}).waitFor(); await close();
+  });
+  check('Empty Trips', 'trips/', async () => {
+    await has('Plan a trip');
+    assert.equal(await button('Trip options').count(), 0);
+    assert.equal(await p.getByText('Classic China', {exact: true}).count(), 0);
+    await click('Featured routes'); await has('Curated routes');
+  });
 
-  await go('city/beijing/'); await has('Plan a trip here');
   for (const [name, text] of [
     ['Top sights', 'If you have one full day'], ['Food', 'Dianping'], ['Where to stay', 'Comfort'],
     ['Getting around', 'From the airport'], ['Neighbourhoods', 'Imperial centre'], ['Local tips', 'Routes through this city'],
     ['Photos', 'Travel journals'],
-  ]) await section(name, text);
-  await go('city/beijing/?section=Food'); await has('Dianping');
-  await go('city/beijing/?section=transit'); await has('From the airport');
-  await go('city/beijing/'); await click('Top sights'); await click(/^Palace Museum/);
-  await has('Forbidden City'); await click('Back'); await has('If you have one full day');
+  ]) check('Beijing / ' + name, 'city/beijing/', async () => {
+    await has('Plan a trip here');
+    await section(name, text);
+  });
+  check('Food link', 'city/beijing/?section=Food', () => has('Dianping'));
+  check('Transit link', 'city/beijing/?section=transit', () => has('From the airport'));
+  check('Return to sights', 'city/beijing/', async () => {
+    await click('Top sights'); await click(/^Palace Museum/);
+    await has('Forbidden City'); await click('Back'); await has('If you have one full day');
+  });
+  check('Yangshuo', '', async () => {
+    await click('See all cities'); await click('Yangshuo'); await has('Plan a trip here');
+    assert.equal(await button('Neighbourhoods').count(), 0);
+    await section('Where to stay', 'West Street side lanes');
+    await section('Getting around', /Yangshuo railway station/);
+    await click('Plan a trip here'); await has('Your itinerary');
+  });
+  check('Permit warning', 'region/xz/', () => has('Check permit requirements'));
+  for (const [name, expected] of [
+    ['What to see', 'Insider tip'],
+    [/^Tickets and booking/, 'Show at the ticket desk'],
+    ['How to get there', () => checkedButton('Copy destination')],
+    ['Good to know', 'Report outdated information'],
+  ]) check('Palace Museum / ' + name, 'place/palace/', async () => {
+    await has('Add to trip');
+    await section(name, expected);
+  });
+  check('Driver card', 'place/palace/', () => openSheet('Show address to driver', 'Copy Chinese'));
 
-  await go(''); await click('See all cities'); await click('Yangshuo'); await has('Plan a trip here');
-  assert.equal(await button('Neighbourhoods').count(), 0);
-  await section('Where to stay', 'West Street side lanes');
-  await section('Getting around', /Yangshuo railway station/);
-  await click('Plan a trip here'); await has('Your itinerary');
-  await go('region/xz/'); await has('Check permit requirements');
-  await go('place/palace/'); await has('Add to trip');
-  await section('What to see', 'Insider tip');
-  await section(/^Tickets and booking/, 'Show at the ticket desk');
-  await section('How to get there', 'Copy destination');
-  await openSheet('Show address to driver', 'Copy Chinese');
-  await section('Good to know', 'Report outdated information');
+  check('Yunnan picks', 'region/yn/', async () => {
+    await click(/^Lijiang’s old-town lanes/); await has('How to visit'); await has('Copy Chinese name');
+    await click('Add as Stop 1'); await section('How to split your time', 'Schedule my picks');
+  });
+  check('Yunnan cities', 'region/yn/', () => section('Cities', 'Kunming'));
+  check('Yunnan tips', 'region/yn/', () => section('Local tips', 'Signature food'));
+  check('Yunnan plan', 'region/yn/', async () => {
+    await click('See the day-by-day plan'); await has('Edit stops');
+    await openSheet('Before you book', 'Suggested route');
+  });
+  for (const name of ['Day by day', 'Getting around', 'Where to stay', 'Prepare']) {
+    check('Classic China / ' + name, 'route/classic-china/', () => openSheet(name, 'Customize in planner'));
+  }
+  check('Classic China / booking', 'route/classic-china/', () =>
+    openSheet('Before you book', 'For a first visit with a late flight out of Shanghai.'));
 
-  await go('region/yn/');
-  await click(/^Lijiang’s old-town lanes/); await has('How to visit'); await has('Copy Chinese name');
-  await click('Add as Stop 1'); await section('How to split your time', 'Schedule my picks');
-  await section('Cities', 'Kunming'); await section('Local tips', 'Signature food');
-  await click('See the day-by-day plan'); await has('Edit stops');
-  await openSheet('Before you book', 'Suggested route');
-  await go('route/classic-china/');
-  for (const name of ['Day by day', 'Getting around', 'Where to stay', 'Prepare']) await openSheet(name, 'Customize in planner');
-  await openSheet('Before you book', 'For a first visit with a late flight out of Shanghai.');
-
-  await go('toolkit/'); await has('All tools');
-  const stage = p.locator('[data-stage-tools] [role=button]');
-  assert.equal(await stage.count(), 6);
-  assert.equal(await p.getByRole('button', {name: 'Practical guides', exact: true}).count(), 1);
-  await tab('Now in China'); await button('Emergency and safety').waitFor();
-  assert.equal(await stage.count(), 6);
-  await click('All tools');
+  check('Toolkit stages', 'toolkit/', async () => {
+    await has('All tools');
+    const stage = p.locator('[data-stage-tools] [role=button]');
+    assert.equal(await stage.count(), 6);
+    assert.equal(await p.getByRole('button', {name: 'Practical guides', exact: true}).count(), 1);
+    await tab('Now in China'); await button('Emergency and safety').waitFor();
+    assert.equal(await stage.count(), 6);
+  });
+  const directory = (name, run) => check('All tools / ' + name, 'toolkit/', async () => {
+    await click('All tools'); await has('Get around');
+    await run();
+  });
   for (const [tool, title] of [
     ['Entry requirements', 'Which passport will you use?'], ['Essential apps', 'China App Stack'],
     ['Arrival', 'Arrival card and border control'], ['Going home', 'All practical guides'],
@@ -108,37 +151,67 @@ export async function checkQuietPages(p, go) {
     ['Translation', 'Menus & signs'], ['Quick phrases', 'Restroom'], ['Currency converter', 'Currency & Price Sense'],
     ['Payments & SIM', 'Set up Alipay and WeChat Pay'], ['Food and allergy cards', 'Dietary & Allergy Cards'],
     ['Emergency and safety', 'Emergency Hub & Scam Prevention'], ['Travel help', 'Travel help'], ['Offline access', 'Offline access'],
-  ]) await openSheet(tool, title);
-  await click('Practical guides'); await click('Find and use a toilet');
-  await sheet.getByText('1', {exact: true}).waitFor(); await has('Show this in Chinese');
-  await click('All practical guides'); await p.getByLabel('Search practical guides').waitFor(); await close();
-  await click('Travel journals'); await has('Photos and films from travellers');
+  ]) directory(tool, () => openSheet(tool, title));
+  directory('Practical guides', async () => {
+    await click('Practical guides'); await p.getByLabel('Search practical guides').waitFor();
+    const rows = sheet.getByRole('button', {name: /^(?!Close$).+/});
+    const targets = await rows.evaluateAll(els => els.map(el => {
+      const {width, height} = el.getBoundingClientRect();
+      return {width, height, title: el.textContent};
+    }));
+    assert.equal(targets.length, 29);
+    for (const box of targets) assert.ok(box.width >= 44 && box.height >= 44, JSON.stringify(box));
+    await click('Find and use a toilet');
+    await sheet.getByText('1', {exact: true}).waitFor(); await has('Show this in Chinese');
+    await click('All practical guides'); await p.getByLabel('Search practical guides').waitFor(); await close();
+  });
+  directory('Travel journals', async () => {
+    await click('Travel journals'); await has('Photos and films from travellers');
+  });
 
   for (const [query, row, fact] of [
     ['北京美食', /^Food Beijing/, 'Dianping'],
     ['Forbidden City tickets', /^Tickets and booking Palace Museum/, 'Show at the ticket desk'],
     ['Yunnan local tips', /^Local tips Yunnan/, 'Signature food'],
     ['Quick phrases', /^Quick phrases Toolkit/, 'Restroom'],
-  ]) {
-    await go(''); await click('Search cities, sights or food');
+  ]) check('Search / ' + query, '', async () => {
+    await click('Search cities, sights or food');
     await p.getByLabel('Destination search').fill(query);
     await click(row); await has(fact);
-  }
+  });
 
-  await go('plan/'); await openSheet('Make it yours', 'Pace');
-  await click('Build my itinerary'); await has('Day by day');
-  const days = p.getByRole('button', {name: /^Day \d+ /});
-  assert.ok(await days.count() > 1);
-  assert.equal(await p.locator('[aria-expanded=true]').count(), 0);
-  await days.first().click(); assert.equal(await days.first().getAttribute('aria-expanded'), 'true');
-  await days.first().click(); assert.equal(await days.first().getAttribute('aria-expanded'), 'false');
-  await click('Trip options'); await click('Trip map'); await tab('Itinerary'); await has('Day by day');
-  await go(''); await p.locator('[data-upcoming]').waitFor();
-  assert.equal(await samples.count(), 6);
-  assert.equal(await p.locator('[data-snap] [data-upcoming]').count(), 0);
-  await p.locator('[data-upcoming]').getByRole('button').click();
-  await button('Trip options').waitFor();
-  await go(''); await click('Search cities, sights or food');
-  await p.getByLabel('Destination search').fill('Trip budget');
-  await click(/^Trip options Trips/); await button('Trip budget').waitFor();
+  check('Planner options', 'plan/', () => openSheet('Make it yours', 'Pace'));
+  check('Itinerary', 'plan/', async () => {
+    await click('Build my itinerary'); await has('Day by day');
+    const days = p.getByRole('button', {name: /^Day \d+ /});
+    assert.ok(await days.count() > 1);
+    assert.equal(await p.locator('[aria-expanded=true]').count(), 0);
+    assert.equal(await days.evaluateAll(rows => rows.every(row => row.getAttribute('aria-expanded') === 'false')), true);
+    await days.first().click(); assert.equal(await days.first().getAttribute('aria-expanded'), 'true');
+    await days.first().click(); assert.equal(await days.first().getAttribute('aria-expanded'), 'false');
+    await click('Trip options'); await click('Trip map'); await tab('Itinerary'); await has('Day by day');
+  });
+  check('Discover with a trip', '', async () => {
+    await p.locator('[data-upcoming]').waitFor();
+    assert.equal(await samples.count(), 6);
+    assert.equal(await p.locator('[data-snap] [data-upcoming]').count(), 0);
+    await p.locator('[data-upcoming]').getByRole('button').click();
+    await button('Trip options').waitFor();
+  });
+  check('Search / Trip budget', '', async () => {
+    await click('Search cities, sights or food');
+    await p.getByLabel('Destination search').fill('Trip budget');
+    await click(/^Trip options Trips/); await button('Trip budget').waitFor();
+  });
+  check('Saved regional checklist', 'journey/ah/', async () => {
+    await click('Save to Trips'); await button('View trips').waitFor();
+    await p.reload(); await click('Trip options'); await click('Prepare');
+    const prepare = p.getByRole('tab', {name: 'Prepare', exact: true, selected: true});
+    await prepare.waitFor();
+    await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+    // Check before clicking the tab. Playwright may otherwise scroll it into view.
+    const top = await p.locator('[data-pagebar]').boundingBox(), box = await prepare.boundingBox();
+    assert.ok(top && box && box.y >= Math.max(50, top.y + top.height), JSON.stringify({top, box}));
+  });
+  await runChecks(checks);
 }

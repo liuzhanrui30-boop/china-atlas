@@ -5,7 +5,7 @@ import { existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
 import settings from '../src/publicConfig.json' with {type:'json'};
-import {checkBars, checkQuietPages} from './quiet-browser.mjs';
+import {checkBars, checkQuietPages, runChecks} from './quiet-browser.mjs';
 
 const root=settings.web+'/',dir=resolve('dist/github-pages');
 const safariEngine=process.argv.includes('--webkit');
@@ -13,9 +13,9 @@ const output=resolve(safariEngine?'dist/checks-webkit':'dist/checks');
 assert.ok(existsSync(resolve(dir,'index.html')),'Run the Pages export for /china-atlas first.');
 mkdirSync(output,{recursive:true});
 const browser=safariEngine?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
-try {
-  for(const [width,height] of [[320,680],[390,844],[768,1024],[1366,900]]){
-    const p=await browser.newPage({viewport:{width,height},isMobile:safariEngine&&width<800,hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
+async function checkWidth(width,height){
+  const p=await browser.newPage({viewport:{width,height},isMobile:safariEngine&&width<800,hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
+  try {
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
     let signRequests=0;
@@ -216,9 +216,15 @@ try {
     await click('返回');await click('住宿推荐');await tab('舒适');await has('Novotel Beijing Peace');
     await tab('高端');await has('The Peninsula Beijing');
     await click('不限星级搜全城');await has('恢复推荐区域');await shot('stay');
-    if(width===390)await checkQuietPages(p,go);
-    assert.deepEqual(failures,[]);assert.deepEqual(writes,[]);
-    await p.close();
+    await runChecks([
+      ...(width===390 ? [['Quiet pages',()=>checkQuietPages(p,go)]] : []),
+      ['Page errors',()=>assert.deepEqual(failures,[])],
+      ['Unexpected writes',()=>assert.deepEqual(writes,[])],
+    ]);
     console.log('PASS '+width+'px • map, '+(safariEngine?'WebKit route paging':'swipe')+', finder, photo consent, comparison, saved trip, checklist, calendar, assistant consent and offline draft, split stays, bilingual cards, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
-  }
+  } finally {await p.close()}
+}
+try {
+  const sizes=[[320,680],[390,844],[768,1024],[1366,900]];
+  await runChecks(sizes.map(([width,height])=>[width+'px',()=>checkWidth(width,height)]));
 } finally {await browser.close()}
