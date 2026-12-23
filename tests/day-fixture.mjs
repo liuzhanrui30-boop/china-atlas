@@ -24,11 +24,11 @@ export const dayStore={
         {date:'2030-05-26',kind:'departure',city:'shanghai',stops:['bund']},
       ]}}],
 };
-export async function openDayTrip(page,root){
-  await page.evaluate(data=>localStorage.setItem('china-atlas:trips-v2',JSON.stringify(data)),dayStore);
+export async function openDayTrip(page,root,store=dayStore,name=/^(Beijing → Xi’an → Shanghai|北京 → 西安 → 上海)/){
+  await page.evaluate(data=>localStorage.setItem('china-atlas:trips-v2',JSON.stringify(data)),store);
   await page.goto(new URL('trips/',root).href);
   await page.getByTestId('atlas-ready').waitFor();
-  await page.getByRole('button',{name:/^(Beijing → Xi’an → Shanghai|北京 → 西安 → 上海)/}).click();
+  await page.getByRole('button',{name}).click();
   await page.getByTestId('open-day-0').waitFor();
 }
 

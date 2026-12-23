@@ -6,7 +6,7 @@ import {readFileSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
 import {chromium} from 'playwright';
 import settings from '../src/publicConfig.json' with {type:'json'};
-import {cityDays,closeHotelCard,openDayTrip} from './day-fixture.mjs';
+import {cityDays,closeHotelCard,dayStore,openDayTrip} from './day-fixture.mjs';
 
 const dir=resolve('dist/github-pages'),base=new URL(settings.web).pathname+'/';
 const mime={'.webmanifest':'application/manifest+json','.js':'application/javascript','.css':'text/css',
@@ -30,7 +30,7 @@ try{
   const root='http://127.0.0.1:'+server.address().port+base;
   for(const lang of ['en','zh']){
     const z=lang==='zh',t=(en,zh)=>z?zh:en;
-    async function scenario(name,run,offline=false){
+    async function scenario(name,run,offline=false,fixture){
       let p;
       const failures=[];
       try{
@@ -44,7 +44,7 @@ try{
         await p.goto(root);
         await p.getByTestId('atlas-ready').waitFor();
         if(offline)await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',undefined,{timeout:45000});
-        await openDayTrip(p,root);
+        await openDayTrip(p,root,fixture?.data,fixture?.name);
         const page=i=>p.getByTestId('day-page-'+i),item=id=>p.getByTestId('day-item-'+id);
         const open=async(i=1)=>{await p.getByTestId('open-day-'+i).click();await page(i).waitFor()};
         const click=(en,zh)=>p.getByRole('button',{name:t(en,zh),exact:true}).click();
@@ -65,6 +65,43 @@ try{
         errors.push(failure);console.error(failure.message);
       }finally{await p?.close()}
     }
+    const cityNight=structuredClone(dayStore);
+    const firstVisit=cityNight.items[0].trip;
+    firstVisit.firstVisit=true;
+    firstVisit.days[5].stops.push('bund');
+    firstVisit.days[6].stops=[];
+    await scenario('a first visit keeps the Bund after dinner',async({p,open,item,details,trip})=>{
+      await open(5);
+      const bund=item('visit:bund');
+      assert.match(await bund.getAttribute('aria-label'),/^(19|2[0-3]):/);
+      const ids=await p.getByTestId('day-timeline').locator('[data-testid^="day-item-"]').evaluateAll(rows=>rows.map(r=>r.dataset.testid));
+      assert.ok(ids.indexOf('day-item-dinner')>=0&&ids.indexOf('day-item-dinner')<ids.indexOf('day-item-move:bund'));
+      assert.ok(ids.indexOf('day-item-move:bund')<ids.indexOf('day-item-visit:bund'));
+      await bund.click();assert.match(await details.innerText(),/Chen Yi Square|陈毅广场/);
+      assert.deepEqual((await trip()).days[5].stops,firstVisit.days[5].stops);
+    },false,{data:cityNight});
+
+    const river=structuredClone(dayStore);
+    river.items[0].name='Guilin';
+    river.items[0].trip={
+      preferences:{start:'2030-05-20',days:4,cities:['guilin'],arrival:'guilin',departure:'guilin',
+        pace:'Balanced',budget:'Comfort',interests:['Nature'],people:3,childAges:[5]},
+      firstVisit:true,fillGaps:true,checked:[],
+      days:[['elephant-hill'],['li-river'],['yulong-river'],[]].map((stops,i)=>({
+        date:'2030-05-'+(20+i),kind:i===0?'arrival':i===3?'departure':'explore',city:'guilin',stops,
+      })),
+    };
+    await scenario('a river cruise changes the overnight area',async({open,item,details,click})=>{
+      await open();
+      assert.match(await item('pack').innerText(),/Guilin centre|桂林市中心/);
+      await item('bags').click();assert.match(await details.innerText(),/cruise operator|游船公司/);
+      await item('visit:li-river').click();assert.match(await details.innerText(),/磨盘山/);
+      assert.match(await item('checkin').innerText(),/Yangshuo|阳朔/);
+      await item('visit:li-river').click();await click('Close','关闭');await open(2);
+      assert.match(await item('leave').innerText(),/Yangshuo|阳朔/);
+      await item('visit:yulong-river').click();assert.match(await details.innerText(),/遇龙河/);
+    },false,{data:river,name:/^(Guilin|桂林)/});
+
     await scenario('open, inspect and collapse',async({p,open,item,details,click})=>{
       await open();assert.ok(await p.locator('[data-testid^="day-item-"]').count()>=10);
       const row=item('visit:palace');
