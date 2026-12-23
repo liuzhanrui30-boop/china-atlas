@@ -31,6 +31,8 @@ export type Day = { date: string; city: CityId; stops: string[]; kind: 'arrival'
   timing?: import('./dayTiming').Timing; editedStops?:boolean;
   agent?: { hour: number; note?: string; startTime?: string; original: string[] } };
 export type Trip = {
+  // Older saved plans get selectable ideas only. No migration on read.
+  fillGaps?:boolean;
   costs?: { children?:number; seniors?:number; intercity:number; tickets:number; other:number; lodging?:number; rooms?:number; fixed?:('lodging'|'intercity'|'tickets')[] };
   preferences: Preferences; days: Day[]; checked: string[]; stays?: Partial<Record<StayKey, string>>;
   mustSee?: string[]; visited?: string[];
@@ -277,7 +279,7 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
   }
   const costs = pref.childAges?.length || pref.seniors
     ? {children:pref.childAges?.length ?? 0,seniors:pref.seniors ?? 0,intercity:0,tickets:0,other:0} : undefined;
-  return { preferences: pref, days, checked: [], ...(costs ? {costs} : {}), ...(requested.size ? { mustSee: [...requested] } : {}) };
+  return { preferences: pref, days, checked: [], fillGaps:true, ...(costs ? {costs} : {}), ...(requested.size ? { mustSee: [...requested] } : {}) };
 }
 
 export function tripRoute(pref: Preferences): CityId[] {

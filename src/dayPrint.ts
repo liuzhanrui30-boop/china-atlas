@@ -4,6 +4,7 @@ import {dayTimeline,type Timeline} from './dayTimeline';
 import type {Language} from './language';
 import {money} from './regionBudget';
 import {regionTravelCard} from './regionFiles';
+import {formatDayTitle} from './planner';
 import {regionalDays} from './regionPlan';
 import {loadSightGuides,type Guides} from './sightGuides';
 import {escapeText as html,travelCardFile} from './tripFiles';
@@ -42,7 +43,7 @@ export function printSection(view:Timeline,lang:Language){
     return '<article><h3>'+clock(item.start)+'–'+clock(item.end)+' · '+html(item.title)+'</h3><small>'+
       html(item.context)+'</small>'+info(item.details)+local+'</article>';
   }).join('');
-  return '<section><h2>'+(zh?'第 '+(view.day.index+1)+' 天':'Day '+(view.day.index+1))+' · '+view.day.date+
+  return '<section><h2>'+formatDayTitle(view.day.index,view.day.date,lang)+
     '</h2><p>'+html(view.summary)+'</p><p>'+html(totals(view,lang))+'</p>'+info(view.notes)+
     view.conflicts.map(c=>'<p><strong>'+html(c.message)+'</strong></p>').join('')+rows+'</section>';
 }

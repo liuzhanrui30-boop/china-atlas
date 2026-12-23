@@ -37,7 +37,10 @@ function verify(view:Timeline){
     }
     if(row.kind==='move'||row.kind==='return'){
       assert.ok(row.mode&&row.to&&row.context,context);
-      if(day.costs)assert.ok(row.cost&&row.cost[0]<=row.cost[1],context);
+      if(row.mode==='check'){
+        assert.equal(row.cost,undefined);
+        assert.match(row.context,/Check the route in your map app|请在地图应用中确认路线/);
+      }else if(day.costs)assert.ok(row.cost&&row.cost[0]<=row.cost[1],context);
     }
     if(row.kind==='visit'){
       const stop=row.stop!;
@@ -139,7 +142,8 @@ test('fourteen-day stays with noon starts keep walks distinct and timed interior
   for(const city of ['beijing','xian','shanghai'] as const){
     const trip=buildTrip({...defaultPreferences(14,[city]),start,startTime:'12:00',people:2,childAges:[4],mobility:'limited'});
     verifyTrip(trip,guides);
-    assert.ok(trip.days.some((_,i)=>dayTimeline(source(trip),i,'en',guides).visited.some(s=>s.revisit)));
+    const ids=trip.days.flatMap((_,i)=>dayTimeline(source(trip),i,'en',guides).visited.map(s=>s.id));
+    assert.equal(new Set(ids).size,ids.length);
   }
 });
 test('regional plans honour dated closures and local transfer modes',async()=>{
@@ -199,6 +203,7 @@ test('regional time and walk edits survive local reload without altering shared 
 });
 function example(){
   const trip=buildTrip({...defaultPreferences(4,['beijing']),start:'2030-05-06'});
+  delete trip.fillGaps; // A pre-R4b saved plan. Only an explicit edit can add a stop.
   trip.days.forEach(d=>{d.stops=[]});trip.days[1]!.stops=['palace','jingshan'];
   return source(trip);
 }
@@ -228,10 +233,13 @@ test('a free block only suggests a rest while a room is available',async()=>{
   const arrival=dayTimeline(src,0,'en',guides),departure=dayTimeline(src,3,'en',guides);
   verify(arrival);verify(departure);
   assert.ok(arrival.items.some(r=>r.kind==='free'&&r.context.includes('Rest at the hotel')));
-  const outside=departure.items.find(r=>r.id==='free:out')!;
+  const outside=departure.items.find(r=>r.id==='free:pickup')!;
   assert.ok(outside.start>=departure.items.find(r=>r.id==='bags')!.end);
   assert.doesNotMatch(outside.context,/hotel/i);
-  assert.match(outside.details[0]!.value,/airport/);
+  assert.match(outside.details[0]!.value,/Pick up stored bags/);
+  const pickup=departure.items.filter(r=>r.id==='pickup');
+  assert.equal(pickup.length,1);
+  assert.equal(pickup[0]!.end,departure.items.find(r=>r.id==='out')!.start);
 });
 test('every edit is immutable, reflows the next transfer, and restores from the original record',async()=>{
   const guides=await allGuides(),original=example(),v=dayTimeline(original,1,'en',guides);
@@ -246,7 +254,8 @@ test('every edit is immutable, reflows the next transfer, and restores from the 
     const value=editDay(original,v,edit)!;assert.ok('trip' in value&&isTrip(value.trip));
     const after=dayTimeline(value,1,'en',guides);
     assert.deepEqual(after.visited.map(s=>s.id),expected);
-    assert.deepEqual(after.items.filter(r=>r.kind==='move').map(r=>r.id),expected.map(k=>'move:'+k));
+    assert.deepEqual(after.items.filter(r=>r.kind==='move').map(r=>r.id),
+      [...expected.map(k=>'move:'+k),...after.items.some(r=>r.id==='evening'&&r.to)?['night']:[]]);
   }
   for(const patch of [{at:600},{minutes:125}]){
     const next=editDay(original,v,{kind:'time',id:'visit:palace',...patch})!;

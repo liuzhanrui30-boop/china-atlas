@@ -1,9 +1,9 @@
-import {cities} from './catalog';
+import {choices,mealLog,type MealLog} from './dayMeals';
 import {type DayModel,type Mode,type Stop,scale} from './dayModel';
 import {type Language,toChinese} from './language';
 import type {Band} from './estimate';
 import {money} from './regionBudget';
-import {suitableDishes,type FoodNeed} from './travelPreferences';
+import type {FoodNeed} from './travelPreferences';
 import {gateOptions} from './wayfinding';
 import type {Pair} from './sightGuides';
 
@@ -16,7 +16,7 @@ export const clock=(m:number)=>{
 export const minute=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
 export const min=(n:number,z:boolean)=>n+(z?' 分钟':' min');
 export const modes:Record<Mode,Pair>={
-  walk:['Walk','步行'],metro:['Metro','地铁'],taxi:['Taxi','出租车'],bus:['Bus','巴士'],
+  check:['Check the route in your map app','请在地图应用中确认路线'],walk:['Walk','步行'],metro:['Metro','地铁'],taxi:['Taxi','出租车'],bus:['Bus','巴士'],
   train:['Train','火车'],flight:['Flight','航班'],ferry:['Ferry','渡船'],
 };
 const requests:Record<FoodNeed,Pair>={
@@ -26,26 +26,9 @@ const requests:Record<FoodNeed,Pair>={
   noSpice:['No chilli','请不要放辣椒。'],
 };
 export type Meal='breakfast'|'lunch'|'dinner';
-// Food to ask for, without a claim that a particular kitchen serves it.
-// Keep these outside the dietary filter. They have no verified ingredient tags.
-type Choice={name:string;chinese:string;pinyin:string};
-const dish=(name:string,chinese:string,pinyin:string):Choice=>({name,chinese,pinyin});
-const morning:Record<string,Choice[]>={
-  beijing:[dish('Sesame flatbread','芝麻烧饼','zhīma shāobǐng'),dish('Soft tofu with gravy','豆腐脑','dòufunǎo')],
-  xian:[dish('Sticky rice and date cake','甑糕','zènggāo'),dish('Roujiamo','肉夹馍','ròujiāmó')],
-  shanghai:[dish('Sticky rice roll','粢饭团','cífàntuán'),dish('Pan-fried pork buns','生煎包','shēngjiānbāo')],
-};
-const takeaway:Record<string,Choice[]>={
-  beijing:[dish('Beef in a sesame bun','烧饼夹牛肉','shāobǐng jiā niúròu'),dish('Steamed vegetable buns','菜包子','cài bāozi')],
-  xian:[dish('Baked flatbread','锅盔','guōkuī'),dish('Roujiamo','肉夹馍','ròujiāmó')],
-  shanghai:[dish('Sticky rice roll','粢饭团','cífàntuán'),dish('Scallion flatbread','葱油饼','cōngyóubǐng')],
-};
-export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,packed=false){
+export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,packed=false,log:MealLog=mealLog()){
   const z=lang==='zh',needs=day.answers.foodNeeds??[];
-  const local=day.city&&!needs.length?(packed?takeaway:kind==='breakfast'?morning:undefined)?.[day.city]:undefined;
-  const foods=local??(day.city?suitableDishes(cities[day.city].dishes??[],needs):[]);
-  const offset=day.index+({breakfast:1,lunch:2,dinner:0})[kind];
-  const dishes=foods.slice(0,2).map((_,i)=>foods[(offset+i)%foods.length]!);
+  const dishes=choices(day.city,kind,needs,log,packed);
   const preferences:Record<FoodNeed,string>={
     vegetarian:'素食 · 确认汤底和配料',halal:'清真 · 确认食材和做法',
     allergies:'食物过敏 · 确认食材和交叉接触风险',noSpice:'不放辣椒',
@@ -57,7 +40,6 @@ export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,pac
   return {cost,waiter,order,dishes,details:[
     ...line(z?'用餐区域':'Area',area),
     ...dishes.flatMap(d=>line(z?d.chinese:d.name+' · '+d.chinese,d.pinyin)),
-    ...line(z?'本地菜':'Local food',!needs.length&&!dishes.length?day.food:undefined),
     ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost)),
     {label:z?'饮食需求':'Food needs',value:note||(z?'点餐前确认配料与辣度':'Check ingredients and spice level'),personal:!!needs.length},
   ]};
@@ -77,7 +59,7 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
       return (i+1)+' · '+label(step.name)+' · '+min(Math.round(done*duration/total)-start,z);
     });
     lines.push(...line(z?'游览顺序':'Walking order',walk.join('\n')));
-  }else lines.push(...line(z?'看点':'Visit',stop.note),...line(z?'路线':'Route',tr(p?.insiderTip)));
+  }else lines.push(...line(z?'看点':'Visit',stop.note),...line(z?'路线':'Route',tr(p?.insiderTip)===stop.note?undefined:tr(p?.insiderTip)));
   const rule=p?.reservation??p?.bookingTip;
   // Keep common entry requirements as short facts. Venue-specific
   // exceptions and instructions remain in the catalog's own translation.
