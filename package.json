@@ -23,6 +23,7 @@
     "test:reservations": "node tests/reservations-browser.mjs",
     "test:team": "tsx tests/team-browser.mjs",
     "test:regions": "node tests/region-browser.mjs --full",
+    "test:smooth": "node tests/smooth-browser.mjs",
     "test:browser": "node tests/browser.mjs",
     "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
     "export:web": "expo export --platform web",
