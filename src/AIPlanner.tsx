@@ -32,6 +32,7 @@ import { planURL as endpoint } from './endpoints';
 import {AssistantJourney} from './AssistantJourney';
 import {AssistantTools,type OnDevice} from './AssistantTools';
 import {quickRequest,type QuickRequest} from './quickRequest';
+import {answerScroll} from './answerScroll';
 import {looksPrivate} from './privacy';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
@@ -150,10 +151,11 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
     probe.current?.abort();probe.current=null;
   };},[]);
   const viewport=useRef(0),latest=useRef(0),contentHeight=useRef(0);
+  const requestRow=useRef<{line:ChatLine;top:number}>(undefined);
   const goBottom=()=>requestAnimationFrame(()=>{
-    const end=Math.max(0,contentHeight.current-viewport.current);
-    // A long answer starts in view. A short answer stays with the newest request.
-    const top=busy||error?end:Math.min(end,Math.max(0,latest.current-12));
+    const request=requestRow.current;
+    const question=request&&request.line===lines.at(-2)?request.top:undefined;
+    const top=answerScroll(viewport.current,contentHeight.current,latest.current,question,!!(busy||error));
     scroll.current?.scrollTo({y:top,animated:false});
   });
   useEffect(()=>{if(lines.length)goBottom();},[lines,busy,error]);
@@ -377,7 +379,9 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
           </Panel>
 
         </View>}
-        {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:12}} onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:undefined}>
+        {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:12}}
+          onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:
+            i===lines.length-2&&line.role==='user'?e=>{requestRow.current={line,top:e.nativeEvent.layout.y};goBottom()}:undefined}>
           <View style={line.role==='user'?styles.user:styles.answer}>
             {line.role==='user'?<T raw selectable style={{color:palette.onPhoto,fontSize:16,lineHeight:24}}>{line.content}</T>:
               <DraftMessage value={line.content} active={session.previewAt===i&&stops.length>0}/>}

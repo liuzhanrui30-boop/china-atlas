@@ -202,10 +202,25 @@ try {
       await press('Macao');await shot('22-border',label('Macao Public Security Police'),true);
       await go('assistant/');
       await page.getByText(zh?/^离线(向导)?$/:/^Offline( guides)?$/).first().waitFor();
-      await page.getByRole('textbox',{name:zh?'你的旅行需求':'Your trip preferences'}).fill(zh?'在中国旅行怎么支付？':'How can I pay in China?');
+      const question=zh?'在中国旅行怎么支付？':'How can I pay in China?';
+      await page.getByRole('textbox',{name:zh?'你的旅行需求':'Your trip preferences'}).fill(question);
       await press('Send','发送');
       const report=page.getByRole('button',{name:zh?'举报此回答':'Report this answer',exact:true}).first();
-      await shot('23-answer',report,true);await report.click();
+      await shot('23-answer',report,true);
+      const reset=page.getByRole('button',{name:zh?'新对话':'New chat',exact:true});
+      const headerBottom=await reset.evaluate(el=>{
+        const b=el.getBoundingClientRect();
+        if(!el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))throw Error('Header action covered');
+        return b.bottom;
+      });
+      const request=page.getByText(question,{exact:true});
+      await request.evaluate((el,edge)=>{
+        const b=el.getBoundingClientRect();
+        if(b.top<edge || b.bottom>innerHeight || !el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))
+          throw Error('Question is outside the visible conversation');
+      },headerBottom);
+      if(!(await page.locator('[data-page]').ariaSnapshot()).includes(question))throw Error('Question missing from accessibility tree');
+      await report.click();
       await shot('24-report',label('Send report','提交举报'),true);
       await go('journals/');await click('Shanghai · 外滩');
       await shot('25-media',label('Block this contributor','屏蔽这位发布者'),true);
