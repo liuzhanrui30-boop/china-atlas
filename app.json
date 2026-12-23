@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "app.chinaatlas.travel",
-      "allowBackup": false,
+      "allowBackup": true,
       "predictiveBackGestureEnabled": true,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
@@ -52,7 +52,7 @@
       "expo-sqlite",
       "expo-status-bar",
       "expo-video",
-      "expo-secure-store",
+      ["expo-secure-store", {"configureAndroidBackup": false}],
       ["expo-image-picker", {
         "photosPermission": "Choose one photo of a public sign or menu to translate. You approve it before it is sent.",
         "cameraPermission": false,

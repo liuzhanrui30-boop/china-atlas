@@ -1,8 +1,19 @@
 // Managed Android resources. Keep iPad and web orientation independent of the phone lock.
-const {AndroidConfig, withAndroidManifest, withDangerousMod, withMainActivity} = require('expo/config-plugins');
-const {mkdirSync, writeFileSync} = require('node:fs');
+const {AndroidConfig, withAndroidColors, withAndroidColorsNight, withAndroidManifest,
+  withDangerousMod, withMainActivity} = require('expo/config-plugins');
+const {existsSync, mkdirSync, readFileSync, writeFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {themeColor} = require('../src/themeTokens.ts');
+const {tripDatabase} = require('../src/localDatabase.ts');
+
+// Expo SQLite opens filesDir/SQLite, not Android's databases directory.
+// Android only derives journal names automatically in the database domain.
+function backupRules(indent) {
+  const include = ['', '-wal', '-shm', '-journal'].map(suffix =>
+    '<include domain="file" path="SQLite/' + tripDatabase + suffix + '"/>');
+  return [...include, '<exclude domain="sharedpref" path="SecureStore"/>',
+    '<exclude domain="sharedpref" path="."/>'].map(line => indent + line).join('\n');
+}
 
 module.exports = function withAtlasAndroid(config) {
   withAndroidManifest(config, mod => {
@@ -12,20 +23,43 @@ module.exports = function withAtlasAndroid(config) {
     if (!intents.some(item => item.data?.some(d => d.$['android:scheme'] === 'google.navigation'))) {
       intents.push({action:[{$:{'android:name':'android.intent.action.VIEW'}}], data:[{$:{'android:scheme':'google.navigation'}}]});
     }
+    const app = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
+    app.$['android:fullBackupContent'] = '@xml/atlas_backup';
+    app.$['android:dataExtractionRules'] = '@xml/atlas_extraction';
     const activity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults);
     activity.$['android:screenOrientation'] = 'portrait';
     activity.$['android:theme'] = '@style/AtlasLaunch';
     return mod;
   });
+  for (const withColors of [withAndroidColors, withAndroidColorsNight]) {
+    withColors(config, mod => {
+      for (const name of ['activityBackground', 'splashscreen_background']) {
+        mod.modResults = AndroidConfig.Colors.assignColorValue(mod.modResults, {name, value:'@color/atlas_canvas'});
+      }
+      return mod;
+    });
+  }
   withMainActivity(config, mod => {
     const code = mod.modResults;
     const anchor = 'setTheme(R.style.AppTheme);';
-    if (code.contents.includes('setTheme(R.style.AtlasTheme)')) return mod;
-    if (!code.contents.includes(anchor)) throw Error('Check the Expo MainActivity theme before building.');
+    if (!code.contents.includes(anchor) && !code.contents.includes('setTheme(R.style.AtlasTheme)'))
+      throw Error('Check the Expo MainActivity theme before building.');
     code.contents = code.contents.replace(anchor, `setTheme(R.style.AtlasTheme)
     if (resources.configuration.smallestScreenWidthDp >= 600) {
       requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }`);
+    // RN 0.88 registers the Activity dispatcher only when both target and OS
+    // are 36+. On Android 13–15 bridge only committed system gestures to RN.
+    const start = 'super.onCreate(null)';
+    if (!code.contents.includes('onBackInvokedDispatcher.registerOnBackInvokedCallback')) {
+      if (!code.contents.includes(start)) throw Error('Check MainActivity.onCreate before building.');
+      code.contents = code.contents.replace(start, start + `
+    if (Build.VERSION.SDK_INT in 33..35) {
+      onBackInvokedDispatcher.registerOnBackInvokedCallback(
+        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+      ) { onBackPressed() }
+    }`);
+    }
     return mod;
   });
   return withDangerousMod(config, ['android', mod => {
@@ -33,6 +67,29 @@ module.exports = function withAtlasAndroid(config) {
     function xml(dir, name, source) {
       mkdirSync(join(res, dir), {recursive:true});
       writeFileSync(join(res, dir, name + '.xml'), source + '\n');
+    }
+    xml('xml', 'atlas_backup', `<full-backup-content>
+${backupRules('  ')}
+</full-backup-content>`);
+    xml('xml', 'atlas_extraction', `<data-extraction-rules>
+  <cloud-backup>
+${backupRules('    ')}
+  </cloud-backup>
+  <device-transfer>
+${backupRules('    ')}
+  </device-transfer>
+</data-extraction-rules>`);
+    // A debug source set outranks main's release-safe removal marker.
+    for (const variant of ['debug', 'debugOptimized']) {
+      const file = join(mod.modRequest.platformProjectRoot, 'app/src', variant, 'AndroidManifest.xml');
+      if (!existsSync(file)) continue;
+      const xml = readFileSync(file, 'utf8');
+      const name = 'android.permission.SYSTEM_ALERT_WINDOW';
+      const overlay = '<uses-permission android:name="' + name + '" tools:node="replace"/>';
+      const updated = xml.includes(name)
+        ? xml.replace(/<uses-permission\s+android:name="android\.permission\.SYSTEM_ALERT_WINDOW"[^>]*\/>/, overlay)
+        : xml.replace('<application ', overlay + '\n    <application ');
+      if (updated !== xml) writeFileSync(file, updated);
     }
     for (const dark of [false,true]) {
       xml(dark ? 'values-night' : 'values', 'atlas_colors', `<resources>
@@ -43,6 +100,8 @@ module.exports = function withAtlasAndroid(config) {
     xml('values', 'atlas_theme', `<resources>
   <style name="AtlasTheme" parent="AppTheme">
     <item name="android:windowBackground">@color/atlas_canvas</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">@bool/atlas_light_bars</item>
     <item name="android:windowLightNavigationBar">@bool/atlas_light_bars</item>
   </style>

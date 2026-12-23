@@ -58,7 +58,7 @@ test('Android release permission projection allows only INTERNET across app and 
 
 test('Android package, SDK catalogue, launch resources, EAS artifacts and track settings',()=>{
   assert.equal(android.package,'app.chinaatlas.travel');
-  assert.equal(android.allowBackup,false);
+  assert.equal(android.allowBackup,true);
   assert.equal(android.predictiveBackGestureEnabled,true);
   assert.equal(android.softwareKeyboardLayoutMode,'resize');
   assert.equal(eas.cli.appVersionSource,'remote');
@@ -85,13 +85,88 @@ test('Android package, SDK catalogue, launch resources, EAS artifacts and track 
     assert.match(read('android/app/build.gradle'),/targetSdkVersion rootProject.ext.targetSdkVersion/);
     assert.match(read('android/gradle.properties'),/^edgeToEdgeEnabled=true/m);
     const xml=read(source+'AndroidManifest.xml');
-    for(const text of ['allowBackup="false"','enableOnBackInvokedCallback="true"','windowSoftInputMode="adjustResize"',
+    for(const text of ['allowBackup="true"','enableOnBackInvokedCallback="true"','windowSoftInputMode="adjustResize"',
       'screenOrientation="portrait"','theme="@style/AtlasLaunch"','scheme="google.navigation"'])assert.ok(xml.includes(text),text);
     const icon=read(source+'res/mipmap-anydpi-v26/ic_launcher.xml');
     for(const layer of ['background','foreground','monochrome'])assert.ok(icon.includes('<'+layer+' '));
     assert.match(read(source+'res/values-night/atlas_colors.xml'),/atlas_light_bars">false/);
     assert.match(read(source+'java/app/chinaatlas/travel/MainActivity.kt'),/smallestScreenWidthDp >= 600/);
   }
+});
+
+test('the Activity handles only committed predictive Back on 33–35 and leaves 36 to React Native',()=>{
+  const rn='node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/';
+  const version=read(rn+'util/AndroidVersion.kt'),activity=read(rn+'ReactActivity.java');
+  assert.match(version,/isAtLeastTargetSdk36[\s\S]*SDK_INT >= VERSION_CODE_BAKLAVA/);
+  assert.match(activity,/if \(AndroidVersion\.isAtLeastTargetSdk36\(this\)\)\s*\{\s*getOnBackPressedDispatcher\(\).addCallback/);
+  assert.match(read(rn+'views/modal/ReactModalHostView.kt'),/newDialog\.onBackPressedDispatcher\.addCallback/);
+  const code=read(generated?source+'java/app/chinaatlas/travel/MainActivity.kt':'deploy/with-android.cjs');
+  assert.match(code,/if \(Build\.VERSION\.SDK_INT in 33\.\.35\) \{\s*onBackInvokedDispatcher\.registerOnBackInvokedCallback\(\s*android\.window\.OnBackInvokedDispatcher\.PRIORITY_DEFAULT\s*\) \{ onBackPressed\(\) \}/);
+  if(generated)assert.equal(code.match(/registerOnBackInvokedCallback\(/g)?.length,1);
+  assert.doesNotMatch(code,/onBackStarted|onBackProgressed|onBackCancelled/);
+});
+
+test('photo imports and PDF or calendar shares use per-item access and internal cache paths',()=>{
+  const modules=name=>'node_modules/expo-'+name+'/android/src/main/';
+  const picker=modules('image-picker')+'java/expo/modules/imagepicker/';
+  assert.match(read(picker+'contracts/ImageLibraryContract.kt'),/return PickVisualMedia\(\)\.createIntent\(context, request\)/);
+  assert.match(read(picker+'ImagePickerUtils.kt'),/contentResolver\.openInputStream\(sourceUri\)/);
+  const send=read('src/sendFile.native.ts');
+  assert.match(send,/new File\(Paths.cache,name\+'\.ics'\)/);
+  assert.match(send,/printToFileAsync\(\{html:content\}\)/);
+  assert.match(read(modules('print')+'java/expo/modules/print/FileUtils.kt'),/generateOutputPath\(context.cacheDir, "Print", "\.pdf"\)/);
+  const sharing=modules('sharing'),service=read(sharing+'java/expo/modules/sharing/SharingModule.kt');
+  assert.match(service,/FileProvider\.getUriForFile/);
+  assert.match(service,/Intent\.ACTION_SEND/);
+  assert.match(service,/Intent\.FLAG_GRANT_READ_URI_PERMISSION/);
+  const provider=read(sharing+'AndroidManifest.xml').match(/<provider\b[^>]+>/)?.[0]??'';
+  assert.match(provider,/SharingFileProvider/);
+  assert.match(provider,/android:exported="false"/);
+  assert.match(provider,/android:grantUriPermissions="true"/);
+  assert.match(read(sharing+'res/xml/sharing_provider_paths.xml'),/<cache-path\b/);
+});
+
+test('all Android backup formats allow only the trip database and its SQLite sidecars',()=>{
+  assert.deepEqual(expo.plugins.find(entry=>entry[0]==='expo-secure-store'),
+    ['expo-secure-store',{configureAndroidBackup:false}]);
+  const plugin=read('deploy/with-android.cjs');
+  for(const name of ['fullBackupContent','dataExtractionRules','cloud-backup','device-transfer','SecureStore'])
+    assert.ok(plugin.includes(name),name);
+  if(!generated)return;
+  const manifest=read(source+'AndroidManifest.xml');
+  assert.ok(manifest.includes('android:fullBackupContent="@xml/atlas_backup"'));
+  assert.ok(manifest.includes('android:dataExtractionRules="@xml/atlas_extraction"'));
+  const legacy=read(source+'res/xml/atlas_backup.xml'),rules=read(source+'res/xml/atlas_extraction.xml');
+  const scopes=[legacy.match(/<full-backup-content>([\s\S]+)<\/full-backup-content>/)?.[1],
+    ...['cloud-backup','device-transfer'].map(name=>rules.match(new RegExp('<'+name+'>([\\s\\S]+)</'+name+'>'))?.[1])];
+  for(const scope of scopes){
+    assert.ok(scope);
+    const allowed=[...scope.matchAll(/<include\b[^>]*>/g)].map(m=>m[0]);
+    assert.deepEqual(allowed,['','-wal','-shm','-journal'].map(suffix=>
+      '<include domain="file" path="SQLite/china-atlas-trips.db'+suffix+'"/>'));
+    assert.ok(scope.includes('<exclude domain="sharedpref" path="SecureStore"/>'));
+    assert.ok(scope.includes('<exclude domain="sharedpref" path="."/>'));
+  }
+});
+
+test('developer overlays are debug-only and system launch colors follow the app in both modes',()=>{
+  assert.ok(android.blockedPermissions.includes('android.permission.SYSTEM_ALERT_WINDOW'));
+  const plugin=read('deploy/with-android.cjs');
+  assert.match(plugin,/withAndroidColorsNight/);
+  assert.match(plugin,/tools:node="replace"/);
+  if(!generated)return;
+  for(const variant of ['debug','debugOptimized']){
+    const xml=read('android/app/src/'+variant+'/AndroidManifest.xml');
+    assert.match(xml,/android\.permission\.SYSTEM_ALERT_WINDOW" tools:node="replace"/);
+  }
+  for(const mode of ['values','values-night']){
+    const colors=read(source+'res/'+mode+'/colors.xml');
+    for(const name of ['activityBackground','splashscreen_background'])
+      assert.ok(colors.includes('<color name="'+name+'">@color/atlas_canvas</color>'));
+  }
+  const theme=read(source+'res/values/atlas_theme.xml');
+  for(const bar of ['statusBarColor','navigationBarColor'])
+    assert.ok(theme.includes('android:'+bar+'">@android:color/transparent'));
 });
 
 test('Play artwork has the expected pixel dimensions and masks',()=>{

@@ -1,25 +1,22 @@
-import { openDatabaseSync } from 'expo-sqlite';
+import {Platform} from 'react-native';
+import {defaultDatabaseDirectory,openDatabaseSync} from 'expo-sqlite';
+import {localDatabase,tripDatabase} from './localDatabase';
 
-let database: ReturnType<typeof openDatabaseSync> | undefined;
-function db() {
-  if (!database) {
-    database = openDatabaseSync('china-atlas.db');
-    database.execSync('CREATE TABLE IF NOT EXISTS local_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+let storage:ReturnType<typeof localDatabase>|undefined;
+function db(){
+  if(!storage){
+    const android=Platform.OS==='android';
+    const connection=openDatabaseSync('china-atlas.db',{useNewConnection:android});
+    try{
+      storage=localDatabase(connection,android?defaultDatabaseDirectory+'/'+tripDatabase:undefined);
+    }catch(error){
+      connection.closeSync();
+      throw error;
+    }
   }
-  return database;
+  return storage;
 }
 
-export function read(key: string): string | null {
-  return db().getFirstSync<{ value: string }>('SELECT value FROM local_state WHERE key = ?', key)?.value ?? null;
-}
-
-export function write(key: string, value: string): void {
-  db().runSync('INSERT INTO local_state(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
-}
-
-export function removeKeys(keys: string[]): void {
-  db().withTransactionSync(() => {
-    for (const key of keys) db().runSync('DELETE FROM local_state WHERE key = ?', key);
-  });
-}
-
+export function read(key:string){return db().read(key)}
+export function write(key:string,value:string){db().write(key,value)}
+export function removeKeys(keys:string[]){db().removeKeys(keys)}
