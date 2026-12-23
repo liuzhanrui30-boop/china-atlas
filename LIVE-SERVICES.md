@@ -1,6 +1,6 @@
 # China Atlas 服务验收与运营入口
 
-**0.8.0 公开体验版** · 2026 年 12 月 23 日。免费公开网页由 [GitHub Pages](https://liuzhanrui30-boop.github.io/china-atlas/) 提供。账号、行程、客服、天气和助手经 [云端服务](https://china-atlas-trip.liuzhanrui30.chatgpt.site) 运行。云端根路径继续保留邀请限制。游客从公开网页进入。运营人员使用独立的 [管理后台](https://china-atlas-trip.liuzhanrui30.chatgpt.site/manage)。
+**0.9.0 公开体验版** · 2026 年 12 月 23 日。免费公开网页由 [GitHub Pages](https://liuzhanrui30-boop.github.io/china-atlas/) 提供。账号、行程、客服、天气和助手经 [云端服务](https://china-atlas-trip.liuzhanrui30.chatgpt.site) 运行。云端根路径继续保留邀请限制。游客从公开网页进入。运营人员使用独立的 [管理后台](https://china-atlas-trip.liuzhanrui30.chatgpt.site/manage)。
 
 ## 现场使用
 
@@ -62,7 +62,7 @@
 
 ## 验收与范围
 
-0.8.0 只更新界面与网页加载方式，云端服务没有改动。自动化检查覆盖 236 项单元及集成用例，地区交互覆盖 34 区 × 3 种宽度，另有 4 种宽度的主流程、独立双设备和离线重开测试。详见 [逐区验收](REGIONAL-REVIEW.md)。
+0.8.0 和 0.9.0 都没有改动云端服务。0.9.0 新增的 23 个城市在服务端重新部署前由本机规则规划。自动化检查覆盖 247 项单元及集成用例，地区交互覆盖 34 区 × 3 种宽度，另有 4 种宽度的主流程、独立双设备和离线重开测试。详见 [逐区验收](REGIONAL-REVIEW.md)。
 
 此前 0.3.0 实测云端返回了 18 城各 9 个白天预报，翻译测试返回中文，助手生成两人四日成都含熊猫基地的草案。临时账号完成发布、加入、冲突保护、撤销和删除，删除后读取为 401。私密留言完成创建、读取和删除。管理端回复、编辑及还原采用隔离数据库验证，未改动线上游客内容。
 
