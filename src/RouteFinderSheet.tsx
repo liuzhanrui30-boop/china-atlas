@@ -12,7 +12,7 @@ import {type MoneyCode,quote,dailyText,dailyRange} from './money';
 import {rateAge} from './rates';
 import {images} from './regionMedia';
 import {baseName,regionalDays,regionalGuide,routeBases,visitName} from './regionPlan';
-import {routeCover} from './RoutesPage';
+import {routeCover} from './routeCover';
 import {findRoutes,type FinderInput,type RouteMatch} from './routeFinder';
 import {Button,common,Icon,palette,Panel,PhotoShade,SegmentedControl,Sheet,T} from './ui';
 
@@ -41,13 +41,13 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
   return <Panel style={{padding:0,gap:0,overflow:'hidden'}}>
     <Pressable accessibilityRole="button" accessibilityLabel={(zh?'打开方案 · ':'See plan · ')+name}
       onPress={onOpen} style={({pressed})=>pressed&&{opacity:.78}}>
-      <View style={{minHeight:148,padding:17,paddingTop:57,gap:4,justifyContent:'flex-end',backgroundColor:palette.forest}}>
+      <View style={{minHeight:148,padding:16,paddingTop:57,gap:4,justifyContent:'flex-end',backgroundColor:palette.night}}>
         <Image style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} source={image}/>
         <PhotoShade strong id={'finder-'+(template?.cover??p!.id)}/>
-        <T raw kind="label" style={{color:'#fff'}}>{caption}</T>
-        <T raw kind="heading" style={{color:'#fff'}}>{name}</T>
+        <T raw kind="label" style={{color:palette.onPhoto}}>{caption}</T>
+        <T raw kind="heading" style={{color:palette.onPhoto}}>{name}</T>
       </View>
-      <View style={[common.row,{paddingHorizontal:17,paddingVertical:13}]}>
+      <View style={[common.row,{paddingHorizontal:16,paddingVertical:12}]}>
         <View style={{flex:1,gap:4}}>
           <T raw kind="card">{route}</T>
           <T raw kind="label">{money(currency,total)}{preliminary?(zh?' · 部分小计':' · subtotal'):(zh?' · 预估合计':' · est. total')}</T>
@@ -90,7 +90,7 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
           modify({limit:cap?Number(cap):undefined,limitCurrency:cap?unit:undefined});show(true);
         }}>{zh?'查看推荐路线':'Find my route'}</Button>
   </>}>
-    {results?<><View style={[common.row,{gap:6}]}>
+    {results?<><View style={[common.row,{gap:8}]}>
       <View style={{flex:1,gap:4}}>
         <T raw kind="card">{theme[zh?2:1]} · {zh?'最多 '+input.days+' 天':'Up to '+input.days+' days'}</T>
         <T raw kind="small">{input.start} · {group} · {t(input.budget)}</T>
@@ -113,22 +113,22 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
         item={m} people={input.people} onOpen={()=>onPick(m,input)}/>)}
       <T raw kind="small">{zh?'预订前请核对开放时间、余票与价格。':'Check opening hours, availability and prices before booking.'}</T>
     </>}</>:<>
-      <View style={{gap:10}}>
+      <View style={{gap:12}}>
         <T raw kind="card">{zh?'这次想体验什么？':'What draws you to China?'}</T>
-        <View style={[common.wrap,{alignItems:'stretch',gap:10}]}>
+        <View style={[common.wrap,{alignItems:'stretch',gap:12}]}>
           {themes.map(([key,en,cn,image])=>{
             const checked=input.theme===key;
             return <Pressable key={key} accessibilityRole="button" aria-pressed={checked} accessibilityState={{selected:checked}}
               accessibilityLabel={zh?cn:en} onPress={()=>modify({theme:key})}
-              style={({pressed})=>[{flexBasis:'45%',minWidth:100,flexGrow:1,borderRadius:19,overflow:'hidden',
-                minHeight:small?89:107,backgroundColor:palette.forest,padding:11,justifyContent:'space-between',gap:17},pressed&&{opacity:.8}]}>
+              style={({pressed})=>[{flexBasis:'45%',minWidth:100,flexGrow:1,borderRadius:22,overflow:'hidden',
+                minHeight:small?89:107,backgroundColor:palette.night,padding:12,justifyContent:'space-between',gap:16},pressed&&{opacity:.8}]}>
               <Image source={image} accessible={false} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
               <PhotoShade strong id={'find-theme-'+key.slice(0,2)}/>
-              <View style={{alignSelf:'flex-end',width:23,height:23,borderRadius:13,alignItems:'center',justifyContent:'center',
-                borderColor:'white',borderWidth:1.5,backgroundColor:checked?palette.green:'rgba(10,21,43,.24)'}}>
-                {checked&&<Icon name="check" size={16} color="white"/>}
+              <View style={{alignSelf:'flex-end',width:23,height:23,borderRadius:16,alignItems:'center',justifyContent:'center',
+                borderColor:palette.onPhoto,borderWidth:1.5,backgroundColor:checked?palette.accentFill:palette.photoGlass}}>
+                {checked&&<Icon name="check" size={16} color={palette.onPhoto}/>}
               </View>
-              <T raw kind="card" style={{fontSize:small?15:17,color:'#FFF'}}>{zh?cn:en}</T>
+              <T raw kind="card" style={{fontSize:small?15:17,color:palette.onPhoto}}>{zh?cn:en}</T>
             </Pressable>;
           })}
         </View>
@@ -141,8 +141,8 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
         <Pressable accessibilityRole="checkbox" accessibilityState={{checked:input.oneHotel}} aria-checked={input.oneHotel}
           onPress={()=>modify({oneHotel:!input.oneHotel})} style={[common.row,{minHeight:44}]}>
           <Icon name="bed" size={21}/><T raw style={{flex:1,color:palette.ink}}>{zh?'全程不换酒店':'Stay in one hotel'}</T>
-          <View style={{width:40,height:24,padding:3,backgroundColor:input.oneHotel?palette.green:'#D4DBE5',borderRadius:14,alignItems:input.oneHotel?'flex-end':'flex-start'}}>
-            <View style={{backgroundColor:'#fff',height:18,width:18,borderRadius:12}}/>
+          <View style={{width:40,height:24,padding:3,backgroundColor:input.oneHotel?palette.accentFill:palette.control,borderRadius:16,alignItems:input.oneHotel?'flex-end':'flex-start'}}>
+            <View style={{backgroundColor:palette.paper,height:18,width:18,borderRadius:10}}/>
           </View>
         </Pressable>
         <View style={common.rule}/>

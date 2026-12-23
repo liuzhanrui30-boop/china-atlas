@@ -69,7 +69,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
     {!!note && <T kind="small">{note}</T>}
     {!!day.agent?.note && day.agent.original.join() === day.stops.join() && <T raw selectable>{day.agent.note}</T>}
     {daySlots(day, catalog).map(({ place, slot, buffer }, i) =>
-      <View key={place.id} style={[common.row, { alignItems: 'center', borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 9 }]}>
+      <View key={place.id} style={[common.row, { alignItems: 'center', borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 8 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={lang==='zh'?'导航至'+place.address:'Navigate to '+place.name}
           onPress={()=>{
             const prev = suggested[i-1]?.place;
@@ -80,7 +80,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
         </Pressable><Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 42, justifyContent: 'center' }}>
           {!!buffer && <T kind="small">Allow 25 min between stops · estimate</T>}
           <T kind="label">{suggested[i]?.when ?? slot} · {place.minutes} min</T>
-          <T kind="card" style={{ fontSize: 14 }}>{place.name}</T><T kind="small">{place.zone} · {place.price}</T>
+          <T kind="card" style={{ fontSize: 15 }}>{place.name}</T><T kind="small">{place.zone} · {place.price}</T>
           {trip.mustSee?.includes(place.id) && <T kind="label">Must-see</T>}
           {!seasonFits(place, day.date) ? <T kind="small" style={{color: palette.warning}}>Outside the winter season. Choose another sight.</T> :
             warning(place) && <T kind="small" style={{ color: palette.orange }}>Usually closed on this weekday. Check opening hours before visiting.</T>}
@@ -90,12 +90,12 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
       </View>,
     )}
     {day.stops.length === 0 && <T kind="small">{day.rail ? 'Keep arrival flexible after the train.' : 'Leave this day flexible for rest, meals and neighbourhood walks.'}</T>}
-    {!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:13,padding:13}}>
+    {!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:16,padding:12}}>
       <View style={common.row}><Icon name="food" size={17}/><T kind="label">Local dish to try</T></View>
       <T raw kind="card" selectable>{lang==='zh'?dish.chinese:dish.name+' · '+dish.chinese}</T><T kind="small">{dish.description}</T>
       <Dining key={day.city+dish.chinese} city={day.city} daily={dish} {...{openUrl,onCopy}}/>
     </View>}
-    {day.custom?.map(item => <View key={item.id} style={[common.row, { borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 9 }]}>
+    {day.custom?.map(item => <View key={item.id} style={[common.row, { borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 8 }]}>
       <View style={{ flex: 1 }}>
         <T raw kind="card">{item.title}</T>
         {!!item.note && <T raw kind="small" selectable>{item.note}</T>}
@@ -160,11 +160,11 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
   const date = useChinaDate();
   if (!trip) {
     const cover=savedCity??'guilin';
-    return <View style={{gap:17}}>
+    return <View style={{gap:16}}>
       <View style={[common.row,{justifyContent:'space-between',flexWrap:'wrap'}]}>
         <T kind="title">My trip</T>
         {regionalShelf&&canSwitch&&<Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
-          style={({pressed})=>[common.row,{backgroundColor:palette.paper,borderRadius:24,paddingHorizontal:14,minHeight:44,gap:6},pressed&&{opacity:.7}]}>
+          style={({pressed})=>[common.row,{backgroundColor:palette.paper,borderRadius:22,paddingHorizontal:12,minHeight:44,gap:8},pressed&&{opacity:.7}]}>
           <T kind="label" raw>{language==='zh'?'切换行程':'Switch trip'}</T><Icon name="down" size={15}/>
         </Pressable>}
       </View>
@@ -175,14 +175,14 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
           <Button icon="plus" mode="soft" onPress={onPlan}>Plan a trip</Button>
           <Button icon="route" mode="plain" onPress={onRoutes}>Browse routes</Button>
         </View>
-      </>:<Panel style={{padding:0,overflow:'hidden',gap:0,borderRadius:28}}>
+      </>:<Panel style={{padding:0,overflow:'hidden',gap:0,borderRadius:22}}>
         <Postcard large id="firstTrip" source={cityPhotos[cover]} kicker={translate(cities[cover].name)}
           title="Build your itinerary" subtitle="Pick your cities and dates. Get a day-by-day plan you can take offline."
           label={translate(cities[cover].name)} onPress={()=>onCity(cover)}/>
-        <View style={{gap:compact?5:15,paddingHorizontal:compact?18:24,paddingBottom:compact?9:20,paddingTop:17,
+        <View style={{gap:compact?4:16,paddingHorizontal:compact?16:24,paddingBottom:compact?8:20,paddingTop:16,
             alignItems:'center',flexDirection:compact?'column':'row'}}>
           <Button style={[{minHeight:49},compact?{alignSelf:'stretch'}:{flex:1}]} icon="calendar" onPress={onPlan}>Plan a trip</Button>
-          <View style={[common.wrap,{gap:compact?19:15,justifyContent:'center'}]}>
+          <View style={[common.wrap,{gap:compact?20:16,justifyContent:'center'}]}>
             <Button mode="plain" icon="route" onPress={onRoutes}>Browse routes</Button>
             <Button mode="plain" icon="spark" onPress={onAssistant}>{language==='zh'?'问助手':'Ask assistant'}</Button>
           </View>
@@ -227,33 +227,33 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
   const countdown=language==='zh'?'距出发 '+until+' 天':until===1?'Tomorrow':until+' days to go';
   const nowCity=cities[trip.days[current]!.city];
   const dailyLabel=language==='zh'?'第 '+(current+1)+' 天 · 共 '+trip.days.length+' 天':'Day '+(current+1)+' of '+trip.days.length;
-  return <View style={{gap:14}}>
-    {tab==='itinerary'?<View style={[depth.card,{borderRadius:27,overflow:'hidden',backgroundColor:palette.paper}]}>
-      <View style={{padding:compact?15:22,backgroundColor:palette.forest,minHeight:compact?219:285,justifyContent:'space-between',gap:46}}>
+  return <View style={{gap:12}}>
+    {tab==='itinerary'?<View style={[depth.card,{borderRadius:22,overflow:'hidden',backgroundColor:palette.paper}]}>
+      <View style={{padding:compact?16:20,backgroundColor:palette.night,minHeight:compact?219:285,justifyContent:'space-between',gap:46}}>
         <Image source={cityPhotos[trip.days[current]!.city]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
         <PhotoShade id="tripCover" strong/>
-        <View style={[common.row,{gap:7}]}>
+        <View style={[common.row,{gap:8}]}>
           <Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
-            style={({pressed})=>[common.row,{borderRadius:24,backgroundColor:'rgba(255,255,255,.96)',minHeight:44,paddingHorizontal:14,
-              maxWidth:'56%',gap:6},pressed&&{opacity:.82}]}>
+            style={({pressed})=>[common.row,{borderRadius:22,backgroundColor:palette.glassSolid,minHeight:44,paddingHorizontal:12,
+              maxWidth:'56%',gap:8},pressed&&{opacity:.82}]}>
             <Icon name="trip" size={17} color={palette.ink}/>
-            <T kind="label" style={{color:palette.ink,fontSize:14,flexShrink:1}}>My trips</T>
+            <T kind="label" style={{color:palette.ink,fontSize:15,flexShrink:1}}>My trips</T>
             <Icon name="down" color={palette.ink} size={15}/>
           </Pressable>
           <View style={{flex:1}}/>
           <IconButton round name="download" label="Take your trip offline" onPress={()=>setExport(true)}/>
           <IconButton round name="more" label="Trip options" onPress={()=>setMenu(true)}/>
         </View>
-        <View style={{gap:5,padding:3}}>
-          <T raw kind="label" style={{color:'#fff',letterSpacing:.15}}>
+        <View style={{gap:4,padding:3}}>
+          <T raw kind="label" style={{color:palette.onPhoto,letterSpacing:.15}}>
             {phase==='travel'?dailyLabel:phase==='before'?countdown:translate('Trip recap')}
           </T>
-          <T raw kind="heading" style={{color:'#fff',fontSize:compact?route.length>22?24:29:36,lineHeight:compact?route.length>22?30:34:42,letterSpacing:-.83}}>{route}</T>
-          <T kind="label" style={{color:'#F1F7FF',fontSize:14,lineHeight:20}}>{detail} · {trip.days.length} {trip.days.length===1?'day':'days'}</T>
+          <T raw kind="heading" style={{color:palette.onPhoto,fontSize:compact?route.length>22?22:28:34,lineHeight:compact?route.length>22?30:34:42,letterSpacing:-.83}}>{route}</T>
+          <T kind="label" style={{color:palette.photoSoft,fontSize:15,lineHeight:20}}>{detail} · {trip.days.length} {trip.days.length===1?'day':'days'}</T>
         </View>
       </View>
       {phase!=='past'&&<Pressable accessibilityRole="button" onPress={()=>{setSelected(undefined);onTab(phase==='travel'?'today':'checklist');}}
-        style={({pressed})=>[common.row,{paddingHorizontal:17,paddingVertical:14,gap:12},pressed&&{backgroundColor:palette.pale}]}>
+        style={({pressed})=>[common.row,{paddingHorizontal:16,paddingVertical:12,gap:12},pressed&&{backgroundColor:palette.pale}]}>
         {phase==='before'?<ProgressDial size={43} count={done} total={tasks.length}/>:<ToolGlyph icon="navigate" tone="blue" size={40}/>}
         <View style={{flex:1,gap:3}}>
           <T kind="label">{phase==='travel'?translate('Open today'):'China Ready'}{phase==='before'?' · '+done+' / '+tasks.length:''}</T>
@@ -261,11 +261,11 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
         </View>
         <Icon name="chevron" size={18}/>
       </Pressable>}
-    </View>:<View style={[common.row,{gap:5}]}>
+    </View>:<View style={[common.row,{gap:4}]}>
       <Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
         style={{flex:1,minHeight:48,gap:3,justifyContent:'center'}}>
         <View style={[common.row,{gap:4}]}>
-          <T raw numberOfLines={1} kind="card" style={{flexShrink:1,fontSize:18}}>{route}</T><Icon name="down" size={16}/>
+          <T raw numberOfLines={1} kind="card" style={{flexShrink:1,fontSize:17}}>{route}</T><Icon name="down" size={16}/>
         </View>
         <T kind="small">{detail} · {trip.days.length} {trip.days.length===1?'day':'days'}</T>
       </Pressable>
@@ -300,10 +300,10 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
       <TripShortcuts {...{onSearch,onRecent,onRoutes,onFavorites,onShare}}/>
       {!reservations?.items.length&&entry}
       <View style={[common.row,{justifyContent:'space-between',marginTop:2}]}>
-        <T kind="heading" style={{fontSize:21}}>Day by day</T>
+        <T kind="heading" style={{fontSize:20}}>Day by day</T>
         <Button mode="plain" icon="wallet" onPress={()=>openBudget(true)}>Trip budget</Button>
       </View>
-      <View style={{marginTop:-8,gap:11}}>
+      <View style={{marginTop:-8,gap:12}}>
         {trip.days.map((item,position)=>{
           const stops=item.stops.map(id=>catalog.find(place=>place.id===id)).filter((p):p is Place=>!!p);
           const first=stops[0];
@@ -321,13 +321,13 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
           return <View key={item.date} style={{gap:8}}>
             <Pressable accessibilityRole="button" accessibilityState={{expanded:open}}
               onPress={()=>setExpanded(open?-1:position)}
-              style={({pressed})=>[common.row,depth.card,{backgroundColor:pressed?palette.infoPale:palette.paper,borderRadius:19,padding:12,
-                gap:14,borderColor:today?'#A8CCF6':'transparent',borderWidth:1}]}>
-              <View style={{alignSelf:'center',width:compact?58:78,height:compact?66:70,borderRadius:14,backgroundColor:palette.tint,justifyContent:'center',alignItems:'center'}}>
-                {photo?<Image source={photo} style={{width:'100%',height:'100%',borderRadius:14}}/>:
+              style={({pressed})=>[common.row,depth.card,{backgroundColor:pressed?palette.infoPale:palette.paper,borderRadius:22,padding:12,
+                gap:12,borderColor:today?palette.accentLine:'transparent',borderWidth:1}]}>
+              <View style={{alignSelf:'center',width:compact?58:78,height:compact?66:70,borderRadius:16,backgroundColor:palette.tint,justifyContent:'center',alignItems:'center'}}>
+                {photo?<Image source={photo} style={{width:'100%',height:'100%',borderRadius:16}}/>:
                   <Icon name={dayInfo[item.kind].icon} size={26}/>}
                 {!!photo&&item.kind!=='explore'&&<View style={{position:'absolute',bottom:-4,right:-4,backgroundColor:palette.paper,
-                    alignItems:'center',justifyContent:'center',width:25,height:25,borderRadius:13}}>
+                    alignItems:'center',justifyContent:'center',width:25,height:25,borderRadius:16}}>
                   <Icon name={dayInfo[item.kind].icon} size={15}/>
                 </View>}
               </View>
@@ -348,7 +348,7 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
     {tab==='map'&&<JourneyMap {...{trip,catalog,compact,onRegion,onCity,onPlace,onShow,openUrl,onCopy,current}}
       onDay={i=>{setSelected(i);onTab('today');}}/>}
     {tab === 'checklist' && <View style={common.stack}>
-      <View style={[common.row,depth.card,{borderRadius:20,padding:16,backgroundColor:palette.paper,gap:17}]}>
+      <View style={[common.row,depth.card,{borderRadius:22,padding:16,backgroundColor:palette.paper,gap:16}]}>
         <ReadinessRing done={done} total={tasks.length}/>
         <View style={{flex:1,gap:4}}>
           <T kind="heading">China Ready</T>
@@ -378,14 +378,14 @@ export function TripViews({ initialDay,regionalShelf,liveRegion,reservations,spe
                 <Pressable accessibilityRole="checkbox" accessibilityLabel={language === 'zh' ? '完成：' + label : 'Complete: ' + task.label}
                   accessibilityState={{ checked }} aria-checked={checked} onPress={() => { setTask(undefined); setStage(count + 1 === group.length && !checked ? undefined : key); onToggle(task.id); }}
                   style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ borderWidth: 1, borderColor: palette.green, borderRadius: 7, width: 24, height: 24, backgroundColor: checked ? palette.green : palette.paper, alignItems: 'center', justifyContent: 'center' }}>
-                    {checked && <Icon name="check" color="#fff" size={16} />}
+                  <View style={{ borderWidth: 1, borderColor: palette.accent, borderRadius: 999, width: 24, height: 24, backgroundColor: checked ? palette.accentFill : palette.paper, alignItems: 'center', justifyContent: 'center' }}>
+                    {checked && <Icon name="check" color={palette.onPhoto} size={16} />}
                   </View>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: visible }} onPress={() => setTask(visible ? '' : task.id)}
                   style={[common.row, { flex: 1, minHeight: 44 }]}>
                   <View style={{flex:1,gap:2}}>
-                    <T raw kind="small" style={{color:checked?palette.success:task.target&&task.target<=date?palette.warning:palette.green}}>
+                    <T raw kind="small" style={{color:checked?palette.success:task.target&&task.target<=date?palette.warning:palette.accent}}>
                       {checked?(zh?'已完成':'Complete'):taskDate(task,zh,date)}
                     </T>
                     <T raw kind="card" style={checked?{color:palette.muted}:undefined}>{label}</T>
@@ -473,7 +473,7 @@ export function AddNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (
     <TextInput value={title} onChangeText={setTitle} accessibilityLabel={t('Title')} maxLength={100} style={common.input} />
     <T kind="label">Note (optional)</T>
     <TextInput value={note} onChangeText={setNote} accessibilityLabel={t('Note (optional)')} maxLength={500} multiline
-      style={[common.input, { minHeight: 84, paddingVertical: 9 }]} />
+      style={[common.input, { minHeight: 84, paddingVertical: 8 }]} />
     <Button icon="check" disabled={!title.trim()} onPress={() => onAdd(title, note)}>Save note</Button>
   </Sheet>;
 }

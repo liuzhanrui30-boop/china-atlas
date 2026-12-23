@@ -39,11 +39,11 @@ export function ReservationLink({context,onPress,date,subtle=false}:{
   const hint=b?(date?'':formatDate(b.date,false,lang)+' · ')+b.time+'  '+b.title:
     number?(zh?'查看已存的时间':'View saved times'):(zh?'记录车次、航班和门票时间':'Save train, flight & entry times');
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint}
-    style={({pressed})=>[common.row,depth.card,{paddingHorizontal:15,paddingVertical:13,gap:12,
-      borderRadius:19,backgroundColor:pressed?palette.tint:palette.paper}]}
+    style={({pressed})=>[common.row,depth.card,{paddingHorizontal:16,paddingVertical:12,gap:12,
+      borderRadius:22,backgroundColor:pressed?palette.tint:palette.paper}]}
     onPress={onPress}>
-    <View style={{width:41,height:41,borderRadius:13,backgroundColor:b?bookingStyle[b.kind].ink:palette.forest,justifyContent:'center',alignItems:'center'}}>
-      <Icon name={b?bookingStyle[b.kind].icon:'ticket'} color="#fff" size={21}/>
+    <View style={{width:41,height:41,borderRadius:16,backgroundColor:b?bookingStyle[b.kind].ink:palette.night,justifyContent:'center',alignItems:'center'}}>
+      <Icon name={b?bookingStyle[b.kind].icon:'ticket'} color={palette.onPhoto} size={21}/>
     </View>
     <View style={{flex:1,gap:2}}>
       <T raw kind={b?'label':'card'} style={!b?{fontSize:16,lineHeight:21}:undefined}>
@@ -97,7 +97,7 @@ export function BookingWallet({context,date,ticket,onClose}:{
   if(screen.mode==='show'&&item?.address)return <Sheet fullScreen title={zh?'出示地点':'Show place'} onClose={back}>
     <T raw kind="label">{formatDate(item.date,true,lang)} · {bookingLabel(item,zh)}</T>
     <T raw kind="heading">{item.title}</T>
-    <T raw selectable style={{fontWeight:'600',fontSize:35,lineHeight:50,paddingVertical:24}}>{item.address}</T>
+    <T raw selectable style={{fontWeight:'600',fontSize:34,lineHeight:50,paddingVertical:24}}>{item.address}</T>
     <Button mode="soft" icon="copy" onPress={()=>{
       setStringAsync(item.address!).then(ok=>notice(ok?(zh?'地址已复制':'Address copied'):(zh?'请长按地址复制。':'Select the address to copy it.')))
         .catch(()=>notice(zh?'请长按地址复制。':'Select the address to copy it.'));
@@ -118,8 +118,8 @@ export function BookingWallet({context,date,ticket,onClose}:{
     {item.address&&<Panel style={{gap:8}}>
       <T raw selectable kind="card">{item.address}</T>
       <View style={[common.wrap,{gap:8}]}>
-        {!row.review&&<Button icon="navigate" style={{flex:1,minWidth:115,paddingHorizontal:6}} onPress={()=>change({mode:'map',id:item.id})}>Navigate</Button>}
-        <Button icon="expand" style={{flex:1,minWidth:118,paddingHorizontal:6}} mode="soft" onPress={()=>change({mode:'show',id:item.id})}>{zh?'出示地点':'Show place'}</Button>
+        {!row.review&&<Button icon="navigate" style={{flex:1,minWidth:115,paddingHorizontal:8}} onPress={()=>change({mode:'map',id:item.id})}>Navigate</Button>}
+        <Button icon="expand" style={{flex:1,minWidth:118,paddingHorizontal:8}} mode="soft" onPress={()=>change({mode:'show',id:item.id})}>{zh?'出示地点':'Show place'}</Button>
       </View>
     </Panel>}
     {status}

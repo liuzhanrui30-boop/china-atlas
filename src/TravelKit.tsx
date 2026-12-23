@@ -7,29 +7,29 @@ function ChinaTime(){
     const timer=setInterval(()=>setTime(clock()),10000);
     return ()=>clearInterval(timer);
   },[]);
-  return <View style={[common.row,{gap:5,paddingTop:6}]}>
+  return <View style={[common.row,{gap:4,paddingTop:8}]}>
     <Icon name="time" size={16} color={palette.muted}/>
-    <T raw kind="small" style={{fontSize:14,fontVariant:['tabular-nums']}}>{zh?'北京时间 ':'China '}{time}</T>
+    <T raw kind="small" style={{fontSize:15,fontVariant:['tabular-nums']}}>{zh?'北京时间 ':'China '}{time}</T>
   </View>;
 }
 const toolTheme = {
-  language:['#DDEEFF','#103E78'],help:['#FFEDD9','#73320E'],
-  passport:['#E7E5FF','#332477'],apps:['#DCF3EF','#154E49']
+  language:[palette.tint,palette.deep],help:[palette.orangePale,palette.orange],
+  passport:[palette.violetPale,palette.violet],apps:[palette.tealPale,palette.teal]
 } as const;
 function Shortcut({kind,title,hint,onPress}:{kind:ToolArt;title:string;hint:string;onPress:()=>void}){
   const {width,fontScale}=useWindowDimensions(), wide=width>=740&&fontScale<1.3;
   const [paper,ink]=toolTheme[kind];
   return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed})=>[
-    {flex:1,borderRadius:21,padding:wide?20:width<365?12:15,paddingTop:wide?20:11,gap:wide?14:7,backgroundColor:paper,
+    {flex:1,borderRadius:22,padding:wide?20:width<365?12:16,paddingTop:wide?20:12,gap:wide?12:8,backgroundColor:paper,
       flexDirection:wide?'row-reverse':'column',alignItems:wide?'center':'flex-start'},pressed&&{opacity:.68}]}>
     <View style={[!wide&&common.row,!wide&&{justifyContent:'space-between',width:'100%'}]}>
       <TravelSymbol {...{kind,wide}}/>
-      {!wide&&<View style={{height:29,width:29,borderRadius:15,backgroundColor:'rgba(255,255,255,.76)',alignItems:'center',justifyContent:'center',alignSelf:'flex-start'}}>
+      {!wide&&<View style={{height:29,width:29,borderRadius:16,backgroundColor:palette.glass,alignItems:'center',justifyContent:'center',alignSelf:'flex-start'}}>
         <Icon name="chevron" size={16} color={ink}/>
       </View>}
     </View>
     <View style={[{gap:3,width:'100%'},wide&&{flex:1}]}>
-      <T kind="card" style={{fontSize:wide?21:width<365?16:18,lineHeight:wide?26:23,letterSpacing:-.3,color:ink}}>{title}</T>
+      <T kind="card" style={{fontSize:wide?20:width<365?16:17,lineHeight:wide?26:23,letterSpacing:-.3,color:ink}}>{title}</T>
       <T kind="small" style={{color:ink,lineHeight:18,fontSize:wide?15:13}}>{hint}</T>
     </View>
   </Pressable>;
@@ -131,11 +131,11 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
     <T kind="card">Offline phrasebook</T>
     <TextInput value={search} onChangeText={setSearch} placeholder={t('Search English, Chinese or pinyin')} accessibilityLabel={t('Search English, Chinese or pinyin')} style={common.input} />
     {groups.length === 0 && <T>No matching phrases</T>}
-    {groups.map(({group, items}) => <View key={group} style={{ gap: 6 }}>
+    {groups.map(({group, items}) => <View key={group} style={{ gap: 8 }}>
       <T kind="label">{group}</T>{items.map(([english, chinese, pinyin]) => <Pressable
         key={english} accessibilityRole="button" accessibilityLabel={t(english)} onPress={() => onShow(english, chinese, pinyin)}
-        style={{ backgroundColor: palette.paper, borderColor: palette.line, borderWidth: 1, borderRadius: 9, padding: 11, gap: 2 }}>
-        <T raw kind="card" style={{ fontSize: 14 }}>{english}</T><T raw kind="small">{chinese}</T><T raw kind="small">{pinyin}</T>
+        style={{ backgroundColor: palette.paper, borderColor: palette.line, borderWidth: 1, borderRadius: 10, padding: 12, gap: 2 }}>
+        <T raw kind="card" style={{ fontSize: 15 }}>{english}</T><T raw kind="small">{chinese}</T><T raw kind="small">{pinyin}</T>
       </Pressable>)}
     </View>)}
     </>}

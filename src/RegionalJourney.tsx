@@ -1,5 +1,5 @@
 import {Converted} from './MoneyDisplay';
-import {useEffect,useRef,useState,type ComponentRef} from 'react';
+import {useContext,useEffect,useRef,useState,type ComponentRef} from 'react';
 import {Platform,Pressable,ScrollView,useWindowDimensions,View} from 'react-native';
 import {groupLabel} from './CostSummary';
 import {tripRange} from './dates';
@@ -22,7 +22,7 @@ import type {Booking,BookingContext} from './bookings';
 import {matchingAddresses,RegionalConflict,type LocalAddresses,readRegionFragment,readRegionPlans,regionFragment,removeRegionPlan,saveRegionPlan} from './regionStore';
 import {completedFor,regionalTasks} from './regionTasks';
 import {RegionalDaySheet,RegionalHotels,RegionalMapView,RegionalPrep,RegionalTimeline,TravelNotes} from './RegionalItinerary';
-import {Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel,palette,SegmentedControl,Sheet,StickyBottomBar,T} from './ui';
+import {Bleed,Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,Panel,palette,SegmentedControl,Sheet,StickyBottomBar,T} from './ui';
 
 const tabs=['Days','Map','Stays','Prepare'] as const;
 export type RegionTab=typeof tabs[number];
@@ -64,6 +64,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   const [conflict,changed]=useState(false);
   const [invalidLink,dismiss]=useState(()=>hash.startsWith('#journey=')&&!received);
   const [tip,more]=useState(false);
+  const bleed=useContext(Bleed);
   const guide=regionalGuide(id);
   const {data,region}=guide;
   const days=regionalDays(plan);
@@ -147,14 +148,14 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   }
   const exportTrip=()=>open('export');
   const delta=saved?changeSummary(saved.plan,plan,zh):[];
-  const settings=<Panel style={{gap:wide?12:6,paddingVertical:wide?15:13}}>
+  const settings=<Panel style={{gap:wide?12:8,paddingVertical:wide?16:12}}>
     <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travelers and budget'}
       onPress={()=>open('settings')} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.7}]}>
-      <View style={{flex:1,gap:5}}>
-        <View style={[common.row,{gap:6}]}>
+      <View style={{flex:1,gap:4}}>
+        <View style={[common.row,{gap:8}]}>
           <Icon name="calendar" size={16}/><T raw kind="label" style={{flex:1}}>{tripRange(plan.start,end,lang)} · {groupLabel(plan.people,zh)}</T>
         </View>
-        <T raw kind="card" style={{fontSize:width<365?16:18,lineHeight:24}}>
+        <T raw kind="card" style={{fontSize:width<365?16:17,lineHeight:24}}>
           {cost.requiresQuote?(zh?'请先向旅行社询价':'Tour quote needed'):money(cost.currency,cost.total)+(zh?' 预估合计':' est. total')}
         </T>
         {!cost.requiresQuote&&<Converted total={cost.total} currency={cost.currency}/>}
@@ -165,15 +166,15 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     </Pressable>
     {wide&&<Button style={{alignSelf:'stretch'}} icon={synced?'trip':'calendar'} onPress={save}>{actionLabel}</Button>}
   </Panel>;
-  const controls=<View style={[common.row,{gap:6}]}>
+  const controls=<View style={[common.row,{gap:8}]}>
     <View style={{flex:1}}>
-      <T kind="heading" style={{fontSize:width<365?19:22}}>{tab==='Days'?'Your itinerary':tab==='Stays'?'Where to stay':tab==='Map'?'Route map':'Checklist'}</T>
+      <T kind="heading" style={{fontSize:width<365?20:22}}>{tab==='Days'?'Your itinerary':tab==='Stays'?'Where to stay':tab==='Map'?'Route map':'Checklist'}</T>
       {tab==='Days'&&<T raw kind="small">{zh?'轻点某天查看交通与预约':'Tap a day for travel and tickets'}</T>}
     </View>
     {tab==='Days'&&<Button mode="plain" onPress={()=>open('stops')}>Edit stops</Button>}
     <IconButton round label="Trip options" name="more" onPress={()=>open('menu')}/>
   </View>;
-  const advice=<Panel style={{gap:6}}>
+  const advice=<Panel style={{gap:8}}>
     <Pressable accessibilityRole="button" aria-expanded={tip} onPress={()=>more(!tip)} style={[common.row,{minHeight:44}]}>
       <Icon name="flag" color={palette.warning}/>
       <T kind="card" style={{flex:1}}>Before you book</T>
@@ -189,7 +190,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     </>}
   </Panel>;
   const notices=<>
-    {(received||invalidLink)&&<Panel style={{gap:6}}>
+    {(received||invalidLink)&&<Panel style={{gap:8}}>
       <T kind="card">{received?'Shared itinerary':'Link unavailable'}</T>
       <T raw>{invalidLink?(zh?'未能读取分享参数，当前展示本地或推荐行程。':'This link could not be read. Showing your saved or suggested route.'):
         (zh?'你正在预览分享行程，保存后才会写入这台设备。':'You are previewing a shared plan. It stays separate until you save it here.')}</T>
@@ -212,7 +213,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
   </>;
   return <>
     <ScrollView ref={scroll} style={{flex:1}} aria-hidden={modalOpen||!!sheet||day!==undefined} keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{width:'100%',maxWidth:1136,padding:wide?26:16,gap:15,alignSelf:'center',paddingBottom:32}}>
+      contentContainerStyle={{width:'100%',maxWidth:1136,paddingHorizontal:bleed.x||24,paddingTop:bleed.top,gap:16,alignSelf:'center',paddingBottom:32}}>
       <HeroHeader title={summary} onBack={onBack}
         eyebrow={title+' · '+daysText}
         subtitle={caption} rawSubtitle image={images[id+orderId]!.source} imageLabel={title}
@@ -220,14 +221,14 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
           <IconButton round name="heart" selected={favorite} label={favorite?'Unsave route':'Save route'} onPress={onFavorite}/>
           <IconButton round name="share" label="Share itinerary" onPress={()=>open('share')}/>
         </>}/>
-      <View onLayout={e=>{layout.current.row=e.nativeEvent.layout.y}} style={{flexDirection:wide?'row-reverse':'column',gap:wide?22:14}}>
+      <View onLayout={e=>{layout.current.row=e.nativeEvent.layout.y}} style={{flexDirection:wide?'row-reverse':'column',gap:wide?20:12}}>
         <View style={[wide?{width:342}:undefined,{gap:12}]}>
           {settings}
           {notices}
           {wide&&advice}
           {wide&&<Panel><RegionCost plan={plan}/></Panel>}
         </View>
-        <View onLayout={e=>{layout.current.body=e.nativeEvent.layout.y}} style={[wide&&{flex:1,minWidth:0},{gap:13}]}>
+        <View onLayout={e=>{layout.current.body=e.nativeEvent.layout.y}} style={[wide&&{flex:1,minWidth:0},{gap:12}]}>
           <SegmentedControl options={tabs} value={tab} onChange={value=>{if(value==='Stays')focusHotel(undefined);switchTo(value)}}/>
           {controls}
           {tab==='Days'&&<>
@@ -305,7 +306,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
       url={publicLink({name:'journey',id})+(sheet==='share'?regionFragment(plan):'')}/>}
     {saved&&(sheet==='delete'||sheet==='replace')&&<Sheet title={sheet==='delete'?'Remove saved trip?':'Update saved trip?'} onClose={dismissSheet} compact>
       <T raw kind="card">{title} · {saved.plan.start}</T>
-      {sheet==='replace'&&delta.length>0&&<Panel style={{gap:7}}>
+      {sheet==='replace'&&delta.length>0&&<Panel style={{gap:8}}>
         {delta.map(value=><View key={value} style={common.row}><Icon name="switch" size={16}/><T raw style={{flex:1}}>{value}</T></View>)}
         {!cost.requiresQuote&&<T raw kind="label">{(zh?'新预算合计约 ':'New estimate · ')+money(cost.currency,cost.total)}</T>}
       </Panel>}

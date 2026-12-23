@@ -15,16 +15,16 @@ export function BookingPass({row,onPress}:{row?:BookingRow;onPress?:()=>void}){
   const label=b?bookingStyle[kind][lang]+'  ·  '+formatDate(b.date,false,lang):(zh?'旅途备忘':'On the go');
   const when=b?bookingLabel(b,zh):(zh?'按时出发':'Right on time');
   const title=b?.title??(zh?'车次、航班和门票时间，随时可查。':'Available offline.');
-  const card=<View style={{minHeight:165,padding:19,gap:12,justifyContent:'space-between',borderRadius:23,overflow:'hidden',backgroundColor:bookingStyle[kind].ink}}>
+  const card=<View style={{minHeight:165,padding:20,gap:12,justifyContent:'space-between',borderRadius:22,overflow:'hidden',backgroundColor:bookingStyle[kind].ink}}>
     <BookingArt kind={kind}/>
-    <View style={[common.row,{gap:7,alignSelf:'flex-start',maxWidth:'88%'}]}>
-      <Icon name={icon} color="#FFF" size={17}/>
-      <T raw kind="label" style={{color:'#fff',flexShrink:1,fontSize:14}}>{label}</T>
+    <View style={[common.row,{gap:8,alignSelf:'flex-start',maxWidth:'88%'}]}>
+      <Icon name={icon} color={palette.onPhoto} size={17}/>
+      <T raw kind="label" style={{color:palette.onPhoto,flexShrink:1,fontSize:15}}>{label}</T>
     </View>
-    <View style={{gap:5,maxWidth:b?'75%':'70%'}}>
-      <T raw kind="heading" style={{color:'#fff',letterSpacing:-.9,fontSize:b?.end?small?19:23:small?26:31,
+    <View style={{gap:4,maxWidth:b?'75%':'70%'}}>
+      <T raw kind="heading" style={{color:palette.onPhoto,letterSpacing:-.9,fontSize:b?.end?small?20:22:small?28:28,
         lineHeight:b?.end?29:36,fontVariant:['tabular-nums']}}>{when}</T>
-      <T raw numberOfLines={onPress?2:undefined} style={{fontWeight:b?'600':'500',fontSize:b?17:14,lineHeight:b?22:20,color:'#fff',maxWidth:b?small?145:214:178}}>{title}</T>
+      <T raw numberOfLines={onPress?2:undefined} style={{fontWeight:b?'600':'500',fontSize:b?17:15,lineHeight:b?22:20,color:palette.onPhoto,maxWidth:b?small?145:214:178}}>{title}</T>
     </View>
   </View>;
   if(!onPress)return card;
@@ -37,8 +37,8 @@ export function BookingListItem({row,onPress}:{row:BookingRow;onPress:()=>void})
   const {ink,icon}=bookingStyle[b.kind];
   const note=row.review?(zh?'安排已变更':'Check date & place'):row.conflicts.length?(zh?'时间重叠':'Overlap'):b.done?(zh?'已完成':'Done'):'';
   return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed})=>[common.row,{
-    backgroundColor:pressed?palette.pale:palette.paper,padding:14,borderRadius:18,gap:12,minHeight:68}]}>
-    <View style={{width:40,height:40,borderRadius:13,alignItems:'center',justifyContent:'center',backgroundColor:ink+'12'}}>
+    backgroundColor:pressed?palette.pale:palette.paper,padding:12,borderRadius:16,gap:12,minHeight:68}]}>
+    <View style={{width:40,height:40,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:ink+'12'}}>
       <Icon name={b.done?'done':icon} size={20} color={ink}/>
     </View>
     <View style={{flex:1,gap:3}}>

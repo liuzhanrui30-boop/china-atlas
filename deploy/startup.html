@@ -15,6 +15,8 @@ body{margin:0}#boot{position:fixed;inset:0;isolation:isolate;overflow:auto;text-
 #boot button{background:#0064de;color:white;width:100%}
 #boot.delayed .wordmark{padding-top:max(6vh,env(safe-area-inset-top))}
 #boot.delayed .meter{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root:not([data-theme=light]) #boot .horizon{filter:brightness(.42) saturate(.85)}:root:not([data-theme=light]) #boot p{color:#a9bbd0}:root:not([data-theme=light]) #boot .meter{background:#24364e}:root:not([data-theme=light]) #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root:not([data-theme=light]) #boot button{background:#1768e0}:root:not([data-theme=light]) #boot a{color:#66aeff}}
+:root[data-theme=dark] #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root[data-theme=dark] #boot .horizon{filter:brightness(.42) saturate(.85)}:root[data-theme=dark] #boot p{color:#a9bbd0}:root[data-theme=dark] #boot .meter{background:#24364e}:root[data-theme=dark] #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root[data-theme=dark] #boot button{background:#1768e0}:root[data-theme=dark] #boot a{color:#66aeff}
 @media(max-height:600px){#boot .wordmark,#boot.delayed .wordmark{padding-top:max(20px,env(safe-area-inset-top));font-size:24px}#boot img{width:50px;height:50px;margin-bottom:10px}}
 </style>
 <div id="root">

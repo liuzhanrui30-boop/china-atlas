@@ -36,10 +36,10 @@ function OfflineStatus({reload}:{reload:()=>void}){
   },[action]);
   const ready=!web||status?.missing===0;
   const checking=web&&!!base&&status===undefined;
-  const tone=ready?palette.success:checking||!base?palette.green:palette.warning;
-  return <View style={{backgroundColor:ready?palette.successPale:checking||!base?palette.tint:palette.warningPale,padding:16,borderRadius:22,gap:9}}>
+  const tone=ready?palette.success:checking||!base?palette.accent:palette.warning;
+  return <View style={{backgroundColor:ready?palette.successPale:checking||!base?palette.tint:palette.warningPale,padding:16,borderRadius:22,gap:8}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-      <View style={{borderRadius:15,backgroundColor:'#fff',padding:9}}><Icon name={ready?'done':checking||!base?'offline':'alert'} color={tone} size={26}/></View>
+      <View style={{borderRadius:16,backgroundColor:palette.paper,padding:8}}><Icon name={ready?'done':checking||!base?'offline':'alert'} color={tone} size={26}/></View>
       <View style={{flex:1}}>
         <T raw kind="card">{ready?t('Guides available offline','离线攻略已就绪'):!base?t('Using the guide offline','离线使用'):checking?action?t('Repairing…','正在修复…'):t('Checking…','正在检查…'):status?t('Download incomplete','离线文件不完整'):t('Offline access unverified','暂时无法确认离线状态')}</T>
         {!!status&&<T raw kind="small" style={{color:tone}}>{status.total-status.missing} / {status.total}{t(' essential files on this device',' 个核心文件已保存到本机')}</T>}
@@ -133,8 +133,8 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
         <T raw>{n} / {total} · {t('photos','张照片')}</T>
         <T raw kind="small">{label(bytesOf(state.items)-bytesOf(missing))} / {label(bytesOf(state.items))}</T>
       </View>
-        <View accessibilityRole="progressbar" accessibilityLabel={t('Saved photos','已存照片')} accessibilityValue={{min:0,now:n,max:total}} style={{backgroundColor:palette.pale,height:8,borderRadius:8}}>
-          <View style={{width:(n/total*100)+'%' as `${number}%`,height:8,borderRadius:8,backgroundColor:palette.green}}/>
+        <View accessibilityRole="progressbar" accessibilityLabel={t('Saved photos','已存照片')} accessibilityValue={{min:0,now:n,max:total}} style={{backgroundColor:palette.pale,height:8,borderRadius:10}}>
+          <View style={{width:(n/total*100)+'%' as `${number}%`,height:8,borderRadius:10,backgroundColor:palette.accentFill}}/>
         </View>
         <T raw kind="small">{!missing.length?t('Photo pack complete.','照片已全部保存。'):scope?t('Keep this panel open while saving photos.','下载时请保持本窗口开启。'):t('Viewed photos are saved automatically. Use Wi-Fi for the full pack and leave this panel open. You can pause and resume.','浏览过的照片会自动缓存。建议使用 Wi-Fi 下载全部照片，并保持此窗口开启。可暂停和继续。')}</T>
         {busy&&job.current?<Button mode="soft" onPress={()=>job.current?.abort()}>Pause</Button>:!!missing.length&&<Button icon="download" disabled={busy} onPress={()=>void save()}>{t('Save remaining · ','下载剩余 · ')+label(bytesOf(missing))}</Button>}

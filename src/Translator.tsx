@@ -99,15 +99,15 @@ export function Translator() {
       if(pending.current===controller){setBusy(false);pending.current=null}
     }
   }
-  const picker=<Pressable accessibilityRole="button" accessibilityLabel={c('Choose language','选择语种')} onPress={()=>setMenu(true)} style={({pressed})=>[common.row,{flex:1,minHeight:44,justifyContent:'center',gap:4,borderRadius:18,backgroundColor:pressed?palette.tint:palette.pale}]}>
-    <T raw style={{fontWeight:'600',color:palette.green,flexShrink:1}}>{code}</T><Icon name="down" size={15}/>
+  const picker=<Pressable accessibilityRole="button" accessibilityLabel={c('Choose language','选择语种')} onPress={()=>setMenu(true)} style={({pressed})=>[common.row,{flex:1,minHeight:44,justifyContent:'center',gap:4,borderRadius:16,backgroundColor:pressed?palette.tint:palette.pale}]}>
+    <T raw style={{fontWeight:'600',color:palette.accent,flexShrink:1}}>{code}</T><Icon name="down" size={15}/>
   </Pressable>;
   const chinese=<T raw style={{fontWeight:'600',textAlign:'center',flex:1,color:palette.ink}}>中文</T>;
   return <>
-    {prior&&<View style={{backgroundColor:palette.tint,padding:14,borderRadius:20,gap:4}}>
+    {prior&&<View style={{backgroundColor:palette.tint,padding:12,borderRadius:22,gap:4}}>
       <View style={common.row}><T raw kind="label" style={{flex:1}}>{caption('ask')}</T>
         <IconButton name="close" label={c('Forget question','清除上一句')} onPress={()=>remember(undefined)}/></View>
-      <T raw selectable style={{color:palette.forest,fontWeight:'600'}}>{prior.chinese}</T>
+      <T raw selectable style={{color:palette.deep,fontWeight:'600'}}>{prior.chinese}</T>
       <T raw style={{textAlign:language==='ar'?'right':'left'}}>{prior.visitor}</T>
     </View>}
     <Panel style={{gap:12}}>
@@ -117,11 +117,11 @@ export function Translator() {
         {reverse?picker:chinese}
       </View>
       <TextInput ref={editor} accessibilityLabel={caption('placeholder')} placeholder={reverse?'请在这里输入中文':caption('placeholder')} placeholderTextColor={palette.muted} multiline value={input} maxLength={360} onChangeText={type}
-        style={[common.input,{minHeight:90,maxHeight:158,padding:14,paddingVertical:14,fontSize:18,lineHeight:26,backgroundColor:'#F5F8FC',borderWidth:0,borderRadius:15,textAlign:from==='ar'?'right':'left',textAlignVertical:'top'}]} />
+        style={[common.input,{minHeight:90,maxHeight:158,padding:12,paddingVertical:12,fontSize:17,lineHeight:26,backgroundColor:palette.pale,borderWidth:0,borderRadius:16,textAlign:from==='ar'?'right':'left',textAlignVertical:'top'}]} />
       {!!output?<View style={{gap:12}} accessibilityLiveRegion="polite">
-        <View style={{backgroundColor:'#EAF3FF',borderRadius:15,padding:14,gap:7}}>
+        <View style={{backgroundColor:palette.tint,borderRadius:16,padding:12,gap:8}}>
           <T raw kind="label">{online?'DeepSeek · '+caption('check'):caption('offline')}</T>
-          <T selectable raw kind="heading" style={{fontSize:24,lineHeight:34,color:'#153E75',textAlign:to==='ar'?'right':'left'}}>{output}</T>
+          <T selectable raw kind="heading" style={{fontSize:22,lineHeight:34,color:palette.deep,textAlign:to==='ar'?'right':'left'}}>{output}</T>
         </View>
         <View style={common.wrap}>
           <Button icon="expand" style={{flexGrow:1}} onPress={()=>show(true)}>{caption('show')}</Button>
@@ -131,9 +131,9 @@ export function Translator() {
           <Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>
         </View>
       </View>:<>
-        {confirm?<View style={[common.row,{padding:12,backgroundColor:palette.tint,borderRadius:14}]}>
+        {confirm?<View style={[common.row,{padding:12,backgroundColor:palette.tint,borderRadius:16}]}>
           <Icon name="privacy" size={19}/>
-          <T raw kind="small" style={{flex:1,color:palette.forest}}>{caption('consent')}{reverse&&!zh?' 请确认将本句发送给 DeepSeek 翻译，请先移除个人信息。':''}</T>
+          <T raw kind="small" style={{flex:1,color:palette.deep}}>{caption('consent')}{reverse&&!zh?' 请确认将本句发送给 DeepSeek 翻译，请先移除个人信息。':''}</T>
         </View>:<T raw kind="small">{caption('hint')}</T>}
         <View style={common.wrap}>
           <Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{caption(busy?'busy':confirm?'send':'action')}</Button>
@@ -145,7 +145,7 @@ export function Translator() {
       {!!suggestions.length&&<View style={{gap:4}}>
         <T raw kind="label">{caption('quick')}</T>
         {suggestions.map(r=><Pressable key={r.id} accessibilityRole="button" onPress={()=>showPhrase(r)}
-          style={[common.row,{minHeight:54,paddingVertical:5,borderTopWidth:1,borderColor:palette.separator}]}>
+          style={[common.row,{minHeight:54,paddingVertical:4,borderTopWidth:1,borderColor:palette.separator}]}>
           <View style={{flex:1}}><T raw style={{fontWeight:'600',textAlign:language==='ar'?'right':'left'}}>{r.visitor}</T>
             <T raw kind="small">{r.chinese}</T></View>
           <Icon name="expand" size={15}/>
@@ -162,7 +162,7 @@ export function Translator() {
       <GroupedList>{Object.entries(languages).map(([id,label])=><ListRow key={id} title={label} trailing={language===id?<Icon name="check"/>:<View/>}
         onPress={()=>{reset();remember(undefined);pick(id);setInput('');setMenu(false);try{write('translate-language',id)}catch{}}}/>)}</GroupedList>
     </Sheet>}
-    <View style={[common.row,{gap:11}]}>
+    <View style={[common.row,{gap:12}]}>
       <SpeechMark/>
       <View style={{flex:1,gap:1}}>
         <T raw kind="card">{caption('quick')}</T>
@@ -177,7 +177,7 @@ export function Translator() {
       const choice=rows[i]!;
       const [a,b]=reverse?[choice.chinese,choice.visitor]:[choice.visitor,choice.chinese];
       return <Pressable key={i} accessibilityRole="button" onPress={()=>showPhrase(choice)}
-          style={({pressed})=>[common.row,{paddingHorizontal:16,paddingVertical:13,minHeight:73},pressed&&{backgroundColor:palette.pale}]}>
+          style={({pressed})=>[common.row,{paddingHorizontal:16,paddingVertical:12,minHeight:73},pressed&&{backgroundColor:palette.pale}]}>
         <View style={{flex:1,gap:3}}>
           <T raw kind="card" style={{textAlign:from==='ar'?'right':'left'}}>{a}</T>
           <T raw kind="small" style={{fontSize:15,lineHeight:22,textAlign:to==='ar'?'right':'left'}}>{b}</T>

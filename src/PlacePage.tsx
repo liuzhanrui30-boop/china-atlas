@@ -55,7 +55,7 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
       </>}/>
     <SegmentedControl options={['Overview','Tickets','Nearby'] as const} value={tab} onChange={select}/>
     {tab==='Overview'&&<>
-      <Panel style={{gap:11}}>
+      <Panel style={{gap:12}}>
         <View style={common.row}>
           <Icon name="pin" size={20}/>
           <View style={{flex:1,gap:3}}>
@@ -66,15 +66,15 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
         </View>
         {address!==place.address&&!gateInfo?.choice&&<T raw kind="small" selectable>{place.address}</T>}
         {!!gateInfo?.choice&&<Button mode="outline" icon="ticket" onPress={()=>pick(true)}>{t('Match your ticket','对照票面选入口')}</Button>}
-        <View style={[common.row,{gap:7}]}>
-          <Button icon="navigate" style={{flex:1,paddingHorizontal:6}} onPress={()=>setNavigation(true)}>Navigate</Button>
-          <Button mode="soft" style={{flex:1,paddingHorizontal:6}} onPress={()=>onShow(place.name,'请带我去 '+address+'，谢谢！')}>Show to driver</Button>
+        <View style={[common.row,{gap:8}]}>
+          <Button icon="navigate" style={{flex:1,paddingHorizontal:8}} onPress={()=>setNavigation(true)}>Navigate</Button>
+          <Button mode="soft" style={{flex:1,paddingHorizontal:8}} onPress={()=>onShow(place.name,'请带我去 '+address+'，谢谢！')}>Show to driver</Button>
         </View>
       </Panel>
       <Pressable accessibilityRole="button" accessibilityHint={tr('Tickets & hours')} onPress={()=>select('Tickets')}
-        style={({pressed})=>[common.row,{gap:13,borderRadius:21,padding:16,backgroundColor:place.reservation?palette.warningPale:palette.tint,opacity:pressed?.72:1}]}>
-        <View style={{padding:10,borderRadius:15,backgroundColor:palette.paper}}>
-          <Icon name={place.reservation?'ticket':'time'} color={place.reservation?palette.warning:palette.green} size={24}/>
+        style={({pressed})=>[common.row,{gap:12,borderRadius:22,padding:16,backgroundColor:place.reservation?palette.warningPale:palette.tint,opacity:pressed?.72:1}]}>
+        <View style={{padding:12,borderRadius:16,backgroundColor:palette.paper}}>
+          <Icon name={place.reservation?'ticket':'time'} color={place.reservation?palette.warning:palette.accent} size={24}/>
         </View>
         <View style={{flex:1,gap:4}}>
           <T kind="card">{place.reservation?'Reserve ahead':'Tickets & hours'}</T>
@@ -84,7 +84,7 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
         </View>
         <Icon name="chevron" size={18} color={palette.soft}/>
       </Pressable>
-      <Panel style={{gap:10}}>
+      <Panel style={{gap:12}}>
         {!!place.bestTime&&<>
           <View style={common.row}><Icon name="time" size={17}/><T kind="label">Best time to visit</T></View>
           <T>{place.bestTime}</T>
@@ -104,7 +104,7 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,trip
     </>}
     {tab==='Tickets'&&<>
       <VisitHours place={place} date={date} onChange={chooseDate}/>
-      <Panel style={{gap:11}}>
+      <Panel style={{gap:12}}>
         <View style={common.row}><Icon name="ticket"/><T kind="heading">{place.reservation?'How to book':place.free?'Visitor tips':'Admission'}</T></View>
         <T>{place.ticketCny??place.price}</T>
         <T>{place.bookingTip??place.reservation??'Check ticket and reservation details with the venue before visiting.'}</T>

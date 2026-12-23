@@ -25,20 +25,20 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
       <T raw kind="small">{zh?'加减一晚会改变离开日期。想保持总天数，可先在一城加一晚，再从另一城减一晚。':'Adding a night moves your departure. To keep the same dates, add a night here and remove one elsewhere.'}</T>
     </View>
     {warning&&<T raw style={{color:palette.warning}}>{warning}</T>}
-    <Panel style={{gap:11}}>
+    <Panel style={{gap:12}}>
       {bases.map(({first,city,nights,checkIn,checkOut},index)=>{
         const more=adjustStay(form,index,1),less=adjustStay(form,index,-1);
         const name=t(cities[city].name)+(index&&city===form.arrival?(zh?' · 返回':' · Return'):'');
-        return <View key={first} style={{gap:9}}>
+        return <View key={first} style={{gap:8}}>
           {index>0&&<View style={common.rule}/>}
-          <View style={[common.row,{gap:10}]}>
-            <Image source={cityPhotos[city]} style={{width:44,height:44,borderRadius:12}}/>
+          <View style={[common.row,{gap:12}]}>
+            <Image source={cityPhotos[city]} style={{width:44,height:44,borderRadius:10}}/>
             <View style={{flex:1,gap:1}}>
               <T raw kind="card">{name}</T>
               <T raw kind="small">{formatDate(checkIn,false,lang)}{nights?' → '+formatDate(checkOut,false,lang):''}</T>
             </View>
           </View>
-          <View style={[common.row,{backgroundColor:palette.canvas,borderRadius:24,paddingHorizontal:2,minHeight:48}]}>
+          <View style={[common.row,{backgroundColor:palette.canvas,borderRadius:22,paddingHorizontal:2,minHeight:48}]}>
             <IconButton name="minus" label={(zh?'减少一晚 · ':'One fewer night in ')+name} round disabled={!less} onPress={()=>less&&change(less)}/>
             <T raw kind="card" style={{flex:1,textAlign:'center'}}>{nightLabel(nights,zh)}</T>
             <IconButton name="plus" label={(zh?'增加一晚 · ':'One more night in ')+name} round disabled={!more} onPress={()=>more&&change(more)}/>

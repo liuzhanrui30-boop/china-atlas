@@ -13,7 +13,7 @@ export function StaySearch({city,hotel,start,end,guests,rooms,openUrl}:{
  const links=stayLinks(city,wide?undefined:hotel,start,end,guests,rooms);
  if(!links)return <T kind="small">Check dates and room counts before searching. Check-in must be today or later.</T>;
  const stars=links.classes.join('–');
- return <View style={{gap:6}}>
+ return <View style={{gap:8}}>
    {wide?<T kind="card">Citywide · All ratings</T>:hotel&&<T raw kind="small">Booking.com · {stars}★　Trip.com · {t(hotel.area)} · {links.diamond}◆</T>}
    <View style={common.wrap}>
      <Button icon="external" mode="soft" onPress={()=>openUrl(links.booking)}>Booking.com</Button>

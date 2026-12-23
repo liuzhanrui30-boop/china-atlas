@@ -53,32 +53,32 @@ export function PocketCard({onShow,hotel}:{onShow:(en:string,cn:string,pinyin?:s
   return <View style={[styles.paper,depth.card]}>
     <Pressable accessibilityRole="button" accessibilityLabel={taxi?(zh?'出示今晚酒店地址':'Show tonight’s hotel address'):en}
       onPress={()=>taxi?onShow('Please take me to this hotel.','麻烦送我到这家酒店。\n'+hotel):onShow(en,cn,pinyin)}
-      style={({pressed})=>[styles.card,{paddingHorizontal:small?15:20,backgroundColor:card.color[0]},pressed&&{opacity:.88}]}>
+      style={({pressed})=>[styles.card,{paddingHorizontal:small?16:20,backgroundColor:card.color[0]},pressed&&{opacity:.88}]}>
       <Waterfront color={card.color}/>
       <View style={[common.row,{justifyContent:'space-between'}]}>
-        <View style={[common.row,{gap:6,flex:1}]}>
-          <Icon name={taxi?'lock':'translate'} size={17} color="#FFF"/>
-          <T raw kind="label" style={{color:'#F4F8FF',flexShrink:1}}>{taxi?(zh?'出示今晚酒店地址':'Show tonight’s hotel'):(zh?'轻点放大 · 离线可用':'Tap to show · Offline')}</T>
+        <View style={[common.row,{gap:8,flex:1}]}>
+          <Icon name={taxi?'lock':'translate'} size={17} color={palette.onPhoto}/>
+          <T raw kind="label" style={{color:palette.photoSoft,flexShrink:1}}>{taxi?(zh?'出示今晚酒店地址':'Show tonight’s hotel'):(zh?'轻点放大 · 离线可用':'Tap to show · Offline')}</T>
         </View>
-        <View style={styles.expand}><Icon name="expand" size={16} color="#FFF"/></View>
+        <View style={styles.expand}><Icon name="expand" size={16} color={palette.onPhoto}/></View>
       </View>
-      <View style={{gap:5,paddingRight:'29%'}}>
-        <T raw kind="heading" style={{color:'#FFF',fontSize:size,lineHeight:size+7,letterSpacing:0}}>{taxi?'请送我到这家酒店。':cn}</T>
-        <T raw style={{fontSize:15,lineHeight:20,color:'#F2F7FF',fontWeight:'500'}}>{taxi?'Please take me to this hotel.':en}</T>
+      <View style={{gap:4,paddingRight:'29%'}}>
+        <T raw kind="heading" style={{color:palette.onPhoto,fontSize:size,lineHeight:size+7,letterSpacing:0}}>{taxi?'请送我到这家酒店。':cn}</T>
+        <T raw style={{fontSize:15,lineHeight:20,color:palette.photoSoft,fontWeight:'500'}}>{taxi?'Please take me to this hotel.':en}</T>
       </View>
     </Pressable>
-    <View style={[common.wrap,{gap:3,padding:5}]}>
+    <View style={[common.wrap,{gap:3,padding:4}]}>
       {cards.map(({label},i)=><Pressable key={label[0]} accessibilityRole="button" accessibilityState={{selected:i===index}} aria-pressed={i===index}
         onPress={()=>select(i)} style={({pressed})=>[styles.option,{backgroundColor:index===i?card.color[0]:pressed?palette.pale:palette.paper},
           small&&{paddingHorizontal:4},fontScale>1.18&&{minWidth:'32%',flexBasis:'43%'}]}>
-        <T raw kind="label" style={{fontSize:14,letterSpacing:-.15,color:index===i?palette.paper:palette.soft}}>{label[zh?1:0]}</T>
+        <T raw kind="label" style={{fontSize:15,letterSpacing:-.15,color:index===i?palette.onPhoto:palette.soft}}>{label[zh?1:0]}</T>
       </Pressable>)}
     </View>
   </View>;
 }
 const styles=StyleSheet.create({
-  paper:{backgroundColor:palette.paper,borderRadius:25,overflow:'hidden'},
-  card:{minHeight:154,gap:12,justifyContent:'space-between',paddingVertical:15,paddingBottom:22},
-  expand:{width:31,height:31,borderRadius:17,backgroundColor:'rgba(0,22,59,.36)',alignItems:'center',justifyContent:'center'},
-  option:{borderRadius:20,flexGrow:1,minHeight:44,paddingHorizontal:8,alignItems:'center',justifyContent:'center'},
+  paper:{backgroundColor:palette.paper,borderRadius:22,overflow:'hidden'},
+  card:{minHeight:154,gap:12,justifyContent:'space-between',paddingVertical:16,paddingBottom:20},
+  expand:{width:31,height:31,borderRadius:16,backgroundColor:palette.photoGlass,alignItems:'center',justifyContent:'center'},
+  option:{borderRadius:22,flexGrow:1,minHeight:44,paddingHorizontal:8,alignItems:'center',justifyContent:'center'},
 });

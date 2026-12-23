@@ -14,7 +14,7 @@ const packageSchema = z.strictObject({
   schema: z.literal(1), version,
   places: z.record(z.string(), changes),
 });
-export const bundledVersion = '2026-12-18.001';
+export { bundledVersion } from './guideVersion';
 export type ContentPackage = z.infer<typeof packageSchema>;
 
 export function decodePackage(input: unknown): ContentPackage {

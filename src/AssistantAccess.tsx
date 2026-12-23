@@ -5,7 +5,7 @@ import {dailyModelCalls} from './planLimits';
 
 export function AssistantAccess({limit=dailyModelCalls,cloud=true}:{limit?:number;cloud?:boolean}){
  const zh=useLanguage()==='zh';
- return <View style={{gap:5}}>
+ return <View style={{gap:4}}>
    <T raw kind="card">{zh?'离线规划与常见问答 · 免登录，免费不限次':'Offline plans & FAQs · Free, unlimited, no sign-in'}</T>
    {cloud&&<>
      <T raw kind="small">{zh?'只需登录 China Atlas 即可使用平台接入的 DeepSeek 和旅伴同步。无需 DeepSeek 账号、中国手机号或实名认证。':

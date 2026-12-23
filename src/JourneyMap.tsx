@@ -52,19 +52,19 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
     </View>
     <ScrollView horizontal ref={strip} showsHorizontalScrollIndicator={false}
       onLayout={()=>strip.current?.scrollTo({x:Math.max(0,78*index-Math.min(400,width*.38)),animated:false})}
-      contentContainerStyle={{gap:6}}>
+      contentContainerStyle={{gap:8}}>
       {trip.days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" aria-pressed={index===i}
         accessibilityLabel={formatDayTitle(i,d.date,lang)+' · '+t(cities[d.city].name)}
-        style={{width:72,paddingVertical:9,minHeight:59,borderRadius:16,gap:3,alignItems:'center',justifyContent:'center',
-          backgroundColor:index===i?palette.green:palette.paper}} onPress={()=>move(i)}>
+        style={{width:72,paddingVertical:8,minHeight:59,borderRadius:16,gap:3,alignItems:'center',justifyContent:'center',
+          backgroundColor:index===i?palette.accentFill:palette.paper}} onPress={()=>move(i)}>
         <View style={[common.row,{gap:4}]}>
-          {d.rail&&<Icon name="train" size={13} color={index===i?palette.paper:palette.green}/>}
-          <T raw kind="label" style={{color:index===i?palette.paper:palette.green,fontSize:13}}>{zh?'第 '+(i+1)+' 天':'Day '+(i+1)}</T>
+          {d.rail&&<Icon name="train" size={13} color={index===i?palette.onPhoto:palette.accent}/>}
+          <T raw kind="label" style={{color:index===i?palette.onPhoto:palette.accent,fontSize:13}}>{zh?'第 '+(i+1)+' 天':'Day '+(i+1)}</T>
         </View>
-        <T kind="small" numberOfLines={1} style={{fontWeight:'500',color:index===i?palette.paper:palette.ink,fontSize:12}}>{cities[d.city].name}</T>
+        <T kind="small" numberOfLines={1} style={{fontWeight:'500',color:index===i?palette.onPhoto:palette.ink,fontSize:12}}>{cities[d.city].name}</T>
       </Pressable>)}
     </ScrollView>
-    <Panel style={{gap:10}}>
+    <Panel style={{gap:12}}>
       <Pressable accessibilityRole="button" onPress={()=>onCity(city)} style={common.row}>
         <View style={{flex:1,gap:3}}>
           <T raw kind="label">{formatDayTitle(index,day.date,lang)} · {nightLabel(base.nights,zh)}</T>
@@ -74,9 +74,9 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
       </Pressable>
       {visits.map((place,i)=>{
         const prev=visits[i-1],address=destination(place.id,place.address);
-        return <View key={place.id} style={{gap:6}}>
+        return <View key={place.id} style={{gap:8}}>
           <View style={common.rule}/>
-          <View style={[common.row,{gap:6}]}>
+          <View style={[common.row,{gap:8}]}>
             <Pressable accessibilityRole="button" style={[common.row,{flex:1,minHeight:62}]} onPress={()=>onPlace(place)}>
               <SightArt place={place}/>
               <View style={{flex:1,gap:3}}>

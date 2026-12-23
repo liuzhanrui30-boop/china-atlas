@@ -20,7 +20,7 @@ export function RegionCost({plan}:{plan:RegionalPreferences}){
   const zh=useLanguage()==='zh';
   const estimate=regionEstimate(plan);
   const {currency,breakdown,rooms,requiresQuote,total,perPerson}=estimate;
-  return <View style={{gap:10}}>
+  return <View style={{gap:12}}>
     <View style={common.wrap}>
       <T kind="card">{requiresQuote?'Daily costs only':'Estimated total'}</T>
       <T kind="small" raw>{groupLabel(plan.people,zh)} · {rooms}{zh?' 间房':rooms===1?' room':' rooms'}</T>
@@ -29,9 +29,9 @@ export function RegionCost({plan}:{plan:RegionalPreferences}){
     {plan.people>1&&<T raw kind="small">{money(currency,perPerson)}{zh?' / 人':' per traveler'}</T>}
     <MoneyDisplay currency={currency} total={total} days={requiresQuote?undefined:regionalDays(plan).length} people={plan.people}/>
     <View style={common.rule}/>
-    {breakdown.map(row=><View key={row.name} style={[common.wrap,{justifyContent:'space-between',gap:5}]}>
+    {breakdown.map(row=><View key={row.name} style={[common.wrap,{justifyContent:'space-between',gap:4}]}>
       <T kind="small">{row.name}</T>
-      <T raw style={{fontSize:14,lineHeight:19,fontWeight:'600',fontVariant:['tabular-nums']}}>{money(currency,row.band)}</T>
+      <T raw style={{fontSize:15,lineHeight:19,fontWeight:'600',fontVariant:['tabular-nums']}}>{money(currency,row.band)}</T>
     </View>)}
     <T raw kind="small">{zh?'按每房最多两名成人估算。含食宿、游玩和区内交通，不含抵达、离开该地区的交通、签证、保险和购物。节假日请另查价格。':
       'Assumes up to two adults per room. Includes stays, meals, visits and travel within the region. Excludes travel here and back, visas, insurance and shopping. Check holiday prices.'}</T>
@@ -45,7 +45,7 @@ export function RegionWarnings({plan,onChange}:{plan:RegionalPreferences;onChang
   if(!issues.length)return null;
   const start=suggestStart(plan);
   const {stops}=regionalGuide(plan.id);
-  return <View style={{backgroundColor:palette.warningPale,padding:14,gap:7,borderRadius:16}}>
+  return <View style={{backgroundColor:palette.warningPale,padding:12,gap:8,borderRadius:16}}>
     <T kind="card" style={{color:palette.warning}}>Check these dates</T>
     {issues.map(s=><T key={s.index} kind="small" raw style={{color:palette.warning}}>
       {formatDate(s.date,true,lang)} · {visitName(stops[s.index]!,lang)}{s.season?
@@ -105,11 +105,11 @@ export function RegionStops({plan,onApply,onClose}:Props){
       <Button icon="check" disabled={days.length>30} style={{minHeight:48}} onPress={()=>onApply(draft)}>Apply changes</Button>
   </>}>
     {days.length>30&&<T>Choose a trip of 1 to 30 days.</T>}
-    <Panel style={{gap:9}}>
+    <Panel style={{gap:8}}>
       <T raw kind="small">{routeBases(days).map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
       {[...selected,...stops.map((_,i)=>i).filter(i=>!selected.includes(i))].map((i,k)=>{
         const on=selected.includes(i),spot=stops[i]!,name=visitName(spot,lang);
-        return <View key={i} style={[common.row,{gap:6,borderTopWidth:k===0?0:1,borderTopColor:palette.separator,paddingTop:7}]}>
+        return <View key={i} style={[common.row,{gap:8,borderTopWidth:k===0?0:1,borderTopColor:palette.separator,paddingTop:8}]}>
           <Image source={images[spot.key]!.source} style={{width:40,height:47,borderRadius:10,opacity:on?1:.58}}/>
           <View style={{flex:1,gap:1}}>
             <T raw kind="label">{on?(k+1)+' · ':''}{baseName(data.bases[spot.base]!,lang)}</T>

@@ -35,7 +35,7 @@ export function Dining({city,daily,openUrl,onCopy}:{city:CityId;daily?:Dish;open
    </View>
    {!hk&&<T kind="small">Dianping may require sign-in. Try the Chinese name in your map app.</T>}
    {card&&<Sheet title={card==='driver'?'Show to driver':'Show to server'} onClose={()=>show(undefined)}>
-     <T raw selectable style={{fontSize:30,lineHeight:44,fontWeight:'600'}}>{card==='driver'?'请带我去'+place.address+'附近，谢谢！':'请问有'+query+'吗？'}</T>
+     <T raw selectable style={{fontSize:28,lineHeight:44,fontWeight:'600'}}>{card==='driver'?'请带我去'+place.address+'附近，谢谢！':'请问有'+query+'吗？'}</T>
      <Button mode="soft" icon="copy" onPress={()=>onCopy(card==='driver'?place.address:query)}>Copy Chinese</Button>
    </Sheet>}
  </>;

@@ -1,25 +1,29 @@
 import { createContext, useContext } from 'react';
-import chinese from './zh.json';
-import venueTranslations from './venueZh.json';
-// Full guide sentences do not need to enter the fragment-matching regex.
-const guide:Record<string,string>=venueTranslations;
+import { chineseText } from './dictionary';
 
 export type Language = 'en' | 'zh';
 export const LanguageContext = createContext<Language>('en');
 export const useLanguage = () => useContext(LanguageContext);
-const dictionary: Record<string, string> = chinese;
-const fragments = Object.keys(dictionary).sort((a,b) => b.length - a.length);
-const escaped = fragments.map(key => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-const pattern = new RegExp('(^|[^A-Za-z])(' + escaped.join('|') + ')(?![A-Za-z])', 'g');
+let compiled: { words: object; pattern: RegExp } | undefined;
+function fragments(words: Record<string, string>) {
+  if (compiled?.words !== words) {
+    const escaped = Object.keys(words).sort((a,b) => b.length - a.length).map(key => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    // Before the Chinese text has loaded, nothing matches.
+    compiled = { words, pattern: escaped.length ? new RegExp('(^|[^A-Za-z])(' + escaped.join('|') + ')(?![A-Za-z])', 'g') : /(?!)/g };
+  }
+  return compiled.pattern;
+}
 export function toChinese(source: string): string {
   const key = source.trim();
   if (!key) return source;
+  // Full guide sentences do not need to enter the fragment-matching regex.
+  const { words: dictionary, guide } = chineseText();
   if(Object.hasOwn(guide,key))return source.replace(key,()=>guide[key]!);
   if(Object.hasOwn(dictionary,key))return source.replace(key,()=>dictionary[key]!);
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const dated = source.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g,
     (_, month: string, day: string) => (months.indexOf(month)+1) + '月' + day + '日');
-  return dated.replace(pattern, (_, prefix: string, word: string) => prefix + dictionary[word]);
+  return dated.replace(fragments(dictionary), (_, prefix: string, word: string) => prefix + dictionary[word]);
 }
 const english = (text: string) => text;
 export function useTranslate() { return useLanguage() === 'zh' ? toChinese : english; }

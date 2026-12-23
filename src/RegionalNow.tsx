@@ -61,7 +61,7 @@ export function RegionalNow({live,selected,onSelect,context,...actions}:DayActio
       label:transfer?t(modeText[transferMode(plan.id,day.base,day.end)]!):zh?'当日安排':'Day plan',
       open:show,hint};
   }
-  return <View style={{gap:7}}>
+  return <View style={{gap:8}}>
     <DayCompass key={date} {...{...actions,context,index,onSelect}} day={date} title={name}
       count={days.length} targets={remaining.length?remaining.map(targetFor):[targetFor()]} hotel={origin} tonight={hotel}/>
     <View style={[common.wrap,{justifyContent:'space-between'}]}>

@@ -38,7 +38,7 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   const field = (label:'Arrival date'|'Departure date', value:string)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(labelOf(label))} accessibilityHint={displayDate(value,lang)} onPress={()=>open(label)}
       style={({pressed})=>[styles.field,pressed && {backgroundColor:palette.tint}]}>
-      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?14:16,fontVariant:['tabular-nums']}}>{compactStay?value:displayDate(value,lang)}</T>
+      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?15:16,fontVariant:['tabular-nums']}}>{compactStay?value:displayDate(value,lang)}</T>
     </Pressable>;
   return <View style={common.row}>
     {!compactStay&&<Icon name="calendar" size={22}/>}{field('Arrival date',start)}
@@ -64,8 +64,8 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
           return <Pressable accessibilityRole="button" accessibilityLabel={value} aria-pressed={picked} key={value}
             disabled={disabled} accessibilityState={{selected:picked, disabled}} onPress={()=>submit(value)}
             style={({pressed})=>[styles.cell,inRange && {backgroundColor:palette.tint},pressed && {opacity:.58}]}>
-            <View style={[styles.day,value===today && {borderWidth:1,borderColor:palette.green},picked && {backgroundColor:palette.green}]}>
-              <T raw style={{fontWeight:picked?'700':'500',color:picked?palette.paper:disabled?'#939CAA':palette.ink}}>{Number(value.slice(8))}</T>
+            <View style={[styles.day,value===today && {borderWidth:1,borderColor:palette.accent},picked && {backgroundColor:palette.accentFill}]}>
+              <T raw style={{fontWeight:picked?'700':'500',color:picked?palette.onPhoto:disabled?palette.control:palette.ink}}>{Number(value.slice(8))}</T>
             </View>
           </Pressable>;
         })}
@@ -82,8 +82,8 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   </View>;
 }
 const styles = StyleSheet.create({
-  field: {flex:1, minHeight:52, justifyContent:'center', borderRadius:12, paddingVertical:5, gap:2},
-  grid:{backgroundColor:palette.paper,borderRadius:18,flexDirection:'row',flexWrap:'wrap',paddingVertical:8},
+  field: {flex:1, minHeight:52, justifyContent:'center', borderRadius:10, paddingVertical:4, gap:2},
+  grid:{backgroundColor:palette.paper,borderRadius:16,flexDirection:'row',flexWrap:'wrap',paddingVertical:8},
   cell:{width:'14.2857%',minHeight:44,alignItems:'center',justifyContent:'center'},
-  day:{borderRadius:20,width:'95%',maxWidth:39,minHeight:38,alignItems:'center',justifyContent:'center'},
+  day:{borderRadius:22,width:'95%',maxWidth:39,minHeight:38,alignItems:'center',justifyContent:'center'},
 });

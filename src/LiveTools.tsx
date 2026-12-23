@@ -55,7 +55,7 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
  <View style={common.wrap}>{['bitmap','video'].map((key,i)=><Chip key={key} disabled={busy} label={i?c('Videos','视频'):c('Photos','照片')} selected={key===kind} onPress={()=>void load(key)}/>)}</View>
  <T raw kind="small">{c('Wikimedia Commons search. Check each caption for location, author and license. Tap to view the original.','来自维基共享资源搜索，请核对地点、作者和许可。点击查看原作。')}</T>
  {busy&&<T>…</T>}
- {items?.map(item=><View key={item.title}>{item.imageinfo![0]!.thumburl?.match(/^https:\/\/(upload|thumb)\.wikimedia\.org\//)&&<Image source={{uri:item.imageinfo![0]!.thumburl}} style={{width:'100%',height:175,borderRadius:12}}/>}
+ {items?.map(item=><View key={item.title}>{item.imageinfo![0]!.thumburl?.match(/^https:\/\/(upload|thumb)\.wikimedia\.org\//)&&<Image source={{uri:item.imageinfo![0]!.thumburl}} style={{width:'100%',height:175,borderRadius:10}}/>}
  <Button mode="plain" icon="external" onPress={()=>open(item.imageinfo![0]!.descriptionurl)}>{item.title.slice(5)}</Button></View>)}
  {!busy&&!items?.length&&<T raw>{c('No results available. Try the external search.','暂时没有结果，可使用外部搜索。')}</T>}
  <Button mode="outline" icon="external" onPress={()=>open((kind==='video'?'https://www.youtube.com/results?search_query=':'https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&search=')+encodeURIComponent(query+' travel'))}>{kind==='video'?'YouTube':'Wikimedia Commons'}</Button>
@@ -79,7 +79,7 @@ export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(u
  return <Panel>
   <T raw kind="card">{c('Where to stay','住在哪里')}</T>
   <SegmentedControl options={budgets} value={tier} onChange={setTier}/>
-  {hotel?<View style={{gap:6}}>
+  {hotel?<View style={{gap:8}}>
     <T kind="card">{hotel.area}</T>
     <T>{hotel.detail}</T>
   </View>:<T raw>{c('Search all areas of the city.','搜索全城。')}</T>}

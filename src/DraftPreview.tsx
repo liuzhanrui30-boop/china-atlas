@@ -31,7 +31,7 @@ function PreviewTabs({tab,choose}:{tab:Tab;choose:(tab:Tab)=>void}){
       return <Pressable key={label} accessibilityRole="tab" accessibilityState={{selected}} aria-selected={selected}
         onPress={()=>choose(label)}
         style={[styles.tab,stacked?{width:'50%'}:{flex:i===3?1.23:i===2?1.07:1},selected&&[styles.white,depth.card]]}>
-        <T kind="label" style={{textAlign:'center',color:selected?palette.ink:palette.muted,fontSize:width<360?13:14}}>{label}</T>
+        <T kind="label" style={{textAlign:'center',color:selected?palette.ink:palette.muted,fontSize:width<360?13:15}}>{label}</T>
       </Pressable>;
     })}
   </View>;
@@ -45,32 +45,32 @@ function DayPhoto({trip,index,chooseDay,onSelect}:{trip:Trip;index:number;choose
   const label=zh?'第 '+(index+1)+' 天 / 共 '+n+' 天':'Day '+(index+1)+' of '+n;
   return <View style={[styles.hero,{minHeight:small?134:165}]}>
     <DraftPhoto source={cityPhotos[day.city]}/>
-    <View style={[common.row,{justifyContent:'space-between',gap:7}]}>
+    <View style={[common.row,{justifyContent:'space-between',gap:8}]}>
       {([-1,0,1] as const).map(offset=>{
         const previous=offset===-1;
         const disabled=offset+index<0||offset+index>=n;
         if(!offset)return <Pressable key="picker" accessibilityRole="button" accessibilityLabel={zh?'选择日期':'Choose day'}
-          onPress={chooseDay} style={[styles.circle,common.row,{gap:6,paddingHorizontal:13,flexShrink:1}]}>
-          <T raw kind="label" style={{color:palette.forest,fontSize:14,flexShrink:1}}>{label}</T>
-          <Icon name="down" size={15} color={palette.forest}/>
+          onPress={chooseDay} style={[styles.circle,common.row,{gap:8,paddingHorizontal:12,flexShrink:1}]}>
+          <T raw kind="label" style={{color:palette.deep,fontSize:15,flexShrink:1}}>{label}</T>
+          <Icon name="down" size={15} color={palette.deep}/>
         </Pressable>;
         return <Pressable key={offset} accessibilityRole="button" accessibilityLabel={t(previous?'Previous day':'Next day')}
           accessibilityState={{disabled}} disabled={disabled} onPress={()=>onSelect(index+offset)}
           style={({pressed})=>[styles.circle,{width:44,opacity:disabled?.52:pressed?.76:1}]}>
-          <Icon name={previous?'back':'chevron'} color={palette.forest} size={20}/>
+          <Icon name={previous?'back':'chevron'} color={palette.deep} size={20}/>
         </Pressable>;
       })}
     </View>
-    <View style={{gap:3,paddingHorizontal:5,paddingBottom:3}}>
-      <T kind="heading" style={{fontSize:small?26:31,lineHeight:small?32:37,letterSpacing:-.7,color:'#fff'}}>{cities[day.city].name}</T>
-      <T raw style={{fontWeight:'500',color:'white',fontSize:15,lineHeight:20}}>{formatDate(day.date,true,lang)} · {names[day.kind]}</T>
+    <View style={{gap:3,paddingHorizontal:4,paddingBottom:3}}>
+      <T kind="heading" style={{fontSize:small?28:28,lineHeight:small?32:37,letterSpacing:-.7,color:palette.onPhoto}}>{cities[day.city].name}</T>
+      <T raw style={{fontWeight:'500',color:palette.onPhoto,fontSize:15,lineHeight:20}}>{formatDate(day.date,true,lang)} · {names[day.kind]}</T>
     </View>
   </View>;
 }
 
 function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelect:(index:number)=>void}){
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
-  return <Panel style={{gap:0,padding:7}}>
+  return <Panel style={{gap:0,padding:8}}>
     {trip.days.map((day,i)=>{
       const stops=day.stops.map(id=>t(catalog.find(c=>c.id===id)?.name??id));
       const city=t(cities[day.city].name);
@@ -92,9 +92,9 @@ function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelec
 function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string}){
   const zh=useLanguage()==='zh',t=useTranslate(),photo=sightPhoto(place);
   const [open,toggle]=useState(false);
-  return <View style={{gap:9}}>
+  return <View style={{gap:8}}>
     <Pressable accessibilityRole="button" accessibilityLabel={t(place.name)} accessibilityState={{expanded:open}}
-      onPress={()=>toggle(!open)} style={({pressed})=>[common.row,{gap:10,opacity:pressed?.7:1}]}>
+      onPress={()=>toggle(!open)} style={({pressed})=>[common.row,{gap:12,opacity:pressed?.7:1}]}>
       {photo?<Image source={photo} style={styles.thumb}/>:<View style={styles.thumb}><Icon name="pin"/></View>}
       <View style={{flex:1,gap:2}}>
         <T raw kind="label">{t(when)} · {visitLength(place.minutes,zh)}</T>
@@ -126,17 +126,17 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
   const stay=staysFor(trip.days).find(s=>s.first<=index&&index<s.first+s.nights);
   const rows=schedule(day,catalog,draft.startHour);
   const arrival=day.kind==='arrival',departure=day.kind==='departure';
-  return <Panel style={{gap:12,padding:15}}>
-    {leg&&<View style={{gap:6}}>
+  return <Panel style={{gap:12,padding:16}}>
+    {leg&&<View style={{gap:8}}>
       <View style={common.row}>
         <Icon name={leg.compareFlights?'plane':'train'} size={19}/>
         <T raw kind="card" style={{flex:1}}>{t(cities[leg.from].name)} → {t(cities[leg.to].name)}</T>
       </View>
       <T kind="label">{leg.estimate}</T>
-      <View style={{gap:5}}>
+      <View style={{gap:4}}>
         {[leg.leaving,leg.arriving].map((station,i)=>
-          <View key={i} style={[common.row,{gap:9}]}>
-            <View style={{width:9,height:9,borderRadius:5,backgroundColor:i?palette.green:palette.paper,borderWidth:2,borderColor:palette.green}}/>
+          <View key={i} style={[common.row,{gap:8}]}>
+            <View style={{width:9,height:9,borderRadius:999,backgroundColor:i?palette.accentFill:palette.paper,borderWidth:2,borderColor:palette.accent}}/>
             <T raw selectable style={{flex:1,fontSize:15,lineHeight:21}}>{station}</T>
           </View>)}
       </View>
@@ -145,7 +145,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
       {departure&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
       <Button mode="soft" icon="external" onPress={()=>openUrl(sources.train)}>{zh?'前往 12306 查车次':'Check trains on 12306'}</Button>
     </View>}
-    {!leg&&(departure||arrival)&&<View style={[common.row,{gap:9}]}>
+    {!leg&&(departure||arrival)&&<View style={[common.row,{gap:8}]}>
       <Icon name={arrival?'trip':'plane'} size={19} color={palette.muted}/>
       <T raw kind="small" style={{flex:1}}>{arrival?(zh?'抵达后先寄放行李，预留办理入住的时间。':'Leave time for bags and hotel check-in.'):
         (zh?'预留退房、取行李和前往车站或机场的时间。':'Leave time for checkout, bags and your onward journey.')}</T>
@@ -156,8 +156,8 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
     </View>)}
     {day.agent?.note&&<T raw selectable>{day.agent.note}</T>}
     {stay&&<Pressable accessibilityRole="button" accessibilityLabel={zh?'今晚住哪':'Where to stay tonight'}
-      onPress={()=>choose('Stays')} style={[styles.divider,common.row,{gap:9,minHeight:52}]}>
-      <Icon name="bed" size={20} color={palette.green}/>
+      onPress={()=>choose('Stays')} style={[styles.divider,common.row,{gap:8,minHeight:52}]}>
+      <Icon name="bed" size={20} color={palette.accent}/>
       <View style={{flex:1,gap:1}}>
         <T raw kind="small">{zh?'今晚住哪':'Overnight'}</T>
         <T kind="card" style={{fontSize:15,lineHeight:20}}>{hotelFor(trip,stay).area}</T>
@@ -190,7 +190,7 @@ function StayCards({trip,catalog,draft,onChange,openUrl,index}:PlanProps&Pick<Li
     {options.map(({s,i})=>{
       const hotel=hotelFor(trip,s);
       const name=t(cities[s.city].name);
-      return <Panel key={s.checkIn} style={[{gap:10},i===selected?{borderWidth:1,borderColor:'#A6CAFB'}:{}]}>
+      return <Panel key={s.checkIn} style={[{gap:12},i===selected?{borderWidth:1,borderColor:palette.accentLine}:{}]}>
         <View style={common.row}>
           <Image source={cityPhotos[s.city]} style={styles.thumb}/>
           <View style={{flex:1,gap:2}}>
@@ -234,7 +234,7 @@ function Checks({trip,catalog,openUrl}:PlanProps&Pick<Links,'openUrl'>){
         return <View key={item.id} style={i?{borderTopWidth:1,borderColor:palette.separator}:undefined}>
           <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded:open}}
             onPress={()=>toggle(open?undefined:item.id)}
-            style={[common.row,{gap:10,paddingVertical:13,minHeight:55}]}>
+            style={[common.row,{gap:12,paddingVertical:12,minHeight:55}]}>
             <Icon name={item.id.startsWith('hotel-')?'bed':item.id.startsWith('rail-')?'train':item.id.startsWith('book-')?'ticket':'kit'} size={19}/>
             <View style={{flex:1,gap:2}}>
               <T raw kind="label">{taskDate(item,zh)}</T>
@@ -242,7 +242,7 @@ function Checks({trip,catalog,openUrl}:PlanProps&Pick<Links,'openUrl'>){
             </View>
             <Icon name={open?'up':'down'} size={16} color={palette.muted}/>
           </Pressable>
-          {open&&<View style={{gap:8,paddingBottom:14}}>
+          {open&&<View style={{gap:8,paddingBottom:12}}>
             <T>{item.detail}</T>
             {!!item.url&&<Button mode="soft" icon="external" onPress={()=>openUrl(item.url!)}>{item.link??'Visitor information'}</Button>}
           </View>}
@@ -270,7 +270,7 @@ export function DraftPreview({trip,catalog,draft,openUrl,onCopy,initialDay,saved
       {onUndo&&<Button mode="soft" icon="reset" onPress={onUndo}>{zh?'撤销':'Undo'}</Button>}
       <Button style={{flex:1,minHeight:48}} icon="check" disabled={saved} onPress={onSave}>{saved?(zh?'已保存':'Saved'):'Save to My trip'}</Button>
     </View>}>
-    {!!changeLabel&&<View accessibilityLiveRegion="polite" style={[common.row,{gap:6}]}>
+    {!!changeLabel&&<View accessibilityLiveRegion="polite" style={[common.row,{gap:8}]}>
       <Icon name="done" size={16} color={palette.success}/><T raw kind="small" style={{flex:1,color:palette.success}}>{changeLabel}</T>
     </View>}
     <PreviewTabs tab={tab} choose={choose}/>
@@ -293,13 +293,13 @@ export function DraftPreview({trip,catalog,draft,openUrl,onCopy,initialDay,saved
 }
 
 const styles=StyleSheet.create({
-  tabs:{borderRadius:19,backgroundColor:'#E6EAF1',padding:3,flexDirection:'row'},
+  tabs:{borderRadius:22,backgroundColor:palette.track,padding:3,flexDirection:'row'},
   tab:{minHeight:41,alignItems:'center',justifyContent:'center',borderRadius:16},
-  white:{backgroundColor:'#fff'},
-  hero:{borderRadius:24,overflow:'hidden',padding:12,gap:19,justifyContent:'space-between'},
-  circle:{minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:24,backgroundColor:'rgba(255,255,255,.94)'},
-  dayRow:{borderRadius:16,gap:9,paddingHorizontal:9,paddingVertical:10},
-  thumb:{width:49,height:53,borderRadius:13,backgroundColor:palette.tint,alignItems:'center',justifyContent:'center'},
-  reveal:{borderRadius:16,padding:13,gap:8,backgroundColor:palette.pale},
+  white:{backgroundColor:palette.paper},
+  hero:{borderRadius:22,overflow:'hidden',padding:12,gap:20,justifyContent:'space-between'},
+  circle:{minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:22,backgroundColor:palette.glassSolid},
+  dayRow:{borderRadius:16,gap:8,paddingHorizontal:8,paddingVertical:12},
+  thumb:{width:49,height:53,borderRadius:16,backgroundColor:palette.tint,alignItems:'center',justifyContent:'center'},
+  reveal:{borderRadius:16,padding:12,gap:8,backgroundColor:palette.pale},
   divider:{paddingTop:12,borderTopWidth:1,borderColor:palette.separator},
 });

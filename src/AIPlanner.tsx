@@ -42,7 +42,7 @@ function DraftMessage({value,active}:{value:string;active:boolean}){
       {collapse&&!full?summary:value}
     </T>
     {collapse&&<Pressable accessibilityRole="button" accessibilityState={{expanded:full}}
-      onPress={()=>show(!full)} style={[common.row,{gap:6,alignSelf:'flex-start',minHeight:44}]}>
+      onPress={()=>show(!full)} style={[common.row,{gap:8,alignSelf:'flex-start',minHeight:44}]}>
       <T raw kind="label">{full?(zh?'收起':'Show less'):(zh?'展开完整建议':'Read all advice')}</T>
       <Icon name={full?'up':'down'} size={15}/>
     </Pressable>}
@@ -263,11 +263,11 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
   };
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={styles.main}>
-      <View style={[common.row,{paddingTop:lines.length?9:wide?23:14,paddingBottom:lines.length?8:0,flexWrap:'wrap',gap:6},
+      <View style={[common.row,{paddingTop:lines.length?8:wide?24:12,paddingBottom:lines.length?8:0,flexWrap:'wrap',gap:8},
           !!lines.length&&{borderBottomWidth:1,borderColor:palette.line}]}>
         {lines.length>0&&<ToolGlyph icon="spark" size={36}/>}
         <View style={lines.length?{flex:1}:{flexGrow:1}}>
-          <T kind={lines.length?'card':'title'} style={!lines.length&&{fontSize:wide?34:narrow?23:28,lineHeight:wide?41:35,letterSpacing:-.7}}>Trip assistant</T>
+          <T kind={lines.length?'card':'title'} style={!lines.length&&{fontSize:wide?34:narrow?22:28,lineHeight:wide?41:35,letterSpacing:-.7}}>Trip assistant</T>
           {lines.length>0&&<Pressable accessibilityRole="button" hitSlop={6} onPress={()=>{void check();setSheet('info');}} style={[common.row,{gap:4}]}>
             <T raw kind="small">{status}</T><Icon name="chevron" size={12}/>
           </Pressable>}
@@ -277,16 +277,16 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
               if(active&&requiresLogin&&!plannerAccess(endpoint))onAccount();
               else{void check();setSheet('info');}
             }}
-            style={({pressed})=>[common.row,{minHeight:36,gap:5,paddingHorizontal:11,borderRadius:19,backgroundColor:pressed?palette.tint:palette.paper},depth.card]}>
-            <View style={{width:7,height:7,borderRadius:4,backgroundColor:active&&(!requiresLogin||account)?palette.success:palette.muted}}/>
+            style={({pressed})=>[common.row,{minHeight:36,gap:4,paddingHorizontal:12,borderRadius:22,backgroundColor:pressed?palette.tint:palette.paper},depth.card]}>
+            <View style={{width:7,height:7,borderRadius:999,backgroundColor:active&&(!requiresLogin||account)?palette.successFill:palette.muted}}/>
             <T raw kind="small" style={{fontWeight:'500',color:palette.soft}}>{status}</T>
             <Icon name="chevron" size={13} color={palette.muted}/>
           </Pressable>}
       </View>
       <ScrollView ref={scroll} onLayout={e=>{viewport.current=e.nativeEvent.layout.height}}
         onContentSizeChange={(_,h)=>{contentHeight.current=h;if(lines.length)goBottom()}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-        style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:14,paddingHorizontal:12,paddingVertical:16}}>
-        {regional&&region&&!lines.length&&!busy&&<Panel style={{gap:11}}>
+        style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingVertical:16}}>
+        {regional&&region&&!lines.length&&!busy&&<Panel style={{gap:12}}>
           <T kind="card">Ask about this trip</T>
           <T raw kind="small">{copy('Review or edit the message before sending. Changes stay in a draft until you open and save it. Hotel addresses and checklist progress stay private.',
             '发送前可编辑问题。行程修改仅供预览，打开后需另行保存。酒店地址和勾选进度不会发送。')}</T>
@@ -296,32 +296,32 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
           </View>
           {session.online!==false&&(active||connecting)&&<Button mode="plain" onPress={()=>update({...session,online:false})}>{copy('Use offline guides','使用离线向导')}</Button>}
         </Panel>}
-        {!regional&&!lines.length && !busy && <View style={{gap:wide?20:14}}>
+        {!regional&&!lines.length && !busy && <View style={{gap:wide?20:12}}>
           {saved?<AssistantJourney bookings={saved} active={underway} onFind={onFind}
             onNext={()=>showLocal({kind:underway?'now':'prepare'})}
             onEdit={underway?()=>device.launch('now'):loadTrip}/>:<Pressable
             accessibilityRole="button" accessibilityLabel={copy('Help me choose a route','帮我选路线')} onPress={onFind}
-            style={({pressed})=>[depth.card,{minHeight:wide?282:height<740?198:236,alignItems:'center',paddingHorizontal:15,paddingTop:wide?35:height<740?15:23,
-              paddingBottom:wide?145:height<740?100:118,borderRadius:28,overflow:'hidden',gap:9},pressed&&{opacity:.92}]}>
+            style={({pressed})=>[depth.card,{minHeight:wide?282:height<740?198:236,alignItems:'center',paddingHorizontal:16,paddingTop:wide?32:height<740?16:24,
+              paddingBottom:wide?145:height<740?100:118,borderRadius:22,overflow:'hidden',gap:8},pressed&&{opacity:.92}]}>
             <AtlasSky/>
-            <T raw kind="heading" style={{fontSize:wide?39:narrow?28:33,lineHeight:wide?46:narrow?35:39,letterSpacing:-1,color:'#fff',textAlign:'center'}}>
+            <T raw kind="heading" style={{fontSize:wide?34:narrow?28:34,lineHeight:wide?46:narrow?35:39,letterSpacing:-1,color:palette.onPhoto,textAlign:'center'}}>
               {copy('Where to next?','下一站去哪？')}
             </T>
-            <View style={[common.row,{gap:6,borderColor:'rgba(255,255,255,.46)',borderWidth:1,paddingVertical:7,paddingHorizontal:14,
-              backgroundColor:'rgba(4,23,68,.35)',borderRadius:25}]}>
-              <T raw kind="label" style={{fontSize:wide?16:14,lineHeight:wide?21:19,color:'#FFF',flexShrink:1,textAlign:'center'}}>
+            <View style={[common.row,{gap:8,borderColor:palette.photoLine,borderWidth:1,paddingVertical:8,paddingHorizontal:12,
+              backgroundColor:palette.photoGlass,borderRadius:22}]}>
+              <T raw kind="label" style={{fontSize:wide?16:15,lineHeight:wide?21:19,color:palette.onPhoto,flexShrink:1,textAlign:'center'}}>
                 {copy('Help me choose a route','帮我选路线')}
               </T>
-              <Icon name="right" color="#fff" size={15}/>
+              <Icon name="right" color={palette.onPhoto} size={15}/>
             </View>
           </Pressable>}
           <View style={[common.row,{justifyContent:'space-between',marginBottom:-7,marginTop:-5,flexWrap:'wrap',gap:0}]}>
-            <T raw kind="card" style={{fontSize:19}}>{copy('Try asking','可以这样问')}</T>
+            <T raw kind="card" style={{fontSize:20}}>{copy('Try asking','可以这样问')}</T>
             {session.online!==false&&(active||connecting)?
               <Pressable accessibilityRole="button" onPress={()=>update({...session,online:false})}
-                style={({pressed})=>[common.row,{gap:5,minHeight:44},pressed&&{opacity:.6}]}>
+                style={({pressed})=>[common.row,{gap:4,minHeight:44},pressed&&{opacity:.6}]}>
                 <Icon name="disconnected" size={15}/><T raw kind="label">{copy('Use offline guides','使用离线向导')}</T>
-              </Pressable>:<View style={[common.row,{minHeight:44,gap:5}]}><Icon name="disconnected" color={palette.success} size={15}/>
+              </Pressable>:<View style={[common.row,{minHeight:44,gap:4}]}><Icon name="disconnected" color={palette.success} size={15}/>
                 <T raw kind="label" style={{color:palette.success}}>{copy('Free · No sign-in','免费 · 无需登录')}</T></View>}
           </View>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
@@ -329,25 +329,25 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
               <Pressable accessibilityRole="button" accessibilityLabel={item} key={kind} onPress={()=>kind==='ask'?void send(item):showLocal(quickRequest(item)??{kind})}
                 style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
                 <ToolGlyph icon={icon} size={38} tone={tone}/>
-                <View style={[common.row,{flex:1,paddingRight:15,minHeight:wide?73:65,paddingVertical:9},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
+                <View style={[common.row,{flex:1,paddingRight:16,minHeight:wide?73:65,paddingVertical:8},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
                   <T raw style={{flex:1,color:palette.ink,lineHeight:21,fontSize:wide?17:16}}>{item}</T>
                   <Icon name="chevron" size={16} color={palette.muted}/>
                 </View>
               </Pressable>):examples.map((item,i)=><Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>void send(item)}
               style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
               {i===1?<View style={{width:46,alignItems:'center'}}><ToolGlyph icon="wallet" size={44} tone="teal"/></View>:
-               <Image source={i===0?images.yn0!.source:require('../assets/sights/panda-base.jpg')} style={{width:46,height:46,borderRadius:13}}/>}
-              <View style={[common.row,{flex:1,paddingRight:16,minHeight:wide?80:69,paddingVertical:10},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
+               <Image source={i===0?images.yn0!.source:require('../assets/sights/panda-base.jpg')} style={{width:46,height:46,borderRadius:16}}/>}
+              <View style={[common.row,{flex:1,paddingRight:16,minHeight:wide?80:69,paddingVertical:12},i>0&&{borderTopWidth:1,borderColor:palette.separator}]}>
                 <T raw style={{flex:1,color:palette.ink,lineHeight:22,fontSize:wide?17:16}}>{item}</T>
-                <Icon name="external" size={17} color={palette.green}/>
+                <Icon name="external" size={17} color={palette.accent}/>
               </View>
             </Pressable>)}
           </Panel>
 
         </View>}
-        {lines.map((line,i)=><View key={i} style={{gap:13}} onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:undefined}>
+        {lines.map((line,i)=><View key={i} style={{gap:12}} onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:undefined}>
           <View style={line.role==='user'?styles.user:styles.answer}>
-            {line.role==='user'?<T raw selectable style={{color:'#FFFFFF',fontSize:16,lineHeight:24}}>{line.content}</T>:
+            {line.role==='user'?<T raw selectable style={{color:palette.onPhoto,fontSize:16,lineHeight:24}}>{line.content}</T>:
               <DraftMessage value={line.content} active={session.previewAt===i&&stops.length>0}/>}
           </View>
           {session.previewAt===i&&stops.length>0&&<DraftStrip disabled={busy} onView={openPlan} stops={stops}/>}
@@ -355,14 +355,14 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
         {!!links.length && <View style={common.wrap}>{links.map(link=>Object.hasOwn(guides,link)?
           <Button key={link} mode="soft" onPress={()=>onGuide(link as keyof typeof guides)}>{guides[link as keyof typeof guides].title[zh?1:0]}</Button>:
           <Button key={link} mode="soft" icon="map" onPress={()=>onCity(link)}>{t(cityIds.find(id=>id===link)?cities[link as keyof typeof cities].name:link)}</Button>)}</View>}
-        {busy && <><View style={styles.user}><T raw style={{color:'#fff'}}>{pendingText}</T></View>
-          <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:5}]}><Icon name="spark" size={17}/><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
+        {busy && <><View style={styles.user}><T raw style={{color:palette.onPhoto}}>{pendingText}</T></View>
+          <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><Icon name="spark" size={17}/><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
         {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
           {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
       </ScrollView>
-      {journeyDays.length>0&&<View style={[styles.draft,{paddingRight:10}]}>
-        <View style={[common.row,{minHeight:49,gap:10}]}>
+      {journeyDays.length>0&&<View style={[styles.draft,{paddingRight:12}]}>
+        <View style={[common.row,{minHeight:49,gap:12}]}>
           <View style={{flex:1,gap:2}}>
             <T raw style={{fontWeight:'600',color:palette.ink,fontSize:15,letterSpacing:-.2,lineHeight:19}}>
               {journeyDays.length}{copy(journeyDays.length===1?' day':' days',' 天')} · {groupLabel(party,zh)}
@@ -370,13 +370,13 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
             <T raw kind="small">{tripRange(journeyDays[0]!.date,journeyDays.at(-1)!.date,language)}</T>
           </View>
           <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={regional?copy('Preview regional itinerary','预览地区行程'):copy('Preview itinerary','预览行程')}
-            onPress={()=>openPlan()} style={({pressed})=>[common.row,{gap:5,minHeight:44,paddingHorizontal:narrow?11:18,borderRadius:23,
-              backgroundColor:palette.green,opacity:busy?.56:pressed?.8:1}]}>
-            <T raw kind="label" style={{color:'white',fontSize:15}}>{copy('View plan','看行程表')}</T>
-            <Icon name="right" color="white" size={16}/>
+            onPress={()=>openPlan()} style={({pressed})=>[common.row,{gap:4,minHeight:44,paddingHorizontal:narrow?12:16,borderRadius:22,
+              backgroundColor:palette.accentFill,opacity:busy?.56:pressed?.8:1}]}>
+            <T raw kind="label" style={{color:palette.onPhoto,fontSize:15}}>{copy('View plan','看行程表')}</T>
+            <Icon name="right" color={palette.onPhoto} size={16}/>
           </Pressable>
         </View>
-        {undoable&&<View style={[common.row,{justifyContent:'space-between',gap:3,borderTopWidth:1,borderColor:palette.separator,marginTop:5}]}>
+        {undoable&&<View style={[common.row,{justifyContent:'space-between',gap:3,borderTopWidth:1,borderColor:palette.separator,marginTop:4}]}>
           <T raw kind="small" style={{flex:1}}>{changes.slice(0,narrow?1:2).join(' · ')}</T>
           <Button mode="plain" disabled={busy} onPress={undo}>{copy('Undo change','撤销修改')}</Button>
         </View>}
@@ -384,16 +384,16 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       <View style={styles.composer}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy('Travel tools','旅行工具')} disabled={busy} onPress={()=>showLocal({kind:'tools'})}
           style={({pressed})=>[styles.avatar,{backgroundColor:pressed?palette.line:palette.canvas,opacity:busy?.55:1}]}>
-          <Icon name="plus" size={23} color={palette.green}/>
+          <Icon name="plus" size={23} color={palette.accent}/>
         </Pressable>
         <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline numberOfLines={1} value={text} onChangeText={setText}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
           maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy(narrow?'Edit or ask…':'Edit your trip or ask…','调整行程或提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
-          style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:10}}/>
+          style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:12}}/>
         <Pressable accessibilityRole="button" accessibilityLabel={busy?copy('Stop','停止'):copy('Send','发送')}
           disabled={!busy&&!text.trim()} onPress={busy?cancel:()=>void send(text)}
-          style={({pressed})=>[styles.avatar,{opacity:pressed ? .8 : 1,backgroundColor:busy||text.trim()?palette.green:'#D6E6FA'}]}>
-          <Icon name={busy?'close':'submit'} color={busy||text.trim()?'#fff':'#386393'} size={23}/>
+          style={({pressed})=>[styles.avatar,{opacity:pressed ? .8 : 1,backgroundColor:busy||text.trim()?palette.accentFill:palette.track}]}>
+          <Icon name={busy?'close':'submit'} color={busy||text.trim()?palette.onPhoto:palette.muted} size={23}/>
         </Pressable>
       </View>
     </View>
@@ -436,10 +436,10 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
 
 const styles=StyleSheet.create({
   main:{flex:1,alignSelf:'center',width:'100%',maxWidth:800,paddingHorizontal:16,paddingBottom:12},
-  avatar:{alignItems:'center',justifyContent:'center',width:44,height:44,borderRadius:22,backgroundColor:palette.green},
-  row:{flexDirection:'row',alignItems:'center',gap:13,paddingLeft:14,minHeight:64},
-  user:{maxWidth:'87%',alignSelf:'flex-end',backgroundColor:palette.green,padding:13,borderRadius:18,borderBottomRightRadius:5},
-  answer:{alignSelf:'flex-start',paddingVertical:6,paddingHorizontal:4},
-  composer:{...depth.card,flexDirection:'row',alignItems:'flex-end',gap:6,padding:7,borderWidth:1,borderRadius:29,borderColor:'#D5E1F0',backgroundColor:palette.paper},
-  draft:{...depth.card,borderWidth:1,borderColor:'#D9E7F7',borderRadius:22,paddingHorizontal:12,paddingVertical:7,marginBottom:9,backgroundColor:'#FFFFFF'},
+  avatar:{alignItems:'center',justifyContent:'center',width:44,height:44,borderRadius:22,backgroundColor:palette.accentFill},
+  row:{flexDirection:'row',alignItems:'center',gap:12,paddingLeft:12,minHeight:64},
+  user:{maxWidth:'87%',alignSelf:'flex-end',backgroundColor:palette.accentFill,padding:12,borderRadius:16,borderBottomRightRadius:999},
+  answer:{alignSelf:'flex-start',paddingVertical:8,paddingHorizontal:4},
+  composer:{...depth.card,flexDirection:'row',alignItems:'flex-end',gap:8,padding:8,borderWidth:1,borderRadius:999,borderColor:palette.line,backgroundColor:palette.paper},
+  draft:{...depth.card,borderWidth:1,borderColor:palette.line,borderRadius:22,paddingHorizontal:12,paddingVertical:8,marginBottom:8,backgroundColor:palette.paper},
 });

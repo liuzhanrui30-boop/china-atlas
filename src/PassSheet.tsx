@@ -69,23 +69,23 @@ export function PassSheet({source,initial,onClose,onBack}:{
       {busy?(zh?'正在生成…':'Preparing…'):web?(zh?'下载图片':'Download image'):(zh?'保存或分享图片':'Save or share image')}
     </Button>
   </>}>
-    <View style={[common.row,{gap:6}]}>
+    <View style={[common.row,{gap:8}]}>
       <IconButton name="back" round label={zh?'上一张路线卡':'Previous card'} onPress={()=>jump(pos-1)} disabled={busy||pos===0}/>
       <Pressable onPress={()=>pick(true)} accessibilityRole="button" accessibilityLabel={zh?'选择一天':'Choose a day'}
-        disabled={busy} style={[common.row,{flex:1,minHeight:44,justifyContent:'center',gap:5}]}>
-        <T raw kind="label" style={{color:palette.green,textAlign:'center',flexShrink:1}}>{day(item.day)+' · '+formatDate(item.date,false,lang)+part}</T>
-        <Icon name="down" size={15} color={palette.green}/>
+        disabled={busy} style={[common.row,{flex:1,minHeight:44,justifyContent:'center',gap:4}]}>
+        <T raw kind="label" style={{color:palette.accent,textAlign:'center',flexShrink:1}}>{day(item.day)+' · '+formatDate(item.date,false,lang)+part}</T>
+        <Icon name="down" size={15} color={palette.accent}/>
       </Pressable>
       <IconButton name="chevron" round label={zh?'下一张路线卡':'Next card'} onPress={()=>jump(pos+1)} disabled={busy||pos>=items.length-1}/>
     </View>
     {item.rows.filter(r=>r.gate).map((r,i)=><Button key={r.gate!+i} mode="soft" icon="ticket" disabled={busy}
       style={{alignSelf:'stretch'}} onPress={()=>selectGate(r.gate)}>{(choices[r.gate!]?(zh?'更换地点':'Change gate'):(zh?'核对票面地点':'Match your ticket'))+
         (item.rows.length>1?' · '+r.name:'')}</Button>)}
-    <View style={[depth.card,{borderRadius:21,backgroundColor:palette.paper}]}
+    <View style={[depth.card,{borderRadius:22,backgroundColor:palette.paper}]}
       onLayout={e=>setSize(Math.floor(e.nativeEvent.layout.width))}>
       <View accessible accessibilityRole="image"
         accessibilityLabel={[item.date,item.title,item.local,...item.rows.flatMap(r=>[r.hint,r.name,r.pin]),...questions[item.phrase]].join(' · ')}
-        style={{borderRadius:21,overflow:'hidden'}}>
+        style={{borderRadius:22,overflow:'hidden'}}>
         {size>0&&<PassArt key={item.date+'-'+item.page+item.rows.map(r=>r.pin).join('|')} value={item} inner={svg} scale={size/390}/>}
       </View>
     </View>

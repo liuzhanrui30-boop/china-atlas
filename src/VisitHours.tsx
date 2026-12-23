@@ -36,11 +36,11 @@ function HoursStrip({range,now}:{range:Range;now?:number}){
       <Rect x={a} y={6} width={b-a} height={22} rx={11} fill="url(#hours-open)"/>
       {Array.from({length:23},(_,i)=>{
         const z=(i+1)*12;
-        return <Path key={z} d={'M'+z+' 25v-'+(i%3===2?10:4)} stroke={a<z&&z<b?'white':'#4D729A'} strokeOpacity=".6"/>;
+        return <Path key={z} d={'M'+z+' 25v-'+(i%3===2?10:4)} stroke={a<z&&z<b?palette.onPhoto:palette.deep} strokeOpacity=".6"/>;
       })}
       {now!==undefined&&<>
-        <Path d={'M'+x(now)+' 3v29'} stroke="#102446" strokeWidth={2} strokeLinecap="round"/>
-        <Circle cx={x(now)} cy={5} r={4} fill="#102446" stroke="white" strokeWidth={1.5}/>
+        <Path d={'M'+x(now)+' 3v29'} stroke={palette.ink} strokeWidth={2} strokeLinecap="round"/>
+        <Circle cx={x(now)} cy={5} r={4} fill={palette.ink} stroke={palette.paper} strokeWidth={1.5}/>
       </>}
     </Svg>
     <View style={[common.row,{justifyContent:'space-between'}]}>
@@ -59,7 +59,7 @@ export function VisitHours({place,date,onChange}:{place:Place;date:string;onChan
   const alternative=(shortDay||closed)&&Array.from({length:7},(_,i)=>nextDate(date,i+1)).find(d=>openOn(place,d));
   return <Panel style={{gap:12}}>
     <TravelDates type="visit" start={date} onChange={onChange}/>
-    {closed||shortDay?<View style={{gap:7,backgroundColor:palette.warningPale,borderRadius:18,padding:14}}>
+    {closed||shortDay?<View style={{gap:8,backgroundColor:palette.warningPale,borderRadius:16,padding:12}}>
       <View style={common.row}>
         <Icon name="alert" color={palette.warning}/>
         <T raw kind="card" style={{flex:1,color:palette.warning}}>{closed?t('Check for a closure','可能闭馆或不在开放季'):t('It may be too late today','今天可能来不及了')}</T>

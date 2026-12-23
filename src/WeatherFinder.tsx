@@ -21,7 +21,7 @@ export function WeatherFinder({onClose,seed='',tomorrow=false}:{
   const area=(p:WeatherPlace)=>p.area?p.area[lang]:(zh?'市中心参考点':'City centre');
   const title=zh?'查天气':'Weather';
   if(place)return <Sheet compact title={title} detail={zh?'中国时间 · UTC+8':'China time · UTC+8'} onClose={onClose}>
-    <View style={{borderRadius:19,backgroundColor:palette.paper,overflow:'hidden'}}>
+    <View style={{borderRadius:22,backgroundColor:palette.paper,overflow:'hidden'}}>
       <ListRow icon="pin" title={place[lang]} subtitle={area(place)} onPress={()=>select(undefined)}/>
     </View>
     <SegmentedControl options={options} value={options[offset]!} onChange={key=>pick(options.indexOf(key))}/>
@@ -33,7 +33,7 @@ export function WeatherFinder({onClose,seed='',tomorrow=false}:{
   </Sheet>;
   const edit=(s:string)=>{search(s);show(15)};
   return <Sheet compact expanded title={title} onClose={onClose}>
-    <View style={[common.row,{backgroundColor:palette.paper,borderRadius:16,paddingHorizontal:13,gap:9,minHeight:52}]}>
+    <View style={[common.row,{backgroundColor:palette.paper,borderRadius:16,paddingHorizontal:12,gap:8,minHeight:52}]}>
       <Icon name="search" color={palette.muted}/>
       <TextInput accessibilityLabel={zh?'搜索天气地点':'Find a forecast location'} placeholder={zh?'城市、省份或景点':'City, region or sight'}
         style={{minWidth:0,flex:1,width:0,minHeight:48,fontSize:16,color:palette.ink}} value={query}
@@ -43,11 +43,11 @@ export function WeatherFinder({onClose,seed='',tomorrow=false}:{
     <T raw kind="small">{zh?'选择离出行地最近的参考点。不同景区的天气可能相差很大。':
       'Choose the closest place to your visit. Conditions can differ across a region.'}</T>
     {!matches.length?<T raw>{zh?'暂无匹配地点，请试试附近城市或地区名称。':'No match. Try a nearby city or a region.'}</T>:
-      <View style={{borderRadius:19,paddingHorizontal:15,backgroundColor:palette.paper}}>
+      <View style={{borderRadius:22,paddingHorizontal:16,backgroundColor:palette.paper}}>
         {matches.slice(0,limit).map((p,i)=><Pressable key={p.id} accessibilityRole="button"
           accessibilityLabel={p[lang]+' · '+area(p)} onPress={()=>{Keyboard.dismiss();select(p)}}
-          style={({pressed})=>[common.row,{minHeight:69,gap:12,paddingVertical:11,borderTopWidth:i?1:0,borderColor:palette.separator,opacity:pressed?.7:1}]}>
-          <Icon name={p.area?'pin':'landmark'} size={19} color={p.area?palette.green:palette.soft}/>
+          style={({pressed})=>[common.row,{minHeight:69,gap:12,paddingVertical:12,borderTopWidth:i?1:0,borderColor:palette.separator,opacity:pressed?.7:1}]}>
+          <Icon name={p.area?'pin':'landmark'} size={19} color={p.area?palette.accent:palette.soft}/>
           <View style={{flex:1,gap:4}}>
             <T raw kind="card" style={{fontSize:16,lineHeight:21}}>{p[lang]}</T>
             <T raw kind="small">{area(p)} · {p[zh?'en':'zh']}</T>

@@ -48,38 +48,38 @@ function OutlookCard({report,place}:{report:WeatherReport;place:string}){
   return <View style={[depth.card,{borderRadius:22,overflow:'hidden',backgroundColor:palette.paper}]}>
     <Pressable accessibilityRole="button" accessibilityLabel={zh?(fahrenheit?'切换至摄氏度':'切换至华氏度'):(fahrenheit?'Use Celsius':'Use Fahrenheit')}
       accessibilityHint={place+' · '+a+'–'+b+(fahrenheit?'°F':'°C')+' · '+day.mm+' mm'} onPress={()=>units(!fahrenheit)}
-      style={({pressed})=>[{gap:7,padding:17,backgroundColor:palette.forest},pressed&&{opacity:.9}]}>
+      style={({pressed})=>[{gap:8,padding:16,backgroundColor:palette.night},pressed&&{opacity:.9}]}>
       <Sky wet={day.mm>0}/>
-      <View style={{paddingRight:80,gap:6}}>
-        <T raw kind="label" style={{fontSize:14,lineHeight:20,color:'#fff'}}>{place} · {formatDate(day.date,false,lang)}</T>
-        <T raw kind="heading" style={{fontSize:30,lineHeight:36,fontWeight:'600',color:'#fff',letterSpacing:-.9}}>
+      <View style={{paddingRight:80,gap:8}}>
+        <T raw kind="label" style={{fontSize:15,lineHeight:20,color:palette.onPhoto}}>{place} · {formatDate(day.date,false,lang)}</T>
+        <T raw kind="heading" style={{fontSize:28,lineHeight:36,fontWeight:'600',color:palette.onPhoto,letterSpacing:-.9}}>
           {a===b?String(a):a+' – '+b}{fahrenheit?'°F':'°C'}
         </T>
       </View>
-      <View style={{...common.wrap,gap:7}}>
-        <T raw style={{fontSize:15,lineHeight:21,fontWeight:'500',color:'#fff'}}>{zh?'预计降水 ':'Precipitation '}{day.mm} mm</T>
-        <T raw style={{fontSize:15,lineHeight:21,color:'#fff'}}>· {day.from}:00–{day.to}:00</T>
+      <View style={{...common.wrap,gap:8}}>
+        <T raw style={{fontSize:15,lineHeight:21,fontWeight:'500',color:palette.onPhoto}}>{zh?'预计降水 ':'Precipitation '}{day.mm} mm</T>
+        <T raw style={{fontSize:15,lineHeight:21,color:palette.onPhoto}}>· {day.from}:00–{day.to}:00</T>
       </View>
-      <View style={[common.row,{gap:5}]}><Icon name="switch" size={15} color="#fff"/>
-        <T raw kind="small" style={{color:'#EEF7FF'}}>{fahrenheit?'°C':'°F'}</T>
+      <View style={[common.row,{gap:4}]}><Icon name="switch" size={15} color={palette.onPhoto}/>
+        <T raw kind="small" style={{color:palette.photoSoft}}>{fahrenheit?'°C':'°F'}</T>
       </View>
     </Pressable>
-    <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:8,gap:9}}>
-      {periods.length>1&&periods.length<=4&&periods.map(period=><View key={period.from} style={[common.row,{gap:10}]}>
+    <View style={{paddingHorizontal:16,paddingTop:12,paddingBottom:8,gap:8}}>
+      {periods.length>1&&periods.length<=4&&periods.map(period=><View key={period.from} style={[common.row,{gap:12}]}>
         <T raw kind="small" style={{minWidth:66}}>{period.from}:00–{period.to}:00</T>
-        <View style={{height:6,borderRadius:5,backgroundColor:palette.pale,flex:1}}>
-          <View style={{width:(100*period.mm/high)+'%' as `${number}%`,backgroundColor:'#3486DA',height:6,borderRadius:4}}/>
+        <View style={{height:6,borderRadius:999,backgroundColor:palette.pale,flex:1}}>
+          <View style={{width:(100*period.mm/high)+'%' as `${number}%`,backgroundColor:palette.accentFill,height:6,borderRadius:999}}/>
         </View>
         <T raw kind="label" style={{minWidth:49,color:palette.soft,textAlign:'right'}}>{period.mm} mm</T>
       </View>)}
       <T raw kind="small" style={stale?{color:palette.warning}:undefined}>
         {stale?(zh?'较早的预报 · ':'Earlier forecast · '):''}{zh?'采样时段 · 中国时间 · 核对于 ':'Sampled hours · China time · checked '}{checkedAt}
       </T>
-      <View style={[common.wrap,{gap:6}]}>
+      <View style={[common.wrap,{gap:8}]}>
         <Pressable accessibilityRole="link" onPress={()=>open(source)} style={{minHeight:44,justifyContent:'center'}}>
           <T raw kind="label">{zh?'挪威气象研究所数据汇总':'Adapted from MET Norway'}</T>
         </Pressable>
-        <Pressable accessibilityRole="link" onPress={()=>open(license)} style={{minHeight:44,justifyContent:'center',paddingLeft:6}}>
+        <Pressable accessibilityRole="link" onPress={()=>open(license)} style={{minHeight:44,justifyContent:'center',paddingLeft:8}}>
           <T raw kind="label">CC BY 4.0</T>
         </Pressable>
       </View>
@@ -126,8 +126,8 @@ export function DayOutlook({id,date,place,backup,point=false}:{
     }
   }
   if(!supported&&!backup)return null;
-  return <View style={{gap:9}}>
-    <View style={[common.wrap,{gap:7}]}>
+  return <View style={{gap:8}}>
+    <View style={[common.wrap,{gap:8}]}>
       {supported&&<Button mode="soft" icon="weather" disabled={busy} onPress={check}>
         {busy?(zh?'查询中…':'Checking…'):report?(zh?'更新天气':'Refresh weather'):zh?'查看天气':'Check weather'}
       </Button>}

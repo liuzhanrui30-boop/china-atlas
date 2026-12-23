@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 import { cities, places } from '../src/catalog.ts';
 import { browseCities, regions } from '../src/regions.ts';
 import { encodeRoute } from '../src/router.ts';
+import { themeColor, themeCss } from '../src/themeTokens.ts';
 
 const base = process.env.EXPO_PUBLIC_PAGES_BASE;
 if (!base || !/^\/[a-zA-Z0-9._-]+$/.test(base)) throw new Error('Set EXPO_PUBLIC_PAGES_BASE to /your-repository.');
@@ -16,12 +17,18 @@ if(index.includes('offline-register.js'))throw new Error('Pages was already proc
 if (!index.includes('src="' + base + '/_expo/')) throw new Error('Expo export is missing the GitHub Pages path prefix.');
 const root=base+'/';
 const launch=(await readFile('deploy/startup.html','utf8')).trim().replaceAll('__ATLAS_BASE__',root);
-const shell = index.replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
+// Screens other than the map share one file. The map does not need it, so it loads on demand.
+const sharedTag=index.match(/<script src="([^"]*\/__common-[^"]+\.js)" defer><\/script>/);
+if(!sharedTag)throw new Error('Expected one shared script in the Expo export.');
+const sharedLoader='<script>window.atlasShared=function(){let run;return()=>run??=new Promise((done,fail)=>{const s=document.createElement("script");s.src="'+sharedTag[1]+'";s.onload=()=>done();s.onerror=()=>{run=undefined;s.remove();fail(Error("offline"))};document.head.append(s)})}()</script>';
+const shell = index.replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
   .replace('</head>', `<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="${themeColor.light}"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
 <link rel="manifest" href="${root}manifest.webmanifest"><link rel="apple-touch-icon" href="${root}pwa-192.png">
-<style>body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid #006add;outline-offset:2px}</style></head>`)
+<style id="atlas-theme">${themeCss}</style>
+<script>try{const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
+<style>html,body{background:var(--canvas)}body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}</style></head>`)
   .replace('<div id="root"></div>',()=>launch)
   .replace('<script src="'+root+'_expo/','<script id="atlas-shell" src="'+root+'_expo/')
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>');
@@ -54,7 +61,7 @@ for(const size of [192,512]){
   await copyFile('assets/'+file,resolve(output,file));
   icons.push({src:root+file,sizes:size+'x'+size,type:'image/png',purpose:'any'});
 }
-const manifest={name:'China Atlas',short_name:'China Atlas',id:root,scope:root,start_url:root,lang:'en',display:'standalone',background_color:'#f5f6f9',theme_color:'#ffffff',icons,
+const manifest={name:'China Atlas',short_name:'China Atlas',id:root,scope:root,start_url:root,lang:'en',display:'standalone',background_color:themeColor.light,theme_color:themeColor.light,icons,
   shortcuts:[{name:'Trips',url:root+'trips/'},{name:'Travel toolkit',url:root+'toolkit/'}]};
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';

@@ -86,80 +86,80 @@ export function DayCompass({day,index,title,count,context,onReservations,targets
     const disabled=next?index>=count-1:index===0;
     return <Pressable accessibilityRole="button" accessibilityState={{disabled}}
       accessibilityLabel={t(next?'Next day':'Previous day')} disabled={disabled} onPress={()=>change(index+(next?1:-1))}
-      style={({pressed})=>[common.row,{minWidth:44,minHeight:44,borderRadius:24,justifyContent:'center',
-        backgroundColor:'rgba(5,29,68,.46)',borderColor:'rgba(255,255,255,.34)',borderWidth:1,opacity:disabled?.34:pressed?.7:1}]}>
-      <Icon name={next?'right':'left'} color="#fff" size={19}/>
+      style={({pressed})=>[common.row,{minWidth:44,minHeight:44,borderRadius:22,justifyContent:'center',
+        backgroundColor:palette.photoGlass,borderColor:palette.photoLine,borderWidth:1,opacity:disabled?.34:pressed?.7:1}]}>
+      <Icon name={next?'right':'left'} color={palette.onPhoto} size={19}/>
     </Pressable>;
   };
   const note=review?(zh?'有预订需要核对':'Review saved times'):rows.length?
     (zh?'预订时间表':'Reservations')+' · '+rows.length:(zh?'记下预订':'Add reservation');
-  return <View style={[depth.card,{overflow:'hidden',borderRadius:27,backgroundColor:palette.paper}]}>
-    <View style={{minHeight:174,justifyContent:'space-between',gap:12,padding:14,paddingBottom:18}}>
+  return <View style={[depth.card,{overflow:'hidden',borderRadius:22,backgroundColor:palette.paper}]}>
+    <View style={{minHeight:174,justifyContent:'space-between',gap:12,padding:12,paddingBottom:16}}>
       <TodayScene period={active?clock.period:'day'}/>
-      <View style={[common.row,{gap:5,alignItems:'flex-start'}]}>
+      <View style={[common.row,{gap:4,alignItems:'flex-start'}]}>
         <Pressable accessibilityRole={daySelect?'button':undefined} disabled={!daySelect}
           accessibilityLabel={daySelect?(zh?'选择日期':'Choose day'):undefined} onPress={()=>showDays(true)}
-          style={({pressed})=>[common.row,{flex:1,gap:5,minHeight:44,paddingLeft:3},pressed&&{opacity:.75}]}>
-          <T raw kind="label" style={{flexShrink:1,color:'#fff',fontSize:15,lineHeight:20}}>
+          style={({pressed})=>[common.row,{flex:1,gap:4,minHeight:44,paddingLeft:3},pressed&&{opacity:.75}]}>
+          <T raw kind="label" style={{flexShrink:1,color:palette.onPhoto,fontSize:15,lineHeight:20}}>
             {active?(zh?'今天':'Today'):past?(zh?'已结束':'Recap'):(zh?'预览':'Preview')} · {dayLabel}
           </T>
-          {daySelect&&<Icon name="down" color="#FFF" size={15}/>}
+          {daySelect&&<Icon name="down" color={palette.onPhoto} size={15}/>}
         </Pressable>
         {count>1&&<>{arrow(false)}{arrow(true)}</>}
       </View>
       <View style={{gap:4,alignSelf:'flex-start',maxWidth:'73%',paddingLeft:4}}>
-        <T raw kind="label" style={{color:'#FFF',fontSize:16,lineHeight:21}}>{title}</T>
-        <T raw kind="heading" style={{color:'#fff',fontSize:active?44:27,letterSpacing:active?-1.4:-.7,lineHeight:active?49:33,fontVariant:['tabular-nums']}}>
+        <T raw kind="label" style={{color:palette.onPhoto,fontSize:16,lineHeight:21}}>{title}</T>
+        <T raw kind="heading" style={{color:palette.onPhoto,fontSize:active?44:28,letterSpacing:active?-1.4:-.7,lineHeight:active?49:33,fontVariant:['tabular-nums']}}>
           {active?clock.time:formatDate(day,false,lang)}
         </T>
-        <T raw kind="small" style={{color:'#F5FBFF',fontWeight:'600'}}>
+        <T raw kind="small" style={{color:palette.photoSoft,fontWeight:'600'}}>
           {active?(zh?'中国时间 · ':'China time · ')+formatDate(day,false,lang):new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{weekday:'long',timeZone:'UTC'}).format(new Date(day+'T00:00Z'))}
         </T>
       </View>
     </View>
     {!active&&today>=0&&<Button icon="locate" mode="plain" style={{alignSelf:'center'}} onPress={()=>change(today)}>{zh?'回到今天':'Back to today'}</Button>}
-    {display&&<View style={{padding:16,paddingBottom:9,gap:10}}>
+    {display&&<View style={{padding:16,paddingBottom:8,gap:12}}>
       <Pressable accessibilityRole={display.open?'button':undefined} onPress={display.open} disabled={!display.open}
         style={({pressed})=>[common.row,{gap:12,minHeight:52},pressed&&{opacity:.72}]}>
-        {display.image?<Image source={display.image} style={{width:55,height:62,borderRadius:15,backgroundColor:palette.tint}}/>:
-          <View style={{backgroundColor:record?bookingStyle[record.kind].ink:palette.tint,borderRadius:15,
+        {display.image?<Image source={display.image} style={{width:55,height:62,borderRadius:16,backgroundColor:palette.tint}}/>:
+          <View style={{backgroundColor:record?bookingStyle[record.kind].ink:palette.tint,borderRadius:16,
             width:46,height:49,justifyContent:'center',alignItems:'center'}}>
-            <Icon name={display.icon} color={record?'#fff':palette.green} size={22}/>
+            <Icon name={display.icon} color={record?palette.onPhoto:palette.accent} size={22}/>
           </View>}
         <View style={{flex:1,gap:3}}>
-          <T raw kind="label" style={{color:record&&display.alert?palette.warning:palette.green}}>{display.label}</T>
-          <T raw kind="heading" style={{fontSize:21,lineHeight:25,letterSpacing:-.48}}>{display.title}</T>
+          <T raw kind="label" style={{color:record&&display.alert?palette.warning:palette.accent}}>{display.label}</T>
+          <T raw kind="heading" style={{fontSize:20,lineHeight:25,letterSpacing:-.48}}>{display.title}</T>
         </View>
         {display.open&&<Icon name="chevron" size={17} color={palette.muted}/>}
       </Pressable>
       {!!display.address&&<T raw selectable style={{fontSize:16,lineHeight:23,fontWeight:'500'}}>{display.address}</T>}
       {!!display.hint&&<T raw kind="small" style={display.alert?{color:palette.warning}:undefined}>{display.hint}</T>}
       {!!display.address&&<View style={{...common.wrap,gap:8}}>
-        <Button icon="navigate" style={{flex:1,minWidth:112,paddingHorizontal:7,minHeight:46}}
+        <Button icon="navigate" style={{flex:1,minWidth:112,paddingHorizontal:8,minHeight:46}}
           onPress={()=>directions({address:display.address!,from:display.from})}>Navigate</Button>
-        <Button mode="soft" style={{flex:1,minWidth:114,paddingHorizontal:7,minHeight:46}}
+        <Button mode="soft" style={{flex:1,minWidth:114,paddingHorizontal:8,minHeight:46}}
           onPress={()=>onShow(display.title,'请带我去 '+display.address+'，谢谢！')}>Show to driver</Button>
       </View>}
       {active&&display.visit&&<Button mode="plain" icon="check" style={{alignSelf:'center'}} onPress={display.visit}>Mark visited</Button>}
     </View>}
-    {!!earlier.length&&!showBooking&&<View style={{marginHorizontal:15}}>
+    {!!earlier.length&&!showBooking&&<View style={{marginHorizontal:16}}>
       <Button mode="plain" icon={pastBlock?'right':'time'} style={{alignSelf:'center'}}
         onPress={()=>reviewEarlier(earlierIndex===undefined?0:earlierIndex<earlier.length-1?earlierIndex+1:undefined)}>
         {pastBlock?(earlierIndex!<earlier.length-1?(zh?'下一条早些时候的安排':'Next earlier visit'):(zh?'回到当前安排':'Back to current plan')):
           (zh?'回顾之前的安排':'Review earlier visits')+' · '+earlier.length}
       </Button>
     </View>}
-    {!!context&&(!showBooking||!!target)&&<View style={{marginHorizontal:16,borderTopWidth:display?1:0,borderColor:palette.separator,paddingVertical:5,gap:1}}>
+    {!!context&&(!showBooking||!!target)&&<View style={{marginHorizontal:16,borderTopWidth:display?1:0,borderColor:palette.separator,paddingVertical:4,gap:1}}>
       {showBooking&&!!target?<Button mode="plain" icon="route" style={{alignSelf:'center'}} onPress={()=>setPlan(true)}>
         {zh?'查看原定安排':'See planned stop'}
       </Button>:<Pressable accessibilityRole="button" onPress={()=>preferPlan&&priority?setPlan(false):openWallet()}
         accessibilityLabel={timed?until+' · '+b.time+' · '+b.title:note}
-        style={({pressed})=>[common.row,{minHeight:46,gap:9},pressed&&{opacity:.64}]}>
-        <Icon name="ticket" color={clash||review?palette.warning:palette.green} size={18}/>
+        style={({pressed})=>[common.row,{minHeight:46,gap:8},pressed&&{opacity:.64}]}>
+        <Icon name="ticket" color={clash||review?palette.warning:palette.accent} size={18}/>
         <View style={{flex:1,gap:2,paddingVertical:4}}>
-          {timed?<><T raw kind="label" style={{color:clash?palette.warning:palette.green}}>{until} · {b.time}</T>
+          {timed?<><T raw kind="label" style={{color:clash?palette.warning:palette.accent}}>{until} · {b.time}</T>
             <T raw numberOfLines={2} style={{fontWeight:'600',fontSize:15,lineHeight:20}}>{b.title}</T></>:
-            <T raw kind="label" style={{color:review?palette.warning:palette.green}}>{note}</T>}
+            <T raw kind="label" style={{color:review?palette.warning:palette.accent}}>{note}</T>}
         </View>
         <Icon name={timed||rows.length||review?'chevron':'plus'} size={16}/>
       </Pressable>}
@@ -167,7 +167,7 @@ export function DayCompass({day,index,title,count,context,onReservations,targets
     {map&&<Navigate {...{openUrl,hotel,...map}} onClose={()=>directions(undefined)}/>}
     {pick&&context&&<Sheet title={zh?'选择日期':'Choose day'} onClose={()=>showDays(false)} compact>
       {context.days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" accessibilityState={{selected:i===index}} onPress={()=>change(i)}
-        style={({pressed})=>[common.row,{minHeight:58,paddingVertical:10,paddingHorizontal:14,borderRadius:18,
+        style={({pressed})=>[common.row,{minHeight:58,paddingVertical:12,paddingHorizontal:12,borderRadius:16,
           backgroundColor:pressed||i===index?palette.tint:palette.paper}]}>
         <View style={{flex:1,gap:3}}>
           <T raw kind="label">{today===i?(zh?'今天':'Today'):zh?'第 '+(i+1)+' 天':'Day '+(i+1)} · {formatDate(d.date,false,lang)}</T>

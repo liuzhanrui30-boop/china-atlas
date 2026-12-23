@@ -6,18 +6,14 @@ import {CostSummary,groupLabel,nightLabel,Stepper} from './CostSummary';
 import {rangeCny} from './estimate';
 import {CityTransit,DayBlock,StayBlock,TransferCard} from './JourneySteps';
 import {useLanguage,useTranslate} from './language';
-import {budgets,formatDate,templatePreferences,type Preferences,type RouteTemplate} from './planner';
+import {budgets,formatDate,type RouteTemplate} from './planner';
 import {PreparePreview} from './PreparePreview';
 import {guideCopy,previewRoute,seasonalWarning} from './routeGuide';
-import {routeCover} from './RoutesPage';
+import {guideTabs as tabs,type GuideState} from './guideState';
+import {routeCover} from './routeCover';
 import {TravelDates} from './TravelDates';
 import {Button,common,HeroHeader,Icon,IconButton,palette,Panel,SegmentedControl,Sheet,T} from './ui';
 
-const tabs=['Days','Transit','Stays','Prepare'] as const;
-export type GuideState=Pick<Preferences,'start'|'budget'|'people'>&{tab?:typeof tabs[number]};
-export function guideDefaults(template:RouteTemplate,start?:string):GuideState{
-  return {start:start??templatePreferences(template).start,budget:'Comfort',people:1};
-}
 type Props={
   template:RouteTemplate;catalog:Place[];onBack:()=>void;onShare:()=>void;onFavorite:()=>void;favorite:boolean;
   onCity:(id:string)=>void;onPlace:(place:Place)=>void;openUrl:(url:string)=>void;onCopy:(value:string)=>void;
@@ -35,7 +31,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
   const {days}=template;
   const railCount=legs.length===0?(zh?'无需换城':'One base'):legs.length+(zh?' 次换城':legs.length===1?' transfer':' transfers');
   const dates=formatDate(start,false,lang)+' → '+formatDate(trip.days.at(-1)!.date,false,lang);
-  const overview=<Panel style={{gap:9}}>
+  const overview=<Panel style={{gap:8}}>
     <T raw kind="card">{forWhom}</T>
     <T raw>{length}</T>
     <View style={common.rule}/>
@@ -49,7 +45,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
     <Stepper value={people} onChange={value=>onChange({...state,people:value})}/>
     <SegmentedControl options={budgets} value={budget} onChange={value=>onChange({...state,budget:value})}/>
   </>;
-  return <View style={{gap:15}}>
+  return <View style={{gap:16}}>
     <HeroHeader title={template.name} image={routeCover(template,cover)} onBack={onBack}
       subtitle={bases.map(b=>t(cities[b.city].name)).join(' → ')}
       eyebrow={days+(zh?' 天 · ':' days · ')+nightLabel(days-1,zh)+' · '+railCount} rawSubtitle
@@ -57,14 +53,14 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         <IconButton name="heart" selected={favorite} round label={favorite?'Unsave route':'Save route'} onPress={onFavorite}/>
         <IconButton name="share" round label="Share route" onPress={onShare}/>
       </>}/>
-    <View style={{flexDirection:wide?'row-reverse':'column',gap:wide?22:14}}>
-      {wide?<View style={{width:342,gap:14}}>
-        <Panel style={{gap:11}}>
+    <View style={{flexDirection:wide?'row-reverse':'column',gap:wide?20:12}}>
+      {wide?<View style={{width:342,gap:12}}>
+        <Panel style={{gap:12}}>
           {settings}
           <Button style={{alignSelf:'stretch'}} icon="calendar" onPress={onPlan}>Plan this route</Button>
         </Panel>
         <CostSummary estimate={estimate} expanded/>
-      </View>:<Panel style={{gap:4,paddingVertical:10}}>
+      </View>:<Panel style={{gap:4,paddingVertical:12}}>
         <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travelers and budget'}
           onPress={()=>edit(true)} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.69}]}>
           <View style={{flex:1,gap:3}}>
@@ -72,10 +68,10 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
             <T raw kind="card">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 暂估小计':' subtotal'):(zh?' 预估':' est.')}</T>
             <Converted total={estimate.total}/>
           </View>
-          <View style={{alignItems:'center',justifyContent:'center',borderRadius:20,backgroundColor:palette.tint,width:40,height:40}}><Icon name="filters"/></View>
+          <View style={{alignItems:'center',justifyContent:'center',borderRadius:22,backgroundColor:palette.tint,width:40,height:40}}><Icon name="filters"/></View>
         </Pressable>
       </Panel>}
-      <View style={[wide&&{flex:1,minWidth:0},{gap:13}]}>
+      <View style={[wide&&{flex:1,minWidth:0},{gap:12}]}>
         <SegmentedControl options={tabs} value={tab} onChange={key=>onChange({...state,tab:key})}/>
         {tab==='Days'&&<>
           {overview}

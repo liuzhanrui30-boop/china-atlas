@@ -20,9 +20,9 @@ export function TripPicker({items,selected,onClose,onSelect,onNew}:{
   return <Sheet title="My trips" detail={zh?'选择后，地图和助手也会切换到这条行程。':'Choose a trip for your map and assistant.'} onClose={onClose}>
     {sections.map(([key,title])=>{
       const rows=items.filter(x=>x.phase===key);
-      return !!rows.length&&<View key={key} style={{gap:9}}>
+      return !!rows.length&&<View key={key} style={{gap:8}}>
         <T kind="label" raw>{title}</T>
-        <Panel style={{gap:0,paddingVertical:0,paddingHorizontal:14}}>
+        <Panel style={{gap:0,paddingVertical:0,paddingHorizontal:12}}>
           {rows.map((row,index)=>{
             const isSelected=row.key===selected;
             const name=hubTitle(row,zh,t);
@@ -32,13 +32,13 @@ export function TripPicker({items,selected,onClose,onSelect,onNew}:{
               {index>0&&<View style={common.rule}/>}
               <Pressable accessibilityRole="button" accessibilityLabel={name+' · '+dates}
                 accessibilityState={{selected:isSelected}} onPress={()=>onSelect(row)}
-                style={({pressed})=>[common.row,{gap:12,paddingVertical:13},pressed&&{opacity:.62}]}>
-                <Image accessible={false} source={art(row)} style={{height:53,width:53,borderRadius:15}}/>
+                style={({pressed})=>[common.row,{gap:12,paddingVertical:12},pressed&&{opacity:.62}]}>
+                <Image accessible={false} source={art(row)} style={{height:53,width:53,borderRadius:16}}/>
                 <View style={{flex:1,gap:3}}>
                   <T raw kind="card" style={{fontSize:16,lineHeight:21}}>{name}</T>
                   <T raw kind="small">{dates}</T>
                 </View>
-                <Icon name={isSelected?'done':'chevron'} color={isSelected?palette.green:palette.muted} size={isSelected?22:16}/>
+                <Icon name={isSelected?'done':'chevron'} color={isSelected?palette.accent:palette.muted} size={isSelected?22:16}/>
               </Pressable>
             </View>;
           })}

@@ -76,7 +76,7 @@ const diets = [
 
 export function ChineseCard({ text, onCopy, onClose, title, pinyin }: Copy & { text: string; onClose: () => void; title: string; pinyin?: string }) {
   return <Sheet title={title} onClose={onClose} fullScreen>
-    <T raw selectable kind="heading" style={{ color: palette.ink, fontSize: 36, lineHeight: 53, paddingVertical: 16 }}>{text}</T>
+    <T raw selectable kind="heading" style={{ color: palette.ink, fontSize: 34, lineHeight: 53, paddingVertical: 16 }}>{text}</T>
     {!!pinyin && <T raw selectable>{pinyin}</T>}
     <View style={common.wrap}>
       <Button mode="soft" icon="copy" onPress={() => onCopy(text)}>Copy Chinese</Button>
@@ -126,7 +126,7 @@ function EmergencyTool({ onClose, openUrl, onCopy }: Links & Copy & { onClose: (
   return <Sheet title="Emergency Hub & Scam Prevention" onClose={onClose}>
     <T kind="card">Mainland China</T>
     <View style={common.wrap}>{emergencyNumbers.map(([number, label]) => <Panel key={number} style={{ flexGrow: 1, minWidth: '43%' }}>
-      <T raw kind="heading" style={{ color: palette.green }}>{number}</T><T kind="label">{label}</T>
+      <T raw kind="heading" style={{ color: palette.accent }}>{number}</T><T kind="label">{label}</T>
       <Button mode="plain" onPress={() => openUrl('tel:' + number)}>Call</Button>
     </Panel>)}</View>
     <T kind="card">Hong Kong and Macao</T>

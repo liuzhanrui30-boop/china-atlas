@@ -39,9 +39,9 @@ export function RegionalOutlook({plan,day,index,done,bookings,onApply,openUrl,on
   const option=regionalRainOption(plan,index,done,bookings??[],today);
   const description=reasonFor(option.reason,zh);
   const estimate=option.next&&review?regionEstimate(option.next):undefined;
-  const alternative=fallback&&index!==3&&!day.picks.includes(3)?(wet:boolean)=><Panel style={{gap:10,backgroundColor:palette.pale,padding:14}}>
+  const alternative=fallback&&index!==3&&!day.picks.includes(3)?(wet:boolean)=><Panel style={{gap:12,backgroundColor:palette.pale,padding:12}}>
     <View style={[common.row,{gap:8}]}>
-      <Icon name="landmark" size={17}/><T raw kind="label" style={{flex:1,fontSize:14}}>
+      <Icon name="landmark" size={17}/><T raw kind="label" style={{flex:1,fontSize:15}}>
         {wet?(zh?'预计有降水 · ':'Precipitation forecast · '):(zh?'室内备选 · ':'Indoor idea · ')}
         {baseName(data.bases[day.base]!,lang)}
       </T>

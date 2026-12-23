@@ -11,6 +11,8 @@ import { interests, templates } from './planner';
 import { browseCities, regions } from './regions';
 import { Button, Callout, Chip, common, EmptyState, ExpandableText, GroupedList, HeroHeader, IconButton, KeyFactsBar, ListRow, palette, radius, SegmentedControl, spacing, T } from './ui';
 
+import type { resolveCity } from './cityLookup';
+
 const sections = ['Overview', 'Places', 'Food', 'Stay', 'Transit'] as const;
 export type CitySection = typeof sections[number];
 const hubs: Record<CityId, string> = {
@@ -20,15 +22,6 @@ const hubs: Record<CityId, string> = {
   hongkong: 'Hong Kong West Kowloon', nanjing: 'Nanjing South', xiamen: 'Xiamen Railway Station', harbin: 'Harbin Railway Station',
   dunhuang: 'Dunhuang Railway Station', urumqi: 'Ürümqi Railway Station',
 };
-const normalize = (value: string) => value.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f’'\s_-]/g, '');
-export function resolveCity(key: string) {
-  const normalized = normalize(key);
-  const city = Object.values(cities).find(item => [item.id, item.name, item.chinese].some(value => normalize(value) === normalized));
-  const matches = (value: string) => [value, toChinese(value)].some(label => normalize(label) === normalized);
-  const name = city?.name ?? Object.keys(browseCities).find(matches)
-    ?? regions.flatMap(region => region.cities).find(matches);
-  return name ? { name, city, region: regions.find(region => region.cities.includes(name)) } : undefined;
-}
 
 import {Dining} from './Dining';
 import {HotelFinder} from './LiveTools';

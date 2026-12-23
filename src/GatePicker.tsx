@@ -12,18 +12,18 @@ export function GatePicker({address,onPick,onClose}:{
   const [failed,error]=useState(false);
   return <Sheet compact title={zh?'对照票面选入口':'Match your ticket'} onClose={onClose}>
     <T raw>{match?.tip}</T>
-    <View style={{gap:9}}>
+    <View style={{gap:8}}>
       {match?.choice?.list.map((gate,i)=>{
         const active=i===match.index;
         return <Pressable key={gate.pin} accessibilityRole="button" aria-pressed={active}
           accessibilityLabel={gate[lang]+' · '+gate.pin} onPress={()=>onPick(gate.pin)}
           style={({pressed})=>[common.row,{backgroundColor:active?palette.tint:palette.paper,
-            padding:15,minHeight:67,borderRadius:18,borderWidth:1,borderColor:active?palette.green:'transparent',opacity:pressed?.7:1}]}>
-          <View style={{flex:1,gap:5}}>
+            padding:16,minHeight:67,borderRadius:16,borderWidth:1,borderColor:active?palette.accent:'transparent',opacity:pressed?.7:1}]}>
+          <View style={{flex:1,gap:4}}>
             <T raw kind="card">{gate[lang]}</T>
             <T raw kind="small">{gate.pin}</T>
           </View>
-          <Icon name={active?'done':'chevron'} color={active?palette.green:palette.muted} size={19}/>
+          <Icon name={active?'done':'chevron'} color={active?palette.accent:palette.muted} size={19}/>
         </Pressable>;
       })}
     </View>

@@ -38,7 +38,7 @@ export function SpendingSheet({context,onClose,top}:Props){
         <T raw kind="card">{currency}</T>
         <TextInput inputMode="decimal" accessibilityLabel={zh?'支出上限':'Spending limit'} value={input}
           placeholder="0.00" maxLength={13} placeholderTextColor={palette.muted}
-          style={[common.input,{minWidth:0,width:0,flex:1,minHeight:54,backgroundColor:'#fff',fontSize:22,textAlign:'right'}]}
+          style={[common.input,{minWidth:0,width:0,flex:1,minHeight:54,backgroundColor:palette.paper,fontSize:22,textAlign:'right'}]}
           onChangeText={v=>{change(v);warn('')}}/>
       </View>
       {!!value&&value<spent&&<T raw style={{color:palette.warning}}>{zh?'已超出 ':'Already over by '}{currency} {spendText(spent-value)}</T>}
@@ -57,11 +57,11 @@ export function SpendingSheet({context,onClose,top}:Props){
       <T raw kind="card">{zh?'建议转给谁':'Suggested repayments'} · {currency}</T>
       {transfers.length?transfers.map(({from,to,amount})=><View key={from+'-'+to} style={[common.wrap,{alignItems:'center',justifyContent:'space-between'}]}>
         <T raw style={{fontSize:15}}>{person(from)} → {person(to)}</T>
-        <T raw kind="card" style={{fontVariant:['tabular-nums'],color:palette.green}}>{spendText(amount)}</T>
+        <T raw kind="card" style={{fontVariant:['tabular-nums'],color:palette.accent}}>{spendText(amount)}</T>
       </View>):<T raw>{zh?'分摊已平衡。':'Each person paid their share.'}</T>}
     </Panel>
     <T raw kind="card">{zh?'每人明细':'Per traveler'}</T>
-    {rows.map(r=><Panel key={r.id} style={{gap:6,padding:14}}>
+    {rows.map(r=><Panel key={r.id} style={{gap:8,padding:12}}>
       <View style={[common.wrap,{alignItems:'center',justifyContent:'space-between'}]}>
         <T raw kind="card">{person(r.id)}</T>
         <T raw kind="label" style={{color:r.net>=0?palette.success:palette.warning}}>
@@ -78,28 +78,28 @@ export function SpendingSheet({context,onClose,top}:Props){
   return <Sheet title={top?'Trip budget':zh?'旅行支出':'Spending'} onClose={onClose}>
     {top}
     <SpendSummary {...{context,data}} onLimit={showLimit}/>
-    <View style={[common.wrap,{gap:9}]}>
+    <View style={[common.wrap,{gap:8}]}>
       {entries.length<maxExpenses?<Button icon="plus" style={{flex:1,minWidth:139,minHeight:50}} onPress={()=>edit()}>{zh?'记一笔':'Add expense'}</Button>:
         <T raw kind="small">{zh?'记录已满，可编辑已有支出。':'Expense limit reached. You can still edit saved entries.'}</T>}
       {rows.length>1&&!!entries.length&&<Button mode="soft" icon="people" style={{minHeight:50}} onPress={()=>show('split')}>{zh?'分摊':'Split costs'}</Button>}
     </View>
     {!entries.length?<T raw kind="small">{zh?'记录实际支付的金额。添加行前已付费用和途中开销，支出只记一次。':
       'Track what you actually pay, from hotel deposits to lunch. Include each payment once.'}</T>:<>
-      <Panel style={{gap:9,paddingVertical:7}}>
+      <Panel style={{gap:8,paddingVertical:8}}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:breakdown}} onPress={()=>expand(!breakdown)} style={[common.row,{minHeight:46}]}>
           <T raw kind="card" style={{flex:1,fontSize:16}}>{zh?'按类别查看':'By category'}</T>
           <Icon name={breakdown?'up':'down'} size={17}/>
         </Pressable>
         {breakdown&&categories.filter(k=>groups[k]).sort((a,b)=>groups[b]-groups[a]).map(k=>
-          <View key={k} style={[common.row,{paddingBottom:9}]}>
-            <View style={{width:12,height:12,borderRadius:6,backgroundColor:expenseStyle[k].color}}/>
+          <View key={k} style={[common.row,{paddingBottom:8}]}>
+            <View style={{width:12,height:12,borderRadius:999,backgroundColor:expenseStyle[k].color}}/>
             <T raw style={{flex:1,fontSize:15}}>{expenseStyle[k][lang]} · {Math.round(groups[k]/spent*100)}%</T>
             <T raw kind="label" style={{color:palette.ink,fontSize:15}}>{spendText(groups[k])}</T>
           </View>)}
       </Panel>
       {ordered.slice(0,max).map((e,i)=>{
         const c=expenseStyle[e.category];
-        return <View key={e.id} style={{gap:9}}>
+        return <View key={e.id} style={{gap:8}}>
           {ordered[i-1]?.date!==e.date&&<View style={[common.wrap,{justifyContent:'space-between',alignItems:'center'}]}>
             <T raw kind="label" style={{color:palette.soft}}>
               {e.date===today?(zh?'今天 · ':'Today · '):''}{formatDate(e.date,false,lang)} {e.date.slice(0,4)}
@@ -107,12 +107,12 @@ export function SpendingSheet({context,onClose,top}:Props){
             <T raw kind="label" style={{color:palette.soft}}>{currency} {spendText(data.byDate.get(e.date)!)}</T>
           </View>}
           <Pressable accessibilityRole="button" onPress={()=>edit(e)}
-            style={({pressed})=>[common.row,{gap:10,padding:13,borderRadius:17,backgroundColor:pressed?palette.tint:palette.paper}]}>
-            <View style={{height:37,width:37,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:c.fill}}>
+            style={({pressed})=>[common.row,{gap:12,padding:12,borderRadius:16,backgroundColor:pressed?palette.tint:palette.paper}]}>
+            <View style={{height:37,width:37,borderRadius:10,alignItems:'center',justifyContent:'center',backgroundColor:c.fill}}>
               <Icon name={c.icon} size={18} color={c.ink}/>
             </View>
             <View style={{flex:1,gap:3}}>
-              <View style={[common.wrap,{alignItems:'center',justifyContent:'space-between',gap:6}]}>
+              <View style={[common.wrap,{alignItems:'center',justifyContent:'space-between',gap:8}]}>
                 <T raw kind="card" style={{fontSize:16,lineHeight:21,flexShrink:1}}>{e.title??c[lang]}</T>
                 <T raw kind="card" style={{fontSize:16,lineHeight:21,fontVariant:['tabular-nums']}}>{spendText(e.amount)}</T>
               </View>
@@ -124,7 +124,7 @@ export function SpendingSheet({context,onClose,top}:Props){
       })}
       {entries.length>max&&<Button mode="soft" icon="down" onPress={()=>more(max+24)}>{zh?'查看更多':'Show more'}</Button>}
     </>}
-    <View style={[common.row,{gap:7}]}>
+    <View style={[common.row,{gap:8}]}>
       <Icon name="lock" size={15} color={palette.muted}/>
       <T raw kind="small" style={{flex:1}}>{zh?'仅保存在本机，不随行程分享或同步。':'On this device only. Excluded from sharing and sync.'}</T>
     </View>

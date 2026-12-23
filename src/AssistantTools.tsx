@@ -63,15 +63,15 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
         <T raw>{say('Save a route to see your next stop, hotel, reservations and spending here. You can still look up a station or translate a phrase.','先保存一条路线，就能在这里查看下一站、酒店、预订和开销。查找车站、翻译短语无需保存行程。')}</T>
         <Button icon="route" onPress={closeAnd('route')}>{say('Help me choose a route','帮我选路线')}</Button>
       </>}
-      {tools&&row&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
+      {tools&&row&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         {([
           ['now',say('What’s next?','下一站'),'navigate','blue'],['bookings',say('Reservations','预订时间表'),'ticket','indigo'],
           ['spending',say('Spending','支出'),'wallet','green'],['hotel',say('My hotel','我的酒店'),'bed','rose'],
           ['weather',say('Weather','天气'),'weather','sky'],['prepare',say('Prepare','行前准备'),'checklist','amber'],
         ] as const).map(([k,label,icon,tone])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={label}
           onPress={()=>onPick(k)} style={({pressed})=>({backgroundColor:pressed?palette.tint:palette.paper,
-            borderRadius:17,flexGrow:1,flexBasis:fontScale>1.28?'46%':'30%',gap:7,minHeight:83,
-            justifyContent:'center',alignItems:'center',paddingHorizontal:2,paddingVertical:10})}>
+            borderRadius:16,flexGrow:1,flexBasis:fontScale>1.28?'46%':'30%',gap:8,minHeight:83,
+            justifyContent:'center',alignItems:'center',paddingHorizontal:2,paddingVertical:12})}>
           <ToolGlyph icon={icon} tone={tone} size={34}/>
           <T raw kind="label" style={{color:palette.ink,fontSize:width<350?12:13,lineHeight:17,textAlign:'center'}}>{label}</T>
         </Pressable>)}
@@ -96,7 +96,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
     const pick=day??out;
     return <Sheet title={say('Trip weather','行程天气')} detail={name} onClose={onClose}>
       {!!out&&<T raw>{say('Your trip hasn’t started. This is your first travel day.','行程还未开始，下方为出发当天。')}</T>}
-      {pick?.forecast&&pick.weatherPlace?<View style={{gap:10}}>
+      {pick?.forecast&&pick.weatherPlace?<View style={{gap:12}}>
         <T raw kind="card">{formatDate(pick.date,true,lang)} · {pick.weatherPlace}</T>
         {pick.date>nextDate(clock.date,9)?<T raw kind="small">{zh?'可从 '+formatDate(nextDate(pick.date,-9),true,lang)+' 起查询。中远期预报可能不完整。':
           'Check from '+formatDate(nextDate(pick.date,-9),true,lang)+'. Forecasts may be partial at first.'}</T>:
@@ -122,15 +122,15 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
   const title=lodging?say('My hotel','我的酒店'):today?say('What’s next?','下一站'):say('First day','第一天');
   const until=ticket&&focus.minutes!==undefined?(focus.booking?.current?say('In progress','进行中'):relativeTime(focus.minutes,zh)):undefined;
   return <Sheet title={title} detail={name} onClose={onClose} compact>
-    <View style={{gap:10}}>
+    <View style={{gap:12}}>
       <T raw kind="small">{stamp}{today?' · '+clock.time+say(' China time',' 中国时间'):''}</T>
-      <View style={{padding:17,borderRadius:20,backgroundColor:palette.paper,gap:9}}>
+      <View style={{padding:16,borderRadius:22,backgroundColor:palette.paper,gap:8}}>
         <View style={common.row}>
           <ToolGlyph size={37} icon={lodging?'bed':ticket?'ticket':'pin'} tone={lodging?'rose':ticket?'indigo':'blue'}/>
           <T raw kind="label" style={{flex:1}}>{label}{until?' · '+until:''}</T>
         </View>
         {place&&<T raw selectable kind="heading">{place}</T>}
-        {target&&<T raw selectable style={{fontSize:19,lineHeight:28}}>{target}</T>}
+        {target&&<T raw selectable style={{fontSize:20,lineHeight:28}}>{target}</T>}
         {lodging&&!target&&<T raw>{say('No hotel address saved for this night. Add the exact Chinese address from your booking in your itinerary.','这晚没有保存酒店地址。请在行程中填写订单上的中文地址。')}</T>}
         {ticket&&focus.clash&&<T raw style={{color:palette.warning}}>{say('Your saved times overlap. Check both reservations.','预订时段有重叠，请核对。')}</T>}
         {ticket&&focus.tight&&!focus.clash&&next&&<T raw kind="small">{say('Check your departure time before another stop.','继续游览前先核对出发时间。')}</T>}

@@ -24,23 +24,23 @@ export function LocalMedia({id,headline,caption}:{id:string;headline?:string;cap
    const showFilm=film&&(zh?'观看实景短片':'Watch a short film');
    return <>
      <Pressable accessibilityRole="button" accessibilityLabel={(zh?'景点影像 · ':'View media · ')+headline}
-       onPress={()=>expand(true)} style={({pressed})=>[{minHeight:width>650?258:186,padding:18,justifyContent:'space-between',gap:40,
-         backgroundColor:palette.forest},pressed&&{opacity:.9}]}>
+       onPress={()=>expand(true)} style={({pressed})=>[{minHeight:width>650?258:186,padding:16,justifyContent:'space-between',gap:40,
+         backgroundColor:palette.night},pressed&&{opacity:.9}]}>
        {!missing&&<Image accessible={false} source={image.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} onError={()=>failed(true)}/>}
        <PhotoShade id={'media-'+id} strong/>
-       <View style={[common.row,{alignSelf:'flex-end',minHeight:35,paddingHorizontal:12,gap:6,borderRadius:20,backgroundColor:'rgba(4,24,50,.59)'}]}>
-         <Icon name={film?'photo':'expand'} color="#FFF" size={15}/>
-         <T raw kind="label" style={{color:'#fff'}}>{missing?(zh?'来源':'Source'):film?(zh?'照片和视频':'Photo & film'):(zh?'查看照片':'View photo')}</T>
+       <View style={[common.row,{alignSelf:'flex-end',minHeight:35,paddingHorizontal:12,gap:8,borderRadius:22,backgroundColor:palette.photoGlass}]}>
+         <Icon name={film?'photo':'expand'} color={palette.onPhoto} size={15}/>
+         <T raw kind="label" style={{color:palette.onPhoto}}>{missing?(zh?'来源':'Source'):film?(zh?'照片和视频':'Photo & film'):(zh?'查看照片':'View photo')}</T>
        </View>
        <View style={{gap:4}}>
-         <T kind="label" style={{color:'#fff'}}>{caption}</T>
-         <T kind="heading" raw style={{color:'#fff',fontSize:26,lineHeight:31,letterSpacing:-.6}}>{headline}</T>
+         <T kind="label" style={{color:palette.onPhoto}}>{caption}</T>
+         <T kind="heading" raw style={{color:palette.onPhoto,fontSize:28,lineHeight:36,letterSpacing:-.6}}>{headline}</T>
        </View>
      </Pressable>
      {open&&<Sheet title={headline} onClose={()=>{start(false);expand(false);}}>
        {play&&film?<><Film media={film.source}/><T raw kind="small">{zh?'静音片段 · 转为 MP4':'Silent excerpt · converted to MP4'}</T><Credit item={film}/></>:
         <>{missing?<T raw>{zh?'未能载入照片，仍可查看路线和导航。':'Photo unavailable. Your itinerary and directions are still available.'}</T>:
-          <Image source={image.source} accessibilityLabel={headline} resizeMode="contain" style={{height:Math.min(460,height*.49),width:'100%',backgroundColor:'#071426',borderRadius:16}}/>}
+          <Image source={image.source} accessibilityLabel={headline} resizeMode="contain" style={{height:Math.min(460,height*.49),width:'100%',backgroundColor:palette.night,borderRadius:16}}/>}
           <Credit item={image}/></>}
        {!!film&&<Button icon="photo" onPress={()=>start(!play)}>{play?(zh?'返回照片':'Back to photo'):showFilm!}</Button>}
      </Sheet>}
@@ -48,7 +48,7 @@ export function LocalMedia({id,headline,caption}:{id:string;headline?:string;cap
  }
  return <>
  {play&&film?<><Film media={film.source}/><T raw kind="small">{zh?'静音片段 · 转为 MP4':'Silent excerpt · converted to MP4'}</T><Credit item={film}/></>:
- <><Image resizeMode="cover" source={image.source} style={{width:'100%',height:184,backgroundColor:'#122337',borderRadius:14}}/><Credit item={image}/></>}
+ <><Image resizeMode="cover" source={image.source} style={{width:'100%',height:184,backgroundColor:palette.night,borderRadius:16}}/><Credit item={image}/></>}
  {film&&<Button mode="soft" onPress={()=>start(!play)}>{play?(zh?'返回照片':'Back to photo'):(zh?'观看实景短片':'Watch a short film')}</Button>}
  </>
 }

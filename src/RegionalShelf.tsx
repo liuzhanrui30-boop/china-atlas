@@ -34,18 +34,18 @@ export function RegionalShelf({record,onOpen,kit=false}:{
   if(kit&&end<today)return null;
   if(kit)return <GroupedList><ListRow icon="checklist" title={(zh?'出发准备 · ':'Before you go · ')+name}
     subtitle={dates+' · '+label} onPress={()=>onOpen(plan.id,true)}/></GroupedList>;
-  return <Panel style={{padding:0,overflow:'hidden',borderRadius:28,gap:0}}>
+  return <Panel style={{padding:0,overflow:'hidden',borderRadius:22,gap:0}}>
       <Postcard id="savedPostcard" source={photo} kicker={when} icon={summary?'locate':'calendar'}
         title={name} subtitle={[dates,bases!==name?bases:''].filter(Boolean).join('  ·  ')}
         label={name+' · '+dates+' · '+bases} onPress={()=>onOpen(plan.id)}/>
-      <View style={{paddingHorizontal:18,paddingVertical:16,gap:14}}>
+      <View style={{paddingHorizontal:16,paddingVertical:16,gap:12}}>
         {summary?<View style={common.row}>
           <Icon name="navigate" size={22}/><View style={{flex:1,gap:2}}>
             <T kind="label" raw>{zh?'今天 · 中国时间':'Today in China'}</T>
             <T raw kind="card">{summary}</T>
           </View>
         </View>:end>=today&&<Pressable accessibilityRole="button" onPress={()=>onOpen(plan.id,true)}
-          style={({pressed})=>[common.row,{minHeight:48,gap:13},pressed&&{opacity:.68}]}>
+          style={({pressed})=>[common.row,{minHeight:48,gap:12},pressed&&{opacity:.68}]}>
           <ProgressDial count={checked} total={pending.length} size={44}/>
           <View style={{flex:1,gap:3}}>
             <T raw kind="label">{(zh?'行前准备 ':'Prepare ')+label}</T>

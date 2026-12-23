@@ -22,8 +22,8 @@ export function SharedTitle({plan}:{plan:ReviewRoute}){
   const photo='id' in plan?area!.stops[plan.order[0]??0]?.key:undefined;
   const source='id' in plan?(photo?images[photo]?.source:undefined):cityPhotos[plan.preferences.arrival];
   const first=days[0]?.date,last=days.at(-1)?.date;
-  return <View style={[common.row,{gap:13}]}>
-    <View style={{width:67,height:79,borderRadius:15,overflow:'hidden'}}><DraftPhoto source={source}/></View>
+  return <View style={[common.row,{gap:12}]}>
+    <View style={{width:67,height:79,borderRadius:16,overflow:'hidden'}}><DraftPhoto source={source}/></View>
     <View style={{flex:1,gap:3}}>
       <T raw kind="card">{title}</T>
       {first&&last&&<T raw kind="label">{tripRange(first,last,lang)}</T>}
@@ -37,13 +37,13 @@ export function TimeChoice({trip,checked,onChange,disabled}:{trip?:Trip;checked:
   if(!trip?.days.some(d=>plannedStart(d,trip)))return null;
   const label=zh?'包括自定游览时间':'Include planned start times';
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{checked,disabled}}
-    disabled={disabled} onPress={()=>onChange(!checked)} style={[common.row,{borderRadius:16,padding:13,backgroundColor:checked?palette.tint:palette.pale,gap:12}]}>
+    disabled={disabled} onPress={()=>onChange(!checked)} style={[common.row,{borderRadius:16,padding:12,backgroundColor:checked?palette.tint:palette.pale,gap:12}]}>
     <View style={{flex:1,gap:4}}>
       <T raw kind="label" style={{color:palette.ink}}>{label}</T>
       <T raw kind="small">{zh?'只包括每天第一站的计划时间。个人预订与备注保留在本机。':'First planned stop each day. Private reservations and notes stay here.'}</T>
     </View>
-    <View style={{width:40,height:25,borderRadius:14,padding:3,backgroundColor:checked?palette.green:'#8A96AB',alignItems:checked?'flex-end':'flex-start'}}>
-      <View style={{width:19,height:19,borderRadius:10,backgroundColor:'white'}}/>
+    <View style={{width:40,height:25,borderRadius:16,padding:3,backgroundColor:checked?palette.accentFill:palette.control,alignItems:checked?'flex-end':'flex-start'}}>
+      <View style={{width:19,height:19,borderRadius:10,backgroundColor:palette.paper}}/>
     </View>
   </Pressable>;
 }
@@ -74,10 +74,10 @@ export function SharedReview({incoming,catalog,device,team}:Props){
       {d?formatDate(d.date,false,lang)+' · '+d.city:none}</T>
     {d&&<T raw style={{fontSize:15,lineHeight:22}}>{d.when?d.when+' · ':''}{d.stops}</T>}
   </View>;
-  return <View style={{borderRadius:19,backgroundColor:palette.pale,paddingHorizontal:14}}>
+  return <View style={{borderRadius:22,backgroundColor:palette.pale,paddingHorizontal:12}}>
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded:open}} onPress={()=>expand(!open)}
-      style={({pressed})=>[common.row,{paddingVertical:13,opacity:pressed?.7:1}]}>
-      <View style={{backgroundColor:palette.paper,borderRadius:13,padding:9}}><Icon name={same?'done':device?'switch':'calendar'} size={22} color={same?palette.success:palette.green}/></View>
+      style={({pressed})=>[common.row,{paddingVertical:12,opacity:pressed?.7:1}]}>
+      <View style={{backgroundColor:palette.paper,borderRadius:16,padding:8}}><Icon name={same?'done':device?'switch':'calendar'} size={22} color={same?palette.success:palette.accent}/></View>
       <View style={{flex:1,gap:2}}><T raw kind="card">{title}</T><T raw kind="small">{detail}</T></View>
       <Icon name={open?'up':'down'} size={17} color={palette.soft}/>
     </Pressable>
@@ -89,7 +89,7 @@ export function SharedReview({incoming,catalog,device,team}:Props){
         {f.changed&&<T raw kind="small">{local} · {f.local||none}</T>}
         <T raw>{f.changed?remote+' · ':''}{f.next||none}</T>
       </View>)}
-      {days.filter(d=>both||d.changed).map(d=><View key={d.index} style={{gap:9,padding:13,borderRadius:16,backgroundColor:palette.paper}}>
+      {days.filter(d=>both||d.changed).map(d=><View key={d.index} style={{gap:8,padding:12,borderRadius:16,backgroundColor:palette.paper}}>
         <T raw kind="card">{t('Day '+(d.index+1),'第 '+(d.index+1)+' 天')}</T>
         {d.changed&&showLine(d.local,local,palette.muted)}
         {d.changed&&<View style={common.rule}/>}

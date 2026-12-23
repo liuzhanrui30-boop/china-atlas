@@ -1,6 +1,7 @@
 import {memo,useState,useEffect} from 'react';
 import {G,Path,Rect} from 'react-native-svg';
 import {MapWater} from './MapWater';
+import {palette} from './theme';
 import type {Box} from './mapLayout';
 
 export const detailAt=2.85;
@@ -53,12 +54,12 @@ export const MapDetail=memo(function MapDetail({scale,box}:{scale:number;box:Box
   const lakes=visible(detail.lakes,box),rivers=visible(detail.river,box);
   return <G pointerEvents="none" transform="scale(0.01)" strokeLinejoin="round" strokeLinecap="round">
     <G opacity={Math.min(.97,opacity)}>
-      <Rect x={5800} y={-3900} width={62900} height={50500} fill="#ACDDF1"/>
-      {!!land&&<Path d={land} fill="#D8EAD5" fillRule="evenodd" stroke="#94C2C0" strokeWidth={unit*.7}/>}
+      <Rect x={5800} y={-3900} width={62900} height={50500} fill={palette.mapSea}/>
+      {!!land&&<Path d={land} fill={palette.mapLand} fillRule="evenodd" stroke={palette.mapCoast} strokeWidth={unit*.7}/>}
     </G>
-    {!!urban&&<Path d={urban} fill={scale>28?"#EEF3F6":"#F5F0E9"} opacity={Math.min(.96,opacity+.16)} stroke="#EADFD2" strokeWidth={unit*.7}/>}
-    {!!roads&&<Path d={roads} fill="none" stroke="#FFFFFF" opacity={.76} strokeWidth={unit*Math.min(2.25,.91+scale/34)}/>}
-    {!!lakes&&<Path d={lakes} fillRule="evenodd" fill="#99D5F1" stroke="#90CAEC" strokeWidth={unit*.35}/>}
-    {!!rivers&&<Path d={rivers} stroke="#86C4E6" strokeWidth={unit*Math.min(3.2,.8+Math.sqrt(scale)*.14)} fill="none"/>}
+    {!!urban&&<Path d={urban} fill={palette.mapUrban} opacity={Math.min(.96,opacity+.16)} stroke={palette.mapCoast} strokeWidth={unit*.7}/>}
+    {!!roads&&<Path d={roads} fill="none" stroke={palette.mapRoad} opacity={.76} strokeWidth={unit*Math.min(2.25,.91+scale/34)}/>}
+    {!!lakes&&<Path d={lakes} fillRule="evenodd" fill={palette.mapWater} stroke={palette.mapRiver} strokeWidth={unit*.35}/>}
+    {!!rivers&&<Path d={rivers} stroke={palette.mapRiver} strokeWidth={unit*Math.min(3.2,.8+Math.sqrt(scale)*.14)} fill="none"/>}
   </G>;
 });

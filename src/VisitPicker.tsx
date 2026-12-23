@@ -91,7 +91,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
     if(!commit(item.id,item.trip,valid.trip))return warn(failed);
     warn('');done({item,slot:valid});
   }
-  const footer=slot&&<View style={{gap:6}}>
+  const footer=slot&&<View style={{gap:8}}>
     {notice}
     {(slot.booked||slot.removed)&&<T raw kind="small" style={{color:palette.warning,textAlign:'center'}}>{slot.removed?t('Replaces ','将替换 ')+tr(slot.removed.name):t('Recheck your saved reservations.','请核对已有预订。')}</T>}
     <Button style={{alignSelf:'stretch'}} icon={slot.removed?'switch':'plus'} onPress={submit}>
@@ -99,8 +99,8 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
     </Button>
   </View>;
   return <Sheet title="Add to trip" onClose={onClose} footer={footer}>
-    <View style={[common.row,{gap:13}]}>
-      <Image source={sightPhoto(place)} style={{width:65,height:72,borderRadius:15}}/>
+    <View style={[common.row,{gap:12}]}>
+      <Image source={sightPhoto(place)} style={{width:65,height:72,borderRadius:16}}/>
       <View style={{flex:1,gap:4}}>
         <T kind="card">{place.name}</T>
         <T raw kind="small">{tr(cities[place.city].name)} · {place.minutes}{t(' min',' 分钟')} · {tr(place.price)}</T>
@@ -125,7 +125,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
             s.flexible?t('Check your train arrival','请核对列车到达时间'):s.trip.days[s.index]?.kind==='explore'?t('Free block','空闲时段'):
             s.trip.days[s.index]?.kind==='departure'?t('Before departure','离开前'):t('Arrival day','抵达当天');
           return <Pressable key={slotID(s)} accessibilityRole="button" accessibilityState={{selected}} onPress={()=>{pick(slotID(s));warn('')}}
-            style={({pressed})=>[common.row,{borderWidth:1,borderRadius:19,padding:14,borderColor:selected?palette.green:palette.line,
+            style={({pressed})=>[common.row,{borderWidth:1,borderRadius:22,padding:12,borderColor:selected?palette.accent:palette.line,
               backgroundColor:selected?palette.tint:palette.paper,opacity:pressed?.72:1}]}>
             <View style={{flex:1,gap:4}}>
               <T raw kind="label">{dayTitle(s.index)}</T>
@@ -135,11 +135,11 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
               </View>
               <T raw kind="small" style={s.removed?{color:palette.warning}:undefined}>{caption}</T>
             </View>
-            {selected?<Icon name="done" size={23}/>:<View style={{width:23,height:23,borderRadius:12,borderWidth:1,borderColor:palette.muted}}/>}
+            {selected?<Icon name="done" size={23}/>:<View style={{width:23,height:23,borderRadius:10,borderWidth:1,borderColor:palette.muted}}/>}
           </Pressable>;
         })}
         {slots.length>3&&<Button mode="plain" icon={all?'up':'down'} onPress={()=>{if(all)pick(undefined);expand(!all)}}>{all?t('Show less','收起'):t('All '+slots.length+' options','全部 '+slots.length+' 个选项')}</Button>}
-        <View style={{gap:6}}>
+        <View style={{gap:8}}>
           {!!slot.removed&&<T raw style={{color:palette.warning}}>{t('Remove ','移除 ')+tr(slot.removed.name)+t(' from this itinerary. Check any separate bookings.','。请另行核对相关外部订单。')}</T>}
           {slot.booked&&<T raw style={{color:palette.warning}}>{t('Bookings on this date will need review. No orders will change.','当天预订需要重新核对，外部订单不变。')}</T>}
           {slot.custom&&<T raw>{t('Check the timing of your personal notes.','请核对个人安排时间。')}</T>}

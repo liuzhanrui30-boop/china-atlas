@@ -71,11 +71,11 @@ export function ExpenseEditor({context,expense,close,save}:Props){
     const change=(v:string)=>{reset();pickDate(v);if(!expense&&!text)setUnit(days.find(d=>d.date===v)?.local??currency);back()};
     return <Sheet title={zh?'支出日期':'Expense date'} compact onClose={back}>
       <Button mode="soft" icon="calendar" onPress={()=>change(today)}>{(zh?'今天 · ':'Today · ')+today}</Button>
-      <View style={{gap:6}}>
+      <View style={{gap:8}}>
         <T raw kind="label">{zh?'其他日期':'Another date'}</T>
-        <View style={{...common.wrap,gap:6}}>
+        <View style={{...common.wrap,gap:8}}>
           <TextInput value={custom} accessibilityLabel={zh?'支出日期':'Expense date'} maxLength={10} placeholder="YYYY-MM-DD" placeholderTextColor={palette.muted}
-            onChangeText={s=>onCustom(s.replace(/[^0-9-]/g,''))} style={[common.input,{flex:1,width:0,minWidth:123,fontSize:16,backgroundColor:'#fff'}]}/>
+            onChangeText={s=>onCustom(s.replace(/[^0-9-]/g,''))} style={[common.input,{flex:1,width:0,minWidth:123,fontSize:16,backgroundColor:palette.paper}]}/>
           <Button mode="plain" disabled={!realBookingDate(custom)} onPress={()=>change(custom)}>{zh?'使用':'Use date'}</Button>
         </View>
       </View>
@@ -103,12 +103,12 @@ export function ExpenseEditor({context,expense,close,save}:Props){
       {alert}
       <Button onPress={submit} style={{alignSelf:'stretch',minHeight:50}} icon="check">{zh?'保存支出':'Save expense'}</Button>
   </>}>
-    <View style={{gap:9,padding:14,borderRadius:20,backgroundColor:'#fff'}}>
-      <View style={[common.row,{gap:10}]}>
-        <T raw kind="card" style={{color:palette.green}}>{unit}</T>
+    <View style={{gap:8,padding:12,borderRadius:22,backgroundColor:palette.paper}}>
+      <View style={[common.row,{gap:12}]}>
+        <T raw kind="card" style={{color:palette.accent}}>{unit}</T>
         <TextInput value={text} onChangeText={v=>{reset();setText(v);setPaid('')}} maxLength={13} inputMode="decimal" autoComplete="off"
-          placeholder="0.00" accessibilityLabel={zh?'支出金额':'Expense amount'} placeholderTextColor="#7C899A"
-          style={{minWidth:0,width:0,flex:1,minHeight:52,color:palette.ink,fontSize:text.length>9?20:32,fontWeight:'600',fontVariant:['tabular-nums'],textAlign:'right'}}/>
+          placeholder="0.00" accessibilityLabel={zh?'支出金额':'Expense amount'} placeholderTextColor={palette.muted}
+          style={{minWidth:0,width:0,flex:1,minHeight:52,color:palette.ink,fontSize:text.length>9?20:34,fontWeight:'600',fontVariant:['tabular-nums'],textAlign:'right'}}/>
       </View>
       {units.length>1&&<View style={common.wrap}>{units.map(u=><Chip key={u} label={u} selected={unit===u} onPress={()=>{if(u!==unit){reset();setUnit(u);setPaid('')}}}/>)}</View>}
       {different&&<>
@@ -121,14 +121,14 @@ export function ExpenseEditor({context,expense,close,save}:Props){
         <T raw kind="small">{(zh?'入账金额固定':'Fixed when saved')+(base?' · '+sourceText:'')}</T>
       </>}
     </View>
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
       {categories.map(k=>{
         const c=expenseStyle[k],selected=k===category;
         return <Pressable key={k} accessibilityRole="button" aria-pressed={selected} onPress={()=>{reset();setCategory(k)}}
-          style={({pressed})=>[{flexGrow:1,flexBasis:'30%',borderRadius:15,minHeight:62,alignItems:'center',justifyContent:'center',
-            gap:5,paddingHorizontal:3,paddingVertical:8,backgroundColor:selected?palette.green:palette.paper},pressed&&{opacity:.72}]}>
-          <Icon name={c.icon} color={selected?'#FFF':c.ink}/>
-          <T raw kind="label" style={{color:selected?'#fff':palette.ink,textAlign:'center'}}>{c[lang]}</T>
+          style={({pressed})=>[{flexGrow:1,flexBasis:'30%',borderRadius:16,minHeight:62,alignItems:'center',justifyContent:'center',
+            gap:4,paddingHorizontal:3,paddingVertical:8,backgroundColor:selected?palette.accentFill:palette.paper},pressed&&{opacity:.72}]}>
+          <Icon name={c.icon} color={selected?palette.onPhoto:c.ink}/>
+          <T raw kind="label" style={{color:selected?palette.onPhoto:palette.ink,textAlign:'center'}}>{c[lang]}</T>
         </Pressable>;
       })}
     </View>
@@ -140,7 +140,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
     </GroupedList>
     <TextInput value={title} onChangeText={v=>{reset();setTitle(v)}} autoComplete="off" maxLength={48}
       placeholder={zh?'备注（选填），如午餐':'Label (optional), e.g. noodles'} accessibilityLabel={zh?'支出备注':'Expense label'}
-      placeholderTextColor={palette.muted} style={[common.input,{minWidth:0,width:'100%',backgroundColor:'#fff',fontSize:16}]}/>
+      placeholderTextColor={palette.muted} style={[common.input,{minWidth:0,width:'100%',backgroundColor:palette.paper,fontSize:16}]}/>
 
     {expense&&<Button mode="plain" icon="trash" onPress={()=>{warn('');open('remove')}}>{zh?'删除支出':'Delete expense'}</Button>}
     <T raw kind="small">{zh?'仅保存在本机。不填写银行卡、收据号码或证件信息。':'On this device only. Leave out card numbers, receipt codes and personal IDs.'}</T>

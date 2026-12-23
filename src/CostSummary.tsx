@@ -33,41 +33,41 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
   const zh=useLanguage()==='zh',t=useTranslate();
   const [show,display]=useState(expanded);
   const rows:[string,Band,string,string][]=[
-    [zh?'住宿':'Lodging',e.hotel,'#0967D9','lodging'],
-    [zh?'打车／包车':'Taxis & cars',e.taxi,'#E68131','taxi'],
-    [zh?'餐饮':'Meals',e.food,'#038E88','food'],
-    [zh?'城际交通':'Between cities',e.intercity,'#7354CF','intercity'],
-    [zh?'地铁与公交':'Public transit',e.transit,'#BC7624','transit'],
-    [zh?'门票':'Admission',e.tickets,'#C44073','tickets'],
+    [zh?'住宿':'Lodging',e.hotel,palette.chart1,'lodging'],
+    [zh?'打车／包车':'Taxis & cars',e.taxi,palette.chart2,'taxi'],
+    [zh?'餐饮':'Meals',e.food,palette.chart3,'food'],
+    [zh?'城际交通':'Between cities',e.intercity,palette.chart4,'intercity'],
+    [zh?'地铁与公交':'Public transit',e.transit,palette.chart5,'transit'],
+    [zh?'门票':'Admission',e.tickets,palette.chart6,'tickets'],
   ];
-  if(e.other)rows.push([zh?'其他':'Other',[e.other,e.other],'#7D8C9F','other']);
+  if(e.other)rows.push([zh?'其他':'Other',[e.other,e.other],palette.chart7,'other']);
   const basis=[groupLabel(e.people,zh),...(e.nights?[nightLabel(e.nights,zh),roomsLabel(e.rooms,zh)]:[]),t(e.budget)];
   const label=e.preliminary?(zh?'暂估小计':'Partial estimate'):e.people>1?(zh?'全组预算':'Group estimate'):(zh?'全程预算':'Trip estimate');
-  return <Panel style={{gap:10}}>
+  return <Panel style={{gap:12}}>
     <Pressable accessibilityRole="button" accessibilityLabel={zh?'费用明细':'Cost breakdown'} accessibilityState={{expanded:show}}
-      style={({pressed})=>[{gap:7},pressed&&{opacity:.75}]} onPress={()=>display(!show)}>
+      style={({pressed})=>[{gap:8},pressed&&{opacity:.75}]} onPress={()=>display(!show)}>
       <View style={common.row}>
         <Icon name="wallet" size={17}/><T raw kind="label" style={{flex:1}}>{label} · CNY</T>
         <T raw kind="small">{show?(zh?'收起':'Hide'):(zh?'明细':'Details')}</T><Icon size={16} name={show?'up':'down'}/>
       </View>
-      <T raw kind="heading" style={{fontSize:25,lineHeight:31,fontVariant:['tabular-nums']}}>{rangeCny(e.total)}</T>
+      <T raw kind="heading" style={{fontSize:22,lineHeight:31,fontVariant:['tabular-nums']}}>{rangeCny(e.total)}</T>
       {e.people>1&&<T raw kind="card" style={{fontSize:15}}>{rangeCny(e.perPerson)}{zh?' / 人':' per person'}</T>}
       <T raw kind="small">{basis.join(' · ')}</T>
-      <View accessible={false} style={{flexDirection:'row',height:8,gap:2,borderRadius:5,overflow:'hidden',marginTop:2}}>
+      <View accessible={false} style={{flexDirection:'row',height:8,gap:2,borderRadius:999,overflow:'hidden',marginTop:2}}>
         {rows.filter(([,cost])=>cost[1]>0).map(([label,cost,color])=>
           <View key={label} style={{flex:cost[0]+cost[1],backgroundColor:color}}/>)}
       </View>
     </Pressable>
     <MoneyDisplay total={e.total} days={e.preliminary?undefined:e.nights+1} people={e.people}/>
     {show&&<>
-      {rows.map(([name,amount,color,key])=><View key={key} style={{gap:7}}>
+      {rows.map(([name,amount,color,key])=><View key={key} style={{gap:8}}>
         {(key==='lodging'||key==='food')&&<View style={[common.row,{flexWrap:'wrap'}]}>
           <T raw kind="card" style={{flexGrow:1}}>{key==='lodging'?(zh?'共享费用':'Shared'):(zh?'个人费用合计':'Personal costs · group')}</T>
           <T raw kind="card">{rangeCny(key==='lodging'?e.shared:e.personal)}</T>
         </View>}
         {key==='other'&&<View style={common.rule}/>}
-        <View style={[common.row,{gap:7,flexWrap:'wrap'}]}>
-        <View style={{width:9,height:9,borderRadius:5,backgroundColor:color}}/>
+        <View style={[common.row,{gap:8,flexWrap:'wrap'}]}>
+        <View style={{width:9,height:9,borderRadius:999,backgroundColor:color}}/>
         <T raw style={{flexGrow:1,fontSize:15}}>{name}{overrides.includes(key)?(zh?' · 自填':' · yours'):''}</T>
         <T raw style={{color:palette.ink,fontSize:15,fontWeight:'600',fontVariant:['tabular-nums']}}>{rangeCny(amount)}</T>
       </View></View>)}

@@ -65,7 +65,7 @@ export function Rescue({ onClose, onCopy, emergency, hotel }: {
       <T raw>{incident.steps[language === 'zh' ? 1 : 0]}</T>
       <Panel>
         <T kind="label">Show this in Chinese</T>
-        <T raw selectable kind="heading" style={{ fontSize: 26, lineHeight: 38 }}>{incident.card}</T>
+        <T raw selectable kind="heading" style={{ fontSize: 28, lineHeight: 38 }}>{incident.card}</T>
         <T raw kind="small">{incident.meaning}</T>
         {incident.icon === 'bed' && !!hotel && <T raw selectable kind="card">{hotel}</T>}
       </Panel>

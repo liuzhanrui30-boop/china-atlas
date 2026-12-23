@@ -39,15 +39,15 @@ export function Navigate({address:initial,from,hotel,onClose,onGate,openUrl,priv
   }}/>;
   if(screen==='driver')return <Sheet title={zh?'出示给司机':'Show to driver'} compact onClose={back}>
     <T raw kind="card">麻烦送我到</T>
-    <T raw selectable kind="title" style={{fontSize:32,lineHeight:47,letterSpacing:0}}>{address}</T>
+    <T raw selectable kind="title" style={{fontSize:34,lineHeight:47,letterSpacing:0}}>{address}</T>
     <T raw kind="card">请在附近方便下车的地方停车，谢谢！</T>
     {currentGate&&<T raw>{currentGate[lang]}</T>}
     <Button mode="soft" icon="copy" onPress={copy}>{zh?'复制地址':'Copy address'}</Button>
     {feedback}
   </Sheet>;
   return <Sheet title="Navigate" onClose={onClose}>
-    <View style={{gap:9}}>
-      {currentGate&&<T raw kind="label" style={{color:palette.green}}>{currentGate[lang]}</T>}
+    <View style={{gap:8}}>
+      {currentGate&&<T raw kind="label" style={{color:palette.accent}}>{currentGate[lang]}</T>}
       <T raw selectable kind="heading" style={{lineHeight:31}}>{address}</T>
       {!!match?.choice&&<Button mode="soft" icon="ticket" onPress={()=>display('gate')}>
         {zh?'对照票面选入口':'Match your ticket'}
@@ -64,7 +64,7 @@ export function Navigate({address:initial,from,hotel,onClose,onGate,openUrl,priv
       <ListRow title="Amap (高德)" icon="pin" subtitle="Open this destination, confirm the entrance and tap directions." onPress={()=>launch(amap(address))}/>
     </GroupedList>
     <T kind="card">Route in another map</T>
-    {origins.length>1&&<View style={{gap:9}}>
+    {origins.length>1&&<View style={{gap:8}}>
       <SegmentedControl options={origins.map(item=>item.name)} value={current.name} onChange={key=>chooseStart(origins.find(item=>item.name===key)!.id)}/>
       {!!origin&&<T raw kind="small">{zh?'从 ':'From '}{origin}</T>}
       {current.id==='stay'&&<T raw kind="small">{zh?'打开以下地图时会将酒店地址作为起点传给所选地图应用。':'Opening a map below shares your saved hotel address with that map as the starting point.'}</T>}

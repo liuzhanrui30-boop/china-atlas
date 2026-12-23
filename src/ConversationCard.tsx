@@ -46,13 +46,13 @@ function NumberPad({kind,language,onPick,onBack}:{
     <T raw kind="card">{say(kind,'zh')}</T>
     {kind==='amount'&&<View style={common.wrap}>{cashCodes.map(code=>
       <Pressable key={code} accessibilityRole="button" accessibilityState={{selected:cash===code}} onPress={()=>currency(code)}
-        style={[styles.code,code===cash&&{backgroundColor:palette.green}]}>
-        <T raw kind="label" style={{color:code===cash?'white':palette.green}}>{code}</T>
+        style={[styles.code,code===cash&&{backgroundColor:palette.accentFill}]}>
+        <T raw kind="label" style={{color:code===cash?palette.onPhoto:palette.accent}}>{code}</T>
       </Pressable>)}</View>}
     <TextInput autoFocus value={input} onChangeText={enter} accessibilityLabel={say(kind,'zh')} autoComplete="off"
       autoCapitalize="characters" autoCorrect={false} maxLength={12} keyboardType={kind==='minutes'?'number-pad':kind==='amount'?'decimal-pad':'default'}
       placeholder={placeholders[kind]} placeholderTextColor={palette.muted}
-      style={[common.input,{fontSize:25,lineHeight:32,fontWeight:'600',minHeight:62,textAlign:'center'}]}/>
+      style={[common.input,{fontSize:22,lineHeight:32,fontWeight:'600',minHeight:62,textAlign:'center'}]}/>
     {!!input.trim()&&!value&&<T raw kind="small" style={{color:palette.warning}}>请检查格式，例如 {placeholders[kind]}</T>}
     {value&&<T raw style={{textAlign:'center',fontVariant:['tabular-nums']}}>{value}</T>}
     <View style={common.wrap}>
@@ -84,45 +84,45 @@ export function ConversationCard({row,language,reverse,code,prior,onWrite,onClos
   const canStar=row.id>=0&&!answer;
   const starLabel=labelText(starred?'remove':'save');
   return <Sheet fullScreen title={response?code:'中文'} onClose={onClose}>
-    <View style={{maxWidth:640,width:'100%',alignSelf:'center',gap:16,paddingBottom:14}}>
+    <View style={{maxWidth:640,width:'100%',alignSelf:'center',gap:16,paddingBottom:12}}>
       {!!question&&<View style={[styles.prompt,response&&styles.past]}>
         <View style={[common.row,{justifyContent:'space-between',gap:8}]}>
-          <T raw kind="label" style={{flex:1,color:response?palette.forest:'#CCEAFF',fontSize:14}}>
+          <T raw kind="label" style={{flex:1,color:response?palette.deep:palette.photoSoft,fontSize:15}}>
             {labelText('ask')} · {code}
           </T>
           {canStar&&<Pressable accessibilityRole="button" accessibilityLabel={starLabel} accessibilityState={{selected:starred}}
             onPress={onStar} style={styles.star}>
-            <Icon name="heart" size={20} filled={starred} color={starred?'#FFBCC6':'white'}/>
+            <Icon name="heart" size={20} filled={starred} color={starred?palette.like:palette.onPhoto}/>
           </Pressable>}
         </View>
-        <T raw selectable style={{color:response?palette.forest:'white',fontSize:response?20:size,
+        <T raw selectable style={{color:response?palette.deep:palette.onPhoto,fontSize:response?20:size,
           lineHeight:response?29:Math.ceil(size*1.41),fontWeight:'600'}}>{ask}</T>
-        {!response&&!!question.py&&<T raw selectable style={{color:'#D7ECFF',fontSize:15,lineHeight:22}}>{question.py}</T>}
-        <T raw selectable style={{color:response?palette.soft:'white',fontSize:response?15:18,lineHeight:response?21:26,textAlign:rtl?'right':'left'}}>
+        {!response&&!!question.py&&<T raw selectable style={{color:palette.photoSoft,fontSize:15,lineHeight:22}}>{question.py}</T>}
+        <T raw selectable style={{color:response?palette.soft:palette.onPhoto,fontSize:response?15:17,lineHeight:response?21:26,textAlign:rtl?'right':'left'}}>
           {question.visitor}
         </T>
         {!response&&canSpeakMandarin()&&<Pressable accessibilityRole="button" onPress={()=>speakMandarin(ask)}
-          style={[common.row,{gap:8,alignSelf:'flex-start',minHeight:44,paddingHorizontal:14,borderRadius:22,backgroundColor:'rgba(255,255,255,.16)'}]}>
-          <Icon name="message" color="white" size={17}/>
-          <T raw kind="label" style={{color:'white',fontSize:15}}>{labelText('speak')}</T>
+          style={[common.row,{gap:8,alignSelf:'flex-start',minHeight:44,paddingHorizontal:12,borderRadius:22,backgroundColor:palette.photoLine}]}>
+          <Icon name="message" color={palette.onPhoto} size={17}/>
+          <T raw kind="label" style={{color:palette.onPhoto,fontSize:15}}>{labelText('speak')}</T>
         </Pressable>}
       </View>}
       {response?<View style={styles.paper} accessibilityLiveRegion="polite">
         <View style={common.row}>
-          <SpeechMark/><T raw kind="label" style={{color:palette.forest,flex:1,textAlign:rtl?'right':'left'}}>{say('their',language)}</T>
+          <SpeechMark/><T raw kind="label" style={{color:palette.deep,flex:1,textAlign:rtl?'right':'left'}}>{say('their',language)}</T>
         </View>
-        <T raw selectable style={{fontSize:response.visitor.length>66?24:small?28:33,fontWeight:'600',lineHeight:response.visitor.length>66?34:43,
+        <T raw selectable style={{fontSize:response.visitor.length>66?22:small?28:34,fontWeight:'600',lineHeight:response.visitor.length>66?34:43,
           color:palette.ink,textAlign:rtl?'right':'left'}}>{response.visitor}</T>
-        {answer?.value&&<T raw selectable style={{fontSize:small?32:42,lineHeight:50,color:palette.green,fontWeight:'700',
+        {answer?.value&&<T raw selectable style={{fontSize:small?34:44,lineHeight:50,color:palette.accent,fontWeight:'700',
           fontVariant:['tabular-nums']}}>{answer.value}</T>}
-        <T raw selectable style={{fontSize:18,lineHeight:26}}>{response.chinese}</T>
+        <T raw selectable style={{fontSize:17,lineHeight:26}}>{response.chinese}</T>
         {(answer?.payment||row.id===13||response.chinese===say('received','zh')||response.chinese===say('unpaid','zh'))&&
           <T raw style={{color:palette.warning,textAlign:rtl?'right':'left'}}>{say('check',language)}</T>}
         {!answer&&canStar&&<Button mode="soft" icon="heart" onPress={onStar}>{starLabel}</Button>}
-        {answer&&<Button mode="soft" icon="reset" style={{paddingVertical:10,alignSelf:'stretch'}} onPress={()=>{edit(undefined);pick(undefined)}}>{labelText('change')+(zh?'':(small||language!=='en'?'\n':' · ')+'重新回复')}</Button>}
+        {answer&&<Button mode="soft" icon="reset" style={{paddingVertical:12,alignSelf:'stretch'}} onPress={()=>{edit(undefined);pick(undefined)}}>{labelText('change')+(zh?'':(small||language!=='en'?'\n':' · ')+'重新回复')}</Button>}
       </View>:kind?<NumberPad {...{kind,language,onPick:pick,onBack:()=>edit(undefined)}}/>:
-      <View style={{gap:10}}>
-        <View style={[common.row,{gap:10}]}>
+      <View style={{gap:12}}>
+        <View style={[common.row,{gap:12}]}>
           <SpeechMark/>
           <View style={{flex:1}}>
             <T raw kind="card">请点选回复</T>
@@ -137,7 +137,7 @@ export function ConversationCard({row,language,reverse,code,prior,onWrite,onClos
           {options.map(key=><Pressable key={key} accessibilityRole="button" accessibilityLabel={say(key,'zh')}
             onPress={()=>pick({visitor:say(key,language),chinese:say(key,'zh'),payment:key==='received'||key==='unpaid'})}
             style={({pressed})=>[common.row,styles.choice,small&&{flexBasis:104},pressed&&{backgroundColor:palette.tint}]}>
-            {short[key]&&<Icon name={short[key]!} size={18} color={palette.green}/>}
+            {short[key]&&<Icon name={short[key]!} size={18} color={palette.accent}/>}
             <T raw style={{color:palette.ink,fontWeight:'600',fontSize:17,lineHeight:24,flexShrink:1,textAlign:'center'}}>{say(key,'zh').replace('。','')}</T>
           </Pressable>)}
         </View>
@@ -149,11 +149,11 @@ export function ConversationCard({row,language,reverse,code,prior,onWrite,onClos
   </Sheet>;
 }
 const styles=StyleSheet.create({
-  prompt:{borderRadius:26,borderBottomRightRadius:8,paddingHorizontal:20,paddingTop:12,paddingBottom:19,gap:10,backgroundColor:'#1055C5'},
-  past:{gap:5,paddingVertical:15,backgroundColor:'#EAF2FF'},
-  star:{width:44,height:44,borderRadius:23,backgroundColor:'rgba(255,255,255,.14)',justifyContent:'center',alignItems:'center'},
-  code:{minHeight:44,minWidth:51,paddingHorizontal:10,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint},
-  paper:{...depth.card,borderRadius:26,borderTopLeftRadius:8,padding:19,gap:14,backgroundColor:palette.paper,borderWidth:1,borderColor:palette.separator},
-  options:{flexDirection:'row',gap:11,flexWrap:'wrap'},
-  choice:{gap:7,minHeight:58,backgroundColor:palette.pale,borderRadius:18,justifyContent:'center',paddingHorizontal:10,paddingVertical:10,flexGrow:1,flexBasis:'44%'},
+  prompt:{borderRadius:22,borderBottomRightRadius:10,paddingHorizontal:20,paddingTop:12,paddingBottom:20,gap:12,backgroundColor:palette.accentFill},
+  past:{gap:4,paddingVertical:16,backgroundColor:palette.tint},
+  star:{width:44,height:44,borderRadius:22,backgroundColor:palette.photoLine,justifyContent:'center',alignItems:'center'},
+  code:{minHeight:44,minWidth:51,paddingHorizontal:12,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint},
+  paper:{...depth.card,borderRadius:22,borderTopLeftRadius:10,padding:20,gap:12,backgroundColor:palette.paper,borderWidth:1,borderColor:palette.separator},
+  options:{flexDirection:'row',gap:12,flexWrap:'wrap'},
+  choice:{gap:8,minHeight:58,backgroundColor:palette.pale,borderRadius:16,justifyContent:'center',paddingHorizontal:12,paddingVertical:12,flexGrow:1,flexBasis:'44%'},
 });

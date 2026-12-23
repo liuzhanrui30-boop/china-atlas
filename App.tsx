@@ -1,70 +1,97 @@
-import { Component, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Image, Text, BackHandler, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Text, BackHandler, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ToolGlyph } from './src/TravelArt';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
-import { Destinations, Explore, SavedList } from './src/Explore';
 import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
 import { addCustomItemToDay, addStopToDay, buildTrip, defaultPreferences, moveStop, removeCustomItemFromDay, templatePreferences, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
-import { OfflineGuide } from './src/OfflineGuide';
 import { infoLink, supportURL } from './src/endpoints';
-import { Credits, Phrasebook, TravelKit } from './src/TravelKit';
-import { AddNoteSheet, AddStopSheet, Planner, SwapSheet, TripViews } from './src/TripViews';
-import { Button, common, depth, EmptyState, GroupedList, Icon, ListRow, palette, Sheet, StickyBottomBar, T, type IconName } from './src/ui';
-import { applyContent, bundledVersion, contentUrl, decodePackage, fetchContent, type ContentPackage } from './src/updates';
+import { Bleed, Button, common, depth, EmptyState, GroupedList, Icon, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
+import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
+import { chineseReady, loadChinese } from './src/dictionary';
+import { Explore, type HomeMemory } from './src/Explore';
+import { chunk } from './src/chunks';
+import { lazyPage } from './src/lazyPage';
+import { mark, moveTo, usePast } from './src/motion';
+import { barHeight, desktopHeight, PageBar, TabBar, tabHeight, TopBar } from './src/Shell';
+import { applyContent, bundledVersion, contentUrl, type ContentPackage } from './src/content';
 import { LanguageContext, toChinese,type Language } from './src/language';
-import { Journals } from './src/Journals';
 import type {SpendingContext,SpendBook} from './src/spending';
 import {regionEstimate} from './src/regionBudget';
 import {estimateTrip,partyBreakdown} from './src/estimate';
-import { FieldGuide, type GuideTopic } from './src/FieldGuide';
+import type { GuideTopic } from './src/FieldGuide';
 import { read, write, removeKeys } from './src/storage';
-import { Rescue } from './src/Rescue';
-import {Cloud} from './src/Cloud';
 import {forgetSync,restoreAccount,useAccount} from './src/account';
-import { TransferSheet } from './src/TransferSheet';
 import { SheetNotice } from './src/ui';
 import { missingStops, tripMoment } from './src/journey';
-import { PreviewForm } from './src/PreviewForms';
-import { readSharedTrip, tripLink, webPreview, publicLink } from './src/preview';
-import { AIPlanner } from './src/AIPlanner';
-import { emptyChat, type ChatSession } from './src/agent';
-import { SurvivalSheet, type SurvivalTool } from './src/SurvivalTools';
+import { webPreview, publicLink } from './src/sharing';
+import type { ChatSession } from './src/agent';
+import { emptyChat } from './src/emptyChat';
+import type { SurvivalTool } from './src/SurvivalTools';
 import { canSpeakMandarin, speakMandarin } from './src/speech';
 import {forgetMoney,moneyKey} from './src/moneyStore';
 import {cityBookingDays,regionBookingDays} from './src/bookingDays';
 import type {BookingContext} from './src/bookings';
 import {saveRegionPlan,RegionalConflict} from './src/regionStore';
 import { deleteTrip, loadTrips, persistTrips, saveTrip, TripsChanged, updateCityBookings, updateSpending, type TripsStore } from './src/tripsStore';
-import { CityPage, resolveCity, type CitySection } from './src/CityPage';
-import {SharedReview,SharedTitle} from './src/SharedReview';
-import {VisitPicker} from './src/VisitPicker';
-import { PlacePage } from './src/PlacePage';
-import { RegionPage } from './src/RegionPage';
-import {phraseKey} from './src/conversation';
-import {RegionalJourney,type JourneyDraft,type RegionTab} from './src/RegionalJourney';
-import {RegionalShelf} from './src/RegionalShelf';
+import type { CitySection } from './src/CityPage';
+import { resolveCity } from './src/cityLookup';
+import {phraseKey} from './src/phraseKey';
+import type {JourneyDraft,RegionTab} from './src/RegionalJourney';
 import {isRegionId,validRegionPreferences,type RegionalPreferences,type RegionId} from './src/regionPlan';
 import {focusKey,loadFocus,tripHub,type HubTrip} from './src/tripHub';
-import {TripPicker} from './src/TripPicker';
 import {useChinaDate} from './src/useChinaDate';
 import {readRegionPlans,regionPlanKey,hotelTonight} from './src/regionStore';
 import {regionalSlug} from './src/travelLibrary';
 import {listKey,savedDays} from './src/regional';
-import { RoutesPage,type RouteBrowserState } from './src/RoutesPage';
-import {RouteFinderSheet} from './src/RouteFinderSheet';
+import type { RouteBrowserState } from './src/RoutesPage';
 import type {FinderInput} from './src/routeFinder';
-import { guideDefaults,RouteGuidePage,type GuideState } from './src/RouteGuidePage';
+import { guideDefaults,type GuideState } from './src/guideState';
 import { findRoute,routeId } from './src/routeGuide';
 import { preservedAddresses,staysAt } from './src/overnights';
 import { libraryKey,loadLibrary,rememberPage,saveLibrary,saveRoute,type TravelLibrary } from './src/travelLibrary';
-import { RecentPages,SavedRoutes } from './src/LibraryViews';
-import { LinkSheet } from './src/LinkSheet';
 import { regions } from './src/regions';
 import { decodeRoute, encodeRoute, routeUrl, type AppRoute, type PrimaryRoute } from './src/router';
 import { loadFavorites, toggleFavoriteCity, toggleFavoritePlace } from './src/favorites';
+
+// The map opens first. Every other screen arrives with its own file, fetched right after.
+const TripViews = lazyPage(() => import('./src/TripViews').then(file => file.TripViews));
+const Planner = lazyPage(() => import('./src/TripPlanner').then(file => file.Planner));
+const TravelKit = lazyPage(() => import('./src/TravelKit').then(file => file.TravelKit));
+const AIPlanner = lazyPage(() => import('./src/AIPlanner').then(file => file.AIPlanner));
+const Journals = lazyPage(() => import('./src/Journals').then(file => file.Journals));
+const CityPage = lazyPage(() => import('./src/CityPage').then(file => file.CityPage));
+const PlacePage = lazyPage(() => import('./src/PlacePage').then(file => file.PlacePage));
+const RegionPage = lazyPage(() => import('./src/RegionPage').then(file => file.RegionPage));
+const RegionalJourney = lazyPage(() => import('./src/RegionalJourney').then(file => file.RegionalJourney));
+const RoutesPage = lazyPage(() => import('./src/RoutesPage').then(file => file.RoutesPage));
+const RouteGuidePage = lazyPage(() => import('./src/RouteGuidePage').then(file => file.RouteGuidePage));
+const Destinations = lazyPage(() => import('./src/Search').then(file => file.Destinations), true);
+const SavedList = lazyPage(() => import('./src/Search').then(file => file.SavedList), true);
+const OfflineGuide = lazyPage(() => import('./src/OfflineGuide').then(file => file.OfflineGuide), true);
+const Credits = lazyPage(() => import('./src/TravelKit').then(file => file.Credits), true);
+const Phrasebook = lazyPage(() => import('./src/TravelKit').then(file => file.Phrasebook), true);
+const AddNoteSheet = lazyPage(() => import('./src/TripViews').then(file => file.AddNoteSheet), true);
+const AddStopSheet = lazyPage(() => import('./src/TripViews').then(file => file.AddStopSheet), true);
+const SwapSheet = lazyPage(() => import('./src/TripViews').then(file => file.SwapSheet), true);
+const Rescue = lazyPage(() => import('./src/Rescue').then(file => file.Rescue), true);
+const Cloud = lazyPage(() => import('./src/Cloud').then(file => file.Cloud), true);
+const TransferSheet = lazyPage(() => import('./src/TransferSheet').then(file => file.TransferSheet), true);
+const PreviewForm = lazyPage(() => import('./src/PreviewForms').then(file => file.PreviewForm), true);
+const SharedReview = lazyPage(() => import('./src/SharedReview').then(file => file.SharedReview), true);
+const SharedTitle = lazyPage(() => import('./src/SharedReview').then(file => file.SharedTitle), true);
+const VisitPicker = lazyPage(() => import('./src/VisitPicker').then(file => file.VisitPicker), true);
+const RegionalShelf = lazyPage(() => import('./src/RegionalShelf').then(file => file.RegionalShelf), true);
+const TripPicker = lazyPage(() => import('./src/TripPicker').then(file => file.TripPicker), true);
+const RouteFinderSheet = lazyPage(() => import('./src/RouteFinderSheet').then(file => file.RouteFinderSheet), true);
+const RecentPages = lazyPage(() => import('./src/LibraryViews').then(file => file.RecentPages), true);
+const SavedRoutes = lazyPage(() => import('./src/LibraryViews').then(file => file.SavedRoutes), true);
+const LinkSheet = lazyPage(() => import('./src/LinkSheet').then(file => file.LinkSheet), true);
+const FieldGuide = lazyPage(() => import('./src/FieldGuide').then(file => file.FieldGuide), true);
+const SurvivalSheet = lazyPage(() => import('./src/SurvivalTools').then(file => file.SurvivalSheet), true);
+const early = [TripViews, AIPlanner, TravelKit, CityPage, RegionPage, RegionalJourney, RouteGuidePage, RoutesPage, PlacePage, Destinations, Phrasebook];
 
 type Screen = { route: AppRoute; journey?:{tab?:RegionTab;today?:boolean;date?:string;stop?:number;preview?:RegionalPreferences;shared?:boolean}; offset?:number; restoreSearch?:boolean; regionPick?:number; compareTo?:number; depth: number; plan?: { preferences: Preferences; tripId?: string; pins?: string[] }; citySection?: CitySection };
 const browser = Platform.OS === 'web' && typeof window !== 'undefined';
@@ -97,34 +124,37 @@ type Dialog =
   | { type: 'survival'; tool: SurvivalTool }
   | { type: 'swap'; day: number; id: string };
 
-const nav: { page: PrimaryRoute; title: string; icon: IconName }[] = [
-  { page: 'discover', title: 'Discover', icon: 'explore' },
-  { page: 'trips', title: 'Trips', icon: 'trip' },
-  { page: 'assistant', title: 'Assistant', icon: 'spark' },
-  { page: 'toolkit', title: 'Toolkit', icon: 'kit' },
-];
+const primary: PrimaryRoute[] = ['discover', 'trips', 'assistant', 'toolkit'];
 const contentKey = 'catalog-v1';
-
-function readContent(): ContentPackage | undefined {
-  try {
-    const saved = read(contentKey);
-    if (saved) return decodePackage(JSON.parse(saved));
-  } catch {
-    return undefined;
-  }
-}
 
 function Atlas() {
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 945 || width/fontScale < 930;
-  const smallBrand=width/fontScale<315;
-  const iconOnly=width/fontScale<247;
+  const insets = useSafeAreaInsets();
   const [language, setLanguage] = useState<Language>(savedLanguage);
   function toggleLanguage() {
-    const next = language === 'en' ? 'zh' : 'en';
+    chooseLanguage(language === 'en' ? 'zh' : 'en');
+  }
+  function chooseLanguage(next: Language) {
+    if (next === 'zh' && !chineseReady()) {
+      loadChinese().then(() => chooseLanguage(next), () => setMessage('Chinese could not load. Check your connection and try again.'));
+      return;
+    }
     setLanguage(next);
     try { write('language', next); } catch { setMessage('Language changed for this session.'); }
   }
+  const [appearance, showAppearance] = useState(savedAppearance);
+  const [, chineseArrived] = useState(chineseReady);
+  useEffect(() => {
+    // Fetch the remaining screens and the Chinese text once the map is usable.
+    let open = true;
+    const wait = globalThis.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 600));
+    wait(() => {
+      void loadChinese().then(() => { if (open) chineseArrived(true); }).catch(() => {});
+      void early.reduce((before, next) => before.then(() => next.preload()).then(() => {}, () => {}), Promise.resolve());
+    });
+    return () => { open = false; };
+  }, []);
   const [screen, setScreen] = useState<Screen>(() => browser ? screenFromLocation() : { route: { name: 'discover' }, depth: 0 });
   const stack = useRef<Screen[]>([]);
   const route = screen.route;
@@ -156,7 +186,7 @@ function Atlas() {
   const activeTrip=focused?.kind==='city'?focused.item:undefined;
   const activeRegion=focused?.kind==='region'?focused.item:undefined;
   const trip=activeTrip?.trip;
-  const [content, setContent] = useState(readContent);
+  const [content, setContent] = useState<ContentPackage>();
   const [favorites, setFavorites] = useState(loadFavorites);
   const [library,setLibrary]=useState(loadLibrary);
   const routeCache=useRef<RouteBrowserState|undefined>(undefined);
@@ -164,7 +194,11 @@ function Atlas() {
   const [guideOptions,setGuideOptions]=useState<Record<string,GuideState>>({});
   const searchText=useRef('');
   const offset=useRef(0);
-  const home=useRef({selection:0,card:0});
+  const home=useRef<HomeMemory>({selection:0,card:0});
+  const shownDepth=useRef(screen.depth);
+  useLayoutEffect(()=>{shownDepth.current=screen.depth},[screen.depth]);
+  const tabOffsets=useRef<Partial<Record<PrimaryRoute,number>>>({});
+  const [past,reportScroll]=usePast(page==='trips'||page==='toolkit'?46:210);
   const [dialogs, setDialogs] = useState<Dialog[]>([]);
   const [message, setMessage] = useState('');
   const [updating, setUpdating] = useState(false);
@@ -172,8 +206,26 @@ function Atlas() {
   const catalog = useMemo(() => applyContent(content), [content]);
   const version = content && content.version > bundledVersion ? content.version : bundledVersion;
   const opened = dialogs.at(-1);
-  const [shared, setShared] = useState(() => browser && location.hash.startsWith('#trip=')
-    ? { trip: readSharedTrip(location.hash, applyContent(readContent())) } : undefined);
+  const [shared, setShared] = useState<{ trip: Trip | undefined }>();
+  async function savedContent() {
+    try {
+      const saved = read(contentKey);
+      return saved ? (await chunk(() => import('./src/updates'))).decodePackage(JSON.parse(saved)) : undefined;
+    } catch { return undefined; }
+  }
+  // Reading a shared link needs the validation code, so it is fetched only for such a link.
+  async function openShared() {
+    const { hash } = location;
+    if (!hash.startsWith('#trip=')) { setShared(undefined); return; }
+    try {
+      const [{ readSharedTrip }, latest] = await Promise.all([chunk(() => import('./src/preview')), savedContent()]);
+      if (location.hash === hash) setShared({ trip: readSharedTrip(hash, applyContent(latest)) });
+    } catch { setMessage('This itinerary could not load. Check your connection and open the link again.'); }
+  }
+  useEffect(() => {
+    void savedContent().then(latest => { if (latest) setContent(latest); });
+    if (browser) void openShared();
+  }, []);
   const modalOpen = !!opened || !!shared;
   function closeShared() {
     history.replaceState(history.state, '', location.pathname + location.search);
@@ -189,19 +241,22 @@ function Atlas() {
   }, [language]);
   useEffect(() => {
     if (!browser) return;
-    function onPopState() {
+    function onPopState(event: PopStateEvent) {
       const previous=screenFromLocation();
-      setHistoryRevision(n=>n+1);
+      const apply=()=>{setHistoryRevision(n=>n+1);setScreen(previous)};
+      // Safari already animates its own edge swipe.
+      if((event as PopStateEvent&{hasUAVisualTransition?:boolean}).hasUAVisualTransition)apply();
+      else moveTo(previous.depth<shownDepth.current?'pop':'push',apply);
       setDialogs(previous.restoreSearch && searchText.current ? [{type:'search'}]:[]);
-      setScreen(previous);
-      setShared(location.hash.startsWith('#trip=') ? { trip: readSharedTrip(location.hash, applyContent(readContent())) } : undefined);
+      void openShared();
     }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const y=screen.offset??0;
     offset.current=y;
+    reportScroll(y);
     scroll.current?.scrollTo({y,animated:false});
     if(y){
       const frame=requestAnimationFrame(()=>scroll.current?.scrollTo({y,animated:false}));
@@ -209,12 +264,12 @@ function Atlas() {
     }
   }, [route, screen.depth]);
 
-  function goto(next: AppRoute, plan?: Screen['plan'], replace = false, compareTo?:number, regionPick?:number,journey?:Screen['journey']) {
+  function goto(next: AppRoute, plan?: Screen['plan'], replace = false, compareTo?:number, regionPick?:number,journey?:Screen['journey'],offsetY?:number) {
     setDialogs([]);
     setMessage('');
     if (!replace && !plan && !journey && encodeRoute(route) === encodeRoute(next)) return;
     if(next.name==='routes')routeCache.current=undefined;
-    const entry = { route: next, compareTo, regionPick,journey, depth: screen.depth + (replace ? 0 : 1), plan };
+    const entry = { route: next, offset:offsetY, compareTo, regionPick,journey, depth: screen.depth + (replace ? 0 : 1), plan };
     for(const depth of journeyDrafts.current.keys())if(depth>=entry.depth||depth<entry.depth-32)journeyDrafts.current.delete(depth);
     const previous={...screen,offset:offset.current,restoreSearch:opened?.type==='search'};
     if (browser) {
@@ -222,12 +277,22 @@ function Atlas() {
       if (replace) history.replaceState({ ...history.state, chinaAtlas: entry }, '', routeUrl(next));
       else history.pushState({ chinaAtlas: entry }, '', routeUrl(next));
     } else if (!replace) stack.current.push(previous);
-    setScreen(entry);
+    const isTab=(name:string)=>primary.includes(name as PrimaryRoute);
+    moveTo(replace||isTab(next.name)&&isTab(route.name)?'tab':'push',()=>setScreen(entry));
+  }
+  function openTab(name: PrimaryRoute) {
+    if(page===name){
+      if(name==='discover')home.current.offset=undefined;
+      scroll.current?.scrollTo({y:0,animated:true});
+      return;
+    }
+    if(primary.includes(page as PrimaryRoute))tabOffsets.current[page as PrimaryRoute]=offset.current;
+    goto({name},undefined,false,undefined,undefined,undefined,tabOffsets.current[name]);
   }
   function back() {
     if (browser && screen.depth > 0) { history.back(); return; }
     const previous = stack.current.pop();
-    if (previous) { setDialogs(previous.restoreSearch&&searchText.current?[{type:'search'}]:[]); setScreen(previous); return; }
+    if (previous) { setDialogs(previous.restoreSearch&&searchText.current?[{type:'search'}]:[]); moveTo('pop',()=>setScreen(previous)); return; }
     if (route.name === 'journey') {goto({name:'region',id:route.id},undefined,true);return;}
     if (route.name === 'route') {goto({name:'routes'},undefined,true);return;}
     if (route.name === 'place') {
@@ -488,7 +553,7 @@ function Atlas() {
     if (updating) return;
     setUpdating(true);
     try {
-      const next = await fetchContent(version);
+      const next = await (await chunk(() => import('./src/updates'))).fetchContent(version);
       if (next) {
         write(contentKey, JSON.stringify(next));
         setContent(next);
@@ -501,47 +566,31 @@ function Atlas() {
     }
   }
 
-  function navigation(isBottom = false) {
-    return nav.map(item => {
-      const selected = page === item.page || (item.page === 'trips' && page === 'plan') ||
-        (item.page === 'discover' && ['city', 'region', 'place', 'journals', 'routes','route'].includes(page));
-      return <Pressable key={item.page} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} onPress={() => page === item.page ? scroll.current?.scrollTo({ y: 0, animated: true }) : goto({ name: item.page })}
-        style={({ pressed }) => [styles.navItem, isBottom && styles.mobileNav, selected && styles.navSelected, pressed && { opacity: .72,transform:[{scale:.97}] }]}>
-        <Icon name={item.icon} size={isBottom ? 23 : 19} color={selected ? palette.green : palette.soft} />
-        <T kind="label" style={{ color: selected ? palette.green : palette.soft, fontSize: isBottom ? (width<365?11:11.5) : 14,flexShrink:1,textAlign:'center', fontWeight: selected ? '700' : '500', letterSpacing: -.1 }}>
-          {item.title}
-        </T>
-      </Pressable>;
-    });
-  }
+  const current: PrimaryRoute | undefined = page === 'plan' || page === 'journey' ? 'trips' : page === 'trips' || page === 'assistant' || page === 'toolkit' ? page : 'discover';
+  const rootTab = primary.includes(page as PrimaryRoute);
+  // A page with one main action shows that button in place of the tab bar.
+  const actionPage = !!city || !!place || !!guide || !!journey;
+  const headTop = compact ? insets.top + (rootTab ? barHeight : 12) : desktopHeight + 24;
+  const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom : compact ? tabHeight + insets.bottom : 0;
+  const zh = language === 'zh';
+  const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Assistant' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
+    : destination?.name ?? place?.name ?? region?.name ?? guide?.name ?? '';
+  const say = (value: string) => zh ? toChinese(value) : value;
+  const toTop = () => scroll.current?.scrollTo({ y: 0, animated: true });
+  const tools = <>
+    {(!compact || page !== 'discover') && <IconButton tone="bare" name="globe" label={zh ? 'Switch to English' : '切换为中文'} onPress={toggleLanguage} />}
+    <IconButton tone="bare" name="translate" label="Translate" onPress={onPhrases} />
+    <IconButton tone="bare" name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
+  </>;
+  const mapTools = [
+    <Pressable key="translate" {...mark('glass')} accessibilityRole="button" accessibilityLabel={say('Translate')} onPress={onPhrases} style={styles.mapTool}><Icon name="translate" size={21} color={palette.ink} /></Pressable>,
+    <Pressable key="account" {...mark('glass')} accessibilityRole="button" accessibilityLabel={say('Account and settings')} onPress={() => open({ type: 'account' })} style={styles.mapTool}><Icon name="account" size={22} color={palette.ink} /></Pressable>,
+  ];
 
-  return <LanguageContext.Provider value={language}><SafeAreaView style={styles.root}>
-    <StatusBar style="dark" />
-    <View style={styles.header} aria-hidden={modalOpen}>
-      <View style={[styles.headerInner, compact && { minHeight: 58, paddingHorizontal: width < 360 ? 10 : 16 }]}>
-        <Pressable onPress={() => page === 'discover' ? scroll.current?.scrollTo({ y: 0, animated: true }) : goto({ name: 'discover' })} accessibilityRole="button" accessibilityLabel="China Atlas home" style={styles.brand}>
-          <Image source={require('./assets/mark.png')} style={[styles.brandIcon,width<350&&{width:30,height:30}]} />
-          {!iconOnly&&<T raw kind="heading" style={{ fontSize: width<350?16.5:compact?20:23, lineHeight: 27, letterSpacing: -.65,
-            flexShrink:1 }}>{smallBrand?'Atlas':'China Atlas'}</T>}
-        </Pressable>
-        {!compact && <View style={styles.nav} accessibilityRole="tablist">{navigation()}</View>}
-        <View style={[common.row, { gap: compact ? 1 : 8 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={language === 'zh' ? '翻译' : 'Translate'} onPress={onPhrases}
-            style={({ pressed }) => [styles.utility, pressed && styles.pressed]}>
-            <Icon name="translate" size={21} color={palette.ink} />{width >= 1060 && <T kind="label" style={{color:palette.ink}}>Translate</T>}
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={toggleLanguage}
-            style={({ pressed }) => [styles.utility, pressed && styles.pressed]}>
-            {!compact && <Icon name="globe" size={18} color={palette.ink}/>}
-            <T kind="label" raw style={{ color: palette.ink, fontSize: 14 }}>{language === 'zh' ? 'EN' : '中文'}</T>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={language === 'zh' ? '账户和设置' : 'Account and settings'}
-            onPress={() => open({type:'account'})} style={({ pressed }) => [styles.utility, pressed && styles.pressed]}>
-            <Icon name="account" size={25} color={palette.ink}/>
-          </Pressable>
-        </View>
-      </View>
-    </View>
+  return <LanguageContext.Provider value={language}><View style={styles.root} testID="atlas-ready">
+    <StatusBar style={isDark(appearance) || page === 'city' || page === 'place' || page === 'region' ? 'light' : 'dark'} />
+    <Bleed.Provider value={{ x: compact ? 16 : 0, top: headTop }}>
+    <View {...mark('page')} style={styles.page}>
     {journey?<SheetNotice.Provider value={message}>
       <RegionalJourney key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
         onTeam={()=>open({type:'account'})} onAsk={(value,regional)=>{
@@ -553,7 +602,7 @@ function Atlas() {
         onHelp={topic=>topic==='visa'?open({type:'survival',tool:topic}):open({type:'guide',topic})}
         onSaved={clearJourneyPreview}
         {...{onCopy,onShow,openUrl,modalOpen}} notify={setMessage}/>
-    </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1}} aria-hidden={modalOpen}>
+    </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight+insets.bottom:0}} aria-hidden={modalOpen}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start',marginHorizontal:16}} onPress={back}>Back to itinerary</Button>}
       <AIPlanner device={{row:focused,bookings:reservations,spending,switchable:hub.list.length>1,launch:kind=>{
         if(kind==='choose')return open({type:'picker'});
@@ -570,15 +619,8 @@ function Atlas() {
         }else open({type:'finder'});
       }}} savedRegion={activeRegion?.plan} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,trip,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary} onRequest={requestHelp}
         onGuide={topic => open({type:'guide',topic})} />
-    </View> : <ScrollView ref={scroll} scrollEventThrottle={64} onScroll={e=>{offset.current=e.nativeEvent.contentOffset.y}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
-      contentContainerStyle={[styles.content, compact && { paddingHorizontal: 16, paddingTop: 16 }, page !== 'discover' && page !== 'journals' && { maxWidth: page === 'routes' || page==='route' ? 1136 : 896 },
-        page === 'discover' && { maxWidth: 1800, paddingHorizontal: 0, paddingTop: 0, gap: 0 }]}>
-      {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
-      {(volatile || trips.damaged) && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 12, backgroundColor: palette.warningPale }}>
-        <T kind="small" style={{ color: palette.warning }}>{volatile ? 'Not saved. Copy your itinerary before closing this page.' : 'Some saved trips could not be read. Only valid trips are shown.'}</T>
-        {volatile && <Button mode="plain" onPress={() => updateTrips(trips, 'Itinerary saved on this device.')}>Retry saving</Button>}
-      </View>}
-      {page === 'discover' && <Explore memory={home.current} {...{ compact, onCity, onRegion, trip }} savedRegion={activeRegion?.plan}
+    </View> : page === 'discover' ? <View style={{ flex: 1 }} aria-hidden={modalOpen}>
+      <Explore memory={home.current} {...{ compact, onCity, onRegion, trip }} top={compact ? insets.top : desktopHeight} actions={mapTools} savedRegion={activeRegion?.plan}
         onStop={stop=>{if(activeRegion)goto({name:'journey',id:activeRegion.plan.id},undefined,false,undefined,undefined,{stop})}}
         onResume={() => {
           if(activeRegion)resumeJourney(activeRegion.plan.id,false,focused?.phase==='now');
@@ -588,7 +630,14 @@ function Atlas() {
         onGuide={item=>goto({name:'route',id:routeId(item)})}
         onRoutes={index => goto({ name: 'routes' },undefined,false,index)} onSaved={() => open({type:'favorites'})}
         onFavorite={id => favorite('city',id)} favorites={favorites} onPlan={()=>start()} onVisa={() => open({ type: 'survival', tool: 'visa' })}
-        onPayments={() => open({ type: 'guide', topic: 'Payments' })} />}
+        onPayments={() => open({ type: 'guide', topic: 'Payments' })} />
+    </View> : <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
+      contentContainerStyle={[styles.content, { paddingTop: headTop, paddingBottom: footBottom + 32 }, compact && { paddingHorizontal: 16 }, page !== 'journals' && { maxWidth: page === 'routes' || page==='route' || page === 'trips' ? 1136 : 896 }]}>
+      {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
+      {(volatile || trips.damaged) && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 10, backgroundColor: palette.warningPale }}>
+        <T kind="small" style={{ color: palette.warning }}>{volatile ? 'Not saved. Copy your itinerary before closing this page.' : 'Some saved trips could not be read. Only valid trips are shown.'}</T>
+        {volatile && <Button mode="plain" onPress={() => updateTrips(trips, 'Itinerary saved on this device.')}>Retry saving</Button>}
+      </View>}
       {page === 'plan' && <View style={common.section}>
         <Planner onBack={back} key={JSON.stringify(screen.plan)} initial={screen.plan?.preferences ?? defaultPreferences()} edit={!!screen.plan?.tripId} onBuild={generate}
           catalog={catalog} favorites={favorites.places} initialPins={screen.plan?.pins ??
@@ -670,16 +719,22 @@ function Atlas() {
       {invalidDestination && <EmptyState title="Destination unavailable" detail="Choose a destination from the map."
         action={{ label: 'Back to Discover', onPress: back }} />}
     </ScrollView>}
-    <View aria-hidden={modalOpen}>
+    </View>
+    </Bleed.Provider>
+    <View aria-hidden={modalOpen} style={styles.foot}>
       {guide&&compact&&<StickyBottomBar icon="calendar" label="Plan this route" onPress={startGuide}/>}
-      {city && <StickyBottomBar icon="calendar" label={language === 'zh' ? '规划' + city.chinese + '行程' : 'Plan ' + city.name + ' trip'}
+      {city && <StickyBottomBar icon="calendar" label={zh ? '规划' + city.chinese + '行程' : 'Plan ' + city.name + ' trip'}
         onPress={() => start(3, [city.id])} />}
       {place && <StickyBottomBar icon="plus" label="Add to trip" onPress={() => open({ type: 'addPlace', place })} />}
     </View>
-    {compact && !city && !place && !guide && !journey && <View style={styles.bottom} aria-hidden={modalOpen} accessibilityRole="tablist">{navigation(true)}</View>}
-    {!modalOpen && message !== '' && <View pointerEvents="none" accessibilityLiveRegion="polite"
-      style={[styles.toast, { bottom: (city || place || compact) ? 76 : 20 }]}>
-      <T kind="small" style={{ color: '#FFFFFF', fontWeight: '600' }}>{message}</T>
+    {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>
+      <PageBar title={say(barTitle)} shown={past || page === 'assistant'} onBack={rootTab ? undefined : back} onTop={toTop}>{rootTab && tools}</PageBar>
+    </View>}
+    {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} onTab={openTab}>{tools}</TopBar></View>}
+    {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} onTab={openTab} /></View>}
+    {!modalOpen && message !== '' && <View key={message} {...mark('toast')} pointerEvents="none" accessibilityLiveRegion="polite"
+      style={[styles.toast, { bottom: (compact || actionPage ? 78 + insets.bottom : 12) + 12 }]}>
+      <T kind="small" style={{ color: palette.onPhoto, fontWeight: '600', textAlign: 'center' }}>{message}</T>
     </View>}
     <SheetNotice.Provider value={message}>
     {opened?.type === 'guide' && <FieldGuide initial={opened.topic} onClose={close} openUrl={openUrl} />}
@@ -703,6 +758,17 @@ function Atlas() {
     }}/>}
     {opened?.type === 'account' && <Sheet title="Account and settings" onClose={close}>
       <Cloud expanded onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
+      <View style={{ gap: 8 }}>
+        <T kind="card">Appearance</T>
+        <SegmentedControl options={['System', 'Light', 'Dark']} value={appearance === 'system' ? 'System' : appearance === 'light' ? 'Light' : 'Dark'} onChange={value => {
+          const next = value.toLowerCase() as Appearances;
+          showAppearance(next);
+          try { setAppearance(next); } catch { /* The choice still applies until the app closes. */ }
+          if (!browser) setMessage(zh ? '下次打开应用时生效。' : 'Applies the next time you open the app.');
+        }} />
+        <T raw kind="card" style={{ marginTop: 8 }}>Language · 语言</T>
+        <SegmentedControl options={['English', '中文']} value={zh ? '中文' : 'English'} onChange={value => chooseLanguage(value === '中文' ? 'zh' : 'en')} />
+      </View>
       <GroupedList>
         <ListRow title="Recently viewed" leading={<ToolGlyph icon="time" tone="blue"/>} onPress={()=>open({type:'recent'})}/>
         <ListRow title="Favorites" leading={<ToolGlyph icon="heart" tone="rose"/>} onPress={()=>open({type:'favorites'})}/>
@@ -751,7 +817,7 @@ function Atlas() {
     {opened?.type==='picker'&&<TripPicker items={hub.list} selected={focused?.key} onClose={close} onSelect={selectTrip} onNew={()=>start()}/>}
     {opened?.type === 'phrases' && <Phrasebook onClose={close} onShow={onShow} />}
     {opened?.type === 'phrase' && <Sheet title="Show this in Chinese" detail={opened.english} onClose={close} fullScreen>
-      <T raw kind="heading" selectable style={{ fontFamily: undefined, fontSize: 36, lineHeight: 53, paddingVertical: 18 }}>{opened.chinese}</T>
+      <T raw kind="heading" selectable style={{ fontFamily: undefined, fontSize: 34, lineHeight: 53, paddingVertical: 16 }}>{opened.chinese}</T>
       {!!opened.pinyin && <T raw selectable>{opened.pinyin}</T>}
       <View style={common.wrap}>
         <Button mode="soft" icon="copy" onPress={() => onCopy(opened.chinese)}>Copy Chinese</Button>
@@ -793,7 +859,7 @@ function Atlas() {
     </Sheet>}
     {(opened?.type === 'feedback' || opened?.type === 'planning') && <PreviewForm key={opened.type} kind={opened.type}
       trip={opened.type === 'planning' ? opened.draft ?? trip : trip} onClose={close} />}
-    {opened?.type==='share'&&trip&&<LinkSheet trip={trip} url={tripLink(trip)} title={tripRoute(trip.preferences).map(city=>language==='zh'?cities[city].chinese:cities[city].name).join(' → ')}
+    {opened?.type==='share'&&trip&&<LinkSheet trip={trip} title={tripRoute(trip.preferences).map(city=>language==='zh'?cities[city].chinese:cities[city].name).join(' → ')}
       onClose={close} onCopy={onCopy} invite={webPreview}/>}
     {opened?.type==='routeShare'&&guide&&<LinkSheet route url={publicLink(route)} title={language==='zh'?toChinese(guide.name):guide.name}
       onClose={close} onCopy={onCopy}/>}
@@ -809,7 +875,7 @@ function Atlas() {
       </> : <T>This itinerary link is incomplete or no longer supported.</T>}
     </Sheet>}
     </SheetNotice.Provider>
-  </SafeAreaView></LanguageContext.Provider>;
+  </View></LanguageContext.Provider>;
 }
 
 function savedLanguage(): Language {
@@ -825,21 +891,21 @@ class AtlasBoundary extends Component {
     if(!this.state.failed)return <Atlas/>;
     const language=savedLanguage(),zh=language==='zh';
     return <SafeAreaView style={styles.root}>
-      <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:28,alignItems:'center',gap:14}}>
-        <Text accessibilityRole="header" style={{color:palette.ink,fontSize:26,fontWeight:'700',textAlign:'center'}}>
+      <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,alignItems:'center',gap:12}}>
+        <Text accessibilityRole="header" style={{color:palette.ink,fontSize:28,fontWeight:'700',textAlign:'center'}}>
           {zh?'暂时无法打开这一页':'This page couldn’t open'}
         </Text>
         <Text style={{fontSize:16,color:palette.ink,textAlign:'center',maxWidth:355}}>
           {zh?'返回首页重试。不会清除已保存的行程。':'Return to the map to try again. Your saved trips won’t be cleared.'}
         </Text>
-        <Pressable accessibilityRole="button" style={{minHeight:48,borderRadius:24,paddingHorizontal:26,justifyContent:'center',backgroundColor:'#075FCE'}}
+        <Pressable accessibilityRole="button" style={{minHeight:48,borderRadius:radius.round,paddingHorizontal:24,justifyContent:'center',backgroundColor:palette.accentFill}}
           onPress={()=>{
             if(browser)history.replaceState(null,'',routeUrl({name:'discover'}));
             this.setState({failed:false,helpUnavailable:false});
-          }}><Text style={{fontSize:17,fontWeight:'600',color:'white'}}>{zh?'回到地图':'Back to map'}</Text></Pressable>
+          }}><Text style={{fontSize:17,fontWeight:'600',color:palette.onPhoto}}>{zh?'回到地图':'Back to map'}</Text></Pressable>
         <Pressable accessibilityRole="link" style={{minHeight:46,justifyContent:'center'}} onPress={()=>
           Linking.openURL(infoLink(supportURL,language)).catch(()=>this.setState({helpUnavailable:true}))}>
-          <Text selectable style={{color:'#0751AA',fontSize:16}}>{this.state.helpUnavailable?infoLink(supportURL,language):zh?'打开帮助':'Open help'}</Text>
+          <Text selectable style={{color:palette.accent,fontSize:16}}>{this.state.helpUnavailable?infoLink(supportURL,language):zh?'打开帮助':'Open help'}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>;
@@ -852,19 +918,10 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.canvas },
-  header: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.line, backgroundColor: palette.paper, zIndex: 2 },
-  headerInner: { alignSelf: 'center', width: '100%', maxWidth: 1512, minHeight: 70, paddingHorizontal: 32,
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink:1, minHeight:44, minWidth:44 },
-  brandIcon: { borderRadius: 9, width: 34, height: 34, backgroundColor: palette.tint },
-  utility: { minWidth: 44, paddingHorizontal: 6, gap: 6, minHeight: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  pressed: { backgroundColor: palette.pale },
-  nav: { flexDirection: 'row', gap: 2, padding: 4, alignItems: 'center',borderRadius:30,backgroundColor:'#F4F6FA' },
-  navSelected:{backgroundColor:'#E5F0FF',borderRadius:28},
-  navItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 44, gap: 7, borderRadius: 22, paddingHorizontal: 15 },
-  content: { width: '100%', maxWidth: 1260, alignSelf: 'center', paddingHorizontal: 26, paddingTop: 26, paddingBottom: 32, gap: 24 },
-  bottom: { ...depth.glass, width:'95%', maxWidth:550,alignSelf:'center',marginBottom:8,marginTop:4,
-    boxShadow:'0 2px 6px rgba(31,57,96,.045), 0 5px 28px rgba(27,56,94,.12)',flexDirection:'row',gap:1,padding:5,borderRadius:36 },
-  mobileNav: { flex: 1,flexDirection: 'column', gap: 1,minHeight:52,paddingHorizontal:1,borderRadius:27 },
-  toast: { ...depth.float, position: 'absolute', alignSelf: 'center', backgroundColor: palette.forest, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 11, maxWidth: '91%', zIndex: 5 },
+  page: { flex: 1, overflow: 'hidden', backgroundColor: palette.canvas },
+  head: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, pointerEvents: 'box-none' },
+  foot: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 4, pointerEvents: 'box-none' },
+  mapTool: { ...depth.glass, ...depth.float, width: 50, height: 50, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
+  content: { width: '100%', maxWidth: 1260, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32, gap: 24 },
+  toast: { ...depth.float, position: 'absolute', alignSelf: 'center', backgroundColor: palette.toast, borderRadius: radius.round, paddingHorizontal: 20, paddingVertical: 12, maxWidth: '91%', zIndex: 5 },
 });

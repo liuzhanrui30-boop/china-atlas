@@ -12,7 +12,7 @@ export function TripShortcuts({onSearch,onRoutes,onFavorites,onRecent,onShare}:Q
     ['time',zh?'最近':'Recent',zh?'最近浏览':'Recently viewed',onRecent],
     ['share',zh?'分享':'Share',zh?'分享行程':'Share this itinerary',onShare],
   ];
-  return <View style={[depth.card,{flexDirection:'row',alignItems:'stretch',borderRadius:19,backgroundColor:palette.paper,padding:4}]}>
+  return <View style={[depth.card,{flexDirection:'row',alignItems:'stretch',borderRadius:22,backgroundColor:palette.paper,padding:4}]}>
     {actions.map(([name,title,label,onPress])=><Pressable key={name} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({pressed})=>[{flex:1,minHeight:56,alignItems:'center',justifyContent:'center',gap:4,borderRadius:16,paddingVertical:4},pressed&&{backgroundColor:palette.tint}]}>
       <Icon name={name} size={20}/><T raw kind="label" style={{fontSize:12,color:palette.ink,textAlign:'center'}}>{title}</T>

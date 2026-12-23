@@ -41,8 +41,8 @@ function JournalImage({source,large=false,onOpen,revision=0}:{source:PhotoSource
   // request key for our public uploads, never the static Expo asset path.
   const request=typeof source==='string'&&(revision||attempt)
     ?source+'?retry='+revision+'-'+attempt:source;
-  return <View testID="journal-image" style={{height:large?290:170,backgroundColor:large&&state==='ready'?'#172130':palette.pale,
-    borderRadius:large?12:0,overflow:'hidden',justifyContent:'center',alignItems:'center'}}>
+  return <View testID="journal-image" style={{height:large?290:170,backgroundColor:large&&state==='ready'?palette.night:palette.pale,
+    borderRadius:large?10:0,overflow:'hidden',justifyContent:'center',alignItems:'center'}}>
     {state==='error'?<>
       <T kind="small">Photo unavailable</T>
       <Button mode="soft" icon="reload" onPress={()=>{retry(n=>n+1);setState('loading')}}>Retry photo</Button>
@@ -56,7 +56,7 @@ function JournalImage({source,large=false,onOpen,revision=0}:{source:PhotoSource
 }
 export function Film({ media }: { media: PhotoSource }) {
   const player = useVideoPlayer(media);
-  return <VideoView player={player} nativeControls contentFit="contain" style={{ width:'100%',aspectRatio:1.6,backgroundColor:'#101621',borderRadius:12 }} />;
+  return <VideoView player={player} nativeControls contentFit="contain" style={{ width:'100%',aspectRatio:1.6,backgroundColor:palette.night,borderRadius:10 }} />;
 }
 function normalized(text: string) { return text.normalize('NFD').replace(/[\u0300-\u036f’'\s]/g,'').toLowerCase(); }
 export function Journals({ initialCity = '' }: { initialCity?: string }) {
@@ -98,12 +98,12 @@ export function Journals({ initialCity = '' }: { initialCity?: string }) {
     </View>
     {failed && <T kind="small">Upload service unavailable. Showing the bundled collection.</T>}
     {!entries.length && <T>No matching media.</T>}
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
       {entries.map(entry=><View key={entry.id}
-        style={{width:width<650?'100%':'48%',backgroundColor:palette.paper,borderRadius:18,overflow:'hidden',borderColor:palette.line,borderWidth:1}}>
+        style={{width:width<650?'100%':'48%',backgroundColor:palette.paper,borderRadius:16,overflow:'hidden',borderColor:palette.line,borderWidth:1}}>
         {(entry.kind==='photo'||entry.cover) ? <JournalImage onOpen={()=>setActive(entry)} key={revision} revision={revision} source={entry.cover??entry.media}/> :
           <Pressable onPress={()=>setActive(entry)} style={{height:170,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint}}><T kind="heading">▶</T></Pressable>}
-        <Pressable accessibilityRole="button" onPress={()=>setActive(entry)} style={{padding:14,gap:3}}>
+        <Pressable accessibilityRole="button" onPress={()=>setActive(entry)} style={{padding:12,gap:3}}>
           <T raw kind="label">{t(entry.city)} · {t(entry.kind==='photo'?'Photos':'Videos')} {entry.year}</T>
           <T raw={!entry.original} kind="card">{entry.title}</T><T raw kind="small">{entry.author}</T></Pressable>
       </View>)}

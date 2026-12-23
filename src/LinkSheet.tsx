@@ -7,12 +7,12 @@ import {useLanguage} from './language';
 import {Button,palette,Sheet,T} from './ui';
 
 export function LinkSheet({url:baseLink,trip,title,route=false,invite=false,onClose,onCopy}:{
-  url:string;trip?:Trip;title:string;route?:boolean;invite?:boolean;onClose:()=>void;onCopy:(url:string)=>void;
+  url?:string;trip?:Trip;title:string;route?:boolean;invite?:boolean;onClose:()=>void;onCopy:(url:string)=>void;
 }){
   const zh=useLanguage()==='zh';
   const [timing,setTiming]=useState(false);
   const [visible,reveal]=useState(false);
-  const url=timing&&trip?tripLink(trip,true):baseLink;
+  const url=trip&&(timing||!baseLink)?tripLink(trip,timing):baseLink??'';
   const [failed,setFailed]=useState(false);
   const web=Platform.OS==='web';
   const share=async()=>{

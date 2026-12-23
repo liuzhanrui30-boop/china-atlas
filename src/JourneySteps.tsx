@@ -30,8 +30,8 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
   const price=rideBand(leg);
   const crossing=leg.to==='hongkong'||leg.from==='hongkong';
   const route=t(cities[leg.from].name)+' → '+t(cities[leg.to].name);
-  return <Panel style={{gap:11}}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>expand(!more)} style={{gap:5}}>
+  return <Panel style={{gap:12}}>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>expand(!more)} style={{gap:4}}>
       <View style={common.row}>
         <Icon name={leg.compareFlights?'plane':'train'} size={16}/>
         <T raw kind="label" style={{flex:1}}>{formatDate(date,false,lang)} · {legLabel(leg,zh)}</T>
@@ -49,8 +49,8 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
           const chinese=station.split(' · ').at(-1)!;
           const english=station.split(' · ')[0]!;
           return <Pressable key={i} accessibilityRole="button" accessibilityLabel={(zh?'导航到':'Navigate to ')+station}
-            onPress={()=>navigate(chinese)} style={({pressed})=>[common.row,{gap:11,minHeight:60,backgroundColor:pressed?palette.tint:palette.canvas,paddingHorizontal:12,paddingVertical:9,borderRadius:14}]}>
-            <View style={{height:12,width:12,borderRadius:6,borderColor:i?palette.success:palette.green,borderWidth:3}}/>
+            onPress={()=>navigate(chinese)} style={({pressed})=>[common.row,{gap:12,minHeight:60,backgroundColor:pressed?palette.tint:palette.canvas,paddingHorizontal:12,paddingVertical:8,borderRadius:16}]}>
+            <View style={{height:12,width:12,borderRadius:999,borderColor:i?palette.success:palette.accent,borderWidth:3}}/>
             <View style={{flex:1}}>
               <T raw style={{color:palette.ink,fontWeight:'600'}}>{zh?chinese:english}</T>
               <T raw kind="small">{i?(zh?'到达':'Arrive'):(zh?'出发':'Depart')} · {zh?english:chinese}</T>
@@ -102,9 +102,9 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
   const choices=[...new Set(info.hotels.map(h=>h.area))];
   if(!nights)return null;
   const heading=t(info.name)+' · '+nightLabel(nights,zh);
-  return <Panel style={{gap:11}}>
+  return <Panel style={{gap:12}}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>expand(!expanded)} style={[common.row,{minHeight:52}]}>
-      <Image source={cityPhotos[city]} style={{width:56,height:56,borderRadius:15}}/>
+      <Image source={cityPhotos[city]} style={{width:56,height:56,borderRadius:16}}/>
       <View style={{flex:1,gap:2}}>
         <T raw kind="card">{heading}</T>
         <T raw kind="small">{formatDate(checkIn,false,lang)} → {formatDate(checkOut,false,lang)}</T>
@@ -116,8 +116,8 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
       <View style={common.wrap}>
         {choices.map(area=><Pressable accessibilityRole="button" aria-pressed={area===pick.area}
           key={area} onPress={()=>setArea(area)}
-          style={{minHeight:44,borderRadius:24,justifyContent:'center',backgroundColor:area===pick.area?palette.tint:palette.canvas,paddingHorizontal:13}}>
-          <T kind="label" style={{fontSize:14,color:area===pick.area?palette.green:palette.soft}}>{area}</T>
+          style={{minHeight:44,borderRadius:22,justifyContent:'center',backgroundColor:area===pick.area?palette.tint:palette.canvas,paddingHorizontal:12}}>
+          <T kind="label" style={{fontSize:15,color:area===pick.area?palette.accent:palette.soft}}>{area}</T>
         </Pressable>)}
       </View>
       <T raw>{areaTip(city,zh)}</T>
@@ -136,9 +136,9 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
   const {first,last,city,nights}=base;
   const [active,show]=useState(-1);
   const entries=trip.days.slice(first,last+1);
-  return <Panel style={{gap:6}}>
-    <Pressable accessibilityRole="button" onPress={()=>onCity(city)} style={({pressed})=>[common.row,{gap:12,marginBottom:5,opacity:pressed?.7:1}]}>
-      <Image source={cityPhotos[city]} style={{width:60,height:60,borderRadius:15}}/>
+  return <Panel style={{gap:8}}>
+    <Pressable accessibilityRole="button" onPress={()=>onCity(city)} style={({pressed})=>[common.row,{gap:12,marginBottom:4,opacity:pressed?.7:1}]}>
+      <Image source={cityPhotos[city]} style={{width:60,height:60,borderRadius:16}}/>
       <View style={{flex:1,gap:3}}>
         <T kind="heading" style={{fontSize:20}}>{cities[city].name}</T>
         <T raw kind="label">{nightLabel(nights,zh)} · {zh?'城市指南':'City guide'}</T>
@@ -154,11 +154,11 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
         (zh?'自由安排，给天气或临时变化留白。':'A flexible day for rest or a change of weather.');
       const hint=day.kind==='departure'?(zh?'离境前的可选行程':'Optional before departure'):
         day.kind==='arrival'?(zh?'抵达后的可选行程':'Optional after arrival'):'';
-      return <View key={day.date} style={{gap:5}}>
+      return <View key={day.date} style={{gap:4}}>
         <View style={common.rule}/>
         <Pressable accessibilityRole={visits.length?'button':'text'} disabled={!visits.length}
           accessibilityState={visits.length?{expanded}:undefined} onPress={()=>show(expanded?-1:index)}
-          style={({pressed})=>[{paddingVertical:7,gap:3},pressed&&{opacity:.65}]}>
+          style={({pressed})=>[{paddingVertical:8,gap:3},pressed&&{opacity:.65}]}>
           <View style={common.row}>
             <T raw kind="label" style={{flex:1}}>{formatDayTitle(index,day.date,lang)}</T>
             {!!visits.length&&<Icon name={expanded?'up':'down'} size={16}/>}
@@ -168,7 +168,7 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
           {!visits.length?<T raw>{free}</T>:!expanded&&<T style={{color:palette.ink}}>{visits.map((p,i)=><T key={p.id} style={{color:palette.ink}}>{i?'  →  ':''}{p.name}</T>)}</T>}
         </Pressable>
         {expanded&&visits.map(p=><Pressable key={p.id} accessibilityRole="button" onPress={()=>onPlace(p)}
-          style={[common.row,{backgroundColor:palette.canvas,borderRadius:14,padding:12}]}>
+          style={[common.row,{backgroundColor:palette.canvas,borderRadius:16,padding:12}]}>
           <View style={{flex:1,gap:3}}>
             <T kind="card" style={{fontSize:16}}>{p.name}</T>
             <T kind="small">{p.minutes}{zh?' 分钟':' min'} · {p.ticketCny||p.price}</T>

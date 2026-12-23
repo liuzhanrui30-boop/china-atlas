@@ -72,7 +72,7 @@ export function BookingEditor({context,initial,date,close,onSave}:{
   </Sheet>;
   if(picking)return <Sheet title={zh?'选择日期':'Choose date'} onClose={()=>showDays(false)}>
     {days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" aria-pressed={i===index}
-      style={[common.row,{padding:14,borderRadius:16,backgroundColor:i===index?palette.tint:palette.paper}]} onPress={()=>changeDate(i)}>
+      style={[common.row,{padding:12,borderRadius:16,backgroundColor:i===index?palette.tint:palette.paper}]} onPress={()=>changeDate(i)}>
       <View style={{flex:1,gap:3}}><T kind="label" raw>{formatDate(d.date,true,lang)}</T><T raw kind="card">{d.name}</T></View>
       <Icon name={i===index?'check':'chevron'}/>
     </Pressable>)}
@@ -80,10 +80,10 @@ export function BookingEditor({context,initial,date,close,onSave}:{
   const timeField=(isEnd:boolean)=>{
     const label=isEnd?(zh?'结束（选填）':'End (optional)'):(zh?'开始时间':'Start time');
     const setter=isEnd?changeEnd:changeTime;
-    return <View style={{flex:1,minWidth:98,gap:6}}>
+    return <View style={{flex:1,minWidth:98,gap:8}}>
       <T raw kind="label" style={{color:palette.soft}}>{label}</T>
-      <TextInput style={[common.input,{backgroundColor:'#fff',borderRadius:14,fontSize:20,fontVariant:['tabular-nums'],minHeight:50}]}
-        accessibilityLabel={label} placeholder={isEnd?'11:00':'09:30'} placeholderTextColor="#758297" value={isEnd?end:time}
+      <TextInput style={[common.input,{backgroundColor:palette.paper,borderRadius:16,fontSize:20,fontVariant:['tabular-nums'],minHeight:50}]}
+        accessibilityLabel={label} placeholder={isEnd?'11:00':'09:30'} placeholderTextColor={palette.muted} value={isEnd?end:time}
         maxLength={12} inputMode="numeric" autoCorrect={false} autoComplete="off"
         onChangeText={v=>{dirty();setter(v);confirmNight(false)}}
         onBlur={()=>{const v=isEnd?until:start;if(v)setter(v)}}/>
@@ -93,10 +93,10 @@ export function BookingEditor({context,initial,date,close,onSave}:{
       {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
       <Button icon="check" style={{alignSelf:'stretch',minHeight:49}} onPress={save}>{zh?'保存时间':'Save reservation'}</Button>
   </>}>
-    <View style={[common.row,{backgroundColor:palette.paper,padding:4,gap:2,borderRadius:17}]}>
+    <View style={[common.row,{backgroundColor:palette.paper,padding:4,gap:2,borderRadius:16}]}>
       <IconButton name="left" label="Previous day" disabled={index<=0} onPress={()=>changeDate(index-1)}/>
       <Pressable accessibilityRole="button" onPress={()=>showDays(true)} style={{flex:1,gap:2,minHeight:48,justifyContent:'center',alignItems:'center'}}>
-        <View style={[common.row,{gap:5}]}>
+        <View style={[common.row,{gap:4}]}>
           <T raw kind="label" style={{flexShrink:1}}>{day?formatDate(day.date,true,lang):zh?'选择新日期':'Choose a new day'}</T>
           <Icon name="down" size={14}/>
         </View>
@@ -107,27 +107,27 @@ export function BookingEditor({context,initial,date,close,onSave}:{
     {!!initial&&initial.dayKey!==days.find(d=>d.date===initial.date)?.key&&<T raw kind="small" style={{color:palette.warning}}>
       {zh?'原定于 '+initial.date+'。请按实际订单核对日期和地点。':'Originally '+initial.date+'. Check the date and place against your confirmation.'}
     </T>}
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
       {bookingKinds.map(k=>{
         const active=kind===k,style=bookingStyle[k];
         return <Pressable key={k} accessibilityRole="button" aria-pressed={active}
-          onPress={()=>{dirty();choose(k)}} style={({pressed})=>[common.row,{justifyContent:'center',gap:5,
-            flexBasis:'30%',flexGrow:1,borderRadius:13,padding:5,minHeight:44,backgroundColor:active?palette.green:palette.paper,opacity:pressed?.77:1}]}>
-          <Icon name={style.icon} size={16} color={active?'#fff':palette.green}/>
-          <T raw kind="label" style={{flexShrink:1,color:active?'#fff':palette.ink}}>{style[lang]}</T>
+          onPress={()=>{dirty();choose(k)}} style={({pressed})=>[common.row,{justifyContent:'center',gap:4,
+            flexBasis:'30%',flexGrow:1,borderRadius:16,padding:4,minHeight:44,backgroundColor:active?palette.accentFill:palette.paper,opacity:pressed?.77:1}]}>
+          <Icon name={style.icon} size={16} color={active?palette.onPhoto:palette.accent}/>
+          <T raw kind="label" style={{flexShrink:1,color:active?palette.onPhoto:palette.ink}}>{style[lang]}</T>
         </Pressable>;
       })}
     </View>
-    <View style={{gap:7}}>
+    <View style={{gap:8}}>
       <T raw kind="label" style={{color:palette.soft}}>{zh?'名称':'Title'}</T>
-      <TextInput style={[common.input,{backgroundColor:'#fff',borderRadius:14,fontSize:16,minHeight:49}]} maxLength={80}
-        value={title} accessibilityLabel={zh?'预订名称':'Reservation title'} placeholderTextColor="#758297" autoComplete="off"
+      <TextInput style={[common.input,{backgroundColor:palette.paper,borderRadius:16,fontSize:16,minHeight:49}]} maxLength={80}
+        value={title} accessibilityLabel={zh?'预订名称':'Reservation title'} placeholderTextColor={palette.muted} autoComplete="off"
         placeholder={kind==='train'?(zh?'车次或路线':'Train number or route'):(zh?'名称，如故宫博物院':'e.g. Palace Museum')}
         onChangeText={v=>{dirty();usedIdea(false);name(v)}}/>
       {!title&&!!day?.ideas?.length&&<View style={{gap:4}}>
         {day.ideas.map((idea,i)=><Pressable key={i} accessibilityRole="button" onPress={()=>{
           dirty();name(idea.title);choose(idea.kind);if(!address)place(idea.address??'');usedIdea(!address);
-        }} style={[common.row,{gap:6,minHeight:44,paddingVertical:6}]}>
+        }} style={[common.row,{gap:8,minHeight:44,paddingVertical:8}]}>
           <Icon name="plus" size={16}/><T raw kind="label" style={{flexShrink:1}}>{idea.title}</T>
         </Pressable>)}
       </View>}
@@ -139,10 +139,10 @@ export function BookingEditor({context,initial,date,close,onSave}:{
       style={[common.row,{minHeight:44}]}><Icon name={overnight?'done':'time'}/>
       <T raw kind="label">{zh?'次日 '+until+' 结束':'Ends the next day at '+until}</T>
     </Pressable>}
-    <View style={{gap:7}}>
+    <View style={{gap:8}}>
       <T raw kind="label" style={{color:palette.soft}}>{zh?'地址或集合点（选填）':'Place or meeting point (optional)'}</T>
-      <TextInput style={[common.input,{backgroundColor:'#fff',borderRadius:14,fontSize:16,minHeight:49}]}
-        autoComplete="off" maxLength={160} value={address} placeholderTextColor="#758297"
+      <TextInput style={[common.input,{backgroundColor:palette.paper,borderRadius:16,fontSize:16,minHeight:49}]}
+        autoComplete="off" maxLength={160} value={address} placeholderTextColor={palette.muted}
         accessibilityLabel={zh?'地址或集合点':'Place or meeting point'} placeholder={zh?'可粘贴中文地址':'Paste a Chinese address'}
         onChangeText={v=>{dirty();usedIdea(false);place(v)}}/>
     </View>

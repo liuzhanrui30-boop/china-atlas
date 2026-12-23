@@ -57,7 +57,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
   const togglePin = (id:string)=>setPins(items=>items.includes(id)?items.filter(k=>k!==id):[...items,id]);
   const buttons = (label:string, icon:IconName, text:string, action:()=>void)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={action}
-      style={({pressed})=>[common.row,{minHeight:56,paddingVertical:9},pressed && {opacity:.65}]}>
+      style={({pressed})=>[common.row,{minHeight:56,paddingVertical:8},pressed && {opacity:.65}]}>
       <ToolGlyph tone={icon==='heart'?'rose':'indigo'} icon={icon} size={34}/>
       <View style={{flex:1,gap:3}}>
         <T kind="card">{label}</T>
@@ -73,22 +73,22 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
     if(!arrival)setForm({...form,allocation:undefined,departure:city});
     else setForm({...form,allocation:undefined,arrival:city,departure:form.arrival===form.departure?city:form.departure});
   };
-  return <View style={{gap:small?9:14}}>
+  return <View style={{gap:small?8:12}}>
     <View style={[common.row,{marginBottom:2}]}>
       <IconButton round name="back" label="Back" onPress={onBack}/>
-      <T kind="title" style={{fontSize:width<370?23:28,lineHeight:34,flex:1}}>{edit?'Adjust your trip':'Plan your trip'}</T>
+      <T kind="title" style={{fontSize:width<370?22:28,lineHeight:34,flex:1}}>{edit?'Adjust your trip':'Plan your trip'}</T>
     </View>
     <Panel style={{padding:0,overflow:'hidden',gap:0}}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Edit cities')} onPress={()=>open('cities')}
-        style={({pressed})=>[{minHeight:width>650?184:small?95:127,justifyContent:'flex-end',padding:small?11:17,gap:small?8:16,backgroundColor:palette.forest},pressed&&{opacity:.85}]}>
+        style={({pressed})=>[{minHeight:width>650?184:small?95:127,justifyContent:'flex-end',padding:small?12:16,gap:small?8:16,backgroundColor:palette.night},pressed&&{opacity:.85}]}>
         <Image source={cityPhotos[form.arrival]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
         <PhotoShade strong id="planner"/>
-        <View style={{alignSelf:'flex-start',backgroundColor:palette.paper,borderRadius:20,paddingVertical:7,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:6}}>
+        <View style={{alignSelf:'flex-start',backgroundColor:palette.paper,borderRadius:22,paddingVertical:8,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:8}}>
           <Icon name="map" size={16}/><T kind="label">Edit cities</T>
         </View>
-        <T raw kind="heading" style={{color:palette.paper,letterSpacing:-.38,fontSize:width<440?20:26,lineHeight:width<440?26:34}}>{route}</T>
+        <T raw kind="heading" style={{color:palette.onPhoto,letterSpacing:-.38,fontSize:width<440?20:28,lineHeight:width<440?26:34}}>{route}</T>
       </Pressable>
-      <View style={{paddingHorizontal:small?12:16,paddingVertical:small?4:9,gap:small?1:6}}>
+      <View style={{paddingHorizontal:small?12:16,paddingVertical:small?4:8,gap:small?1:8}}>
         <TravelDates start={form.start} days={form.days} past={edit} onChange={start=>setForm({...form,start})}
           onDays={days=>resize(days)}/>
         <View style={common.rule}/>
@@ -112,7 +112,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
       <T kind="small">Based on estimated connections. Check actual services first.</T>
       <Button mode="soft" onPress={()=>setForm({...form,allocation:undefined,cities:suggestionOrder.cities})}>Use this order</Button>
     </Panel>}
-    <Panel style={{paddingVertical:5,gap:1}}>
+    <Panel style={{paddingVertical:4,gap:1}}>
       {draft&&form.cities.length>1&&<>
         {buttons('Nights by city','bed',staysFor(draft.days).filter(b=>b.nights).map(b=>t(cities[b.city].name)+' '+b.nights+(zh?' 晚':'' )).join(' · '),()=>open('nights'))}
         <View style={common.rule}/>
@@ -138,7 +138,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
         <T raw kind="label">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 全程':' total')}</T>
         <Icon name="chevron" size={15}/></View>
     </Pressable>}
-    <Button style={{alignSelf:'stretch',minHeight:50,borderRadius:25}} icon="calendar" disabled={!canBuild} onPress={()=>onBuild(form,pins)}>
+    <Button style={{alignSelf:'stretch',minHeight:50,borderRadius:22}} icon="calendar" disabled={!canBuild} onPress={()=>onBuild(form,pins)}>
       {edit?'Rebuild itinerary':'Build my itinerary'}
     </Button>
     <T kind="small" style={{textAlign:'center'}}>Editable plan · No bookings or payments</T>
@@ -191,7 +191,7 @@ export function Planner({ onBack, initial, edit, onBuild, catalog, initialPins, 
         <ListRow title={place.id==='palace' && !zh?'Forbidden City · Palace Museum':place.name} key={place.id} leading={<SightArt place={place}/>}
           subtitle={(favorites.includes(place.id)?'♥ · ':'')+place.minutes+(zh?' 分钟':' min')+(place.reservation?' · '+t('Reserve'):'')}
           onPress={()=>togglePin(place.id)}
-          trailing={<Icon name={pins.includes(place.id)?'done':'plus'} color={pins.includes(place.id)?palette.green:palette.muted}/>}/>
+          trailing={<Icon name={pins.includes(place.id)?'done':'plus'} color={pins.includes(place.id)?palette.accent:palette.muted}/>}/>
       )}</GroupedList>
       {missing.length>0 && <T kind="small" style={{color:palette.warning}}>Could not fit: {missing.map(byName).join(', ')}</T>}
       <Button style={{alignSelf:'stretch'}} onPress={close}>Done</Button>

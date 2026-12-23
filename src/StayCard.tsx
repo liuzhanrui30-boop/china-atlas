@@ -5,7 +5,7 @@ import { useTranslate } from './language';
 export function StayCard({value,save,show}:{value:string;save:(text:string)=>void;show:(text:string)=>void}) {
   const [editing,setEditing]=useState(false), [draft,setDraft]=useState(value);
   const t=useTranslate();
-  return <View style={{gap:7}}>{!editing && !value?<Button mode="plain" icon="bed" onPress={()=>setEditing(true)}>Add hotel address</Button>:<T kind="card">Hotel address</T>}
+  return <View style={{gap:8}}>{!editing && !value?<Button mode="plain" icon="bed" onPress={()=>setEditing(true)}>Add hotel address</Button>:<T kind="card">Hotel address</T>}
     {editing ? <>
       <TextInput multiline maxLength={320} value={draft} onChangeText={setDraft} accessibilityLabel={t('Hotel name and address in Chinese')} placeholder={t('Hotel name and address in Chinese')} style={common.input}/>
       <Button disabled={!draft.trim()} icon="check" onPress={()=>{save(draft.trim());setEditing(false);}}>Save hotel address</Button>

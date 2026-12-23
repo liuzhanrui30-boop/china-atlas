@@ -4,7 +4,7 @@ import {MapDetail,detailAt} from './MapDetail';
 import {rulerFor} from './mapMeasure';
 import {RouteScale} from './RouteScale';
 import {MapWater} from './MapWater';
-import Svg,{Circle,G,Image as Terrain,Line,Path,Rect,LinearGradient,Stop,Defs} from 'react-native-svg';
+import Svg,{Circle,G,Image as Terrain,Line,Path,Rect} from 'react-native-svg';
 import geography from '../assets/map.json';
 import {useLanguage,useTranslate} from './language';
 import {gap,mapLabels,regionMapLayout} from './regionMapLayout';
@@ -23,47 +23,43 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
   const region=geography.regions[plan.id];
   const labels=mapLabels(pins,stops.map(s=>lang==='zh'?s.chinese:s.location.label),width,height,active);
   return <View style={{gap:8}}>
-    <View style={{height,borderRadius:18,overflow:'hidden',backgroundColor:'#dcecf3'}}
+    <View style={{height,borderRadius:16,overflow:'hidden',backgroundColor:palette.mapSea}}
       onLayout={e=>setWidth(Math.round(e.nativeEvent.layout.width))}>
       {width>0&&<>
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={width} height={height}>
-          <Defs>
-            <LinearGradient id="regional-canvas" x1="0%" y1="0%" x2="80%" y2="100%">
-              <Stop offset="0%" stopColor="#ebf5f2"/><Stop offset="100%" stopColor="#d6e8fa"/>
-            </LinearGradient>
-          </Defs>
-          <Rect width={width} height={height} fill="url(#regional-canvas)"/>
+          <Rect width={width} height={height} fill={palette.mapSea}/>
           {Array.from({length:Math.ceil(width/44)},(_,i)=>
-            <Line key={'X'+i} x1={i*44+12} x2={i*44+12} y1={0} y2={height} stroke="#bbd5e7" opacity=".45"/>)}
+            <Line key={'X'+i} x1={i*44+12} x2={i*44+12} y1={0} y2={height} stroke={palette.mapRiver} opacity=".3"/>)}
           {Array.from({length:Math.ceil(height/44)},(_,i)=>
-            <Line key={'Y'+i} y1={i*44+12} y2={i*44+12} x1={0} x2={width} stroke="#bbd5e7" opacity=".45"/>)}
+            <Line key={'Y'+i} y1={i*44+12} y2={i*44+12} x1={0} x2={width} stroke={palette.mapRiver} opacity=".3"/>)}
           <G transform={'matrix('+scale+' 0 0 '+scale+' '+(-left*scale)+' '+(-top*scale)+')'}>
             {scale<23&&<Terrain href={require('../assets/terrain.jpg')} x={-334} y={-228} width={1390} height={856}
               opacity=".87" preserveAspectRatio="none"/>}
+            <Rect x={left} y={top} width={width/scale} height={height/scale} fill={palette.mapVeil}/>
             <MapDetail scale={scale} box={[left,top,width/scale,height/scale]}/>
-            <Path d={region} fill="#478ED7" fillOpacity={scale<detailAt?.115:.05}
-              stroke="#ffffff" strokeWidth={3.8/scale} strokeLinejoin="round"/>
+            <Path d={region} fill={palette.accent} fillOpacity={scale<detailAt?.115:.05}
+              stroke={palette.mapEdge} strokeWidth={3.8/scale} strokeLinejoin="round"/>
             {scale<detailAt&&<MapWater scale={scale}/>}
-            <Path d={region} fill="none" stroke="#4679a7" strokeOpacity=".65" strokeWidth={1.25/scale} strokeLinejoin="round"/>
+            <Path d={region} fill="none" stroke={palette.mapInk} strokeOpacity=".65" strokeWidth={1.25/scale} strokeLinejoin="round"/>
           </G>
           {scale>24&&anchor&&ruler&&<G pointerEvents="none">
             {[1,2,3,4,5].map(i=><Circle key={i} cx={anchor.x} cy={anchor.y} r={ruler.pixels*2*i}
-              stroke="#4286B9" strokeOpacity={.31/i+.055} strokeWidth={1.25} strokeDasharray={i===1?undefined:[3,4]}
-              fill={i===1?'#278FF5':'none'} fillOpacity={.085}/>)}
+              stroke={palette.accent} strokeOpacity={.31/i+.055} strokeWidth={1.25} strokeDasharray={i===1?undefined:[3,4]}
+              fill={i===1?palette.accent:'none'} fillOpacity={.085}/>)}
           </G>}
           {pins.length>1&&<>
-            <Path d={path} fill="none" stroke="#fff" strokeWidth={6}/>
-            <Path d={path} fill="none" stroke="#1766cb" strokeWidth={3} strokeLinecap="round" strokeDasharray={[4,5]}/>
+            <Path d={path} fill="none" stroke={palette.mapHalo} strokeWidth={6}/>
+            <Path d={path} fill="none" stroke={palette.accent} strokeWidth={3} strokeLinecap="round" strokeDasharray={[4,5]}/>
           </>}
           {pins.map(({center,point,index})=>gap(center,point)>2&&<G key={index}>
-            <Line x1={point.x} y1={point.y} x2={center.x} y2={center.y} stroke="#184671" strokeWidth={1.2}/>
-            <Circle cx={point.x} cy={point.y} r={3} fill="#143c6c" stroke="#fff" strokeWidth={1}/>
+            <Line x1={point.x} y1={point.y} x2={center.x} y2={center.y} stroke={palette.mapInk} strokeWidth={1.2}/>
+            <Circle cx={point.x} cy={point.y} r={3} fill={palette.mapInk} stroke={palette.mapHalo} strokeWidth={1}/>
           </G>)}
         </Svg>
         {labels.map(({x,y,width:w,height:h,label,index})=>
-          <View key={'label'+index} pointerEvents="none" aria-hidden style={{position:'absolute',left:x,top:y,width:w,height:h,borderRadius:7,
-            alignItems:'center',justifyContent:'center',backgroundColor:index===active?'#fff':'rgba(255,255,255,.88)'}}>
-            <T kind="label" numberOfLines={1} raw style={{fontSize:12,lineHeight:17,color:index===active?palette.green:palette.forest}}>{label}</T>
+          <View key={'label'+index} pointerEvents="none" aria-hidden style={{position:'absolute',left:x,top:y,width:w,height:h,borderRadius:999,
+            alignItems:'center',justifyContent:'center',backgroundColor:index===active?palette.paper:palette.glassSolid}}>
+            <T kind="label" numberOfLines={1} raw style={{fontSize:12,lineHeight:17,color:index===active?palette.accent:palette.deep}}>{label}</T>
           </View>
         )}
         {pins.map(({center,index},i)=>{
@@ -71,16 +67,16 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
           return <Pressable key={index} accessibilityRole="button" aria-pressed={selected}
             accessibilityLabel={tr('Map stop')+' '+(i+1)+' · '+visitName(stops[index]!,lang)}
             onPress={()=>onPick(index)} style={{position:'absolute',left:center.x-22,top:center.y-22,width:44,height:44,alignItems:'center',justifyContent:'center'}}>
-            <View style={[depth.float,{width:selected?40:33,height:selected?40:33,borderRadius:22,borderColor:'#fff',borderWidth:2.5,
-              backgroundColor:selected?palette.green:'#fff',justifyContent:'center',alignItems:'center'}]}>
-              <T kind="card" style={{color:selected?'#fff':palette.forest,fontSize:selected?18:15}}>{i+1}</T>
+            <View style={[depth.float,{width:selected?40:33,height:selected?40:33,borderRadius:22,borderColor:palette.paper,borderWidth:2.5,
+              backgroundColor:selected?palette.accentFill:palette.paper,justifyContent:'center',alignItems:'center'}]}>
+              <T kind="card" style={{color:selected?palette.onPhoto:palette.deep,fontSize:selected?17:15}}>{i+1}</T>
             </View>
           </Pressable>;
         })}
       </>}
       <RouteScale ruler={ruler}/>
       <View pointerEvents="none" style={{position:'absolute',left:9,top:10,alignItems:'center',gap:2}}>
-        <View style={{transform:[{rotate:(ruler?.north??0)+'deg'}]}}><Icon name="up" size={15} color={palette.forest}/></View><T kind="label" raw style={{fontSize:10,color:palette.forest,lineHeight:10}}>N</T>
+        <View style={{transform:[{rotate:(ruler?.north??0)+'deg'}]}}><Icon name="up" size={15} color={palette.deep}/></View><T kind="label" raw style={{fontSize:12,color:palette.deep,lineHeight:16}}>N</T>
       </View>
     </View>
     <View style={common.row}>

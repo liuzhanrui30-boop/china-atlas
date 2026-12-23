@@ -20,7 +20,7 @@ export function CurrencyPicker({value,choose,close,off,omit}:{
   const section=(codes:MoneyCode[])=><GroupedList>{codes.map(code=>{
     const name=currencyName(code,lang),selected=value===code;
     return <Pressable key={code} accessibilityRole="button" accessibilityLabel={code} accessibilityHint={name} aria-pressed={selected}
-      style={({pressed})=>[common.row,{minHeight:52,paddingVertical:10,paddingHorizontal:14,
+      style={({pressed})=>[common.row,{minHeight:52,paddingVertical:12,paddingHorizontal:12,
         backgroundColor:pressed||selected?palette.tint:palette.paper}]}
       onPress={()=>choose(code)}>
       <T kind="label" raw style={{width:46,fontSize:16,lineHeight:21}}>{code}</T>
@@ -30,7 +30,7 @@ export function CurrencyPicker({value,choose,close,off,omit}:{
     </Pressable>;
   })}</GroupedList>;
   return <Sheet title={off?(zh?'预算显示币种':'Show prices in'):(zh?'选择货币':'Choose currency')} onClose={close} compact>
-    <View style={[common.row,{paddingHorizontal:12,borderRadius:14,backgroundColor:palette.paper,gap:8}]}>
+    <View style={[common.row,{paddingHorizontal:12,borderRadius:16,backgroundColor:palette.paper,gap:8}]}>
       <Icon name="search" color={palette.muted}/>
       <TextInput style={{minHeight:48,flex:1,fontSize:16,color:palette.ink}} value={term} onChangeText={search}
         autoComplete="off" autoCorrect={false} autoCapitalize="characters" maxLength={45} placeholderTextColor={palette.muted}
@@ -51,7 +51,7 @@ export function RateSource({compact=false}:{compact?:boolean}){
   const {table,checked,stale}=useMoney();
   const old=rateAge(table)>7||rateAge(table)<0;
   const mark=old?(zh?'较早数据':'Older data'):stale?(zh?'缓存':'Cached'):checked?(zh?'已更新':'Downloaded'):(zh?'内置':'Offline copy');
-  return <View style={{gap:5}}>
+  return <View style={{gap:4}}>
     <T raw kind="small" style={old||stale?{color:palette.warning}:undefined}>
       {zh?'欧洲央行 · ':'ECB · '}{displayDate(table.date,lang)} · {mark}
     </T>
@@ -119,15 +119,15 @@ export function CurrencySettings({local='CNY',close,initial}:{
     <GroupedList>
       <ListRow icon="globe" title={target+' · '+currencyName(target,lang)} onPress={()=>picker(true)}/>
     </GroupedList>
-    {target!==local&&<Panel style={{gap:10}}>
+    {target!==local&&<Panel style={{gap:12}}>
       <T raw kind="label">{custom?(zh?'自定汇率':'Your rate'):(zh?'参考换算':'Reference conversion')}</T>
-      {!!effective&&<T raw kind="heading" style={{fontSize:24,lineHeight:30,fontVariant:['tabular-nums']}}>
+      {!!effective&&<T raw kind="heading" style={{fontSize:22,lineHeight:30,fontVariant:['tabular-nums']}}>
         1 {target} {effective.source==='ecb'?'≈':'='} {Number(effective.factor.toPrecision(6))} {local}
       </T>}
       {!custom&&effective&&<RateSource/>}
       {!effective&&!custom&&<T raw>{zh?'该组合没有参考汇率，请按自己的报价填写。':'No reference rate for this pair. Enter your own quote below.'}</T>}
-      <View style={{gap:6}}>
-        <T raw kind="label" style={{color:palette.soft,fontSize:14}}>{zh?'每 1 '+target+' 兑换多少 '+local:'Enter '+local+' per 1 '+target}</T>
+      <View style={{gap:8}}>
+        <T raw kind="label" style={{color:palette.soft,fontSize:15}}>{zh?'每 1 '+target+' 兑换多少 '+local:'Enter '+local+' per 1 '+target}</T>
         <TextInput value={custom} onChangeText={v=>{edit(v);warn('')}} keyboardType="decimal-pad" maxLength={18}
           accessibilityLabel={zh?'自定汇率':'Custom rate'} placeholder={effective?(zh?'选填，留空用参考值':'Optional override'):(zh?'请填写汇率':'Rate required')}
           placeholderTextColor={palette.muted} style={[common.input,{minHeight:48,fontSize:17}]}/>

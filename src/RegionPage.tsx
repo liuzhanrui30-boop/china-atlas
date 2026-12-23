@@ -70,7 +70,7 @@ export function RegionPage({ region, onBack, onCity,onShow,onCopy,onPlace,initia
     </Panel>
     <T raw kind="card">{zh?'选择想去的景点':'Pick your stops'}</T>
     <GroupedList>{choices.map((item,i)=><ListRow key={item.name} icon={images[region.id+i]?undefined:(i===3?'landmark':'pin')} title={name(i)}
-      leading={images[region.id+i]?<Image source={images[region.id+i]!.source} resizeMode="cover" style={{width:64,height:73,borderRadius:12}}/>:undefined}
+      leading={images[region.id+i]?<Image source={images[region.id+i]!.source} resizeMode="cover" style={{width:64,height:73,borderRadius:10}}/>:undefined}
       subtitle={(i===3?(zh?'室内备选 · ':'Indoor alternative · '):'')+(zh?item.name:item.chinese)}
       value={days.includes(i)?label(days.indexOf(i)):undefined} onPress={()=>setPick(i)}/>)}</GroupedList>
     {pick!==undefined&&info&&<Sheet title={name(pick)} onClose={()=>{setPick(undefined);maps(false);warn(false)}}>

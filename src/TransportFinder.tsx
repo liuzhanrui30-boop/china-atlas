@@ -52,7 +52,7 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
     if(map)return <Navigate address={address} openUrl={launch} onClose={()=>directions(false)}/>;
     if(large)return <Sheet title={zh?'出示给司机':'Show to driver'} onClose={()=>enlarge(false)} compact>
       <T raw kind="card" style={{fontSize:20,lineHeight:29}}>麻烦送我到</T>
-      <T raw selectable kind="title" style={{fontSize:35,lineHeight:49,letterSpacing:1}}>{address}</T>
+      <T raw selectable kind="title" style={{fontSize:34,lineHeight:49,letterSpacing:1}}>{address}</T>
       <T raw kind="card" style={{fontSize:20,lineHeight:29}}>请帮我确认地点，谢谢！</T>
       <T raw kind="small">{hub.en} · {type}{code?' · '+code:''}</T>
       <Button mode="soft" icon="copy" onPress={()=>copy(address)}>{zh?'复制中文地点':'Copy place'}</Button>
@@ -62,21 +62,21 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
       <Button icon="check" disabled={!valid} onPress={()=>onPick(hub,address)} style={{alignSelf:'stretch',minHeight:49}}>
         {zh?'使用这个地点':'Use this place'}
       </Button>:<View style={[common.wrap,{gap:8}]}>
-        <Button disabled={!valid} icon="navigate" onPress={()=>directions(true)} style={{flex:1,minWidth:115,paddingHorizontal:7,minHeight:48}}>Navigate</Button>
-        <Button disabled={!valid} mode="soft" onPress={()=>enlarge(true)} style={{flex:1,minWidth:118,paddingHorizontal:6,minHeight:48}}>Show to driver</Button>
+        <Button disabled={!valid} icon="navigate" onPress={()=>directions(true)} style={{flex:1,minWidth:115,paddingHorizontal:8,minHeight:48}}>Navigate</Button>
+        <Button disabled={!valid} mode="soft" onPress={()=>enlarge(true)} style={{flex:1,minWidth:118,paddingHorizontal:8,minHeight:48}}>Show to driver</Button>
       </View>}>
-      <View style={[depth.card,{borderRadius:22,overflow:'hidden',minHeight:160,padding:18,justifyContent:'space-between',gap:29,backgroundColor:palette.forest}]}>
+      <View style={[depth.card,{borderRadius:22,overflow:'hidden',minHeight:160,padding:16,justifyContent:'space-between',gap:32,backgroundColor:palette.night}]}>
         <BookingArt kind={air?'flight':hub.kind==='rail'?'train':'other'}/>
-        <View style={[common.row,{gap:6}]}>
-          <Icon name={styleFor(hub).icon} color="#FFF" size={19}/>
-          <T raw style={{color:'#fff',fontWeight:'600',fontSize:16,lineHeight:22,flex:1}}>{code??info??type}</T>
+        <View style={[common.row,{gap:8}]}>
+          <Icon name={styleFor(hub).icon} color={palette.onPhoto} size={19}/>
+          <T raw style={{color:palette.onPhoto,fontWeight:'600',fontSize:16,lineHeight:22,flex:1}}>{code??info??type}</T>
         </View>
-        <View style={{gap:5}}>
-          <T raw kind="heading" style={{fontSize:23,lineHeight:28,color:'#fff'}}>{hub.en}</T>
-          <T raw selectable style={{fontWeight:'600',fontSize:18,lineHeight:26,color:'#fff'}}>{address}</T>
+        <View style={{gap:4}}>
+          <T raw kind="heading" style={{fontSize:22,lineHeight:28,color:palette.onPhoto}}>{hub.en}</T>
+          <T raw selectable style={{fontWeight:'600',fontSize:17,lineHeight:26,color:palette.onPhoto}}>{address}</T>
         </View>
       </View>
-      {!!notice&&<Panel style={{backgroundColor:palette.warningPale,gap:5}}>
+      {!!notice&&<Panel style={{backgroundColor:palette.warningPale,gap:4}}>
         <T raw style={{color:palette.warning,fontSize:15,lineHeight:21}}>{notice.text}</T>
         {!!notice.source&&<Button mode="plain" icon="external" onPress={()=>launch(notice.source!)}>{zh?'查看官方信息':'Official notice'}</Button>}
       </Panel>}
@@ -102,7 +102,7 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
     </Sheet>;
   }
   return <Sheet title={heading} onClose={onClose} compact expanded>
-    <View style={[common.row,{paddingHorizontal:13,minHeight:51,gap:8,borderRadius:16,backgroundColor:palette.paper}]}>
+    <View style={[common.row,{paddingHorizontal:12,minHeight:51,gap:8,borderRadius:16,backgroundColor:palette.paper}]}>
       <Icon name="search" color={palette.muted}/>
       <TextInput style={{flex:1,width:0,minWidth:0,minHeight:47,fontSize:16,color:palette.ink}} value={search}
         placeholder={zh?'车站、机场或代码':'Beijingnan, PVG, 虹桥'} accessibilityLabel={zh?'查找车站或机场':'Find a station or airport'}
@@ -110,13 +110,13 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
         onChangeText={value=>{query(value);setLimit(14)}}/>
       {!!search&&<IconButton round name="close" label={zh?'清空搜索':'Clear search'} onPress={()=>{query('');setLimit(14)}}/>}
     </View>
-    <View style={[common.wrap,{gap:6}]}>
+    <View style={[common.wrap,{gap:8}]}>
       {(['all','rail','air','other'] as const).map(option=>{
         const title=option==='all'?(zh?'全部':'All'):option==='other'?(zh?'其他':'Other'):labels[option][zh?'zh':'en'];
         return <Pressable key={option} accessibilityRole="button" aria-pressed={filter===option}
-          onPress={()=>{mode(option);setLimit(14)}} style={({pressed})=>[common.row,{flexGrow:1,justifyContent:'center',borderRadius:18,paddingHorizontal:6,
-            minHeight:44,backgroundColor:filter===option?palette.green:palette.paper,opacity:pressed?.73:1}]}>
-          <T raw kind="label" style={{color:filter===option?'#fff':palette.ink,fontSize:14}}>{title}</T>
+          onPress={()=>{mode(option);setLimit(14)}} style={({pressed})=>[common.row,{flexGrow:1,justifyContent:'center',borderRadius:16,paddingHorizontal:8,
+            minHeight:44,backgroundColor:filter===option?palette.accentFill:palette.paper,opacity:pressed?.73:1}]}>
+          <T raw kind="label" style={{color:filter===option?palette.onPhoto:palette.ink,fontSize:15}}>{title}</T>
         </Pressable>;
       })}
     </View>
@@ -129,15 +129,15 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
       {filter!=='all'&&<Button mode="soft" onPress={()=>mode('all')}>{zh?'显示全部类型':'Show all types'}</Button>}
       <T raw selectable kind="card">麻烦您帮我确认一下票上的出发地点，谢谢！</T>
       <T raw kind="small">{zh?'可出示这句话请工作人员帮忙核对。':'Please help me check the departure point on my ticket.'}</T>
-    </Panel>:<View style={{backgroundColor:'#fff',borderRadius:20,paddingHorizontal:14}}>
+    </Panel>:<View style={{backgroundColor:palette.paper,borderRadius:22,paddingHorizontal:12}}>
       {rows.slice(0,limit).map((h,i)=>{
         const air=h.kind==='air',code=air&&h.code?h.code+' · ':'';
         const type=category(h,zh);
         return <Pressable key={h.zh} accessibilityRole="button" onPress={()=>choose(h)}
           accessibilityLabel={code+h.en+' · '+h.zh+' · '+type}
-          style={({pressed})=>[common.row,{gap:11,paddingVertical:13,minHeight:71,borderTopWidth:i?1:0,borderColor:palette.separator,opacity:pressed?.62:1}]}>
-          <View style={{borderRadius:12,backgroundColor:air?'#EFEDFF':palette.tint,width:37,height:37,alignItems:'center',justifyContent:'center'}}>
-            <Icon name={styleFor(h).icon} size={19} color={air?'#6046C0':palette.green}/>
+          style={({pressed})=>[common.row,{gap:12,paddingVertical:12,minHeight:71,borderTopWidth:i?1:0,borderColor:palette.separator,opacity:pressed?.62:1}]}>
+          <View style={{borderRadius:10,backgroundColor:air?palette.violetPale:palette.tint,width:37,height:37,alignItems:'center',justifyContent:'center'}}>
+            <Icon name={styleFor(h).icon} size={19} color={air?palette.violet:palette.accent}/>
           </View>
           <View style={{flex:1,gap:4}}>
             <T raw style={{fontSize:16,lineHeight:21,fontWeight:'600'}}>{code}{zh?h.zh:h.en}</T>

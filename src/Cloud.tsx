@@ -79,8 +79,8 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
        <T raw>{t('Cannot reconnect. Your key is still on this device.','暂时无法连接，密钥仍在本机。')}</T>
        {action('read',t('Try again','重试'))}{action('out',t('Sign out','退出登录'),'plain')}
      </>:!state?<>
-       <View style={[common.row,{gap:13}]}>
-         <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:13}}/>
+       <View style={[common.row,{gap:12}]}>
+         <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:16}}/>
          <View style={{flex:1,gap:3}}>
            <T raw kind="card">{t('China Atlas account','China Atlas 账号')}</T>
            <T raw kind="small">{t('Optional · No email needed','自愿使用 · 无需邮箱')}</T>
@@ -92,7 +92,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          <View style={common.wrap}>{action('read',t('Sign in','登录'),'primary',!validKey(typed.trim()))}<Button disabled={busy} mode="plain" onPress={reset}>Cancel</Button></View>
        </>:<>
          <AssistantAccess/>
-         <View style={[common.row,{backgroundColor:palette.pale,borderRadius:14,padding:12}]}>
+         <View style={[common.row,{backgroundColor:palette.pale,borderRadius:16,padding:12}]}>
            <Icon name="lock" size={18} color={palette.soft}/>
            <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your private key when you join. It’s the only way back into your account.','创建后请保存私人密钥。这是你重新登录的唯一凭证，丢失后无法找回。')}</T>
          </View>
@@ -123,7 +123,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          {(!!regional||!!trip)&&<T raw kind="small">{t('Device · ','本机 · ')+(regional?regionalLabel(regional):label(trip!))}</T>}
          <T raw kind="small">{t('Manual sync shares dates, sights and preferences, including party size and budget level. Any member can replace the team route.','手动同步日期、景点及偏好，含人数与预算档位。所有成员都能替换团队路线。')}</T>
          {!regional&&<TimeChoice trip={trip} checked={timing} onChange={setTiming} disabled={busy}/>}
-         {confirm==='push'&&<View style={{padding:12,gap:6,borderRadius:14,backgroundColor:palette.warningPale}}>
+         {confirm==='push'&&<View style={{padding:12,gap:8,borderRadius:16,backgroundColor:palette.warningPale}}>
            <T raw>{state.code?t('Replace this team version with the route on this device? Companions keep their saved copies.','用这台设备的行程替换团队版？旅伴已保存到本机的副本会保留。'):
              t('Publish this route to the team? Your private reservations, addresses, notes and expenses stay on this device.','要将这份行程共享给团队吗？私人预订、住址、备注与支出保留在本机。')}</T>
            {remote?.days.some(day=>day.agent?.startTime)&&!timing&&<T raw kind="small" style={{color:palette.warning}}>{t('This replacement will remove shared start times.','此次替换会移除原先共享的游览时间。')}</T>}

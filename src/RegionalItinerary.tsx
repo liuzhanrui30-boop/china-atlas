@@ -44,7 +44,7 @@ export function TravelNotes({plan,openUrl,onCopy,day}:Pick<ActionProps,'plan'|'o
   const hubs=routeHubs(plan,day);
   const rail=hubs.length?trainsFor(plan.id):undefined;
   const changes=day?[]:transferList(plan,lang);
-  return <Panel style={{gap:10}}>
+  return <Panel style={{gap:12}}>
     <T kind="card">{day?.kind==='transfer'?'On arrival':'Getting around'}</T>
     {changes.map(s=><T key={s} raw kind="label">{s}</T>)}
     <T raw>{rideNote(plan,lang,day)}</T>
@@ -77,20 +77,20 @@ export function RegionalTimeline({plan,onDay}:{plan:RegionalPreferences;onDay:(i
       const title=dayLabel(guide,day,lang);
       return <Pressable key={day.date} accessibilityRole="button" onPress={()=>onDay(i)}
         accessibilityLabel={formatDayTitle(i,day.date,lang)+' · '+title}
-        style={({pressed})=>[common.row,{paddingVertical:14,gap:11,borderTopWidth:i===0?0:1,borderTopColor:palette.separator},pressed&&{opacity:.64}]}>
+        style={({pressed})=>[common.row,{paddingVertical:12,gap:12,borderTopWidth:i===0?0:1,borderTopColor:palette.separator},pressed&&{opacity:.64}]}>
         {stop?<Image source={images[stop.key]!.source} style={{width:62,height:73,borderRadius:16}}/>:
-          <View style={{width:62,height:56,borderRadius:16,backgroundColor:day.kind==='free'?'#FFF1DE':palette.tint,alignItems:'center',justifyContent:'center'}}>
-            <Icon name={icon} size={24} color={day.kind==='free'?palette.orange:palette.green}/>
+          <View style={{width:62,height:56,borderRadius:16,backgroundColor:day.kind==='free'?palette.orangePale:palette.tint,alignItems:'center',justifyContent:'center'}}>
+            <Icon name={icon} size={24} color={day.kind==='free'?palette.orange:palette.accent}/>
           </View>}
         <View style={{flex:1,gap:3}}>
-          <T kind="label" raw style={{color:today===day.date?palette.success:palette.green}}>
+          <T kind="label" raw style={{color:today===day.date?palette.success:palette.accent}}>
             {today===day.date?(zh?'今天 · ':'Today · '):''}{zh?'第 '+(i+1)+' 天':'Day '+(i+1)} · {formatDate(day.date,false,lang)}
           </T>
           <T raw kind="card">{title}</T>
           {!!mode&&<T kind="small">{modeText[mode]}</T>}
-          {i<days.length-1&&<View style={[common.row,{gap:5}]}>
-            <Icon name="bed" size={14} color={day.base!==day.end?palette.green:palette.muted}/>
-            <T raw kind="small" style={{flex:1,color:day.base!==day.end?palette.green:palette.muted}}>
+          {i<days.length-1&&<View style={[common.row,{gap:4}]}>
+            <Icon name="bed" size={14} color={day.base!==day.end?palette.accent:palette.muted}/>
+            <T raw kind="small" style={{flex:1,color:day.base!==day.end?palette.accent:palette.muted}}>
               {day.base!==day.end?(zh?'换住 · ':'Check in · '):(zh?'住在 ':'Sleep in ')}{baseName(guide.data.bases[day.end]!,lang)}
             </T>
           </View>}
@@ -135,10 +135,10 @@ export function RegionalDaySheet({plan,addresses,reservations,done,dayIndex,open
       const visitor=access?.url??spot.partner?.url;
       return <Panel key={index} style={{gap:0,padding:0,overflow:'hidden'}}>
         <LocalMedia id={spot.key} headline={name} caption={(zh?translate(timeHint(spot,i)):timeHint(spot,i))+' · '+translate(modeText[spot.mode]!)}/>
-        <View style={{padding:16,gap:11}}>
+        <View style={{padding:16,gap:12}}>
         <T raw>{zh?spot.zh:spot.en}</T>
         <T raw kind="small">{access?(zh?'建议 2–4 小时 · ':'Allow 2–4 hours · ')+access.detail:plans[spot.type]![zh?1:0]}</T>
-        <View style={{borderRadius:14,padding:13,gap:6,backgroundColor:palette.pale}}>
+        <View style={{borderRadius:16,padding:12,gap:8,backgroundColor:palette.pale}}>
           <T kind="small">Check the entrance against your ticket</T>
           <T raw kind="card" selectable>{spot.pin}</T>
           <View style={common.wrap}>
@@ -157,19 +157,19 @@ export function RegionalDaySheet({plan,addresses,reservations,done,dayIndex,open
     })}
     {(d.kind==='arrive'||d.kind==='transfer'||d.kind==='leave'||dayIndex===0&&d.kind==='visit'||d.picks.some(i=>stops[i]!.mode==='k'))&&
       <TravelNotes {...{plan,openUrl,onCopy}} day={d}/>}
-    {d.kind!=='leave'&&d.kind!=='visit'&&<Panel style={{gap:6}}>
+    {d.kind!=='leave'&&d.kind!=='visit'&&<Panel style={{gap:8}}>
       <T kind="label">{plan.id==='xz'?'Take it easy':'If you have time'}</T>
       <T raw>{local.walk}</T>
       <T kind="small">{region.signatureFood}</T>
     </Panel>}
-    {dayIndex<days.length-1&&<Panel style={{gap:6}}>
+    {dayIndex<days.length-1&&<Panel style={{gap:8}}>
       <T kind="label">Tonight</T>
       <T raw kind="card">{baseName(stay,lang)} · {areaName(stay,lang)}</T>
       {hotel?<><T raw selectable>{hotel}</T>
         <Button mode="soft" icon="translate" onPress={()=>{onClose();onShow('Please take me to this hotel.','麻烦送我到这家酒店。\n'+hotel)}}>Show to driver</Button>
       </>:<T raw selectable>{stay.zh} · {stay.areaZh}</T>}
     </Panel>}
-    {d.kind==='visit'&&d.base!==d.end&&<Panel style={{gap:5}}>
+    {d.kind==='visit'&&d.base!==d.end&&<Panel style={{gap:4}}>
       <T kind="label">On arrival</T><T raw>{local.ride}</T>
     </Panel>}
     {adjusted&&<Button mode="soft" icon={d.kind==='free'?'minus':'plus'} onPress={()=>onChange(adjusted)}>
@@ -199,14 +199,14 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
     <Panel style={{gap:12}}>
       <RegionalMap {...{plan,active,onPick}}/>
       <View style={common.row}>
-        <Image source={images[focus.key]!.source} style={{width:53,height:58,borderRadius:13}}/>
+        <Image source={images[focus.key]!.source} style={{width:53,height:58,borderRadius:16}}/>
         <View style={{flex:1,gap:3}}>
           <T raw kind="label">{formatDayTitle(dayIndex,day.date,lang)}</T>
           <T raw kind="card">{visitName(focus,lang)}</T>
         </View>
         <IconButton round name="chevron" label="Day details" onPress={()=>onDay(dayIndex)}/>
       </View>
-      {distance&&<View style={[common.row,{gap:7}]}>
+      {distance&&<View style={[common.row,{gap:8}]}>
         <Icon name="route" size={16} color={palette.muted}/>
         <T kind="small" raw style={{flex:1}}>{zh
           ?(next===undefined?'距上一站直线约 ':'距下一站直线约 ')+distance
@@ -221,8 +221,8 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
     </Panel>
     <GroupedList>
       {plan.order.map((index,i)=><ListRow key={index} title={visitName(stops[index]!,lang)} subtitle={stops[index]!.pin}
-        leading={<View style={{width:31,height:31,backgroundColor:active===index?palette.green:palette.tint,borderRadius:16,alignItems:'center',justifyContent:'center'}}>
-          <T kind="label" style={{color:active===index?'#fff':palette.green}}>{i+1}</T>
+        leading={<View style={{width:31,height:31,backgroundColor:active===index?palette.accentFill:palette.tint,borderRadius:16,alignItems:'center',justifyContent:'center'}}>
+          <T kind="label" style={{color:active===index?palette.onPhoto:palette.accent}}>{i+1}</T>
         </View>} onPress={()=>onPick(index,true)}/>)}
     </GroupedList>
     <TravelNotes {...{plan,openUrl,onCopy}}/>
@@ -255,22 +255,22 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
       <T raw>{zh?'目前是当天往返，无需订房。可以在行程里加一天，或为抵达和离开预留时间。':'You leave the same day. Add a free day or leave both travel days clear to include accommodation.'}</T>
       <Button mode="soft" icon="calendar" onPress={onSettings}>Dates & budget</Button>
     </Panel>}
-    {nightCount>0&&<View style={{gap:10}}>
+    {nightCount>0&&<View style={{gap:12}}>
       <View style={common.row}>
         <T raw kind="label" style={{flex:1,color:booked===nightCount?palette.success:palette.soft}}>
           {zh?'已确认 '+booked+' / '+nightCount+' 晚':booked+' of '+nightLabel(nightCount,false)+' confirmed'}
         </T>
         <T raw kind="small">{groupLabel(plan.people,zh)} · {rooms}{zh?' 间':rooms===1?' room':' rooms'}</T>
       </View>
-      {stays.length>1&&<View style={[common.wrap,{gap:7}]}>
+      {stays.length>1&&<View style={[common.wrap,{gap:8}]}>
         {stays.map((s,i)=>{
           const name=baseName(data.bases[s.base]!,lang),active=s===selected,confirmed=done.includes(bookingId(plan,s));
           return <Pressable key={s.checkIn} accessibilityRole="button" aria-pressed={active} accessibilityState={{selected:active}}
             accessibilityLabel={name+' · '+tripRange(s.checkIn,s.checkOut,lang)+(confirmed?(zh?' · 已确认':' · Confirmed'):'')}
-            onPress={()=>choose(s.checkIn)} style={({pressed})=>[common.row,{minHeight:44,maxWidth:'100%',gap:5,paddingHorizontal:12,
-              paddingVertical:6,borderRadius:24,backgroundColor:active?palette.forest:palette.paper},pressed&&{opacity:.74}]}>
-            {confirmed?<Icon name="done" size={16} color={active?'white':palette.success}/>:<T raw kind="small" style={{color:active?'#BFD6FF':palette.muted}}>{i+1}</T>}
-            <T raw kind="label" style={{flexShrink:1,color:active?'#FFF':palette.ink}}>{name}</T>
+            onPress={()=>choose(s.checkIn)} style={({pressed})=>[common.row,{minHeight:44,maxWidth:'100%',gap:4,paddingHorizontal:12,
+              paddingVertical:8,borderRadius:22,backgroundColor:active?palette.night:palette.paper},pressed&&{opacity:.74}]}>
+            {confirmed?<Icon name="done" size={16} color={active?palette.onPhoto:palette.success}/>:<T raw kind="small" style={{color:active?palette.photoSoft:palette.muted}}>{i+1}</T>}
+            <T raw kind="label" style={{flexShrink:1,color:active?palette.onPhoto:palette.ink}}>{name}</T>
           </Pressable>;
         })}
       </View>}
@@ -284,15 +284,15 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
       const total=s.nights*rooms;
       const heading=baseName(base,lang)+' · '+nightLabel(s.nights,zh);
       return <Panel key={s.checkIn} style={{gap:0,padding:0,overflow:'hidden'}}>
-        <View style={{minHeight:150,padding:18,paddingTop:62,backgroundColor:palette.forest,justifyContent:'flex-end',gap:3}}>
+        <View style={{minHeight:150,padding:16,paddingTop:62,backgroundColor:palette.night,justifyContent:'flex-end',gap:3}}>
           <Image accessible={false} source={images[focus.key]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
           <PhotoShade strong id="overnightBase"/>
-          <T kind="label" style={{color:'white'}} raw>{heading}</T>
-          <T kind="heading" style={{color:'white',fontSize:25,lineHeight:30}} raw>{areaName(base,lang)}</T>
+          <T kind="label" style={{color:palette.onPhoto}} raw>{heading}</T>
+          <T kind="heading" style={{color:palette.onPhoto,fontSize:22,lineHeight:30}} raw>{areaName(base,lang)}</T>
         </View>
-        <View style={{padding:16,gap:11}}>
+        <View style={{padding:16,gap:12}}>
           <View style={[common.row,{gap:8}]}>
-            {[s.checkIn,s.checkOut].map((value,i)=><View key={value} style={{flex:1,gap:3,paddingLeft:i?14:0,
+            {[s.checkIn,s.checkOut].map((value,i)=><View key={value} style={{flex:1,gap:3,paddingLeft:i?12:0,
               borderLeftWidth:i?1:0,borderColor:palette.line}}>
               <T raw kind="small">{i?(zh?'退房':'Check-out'):(zh?'入住':'Check-in')}</T>
               <T raw kind="card" style={{fontSize:16}}>{tripRange(value,value,lang)}</T>
@@ -307,10 +307,10 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
             <Button mode="soft" icon="calendar" onPress={onSettings}>Update travel dates</Button>)}
           <Pressable accessibilityRole="checkbox" accessibilityState={{checked}} aria-checked={checked}
             accessibilityLabel={(zh?'确认住宿 · ':'Confirm stay · ')+heading} onPress={()=>toggle(id)}
-            style={({pressed})=>[common.row,{minHeight:44,gap:9},pressed&&{opacity:.7}]}>
-            <View style={{width:24,height:24,borderRadius:12,borderWidth:1.5,alignItems:'center',justifyContent:'center',
-              backgroundColor:checked?palette.success:palette.paper,borderColor:checked?palette.success:'#8B9CAE'}}>
-              {checked&&<Icon name="check" color="#fff" size={17}/>}
+            style={({pressed})=>[common.row,{minHeight:44,gap:8},pressed&&{opacity:.7}]}>
+            <View style={{width:24,height:24,borderRadius:10,borderWidth:1.5,alignItems:'center',justifyContent:'center',
+              backgroundColor:checked?palette.successFill:palette.paper,borderColor:checked?palette.success:palette.control}}>
+              {checked&&<Icon name="check" color={palette.onPhoto} size={17}/>}
             </View>
             <View style={{flex:1}}>
               <T raw kind="card" style={{fontSize:16,color:checked?palette.success:palette.ink}}>
@@ -345,8 +345,8 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
   const first=tasks.find(task=>!done.includes(task.id));
   const [expanded,expand]=useState<string>();
   const selected=expanded??first?.id;
-  return <Panel style={{gap:13}}>
-    <View style={[common.row,{gap:14}]}>
+  return <Panel style={{gap:12}}>
+    <View style={[common.row,{gap:12}]}>
       <ProgressDial size={54} count={done.length} total={tasks.length}/>
       <View style={{flex:1,gap:2}}>
         <T kind="heading">{past?'Past trip':first?'Before you go':'Ready to go'}</T>
@@ -356,20 +356,20 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
     {tasks.map(task=>{
       const checked=done.includes(task.id);
       const open=task.id===selected;
-      return <View key={task.id} style={{gap:6,borderTopWidth:1,borderTopColor:palette.separator,paddingTop:10}}>
+      return <View key={task.id} style={{gap:8,borderTopWidth:1,borderTopColor:palette.separator,paddingTop:12}}>
         <View style={[common.row,{gap:4}]}>
           <Pressable accessibilityRole="checkbox" accessibilityState={{checked}} aria-checked={checked}
             accessibilityLabel={task.name} onPress={()=>{toggle(task.id);expand(undefined)}}
             style={{width:44,height:46,alignItems:'center',justifyContent:'center',marginLeft:-9}}>
-            <View style={{width:24,height:24,borderRadius:13,borderWidth:1.5,alignItems:'center',justifyContent:'center',
-              backgroundColor:checked?palette.success:'#fff',borderColor:checked?palette.success:'#a2afc0'}}>
-              {checked&&<Icon name="check" color="#fff" size={17}/>}
+            <View style={{width:24,height:24,borderRadius:16,borderWidth:1.5,alignItems:'center',justifyContent:'center',
+              backgroundColor:checked?palette.successFill:palette.paper,borderColor:checked?palette.success:palette.control}}>
+              {checked&&<Icon name="check" color={palette.onPhoto} size={17}/>}
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} aria-expanded={open}
             style={[common.row,{flex:1,minHeight:49}]} onPress={()=>expand(open?'':task.id)}>
             <View style={{flex:1}}>
-              <T raw kind="label" style={{color:checked?palette.success:!past&&task.due<=today?palette.warning:palette.green}}>
+              <T raw kind="label" style={{color:checked?palette.success:!past&&task.due<=today?palette.warning:palette.accent}}>
                 {checked?t('Done'):!past&&task.due<=today?t('Check now'):formatDate(task.due,false,lang)}
               </T>
               <T raw kind="card" style={{fontSize:16,lineHeight:22,color:checked?palette.muted:palette.ink}}>{task.name}</T>
@@ -377,7 +377,7 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
             <Icon name={open?'up':'down'} color={palette.muted} size={17}/>
           </Pressable>
         </View>
-        {open&&<View style={{paddingLeft:37,gap:5}}>
+        {open&&<View style={{paddingLeft:40,gap:4}}>
           <T raw style={{fontSize:15,lineHeight:22}}>{task.detail}</T>
           {!!task.url&&<Button mode="plain" style={{alignSelf:'flex-start'}} icon="external" onPress={()=>openUrl(task.url!)}>{task.label??'Local guide'}</Button>}
           {task.id.startsWith('entry-')&&<Button mode="soft" icon="globe" onPress={()=>onHelp('visa')}>Visa & transit</Button>}

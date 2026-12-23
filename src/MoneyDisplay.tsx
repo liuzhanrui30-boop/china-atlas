@@ -37,11 +37,11 @@ export function MoneyDisplay({currency='CNY',total,days,people=1,compact=false}:
     home?(zh?'预算币种 · ':'Display currency · ')+home:action;
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={amount||undefined} onPress={()=>settings(true)}
-      style={({pressed})=>[common.row,{minHeight:44,gap:9,borderRadius:14,paddingHorizontal:compact?0:12,
-        paddingVertical:compact?5:10,backgroundColor:pressed?palette.tint:compact?'transparent':palette.pale}]}>
+      style={({pressed})=>[common.row,{minHeight:44,gap:8,borderRadius:16,paddingHorizontal:compact?0:12,
+        paddingVertical:compact?4:12,backgroundColor:pressed?palette.tint:compact?'transparent':palette.pale}]}>
       <Icon name="switch" size={17}/>
       <View style={{flex:1,gap:3}}>
-        <T raw kind="label" style={{fontSize:amount?16:14,lineHeight:21,color:amount?palette.ink:palette.green}}>{amount||label}</T>
+        <T raw kind="label" style={{fontSize:amount?16:15,lineHeight:21,color:amount?palette.ink:palette.accent}}>{amount||label}</T>
         {!!dailyAmount&&<T raw kind="small">{dailyAmount}{zh?' / 人 / 天':' per person/day'}</T>}
         {home&&home!==currency&&source&&<T raw kind="small" style={old?{color:palette.warning}:undefined}>
           {manual?(zh?'自定汇率':'Custom rate'):

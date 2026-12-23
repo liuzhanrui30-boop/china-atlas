@@ -1,6 +1,9 @@
-import { Children, createContext, useContext, useState, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KeyboardAvoidingView } from 'react-native';
+import { Animated, KeyboardAvoidingView, PanResponder } from 'react-native';
+import { palette, radius, size as type, spacing } from './theme';
+import { calm, mark, Rise, Thumb } from './motion';
+import { useReducedMotion } from './useReducedMotion';
 import {useSheetFocus} from './useSheetFocus';
 import { useTranslate } from './language';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
@@ -8,18 +11,12 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Sparkle, Clock3, HandCoins, Ellipsis, RefreshCw, WandSparkles, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from './icons';
 import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from './icons';
 
-export const palette = {
-  canvas: '#F4F6FA', paper: '#FFFFFF', ink: '#101622', soft: '#424F60', muted: '#596575', line: '#E0E5EC',
-  green: '#0063DF', forest: '#103263', tint: '#E8F2FF', pale: '#F1F4F8', orange: '#B14316', orangePale: '#FFF0E6',
-  success: '#08744D', successPale: '#E2F6ED', warning: '#9B4018', warningPale: '#FFF0E2',
-  info: '#085DC9', infoPale: '#EBF4FF', separator: '#E7EAF0', scrim: 'rgba(13, 27, 46, 0.36)',
-};
-export const spacing = { xs: 8, sm: 16, md: 24, lg: 32 } as const;
-export const radius = { card: 24, group: 21, image: 16 } as const;
+export {palette, spacing, radius, size} from './theme';
+// Shadows stay soft and wide. Dark appearance separates layers by tone instead.
 export const depth = StyleSheet.create({
-  card: { boxShadow: '0 2px 4px rgba(16,33,55,0.025), 0 6px 24px rgba(16,33,55,0.055)' },
-  float: { boxShadow: '0 2px 5px rgba(12,34,66,0.06), 0 6px 18px rgba(12,34,66,0.14)' },
-  glass: { backgroundColor: 'rgba(255,255,255,.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,.68)' },
+  card: { boxShadow: `0 1px 2px ${palette.shadeNear}, 0 8px 28px ${palette.shadeFar}` },
+  float: { boxShadow: `0 1px 3px ${palette.shadeNear}, 0 12px 34px ${palette.shadeLift}` },
+  glass: { backgroundColor: palette.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.glassLine },
 });
 const icons = {
   navigate: Navigation, locate: LocateFixed, route: Route, layers: Layers3, tour: MapPinned, weather: CloudSun,
@@ -37,51 +34,56 @@ const icons = {
   heart: Heart, share: Share2, back: ChevronLeft, food: Utensils, bed: BedDouble, book: BookOpen, filters: SlidersHorizontal,
 };
 export type IconName = keyof typeof icons;
-export function Icon({ name, size = 19, color = palette.green, filled = false }: { name: IconName; size?: number; color?: string; filled?: boolean }) {
+export function Icon({ name, size = 19, color = palette.accent, filled = false }: { name: IconName; size?: number; color?: string; filled?: boolean }) {
   const Graphic = icons[name];
   return <Graphic size={size} color={color} strokeWidth={1.8} fill={filled ? color : 'none'} />;
 }
 
 const textStyles = StyleSheet.create({
-  title: { fontWeight: '700', fontSize: 34, lineHeight: 41, color: palette.ink, letterSpacing: -1.05 },
-  heading: { fontWeight: '700', fontSize: 22, lineHeight: 28, color: palette.ink, letterSpacing: -.35 },
-  card: { color: palette.ink, letterSpacing: -.18, fontWeight: '600', fontSize: 17, lineHeight: 23 },
-  body: { color: palette.soft, fontSize: 16, lineHeight: 24 },
-  small: { color: palette.muted, fontSize: 13, lineHeight: 19 },
-  label: { color: palette.green, fontWeight: '600', fontSize: 13, lineHeight: 18, letterSpacing: .06 },
+  title: { fontWeight: '700', fontSize: type.title, lineHeight: 41, color: palette.ink, letterSpacing: -.9 },
+  heading: { fontWeight: '700', fontSize: type.heading, lineHeight: 28, color: palette.ink, letterSpacing: -.45 },
+  card: { color: palette.ink, letterSpacing: -.25, fontWeight: '600', fontSize: type.card, lineHeight: 23 },
+  body: { color: palette.soft, fontSize: type.body, lineHeight: 24, letterSpacing: -.08 },
+  small: { color: palette.muted, fontSize: type.small, lineHeight: 19 },
+  label: { color: palette.accent, fontWeight: '600', fontSize: type.small, lineHeight: 18 },
 });
 export function T({ children, kind = 'body', style, selectable, raw, numberOfLines }: {
   children?: ReactNode; kind?: keyof typeof textStyles; style?: StyleProp<TextStyle>; selectable?: boolean; raw?: boolean; numberOfLines?: number;
 }) {
   const translate = useTranslate();
-  return <Text accessibilityRole={kind === 'title' ? 'header' : undefined} selectable={selectable} numberOfLines={numberOfLines} style={[textStyles[kind], style]}>{Children.map(children, child => !raw && typeof child === 'string' ? translate(child) : child)}</Text>;
+  return <Text accessibilityRole={kind === 'title' || kind === 'heading' ? 'header' : undefined} aria-level={kind === 'title' ? 1 : kind === 'heading' ? 2 : undefined} selectable={selectable} numberOfLines={numberOfLines} style={[textStyles[kind], style]}>{Children.map(children, child => !raw && typeof child === 'string' ? translate(child) : child)}</Text>;
 }
 export function Button({ children, icon, onPress, mode = 'primary', style, disabled }: {
   children: string; icon?: IconName; onPress: () => void; mode?: 'primary' | 'outline' | 'soft' | 'plain'; style?: StyleProp<ViewStyle>; disabled?: boolean;
 }) {
   const primary = mode === 'primary';
-  const color = primary ? '#FFFFFF' : palette.green;
+  const color = primary ? palette.onAccent : palette.accent;
   return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
     style={({ pressed }) => [styles.button, primary && styles.primary, mode === 'outline' && styles.outline,
       mode === 'soft' && styles.soft, mode === 'plain' && styles.plain,
-      pressed && { opacity: .72 }, disabled && { opacity: .45 }, style]}>
+      pressed && { opacity: .82 }, disabled && { opacity: .45 }, style]}>
     {icon && <Icon name={icon} color={color} size={18} />}
-    <T kind="label" style={{ color, fontSize: 15, fontWeight: '600', letterSpacing: -.12, flexShrink: 1, textAlign: 'center', lineHeight: 19 }}>{children}</T>
+    <T kind="label" style={{ color, fontSize: type.note, letterSpacing: -.15, flexShrink: 1, textAlign: 'center', lineHeight: 20 }}>{children}</T>
   </Pressable>;
 }
-export function IconButton({ name, label, onPress, disabled, selected, round }: {
-  name: IconName; label: string; onPress: () => void; disabled?: boolean; selected?: boolean; round?: boolean;
+/** Buttons placed over a photograph switch to dark glass on their own. */
+export const OnPhoto = createContext(false);
+export function IconButton({ name, label, onPress, disabled, selected, tone }: {
+  name: IconName; label: string; onPress: () => void; disabled?: boolean; selected?: boolean; round?: boolean; tone?: 'plain' | 'photo' | 'bare';
 }) {
   const t = useTranslate();
-  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} aria-pressed={selected}
-    style={({ pressed }) => [styles.iconButton, round && { borderRadius: 22 }, (pressed || selected) && { backgroundColor: palette.tint }, disabled && { opacity: .4 }]}>
-    <Icon name={name} size={20} filled={selected} />
+  const over = useContext(OnPhoto);
+  const photo = tone === 'photo' || over && !tone;
+  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} disabled={disabled} aria-pressed={selected} {...mark(photo && 'glass')}
+    style={({ pressed }) => [styles.iconButton, photo && styles.photoButton, tone === 'bare' && { backgroundColor: 'transparent' },
+      !photo && (pressed || selected) && { backgroundColor: palette.tint }, disabled && { opacity: .4 }]}>
+    <Icon name={name} size={20} filled={selected} color={photo ? selected ? palette.like : palette.onPhoto : palette.accent} />
   </Pressable>;
 }
 export function Chip({ label, selected, onPress, disabled, style }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   return <Pressable accessibilityRole="button" aria-pressed={selected} accessibilityState={{ selected, disabled }} onPress={onPress} disabled={disabled}
-    style={({ pressed }) => [styles.chip, selected && { borderColor: palette.green, backgroundColor: palette.tint }, style, (pressed || disabled) && { opacity: disabled ? .45 : .7 }]}>
-    <T kind="label" style={{ color: selected ? palette.green : palette.soft, letterSpacing: 0, flexShrink: 1 }}>{label}</T>
+    style={({ pressed }) => [styles.chip, selected && { borderColor: palette.accent, backgroundColor: palette.tint }, style, (pressed || disabled) && { opacity: disabled ? .45 : .7 }]}>
+    <T kind="label" style={{ color: selected ? palette.accent : palette.soft, flexShrink: 1 }}>{label}</T>
     {selected && <Icon name="check" size={13} />}
   </Pressable>;
 }
@@ -96,29 +98,63 @@ export function Sheet({ title, detail, onClose, children, fullScreen = false, co
   const insets = useSafeAreaInsets();
   const notice = useContext(SheetNotice);
   const sheetRef=useSheetFocus(useTranslate()(title));
-  return <Modal visible animationType="fade" transparent onRequestClose={onClose}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, (mobile || fullScreen) && { justifyContent: 'flex-end', padding: 0 }]}>
-      <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={onClose} />
-      <View ref={sheetRef} accessibilityViewIsModal style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '90%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 22 },
-        expanded && { height: mobile?'90%':'87%' },
+  const reduce=useReducedMotion();
+  const web=Platform.OS==='web';
+  const slides=mobile||fullScreen;
+  // Follows the finger down and carries the sheet away when it is let go.
+  const offset=useRef(new Animated.Value(web||reduce?0:height)).current;
+  const leaving=useRef(false);
+  useEffect(()=>{
+    if(web||reduce){offset.setValue(0);return;}
+    Animated.spring(offset,{toValue:0,damping:27,stiffness:260,useNativeDriver:true}).start();
+  },[offset,reduce,web]);
+  const leave=(speed=0)=>{
+    if(leaving.current)return;
+    leaving.current=true;
+    if(web?calm():reduce){onClose();return;}
+    Animated.timing(offset,{toValue:height,duration:Math.max(150,240-speed*50),useNativeDriver:!web}).start(()=>onClose());
+  };
+  const exit=useRef(leave);
+  exit.current=leave;
+  const pan=useMemo(()=>PanResponder.create({
+    onMoveShouldSetPanResponder:(_,move)=>move.dy>5&&move.dy>Math.abs(move.dx)*1.2,
+    onPanResponderMove:(_,move)=>offset.setValue(move.dy>0?move.dy:move.dy/9),
+    onPanResponderRelease:(_,move)=>{
+      if(move.dy>120||move.dy>30&&move.vy>.6)exit.current(move.vy);
+      else Animated.spring(offset,{toValue:0,damping:24,stiffness:300,useNativeDriver:!web}).start();
+    },
+    onPanResponderTerminate:()=>offset.setValue(0),
+  }),[offset,web]);
+  const fade=offset.interpolate({inputRange:[0,Math.max(1,height)],outputRange:[1,0],extrapolate:'clamp'});
+  return <Modal visible animationType="none" transparent onRequestClose={()=>leave()}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }]}>
+      <Animated.View {...mark('scrim')} style={[StyleSheet.absoluteFill,{backgroundColor:palette.scrim,opacity:fade}]}>
+        <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={()=>leave()} />
+      </Animated.View>
+      <Animated.View {...mark(slides?'sheet':'dialog')} style={[styles.sheet, compact && { maxWidth: 420 }, mobile && { maxHeight: '92%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+        expanded && { height: mobile?'92%':'87%' },
         fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top },
-        (mobile || fullScreen) && { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        {mobile && !fullScreen && <View style={{ alignSelf: 'center', width: 38, height: 5, backgroundColor: '#CDD3DA', borderRadius: 4, marginTop: 9, marginBottom: -6 }} />}
-        <View style={styles.sheetHead}>
-          <View style={{ flex: 1 }}>
-            <T kind="heading">{title}</T>
+        {transform:[{translateY:offset}]}]}>
+      <View ref={sheetRef} accessibilityViewIsModal style={{flexShrink:1,minHeight:0,height:expanded||fullScreen?'100%':undefined}}>
+        <View {...(slides?pan.panHandlers:{})} style={[styles.sheetTop,web&&slides&&({touchAction:'none',cursor:'grab'} as object)]}>
+          {mobile && !fullScreen && <View style={styles.grabber} />}
+          <View style={styles.sheetHead}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T kind="heading">{title}</T>
               {!!detail && <T kind="small">{detail}</T>}
+            </View>
+            <IconButton name="close" label="Close" onPress={()=>leave()} />
           </View>
-          <IconButton name="close" round label="Close" onPress={onClose} />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetBody,!pin&&slides&&{paddingBottom:Math.max(insets.bottom+16,28)}]}>
           {children}
           {!pin&&footer}
         </ScrollView>
-        {pin&&<View style={{paddingHorizontal:17,paddingTop:12,paddingBottom:mobile?0:15,gap:8,
-          borderTopWidth:1,borderColor:palette.line,backgroundColor:palette.canvas}}>{footer}</View>}
-        {!!notice && <View accessibilityLiveRegion="polite" style={{ padding: 12, backgroundColor: palette.tint }}><T kind="small">{notice}</T></View>}
+        {pin&&<View style={{paddingHorizontal:16,paddingTop:12,paddingBottom:slides?Math.max(insets.bottom,16):16,gap:8,
+          borderTopWidth:StyleSheet.hairlineWidth,borderColor:palette.hairline,backgroundColor:palette.canvas}}>{footer}</View>}
+        {!!notice && <View {...mark('toast')} pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.sheetNotice,{bottom:Math.max(insets.bottom,16)}]}><T kind="small" style={{color:palette.onPhoto,fontWeight:'600'}}>{notice}</T></View>}
       </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   </Modal>;
 }
@@ -129,15 +165,39 @@ export function Panel({ children, style }: { children: ReactNode; style?: StyleP
 export function SegmentedControl<Value extends string>({ options, value, onChange, scrollable = false }: {
   options: readonly Value[]; value: Value; onChange: (value: Value) => void; scrollable?: boolean;
 }) {
-  const segments = options.map(option => <Pressable key={option} accessibilityRole="tab" aria-selected={value === option}
-    accessibilityState={{ selected: value === option }} onPress={() => onChange(option)}
-    style={[product.segment, !scrollable && { flex: 1 }, value === option && product.activeSegment]}>
-    <T kind="label" style={{ color: value === option ? palette.ink : palette.soft, letterSpacing: -.1, textAlign: 'center' }}>{option}</T>
-  </Pressable>);
+  const [frames,setFrames]=useState<Record<string,{x:number;width:number}>>({});
+  const frame=frames[value];
+  const segments = <>
+    {frame&&<Thumb x={frame.x} width={frame.width} height={44} style={product.thumb}/>}
+    {options.map(option => <Pressable key={option} accessibilityRole="tab" aria-selected={value === option}
+      accessibilityState={{ selected: value === option }} onPress={() => onChange(option)}
+      onLayout={({nativeEvent:{layout:{x,width}}})=>setFrames(all=>all[option]?.x===x&&all[option]?.width===width?all:{...all,[option]:{x,width}})}
+      style={[product.segment, !scrollable && { flex: 1 }]}>
+      <T kind="label" style={{ color: value === option ? palette.ink : palette.soft, letterSpacing: -.1, textAlign: 'center' }}>{option}</T>
+    </Pressable>)}
+  </>;
   return <View accessibilityRole="tablist" style={product.track}>
-    {scrollable ? <ScrollView horizontal showsHorizontalScrollIndicator={false}>{segments}</ScrollView> : segments}
+    {scrollable ? <ScrollView horizontal showsHorizontalScrollIndicator={false}>{segments}</ScrollView>
+      : <View style={{flex:1,flexDirection:'row'}}>{segments}</View>}
   </View>;
 }
+
+/** A value that moves gently when it changes. */
+export function Rolling({ value, children }: { value: string | number; children: ReactNode }) {
+  return <View key={value} {...mark('roll')}>{children}</View>;
+}
+/** Placeholder with the shape of the content that is on its way. */
+export function Skeleton({ height = 20, width = '100%', round = radius.small }: { height?: number; width?: number | `${number}%`; round?: number }) {
+  return <View aria-hidden {...mark('skeleton')} style={{ height, width, borderRadius: round, backgroundColor: palette.skeleton, overflow: 'hidden' }} />;
+}
+/** Round check used by every list that can be completed. */
+export function CheckMark({ checked, size: diameter = 26 }: { checked: boolean; size?: number }) {
+  return <View {...mark(checked && 'check')} style={{ width: diameter, height: diameter, borderRadius: radius.round, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center',
+    borderColor: checked ? palette.successFill : palette.control, backgroundColor: checked ? palette.successFill : 'transparent' }}>
+    {checked && <Icon name="check" color={palette.onAccent} size={diameter * .66} />}
+  </View>;
+}
+export { Rise };
 
 export function GroupedList({ children }: { children: ReactNode }) {
   return <View style={product.group}>{Children.toArray(children).map((child, index) =>
@@ -173,7 +233,7 @@ export function PhotoShade({id, strong = false}: {id: string; strong?: boolean})
   return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
     <Svg width="100%" height="100%">
       <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor="#0B1729" stopOpacity={.09}/>
+        <Stop offset="0" stopColor="#0B1729" stopOpacity={.16}/>
         <Stop offset={strong ? '.18' : '.28'} stopColor="#0B1729" stopOpacity={.01}/>
         <Stop offset=".8" stopColor="#091729" stopOpacity={strong ? .57 : .43}/>
         <Stop offset="1" stopColor="#081426" stopOpacity={.82}/>
@@ -183,35 +243,43 @@ export function PhotoShade({id, strong = false}: {id: string; strong?: boolean})
   </View>;
 }
 
+/** How far a page photograph reaches past the padding of the page. */
+export const Bleed = createContext({ x: 0, top: 0 });
 export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, imageLabel, onBack, actions, artwork }: {
   artwork?: ReactNode;
   title: string; eyebrow?: string; subtitle?: string; rawSubtitle?: boolean; image?: ImageSourcePropType; imageLabel?: string; onBack: () => void; actions?: ReactNode;
 }) {
   const {width}=useWindowDimensions();
+  const {x,top:above}=useContext(Bleed);
   const compact=width<820;
+  const full=x>0,top=full?above:0;
   const fitTitle=compact&&(title.length>21||(/[\u3400-\u9fff]/.test(title)&&title.length>(width<370?7:9)));
-  return <View style={[product.hero, eyebrow?{minHeight:compact?228:304}:{height:image||artwork?(compact?213:298):184}]}>
-    {artwork}
-    {image && <Image source={image} accessibilityLabel={imageLabel} accessible={!!imageLabel}
-      style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />}
+  const tall=image||artwork?(compact?width<360?250:300:340):200;
+  return <View {...mark('hero','parallax')} style={[product.hero,{minHeight:tall+top},full&&{marginHorizontal:-x,marginTop:-top,borderRadius:0}]}>
+    <View {...mark('photo')} style={StyleSheet.absoluteFill}>
+      {artwork}
+      {image && <Image source={image} accessibilityLabel={imageLabel} accessible={!!imageLabel}
+        style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />}
+    </View>
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%">
         <Defs><LinearGradient id="hero-fade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset={eyebrow?'.16':'.32'} stopColor="#0F172A" stopOpacity={0} />
-          <Stop offset=".63" stopColor={eyebrow?'#08131D':'#0F172A'} stopOpacity={eyebrow?.56:.42}/>
-          <Stop offset="1" stopColor="#0F172A" stopOpacity={.92} />
+          <Stop offset="0" stopColor="#0A1526" stopOpacity={.34} />
+          <Stop offset=".3" stopColor="#0A1526" stopOpacity={0} />
+          <Stop offset=".64" stopColor="#0A1526" stopOpacity={.42}/>
+          <Stop offset="1" stopColor="#081222" stopOpacity={.9} />
         </LinearGradient></Defs>
         <Rect width="100%" height="100%" fill="url(#hero-fade)" />
       </Svg>
     </View>
-    <View style={product.heroActions}>
-      <IconButton name="back" label="Back" round onPress={onBack} />
-      <View style={common.row}>{actions}</View>
-    </View>
-    <View style={product.heroText} pointerEvents="none">
-      {!!eyebrow&&<T raw kind="label" style={{color:'#fff',fontSize:14,lineHeight:20}}>{eyebrow}</T>}
-      <T kind="title" style={{ color: palette.paper, ...(fitTitle?{fontSize:25,lineHeight:29,letterSpacing:-.45}:{}) }}>{title}</T>
-      {!!subtitle && <T raw={rawSubtitle} style={{ color: palette.paper,...(eyebrow?{fontSize:15,lineHeight:21,fontWeight:'500' as const}:{}) }}>{subtitle}</T>}
+    <OnPhoto.Provider value><View style={[product.heroActions,full&&{paddingTop:Math.max(8,top-16)}]}>
+      <IconButton name="back" label="Back" onPress={onBack} />
+      <View style={[common.row,{gap:8}]}>{actions}</View>
+    </View></OnPhoto.Provider>
+    <View style={[product.heroText,full&&{paddingHorizontal:20,paddingBottom:24}]} pointerEvents="none">
+      {!!eyebrow&&<T raw kind="label" style={{color:palette.onPhoto,fontSize:type.note,lineHeight:20}}>{eyebrow}</T>}
+      <T kind="title" style={{ color: palette.onPhoto, ...(fitTitle?{fontSize:type.large,lineHeight:33,letterSpacing:-.6}:{}) }}>{title}</T>
+      {!!subtitle && <T raw={rawSubtitle} style={{ color: palette.onPhoto,opacity:.94,fontSize:type.note,lineHeight:21,fontWeight:'500' }}>{subtitle}</T>}
     </View>
   </View>;
 }
@@ -235,7 +303,8 @@ export function Callout({ title, children, tone = 'info' }: { title?: string; ch
 }
 
 export function StickyBottomBar({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
-  return <View style={product.bottomBar}><Button icon={icon} style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }} onPress={onPress}>{label}</Button></View>;
+  const insets = useSafeAreaInsets();
+  return <View {...mark('glass')} style={[product.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}><Button icon={icon} style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }} onPress={onPress}>{label}</Button></View>;
 }
 
 export function ActionSheet({ title, actions, onClose }: {
@@ -277,44 +346,48 @@ export function EmptyState({ icon = 'explore', title, detail, action }: {
 }
 
 const product = StyleSheet.create({
-  track: { backgroundColor: '#E6EAF1', borderRadius: 24, flexDirection: 'row', padding: 4 },
-  segment: { borderRadius: 19, minHeight: 39, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  activeSegment: { backgroundColor: palette.paper, boxShadow: '0 1px 3px rgba(15,32,60,.14)' },
-  group: { backgroundColor: palette.paper, borderRadius: radius.group, ...depth.card, overflow: 'hidden' },
-  separator: { borderTopWidth: 1, borderColor: palette.separator },
+  track: { backgroundColor: palette.track, borderRadius: radius.round, flexDirection: 'row', padding: 4 },
+  segment: { borderRadius: radius.round, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  thumb: { backgroundColor: palette.thumb, borderRadius: radius.round, boxShadow: `0 1px 2px ${palette.shadeNear}, 0 3px 10px ${palette.shadeFar}` },
+  group: { backgroundColor: palette.paper, borderRadius: radius.card, ...depth.card, overflow: 'hidden' },
+  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
   row: { flexDirection: 'row', alignItems: 'center' },
-  rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm, minHeight: 56 },
-  tag: { backgroundColor: palette.pale, paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: 8, color: palette.soft },
-  hero: { backgroundColor: palette.forest, borderRadius: radius.card, overflow: 'hidden', justifyContent: 'space-between' },
-  heroActions: { padding: spacing.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroText: { padding: spacing.sm, gap: 4 },
-  fact: { flex: 1, padding: spacing.xs, gap: 4, alignItems: 'flex-start', justifyContent: 'center' },
-  callout: { flexDirection: 'row', borderRadius: radius.group, gap: spacing.xs, padding: spacing.sm },
-  bottomBar: { backgroundColor: palette.paper, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderTopWidth: 1, borderColor: palette.line },
+  rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 56 },
+  tag: { backgroundColor: palette.pale, paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radius.small, color: palette.soft },
+  hero: { backgroundColor: palette.night, borderRadius: radius.card, overflow: 'hidden', justifyContent: 'space-between' },
+  heroActions: { padding: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heroText: { padding: spacing.md, paddingBottom: spacing.lg, gap: 4 },
+  fact: { flex: 1, padding: spacing.sm, gap: 4, alignItems: 'flex-start', justifyContent: 'center' },
+  callout: { flexDirection: 'row', borderRadius: radius.image, gap: spacing.sm, padding: spacing.md },
+  bottomBar: { backgroundColor: palette.glass, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
   measure: { position: 'absolute', opacity: 0, left: 0, right: 0 },
-  empty: { alignItems: 'center', padding: spacing.lg, gap: spacing.xs },
+  empty: { alignItems: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.huge, gap: spacing.sm },
 });
 
 export const common = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 9 },
-  stack: { gap: 12 }, section: { gap: 20 },
-  input: { color: palette.ink, minHeight: 44, fontSize: 15, paddingHorizontal: 12, borderWidth: 1, borderColor: palette.line, borderRadius: 10, backgroundColor: palette.paper },
-  rule: { borderBottomColor: palette.line, borderBottomWidth: 1 },
-  badge: { backgroundColor: palette.tint, alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  iconTile: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.pale },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  stack: { gap: 12 }, section: { gap: 24 },
+  input: { color: palette.ink, minHeight: 48, fontSize: type.body, paddingHorizontal: 16, borderWidth: 1, borderColor: palette.line, borderRadius: radius.image, backgroundColor: palette.paper },
+  rule: { borderBottomColor: palette.hairline, borderBottomWidth: StyleSheet.hairlineWidth },
+  badge: { backgroundColor: palette.tint, alignSelf: 'flex-start', borderRadius: radius.round, paddingHorizontal: 12, paddingVertical: 4 },
+  iconTile: { width: 40, height: 40, borderRadius: radius.small, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.tint },
 });
 const styles = StyleSheet.create({
-  panel: { ...depth.card, backgroundColor: palette.paper, borderRadius: radius.card, padding: spacing.sm, gap: spacing.sm },
-  button: { flexDirection: 'row', minHeight: 44, maxWidth: '100%', paddingVertical: 6, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 15, borderRadius: 22, alignSelf: 'flex-start' },
-  primary: { backgroundColor: palette.green,boxShadow:'0 2px 5px rgba(0,79,188,.11)' },
-  outline: { borderColor: palette.line, borderWidth: 1, backgroundColor: palette.paper },
+  panel: { ...depth.card, backgroundColor: palette.paper, borderRadius: radius.card, padding: spacing.md, gap: spacing.md },
+  button: { flexDirection: 'row', minHeight: 46, maxWidth: '100%', paddingVertical: 8, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, borderRadius: radius.round, alignSelf: 'flex-start' },
+  primary: { backgroundColor: palette.accentFill },
+  outline: { backgroundColor: palette.pale },
   soft: { backgroundColor: palette.tint },
   plain: { paddingHorizontal: 0, minHeight: 44 },
-  chip: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 22, borderColor: palette.line, backgroundColor: palette.paper },
-  iconButton: { width: 44, height: 44, borderColor: palette.line, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.paper },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: palette.scrim },
-  sheet: { ...depth.float, width: '100%', maxWidth: 645, maxHeight: '91%', backgroundColor: palette.canvas, borderRadius: 26, overflow: 'hidden' },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: palette.line, paddingVertical: 12, paddingHorizontal: 18 },
-  sheetBody: { gap: 15, padding: 17, paddingBottom: 24 },
+  chip: { minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: radius.round, borderColor: palette.line, backgroundColor: palette.paper },
+  iconButton: { width: 44, height: 44, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.pale },
+  photoButton: { backgroundColor: palette.photoGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.photoLine },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  sheet: { ...depth.float, width: '100%', maxWidth: 645, maxHeight: '91%', backgroundColor: palette.canvas, borderRadius: radius.card, overflow: 'hidden' },
+  sheetTop: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
+  grabber: { alignSelf: 'center', width: 38, height: 5, backgroundColor: palette.control, opacity: .6, borderRadius: radius.round, marginTop: 8, marginBottom: -4 },
+  sheetBody: { gap: 16, padding: 16, paddingBottom: 24 },
+  sheetNotice: { position: 'absolute', alignSelf: 'center', maxWidth: '88%', backgroundColor: palette.toast, borderRadius: radius.round, paddingHorizontal: 16, paddingVertical: 12 },
 });

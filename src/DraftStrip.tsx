@@ -13,7 +13,7 @@ import type {DraftStop} from './draftStops';
 export function DraftPhoto({source}:{source?:ImageSourcePropType}){
   const id='shade'+useId().replace(/[^a-z0-9]/gi,'');
   const [missing,setMissing]=useState<ImageSourcePropType>();
-  return <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill,{backgroundColor:'#112D51'}]}>
+  return <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill,{backgroundColor:palette.night}]}>
     <AtlasSky/>
     {!!source&&source!==missing&&<Image source={source} resizeMode="cover" accessible={false}
       style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} onError={()=>setMissing(source)}/>}
@@ -50,31 +50,31 @@ export function DraftStrip({stops,onView,disabled}:{
     const active=s===current;
     return <Pressable key={s.first} disabled={disabled} accessibilityRole="tab" accessibilityState={{selected:active}}
       accessibilityLabel={s.name+' · '+range(s)+' · '+nightLabel(s.nights,zh)}
-      onPress={()=>setPick(i)} style={({pressed})=>[styles.stop,scroll?{minWidth:min,paddingHorizontal:10}:{flex:1},pressed&&{opacity:.67}]}>
+      onPress={()=>setPick(i)} style={({pressed})=>[styles.stop,scroll?{minWidth:min,paddingHorizontal:12}:{flex:1},pressed&&{opacity:.67}]}>
       <View style={{width:'100%',height:16,alignItems:'center',justifyContent:'center'}}>
         <View style={[styles.rail,{left:i===0?'50%':scroll?-10:0,right:i===stops.length-1?'50%':scroll?-10:0}]}/>
         <View style={[styles.dot,active&&styles.chosen]}/>
       </View>
-      <T raw kind="label" style={{color:active?palette.green:palette.soft,fontSize:14,letterSpacing:-.18,textAlign:'center'}}>{s.name}</T>
+      <T raw kind="label" style={{color:active?palette.accent:palette.soft,fontSize:15,letterSpacing:-.18,textAlign:'center'}}>{s.name}</T>
     </Pressable>;
   });
-  return <View style={[depth.card,{backgroundColor:palette.paper,borderRadius:25,overflow:'hidden'}]}>
+  return <View style={[depth.card,{backgroundColor:palette.paper,borderRadius:22,overflow:'hidden'}]}>
     <Pressable accessibilityRole="button" disabled={disabled}
       accessibilityLabel={(zh?'打开行程':'Open itinerary')+' · '+current.name+' · '+range(current)}
       onPress={()=>onView(current.first)}
-      style={({pressed})=>({opacity:pressed?.89:1,minHeight:wide?245:small?138:176,justifyContent:'space-between',gap:wide?68:small?20:33,padding:pad})}>
+      style={({pressed})=>({opacity:pressed?.89:1,minHeight:wide?245:small?138:176,justifyContent:'space-between',gap:wide?68:small?20:32,padding:pad})}>
       <DraftPhoto source={source}/>
-      <View style={[common.row,{alignItems:'flex-start',justifyContent:'space-between',gap:9}]}>
-        <View style={[common.row,{borderRadius:40,paddingHorizontal:11,paddingVertical:6,gap:6,backgroundColor:'rgba(255,255,255,.94)',flexShrink:1}]}>
-          <Icon size={14} color={palette.forest} name="calendar"/>
-          <T raw kind="label" style={{fontSize:13,color:palette.forest,flexShrink:1}}>{range(current)}</T>
+      <View style={[common.row,{alignItems:'flex-start',justifyContent:'space-between',gap:8}]}>
+        <View style={[common.row,{borderRadius:999,paddingHorizontal:12,paddingVertical:8,gap:8,backgroundColor:palette.glassSolid,flexShrink:1}]}>
+          <Icon size={14} color={palette.deep} name="calendar"/>
+          <T raw kind="label" style={{fontSize:13,color:palette.deep,flexShrink:1}}>{range(current)}</T>
         </View>
-        <View style={styles.jump}><Icon name="external" size={19} color="#fff"/></View>
+        <View style={styles.jump}><Icon name="external" size={19} color={palette.onPhoto}/></View>
       </View>
       <View style={{gap:4}}>
-        <T raw style={{color:'white',fontWeight:'700',fontSize:wide?41:small?28:34,letterSpacing:zh?0:-1,
-          lineHeight:wide?46:small?34:40,textShadowColor:'#09182E60',textShadowOffset:{height:1,width:0},textShadowRadius:6}}>{current.name}</T>
-        <T raw style={{color:'#F3F8FF',fontSize:wide?17:small?13:15,lineHeight:21,fontWeight:'500'}}>{date} · {nights}</T>
+        <T raw style={{color:palette.onPhoto,fontWeight:'700',fontSize:wide?44:small?28:34,letterSpacing:zh?0:-1,
+          lineHeight:wide?46:small?34:40,textShadowColor:palette.photoShadow,textShadowOffset:{height:1,width:0},textShadowRadius:6}}>{current.name}</T>
+        <T raw style={{color:palette.photoSoft,fontSize:wide?17:small?13:15,lineHeight:21,fontWeight:'500'}}>{date} · {nights}</T>
       </View>
     </Pressable>
     {stops.length>1&&<View accessibilityRole="tablist" style={{flexDirection:'row'}}>
@@ -84,10 +84,10 @@ export function DraftStrip({stops,onView,disabled}:{
 }
 
 const styles=StyleSheet.create({
-  stop:{alignItems:'center',paddingTop:9,paddingBottom:14,gap:3,minHeight:58},
-  rail:{height:2,position:'absolute',backgroundColor:'#DCE7F4'},
-  dot:{backgroundColor:'#BACDE4',width:11,height:11,borderRadius:7,borderWidth:2,borderColor:'#fff'},
-  chosen:{backgroundColor:palette.green,width:15,height:15,borderRadius:9,borderWidth:3,borderColor:'#D0E6FF'},
-  jump:{width:33,height:33,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(7,19,41,.54)',
-    borderColor:'rgba(255,255,255,.4)',borderWidth:1},
+  stop:{alignItems:'center',paddingTop:8,paddingBottom:12,gap:3,minHeight:58},
+  rail:{height:2,position:'absolute',backgroundColor:palette.track},
+  dot:{backgroundColor:palette.track,width:11,height:11,borderRadius:999,borderWidth:2,borderColor:palette.onPhoto},
+  chosen:{backgroundColor:palette.accentFill,width:15,height:15,borderRadius:10,borderWidth:3,borderColor:palette.accentLine},
+  jump:{width:33,height:33,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:palette.photoGlass,
+    borderColor:palette.photoLine,borderWidth:1},
 });

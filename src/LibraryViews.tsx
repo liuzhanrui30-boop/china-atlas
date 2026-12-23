@@ -1,6 +1,6 @@
 import {Image,View} from 'react-native';
 import {useLanguage,useTranslate} from './language';
-import {routeCover} from './RoutesPage';
+import {routeCover} from './routeCover';
 import {findRoute} from './routeGuide';
 import {type AppRoute} from './router';
 import {regionalGuide} from './regionPlan';
@@ -27,7 +27,7 @@ export function RecentPages({library,onClose,change,goto}:{
       const {title,route}=entry;
       const [label,icon]=route.name==='city'?['City','pin'] as const:route.name==='region'?['Region','map'] as const:
         route.name==='place'?['Sight','landmark'] as const:['Route','route'] as const;
-      return <View key={path} style={[common.row,{paddingRight:9,gap:1}]}>
+      return <View key={path} style={[common.row,{paddingRight:8,gap:1}]}>
         <View style={{flex:1}}><ListRow icon={icon} title={title} subtitle={label} onPress={()=>goto(route)}/></View>
         <IconButton name="close" label={(zh?'移除记录 · ':'Forget ')+t(title)} round onPress={()=>change({...library,recent:library.recent.filter(p=>p!==path)})}/>
       </View>;
@@ -47,17 +47,17 @@ export function SavedRoutes({ids,goto,remove}:{
       if(area){
         const {region,data}=regionalGuide(area);
         const title=zh?region.chinese:region.name;
-        return <View key={id} style={[common.row,{paddingRight:9,gap:1}]}>
+        return <View key={id} style={[common.row,{paddingRight:8,gap:1}]}>
           <View style={{flex:1}}><ListRow title={title} subtitle={zh?data.titleZh:data.title}
-            leading={<Image source={images[area+'0']!.source} style={{width:50,height:50,borderRadius:13}}/>}
+            leading={<Image source={images[area+'0']!.source} style={{width:50,height:50,borderRadius:16}}/>}
             onPress={()=>goto({name:'journey',id:area})}/></View>
           <IconButton round name="heart" selected label={t('Unsave route')+' · '+title} onPress={()=>remove(id)}/>
         </View>;
       }
       const item=findRoute(id);
-      return item&&<View key={id} style={[common.row,{paddingRight:9,gap:1}]}>
+      return item&&<View key={id} style={[common.row,{paddingRight:8,gap:1}]}>
         <View style={{flex:1}}><ListRow title={item.name} subtitle={item.days+' '+t('days')}
-          leading={<Image source={routeCover(item)} style={{width:50,height:50,borderRadius:13}}/>}
+          leading={<Image source={routeCover(item)} style={{width:50,height:50,borderRadius:16}}/>}
           onPress={()=>goto({name:'route',id})}/></View>
         <IconButton round name="heart" selected label={t('Unsave route')+' · '+t(item.name)} onPress={()=>remove(id)}/>
       </View>;

@@ -34,9 +34,9 @@ function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSp
   };
   if(!ids.length&&!extras.length)return <T raw kind="small">{zh?'这一天没有其他合适的景点，建议为转场和休息留出时间。':
     'No other stops fit this day. Keep some time for travel and rest.'}</T>;
-  return <View style={{gap:6}}>
+  return <View style={{gap:8}}>
     <T raw kind="card">{zh?'调整景点':'Edit sights'}</T>
-    {choose?<View style={{gap:5}}>
+    {choose?<View style={{gap:4}}>
       <T raw kind="small">{choose==='new'?(zh?'选择要去的景点':'Choose another sight'):
         (zh?'替换':'Replace ')+label(choose)}</T>
       {list.map(place=>{
@@ -107,6 +107,6 @@ export function QuickEdit({trip,draft,index,catalog,onChange,onAsk}:PlanProps&{d
 
 
 const styles=StyleSheet.create({
-  dayRow:{borderRadius:16,gap:9,paddingHorizontal:9,paddingVertical:10},
+  dayRow:{borderRadius:16,gap:8,paddingHorizontal:8,paddingVertical:12},
   thumb:{width:43,height:47,borderRadius:10},
 });

@@ -128,7 +128,7 @@ export function ReadinessRing({done,total}:{done:number;total:number}){
       style={{width:66,height:66,alignItems:'center',justifyContent:'center'}}>
     <Svg style={StyleSheet.absoluteFill} width={66} height={66}>
       <Circle cx={33} cy={33} r={27} stroke="#D8E9FD" strokeWidth={6} fill="none"/>
-      {progress>0&&<Circle cx={33} cy={33} r={27} stroke={progress===1?palette.success:palette.green} strokeWidth={6}
+      {progress>0&&<Circle cx={33} cy={33} r={27} stroke={progress===1?palette.success:palette.accent} strokeWidth={6}
         strokeLinecap="round" rotation={-90} origin="33,33" strokeDasharray={[progress*length,length]} fill="none"/>}
     </Svg>
     <Icon name={progress===1?'check':'trip'} size={23}/>

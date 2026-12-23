@@ -32,10 +32,10 @@ export function CurrencyTool(){
   const daily=quote(state,'CNY',home);
   const amountField=(side:'local'|'home',unit:MoneyCode)=>{
     const active=side===input.side;
-    return <View style={[common.row,{padding:12,gap:8,borderRadius:18,backgroundColor:active?palette.tint:palette.pale}]}>
+    return <View style={[common.row,{padding:12,gap:8,borderRadius:16,backgroundColor:active?palette.tint:palette.pale}]}>
       <Pressable accessibilityRole="button" accessibilityLabel={(side==='local'?(zh?'当地货币':'Local currency'):(zh?'换算货币':'Convert to'))+' · '+unit}
-        onPress={()=>open(side)} style={[common.row,{gap:6,minHeight:48,paddingHorizontal:5}]}>
-        <T raw kind="card" style={{fontSize:18}}>{unit}</T><Icon name="down" size={15}/>
+        onPress={()=>open(side)} style={[common.row,{gap:8,minHeight:48,paddingHorizontal:4}]}>
+        <T raw kind="card" style={{fontSize:17}}>{unit}</T><Icon name="down" size={15}/>
       </Pressable>
       <View style={{flex:1,gap:2}}>
         <TextInput accessibilityLabel={unit+' '+t('Amount')} keyboardType="decimal-pad" maxLength={14}
@@ -44,8 +44,8 @@ export function CurrencyTool(){
             const normalized=value.normalize('NFKC').replace(',','.');
             if(/^\d{0,10}(?:\.\d{0,2})?$/.test(normalized))set({side,value:normalized});
           }}
-          style={{textAlign:'right',fontSize:(active?input.value:output).length>9?18:25,lineHeight:31,minHeight:44,
-            fontWeight:'600',color:active?palette.green:palette.ink,fontVariant:['tabular-nums']}}/>
+          style={{textAlign:'right',fontSize:(active?input.value:output).length>9?17:22,lineHeight:31,minHeight:44,
+            fontWeight:'600',color:active?palette.accent:palette.ink,fontVariant:['tabular-nums']}}/>
         <T raw kind="small" style={{textAlign:'right'}}>{currencyName(unit,lang)}</T>
       </View>
     </View>;
@@ -76,7 +76,7 @@ export function CurrencyTool(){
       </Button>
     </Panel>
     <Panel><T kind="card">Everyday prices in China</T>
-      {prices.map(([name,lo,hi])=><View key={name} style={[common.row,{justifyContent:'space-between',alignItems:'flex-start',gap:7}]}>
+      {prices.map(([name,lo,hi])=><View key={name} style={[common.row,{justifyContent:'space-between',alignItems:'flex-start',gap:8}]}>
         <T style={{flex:1}}>{name}</T>
         <View style={{maxWidth:'58%',alignItems:'flex-end',gap:3}}>
           <T raw kind="label" style={{fontSize:15}}>¥{lo}{hi?'–'+hi:''}</T>

@@ -81,7 +81,7 @@ export function PreviewForm({ kind, trip, onClose }: { kind: 'feedback' | 'plann
       {!!route && <T kind="label">{route}</T>}
       <View style={common.stack}>
         <T kind="label">{bodyLabel}</T>
-        <TextInput style={[common.input, { minHeight: 105, paddingVertical: 10 }]} multiline maxLength={2000}
+        <TextInput style={[common.input, { minHeight: 105, paddingVertical: 12 }]} multiline maxLength={2000}
           accessibilityLabel={t(bodyLabel)} value={details} onChangeText={setDetails}
           placeholder={t(planning ? 'Tell us your dates, group size and what you need.' : 'For example, tell us which task was hard to finish.')} />
         <T kind="label">{emailLabel}</T>

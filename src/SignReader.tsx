@@ -65,7 +65,7 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
   }
   return <Sheet title={c('Menus & signs','菜单与路牌')} detail={'中文 → '+languages[language]} onClose={close}>
     {!jpeg?<Panel style={{gap:12}}>
-      <View style={[common.row,{gap:14}]}>
+      <View style={[common.row,{gap:12}]}>
         <View style={{backgroundColor:palette.tint,width:51,height:51,borderRadius:16,alignItems:'center',justifyContent:'center'}}>
           <Icon name="photo" size={26}/>
         </View>
@@ -77,7 +77,7 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
       <T raw kind="small">{c('Preview on this device first. Translation needs a connection.','先在本机预览，翻译时需要联网。')}</T>
     </Panel>:<>
       <Image accessible accessibilityLabel={c('Selected photo','已选择的照片')} resizeMode="contain"
-        source={{uri:'data:image/jpeg;base64,'+jpeg}} style={{width:'100%',height:items?.length?134:203,borderRadius:19,backgroundColor:'#0B182D'}}/>
+        source={{uri:'data:image/jpeg;base64,'+jpeg}} style={{width:'100%',height:items?.length?134:203,borderRadius:22,backgroundColor:palette.night}}/>
       {!items?<Panel style={{gap:12}}>
         <T raw kind="card">{c('Send this photo for translation?','发送这张照片翻译？')}</T>
         <T raw style={{fontSize:15,lineHeight:22}}>{c('China Atlas will send this resized copy and your chosen language to DeepSeek. We do not publish it or save it to your trip. The provider processes it under its own policies.',
@@ -103,7 +103,7 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
     </>}
     {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
     {large&&<Sheet fullScreen title={c('Show in Chinese','中文出示')} onClose={()=>show(undefined)}>
-      <T raw kind="heading" selectable style={{fontSize:36,lineHeight:51}}>{large.original}</T>
+      <T raw kind="heading" selectable style={{fontSize:34,lineHeight:51}}>{large.original}</T>
       <View style={common.rule}/>
       <T raw selectable style={{fontSize:20,lineHeight:29,textAlign:language==='ar'?'right':'left'}}>{large.translated}</T>
       {canSpeakMandarin()&&<Button icon="translate" onPress={()=>speakMandarin(large.original)}>Speak Mandarin</Button>}

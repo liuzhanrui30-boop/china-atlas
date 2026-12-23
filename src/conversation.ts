@@ -96,7 +96,8 @@ export function answerNumber(kind:Field,input:string,currency:string='CNY'){
   }
 }
 
-export const phraseKey='starred-phrases-v1';
+export {phraseKey} from './phraseKey';
+import {phraseKey} from './phraseKey';
 // Only allowlist indexes are stored. Never persist typed text, photos or replies.
 const cleanList=(raw:unknown)=>Array.isArray(raw)?[...new Set(raw.filter((v):v is number=>
   typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<py.length+prompts.length))]:[];
