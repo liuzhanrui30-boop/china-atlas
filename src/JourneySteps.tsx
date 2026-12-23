@@ -7,7 +7,7 @@ import {rangeCny,rideBand,roomRate} from './estimate';
 import {useLanguage,useTranslate} from './language';
 import {TransportFinder} from './TransportFinder';
 import {Navigate} from './Navigate';
-import {preferredHotel,type BaseStay} from './overnights';
+import {hotelFor,type BaseStay} from './overnights';
 import {formatDate,formatDayTitle,type Rail,type Trip} from './planner';
 import {corridorHours,flightOnly} from './rail';
 import {ownBorder} from './catalogTypes';
@@ -97,8 +97,7 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
   const info=cities[city];
   const tier=trip.preferences.hotel ?? trip.preferences.budget;
   const people=trip.preferences.people??1;
-  const stops=trip.days.slice(first,last+1).flatMap(day=>day.stops);
-  const main=preferredHotel(city,tier,stops);
+  const main=hotelFor(trip,base);
   const [selected,setArea]=useState<string>(),[expanded,expand]=useState(!short);
   const pick=info.hotels.find(h=>h.area===selected&&h.tier===tier)
     ??info.hotels.find(h=>h.area===selected)??main;

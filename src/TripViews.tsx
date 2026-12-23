@@ -11,7 +11,7 @@ import { StayCard } from './StayCard';
 import { schedule } from './agent';
 import {remainingCitySlots} from './roadToday';
 import { openOn, seasonFits } from './planner';
-import { stayKey,staysAt,staysFor,type StayKey } from './overnights';
+import { hotelKey,staysAt,hotelStays,type StayKey } from './overnights';
 import { JourneyMap } from './JourneyMap';
 import {dayFocus, plannedTarget} from './today';
 import {DayCompass,useChinaClock,type DayTarget} from './DayCompass';
@@ -70,7 +70,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
   const day = trip.days[index];
   if (!day) return null;
   const note = dayNote(day);
-  const suggested = schedule(day, catalog, day.agent?.hour ?? (trip.preferences.pace==='Relaxed'?10:9));
+  const suggested = schedule(day, catalog, day.agent?.hour ?? (trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);
   const needs = trip.preferences.foodNeeds ?? [];
   const meals = suitableDishes(cities[day.city].dishes ?? [], needs);
   const dish = meals.length ? meals[trip.days.slice(0,index).filter(d=>d.city===day.city).length % meals.length] : undefined;
@@ -207,8 +207,8 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
   const day = trip.days[index]!;
   const stop = nextStop(trip, day, catalog);
   const stay=staysAt(trip,index)??'';
-  const stayId=stayKey(trip.days,index);
-  const currentBase=staysFor(trip.days).find(b=>b.first<=index&&index<=b.last)!;
+  const stayId=hotelKey(trip,index);
+  const currentBase=hotelStays(trip).find(b=>b.first<=index&&index<=b.last)!;
   const route = tripRoute(trip.preferences).map(city => translate(cities[city].name)).join(' → ');
   const tabs: Record<TripTab, string> = { itinerary: 'Itinerary', map: 'Trip map', checklist: 'Prepare', today: 'Today' };
   const zh=language==='zh';

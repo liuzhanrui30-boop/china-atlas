@@ -1,6 +1,6 @@
 import {MediaSafety} from './MediaSafety';
 import {useMediaBlocks} from './mediaBlocks';
-import {staysFor} from './overnights';
+import {hotelStays,hotelFor} from './overnights';
 import {rangeCny,roomRate} from './estimate';
 import {Stepper} from './CostSummary';
 import {StaySearch} from './StaySearch';
@@ -68,7 +68,7 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
 
 export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(url:string)=>void}){
  const c=useCopy(),dates=stayDates(city.id,trip);
- const blocks=trip?staysFor(trip.days).filter(b=>b.city===city.id&&b.nights>0&&b.checkOut>chinaDate()):[];
+ const blocks=trip?hotelStays(trip).filter(b=>b.city===city.id&&b.nights>0&&b.checkOut>chinaDate()):[];
  const first=blocks[0]?.checkIn??dates[0];
  const initialStart=first<chinaDate()?chinaDate():first;
  const [start,setStart]=useState(initialStart);
@@ -77,8 +77,9 @@ export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(u
  const [guests,setGuests]=useState(party);
  const [rooms,setRooms]=useState(trip?.costs?.rooms);
  const minimum=Math.ceil(guests/2),roomCount=Math.min(guests,Math.max(minimum,rooms??minimum));
- const [tier,setTier]=useState<typeof budgets[number]>(trip?.preferences.budget??'Comfort');
- const hotel=city.hotels.find(h=>h.tier===tier);
+ const [tier,setTier]=useState<typeof budgets[number]>(()=>trip&&blocks[0]?hotelFor(trip,blocks[0]).tier??trip.preferences.budget:trip?.preferences.budget??'Comfort');
+ const block=blocks.find(b=>b.checkIn<=start&&b.checkOut>start);
+ const hotel=city.hotels.find(h=>h.tier===tier&&h.area===block?.area)??city.hotels.find(h=>h.tier===tier);
  const end=nextDate(start,nights);
  return <Panel>
   <T raw kind="card">{c('Where to stay','住在哪里')}</T>
@@ -92,7 +93,7 @@ export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(u
     {blocks.map(b=><Chip key={b.first} label={formatDate(b.checkIn,false,lang)+' → '+formatDate(b.checkOut,false,lang)}
       selected={start===b.checkIn&&end===b.checkOut} onPress={()=>{
         const begin=b.checkIn<chinaDate()?chinaDate():b.checkIn;
-        setStart(begin);setNights(daysBetween(begin,b.checkOut));}}/>)}
+        setStart(begin);setNights(daysBetween(begin,b.checkOut));if(trip)setTier(hotelFor(trip,b).tier??trip.preferences.budget);}}/>)}
   </View>}
   {first<chinaDate()&&<T raw kind="small">{c('The original check-in has passed. Check the new dates before searching.','原入住日期已过，请核实新的入住和退房日期。')}</T>}
   {!blocks.length&&dates[0]===dates[1]&&<T raw kind="small">{c('Your trip has no overnight stay here. Choose dates only if you plan to stay longer.','行程不在这里过夜。若计划延长停留，请另选日期。')}</T>}

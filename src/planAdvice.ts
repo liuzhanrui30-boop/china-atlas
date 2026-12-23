@@ -4,7 +4,7 @@ import {cities,type Place} from './catalog';
 import {makePlan,tripSpec,type PlanSpec} from './agent';
 import {rangeCny,estimateTrip} from './estimate';
 import {toChinese,type Language} from './language';
-import {preferredHotel,staysFor} from './overnights';
+import {hotelFor,hotelStays,staysFor} from './overnights';
 import {adjustStay,type Trip} from './planner';
 import {preparation,taskDate,taskHeading} from './preparation';
 
@@ -32,8 +32,8 @@ export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Lang
       zh?'保存行程后在“行前准备”中查看全部步骤与官方入口。':'Save your trip and open Prepare for the complete checklist and official links.'].join('\n');
   }
   if(topic==='stay'){
-    return staysFor(trip.days).filter(b=>b.nights).map(b=>{
-      const area=preferredHotel(b.city,trip.preferences.budget,trip.days.slice(b.first,b.last+1).flatMap(d=>d.stops));
+    return hotelStays(trip).filter(b=>b.nights).map(b=>{
+      const area=hotelFor(trip,b);
       return city(b.city)+' · '+b.checkIn+' → '+b.checkOut+' · '+t(area.area)+'\n'+t(area.detail);
     }).join('\n\n')||(zh?'当天离开，无需安排过夜。':'No overnight stays in this plan.');
   }

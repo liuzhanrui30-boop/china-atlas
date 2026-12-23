@@ -10,7 +10,7 @@ import {useLanguage,useTranslate} from './language';
 import {formatDate,type Trip} from './planner';
 import {tripRange} from './dates';
 import {DraftPhoto} from './DraftStrip';
-import {preferredHotel,staysFor,type BaseStay} from './overnights';
+import {hotelFor,hotelStays,staysFor} from './overnights';
 import {preparation,taskDate,taskHeading} from './preparation';
 import {StaySearch} from './StaySearch';
 import {estimateTrip} from './estimate';
@@ -123,7 +123,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
 }){
   const zh=useLanguage()==='zh',t=useTranslate();
   const day=trip.days[index]!,leg=day.rail;
-  const stay=staysFor(trip.days).find(s=>s.first<=index&&index<s.first+s.nights);
+  const stay=hotelStays(trip).find(s=>s.first<=index&&index<s.first+s.nights);
   const rows=schedule(day,catalog,draft.startHour);
   const arrival=day.kind==='arrival',departure=day.kind==='departure';
   return <Panel style={{gap:12,padding:16}}>
@@ -167,22 +167,19 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
   </Panel>;
 }
 
-function hotelFor(trip:Trip,s:BaseStay){
-  return preferredHotel(s.city,trip.preferences.budget,trip.days.slice(s.first,s.last+1).flatMap(d=>d.stops));
-}
-
 function StayCards({trip,catalog,draft,onChange,openUrl,index}:PlanProps&Pick<Links,'openUrl'>&{draft:PlanSpec;onChange:Edit;index:number}){
   const [editing,toggle]=useState<number>(),[search,set]=useState<number>();
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const e=estimateTrip(trip,catalog);
-  const stays=staysFor(trip.days);
+  const stays=hotelStays(trip);
   const selected=stays.findIndex(s=>s.nights&&s.first<=index&&index<=s.last);
   const options=stays.map((s,i)=>({s,i})).filter(row=>row.s.nights);
   if(selected>0)options.sort((a,b)=>Number(b.i===selected)-Number(a.i===selected));
   if(!options.length)return <Panel><T raw>{zh?'当天离开，无需过夜。':'You leave the same day. No overnight stay is needed.'}</T></Panel>;
   const candidate=(()=>{
     if(editing===undefined)return;
-    try{return addNight(draft,editing,catalog)}catch{return}
+    const block=staysFor(trip.days).findIndex(b=>b.first<=stays[editing]!.first&&b.last>=stays[editing]!.first);
+    try{return addNight(draft,block,catalog)}catch{return}
   })();
   const end=candidate?makePlan(candidate,catalog).days.at(-1)!.date:undefined;
   return <>

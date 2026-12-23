@@ -1,3 +1,4 @@
+import {hotelStays} from './overnights';
 import {Converted} from './MoneyDisplay';
 import {useState} from 'react';
 import {Pressable,useWindowDimensions,View} from 'react-native';
@@ -103,7 +104,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         </>}
         {tab==='Stays'&&<>
           <T raw kind="card">{nightLabel(estimate.nights,zh)} · {rangeCny(estimate.hotel)}{zh?' 住宿预留':' for lodging'}</T>
-          {bases.map(base=><StayBlock key={base.first} {...{base,trip,openUrl}} rooms={estimate.rooms}/>)}
+          {hotelStays(trip).map(base=><StayBlock key={base.first} {...{base,trip,openUrl}} rooms={estimate.rooms}/>)}
           {bases.at(-1)?.nights===0&&<T raw kind="small">{zh?'最后一天离开，不计住宿。':'The final day is a departure. No extra night is included.'}</T>}
         </>}
         {tab==='Prepare'&&<PreparePreview {...{trip,catalog,openUrl}}/>}

@@ -7,7 +7,7 @@ import {estimateTrip} from './estimate';
 import {StayBlock,TransferCard} from './JourneySteps';
 import {useLanguage,useTranslate} from './language';
 import {Navigate} from './Navigate';
-import {staysAt,staysFor} from './overnights';
+import {staysAt,hotelStays} from './overnights';
 import {formatDayTitle,type Trip} from './planner';
 import {SightArt} from './SightArt';
 import {normalize} from './sightNames';
@@ -25,7 +25,7 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
   const day=trip.days[index]!;
   const {city}=day;
   const strip=useRef<ComponentRef<typeof ScrollView>>(null);
-  const bases=staysFor(trip.days);
+  const bases=hotelStays(trip);
   const block=bases.findIndex(b=>b.first<=index&&b.last>=index);
   const base=bases[block]!;
   const after=bases[block+1];

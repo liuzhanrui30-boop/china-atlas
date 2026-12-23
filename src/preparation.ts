@@ -1,7 +1,7 @@
 import {cities,type Place} from './catalog';
 import {chinaDate,formatDate,tripTasks,type Task,type Trip} from './planner';
 import {flightOnly} from './rail';
-import {staysFor} from './overnights';
+import {hotelStays} from './overnights';
 
 export function preparation(trip:Trip,catalog:Place[],lang:'en'|'zh'='en'){
   const tasks=tripTasks(trip,catalog,lang).sort((a,b)=>(a.target??'9999').localeCompare(b.target??'9999'));
@@ -9,7 +9,7 @@ export function preparation(trip:Trip,catalog:Place[],lang:'en'|'zh'='en'){
   return {tasks,remaining,next:remaining[0],done:tasks.length-remaining.length};
 }
 export function taskFor(trip:Trip,task:Task){
-  const base=task.id.startsWith('hotel-')?staysFor(trip.days).find(b=>b.checkIn===task.forDate):undefined;
+  const base=task.id.startsWith('hotel-')?hotelStays(trip).find(b=>b.checkIn===task.forDate):undefined;
   const leg=task.id.startsWith('rail-')?trip.days.find(d=>d.date===task.forDate)?.rail:undefined;
   const sight=task.id.startsWith('book-')?task.id.slice(5):undefined;
   return {base,leg,sight};

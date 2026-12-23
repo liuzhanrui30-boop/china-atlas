@@ -1,5 +1,5 @@
 import {tripCityId,type AddedCityId,type Hotel} from './catalogTypes';
-import {staysFor} from './overnights';
+import {hotelStays} from './overnights';
 import {cities,type CityId,type Place} from './catalog';
 import {availableStopsForDay,chinaDate,nextDate,openOn,type Trip} from './planner';
 
@@ -48,7 +48,7 @@ export function stayLinks(city:CityId,hotel:Hotel|undefined,start:string,end:str
    example:hotel?stayUrl(hotel.example+', '+name,start,end,adults,rooms):undefined};
 }
 export function stayDates(city:CityId,trip?:Trip){
- const base=trip&&staysFor(trip.days).find(b=>b.city===city);
+ const base=trip&&hotelStays(trip).find(b=>b.city===city);
  if(base)return [base.checkIn,base.checkOut] as const;
  const start=nextDate(chinaDate(),14);
  return [start,nextDate(start,2)] as const;

@@ -1,7 +1,7 @@
 import { schedule } from './agent';
 import { cities, type Place } from './catalog';
 import { toChinese, type Language } from './language';
-import {preferredHotel,staysFor} from './overnights';
+import {hotelFor,hotelStays} from './overnights';
 import {preparation,taskHeading} from './preparation';
 import { chinaDate, nextDate, tripRoute, type Trip } from './planner';
 import {gateOptions} from './wayfinding';
@@ -89,13 +89,13 @@ export function futureReminders(scope:string,place:string,entries:{date:string;t
 export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeline?:string) {
   const zh=lang==='zh', t=(s:string)=>escapeText(tr(s,lang));
   const route=tripRoute(trip.preferences).map(id=>t(cities[id].name)).join(' → ');
-  const stays=staysFor(trip.days).filter(b=>b.nights>0);
+  const stays=hotelStays(trip).filter(b=>b.nights>0);
   const bases=stays.map(b=>{
-    const area=preferredHotel(b.city,trip.preferences.hotel ?? trip.preferences.budget,trip.days.slice(b.first,b.last+1).flatMap(d=>d.stops)).area;
+    const area=hotelFor(trip,b).area;
     return '<p><strong>'+t(cities[b.city].name)+'</strong> · '+b.checkIn+' → '+b.checkOut+' · '+t(area)+'</p>';
   }).join('');
   const data=timeline??trip.days.map((day,i)=>{
-    const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9));
+    const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);
     const rail=day.rail;
     const transfer=rail?'<p class="train">'+t(cities[rail.from].name)+' → '+t(cities[rail.to].name)+' · '+t(rail.estimate)
       +'<br>'+(zh?'查票参考 · ':'Examples · ')+escapeText(rail.leaving)+' → '+escapeText(rail.arriving)
