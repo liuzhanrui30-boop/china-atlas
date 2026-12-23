@@ -1,4 +1,4 @@
-import {coveredPlace,indoors,localStops,nearby} from './dayLocal';
+import {coveredPlace,eveningOnly,indoors,localStops,nearby} from './dayLocal';
 import {distance,points,ride,taxiCost} from './dayTravel';
 export {distance} from './dayTravel';
 import {cities,cityIds,places,type CityId,type Place} from './catalog';
@@ -101,18 +101,20 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
   const all=local.map(p=>sight(p,day.date,lang,guides));
   const options=all.filter(s=>!used.has(s.id));
   const auto=trip.fillGaps===true&&!day.editedStops&&!day.custom?.length&&!Object.keys(day.timing??{}).some(k=>!k.startsWith('extra:'))&&!day.agent?.note;
-  const slow=shortDays(pref)||!!pref.childAges?.length;
+  const profile={slow:shortDays(pref)||!!pref.childAges?.length,answers:pref};
   const anchor=stops[0];
   const full=day.kind==='explore'&&!day.rail&&!(pref.days===1&&(pref.arrivalTime||pref.departureTime));
   if(auto&&full&&anchor&&stops.length===1&&anchor.minutes<330){
     const at=day.agent?.startTime??pref.startTime;
     const earliest=at?Number(at.slice(0,2))*60+Number(at.slice(3)):540;
-    const extra=nearby(anchor,[...options,...walks.filter(s=>!s.indoor&&!used.has(s.id))],slow)
+    const described=walks.filter(s=>s.note&&!s.night&&!used.has(s.id));
+    const extra=nearby(anchor,[...options,...described],profile)
+      .filter(({s})=>(s.note||s.guide)&&!eveningOnly(s))
       .filter(({s,trip})=>s.minutes<=(shortDays(pref)?120:240)&&
-        Math.max(s.open??0,earliest+ride({name:district,point},anchor,slow).minutes+anchor.minutes+trip.minutes+105)
+        Math.max(s.open??0,earliest+ride({name:district,point},anchor,profile).minutes+anchor.minutes+trip.minutes+105)
           <=Math.min(s.entry??1440,(s.close??1320)-s.minutes))
       .sort((a,b)=>Number(!a.s.place)-Number(!b.s.place)||Number(!!a.s.place?.reservation)-Number(!!b.s.place?.reservation))[0]?.s;
-    const nearHotel=nearby({name:district,point},walks.filter(s=>!s.indoor&&!used.has(s.id)),slow)[0]?.s;
+    const nearHotel=nearby({name:district,point},described,profile)[0]?.s;
     const choice=extra??nearHotel;
     if(choice)stops.push({...choice,suggested:true});
   }
@@ -125,8 +127,25 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
   for(const stop of stops)used.add(stop.id);
   const available=options.filter(s=>!used.has(s.id));
   const covered=coveredPlace(city,district,lang);
-  const indoor=all.filter(s=>s.place&&indoors(s.place)&&!s.closed).concat(walks.filter(s=>s.indoor));
+  const indoor=all.filter(s=>s.place&&indoors(s.place)&&!s.closed).concat(walks.filter(s=>s.indoor||city==='guilin'&&s.show));
   if(covered)indoor.unshift(covered);
+  // The regional catalogue has several indoor venues absent from the
+  // shorter city menus. Keep the partner ID for same-day exclusions.
+  const region=({beijing:'bj',xian:'sn',suzhou:'js',hangzhou:'zj',chengdu:'sc',guilin:'gx',xiamen:'fj',hongkong:'hk'} as const);
+  if(Object.hasOwn(region,city)){
+    const museum=regionalGuide(region[city as keyof typeof region]).stops[3]!;
+    const id=city==='xian'?'small-pagoda':museum.key;
+    const partner=all.find(s=>s.id===id);
+    if(!possibleClosure(museum.key,day.date)&&!partner?.closed&&!pref.excluded?.includes(id)){
+      indoor.push({id,name:lang==='zh'?museum.chinese:museum.name,en:museum.name,zh:museum.chinese,
+        pin:museum.pin,area:district,minutes:90,indoor:true,closed:false,point:coords(museum.location)});
+    }
+  }
+  const galleries=all.find(s=>s.id==='798');
+  if(galleries&&!galleries.closed&&new Date(day.date+'T00:00Z').getUTCDay()!==1){
+    indoor.push({...galleries,place:undefined,indoor:true,name:lang==='zh'?'798 艺术区画廊':'Galleries at 798',
+      pin:'北京 798 艺术区画廊'});
+  }
   return {stops,options:available,walks,indoor,point,district,auto,all};
 }
 function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>):DayModel{
@@ -148,7 +167,7 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
       note:tr(rail.estimate,lang)};
   }
   return {date,kind,index,count:trip.days.length,base:z?base.chinese:base.name,point,walks,indoor,auto,all,
-    area:tr(district,lang),areaPin:base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:staysAt(trip,index),city,currency:'CNY',
+    area:tr(district,lang),areaPin:toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:staysAt(trip,index),city,currency:'CNY',
     stops,options,leg,answers:p,pace:p.pace,slow:shortDays(p)||!!p.childAges?.length,
     timing:readTiming(day.timing),arrival:arrive,departure:depart,
     start:stops[0]?.id==='yj-market'?'06:30':day.agent?.startTime??p.startTime??(day.agent?String(day.agent.hour).padStart(2,'0')+':00':undefined),

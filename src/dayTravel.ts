@@ -1,7 +1,7 @@
 import type {CityId} from './catalog';
 import locations from './dayPoints.json';
 import stations from './dayStations.json';
-import type {Mode} from './dayModel';
+import type {DayModel,Mode} from './dayModel';
 import type {Point} from './sightGuides';
 import type {Band} from './estimate';
 
@@ -42,16 +42,25 @@ const airportModes:Record<string,Mode>={
   KWE:'metro',KMG:'metro',INC:'bus',TPE:'metro',
 };
 const round=(n:number)=>Math.ceil(n/5)*5;
-export function ride(from:Location,to:Location,slow:boolean,preferred?:Mode,allowance=35){
+export type WalkingProfile=boolean|Pick<DayModel,'slow'|'answers'>;
+type Ride={mode:Mode;minutes:number;km:number|undefined;reason?:'mobility'|'toddler'};
+export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?:Mode,allowance=35):Ride{
+  const slow=typeof profile==='boolean'?profile:profile.slow;
+  const group=typeof profile==='boolean'?undefined:profile.answers;
+  const limited=group?.mobility?'mobility':group?.childAges?.some(age=>age!==null&&age<3)?'toddler':undefined;
   const km=from.point&&to.point?distance(from.point,to.point):undefined;
   if(km===undefined)return {mode:'check' as const,minutes:allowance+(slow?10:0),km};
   const road=1.35*km;
   const transit=km>25&&(publicRides[to.id??'']??publicRides[from.id??'']??airportModes[from.id??'']??airportModes[to.id??'']);
   const pudong=(id?:string)=>id==='lujiazui'||id==='tower';
   const crossesRiver=(pudong(from.id)||pudong(to.id))&&pudong(from.id)!==pudong(to.id);
-  const mode=transit||preferred||(crossesRiver?'metro':undefined)||(km<=(slow?.35:1.25)?'walk':'taxi');
+  // Slower walking changes the time estimate. Only a mobility need or
+  // a very young child justifies cutting the walking radius to 350 m.
+  const short=km<=(limited ? 0.35 : slow ? 1 : 1.25);
+  const mode=transit||(crossesRiver?'metro':undefined)||(short&&(!preferred||preferred==='taxi')?'walk':preferred??'taxi');
+  const reason=mode==='taxi'&&km<=1?limited:undefined;
   const speed=mode==='train'?125:mode==='bus'?(km>30?60:35):mode==='walk'?(slow?2.5:4):mode==='ferry'?25:km>18?45:24;
   const minutes=mode==='taxi'?round(road/(road>15?45:20)*60+(slow?10:5)):
     round(km*1.25/speed*60+(mode==='walk'?0:mode==='train'?45:12))+(slow&&mode!=='walk'?10:0);
-  return {mode,km,minutes:Math.max(5,minutes)};
+  return {mode,km,reason,minutes:Math.max(5,minutes)};
 }
