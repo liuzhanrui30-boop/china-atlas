@@ -121,12 +121,9 @@ export function parseTripPrompt(raw: string): TripPromptResult {
     }
   }
   const selected = named.size ? [...named].slice(0, maxCities) : undefined;
-  if (!selected && !issue && !/\b(?:classic|china|first[- ]timer)\b|中国|经典/iu.test(query)) {
-    issue = 'Choose a guide city or try an example to get started.';
-  }
+  if (!selected && !issue) issue = 'Which city would you like to visit?';
   if (named.size > maxCities) issue = 'Choose up to 6 cities.';
   if (selected && returnCity && !selected.includes(returnCity)) selected.splice(-1, 1, returnCity);
-  if (!selected) notes.push('The classic route is selected. Name any guide city to customize it.');
   if (matches.length > maxCities) notes.push('A trip can include up to 6 cities. Some destinations were left out.');
   const preferences = defaultPreferences(dates.length??7, selected);
   const {party,ambiguous}=travelParty(text);
@@ -189,6 +186,6 @@ export function parseTripPrompt(raw: string): TripPromptResult {
     if(dates.inferred)notes.push(windowMessages.inferred);
     if(dates.about)notes.push(windowMessages.about);
   }
-  const summary = tripRoute(preferences).map(city => cities[city].name).join(' → ');
+  const summary = selected ? tripRoute(preferences).map(city => cities[city].name).join(' → ') : '';
   return { preferences, summary, notes, issue, guide, party };
 }
