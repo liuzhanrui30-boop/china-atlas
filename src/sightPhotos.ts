@@ -73,6 +73,70 @@ export const sightCredits: readonly { id: string; author: string; image: number;
     id: 'fuzimiao', author: 'Akira', image: require('../assets/sights/fuzimiao.jpg'),
     original: 'https://unsplash.com/photos/a-river-running-through-a-city-under-a-cloudy-sky-28PPWphsRrU',
   },
+  {
+    id: 'dt-hanging', author: 'vista pan', image: require('../assets/sights/dt-hanging.jpg'),
+    original: 'https://unsplash.com/photos/ancient-temples-built-into-a-steep-mountainside-SOOQC6gdNv8',
+  },
+  {
+    id: 'dt-wall', author: 'Hat Trick', image: require('../assets/sights/dt-wall.jpg'),
+    original: 'https://unsplash.com/photos/a-large-group-of-buildings-with-a-clock-tower-in-the-background-oVQbqopCVSs',
+  },
+  {
+    id: 'py-street', author: 'Kevin Zymela', image: require('../assets/sights/py-street.jpg'),
+    original: 'https://unsplash.com/photos/gXAoyfyEGtU',
+  },
+  {
+    id: 'qd-zhanqiao', author: 'R HAI', image: require('../assets/sights/qd-zhanqiao.jpg'),
+    original: 'https://unsplash.com/photos/an-aerial-view-of-a-pier-and-boats-in-the-water-XkfArARAjxc',
+  },
+  {
+    id: 'cs-orange', author: 'SnowyAlex', image: require('../assets/sights/cs-orange.jpg'),
+    original: 'https://unsplash.com/photos/a-statue-and-pagoda-are-visible-h5DKw4pX8W0',
+  },
+  {
+    id: 'jd-kiln', author: 'Zhaoli JIN', image: require('../assets/sights/jd-kiln.jpg'),
+    original: 'https://unsplash.com/photos/a-tunnel-with-a-reflection-of-a-building-in-the-water-0TnnnEpRja8',
+  },
+  {
+    id: 'gy-jiaxiu', author: 'Hongwei FAN', image: require('../assets/sights/gy-jiaxiu.jpg'),
+    original: 'https://unsplash.com/photos/a-large-building-sitting-on-top-of-a-body-of-water-IPJQvJC-gHY',
+  },
+  {
+    id: 'dl-pagodas', author: 'Falco Negenman', image: require('../assets/sights/dl-pagodas.jpg'),
+    original: 'https://unsplash.com/photos/three-ancient-pagodas-rise-above-green-trees-with-cloudy-mountains-5y5p6_I-PD4',
+  },
+  {
+    id: 'sy-nanshan', author: 'Michael Myers', image: require('../assets/sights/sy-nanshan.jpg'),
+    original: 'https://unsplash.com/photos/a-large-white-statue-sitting-on-top-of-a-body-of-water-D7MxURfe0R8',
+  },
+  {
+    id: 'ls-jokhang', author: 'Gang Hao', image: require('../assets/sights/ls-jokhang.jpg'),
+    original: 'https://unsplash.com/photos/jokhang-with-flowers-in-front-of-it-ptZOvsHSU_s',
+  },
+  {
+    id: 'kg-tomb', author: 'ダモ リ', image: require('../assets/sights/kg-tomb.jpg'),
+    original: 'https://unsplash.com/photos/a-large-building-with-a-tall-tower-with-a-clock-on-its-side-PCxwrVxqynI',
+  },
+  {
+    id: 'kg-karakul', author: 'ダモ リ', image: require('../assets/sights/kg-karakul.jpg'),
+    original: 'https://unsplash.com/photos/a-large-body-of-water-surrounded-by-mountains-fB8noNsG71k',
+  },
+  {
+    id: 'mo-cotai', author: 'Coralt Zou', image: require('../assets/sights/mo-cotai.jpg'),
+    original: 'https://unsplash.com/photos/eiffel-tower-replica-and-modern-buildings-under-a-cloudy-sky-Peg534SZGDE',
+  },
+  {
+    id: 'tp-101', author: 'Hailey Tong', image: require('../assets/sights/tp-101.jpg'),
+    original: 'https://unsplash.com/photos/taipei-101-towering-over-the-city-skyline-C04mAEfPx20',
+  },
+  {
+    id: 'tp-longshan', author: 'Poh Soo Donald Soh', image: require('../assets/sights/tp-longshan.jpg'),
+    original: 'https://unsplash.com/photos/lungshan-temple-of-manka-with-a-red-roof-72syO8Jusg8',
+  },
+  {
+    id: 'tp-jiufen', author: 'Daniel Gregoire', image: require('../assets/sights/tp-jiufen.jpg'),
+    original: 'https://unsplash.com/photos/OXozt4OJy8g',
+  },
 ];
 
 export const landmarkPhotos = new Set([

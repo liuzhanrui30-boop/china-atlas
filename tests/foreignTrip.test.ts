@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {cities,cityIds,places,type CityId} from '../src/catalog';
 import {addedCityIds} from '../src/catalogTypes';
 import {bestRoute,countries,countryInText,entryNotes,entryRoutes,findCountries,hainan,mainlandStays,mutual,transit,transitArea,unilateral} from '../src/entryCheck';
+import {hostedKnows} from '../src/hosted';
 import {holidayDates,holidayOn,holidaysIn,holidayWarnings} from '../src/holidays';
 import {findKnowHow,knowIndex} from '../src/knowHowIndex';
 import {knowHow} from '../src/knowHow';
@@ -13,7 +14,7 @@ import {train} from '../src/rail';
 import {travelParty} from '../src/requestRules';
 import {daysAsNights} from '../src/stayRequest';
 import {themes} from '../src/tripIntent';
-import {parseTripPrompt} from '../src/tripPrompt';
+import {citiesNamed,parseTripPrompt} from '../src/tripPrompt';
 import {staysFor} from '../src/overnights';
 
 const ask=(q:string,lang:'en'|'zh'='en')=>localAgent(q,undefined,places,lang);
@@ -161,4 +162,12 @@ test('open questions get suggestions instead of an unwanted plan, in both langua
   const answer=ask('I’m German. Do I need a visa?');
   assert.match(answer.content,/Visa-free for up to 30 days/);
   assert.match(ask('US passport, visa for 9 days?').content,/240-hour/);
+});
+
+test('Trips with newer cities stay on the device until the hosted service knows them', () => {
+  assert.equal(hostedKnows(['beijing', 'xian', 'shanghai']), true);
+  assert.equal(hostedKnows(['beijing', 'lhasa']), false);
+  assert.deepEqual(citiesNamed('How many days do I need in Lhasa and Beijing?').sort(), ['beijing', 'lhasa']);
+  assert.equal(hostedKnows(citiesNamed('去拉萨要办什么手续？')), false);
+  assert.equal(hostedKnows(citiesNamed('How do I pay in China?')), true);
 });

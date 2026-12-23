@@ -23,6 +23,10 @@
 - The offline assistant understands more everyday requests, such as “Beijing and Shanxi, 9 days”, “fly into Kunming, out of Lijiang”, “3 of us”, “with my parents, not too rushed” and “2 weeks in October”.
 - A trip that touches a Chinese public holiday shows a warning while you plan and in the checklist. 2027 dates follow the published notice. Later years are marked as expected.
 
+Sixty-one sights in the new cities still show drawn art while licensed photos are collected.
+
+The first web script is about 500 KB after compression, up from 455 KB in 0.8.
+
 Online AI planning, team sync and the shared photo gallery for the 23 new cities need the hosted service to be redeployed. Until then those trips are planned on the device.
 
 ## What arrived in 0.8

@@ -8,6 +8,7 @@ import {Image,Platform,TextInput,View} from 'react-native';
 import {Button,Chip,common,Icon,Panel,T,palette} from './ui';
 import {useLanguage} from './language';
 import {readSharedTrip,tripCode} from './transfer';
+import {hostedKnows} from './hosted';
 import {cities,type Place} from './catalog';
 import {tripRoute,type Trip} from './planner';
 import {forgetSync,myKey,remember,syncAction,useAccount,validKey} from './account';

@@ -48,7 +48,7 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
   for (const ext of ['.jpg', '.png', '.mp4']) loader.extensions[ext] = (module, filename) => { module.exports = filename; };
   try {
     const { sightCredits, sightPhoto, landmarkPhotos } = loader('../src/sightPhotos') as typeof import('../src/sightPhotos');
-    assert.equal(new Set(sightCredits.map(credit => credit.original)).size, 17);
+    assert.equal(new Set(sightCredits.map(credit => credit.original)).size, 33);
     for (const credit of sightCredits) {
       assert.match(credit.original, /^https:\/\/unsplash\.com\/photos\//);
       assert.ok(credit.author.trim());
