@@ -1,5 +1,55 @@
-// Trace timestamps and durations are in microseconds. Only count events inside
-// the touch interval. A requestAnimationFrame callback isn't a presented frame.
+// Installed before React starts. Metro minifies names, so match props. A
+// subtree can be reused with a stale PerformedWork bit, or cloned with no
+// work on the component itself. Count only a new current fiber with the bit.
+export function installCommitProbe(host = window) {
+  const state = host.atlasTest ??= {};
+  state.commits = state.explore = 0;
+  let previousMap, previousExplore;
+  host.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+    supportsFiber: true, inject: () => 1, onCommitFiberUnmount() {},
+    onCommitFiberRoot(_renderer, root) {
+      const stack = [root.current];
+      while (stack.length) {
+        const fiber = stack.pop(), props = fiber.memoizedProps;
+        if (props?.memory && props.onTemplate && props.onGuide && props.onFavorite) {
+          if (fiber !== previousExplore && (fiber.flags & 1)) {
+            state.explore++;
+            state.lastExplore = host.performance.now();
+          }
+          previousExplore = fiber;
+        }
+        if (props?.camera && props.memory && props.onRegion && props.onCity && props.full) {
+          if (fiber !== previousMap && (fiber.flags & 1)) state.commits++;
+          previousMap = fiber;
+          return;
+        }
+        if (fiber.sibling) stack.push(fiber.sibling);
+        if (fiber.child) stack.push(fiber.child);
+      }
+    },
+  };
+}
+
+// PerformanceObserver uses milliseconds. Keep the full task duration, even
+// when only part of a task overlaps the gesture or the release window.
+export const releaseWindowMs = 700;
+export function longTasks(tasks, start, end) {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw Error('Missing gesture interval');
+  return tasks.filter(([t, ms]) => ms > 80 && t < end + releaseWindowMs && t + ms > start)
+    .map(([t, ms]) => ({ms, fromStartMs: Math.round(t - start), fromReleaseMs: Math.round(t - end)}));
+}
+
+// The new SVG has an overscan margin. Convert viewBox displacement back to
+// CSS pixels using its actual width, so the same test works on both builds.
+export function panPixels(before, after, width) {
+  const [x, y, w] = before.split(/[,\s]+/).map(Number);
+  const [nextX, nextY, nextW] = after.split(/[,\s]+/).map(Number);
+  if (!(w > 0 && width > 0 && Math.abs(w - nextW) < .001)) return null;
+  return {x: (x - nextX) * width / w, y: (y - nextY) * width / w};
+}
+
+// Trace timestamps and durations are in microseconds. Only count frames
+// inside the gesture. A requestAnimationFrame callback isn't a presented frame.
 function median(values) {
   const sorted = values.slice().sort((a, b) => a - b), mid = sorted.length >> 1;
   return sorted.length ? (sorted[mid] + sorted[(sorted.length - 1) >> 1]) / 2 : null;
@@ -9,12 +59,13 @@ export function summarizeTrace(events) {
   const marker = events.find(e => e.name === 'atlas:start');
   const start = marker?.ts;
   const end = events.find(e => e.name === 'atlas:end')?.ts;
-  if (!(end > start)) throw Error('Touch markers missing from Chrome trace');
+  if (!(end > start)) throw Error('Gesture markers missing from Chrome trace');
   const inGesture = e => e.ts >= start && e.ts < end;
   const seconds = (end - start) / 1e6;
   // Chrome emits both complete events and begin/end pairs depending on the tracing backend.
   const draws = new Map(), stacks = new Map();
   const presentations = new Map(), drawn = new Set(), missed = new Set();
+  let largestLayout = null, pointerUpMs = null;
   for (const e of events) {
     const thread = e.pid + '/' + e.tid;
     if (e.ph === 'B') {
@@ -22,9 +73,18 @@ export function summarizeTrace(events) {
       stacks.get(thread).push(e);
     }
     const begin = e.ph === 'E' ? stacks.get(thread)?.pop() : e;
-    if (begin && inGesture(begin) && (e.ph === 'X' || e.ph === 'E')) {
+    if (begin && begin.ts >= start && begin.ts < end + releaseWindowMs * 1000 && (e.ph === 'X' || e.ph === 'E')) {
       const duration = e.ph === 'X' ? e.dur : e.ts - begin.ts;
-      if (duration > 0 && ['DirectRenderer::DrawFrame', 'Display::DrawAndSwap', 'LayerTreeHostImpl::DrawLayers'].includes(begin.name)) {
+      if (begin.pid === marker.pid && begin.tid === marker.tid && duration > 0) {
+        if (begin.name === 'Layout' && duration / 1000 > (largestLayout?.ms ?? 0)) {
+          const {dirtyObjects, totalObjects, partialLayout} = begin.args?.beginData ?? {};
+          largestLayout = {ms: duration / 1000, fromStartMs: (begin.ts - start) / 1000, dirtyObjects, totalObjects, partialLayout};
+        }
+        if (begin.name === 'EventDispatch' && begin.args?.data?.type === 'pointerup') {
+          pointerUpMs = Math.max(pointerUpMs ?? 0, duration / 1000);
+        }
+      }
+      if (inGesture(begin) && duration > 0 && ['DirectRenderer::DrawFrame', 'Display::DrawAndSwap', 'LayerTreeHostImpl::DrawLayers'].includes(begin.name)) {
         if (!draws.has(begin.name)) draws.set(begin.name, []);
         draws.get(begin.name).push(duration / 1000);
       }
@@ -46,7 +106,7 @@ export function summarizeTrace(events) {
   const presented = frames.length ? frames.filter(Boolean).length : drawn.size;
   const dropped = frames.length ? frames.length - presented : missed.size;
   const drawEvent = ['DirectRenderer::DrawFrame', 'Display::DrawAndSwap', 'LayerTreeHostImpl::DrawLayers'].find(name => draws.has(name));
-  return {seconds, presented, dropped, fps: presented / seconds,
+  return {seconds, presented, dropped, fps: presented / seconds, largestLayout, pointerUpMs,
     frameSource: frames.length ? 'PipelineReporter' : 'DevTools DrawFrame/DroppedFrame',
     drawEvent, drawMs: median(draws.get(drawEvent) ?? []), samples: draws.get(drawEvent)?.length ?? 0};
 }
