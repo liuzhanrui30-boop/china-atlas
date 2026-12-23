@@ -54,7 +54,7 @@ try {
     });
     const go=async route=>{
       await p.goto(root+route);
-      await p.getByLabel('China Atlas home').waitFor();
+      await p.getByTestId('atlas-ready').waitFor();
     };
     const control=(name,role='button')=>p.getByRole(role,{name,exact:typeof name==='string'}).first();
     const click=name=>control(name).click();
@@ -96,7 +96,7 @@ try {
     await control(/sights? .*intercity legs?.*¥/).waitFor();
     await click('Must-see');await click(/Palace Museum|Forbidden City/);await click('Done');
     await click('Build my itinerary');await has('Itinerary');await shot('itinerary');
-    await control('Saved places and routes').waitFor();
+    await click('Trip options');for(const row of ['Favorites','Recently viewed','Browse routes','Delete trip'])await control(row).waitFor();await click('Close');
     await click('Trip budget');
     await click('One more traveler');await click('Travelers & discounts');await click('+ Children');
     await click('Cost breakdown');await has('Shared');await has('Personal costs · group');await shot('budget');
@@ -145,7 +145,7 @@ try {
     await click('Save to Trips');await has('View trips');
     await p.reload();await tab('Prepare');
     assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
-    await go('toolkit/');await has('On the go');await shot('toolkit');
+    await go('toolkit/');await has('Get around');await shot('toolkit');
     for(const [label,en,cn] of [
       ['Restroom','Where is the restroom?','请问洗手间在哪里？'],
       ['Cash','Can I pay in cash?','请问可以付现金吗？'],
@@ -175,10 +175,11 @@ try {
     assert.equal(await input.getAttribute('placeholder'),'请在这里输入中文');
     await input.fill('请带我去这个地址。');
     await has('Offline phrase');await shot('reply');
-    await click('Close');await tab('Prepare');await has('Entry requirements');await shot('prepare');
+    await click('Close');await has('Entry requirements');await shot('prepare');
     await click(/^Entry requirements/);await has('Macao Tourism Office');await has('Bureau of Consular Affairs');
     await click('Transit stop');await has('Macao Public Security Police');await click('Close');
-    await p.getByText('中文',{exact:true}).first().click();
+    if(width<945){await click('Account and settings');await tab('中文');await click('关闭');}
+    else await click('切换为中文');
     await has('行前准备');await shot('toolkit-zh');
     await has('支付与手机上网');
     await p.getByText('支付与手机上网',{exact:true}).first().click();

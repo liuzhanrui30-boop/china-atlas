@@ -42,7 +42,7 @@ try{
       window.openedTrips=[];
       window.open=url=>{window.openedTrips.push(String(url));return null};
     });
-    const go=async name=>{await p.goto(base+(name?name+'/':''));await p.getByLabel('China Atlas home').waitFor()};
+    const go=async name=>{await p.goto(base+(name?name+'/':''));await p.getByTestId('atlas-ready').waitFor()};
     const button=name=>p.getByRole('button',{name,exact:typeof name==='string'});
     const click=name=>button(name).first().click();
     const has=name=>p.getByText(name,{exact:typeof name==='string'}).first().waitFor();

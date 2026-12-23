@@ -44,7 +44,7 @@ try{
   await p.context().route('https://**/*',r=>r.abort());
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
-  const open=async rel=>{await p.goto(base+rel,{waitUntil:'load'});await p.getByLabel('China Atlas home').waitFor()};
+  const open=async rel=>{await p.goto(base+rel,{waitUntil:'load'});await p.getByTestId('atlas-ready').waitFor()};
   const role=(role,name)=>p.getByRole(role,{name,exact:typeof name==='string'}).first();
   const click=name=>role('button',name).click();
   const tab=name=>role('tab',name).click();
@@ -69,7 +69,7 @@ try{
   assert.equal((await p.locator('#boot').boundingBox()).width,375,'Startup fallback fills the entire viewport');
   assert.equal(await role('link','Open help').getAttribute('href'),root+'support/');
   breakScript=false;
-  await click('Try again');await p.getByLabel('China Atlas home').waitFor();
+  await click('Try again');await p.getByTestId('atlas-ready').waitFor();
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   const parallel=await p.evaluate(async path=>Promise.all([1,2,3].map(async()=>{const res=await fetch(path);return (await res.blob()).size})),area('ah')[0].path);
   assert.ok(parallel.every(n=>n===area('ah')[0].bytes));assert.equal(requests,2);
