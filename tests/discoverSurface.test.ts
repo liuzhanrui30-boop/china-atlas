@@ -4,17 +4,25 @@ import {createRequire} from 'node:module';
 import {basename} from 'node:path';
 import {test} from 'node:test';
 
-test('backdrop blur is reserved for fixed search and tab bars across all pages', () => {
-  const files = ['App.tsx', ...readdirSync('src').filter(f => /\.tsx?$/.test(f)).map(f => 'src/' + f)];
-  const glass: string[] = [];
+const files = ['App.tsx', 'index.ts', ...readdirSync('src', {recursive: true, encoding: 'utf8'})
+  .filter(f => /\.(?:[jt]sx?|css)$/.test(f)).map(f => 'src/' + f)];
+
+test('all pages and fixed bars are free of live blur and glass marks', () => {
   for (const file of files) {
     const code = readFileSync(file, 'utf8');
-    for (const [call] of code.matchAll(/\bmark\([^)]*['"]glass['"][^)]*\)/g)) {
-      glass.push(basename(file) + ' ' + call);
-    }
-    if (file !== 'src/motion.ts') assert.doesNotMatch(code, /backdrop-?filter/i, file);
+    assert.doesNotMatch(code, /backdrop-?filter|\bBlurView\b|\bblur\(\s*[.\d]|data-glass\b|\bmark\([^)]*['"]glass['"]/i, file);
   }
-  assert.deepEqual(glass.sort(), ["Explore.tsx mark('glass', 'search')", "Shell.tsx mark('glass', 'tabbar')"]);
+  assert.match(readFileSync('src/Explore.tsx', 'utf8'), /search: \{[^}]*backgroundColor: palette\.(?:bar|glassSolid)\b/);
+  assert.match(readFileSync('src/Shell.tsx', 'utf8'), /tabBar: \{[^}]*backgroundColor: palette\.(?:bar|glassSolid)\b/);
+});
+
+test('only the map layer requests promotion and touching a marker cannot animate its size', () => {
+  const promoted = files.flatMap(file => [...readFileSync(file, 'utf8').matchAll(/will-?change/gi)].map(() => file));
+  assert.deepEqual(promoted, ['src/AtlasMap.tsx']);
+  const map = readFileSync('src/AtlasMap.tsx', 'utf8');
+  assert.match(map, /data-map-layer[^>]*willChange:\s*['"]transform['"]/);
+  assert.match(map, /<button[^>]*data-marker[^>]*data-still/);
+  assert.match(readFileSync('src/motion.ts', 'utf8'), /button:active:not\([^)]*\[data-still\]/);
 });
 
 test('deferred Discover covers use the existing city, route and saved regional photos', () => {

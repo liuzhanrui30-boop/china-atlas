@@ -225,7 +225,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     </View>
   </View>;
 
-  const search = <View {...mark('glass', 'search')} style={styles.search}>
+  const search = <View {...mark('search')} style={styles.search}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('Search cities, sights or food')} onPress={onSearch} style={styles.searchPress}>
       <Icon name="search" color={palette.muted} size={20}/>
       <T numberOfLines={1} style={{flex: 1, color: palette.muted}}>{phone ? 'Search China' : 'Search cities, sights or food'}</T>
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   city: {borderRadius: radius.card, overflow: 'hidden', backgroundColor: palette.night},
   fact: {flex: 1, gap: 4, padding: 12, borderRadius: radius.image, backgroundColor: palette.paper},
   topRow: {position: 'absolute', left: 12, right: 12, zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 640},
-  search: {...depth.glass, ...depth.float, flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.round, paddingRight: 4},
+  search: {...depth.glass, ...depth.float, backgroundColor: palette.glassSolid, flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.round, paddingRight: 4},
   searchPress: {flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16},
   glassButton: {...depth.glass, ...depth.float, width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.round},
   glassLabel: {width: 'auto', paddingHorizontal: 16, flexDirection: 'row', gap: 8},

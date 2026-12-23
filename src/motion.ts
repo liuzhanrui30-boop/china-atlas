@@ -26,8 +26,7 @@ const css = `[data-page]{view-transition-name:page}[data-tabbar]{view-transition
 :root[data-keyboard] :focus-visible:not([role=dialog],[aria-modal=true],[data-dialog],[data-sheet],[tabindex="-1"]){outline:3px solid var(--accent)!important;outline-offset:-3px}
 :root[data-keyboard] svg path[role=button]:focus-visible{stroke:var(--accent);vector-effect:non-scaling-stroke;stroke-width:3;outline:none!important}
 input:focus,textarea:focus{border-color:var(--accent-line)}
-[data-glass]{-webkit-backdrop-filter:blur(26px) saturate(1.75);backdrop-filter:blur(26px) saturate(1.75)}
-@media(prefers-reduced-transparency:reduce){[data-glass]{background-color:var(--paper)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){[data-search],[data-tabbar],[data-topbar]{background-color:var(--paper)!important}}
 /* The transparent spacer passes input to the map. A touch on the sheet can
    chain vertically from either rail, even close to the old half/full stops. */
 [data-detents]{contain:strict;overscroll-behavior-y:contain;scrollbar-width:none;pointer-events:none!important}

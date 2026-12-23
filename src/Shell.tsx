@@ -18,7 +18,7 @@ type TabProps = {current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};
 /** Full-width bar at the bottom of phones and tablets. The page scrolls underneath it. */
 export function TabBar({current, onTab}: TabProps) {
   const {bottom} = useSafeAreaInsets();
-  return <View {...mark('glass', 'tabbar')} accessibilityRole="tablist" style={[styles.tabBar, {height: tabHeight + bottom, paddingBottom: bottom}]}>
+  return <View {...mark('tabbar')} accessibilityRole="tablist" style={[styles.tabBar, {height: tabHeight + bottom, paddingBottom: bottom}]}>
     {tabs.map(({page, title, icon}) => {
       const selected = current === page;
       const color = selected ? palette.accent : palette.muted;
@@ -74,7 +74,7 @@ export function PageBar({title, shown, onBack, onTop, children}: {title: string;
 
 const styles = StyleSheet.create({
   tabBar: {position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 4, flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 8,
-    backgroundColor: palette.bar, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},
+    backgroundColor: palette.glassSolid, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},
   tab: {flex: 1, maxWidth: 156, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 2, paddingTop: 4},
   topBar: {position: 'absolute', top: 0, left: 0, right: 0, height: desktopHeight, zIndex: 4, backgroundColor: palette.bar,
     borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},

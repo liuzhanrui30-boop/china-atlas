@@ -47,7 +47,9 @@ function Marker({x, y, w = 0, h = 0, label, onPress, children}: {
 }) {
   const width = Math.max(44, w), height = Math.max(44, h);
   const bounds = {left: x - (width - w) / 2, top: y - (height - h) / 2, width, height};
-  if (Platform.OS === 'web') return <button type="button" data-marker="" aria-label={label} onClick={onPress}
+  // A drag can start on a marker. Keep its dot and text halo at their
+  // painted size instead of starting a separate press animation.
+  if (Platform.OS === 'web') return <button type="button" data-marker="" data-still="" aria-label={label} onClick={onPress}
     style={{...bounds, position: 'absolute', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
       borderRadius: radius.round, padding: 0, margin: 0, border: 0, appearance: 'none', background: 'transparent'}}>
     {children}
