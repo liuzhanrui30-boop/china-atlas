@@ -94,7 +94,7 @@ const RouteFinderSheet = lazyPage(() => import('./src/RouteFinderSheet').then(fi
 const RecentPages = lazyPage(() => import('./src/LibraryViews').then(file => file.RecentPages), true);
 const SavedRoutes = lazyPage(() => import('./src/LibraryViews').then(file => file.SavedRoutes), true);
 const LinkSheet = lazyPage(() => import('./src/LinkSheet').then(file => file.LinkSheet), true);
-const KnowHowSheet = lazyPage(() => import('./src/KnowHow').then(file => file.KnowHowSheet), true);
+const KnowHowSheet = lazyPage(() => import('./src/KnowHowSheet').then(file => file.KnowHowSheet), true);
 const SurvivalSheet = lazyPage(() => import('./src/SurvivalTools').then(file => file.SurvivalSheet), true);
 const early = [TripViews, AIPlanner, TravelKit, CityPage, RegionPage, RegionalJourney, RouteGuidePage, RoutesPage, PlacePage, Destinations, Phrasebook];
 
