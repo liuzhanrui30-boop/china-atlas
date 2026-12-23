@@ -28,6 +28,7 @@ export type Preferences = TravelAnswers & {
 
 export type CustomItem = { id: string; title: string; note?: string };
 export type Day = { date: string; city: CityId; stops: string[]; kind: 'arrival' | 'explore' | 'rail' | 'departure'; rail?: Rail; custom?: CustomItem[];
+  timing?: import('./dayTiming').Timing; editedStops?:boolean;
   agent?: { hour: number; note?: string; startTime?: string; original: string[] } };
 export type Trip = {
   costs?: { children?:number; seniors?:number; intercity:number; tickets:number; other:number; lodging?:number; rooms?:number; fixed?:('lodging'|'intercity'|'tickets')[] };

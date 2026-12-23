@@ -1,11 +1,12 @@
 import {readBook,checkedBook,type SpendBook} from './spending';
 import {localCurrency,isRegionId,validRegionPreferences,regionalDays,regionalStays,type RegionalStay,type RegionalPreferences,type RegionId} from './regionPlan';
 import {readBookings,validatedBookings,type Booking} from './bookings';
+import {readDayTimes,type DayTimes} from './dayTiming';
 import {completedFor} from './regionTasks';
 import {read,write} from './storage';
 
 export type LocalAddresses=Record<string,string>;
-export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook};
+export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:DayTimes};
 export function readVisits(plan:RegionalPreferences,raw:unknown){
   if(!Array.isArray(raw))return [];
   const valid=new Set(regionalDays(plan).flatMap(d=>d.picks.map(i=>d.date+'/'+i)));
@@ -50,12 +51,13 @@ function loadPlans(tolerateFailure:boolean){
       const bookings=readBookings(r.bookings);
       const visits=readVisits(r.plan,r.visits);
       const book=readBook(r.spending,localCurrency(id));
-      out[id]={...(book.limit||book.entries.length?{spending:book}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
+      const times=readDayTimes(r.times,regionalDays(r.plan).map(d=>d.date));
+      out[id]={...(times?{times}:{}),...(book.limit||book.entries.length?{spending:book}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
     }
   }catch(err){if(!tolerateFailure)throw err;}
   return out;
 }
-export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook}){
+export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:DayTimes}){
   if(!validRegionPreferences(plan))throw new Error('Invalid regional route');
   const plans=loadPlans(false);
   const prior=plans[plan.id];
@@ -64,7 +66,9 @@ export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{
   const bookings=validatedBookings(options?.bookings??prior?.bookings??[]);
   const visits=readVisits(plan,options?.visits??prior?.visits);
   const spending=checkedBook(options?.spending??prior?.spending??{entries:[]},localCurrency(plan.id));
-  const next={...(spending?{spending}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
+  const raw=options?.times??(prior&&regionFragment(prior.plan)===regionFragment(plan)?prior.times:undefined);
+  const times=readDayTimes(raw,regionalDays(plan).map(d=>d.date));
+  const next={...(times?{times}:{}),...(spending?{spending}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
   plans[plan.id]=next;
   write(regionPlanKey,JSON.stringify(plans));
   return next;

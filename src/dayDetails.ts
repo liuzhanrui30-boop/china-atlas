@@ -1,0 +1,114 @@
+import {cities} from './catalog';
+import {type DayModel,type Mode,type Stop,scale} from './dayModel';
+import {type Language,toChinese} from './language';
+import type {Band} from './estimate';
+import {money} from './regionBudget';
+import {suitableDishes,type FoodNeed} from './travelPreferences';
+import {gateOptions} from './wayfinding';
+import type {Pair} from './sightGuides';
+
+export type Info={label:string;value:string;personal?:boolean};
+export const line=(label:string,value?:string):Info[]=>value?[{label,value}]:[];
+export const clock=(m:number)=>{
+  const local=(m%1440+1440)%1440;
+  return String(Math.floor(local/60)).padStart(2,'0')+':'+String(local%60).padStart(2,'0')+(m<0?' (−1)':m>=1440?' (+1)':'');
+};
+export const minute=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
+export const min=(n:number,z:boolean)=>n+(z?' 分钟':' min');
+export const modes:Record<Mode,Pair>={
+  walk:['Walk','步行'],metro:['Metro','地铁'],taxi:['Taxi','出租车'],bus:['Bus','巴士'],
+  train:['Train','火车'],flight:['Flight','航班'],ferry:['Ferry','渡船'],
+};
+const requests:Record<FoodNeed,Pair>={
+  vegetarian:['Vegetarian · check the stock','我吃素，请确认汤底和配料。'],
+  halal:['Halal · confirm preparation','我需要清真餐，请确认食材和做法。'],
+  allergies:['Allergy · check ingredients and cross-contact','我有食物过敏，请帮我确认食材和交叉接触风险。'],
+  noSpice:['No chilli','请不要放辣椒。'],
+};
+export type Meal='breakfast'|'lunch'|'dinner';
+// Food to ask for, without a claim that a particular kitchen serves it.
+// Keep these outside the dietary filter. They have no verified ingredient tags.
+type Choice={name:string;chinese:string;pinyin:string};
+const dish=(name:string,chinese:string,pinyin:string):Choice=>({name,chinese,pinyin});
+const morning:Record<string,Choice[]>={
+  beijing:[dish('Sesame flatbread','芝麻烧饼','zhīma shāobǐng'),dish('Soft tofu with gravy','豆腐脑','dòufunǎo')],
+  xian:[dish('Sticky rice and date cake','甑糕','zènggāo'),dish('Roujiamo','肉夹馍','ròujiāmó')],
+  shanghai:[dish('Sticky rice roll','粢饭团','cífàntuán'),dish('Pan-fried pork buns','生煎包','shēngjiānbāo')],
+};
+const takeaway:Record<string,Choice[]>={
+  beijing:[dish('Beef in a sesame bun','烧饼夹牛肉','shāobǐng jiā niúròu'),dish('Steamed vegetable buns','菜包子','cài bāozi')],
+  xian:[dish('Baked flatbread','锅盔','guōkuī'),dish('Roujiamo','肉夹馍','ròujiāmó')],
+  shanghai:[dish('Sticky rice roll','粢饭团','cífàntuán'),dish('Scallion flatbread','葱油饼','cōngyóubǐng')],
+};
+export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,packed=false){
+  const z=lang==='zh',needs=day.answers.foodNeeds??[];
+  const local=day.city&&!needs.length?(packed?takeaway:kind==='breakfast'?morning:undefined)?.[day.city]:undefined;
+  const foods=local??(day.city?suitableDishes(cities[day.city].dishes??[],needs):[]);
+  const offset=day.index+({breakfast:1,lunch:2,dinner:0})[kind];
+  const dishes=foods.slice(0,2).map((_,i)=>foods[(offset+i)%foods.length]!);
+  const preferences:Record<FoodNeed,string>={
+    vegetarian:'素食 · 确认汤底和配料',halal:'清真 · 确认食材和做法',
+    allergies:'食物过敏 · 确认食材和交叉接触风险',noSpice:'不放辣椒',
+  };
+  const note=needs.map(n=>z?preferences[n]:requests[n][0]).join(' · ');
+  const order=dishes.length?'请问有'+dishes.map(d=>d.chinese).join('或')+'吗？'+(packed?'请帮我打包。':''):'请帮我看看菜单。';
+  const waiter=[...needs.map(n=>requests[n][1]),order].join('\n');
+  const cost=day.costs?scale(day.costs.meals,kind==='breakfast'?.2:.4):undefined;
+  return {cost,waiter,order,dishes,details:[
+    ...line(z?'用餐区域':'Area',area),
+    ...dishes.flatMap(d=>line(z?d.chinese:d.name+' · '+d.chinese,d.pinyin)),
+    ...line(z?'本地菜':'Local food',!needs.length&&!dishes.length?day.food:undefined),
+    ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost)),
+    {label:z?'饮食需求':'Food needs',value:note||(z?'点餐前确认配料与辣度':'Check ingredients and spice level'),personal:!!needs.length},
+  ]};
+}
+export function visitDetails(stop:Stop,lang:Language,duration:number){
+  const z=lang==='zh',g=stop.guide,p=stop.place;
+  const tr=(s?:string)=>s&&z?toChinese(s):s;
+  const label=(v:Pair)=>v[z?1:0];
+  const lines:Info[]=[...line(stop.en,stop.zh)];
+  if(g){
+    lines.push(...line(z?'看点':'Why stop here',label(g.why)),...line(z?'入口':'Start at',label(g.entry)));
+    const total=g.steps.reduce((n,s)=>n+s.minutes,0);
+    let done=0;
+    const walk=g.steps.map((step,i)=>{
+      const start=Math.round(done*duration/total);
+      done+=step.minutes;
+      return (i+1)+' · '+label(step.name)+' · '+min(Math.round(done*duration/total)-start,z);
+    });
+    lines.push(...line(z?'游览顺序':'Walking order',walk.join('\n')));
+  }else lines.push(...line(z?'看点':'Visit',stop.note),...line(z?'路线':'Route',tr(p?.insiderTip)));
+  const rule=p?.reservation??p?.bookingTip;
+  // Keep common entry requirements as short facts. Venue-specific
+  // exceptions and instructions remain in the catalog's own translation.
+  const facts:Record<string,Pair>={
+    'No ticket needed for the public route.':['Public walk · no ticket','公共路线免票'],
+    'Walk in. No ticket is needed.':['Walk-in · no ticket','直接进入 · 免票'],
+    'Usually sold at the entrance. Bring your passport.':['Usually at the entrance · bring passport','通常入口购票 · 携带护照'],
+    'Book with your passport on the official channel or Trip.com, and bring the original.':
+      ['Official channel or Trip.com · book with passport · bring original','官方渠道或携程国际版 · 护照预约 · 携带原件'],
+    'Check individual exhibition tickets, not a district admission ticket.':
+      ['Free district access · check tickets for each exhibition','园区免票 · 各展览单独核票'],
+    'Check official performance times; they change with weather.':
+      ['Official performance times · subject to weather','演出时间以官方为准 · 可能因天气调整'],
+  };
+  const booking=rule&&Object.hasOwn(facts,rule)?label(facts[rule]!):tr(rule)?.replace('. Bring your passport.',' · Bring your passport');
+  const outdoor=p?.hours==='Public outdoor route; shops and venues keep their own hours.';
+  const seasonal=(p?.id==='jingshan'||p?.id==='beihai')&&stop.open!==undefined&&stop.close!==undefined;
+  const hours=outdoor?(z?'户外路线 · 商铺和场馆另有开放时间':'Outdoors · separate shop and venue hours'):tr(p?.hours);
+  const exceptions=seasonal?hours?.match(/[^.。]+[.。]?/g)?.filter(s=>!s.includes(':')).join(' ').trim():undefined;
+  lines.push(...line(z?'门票':'Admission',tr(p?.ticketCny??p?.price)),
+    ...line(z?'预约':'Booking',booking),...line(z?'入场':'Access',stop.access),
+    ...line(z?'开放时间':'Hours',seasonal?clock(stop.open!)+'–'+clock(stop.close!):hours),
+    ...line(z?'停止入园':'Last entry',seasonal&&stop.entry!==undefined?clock(stop.entry):undefined),
+    ...line(z?'园内景点':'Inside the park',exceptions));
+  if(p?.closure!==undefined)lines.push(...line(z?'通常闭馆':'Usually closed',z?'周'+'日一二三四五六'[p.closure]:
+    ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][p.closure]));
+  if(g?.passport!==undefined)lines.push(...line(z?'护照':'Passport',g.passport?(z?'带护照原件':'Bring the original'):(z?'公共步行路线无需出示':'Not needed for the public walk')));
+  if(g)lines.push(...line(z?'拍照位置':'Photo spot',label(g.photo)),...line(z?'容易出错的地方':'Common mistake',label(g.avoid)));
+  return lines.concat(line(z?'核对入口':'Match your ticket',gateOptions(stop.id,z)),line(z?'地址':'Address',p?.address??stop.pin));
+}
+
+export function estimateText(minutes:number,band:Band|undefined,currency:string,z:boolean){
+  return [z?'估算':'Estimate',min(minutes,z),band&&money(currency,band)].filter(Boolean).join(' · ');
+}
