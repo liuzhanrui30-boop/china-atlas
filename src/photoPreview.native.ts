@@ -5,7 +5,7 @@ import {File,Paths} from 'expo-file-system';
 // No camera, microphone, album indexing, remote URIs or automatic upload.
 export async function chooseSign():Promise<string|undefined>{
   const result=await Picker.launchImageLibraryAsync({
-    mediaTypes:['images'],allowsEditing:false,allowsMultipleSelection:false,
+    mediaTypes:['images'],legacy:false,allowsEditing:false,allowsMultipleSelection:false,
     quality:1,exif:false,base64:false,
   });
   if(result.canceled)return;

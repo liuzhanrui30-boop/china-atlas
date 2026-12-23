@@ -1,7 +1,13 @@
 {
+  "cli": { "appVersionSource": "remote" },
   "build": {
-    "preview": { "distribution": "internal" },
-    "production": { "autoIncrement": true }
+    "development": { "distribution": "internal", "android": { "gradleCommand": ":app:assembleDebug" } },
+    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
+    "production": { "autoIncrement": true, "android": { "buildType": "app-bundle" } }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {},
+    "internal": { "android": { "track": "internal", "releaseStatus": "draft", "serviceAccountKeyPath": "../.china-atlas-play/service-account.json" } },
+    "closed": { "android": { "track": "alpha", "releaseStatus": "draft", "serviceAccountKeyPath": "../.china-atlas-play/service-account.json" } }
+  }
 }
