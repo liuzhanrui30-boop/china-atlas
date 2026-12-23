@@ -68,7 +68,14 @@ function verify(view:Timeline){
     assert.ok(items.length>=10,context);
     for(const expected of ['breakfast','leave','rest','lunch','dinner','evening','return'] as const)assert.ok(kinds.includes(expected),context+' '+expected);
     const visits=items.filter(r=>(r.kind==='visit'||r.kind==='evening'&&r.stop)&&!r.continuation);
-    assert.ok(visits.length>=2||visits.length===1&&visits[0]!.stop!.minutes>=330,context+' missing second visit');
+    if(visits.length===1&&visits[0]!.stop!.place?.id==='army'){
+      // A late start can leave only the trip back. Do not invent a
+      // second visit or count the same pits again after lunch.
+      const pits=visits[0]!;
+      assert.equal(pits.end-pits.start,210,context);
+      assert.ok(pits.details.some(d=>d.label==='Return to town'&&d.value.includes('Huaqing Palace')),context);
+      assert.ok(items.some(r=>r.kind==='return'&&r.start>=pits.end&&r.end-r.start>=45),context);
+    }else assert.ok(visits.length>=2||visits.length===1&&visits[0]!.stop!.minutes>=330,context+' missing second visit');
   }
   if(day.leg){
     for(const expected of ['pack','luggage','move','station','journey'] as const)assert.ok(kinds.includes(expected),context+' '+expected);

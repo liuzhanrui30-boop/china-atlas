@@ -1,3 +1,4 @@
+import {activityAt} from './dayActivities';
 import {cities,type CityId,type Place} from './catalog';
 import type {Language} from './language';
 import type {DayModel,Stop} from './dayModel';
@@ -32,12 +33,14 @@ export function localStops(city:CityId,lang:Language){
   // The same public streets also work as independent short daytime walks.
   for(const [i,w] of waypoints[city].entries()){
     const point=w.wgs84 as unknown as Point;
-    const note='idea' in w?(w.idea as string[])[k]:undefined;
+    // A department-store façade can be a map option, never a planned stop.
+    const note='idea' in w&&w.name[0]!=='Quanyechang'?(w.idea as string[])[k]:undefined;
     // A nearby evening stop can be on a different street. Use this
     // street itself for meals and keep Yangshuo in the driver address.
     const district=city==='guilin'&&distance(point,points.guilin.hotels.Yangshuo!)<10?'阳朔 ':'';
-    walks.push({id:'lane-'+city+'-'+i,en:w.name[0]!,zh:w.name[1]!,name:w.name[k]!,area:w.name[k]!,
-      point,note,minutes:55,closed:false,suggested:true,pin:cities[city].chinese+' '+district+w.name[1]!});
+    const id='lane-'+city+'-'+i;
+    walks.push({id,en:w.name[0]!,zh:w.name[1]!,name:w.name[k]!,area:w.name[k]!,
+      point,note,activity:activityAt(id,w.name[0]!),minutes:55,closed:false,suggested:true,pin:cities[city].chinese+' '+district+w.name[1]!});
   }
   return walks;
 }

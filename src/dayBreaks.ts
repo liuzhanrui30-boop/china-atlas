@@ -1,3 +1,4 @@
+import {daytime} from './dayActivities';
 import {isNightSight,rank} from './signatures';
 import type {Language} from './language';
 import {rideBudget,type DayModel,type Stop} from './dayModel';
@@ -6,25 +7,34 @@ import {estimateText,line,min,modes,shortRideNote,visitDetails} from './dayDetai
 import {ride,type Location} from './dayTravel';
 import type {Idea,TimelineItem} from './dayTimeline';
 
-const street=(s:Stop)=>!s.place||/\b(streets?|road|alleys?|hutongs?|lanes?)\b/i.test(s.en);
+const street=(s:Stop)=>s.activity?s.activity==='street':!s.place||/\b(streets?|road|alleys?|hutongs?|lanes?)\b/i.test(s.en);
 
-function ideas(gap:TimelineItem,day:DayModel,used:Set<string>,destination?:Location){
+function ideas(gap:TimelineItem,day:DayModel,used:Set<string>,lang:Language,destination?:Location){
   const {start,end}=gap,origin=gap.anchor!;
   const local=[...day.all??[],...day.walks??[]];
+  const explore=day.firstVisit&&start>=480&&end<=1060&&end-start>=75;
+  const spareIndoor=explore&&day.indoor?.some(s=>!day.rain?.includes(s.pin)&&!s.closed&&!used.has(s.id));
+  const key=(id:string)=>'extra:'+gap.id.slice(5)+':'+id;
+  // Preserve a saved choice, but never send someone shopping to fill time.
   const options=nearby(origin,local.filter(s=>!used.has(s.id)&&!s.place?.reservation&&s.minutes<=180&&
-    !s.show&&!s.closed&&!day.rain?.includes(s.pin)),day);
-  return options.flatMap(({s,trip}):Idea[]=>{
+    !s.show&&!s.closed&&(!s.indoor&&s.en!=='Quanyechang'||day.timing[key(s.id)]?.at!==undefined)&&
+    (spareIndoor||!day.rain?.includes(s.pin))),day);
+  return options.flatMap(({s:localStop,trip}):Idea[]=>{
+    const s=explore?daytime(localStop,lang):localStop;
     const at=start+trip.minutes;
     const back=ride(s,destination??gap.bags?.hotel??origin,day,s.mode).minutes;
     if(gap.bags&&back>gap.bags.minutes)return [];
     const returnMinutes=gap.onward?0:back;
-    const duration=Math.min(s.minutes,end-at-returnMinutes,(s.close??1320)-at);
+    const daylight=s.place&&!s.open&&/daylight|daytime|sunset/i.test(s.place.hours??'');
+    const duration=Math.min(s.minutes,end-at-returnMinutes,(s.close??(daylight?1050:1320))-at);
     if(at<(s.open??0)||at>(s.entry??1440)||duration<(s.place&&!s.place.free?Math.min(60,s.minutes):s.place?20:10))return [];
+    if(s.id==='food-tianjin'&&at>=660)return [];
     if(day.firstVisit&&s.id==='cs-xiejiaping'&&at<960)return [];
     if(eveningOnly(s)&&at<1020||day.firstVisit&&isNightSight(s.id)&&at<1140)return [];
-    if(s.place&&!s.open&&/daylight|daytime|sunset/i.test(s.place.hours??'')&&at+duration>1050)return [];
-    return [{stop:s,minutes:trip.minutes,mode:trip.mode,duration,returnMinutes,key:'extra:'+gap.id.slice(5)+':'+s.id}];
-  }).sort((a,b)=>(day.firstVisit&&day.city?rank(day.city,a.stop.id)-rank(day.city,b.stop.id):0)||Number(!a.stop.place)-Number(!b.stop.place)||Number(!a.stop.note)-Number(!b.stop.note)||
+    return [{stop:s,minutes:trip.minutes,mode:trip.mode,duration,returnMinutes,key:key(s.id)}];
+  }).sort((a,b)=>(day.firstVisit&&day.city?rank(day.city,a.stop.id)-rank(day.city,b.stop.id):0)||
+    Number(!a.stop.place)-Number(!b.stop.place)||Number(!a.stop.activity)-Number(!b.stop.activity)||
+    Number(!a.stop.note)-Number(!b.stop.note)||
     b.duration-a.duration||a.minutes-b.minutes);
 }
 
@@ -41,13 +51,33 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
   let added=0;
   while(gap.end-gap.start>=45){
     const anchor=gap.anchor!;
-    const options=ideas(gap,day,used,destination);
+    const options=ideas(gap,day,used,lang,destination);
     const selected=options.filter(o=>day.timing[o.key]?.at!==undefined)
       .sort((a,b)=>day.timing[a.key]!.at!-day.timing[b.key]!.at!)[0];
-    const room=added===0||added===1&&gap.id==='free:dinner'&&gap.onward&&gap.end-gap.start>=120&&
-      items.filter(r=>r.kind==='visit'&&!r.stop?.place).length<2;
+    const room=added===0||added===1&&gap.id==='free:dinner'&&gap.onward&&gap.end-gap.start>=120;
+    const previous=items.at(-1)?.stop;
     const chosen=selected??(auto&&room?options.find(o=>{
+      // An on-foot route can link the two different rivers in Chongqing.
+      const connected=previous?.id==='lane-chongqing-5'&&o.stop.id==='lane-chongqing-2'&&o.mode==='walk'&&o.minutes<=20;
+      if(previous?.activity&&previous.activity===o.stop.activity&&!connected)return false;
+      if(o.stop.activity==='waterfront'&&o.stop.night&&day.kind==='travel')return false;
+      // Don't revisit the wall or cross the Songhua just for a walk.
+      if(o.stop.id==='walk-pingyao-3'&&day.stops.some(s=>s.id==='py-wall'))return false;
+      if(o.stop.id==='lane-harbin-7'&&anchor.id!=='harbin-opera')return false;
       if(o.stop.reserve)return false;
+      // Do not exhaust the walks near the hotel when tomorrow starts
+      // with an empty departure morning and today already has two visits.
+      if(day.keepMorning&&(day.pace==='Full'||gap.end-gap.start<145)&&!o.stop.place&&items.filter(r=>r.stop&&!r.continuation).length>=2){
+        const home={name:day.area,point:day.point};
+        const morning=nearby(home,(day.walks??[]).filter(s=>s.note&&!s.night&&!used.has(s.id)),day,25);
+        if(morning.length<=day.keepMorning&&morning.some(v=>v.s.id===o.stop.id))return false;
+      }
+      if(o.stop.activity&&(o.duration<o.stop.minutes||o.minutes>25))return false;
+      if(o.stop.activity&&day.nightSight&&ride(o.stop,day.nightSight,day).minutes>25)return false;
+      // Spend more time at the destination than on the return journey.
+      if(o.stop.activity&&(!gap.onward&&o.minutes+o.returnMinutes>o.duration||o.stop.indoor))return false;
+      if(gap.id==='free:home'&&(!o.stop.activity||o.minutes>20||!destination||
+        o.minutes+o.returnMinutes>ride(anchor,destination,day).minutes+20))return false;
       if(day.firstVisit){
         const rideOut=ride(anchor,o.stop,day,o.stop.mode);
         const hotel={name:day.area,point:day.point};
@@ -56,7 +86,9 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
         const direct=drive(anchor,target);
         // A nearby evening stop can be reached on foot. Don't insert a
         // return taxi trip to a side street between the two.
-        if(gap.onward&&day.nightSight&&!o.stop.place&&ride(anchor,target,day).mode==='walk'&&rideOut.mode==='taxi')return false;
+        if(gap.onward&&day.nightSight&&!o.stop.place&&ride(anchor,target,day).mode==='walk'&&rideOut.mode==='taxi'&&
+          (!o.stop.activity||ride(o.stop,target,day).mode!=='walk'))return false;
+        if(o.stop.activity&&gap.onward&&ride(o.stop,target,day).minutes>30)return false;
         const detour=(rideOut.mode==='taxi'?rideOut.minutes:0)+drive(o.stop,target);
         const driven=items.reduce((n,r)=>n+(r.mode==='taxi'?r.end-r.start:0),0);
         if(detour>direct&&driven+detour+reservedDrive>120)return false;
@@ -65,9 +97,12 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
         items.some(i=>i.stop?.suggested&&street(i.stop))))return false;
       if(!o.stop.note&&!o.stop.guide||o.duration<Math.min(45,o.stop.minutes))return false;
       const start=gap.start+o.minutes+o.duration+o.returnMinutes;
-      if(gap.end-start<45)return true;
-      const rest={...gap,start,anchor:destination??(gap.onward?o.stop:anchor)};
-      return ideas(rest,day,used).filter(i=>i.stop.id!==o.stop.id).length>=3;
+      if(destination||gap.end-start<45)return true;
+      const rest={...gap,start,anchor:gap.onward?o.stop:anchor};
+      const remaining=ideas(rest,day,used,lang).filter(i=>i.stop.id!==o.stop.id);
+      // If the evening choice still has to be made, it may use one
+      // of these options. Two independent daytime ideas are enough.
+      return remaining.length>=3||remaining.length>=2&&(!!day.nightSight||remaining.every(i=>!i.stop.night&&!i.stop.indoor));
     }):undefined);
     if(!chosen){
       // A direct journey to the bags is still possible. Leave it to the
@@ -111,7 +146,9 @@ export function offerIdeas(items:TimelineItem[],day:DayModel,lang:Language,used:
   // Wait for all the day's visits before offering the remaining places.
   for(const gap of items){
     if(gap.kind!=='free')continue;
-    gap.ideas=ideas(gap,day,used).slice(0,3);
+    const options=ideas(gap,day,used,lang);
+    const close=options.filter(o=>o.minutes+o.returnMinutes<=o.duration);
+    gap.ideas=(close.length>=2?close:options).slice(0,3);
     gap.details=gap.details.concat(gap.ideas.map(o=>{
       const ride=modes[o.mode][+z]+(z?' · 约 ':' · about ')+min(o.minutes,z);
       const back=o.returnMinutes?(z?' · 返程 ':' · return ')+min(o.returnMinutes,z):'';

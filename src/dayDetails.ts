@@ -51,12 +51,19 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
   const lines:Info[]=[...line(stop.en,stop.zh)];
   if(g){
     lines.push(...line(z?'看点':'Why stop here',label(g.why)),...line(z?'入口':'Start at',label(g.entry)));
-    const total=g.steps.reduce((n,s)=>n+s.minutes,0);
+    // Keep the guide's ID check intact when scaling the walk between pits.
+    const entrance=g.steps[0]!;
+    const gate=p?.id==='army'&&/ID check|north entrance/i.test(entrance.name[0])&&duration>=2*entrance.minutes?entrance.minutes:0;
+    const total=g.steps.slice(gate?1:0).reduce((n,s)=>n+s.minutes,0);
+    // Round cumulative times so five-minute stops still add up exactly.
+    const unit=gate&&duration%5===0?5:1;
+    const elapsed=(minutes:number)=>unit*Math.round(minutes*(duration-gate)/(total*unit));
     let done=0;
     const walk=g.steps.map((step,i)=>{
-      const start=Math.round(done*duration/total);
+      if(gate&&i===0)return '1 · '+label(step.name)+' · '+min(gate,z);
+      const start=elapsed(done);
       done+=step.minutes;
-      return (i+1)+' · '+label(step.name)+' · '+min(Math.round(done*duration/total)-start,z);
+      return (i+1)+' · '+label(step.name)+' · '+min(elapsed(done)-start,z);
     });
     lines.push(...line(z?'游览顺序':'Walking order',walk.join('\n')));
   }else{
