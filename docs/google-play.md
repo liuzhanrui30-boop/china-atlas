@@ -22,6 +22,28 @@
 - 本地 Expo 模块在 `modules/atlas-google-sign-in`。Gradle 直接引用 AndroidX Credentials 及其 Play 服务适配器 1.6.0、googleid 1.2.1 和 play-services-base 18.11.1。未引入 npm 登录包。运行已安装 Expo 的 `expo-modules-autolinking search --platform android --json` 和 `resolve --platform android --json`，应找到 `app.chinaatlas.signin.AtlasGoogleSignInModule`。
 - [Google 接入说明](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation) 据操作员核对未要求额外 R8 规则。本地 Expo Modules Core 的 consumer 规则保留模块构造器和 `definition()`。本机没有 Google AAR，未核对其 consumer 规则，也未编译 Kotlin。请在 EAS 查看实际解析版本、合并权限清单和 R8 配置，在开启压缩的发行包及 Play 测试轨道安装包分别验证登录、取消、旋转或关闭页面、断网、关联旧账号、退出、删除及切换 Google 账号。参考 [Expo 本地模块说明](https://docs.expo.dev/modules/get-started/)。
 
+## 邮箱验证码（S2）
+
+先选一家邮件服务。请操作员在服务器保管好 `ATLAS_IDENTITY_SECRET`。测试通过前，正式服务的 `ATLAS_EMAIL_SIGN_IN` 保持关闭。具体接口和文档链接见[邮件配置](r6-accounts.md#email-delivery-s2)。
+
+### 选用 Resend
+
+1. 先在 Resend 添加发信域名，按提示设置 DNS，等验证通过。验证前只能发到负责人自己的邮箱。
+2. 估算上线当天的登录、重发和预算提醒邮件量。**免费版每天 100 封，上线不够用。** 免费版每月上限为 3,000 封。上线前选好能覆盖预计用量的套餐，整个团队还要共用每秒 10 次请求的额度。
+3. 在 Resend 创建发信密钥，请操作员存为服务器密钥 `ATLAS_RESEND_API_KEY`。将 `ATLAS_MAIL_PROVIDER` 设为 `resend`，将 `ATLAS_MAIL_FROM` 设为已验证域名下的发信邮箱，只填地址。
+
+### 选用 Cloudflare Email Sending
+
+1. 这项服务仍在测试阶段。先核对同一域名下其他邮件的发信设置。如果还没有 DMARC 记录，接入时会自动添加 `p=reject`，其他邮件未通过验证就可能被拒收。请先和现有邮箱管理员确认。
+2. 免费版只能发到本账号已验证的邮箱。要给旅客发信，先开通 Workers Paid，再在 Cloudflare DNS 中按指引接入发信域名。每月含 3,000 封，超出部分每 1,000 封 0.35 美元。新账号的每日额度较小，官方没有公布具体数量，预计不够请提前申请提高。
+3. 请操作员在 Wrangler 配置中加入 `"send_email": [{"name": "ATLAS_EMAIL"}]`，将 `ATLAS_MAIL_PROVIDER` 设为 `cloudflare`，将 `ATLAS_MAIL_FROM` 设为已验证的发信邮箱，只填地址。发送失败不会自动重发，预算提醒也请在管理后台核对。
+
+### 验收后再开放
+
+1. 如需预算提醒，把负责人的收件邮箱填入 `ATLAS_BUDGET_EMAIL`。留空就不发提醒。在测试服务核对每月 50%、80%、100% 三档提醒，每档一次。
+2. 先在测试服务把 `ATLAS_EMAIL_SIGN_IN` 设为 `1`。用负责人以外的专用测试邮箱，从应用和网页删除账号页分别收取验证码。检查中英文正文、输错、重发后旧码失效和 10 分钟过期。
+3. 确认测试通过、发信额度够用后，再在正式服务打开同一开关。若收不到邮件，请操作员查看日志中的错误代码。不要把邮箱、验证码或密钥贴进工单。
+
 ## 测试购买与公开发布检查
 
 - [ ] 封闭测试时，由负责人在 Play Console 的许可测试名单中添加测试账号。只有名单中的账号可以进行许可测试购买。在独立测试服务器上把 `ATLAS_PLAY_ALLOW_TEST_PURCHASES` 设为字符串 `1`，验证购买、确认、恢复和退款。其他值或不设置均拒绝测试凭证。
