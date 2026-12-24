@@ -27,7 +27,11 @@ export type PlanSpec = z.infer<typeof planSchema>;
 export type DayRule = z.infer<typeof dayRule>;
 export type ChatLine = { role: 'user' | 'assistant'; content: string };
 type RegionPlan=import('./regionPlan').RegionalPreferences;
-export type ChatSession = { previewAt?:number;regional?:RegionPlan;previousRegion?:RegionPlan;lines: ChatLine[]; draft?: PlanSpec; undo?: PlanSpec; saved?: boolean; online?: boolean };
+export type ChatSession = {
+  previewAt?:number;regional?:RegionPlan;previousRegion?:RegionPlan;lines: ChatLine[]; draft?: PlanSpec;
+  undo?: PlanSpec; saved?: boolean; online?: boolean;
+  source?:{key:string;updated:number};proposal?:import('./helperTrip').TripProposal;
+};
 export { emptyChat } from './emptyChat';
 
 // Explicit allowlist. Never send the stored trip object or its custom notes to the provider.

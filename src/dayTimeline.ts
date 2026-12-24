@@ -35,11 +35,13 @@ type Stay={used:Set<string>;rain:Map<string,number>;previousRain?:string;meals:M
 // All times are minutes on a single local clock. Early overnight departures
 // and late hotel arrivals can cross midnight without wrapping the sequence.
 export function dayTimeline(source:DaySource,index:number,lang:Language='en',guides:Guides={}){
+  return tripTimelines(source,index,lang,guides)[index]!;
+}
+export function tripTimelines(source:DaySource,last:number,lang:Language='en',guides:Guides={}){
   // Replay earlier days with a private ledger. Opening day four first,
   // switching languages and printing all make the same choices.
   const stay:Stay={rain:new Map(),used:new Set('trip' in source?source.trip.days.flatMap(d=>d.stops):[]),meals:mealLog()};
-  for(let i=0;i<index;i++)schedule(source,i,lang,guides,stay);
-  return schedule(source,index,lang,guides,stay);
+  return Array.from({length:last+1},(_,i)=>schedule(source,i,lang,guides,stay));
 }
 function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay:Stay){
   const day=dayModel(source,index,lang,guides,stay.used);

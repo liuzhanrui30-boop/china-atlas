@@ -22,8 +22,8 @@ import {shortDays,suitableStop,type TravelAnswers} from './travelPreferences';
 import {destination,regionalKey} from './visit';
 import {guideHours} from './visitFit';
 
-export type CitySource={trip:Trip;catalog:Place[]};
-export type RegionSource={plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses};
+export type CitySource={trip:Trip;catalog:Place[];areas?:Record<string,string>};
+export type RegionSource={plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses;answers?:TravelAnswers;areas?:Record<string,string>};
 export type DaySource=CitySource|RegionSource;
 export type Mode='taxi'|'walk'|'metro'|'bus'|'train'|'flight'|'ferry'|'check';
 export type Stop={
@@ -92,13 +92,15 @@ function sight(place:Place,date:string,lang:Language,guides:Guides):Stop{
     note:tr(place.note,lang),url:place.url,...limits(place,date)};
 }
 
-export function stayDistrict(trip:Trip,index:number){
+export function stayDistrict(trip:Trip,index:number,areas?:Record<string,string>){
+  const area=areas?.[trip.days[index]!.date];
+  if(area)return area;
   const stay=hotelStays(trip).find(v=>v.first<=index&&v.last>=index)!;
   return hotelFor(trip,stay).area;
 }
 // Reserve every original stop across the trip before suggesting anything.
 // Keep the selected order for edited days and saved plans.
-function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>){
+function cityStops({trip,catalog,areas}:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>){
   const pref=trip.preferences,day=trip.days[index]!,city=day.city;
   const local=catalog.filter(p=>p.city===city&&!pref.excluded?.includes(p.id)&&suitableStop(p,pref)&&
     !(pref.cities.includes('dali')&&['erhai','dali-old-town'].includes(p.id)));
@@ -106,7 +108,7 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
     const p=catalog.find(place=>place.id===id);
     return p?[sight(p,day.date,lang,guides)]:[];
   });
-  const district=stayDistrict(trip,index);
+  const district=stayDistrict(trip,index,areas);
   const point=points[city].hotels[district];
   const walks=localStops(city,lang);
   // Save the last described walk for a short, otherwise solitary visit.
@@ -148,7 +150,7 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
   if(auto&&full&&anchor&&anchor.id!=='army'&&(stops.length===1||stops.length===2&&adjacent)&&anchor.minutes<330){
     const earliest=at?Number(at.slice(0,2))*60+Number(at.slice(3)):540;
     const described=walks.filter(s=>s.note&&!s.night&&!used.has(s.id));
-    const moving=!!index&&trip.days[index-1]?.city===city&&stayDistrict(trip,index-1)!==district;
+    const moving=!!index&&trip.days[index-1]?.city===city&&stayDistrict(trip,index-1,areas)!==district;
     const extra=nearby(anchor,[...options,...described],profile,35)
       .filter(({s,trip})=>trip.minutes<=30||s.id==='shenzhen-museum')
       .filter(({trip})=>!moving||trip.mode==='walk')
@@ -268,7 +270,7 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
       leaving:mode==='train'?rail.leaving:undefined,arriving:mode==='train'?rail.arriving:undefined,
       note:tr(rail.estimate,lang)};
   }
-  const previous=index&&trip.days[index-1]?.city===city?stayDistrict(trip,index-1):undefined;
+  const previous=index&&trip.days[index-1]?.city===city?stayDistrict(trip,index-1,source.areas):undefined;
   const change=previous&&previous!==district?{name:tr(previous,lang),point:points[city].hotels[previous],hotel:true}:undefined;
   const last=trip.days.at(-1)!;
   const protectMorning=trip.firstVisit&&index<trip.days.length-1&&last.city===city&&last.kind==='departure'&&
@@ -287,12 +289,12 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
     costs:{local:scale(tier.local,factor.ride),meals:scale(tier.meals,factor.meal)},
   };
 }
-function regionalModel({plan,times,addresses}:RegionSource,index:number,lang:Language,guides:Guides):DayModel{
+function regionalModel({plan,times,addresses,answers={},areas}:RegionSource,index:number,lang:Language,guides:Guides):DayModel{
   const days=regionalDays(plan),d=days[index]!,{date}=d,z=lang==='zh';
   const {data,stops:all,region}=regionalGuide(plan.id);
   const start=data.bases[d.base]!,end=data.bases[d.end]!,base=baseName(end,lang);
   const city=cityIds.find(id=>cities[id].chinese===end.zh);
-  const area=areaName(end,lang);
+  const area=areas?.[date]?tr(areas[date],lang):areaName(end,lang);
   const stay=regionalStays(days).find(s=>s.checkIn<=date&&date<s.checkOut);
   const option=(i:number):Stop=>{
     const s=all[i]!,p=s.partner??(s.key==='sn3'?placesBySmallPagoda:undefined);
@@ -343,7 +345,7 @@ function regionalModel({plan,times,addresses}:RegionSource,index:number,lang:Lan
     airport:arrival(plan.id,d.end,lang).ride,hotel:stay?addresses?.[addressKey(stay)]:undefined,city,currency,
     food:tr(region.signatureFood,lang),stops,options:all.flatMap((s,i)=>plan.order.includes(i)||regionalClosure(s.key,date)?[]:[option(i)]),
     lintong:palace?sight(palace,date,lang,guides):undefined,
-    walks:city?localStops(city,lang):[],leg,answers:{},pace:plan.relaxed?'Relaxed':'Balanced',slow:plan.relaxed,timing,start:anchor?.place?.id==='yj-market'?'06:30':undefined,
+    walks:city?localStops(city,lang):[],leg,answers,pace:plan.relaxed?'Relaxed':'Balanced',slow:plan.relaxed||!!answers.mobility||!!answers.childAges?.length,timing,start:anchor?.place?.id==='yj-market'?'06:30':undefined,
     arrival:d.kind==='arrive',departure:d.kind==='leave',evening:firstInBase&&d.kind!=='visit'?arrival(plan.id,d.end,lang).walk:undefined,
     costs:costs.requiresQuote?undefined:{local:scale(budget('Local rides & day trips'),fraction),meals:scale(budget('Food'),fraction)},
     rain:rain&&!rain.closed&&!d.picks.includes(3)&&!stops.some(s=>s.pin===rain.pin)?rain.title+' · '+rain.pin:undefined};
