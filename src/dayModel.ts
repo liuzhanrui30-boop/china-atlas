@@ -80,8 +80,11 @@ function sight(place:Place,date:string,lang:Language,guides:Guides):Stop{
   const guide=guides[id],key=regionalKey(id);
   const location=key?regionalGuide(key.slice(0,2) as RegionalPreferences['id']).stops[Number(key[2])]!.location:undefined;
   const point=guide?.wgs84??points[place.city].sights[id]??(location&&coords(location));
+  // The Erhai walk and its pickup point are in Panxi. The regional
+  // route uses a different lakeshore entrance at Longkan pier.
+  const pin=id==='erhai'&&guide?address:destination(id,address);
   return {id,place,guide,en:name,zh:toChinese(name),name:tr(name,lang),area:tr(zone,lang),minutes,point,
-    mode:id==='ice-snow-world'?'metro':id==='gulangyu'||id==='sy-wuzhizhou'?'ferry':undefined,pin:destination(id,address),cost:visitBand(place),closed:!openOn(place,date)||!!key&&possibleClosure(key,date),
+    mode:id==='ice-snow-world'?'metro':id==='gulangyu'||id==='sy-wuzhizhou'?'ferry':undefined,pin,cost:visitBand(place),closed:!openOn(place,date)||!!key&&possibleClosure(key,date),
     note:tr(place.note,lang),url:place.url,...limits(place,date)};
 }
 
