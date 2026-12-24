@@ -71,6 +71,17 @@ async function testRegion(width,lang,targets){
   let placeCount=0;
   try{
     for(const id of targets){
+      if(id==='ha'){
+        // Prove the closed stop cannot be added, then exercise every pin and
+        // direction in the same region on a date before the renovation.
+        await p.clock.setFixedTime(new Date('2027-01-01T02:00:00Z'));
+        await p.goto(root+'region/ha/');
+        await click(new RegExp(lang==='zh'?'查看每日行程':'See the day-by-day plan'));
+        await click('Edit stops');
+        await role('button','Apply changes').waitFor();
+        assert.equal(await p.getByRole('button',{name:/Luoyang Museum|洛阳博物馆/}).count(),0);
+        await p.clock.setFixedTime(new Date('2026-09-01T02:00:00Z'));
+      }
       const r=routes[id];
       await p.goto(root+'region/'+id+'/');
       await click(new RegExp(lang==='zh'?'查看每日行程':'See the day-by-day plan'));
@@ -138,6 +149,7 @@ async function testRegion(width,lang,targets){
       assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
       assert.deepEqual(problems,[]);
       assert.deepEqual(writes,[]);
+      if(id==='ha')await p.clock.setFixedTime(new Date('2026-12-24T02:00:00Z'));
     }
     console.log('PASS '+width+'px '+lang+' · '+targets.length+' regional journeys, '+placeCount+' stop buttons, navigation, hotel dates and checklist persistence');
   }catch(e){

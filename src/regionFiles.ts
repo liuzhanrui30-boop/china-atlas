@@ -5,6 +5,7 @@ import {type Language,toChinese} from './language';
 import {regionEstimate,money} from './regionBudget';
 import {areaName,baseName,dayLabel,modeText,regionalDays,regionalGuide,regionalStays,transferMode,visitIssues,type RegionalPreferences,type RegionGuide,type RegionalDay} from './regionPlan';
 import {gateOptions,gateKey} from './wayfinding';
+import {noticesFor,regionalNoticeId} from './notices';
 import {accessFor} from './regionAccess';
 import {regionalTasks} from './regionTasks';
 
@@ -22,6 +23,8 @@ export function dayNotes(guide:RegionGuide,d:RegionalDay,lang:Language,plan:Regi
   return [
     ...d.picks.map(i=>{
       const s=stops[i]!;
+      const closure=noticesFor(regionalNoticeId(s),d.date).find(n=>n.closed);
+      if(closure)return closure.text[zh?1:0]!;
       return [tr(modeText[s.mode]!),gateOptions(s.key,zh)??s.pin,zh?s.zh:s.en,accessFor(s.key,d.date,lang)?.detail].filter(Boolean).join(' · ');
     }),
     ...(d.end!==d.base?[zh?'行李另行确认，今晚住'+local+'。':'Arrange luggage and finish in '+local+'.']:[]),

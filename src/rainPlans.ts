@@ -1,5 +1,6 @@
+import {places} from './catalog';
 import indoor from './indoorPlaces.json';
-import {accessFor,possibleClosure} from './regionAccess';
+import {accessFor,possibleClosure,regionalClosure} from './regionAccess';
 import {nextDate,openOn,type Trip} from './planner';
 import type {Booking} from './bookings';
 import {regionalGuide,regionalDays,validRegionPreferences,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
@@ -17,12 +18,17 @@ export function protectedCityDay(trip:Trip,index:number,bookings?:Booking[]){
 export function indoorChoice(id:RegionId,base:number,date:string,lang:Language){
   const {stops}=regionalGuide(id);
   const museum=stops[3]!;
-  if(museum.base===base){
+  if(museum.base===base&&!regionalClosure(museum.key,date)){
     const info=accessFor(museum.key,date,lang);
     const closed=possibleClosure(museum.key,date)||!!museum.partner&&!openOn(museum.partner,date);
     return {title:visitName(museum,lang),pin:museum.pin,
       note:info?.detail??(lang==='zh'?museum.zh:museum.en),url:info?.url??museum.location.url,
       closed,order:3};
+  }
+  if(museum.key==='ha3'&&museum.base===base){
+    const site=places.find(p=>p.id==='ly-yingtian');
+    if(site&&openOn(site,date))return {title:lang==='zh'?'应天门遗址博物馆':site.name,pin:site.address,
+      note:lang==='zh'?'到馆内看城门遗址。':'See the gate remains inside the site museum.',url:site.url,closed:false,order:undefined};
   }
   const key=(id+base) as keyof typeof indoor;
   const spot=Object.hasOwn(indoor,key)?indoor[key]:undefined;

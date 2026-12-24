@@ -525,11 +525,12 @@
     "url": "https://govt.chinadaily.com.cn/s/201812/14/WS5c136c7e498ee2f0291e3dc4/resonant-sand-bay-ordos.html"
   },
   "nm3": {
-    "label": "Inner Mongolia",
+    "label": "Hohhot area",
+    "pending": true,
     "lon": 111.77,
     "lat": 40.84,
     "source": "area",
-    "url": "https://govt.chinadaily.com.cn/s/201712/08/WS5cda60e7498e079e68020cb4/inner-mongolia-museum.html"
+    "url": "https://i.ifeng.com/c/8wwhRwc4ZsL"
   },
   "nx0": {
     "label": "Xixia Tombs",

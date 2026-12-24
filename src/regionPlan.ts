@@ -1,4 +1,4 @@
-import {possibleClosure} from './regionAccess';
+import {possibleClosure,regionalClosure} from './regionAccess';
 import locations from './regionLocations.json';
 import blueprints from './regionRoutes.json';
 import {regions} from './regions';
@@ -56,10 +56,15 @@ const aliases:Partial<Record<RegionId,string>>={
 export function guideFor(id:RegionId) {
   const region=regions.find(r=>r.id===id)!;
   const data=blueprints[id];
-  const stops=regionIdeas(region).choices.map((spot,i)=>({
-    ...spot,...visit(id,i,spot.chinese),base:data.stops[i]!,mode:data.modes[i]!,
-    location:locations[(id+i) as keyof typeof locations],
-  }));
+  const stops=regionIdeas(region).choices.map((spot,i)=>{
+    const location=locations[(id+i) as keyof typeof locations];
+    const pointPending='pending' in location && location.pending;
+    const base=data.stops[i]!;
+    return {
+      ...spot,...visit(id,i,spot.chinese),base,mode:data.modes[i]!,location,pointPending,
+      mapLabelZh:pointPending?data.bases[base]!.zh+'市区':spot.chinese,
+    };
+  });
   return {id,region,data,stops};
 }
 export type RegionGuide=ReturnType<typeof guideFor>;
@@ -211,6 +216,12 @@ export function visitIssues(p:RegionalPreferences,days=regionalDays(p)){
 }
 export function defaultRegionPlan(id:RegionId,start=nextDate(chinaDate(),14),order?:number[]):RegionalPreferences{
   const p:RegionalPreferences={id,start,order:[...(order??blueprints[id].order)],people:1,budget:'Comfort',edges:'smart',relaxed:false,extra:[]};
+  // Explicit orders can come from a saved plan. Keep them for conflict repair.
+  if(!order){
+    const {stops}=regionalGuide(id);
+    for(const d of regionalDays(p))for(const i of d.picks)
+      if(regionalClosure(stops[i]!.key,d.date))p.order=p.order.filter(n=>n!==i);
+  }
   if(!order&&id==='hl'&&visitIssues(p).some(x=>x.season))p.order=p.order.filter(i=>i!==1);
   return p;
 }
@@ -247,7 +258,9 @@ export function planForSearch(id:RegionId,search:string){
   let position=last<0?next.length:last+(stops[next[last]!]!.key==='gx0'?0:1);
   if(id==='hi'&&index===2)position=1;
   next.splice(position,0,index);
-  return {plan:recommendedPlan(id,next),focus:index};
+  const plan=recommendedPlan(id,next);
+  if(regionalDays(plan).some(d=>d.picks.includes(index)&&regionalClosure(stops[index]!.key,d.date)))return normal;
+  return {plan,focus:index};
 }
 
 export function fewerMoves(p:RegionalPreferences) {

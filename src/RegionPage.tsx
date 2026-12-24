@@ -1,5 +1,6 @@
 import {VisitNotices} from './VisitNotices';
-import {regionalNoticeId} from './notices';
+import {regionalClosure} from './regionAccess';
+import {fullyClosed,regionalNoticeId} from './notices';
 import {useChinaDate} from './useChinaDate';
 import {openLink} from './externalLink';
 import locations from './regionLocations.json';
@@ -50,6 +51,9 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
   const label=(i:number)=>zh?'第 '+(i+1)+' 站':'Stop '+(i+1);
   const choice=pick===undefined?undefined:choices[pick];
   const info=choice&&pick!==undefined?visit(region.id,pick,choice.chinese):undefined;
+  const closed=info&&fullyClosed(regionalNoticeId(info),visitDate??today);
+  const picks=id&&days.length?recommendedPlan(id,days):undefined;
+  const blocked=picks&&regionalDays(picks).some(d=>d.picks.some(i=>regionalClosure(picks.id+i,d.date)));
   const [map,maps]=useState(false);
   const [linkError,warn]=useState(false);
   const launch=(url:string)=>{warn(false);void openLink(url).catch(()=>warn(true))};
@@ -72,7 +76,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
     <T raw kind="heading" style={{marginTop:8}}>{zh?'选择想去的景点':'Pick your stops'}</T>
     <GroupedList>{choices.slice(0,4).map((item,i)=><ListRow key={item.name} icon={images[region.id+i]?undefined:(i===3?'landmark':'pin')} title={name(i)}
       leading={images[region.id+i]?<Image source={images[region.id+i]!.source} resizeMode="cover" style={{width:64,height:73,borderRadius:radius.small}}/>:undefined}
-      subtitle={i === 3 ? (zh ? '室内备选' : 'Indoor alternative') : zh ? undefined : item.chinese}
+      subtitle={regionalClosure(region.id+i,today)?(zh?'暂时关闭':'Closed for now'):i === 3 ? (zh ? '室内备选' : 'Indoor alternative') : zh ? undefined : item.chinese}
       value={days.includes(i)?label(days.indexOf(i)):undefined} onPress={()=>setPick(i)}/>)}</GroupedList>
     <GroupedList>{sectionRows(regionSections).map(({key, title, icon}) =>
       <ListRow key={key} icon={icon} title={title} onPress={() => onSection(key)}/>)}</GroupedList>
@@ -87,8 +91,9 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
         {i>0&&<IconButton label={zh?'提前一站':'Move earlier'} name="left" onPress={()=>{const next=[...days];next.splice(i,1);next.splice(i-1,0,n);change(next)}}/>}
         <IconButton label={zh?'移除':'Remove stop'} name="close" onPress={()=>change(days.filter(v=>v!==n))}/>
       </View>)}
-      {days.length>0&&id&&<Button icon="calendar" onPress={()=>onJourney(recommendedPlan(id,days))}>Schedule my picks</Button>}
-      {!!days.length&&<Button mode="soft" icon="copy" onPress={()=>onCopy(summary)}>{zh?'复制双语路线':'Copy bilingual plan'}</Button>}
+      {blocked&&<T raw kind="small">{zh?'所选景点中有暂时关闭的场馆，请先移除。':'Remove the closed stop before scheduling these visits.'}</T>}
+      {picks&&!blocked&&<Button icon="calendar" onPress={()=>onJourney(picks)}>Schedule my picks</Button>}
+      {!!days.length&&!blocked&&<Button mode="soft" icon="copy" onPress={()=>onCopy(summary)}>{zh?'复制双语路线':'Copy bilingual plan'}</Button>}
     </Panel>
       <T raw kind="small">{zh?'每天去哪、怎么走、住哪里、提前准备什么':'What to do each day, how to get around, where to stay and what to prepare'}</T>
       <Button mode="soft" icon="calendar" onPress={() => onJourney()}>{zh ? '查看每日行程' : 'See the day-by-day plan'}</Button>
@@ -113,7 +118,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
     {pick!==undefined&&info&&<Sheet title={name(pick)} detail={zh ? choices[pick]!.name : choices[pick]!.chinese} onClose={()=>{setPick(undefined);maps(false);warn(false)}}>
       <VisitNotices visits={[{id:regionalNoticeId(info),date:visitDate??today}]} openUrl={launch}/>
       <LocalMedia id={info.key} key={info.key}/>
-      {!days.includes(pick)&&<Button icon="plus" onPress={()=>{change([...days,pick]);setPick(undefined);maps(false)}}>{zh?'加入路线 · '+label(days.length):'Add as '+label(days.length)}</Button>}
+      {!closed&&!days.includes(pick)&&<Button icon="plus" onPress={()=>{change([...days,pick]);setPick(undefined);maps(false)}}>{zh?'加入路线 · '+label(days.length):'Add as '+label(days.length)}</Button>}
       {!!info.partner && <Button icon="book" mode="soft" onPress={()=>{setPick(undefined);onPlace(info.partner!);}}>{zh?'完整景点攻略':'Open full sight guide'}</Button>}
       <T raw kind="card">{pick===3?(zh?'看展重点':'What to look for'):(zh?'怎么逛':'How to visit')}</T>
       <T raw>{zh?info.zh:info.en}</T>
@@ -129,7 +134,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
         from={days.indexOf(pick)>0?visit(region.id,days[days.indexOf(pick)-1]!,choices[days[days.indexOf(pick)-1]!]!.chinese).pin:undefined}/>}
       {linkError&&<T raw>{zh?'无法打开，请复制上方地址。':'Could not open. Copy the address above.'}</T>}
 
-      {pick===3&&!days.includes(3)&&days.map((n,i)=><Button key={n} mode="soft" onPress={()=>{change(days.map(v=>v===n?3:v));setPick(undefined)}}>{(zh?'替换':'Replace ')+label(i)+' · '+name(n)}</Button>)}
+      {!closed&&pick===3&&!days.includes(3)&&days.map((n,i)=><Button key={n} mode="soft" onPress={()=>{change(days.map(v=>v===n?3:v));setPick(undefined)}}>{(zh?'替换':'Replace ')+label(i)+' · '+name(n)}</Button>)}
       <Button mode="soft" icon="translate" onPress={()=>{setPick(undefined);onShow(choices[pick]!.name,'请问去'+choices[pick]!.chinese+'怎么走？')}}>{zh?'出示中文问路卡':'Show directions card'}</Button>
       <Button mode="plain" icon="copy" onPress={()=>onCopy(choices[pick]!.chinese)}>{zh?'复制中文名称':'Copy Chinese name'}</Button>
       <Gallery tag={related[info.key]??info.key} query={choices[pick]!.chinese+' '+region.name}/>

@@ -1,3 +1,4 @@
+import {regionalClosure} from './regionAccess';
 import {MoneyDisplay} from './MoneyDisplay';
 import {useState} from 'react';
 import {Image,View} from 'react-native';
@@ -52,7 +53,8 @@ export function RegionWarnings({plan,onChange}:{plan:RegionalPreferences;onChang
       : zh ? '可能闭馆，查看日期' : 'Possible closure · Check dates'}</Button>
     {show && <Sheet title={zh ? '开放日期' : 'Opening dates'} onClose={() => setShow(false)}>
     {issues.map(s=><T key={s.index} kind="small" raw style={{color:palette.warning}}>
-      {formatDate(s.date,true,lang)} · {visitName(stops[s.index]!,lang)}{s.season?
+      {formatDate(s.date,true,lang)} · {visitName(stops[s.index]!,lang)}{regionalClosure(stops[s.index]!.key,s.date)?
+        (zh?' 暂停开放，请更换景点。':' is closed. Choose another stop.'):s.season?
         (zh?' 可能不在冬季开放期，先查当季公告。':' may be outside the winter season. Verify the opening notice.'):
         (zh?' 可能遇到常规闭馆日，节假日安排或有调整。':' may be closed on this weekday. Holiday hours can differ.')}
     </T>)}
@@ -114,6 +116,7 @@ export function RegionStops({plan,onApply,onClose}:Props){
       <T raw kind="small">{routeBases(days).map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
       {[...selected,...stops.map((_,i)=>i).filter(i=>!selected.includes(i))].map((i,k)=>{
         const on=selected.includes(i),spot=stops[i]!,name=visitName(spot,lang);
+        if(!on&&regionalDays({...draft,order:[...selected,i]}).some(d=>d.picks.includes(i)&&regionalClosure(spot.key,d.date)))return null;
         return <View key={i} style={[common.row,{gap:8,borderTopWidth:k===0?0:1,borderTopColor:palette.separator,paddingTop:8}]}>
           <Image source={images[spot.key]!.source} style={{width:40,height:47,borderRadius:10,opacity:on?1:.58}}/>
           <View style={{flex:1,gap:1}}>

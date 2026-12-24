@@ -1,4 +1,4 @@
-import {accessFor} from './regionAccess';
+import {accessFor,regionalClosure} from './regionAccess';
 import {sources} from './catalog';
 import {nextDate} from './planner';
 import type {Language} from './language';
@@ -67,6 +67,7 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
   for(const day of days){
     for(const i of day.picks){
       const stop=stops[i]!;
+      if(regionalClosure(stop.key,day.date))continue;
       if(stop.type==='w'&&stop.mode==='m')continue;
       const access=accessFor(stop.key,day.date,lang);
       const boat=stop.type==='b';

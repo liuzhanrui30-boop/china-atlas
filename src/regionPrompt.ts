@@ -1,3 +1,4 @@
+import {regionalClosure} from './regionAccess';
 import type {Language} from './language';
 import {cities,cityIds} from './catalog';
 import {looseTiming,tripTiming,windowMessages} from './dateRequest';
@@ -131,7 +132,7 @@ function fit(intent:Intent,base:RegionalPreferences,count:number|undefined,fixed
         const better=suggestStart(candidate);
         if(better){candidate.start=better;issues=visitIssues(candidate)}
       }
-      if(issues.some(x=>x.season))continue;
+      if(issues.some(x=>x.season||regionalClosure(stops[x.index]!.key,x.date)))continue;
       const missing=target.filter(i=>!order.includes(i)).length;
       const added=order.filter(i=>!target.includes(i)&&!intent.required.includes(i)).length;
       const reverse=order.reduce((n,i,j)=>n+order.slice(0,j).filter(a=>target.includes(i)&&target.indexOf(a)>target.indexOf(i)).length,0);

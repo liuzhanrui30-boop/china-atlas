@@ -1,3 +1,5 @@
+import {fullyClosed,regionalNoticeId} from './notices';
+import {related} from './visit';
 import access from './regionAccess.json';
 import type {Language} from './language';
 
@@ -11,13 +13,19 @@ function guidance(key:string,date:string){
   return rule;
 }
 
+export function regionalClosure(key:string,date:string){
+  return fullyClosed(related[key]??regionalNoticeId({key}),date);
+}
+
 export function possibleClosure(key:string,date:string){
+  if(regionalClosure(key,date))return true;
   const weekday=guidance(key,date)?.weekday;
   return weekday!==undefined&&new Date(date+'T00:00:00Z').getUTCDay()===weekday;
 }
 
 const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 export function accessFor(key:string,date:string,lang:Language){
+  if(regionalClosure(key,date))return;
   const rule=guidance(key,date);
   if(!rule)return;
   const {weekday:w,url}=rule;

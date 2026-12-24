@@ -64,7 +64,7 @@ export function regionalFeature(plan:RegionalPreferences,lang:'en'|'zh',date:str
   const bases=routeBases(days).map(i=>baseName(guide.data.bases[i]!,lang));
   const stops=plan.order.map((i,n)=>{
     const stop=guide.stops[i]!,p=projectRegion(stop.location);
-    return {id:'regional-'+plan.id+'-'+i, name:lang==='zh'?stop.chinese:stop.location.label,
+    return {id:'regional-'+plan.id+'-'+i, name:lang==='zh'?stop.mapLabelZh:stop.location.label,
       point:[p.x,p.y] as [number,number], rank:n+1, index:i, title:visitName(stop,lang)};
   });
   return {id:plan.id,days:days.length,start:plan.start,end,active:index,photoIndex,stops,bases,

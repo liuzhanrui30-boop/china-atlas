@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import venueInfo from '../src/regionAccess.json';
-import {possibleClosure,accessFor} from '../src/regionAccess';
+import {possibleClosure,accessFor,regionalClosure} from '../src/regionAccess';
 import {regions} from '../src/regions';
 import geography from '../assets/map.json';
 import locations from '../src/regionLocations.json';
@@ -150,7 +150,9 @@ test('search previews include the actual attraction and group backtracking only 
     for(const [i,stop] of regionalGuide(id).stops.entries()){
       for(const query of [stop.name,stop.chinese]){
         const {plan}=planForSearch(id,query);
-        assert.ok(validRegionPreferences(plan)&&plan.order.includes(i),stop.key+' '+query);
+        assert.ok(validRegionPreferences(plan),stop.key+' '+query);
+        const closed=stop.key==='ha3'&&regionalClosure(stop.key,plan.start);
+        assert.equal(plan.order.includes(i),!closed,stop.key+' '+query);
       }
     }
     for(const order of alternatives){
@@ -270,8 +272,14 @@ test('visitor rules are specific to each branch, language and published date ran
   for(const id of regionalIds){
     for(const lang of ['en','zh'] as const){
       const key=id+'3';
-      const p:RegionalPreferences={...defaultRegionPlan(id,monday,[3]),edges:'none'};
-      const entry=accessFor(key,monday,lang)!;
+      const date=key==='ha3'?'2026-10-12':monday;
+      if(key==='ha3'){
+        const saved={...defaultRegionPlan(id,monday,[3]),edges:'none' as const};
+        assert.equal(regionalTasks(saved,lang).some(t=>t.pick===3),false);
+        assert.ok(possibleClosure(key,monday));
+      }
+      const p:RegionalPreferences={...defaultRegionPlan(id,date,[3]),edges:'none'};
+      const entry=accessFor(key,date,lang)!;
       const task=regionalTasks(p,lang).find(t=>t.pick===3)!;
       assert.ok(entry.detail.length>15);
       assert.ok(task.detail.includes(entry.detail),key);

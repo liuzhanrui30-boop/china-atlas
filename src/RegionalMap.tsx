@@ -21,7 +21,7 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
   const ruler=rulerFor({x:left+width/(2*scale),y:top+height/(2*scale)},scale,56);
   const anchor=pins.find(p=>p.index===active)?.point;
   const region=geography.regions[plan.id];
-  const labels=mapLabels(pins,stops.map(s=>lang==='zh'?s.chinese:s.location.label),width,height,active);
+  const labels=mapLabels(pins,stops.map(s=>lang==='zh'?s.mapLabelZh:s.location.label),width,height,active);
   return <View style={{gap:8}}>
     <View style={{height,borderRadius:16,overflow:'hidden',backgroundColor:palette.mapSea}}
       onLayout={e=>setWidth(Math.round(e.nativeEvent.layout.width))}>

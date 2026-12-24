@@ -109,7 +109,7 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
   const at=plan.order.indexOf(active);
   const next=plan.order[at+1];
   const neighbor=next??plan.order[at-1];
-  const distance=neighbor===undefined?null:distanceText(separation(focus.location,stops[neighbor]!.location),zh);
+  const distance=neighbor===undefined||focus.pointPending||stops[neighbor]!.pointPending?null:distanceText(separation(focus.location,stops[neighbor]!.location),zh);
   return <>
     <Panel style={{gap:12}}>
       <RegionalMap {...{plan,active,onPick}}/>
@@ -128,6 +128,7 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
           :distance+' '+(next===undefined?'from the previous stop':'to the next stop')+' · straight line'}</T>
       </View>}
       <T raw style={{fontSize:15,lineHeight:21}}>{zh?focus.zh:focus.en}</T>
+      {focus.pointPending&&<T raw kind="small">{zh?'地图仅标示大致区域，请用下方新馆地址导航。':'The map shows the area. Use the new building address below for directions.'}</T>}
       <T raw selectable kind="card">{focus.pin}</T>
       <View style={common.wrap}>
         <Button icon="navigate" onPress={()=>navigate(true)}>Directions</Button>
