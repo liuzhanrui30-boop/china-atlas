@@ -2,7 +2,7 @@ import {TripNotices,VisitNotices} from './VisitNotices';
 import {cityVisits,fullyClosed} from './notices';
 import {GovernmentNote} from './GovernmentNote';
 import { ReadinessRing, ToolGlyph } from './TravelArt';
-import { sightPhoto } from './sightPhotos';
+import { StopArt } from './StopArt';
 import { TripExport } from './TripExport';
 import { Navigate } from './Navigate';
 import { cityPhotos } from './cityPhotos';
@@ -220,7 +220,7 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
   const todayTargets:DayTarget[]=tab==='today'?remainingCitySlots(trip,day,catalog)
     .map(({place,warn,...slot})=>({...slot,title:translate(place.name),icon:'pin',
       label:translate(active?'Next stop':'First planned stop')+' · '+place.minutes+(zh?' 分钟':' min'),
-      image:sightPhoto(place),open:()=>onPlace(place),visit:active?()=>onVisit(place.id):undefined,
+      stop:place,open:()=>onPlace(place),visit:active?()=>onVisit(place.id):undefined,
       alert:warn,hint:warn?translate('Check your reservation before leaving.'):undefined})):[];
   const tonight=stay&&index<trip.days.length-1?stay:undefined;
   if(!todayTargets.length&&tonight)todayTargets.push({
@@ -326,7 +326,6 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
           if (closeDays && (position < firstDay || position >= firstDay + 7)) return null;
           const stops=item.stops.map(id=>catalog.find(place=>place.id===id)).filter((p):p is Place=>!!p);
           const first=stops[0];
-          const photo=first&&sightPhoto(first);
           const explore=item.kind==='explore'&&!item.rail;
           const cityName=translate(cities[item.city].name);
           const dayHeader=explore?(first?translate(first.name):item.custom?.[0]?.title||translate('Flexible time')):
@@ -341,9 +340,9 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
               style={({pressed})=>[common.row,depth.card,{backgroundColor:pressed?palette.infoPale:palette.paper,borderRadius:22,padding:12,
                 gap:12,borderColor:today?palette.accentLine:'transparent',borderWidth:1}]}>
               <View style={{alignSelf:'center',width:compact?50:78,height:compact?50:70,borderRadius:radius.image,backgroundColor:palette.tint,justifyContent:'center',alignItems:'center'}}>
-                {photo?<Image source={photo} style={{width:'100%',height:'100%',borderRadius:16}}/>:
+                {first?<StopArt stop={first} style={{width:'100%',height:'100%',borderRadius:radius.image}}/>:
                   <Icon name={dayInfo[item.kind].icon} size={26}/>}
-                {!!photo&&item.kind!=='explore'&&<View style={{position:'absolute',bottom:-4,right:-4,backgroundColor:palette.paper,
+                {!!first&&item.kind!=='explore'&&<View style={{position:'absolute',bottom:-4,right:-4,backgroundColor:palette.paper,
                     alignItems:'center',justifyContent:'center',width:25,height:25,borderRadius:16}}>
                   <Icon name={dayInfo[item.kind].icon} size={15}/>
                 </View>}

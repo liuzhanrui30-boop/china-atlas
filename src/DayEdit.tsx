@@ -1,10 +1,10 @@
 import {useState} from 'react';
-import {Image,Pressable,StyleSheet,View} from 'react-native';
+import {Pressable,StyleSheet,View} from 'react-native';
 import {availableStopsForDay,replacements,type Trip} from './planner';
 import type {Place} from './catalog';
 import {reviseDay,type PlanSpec} from './agent';
 import {useLanguage,useTranslate} from './language';
-import {sightPhoto} from './sightPhotos';
+import {StopArt} from './StopArt';
 import {Button,common,Icon,palette,Panel,T} from './ui';
 
 type PlanProps={trip:Trip;catalog:Place[]};
@@ -40,10 +40,9 @@ function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSp
       <T raw kind="small">{choose==='new'?(zh?'选择要去的景点':'Choose another sight'):
         (zh?'替换':'Replace ')+label(choose)}</T>
       {list.map(place=>{
-        const src=sightPhoto(place);
         return <Pressable accessibilityRole="button" key={place.id} accessibilityLabel={(zh?'选择':'Choose ')+t(place.name)}
           onPress={()=>swap(choose==='new'?undefined:choose,place.id)} style={({pressed})=>[common.row,styles.dayRow,{backgroundColor:pressed?palette.tint:palette.pale}]}>
-          {src&&<Image source={src} style={styles.thumb}/>}
+          <StopArt stop={place} style={styles.thumb}/>
           <View style={{flex:1,gap:2}}>
             <T kind="label" style={{color:palette.ink,fontSize:15,lineHeight:19}}>{place.name}</T>
             <T raw kind="small">{visitLength(place.minutes,zh)} · {t(place.zone)}</T>

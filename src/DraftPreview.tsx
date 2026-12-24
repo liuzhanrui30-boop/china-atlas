@@ -7,7 +7,7 @@ import {QuickEdit,visitLength,type Edit} from './DayEdit';
 import {addNight} from './planAdvice';
 import {cities,sources,type Place} from './catalog';
 import {cityPhotos} from './cityPhotos';
-import {sightPhoto} from './sightPhotos';
+import {StopArt} from './StopArt';
 import {useLanguage,useTranslate} from './language';
 import {formatDate,type Trip} from './planner';
 import {tripRange} from './dates';
@@ -92,12 +92,12 @@ function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelec
 }
 
 function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string}){
-  const zh=useLanguage()==='zh',t=useTranslate(),photo=sightPhoto(place);
+  const zh=useLanguage()==='zh',t=useTranslate();
   const [open,toggle]=useState(false);
   return <View style={{gap:8}}>
     <Pressable accessibilityRole="button" accessibilityLabel={t(place.name)} accessibilityState={{expanded:open}}
       onPress={()=>toggle(!open)} style={({pressed})=>[common.row,{gap:12,opacity:pressed?.7:1}]}>
-      {photo?<Image source={photo} style={styles.thumb}/>:<View style={styles.thumb}><Icon name="pin"/></View>}
+      <StopArt stop={place} style={styles.thumb}/>
       <View style={{flex:1,gap:2}}>
         <T raw kind="label">{t(when)} · {visitLength(place.minutes,zh)}</T>
         <T kind="card" style={{fontSize:16,lineHeight:21}}>{place.name}</T>

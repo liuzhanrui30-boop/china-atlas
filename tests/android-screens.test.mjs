@@ -62,12 +62,35 @@ function press(root,caption){
   el.props.onPress();
 }
 
+test('city and regional museum cards render the same drawn sight when there is no photo',()=>{
+  const {bindings}=host();
+  const museum=places.find(p=>p.id==='hh-museum');
+  const photos={sightPhoto:()=>undefined};
+  const {SightArt}=load('SightArt.tsx',{...bindings,'./sightPhotos':photos,
+    'react-native-svg':{__esModule:true,default:'Svg',Circle:'Circle',Ellipse:'Ellipse',G:'G',Path:'Path',Rect:'Rect'}});
+  const {StopArt}=load('StopArt.tsx',{...bindings,'./SightArt':{SightArt},'./sightPhotos':photos,
+    './regionMedia':{images:{nm0:{source:42}},illustrations:{nm3:museum}}});
+  for(const stop of [museum,'nm3']){
+    const frame=StopArt({stop,style:{width:52,height:56}});
+    const child=frame.props.children;
+    assert.equal(child.type,SightArt);
+    assert.equal(child.props.place,museum);
+    const art=SightArt(child.props);
+    assert.equal(art.props.testID,'illustration-hh-museum');
+    assert.ok(all(art).some(el=>el.type==='Svg'));
+    assert.ok(!all(art).some(el=>el.type==='Image'));
+  }
+  const photo=StopArt({stop:'nm0'});
+  assert.equal(photo.type,'Image');
+  assert.equal(photo.props.source,42);
+});
+
 test('Android Modal and Activity Back use the actual day, edit stack, planner navigation and root state',async()=>{
   assert.equal(JSON.parse(readFileSync('app.json','utf8')).expo.android.predictiveBackGestureEnabled,true);
   const {mount,ui,bindings}=host();
   const {useDayPage}=load('useDayPage.ts',bindings);
   const {DayPage}=load('DayPage.tsx',{...bindings,'./VisitNotices':load('VisitNotices.tsx',bindings),'./BookingWallet':{},'./Navigate':{},'./RegionalOutlook':{},
-    './regionMedia':{images:{}},'./sendFile':{},'./sightGuides':{loadSightGuides:async()=>({})},'./sightPhotos':{sightPhoto:()=>null}});
+    './StopArt':{StopArt:'StopArt'},'./sendFile':{},'./sightGuides':{loadSightGuides:async()=>({})}});
   const {Planner}=load('TripPlanner.tsx',{...bindings,'./cityPhotos':{},'./PlanCities':{},'./PlanDates':{},
     './PlanOptions':{},'./PlanReview':{}});
   const stack=[{route:{name:'discover'},depth:0},{route:{name:'trips'},depth:1}];

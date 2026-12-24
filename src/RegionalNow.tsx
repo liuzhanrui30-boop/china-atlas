@@ -2,7 +2,6 @@ import {regionalCutoff} from './roadToday';
 import {View} from 'react-native';
 import {DayCompass,type DayActions,type DayTarget} from './DayCompass';
 import {useLanguage,useTranslate} from './language';
-import {images} from './regionMedia';
 import {regionalDays,regionalGuide,regionalStays,baseName,dayLabel,visitName,visitIssues,modeText,timeHint,transferMode} from './regionPlan';
 import {addressKey,type RegionRecord} from './regionStore';
 import type {BookingContext} from './bookings';
@@ -42,7 +41,7 @@ export function RegionalNow({live,selected,onSelect,context,...actions}:DayActio
       return {
         untilMinute:regionalCutoff(window,day.picks.length),
         title:visitName(spot,lang),label:t(window)+' · '+t(modeText[spot.mode]!),
-        icon:'pin',address:issue?undefined:spot.pin,image:images[spot.key]?.source,
+        icon:'pin',address:issue?undefined:spot.pin,stop:spot.key,
         from:slot?guide.stops[day.picks[slot-1]!]!.pin:undefined,
         open:show,alert:issue,
         visit:current?()=>mark([...visits,id(active)]):undefined,

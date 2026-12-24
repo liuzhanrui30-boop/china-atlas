@@ -1,5 +1,7 @@
 import {useEffect,useState} from 'react';
-import {AppState,Image,Pressable,View,type ImageSourcePropType} from 'react-native';
+import {AppState,Pressable,View} from 'react-native';
+import {StopArt} from './StopArt';
+import type {Place} from './catalog';
 import {useLanguage,useTranslate} from './language';
 import {chinaClock,dayFocus,plannedTarget,relativeTime} from './today';
 import {bookingLabel,type BookingContext} from './bookings';
@@ -7,10 +9,10 @@ import {bookingStyle} from './BookingArt';
 import {formatDate} from './planner';
 import {TodayScene} from './TodayScene';
 import {Navigate} from './Navigate';
-import {Button,common,depth,Icon,palette,Sheet,T,type IconName} from './ui';
+import {Button,common,depth,Icon,palette,radius,Sheet,T,type IconName} from './ui';
 
 export type DayTarget={
-  title:string;label:string;icon:IconName;address?:string;from?:string;image?:ImageSourcePropType;
+  title:string;label:string;icon:IconName;address?:string;from?:string;stop?:Place|string;
   hint?:string;alert?:boolean;minutes?:number;untilMinute?:number;open?:()=>void;visit?:()=>void;
 };
 export type DayActions={
@@ -121,7 +123,7 @@ export function DayCompass({day,index,title,count,context,onReservations,targets
     {display&&<View style={{padding:16,paddingBottom:8,gap:12}}>
       <Pressable accessibilityRole={display.open?'button':undefined} onPress={display.open} disabled={!display.open}
         style={({pressed})=>[common.row,{gap:12,minHeight:52},pressed&&{opacity:.72}]}>
-        {display.image?<Image source={display.image} style={{width:55,height:62,borderRadius:16,backgroundColor:palette.tint}}/>:
+        {display.stop?<StopArt stop={display.stop} style={{width:55,height:62,borderRadius:radius.image,backgroundColor:palette.tint}}/>:
           <View style={{backgroundColor:record?bookingStyle[record.kind].ink:palette.tint,borderRadius:16,
             width:46,height:49,justifyContent:'center',alignItems:'center'}}>
             <Icon name={display.icon} color={record?palette.onPhoto:palette.accent} size={22}/>

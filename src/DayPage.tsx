@@ -1,7 +1,7 @@
 import {timelineVisits} from './notices';
 import {VisitNotices} from './VisitNotices';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {Image,Keyboard,PanResponder,Platform,Pressable,TextInput,useWindowDimensions,View,type GestureResponderEvent} from 'react-native';
+import {Keyboard,PanResponder,Platform,Pressable,TextInput,useWindowDimensions,View,type GestureResponderEvent} from 'react-native';
 import {BookingWallet,ReservationLink} from './BookingWallet';
 import type {BookingContext} from './bookings';
 import {clock,min,minute,type Info} from './dayDetails';
@@ -14,11 +14,10 @@ import {useLanguage} from './language';
 import {Navigate} from './Navigate';
 import {addCustomItemToDay,formatDayTitle,removeCustomItemFromDay} from './planner';
 import {RegionalOutlook} from './RegionalOutlook';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {changeFreeDay,regionalDays,type RegionalPreferences} from './regionPlan';
 import {sendFile} from './sendFile';
 import {loadSightGuides,type Guides} from './sightGuides';
-import {sightPhoto} from './sightPhotos';
 import {gateKey} from './wayfinding';
 import {Button,common,Icon,IconButton,palette,radius,Sheet,size,T,type IconName} from './ui';
 
@@ -276,7 +275,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
       <View testID="day-timeline">
         {items.map(row=>{
           const open=expanded===row.id,s=row.stop;
-          const photo=s?.regionKey?images[s.regionKey]?.source:s?.place?sightPhoto(s.place):undefined;
+          const visual=s?.regionKey??s?.place;
           const gates=gateKey(s?.id??(row.id.startsWith('move:')?row.id.slice(5):''));
           const regionIndex=s?.regionKey?Number(s.regionKey.slice(-1)):undefined;
           const when=clock(row.start)+'–'+clock(row.end);
@@ -288,7 +287,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
                 <T raw kind="label" style={{color:palette.ink,fontVariant:['tabular-nums'],fontSize:size.note}}>{clock(row.start)}</T>
                 <T raw kind="small" style={{fontVariant:['tabular-nums']}}>{clock(row.end)}</T>
               </View>
-              {photo?<Image accessible={false} source={photo} style={{width:44,height:48,borderRadius:radius.small}}/>:
+              {visual?<StopArt stop={visual} style={{width:44,height:48,borderRadius:radius.small}}/>:
                 <View style={{width:44,height:44,borderRadius:radius.image,backgroundColor:palette.tint,alignItems:'center',justifyContent:'center'}}>
                   <Icon name={row.mode==='flight'?'plane':row.mode==='walk'?'walk':symbols[row.kind]} size={20}/>
                 </View>}

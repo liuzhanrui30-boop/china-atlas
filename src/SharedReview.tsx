@@ -23,7 +23,7 @@ export function SharedTitle({plan}:{plan:ReviewRoute}){
   const source='id' in plan?(photo?images[photo]?.source:undefined):cityPhotos[plan.preferences.arrival];
   const first=days[0]?.date,last=days.at(-1)?.date;
   return <View style={[common.row,{gap:12}]}>
-    <View style={{width:67,height:79,borderRadius:16,overflow:'hidden'}}><DraftPhoto source={source}/></View>
+    <View style={{width:67,height:79,borderRadius:16,overflow:'hidden'}}><DraftPhoto source={source} stop={photo}/></View>
     <View style={{flex:1,gap:3}}>
       <T raw kind="card">{title}</T>
       {first&&last&&<T raw kind="label">{tripRange(first,last,lang)}</T>}

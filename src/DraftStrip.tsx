@@ -3,6 +3,7 @@ import {Image,Pressable,ScrollView,StyleSheet,useWindowDimensions,View,type Imag
 import Svg,{Defs,LinearGradient,Rect,Stop} from 'react-native-svg';
 import {cityPhotos} from './cityPhotos';
 import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {AtlasSky} from './AtlasSky';
 import {tripRange} from './dates';
 import {nightLabel} from './CostSummary';
@@ -10,11 +11,11 @@ import {useLanguage} from './language';
 import {common,depth,Icon,palette,T} from './ui';
 import type {DraftStop} from './draftStops';
 
-export function DraftPhoto({source}:{source?:ImageSourcePropType}){
+export function DraftPhoto({source,stop}:{source?:ImageSourcePropType;stop?:string}){
   const id='shade'+useId().replace(/[^a-z0-9]/gi,'');
   const [missing,setMissing]=useState<ImageSourcePropType>();
   return <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill,{backgroundColor:palette.night}]}>
-    <AtlasSky/>
+    {!source&&stop?<StopArt stop={stop}/>:<AtlasSky/>}
     {!!source&&source!==missing&&<Image source={source} resizeMode="cover" accessible={false}
       style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} onError={()=>setMissing(source)}/>}
     <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -63,7 +64,7 @@ export function DraftStrip({stops,onView,disabled}:{
       accessibilityLabel={(zh?'打开行程':'Open itinerary')+' · '+current.name+' · '+range(current)}
       onPress={()=>onView(current.first)}
       style={({pressed})=>({opacity:pressed?.89:1,minHeight:wide?245:small?138:176,justifyContent:'space-between',gap:wide?68:small?20:32,padding:pad})}>
-      <DraftPhoto source={source}/>
+      <DraftPhoto source={source} stop={current.photo}/>
       <View style={[common.row,{alignItems:'flex-start',justifyContent:'space-between',gap:8}]}>
         <View style={[common.row,{borderRadius:999,paddingHorizontal:12,paddingVertical:8,gap:8,backgroundColor:palette.glassSolid,flexShrink:1}]}>
           <Icon size={14} color={palette.deep} name="calendar"/>
