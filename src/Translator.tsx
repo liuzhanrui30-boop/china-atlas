@@ -1,3 +1,5 @@
+import {HelperConsent} from './HelperConsent';
+import {agreed} from './consentStore';
 import {Report} from './Report';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking,TextInput, View,ScrollView,Pressable } from 'react-native';
@@ -76,11 +78,11 @@ export function Translator() {
     reset();setReverse(!reverse);setInput('');
     requestAnimationFrame(()=>editor.current?.focus());
   }
-  async function translate(){
+  async function translate(approved=false){
     const query=input.trim();
     if(!query||busy||output)return;
     if(looksPrivate(query)){setError(caption('private'));return}
-    if(!confirm){setConfirm(true);return}
+    if(!approved&&!agreed()){setConfirm(true);return}
     setConfirm(false);
     const controller=new AbortController();pending.current=controller;setBusy(true);setError('');
     const timeout=setTimeout(()=>controller.abort(),16500);
@@ -121,7 +123,7 @@ export function Translator() {
         style={[common.input,{minHeight:90,maxHeight:158,padding:12,paddingVertical:12,fontSize:17,lineHeight:26,backgroundColor:palette.pale,borderWidth:0,borderRadius:16,textAlign:from==='ar'?'right':'left',textAlignVertical:'top'}]} />
       {!!output?<View style={{gap:12}} accessibilityLiveRegion="polite">
         <View style={{backgroundColor:palette.tint,borderRadius:16,padding:12,gap:8}}>
-          <T raw kind="label">{online?'DeepSeek · '+caption('check'):caption('offline')}</T>
+          <T raw kind="label">{online?caption('check'):caption('offline')}</T>
           <T selectable raw kind="heading" style={{fontSize:22,lineHeight:34,color:palette.deep,textAlign:to==='ar'?'right':'left'}}>{output}</T>
         </View>
         {online&&<Report key={output} subject={{answer:output}}/>}
@@ -133,14 +135,12 @@ export function Translator() {
           <Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>
         </View>
       </View>:<>
-        {confirm?<View style={[common.row,{padding:12,backgroundColor:palette.tint,borderRadius:16}]}>
-          <Icon name="privacy" size={19}/>
-          <T raw kind="small" style={{flex:1,color:palette.deep}}>{caption('consent')}{reverse&&!zh?' 请确认将本句发送给 DeepSeek 翻译，请先移除个人信息。':''}</T>
-        </View>:<T raw kind="small">{caption('hint')}</T>}
+        <T raw kind="small">{caption('hint')}</T>
+        {confirm&&<HelperConsent onClose={()=>setConfirm(false)} onAgree={()=>void translate(true)}/>}
         <View style={common.wrap}>
-          <Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{caption(busy?'busy':confirm?'send':'action')}</Button>
+          <Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{caption(busy?'busy':'action')}</Button>
           {!input&&!busy&&<Button icon="photo" mode="soft" onPress={()=>openPhoto(true)}>{caption('menus')}</Button>}
-          {(confirm||busy)&&<Button mode="plain" onPress={reset}>{caption('cancel')}</Button>}
+          {busy&&<Button mode="plain" onPress={reset}>{caption('cancel')}</Button>}
           {!!input&&!confirm&&!busy&&<Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>}
         </View>
       </>}

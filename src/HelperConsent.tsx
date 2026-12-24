@@ -1,0 +1,27 @@
+import {useState} from 'react';
+import {Button,Sheet,T} from './ui';
+import {useLanguage} from './language';
+import {agreed,consent} from './consentStore';
+
+export function HelperConsent({onClose,onAgree}:{onClose:()=>void;onAgree:()=>void}){
+  const zh=useLanguage()==='zh';
+  return <Sheet title={zh?'允许发送内容吗？':'Allow sharing?'} onClose={onClose}>
+    <T raw>{zh?'为回答问题，China Atlas 会将你的问题和这趟行程发送给外部人工智能服务 DeepSeek。酒店地址、预订和备注不会发送。还会发送最近最多 10 条消息、饮食和行动需求等旅行偏好，以及儿童和老年人的人数。':'To answer, China Atlas sends your question and this trip to DeepSeek, an outside AI service. Hotel addresses, bookings and notes are not sent. We also send up to 10 recent messages, travel preferences, including food and mobility needs, and the numbers of children and seniors.'}</T>
+    <T raw kind="small">{zh?'翻译时会发送所选文字或确认过的压缩照片和语种。请去掉个人信息。你可以随时在设置中撤回同意。':'For translation we send the text or resized photo you choose and the languages. Leave out personal details. You can withdraw consent in Settings.'}</T>
+    <Button onPress={()=>{consent(true);onAgree()}}>{zh?'同意':'Agree'}</Button>
+    <Button mode="plain" onPress={onClose}>{zh?'暂不':'Not now'}</Button>
+  </Sheet>;
+}
+
+export function ConsentSetting(){
+  const zh=useLanguage()==='zh';
+  const [allowed,set]=useState(agreed),[failed,warn]=useState(false);
+  return <>
+    <T raw kind="label">{zh?'小助手和翻译':'Helper and translation'}</T>
+    {allowed?<Button mode="plain" onPress={()=>{
+      warn(!consent(false));set(agreed());
+    }}>{zh?'撤回同意':'Withdraw consent'}</Button>:
+      <T raw kind="small">{zh?'发送问题、文字或照片之前会先征求你的同意。':'We’ll ask before sending a question, text or photo.'}</T>}
+    {failed&&<T raw kind="small">{zh?'设置未保存，请检查设备存储。':'Couldn’t save this setting. Check device storage.'}</T>}
+  </>;
+}

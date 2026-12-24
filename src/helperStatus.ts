@@ -1,0 +1,84 @@
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {AppState,Platform} from 'react-native';
+import {forgetSync,myKey,plannerAccess,syncAction,useAccount} from './account';
+import {planURL} from './endpoints';
+
+export type Status={
+  enabled:boolean; signedIn:boolean; identityVerified:boolean; freeQuestionsLeft:number;
+  member:boolean; memberUntil:number|null;
+  signIn:{email:boolean;google:boolean;apple:boolean};
+};
+export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
+  const response=await fetch(planURL+'/status',{cache:'no-store',credentials:'omit',redirect:'error',signal,
+    headers:token?{Authorization:'Bearer '+token}:{}});
+  if(!response.ok)throw Error(String(response.status));
+  const r=await response.json();
+  const signedIn=!!token&&r.signedIn===true;
+  return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,
+    freeQuestionsLeft:signedIn&&Number.isInteger(r.freeQuestionsLeft)?Math.max(0,Math.min(5,r.freeQuestionsLeft)):0,
+    member:signedIn&&r.member===true,memberUntil:signedIn&&Number.isSafeInteger(r.memberUntil)?r.memberUntil:null,
+    signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true,apple:r.signIn?.apple===true}};
+}
+const afterVerification=new Set<()=>void>();
+export function verifiedPurchases(){
+  for(const refresh of afterVerification)refresh();
+}
+
+export function useHelperStatus(){
+  const {snapshot,restoring,offline,epoch}=useAccount();
+  const [status,set]=useState<Status>();
+  const [lost,lose]=useState(false);
+  const [checking,wait]=useState(true);
+  const flight=useRef<AbortController|null>(null);
+  const refresh=useCallback(async()=>{
+    flight.current?.abort();
+    const controller=new AbortController();
+    flight.current=controller;
+    if(offline&&myKey()){
+      try{await syncAction('read','',undefined,true)}catch(e){
+        if(flight.current===controller){
+          if(e instanceof Error&&e.message==='401')await forgetSync();
+          else lose(true);
+          wait(false);
+        }
+      }
+      return;
+    }
+    const token=plannerAccess(planURL);
+    const timeout=setTimeout(()=>controller.abort(),9000);
+    wait(true);
+    try{
+      const info=await readStatus(token,controller.signal);
+      if(flight.current!==controller||token!==plannerAccess(planURL))return;
+      set(info);lose(false);
+      return info;
+    }catch(e){
+      if(flight.current!==controller)return;
+      if(token&&token===myKey()&&e instanceof Error&&e.message==='401')await forgetSync();
+      else lose(true);
+    }finally{
+      clearTimeout(timeout);
+      if(flight.current===controller){flight.current=null;wait(false)}
+    }
+  },[offline]);
+  useEffect(()=>{
+    set(undefined);
+    if(!restoring)void refresh();
+    const resume=()=>{if(!restoring)void refresh()};
+    afterVerification.add(resume);
+    const disconnect=()=>lose(true);
+    const sub=AppState.addEventListener('change',s=>{if(s==='active')resume()});
+    if(Platform.OS==='web'){
+      window.addEventListener('online',resume);
+      window.addEventListener('offline',disconnect);
+    }
+    return ()=>{
+      flight.current?.abort();flight.current=null;sub.remove();afterVerification.delete(resume);
+      if(Platform.OS==='web'){
+        window.removeEventListener('online',resume);
+        window.removeEventListener('offline',disconnect);
+      }
+    };
+  },[restoring,snapshot,epoch,refresh]);
+  return {status,lost:lost||offline,checking,refresh,disconnected:()=>lose(true)};
+}

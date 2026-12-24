@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { readDevice, readKey, storeDevice, storeKey } from './keyStore';
+import { consent } from './consentStore';
 import { syncURL } from './endpoints';
 
 export type Snapshot={room:string;revision:number;owner:boolean;code?:string;members?:number};
-type State={snapshot?:Snapshot;remembered:boolean;restoring:boolean;offline:boolean;epoch:number;storageError?:boolean};
+type State={snapshot?:Snapshot;temporary?:boolean;remembered:boolean;restoring:boolean;offline:boolean;epoch:number;storageError?:boolean};
 const initial:State={remembered:false,restoring:true,offline:false,epoch:0};
 let state=initial, key='', started=false, sequence=0;
 const listeners=new Set<()=>void>();
@@ -45,7 +46,7 @@ function snapshot(data:Snapshot):Snapshot{
 }
 let persisting=Promise.resolve();
 export function remember(wanted:boolean){
-  const saved=wanted&&key?JSON.stringify({api:syncURL,key}):undefined;
+  const saved=wanted&&key?JSON.stringify({api:syncURL,key,temporary:!!state.temporary}):undefined;
   const operation=sequence;
   persisting=persisting.then(async()=>{
     try{
@@ -57,15 +58,56 @@ export function remember(wanted:boolean){
 }
 export function forgetSync(){
   sequence++;key='';
-  update({...initial,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
+  consent(false);
+  update({...initial,temporary:undefined,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
   return remember(false);
 }
-export function signOut(all=false){
+export function signOut(){
   const token=key;
   const cleared=forgetSync();
   // Never hold up local sign-out or save the credential to retry offline.
-  if(token)void request({action:all?'signOutAll':'signOut',token}).catch(()=>{});
+  if(token)void request({action:'signOut',token}).catch(()=>{});
   return cleared;
+}
+export async function signOutAll(){
+  const id=sequence;
+  const response=await request({action:'signOutAll',token:key});
+  if(id!==sequence||response?.signedOut!==true)throw Error('unconfirmed');
+  await forgetSync();
+}
+
+type Method='email'|'google'|'apple';
+export async function googleWebClient(){
+  const value=(await request({action:'deletionMethods'}))?.googleClientId;
+  return typeof value==='string'&&value.trim()?value:undefined;
+}
+export async function challenge(provider:Method,language:string,email?:string){
+  const id=sequence,token=key;
+  const device=await (installation??=signupDevice());
+  const proof={provider,device,email,token:token||undefined};
+  if(sequence!==id)throw Error('cancelled');
+  const {nonce}=await request({action:'challenge',language,...proof});
+  if(sequence!==id||typeof nonce!=='string'||!nonce)throw Error('invalid');
+  const finish=async(value:string,persist=false)=>{
+    if(sequence!==id||token!==key)throw Error('cancelled');
+    const response=await request({action:token?'link':'signIn',...proof,nonce,
+      ...(provider==='email'?{code:value}:{idToken:value})});
+    if(sequence!==id)throw Error('cancelled');
+    if(token){
+      if(response?.linked!==true)throw Error('invalid');
+      update({snapshot:state.snapshot&&{...state.snapshot}});
+      return;
+    }
+    if(!validKey(response?.token))throw Error('invalid');
+    const data=await request({action:'read',token:response.token});
+    if(sequence!==id)throw Error('cancelled');
+    const room=snapshot(data);
+    sequence++;
+    key=response.token;
+    update({snapshot:room,temporary:true,offline:false,restoring:false});
+    await remember(persist);
+  };
+  return Object.assign(finish,{nonce:nonce as string});
 }
 export async function reviewDeletion(){
   const id=sequence;
@@ -81,10 +123,10 @@ export async function restoreAccount(){
     const saved=JSON.parse((await readKey())||'null');
     if(sequence!==id||saved?.api!==syncURL||!validKey(saved?.key||''))return;
     key=saved.key;
-    update({remembered:true});
+    update({remembered:true,temporary:saved.temporary===true});
     try{
       const data=await request({action:'read',token:key});
-      if(id===sequence)update({snapshot:snapshot(data)});
+      if(id===sequence)update({snapshot:snapshot(data),temporary:data.temporary===true||saved.temporary===true});
     }catch(e){
       if(id!==sequence)return;
       if(e instanceof Error && e.message==='401')await forgetSync();
@@ -114,6 +156,7 @@ export async function syncAction(action:string,typed='',code?:string,persist=fal
   const value:string=creating?data.token:token;
   if(!validKey(value))throw Error('invalid');
   key=value;
+  if(!active)update({temporary:!creating&&(data.temporary===true||!!state.temporary)});
   if(creating&&!data.room){
     update({offline:true});
     const restored=await request({action:'read',token:key});

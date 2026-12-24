@@ -1,3 +1,5 @@
+import {HelperConsent} from './HelperConsent';
+import {agreed} from './consentStore';
 import {Report} from './Report';
 import {useEffect,useRef,useState} from 'react';
 import {Image,Pressable,View} from 'react-native';
@@ -15,6 +17,7 @@ type Line=z.infer<typeof item>;
 
 export function SignReader({language,onClose}:{language:string;onClose:()=>void}){
   const zh=useLanguage()==='zh',c=(en:string,cn:string)=>zh?cn:en;
+  const [permission,ask]=useState(false);
   const [jpeg,set]=useState<string>(),[error,fail]=useState('');
   const [items,read]=useState<Line[]>(),[large,show]=useState<Line>();
   const [busy,loading]=useState(false);
@@ -39,8 +42,9 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
         '请选择小于 14 MB 的清晰 JPG 或 PNG，建议先裁剪至文字区域。'));
     }
   }
-  async function submit(){
+  async function submit(approved=false){
     if(!jpeg||current.current||items)return;
+    if(!approved&&!agreed()){ask(true);return}
     const controller=new AbortController();
     current.current=controller;loading(true);fail('');
     const timeout=setTimeout(()=>controller.abort(),27000);
@@ -81,11 +85,11 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
         source={{uri:'data:image/jpeg;base64,'+jpeg}} style={{width:'100%',height:items?.length?134:203,borderRadius:22,backgroundColor:palette.night}}/>
       {!items?<Panel style={{gap:12}}>
         <T raw kind="card">{c('Send this photo for translation?','发送这张照片翻译？')}</T>
-        <T raw style={{fontSize:15,lineHeight:22}}>{c('China Atlas will send this resized copy and your chosen language to DeepSeek. We do not publish it or save it to your trip. The provider processes it under its own policies.',
-          'China Atlas 将把这份压缩副本和所选语种发送给 DeepSeek。图片不会公开或保存到行程。服务商按其政策处理数据。')}</T>
+        <T raw style={{fontSize:15,lineHeight:22}}>{c('Only a resized copy and your chosen language are sent. The photo isn’t saved to your trip.',
+          '只发送压缩副本和所选语种，照片不会保存到行程。')}</T>
         <T raw kind="small">{c('Check again for people, documents or payment details.','请再次确认没有人脸、证件或付款信息。')}</T>
         <Button disabled={busy} style={{alignSelf:'stretch'}} icon="translate" onPress={()=>void submit()}>
-          {busy?c('Reading photo…','识别中…'):c('Send photo to DeepSeek','发送照片至 DeepSeek')}
+          {busy?c('Reading photo…','识别中…'):c('Translate photo','翻译照片')}
         </Button>
         <Button mode="plain" style={{alignSelf:'center'}} onPress={clear}>{busy?c('Stop waiting','停止等待'):c('Remove photo','移除照片')}</Button>
       </Panel>:items.length?<Panel style={{gap:12}}>
@@ -103,6 +107,7 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
       </Panel>:<T raw>{c('No clear Chinese text found. Try a closer photo in brighter light.','未识别到清晰中文。请靠近文字，在光线更好的地方拍照。')}</T>}
       {!!items&&<Button mode="soft" icon="photo" onPress={()=>void choose()}>{c('Choose another photo','换一张照片')}</Button>}
     </>}
+    {permission&&<HelperConsent onClose={()=>ask(false)} onAgree={()=>{ask(false);void submit(true)}}/>}
     {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
     {large&&<Sheet fullScreen title={c('Show in Chinese','中文出示')} onClose={()=>show(undefined)}>
       <T raw kind="heading" selectable style={{fontSize:34,lineHeight:51}}>{large.original}</T>
