@@ -7,6 +7,7 @@ import type { Entry as PlanEntry } from './src/planFlow';
 import type { PlanNavigation } from './src/planHistory';
 import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
+import { fullyClosed } from './src/notices';
 import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
 import {AppFrame} from './src/AppFrame';
 import {activityBack} from './src/backOrder';
@@ -579,6 +580,7 @@ function Atlas() {
   const city = destination?.city;
   const invalidDestination = (page==='journey'&&!journey) || (page === 'city' && !destination) || (page === 'place' && !place) || (page === 'region' && !region) || (page==='route'&&!guide);
   const requested=visitRequest&&visitRequest.id===place?.id&&visitRequest.date>=localDate?visitRequest.date:undefined;
+  const visitDate=requested??(planned&&planned>=localDate?planned:localDate);
   useEffect(()=>{if(visitRequest&&visitRequest.id!==place?.id)setVisitRequest(undefined)},[place?.id,visitRequest]);
   const addPlace = opened?.type === 'addPlace' ? opened.place : undefined;
 
@@ -752,7 +754,7 @@ function Atlas() {
         favorite={favorites.cities.includes(city?.id ?? destination.name)} favoritePlaces={favorites.places}
         onFavorite={() => favorite('city', city?.id ?? destination.name)} onFavoritePlace={id => favorite('place', id)}
         onBack={back} onShare={sharePage} onJournal={onGallery} />}
-      {place && <PlacePage requested={requested} planned={planned} section={screen.placeSection}
+      {place && <PlacePage date={visitDate} planned={planned} section={screen.placeSection}
         onSection={placeSection => openDetail(route, {placeSection})}
         navigation={opened?.type === 'navigate'} onNavigate={show => show ? open({type:'navigate'}) : close()}
         onAdd={() => open({type:'addPlace', place})} chooseDate={date=>setVisitRequest({id:place.id,date})} onRefresh={contentUrl?refresh:undefined} {...{catalog,onPlace,updating}} key={place.id} {...{ place, onShow, onCopy, openUrl }} favorite={favorites.places.includes(place.id)}
@@ -779,7 +781,7 @@ function Atlas() {
       {guide&&compact&&<StickyBottomBar icon="calendar" label="Plan this route" onPress={startGuide}/>}
       {city && <StickyBottomBar icon="calendar" label="Plan a trip here"
         onPress={() => start({city:city.id})} />}
-      {place && <StickyBottomBar icon={planned ? 'navigate' : 'plus'} label={planned ? 'Navigate' : 'Add to trip'}
+      {place && !fullyClosed(place.id,visitDate) && <StickyBottomBar icon={planned ? 'navigate' : 'plus'} label={planned ? 'Navigate' : 'Add to trip'}
         onPress={() => planned ? open({type:'navigate'}) : open({type:'addPlace', place})} />}
     </View>
     {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>

@@ -316,8 +316,8 @@ export function KeyFactsBar({ facts }: { facts: readonly { label: string; value:
   // A narrow screen or larger text needs the full width for each fact.
   const {width, fontScale} = useWindowDimensions();
   const stacked = width / fontScale < 440;
-  return <View style={[product.group, !stacked && { flexDirection: 'row' }]}>
-    {facts.map(({ label, value, icon }, index) => <View key={label} style={[product.fact, stacked && { flex: undefined, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }, index > 0 && { [stacked ? 'borderTopWidth' : 'borderLeftWidth']: 1, borderColor: palette.separator }]}>
+  return <View testID="city-facts" style={[product.group, !stacked && { flexDirection: 'row' }]}>
+    {facts.map(({ label, value, icon }, index) => <View key={label} testID={'city-fact-'+index} style={[product.fact, !stacked && {flex:1}, stacked && { flexDirection: 'row', alignItems: 'center', gap: spacing.xs }, index > 0 && { [stacked ? 'borderTopWidth' : 'borderLeftWidth']: 1, borderColor: palette.separator }]}>
       <Icon name={icon} size={20} /><T kind="small" style={stacked && {flex: 2}}>{label}</T><T kind="label" style={[{ color: palette.ink, fontSize: type.note, lineHeight: 20 }, stacked && {flex: 3, textAlign: 'right'}]}>{value}</T>
     </View>)}
   </View>;
@@ -390,7 +390,7 @@ const product = StyleSheet.create({
   hero: { backgroundColor: palette.night, borderRadius: radius.card, overflow: 'hidden', justifyContent: 'space-between' },
   heroActions: { padding: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroText: { padding: spacing.md, paddingBottom: spacing.lg, gap: 4 },
-  fact: { flex: 1, padding: spacing.sm, gap: 4, alignItems: 'flex-start' },
+  fact: { flexShrink: 0, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, gap: 4, alignItems: 'flex-start' },
   callout: { flexDirection: 'row', borderRadius: radius.image, gap: spacing.sm, padding: spacing.md },
   bottomBar: { backgroundColor: palette.bar, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
   measure: { position: 'absolute', opacity: 0, left: 0, right: 0 },

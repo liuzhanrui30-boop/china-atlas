@@ -5,6 +5,7 @@ import { existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
 import settings from '../src/publicConfig.json' with {type:'json'};
+import cityPoints from '../src/dayPoints.json' with {type:'json'};
 import notices from '../src/notices.json' with {type:'json'};
 import xian from '../src/sightGuides/xian.json' with {type:'json'};
 import shenzhen from '../src/cityGuides/shenzhen.json' with {type:'json'};
@@ -178,6 +179,69 @@ async function checkWidth(width,height){
       await control(zh?'美食':'Food').waitFor();
       assert.equal(await p.getByRole('button',{name:zh?'什么时候去':'When to go',exact:true}).count(),0);
     }
+    async function checkCityFacts(){
+      const ids=Object.keys(cityPoints),errors=[];
+      assert.equal(ids.length,41);
+      let checked=0;
+      try{
+        for(const lang of ['en','zh']){
+          await p.evaluate(l=>localStorage.setItem('china-atlas:language',l),lang);
+          for(const id of ids){
+            await go('city/'+id+'/');
+            const card=p.getByTestId('city-facts');
+            await card.getByText(lang==='en'?'Best season':'最佳旅行季节',{exact:true}).waitFor();
+            for(const w of [360,390]){
+              await p.setViewportSize({width:w,height});
+              const results=await card.evaluate(async group=>{
+                await document.fonts.ready;
+                await new Promise(requestAnimationFrame);
+                const rows=[...group.querySelectorAll('[data-testid^="city-fact-"]')];
+                const text=rows.flatMap(row=>Array.from(row.children).slice(-2));
+                const sizes=text.map(el=>{
+                  const style=getComputedStyle(el);
+                  return {font:parseFloat(style.fontSize),line:parseFloat(style.lineHeight),
+                    fontSize:el.style.fontSize,lineHeight:el.style.lineHeight};
+                });
+                const issues=[];
+                for(const scale of [1,1.3]){
+                  text.forEach((el,i)=>{
+                    el.style.fontSize=sizes[i].font*scale+'px';
+                    el.style.lineHeight=sizes[i].line*scale+'px';
+                    if(Math.abs(parseFloat(getComputedStyle(el).fontSize)-sizes[i].font*scale)>.1)
+                      issues.push(scale+'× text size not applied');
+                  });
+                  const check=(ok,what)=>{if(!ok)issues.push(scale+'× '+what)};
+                  check(rows.length===3,'row count');
+                  const padding=parseFloat(getComputedStyle(rows[0]).paddingTop);
+                  check(padding>=8,'missing vertical padding');
+                  const box=group.getBoundingClientRect();
+                  for(const [i,row] of rows.entries()){
+                    const rect=row.getBoundingClientRect(),css=getComputedStyle(row);
+                    const [label,value]=Array.from(row.children).slice(-2);
+                    const a=label.getBoundingClientRect(),b=value.getBoundingClientRect();
+                    const top=Math.min(a.top,b.top)-rect.top-parseFloat(css.borderTopWidth);
+                    const bottom=rect.bottom-Math.max(a.bottom,b.bottom)-parseFloat(css.borderBottomWidth);
+                    check(Math.abs(top-padding)<=1&&Math.abs(bottom-padding)<=1,'row '+i+' padding '+top+'/'+bottom);
+                    check(a.right<=b.left&&b.right<=rect.right+1&&rect.bottom<=box.bottom+1,'row '+i+' outside card');
+                    for(const el of [label,value])check(el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1,'row '+i+' clipped');
+                  }
+                }
+                text.forEach((el,i)=>{
+                  el.style.fontSize=sizes[i].fontSize;
+                  el.style.lineHeight=sizes[i].lineHeight;
+                });
+                return issues;
+              });
+              checked+=2;
+              errors.push(...results.map(msg=>[id,lang,w,msg].join(' ')));
+            }
+          }
+        }
+        assert.equal(checked,328);
+        assert.deepEqual(errors,[]);
+        console.log('PASS city facts · 41 cities × 2 languages × 2 widths × 2 text sizes');
+      }finally{await p.setViewportSize({width,height})}
+    }
     async function checkNotices(){
       // Run last, with no saved travel date, to exercise the China date across midnight.
       await p.addInitScript(()=>{
@@ -202,8 +266,12 @@ async function checkWidth(width,height){
         assert.equal(await p.locator('[data-testid^="notice-sh-museum-"]').count(),shown?1:0);
         if(!shown)continue;
         await notice.getByText(record('sh-museum').text[0],{exact:true}).waitFor();
-        await has('Through 2027-11-14 · Checked 2026-12-23');
-        const link=notice.getByRole('link',{name:'View source · '+day});
+        const period='9 July 2026 to 14 November 2027';
+        await has('Temporary change');await has(period);
+        assert.equal(await notice.getByRole('link').count(),0);
+        await notice.getByRole('button',{name:'Details · '+period}).click();
+        await has('Checked 23 December 2026');
+        const link=notice.getByRole('link',{name:'View source · '+period});
         assert.equal(await link.getAttribute('href'),record('sh-museum').source);
         const bounds=await link.boundingBox();
         assert.ok(bounds&&bounds.width>=44&&bounds.height>=44);
@@ -212,14 +280,39 @@ async function checkWidth(width,height){
         assert.doesNotMatch(await p.locator('body').innerText(),/Free general admission/);
       }
       await go('place/tianmen/');
-      await has(record('tianmen').text[0]);await has('Check before you go · Checked 2026-12-23');
+      await has(record('tianmen').text[0]);await has('Since 13 October 2026, no end date announced');
+      const mountain=p.getByTestId('notice-tianmen-2027-11-15');
+      await mountain.getByRole('button').click();
+      await has(record('tianmen').detail[0]);await has(record('tianmen').caution[0]);await has('Checked 23 December 2026');
+      await mountain.getByRole('button').click();
+      assert.equal(await mountain.getByRole('link').count(),0);
       await click('What to see');
       await has('3 · Summit paths and a cliff walk if open · 95 min');
       await go('region/sn/');await click(/^Mount Hua\b/);
       const hua=p.getByTestId('notice-sn2-2027-11-15');
       await hua.getByText(record('sn2').text[0],{exact:true}).waitFor();
+      await hua.getByRole('button').press('Enter');
       await hua.getByRole('link').press('Enter');
       assert.equal(await p.evaluate(()=>window.noticeUrl),record('sn2').source);
+      await p.clock.setFixedTime(new Date('2026-12-24T04:00:00Z'));
+      await go('place/qd-zhanqiao/');
+      const pier=p.getByTestId('notice-qd-zhanqiao-2026-12-24');
+      await pier.getByRole('button').click();
+      const n=record('qd-zhanqiao');
+      assert.deepEqual(await pier.getByRole('link').evaluateAll(links=>links.map(a=>a.href)),[n.source,...n.additionalSources]);
+      await go('place/tp-beitou/');
+      const changes=p.locator('[data-testid^="notice-tp-beitou-"]');
+      await changes.nth(1).waitFor();
+      assert.equal(await changes.count(),2);
+      await changes.first().getByRole('button').click();
+      assert.equal(await changes.nth(1).getByRole('link').count(),0);
+      await go('place/ly-museum/');
+      await has('Closed for now');await control('What to see').waitFor();
+      assert.equal(await control('Add to trip').count(),0);
+      await click(/Yingtian Gate/);
+      await p.waitForURL(/\/place\/ly-yingtian(?:\/|$|\?)/);
+      await control('What to see').waitFor();
+      await control('Add to trip').waitFor();
     }
     await go('');await has('Classic China');await shot('map');
     await checkBars(p, width >= 945);
@@ -403,6 +496,7 @@ async function checkWidth(width,height){
     assert.deepEqual(deletions,Array(2).fill({action:'delete',token:'c'.repeat(64)}));
     await runChecks([
       ...(width===390 ? [['Quiet pages',()=>checkQuietPages(p,go)]] : []),
+      ...(width===390 ? [['All city fact rows',checkCityFacts]] : []),
       ['Dated notices',checkNotices],
       ['Page errors',()=>assert.deepEqual(failures,[])],
       ['Unexpected writes',()=>assert.deepEqual(writes,[])],
