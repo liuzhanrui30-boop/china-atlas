@@ -1,0 +1,100 @@
+import credits from './guidePhotos.json';
+import type {PhotoSource} from './imageSource';
+
+// Literal paths let Metro bundle the originals on native. Resolve only the visible frame.
+// Keys must match the bilingual, credited records in guidePhotos.json exactly.
+const images: Record<keyof typeof credits, () => PhotoSource> = {
+  'beijing-07': () => require('../assets/guides/beijing-07.jpg'),
+  'beijing-52': () => require('../assets/guides/beijing-52.jpg'),
+  'beijing-05': () => require('../assets/guides/beijing-05.jpg'),
+  'beijing-71': () => require('../assets/guides/beijing-71.jpg'),
+  'beijing-82': () => require('../assets/guides/beijing-82.jpg'),
+  'beijing-61': () => require('../assets/guides/beijing-61.jpg'),
+  'beijing-11': () => require('../assets/guides/beijing-11.jpg'),
+  'beijing-37': () => require('../assets/guides/beijing-37.jpg'),
+  'shanghai-53': () => require('../assets/guides/shanghai-53.jpg'),
+  'shanghai-11': () => require('../assets/guides/shanghai-11.jpg'),
+  'shanghai-05': () => require('../assets/guides/shanghai-05.jpg'),
+  'shanghai-42': () => require('../assets/guides/shanghai-42.jpg'),
+  'shanghai-43': () => require('../assets/guides/shanghai-43.jpg'),
+  'shanghai-65': () => require('../assets/guides/shanghai-65.jpg'),
+  'shanghai-44': () => require('../assets/guides/shanghai-44.jpg'),
+  'xian-25': () => require('../assets/guides/xian-25.jpg'),
+  'xian-53': () => require('../assets/guides/xian-53.jpg'),
+  'xian-60': () => require('../assets/guides/xian-60.jpg'),
+  'xian-67': () => require('../assets/guides/xian-67.jpg'),
+  'xian-39': () => require('../assets/guides/xian-39.jpg'),
+  'xian-05': () => require('../assets/guides/xian-05.jpg'),
+  'xian-04': () => require('../assets/guides/xian-04.jpg'),
+  'chengdu-14': () => require('../assets/guides/chengdu-14.jpg'),
+  'chengdu-32': () => require('../assets/guides/chengdu-32.jpg'),
+  'chengdu-43': () => require('../assets/guides/chengdu-43.jpg'),
+  'chengdu-18': () => require('../assets/guides/chengdu-18.jpg'),
+  'chengdu-40': () => require('../assets/guides/chengdu-40.jpg'),
+  'chongqing-62': () => require('../assets/guides/chongqing-62.jpg'),
+  'chongqing-04': () => require('../assets/guides/chongqing-04.jpg'),
+  'chongqing-14': () => require('../assets/guides/chongqing-14.jpg'),
+  'chongqing-21': () => require('../assets/guides/chongqing-21.jpg'),
+  'chongqing-37': () => require('../assets/guides/chongqing-37.jpg'),
+  'chongqing-09': () => require('../assets/guides/chongqing-09.jpg'),
+  'guilin-47': () => require('../assets/guides/guilin-47.jpg'),
+  'guilin-35': () => require('../assets/guides/guilin-35.jpg'),
+  'guilin-46': () => require('../assets/guides/guilin-46.jpg'),
+  'guilin-16': () => require('../assets/guides/guilin-16.jpg'),
+  'guilin-39': () => require('../assets/guides/guilin-39.jpg'),
+  'guilin-04': () => require('../assets/guides/guilin-04.jpg'),
+  'guilin-21': () => require('../assets/guides/guilin-21.jpg'),
+  'guilin-33': () => require('../assets/guides/guilin-33.jpg'),
+  'hongkong-01': () => require('../assets/guides/hongkong-01.jpg'),
+  'hongkong-53': () => require('../assets/guides/hongkong-53.jpg'),
+  'hongkong-76': () => require('../assets/guides/hongkong-76.jpg'),
+  'hongkong-35': () => require('../assets/guides/hongkong-35.jpg'),
+  'hongkong-33': () => require('../assets/guides/hongkong-33.jpg'),
+  'hongkong-47': () => require('../assets/guides/hongkong-47.jpg'),
+  'hongkong-70': () => require('../assets/guides/hongkong-70.jpg'),
+  'hangzhou-07': () => require('../assets/guides/hangzhou-07.jpg'),
+  'hangzhou-20': () => require('../assets/guides/hangzhou-20.jpg'),
+  'hangzhou-52': () => require('../assets/guides/hangzhou-52.jpg'),
+  'hangzhou-35': () => require('../assets/guides/hangzhou-35.jpg'),
+  'hangzhou-32': () => require('../assets/guides/hangzhou-32.jpg'),
+  'hangzhou-10': () => require('../assets/guides/hangzhou-10.jpg'),
+  'hangzhou-03': () => require('../assets/guides/hangzhou-03.jpg'),
+  'suzhou-20': () => require('../assets/guides/suzhou-20.jpg'),
+  'suzhou-09': () => require('../assets/guides/suzhou-09.jpg'),
+  'suzhou-42': () => require('../assets/guides/suzhou-42.jpg'),
+  'suzhou-37': () => require('../assets/guides/suzhou-37.jpg'),
+  'suzhou-04': () => require('../assets/guides/suzhou-04.jpg'),
+  'suzhou-44': () => require('../assets/guides/suzhou-44.jpg'),
+  'suzhou-30': () => require('../assets/guides/suzhou-30.jpg'),
+  'zhangjiajie-30': () => require('../assets/guides/zhangjiajie-30.jpg'),
+  'zhangjiajie-33': () => require('../assets/guides/zhangjiajie-33.jpg'),
+  'zhangjiajie-29': () => require('../assets/guides/zhangjiajie-29.jpg'),
+  'zhangjiajie-70': () => require('../assets/guides/zhangjiajie-70.jpg'),
+  'zhangjiajie-27': () => require('../assets/guides/zhangjiajie-27.jpg'),
+  'lijiang-54': () => require('../assets/guides/lijiang-54.jpg'),
+  'lijiang-03': () => require('../assets/guides/lijiang-03.jpg'),
+  'lijiang-19': () => require('../assets/guides/lijiang-19.jpg'),
+  'lijiang-38': () => require('../assets/guides/lijiang-38.jpg'),
+  'lijiang-34': () => require('../assets/guides/lijiang-34.jpg'),
+  'lijiang-17': () => require('../assets/guides/lijiang-17.jpg'),
+  'guangzhou-79': () => require('../assets/guides/guangzhou-79.jpg'),
+  'guangzhou-55': () => require('../assets/guides/guangzhou-55.jpg'),
+  'guangzhou-59': () => require('../assets/guides/guangzhou-59.jpg'),
+  'guangzhou-88': () => require('../assets/guides/guangzhou-88.jpg'),
+  'guangzhou-12': () => require('../assets/guides/guangzhou-12.jpg'),
+  'guangzhou-60': () => require('../assets/guides/guangzhou-60.jpg'),
+  'guangzhou-01': () => require('../assets/guides/guangzhou-01.jpg'),
+  'guangzhou-68': () => require('../assets/guides/guangzhou-68.jpg'),
+};
+
+export type GuidePhoto = {
+  id: string; city: string; placeId: string; sightId?: string;
+  captionEn: string; captionZh: string; author: string; license: string; terms: string; original: string;
+  width: number; height: number; bytes: number; focus: number[]; keep: number[];
+  image: () => PhotoSource;
+};
+
+// The first entry per city or sight is its cover. placeId is the reviewer's
+// subject, which can be outside the catalogue (e.g. Badaling vs Mutianyu).
+export const guidePhotos: readonly GuidePhoto[] = (Object.keys(credits) as (keyof typeof credits)[])
+  .map(id => ({id, ...credits[id], image: images[id]}));
