@@ -35,7 +35,7 @@ try{
         }
         if(url.pathname==='/api/plan'&&req.method()==='POST'){
           messages.push(req.postDataJSON());
-          if(limitCode)return route.fulfill({headers,status:429,json:{code:limitCode}});
+          if(limitCode)return route.fulfill({headers,status:limitCode==='sign_in_required'?403:429,json:{code:limitCode}});
           return route.fulfill({headers,json:{content:'Assistant fixture received.'}});
         }
         if(url.pathname==='/api/weather'&&req.method()==='GET'){
@@ -134,6 +134,11 @@ try{
      }
      limitCode=undefined;
      assert.equal(messages.length,5);
+     limitCode='sign_in_required';
+     await ask('Which tea is mild?');await has('Sign in to ask');
+     assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Which tea is mild?');
+     assert.equal(messages.length,6);
+     limitCode=undefined;
      await go('trips');await click(/^Beijing → Xi’an → Shanghai/);await click('Trip options');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');
      action='region';await go('journey/mo');await click('Save to Trips');await has('View trips');await click('View trips');
      await go('assistant');await has('Try asking');await click('Travel tools');await click('Spending');

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {createHash,createHmac,generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {migrate,service} from './service-fixture.mjs';
+import {defaultRegionPlan} from '../src/regionPlan.ts';
+import {regionFragment} from '../src/regionStore.ts';
 
 const random=()=>randomBytes(32).toString('hex');
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -48,6 +50,72 @@ function signingFixture(provider) {
 }
 
 for(const kind of ['local','worker']){
+  test(kind+' key-only accounts sync trips but cannot ask, even with a client-supplied identity or a membership',async t=>{
+    const {sync,status,send,db}=service(t,kind,{DEEPSEEK_API_KEY:'stub'});
+    const a=await ok(await sync('create'));
+    const code=regionFragment(defaultRegionPlan('yn','2032-01-01'));
+    await ok(await sync('push',{...a,code}));
+    assert.deepEqual(await ok(await status(a.token)),{enabled:true,accountRequired:true,
+      signIn:{google:false,apple:false,email:false},signedIn:true,identityVerified:false,freeQuestionsLeft:0,member:false,memberUntil:null});
+    const body={token:a.token,language:'en',messages:[{role:'user',content:'Which tea is mild?'}]};
+    let sent=0;
+    const ask=extra=>send('/api/plan',{...body,...extra},{provider:()=>{sent++;throw Error('unexpected')}});
+    const blocked=await ask({});
+    assert.equal(blocked.status,403);
+    assert.deepEqual(await blocked.json(),{code:'sign_in_required',error:'Sign in to ask'});
+    assert.equal((await ask({identityVerified:true})).status,400);
+    db.prepare('INSERT INTO atlas_entitlements VALUES(?,?,?,?,?,?,?)').run('play','fixture','member',a.room,'active',Date.now()+50000,Date.now());
+    assert.deepEqual(await (await ask({language:'zh'})).json(),{code:'sign_in_required',error:'请登录后提问'});
+    assert.equal(sent,0);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM atlas_limits WHERE bucket='provider'").get().n,0);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_question_holds').get().n,0);
+    assert.equal((await ok(await sync('read',a))).code,code);
+    await ok(await sync('delete',a));
+  });
+
+  for(const first of ['email','google'])test(kind+' links '+first+' to a saved trip without resetting usage on duplicate, second link or unlink',async t=>{
+    const {sync,status,proof,send,env}=emailService(t,kind);
+    env.ATLAS_EMAIL_SIGN_IN='0';
+    const a=await ok(await sync('create'));
+    const code=regionFragment(defaultRegionPlan('gx','2032-01-01'));
+    await ok(await sync('push',{...a,code}));
+    const fixture=signingFixture('google');
+    Object.assign(env,{ATLAS_EMAIL_SIGN_IN:'1',ATLAS_GOOGLE_CLIENT_ID:fixture.client,DEEPSEEK_API_KEY:'stub'});
+    const verify=async(provider,token)=>{
+      const action=token?'link':'signIn';
+      if(provider==='email')return sync(action,await proof(address,token));
+      const {nonce}=await ok(await sync('challenge',{provider,token}));
+      return sync(action,{provider,token,nonce,device,idToken:fixture.jwt(nonce)},{provider:fixture.keys});
+    };
+    const left=async token=>(await ok(await status(token))).freeQuestionsLeft;
+    const ask=token=>send('/api/plan',{token,language:'en',messages:[{role:'user',content:'Is the tea sweet?'}]},
+      {provider:()=>Response.json({choices:[{finish_reason:'stop',message:{content:'Ask for no sugar.'}}]})});
+    const second=first==='email'?'google':'email';
+    await ok(await verify(first,a.token));
+    assert.equal((await ok(await status(a.token))).identityVerified,true);
+    await ok(await ask(a.token));
+    assert.equal((await verify(first,a.token)).status,409);
+    assert.equal(await left(a.token),4);
+    await ok(await verify(second,a.token));
+    const session=await ok(await verify(second));
+    assert.equal(await left(session.token),4);
+    assert.equal((await ok(await sync('read',session))).code,code);
+    await ok(await ask(session.token));
+    await ok(await sync('unlink',{token:a.token,provider:first}));
+    assert.equal((await status(session.token)).status,401);
+    assert.equal(await left(a.token),3);
+    await ok(await sync('unlink',{token:a.token,provider:second}));
+    assert.equal((await ask(a.token)).status,403);
+    assert.equal(await left(a.token),0);
+    await ok(await verify(first,a.token));
+    assert.equal(await left(a.token),3);
+    assert.equal((await ok(await sync('read',a))).revision,1);
+    const detached=await ok(await verify(second));
+    assert.equal(await left(detached.token),3);
+    assert.equal((await sync('unlink',{...detached,provider:second})).status,409);
+    assert.equal(await left(detached.token),3);
+  });
+
   test(kind+' keeps key accounts and disables unconfigured methods, including an unconfigured mail adapter',async t=>{
     const {sync,status,env}=service(t,kind);
     const {token}=await ok(await sync('create'));

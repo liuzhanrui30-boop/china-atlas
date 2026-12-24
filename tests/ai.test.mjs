@@ -91,7 +91,8 @@ test('HTTP gateway rejects invalid body and counts actual model requests, includ
   const provider=async()=>++calls===1?call('build_itinerary',plan):reply('Check the dates.');
   const settings=agentSettings({DEEPSEEK_API_KEY:'fake',ATLAS_DAILY_REQUEST_LIMIT:'2'});
   try{
-    const {token}=await handleSync(db,{action:'create'});
+    const {token,room}=await handleSync(db,{action:'create'});
+    db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),room,'email');
     const post=data=>nodeRequest(planRequest,db,settings,provider,'/api/plan',{token,...data});
     assert.equal((await post({...ask,token:undefined})).status,401);
     assert.equal((await post({...ask,hotel:'private'})).status,400);

@@ -220,8 +220,9 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
         const response=await fetch(endpoint,{method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
           headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft:route,regionalSupport:true,regional,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
         if(response.status===401){await forgetSync();throw Error('login')}
-        if(response.status===429){
+        if(response.status===429||response.status===403){
           const reason=await response.json().catch(()=>null);
+          if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
           if(pending.current===controller){setText(q);setError(limitResponse(reason?.code,language).error)}
           return;
         }

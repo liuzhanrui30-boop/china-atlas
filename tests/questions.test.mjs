@@ -23,7 +23,11 @@ async function ok(result) {
 function planner(t,kind,extra={}) {
   const api=service(t,kind,{...settings,...extra});
   const {db,sync,send}=api;
-  const create=async()=>ok(await sync('create',{device:crypto.randomUUID()}));
+  const create=async(verified=true)=>{
+    const account=await ok(await sync('create',{device:crypto.randomUUID()}));
+    if(verified)db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),account.room,'google');
+    return account;
+  };
   const sendQuestion=(token,provider=reply,changes={},opts={})=>send('/api/plan',{...ask,token,...changes},{provider,...opts});
   const left=async token=>(await ok(await api.status(token))).freeQuestionsLeft;
   const calls=()=>db.prepare("SELECT used FROM atlas_limits WHERE bucket='provider'").get()?.used??0;
@@ -142,7 +146,7 @@ for(const kind of ['local','worker']){
     const until=Date.now()+day;
     member(a.room,'active',until);
     assert.deepEqual(await ok(await status(a.token)),{enabled:true,accountRequired:true,signIn:{google:false,apple:false,email:false},
-      signedIn:true,freeQuestionsLeft:5,member:true,memberUntil:until});
+      signedIn:true,identityVerified:true,freeQuestionsLeft:5,member:true,memberUntil:until});
     for(let i=0;i<7;i++)await ok(await sendQuestion(a.token));
     assert.equal(await left(a.token),5);
     db.prepare('UPDATE atlas_travelers SET answered_today=199 WHERE home=?').run(a.room);
@@ -205,13 +209,13 @@ for(const kind of ['local','worker']){
 
   test(kind+' deletion removes owned routes, sessions, holds and usage, retaining only a keyed identity and spent count',async t=>{
     const api=planner(t,kind),{create,sync,db,sendQuestion,left,member,status}=api;
-    const owner=await create(),friend=await create();
+    const owner=await create(false),friend=await create(false);
     const code=regionFragment(defaultRegionPlan('yn','2032-01-01'));
     await ok(await sync('push',{...owner,code}));
     await ok(await sync('join',{token:friend.token,...await ok(await sync('invite',owner))}));
-    await ok(await sendQuestion(owner.token));
     const email='Delete.Me@example.org';
     await signIn(api,email,owner.token);
+    await ok(await sendQuestion(owner.token));
     const first=await signIn(api,email),second=await signIn(api,email);
     for(let i=0;i<2;i++)await ok(await sendQuestion(first.token));
     assert.equal(await left(second.token),2);

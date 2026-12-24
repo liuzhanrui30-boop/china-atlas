@@ -16,6 +16,30 @@ function restore(sql,identity,home) {
   ];
 }
 
+async function unlink(db,token,provider) {
+  const {home}=await authenticate(db,token);
+  const sql=(query,...params)=>statement(db,query,...params);
+  // A final unlink needs proof that the original private key is still held.
+  // Apply the same guard to every write in the transaction, including history.
+  const allowed=`SELECT i.identity FROM atlas_identities i JOIN atlas_travelers t ON t.home=i.home
+    WHERE i.home=? AND i.provider=? AND (t.digest=? OR EXISTS
+      (SELECT 1 FROM atlas_identities other WHERE other.home=t.home AND other.provider<>i.provider))
+      AND NOT EXISTS(SELECT 1 FROM atlas_question_holds h WHERE h.home=t.home AND h.expires>?)`;
+  const args=[home,provider,await digest(token),Date.now()];
+  const result=await db.batch([
+    sql(`INSERT INTO atlas_free_history(identity,used)
+      SELECT identity,t.free_used FROM (${allowed}) a JOIN atlas_travelers t ON t.home=?
+      WHERE t.free_used>0 ON CONFLICT(identity) DO UPDATE SET used=MAX(used,excluded.used)`,...args,home),
+    sql(`DELETE FROM atlas_limits WHERE bucket IN (SELECT 'mail:'||identity FROM (${allowed}))`,...args),
+    sql(`DELETE FROM atlas_challenges WHERE (link_home=? OR identity IN (${allowed})) AND EXISTS(${allowed})`,home,...args,...args),
+    // Sessions issued before unlink have no provider label. Revoke all of them.
+    sql(`DELETE FROM atlas_sessions WHERE home=? AND EXISTS(${allowed})`,home,...args),
+    sql(`DELETE FROM atlas_identities WHERE identity IN (${allowed})`,...args)
+  ]);
+  if(!result.at(-1).meta.changes)fail(409);
+  return {unlinked:true};
+}
+
 export async function accountAction(env,data,client,request) {
   const db=env.DB,sql=(query,...args)=>statement(db,query,...args);
   const {action,provider,device}=data;
@@ -28,6 +52,7 @@ export async function accountAction(env,data,client,request) {
     return {token,room:home,owner:true,revision:0,code:null};
   }
   if(typeof provider!=='string'||!Object.hasOwn(methods,provider))fail(400);
+  if(action==='unlink')return unlink(db,data.token,provider);
   if(!methods[provider])fail(503);
   if(action==='challenge'){
     const home=data.token===undefined?null:(await authenticate(db,data.token)).home;

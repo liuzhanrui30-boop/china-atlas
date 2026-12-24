@@ -151,14 +151,16 @@ test('cloud permissions, simultaneous accept and edit, revoke and deletion',asyn
  await call('read',a.token,{},401);
 });
 test('cloud DeepSeek requires account, enforces provider cap and never forwards account keys',async t=>{
- const {env,send,call}=fixture(t);
- const {token}=await call('create');
+ const {env,send,call,db}=fixture(t);
+ const {token,room}=await call('create');
  const path='/api/plan',ask={token,language:'en',messages:[{role:'user',content:'Hello'}]};
  assert.equal((await send(ask,path)).status,503);
  env.DEEPSEEK_API_KEY='mock';
  env.ATLAS_DAILY_REQUEST_LIMIT=1;
  assert.equal((await send({...ask,token:''},path)).status,401);
  assert.equal((await send(ask,path,null,'https://other.example')).status,403);
+ assert.equal((await send(ask,path,()=>assert.fail('key-only account reached provider'))).status,403);
+ db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),room,'google');
  let calls=0;
  const provider=async (url,options)=>{
    calls++;
@@ -320,7 +322,7 @@ test('public planner status exposes readiness, configured methods and signed-out
  for(const enabled of [true,false]){
    const response=await gateway(req,{DEEPSEEK_API_KEY:enabled?'mock':'',ATLAS_DAILY_REQUEST_LIMIT:57});
    assert.deepEqual(await response.json(),{enabled,accountRequired:true,signIn:{google:false,apple:false,email:false},
-     signedIn:false,freeQuestionsLeft:0,member:false,memberUntil:null});
+     signedIn:false,identityVerified:false,freeQuestionsLeft:0,member:false,memberUntil:null});
  }
 });
 

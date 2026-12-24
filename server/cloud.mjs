@@ -17,7 +17,7 @@ export async function sync(env,data,client,provider) {
   const db=env.DB;
   const {action,token,invite,revision,code}=data;
   const sql=(query,...params)=>statement(db,query,...params);
-  if(['create','challenge','signIn','link'].includes(action))return accountAction(env,data,client,provider);
+  if(['create','challenge','signIn','link','unlink'].includes(action))return accountAction(env,data,client,provider);
   const {home,room}=await authenticate(db,token);
   switch(action){
     case 'read': break;
@@ -89,7 +89,7 @@ export async function checkLoginRate(db,request){
   return quota(db,'admin:'+key,600000,10);
 }
 
-export async function gateway(request,env,readBody,provider=fetch) {
+export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
   const url=new URL(request.url);
   const origin=request.headers.get('Origin');
   const headers={'Cache-Control':'private, no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
@@ -140,6 +140,8 @@ export async function gateway(request,env,readBody,provider=fetch) {
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);
     const client=await digest(Math.floor(Date.now()/day)+'|'+(request.headers.get('CF-Connecting-IP')||'shared'));
     if(!await quota(db,'api:'+client,60000,120))fail(429);
+    const handler=extraRoutes?.get(url.pathname);
+    if(handler)return await handler({env,data,client,request,provider,json,url});
     if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail}));
     if(photo){
       if(!enabled||model!=='deepseek-flash')fail(503);
@@ -165,7 +167,8 @@ export async function gateway(request,env,readBody,provider=fetch) {
     if(plan)return json(await answer(env,data,provider,request.signal));
     fail(404);
   }catch(e){
-    if(e.status===429&&url.pathname==='/api/plan')return json(limitResponse(e.code,data?.language),429);
+    if(url.pathname==='/api/plan'&&(e.status===429||e.code==='sign_in_required'))
+      return json(limitResponse(e.code,data?.language),e.status);
     return json({error:'Request refused'},[400,401,403,404,408,409,413,429,502,503].includes(e.status)?e.status:500);
   }
 }

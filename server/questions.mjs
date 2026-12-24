@@ -10,24 +10,27 @@ const placeIds=new Set(places.map(p=>p.id));
 
 // Status and admission use exactly the same server-side entitlement predicate.
 // A cancelled subscription remains paid through its verified end date.
+export const activeEntitlement=`e.state IN ('active','grace','cancelled') AND e.verified_at>0
+    AND e.verified_at<=? AND e.member_until>?`;
 const balance=`SELECT t.home,t.free_used,
+  EXISTS(SELECT 1 FROM atlas_identities i WHERE i.home=t.home
+    AND i.provider IN ('google','apple','email')) AS verified,
   CASE WHEN t.question_day=? THEN t.answered_today ELSE 0 END AS today,
   (SELECT MAX(member_until) FROM atlas_entitlements e WHERE e.home=t.home
-    AND e.state IN ('active','grace','cancelled') AND e.verified_at>0
-    AND e.verified_at<=? AND e.member_until>?) AS memberUntil
+    AND ${activeEntitlement}) AS memberUntil
   FROM atlas_travelers t WHERE t.home=?`;
 const period=now=>Math.floor(now/day)*day;
 const balanceArgs=(home,now)=>[period(now),now,now,home];
 
 export async function planStatus(env,authorization) {
   const status={enabled:agentSettings(env).enabled,accountRequired:true,signIn:signInMethods(env),
-    signedIn:false,freeQuestionsLeft:0,member:false,memberUntil:null};
+    signedIn:false,identityVerified:false,freeQuestionsLeft:0,member:false,memberUntil:null};
   if(authorization===null)return status;
   const token=/^Bearer ([a-f0-9]{64})$/i.exec(authorization)?.[1];
   const {home}=await authenticate(env.DB,token);
   const row=await statement(env.DB,balance,...balanceArgs(home,Date.now())).first();
   if(!row)fail(401);
-  return {...status,signedIn:true,freeQuestionsLeft:freeQuestions-row.free_used,
+  return {...status,signedIn:true,identityVerified:!!row.verified,freeQuestionsLeft:row.verified?freeQuestions-row.free_used:0,
     member:row.memberUntil!==null,memberUntil:row.memberUntil};
 }
 
@@ -40,7 +43,7 @@ async function reserve(db,home,limit) {
     sql('DELETE FROM atlas_question_holds WHERE expires<=?',now),
     sql(`INSERT INTO atlas_question_holds(id,home,period,free,expires)
       SELECT ?,b.home,?,b.memberUntil IS NULL,? FROM (${balance}) b
-      WHERE (b.memberUntil IS NOT NULL OR b.free_used+
+      WHERE b.verified=1 AND (b.memberUntil IS NOT NULL OR b.free_used+
         (SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND free=1)<?)
         AND b.today+(SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period=?)<?`,
       id,today,now+75000,...balanceArgs(home,now),freeQuestions,today,limit)
@@ -48,6 +51,7 @@ async function reserve(db,home,limit) {
   if(!held.meta.changes){
     const row=await sql(balance,...balanceArgs(home,now)).first();
     if(!row)fail(401);
+    if(!row.verified)fail(403,'sign_in_required');
     if(!row.memberUntil&&row.free_used>=freeQuestions)fail(429,'free_limit');
     fail(429,row.today>=limit?'fair_use':'in_progress');
   }
