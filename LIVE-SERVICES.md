@@ -55,7 +55,7 @@
 云端使用 Worker、D1 和媒体对象存储，增量表定义在 [drizzle](sites/china-atlas-cloud/drizzle/)。[环境变量示例](.env.example) 仅有空位和非敏感默认值。生产密钥只进入服务端的加密配置。不要将密钥写入源码、构建命令、浏览器变量、前端日志或截图。
 
 - `DEEPSEEK_API_KEY` 和 `ATLAS_PLANNER_MODEL` 由服务端读取。默认 `deepseek-flash`，按 [DeepSeek 模型说明](https://api-docs.deepseek.com/quick_start/pricing) 核对模型与实际账单。在线请求采用 POST，经用户确认后才转发近期消息、问题和行程草案。文字翻译传所选文字与语种。读图使用 `/api/sign`，仅在配置 `deepseek-flash` 且用户确认后转发一张缩小的 JPEG 和目标语种。图片不写入本项目数据库或媒体库。账号密钥不发送给模型。
-- 默认按 UTC 日计数。账号助手限 20 次模型调用，单轮最多 5 次。每个来源每天可请求文字翻译 8 次、读图 3 次。两类翻译共用全站每日 50 次额度，与助手共用全站每日 100 次模型调用上限。达到限制后使用本地功能。调用次数不等于对话次数。增量发布前先估算成本并安排故障处理。
+- 助手、文字翻译和读图分别按 UTC 日限制模型调用。助手每轮最多调用 5 次。翻译按账号计次，未登录按安装标识计次。网络地址仅用于防滥用。每月预算按 UTC 自然月计算，未配置价格时费用显示为未知。更新前请核对[用量、单价和预算配置](docs/s4-usage.md)，并先在副本测试迁移 `0011_usage.sql`。
 - `EXPO_PUBLIC_SYNC_URL`、`EXPO_PUBLIC_PLANNER_URL`、`EXPO_PUBLIC_MEDIA_URL`、`EXPO_PUBLIC_CONTENT_URL`、`EXPO_PUBLIC_TRANSLATE_URL`、`EXPO_PUBLIC_SIGN_URL`、`EXPO_PUBLIC_WEATHER_URL` 只放公开 HTTPS 地址。更换域名时同步更新 [默认地址](src/publicConfig.json)、Worker 来源白名单、媒体和客服页链接、天气联系地址，以及实际隐私披露。
 - `ATLAS_OPERATOR_NAME` 和 `EXPO_PUBLIC_SUPPORT_EMAIL` 留空至可公开并有人值守。配置后重新生成支持页、隐私页和网页。检查英文版与中文版全部入口。另见 [隐私页](https://liuzhanrui30-boop.github.io/china-atlas/privacy/zh/)。
 - 可用 Node 24、pnpm 在本地复现，见 [运行与测试](README.md)。独立 Node 服务和邀请模式仅用于开发、兼容性验证，不能直接代替托管端。保持管理端口只在本机监听。

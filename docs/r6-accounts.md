@@ -21,9 +21,9 @@ This contract covers the local Node server and the cloud worker. The changes hav
 | `ATLAS_APPLE_CLIENT_ID` | Equivalent Apple audience setting. Leave unset until Apple sign-in is ready. |
 | `ATLAS_EMAIL_SIGN_IN` | Set to `1` together with an injected server mail adapter. Its `ATLAS_MAILER.send({to, code, language, expires})` method must reject on delivery failure. No mail implementation or delivery credentials ship with this change. |
 | `ATLAS_DAILY_QUESTION_LIMIT` | Per-account fair use, default 200 answered questions per UTC day, including members. |
-| `ATLAS_DAILY_REQUEST_LIMIT` | Existing service-wide cost ceiling, default 100 upstream calls per UTC day. Tool rounds and failed upstream calls consume this budget. Cloud text and image translations share it. |
+| `ATLAS_DAILY_REQUEST_LIMIT` | Daily helper calls, including failed calls and tool rounds. See [usage and spending](s4-usage.md) for the separate translation budgets, monthly ceiling and address settings. |
 
-Each new method needs the identity secret. If no method is available, `create` still issues a private account key. Enabling a method closes anonymous registration. Existing private keys keep working. The service accepts 10 new accounts per address per hour, four per installation per UTC day and 150 per minute overall. New clients send a persistent, random `device` value of 16 to 128 letters, digits, underscores or hyphens at signup. Older `create` requests without it share a four-per-day bucket at their address. This identifier is resettable and never authenticates a user.
+Each new method needs the identity secret. If no method is available, `create` still issues a private account key. Enabling a method closes anonymous registration. Existing private keys keep working. By default the service accepts 60 new accounts per address per hour, four per installation per UTC day and 150 per minute overall. New clients send a persistent, random `device` value of 16 to 128 letters, digits, underscores or hyphens at signup. Older `create` requests without it share a four-per-day bucket at their address. This identifier is resettable and never authenticates a user.
 
 ## Sign-in and linking
 
@@ -47,4 +47,4 @@ S2 will connect the existing sign-in adapter to a small local Android module usi
 
 `POST /api/plan` accepts the existing authenticated envelope. The server strips credentials and day notes before the model call. Messages remain subject to the privacy filter. Five lifetime questions are shared across all sessions. Admission reserves capacity for up to 75 seconds. Only a validated answer consumes it. A failed or cancelled request releases its hold. The UTC day and entitlement are determined at admission.
 
-HTTP 429 responses carry a localized `error` and a `code` of `free_limit`, `fair_use`, `service_limit`, `in_progress` or `busy`. Only server-verified, unexpired `active`, `grace` or paid-through `cancelled` rows in `atlas_entitlements` bypass free usage. The store and purchase ID form a unique pair.
+HTTP 429 responses carry a localized `error` and a `code` of `free_limit`, `fair_use`, `service_limit`, `monthly_limit`, `in_progress` or `busy`. Only server-verified, unexpired `active`, `grace` or paid-through `cancelled` rows in `atlas_entitlements` bypass free usage. The store and purchase ID form a unique pair.
