@@ -1,3 +1,4 @@
+import {openLink} from './externalLink';
 import {MediaSafety} from './MediaSafety';
 import {useMediaBlocks} from './mediaBlocks';
 import {hotelStays,hotelFor} from './overnights';
@@ -6,7 +7,7 @@ import {Stepper} from './CostSummary';
 import {StaySearch} from './StaySearch';
 import {TravelDates} from './TravelDates';
 import {daysBetween} from './dates';
-import {Film} from './Journals';
+import {Film,GalleryPhoto} from './Journals';
 import {LocalMedia} from './LocalMedia';
 import {suitableMedia} from './regionMedia';
 import type {Booking} from './bookings';
@@ -17,20 +18,20 @@ import {estimateTrip} from './estimate';
 import { mediaURL as publicMedia } from './endpoints';
 type Upload={id:string;kind:string;title:string;author:string;tag:string};
 import {useState} from 'react';
-import {Image,Linking,TextInput,View} from 'react-native';
+import {TextInput,View} from 'react-native';
 import {Button,Chip,common,IconButton,SegmentedControl,Panel,T,Sheet} from './ui';
 import {cities,type City,type Place} from './catalog';
 import {budgets,chinaDate,formatDate,nextDate,type Trip} from './planner';
 import {useLanguage} from './language';
 import {rainyPlan,directions,stayDates} from './services';
-const open=(url:string)=>void Linking.openURL(url).catch(()=>{});
+const open=(url:string)=>void openLink(url).catch(()=>{});
 function useCopy(){
  const zh=useLanguage()==='zh';
  return (en:string,cn:string)=>zh?cn:en;
 }
 async function get(url:string){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
- try{const res=await fetch(url,{signal:ctl.signal});if(!res.ok)throw Error();return await res.json()}finally{clearTimeout(timer)}
+ try{const res=await fetch(url,{referrerPolicy:'no-referrer',signal:ctl.signal});if(!res.ok)throw Error();return await res.json()}finally{clearTimeout(timer)}
 }
 type Media={title:string; imageinfo?:{thumburl?:string;descriptionurl:string}[]};
 export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:string}){
@@ -55,13 +56,13 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
  {photo&&<LocalMedia id={photo}/>}
  {uploads.length>0&&<T raw kind="card">{c('From China Atlas','旅行实拍')}</T>}
  {uploads.map(v=><View key={v.id}>
- {v.kind==='photo'?<Image source={{uri:publicMedia+'/public/media/'+v.id}} resizeMode="contain" style={{width:'100%',height:180}}/>:
+ {v.kind==='photo'?<GalleryPhoto source={publicMedia+'/public/media/'+v.id} fit="contain" height={180}/>:
  playing===v.id?<Film media={publicMedia+'/public/media/'+v.id}/>:<Button onPress={()=>play(v.id)}>{c('Play video','播放视频')}</Button>}
  <T raw kind="small">{v.title} · {v.author}</T><MediaSafety item={v}/></View>)}
  <View style={common.wrap}>{['bitmap','video'].map((key,i)=><Chip key={key} disabled={busy} label={i?c('Videos','视频'):c('Photos','照片')} selected={key===kind} onPress={()=>void load(key)}/>)}</View>
  <T raw kind="small">{c('Wikimedia Commons search. Check each caption for location, author and license. Tap to view the original.','来自维基共享资源搜索，请核对地点、作者和许可。点击查看原作。')}</T>
  {busy&&<T>…</T>}
- {items?.map(item=><View key={item.title}>{item.imageinfo![0]!.thumburl?.match(/^https:\/\/(upload|thumb)\.wikimedia\.org\//)&&<Image source={{uri:item.imageinfo![0]!.thumburl}} style={{width:'100%',height:175,borderRadius:10}}/>}
+ {items?.map(item=><View key={item.title}>{item.imageinfo![0]!.thumburl?.match(/^https:\/\/(upload|thumb)\.wikimedia\.org\//)&&<GalleryPhoto source={item.imageinfo![0]!.thumburl} height={175} rounded/>}
  <Button mode="plain" icon="external" onPress={()=>open(item.imageinfo![0]!.descriptionurl)}>{item.title.slice(5)}</Button></View>)}
  {!busy&&!items?.length&&<T raw>{c('No results available. Try the external search.','暂时没有结果，可使用外部搜索。')}</T>}
  <Button mode="outline" icon="external" onPress={()=>open((kind==='video'?'https://www.youtube.com/results?search_query=':'https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&search=')+encodeURIComponent(query+' travel'))}>{kind==='video'?'YouTube':'Wikimedia Commons'}</Button>

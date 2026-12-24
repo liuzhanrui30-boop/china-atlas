@@ -30,7 +30,7 @@ if(!runtimeTag)throw new Error('Expected the module loader in the Expo export.')
 const runtime=await readFile(resolve(output,'_expo/static/js/web',runtimeTag[1]),'utf8');
 if(/<\/script/i.test(runtime))throw new Error('The module loader cannot be placed inside the page.');
 const shell = protectApp(index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
-  .replace('</head>', `<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+  .replace('</head>', `<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="${themeColor.light}"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
 <link rel="manifest" href="${root}manifest.webmanifest"><link rel="apple-touch-icon" href="${root}pwa-192.png">

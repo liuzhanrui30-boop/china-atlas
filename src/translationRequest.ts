@@ -37,7 +37,7 @@ export async function requestTranslation(endpoint:string,zh:boolean,body:object,
   if(initial&&initial!==key||!agreed())return changed();
   const headers=await translationHeaders(endpoint,zh);
   if(key!==myKey()||!agreed())return changed();
-  const response=await fetch(endpoint,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+  const response=await fetch(endpoint,{referrerPolicy:'no-referrer',method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
     headers,body:JSON.stringify(body),signal});
   if(response.status===401&&headers.Authorization){
     // A delayed refusal from the old account must not clear a newer sign-in.

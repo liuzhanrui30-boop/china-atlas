@@ -1,3 +1,4 @@
+import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -471,7 +472,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   const original=savedTrip();
   const trips=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')));
   const go=async()=>{
-    await page.goto(config.web+'/assistant/');
+    await openSignInPage(page,'/assistant/');
     await page.getByTestId('atlas-ready').waitFor();
   };
   const key=randomBytes(32).toString('hex'),session=randomBytes(32).toString('hex');
@@ -480,31 +481,13 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   const backupRead=req=>req.url()===backupURL&&req.method()==='POST';
   let expireBackup=false;
   const client='recorded.apps.googleusercontent.com',address='traveler@example.org';
-  let credential='',linked=false,offline=false,attempts=0,loads=0,issued=0,nonce='',links=0;
-  const api=origin+'**',script='https://accounts.google.com/gsi/client';
+  let credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
+  const api=origin+'**';
   const unblock=Promise.withResolvers();
-  const gis=async route=>{
-    loads++;
-    if(loads===1){
-      await unblock.promise;
-      await route.abort().catch(()=>{}); // Simulate a blocked sign-in script.
-      return;
-    }
-    return route.fulfill({contentType:'application/javascript',body:`
-      window.google={accounts:{id:{
-        initialize(options){this.options=options},
-        renderButton(host){
-          const b=document.createElement('button');
-          b.textContent='Recorded Google account';
-          b.onclick=()=>this.options.callback({credential:this.options.client_id+'|'+this.options.nonce});
-          host.appendChild(b);
-        }
-      }}};
-    `});
-  };
   const intercept=async route=>{
     const req=route.request();
     if(req.method()==='OPTIONS')return preflight(route);
+    assert.equal(req.headers().referer,undefined);
     if(req.url()===status){
       if(offline)return route.abort();
       assert.equal(req.headers().authorization,credential?'Bearer '+credential:undefined);
@@ -552,7 +535,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     return success(route,{token:session});
   };
   await page.route(api,intercept);
-  await page.route(script,gis);
+  const gis=await stubGoogleButton(page,{blockFirst:unblock.promise});
   try{
     await page.evaluate(({tab,remembered,original,lang,backupState})=>{
       sessionStorage.removeItem(tab);localStorage.removeItem(remembered);
@@ -567,13 +550,13 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     const [a,b]=await settledBoxes(page.getByRole('button',{name:/^(Continue with Google|使用 Google 登录|Send email code|发送邮箱验证码)$/}));
     assert.ok(a.width>=44&&b.width>=44&&a.height>=44&&b.height>=44);
     assert.ok(Math.abs(a.top-b.top)<1&&a.right<=b.left);
-    assert.equal(loads,0);
+    gis.expect();
     await google.click();
     const slow=label('Google is taking a while. Try email instead.','Google 响应较慢，建议用邮箱登录。');
     await slow.waitFor({timeout:16000});
     await email.waitFor(); // Script timeout returns to both choices.
     await shot('S2-slow-google',slow,true);
-    assert.equal(loads,1);unblock.resolve();
+    gis.expect('script');unblock.resolve();
     await email.fill(address);await sendCode.click();
     await code.waitFor();
     await shot('S2-email-sent',code,true);
@@ -621,9 +604,9 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     assert.deepEqual(await trips(),original);
     await start.click();
     await label('Link a sign-in to this account. Your trips stay here.','关联登录方式，保留当前账号和行程。').waitFor();
-    assert.equal(loads,1);await google.click();
-    await page.getByRole('button',{name:'Recorded Google account'}).click();
-    await signedIn.waitFor();assert.equal(links,1);assert.equal(loads,2);
+    gis.expect('script');await google.click();
+    await gis.click();
+    await signedIn.waitFor();assert.equal(links,1);gis.expect('script','script','document');
     assert.ok(!(await storage()).includes(client+'|'+nonce));
     assert.equal(await page.evaluate(tab=>JSON.parse(sessionStorage.getItem(tab)).key,tab),key);
     assert.deepEqual(await trips(),original);
@@ -636,7 +619,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   }finally{
     unblock.resolve();
     await page.unroute(api,intercept);
-    await page.unroute(script,gis);
+    await gis.dispose();
     await page.evaluate(tab=>sessionStorage.removeItem(tab),tab);
   }
 }

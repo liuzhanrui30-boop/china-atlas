@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
 export const googleIdentity='https://accounts.google.com/gsi/';
+// The Google button iframe checks the embedding origin. Never send a route or query to it.
+export const signInReferrer='strict-origin-when-cross-origin';
 const config=JSON.parse(readFileSync(new URL('../src/publicConfig.json',import.meta.url),'utf8'));
 
 // Apply to the finished Expo shell so the loader, theme and offline retry
@@ -25,5 +27,6 @@ export function protectApp(html,settings=process.env){
     "style-src 'self' 'unsafe-inline' "+googleIdentity+"style",
     "base-uri 'self'","object-src 'none'"
   ].join('; ');
-  return html.replace(/<head\b[^>]*>/i,head=>head+'<meta http-equiv="Content-Security-Policy" content="'+policy+'">');
+  return html.replace(/<head\b[^>]*>/i,head=>head+'<meta name="referrer" content="'+signInReferrer+'">'+
+    '<meta http-equiv="Content-Security-Policy" content="'+policy+'">');
 }

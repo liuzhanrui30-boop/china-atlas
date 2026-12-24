@@ -1,5 +1,5 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Text, AppState, BackHandler, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text, AppState, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -1032,7 +1032,7 @@ class AtlasBoundary extends Component {
             this.setState({failed:false,helpUnavailable:false});
           }}><Text style={{fontSize:17,fontWeight:'600',color:palette.onPhoto}}>{zh?'回到地图':'Back to map'}</Text></Pressable>
         <Pressable accessibilityRole="link" style={{minHeight:46,justifyContent:'center'}} onPress={()=>
-          Linking.openURL(infoLink(supportURL,language)).catch(()=>this.setState({helpUnavailable:true}))}>
+          openLink(infoLink(supportURL,language)).catch(()=>this.setState({helpUnavailable:true}))}>
           <Text selectable style={{color:palette.accent,fontSize:16}}>{this.state.helpUnavailable?infoLink(supportURL,language):zh?'打开帮助':'Open help'}</Text>
         </Pressable>
       </ScrollView>

@@ -36,6 +36,11 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     assert.ok(html.includes(config.cloud+'/api/sync'));
     assert.match(html,/type="password" required/);
     assert.match(html,/delete-account\.js/);
+    assert.match(html,/<meta name="referrer" content="strict-origin-when-cross-origin">/);
+    assert.doesNotMatch(html,/Cross-Origin-Opener-Policy/i);
+    for(const name of ['privacy','support']){
+      assert.match(read(name+'/'+lang+'index.html'),/<meta name="referrer" content="no-referrer">/);
+    }
     assert.match(html,/method="post"/);
     assert.ok(html.includes(lang?'删除范围':'What is deleted'));
     assert.ok(html.includes(lang?'仍会保留':'What remains'));
@@ -91,6 +96,7 @@ async function deletionPage(send,lang='en'){
     body:{dataset:{api:config.cloud+'/api/sync'}},documentElement:{lang},
     getElementById:element,querySelectorAll:()=>Object.values(elements),createElement:name=>({name}),
     head:{appendChild(script){
+      assert.equal(script.referrerPolicy,undefined, 'inherit the page policy for the Google script');
       scripts.push({src:script.src,key:element('account-code').value,email:element('email').value});
       window.google={accounts:{id:{
         initialize:options=>Object.assign(gis,options),

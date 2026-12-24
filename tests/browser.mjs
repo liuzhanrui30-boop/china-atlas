@@ -1,3 +1,4 @@
+import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
 import {signedHelper} from './helper-browser-fixture.mjs';
 // Acceptance checks run against a local Pages export, with every external write blocked.
 import { chromium, webkit } from 'playwright';
@@ -30,7 +31,7 @@ async function checkWidth(width,height){
     const failures=[],writes=[];
     let signRequests=0,signLimit;
     const reports=[],deletions=[];
-    let webSignIn=false,googleLoads=0;
+    let webSignIn=false;
     let resumeStatus,failPhoto=true;
     let recordedPlanner=false;
     const questions=[];
@@ -42,20 +43,7 @@ async function checkWidth(width,height){
     // WebKit can intercept blob: URLs. Local file previews must stay inside the browser.
     await p.route(/^https?:\/\//,async route=>{
       const request=route.request(),url=new URL(request.url());
-      if(url.href==='https://accounts.google.com/gsi/client'){
-        googleLoads++;
-        return route.fulfill({contentType:'application/javascript',body:`
-          window.google={accounts:{id:{
-            initialize(options){this.options=options},
-            renderButton(host){
-              const button=document.createElement('button');
-              button.textContent='Test Google sign-in';
-              button.onclick=()=>this.options.callback({credential:'fixture-'+this.options.nonce});
-              host.appendChild(button);
-            }
-          }}};
-        `});
-      }
+      if(url.origin!==new URL(root).origin)assert.equal(request.headers().referer,undefined,url.origin);
       if(url.href===settings.cloud+'/api/support'||url.href===settings.cloud+'/api/sync'){
         const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -69,7 +57,7 @@ async function checkWidth(width,height){
           if(body.action==='challenge')return route.fulfill({headers,json:{nonce:'a'.repeat(64)}});
           if(body.action==='prepareDelete'){
             if(body.provider==='email')assert.equal(body.code,'012345');
-            if(body.provider==='google')assert.equal(body.idToken,'fixture-'+'a'.repeat(64));
+            if(body.provider==='google')assert.equal(body.idToken,'web.apps.googleusercontent.com|'+'a'.repeat(64));
             return route.fulfill({headers,json:body.provider?{playMember:false,deletionToken:'d'.repeat(64)}:{playMember:true}});
           }
           assert.equal(body.action,'delete');
@@ -112,6 +100,7 @@ async function checkWidth(width,height){
       if(statSync(file).isDirectory())file=resolve(file,'index.html');
       return route.fulfill({path:file});
     });
+    const gis=await stubGoogleButton(p);
     const go=async route=>{
       await p.goto(root+route);
       await p.getByTestId('atlas-ready').waitFor();
@@ -593,12 +582,12 @@ async function checkWidth(width,height){
       assert.equal(p.url(),root+'delete-account/'+lang);
     }
     assert.deepEqual(deletions,Array(2).fill({action:'delete',token:'c'.repeat(64)}));
-    assert.equal(googleLoads,0);
+    gis.expect();
     webSignIn=true;
     for(const provider of ['email','google']){
-      await p.goto(root+'delete-account/');
+      await openSignInPage(p,'/delete-account/');
       await p.locator('#google-start').waitFor();
-      assert.equal(googleLoads,0);
+      gis.expect();
       if(provider==='email'){
         await p.locator('#email').fill('visitor@example.org');
         await click('Send email code');
@@ -606,8 +595,8 @@ async function checkWidth(width,height){
         await click('Verify code');
       }else{
         await click('Use Google');
-        await click('Test Google sign-in');
-        assert.equal(googleLoads,1);
+        await gis.click();
+        gis.expect('script','document');
       }
       await p.locator('#delete-account').waitFor();
       assert.equal(await p.locator('#subscription').isVisible(),false);

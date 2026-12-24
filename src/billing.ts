@@ -30,7 +30,7 @@ export function playCheck(url:string,token:string,language:string,current:()=>st
     if(!token||current()!==token)throw Error('sign_in_required');
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
     try{
-      const r=await fetch(url,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+      const r=await fetch(url,{referrerPolicy:'no-referrer',method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
         headers:{'Content-Type':'application/json'},signal:controller.signal,
         body:JSON.stringify({action,token,language,purchaseToken})});
       if(r.status===401){

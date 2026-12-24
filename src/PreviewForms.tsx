@@ -27,7 +27,7 @@ export function PreviewForm({ onClose }: { onClose: () => void }) {
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch('/api/preview-inbox', {
-        method: 'POST', redirect: 'error', cache: 'no-store',
+        method: 'POST', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-Atlas-Preview': '1' },
         body: JSON.stringify({kind:'feedback',details:details.trim(),email:email.trim()}),
         signal: controller.signal,

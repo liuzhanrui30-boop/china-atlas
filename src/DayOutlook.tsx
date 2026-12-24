@@ -1,5 +1,6 @@
+import {openLink} from './externalLink';
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
-import {AppState,Linking,Pressable,StyleSheet,View} from 'react-native';
+import {AppState,Pressable,StyleSheet,View} from 'react-native';
 import Svg,{Circle,Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
 import {displayPeriods,fetchWeather,wetWindow,temperature,type WeatherReport} from './forecast';
 import {weatherURL} from './endpoints';
@@ -11,7 +12,7 @@ import {Button,common,depth,Icon,palette,T} from './ui';
 
 const source='https://api.met.no/weatherapi/locationforecast/2.0/documentation';
 const license='https://creativecommons.org/licenses/by/4.0/';
-const open=(url:string)=>void Linking.openURL(url).catch(()=>{});
+const open=(url:string)=>void openLink(url).catch(()=>{});
 
 function Sky({wet}:{wet:boolean}){
   const id='outlook'+useId().replace(/[^a-zA-Z0-9]/g,'');

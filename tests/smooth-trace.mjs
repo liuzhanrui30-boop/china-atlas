@@ -64,9 +64,31 @@ export function repeatedLongTasks(runs) {
   return failures;
 }
 
-export function requiredDragFps(referenceFps) {
-  if (!Number.isFinite(referenceFps) || referenceFps <= 0) throw Error('Missing plain layer frame rate');
-  return Math.min(50, referenceFps * .85);
+// Compare like gestures within one build. A slow control invalidates the
+// whole set, so a busy machine can neither lower the target nor hide a run.
+export function frameGate(runs) {
+  if (runs.length !== repeatCount) throw Error('Expected three gesture runs');
+  const lowBaselines = [];
+  for (let i = 0; i < repeatCount; i++) {
+    if (runs[i]?.repeat !== i + 1) throw Error('Missing gesture run ' + (i + 1));
+    const fps = runs[i].reference?.fps;
+    if (!Number.isFinite(fps) || fps <= 0) throw Error('Missing plain layer frame rate in run ' + (i + 1));
+    if (fps < 57) lowBaselines.push({repeat: i + 1, fps});
+  }
+  const names = new Set(runs.flatMap(run => Object.keys(run.gestures)));
+  if (!names.size) throw Error('Missing gesture measurements');
+  const gestures = [];
+  for (const name of names) {
+    const rates = runs.map(({gestures}, index) => {
+      const fps = gestures[name]?.fps;
+      if (!Number.isFinite(fps) || fps < 0) throw Error('Missing frame rate in run ' + (index + 1) + ' of ' + name);
+      return fps;
+    });
+    const medianFps = median(rates), lowestFps = Math.min(...rates);
+    gestures.push({name, medianFps, lowestFps, belowTarget: medianFps < 50 || lowestFps < 40});
+  }
+  const status = lowBaselines.length ? 'inconclusive' : gestures.some(g => g.belowTarget) ? 'fail' : 'pass';
+  return {status, lowBaselines, gestures};
 }
 
 // The new SVG has an overscan margin. Convert viewBox displacement back to

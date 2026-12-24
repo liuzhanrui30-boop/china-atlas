@@ -1,8 +1,9 @@
+import {openLink} from './externalLink';
 import {HelperConsent} from './HelperConsent';
 import {agreed} from './consentStore';
 import {Report} from './Report';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Linking,TextInput, View,ScrollView,Pressable } from 'react-native';
+import { TextInput, View,ScrollView,Pressable } from 'react-native';
 import { Button, Chip, common, palette, Panel, T, Sheet, GroupedList, ListRow, IconButton, Icon } from './ui';
 import {languages} from './quickTranslate';
 import {categories,offlineMatch,questions,savePhrases,starredPhrases,talkLabels,type Question} from './conversation';
@@ -155,7 +156,7 @@ export function Translator() {
         </Pressable>)}
       </View>}
       {!!error&&<View accessibilityLiveRegion="polite"><T raw kind="small" style={{color:palette.warning}}>{error}</T></View>}
-      {!!error&&!output&&!looksPrivate(input)&&<Button mode="soft" icon="external" onPress={()=>void Linking.openURL('https://translate.google.com/?sl='+from+'&tl='+to+'&text='+encodeURIComponent(input)+'&op=translate').catch(()=>setError(t('Unable to open translation.')))}>Send to Google Translate</Button>}
+      {!!error&&!output&&!looksPrivate(input)&&<Button mode="soft" icon="external" onPress={()=>void openLink('https://translate.google.com/?sl='+from+'&tl='+to+'&text='+encodeURIComponent(input)+'&op=translate').catch(()=>setError(t('Unable to open translation.')))}>Send to Google Translate</Button>}
     </Panel>
     {large&&output&&<ConversationCard {...{row,code,language,reverse,prior}} starred={saved.includes(row.id)}
       onStar={favorite} onWrite={swap} onClose={()=>show(false)}/>}

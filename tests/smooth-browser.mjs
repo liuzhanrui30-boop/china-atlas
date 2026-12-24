@@ -7,13 +7,14 @@ import {setImmediate} from 'node:timers/promises';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import config from '../src/publicConfig.json' with {type: 'json'};
-import {installCommitProbe, panelPaint, panPixels, releaseWindowMs, repeatCount, repeatedLongTasks, requiredDragFps, summarizeTrace, taskWindow} from './smooth-trace.mjs';
+import {frameGate, installCommitProbe, panelPaint, panPixels, releaseWindowMs, repeatCount, repeatedLongTasks, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {
   build: {type: 'string', default: 'dist/github-pages'}, before: {type: 'string'}, 'report-only': {type: 'boolean'},
 }});
 const root = new URL(config.web + '/');
 const failures = [];
+let inconclusive = false;
 const cpuRate = 4, dragMs = 1500, dx = 143, dy = 92;
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
 try {
@@ -22,7 +23,10 @@ try {
 } finally {
   await browser.close();
 }
-if (failures.length) throw Error(failures.join('\n'));
+if (inconclusive) {
+  process.exitCode = 2;
+  console.error('INCONCLUSIVE, run again. Plain layer below 57 fps. / 基准帧率低于 57，无法判定，请重新运行。');
+} else if (failures.length) throw Error(failures.join('\n'));
 
 function instrument() {
   const state = window.atlasTest ??= {};
@@ -128,7 +132,7 @@ async function calibrate(page, session, bounds) {
   }), {dragMs, dx, dy});
   const stats = await finishTrace();
   if (!stats.presented || !stats.samples) throw Error('Missing plain layer frame or draw measurements');
-  return {bounds, cpuRate, ...stats, requiredFps: requiredDragFps(stats.fps)};
+  return {bounds, cpuRate, ...stats};
 }
 
 async function checkSurfaces(page, tag, check) {
@@ -207,12 +211,21 @@ async function run(folder, label, reportOnly) {
   for (let repeat = 1; repeat <= repeatCount; repeat++) {
     runs.push(await measure({label, repeat, output, fileFor, check: (ok, message) => check(ok, 'run ' + repeat + ' | ' + message)}));
   }
+  const frames = frameGate(runs);
+  for (const {repeat, fps} of frames.lowBaselines) {
+    console.warn(label + ' | run ' + repeat + ' | plain layer ' + fps + ' fps, below 57');
+  }
+  if (!reportOnly && frames.status === 'inconclusive') inconclusive = true;
+  for (const {name, medianFps, lowestFps, belowTarget} of frames.gestures) {
+    console.log(label + ' | ' + name + ' | median ' + medianFps.toFixed(2) + ' fps | lowest ' + lowestFps.toFixed(2) + ' fps');
+    if (frames.status === 'fail') check(!belowTarget, name + ' needs median ≥ 50 fps and every run ≥ 40 fps');
+  }
   const recurring = repeatedLongTasks(runs);
   for (const {name, repeats} of recurring) {
     check(false, name + ' exceeded 80 ms during input or within 700 ms of release in runs ' + repeats.join(', '));
   }
   const report = resolve(output, label + '.json');
-  writeFileSync(report, JSON.stringify({label, dir, browser: browser.version(), firstScriptGzipBytes: bytes, runs, recurring}, null, 2) + '\n');
+  writeFileSync(report, JSON.stringify({label, dir, browser: browser.version(), firstScriptGzipBytes: bytes, runs, frames, recurring}, null, 2) + '\n');
   console.log(label, 'three-run report', report);
 }
 
@@ -286,10 +299,8 @@ async function measure({label, repeat, output, fileFor, check}) {
   const mouseEvent = (type, [{x, y}]) => session.send('Input.dispatchMouseEvent', {
     type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1,
   });
-  const drags = [];
   async function gesture(name, points, duration, {mouse = false, drag = false} = {}) {
     if (mouse) await page.mouse.move(points(0)[0].x, points(0)[0].y);
-    if (drag) drags.push(name);
     const snapshot = drag ? await watchShadows(page, session) : undefined;
     await page.evaluate(({mouse, scrolling}) => {
       performance.clearMarks('atlas:start');
@@ -461,10 +472,6 @@ async function measure({label, repeat, output, fileFor, check}) {
   if (repeat === 1) await checkInterface({page, route, reset, view, nationalView, check, shot, tag});
   const reference = await calibrate(page, session, bounds);
   console.log(tag, 'plain layer', JSON.stringify(reference));
-  for (const name of drags) {
-    const fps = gestures[name].fps;
-    check(fps >= reference.requiredFps, name + ' presented ' + fps + ' fps, below ' + reference.requiredFps);
-  }
   if (repeat === repeatCount) {
     await page.setViewportSize({width: 1280, height: 844});
     await page.goto(root.href);

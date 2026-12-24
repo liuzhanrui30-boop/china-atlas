@@ -1,4 +1,4 @@
-import {googleIdentity} from './sign-in-policy.mjs';
+import {googleIdentity,signInReferrer} from './sign-in-policy.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,7 +26,7 @@ export function buildHelp(output){
      const gis=name==='delete-account'?' '+googleIdentity:'';
      mkdirSync(folder,{recursive:true});
      writeFileSync(resolve(folder,'index.html'),`<!doctype html>
-<html lang="${f('en','zh-CN')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<html lang="${f('en','zh-CN')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="${gis?signInReferrer:'no-referrer'}">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'${gis&&gis+'style'}; img-src 'self'; connect-src ${config.cloud}${gis}; script-src 'self'${gis&&gis+'client'};${gis?' frame-src'+gis+';':''} base-uri 'none'; form-action 'none'">
 <title>${title} · China Atlas</title><link rel="icon" href="${root}atlas.png"><link rel="stylesheet" href="${root}help.css">${script?'<script defer src="'+root+script+'"></script>':''}</head>
 <body data-page data-api="${config.cloud}/api/${name==='delete-account'?'sync':'support'}"><header><a href="${root}"><img width="36" height="36" src="${root}atlas.png" alt="">China Atlas</a><a hreflang="${f('zh-CN','en')}" href="${zh?'../':'zh/'}">${f('中文','English')}</a></header>
