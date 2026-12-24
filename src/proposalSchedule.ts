@@ -52,7 +52,14 @@ function route(view:Timeline|undefined,summary:string,budget:boolean,zh:boolean,
   if(!view)return summary;
   if(budget)return timedRoute(view,zh,changed,removed);
   const visit=rainVisit(view);
-  if(!visit)return summary;
+  if(!visit){
+    const outings=view.items.filter(r=>r.kind==='visit'&&r.outing&&!r.stop?.suggested);
+    if(!outings.length)return summary;
+    return summary.split('\n').map(line=>{
+      const row=outings.find(r=>clock(r.start)===line);
+      return row?row.title+' '+clock(row.start):line;
+    }).join('\n');
+  }
   if(view.items.some(r=>r.kind==='visit'&&r!==visit))return timedRoute(view,zh,changed,removed);
   return [changed&&view.day.base,clock(visit.start)+'–'+clock(visit.end)+' · '+visit.title].filter(Boolean).join('\n');
 }

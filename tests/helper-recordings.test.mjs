@@ -123,7 +123,8 @@ for(const kind of ['local','worker'])test(kind+' replays 271 travel requests wit
   for(const [q,trip,name,args] of cases){
     const zh=/\p{Script=Han}/u.test(q);
     const replay=await latest.ask({trip,q,language:zh?'zh':'en',calls:name?[[name,args]]:[],
-      reply:name?(zh?'请核对调整后的时间。':'Check the proposed times.'):'请在酒店的预订页面确认房型和日期。'});
+      reply:q===cases[4][0]?tool=>tool.changes.find(line=>line.startsWith('Day 6 ·')):
+        name?(zh?'请核对调整后的时间。':'Check the proposed times.'):'请在酒店的预订页面确认房型和日期。'});
     if(name)assert.ok(replay.result.proposal,q+' '+replay.result.content);
     else assert.ok(replay.result.content.endsWith('China Atlas 不代订，也不代付款。\n行程没有改动。'));
     entries.push(reviewEntry(q,'R6i · Saved trip',trip,replay));

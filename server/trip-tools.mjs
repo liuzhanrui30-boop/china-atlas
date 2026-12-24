@@ -5,7 +5,7 @@ import {planRain} from './rain.mjs';
 import {cityPreferences,helperAreas,proposalSchema} from '../src/helperTrip.ts';
 import {hotelStays} from '../src/overnights.ts';
 import {budgets,buildTrip,interests,openOn,paces} from '../src/planner.ts';
-import {changeFreeDay,fewerMoves,regionalDays,regionalGuide,validRegionPreferences} from '../src/regionPlan.ts';
+import {changeFreeDay,fewerMoves,regionalDays,regionalGuide,validRegionPreferences,visitName} from '../src/regionPlan.ts';
 import {explicitSights} from '../src/requestRules.ts';
 import {signatures} from '../src/signatures.ts';
 import {foodNeeds} from '../src/travelPreferences.ts';
@@ -439,11 +439,14 @@ async function applyTool(before,name,args,lang,question,onAdvice){
       requireFit(t.days[i].stops.length||Object.keys(t.times[d.date]??{}).some(key=>key.startsWith('extra:rain:')),lang);
   }
   const views=await validate(before,t,oldDays,lang,edit,notes);
-  if(t.kind==='city'&&(name==='replan_day'||args.rain)){
+  if(args.rain||t.kind==='city'&&name==='replan_day'){
     const scheduled=new Set(views.flatMap(v=>v.items.map(r=>r.stop?.id)));
-    const removed=oldDays.flatMap(d=>d.stops.filter(id=>signatures[d.city].includes(id)&&!scheduled.has(id)));
+    const removed=[...new Set(oldDays.flatMap(d=>d.stops.filter(id=>
+      (args.rain||signatures[d.city].includes(id))&&!scheduled.has(id))))];
     if(removed.length){
-      const names=removed.map(k=>lang==='zh'?toChinese(byId.get(k).name):byId.get(k).name);
+      const regional=t.kind==='region'&&regionalGuide(t.plan.id);
+      const names=removed.map(k=>regional?visitName(regional.stops.find(s=>s.key===k),lang):
+        lang==='zh'?toChinese(byId.get(k).name):byId.get(k).name);
       notes.push(lang==='zh'?'这次调整会移除'+names.join('、')+'。':'This change leaves out '+names.join(', ')+'.');
     }
   }

@@ -34,7 +34,8 @@ export async function assistant(t,kind,member=true){
       rounds.push(JSON.parse(options.body));
       return Response.json({choices:[step?{finish_reason:'tool_calls',message:{content:'',tool_calls:[
         {type:'function',id:'call'+rounds.length,function:{name:step[0],arguments:JSON.stringify(step[1])}}
-      ]}}:{finish_reason:'stop',message:{content:reply}}]});
+      ]}}:{finish_reason:'stop',message:{content:typeof reply==='function'?
+        reply(JSON.parse(rounds.at(-1).messages.at(-1).content)):reply}}]});
     };
     const response=await post({language,messages:[...history,{role:'user',content:q}],...state},provider);
     const result=await response.json();

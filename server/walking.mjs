@@ -125,6 +125,9 @@ export async function nearbyBreaks(t,days,indices,viewsFor,match){
       const result=await viewsFor();
       const present=(j,key)=>result[j].items.some(r=>r.outing===key&&r.end-r.start>=30)&&!result[j].conflicts.length;
       if(present(i,idea.key)&&[...chosen].every(([j,k])=>present(j,k))){
+        // The gap starts before the transfer. Save the actual visit clock,
+        // as the day editor does, so the tool and card agree with the timeline.
+        t.times[date][idea.key].at=result[i].items.find(r=>r.outing===idea.key).start;
         chosen.set(i,idea.key);
         break;
       }

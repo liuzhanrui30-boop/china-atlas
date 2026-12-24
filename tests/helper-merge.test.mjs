@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {assistant,citySource,regionSource} from './helper-fixture.mjs';
 import {timelines,daysOf} from '../server/trip-view.mjs';
 import {loadGuides} from '../server/knowledge.mjs';
+import {buildTrip,defaultPreferences} from '../src/planner.ts';
+import {toChinese} from '../src/language.ts';
+import {lastRequests} from './helper-replan-cases.mjs';
 import {places} from '../src/catalog.ts';
 import {helperTrip,tripContext,proposalSchema} from '../src/helperTrip.ts';
 import * as app from '../src/helperApply.ts';
@@ -34,6 +37,62 @@ function booking(source,index){
   return date;
 }
 for(const kind of ['local','worker']){
+  test(kind+' request 266 uses the visit time after travel in the tool, reply, preview and reopened trip',async t=>{
+    const {ask}=await assistant(t,kind),reopen=device(t);
+    const [question,original,name,args]=lastRequests()[4];
+    for(const language of ['en','zh']){
+      const zh=language==='zh',src=citySource('chengdu',6);
+      src.item.trip=buildTrip({...defaultPreferences(6,['chengdu']),start:'2027-10-22',people:2});
+      const row=rowFor(reopen(src)),trip=helperTrip(row);
+      assert.deepEqual(wire(trip),original);
+      const {result,outputs}=await ask({trip,language,q:zh?'成都多安排美食和历史景点。':question,
+        calls:[[name,args]],reply:tool=>tool.changes.find(line=>line.startsWith(zh?'第 6 天':'Day 6'))});
+      const p=result.proposal,expected=zh?'宽窄巷子':'Kuanzhai Alleys';
+      const visit=v=>v.items.find(r=>r.kind==='visit'&&r.title.includes(expected));
+      const view=(await timelines(p.trip,5))(language)[5],stop=visit(view);
+      assert.ok(stop?.outing);
+      assert.equal(clock(stop.start),'09:45');
+      assert.equal(clock(p.trip.times[view.day.date][stop.outing].at),'09:45');
+      assert.deepEqual(outputs[0].changes,p.changes);
+      assert.ok(p.changes.some(c=>c.includes(expected+' 09:45')));
+      assert.match(result.content,/09:45/);
+      const rows=await app.previewDays(row,p,zh),card=rows.find(r=>r.day===6);
+      assert.ok(card.after.includes(expected)&&card.after.includes('09:45'),card.after);
+      assert.ok(!app.cardNotes(p,rows,result.content).some(c=>c.includes(expected)));
+      const saved=reopen(app.changeRecord(row,row,p).after),guides=await loadGuides('chengdu');
+      assert.equal(saved.item.trip.days[5].timing[stop.outing].at,stop.start);
+      assert.equal(visit(tripTimelines({trip:saved.item.trip,catalog:places},5,language,guides)[5]).start,stop.start);
+    }
+  });
+  test(kind+' request 268 names every saved rain removal exactly once, including Lion Grove Garden',async t=>{
+    const {ask}=await assistant(t,kind),[question,trip,name,args]=lastRequests()[6];
+    for(const language of ['en','zh']){
+      const zh=language==='zh';
+      const {result}=await ask({trip,language,q:zh?'上海、苏州、杭州下雨，请调整行程。':question,
+        calls:[[name,args]],reply:zh?'请核对时间。':'Check opening hours.'});
+      const p=result.proposal,views=(await timelines(p.trip,8))(language);
+      const saved=trip.days.flatMap(d=>d.stops);
+      const remaining=new Set(views.flatMap(v=>v.items.map(r=>r.stop?.id)));
+      const removed=saved.filter(id=>!remaining.has(id)).map(id=>places.find(x=>x.id===id).name);
+      assert.deepEqual(removed,['Pingjiang Road','Humble Administrator’s Garden','Lion Grove Garden','Shantang Street','Longjing tea village']);
+      const line=(zh?'这次调整会移除':'This change leaves out ')+removed.map(n=>zh?toChinese(n):n).join(zh?'、':', ')+(zh?'。':'.');
+      assert.equal(result.content.split(line).length,2,result.content);
+      assert.equal(p.changes.filter(c=>c===line).length,1);
+      assert.ok(!app.cardNotes(p,app.changeRows(trip,p.trip,zh),result.content).includes(line));
+    }
+  });
+  test(kind+' regional rain notices name the removed stop once in each language',async t=>{
+    const {ask}=await assistant(t,kind),trip=helperTrip(regionSource('ah',[0,1,2]));
+    for(const language of ['en','zh']){
+      const zh=language==='zh';
+      const {result}=await ask({trip,language,q:zh?'安徽行程遇到雨天，请调整。':'Plan for rain in Anhui.',
+        calls:[['replan_trip',{rain:true}]],reply:zh?'请核对开放时间。':'Check opening hours.'});
+      const line=zh?'这次调整会移除宏村。':'This change leaves out Hongcun’s waterside houses.';
+      assert.deepEqual(result.proposal.trip.plan.order,[0,3,2]);
+      assert.equal(result.content.split(line).length,2,result.content);
+      assert.equal(result.proposal.changes.filter(c=>c===line).length,1);
+    }
+  });
   test(kind+' Value routes agree on the proposal, Apply, reopening, a follow-up and Undo',async t=>{
     const reopen=device(t),{ask}=await assistant(t,kind);
     for(const language of ['en','zh']){
