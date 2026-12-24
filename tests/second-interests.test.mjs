@@ -14,14 +14,16 @@ test('each secondary match has a verbatim sentence from that sight in the guide 
   const seen=new Set();
   for(const row of rows){
     const [,city,sight,first,second,sentence,source]=row.split('|').map(c=>c.trim());
-    const [,file,id,field]=source.match(/^`src\/sightGuides\/([a-z]+)\.json` · `([\w-]+)` · `(\w+)\[0\]`$/)??[];
+    const catalogue=source==='`src/catalog.ts` · `longjing` · `note`';
+    const [,file,id,field]=catalogue?['','hangzhou','longjing','note']:source.match(/^`src\/sightGuides\/([a-z]+)\.json` · `([\w-]+)` · `(\w+)\[0\]`$/)??[];
     const p=byId.get(id);
     assert.ok(p&&!seen.has(id),source);
+    if(id==='longjing')assert.match(sentence,/tea tasting/i);
     seen.add(id);
     assert.deepEqual([city,file,sight,first,second],[cities[p.city].name,p.city,p.name,p.interest,secondInterest[id]]);
     assert.ok(interests.includes(second)&&second!==first&&hasInterest(p,first)&&hasInterest(p,second));
-    const guide=(await loadGuides(file))[id];
-    assert.ok(guide[field][0].split(/(?<=[.!?]) /).includes(sentence),source);
+    const text=catalogue?p.note:(await loadGuides(file))[id][field][0];
+    assert.ok(text.split(/(?<=[.!?]) /).includes(sentence),source);
   }
   assert.deepEqual(seen,new Set(Object.keys(secondInterest)));
   assert.equal(secondInterest['temple-heaven'],'Nature');

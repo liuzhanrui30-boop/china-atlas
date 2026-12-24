@@ -13,7 +13,7 @@ The first interest comes from the catalogue. Each added interest is used only by
 | Guangzhou | Yuexiu Park and Five Rams | Nature | History | The carving tells the story behind Guangzhou’s nickname, the City of Rams. | `src/sightGuides/guangzhou.json` · `yuexiu` · `why[0]` |
 | Hangzhou | Bai Causeway | History | Nature | Pause between the trees to compare the smooth inner lake with the more open water beyond. | `src/sightGuides/hangzhou.json` · `bai` · `why[0]` |
 | Hangzhou | Hefang Street | Food | History | Around Dajing Lane, the smell changes from sweet snacks to the dried roots sold by traditional medicine shops. | `src/sightGuides/hangzhou.json` · `hefang` · `why[0]` |
-| Hangzhou | Longjing tea village | Nature | Food | A tasting and a bag to take away are different purchases. | `src/sightGuides/hangzhou.json` · `longjing` · `avoid[0]` |
+| Hangzhou | Longjing tea village | Nature | Food | Agree on a price before a tea tasting and allow time for a return ride. | `src/catalog.ts` · `longjing` · `note` |
 | Hong Kong | Victoria Peak | Nature | Modern city | From this angle the tallest buildings appear to start halfway up the hill. | `src/sightGuides/hongkong.json` · `victoria-peak` · `why[0]` |
 | Jingdezhen | Taoyangli old lanes | Food | History | Kiln workers reused old kiln bricks in the walls of houses here. | `src/sightGuides/jingdezhen.json` · `jd-taoyangli` · `why[0]` |
 | Kunming | Kunming old streets | Food | History | On Guanghua Street a wedge of old shops follows the curve of a junction. | `src/sightGuides/kunming.json` · `km-old-street` · `why[0]` |
