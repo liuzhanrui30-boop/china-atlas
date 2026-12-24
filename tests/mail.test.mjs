@@ -152,6 +152,58 @@ for(const kind of ['local','worker']){
         }
       }
     });
+
+    test(kind+' '+adapter+' reprices reported tokens in the overview without repeating monthly warnings',async t=>{
+      const {env,send,admin,calls,recorded}=setup(t,kind,adapter);
+      Object.assign(env,{DEEPSEEK_API_KEY:'fixture',ATLAS_BUDGET_EMAIL:owner,ATLAS_OUTPUT_USD_PER_MILLION:'0'});
+      for(const [i,month] of ['2032-04','2032-05'].entries()){
+        t.mock.timers.setTime(Date.UTC(2032,3+i,1));
+        delete env.ATLAS_INPUT_USD_PER_MILLION;
+        delete env.ATLAS_MONTHLY_USD;
+        const response=await send('/api/language',{language:'it',reverse:false,text:'Un tè, per favore.'},{
+          headers:{'x-atlas-device':crypto.randomUUID()},
+          provider:async()=>Response.json({usage:{prompt_tokens:100,completion_tokens:4},
+            choices:[{finish_reason:'stop',message:{content:'请给我一杯茶。'}}]})
+        });
+        assert.equal(response.status,200);
+        assert.equal((await admin(recorded)).monthly.costNano,null);
+        env.ATLAS_MONTHLY_USD='0.0001';
+        // All spend comes from the same unpriced call. Only its rate changes.
+        for(const [percent,levels,sent] of [[49,[],0],[50,[50],1],[80,[50,80],2],[100,[50,80,100],3],
+          [49,[],3],[100,[50,80,100],3]]){
+          env.ATLAS_INPUT_USD_PER_MILLION=String(percent/100);
+          for(const {monthly} of await Promise.all([admin(recorded),admin(recorded)])){
+            assert.equal(monthly.month,month);
+            assert.equal(monthly.costNano,percent*1000);
+            assert.equal(monthly.estimatedNano,monthly.costNano);
+            assert.deepEqual(monthly.warnings,levels);
+          }
+          assert.equal(calls.length,3*i+sent);
+        }
+        for(const level of [50,80,100]){
+          const matching=calls.filter(c=>c.text.includes(month)&&c.text.includes(level+'%'));
+          assert.equal(matching.length,1);
+          assert.equal(matching[0].recipient,owner);
+          if(adapter==='resend')assert.equal(matching[0].id,'atlas-budget-'+month+'-'+level);
+        }
+      }
+    });
+
+    test(kind+' '+adapter+' does not warn on outstanding or missing-report reserves alone',async t=>{
+      const {env,db,admin,calls,recorded}=setup(t,kind,adapter);
+      Object.assign(env,{ATLAS_BUDGET_EMAIL:owner,ATLAS_MONTHLY_USD:'1',ATLAS_INPUT_USD_PER_MILLION:'1',
+        ATLAS_OUTPUT_USD_PER_MILLION:'0',ATLAS_PROVIDER_MAX_INPUT_TOKENS:1000000});
+      await admin(recorded);
+      db.prepare("INSERT INTO atlas_spend_holds(id,period,feature,reserved_nano) VALUES('open',?,'text',1000000000)").run(now);
+      db.prepare(`INSERT INTO atlas_usage(period,feature,calls,prompt,cached,completion,cost_nano,unpriced,unreported,uncertain_nano)
+        VALUES(?,'photo',1,0,0,0,0,1,1,0)`).run(now);
+      const {monthly}=await admin(recorded);
+      assert.equal(monthly.estimatedReserveNano,1000000000);
+      assert.equal(monthly.reservedNano,2000000000);
+      assert.deepEqual(monthly.warnings,[]);
+      assert.equal(calls.length,0);
+      assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_budget_alerts').get().n,0);
+    });
   }
 
   test(kind+' retries an ambiguous Resend result with the identical key, code and body',async t=>{
