@@ -117,14 +117,15 @@ test('account details open on demand and the session warning only appears offlin
     const detail=temporary?(zh?'本次登录最长有效期为 30 天。':'This sign-in lasts up to 30 days.'):
       (zh?'退出登录后，永久私人密钥仍然有效。请留好备份。':'Your permanent private key still works after you sign out. Keep a backup.');
     const warning=zh?'服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。':'Sessions may stay active for up to 30 days. Sign out all sessions when connected.';
+    const local=zh?'行程、预订、备注和未同步的更改会保留在本机。':'Trips, bookings, notes and unsynced changes stay on this device.';
     press(view(),zh?'设置':'Settings');
     assert.ok(has(zh?'退出登录':'Sign out'));
     assert.ok(has(zh?'删除账号和本人创建的路线':'Delete account and owned route'));
-    assert.ok(!has(detail)&&!has(warning));
+    assert.ok(!has(detail)&&!has(warning)&&!has(local));
     press(view(),zh?'登录说明':'Sign-in details');
-    assert.ok(has(detail)&&!has(warning));
+    assert.ok(has(detail)&&!has(warning)&&has(local));
     press(view(),zh?'收起登录说明':'Hide sign-in details');
-    assert.ok(!has(detail));
+    assert.ok(!has(detail)&&!has(local));
     press(view(),zh?'退出所有会话':'Sign out all sessions');
     await new Promise(setImmediate);
     assert.ok(has(warning));
@@ -133,6 +134,41 @@ test('account details open on demand and the session warning only appears offlin
     assert.ok(!has(warning));
     account.offline=true;
     assert.ok(has(warning));
+  }
+});
+
+test('backup settings expose just the current status until opened, in both languages',()=>{
+  for(const zh of [false,true]){
+    const {mount,bindings}=host(),events=[];
+    const state={enabled:false,status:'off',notes:false,ask:value=>events.push(value),
+      change:value=>events.push(value),download:()=>events.push('download'),retry:()=>events.push('retry')};
+    bindings['./language'].useLanguage=()=>zh?'zh':'en';
+    const {BackupSettings}=load('Backup.tsx',{...bindings,react:{...bindings.react,useSyncExternalStore:()=>state},
+      './account':{},'./endpoints':{},'./storage':{},'./storageEvents':{},'./sendFile':{},
+      './backupDevice':{copies:()=>[]},'./backupSync':{},'./backupSchema':{}});
+    const render=mount(BackupSettings),view=()=>render({});
+    const row=()=>all(view()).find(el=>el.props.accessibilityRole==='button');
+    const label=()=>row().props.accessibilityLabel;
+    assert.equal(label(),zh?'行程备份 · 已关闭':'Trip backup · Off');
+    assert.equal(row().props.accessibilityState.expanded,false);
+    assert.equal(all(view()).filter(el=>el.props.onPress).length,1);
+    row().props.onPress();
+    assert.equal(row().props.accessibilityState.expanded,true);
+    press(view(),zh?'备份行程':'Back up trips');
+    Object.assign(state,{enabled:true,status:'failed',message:'limit'});
+    assert.equal(label(),zh?'行程备份 · 备份失败':'Trip backup · Failed');
+    press(view(),zh?'重试备份':'Retry backup');
+    Object.assign(state,{status:'saved',message:undefined});
+    assert.equal(label(),zh?'行程备份 · 已备份':'Trip backup · Backed up');
+    const toggle=()=>all(view()).find(el=>el.props.accessibilityRole==='switch');
+    assert.equal(toggle().props.accessibilityState.checked,false);
+    toggle().props.onPress();state.notes=true;toggle().props.onPress();
+    press(view(),zh?'下载我的数据':'Download my data');
+    press(view(),zh?'停止备份':'Stop backup');
+    assert.deepEqual(events,['consent','retry','include','exclude','download','stop']);
+    row().props.onPress();state.status='waiting';
+    assert.equal(label(),zh?'行程备份 · 等待中':'Trip backup · Waiting');
+    assert.equal(all(view()).filter(el=>el.props.onPress).length,1);
   }
 });
 
@@ -190,8 +226,8 @@ for(const kind of ['local','worker'])test(kind+' app checks every Play billing s
     const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
     const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
     const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
-    const consequences=zh?'删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。':
-      'Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.';
+    const consequences=zh?'删除账号将移除个人备份、你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。':
+      'Deletion removes your account, personal backups and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.';
     press(view(),zh?'设置':'Settings');
     for(const example of billingCases){
       select(example);
@@ -205,6 +241,7 @@ for(const kind of ['local','worker'])test(kind+' app checks every Play billing s
       const confirm=captions.indexOf((zh?'确认 · ':'Confirm · ')+title);
       assert.ok(confirm>=0);
       assert.equal(captions.filter(text=>text===consequences).length,1);
+      assert.equal(captions.filter(text=>text.includes(zh?'个人备份':'personal backups')).length,1);
       assert.ok(captions.indexOf(consequences)<confirm);
       assert.equal(captions.includes(link),example.warn,JSON.stringify(example));
       assert.equal(captions.some(text=>text.includes(zh?'继续扣费':'keep charging')),example.warn);

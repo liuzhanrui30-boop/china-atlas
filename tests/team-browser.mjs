@@ -125,6 +125,7 @@ async function device(width,zone){
     await click('Settings');
     await click('Delete account and owned route');
     await role('button','Confirm · Delete account and owned route').waitFor();
+    assert.equal(await p.getByText(/Deletion removes your account, personal backups and owned cloud route/).count(),1);
     assert.equal(await role('button','Manage Google Play subscriptions').count(),member?1:0);
     if(member)await has(/Google Play may keep charging you/);
     await click('Confirm · Delete account and owned route');
@@ -246,7 +247,7 @@ try{
   let generated;
   try{
     await a.click('Sign out');
-    await a.has('Signed out.');
+    await a.has('Signed out. Trips, bookings, notes and unsynced changes stay on this device.');
     assert.equal(await a.p.evaluate(()=>sessionStorage.getItem('china-atlas.signin.tab.v1')===null),true);
     generated=(await sent).postDataJSON().token;
   }finally{signOutGate.resolve();signOutGate=undefined}

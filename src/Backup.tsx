@@ -3,7 +3,7 @@ import {AppState,Platform,Pressable,View} from 'react-native';
 import {forgetSync,myKey,syncAction} from './account';
 import {syncURL} from './endpoints';
 import {useLanguage} from './language';
-import {Button,common,palette,radius,Sheet,T} from './ui';
+import {Button,common,Icon,palette,radius,Sheet,T} from './ui';
 import {saveAccountData} from './sendFile';
 import * as db from './storage';
 import {watchStorage} from './storageEvents';
@@ -206,30 +206,39 @@ export function BackupHost({account,refresh}:{account?:string;refresh:()=>void})
 export function BackupSettings(){
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const s=useBackup();
+  const [expanded,expand]=useState(false);
   const label=t('Also back up bookings and notes','同时备份预订和备注');
   let alternate:ReturnType<typeof copies>=[];
-  try{if(s?.enabled)alternate=copies(db)}catch{/* Storage error is also shown in the status line. */}
+  try{if(expanded&&s?.enabled)alternate=copies(db)}catch{/* Storage error is also shown in the status line. */}
   if(!s)return null;
   const status={off:t('Off','已关闭'),saved:t('Backed up','已备份'),waiting:t('Waiting','等待中'),failed:t('Failed','备份失败')};
+  const title=t('Trip backup · ','行程备份 · ')+status[s.status];
   return <View style={{gap:8}}>
-    <View accessibilityLiveRegion="polite">
-      <T raw kind="card">{t('Trip backup · ','行程备份 · ')+status[s.status]}</T>
-      {s.message==='limit'&&<T raw kind="small">{t('Backup limit reached. Up to 200 items, 2 MB total and 100 KB per item.','已达到备份上限。最多 200 项，共 2 MB，每项 100 KB。')}</T>}
-      {s.message==='document'&&<T raw kind="small">{t('Remove document or payment numbers before backing up.','请先移除证件号或支付号码，再备份。')}</T>}
-      {s.message==='file'&&<T raw kind="small">{t('Couldn’t download your data. Try again.','未能下载数据，请重试。')}</T>}
-    </View>
-    {(s.status==='waiting'||s.status==='failed')&&<Button mode="soft" onPress={s.retry}>{t('Retry backup','重试备份')}</Button>}
-    {s.enabled?<><Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{checked:s.notes}}
-      aria-checked={s.notes} style={[common.row,{minHeight:44}]} onPress={()=>s.change(s.notes?'exclude':'include')}>
-      <T raw kind="label" style={{flex:1}}>{label}</T>
-      <View style={{borderRadius:radius.round,width:44,padding:3,backgroundColor:s.notes?palette.accentFill:palette.control,alignItems:s.notes?'flex-end':'flex-start'}}>
-        <View style={{width:20,height:20,borderRadius:radius.round,backgroundColor:palette.onAccent}}/>
-      </View>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityLiveRegion="polite"
+      accessibilityState={{expanded}} aria-expanded={expanded} onPress={()=>expand(!expanded)}
+      style={[common.row,{minHeight:44}]}>
+      <T raw kind="label" style={{flex:1}}>{title}</T>
+      <Icon name={expanded?'down':'chevron'} size={16}/>
     </Pressable>
-    <T raw kind="small">{t('Includes booking numbers, hotel addresses, contact details, notes and expense descriptions. Turning this off deletes these details from the cloud.','包括预订号、酒店地址、联系方式、手写备注及支出说明。关闭后会从云端删除这些内容。')}</T>
-    {alternate.map(v=><Button mode="soft" key={itemKey(v)} onPress={()=>s.use(itemKey(v))}>{t('Use copy · ','使用副本 · ')+v.payload.name}</Button>)}
-    <Button mode="plain" onPress={()=>s.ask('stop')}>{t('Stop backup','停止备份')}</Button></>:
-    <Button mode="soft" onPress={()=>s.ask('consent')}>{t('Back up trips','备份行程')}</Button>}
-    <Button mode="plain" onPress={s.download}>{t('Download my data','下载我的数据')}</Button>
+    {expanded&&<>
+      {!!s.message&&<View accessibilityLiveRegion="polite">
+        {s.message==='limit'&&<T raw kind="small">{t('Backup limit reached. Up to 200 items, 2 MB total and 100 KB per item.','已达到备份上限。最多 200 项，共 2 MB，每项 100 KB。')}</T>}
+        {s.message==='document'&&<T raw kind="small">{t('Remove document or payment numbers before backing up.','请先移除证件号或支付号码，再备份。')}</T>}
+        {s.message==='file'&&<T raw kind="small">{t('Couldn’t download your data. Try again.','未能下载数据，请重试。')}</T>}
+      </View>}
+      {(s.status==='waiting'||s.status==='failed')&&<Button mode="soft" onPress={s.retry}>{t('Retry backup','重试备份')}</Button>}
+      {s.enabled?<><Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{checked:s.notes}}
+        aria-checked={s.notes} style={[common.row,{minHeight:44}]} onPress={()=>s.change(s.notes?'exclude':'include')}>
+        <T raw kind="label" style={{flex:1}}>{label}</T>
+        <View style={{borderRadius:radius.round,width:44,padding:3,backgroundColor:s.notes?palette.accentFill:palette.control,alignItems:s.notes?'flex-end':'flex-start'}}>
+          <View style={{width:20,height:20,borderRadius:radius.round,backgroundColor:palette.onAccent}}/>
+        </View>
+      </Pressable>
+      <T raw kind="small">{t('Includes booking numbers, hotel addresses, contact details, notes and expense descriptions. Turning this off removes these details from the cloud when connected.','包括预订号、酒店地址、联系方式、手写备注及支出说明。关闭后会在联网时从云端删除这些内容。')}</T>
+      {alternate.map(v=><Button mode="soft" key={itemKey(v)} onPress={()=>s.use(itemKey(v))}>{t('Use copy · ','使用副本 · ')+v.payload.name}</Button>)}
+      <Button mode="plain" onPress={()=>s.ask('stop')}>{t('Stop backup','停止备份')}</Button></>:
+      <Button mode="soft" onPress={()=>s.ask('consent')}>{t('Back up trips','备份行程')}</Button>}
+      <Button mode="plain" onPress={s.download}>{t('Download my data','下载我的数据')}</Button>
+    </>}
   </View>;
 }

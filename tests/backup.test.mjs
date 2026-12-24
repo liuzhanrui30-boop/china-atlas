@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {randomBytes} from 'node:crypto';
 import {readdirSync,readFileSync} from 'node:fs';
 import {migrations,migrate,service} from './service-fixture.mjs';
 import {localDatabase} from '../server/local-db.mjs';
@@ -192,6 +193,42 @@ for(const kind of ['local','worker']){
     assert.equal(mapRow(api.db,a.account).length,0);
     assert.equal(api.db.prepare('SELECT count(*) AS n FROM atlas_backup_state').get().n,0);
     assert.equal((await request(api,owner)({action:'read'})).status,401);
+  });
+
+  test(kind+' expiry during a backup write keeps the batch and private trip until the same account returns',async t=>{
+    t.mock.timers.enable({apis:['Date'],now});
+    const api=service(t,kind),owner=await make(api),device=session(api,owner);
+    seed(device.db);device.allow();await device.sync();
+    const issue=async()=>{
+      const token=randomBytes(32).toString('hex');
+      api.db.prepare('INSERT INTO atlas_sessions VALUES(?,?,?)').run(await digest(token),owner.room,Date.now()+day);
+      return token;
+    };
+    const sendWithSession=request(api,{token:await issue()});
+    edit(device.db,item=>item.name='Waiting for a connection');
+    const original=device.db.get('trips-v2');
+    await assert.rejects(device.sync({request:async body=>{
+      if(body.action==='write')t.mock.timers.tick(day+1);
+      const response=await sendWithSession(body);
+      if(response.status===401)throw Error('expired');
+      return trial(response);
+    }}),/expired/);
+    assert.deepEqual(device.db.get('trips-v2'),original);
+    assert.ok(readState(device.db).base.pending);
+    assert.doesNotMatch(JSON.stringify(mapRow(api.db,owner.room)),/Waiting for a connection/);
+    const fresh=await issue();
+    const snapshot=await trial(await api.sync('read',{token:fresh,backup:true}));
+    assert.equal(snapshot.backupAccount,owner.room);
+    const resumed=session(api,{...snapshot,token:fresh},device.db);
+    await resumed.sync();
+    assert.equal(readState(device.db).base.pending,undefined);
+    assert.deepEqual(device.db.get('trips-v2'),original);
+    const saved=JSON.stringify(mapRow(api.db,owner.room));
+    assert.match(saved,/Waiting for a connection/);
+    assert.doesNotMatch(saved,/Private hotel|Private booking/);
+    await trial(await api.sync('signOutAll',{token:fresh}));
+    assert.equal(JSON.stringify(mapRow(api.db,owner.room)),saved);
+    assert.deepEqual(device.db.get('trips-v2'),original);
   });
 
   test(kind+' switches keep libraries separate, expiry waits, team membership never selects the backup account',async t=>{
