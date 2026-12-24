@@ -23,7 +23,7 @@ export function sourceFor(t){
     return {...d,stops,timing:times[d.date],editedStops:edited,
       agent:hour!==undefined?{hour,startTime,original:stops}:undefined};
   });
-  return {trip:{preferences,days,firstVisit,fillGaps,mustSee,checked:[]},catalog:places,areas};
+  return {valuePlan:plan.budget==='Value',trip:{preferences,days,firstVisit,fillGaps,mustSee,checked:[]},catalog:places,areas};
 }
 export async function timelines(t,last){
   const source=sourceFor(t);
@@ -117,7 +117,7 @@ export function changes(before,after,lang){
       for(const id of new Set([...Object.keys(x?.timing??{}),...Object.keys(y.timing??{})])){
         const t=y.timing?.[id];
         if(same(x?.timing?.[id],t))continue;
-        const lane=/^extra:.*:(lane-([a-z]+)-\d+)$/.exec(id);
+        const lane=/^extra:.*:((?:lane|food)-([a-z]+)(?:-\d+)?)$/.exec(id);
         const outing=lane&&localStops(lane[2],lang).find(s=>s.id===lane[1]);
         const target=id.startsWith('visit:')?name(id.slice(6)):outing?.name??tr('Schedule','日程');
         diff.push([target,t?.at!==undefined&&hhmm(t.at),t?.minutes&&t.minutes+tr(' min',' 分钟'),
