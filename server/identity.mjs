@@ -15,6 +15,14 @@ export function signInMethods(env) {
   };
 }
 
+// The web page needs one public web audience, never the server's other settings.
+export function deletionMethods(env) {
+  const methods=signInMethods(env);
+  const ids=clients(env,'google');
+  const web=env.ATLAS_GOOGLE_WEB_CLIENT_ID?.trim()||ids[0];
+  return {email:methods.email,googleClientId:methods.google&&ids.includes(web)?web:null};
+}
+
 // Only a server-selected issuer can supply signing keys. Never use a token's
 // jku, x5u or embedded key, or follow a redirect. Bound refreshes on unknown kid.
 const caches=new WeakMap();
@@ -46,7 +54,7 @@ function bytes(segment) {
   return Uint8Array.from(raw,ch=>ch.charCodeAt(0));
 }
 const decode=part=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes(part)));
-async function subject(env,{provider,idToken,nonce},request) {
+async function signedClaims(provider,idToken,request) {
   try{
     if(typeof idToken!=='string'||idToken.length>12000)fail(401);
     const parts=idToken.split('.');
@@ -57,19 +65,36 @@ async function subject(env,{provider,idToken,nonce},request) {
     const key=await signingKey(provider,kid,request);
     const signed=new TextEncoder().encode(header+'.'+payload);
     if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,bytes(signature),signed))fail(401);
-    const {iss,aud,azp,exp,nbf,iat,sub,nonce:claim}=decode(payload);
-    const allowed=clients(env,provider);
-    const audiences=Array.isArray(aud)?aud:[aud];
+    const claims=decode(payload);
+    const {iss,exp,nbf,iat,sub}=claims;
     const now=Date.now()/1000;
-    if(!issuers[provider].names.includes(iss)||!audiences.some(id=>allowed.includes(id))||
-       !audiences.every(id=>typeof id==='string')||
-       ((audiences.length>1||azp!==undefined)&&!allowed.includes(azp))||
+    if(!issuers[provider].names.includes(iss)||
        !Number.isSafeInteger(exp)||exp<=now||
        (nbf!==undefined&&(!Number.isSafeInteger(nbf)||nbf>now))||
        (iat!==undefined&&(!Number.isSafeInteger(iat)||iat>now+60||iat>=exp))||
-       claim!==nonce||typeof sub!=='string'||!sub.trim()||sub.length>255)fail(401);
-    return sub;
+       typeof sub!=='string'||!sub.trim()||sub.length>255)fail(401);
+    return claims;
   }catch(error){fail(error.status===503?503:401)}
+}
+
+async function subject(env,{provider,idToken,nonce},request) {
+  const claims=await signedClaims(provider,idToken,request);
+  const allowed=clients(env,provider);
+  const audiences=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+  if(!audiences.some(id=>allowed.includes(id))||!audiences.every(id=>typeof id==='string')||
+     ((audiences.length>1||claims.azp!==undefined)&&!allowed.includes(claims.azp))||
+     claims.nonce!==nonce)fail(401);
+  return claims.sub;
+}
+
+// Pub/Sub authenticates a service account with an audience specific to the
+// push endpoint. A Google sign-in token for an app client is not a push token.
+export async function verifyPush(authorization,audience,sender,request) {
+  const token=/^Bearer ([^\s]+)$/i.exec(authorization??'')?.[1];
+  if(!token||!audience||!sender)fail(401);
+  const claims=await signedClaims('google',token,request);
+  if(claims.aud!==audience||claims.email!==sender||claims.email_verified!==true||
+    !Number.isSafeInteger(claims.iat)||claims.exp-claims.iat>3660)fail(401);
 }
 
 function emailAddress(value) {
