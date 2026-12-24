@@ -1,4 +1,5 @@
 import {daytime} from './dayActivities';
+import {daylightEnd} from './guideHours';
 import {isNightSight,rank} from './signatures';
 import type {Language} from './language';
 import {rideBudget,type DayModel,type Stop} from './dayModel';
@@ -25,8 +26,7 @@ function ideas(gap:TimelineItem,day:DayModel,used:Set<string>,lang:Language,dest
     const back=ride(s,destination??gap.bags?.hotel??origin,day,s.mode).minutes;
     if(gap.bags&&back>gap.bags.minutes)return [];
     const returnMinutes=gap.onward?0:back;
-    const daylight=s.place&&!s.open&&/daylight|daytime|sunset/i.test(s.place.hours??'');
-    const duration=Math.min(s.minutes,end-at-returnMinutes,(s.close??(daylight?1050:1320))-at);
+    const duration=Math.min(s.minutes,end-at-returnMinutes,(s.close??daylightEnd(s)??1320)-at);
     if(at<(s.open??0)||at>(s.entry??1440)||duration<(s.place&&!s.place.free?Math.min(60,s.minutes):s.place?20:10))return [];
     if(s.id==='food-tianjin'&&at>=660)return [];
     if(day.firstVisit&&s.id==='cs-xiejiaping'&&at<960)return [];
