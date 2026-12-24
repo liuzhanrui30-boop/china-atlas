@@ -70,7 +70,7 @@ function handler(admin) {
       if(!admin && previewEnabled && !push && !previewAccess(req,res,url))return json(res,404,{error:'Open your China Atlas invitation link.'});
       const accountRoute=url.pathname==='/api/sync'||url.pathname==='/api/membership/play'||push;
       if(!admin && ((accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
-        (planner && ['/api/plan','/api/plan/status'].includes(url.pathname)))){
+        (planner && ['/api/plan','/api/plan/status','/api/language','/api/sign'].includes(url.pathname)))){
         const {localRequest}=await import('./sync.mjs');
         return await localRequest(req,res,db,json);
       }
@@ -88,6 +88,10 @@ function handler(admin) {
         if(!hosts.includes(req.headers.host)) return json(res,403,{error:'Local access only'});
         res.setHeader('X-Frame-Options','DENY');
         if(req.method==='GET' && url.pathname==='/') {res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(adminPage);}
+        if(req.method==='GET' && url.pathname==='/manage/overview') {
+          const {localOverview}=await import('./sync.mjs');
+          return json(res,200,await localOverview(db));
+        }
         if(req.method==='GET' && url.pathname==='/api/inbox') return json(res,200,db.prepare('SELECT * FROM inbox ORDER BY rowid DESC LIMIT 500').all());
         if(req.method==='POST') {
           if(req.headers.origin!=='http://'+req.headers.host || req.headers['x-atlas-admin']!=='1') return json(res,403,{error:'Invalid origin'});

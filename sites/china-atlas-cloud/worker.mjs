@@ -195,7 +195,7 @@ export default {
       }
       if (method === 'GET' && pathname === adminPath) return admin ? page(ADMIN_HTML) : login();
       if (method === 'POST' && pathname === adminPath + '/login' && sameOrigin(request, url)) {
-        if (!await AtlasGateway.checkLoginRate(env.DB,request)) return invalid(429);
+        if (!await AtlasGateway.checkLoginRate(env.DB,request,env)) return invalid(429);
         const bytes = await body(request, 256);
         const key = bytes && new URLSearchParams(new TextDecoder().decode(bytes)).get('key');
         if (!matches(key, env.ATLAS_ADMIN_KEY)) return login('访问密钥有误。');

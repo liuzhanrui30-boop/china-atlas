@@ -28,7 +28,7 @@ async function checkWidth(width,height){
   try {
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
-    let signRequests=0;
+    let signRequests=0,signLimit;
     const reports=[],deletions=[];
     let webSignIn=false,googleLoads=0;
     let resumeStatus,failPhoto=true;
@@ -77,13 +77,16 @@ async function checkWidth(width,height){
         }
       }
       if(url.href===settings.cloud+'/api/sign'){
-        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
+        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, Accept-Language','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
         const body=request.postDataJSON();
+        assert.equal(request.headers().authorization,'Bearer '+questions[0].token);
+        assert.equal(request.headers()['x-atlas-device'],undefined);
         assert.deepEqual(Object.keys(body).sort(),['jpeg','language']);
         assert.ok(photoInput.safeParse(body).success,'The production gateway must accept the preview JPEG');
         assert.equal(body.language,'en');
         signRequests++;
+        if(signLimit)return route.fulfill({headers,status:429,json:{code:signLimit}});
         return route.fulfill({headers,json:{items:[{original:'地铁入口',translated:'Metro entrance'}]}});
       }
       if(recordedPlanner&&url.href===settings.cloud+'/api/plan'){
@@ -485,6 +488,17 @@ async function checkWidth(width,height){
     await click('Translate photo');await has('Metro entrance');await control('Report this answer').waitFor();assert.equal(signRequests,1);
     await click(/地铁入口/);await has('Show in Chinese');
     await p.getByRole('button',{name:'Close',exact:true}).last().click();
+    await p.getByRole('button',{name:'Close',exact:true}).last().click();
+    await click('Menus & signs');await choosePhoto();
+    for(const [code,message] of [
+      ['photo_limit','You’ve reached today’s photo translation limit. Try again after midnight UTC.'],
+      ['busy','The service is busy. Try again later.'],
+      ['monthly_limit','The monthly spending limit has been reached. Try again next month.']
+    ]){
+      signLimit=code;
+      await click('Translate photo');await has(message);
+    }
+    assert.equal(signRequests,4);signLimit=undefined;
     await p.getByRole('button',{name:'Close',exact:true}).last().click();
     await click('Transport');await click(/Please take me to this address/);
     await has('请带我去这个地址。');await shot('driver');

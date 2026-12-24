@@ -1,3 +1,4 @@
+import {helperCallLimit} from './usage.mjs';
 import { z } from 'zod';
 import inventory from './intent.json' with { type: 'json' };
 
@@ -201,11 +202,16 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
   throw Error('INCOMPLETE');
 }
 
-export function agentSettings(env=process.env) {
+export function providerSettings(env) {
   const key=env.DEEPSEEK_API_KEY?.trim();
   const model=env.ATLAS_PLANNER_MODEL?.trim() || defaultModel;
-  const cap=Number(env.ATLAS_DAILY_REQUEST_LIMIT ?? 100);
+  return {key,model,enabled:!!key&&['deepseek-flash','deepseek-v4-pro'].includes(model)};
+}
+
+export function agentSettings(env=process.env) {
+  const {key,model,enabled}=providerSettings(env);
+  const cap=helperCallLimit(env);
   const fairUse=Number(env.ATLAS_DAILY_QUESTION_LIMIT ?? 200);
-  return {key,model,cap,fairUse,enabled:!!key && ['deepseek-flash','deepseek-v4-pro'].includes(model)
+  return {key,model,cap,fairUse,enabled:enabled
     && Number.isSafeInteger(cap) && cap>0 && Number.isSafeInteger(fairUse) && fairUse>0};
 }

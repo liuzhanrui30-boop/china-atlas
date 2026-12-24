@@ -1,0 +1,411 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
+import {network,digest} from '../server/access.mjs';
+import {localDatabase} from '../server/local-db.mjs';
+import {migrations,migrate,service} from './service-fixture.mjs';
+
+const day=86400000;
+const start=Date.parse('2032-05-12T10:01:02Z');
+const text={language:'it',reverse:false,text:'Un tè, per favore.'};
+const photo={language:'en',jpeg:readFileSync(new URL('../assets/sights/army.jpg',import.meta.url)).toString('base64')};
+const ask={language:'en',messages:[{role:'user',content:'Can I pay by card?'}]};
+const paths={text:'/api/language',photo:'/api/sign',helper:'/api/plan'};
+const items=[{original:'入口',translated:'Entrance'}];
+// Synthetic, offline provider-format fixture. No production prices or traffic.
+const usage={prompt_tokens:112,prompt_cache_hit_tokens:64,prompt_cache_miss_tokens:48,
+  completion_tokens:23,completion_tokens_details:{reasoning_tokens:7},total_tokens:135};
+const rates={ATLAS_INPUT_USD_PER_MILLION:'1.125',ATLAS_CACHED_INPUT_USD_PER_MILLION:'0.125',
+  ATLAS_OUTPUT_USD_PER_MILLION:'2.375'};
+const answer=(feature,stats=usage)=>Response.json({usage:stats,choices:[{finish_reason:'stop',
+  message:{content:feature==='photo'?JSON.stringify({items}):feature==='text'?'请给我一杯茶。':'Check with the shop.'}}]});
+const parallel=(n,run)=>Promise.all(Array.from({length:n},(_,i)=>run(i)));
+function accepted(responses,n) {
+  assert.equal(responses.filter(r=>r.status===200).length,n);
+  assert.equal(responses.filter(r=>r.status===429).length,responses.length-n);
+}
+async function reason(response,code) {
+  assert.equal(response.status,429);
+  const body=await response.json();
+  assert.equal(body.code,code);
+  return body.error;
+}
+
+function setup(t,kind,settings={}) {
+  t.mock.timers.enable({apis:['Date'],now:start});
+  const api=service(t,kind,{DEEPSEEK_API_KEY:'fixture',ATLAS_ADMIN_KEY:crypto.randomUUID(),...settings});
+  const {send,sync,db}=api;
+  async function create(paid=false,ip) {
+    const resp=await sync('create',{device:crypto.randomUUID()},{ip});
+    assert.equal(resp.status,200);
+    const {room,token}=await resp.json();
+    db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),room,'google');
+    if(paid)db.prepare('INSERT INTO atlas_entitlements VALUES(?,?,?,?,?,?,?)')
+      .run('play',crypto.randomUUID(),'subscription',room,'active',Date.now()+90*day,Date.now());
+    return {token,room};
+  }
+  function call(feature,{token,device,ip,provider,headers,signal,language='en'}={}) {
+    const data=feature==='helper'?{...ask,language,token}:feature==='text'?text:photo;
+    return send(paths[feature],data,{ip,signal,provider:provider??(()=>answer(feature)),headers:{
+      ...token&&feature!=='helper'?{authorization:'Bearer '+token}:{},
+      ...device?{'x-atlas-device':device}:{},'accept-language':language,...headers
+    }});
+  }
+  return {...api,create,call};
+}
+
+test('0011 initializes alone and upgrades a populated 0010 database through both migration paths',t=>{
+  const latest='0011_usage.sql';
+  const scripts=readdirSync(migrations).filter(f=>f.endsWith('.sql')&&f!==latest).sort();
+  for(const kind of ['standalone','local','worker']){
+    const db=new DatabaseSync(':memory:');
+    t.after(()=>db.close());
+    if(kind!=='standalone'){
+      migrate(db,scripts);
+      db.exec(`INSERT INTO atlas_travelers(digest,home,room,revision,code,free_used,store_ref)
+        VALUES('digest','home','home',17,'trip',4,'store');
+        INSERT INTO atlas_sessions VALUES('session','home',42);
+        INSERT INTO atlas_limits VALUES('provider',123,37);
+        INSERT INTO atlas_entitlements VALUES('play','purchase','product','home','grace',1234,5);`);
+    }
+    if(kind==='local')localDatabase(db);
+    else migrate(db,[latest]);
+    for(const table of ['atlas_usage','atlas_translation_slots','atlas_spend_holds','atlas_budget_alerts'])
+      assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
+    if(kind==='standalone')continue;
+    assert.deepEqual(Object.values(db.prepare('SELECT revision,code,free_used,store_ref FROM atlas_travelers').get()),[17,'trip',4,'store']);
+    assert.equal(db.prepare('SELECT used FROM atlas_limits').get().used,37);
+    assert.equal(db.prepare('SELECT digest FROM atlas_sessions').get().digest,'session');
+    assert.equal(db.prepare('SELECT state FROM atlas_entitlements').get().state,'grace');
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  }
+});
+
+test('equivalent IPv6 networks and IPv4-mapped sockets share a counter',()=>{
+  assert.equal(network('2001:db8::1234'),network('2001:0DB8:0:0:ab::5'));
+  assert.notEqual(network('2001:db8::1'),network('2001:db8:0:1::1'));
+  assert.equal(network('::ffff:192.0.2.4'),network('192.0.2.4'));
+  assert.equal(network('::ffff:c000:204'),'192.0.2.4');
+});
+
+for(const kind of ['local','worker']){
+  test(kind+' 100 guests behind one address each get a text and photo, with 60 parallel signups per hour',async t=>{
+    const {sync,call,db}=setup(t,kind);
+    const guests=Array.from({length:100},()=>({device:crypto.randomUUID()}));
+    for(const feature of ['text','photo'])accepted(await Promise.all(guests.map(g=>call(feature,g))),100);
+    const accounts=await Promise.all(guests.map(g=>sync('create',g)));
+    accepted(accounts,60);
+    const summary=JSON.stringify(db.prepare('SELECT * FROM atlas_limits').all());
+    assert.ok(!summary.includes('192.0.2.1')&&!summary.includes(guests[0].device));
+    assert.equal(db.prepare('SELECT COUNT(DISTINCT subject) n FROM atlas_translation_slots').get().n,100);
+    t.mock.timers.tick(3600000);
+    assert.equal((await sync('create',guests[80])).status,200);
+  });
+
+  test(kind+' per-address API limit is 600, includes reads and resists forwarded address rotation',async t=>{
+    const {send,env,db}=setup(t,kind,{ATLAS_IDENTITY_SECRET:randomBytes(32).toString('hex')});
+    const get=(i,ip='2001:db8:0:1::'+(i+1).toString(16))=>send('/api/plan/status',undefined,
+      {ip,headers:{'x-forwarded-for':'192.0.2.'+i,...kind==='local'?{'cf-connecting-ip':'192.0.2.'+i}:{}}});
+    accepted(await parallel(606,get),600);
+    assert.equal((await get(0,'2001:db8:0:2::1')).status,200);
+    env.ATLAS_REQUESTS_PER_ADDRESS_MINUTE=3;
+    t.mock.timers.tick(60000);
+    accepted(await parallel(10,get),3);
+    assert.doesNotMatch(JSON.stringify(db.prepare('SELECT * FROM atlas_limits').all()),/2001:db8|192\.0\.2\./);
+  });
+
+  test(kind+' signup device, global and configurable /64 address limits hold in parallel',async t=>{
+    const {sync,env}=setup(t,kind,{ATLAS_SIGNUPS_PER_ADDRESS_HOUR:3});
+    const create=(ip,device=crypto.randomUUID())=>sync('create',{device},{ip});
+    accepted(await parallel(10,i=>create('2001:db8:1:2::'+(i+1))),3);
+    const device=crypto.randomUUID();
+    accepted(await parallel(10,i=>create('192.0.2.'+(i+1),device)),4);
+    t.mock.timers.tick(60000);
+    env.ATLAS_SIGNUPS_PER_ADDRESS_HOUR=200;
+    accepted(await parallel(155,()=>create('192.0.2.200')),150);
+  });
+
+  test(kind+' sign-in challenge and email controls allow a hotel and honor address settings',async t=>{
+    const {sync,env}=setup(t,kind,{ATLAS_IDENTITY_SECRET:randomBytes(32).toString('hex'),ATLAS_EMAIL_SIGN_IN:'1',
+      ATLAS_MAILER:{send:async()=>{}}});
+    const request=i=>sync('challenge',{device:crypto.randomUUID(),provider:'email',email:'guest'+i+'@example.org'});
+    accepted(await parallel(100,request),100);
+    t.mock.timers.tick(3600000);
+    env.ATLAS_EMAILS_PER_ADDRESS_HOUR=3;
+    accepted(await parallel(8,request),3);
+    t.mock.timers.tick(3600000);
+    env.ATLAS_CHALLENGES_PER_ADDRESS_10_MIN=2;
+    accepted(await parallel(8,request),2);
+  });
+
+  for(const feature of ['text','photo']){
+    test(kind+' '+feature+' defaults hold in parallel for guests, accounts, two sessions and members',async t=>{
+      const {call,create,db}=setup(t,kind);
+      const guest={device:crypto.randomUUID()},account=await create(),member=await create(true);
+      const other=randomBytes(32).toString('hex');
+      db.prepare('INSERT INTO atlas_sessions VALUES(?,?,?)').run(await digest(other),account.room,Date.now()+day);
+      const [small,normal,paid]=feature==='text'?[5,30,90]:[1,5,15];
+      accepted(await parallel(small+4,i=>call(feature,{...guest,ip:'192.0.2.'+(i+1)})),small);
+      accepted(await parallel(normal+4,i=>call(feature,{token:i%2?other:account.token,device:crypto.randomUUID()})),normal);
+      accepted(await parallel(paid+4,()=>call(feature,member)),paid);
+      assert.match(await reason(await call(feature,{...member,language:'zh'}),feature+'_limit'),/翻译次数/);
+      assert.equal((await call(feature,{token:other})).status,429);
+      assert.equal((await call(feature,{token:'bad'})).status,401);
+      assert.equal((await call(feature,{device:'bad'})).status,400);
+      const rows=JSON.stringify(db.prepare('SELECT * FROM atlas_translation_slots').all());
+      assert.ok(!rows.includes(guest.device)&&!rows.includes(account.token));
+      t.mock.timers.tick(day);
+      assert.equal((await call(feature,guest)).status,200);
+      assert.equal((await call(feature,account)).status,200);
+    });
+
+    test(kind+' '+feature+' holds are exclusive, refund failures, and account deletion clears only personal usage',async t=>{
+      const key=feature.toUpperCase();
+      const {call,create,db,sync}=setup(t,kind,{...rates,['ATLAS_DEVICE_'+key+'_DAILY']:1,
+        ['ATLAS_ACCOUNT_'+key+'_DAILY']:1,['ATLAS_MEMBER_'+key+'_DAILY']:1});
+      for(const user of [{device:crypto.randomUUID()},await create(),await create(true)]){
+        const entered=Promise.withResolvers(),release=Promise.withResolvers();
+        const hold=call(feature,{...user,provider:async(_url,options)=>{
+          assert.ok(!options.body.includes(user.token??user.device));
+          entered.resolve();await release.promise;
+          return Response.json({usage,choices:[{finish_reason:'length'}]});
+        }});
+        await entered.promise;
+        accepted(await parallel(6,()=>call(feature,user)),0);
+        release.resolve();
+        assert.equal((await hold).status,502);
+        assert.equal((await call(feature,user)).status,200);
+        await reason(await call(feature,user),feature+'_limit');
+        if(user.token)assert.equal((await sync('delete',{token:user.token})).status,200);
+      }
+      assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots').get().n,1);
+      assert.equal(db.prepare('SELECT calls FROM atlas_usage').get().calls,6);
+    });
+  }
+
+  test(kind+' cancellation, deletion and changes in membership cannot spend an extra personal slot',async t=>{
+    const {call,create,sync,db,admin}=setup(t,kind,{...rates,ATLAS_ACCOUNT_TEXT_DAILY:1,ATLAS_MEMBER_TEXT_DAILY:2});
+    const account=await create(true);
+    const cancel=new AbortController();
+    let aborted=false;
+    const result=await call('text',{...account,signal:cancel.signal,provider:(_url,options)=>{
+      cancel.abort();aborted=options.signal.aborted;return answer('text');
+    }});
+    assert.equal(aborted,true);
+    if(kind==='local')assert.equal(result,undefined);
+    else assert.equal(result.status,408);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots').get().n,0);
+    db.exec("UPDATE atlas_entitlements SET state='grace'");
+    accepted(await parallel(5,()=>call('text',account)),2);
+    db.exec('UPDATE atlas_entitlements SET member_until=1');
+    await reason(await call('text',account),'text_limit');
+    const deleted=await call('photo',{...account,provider:async()=>{
+      assert.equal((await sync('delete',{token:account.token})).status,200);
+      return answer('photo');
+    }});
+    assert.equal(deleted.status,401);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots').get().n,0);
+    assert.equal((await admin()).monthly.costNano,466500);
+  });
+
+  test(kind+' mail identity, installation, global and challenge device limits remain independent',async t=>{
+    const {sync}=setup(t,kind,{ATLAS_IDENTITY_SECRET:randomBytes(32).toString('hex'),ATLAS_EMAIL_SIGN_IN:'1',
+      ATLAS_GOOGLE_CLIENT_ID:'fixture',ATLAS_MAILER:{send:async()=>{}}});
+    const device=crypto.randomUUID();
+    const mail=(i,fields)=>sync('challenge',{provider:'email',email:'fixture'+i+'@example.org',device:crypto.randomUUID(),...fields});
+    accepted(await parallel(10,()=>mail(0)),4);
+    accepted(await parallel(16,i=>mail(i+1,{device})),8);
+    t.mock.timers.tick(3600000);
+    accepted(await parallel(104,i=>mail(i+50)),100);
+    accepted(await parallel(20,()=>sync('challenge',{device,provider:'google'})),15);
+  });
+
+  test(kind+' independent daily call budgets count failed attempts and leave the helper available',async t=>{
+    const {call,create,admin}=setup(t,kind,{ATLAS_DAILY_TEXT_CALLS:3,ATLAS_DAILY_PHOTO_CALLS:2,ATLAS_DAILY_REQUEST_LIMIT:4});
+    const user=await create(true);
+    assert.equal((await call('text',{...user,provider:()=>{throw Error('offline')}})).status,502);
+    for(const [feature,n] of [['text',2],['photo',2],['helper',4]]){
+      let sent=0;
+      accepted(await parallel(9,()=>call(feature,{...user,provider:()=>{sent++;return answer(feature)}})),n);
+      assert.equal(sent,n);
+      assert.match(await reason(await call(feature,user),'service_limit'),/busy/);
+    }
+    const {daily,monthly}=await admin();
+    assert.deepEqual(daily.map(r=>[r.feature,r.calls,r.limit]),[['helper',4,4],['text',3,3],['photo',2,2]]);
+    assert.equal(monthly.ceilingNano,null);
+    assert.equal(monthly.costNano,null);
+    assert.ok(daily.every(r=>r.costNano===null));
+    t.mock.timers.tick(day);
+    for(const feature of ['text','photo','helper'])assert.equal((await call(feature,user)).status,200);
+  });
+
+  test(kind+' accounts for each tool round, text, photo and billable errors without content or identity',async t=>{
+    const {call,create,db,admin,send}=setup(t,kind,rates);
+    const account=await create();
+    let count=0;
+    const tool=()=>Response.json({usage,choices:[{finish_reason:'tool_calls',message:{content:'',tool_calls:[
+      {type:'function',id:'round',function:{name:'lookup_guide',arguments:JSON.stringify({topic:'Payments'})}}
+    ]}}]});
+    assert.equal((await call('helper',{...account,provider:()=>count++?answer('helper'):tool()})).status,200);
+    for(const feature of ['text','photo'])assert.equal((await call(feature,account)).status,200);
+    const failed=await call('photo',{...account,provider:()=>Response.json({usage,error:'rejected'},{status:500})});
+    assert.equal(failed.status,502);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots').get().n,2);
+    assert.equal((await send('/manage/overview')).status,404);
+    const {daily,monthly}=await admin();
+    // 48 misses × 1125 + 64 hits × 125 + 23 outputs × 2375 nanodollars.
+    assert.deepEqual(daily.map(r=>[r.feature,r.prompt,r.cached,r.completion,r.costNano]),
+      [['helper',224,128,46,233250],['text',112,64,23,116625],['photo',224,128,46,233250]]);
+    assert.equal(monthly.costNano,583125);
+    assert.equal(monthly.pending,0);
+    const rows=db.prepare('SELECT * FROM atlas_usage').all();
+    assert.equal(rows.length,3);
+    assert.ok(rows.every(row=>row.period===Math.floor(start/day)*day));
+    for(const secret of [account.token,account.room,text.text,items[0].original,ask.messages[0].content])
+      assert.ok(!JSON.stringify(rows).includes(secret));
+    assert.deepEqual(db.prepare('SELECT * FROM atlas_spend_holds').all(),[]);
+    t.mock.timers.tick(day);
+    assert.equal((await admin()).monthly.costNano,583125);
+    assert.ok((await admin()).daily.every(row=>row.prompt===0&&row.calls===0));
+  });
+
+  // A stub with a hard 112-token input limit and zero-priced output. Every
+  // answer consumes exactly 112,000 nanodollars, one tenth of the test ceiling.
+  const budget={ATLAS_INPUT_USD_PER_MILLION:'1',ATLAS_OUTPUT_USD_PER_MILLION:'0',
+    ATLAS_PROVIDER_MAX_INPUT_TOKENS:112,ATLAS_MONTHLY_USD:'0.001120000'};
+  test(kind+' UTC month shares and 50/80/100 warnings are atomic across all functions and sessions',async t=>{
+    const notices=[];
+    const {call,create,db,admin,env}=setup(t,kind,{...budget,ATLAS_MAILER:{
+      sendBudgetWarning:async message=>{notices.push(message)}
+    }});
+    const account=await create(),member=await create(true);
+    accepted(await parallel(5,()=>call('text',account)),5);
+    assert.deepEqual((await admin()).monthly.warnings,[50]);
+    accepted(await parallel(10,()=>call('text',account)),3);
+    assert.deepEqual((await admin()).monthly.warnings,[50,80]);
+    assert.equal((await admin()).monthly.costNano,896000);
+    for(const feature of ['helper','text','photo']){
+      const message=await reason(await call(feature,{...account,language:'zh'}),'monthly_limit');
+      assert.match(message,/本月/);
+    }
+    await reason(await call('text',{device:crypto.randomUUID()}),'monthly_limit');
+    const features=['photo','helper','text'];
+    accepted(await parallel(9,i=>call(features[i%3],member)),2);
+    for(const feature of features)assert.match(await reason(await call(feature,member),'monthly_limit'),/monthly spending limit/);
+    const views=await parallel(4,admin);
+    assert.deepEqual(views[0].monthly.warnings,[50,80,100]);
+    assert.equal(views[0].monthly.costNano,1120000);
+    assert.equal(views[0].monthly.reservedNano,0);
+    assert.deepEqual(notices.map(n=>n.level).sort((a,b)=>a-b),[50,80,100]);
+    assert.ok(notices.every(n=>n.month==='2032-05'&&n.idempotencyKey==='atlas-budget-2032-05-'+n.level));
+    assert.equal(db.prepare('SELECT free_used FROM atlas_travelers WHERE home=?').get(account.room).free_used,0);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_question_holds').get().n,0);
+    t.mock.timers.setTime(Date.parse('2032-06-01T00:00:00Z'));
+    assert.equal((await admin()).monthly.costNano,0);
+    env.ATLAS_FREE_STOP_PERCENT=50;env.ATLAS_ALL_STOP_PERCENT=70;
+    accepted(await parallel(10,()=>call('text',account)),5);
+    accepted(await parallel(10,()=>call('text',member)),2);
+    assert.deepEqual(notices.map(n=>n.month),['2032-05','2032-05','2032-05','2032-06']);
+  });
+
+  test(kind+' a pending provider call reserves dollars, failures keep unknown charges and refund the person',async t=>{
+    const {call,create,db,admin}=setup(t,kind,{...budget,ATLAS_MONTHLY_USD:'0.000112',ATLAS_MEMBER_PHOTO_DAILY:1});
+    const member=await create(true);
+    const entered=Promise.withResolvers(),release=Promise.withResolvers();
+    const post=call('photo',{...member,provider:async()=>{
+      entered.resolve();await release.promise;throw Error('response lost');
+    }});
+    await entered.promise;
+    assert.equal((await admin()).monthly.reservedNano,112000);
+    accepted(await parallel(6,()=>call('helper',member)),0);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM atlas_limits WHERE bucket='provider'").get().n,0);
+    release.resolve();
+    assert.equal((await post).status,502);
+    const after=(await admin()).monthly;
+    assert.equal(after.costNano,null);assert.equal(after.unreported,1);assert.equal(after.reservedNano,112000);
+    await reason(await call('photo',member),'monthly_limit');
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots').get().n,0);
+  });
+
+  test(kind+' an abandoned reservation survives a worker restart and expires financially at month rollover',async t=>{
+    const {call,create,db,admin}=setup(t,kind,budget);
+    const member=await create(true);
+    db.prepare('INSERT INTO atlas_spend_holds VALUES(?,?,?,?)').run('orphan',Math.floor(start/day)*day,'text',1120000);
+    db.prepare('INSERT INTO atlas_translation_slots VALUES(?,?,?,?,?)').run('old','account:'+member.room,'text',Math.floor(start/day)*day,start+75000);
+    t.mock.timers.tick(76000);
+    await reason(await call('text',member),'monthly_limit');
+    assert.equal((await admin()).monthly.pending,1);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots').get().n,0);
+    t.mock.timers.setTime(Date.parse('2032-06-01T00:00:00Z'));
+    assert.equal((await call('text',member)).status,200);
+    assert.equal((await admin()).monthly.pending,0);
+  });
+
+  test(kind+' exact settlement frees unused reserves and a late reply stays on its UTC admission day',async t=>{
+    const {call,create,admin,db}=setup(t,kind,{...budget,ATLAS_MONTHLY_USD:'0.000168'});
+    const member=await create(true);
+    t.mock.timers.setTime(Date.parse('2032-05-31T23:59:59Z'));
+    const small=()=>answer('text',{prompt_tokens:56,completion_tokens:5});
+    assert.equal((await call('text',{...member,provider:small})).status,200);
+    assert.equal((await admin()).monthly.costNano,56000);
+    assert.equal((await call('text',{...member,provider:()=>{
+      t.mock.timers.tick(2000);return answer('text');
+    }})).status,200);
+    assert.equal((await admin()).monthly.costNano,0);
+    const row=db.prepare('SELECT * FROM atlas_usage').get();
+    assert.equal(row.period,Date.parse('2032-05-31T00:00Z'));
+    assert.equal(row.cost_nano,168000);
+  });
+
+  test(kind+' no mailer is a no-op, rejected sends retry with one stable key and no duplicate claims',async t=>{
+    const {call,create,admin,env,db}=setup(t,kind,budget);
+    const user=await create();
+    accepted(await parallel(5,()=>call('text',user)),5);
+    assert.deepEqual((await admin()).monthly.warnings,[50]);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_budget_alerts').get().n,0);
+    const attempts=[];
+    env.ATLAS_MAILER={sendBudgetWarning:async msg=>{attempts.push(msg);if(attempts.length===1)throw Error('offline')}};
+    await admin();
+    await parallel(6,admin);
+    assert.equal(attempts.length,2);
+    assert.deepEqual(attempts[0],attempts[1]);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_budget_alerts').get().n,1);
+  });
+
+  test(kind+' an interrupted alert lease is retried once after expiry',async t=>{
+    const {call,create,admin,env,db}=setup(t,kind,budget);
+    const user=await create();
+    accepted(await parallel(5,()=>call('text',user)),5);
+    db.prepare('INSERT INTO atlas_budget_alerts VALUES(?,?,?)').run('2032-05',50,start+60000);
+    const sent=[];
+    env.ATLAS_MAILER={sendBudgetWarning:async alert=>sent.push(alert)};
+    await admin();
+    assert.equal(sent.length,0);
+    t.mock.timers.tick(60000);
+    await parallel(5,admin);
+    assert.deepEqual(sent,[{month:'2032-05',level:50,idempotencyKey:'atlas-budget-2032-05-50'}]);
+  });
+
+  test(kind+' no invented rates, no unlimited fallback on invalid settings or a missing usage record',async t=>{
+    const {call,create,env,admin}=setup(t,kind);
+    const account=await create();
+    assert.equal((await admin()).monthly.costNano,null);
+    assert.equal((await call('text',account)).status,200);
+    Object.assign(env,budget);
+    await reason(await call('text',account),'monthly_limit');
+    assert.equal((await admin()).monthly.costNano,null);
+    t.mock.timers.setTime(Date.parse('2032-06-01T00:00Z'));
+    for(const patch of [{ATLAS_OUTPUT_USD_PER_MILLION:undefined},{ATLAS_MONTHLY_USD:'oops'},
+      {ATLAS_INPUT_USD_PER_MILLION:'-1'},{ATLAS_MONTHLY_USD:'0'},{ATLAS_FREE_STOP_PERCENT:100}]){
+      Object.assign(env,budget,{ATLAS_FREE_STOP_PERCENT:80},patch);
+      await reason(await call('text',account),'monthly_limit');
+    }
+    env.ATLAS_FREE_STOP_PERCENT=80;
+    const malformed=()=>answer('text',{prompt_tokens:12,completion_tokens:-2});
+    assert.equal((await call('text',{...account,provider:malformed})).status,200);
+    assert.equal((await admin()).monthly.costNano,null);
+    assert.equal((await admin()).monthly.reservedNano,112000);
+  });
+}

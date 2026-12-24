@@ -46,7 +46,7 @@ export async function accountAction(env,data,client,request) {
   const methods=signInMethods(env);
   if(action==='create'){
     if(Object.values(methods).some(Boolean))fail(403);
-    await limitSignup(db,client,device);
+    await limitSignup(env,client,device);
     const token=randomKey(),home=crypto.randomUUID();
     await sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',await digest(token),home,home).run();
     return {token,room:home,owner:true,revision:0,code:null};
@@ -80,7 +80,7 @@ export async function accountAction(env,data,client,request) {
   const token=randomKey(),session=await digest(token);
   const create=[];
   if(!existing){
-    await limitSignup(db,client,device);
+    await limitSignup(env,client,device);
     // A provider-only account has no permanent bearer key.
     create.push(
       sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',crypto.randomUUID(),home,home),
@@ -118,6 +118,7 @@ export async function deleteAccount(db,home) {
     sql(`DELETE FROM atlas_challenges WHERE link_home=? OR identity IN
       (SELECT identity FROM atlas_identities WHERE home=?)`,home,home),
     sql('DELETE FROM atlas_question_holds WHERE home=?',home),
+    sql('DELETE FROM atlas_translation_slots WHERE subject=?','account:'+home),
     sql('DELETE FROM atlas_sessions WHERE home=?',home),
     sql('DELETE FROM atlas_entitlements WHERE home=?',home),
     sql('DELETE FROM atlas_identities WHERE home=?',home),

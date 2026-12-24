@@ -24,7 +24,8 @@ export function plannerAccess(endpoint:string){
 export const validKey=(value:string)=>/^[a-f0-9]{64}$/.test(value);
 export function myKey(){return key}
 let installation:Promise<string>|undefined;
-// A resettable signup rate-limit hint, independent of the user's account key.
+export function installationId(){return installation??=signupDevice()}
+// A resettable rate-limit hint, independent of the user's account key.
 async function signupDevice(){
   const saved=await readDevice().catch(()=>null);
   if(saved&&/^[-a-zA-Z0-9_]{16,128}$/.test(saved))return saved;
@@ -92,7 +93,7 @@ export async function googleWebClient(){
 }
 export async function challenge(provider:Method,language:string,email?:string){
   const id=sequence,token=key;
-  const device=await (installation??=signupDevice());
+  const device=await installationId();
   const proof={provider,device,email,token:token||undefined};
   if(sequence!==id)throw Error('cancelled');
   const {nonce}=await request({action:'challenge',language,...proof});
@@ -154,7 +155,7 @@ export async function syncAction(action:string,typed='',code?:string,persist=fal
   const id=++sequence;
   const active=state.snapshot;
   const token=action==='create'?'':key||typed;
-  const device=action==='create'?await (installation??=signupDevice()):undefined;
+  const device=action==='create'?await installationId():undefined;
   if(id!==sequence)throw Error('cancelled');
   const data=await request({action,token,device,
     room:active?.room,revision:active?.revision,invite:action==='join'?typed:undefined,code:action==='push'?code:undefined});

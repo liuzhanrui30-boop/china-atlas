@@ -88,7 +88,7 @@ try{
    const txt=()=>p.locator('body').innerText();
    let action='fresh';
    try{
-     await go('');const release=await signedHelper(p,()=>enabled);
+     await go('');const release=await signedHelper(p,()=>enabled,false);
      await go('assistant');await has('Try asking');await save('fresh');
      await ask('Where is my hotel?');await has('No saved trip yet');await save('empty');await click('Close');
      await ask('How do I get to Beijing South Station?');await click(/北京南站/);await has('北京南站');await save('search');await click('Show to driver');await has('北京南站');await click('Close');await click('Navigate');await has('北京南站');await click('Close');await click('Close');
@@ -136,7 +136,8 @@ try{
      for(const [code,message] of [
        ['free_limit','You’ve used all five free questions.'],
        ['fair_use','You’ve reached today’s question limit. Try again after midnight UTC.'],
-       ['service_limit','The daily service limit has been reached. Try again after midnight UTC.']
+       ['service_limit','The service is busy. The daily service limit resets at midnight UTC.'],
+       ['monthly_limit','The monthly spending limit has been reached. Try again next month.']
      ]){
        limitCode=code;
        await ask('Which tea is mild?');
@@ -146,11 +147,11 @@ try{
        assert.equal(await button('Report this answer').count(),2);
      }
      limitCode=undefined;
-     assert.equal(messages.length,5);
+     assert.equal(messages.length,6);
      limitCode='sign_in_required';
      await ask('Which tea is mild?');await has('Sign in to ask');
      assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Which tea is mild?');
-     assert.equal(messages.length,6);
+     assert.equal(messages.length,7);
      limitCode=undefined;
      const savedTrip=()=>p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2'));
      const original=await savedTrip();
@@ -166,14 +167,22 @@ try{
      await click('Travel tools');await click('Switch trip');await save('picker');await click('Close');
      await click('Account and settings');await click('Settings');await click('Withdraw consent');await click('Close');
      await ask('Read day 2');await click('Not now');
-     assert.equal(messages.length,8);await click('Send');await click('Agree');
+     assert.equal(messages.length,9);await click('Send');await click('Agree');
      await has('Assistant fixture received.');assert.equal(messages.at(-1).trip.kind,'region');
      assert.equal(messages.at(-1).trip.plan.id,'mo');
      enabled=false;await go('assistant');await has('No connection. Your trip and guides still work.');await input('Your trip preferences','Plan four days in Chengdu');assert.ok(await button('Send').isDisabled());
-     assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Plan four days in Chengdu');assert.equal(messages.length,9);
+     assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Plan four days in Chengdu');assert.equal(messages.length,10);
      assert.equal(await button('Report this answer').count(),0);
      await ask('My bookings');await has('Add reservation');await click('Close');
      await release();
+     action='member with a stale free-limit response';
+     const releaseMember=await signedHelper(p);
+     limitCode='free_limit';
+     await go('assistant');await has('Try asking');
+     await ask('Which tea is mild?');await has('The service is busy. Try again later.');
+     assert.doesNotMatch(await txt(),/used all five free questions|Membership is available/);
+     limitCode=undefined;
+     await releaseMember();
      action='sign-in, consent, five questions, apply and undo, membership, settings';
      await exerciseHelper(p,{shot:async(name,ready)=>{await ready.waitFor();await save(name)}});
      assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
