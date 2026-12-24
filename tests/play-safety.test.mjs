@@ -87,7 +87,7 @@ test('public deletion and privacy pages are bilingual, reachable from support an
 async function deletionPage(send,lang='en'){
   const elements={},requests=[],scripts=[],events={},gis={};
   const element=id=>elements[id]??={
-    hidden:['delete-account','google-start','google-check','email-check','code-check','subscription'].includes(id),
+    hidden:['delete-account','google-start','google-check','email-check','code-check','subscription','pass'].includes(id),
     value:'',dataset:{},reset(){},focus(){},reportValidity:()=>true,
     addEventListener(type,fn){this[type]=fn}
   };
@@ -127,6 +127,25 @@ for(const kind of ['local','worker'])test(kind+' web deletion shows the billing 
     assert.equal(element('delete-account').hidden,false);
     assert.equal(element('subscription').hidden,!example.warn,JSON.stringify(example));
     assert.deepEqual(requests.map(r=>r.data.action),['deletionMethods','prepareDelete']);
+  }
+});
+
+test('deletion distinguishes a restorable pass from a renewable subscription in both languages',async()=>{
+  buildHelp(output);
+  for(const lang of ['en','zh-CN']){
+    const html=read('delete-account/'+(lang==='en'?'':'zh/')+'index.html');
+    assert.match(html,/<p id="pass" hidden>/);
+    assert.match(html,lang==='en'?/remaining pass days with the same Google account/:/同一 Google 账号可恢复/);
+    for(const playMember of [false,true]){
+      const {element,submit,events}=await deletionPage(data=>Response.json(data.action==='deletionMethods'?
+        {email:false,googleClientId:null}:{playMember,playPass:true}),lang);
+      element('account-code').value='b'.repeat(64);
+      await submit('key-check');
+      assert.equal(element('pass').hidden,false);
+      assert.equal(element('subscription').hidden,!playMember);
+      events.pagehide();
+      assert.equal(element('pass').hidden,true);
+    }
   }
 });
 

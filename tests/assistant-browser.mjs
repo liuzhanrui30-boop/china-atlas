@@ -179,7 +179,7 @@ try{
        const t=(en,cn)=>zh?cn:en;
        await p.evaluate(lang=>localStorage.setItem('china-atlas:language',lang),zh?'zh':'en');
        const field=p.getByRole('textbox',{name:t('Your trip preferences','你的旅行需求'),exact:true});
-       const title=t('Membership is available in the Android app.','请在安卓应用中开通会员。');
+       const title=t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。');
        const used=t('Free questions used','免费提问次数已用完');
        const membership=t('Membership','会员'),close=()=>button(t('Close','关闭')).last().click();
        const question=t('  Which tea is mild?  ','  哪种茶比较清淡？  ');
@@ -227,7 +227,7 @@ try{
          assert.equal(messages.length,before+1);
          assert.equal(await field.inputValue(),question);
          assert.equal(await report.count(),2);
-         assert.doesNotMatch(await txt(),/used all five free questions|五次免费提问已用完|Membership is available|请在安卓应用中开通会员/);
+         assert.doesNotMatch(await txt(),/used all five free questions|五次免费提问已用完|Membership is available|请在安卓应用中开通会员|Trip passes are sold|旅行通行证在安卓应用中出售/);
          await releaseSession();
        }
      }

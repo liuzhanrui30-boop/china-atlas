@@ -23,7 +23,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
  const [keep,setKeep]=useState(Platform.OS!=='web'),[created,isNew]=useState(false);
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
- const [playMember,setPlayMember]=useState(false);
+ const [billing,setBilling]=useState({subscription:false,pass:false});
  const [signInDetails,setSignInDetails]=useState(false),[signOutFailed,setSignOutFailed]=useState(false);
  const localAfterSignOut=t('Trips, bookings, notes and unsynced changes stay on this device.','行程、预订、备注和未同步的更改会保留在本机。');
  const remote=state?.code?readSharedTrip(state.code,catalog):undefined;
@@ -59,7 +59,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
        catch{setSignOutFailed(true);say(t('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。'))}
        return;
      }
-     if(review){setPlayMember(await reviewDeletion());ask('delete');return}
+     if(review){setBilling(await reviewDeletion());ask('delete');return}
      const result=await syncAction(action,typed.trim(),action==='push'?local:undefined,keep||remembered);
      if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号及本人拥有的云路线。本机行程保留。'));return}
      if(action==='invite'){invite(result||'');return}
@@ -147,13 +147,14 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
        </View>
        {section==='settings'?<>
          {backup}
-         <AssistantAccess settings/>
+         <AssistantAccess settings tripStart={regional?.start??trip?.preferences.start}/>
          {!temporary&&<Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>}
          {rememberControl}
          {sessions}
          {confirm==='delete'&&<View accessibilityLiveRegion="polite" style={{gap:8}}>
            <T raw>{t('Deletion removes your account, personal backups and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除个人备份、你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
-           {playMember&&<>
+           {billing.pass&&<T raw>{t('Restore your remaining pass days with the same Google account. Your start date stays the same.','使用同一 Google 账号可恢复通行证的剩余天数，生效日期不变。')}</T>}
+           {billing.subscription&&<>
              <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
              <Button mode="plain" icon="external" onPress={()=>void openLink('https://play.google.com/store/account/subscriptions')
                .catch(()=>say(t('Link unavailable.','暂时不能打开链接。')))}>{t('Manage Google Play subscriptions','管理 Google Play 订阅')}</Button>

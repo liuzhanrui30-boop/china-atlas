@@ -967,7 +967,7 @@ function Atlas() {
       <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
-          removeKeys(['backup-state-v1','backup-copies-v1','helper-consent-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys(['backup-state-v1','backup-copies-v1','helper-consent-v1','departure-reminder-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
           searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};

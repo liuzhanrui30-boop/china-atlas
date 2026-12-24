@@ -1,38 +1,93 @@
+import {billing} from '../modules/atlas-play-billing';
+import type {PlayBilling,Receipt} from '../modules/atlas-play-billing/types';
+
 // Display text comes from the store. The server authorizes each ID and
 // product type separately. A device receipt by itself never changes access.
 type ProductType='subscription'|'pass';
-type Product={product:string;type:ProductType};
-export type StoreOffer={product:string;name:string;price:string}&(
+type Product={product:string;type:ProductType;days?:number};
+export type Pass={product:string} & ({state:'pending'}|{
+  state:'scheduled'|'active'|'ended';startsAt:number;endsAt:number;today:string;latestDate:string;
+});
+export type StoreOffer={product:string;name:string;price:string;offerToken?:string;days?:number}&(
   {type:'subscription';renewal:string}|{type:'pass';duration?:string}
 );
 export type Store={
   available:boolean;
-  products:(language:'en'|'zh')=>Promise<readonly StoreOffer[]>;
+  products:(language:'en'|'zh',products:Product[])=>Promise<readonly StoreOffer[]>;
   buy:(offer:StoreOffer,account:string)=>Promise<string|undefined>;
-  owned:()=>Promise<string[]>;
+  owned:()=>Promise<(Receipt|string)[]>;
 };
-export const store:Store={available:false,products:async()=>[],buy:async()=>undefined,owned:async()=>[]};
-type Action='account'|'verify'|'restore';
-type Result={obfuscatedAccountId?:string;supportedProducts?:Product[];member?:boolean};
-export type Check=(action:Action,purchaseToken?:string)=>Promise<Result>;
+type Action='account'|'verify'|'restore'|'schedule';
+type Result={obfuscatedAccountId?:string;supportedProducts?:Product[];member?:boolean;state?:string;
+  passes?:Pass[];today?:string;latestDate?:string};
+type Selection={type?:ProductType;startDate?:string;product?:string;startsAt?:number};
+export type Check=(action:Action,purchaseToken?:string,selection?:Selection)=>Promise<Result>;
 
 const present=(value:unknown):value is string=>typeof value==='string'&&!!value.trim();
+function periodLabel(value:string|undefined,zh:boolean){
+  const match=/^P([1-9]\d*)([DWMY])$/.exec(value??'');
+  if(!match)return '';
+  const n=Number(match[1]),i='DWMY'.indexOf(match[2]!);
+  const unit=['day','week','month','year'][i]!;
+  return zh?'每 '+n+' '+['天','周','个月','年'][i]:'Every '+(n===1?unit:n+' '+unit+'s');
+}
+
+export function playStore(api:PlayBilling|null):Store{
+  return {
+    get available(){try{return api?.isAvailable()===true}catch{return false}},
+    async products(language,allowed){
+      if(!api||!allowed.length)return [];
+      const offers:StoreOffer[]=[],zh=language==='zh';
+      for(const item of await api.products(allowed.map(p=>p.product))){
+        const match=allowed.find(p=>p.product===item.product&&p.type===item.type);
+        if(!match||!present(item.offerToken)||!present(item.price)||!present(item.name))continue;
+        if(item.type==='subscription'){
+          const renewal=periodLabel(item.period,zh);
+          if(!renewal)continue;
+          const intro=(item.introductory??[]).map(phase=>{
+            const label=periodLabel(phase.period,zh);
+            if(!label||!present(phase.price)||!Number.isSafeInteger(phase.cycles)||phase.cycles<1)return '';
+            return phase.price+' · '+label+' × '+phase.cycles;
+          });
+          if(intro.every(present))offers.push({...item,type:'subscription',renewal:intro.length?
+            intro.join(' · ')+(zh?'，之后按上方价格续订，':' · Then renews at the price above · ')+renewal:renewal});
+        }else if(match.days&&Number.isSafeInteger(match.days)&&match.days>0){
+          offers.push({...item,type:'pass',days:match.days,duration:zh?match.days+' 天':match.days+(match.days===1?' day':' days')});
+        }
+      }
+      return offers;
+    },
+    async buy(offer,account){
+      if(!api||!offer.offerToken||!/^[a-f0-9]{64}$/.test(account))throw Error('membership_unavailable');
+      const event=await api.buy(offer.product,offer.offerToken,account);
+      if(event.alreadyOwned)throw Error('already_owned');
+      if(event.status==='cancelled')return;
+      if(event.status==='unavailable')throw Error('membership_unavailable');
+      if((event.status==='purchased'||event.status==='pending')&&present(event.purchaseToken))return event.purchaseToken;
+      throw Error('store_retry');
+    },
+    async owned(){return api?api.owned():[]}
+  };
+}
+export const store=playStore(billing);
+
 function complete(offer:StoreOffer){
   return present(offer?.product)&&present(offer.name)&&present(offer.price)&&
     (offer.type==='pass'&&(offer.duration===undefined||present(offer.duration))||offer.type==='subscription'&&present(offer.renewal));
 }
 export function canSell(offer:StoreOffer,account:Result){
   return complete(offer)&&present(account?.obfuscatedAccountId)&&Array.isArray(account.supportedProducts)&&
-    account.supportedProducts.some(p=>p?.product===offer.product&&p.type===offer.type);
+    account.supportedProducts.some(p=>p?.product===offer.product&&p.type===offer.type&&
+      (offer.days===undefined||offer.days===p.days));
 }
 export function playCheck(url:string,token:string,language:string,current:()=>string,onExpired?:()=>Promise<void>):Check{
-  return async(action,purchaseToken)=>{
+  return async(action,purchaseToken,selection)=>{
     if(!token||current()!==token)throw Error('sign_in_required');
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
     try{
       const r=await fetch(url,{referrerPolicy:'no-referrer',method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
         headers:{'Content-Type':'application/json'},signal:controller.signal,
-        body:JSON.stringify({action,token,language,purchaseToken})});
+        body:JSON.stringify({action,token,language,purchaseToken,...selection})});
       if(r.status===401){
         if(current()===token)await onExpired?.();
         throw Error('sign_in_required');
@@ -44,30 +99,87 @@ export function playCheck(url:string,token:string,language:string,current:()=>st
     }finally{clearTimeout(timeout)}
   };
 }
-export async function purchase(bridge:Store,offer:StoreOffer,check:Check){
-  if(!bridge.available||!complete(offer))throw Error('membership_unavailable');
-  // Capabilities can change while the sheet is open. Never rely on its list.
-  const account=await check('account');
-  if(!canSell(offer,account))throw Error('membership_unavailable');
-  const receipt=await bridge.buy(offer,account.obfuscatedAccountId!);
-  if(!receipt)return 'cancelled';
-  return (await check('verify',receipt)).member===true?'active':'pending';
+export function validDate(value:string,today?:string,latest?:string){
+  if(!today||!latest||!/^\d{4}-\d\d-\d\d$/.test(value)||value<today||value>latest)return false;
+  const ms=Date.parse(value+'T00:00:00Z');
+  return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value;
 }
+export function chinaDay(ms:number){return new Date(ms+8*3600000).toISOString().slice(0,10)}
+
+let checkingOut=false;
+export function listenForPurchases(recheck:()=>void){
+  return billing?.addListener('purchase',event=>{
+    if(!checkingOut&&event.status==='purchased')recheck();
+  });
+}
+
+// If Play accepted consume but the response was lost there is no token
+// left to resubmit. Only an already-ended item may be cleared from the
+// checkout UI on a successful owned() read. This never grants access.
+export async function waitingForPlay(bridge:Store,passes:Pass[]){
+  if(!passes.length)return false;
+  if(passes.some(p=>p.state!=='ended'))return true;
+  const items=await bridge.owned();
+  return items.some(item=>typeof item==='string'||item.type==='pass'&&passes.some(p=>p.product===item.product));
+}
+
+function outcome(result:Result){
+  if(result.state==='scheduled'||result.state==='pending')return result.state;
+  if(result.state==='cancelled'&&!result.member)return 'cancelled';
+  if(result.state==='expired'||result.state==='refunded')return 'released';
+  return result.member===true?'active':'pending';
+}
+export async function purchase(bridge:Store,offer:StoreOffer,check:Check,startDate?:string){
+  if(checkingOut||!bridge.available||!complete(offer))throw Error('membership_unavailable');
+  checkingOut=true;
+  try{
+    // The sheet may have been left open across a settings or account change.
+    const account=await check('account');
+    if(!canSell(offer,account))throw Error('membership_unavailable');
+    const pass=offer.type==='pass';
+    if(pass&&await waitingForPlay(bridge,account.passes??[]))return 'owned';
+    if(startDate&&(!pass||!validDate(startDate,account.today,account.latestDate)))throw Error('invalid_start');
+    let receipt;
+    try{receipt=await bridge.buy(offer,account.obfuscatedAccountId!)}
+    catch(error){
+      if(!(error instanceof Error&&error.message==='already_owned'))throw error;
+      // Recheck only the item Play says is still owned. Never start a second
+      // payment or apply a new choice to the old purchase.
+      const owned=(await bridge.owned()).find(item=>typeof item!=='string'&&
+        item.product===offer.product&&item.type===offer.type);
+      if(!owned||typeof owned==='string')throw Error('store_retry');
+      return outcome(await check('verify',owned.purchaseToken,{type:owned.type}));
+    }
+    if(!receipt)return 'cancelled';
+    return outcome(await check('verify',receipt,pass?{type:'pass',startDate}:undefined));
+  }finally{checkingOut=false}
+}
+
 export async function restorePurchases(bridge:Store,check:Check,action:'verify'|'restore'='restore'){
   if(!bridge.available)throw Error('membership_unavailable');
   let active=false,failure;
-  for(const receipt of new Set(await bridge.owned())){
+  const seen=new Set<string>();
+  for(const item of await bridge.owned()){
+    if(action==='verify'&&checkingOut)return false;
+    const receipt=typeof item==='string'?item:item.purchaseToken;
+    if(seen.has(receipt))continue;
+    seen.add(receipt);
     if(!receipt)continue;
-    try{if((await check(action,receipt)).member===true)active=true}
+    try{
+      const result=await check(action,receipt,typeof item==='string'?undefined:{type:item.type});
+      if(result.member===true||result.state==='scheduled')active=true;
+    }
     catch(error){failure=error}
   }
   if(!active&&failure)throw failure;
   return active;
 }
-type Access={signedIn:boolean;identityVerified:boolean;memberUntil:number|null};
+type Access={signedIn:boolean;identityVerified:boolean;memberUntil:number|null;passes?:Pass[]};
 export async function recheckPurchases(bridge:Store,status:Access,check:Check,now=Date.now()){
-  if(!bridge.available||!status.signedIn||!status.identityVerified)return false;
+  if(checkingOut||!bridge.available||!status.signedIn||!status.identityVerified)return false;
   // The server returns null once access expires, including a missed renewal.
-  if(status.memberUntil!==null&&status.memberUntil>now+72*3600000)return false;
+  const soon=now+72*3600000;
+  if(status.memberUntil!==null&&status.memberUntil>soon&&
+    !status.passes?.some(p=>p.state==='pending'||p.state==='ended'||p.endsAt<=soon))return false;
   return restorePurchases(bridge,check,'verify');
 }

@@ -94,9 +94,8 @@ export async function backup({env,data,json}){
     const traveler=await sql('SELECT revision,code,free_used AS freeAnswersUsed FROM atlas_travelers WHERE home=?',home).first();
     if(!traveler)fail(401);
     const methods=await sql('SELECT provider FROM atlas_identities WHERE home=?',home).all();
-    const membership=await sql('SELECT store,product_id AS product,state,member_until AS memberUntil FROM atlas_entitlements WHERE home=?',home).all();
     return json({backup:current,ownedRoute:{code:traveler.code,revision:traveler.revision},
-      freeAnswersUsed:traveler.freeAnswersUsed,methods:methods.results.map(r=>r.provider),membership:membership.results});
+      freeAnswersUsed:traveler.freeAnswersUsed,methods:methods.results.map(r=>r.provider)});
   }
   if(!Number.isSafeInteger(version)||version<0)fail(400);
   const confirmation=await digest(JSON.stringify([action,version,data.changes]));

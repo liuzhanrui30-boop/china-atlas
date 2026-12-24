@@ -18,7 +18,7 @@ async function reserve(env,feature,request,client) {
   const session=account?.temporary?await digest(token):null;
   const subject=home?'account:'+home:'guest:'+await deviceBucket(request.headers.get('X-Atlas-Device')??undefined,client);
   const now=Date.now(),today=Math.floor(now/day)*day,id=crypto.randomUUID();
-  const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,now,now).first();
+  const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,now,now,now).first();
   const [setting,fallback]=limits[feature][member?'member':home?'account':'guest'];
   const limit=positive(env[setting],fallback);
   // Each live slot represents one successful translation or an unfinished

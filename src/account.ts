@@ -137,7 +137,7 @@ export async function reviewDeletion(){
   const id=sequence;
   const result=await request({action:'prepareDelete',token:key});
   if(id!==sequence||typeof result?.playMember!=='boolean')throw Error('invalid');
-  return result.playMember as boolean;
+  return {subscription:result.playMember as boolean,pass:result.playPass===true};
 }
 // Translation can open while secure storage is still being read. All callers
 // wait for the same attempt before deciding whether this is a guest.

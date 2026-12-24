@@ -1,11 +1,11 @@
 # China Atlas 安卓封闭测试交接
 
-本轮沿用 0.9.0 数据格式。包名固定为 `app.chinaatlas.travel`。首次上传前逐字核对。应用没有数字会员、订阅、购买或外部数字付款入口。酒店和车票链接由外部旅行服务处理。将来新增数字权益时，安卓端须先接入 Google Play Billing。
+本轮沿用 0.9.0 数据格式。包名固定为 `app.chinaatlas.travel`。首次上传前逐字核对。安卓端的旅行通行证和订阅只使用 Google Play Billing。未配置商品时不提供购买。网页和 iPhone 不提供购买或其他数字付款入口。酒店和车票链接仍由外部旅行服务处理。
 
 ## 负责人操作顺序
 
 1. 在 Play Console 完成开发者身份、联系方式及设备验证，创建免费应用 China Atlas，默认英语，增加简体中文，类别选旅行与本地。核对开发者展示名称、运营主体、支持渠道和版权授权。联系信息使用 `ATLAS_OPERATOR_NAME`、`EXPO_PUBLIC_SUPPORT_EMAIL` 对应的已核实资料。不要把凭据放进仓库、截图或普通反馈。
-2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。先按顺序应用数据库迁移，含 `0003_support.sql` 和 `0011_usage.sql`，再应用 `0012_backup.sql` 创建个人备份表。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
+2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。先按顺序应用数据库迁移，含 `0003_support.sql` 和 `0011_usage.sql`，再应用 `0012_backup.sql` 创建个人备份表，最后应用 `0013_trip_passes.sql` 保存通行证时间和结算状态。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
 3. 由操作员构建并发布同版网页。以 `src/publicConfig.json` 的 `web` 值为站点根，保留仓库子路径。将 `privacy` 的完整公开地址填入隐私政策，将站点根拼接 `/delete-account/` 填入删除账号网址。中文分别为 `/privacy/zh/`、`/delete-account/zh/`。用未登录的浏览器打开两个语言版本，核对联系方式、服务商、保留期、页面可达性和隐私承诺。若正式账号服务改变，先使静态页面的 `config.cloud` 与应用的 `syncURL` 指向同一服务。
 4. 用专门的测试账号做端到端核对。发送一条无个人信息的助手举报，在管理后台“游客服务”确认出现原因和回答。再举报一张测试影像，核对编号，试用下架、屏蔽和取消屏蔽。用两个可丢弃账号分别从应用和网页删除，确认旧登录失效、旅伴退出共享、本机行程保留。不要删除真实旅客账号。
 5. 在负责人管理的 EAS 项目中核对项目归属、签名和历史版本。首次关联由负责人完成 `eas init`，按提示把项目关联写入动态 Expo 配置。核对 `eas build:version:get --platform android`。如已有上架版本，先用 `eas build:version:set --platform android` 对齐远端最大版本号。生产构建自动递增。不要把生成项目里的本地版本号当作上传号。
@@ -45,10 +45,28 @@
 2. 先在测试服务把 `ATLAS_EMAIL_SIGN_IN` 设为 `1`。用负责人以外的专用测试邮箱，从应用和网页删除账号页分别收取验证码。检查中英文正文、输错、重发后旧码失效和 10 分钟过期。
 3. 确认测试通过、发信额度够用后，再在正式服务打开同一开关。若收不到邮件，请操作员查看日志中的错误代码。不要把邮箱、验证码或密钥贴进工单。
 
+## 旅行通行证和订阅（M1）
+
+- 先核对[会员服务配置](r6-membership.md)。`ATLAS_PLAY_PRODUCT_IDS` 只列订阅。`ATLAS_PLAY_PASS_DAYS` 为 JSON 对象，键为一次性商品 ID，值为有效天数正整数。两类可分别留空，不能重用同一 ID。`ATLAS_PLAY_MAX_START_DAYS` 为 0 到 180 的整数，默认 180。停卖时先在商店下架，保留服务器验证配置直到全部已售权益到期并完成结算。商店按件销售，勿开启多件购买、租用、分期或预付费订阅。
+- 价格只取 Play 的本地化文本。应用在结账前重新检查商品和账号，发送服务器签发的 64 字符匿名账号标识。通行证默认从 Play 确认付款时开始。指定未来日期按中国时间零点生效，生效前才可改期。服务器确认购买，到期后才消耗。仅持有购买摘要无法主动调用 Play。恢复、回到前台、已拥有提示和重投通知会带回凭证，供服务器重试。购买信息不进入行程备份或下载文件。
+- 本地 Expo 模块位于 `modules/atlas-play-billing`，Gradle 严格固定 `com.android.billingclient:billing:9.1.0`，模块最低 API 23，应用最低 API 24。没有新增 npm 包。Expo 自动链接的 Android search 和 resolve 应分别找到模块目录及 `app.chinaatlas.billing.AtlasPlayBillingModule`。本机未解析 Maven 依赖、编译 Kotlin、运行模拟器、发起 EAS 构建或连接 Play。自动链接成功仅说明模块可被发现。
+- 构建机检查合并清单中来自 Billing 的 `com.android.vending.BILLING`、Play 商店包可见性、依赖树和 R8。实机测试后台付款完成、关闭或旋转购买页、断线重连、取消、待付款、退款、到期后重购、已拥有、两台手机恢复、删除后恢复、订阅与通行证重叠。中英文、深色和大字体均检查价格、续订周期及日期。若两次 EAS 构建因该模块失败，停止并提议评估 expo-iap 6.8.0，不自动更换。
+- 操作员在现有网页导出上运行 `node tests/assistant-browser.mjs` 及 `node tests/review-shots.mjs --build dist/github-pages --output dist/review/M1 --check`。M1 增加未选择方案、放大文字、选择日期、待生效、改期、待付款、到期、有效、删除及行前提醒。放大文字为浏览器模拟，仍需实机检查。
+
+### 构建时逐项复核的接口
+
+下列为离线实现所使用的接口，未通过 9.1.0 AAR 核对签名、可空性或回调线程。票据明确提供了自动重连、待付款、一次性优惠列表、优惠令牌和匿名账号标识的要求。
+
+- 连接和回调用 `BillingClient.newBuilder`、`Builder.enableAutoServiceReconnection`、`enablePendingPurchases`、`setListener`、`build`、`PendingPurchasesParams.newBuilder/enableOneTimeProducts/build`、`isReady`、`startConnection`、`endConnection`、`BillingClientStateListener.onBillingSetupFinished/onBillingServiceDisconnected`、`PurchasesUpdatedListener.onPurchasesUpdated`、`BillingResult.getResponseCode`。
+- 商品查询用 `ProductType.INAPP/SUBS`、`QueryProductDetailsParams.Product.newBuilder/setProductId/setProductType/build`、`QueryProductDetailsParams.newBuilder/setProductList/build`、`queryProductDetailsAsync`、`ProductDetailsResponseListener.onProductDetailsResponse`、`QueryProductDetailsResult.getProductDetailsList`、`ProductDetails.getProductId/getName/getProductType/getOneTimePurchaseOfferDetailsList/getSubscriptionOfferDetails`。
+- 优惠和续订用 `OneTimePurchaseOfferDetails.getOfferToken/getFormattedPrice`、`SubscriptionOfferDetails.getOfferToken/getPricingPhases`、`PricingPhases.getPricingPhaseList`、`PricingPhase.getFormattedPrice/getBillingPeriod/getBillingCycleCount/getRecurrenceMode`、`ProductDetails.RecurrenceMode.INFINITE_RECURRING`。
+- 购买和恢复用 `BillingFlowParams.ProductDetailsParams.newBuilder/setProductDetails/setOfferToken/build`、`BillingFlowParams.newBuilder/setProductDetailsParamsList/setObfuscatedAccountId/build`、`launchBillingFlow`、`QueryPurchasesParams.newBuilder/setProductType/build`、`queryPurchasesAsync`、`PurchasesResponseListener.onQueryPurchasesResponse`、`Purchase.getProducts/getPurchaseState/getPurchaseToken`、`Purchase.PurchaseState.PURCHASED/PENDING`。
+- `BillingResponseCode` 使用 `OK`、`USER_CANCELED`、`FEATURE_NOT_SUPPORTED`、`BILLING_UNAVAILABLE`、`ITEM_UNAVAILABLE`、`SERVICE_UNAVAILABLE` 和 `ITEM_ALREADY_OWNED`。服务器的 `purchases.productsv2.getproductpurchasev2`、`orders.get`、`purchases.products.acknowledge`、`purchases.products.consume` 及两种一次性商品通知只做了离线替身测试。正式启用前核对响应字段、购买状态、测试标记、退单和已消耗回执。
+
 ## 测试购买与公开发布检查
 
 - [ ] 封闭测试时，由负责人在 Play Console 的许可测试名单中添加测试账号。只有名单中的账号可以进行许可测试购买。在独立测试服务器上把 `ATLAS_PLAY_ALLOW_TEST_PURCHASES` 设为字符串 `1`，验证购买、确认、恢复和退款。其他值或不设置均拒绝测试凭证。
-- [ ] **公开发布前**，在每个正式服务器和云端 Worker 上移除 `ATLAS_PLAY_ALLOW_TEST_PURCHASES` 或设为 `0`。核对线上配置，确认带有 `testPurchase` 标记的凭证会被拒绝。使用独立的测试数据库，关闭开关不会清除已授予的权益。
+- [ ] **公开发布前**，在每个正式服务器和云端 Worker 上移除 `ATLAS_PLAY_ALLOW_TEST_PURCHASES` 或设为 `0`。核对线上配置，确认带有 `testPurchase` 或 `testPurchaseContext` 标记的凭证会被拒绝。使用独立的测试数据库，关闭开关不会清除已授予的权益。
 
 ## 操作员验证
 
@@ -154,6 +172,7 @@ Set-Location ..
 | `region-plans-v1`、`regional-days-v1` | 私人地区行程、景点选择、住宿、预订、消费、时间和进度 | 是 | `src/regionStore.ts`、`src/regional.ts` |
 | `trip-focus-v1` | 私人行程选择和日期 | 是 | `App.tsx`、`src/tripHub.ts` |
 | `backup-state-v1`、`backup-copies-v1` | 本机备份选择、版本、待同步项、切换账号时保留的行程及冲突副本，可能含个人内容 | 否 | `src/backupDevice.ts` |
+| `departure-reminder-v1` | 首次查看出发前清单后的本机标记，不含行程或购买资料 | 否 | `src/DepartureReminder.tsx` |
 | `helper-consent-v1` | 小助手和翻译的设备授权，与个人备份分开 | 否 | `src/consentStore.ts` |
 | `trips-recovery` | 异常存档的原始恢复副本，可能含私人行程 | 否 | `src/tripsStore.ts` |
 | `guided-plans-v1` | 问卷草稿、出行日期和偏好，可能涉及饮食或行动需求 | 否 | `src/planFlow.ts` |
@@ -186,7 +205,9 @@ Set-Location ..
 | 位置和地址 | 不读 GPS。天气按选中地点而非设备位置查询。外部地图可收到用户选定的目的地和起点，按用户主动操作披露。核对托管商是否利用 IP 推断粗略位置。 | `app.json`、`src/Navigate.tsx`、`src/androidIntents.ts`、`server/weather.mjs` |
 | 设备或其他标识符、应用活动 | 无广告 ID 或广告 SDK。联网会产生连接信息、按日更换的网络地址摘要及防滥用计数。翻译按账号或未登录时的随机安装标识摘要计次。模型用量和费用按功能、日期汇总，不含账号和内容。按实际日志核对是否申报其他标识符和活动，联网时不可单独关闭安全计数。 | `server/cloud.mjs`、`server/support.mjs`、`app.json`、`package.json` |
 | 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本和预订可参与系统备份。个人备份另行征得同意，预订及支出说明还需额外开启。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
-| 广告和购买 | 无广告、数字会员或应用内购买。外部交通和住宿为实体旅行服务。 | `package.json`、`src/services.ts`、`src/StaySearch.tsx` |
+| 购买记录和用户 ID | 可选。通过 Google Play 购买一次性通行证或自动续订会员。向 Play 提交匿名账号标识。购买凭证通过 HTTPS 发送到服务器核验，原文不落库。为提供功能、管理账号、防欺诈和恢复购买，保存凭证摘要、商品、账号关联、状态、日期和核验时间。删除账号后仅保留不关联账号的通行证摘要、日期、时长和结算状态。按购买记录和用户 ID 核对收集及共享申报。应用不收集银行卡或付款凭据。 | `modules/atlas-play-billing`、`server/play.mjs`、`server/passes.mjs`、`server/membership.mjs` |
+| Billing 库的数据披露 | 对照 [Google Play Billing 数据披露指南](https://developer.android.com/google/play/billing/declare-data-use) 和实际 9.1.0 制品，逐项核对购买交易、应用和设备信息、互动与诊断、用途、是否可选、是否临时处理、传输加密及共享例外。本机离线，尚未核实该版本指南。勿将应用自身不保存凭证等同于 Play 不收集数据。 | Play Console 数据安全表、合并清单、库版本和实际数据流 |
+| 广告和实体服务 | 无广告。外部交通和住宿为实体旅行服务。 | `src/services.ts`、`src/StaySearch.tsx` |
 | 内容分级 | 旅行工具。无模拟赌博、付费随机物品或刻意的暴力色情内容。存在网络内容、外链、后台审核发布的影像和私有路线协作，按问卷具体问题如实勾选。最终分级由 IARC 生成。 | `src/Journals.tsx`、`src/LiveTools.tsx`、`src/Cloud.tsx`、`server/admin.html` |
 | 目标受众 | 已确定仅选“18 岁及以上”。可规划儿童同行，应用无年龄验证。 | `src/PlanOptions.tsx`、`src/TripPlanner.tsx` |
 | 政府应用 | 否。独立旅行工具，不代表政府。入境信息显示声明及官方链接。 | `src/GovernmentNote.tsx`、`src/SurvivalTools.tsx`、`src/entryCheck.ts`、`src/entryRules.ts` |

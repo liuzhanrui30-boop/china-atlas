@@ -1,4 +1,4 @@
-import {fail} from './access.mjs';
+import {day,fail} from './access.mjs';
 
 const issuer='https://oauth2.googleapis.com/token';
 const publisher='https://androidpublisher.googleapis.com/androidpublisher/v3/applications/';
@@ -12,19 +12,33 @@ const retry=()=>fail(503,'store_retry');
 
 export function playSettings(env,push=false) {
   const name=env.ATLAS_PLAY_PACKAGE_NAME;
-  const products=String(env.ATLAS_PLAY_PRODUCT_IDS??'').split(',').map(value=>value.trim());
+  const list=String(env.ATLAS_PLAY_PRODUCT_IDS??'').trim();
+  const products=list?list.split(',').map(value=>value.trim()):[];
+  let passes=env.ATLAS_PLAY_PASS_DAYS??{};
+  if(typeof passes==='string'){
+    try{passes=JSON.parse(passes.trim()||'{}')}catch{unavailable()}
+  }
+  const limit=env.ATLAS_PLAY_MAX_START_DAYS??180;
+  if(!/^\d+$/.test(String(limit)))unavailable();
+  const maxStartDays=Number(limit);
+  const productId=id=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/.test(id);
+  if(!passes||typeof passes!=='object'||Array.isArray(passes)||
+    !Number.isSafeInteger(maxStartDays)||maxStartDays<0||maxStartDays>180||
+    Object.entries(passes).some(([id,days])=>!productId(id)||products.includes(id)||
+      !Number.isSafeInteger(days)||days<=0||!Number.isFinite(new Date(Date.now()+(maxStartDays+days)*day).getTime()))||
+    !products.length&&!Object.keys(passes).length)unavailable();
   let account=env.ATLAS_PLAY_SERVICE_ACCOUNT;
   if(typeof account==='string'){
     try{account=JSON.parse(account)}catch{unavailable()}
   }
   if(typeof env.ATLAS_IDENTITY_SECRET!=='string'||env.ATLAS_IDENTITY_SECRET.trim().length<32||
     typeof name!=='string'||!/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/.test(name)||
-    !products.every(id=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/.test(id))||
+    !products.every(productId)||
     !serviceEmail(account?.client_email)||typeof account.private_key!=='string'||
     !account.private_key.startsWith('-----BEGIN PRIVATE KEY-----'))unavailable();
   const audience=env.ATLAS_PLAY_PUSH_AUDIENCE,sender=env.ATLAS_PLAY_PUSH_EMAIL;
   if(push&&(!serviceEmail(sender)||typeof audience!=='string'||!audience.trim()))unavailable();
-  return {name,products,account,audience,sender,allowTestPurchases:env.ATLAS_PLAY_ALLOW_TEST_PURCHASES==='1'};
+  return {name,products,passes,maxStartDays,account,audience,sender,allowTestPurchases:env.ATLAS_PLAY_ALLOW_TEST_PURCHASES==='1'};
 }
 
 async function bearer(account,request,signal) {
@@ -89,22 +103,44 @@ function readSubscription(settings,data) {
     needsAck:ack==='ACKNOWLEDGEMENT_STATE_PENDING'};
 }
 
+function readPass(settings,data) {
+  if(!data||!Array.isArray(data.productLineItem)||data.productLineItem.length!==1)retry();
+  const line=data.productLineItem[0],product=line?.productId;
+  if(typeof product!=='string'||!Object.hasOwn(settings.passes,product)||
+    data.packageName!==undefined&&data.packageName!==settings.name||
+    (data.testPurchaseContext!==undefined||data.testPurchase!==undefined)&&!settings.allowTestPurchases||
+    (line.productOfferDetails?.quantity??1)!==1)fail(400,'invalid_purchase');
+  const state=data.purchaseStateContext?.purchaseState;
+  const base={product,accountId:data.obfuscatedExternalAccountId,until:0};
+  if(state==='PENDING')return {...base,state:'pending'};
+  if(state==='CANCELLED'||state==='CANCELED')return {...base,state:data.purchaseCompletionTime?'refunded':'cancelled'};
+  if(state!=='PURCHASED')retry();
+  const ack=data.acknowledgementState;
+  if(!['ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED','ACKNOWLEDGEMENT_STATE_PENDING'].includes(ack))retry();
+  const time=data.purchaseCompletionTime;
+  const completed=typeof time==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$/.test(time)?Date.parse(time):NaN;
+  if(!Number.isFinite(completed)||completed<=0||completed>Date.now())retry();
+  const consumption=line.productOfferDetails?.consumptionState??line.consumptionState;
+  if(consumption==='CONSUMPTION_STATE_CONSUMED'||consumption==='CONSUMED')return {...base,state:'expired',consumed:true,completed};
+  return {...base,state:'active',order:data.orderId,completed,needsAck:ack==='ACKNOWLEDGEMENT_STATE_PENDING'};
+}
+
 // Only the server supplies the package, OAuth credentials and allowed products.
 // The raw purchase token lives in this request only. Never propagate Google errors.
-export async function readPlay(settings,purchaseToken,request) {
+export async function readPlay(settings,purchaseToken,request,pass=false) {
   const signal=AbortSignal.timeout(25000);
   const authorization=await bearer(settings.account,request,signal);
   const base=publisher+encodeURIComponent(settings.name);
   const token=encodeURIComponent(purchaseToken);
   const options={method:'GET',redirect:'error',signal,headers:{Authorization:authorization}};
-  const response=await request(base+'/purchases/subscriptionsv2/tokens/'+token,options);
+  const response=await request(base+'/purchases/'+(pass?'productsv2':'subscriptionsv2')+'/tokens/'+token,options);
   if(response.status===400)fail(400,'invalid_purchase');
   // A previously verified token may no longer be available after expiry
   // or revocation. Never treat a timeout, permission error or 5xx as expiry.
   if([404,410].includes(response.status))return null;
   if(!response.ok)retry();
-  const result=readSubscription(settings,await response.json());
-  // A refund can precede the subscription expiry. Check the successful order
+  const result=(pass?readPass:readSubscription)(settings,await response.json());
+  // A refund can precede expiry. Check the successful order
   // for this line, never an order number supplied by a device or notification.
   if(result.order&&grantsAccess(result.state)){
     if(typeof result.order!=='string'||!/^GPA\.[\d.-]+$/.test(result.order))retry();
@@ -116,9 +152,13 @@ export async function readPlay(settings,purchaseToken,request) {
     if(order.state==='REFUNDED'||order.state==='CANCELED')result.state='refunded';
     else if(!['PROCESSED','PARTIALLY_REFUNDED'].includes(order.state))retry();
   }
+  const url=base+'/purchases/'+(pass?'products':'subscriptions')+'/'+encodeURIComponent(result.product)+'/tokens/'+token;
   return {...result,async acknowledge(){
-    const url=base+'/purchases/subscriptions/'+encodeURIComponent(result.product)+'/tokens/'+token+':acknowledge';
-    const ack=await request(url,{...options,method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:'{}'});
+    const ack=await request(url+':acknowledge',{...options,method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:'{}'});
     if(!ack.ok)retry();
+  },async consume(until){
+    if(!pass||!until||until>Date.now())retry();
+    const consumed=await request(url+':consume',{...options,method:'POST'});
+    if(!consumed.ok)retry();
   }};
 }

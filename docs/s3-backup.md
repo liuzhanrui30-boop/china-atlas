@@ -22,6 +22,7 @@ Web keys below have the `china-atlas:` prefix unless written in full. Native use
 | `guided-plans-v1` | Variable `Draft[]`, seven-step flow, answers, quiz and pre-edit copy | Unfinished input may contain personal details. Only saved trips qualify. |
 | `starred-phrases-v1` | Unique indexes bounded by the built-in phrase lists | Translation shortcuts are outside trip favourites. |
 | `passport-country` | One supported country code | Private entry checker choice. No document number is needed. |
+| `departure-reminder-v1` | One `yes` flag after the first pre-trip checklist hint | Device only. No trip, account or purchase information. |
 | `helper-consent-v1` | One `yes` flag or absent | Device permission for an outside AI service. Never inferred from backup consent. |
 | `blocked-photographers-v1` | Variable list of normalized bylines | Local moderation preference. |
 | `catalog-v1` | One variable public catalogue snapshot | Refreshable public content. |
@@ -30,6 +31,8 @@ Web keys below have the `china-atlas:` prefix unless written in full. Native use
 | `china-atlas.signin.session.v1`, `china-atlas.signin.tab.v1` / native SecureStore `china-atlas.signin.v1` | One session or tab credential per store, API, 64-character key, lifetime metadata | Private authentication only. Never payloads, exports or sync metadata. |
 | Cache Storage `china-atlas-pages-…`, photo cache, hosted shell and system caches | Variable public files, photos and offline shell | Re-downloadable. No cloud copy of cached files. |
 | Temporary export, share and photo files | Variable platform files, no saved trip key | Explicit file actions only. Clipboard, navigation state, helper chats and translator inputs do not form an account archive. |
+
+M1 keeps Play purchases out of personal backup, inactive libraries, device backup and the downloadable account JSON. The server reads membership from its own tables. There is no purchase field in the trip schema and the checklist reminder never writes to a trip.
 
 The team route has its own room, invitation and revision. It is never a source for personal sync. Unknown device keys and new fields stay local pending review.
 

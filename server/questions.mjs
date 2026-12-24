@@ -1,4 +1,5 @@
 import {authenticate,day,fail,statement} from './access.mjs';
+import {passStatus} from './passes.mjs';
 import {meteredProvider} from './usage.mjs';
 import {signInMethods} from './identity.mjs';
 import {agentSettings,input,runAgent} from './ai-core.mjs';
@@ -12,7 +13,9 @@ const placeIds=new Set(places.map(p=>p.id));
 // Status and admission use exactly the same server-side entitlement predicate.
 // A cancelled subscription remains paid through its verified end date.
 export const activeEntitlement=`e.state IN ('active','grace','cancelled') AND e.verified_at>0
-    AND e.verified_at<=? AND e.member_until>?`;
+    AND e.verified_at<=? AND e.member_until>?
+    AND NOT EXISTS(SELECT 1 FROM atlas_play_passes p WHERE e.store='play'
+      AND p.purchase_id=e.purchase_id AND (p.starts_at>? OR p.settlement<>'owned'))`;
 const balance=`SELECT t.home,t.free_used,
   EXISTS(SELECT 1 FROM atlas_identities i WHERE i.home=t.home
     AND i.provider IN ('google','apple','email')) AS verified,
@@ -21,7 +24,7 @@ const balance=`SELECT t.home,t.free_used,
     AND ${activeEntitlement}) AS memberUntil
   FROM atlas_travelers t WHERE t.home=?`;
 const period=now=>Math.floor(now/day)*day;
-const balanceArgs=(home,now)=>[period(now),now,now,home];
+const balanceArgs=(home,now)=>[period(now),now,now,now,home];
 
 export async function planStatus(env,authorization) {
   const status={enabled:agentSettings(env).enabled,accountRequired:true,signIn:signInMethods(env),
@@ -29,9 +32,10 @@ export async function planStatus(env,authorization) {
   if(authorization===null)return status;
   const token=/^Bearer ([a-f0-9]{64})$/i.exec(authorization)?.[1];
   const {home}=await authenticate(env.DB,token);
-  const row=await statement(env.DB,balance,...balanceArgs(home,Date.now())).first();
+  const now=Date.now();
+  const row=await statement(env.DB,balance,...balanceArgs(home,now)).first();
   if(!row)fail(401);
-  return {...status,signedIn:true,identityVerified:!!row.verified,freeQuestionsLeft:row.verified?freeQuestions-row.free_used:0,
+  return {...status,...await passStatus(env.DB,home,now),signedIn:true,identityVerified:!!row.verified,freeQuestionsLeft:row.verified?freeQuestions-row.free_used:0,
     member:row.memberUntil!==null,memberUntil:row.memberUntil};
 }
 

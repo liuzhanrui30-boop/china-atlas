@@ -5,7 +5,7 @@
   const say = (en, cn) => zh ? cn : en;
   const methods = byId('methods'), google = byId('google-check'), start = byId('google-start');
   const keyForm = byId('key-check'), emailForm = byId('email-check'), codeForm = byId('code-check');
-  const confirm = byId('delete-account'), status = byId('status'), warning = byId('subscription');
+  const confirm = byId('delete-account'), status = byId('status'), warning = byId('subscription'), pass = byId('pass');
   const key = byId('account-code'), email = byId('email'), code = byId('code');
   let proof, challenge, googleClientId, busy = false, inactive = false;
   function show(text, error = false) {
@@ -16,7 +16,7 @@
     proof = challenge = undefined;
     key.value = email.value = code.value = '';
     confirm.reset();
-    codeForm.hidden = confirm.hidden = warning.hidden = true;
+    codeForm.hidden = confirm.hidden = warning.hidden = pass.hidden = true;
   }
   window.addEventListener('pagehide', () => {
     inactive = true;
@@ -86,6 +86,7 @@
     proof = credentials.token ? {token:credentials.token} : {deletionToken:info.deletionToken};
     methods.hidden = google.hidden = true;
     warning.hidden = !info.playMember;
+    pass.hidden = info.playPass !== true;
     confirm.hidden = false;
     show('');
     byId('review').focus();

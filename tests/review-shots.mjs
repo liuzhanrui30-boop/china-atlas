@@ -1,5 +1,5 @@
 import {storeOffers} from './store-fixture.mjs';
-import {exerciseHelper,exerciseSignIn,checkHelperCopy} from './helper-browser-fixture.mjs';
+import {exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
 // node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5b/after --check
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
@@ -230,6 +230,16 @@ try {
       await press('Review trip', '查看行程摘要'); await plan('summary', 7);
       await press('Create my trip', '创建行程');
       await shot('15-itinerary', label('Day by day'));
+      await press('Trip options');await press('Prepare','行前准备');
+      const reminder=page.getByText(zh?/出发前购买通行证和使用 Google 登录/:/Buying a pass and signing in with Google/);
+      await reminder.scrollIntoViewIfNeeded();await shot('M1-before-departure',reminder,true);
+      await page.getByRole('tab',{name:t('Itinerary'),exact:true}).click();
+      await label('Day by day').waitFor();
+      await press('Trip options');await press('Prepare','行前准备');
+      await label('China Ready').waitFor();
+      if(await reminder.count())throw Error('Repeated departure reminder');
+      await page.getByRole('tab',{name:t('Itinerary'),exact:true}).click();
+      await label('Day by day').waitFor();
       const rename=async(name,kind)=>{
         await press('Trip options');await press('Rename','重命名');
         const field=page.getByRole('textbox',{name:t('Trip name','行程名称'),exact:true});
@@ -299,6 +309,8 @@ try {
         },headerBottom);
         if(!(await page.locator('[data-page]').ariaSnapshot()).includes(question))throw Error('Question missing from accessibility tree');
       }});
+      for(const name of [...passShots,'before-departure'])if(!shots.some(s=>s.file==='M1-'+name+'-'+prefix+'.png'))
+        failures.push('Missing pass capture '+name+' '+prefix);
       await exerciseSignIn(page,{zh,shot});
       await go('journals/');await click('Shanghai · 外滩');
       await shot('25-media',label('Block this contributor','屏蔽这位发布者'),true);
@@ -328,4 +340,4 @@ if(opened.length){
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
 // S2 adds email sent, wrong code, slow Google and an expired session.
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4 + 1 + backupShots.length) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4 + 1 + backupShots.length + passShots.length + 1) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
