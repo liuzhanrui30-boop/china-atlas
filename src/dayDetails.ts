@@ -50,7 +50,7 @@ export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,pac
   const order=dishes.length?'请问有'+dishes.map(d=>d.chinese).join('或')+'吗？'+(packed?'请帮我打包。':''):'请帮我看看菜单。';
   const waiter=[...needs.map(n=>requests[n][1]),order].join('\n');
   const cost=day.costs?scale(day.costs.meals,kind==='breakfast'?.2:.4):undefined;
-  return {cost,waiter,order,dishes,details:[
+  return {cost,waiter,order,dishes,packed,details:[
     ...line(z?'用餐区域':'Area',area),
     ...dishes.flatMap(d=>dishInfo(d,z)),
     ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost)),

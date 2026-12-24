@@ -5,8 +5,45 @@ import {loadCityReading} from '../src/cityReading';
 import {dishInfo} from '../src/dayDetails';
 import {toChinese} from '../src/language';
 import local from '../src/localDishes.json';
-import {localMenu} from '../src/dayMeals';
+import breakfasts from '../src/localBreakfasts.json';
+import {breakfastMenu,localMenu} from '../src/dayMeals';
 import kinds from '../src/dayDishKinds.json';
+
+test('all cities have distinct local breakfasts with bilingual ordering notes and ingredient marks',()=>{
+  const {menus,dishes}=breakfasts;
+  assert.deepEqual(new Set(Object.keys(menus)),new Set(cityIds));
+  assert.deepEqual(new Set(Object.keys(dishes)),new Set(Object.values(menus).flat()));
+  for(const [key,d] of Object.entries(dishes)){
+    assert.ok(!Object.hasOwn(local.dishes,key),key+' should reuse the existing dish');
+    assert.equal(d.chinese,key);
+    assert.equal(d.kind,'breakfast');
+  }
+  for(const city of cityIds){
+    const menu=breakfastMenu(city);
+    assert.ok(menu.filter(d=>!d.onRequest).length>=3,city);
+    assert.ok(menu.some(d=>!d.onRequest&&d.portable),city);
+    assert.equal(new Set(menu.map(d=>d.chinese)).size,menu.length,city);
+    assert.equal(new Set(menu.map(d=>d.name)).size,menu.length,city);
+    for(const d of menu){
+      assert.match(d.chinese,/\p{Script=Han}/u);
+      assert.match(d.pinyin.normalize('NFD'),/[\u0300\u0301\u0304\u030c]/,d.chinese);
+      assert.match(d.name,/[A-Za-z]/);
+      assert.ok(d.kind==='breakfast'||d.morning&&localMenu(city).includes(d),d.chinese);
+      assert.equal(d.note?.length,2);
+      assert.match(d.note![0]!,/[a-z]{3}/);assert.match(d.note![1]!,/\p{Script=Han}/u);
+      assert.doesNotMatch(d.note!.join(' '),/¥|\bCNY\b|\d+元|\n/);
+      assert.ok(d.usual&&d.usual.every(m=>['pork','beef','seafood','peanuts','gluten','verySpicy'].includes(m)),d.chinese);
+      assert.equal(new Set(d.usual).size,d.usual.length);
+      if(d.halalStyle)assert.ok(!d.usual.includes('pork'));
+      if(d.vegetarian)assert.ok(!d.usual.some(m=>['pork','beef','seafood'].includes(m)));
+    }
+  }
+  for(const [city,key] of [['guilin','桂林米粉'],['guiyang','肠旺面'],['wuhan','热干面']] as const){
+    const dish=localMenu(city).find(d=>d.chinese===key)!;
+    assert.ok(breakfastMenu(city).includes(dish),key);
+    if(key==='肠旺面')assert.ok(dish.onRequest);
+  }
+});
 
 test('Pingyao wantuo leaves the grain open and keeps the flour question and gluten warning',async()=>{
   const guide=(await loadCityReading('pingyao'))!.meals.find(m=>m[1].includes('碗托'))!;

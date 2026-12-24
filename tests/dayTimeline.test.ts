@@ -179,8 +179,9 @@ test('departure meals use the origin menu and train and airport buffers precede 
       assert.ok(row.waiter);
       if(id==='dinner')assert.equal(cities[city].dishes!.filter(d=>row.waiter!.includes(d.chinese)).length,2);
       else{
-        assert.match(row.waiter,id==='breakfast'?(from==='beijing'?/豆腐脑/:/粢饭团/):(from==='beijing'?/烧饼夹牛肉/:/葱油饼/));
-        if(id==='journey')assert.match(row.waiter,/打包/);
+        assert.match(row.waiter,id==='breakfast'?(from==='beijing'?/芝麻烧饼/:/粢饭团/):(from==='beijing'?/烧饼夹牛肉/:/葱油饼/));
+        assert.match(row.waiter,/打包/);
+        if(id==='breakfast')assert.ok(row.dishes?.every(d=>d.portable));
       }
     }
   }

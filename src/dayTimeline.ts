@@ -20,7 +20,7 @@ export type TimelineItem={
   id:string;kind:ItemKind;start:number;end:number;title:string;context:string;details:Info[];
   stop?:Stop;mode?:Mode;pin?:string;from?:string;privatePin?:boolean;cost?:Band;walk?:number;
   ideas?:Idea[];onward?:boolean;bags?:{hotel:Location;minutes:number};outing?:string;anchor?:Location;km?:number;dishes?:Choice[];
-  waiter?:string;order?:string;fixed?:boolean;continuation?:boolean;visitMinutes?:number;to?:string;
+  waiter?:string;order?:string;packed?:boolean;fixed?:boolean;continuation?:boolean;visitMinutes?:number;to?:string;
 };
 type Extra=Partial<Omit<TimelineItem,'id'|'kind'|'start'|'end'|'title'|'context'>>;
 export type Conflict={id:string;message:string;stop?:Stop};
@@ -140,7 +140,9 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     if(here.id==='gy-xijiang'||here.id==='gy-huangguoshu'||here.id==='gz0')where=here.name;
     const row=put(kind,kind,kind==='breakfast'?(slow?45:35):mealtime,title,where,{},earliest);
     if(here!==anchor)row.context=here.area??here.name;
-    Object.assign(row,mealDetails(from?origin:day,kind,row.context,lang,false,from?originLog:stay.meals));
+    const packed=kind==='breakfast'&&(!!leg||row.start<360||(departure||!!change)&&row.start<420);
+    if(packed)row.title=t('Breakfast to go','打包早餐');
+    Object.assign(row,mealDetails(from?origin:day,kind,row.context,lang,packed,from?originLog:stay.meals));
   }
   function move(id:string,to:PointOfInterest,title:string,preferred?:Mode,minutes?:number,back=false){
     const trip=ride(here,to,day,preferred,minutes);

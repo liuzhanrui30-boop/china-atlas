@@ -1,6 +1,7 @@
 import type {CityId,Dish} from './catalog';
 import categories from './dayDishKinds.json';
 import local from './localDishes.json';
+import breakfasts from './localBreakfasts.json';
 import type {FoodNeed} from './travelPreferences';
 import type {DayModel,DaySource} from './dayModel';
 
@@ -27,37 +28,21 @@ export function localMenu(city:CityId){
 }
 export const dishKinds=categories as Record<CityId,Record<string,DishKind>>;
 const dish=(name:string,chinese:string,pinyin:string,kind:DishKind='breakfast'):Choice=>({name,chinese,pinyin,kind});
-// Existing regional breakfasts and food to take on the train use the
-// same descriptions and ingredient hints as the city menus.
+// Packed lunches that supplement the city menu.
 function staple(name:string,chinese:string,pinyin:string,usual:Mark[],en:string,zh:string,kind:DishKind='breakfast'):Choice{
   return {...dish(name,chinese,pinyin,kind),usual,note:[en,zh]};
 }
-const specials:Partial<Record<CityId,Choice[]>>={
-  beijing:[
-    staple('Sesame flatbread','芝麻烧饼','zhīma shāobǐng',['gluten'],'Flaky flatbread with a sesame crust, ask for one fresh from the oven','烧饼外面裹满芝麻，挑个刚出炉的'),
-    staple('Soft tofu with gravy','豆腐脑','dòufunǎo',['gluten'],'Silky tofu under a savoury gravy, ask what goes into the gravy','嫩豆腐浇咸卤，先问卤里放了什么'),
-  ],
-  xian:[
-    staple('Sticky rice and date cake','甑糕','zènggāo',[],'Rice steamed with dates and beans, ask for a small scoop','糯米夹着红枣和豆子蒸，先要一小勺'),
-    staple('Millet porridge','小米粥','xiǎomǐ zhōu',[],'Yellow millet cooked to a soft porridge, order a small bowl','小米熬成稠粥，要一小碗'),
-  ],
-  shanghai:[
-    staple('Sticky rice roll','粢饭团','cífàntuán',['pork','gluten'],'Sticky rice around a fried dough stick, ask for the savoury filling with pork floss','糯米包着油条，咸口的可以加肉松'),
-    staple('Salty soy milk','咸豆浆','xián dòujiāng',['seafood','gluten'],'Hot soy milk with savoury toppings, ask whether it comes with dried shrimp','热豆浆冲进咸料里，先问放不放虾皮'),
-  ],
-  chengdu:[staple('Steamed buns with pickles','芽菜包','yácài bāo',['pork','gluten'],'Steamed buns filled with preserved mustard greens, ask whether the filling includes pork','芽菜做馅的包子，先问有没有肉末')],
-  chongqing:[staple('Plain noodle soup','清汤面','qīngtāng miàn',['gluten'],'Wheat noodles in clear broth, ask for greens and no chilli oil','清汤煮面，加点青菜，不放红油')],
-  lhasa:[
-    staple('Tsampa','糌粑','zānbā',['gluten'],'Roasted barley flour mixed with tea, ask for a small bowl','青稞炒熟磨成粉，加茶拌着吃，先要一小碗'),
-    staple('Butter tea','酥油茶','sūyóuchá',[],'Tea churned with butter and salt, ask for a cup to try','茶汤加酥油和盐打匀，先要一杯尝尝'),
-  ],
-};
+const breakfastDishes=breakfasts.dishes as Record<string,Choice>;
+export function breakfastMenu(city:CityId){
+  const shared=localMenu(city).filter(d=>d.kind==='breakfast'||d.morning);
+  return [...shared,...breakfasts.menus[city].map(k=>breakfastDishes[k]!)];
+}
 const morning=[
-  dish('Steamed vegetable buns','菜包子','cài bāozi'),dish('Soy milk','豆浆','dòujiāng'),
-  dish('Rice congee','大米粥','dàmǐ zhōu'),dish('Steamed bread','馒头','mántou'),
-  dish('Fried dough sticks','油条','yóutiáo'),dish('Boiled eggs','白煮蛋','báizhǔ dàn'),
+  dish('Soy milk','豆浆','dòujiāng'),dish('Steamed vegetable buns','菜包子','cài bāozi'),
+  dish('Boiled eggs','白煮蛋','báizhǔ dàn'),dish('Rice congee','大米粥','dàmǐ zhōu'),
+  dish('Fried dough sticks','油条','yóutiáo'),dish('Steamed bread','馒头','mántou'),
   dish('Twisted steamed bun','花卷','huājuǎn'),dish('Steamed yam','蒸山药','zhēng shānyao'),
-];
+].map(d=>({...d,portable:!['豆浆','大米粥'].includes(d.chinese)}));
 const packedFoods:Partial<Record<CityId,Choice[]>>={
   beijing:[staple('Beef in a sesame bun','烧饼夹牛肉','shāobǐng jiā niúròu',['beef','gluten'],'Sliced cooked beef in a sesame bun, ask for it wrapped to go','烧饼夹熟牛肉片，请店家单独包好','main')],
   xian:[staple('Baked flatbread','锅盔','guōkuī',['gluten'],'A thick baked wheat bread, ask for a wedge to take away','厚实的烙饼，切一角带走','light')],
@@ -140,42 +125,59 @@ export function choices(city:CityId|undefined,course:Course,needs:FoodNeed[],log
     const choice=here.find(d=>d.kind==='snack'||d.kind==='dessert');
     return choice?[take(choice)]:[];
   }
-  const unrestricted=city&&!needs.length;
-  const traditional=unrestricted?specials[city]??[]:[];
-  // Keep the portable breakfast at the origin for an early transfer.
-  const morningMenu=traditional.filter(d=>!log.packNext||log.transfer||!['豆腐脑','粢饭团'].includes(d.chinese));
-  const portable=unrestricted&&packed?packedFoods[city]??[]:[];
+  const packedLunch=packed&&!breakfast;
   const canPack=(d:Choice)=>d.portable||riceBox.has(d.chinese);
-  const suitableMains=here.filter(d=>d.kind==='main'&&(!packed||canPack(d)));
+  const suitableMains=here.filter(d=>d.kind==='main'&&(!packedLunch||canPack(d)));
   // Keep one cooked, packable main for the journey out. Do not spend
   // the only remaining main or the first full evening's signature on it.
-  const saved=!packed&&log.packNext&&log.end-log.index<3&&suitableMains.length>1?
+  const saved=!packedLunch&&log.packNext&&log.end-log.index<3&&suitableMains.length>1?
     suitableMains.slice().reverse().find(d=>canPack(d)&&d!==signature):undefined;
   const mains=suitableMains.filter(d=>d!==saved);
-  const light=here.filter(d=>d.kind==='light'&&(!packed||d.portable||riceBox.has(d.chinese)));
   const byUse=(a:Choice,b:Choice)=>count(a)-count(b);
-  const reserve=Math.min(3,Math.max(0,log.end-log.index))*2+(dinner?0:1);
-  const early=here.find(d=>d.morning&&(d.kind==='light'||mains.includes(d)&&mains.length>reserve+1));
-  const candidates=breakfast?[...here.filter(d=>d.kind==='breakfast'),...morningMenu,
-    ...(early?[{...early,kind:'breakfast' as const}]:[])]:
-    [...portable.filter(d=>d.kind==='main'),...mains.sort(byUse)];
-  const localFirst=candidates.find(available);
+  const remaining=Math.min(3,Math.max(0,log.end-log.index));
+  const reserve=remaining*2+(dinner?0:1);
   const common=(options:Choice[])=>options.filter(available).sort(byUse).map(d=>({...d,common:true}));
+  if(breakfast){
+    const menuForMorning=city?breakfastMenu(city):[];
+    const options=menuForMorning.filter(d=>suitable(d,needs)&&available(d)&&(!packed||d.portable));
+    // Leave the signature and any mains needed for lunches, dinners and the train untouched.
+    const shared=options.find(d=>here.includes(d)&&(d.kind==='light'||mains.includes(d)&&mains.length>reserve+1));
+    const dedicated=options.filter(d=>d.kind==='breakfast').sort(byUse);
+    const travel=log.packNext&&!log.transfer&&remaining<3?dedicated.find(d=>d.portable):undefined;
+    const localChoices=dedicated.filter(d=>d!==travel);
+    const extras=needs.includes('halal')?[]:common(morning.filter(d=>!packed||d.portable));
+    const first=shared??localChoices[0]??travel??options.find(d=>here.includes(d)&&d!==saved)??extras[0];
+    if(!first)return [];
+    const result=[take({...first,kind:'breakfast' as const})];
+    // Save one local breakfast per remaining morning before offering two today.
+    const spare=localChoices.filter(available);
+    // Prefer a different style of breakfast over two buns or two porridges.
+    const similar=[/包子?$/, /粥$|面茶|油茶|稀饭|豆浆|豆腐脑/].find(pattern=>pattern.test(first.chinese));
+    const different=(d:Choice)=>available(d)&&!similar?.test(d.chinese)&&
+      !(d.chinese==='豆浆'&&menuForMorning.some(o=>o.chinese.endsWith('豆浆')));
+    const other=(spare.length>remaining?spare.find(different):undefined)??extras.find(different)??extras.find(available);
+    if(other)result.push(take(other));
+    return result;
+  }
+  const portable=city&&!needs.length&&packedLunch?packedFoods[city]??[]:[];
+  const light=here.filter(d=>d.kind==='light'&&(!packedLunch||canPack(d)));
+  const candidates=[...portable.filter(d=>d.kind==='main'),...mains.sort(byUse)];
+  const localFirst=candidates.find(available);
   // No dietary certification is inferred from a dish name. A halal request
   // without a local candidate goes directly to the waiter card.
-  const fallback=needs.includes('halal')?[]:common(breakfast?morning:everyday);
+  const fallback=needs.includes('halal')?[]:common(everyday);
   const primary=localFirst??fallback[0];
   if(!primary)return [];
   const result=[take(primary)];
   // Reserve a local main for every remaining meal inside the rolling
   // window before using another as an alternative today.
   const spare=mains.filter(available);
-  const secondaries=breakfast?candidates:[...portable,...light,...(spare.length>reserve?spare:[])];
+  const secondaries=[...portable,...light,...(spare.length>reserve?spare:[])];
   // Offer something different alongside a seafood dish when possible.
   if(primary.usual?.includes('seafood'))secondaries.sort((a,b)=>
     Number(!!a.usual?.includes('seafood'))-Number(!!b.usual?.includes('seafood')));
   const side=secondaries.find(available)??(needs.includes('halal')?undefined:
-    common(breakfast?morning:packed?sides.slice(-2):sides)[0]??fallback.find(available));
+    common(packed?sides.slice(-2):sides)[0]??fallback.find(available));
   if(side)result.push(take(side));
   return result;
 }
