@@ -86,7 +86,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
     {selected === 'Picks' && <>
     <Panel>
       <T raw>{zh?cn:advice}</T>
-      <T raw kind="small">{zh?'选出想去的地方，再自动安排停留、换城与过夜。备选景点保存在本机。':'Choose places in the guide, then schedule visits, transfers and overnight stays. Your picks stay on this device.'}</T>
+      <T raw kind="small">{zh?'选出想去的地方，再自动安排停留、换城与过夜。备选景点可随行程备份。':'Choose places in the guide, then schedule visits, transfers and overnight stays. Trip backup includes your picks.'}</T>
       {days.map((n,i)=><View key={n} style={common.row}>
         <Pressable accessibilityRole="button" style={{flex:1,minHeight:44}} onPress={()=>setPick(n)}><T raw kind="label">{label(i)}</T><T raw>{name(n)}</T></Pressable>
         {i>0&&<IconButton label={zh?'提前一站':'Move earlier'} name="left" onPress={()=>{const next=[...days];next.splice(i,1);next.splice(i-1,0,n);change(next)}}/>}

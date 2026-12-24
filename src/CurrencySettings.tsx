@@ -135,8 +135,8 @@ export function CurrencySettings({local='CNY',close,initial}:{
       </View>
       {!custom&&effective&&<RefreshRate/>}
     </Panel>}
-    <T raw kind="small">{zh?'保留当地标价，在支持的预算旁显示换算结果。此偏好只保存在本机。':
-      'Local prices stay visible. A second estimate appears where a rate is available. This setting stays on your device.'}</T>
+    <T raw kind="small">{zh?'保留当地标价，在支持的预算旁显示换算结果。此偏好可随行程备份。':
+      'Local prices stay visible. A second estimate appears where a rate is available. Trip backup includes this setting.'}</T>
 
   </Sheet>;
 }
