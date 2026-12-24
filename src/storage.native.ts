@@ -1,3 +1,4 @@
+import {storageChanged} from './storageEvents';
 import {Platform} from 'react-native';
 import {defaultDatabaseDirectory,openDatabaseSync} from 'expo-sqlite';
 import {localDatabase,tripDatabase} from './localDatabase';
@@ -18,5 +19,5 @@ function db(){
 }
 
 export function read(key:string){return db().read(key)}
-export function write(key:string,value:string){db().write(key,value)}
-export function removeKeys(keys:string[]){db().removeKeys(keys)}
+export function write(key:string,value:string){db().write(key,value);storageChanged(key)}
+export function removeKeys(keys:string[]){db().removeKeys(keys);keys.forEach(storageChanged)}
