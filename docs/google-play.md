@@ -5,7 +5,7 @@
 ## 负责人操作顺序
 
 1. 在 Play Console 完成开发者身份、联系方式及设备验证，创建免费应用 China Atlas，默认英语，增加简体中文，类别选旅行与本地。核对开发者展示名称、运营主体、支持渠道和版权授权。联系信息使用 `ATLAS_OPERATOR_NAME`、`EXPO_PUBLIC_SUPPORT_EMAIL` 对应的已核实资料。不要把凭据放进仓库、截图或普通反馈。
-2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。核实数据库已应用现有迁移，尤其是 `0003_support.sql`，本轮无需新表。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
+2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。先按顺序应用数据库迁移，含 `0003_support.sql` 和 `0011_usage.sql`，再应用 `0012_backup.sql` 创建个人备份表。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
 3. 由操作员构建并发布同版网页。以 `src/publicConfig.json` 的 `web` 值为站点根，保留仓库子路径。将 `privacy` 的完整公开地址填入隐私政策，将站点根拼接 `/delete-account/` 填入删除账号网址。中文分别为 `/privacy/zh/`、`/delete-account/zh/`。用未登录的浏览器打开两个语言版本，核对联系方式、服务商、保留期、页面可达性和隐私承诺。若正式账号服务改变，先使静态页面的 `config.cloud` 与应用的 `syncURL` 指向同一服务。
 4. 用专门的测试账号做端到端核对。发送一条无个人信息的助手举报，在管理后台“游客服务”确认出现原因和回答。再举报一张测试影像，核对编号，试用下架、屏蔽和取消屏蔽。用两个可丢弃账号分别从应用和网页删除，确认旧登录失效、旅伴退出共享、本机行程保留。不要删除真实旅客账号。
 5. 在负责人管理的 EAS 项目中核对项目归属、签名和历史版本。首次关联由负责人完成 `eas init`，按提示把项目关联写入动态 Expo 配置。核对 `eas build:version:get --platform android`。如已有上架版本，先用 `eas build:version:set --platform android` 对齐远端最大版本号。生产构建自动递增。不要把生成项目里的本地版本号当作上传号。
@@ -177,7 +177,7 @@ Set-Location ..
 | 数据安全总览 | 收集数据选是。远程服务使用 HTTPS。支持删除账号和相关数据。无独立安全审查证明，不申报认证。 | `src/endpoints.ts`、`src/account.ts`、`server/cloud.mjs`、`deploy/delete-account.js` |
 | 账号及用户 ID | 可选。匿名账号以随机登录凭据验证，云端存摘要、团队关系和邀请，用于账号管理及功能。登录后自动保存在系统安全存储中，退出时清除。 | `src/Cloud.tsx`、`src/keyStore.native.ts`、`server/cloud.mjs` |
 | 邮箱和第三方登录 | 可选，用于登录与关联账号。邮箱及验证码交由所选邮件服务投递。Google 身份令牌只交给服务器验证。应用不保存 Google 令牌、姓名、头像或邮箱。服务器保存登录身份和验证码的带密钥哈希值，按实际供应商的数据处理协议核对共享申报。 | `server/mailer.mjs`、`server/identity.mjs`、`src/AssistantAccess.tsx`、`modules/atlas-google-sign-in` |
-| 个人行程备份 | 可选，登录后单独同意，用于在设备间还原。行程名称、日期和目的地、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出金额、币种、类别、日期、分摊和设置与账号关联，持续保存。按用户生成内容、个人信息、健康信息和财务信息核对申报。预订号、酒店地址、联系方式、手写备注及支出说明须另开选项，默认关闭，关闭会删除云端相应字段。不要填写证件号。个人备份不分享给旅伴或外部 AI 服务。设置可下载 JSON、停止备份并选择保留或删除副本。普通删除仅保留 90 天删除标记，删除账号同时清除个人备份。 | `src/Backup.tsx`、`src/backupSchema.ts`、`server/backup.mjs`、`server/accounts.mjs` |
+| 个人行程备份 | 可选，登录后单独同意，用于在设备间还原。行程名称、日期和目的地、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出金额、币种、类别、日期、分摊和设置与账号关联，持续保存。按用户生成内容、个人信息、健康信息和财务信息核对申报。预订号、酒店地址、联系方式、手写备注及支出说明须另开选项，默认关闭，关闭后会在联网时删除云端相应字段。不要填写证件号。个人备份不分享给旅伴或外部 AI 服务。设置可下载 JSON、停止备份并选择保留或删除副本。删除同步项目后仅保留 90 天删除标记。删除账号同时清除个人备份。退出登录或删除账号后，本机行程、预订、备注、未同步的更改及导出文件仍会保留。 | `src/Backup.tsx`、`src/backupSchema.ts`、`server/backup.mjs`、`server/accounts.mjs` |
 | 安卓系统备份 | 在设备设置允许时，系统可备份和迁移保存的行程，包括地址、备注、预订和支出。China Atlas 服务器不接收系统备份。登录凭据、邀请、客服回执、聊天和其他本机偏好不参与。核对实际备份服务和表单对系统传输的说明，勿承诺所有旅行数据永不离开设备。 | `src/storage.native.ts`、`src/localDatabase.ts`、`deploy/with-android.cjs`、`deploy/store-pages.mjs` |
 | 用户生成内容、其他应用内消息 | 可选。共享路线含目的地、日期、人数、偏好等。用户主动分享给旅伴。客服留言、举报和回复用于处理请求，30 天到期后分批清除。账号删除不会自动删除独立工单。 | `src/teamRoute.ts`、`src/reports.ts`、`server/support.mjs`、`deploy/help.js` |
 | AI 输入及搜索 | 可选。最近对话、草稿、用户询问的行程、所选翻译文本、城市或景点查询用于提供功能。行程可含饮食偏好、过敏等饮食需求、少走路或使用轮椅等行动需求，以及儿童和老年人的人数。填写数据安全表时，逐项核对用户生成内容、个人信息和健康信息的收集、共享及临时处理。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |

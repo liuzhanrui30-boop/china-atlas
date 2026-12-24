@@ -41,7 +41,14 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     assert.ok(html.includes(lang?'仍会保留':'What remains'));
     for(const page of ['privacy','support'])assert.ok(read(page+'/'+lang+'index.html').includes('delete-account/'+lang+'"'));
     const privacy=read('privacy/'+lang+'index.html');
+    const backups=lang?'个人备份':'personal backups';
+    assert.equal(html.split(backups).length-1,1);
+    assert.ok(html.indexOf(backups)<html.indexOf('id="delete-account"'));
+    assert.ok(privacy.includes(lang?'移除凭据、个人备份':'remove your credentials, personal backups'));
+    assert.ok(privacy.includes(lang?'在联网时从云端副本中删除':'removes these fields from cloud copies when connected'));
     for(const page of [privacy,html]){
+      assert.ok(page.includes(lang?'预订、备注和未同步的更改':'bookings, notes and unsynced changes')||
+        page.includes(lang?'预订、备注、未同步的更改':'bookings, notes, unsynced changes'));
       assert.ok(page.includes(lang?'带密钥的单向哈希值':'one-way keyed hash'));
       assert.ok(page.includes(lang?'已用的免费提问次数':'number of free questions used'));
     }
