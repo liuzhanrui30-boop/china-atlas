@@ -1,0 +1,36 @@
+[
+  {
+    "id": "tianmen",
+    "from": "2026-10-13",
+    "until": null,
+    "checked": "2026-12-23",
+    "source": "https://i.ifeng.com/c/8x6fWllxyWX",
+    "text": [
+      "The city cableway is closed for upgrades. Glass walkways may close without notice.\nRoute C only · Shuttle from the city cableway station to the mountain gate → Tianmen Cave express cableway → escalators to the summit → same way back",
+      "市区索道停运改造。玻璃栈道可能临时关闭。\n仅开放C线 · 市区索道站坐接驳车到山门 → 换乘天门洞快线索道 → 乘穿山扶梯登顶 → 原路返回"
+    ]
+  },
+  {
+    "id": "sh-museum",
+    "from": "2026-07-09",
+    "until": "2027-11-14",
+    "checked": "2026-12-23",
+    "source": "https://m.thepaper.cn/newsDetail_forward_33655993",
+    "ticketRequired": true,
+    "text": [
+      "The People’s Square building shows only the Ancient Americas exhibition and everyone needs a ticket. The permanent collection is at the East Museum in Pudong.",
+      "人民广场馆只开放古代美洲展，所有观众都要凭票入场。常设展在浦东的东馆。"
+    ]
+  },
+  {
+    "id": "sn2",
+    "from": "2026-09-15",
+    "until": null,
+    "checked": "2026-12-23",
+    "source": "https://m.gmw.cn/2026-09/16/content_1304564402.htm",
+    "text": [
+      "Changkong Plank Road and Yaozi Fanshen are closed for safety work. The rest of Mount Hua is open.",
+      "华山长空栈道和鹞子翻身因安全施工暂停开放。其余游览区域正常开放。"
+    ]
+  }
+]

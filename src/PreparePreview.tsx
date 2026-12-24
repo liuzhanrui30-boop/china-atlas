@@ -1,3 +1,4 @@
+import {TripNotices} from './VisitNotices';
 import {useState} from 'react';
 import {Pressable,View} from 'react-native';
 import type {Place} from './catalog';
@@ -13,6 +14,7 @@ export function PreparePreview({trip,catalog,openUrl}:{trip:Trip;catalog:Place[]
   return <Panel style={{gap:4}}>
     <T raw kind="card">{zh?'出发前先做什么':'What to do first'}</T>
     <T raw kind="small">{zh?'这些是建议核对时间。实际预约窗口以官方公告为准。保存行程后可逐项打勾。':'These are suggested reminders. Check official release dates for tickets. Save the trip to tick items off.'}</T>
+    <TripNotices {...{trip,catalog,openUrl}}/>
     {tasks.map(task=>{
       const open=(selected??tasks[0]?.id)===task.id;
       const icon:IconName=task.id.startsWith('hotel')?'bed':task.id.startsWith('rail')?'train':task.id.startsWith('book')?'ticket':task.id==='data'?'phone':task.id==='alipay'?'wallet':'checklist';

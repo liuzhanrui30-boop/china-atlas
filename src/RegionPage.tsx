@@ -1,3 +1,6 @@
+import {VisitNotices} from './VisitNotices';
+import {regionalNoticeId} from './notices';
+import {useChinaDate} from './useChinaDate';
 import {openLink} from './externalLink';
 import locations from './regionLocations.json';
 import {isRegionId,recommendedPlan,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
@@ -34,6 +37,8 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
   const proposal=id?recommendedPlan(id):undefined;
   const duration=proposal?regionalDuration(regionalDays(proposal).length,zh):region.stay;
   const prior=id?readRegionPlans()[id]:undefined;
+  const today=useChinaDate();
+  const visitDate=prior&&pick!==undefined?regionalDays(prior.plan).find(d=>d.picks.includes(pick))?.date:undefined;
   const data=id?regionalGuide(id).data:undefined;
   const hero=cover===undefined?undefined:images[region.id+cover];
   const guide=Object.values(cities).filter(city=>region.cities.includes(city.name));
@@ -106,6 +111,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
     </>}
     </>}
     {pick!==undefined&&info&&<Sheet title={name(pick)} detail={zh ? choices[pick]!.name : choices[pick]!.chinese} onClose={()=>{setPick(undefined);maps(false);warn(false)}}>
+      <VisitNotices visits={[{id:regionalNoticeId(info),date:visitDate??today}]} openUrl={launch}/>
       <LocalMedia id={info.key} key={info.key}/>
       {!days.includes(pick)&&<Button icon="plus" onPress={()=>{change([...days,pick]);setPick(undefined);maps(false)}}>{zh?'加入路线 · '+label(days.length):'Add as '+label(days.length)}</Button>}
       {!!info.partner && <Button icon="book" mode="soft" onPress={()=>{setPick(undefined);onPlace(info.partner!);}}>{zh?'完整景点攻略':'Open full sight guide'}</Button>}
