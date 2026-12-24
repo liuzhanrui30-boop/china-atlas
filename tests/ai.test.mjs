@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runAgent, agentSettings, planRequest } from '../server/ai.mjs';
-import { createServer } from 'node:http';
+import {nodeRequest} from './service-fixture.mjs';
+import {handleSync} from '../server/sync.mjs';
 import { DatabaseSync } from 'node:sqlite';
 const plan={cities:['chengdu'],days:4,start:'2030-09-17',roundTrip:false,pace:'Relaxed',budget:'Value',
   interests:['Nature','Food'],mustSee:['panda-base'],excluded:[],startHour:10,details:[{day:2,note:'Lunch near the park'}]};
@@ -88,13 +89,11 @@ test('HTTP gateway rejects invalid body and counts actual model requests, includ
   const db = new DatabaseSync(':memory:');
   let calls=0;
   const provider=async()=>++calls===1?call('build_itinerary',plan):reply('Check the dates.');
-  const json=(res,status,obj)=>{res.writeHead(status);res.end(JSON.stringify(obj));};
   const settings=agentSettings({DEEPSEEK_API_KEY:'fake',ATLAS_DAILY_REQUEST_LIMIT:'2'});
-  const server=createServer((req,res)=>planRequest(req,res,db,json,settings,provider));
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
-    const post=data=>fetch('http://127.0.0.1:'+server.address().port+'/api/plan',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const {token}=await handleSync(db,{action:'create'});
+    const post=data=>nodeRequest(planRequest,db,settings,provider,'/api/plan',{token,...data});
+    assert.equal((await post({...ask,token:undefined})).status,401);
     assert.equal((await post({...ask,hotel:'private'})).status,400);
     assert.equal((await post({...ask,raw:'a'.repeat(100000)})).status,413);
     assert.equal(calls,0);
@@ -103,7 +102,7 @@ test('HTTP gateway rejects invalid body and counts actual model requests, includ
     assert.deepEqual((await result.json()).draft,plan);
     assert.equal((await post(ask)).status,429);
     assert.equal(calls,2);
-  }finally{server.close();db.close();}
+  }finally{db.close();}
 });
 
 test('the gateway keeps a named must-see and filters accidental itinerary edits on price questions',async()=>{

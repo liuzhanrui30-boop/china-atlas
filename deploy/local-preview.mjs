@@ -18,26 +18,18 @@ async function chat(req,res,path) {
   };
   const host='127.0.0.1:'+port;
   if(req.headers.host!==host || (req.headers.origin && req.headers.origin!=='http://'+host)) return json(res,403,{});
-  if(path==='/api/sync' && existsSync(agentFile)){
-    if(req.headers.origin!=='http://'+host)return json(res,403,{});
-    const {syncRequest}=await import('../server/sync.mjs');
-    if(!db){mkdirSync(localFolder,{recursive:true});const {DatabaseSync}=await import('node:sqlite');db=new DatabaseSync(new URL('agent.sqlite',localFolder))}
-    return syncRequest(req,res,db,json);
-  }
   if(!existsSync(agentFile)) return json(res,200,{enabled:false});
-  const {agentSettings,planRequest}=await import(agentFile.href);
-  const file=new URL('deepseek.env',localFolder);
-  const env=existsSync(file) ? parseEnv(readFileSync(file,'utf8')) : {};
-  const settings=agentSettings({...env,...process.env});
-  if(path==='/api/plan/status' && req.method==='GET')
-    return json(res,200,{enabled:settings.enabled,model:settings.model});
-  if(path!=='/api/plan' || req.method!=='POST' || req.headers.origin!=='http://'+host) return json(res,403,{});
+  if(path!=='/api/plan/status' && req.headers.origin!=='http://'+host)return json(res,403,{});
+  const {localRequest}=await import('../server/sync.mjs');
   if(!db) {
     mkdirSync(localFolder,{recursive:true});
     const {DatabaseSync}=await import('node:sqlite');
     db=new DatabaseSync(new URL('agent.sqlite',localFolder));
   }
-  return planRequest(req,res,db,json,settings);
+  if(path==='/api/sync')return localRequest(req,res,db,json);
+  const file=new URL('deepseek.env',localFolder);
+  const env=existsSync(file) ? parseEnv(readFileSync(file,'utf8')) : {};
+  return localRequest(req,res,db,json,{...env,...process.env});
 }
 const files = new Map();
 const types = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.ico': 'image/x-icon',

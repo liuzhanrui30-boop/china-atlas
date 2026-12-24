@@ -60,25 +60,19 @@ async function upload(req,res,url) {
   } finally { await unlink(temp).catch(()=>{}); }
 }
 const adminPage = readFileSync(new URL('./admin.html',import.meta.url));
-async function planRequest(req, res, db, json) {
-  if (!process.env.DEEPSEEK_API_KEY) return json(res, 503, {});
-  const planner = await import('./ai.mjs');
-  return planner.planRequest(req, res, db, json);
-}
 function handler(admin) {
   return async (req,res) => {
     try {
       const url=new URL(req.url,'http://localhost');
       res.setHeader('X-Content-Type-Options','nosniff');
-      if (!admin && !previewEnabled && process.env.ATLAS_ENABLE_SYNC==='1' && url.pathname==='/api/sync'){
-        const {syncRequest}=await import('./sync.mjs');
-        return await syncRequest(req,res,db,json);
+      if(!admin && previewEnabled && !previewAccess(req,res,url))return json(res,404,{error:'Open your China Atlas invitation link.'});
+      const planner=previewEnabled||process.env.ATLAS_ENABLE_PLANNER==='1';
+      if(!admin && ((url.pathname==='/api/sync' && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
+        (planner && ['/api/plan','/api/plan/status'].includes(url.pathname)))){
+        const {localRequest}=await import('./sync.mjs');
+        return await localRequest(req,res,db,json);
       }
-      if (!admin && !previewEnabled && process.env.ATLAS_ENABLE_PLANNER === '1' &&
-        req.method === 'POST' && url.pathname === '/api/plan') return await planRequest(req, res, db, json);
       if(!admin && previewEnabled) {
-        if (!previewAccess(req,res,url)) return json(res,404,{error:'Open your China Atlas invitation link.'});
-        if (req.method==='POST' && url.pathname==='/api/plan') return await planRequest(req,res,db,json);
         if (req.method==='POST' && url.pathname==='/api/preview-inbox') return await submitPreview(req,res,db,json);
         if (req.method==='POST' && url.pathname==='/api/translate') return await translatePreview(req,res,json);
         if (req.method==='GET' && url.pathname==='/api/guide') {

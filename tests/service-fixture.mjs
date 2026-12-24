@@ -1,0 +1,71 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {Readable} from 'node:stream';
+import {EventEmitter} from 'node:events';
+import {compileFunction} from 'node:vm';
+import {gateway} from '../server/cloud.mjs';
+import {localRequest} from '../server/sync.mjs';
+
+export const migrations=new URL('../sites/china-atlas-cloud/drizzle/',import.meta.url);
+const scripts=readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort();
+// The worker build provides AtlasGateway as a bundle global. Bind it in
+// memory so requests also exercise the worker's real routing and body limits.
+const workerSource=readFileSync(new URL('../sites/china-atlas-cloud/worker.mjs',import.meta.url),'utf8');
+const worker=compileFunction(workerSource.replace(/^export default \{/m,'return {'),['AtlasGateway','fetch']);
+export function migrate(db,files=scripts) {
+  for(const file of files)db.exec(readFileSync(new URL(file,migrations),'utf8'));
+}
+
+// Use the actual Node request reader, headers and close signal without a socket.
+export async function nodeRequest(handler,db,env,provider,path,data,{headers,ip,signal}={}) {
+  const req=Readable.from(data===undefined?[]:[Buffer.from(JSON.stringify(data))]);
+  Object.assign(req,{headers:{host:'atlas.example','content-type':'application/json',...headers},
+    method:data===undefined?'GET':'POST',url:path,socket:{remoteAddress:ip}});
+  const res=new EventEmitter(),out=new Headers();
+  res.setHeader=(name,value)=>out.set(name,value);
+  const close=()=>{res.destroyed=true;res.emit('close')};
+  if(signal?.aborted)close();
+  signal?.addEventListener('abort',close,{once:true});
+  try{
+    return await handler(req,res,db,(_,status,body)=>Response.json(body,{status,headers:out}),env,provider);
+  }finally{signal?.removeEventListener('abort',close)}
+}
+
+function workerDB(db) {
+  return {
+    prepare(sql){
+      const query=db.prepare(sql);
+      return {bind:(...params)=>({
+        run:async()=>({meta:query.run(...params)}),first:async()=>query.get(...params),
+        all:async()=>({results:query.all(...params)}),execute:()=>({meta:query.run(...params)})
+      })};
+    },
+    async batch(actions){
+      db.exec('BEGIN');
+      try{const result=actions.map(q=>q.execute());db.exec('COMMIT');return result}
+      catch(error){db.exec('ROLLBACK');throw error}
+    }
+  };
+}
+
+export function service(t,kind,settings={},setup) {
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const env={...settings};
+  if(kind==='worker'){
+    migrate(db);
+    env.DB=workerDB(db);
+  }
+  setup?.(db);
+  const unexpected=()=>{throw Error('Unexpected external request')};
+  async function send(path,data,{ip='192.0.2.1',provider=unexpected,headers={},signal}={}){
+    if(kind==='local')return nodeRequest(localRequest,db,env,provider,path,data,{ip,headers,signal});
+    const request=new Request('https://atlas.example'+path,{method:data===undefined?'GET':'POST',
+      headers:{'content-type':'application/json','cf-connecting-ip':ip,...headers},body:JSON.stringify(data),signal});
+    const app=worker({gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected);
+    return app.fetch(request,env);
+  }
+  const sync=(action,fields={},opts)=>send('/api/sync',{action,...fields},opts);
+  const status=token=>send('/api/plan/status',undefined,{headers:token?{authorization:'Bearer '+token}:{}});
+  return {db,env,send,sync,status};
+}
