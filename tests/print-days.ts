@@ -5,10 +5,10 @@ import {toChinese} from '../src/language';
 import {clock} from '../src/dayDetails';
 import {totals} from '../src/dayPrint';
 import {dayTimeline} from '../src/dayTimeline';
-import {buildTrip,defaultPreferences,formatDayTitle} from '../src/planner';
+import {buildTrip,defaultPreferences,formatDayTitle,templates} from '../src/planner';
 import {loadSightGuides} from '../src/sightGuides';
 
-import {cases,dayCases} from './dayCases';
+import {dayCases} from './dayCases';
 import {writeDinnerReview} from './dinnerReview';
 
 async function main(){
@@ -28,14 +28,16 @@ async function main(){
   }
   writeFileSync('docs/signature-coverage.md',table.join('\n')+'\n');
   const records=Object.assign({},...await Promise.all(cityIds.map(loadSightGuides)));
-  writeDinnerReview(dayCases(),records);
-  for(const [cities,days,opts] of cases.slice(0,6)){
-    const trip=buildTrip({...defaultPreferences(days,cities),start:'2027-04-07',pace:'Balanced',...opts});
-    const guides=Object.assign({},...await Promise.all(cities.map(loadSightGuides)));
+  const trips=dayCases();
+  writeDinnerReview(trips,records);
+  const excursions=trips.filter(t=>t.days.some(d=>d.stops.some(id=>
+    ['yj-changbai','dali-old-town','gy-huangguoshu','gy-xijiang'].includes(id))));
+  for(const trip of [...trips.slice(templates.length,templates.length+6),...excursions]){
+    const {cities,days}=trip.preferences;
     for(const lang of ['en','zh'] as const){
       const lines:string[]=[];
       for(const [i,d] of trip.days.entries()){
-        const v=dayTimeline({trip,catalog:places},i,lang,guides);
+        const v=dayTimeline({trip,catalog:places},i,lang,records);
         lines.push(formatDayTitle(i,d.date,lang)+' · '+v.summary,totals(v,lang));
         for(const c of v.conflicts)lines.push('! '+c.message);
         for(const line of v.notes)lines.push('  '+line.label+' · '+line.value);
