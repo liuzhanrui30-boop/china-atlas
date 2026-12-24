@@ -8,6 +8,7 @@ import ts from 'typescript';
 import {places} from '../src/catalog.ts';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {activityBack} from '../src/backOrder.ts';
+import credits from '../src/guidePhotos.json' with {type:'json'};
 
 // Run the screen functions and their event closures without loading a native
 // binary. Substitute only the host, unloaded media and unrelated child pages.
@@ -61,6 +62,76 @@ function press(root,caption){
   assert.ok(el&&!el.props.disabled,caption);
   el.props.onPress();
 }
+
+test('each reviewed cover, its one-tap detail and About use the same bilingual credit and links',()=>{
+  const local=createRequire(import.meta.url),previous=local.extensions['.jpg'];
+  local.extensions['.jpg']=(m,file)=>{m.exports=file.replaceAll('\\','/')};
+  try{
+    for(const language of ['en','zh']){
+      const {mount,ui,bindings}=host();
+      bindings['./language'].useLanguage=()=>language;
+      const {hasGallery}=load('GuideHeader.tsx',bindings);
+      const {GalleryHeader,GalleryCredits}=load('GuideGallery.tsx',{...bindings,'./sightPhotos':{
+        sightPhoto:()=>42,sightAttribution:()=>({author:'Earlier cover',license:'CC0'}),
+      }});
+      const about=all(GalleryCredits({})).filter(el=>el.props.credit);
+      assert.equal(about.length,81);
+      const links=[];
+      const openUrl=url=>links.push(url);
+      const zh=language==='zh';
+      const rows=Object.entries(credits);
+      function check(city,place){
+        assert.ok(hasGallery(city));
+        const render=mount(GalleryHeader);
+        const view=()=>render({city,place,openUrl});
+        const next=page=>page.find(e=>e.props.label===(zh?'下一张照片':'Next photo')).props.onPress();
+        const originalFirst=['temple-heaven','wall','wulingyuan'].includes(place?.id);
+        if(originalFirst){
+          const first=all(view());
+          assert.equal(first.find(e=>e.type===ui.HeroHeader).props.artwork.props.source,42);
+          next(first);
+        }
+        for(const [id,p] of rows.filter(([,p])=>p.city===city&&(!place||p.sightId===place.id))){
+          const caption=zh?p.captionZh:p.captionEn;
+          const page=all(view());
+          const art=page.find(e=>e.type===ui.HeroHeader).props.artwork;
+          assert.ok(art.props.source.endsWith('/assets/guides/'+id+'.jpg'));
+          assert.equal(art.props.caption,caption);
+          if(id==='beijing-07'&&!place){
+            art.props.fail();
+            const failed=all(view()).find(e=>e.type===ui.HeroHeader).props.artwork;
+            press(failed,'Retry photo');
+            assert.equal(all(view()).find(e=>e.type===ui.HeroHeader).props.artwork.props.source,art.props.source);
+          }
+          assert.ok(!page.some(el=>el.type===ui.Sheet));
+          const label=(zh?'照片来源':'Photo credits')+' · '+caption;
+          page.find(e=>e.props.accessibilityLabel===label).props.onPress();
+          const sheet=all(view()).find(e=>e.type===ui.Sheet);
+          const detail=all(sheet).find(e=>e.props.credit);
+          assert.equal(detail.props.caption,caption);
+          assert.equal(detail.props.credit.id,id);
+          const entry=about.find(e=>e.props.credit.id===id);
+          assert.equal(entry.props.credit,detail.props.credit);
+          assert.equal(entry.props.caption,caption);
+          const lines=all(detail.type(detail.props));
+          assert.ok(lines.some(el=>el.props.children===p.author));
+          assert.ok(lines.some(el=>el.props.children===p.license));
+          for(const link of lines.filter(el=>el.props.accessibilityRole==='link'))link.props.onPress();
+          assert.deepEqual(links.splice(0),[p.original,p.terms]);
+          sheet.props.onClose();
+          next(page);
+        }
+        if(place)assert.equal(all(view()).find(e=>e.type===ui.HeroHeader).props.artwork.props.source,42);
+      }
+      for(const city of new Set(rows.map(([,p])=>p.city)))check(city);
+      for(const place of places.filter(place=>rows.some(([,p])=>p.sightId===place.id)))check(place.city,place);
+      assert.equal(hasGallery('hohhot'),false);
+    }
+  }finally{
+    if(previous)local.extensions['.jpg']=previous;
+    else delete local.extensions['.jpg'];
+  }
+});
 
 test('city and regional museum cards render the same drawn sight when there is no photo',()=>{
   const {bindings}=host();

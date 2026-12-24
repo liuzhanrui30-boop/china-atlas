@@ -4,6 +4,7 @@ const key = prefix + version;
 const photoKey = prefix + 'photos';
 const photoSet = new Set(photos);
 const coreSet = new Set(core);
+const optionalSet = new Set(atlas.optional);
 const temporary = new Set([500,502,503,504]);
 const localImage = async () => (await caches.open(key)).match(root+'offline-photo.svg').then(r=>r||Response.error());
 self.addEventListener('install', event => event.waitUntil((async()=>{
@@ -100,17 +101,27 @@ self.addEventListener('fetch', event=>{
     })());
     return;
   }
-  if(url.search || request.headers.has('Range') || !(coreSet.has(path)||photoSet.has(path)))return;
+  if(url.search || request.headers.has('Range') || !(coreSet.has(path)||photoSet.has(path)||optionalSet.has(path)))return;
   event.respondWith((async()=>{
     const media=photoSet.has(path);
     const cache=await caches.open(media?photoKey:key);
     const cached=await cache.match(path);
     if(cached)return cached;
+    if(optionalSet.has(path)){
+      const response=await fetch(request);
+      if(response.status===200&&!response.redirected&&/javascript/i.test(response.headers.get('Content-Type')||'')){
+        await cache.put(path,response.clone()).catch(()=>{});
+      }
+      return response;
+    }
     if(!media)return fetch(request).catch(()=>Response.error());
     if(!pendingImages.has(path)){
       pendingImages.set(path,fetchImage(request,path,cache).finally(()=>pendingImages.delete(path)));
     }
     const result=await pendingImages.get(path);
-    return result?result.clone():localImage();
+    if(result)return result.clone();
+    // A captioned gallery must not pass a generic landscape off as the
+    // credited photograph. Its own retry control handles unavailable frames.
+    return path.startsWith(root+'assets/assets/guides/')?Response.error():localImage();
   })());
 });

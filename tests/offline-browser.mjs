@@ -2,6 +2,8 @@
 import {chromium} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {closeHotelCard} from './day-fixture.mjs';
+import {guidePhoto,openCredit} from './guide-gallery-browser.mjs';
+import credits from '../src/guidePhotos.json' with {type:'json'};
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
@@ -25,9 +27,35 @@ const shell=readFileSync(resolve(dir,'index.html'),'utf8');
 const entry=new URL(shell.match(/id="atlas-shell" src="([^"]+)"/)[1],'https://example.org');
 const first=readFileSync(resolve(dir,entry.pathname.slice(root.length)));
 assert.ok(first.length<4_000_000&&gzipSync(first).length<1_100_000,'Keep the initial JS bundle lean. Check icon and geography imports.');
+const worker=readFileSync(resolve(dir,'offline-worker.js'),'utf8');
+const {core,optional,photos}=JSON.parse(worker.match(/^const atlas = (.+);\n/)[1]);
+const galleryPaths=photos.filter(path=>path.startsWith(root+'assets/assets/guides/'));
+assert.equal(galleryPaths.length,81);
+assert.equal(optional.length,1);
+assert.match(optional[0],/\/GuideGallery-[\da-f]+\.js$/i);
+const gallery=Object.entries(credits).map(([id,p])=>{
+  const path=galleryPaths.find(path=>path.includes('/'+id+'.'));
+  assert.ok(path,id);
+  assert.equal(statSync(resolve(dir,path.slice(root.length))).size,p.bytes);
+  return {path,guides:['city/'+p.city,...(p.sightId?['place/'+p.sightId]:[])]};
+});
+const allPhotos=[...manifest.photos,...gallery];
+const onDemand=new Set([...optional,...galleryPaths]);
+assert.ok(!core.some(path=>onDemand.has(path)));
+assert.ok(!manifest.photos.some(p=>onDemand.has(p.path)));
+assert.ok(!shell.includes('assets/guides/')&&!shell.includes(optional[0]));
+assert.ok(gzipSync(first).length<=505000);
+for(const path of core.filter(path=>path.endsWith('.js'))){
+  const script=readFileSync(resolve(dir,path.slice(root.length)));
+  assert.ok(!script.includes('assets/guides/')&&!script.includes('Painted eaves in the Forbidden City'),path);
+}
+assert.ok(!first.includes('GuideGallery-')&&!first.includes('assets/guides/'));
+console.log('First script gzip',gzipSync(first).length,'bytes, gallery files in precache: 0');
+const galleryRequests=new Set();
 let requests=0,missing=false,slow=false,stalls=0,breakScript=false;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1');
+  if(onDemand.has(pathname))galleryRequests.add(pathname);
   if(breakScript&&pathname===entry.pathname){res.writeHead(503);return res.end()}
   let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
   if(!pathname.startsWith(root)||(!file.startsWith(dir+sep)&&file!==dir)||!existsSync(file)){res.writeHead(404);return res.end()}
@@ -58,6 +86,16 @@ try{
   const click=name=>role('button',name).click();
   const tab=name=>role('tab',name).click();
   const has=t=>p.getByText(t,{exact:typeof t==='string'}).first().waitFor();
+  const checkGallery=async()=>{
+    await open('city/beijing/');
+    await guidePhoto(p,'beijing-07',false);
+    await click('Next photo');
+    await guidePhoto(p,'beijing-52',false);
+    await openCredit(p,'beijing-52',false);
+    await open('place/palace/');
+    await guidePhoto(p,'beijing-07',false);
+    await openCredit(p,'beijing-07',false);
+  };
   // Reload guide routes in fresh documents to require the lazy data in the service worker cache.
   const checkGuides=async()=>{
     await open('city/chengdu/');
@@ -120,6 +158,10 @@ try{
   breakScript=false;
   await click('Try again');await p.getByTestId('atlas-ready').waitFor();
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+  assert.equal(galleryRequests.size,0,'Discover and worker install must leave the gallery alone');
+  await checkGallery();
+  assert.equal(galleryRequests.size,3,'One deferred script and two viewed JPEGs');
+  assert.equal((await cached()).filter(path=>onDemand.has(path)).length,2);
   const parallel=await p.evaluate(async path=>Promise.all([1,2,3].map(async()=>{const res=await fetch(path);return (await res.blob()).size})),area('ah')[0].path);
   assert.ok(parallel.every(n=>n===area('ah')[0].bytes));assert.equal(requests,2);
   await checkGuides();
@@ -136,6 +178,10 @@ try{
   slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
+  await checkGallery();
+  await open('city/beijing/');await guidePhoto(p,'beijing-07',false);
+  await click('Previous photo');await role('button','Retry photo').waitFor();
+  await click('Next photo');await guidePhoto(p,'beijing-07',false);
   await checkGuides();
   await open('journey/yn/');await click('Trip options');await click('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
   await tab('Map');await click('Fit stops');
@@ -163,7 +209,8 @@ try{
   const saved=await p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2'));
   const trip=JSON.parse(saved).items[0].trip;
   const required=new Set(trip.days.flatMap(d=>['city/'+d.city,...d.stops.map(id=>'place/'+id)]));
-  const targets=manifest.photos.filter(photo=>photo.guides?.some(id=>required.has(id)));
+  const targets=allPhotos.filter(photo=>photo.guides?.some(id=>required.has(id)));
+  assert.ok(targets.some(p=>onDemand.has(p.path)));
   const all=manifest.photos.flatMap(photo=>photo.guides??[]);
   assert.equal(new Set(all).size,243);
   assert.ok(!all.includes('place/hh-museum'));
@@ -189,7 +236,7 @@ try{
   await has('Photo pack complete.');
   const paths=await cached();
   for(const item of targets)assert.ok(paths.includes(item.path),item.path);
-  await tab('All photos');await has(new RegExp('/ '+manifest.photos.length+' · photos$'));
+  await tab('All photos');await has(new RegExp('/ '+allPhotos.length+' · photos$'));
   await tab('This trip');await has('Photo pack complete.');
   await click('Close');
   await p.context().setOffline(true);

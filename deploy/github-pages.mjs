@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { buildHelp } from './store-pages.mjs';
+import { guideAssets } from './guide-assets.mjs';
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve,relative } from 'node:path';
 import {createRequire} from 'node:module';
@@ -72,7 +73,6 @@ const manifest={name:'China Atlas',short_name:'China Atlas',id:root,scope:root,s
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
 const core=['manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
-for(const entry of await readdir(resolve(output,'_expo/static/js/web')))if(entry.endsWith('.js'))core.push(root+'_expo/static/js/web/'+entry);
 const photos=[];
 for (const p of paths){
  if(!p.isFile()||!/(?:jpg|png|jpeg|webp)$/i.test(p.name))continue;
@@ -126,17 +126,20 @@ function tagGuidePhotos(){
   }
 }
 tagGuidePhotos();
+const {core:scripts,optional,shellPhotos}=guideAssets(root,await readdir(resolve(output,'_expo/static/js/web')),photos);
+if(shell.includes(optional[0]))throw Error('Unexpected gallery preload');
+core.push(...scripts);
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
-const digest=createHash('sha256').update(shell+JSON.stringify({core,photos,manifest})+impl);
+const digest=createHash('sha256').update(shell+JSON.stringify({core,optional,photos,manifest})+impl);
 for(const item of ['support/','support/zh/','privacy/','privacy/zh/','delete-account/','delete-account/zh/','delete-account.js','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
   digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
 }
 const version=digest.digest('hex').slice(0,16);
-const worker='const atlas = '+JSON.stringify({root,prefix,version,core,photos:photos.map(item=>item.path)})+';\n'+impl;
+const worker='const atlas = '+JSON.stringify({root,prefix,version,core,optional,photos:photos.map(item=>item.path)})+';\n'+impl;
 console.log('Offline shell:',core.length,'files. Optional photos:',photos.length,photos.reduce((n,p)=>n+p.bytes,0),'bytes');
 await Promise.all([
   writeFile(resolve(output,'manifest.webmanifest'),JSON.stringify(manifest)),
-  writeFile(resolve(output,'offline-photos.json'),JSON.stringify({version,photos})),
+  writeFile(resolve(output,'offline-photos.json'),JSON.stringify({version,photos:shellPhotos})),
   writeFile(resolve(output,'offline-photo.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480"><rect width="800" height="480" fill="#96bcd7"/><circle cx="584" cy="94" r="60" fill="#fff2cf"/><path d="M0 326 200 130 410 320 586 190 800 390V480H0Z" fill="#5683ac"/><path d="M0 398 215 300 385 364 649 270 800 307V480H0Z" fill="#244d7a"/></svg>'),
   writeFile(title, shell),
   writeFile(resolve(output, '404.html'), shell),

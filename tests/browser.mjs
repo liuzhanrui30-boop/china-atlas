@@ -14,6 +14,7 @@ import urumqiWalks from '../src/sightGuides/urumqi.json' with {type:'json'};
 import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
 import chengdu from '../src/sightGuides/chengdu.json' with {type:'json'};
 import {checkBars, checkQuietPages, runChecks} from './quiet-browser.mjs';
+import {checkGallery, cityCover, guidePhoto} from './guide-gallery-browser.mjs';
 
 const root=settings.web+'/',dir=resolve('dist/github-pages');
 const safariEngine=process.argv.includes('--webkit');
@@ -204,6 +205,7 @@ async function checkWidth(width,height){
           await p.evaluate(l=>localStorage.setItem('china-atlas:language',l),lang);
           for(const id of ids){
             await go('city/'+id+'/');
+            if(cityCover(id))await guidePhoto(p,cityCover(id),lang==='zh');
             const card=p.getByTestId('city-facts');
             await card.getByText(lang==='en'?'Best season':'最佳旅行季节',{exact:true}).waitFor();
             for(const w of [360,390]){
@@ -355,6 +357,7 @@ async function checkWidth(width,height){
       await photo.click();await has('Plan this route');await click('Back');await has('Classic China');
     }
     await checkReading(false);
+    await checkGallery(p,go,false,width);
     await go('');await has('Classic China');
     await click('See all');await click('Add to comparison');
     await has('Pick a second route to compare');await click('Compare with A');
@@ -493,6 +496,7 @@ async function checkWidth(width,height){
     await p.reload();await has('取消屏蔽所有发布者');await waitImages(42);
     await click('取消屏蔽所有发布者');await waitImages(43);
     await checkReading(true);
+    await checkGallery(p,go,true,width);
     await go('city/beijing/');await click('吃什么');await click('看菜名和点餐卡');await has('大众点评');
     await click('给司机看');await has('请带我去北京市东城区前门大街附近，谢谢！');await click('关闭');
     await click('返回');await control('看菜名和点餐卡').waitFor();await click('关闭');await click('住宿推荐');await tab('舒适');await has('Novotel Beijing Peace');

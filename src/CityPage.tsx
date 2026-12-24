@@ -15,7 +15,8 @@ import { StopArt } from './StopArt';
 import { useLanguage, useTranslate } from './language';
 import { interests, templates } from './planner';
 import { browseCities } from './regions';
-import { Button, Callout, Chip, common, depth, EmptyState, GroupedList, HeroHeader, IconButton, KeyFactsBar, ListRow, palette, radius, spacing, T } from './ui';
+import { Button, Callout, Chip, common, depth, EmptyState, GroupedList, IconButton, KeyFactsBar, ListRow, palette, radius, spacing, T } from './ui';
+import {GuideHeader} from './GuideHeader';
 import {citySections, hubs, neighbourhoods, sectionRows, type CitySection} from './guideSections';
 import {GuideHeading} from './GuideHeading';
 import type { resolveCity } from './cityLookup';
@@ -71,7 +72,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
       leading={<StopArt stop={region.id+i} style={{width:56,height:66,borderRadius:radius.small}}/>}
       onPress={()=>onRegion(region.id,i)}/>)}</GroupedList>;
   if (!selected) return <View style={common.stack}>
-    <HeroHeader title={name} subtitle={city ? (language === 'en' ? city.chinese : city.name) : region?.name} rawSubtitle={!!city}
+    <GuideHeader city={id} openUrl={openUrl} title={name} subtitle={city ? (language === 'en' ? city.chinese : city.name) : region?.name} rawSubtitle={!!city}
       image={city ? cityPhotos[city.id] : media?.source} imageLabel={t(name)} onBack={onBack}
       actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favorite' : 'Save favorite'} onPress={onFavorite} />

@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {basename, dirname, resolve} from 'node:path';
+import {test} from 'node:test';
+import {cityIds, places} from '../src/catalog';
+import {guidePhotos} from '../src/guidePhotoAssets';
+import {galleryAssets, galleryFor, photoFrame} from '../src/galleryModel';
+import {photoPack} from '../src/offlinePack';
+
+const folder = 'assets/guides';
+const licenses = new Map([
+  ['CC BY 2.0', 'licenses/by/2.0/'], ['CC BY 2.5', 'licenses/by/2.5/'],
+  ['CC BY 3.0', 'licenses/by/3.0/'], ['CC BY 4.0', 'licenses/by/4.0/'],
+  ['CC BY-SA 2.0', 'licenses/by-sa/2.0/'], ['CC BY-SA 3.0', 'licenses/by-sa/3.0/'],
+  ['CC BY-SA 3.0 DE', 'licenses/by-sa/3.0/de/'], ['CC BY-SA 4.0', 'licenses/by-sa/4.0/'],
+  ['CC0', 'publicdomain/zero/1.0/'],
+]);
+
+function dimensions(data: Buffer) {
+  assert.equal(data.readUInt16BE(), 0xffd8);
+  for (let i = 2; i + 9 < data.length; i += 2 + data.readUInt16BE(i + 2)) {
+    const marker = data.readUInt16BE(i);
+    if ([0xffc0, 0xffc1, 0xffc2].includes(marker)) return [data.readUInt16BE(i + 7), data.readUInt16BE(i + 5)];
+  }
+  throw Error('Missing JPEG frame');
+}
+
+test('only the 81 approved JPEGs ship, byte for byte, each with a caption, credit and reachable guide', () => {
+  const files = readdirSync(folder).sort(), digest = createHash('sha256');
+  const docs = readFileSync('PHOTO-SOURCES.md', 'utf8');
+  const visible = cityIds.flatMap(city => galleryFor(city));
+  assert.equal(files.length, 81);
+  assert.deepEqual(files, visible.map(p => p.id + '.jpg').sort());
+  assert.equal(new Set(visible.map(p => p.original)).size, 81);
+  const loader = createRequire(import.meta.url), previous = loader.extensions['.jpg'];
+  const base = '/china-atlas';
+  try {
+    loader.extensions['.jpg'] = (m, file) => {
+      assert.equal(dirname(file), resolve(folder));
+      m.exports = {uri: base + '/assets/' + folder + '/' + basename(file)};
+    };
+    for (const name of files) {
+      const bytes = readFileSync(folder + '/' + name);
+      digest.update(name).update(bytes);
+      const p = visible.find(photo => photo.id + '.jpg' === name)!;
+      assert.equal(p.id.slice(0, -3), p.city);
+      assert.match(p.placeId, /^[a-z0-9-]+$/);
+      assert.match(p.captionEn, /[a-z]/i);
+      assert.match(p.captionZh, /\p{Script=Han}/u);
+      assert.ok(p.author.trim() && licenses.has(p.license), p.id);
+      assert.equal(p.terms, 'https://creativecommons.org/' + licenses.get(p.license));
+      assert.match(p.original, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:\S+$/);
+      const row = docs.split('\n').find(line => line.includes('(<'+folder+'/'+name+'>)'));
+      assert.ok(row?.includes('|'+p.author+'|') && row.includes('(<'+p.original+'>)') &&
+        row.includes('['+p.license+'](<'+p.terms+'>)') && row.includes('['+p.captionEn+']'), name);
+      assert.deepEqual(p.image(), {uri: base + '/assets/' + folder + '/' + name});
+      assert.equal(bytes.length, p.bytes);
+      assert.deepEqual(dimensions(bytes), [p.width, p.height]);
+      assert.equal(Math.max(p.width, p.height), 1280);
+    }
+    // Independent of untracked review inputs. A rejected substitution, rename
+    // or recompression changes this digest of approved basenames and bytes.
+    assert.equal(digest.digest('hex'), 'd5cc2fe445bcc0f5da3e1618011142e82d072c21dbdd2f0f04aa47a23a6808a0');
+    assert.ok(visible.reduce((n, p) => n + p.bytes, 0) < 20_000_000);
+    const pack = photoPack(galleryAssets(), base);
+    assert.equal(pack.length, 81);
+    const trip = photoPack(pack, base, {days: [{city: 'beijing', stops: ['palace', 'great-wall']}]});
+    assert.equal(trip.length, 8);
+    assert.equal(trip.filter(x => x.guides?.includes('place/palace')).length, 1);
+    assert.ok(trip.every(x => !x.guides?.includes('place/great-wall')));
+  } finally {
+    if (previous) loader.extensions['.jpg'] = previous;
+    else delete loader.extensions['.jpg'];
+  }
+});
+
+test('city covers lead each gallery and catalogue aliases only target the right sights', () => {
+  const covers = ['beijing-07','shanghai-53','xian-25','chengdu-14','chongqing-62','guilin-47',
+    'hongkong-01','hangzhou-07','suzhou-20','zhangjiajie-30','lijiang-54','guangzhou-79'];
+  assert.deepEqual(cityIds.flatMap(city => galleryFor(city).slice(0, 1).map(p => p.id)).sort(), covers.sort());
+  const matches = places.flatMap(place => galleryFor(place.city, place.id));
+  assert.deepEqual(matches.map(p => p.id).sort(), guidePhotos.filter(p => p.sightId).map(p => p.id).sort());
+  assert.equal(new Set(matches.map(p => p.sightId)).size, 43);
+  assert.equal(galleryFor('beijing', 'palace')[0]?.id, 'beijing-07');
+  assert.equal(galleryFor('shanghai', 'yuyuan')[0]?.id, 'shanghai-05');
+  assert.equal(galleryFor('hongkong', 'victoria-peak')[0]?.id, 'hongkong-53');
+  assert.deepEqual(galleryFor('beijing', 'great-wall'), []); // Badaling is not Mutianyu.
+  assert.deepEqual(galleryFor('hohhot', 'hh-museum'), []);
+  const tower = galleryFor('guangzhou', 'canton-tower')[0]!;
+  assert.equal(tower.author, 'Man21');
+  assert.equal(tower.terms, 'https://creativecommons.org/licenses/by-sa/3.0/de/');
+});
+
+test('portrait, phone and wide frames preserve each marked subject, including the full Peak panorama', () => {
+  for (const photo of guidePhotos) {
+    for (const pair of [photo.focus, photo.keep]) {
+      assert.equal(pair.length, 2);
+      assert.ok(pair.every(n => n > 0 && n <= 100));
+    }
+    for (const [w, h] of [[250, 340], [320, 250], [390, 300], [430, 300], [768, 300], [1050, 340]] as const) {
+      const frame = photoFrame(photo, w, h);
+      assert.ok(frame.width <= photo.width && frame.height <= photo.height);
+      for (const [i, size, edge, length] of [[0, frame.width, frame.left, w], [1, frame.height, frame.top, h]] as const) {
+        const focus = photo.focus[i]! / 100, half = photo.keep[i]! / 200;
+        assert.ok(edge + Math.max(0, focus - half) * size >= -.001, photo.id);
+        assert.ok(edge + Math.min(1, focus + half) * size <= length + .001, photo.id);
+        if (photo.id === 'hongkong-53') assert.ok(edge >= -.001 && edge + size <= length + .001);
+      }
+    }
+  }
+});
+
+test('the entry and Discover import graphs cannot load the guide gallery or its JPEGs', () => {
+  const seen = new Set<string>();
+  function visit(file: string) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const source = readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /assets\/guides\/|\.\/(GuideGallery|guidePhotoAssets|guidePhotos\.json)['"]/, file);
+    // Static relative imports and literal requires, excluding type-only and lazy imports.
+    for (const [, target] of source.matchAll(/(?:\b(?:import|export)\s+(?!type\b)(?:[^'";()]*?\bfrom\s*)?|\brequire\(\s*)['"](\.[^'"]+)['"]/g)) {
+      const path = resolve(dirname(file), target!);
+      const child = ['.web.tsx', '.web.ts', '.tsx', '.ts'].map(ext => path + ext).find(name => existsSync(name));
+      if (child) visit(child);
+    }
+  }
+  visit(resolve('index.ts'));
+  visit(resolve('src/discoverMedia.ts'));
+  assert.ok(seen.has(resolve('App.tsx')) && seen.has(resolve('src/DiscoverPhoto.tsx')));
+  assert.match(readFileSync('src/GuideHeader.tsx', 'utf8'), /chunk\(\(\) => import\('\.\/GuideGallery'\)\)/);
+});

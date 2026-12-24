@@ -4,6 +4,7 @@ import {useLanguage,useTranslate} from './language';
 import {Button,Icon,Panel,SegmentedControl,Sheet,T,common,palette} from './ui';
 import {byteLabel as label,bytesOf,photoPack,shellStatus,type Pack,type Asset,type ShellStatus} from './offlinePack';
 import {hubTitle,type TripSource} from './tripHub';
+import {hasGallery,loadGallery} from './GuideHeader';
 
 type State={items:Asset[];saved:Set<string>};
 const base=process.env.EXPO_PUBLIC_PAGES_BASE;
@@ -14,7 +15,11 @@ async function inspect(signal:AbortSignal,selection?:Pack):Promise<State>{
   if(!base||!navigator.serviceWorker||!('caches' in window))throw Error();
   const res=await fetch(base+'/offline-photos.json',{signal});
   if(!res.ok)throw Error();
-  const items=photoPack((await res.json()).photos,base,selection);
+  const photos=photoPack((await res.json()).photos,base);
+  if(!selection||'days' in selection&&selection.days.some(day=>hasGallery(day.city))){
+    photos.push(...(await loadGallery()).galleryAssets());
+  }
+  const items=photoPack(photos,base,selection);
   const cache=await caches.open(cacheKey);
   const saved=new Set((await cache.keys()).map(request=>new URL(request.url).pathname));
   return {items,saved};

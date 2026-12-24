@@ -8,7 +8,8 @@ import { View } from 'react-native';
 import { cities, type Place } from './catalog';
 import { SightArt } from './SightArt';
 import { sightAttribution } from './sightPhotos';
-import { Button, common, HeroHeader, Icon, IconButton, Panel, palette, T, ListRow, GroupedList } from './ui';
+import { Button, common, Icon, IconButton, Panel, palette, T, ListRow, GroupedList } from './ui';
+import {GuideHeader} from './GuideHeader';
 
 import {chineseReady, loadChinese} from './dictionary';
 import {toChinese} from './language';
@@ -80,7 +81,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
   const otherName = zh ? place.name : ready ? toChinese(place.name) : place.address;
   return <View style={common.stack}>
     {selected ? <><GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/>{notice}{nearby}</> : <>
-    <HeroHeader title={title} eyebrow={area} rawSubtitle subtitle={otherName} artwork={<SightArt place={place} hero/>}
+    <GuideHeader city={place.city} place={place} openUrl={openUrl} title={title} eyebrow={area} rawSubtitle subtitle={otherName} artwork={<SightArt place={place} hero/>}
       onBack={onBack} actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite?'Remove favorite':'Save favorite'} onPress={onFavorite}/>
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare}/>}

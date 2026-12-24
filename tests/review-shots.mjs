@@ -6,6 +6,7 @@ import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {cityDays,openDayTrip} from './day-fixture.mjs';
 import {auditLayout, measureLayout} from './review-layout.mjs';
+import {guidePhoto, openCredit} from './guide-gallery-browser.mjs';
 import config from '../src/publicConfig.json' with {type: 'json'};
 import notices from '../src/notices.json' with {type:'json'};
 import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
@@ -91,7 +92,16 @@ try {
       await go(''); await label('Classic China').waitFor(); await button('Account and settings').click();
       await shot('03-account', label('Language · 语言'));
       await go('city/beijing/'); await button('Save favorite').waitFor();
+      await guidePhoto(page,'beijing-07',zh);
       await shot('04-city',label('Read more','展开阅读'));
+      const nextPhoto=()=>page.getByRole('button',{name:t('Next photo','下一张照片'),exact:true}).click();
+      await nextPhoto();
+      await shot('04-city-second',await guidePhoto(page,'beijing-52',zh));
+      await shot('04-city-credit',await openCredit(page,'beijing-52',zh));
+      await page.locator('[data-sheet],[data-dialog]').last().getByRole('button',{name:t('Close'),exact:true}).click();
+      await page.getByTestId('guide-credit').waitFor({state:'detached'});
+      await page.getByRole('button',{name:t('Previous photo','上一张照片'),exact:true}).click();
+      await guidePhoto(page,'beijing-07',zh);
       await click('Read more','展开阅读');
       await shot('04-city-expanded',label(...beijing.intro));
       await click('Show less','收起');
@@ -116,12 +126,21 @@ try {
         await trigger.waitFor();
       }
       await go('region/yn/'); await shot('05-region', label('See the day-by-day plan', '查看每日行程'));
-      await go('place/palace/'); await shot('06-place', button('Save favorite'));
+      await go('place/palace/'); await guidePhoto(page,'beijing-07',zh);
+      await shot('06-place', button('Save favorite'));
       await button('What to see').click();
       await shot('06-place-walk',label('Steps and access','台阶与通行'),true);
+      await go('place/beihai/');await guidePhoto(page,'beijing-05',zh);await nextPhoto();
+      await shot('06-beihai-second',await guidePhoto(page,'beijing-11',zh));
+      await go('place/victoria-peak/');
+      await shot('06-peak-panorama',await guidePhoto(page,'hongkong-53',zh));
+      await go('place/canton-tower/');
+      await shot('06-tower',await guidePhoto(page,'guangzhou-79',zh));
+      await shot('06-tower-credit',await openCredit(page,'guangzhou-79',zh));
       await go('place/army/');await button('What to see').click();
       await shot('06-army-walk',label('5 · Individual figures on display · 35 min','5 · 单件陶俑展陈 · 35 分钟'),true);
       await go('place/tianmen/');
+      await guidePhoto(page,'zhangjiajie-29',zh);
       await shot('06-mountain-notice',label(...notices.find(n=>n.id==='tianmen').text));
       await page.clock.setFixedTime(new Date('2026-12-24T02:14:00Z'));
       await go('place/sh-museum/');
@@ -283,4 +302,4 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 6) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

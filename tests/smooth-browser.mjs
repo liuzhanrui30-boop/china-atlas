@@ -198,7 +198,9 @@ async function run(folder, label, reportOnly) {
   const html = readFileSync(resolve(dir, 'index.html'), 'utf8');
   const entry = html.match(/id="atlas-shell" src="([^"]+)"/)?.[1] ?? html.match(/<script[^>]+src="([^"]*\/index-[^"]+\.js)"/)?.[1];
   if (!entry) throw Error('Expected a Pages export in ' + dir);
-  const bytes = gzipSync(readFileSync(fileFor(new URL(entry, root)))).length;
+  const first = readFileSync(fileFor(new URL(entry, root)));
+  const bytes = gzipSync(first).length;
+  check(!first.includes('assets/guides/') && !first.includes('Painted eaves in the Forbidden City'), 'Gallery in first script');
   console.log(label + ' | ' + dir + ' | first script gzip ' + bytes + ' bytes | ' + browser.version());
   check(bytes <= 505000, 'First script exceeds 505 KB gzip');
   const runs = [];
@@ -221,6 +223,10 @@ async function measure({label, repeat, output, fileFor, check}) {
     isMobile: true, locale: 'en-US', colorScheme: 'light', serviceWorkers: 'block'});
   page.setDefaultTimeout(10000);
   page.on('pageerror', error => check(false, error.message));
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    check(!/\/(?:GuideGallery-[^/]+\.js|assets\/guides\/)/i.test(path), 'Discover requested the guide gallery: ' + path);
+  });
   await page.addInitScript(installCommitProbe);
   await page.addInitScript(instrument);
   await page.route('**/*', route => {

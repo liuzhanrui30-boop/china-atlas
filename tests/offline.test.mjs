@@ -1,26 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readdirSync,readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {guideAssets} from '../deploy/guide-assets.mjs';
 
 const code=readFileSync('deploy/offline-worker.js','utf8');
 const origin='https://preview.example',root='/china-atlas/',photo=root+'hill.jpg';
+const gallery=root+'_expo/static/js/web/GuideGallery-1234.js';
+const guidePhoto=root+'assets/assets/guides/beijing-07.1234.jpg';
 const fallback=root+'offline-photo.svg',help=root+'support/zh/';
 const art=()=>new Response('JPEG',{headers:{'Content-Type':'image/jpeg'}});
 const error=()=>new Response(null,{status:503});
 
 function device(...responses){
   const core=new Map([[root,'MAP'],[fallback,'ART'],[help,'HELP']]);
-  const media=new Map(),handlers={};
+  const media=new Map(),handlers={},installed=[];
   let calls=0;
   const cache=store=>({
+    addAll:async requests=>installed.push(...requests.map(request=>request.url)),
     keys:async()=>[...store.keys()].map(path=>({url:origin+path})),
     match:async path=>store.get(path),
     put:async (path,response)=>{store.set(path,response)}
   });
-  const self={location:{origin},addEventListener:(name,fn)=>{handlers[name]=fn}};
+  const self={location:{origin},skipWaiting:async()=>{},addEventListener:(name,fn)=>{handlers[name]=fn}};
   runInNewContext(code,{
-    self,atlas:{root,version:'test',prefix:'atlas-',core:[help,fallback],photos:[photo]},
+    self,atlas:{root,version:'test',prefix:'atlas-',core:[help,fallback],optional:[gallery],photos:[photo,guidePhoto]},
+    Request:class{constructor(url){this.url=url}},
     caches:{open:async name=>cache(name==='atlas-photos'?media:core)},
     Response,URL,AbortController,clearTimeout,setTimeout:(fn,ms)=>ms===12000?setTimeout(fn,ms):ms===2500?setTimeout(fn,5):fn(),
     fetch:async(_,opts)=>{const reply=responses[calls++];if(!reply)throw Error('offline');return typeof reply==='function'?reply(opts):reply}
@@ -40,8 +45,40 @@ function device(...responses){
     await work;
     return result;
   };
-  return {read,media,core,report,calls:()=>calls};
+  async function install(){
+    let work;
+    handlers.install({waitUntil:task=>{work=task}});
+    await work;
+    return installed;
+  }
+  return {read,media,core,report,install,calls:()=>calls};
 }
+
+test('Pages leaves all 81 gallery assets and their index out of first-load files',()=>{
+  const entries=['index-abcd.js','__common-1234.js','CityPage-4567.js','GuideGallery-1234.js','ignore.map'];
+  const shellPhoto={path:root+'assets/assets/beijing.abc.jpg'};
+  const photos=readdirSync('assets/guides').map(name=>({path:root+'assets/assets/guides/'+name.replace('.jpg','.1234.jpg')}));
+  const out=guideAssets(root,entries,[shellPhoto,...photos]);
+  assert.deepEqual(out.core,entries.slice(0,3).map(name=>root+'_expo/static/js/web/'+name));
+  assert.deepEqual(out.optional,[gallery]);
+  assert.deepEqual(out.shellPhotos,[shellPhoto]);
+  assert.throws(()=>guideAssets(root,entries.slice(0,3),photos),/separate/);
+  assert.throws(()=>guideAssets(root,entries,photos.slice(1)),/Missing/);
+});
+
+test('the gallery is excluded from installation and repair, then cached on demand for offline use',async()=>{
+  const d=device(new Response('<html>missing</html>'),new Response('gallery',{headers:{'Content-Type':'text/javascript'}}));
+  assert.deepEqual(await d.install(),[root,help,fallback]);
+  assert.equal((await d.report('atlas:repair')).total,3);
+  assert.equal(d.calls(),0);
+  assert.equal(await d.read(gallery+'?private'),undefined);
+  await d.read(gallery);
+  assert.ok(!d.core.has(gallery));
+  assert.equal(await (await d.read(gallery)).text(),'gallery');
+  assert.equal(await (await d.read(gallery)).text(),'gallery');
+  assert.equal(d.calls(),2);
+  assert.equal(d.media.size,0);
+});
 
 test('a repair only requests missing guide assets for pages in scope, refuses mismatched releases',async()=>{
   const d=device(new Response('help content'),new Response('<html>other version</html>'));
@@ -111,6 +148,15 @@ test('a repeated upstream outage returns artwork without overwriting a later suc
   assert.equal(d.calls(),2);
   assert.equal(d.media.size,0);
   assert.equal(await (await d.read(photo)).text(),'JPEG');
+});
+
+test('an unseen gallery photo can be retried without attributing placeholder art to the photographer',async()=>{
+  const d=device(error(),error(),art());
+  assert.equal((await d.read(guidePhoto)).type,'error');
+  assert.ok(!d.media.has(guidePhoto));
+  assert.equal(await (await d.read(guidePhoto)).text(),'JPEG');
+  assert.equal(await (await d.read(guidePhoto)).text(),'JPEG');
+  assert.equal(d.calls(),3);
 });
 
 test('respect backoff and never intercept forms, explicit downloads or any API writes',async()=>{

@@ -9,6 +9,7 @@ import { Platform, Pressable, TextInput, View } from 'react-native';
 import { cities, places } from './catalog';
 import { photoCredits } from './cityPhotos';
 import { sightCredits } from './sightPhotos';
+import {GuideCredits} from './GuideHeader';
 import { depth, GroupedList, ListRow, radius, SegmentedControl } from './ui';
 import { phrases } from './phrases';
 import type { SurvivalTool } from './SurvivalTools';
@@ -154,6 +155,7 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
     <Button mode="plain" icon="external" onPress={()=>openUrl('https://github.com/liuzhanrui30-boop/china-atlas/blob/source/MAP-SOURCES.md')}>Map sources</Button>
     <Button mode="plain" icon={gallery?'up':'down'} onPress={()=>setGallery(!gallery)}>Photo credits</Button>
     {gallery&&<>
+    <GuideCredits openUrl={openUrl}/>
     <T kind="card">Sight photography</T>
     <Button mode="plain" icon="external" onPress={() => openUrl('https://unsplash.com/license')}>Unsplash License</Button>
     {sightCredits.map(credit => <View key={credit.id} style={common.stack}>
