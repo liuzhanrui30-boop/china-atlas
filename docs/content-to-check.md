@@ -90,12 +90,23 @@ The operator opened the three supplied sources on 2026-12-24. Each record carrie
 ### Maintaining a notice
 
 1. Append one object to `src/notices.json`. Use the catalogue sight `id` when there is a partner, such as `sh-museum` for regional stop `sh3`. The Xi’an Museum regional stop `sn3` shares the catalogue ID `small-pagoda`. For a regional sight without a catalogue partner use its real key, such as `sn2` for Mount Hua. Tianmen Mountain is `tianmen`.
-2. Set `from`, `until` and `checked` using China calendar dates in `YYYY-MM-DD`. Both ends are inclusive. Use `null` for an unannounced end. The page will show “Check before you go” and the check date. An undated sight view uses today in China.
-3. Set `source` to the public HTTPS announcement and `text` to an array with English first and Simplified Chinese second. Explain the change and what to do. Set `ticketRequired` to `true` only when every visitor needs a ticket and the regular admission line would mislead. Leave ongoing changes out of the permanent walk.
+2. Set `from`, `until` and `checked` using China calendar dates in `YYYY-MM-DD`. Both ends are inclusive. Use `null` for an unannounced end. The page gives the period and an action. The check date and sources appear under Details. An undated sight view uses today in China.
+3. Set `source` to the public HTTPS announcement and `text` to an array with English first and Simplified Chinese second. Use one short action sentence. Put the background in bilingual `detail` and an optional `caution`. Use `additionalSources` for further HTTPS links. Only set `closed` to `true` when the entire sight is unavailable. Independent notices can overlap. Set `ticketRequired` to `true` only when every visitor needs a ticket and the regular admission line would mislead. Leave ongoing changes out of the permanent walk.
 4. To extend the same arrangement, update `until` and refresh `checked` and `source` against the new announcement. To end it, set `until` to the last affected date. If service resumes on a Monday, the preceding Sunday is the final affected day. If the advice changes, end the old record and add a new one for the new interval.
-5. Run `node node_modules/tsx/dist/cli.mjs --test tests/notices.test.ts`. Add date cases for changes to the published windows. The reader uses bundled records offline. A change reaches devices with the next app or cached web update. Opening the source needs a connection.
+5. Run `node node_modules/tsx/dist/cli.mjs --test tests/notices.test.ts tests/closures.test.ts`. Add date cases for changes to the published windows. The reader uses bundled records offline. A change reaches devices with the next app or cached web update. Opening the source needs a connection.
 
 Check for a reopening notice for the Tianmen city cableway or the two Mount Hua paths. Check the People’s Square exhibition end date and admission arrangements again before 2027-11-14.
+
+### R5c follow-up
+
+The reviewer supplied the checks dated 24 December 2026. The source links for time-limited notices are in `src/notices.json`. No live checks were made in this workspace.
+
+- Luoyang Museum (`ly-museum`, regional `ha3`) needs an official reopening date. The estimated year of work gives no final day. Check the beer museum’s own announcement for the planned partial opening on 21 February and the late June 2027 target. Confirm access to Huilan Pavilion before the end of December.
+- Beitou’s outdoor bath still needs an official reopening announcement. The current source is a travel blog. Check the hot spring museum separately for October 2027 and confirm the new Taipei 101 price after the deck work.
+- Both Inner Mongolia Museum points are pending. The city record `hh-museum` (111.736, 40.842) and regional area `nm3` (111.77, 40.84) disagree. Neither identifies a verified entrance at the June 2025 building. Until the WGS84 check, the regional map labels the Hohhot area, trip estimates omit point-based quotes, and directions use 内蒙古自治区呼和浩特市赛罕区新华东街76号 内蒙古博物院(新馆). Verify against the Qunar listing for the new building and [the move report](https://i.ifeng.com/c/8wwhRwc4ZsL) before clearing the pending flag.
+- [Jiaxiu Pavilion](https://news.qq.com/rain/a/20260902A05C0Q00) has Monday exceptions for public holidays. Only published calendars in the app override Monday. Check new calendars as they appear. [Taipei’s National Palace Museum](https://www.npm.gov.tw/Articles.aspx?sno=02007001&l=1) lists its own exceptional Mondays. Confirm dates before adding any exceptions.
+- [Tibet Museum](https://wlt.xizang.gov.cn/xccx/lytg/202609/t20260920_559836.html) needs confirmation of the existing May–October 09:00–17:00 hours and last entry. Recheck the China Industrial Museum hours after 31 March 2027. The earlier 09:00–17:00 guide range is retained for later dates. Confirm the Hanging Temple climbing quota for subsequent seasons.
+- Run `node node_modules/tsx/dist/cli.mjs tests/print-days.ts --closures` for bilingual Luoyang and Qingdao examples in `dist/review/R5c/`.
 
 ## R5b · second group of city guides
 

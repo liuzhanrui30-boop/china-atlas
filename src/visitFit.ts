@@ -21,7 +21,9 @@ export function guideHours(place:Place,date:string){
   let index=0;
   if(ranges.length>1){
     if(ranges.length!==2)return;
-    if(/Apr–Oct/.test(text)&&/Nov–Mar/.test(text))index=Number(month<4||month>10);
+    if(/Nov–Apr/.test(text)&&/May–Oct/.test(text))index=Number(month>=5&&month<=10);
+    else if(/Through 31 March 2027/.test(text))index=Number(date>'2027-03-31');
+    else if(/Apr–Oct/.test(text)&&/Nov–Mar/.test(text))index=Number(month<4||month>10);
     else if(/Mar–Oct/.test(text)&&/Nov–Feb/.test(text))index=Number(month<3||month>10);
     else if(/Apr–Nov/.test(text)&&/Dec–Mar/.test(text))index=Number(month<4||month>11);
     else if(/Tue–Thu and Sun/.test(text)&&/Fri–Sat/.test(text))index=Number(day===5||day===6);
@@ -30,7 +32,7 @@ export function guideHours(place:Place,date:string){
   const selected=ranges[index]!;
   const open=minutes(selected[1]!),close=minutes(selected[2]!);
   const after=text.slice(selected.index!+selected[0].length,ranges[index+1]?.index);
-  const last=after.match(/last (?:entry|admission)(?: usually)? (\d\d:\d\d)|entry at (\d\d:\d\d)/i);
+  const last=after.match(/last (?:entry|admission|tickets)(?: usually)? (\d\d:\d\d)|entry at (\d\d:\d\d)/i);
   const entry=last?minutes((last[1]??last[2])!):undefined;
   if(open>=close||close>1440)return;
   return {open,close,entry,label:clock(open)+' – '+clock(close)};

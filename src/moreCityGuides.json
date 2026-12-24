@@ -13,10 +13,10 @@
    "ids": [
     "qd-badaguan",
     "qd-laoshan",
-    "qd-beer"
+    "qd-museum"
    ],
-   "en": "Give Laoshan a clear day. Keep the beer museum for rain or a hot afternoon.",
-   "zh": "崂山选晴天，啤酒博物馆留给雨天或炎热下午。"
+   "en": "Give Laoshan a clear day. On a wet afternoon, check Qingdao Museum’s opening hours.",
+   "zh": "晴天去崂山。午后下雨时，可以查查青岛市博物馆的开放时间。"
   },
   "chengde": {
    "ids": [
@@ -58,10 +58,10 @@
    "ids": [
     "ly-longmen",
     "ly-old-town",
-    "ly-shaolin"
+    "ly-yingtian"
    ],
-   "en": "Start at the grottoes when they open. Shaolin is over an hour away, so do not combine them.",
-   "zh": "石窟一开门就去。少林寺车程超过 1 小时，不要排在同一天。"
+   "en": "Start at Longmen when it opens. If it rains, see the palace foundations inside the Yingtian Gate site museum. Leave a separate day for Shaolin.",
+   "zh": "龙门石窟一开门就去。下雨时可以到应天门遗址博物馆看宫门基址。少林寺另留一天。"
   },
   "wuhan": {
    "ids": [

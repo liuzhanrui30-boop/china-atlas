@@ -1,3 +1,4 @@
+import {fullyClosed} from './notices';
 import {View} from 'react-native';
 import Svg,{Circle,Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
 import {useLanguage} from './language';
@@ -57,6 +58,7 @@ export function VisitHours({place,date,onChange}:{place:Place;date:string;onChan
   const closed=!openOn(place,date);
   const shortDay=range&&now!==undefined&&(now+place.minutes>range.close||range.entry!==undefined&&now>range.entry);
   const alternative=(shortDay||closed)&&Array.from({length:7},(_,i)=>nextDate(date,i+1)).find(d=>openOn(place,d));
+  if(fullyClosed(place.id,date))return <Panel><TravelDates type="visit" start={date} onChange={onChange}/></Panel>;
   return <Panel style={{gap:12}}>
     <TravelDates type="visit" start={date} onChange={onChange}/>
     {closed||shortDay?<View style={{gap:8,backgroundColor:palette.warningPale,borderRadius:16,padding:12}}>
@@ -74,7 +76,7 @@ export function VisitHours({place,date,onChange}:{place:Place;date:string;onChan
         <T raw kind="small">{today?t('Local time ','当地时间 ')+clock.time:t('Guide hours','攻略时段')}</T>
       </View>
       <HoursStrip range={range} now={now}/>
-      {range.entry!==undefined&&<T raw kind="label">{t('Last entry · ','最晚入场 · ')+hours(range.entry)}</T>}
+      {range.entry!==undefined&&<T raw kind="label">{(place.id==='tp-palace'?t('Last tickets · ','停止售票 · '):t('Last entry · ','最晚入场 · '))+hours(range.entry)}</T>}
     </>}
     <T>{place.hours??'Check with the venue'}</T>
     {!!place.bestTime&&<T kind="small">Best time to visit · {place.bestTime}</T>}

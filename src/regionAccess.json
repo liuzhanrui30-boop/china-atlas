@@ -99,8 +99,8 @@
   },
   "nm3": {
     "weekday": 1,
-    "en": "Check your slot through 内蒙古博物院 on WeChat or the 云游内博 mini program. Confirm the new building on the ticket.",
-    "zh": "在“内蒙古博物院”公众号或“云游内博”小程序核对预约时段，确认票面为新馆。",
+    "en": "Check your slot through 内蒙古博物院 on WeChat or the 云游内博 mini program. Check the new building at 76 Xinhua East Street on your ticket.",
+    "zh": "在“内蒙古博物院”公众号或“云游内博”小程序查看预约时段，确认票面地址是新华东街76号新馆。",
     "url": "https://m.nmgnews.com.cn/msxw/system/2025/09/01/030218544.shtml"
   },
   "nx3": {
@@ -181,9 +181,9 @@
   },
   "tw3": {
     "weekday": 1,
-    "en": "Some Mondays open by exception. Check the Northern Branch calendar and any timed exhibition before traveling to Shilin.",
-    "zh": "部分周一会特别开放，到士林前请查北部院区日历和特展预约。",
-    "url": "https://south.npm.gov.tw/Uploads/files/A%20True%20Taiwanese%20Welcome%20E-guidebook.pdf#page=3"
+    "en": "Buy on the museum website or at the entrance by 16:30. Check the Northern Branch calendar for open Mondays and timed exhibitions.",
+    "zh": "在官网或现场购票，16:30 停止售票。大多数周一闭馆，请到官网查看北部院区开放的周一和特展预约安排。",
+    "url": "https://www.npm.gov.tw/Articles.aspx?sno=02007001&l=1"
   },
   "ln0": {
     "weekday": 1,
