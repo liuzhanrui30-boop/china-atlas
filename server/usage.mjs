@@ -58,11 +58,15 @@ function charge(prices,usage) {
   return token(total)?total:null;
 }
 
-// Reserve the configured maximum billable input at the higher rate, plus
-// the actual output cap in this round. Keep this rate snapshot until settlement.
-function maximum(env,prices,options) {
+// Count the actual serialized upstream body on each round, including system
+// instructions, tool definitions and tool results. Text needs at most one
+// token per UTF-8 byte, plus a small allowance for the provider's framing.
+// Image tokens have no such relation to the size of a JPEG.
+const utf8=new TextEncoder(),frameTokens=64;
+function maximum(env,prices,feature,options) {
   if(!prices)return null;
-  const input=positive(env.ATLAS_PROVIDER_MAX_INPUT_TOKENS,1048576);
+  const cap=positive(env.ATLAS_PROVIDER_MAX_INPUT_TOKENS,1048576);
+  const input=feature==='photo'?cap:Math.min(cap,utf8.encode(options.body).byteLength+frameTokens);
   const output=JSON.parse(options.body).max_tokens;
   const amount=input*Math.max(prices.input,prices.cached)+output*prices.output;
   if(!token(amount))fail(503);
@@ -84,7 +88,7 @@ async function reserve(env,feature,member,options) {
   const db=env.DB,now=Date.now(),today=period(now),month=monthOf(now);
   const rules=policy(env),{ceiling,prices}=rules;
   if(rules.invalid||(rules.configured&&!prices))fail(429,'monthly_limit');
-  const amount=maximum(env,prices,options);
+  const amount=maximum(env,prices,feature,options);
   const limit=ceiling===null?null:share(ceiling,member?rules.all:rules.free);
   const id=crypto.randomUUID(),key=bucket[feature],cap=dailyCalls(env,feature);
   const sql=(query,...args)=>statement(db,query,...args);

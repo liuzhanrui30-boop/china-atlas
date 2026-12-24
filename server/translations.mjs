@@ -1,4 +1,4 @@
-import {authenticate,day,deviceBucket,fail,positive,statement} from './access.mjs';
+import {authenticate,day,deviceBucket,digest,fail,positive,statement} from './access.mjs';
 import {activeEntitlement} from './questions.mjs';
 import {meteredProvider} from './usage.mjs';
 import {photoInput,readSign} from './sign.mjs';
@@ -12,7 +12,10 @@ const limits={
 async function reserve(env,feature,request,client) {
   const db=env.DB,sql=(query,...args)=>statement(db,query,...args);
   const auth=request.headers.get('Authorization');
-  const home=auth===null?null:(await authenticate(db,/^Bearer ([a-f0-9]{64})$/i.exec(auth)?.[1])).home;
+  const token=/^Bearer ([a-f0-9]{64})$/i.exec(auth)?.[1];
+  const account=auth===null?null:await authenticate(db,token);
+  const home=account?.home??null;
+  const session=account?.temporary?await digest(token):null;
   const subject=home?'account:'+home:'guest:'+await deviceBucket(request.headers.get('X-Atlas-Device')??undefined,client);
   const now=Date.now(),today=Math.floor(now/day)*day,id=crypto.randomUUID();
   const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,now,now).first();
@@ -32,7 +35,7 @@ async function reserve(env,feature,request,client) {
     if(home&&!await sql('SELECT 1 FROM atlas_travelers WHERE home=?',home).first())fail(401);
     fail(429,feature==='photo'?'photo_limit':'text_limit');
   }
-  return {id,member,today};
+  return {id,member,today,session};
 }
 
 export async function translate(env,feature,request,client,data,provider,{key,model,enabled}) {
@@ -41,14 +44,21 @@ export async function translate(env,feature,request,client,data,provider,{key,mo
   const parsed=(photo?photoInput:translationInput).safeParse(data);
   if(!parsed.success)fail(400);
   if(request.signal.aborted)fail(408);
-  const {id,member,today}=await reserve(env,feature,request,client);
+  const {id,member,today,session}=await reserve(env,feature,request,client);
   let complete=false;
   try{
     const upstream=meteredProvider(env,feature,member,provider,request.signal);
     const result=await (photo?readSign:translateOne)(parsed.data,{key,model,request:upstream});
     if(request.signal.aborted)fail(408);
-    const saved=await statement(env.DB,'UPDATE atlas_translation_slots SET expires=? WHERE id=? AND expires>?',
-      today+day,id,Date.now()).run();
+    // A session may have ended while the provider was working. Confirm the
+    // same session in the write that charges the personal slot. The provider
+    // call has already settled independently, even if the session is gone.
+    const now=Date.now();
+    const saved=await statement(env.DB,`UPDATE atlas_translation_slots SET expires=?
+      WHERE id=? AND expires>? AND (? IS NULL OR EXISTS(
+        SELECT 1 FROM atlas_sessions s WHERE s.digest=? AND s.expires>?
+        AND 'account:'||s.home=atlas_translation_slots.subject))`,
+      today+day,id,now,session,session,now).run();
     if(!saved.meta.changes)fail(401);
     complete=true;
     return result;

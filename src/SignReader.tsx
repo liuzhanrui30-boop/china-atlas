@@ -4,7 +4,7 @@ import {Report} from './Report';
 import {useEffect,useRef,useState} from 'react';
 import {Image,Pressable,View} from 'react-native';
 import {z} from 'zod';
-import {translationHeaders,translationLimit} from './translationRequest';
+import {requestTranslation} from './translationRequest';
 import {signURL} from './endpoints';
 import {useLanguage} from './language';
 import {chooseSign} from './photoPreview';
@@ -50,17 +50,12 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
     current.current=controller;loading(true);fail('');
     const timeout=setTimeout(()=>controller.abort(),27000);
     try{
-      const response=await fetch(signURL,{
-        method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-        headers:await translationHeaders(signURL,zh),body:JSON.stringify({language,jpeg}),signal:controller.signal,
-      });
-      if(response.status===429){
-        const message=await translationLimit(response,zh);
-        if(current.current===controller)fail(message);
+      const result=await requestTranslation(signURL,zh,{language,jpeg},controller.signal);
+      if('error' in result){
+        if(current.current===controller)fail(result.error);
         return;
       }
-      if(!response.ok)throw Error(String(response.status));
-      const parsed=reply.parse(await response.json());
+      const parsed=reply.parse(result.data);
       if(current.current===controller)read(parsed.items);
     }catch(e){
       if(current.current===controller){

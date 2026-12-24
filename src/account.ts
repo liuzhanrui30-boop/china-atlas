@@ -8,7 +8,7 @@ type State={snapshot?:Snapshot;temporary?:boolean;remembered:boolean;restoring:b
 const initial:State={remembered:false,restoring:true,offline:false,epoch:0};
 const sessionLifetime=30*86400000;
 let expiresAt:number|undefined;
-let state=initial, key='', started=false, sequence=0;
+let state=initial, key='', sequence=0;
 const listeners=new Set<()=>void>();
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return ()=>{listeners.delete(fn)}};
 function update(patch:Partial<State>){
@@ -39,8 +39,12 @@ async function request(payload:Record<string,unknown>){
     const response=await fetch(syncURL,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(payload),signal:ctl.signal,credentials:'omit',redirect:'error',cache:'no-store',
       ...(payload.action==='signOut'||payload.action==='signOutAll'?{keepalive:true}:{})});
-    // A rejected link proof can mean a wrong email code, not a revoked session.
-    if(response.status===401&&key&&payload.token===key&&payload.action!=='link'&&payload.action!=='challenge')await forgetSync();
+    if(response.status===401&&key&&payload.token===key){
+      // A link can reject the new identity proof even when this session is
+      // valid. Only clear it if a read with the same credential also gets 401.
+      if(payload.action==='link')await request({action:'read',token:key}).catch(()=>{});
+      else await forgetSync();
+    }
     if(!response.ok)throw Error(String(response.status));
     return await response.json();
   }finally{clearTimeout(timer)}
@@ -126,9 +130,11 @@ export async function reviewDeletion(){
   if(id!==sequence||typeof result?.playMember!=='boolean')throw Error('invalid');
   return result.playMember as boolean;
 }
-export async function restoreAccount(){
-  if(started)return;
-  started=true;
+// Translation can open while secure storage is still being read. All callers
+// wait for the same attempt before deciding whether this is a guest.
+let restoration:Promise<void>|undefined;
+export function restoreAccount(){return restoration??=restoreSavedAccount()}
+async function restoreSavedAccount(){
   const id=sequence;
   try{
     const saved=JSON.parse((await readKey())||'null');
