@@ -19,7 +19,8 @@ export function reviewEntry(q,source,before,{rounds,result}){
     name:c.function.name,args:JSON.parse(c.function.arguments)
   }));
   const proposed=result.proposal?.trip??(result.draft?{draft:result.draft}:result.regional?{regional:result.regional}:undefined);
-  const outcome=proposed?'Proposed':/[?？]$/.test(result.content)?'Asked back':'Refused';
+  const outcome=proposed?'Proposed':source.startsWith('Recorded booking')||tools.at(-1)?.name==='read_day'?
+    'Advice':/[?？]$/.test(result.content)?'Asked back':'Refused';
   return {q,source,tools,before,after:proposed??before,answer:result.content,outcome,changes:result.proposal?.changes};
 }
 
@@ -34,7 +35,7 @@ async function itinerary(state){
   const sight=id=>region?region.stops[Number(id[2])].name:byId.get(id).name;
   const profile=[region?region.region.name:'City trip',plan.people+(plan.people===1?' traveler':' travelers'),
     needs.children&&needs.children+' child'+(needs.children===1?'':'ren'),plan.budget,
-    region?(plan.relaxed?'Relaxed':'Balanced'):plan.pace,...needs.interests,...needs.foodNeeds,
+    region?trip.dayPace??(plan.relaxed?'Relaxed':'Balanced'):plan.pace,...needs.interests,...needs.foodNeeds,
     needs.lessWalking&&'less walking',needs.rain&&'rain plan',
     trip.mustSee.length&&'Required — '+trip.mustSee.map(sight).join(', '),
     plan.excluded?.length&&'Excluded — '+plan.excluded.map(sight).join(', ')
@@ -42,13 +43,17 @@ async function itinerary(state){
   return {profile,days:days.map((d,i)=>{
     const view=views[i],from=d.from&&d.from!==d.city?location(d.from)+' → ':'';
     const route=d.stops.map((id,j)=>{
-      const row=view.items.find(item=>item.id==='visit:'+id);
+      const row=view.items.find(item=>item.stop?.id===id),explicit=trip.times[d.date]?.['visit:'+id];
       const time=draft?schedule(draft.days[i],places,state.draft.startHour)[j].when:
-        row?hhmm(row.start)+' · '+(row.visitMinutes??row.end-row.start)+' min':'';
+        row?hhmm(row.start)+' · '+(row.visitMinutes??row.end-row.start)+' min':explicit?.at!==undefined?hhmm(explicit.at):'';
       return sight(id)+(time?' ('+time+')':'');
     });
+    for(const row of view.items)if(row.kind==='visit'&&row.outing&&row.stop&&!d.stops.includes(row.stop.id))
+      route.push((row.stop.suggested?'Suggested walk — ':'')+row.stop.name+' ('+hhmm(row.start)+' · '+(row.visitMinutes??row.end-row.start)+' min)');
     const area=trip.areas[d.date]??view.day.area;
-    return [d.date+' · '+from+location(d.city)+' · '+labels[d.kind],route.join(' → '),
+    const weekday=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d.date).getUTCDay()];
+    return [weekday+' '+d.date+' · '+from+location(d.city)+' · '+labels[d.kind]+(trip.lockedDates.includes(d.date)?' · Locked':''),route.join(' → '),
+      ...view.conflicts.map(c=>'Check — '+c.message),
       i<days.length-1&&area&&(trip.areas[d.date]?'Chosen area — ':'Suggested area — ')+area
     ].filter(Boolean).join('<br>');
   })};
@@ -61,10 +66,11 @@ function describe({name,args}){
 }
 
 export async function writeReview(entries){
-  assert.equal(entries.length,40);
-  const counts=['Proposed','Asked back','Refused'].map(label=>label+' '+entries.filter(e=>e.outcome===label).length);
-  const lines=['# China Atlas R6c · 40 helper requests','',counts.join(' · '),'',
-    'Requests 1–20 come from existing tests. Requests 21–40 edit saved trips. Both backends returned the same results with recorded model replies.',
+  assert.equal(entries.length,135);
+  const counts=['Proposed','Asked back','Refused','Advice'].map(label=>label+' '+entries.filter(e=>e.outcome===label).length);
+  const lines=['# China Atlas R6c and R6f · '+entries.length+' helper requests','',counts.join(' · '),'',
+    'Requests 1–20 come from existing tests. Requests 21–40 edit saved trips. Both backends returned the same results with recorded model replies.','',
+    'Requests 41–60 compare interests in five cities. Requests 61–75 cover access, bookings, older problems, extra nights and weekday changes. Requests 76–135 test English and Chinese booking advice. These recorded sentences are filter examples. Check current rules with the venue.','',
     'Tool arguments are shown as recorded. The server checks them against the request, so the proposed dates or stops can differ from the arguments.',
     'The right column shows the proposal, or the original trip when no change was returned. No saved trip was overwritten. Times are local.',''];
   for(const [index,entry] of entries.entries()){
@@ -81,10 +87,10 @@ export async function writeReview(entries){
     lines.push('','**Answer**','',...answer.split('\n').map(line=>'> '+line),'');
   }
   const text=lines.join('\n');
-  assert.equal(text.match(/^## \d{2} · /gm)?.length,40);
-  assert.equal(text.match(/^\*\*Tools called\*\*$/gm)?.length,40);
-  assert.equal(text.match(/^\*\*Answer\*\*$/gm)?.length,40);
-  assert.equal(text.match(/^\| Day \| Trip before \| Trip after \|$/gm)?.length,40);
+  assert.equal(text.match(/^## \d{2,3} · /gm)?.length,entries.length);
+  assert.equal(text.match(/^\*\*Tools called\*\*$/gm)?.length,entries.length);
+  assert.equal(text.match(/^\*\*Answer\*\*$/gm)?.length,entries.length);
+  assert.equal(text.match(/^\| Day \| Trip before \| Trip after \|$/gm)?.length,entries.length);
   assert.doesNotMatch(text,/\[object Object\]|\b(?:undefined|NaN)\b/);
   assert.doesNotMatch(text,/private-local-id|PRIVATE_FIXTURE|Bearer |"token"|[a-f\d]{64}/i);
   mkdirSync(directory,{recursive:true});

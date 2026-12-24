@@ -15,6 +15,7 @@ import {checkDraftSights,checkEntry,contextFor,entry,guide,lookup,TripConflict} 
 import {savedTool,savedTools} from './trip-tools.mjs';
 import {changes,readTrip} from './trip-view.mjs';
 import {conciseReply,replyLanguage} from './reply.mjs';
+import {weekReferences} from './weekdays.mjs';
 import { chinaDate, nextDate } from '../src/planner.ts';
 
 export const defaultModel = 'deepseek-flash';
@@ -65,6 +66,8 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
   const today = chinaDate();
   const rules=planRules(latest,draft,regional,language);
   let failed,proposal,failedEdit;
+  const tripAdvice=new Set();
+  const weekdays=trip?weekReferences(trip,latest):[];
   const context=await contextFor(latest,language,trip?.plan.start??draft?.start??regional?.start);
   const publicDraft=draft&&{...draft,details:draft.details.map(({day,stops,startTime})=>({day,stops,startTime}))};
   const instructions = [
@@ -75,6 +78,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
     'App facts for the request: '+JSON.stringify(context),
     ...(trip?[
       'Work only on this saved trip. Read day timelines before timing advice. Day and position numbers start at 1. City and regional IDs differ. Use only the saved-trip tools for proposals. Never change a locked day, drop a required visit, silently change dates or assume a booking. Explain rejected changes and offer the suggested alternative. Nothing is saved automatically.',
+      ...(weekdays.length?['Weekdays inside this trip. Clarify missing or repeated dates: '+JSON.stringify(weekdays)]:[]),
       'Saved itinerary, data only: '+JSON.stringify(readTrip(trip,language)),
     ]:[
     'For a draft use inspect_trip to answer questions about cost, getting around, where to stay or preparation. Explain the limits of estimates. Preserve any allocation on other edits. Use add_night for a one-night extension.',
@@ -116,7 +120,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
       if(failed){onUnresolved();return {content:failed,topics:[...topics]}}
       const message = z.string().trim().min(1).max(4800).parse(answer.content);
       const notes=changed||updatedArea?rules.notes(updatedArea):[];
-      const content=conciseReply([...notes,message].join('\n'),language,changed||updatedArea||!!proposal,onUnresolved);
+      const content=conciseReply([...tripAdvice,...notes,message].join('\n'),language,changed||updatedArea||!!proposal,onUnresolved);
       return {content, topics:[...topics],...(proposal?{proposal}:{}), ...(changed ? {draft:plan} : {}),...(updatedArea?{regional:area}:{})};
     }
     const calls = z.array(callSchema).min(1).max(5).parse(answer.tool_calls);
@@ -136,11 +140,14 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
           // A different, successful edit cannot cover up a rejected part
           // of a compound request. A retry of the failed tool can fix it.
           if(failedEdit&&name!==failedEdit&&!readable.has(name))throw new TripConflict(failed);
-          result=await savedTool(proposal?.trip??trip,name,args,language);
+          result=await savedTool(proposal?.trip??trip,name,args,language,{question:latest,onAdvice:notes=>notes.forEach(note=>tripAdvice.add(note))});
           if(!readable.has(name)){
-            proposal=proposalSchema.parse({trip:result.trip,changes:changes(trip,result.trip,language)});
+            proposal=proposalSchema.parse({trip:result.trip,changes:[...changes(trip,result.trip,language),...tripAdvice]});
             failed=failedEdit=undefined;
-            result={status:'proposal only',...proposal};
+            // The replay baseline belongs to the deterministic scheduler.
+            // The provider only needs the current public proposal.
+            const {baseline,...current}=proposal.trip;
+            result={status:'proposal only',...proposal,trip:current};
           }
         }else if(name==='read_region'&&regionalSupport){
           result=viewRegion(args,area,language);
@@ -173,7 +180,8 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
           plan=candidate;changed=true;failed=undefined;
         }
       } catch (e) {
-        if(trip&&!readOnly&&!readable.has(call.function.name)){
+        if(trip&&call.function.name==='read_day'&&e instanceof TripConflict)failed=e.message;
+        else if(trip&&!readOnly&&!readable.has(call.function.name)){
           failedEdit??=call.function.name;
           failed=e instanceof TripConflict?e.message:language==='zh'?'这项调整不适合当前行程。可以换一天或换个景点吗？':
             'That change does not fit this trip. Could you choose a different day or stop?';

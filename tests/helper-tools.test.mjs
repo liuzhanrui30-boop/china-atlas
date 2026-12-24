@@ -9,6 +9,8 @@ import {assistant,city,citySource,region,regionSource,start} from './helper-fixt
 
 function cases(){
   const b=city(),y=region(),single=city(),long=city(),extra=region();
+  const pair=region('yn',[2,3,1,0]);
+  pair.plan.start='2032-04-14';
   single.days[2].stops.pop();
   long.days.push({city:'shanghai',stops:[]},{city:'shanghai',stops:[]});
   extra.plan.extra=[2];
@@ -39,6 +41,11 @@ function cases(){
     }],
     ['change_pace',{pace:'Relaxed'},{pace:'Relaxed'},t=>assert.ok(t.plan.relaxed||t.plan.pace==='Relaxed')],
     ['change_dates',{start:'2032-04-17'},{start:'2032-04-17'},t=>assert.equal(daysOf(t)[0].date,'2032-04-17')],
+    ['swap_days',{day:3,otherDay:4},{day:2,otherDay:3},(t,original)=>{
+      const i=t.kind==='city'?2:1;
+      assert.deepEqual(daysOf(t)[i].stops,daysOf(original)[i+1].stops);
+      assert.deepEqual(daysOf(t)[i+1].stops,daysOf(original)[i].stops);
+    },b,pair],
     ['add_night',{day:2},{day:2},(t,original)=>assert.equal(daysOf(t).length,daysOf(original).length+1)],
     ['remove_night',{day:4},{day:3},(t,original)=>assert.equal(daysOf(t).length,daysOf(original).length-1),b,extra],
     ['add_city',{city:'shanghai',days:3},{city:'yn:2'},t=>assert.equal(daysOf(t).at(-1).city,t.kind==='city'?'shanghai':'yn:2'),b,region('yn',[2,1])],

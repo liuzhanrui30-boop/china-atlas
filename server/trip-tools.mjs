@@ -1,12 +1,16 @@
 import {z} from 'zod';
 import {cityIds,places} from '../src/catalog.ts';
-import {indoors} from '../src/dayLocal.ts';
-import {cityPreferences,helperAreas,helperTripSchema,proposalSchema} from '../src/helperTrip.ts';
+import {relax} from './pace.mjs';
+import {cityPreferences,helperAreas,proposalSchema} from '../src/helperTrip.ts';
 import {hotelStays} from '../src/overnights.ts';
-import {addStopToDay,budgets,buildTrip,chinaDate,interests,openOn,paces} from '../src/planner.ts';
+import {budgets,buildTrip,interests,openOn,paces} from '../src/planner.ts';
 import {changeFreeDay,fewerMoves,regionalDays,regionalGuide,validRegionPreferences} from '../src/regionPlan.ts';
 import {foodNeeds} from '../src/travelPreferences.ts';
-import {byId,checkRegionalSights,checkSight,TripConflict} from './knowledge.mjs';
+import {byId,checkSight} from './knowledge.mjs';
+import {localInterest,planCityDays} from './replan.mjs';
+import {nearbyBreaks,shortenVisits} from './walking.mjs';
+import {deny,keepBookedDays,requireFit,validate} from './trip-validation.mjs';
+import {resolveDays,weekReferences} from './weekdays.mjs';
 import {changes,daysOf,protectedDate,readDay,readTrip,same,sourceFor,timelines} from './trip-view.mjs';
 
 const day=z.int().min(1).max(30),id=z.string().regex(/^[a-z0-9-]{1,70}$/);
@@ -27,7 +31,8 @@ const specs={
   change_length:['Change the duration of a stop or editable timeline row.',{day,id:z.string().max(80),minutes:z.int().min(5).max(720)}],
   change_pace:['Set pace. A regional route supports Relaxed or Balanced.',{pace:z.enum(paces)}],
   change_dates:['Shift the trip to a new start, keeping the route.',{start:z.iso.date()}],
-  add_night:['Add a free day after a day in this city. In a region use a visit or free day.',{day}],
+  add_night:['Add a night after a day in this city. Set free only for an explicit free day.',{day,free:z.boolean().optional()}],
+  swap_days:['Exchange two visit schedules together. Use day numbers from read_trip.',{day,otherDay:day}],
   remove_night:['Remove this day. In a region choose a free day.',{day}],
   add_city:['Add a city at the end or after a day. A regional city must be in the same guide.',{
     city,afterDay:day.optional(),days:z.int().min(1).max(30).optional()}],
@@ -39,9 +44,6 @@ const specs={
 };
 const schemas=Object.fromEntries(Object.entries(specs).map(([name,[,shape]])=>[name,z.strictObject(shape)]));
 export const savedTools=tool=>Object.entries(specs).map(([name,[description]])=>tool(name,description,schemas[name]));
-const deny=(lang,en,zh)=>{throw new TripConflict(lang==='zh'?zh:en)};
-const requireFit=(ok,lang)=>{if(!ok)deny(lang,'That change does not fit the route or available time. Could you choose another day or stop?',
-  '路线或时间不合适。可以换一天或换个景点吗？')};
 const insert=(array,value,at,lang)=>{
   requireFit(at>=0&&at<=array.length,lang);
   array.splice(at,0,value);
@@ -50,7 +52,12 @@ function setPace(t,pace,lang){
   if(t.kind==='city')t.plan.pace=pace;
   else{
     requireFit(pace!=='Full',lang);
-    t.plan.relaxed=pace==='Relaxed';
+    const relaxed=pace==='Relaxed',days=daysOf(t);
+    // On some regional routes switching the plan flag splits a paired
+    // visit into two days. Slow the timetable without shifting bookings.
+    if(days.some(d=>protectedDate(t,d.date))&&!same(days,daysOf({...t,plan:{...t.plan,relaxed}})))
+      t.dayPace=pace;
+    else{t.plan.relaxed=relaxed;delete t.dayPace}
   }
 }
 function editCity(t,name,args,index,lang){
@@ -104,6 +111,18 @@ function editRegion(t,name,args,index,lang){
     requireFit(p.order.length&&p.order.length!==order.length,lang);
   };
   if(name==='add_night'||name==='remove_night'){
+    if(name==='add_night'&&!args.free){
+      const at=days.slice(0,index+1).flatMap(d=>d.picks).length;
+      for(const [j,s] of stops.entries()){
+        if(order.includes(j)||s.base!==days[index].end)continue;
+        const trial=structuredClone(p);
+        trial.order.splice(at,0,j);
+        const next=regionalDays(trial);
+        if(next.length!==days.length+1||!next[index+1]?.picks.includes(j))continue;
+        try{checkSight(s.key,next[index+1].date,lang,s)}catch{continue}
+        t.plan=trial;return;
+      }
+    }
     const next=changeFreeDay(p,index,name==='add_night'?1:-1);
     requireFit(next,lang);
     t.plan=next;
@@ -171,7 +190,7 @@ function align(t,before,oldDays,originalRows){
   t.times=times;t.areas=areas;
 }
 
-function replan(t,args,index,lang){
+async function replan(t,args,index,lang,notes,short,gaps){
   const {day,pace,budget,...patch}=args;
   Object.assign(t.needs,patch);
   if(budget)t.plan.budget=budget;
@@ -180,23 +199,9 @@ function replan(t,args,index,lang){
   const n=t.needs;
   const keep=(d,i)=>day&&i!==index||protectedDate(t,d.date);
   if(t.kind==='city'){
-    const locked=daysOf(t).flatMap((d,i)=>keep(d,i)?[i]:[]);
-    const reserved=locked.flatMap(i=>t.days[i].stops);
-    const pool=places.filter(p=>t.mustSee.includes(p.id)||(n.rain?indoors(p):
-      !day||!args.interests?.length||args.interests.includes(p.interest)));
-    const rebuilt=buildTrip(cityPreferences(t),pool,t.mustSee,locked,reserved);
-    for(const [i,d] of t.days.entries()){
-      if(locked.includes(i))continue;
-      const stops=rebuilt.days[i].stops;
-      if(day&&!stops.length&&d.stops.length&&n.rain)deny(lang,'No suitable indoor stop fits. Could you keep this day free?',
-        '当天没有合适的室内景点。可以留作自由活动吗？');
-      if(day&&args.interests?.length&&!stops.length&&d.stops.length)requireFit(false,lang);
-      d.stops=stops;
-      d.edited=true;
-    }
-    if(n.rain&&!rebuilt.days.some(d=>d.stops.some(id=>indoors(byId.get(id)))))
-      deny(lang,'No indoor visit fits these dates. Could you change the dates or keep a free day?',
-        '这些日期没有合适的室内景点。可以调整日期或留一天自由活动吗？');
+    const slots=daysOf(t).flatMap((d,i)=>keep(d,i)?[]:[i]);
+    if(day&&!slots.length)deny(lang,'This day has a booking or is in the past. Choose another day.','这天有预订或已过去，请换一天。');
+    await planCityDays(t,slots,lang,notes,short,{single:!!day,interests:args.interests,gaps});
   }else{
     const {plan:p}=t,{stops}=regionalGuide(p.id);
     const days=regionalDays(p);
@@ -218,75 +223,46 @@ function replan(t,args,index,lang){
         }
       }
     }
-    if(!day&&n.lessWalking)t.plan=fewerMoves(p)??p;
+    if(!day&&n.lessWalking&&!days.some(d=>protectedDate(t,d.date)))t.plan=fewerMoves(p)??p;
     if(n.rain&&(day?!regionalDays(t.plan)[index]?.picks.includes(3):!t.plan.order.includes(3)))
       deny(lang,'There is no available indoor visit here. Would you like a free day instead?',
         '这里没有可安排的室内景点。要改为自由活动吗？');
   }
 }
 
-function locks(before,t,oldDays,days,lang){
-  const conflict=()=>deny(lang,'This would change a day with a booking, a private plan or a past visit. Which other day works?',
-    '这样会改动已有预订、私人安排或已过去的日期。可以换一天吗？');
-  for(const old of oldDays){
-    if(!protectedDate(before,old.date))continue;
-    const date=old.date,d=days.find(d=>d.date===date);
-    if(!same(old,d)||before.areas[date]!==t.areas[date]||!same(before.times[date],t.times[date]))conflict();
-  }
-  if(oldDays.some(d=>protectedDate(before,d.date))&&(!same(t.needs,before.needs)||t.plan.budget!==before.plan.budget||
-    t.plan.pace!==before.plan.pace||t.plan.relaxed!==before.plan.relaxed))conflict();
-}
-
-async function validate(before,t,oldDays,lang,edit){
-  const days=daysOf(t);
-  locks(before,t,oldDays,days,lang);
-  requireFit(t.plan.start>=chinaDate()||t.plan.start===before.plan.start,lang);
-  const ids=days.flatMap(d=>d.stops);
-  if(t.mustSee.some(id=>!ids.includes(id)))deny(lang,'That would remove a must-see. Which other stop can change?',
-    '这样会移除必去景点。可以改动哪个其他景点？');
-  requireFit(ids.length===new Set(ids).size,lang);
-  if(t.kind==='region')checkRegionalSights(t.plan,lang);
-  else for(const [i,d] of days.entries()){
-    for(const id of d.stops){
-      requireFit(byId.get(id)?.city===d.city&&!t.plan.excluded.includes(id),lang);
-      checkSight(id,d.date,lang);
-    }
-    if(same(d.stops,oldDays[i]?.stops)&&d.kind===oldDays[i]?.kind)continue;
-    let {trip}=sourceFor(t);
-    trip.days[i].stops=[];
-    for(const id of d.stops){
-      const next=addStopToDay(trip,i,id);
-      requireFit(next!==trip,lang);
-      trip=next;
-    }
-  }
-  helperTripSchema.parse(t);
-  const views=(await timelines(t,days.length-1))(lang);
-  for(const [i,view] of views.entries()){
-    const d=days[i];
-    if(protectedDate(before,d.date))continue;
-    if(view.conflicts.length)throw new TripConflict(view.conflicts[0].message+(lang==='zh'?' 可以调整时间吗？':' Could you choose another time?'));
-    if(edit&&edit.date===d.date){
-      const row=view.items.find(r=>r.id===edit.id);
-      requireFit(row&&!row.fixed&&(edit.at===undefined||row.start===edit.at)&&
-        (edit.minutes===undefined||(row.visitMinutes??row.end-row.start)===edit.minutes),lang);
-    }
+function swap(t,i,j,lang){
+  const days=daysOf(t),a=days[i],b=days[j];
+  requireFit(i!==j&&b&&a.city===b.city,lang);
+  if(t.kind==='city'){
+    [t.days[i],t.days[j]]=[t.days[j],t.days[i]];
+  }else{
+    const {plan}=t,old=regionalDays(plan);
+    requireFit(old[i].picks.length&&old[j].picks.length,lang);
+    plan.order=old.flatMap((d,k)=>old[k===i?j:k===j?i:k].picks);
+    const next=daysOf(t);
+    requireFit(next.length===days.length&&next.every((d,k)=>same(d.stops,days[k===i?j:k===j?i:k].stops)),lang);
   }
 }
 
 // Model calls are commands only. Reconstruct every proposal locally from the
 // previous verified snapshot. No tool accepts an arbitrary replacement trip.
-export async function savedTool(before,name,input,lang='en'){
+export async function savedTool(before,name,input,lang='en',{question='',onAdvice}={}){
   if(!Object.hasOwn(schemas,name))throw Error('Use a saved-trip tool.');
-  const args=schemas[name].parse(input),index=(args.day??1)-1;
+  const args=resolveDays(name,schemas[name].parse(input),weekReferences(before,question),lang);
+  const index=(args.day??1)-1;
+  if(name==='add_night'&&question){
+    args.free=/\b(?:(?:free|unplanned|empty|rest|unscheduled) day|day (?:off|free|open)|nothing planned|no sightseeing|leave (?:it|the day) (?:free|open|empty))\b|自由活动|留空|空一天|休息一天|不安排|留白|自由日/i.test(question);
+  }
   if(name==='read_trip')return readTrip(before,lang);
   if(name==='read_day')return readDay(before,index,lang);
   const t=structuredClone(before),oldDays=daysOf(before),d=oldDays[index];
   requireFit(d,lang);
   const rows=t.days?.slice();
+  const notes=[],short=new Map(),gaps=[];
   let edit;
   switch(name){
     case 'change_dates': t.plan.start=args.start;break;
+    case 'swap_days':swap(t,index,args.otherDay-1,lang);break;
     case 'change_pace':setPace(t,args.pace,lang);break;
     case 'change_hotel_area':{
       requireFit(helperAreas(t,index).includes(args.area),lang);
@@ -315,26 +291,59 @@ export async function savedTool(before,name,input,lang='en'){
       times[row.id]={...times[row.id],...value};
       break;
     }
-    case 'replan_trip':replan(t,args,index,lang);break;
+    case 'replan_trip':await replan(t,args,index,lang,notes,short,gaps);break;
     case 'replan_day':{
-      replan(t,args,index,lang);
+      await replan(t,args,index,lang,notes,short);
       // A one-day preference must never shift the rest of the route.
       t.needs=structuredClone(before.needs);
       t.plan.budget=before.plan.budget;
       if(t.kind==='city')t.plan.pace=before.plan.pace;
-      else t.plan.relaxed=before.plan.relaxed;
+      else{t.plan.relaxed=before.plan.relaxed;t.dayPace=before.dayPace}
       const next=daysOf(t);
       requireFit(next.length===oldDays.length&&oldDays.every((d,i)=>i===index||same(d,next[i])),lang);
       break;
     }
     default:
-      if(t.kind==='city')editCity(t,name,args,index,lang);
-      else editRegion(t,name,args,index,lang);
+      if(t.kind==='city'){
+        editCity(t,name,args,index,lang);
+        if(name==='add_night'&&!args.free){
+          const added=t.days.findIndex(day=>!rows.includes(day));
+          await planCityDays(t,[added],lang,notes,short,{extension:true});
+        }
+      }else editRegion(t,name,args,index,lang);
   }
+  if(name==='replan_trip'||name==='change_pace')keepBookedDays(before,t,lang,notes);
   if(!edit&&name!=='change_hotel_area'){
     requireFit(t.kind==='region'?validRegionPreferences(t.plan):t.days.length>0&&t.days.length<=30,lang);
     align(t,before,oldDays,rows);
   }
-  await validate(before,t,oldDays,lang,edit);
-  return proposalSchema.parse({trip:t,changes:changes(before,t,lang)});
+  if(t.kind==='city'&&(name==='remove_stop'||name==='replace_stop')&&t.fillGaps){
+    // Removing a visit frees its ID for automatic gap filling elsewhere.
+    // Exclude it from this trip if that would put it straight back.
+    const views=(await timelines(t,t.days.length-1))(lang);
+    if(views.some(v=>!protectedDate(t,v.day.date)&&v.items.some(r=>r.stop?.id===args.id&&r.stop.suggested)))
+      t.plan.excluded.push(args.id);
+  }
+  const access=shortenVisits(t,daysOf(t),short,lang);
+  if(access)notes.push(access);
+  const extension=name==='add_night'&&!args.free;
+  if(gaps.length){
+    await nearbyBreaks(t,daysOf(t),gaps,async()=>(await timelines(t,t.days.length-1))('en'),
+      stop=>localInterest(stop,t.needs.interests));
+  }
+  if(short.size||extension){
+    const days=daysOf(t);
+    const added=t.kind==='city'?t.days.findIndex(day=>!rows.includes(day)):index+1;
+    const spare=await nearbyBreaks(t,days,extension?[added]:[...short.keys()],
+      async()=>(await timelines(t,days.length-1))(lang));
+    if(spare.length&&extension)deny(lang,'No unused visit fits. Would you like a free day instead?',
+      '没有其他合适的景点。要留一天自由活动吗？');
+    if(spare.length)notes.push(lang==='zh'?'第 '+spare.map(i=>i+1).join('、')+' 天没有合适的短线，可留作休息。':
+      'No short local route fits on '+(spare.length===1?'day ':'days ')+spare.map(i=>i+1).join(', ')+'. Leave time to rest.');
+  }
+  if(name==='change_pace'||name==='replan_trip')await relax(t,lang,notes);
+  await validate(before,t,oldDays,lang,edit,notes);
+  const proposal=proposalSchema.parse({trip:t,changes:[...changes(before,t,lang),...notes]});
+  onAdvice?.(notes);
+  return proposal;
 }

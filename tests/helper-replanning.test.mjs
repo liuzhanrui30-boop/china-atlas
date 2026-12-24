@@ -1,0 +1,99 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {cityIds,places} from '../src/catalog.ts';
+import {interests,openOn} from '../src/planner.ts';
+import {isNightSight,rank} from '../src/signatures.ts';
+import {byId} from '../server/knowledge.mjs';
+import {daysOf,timelines} from '../server/trip-view.mjs';
+import {walkingKm} from '../server/walking.mjs';
+import {assistant,city} from './helper-fixture.mjs';
+
+test('a mobility flag alone does not reduce the walking comparison',()=>{
+  const view=factor=>({items:[{kind:'visit',stop:{},visitMinutes:90,walk:90*factor},{kind:'move',walk:.4}]});
+  assert.equal(walkingKm(view(.005)),walkingKm(view(.012)));
+  assert.equal(walkingKm(view(.005)),90*.012+.4);
+});
+
+for(const kind of ['local','worker']){
+  test(kind+' five-day replans lead with the stated interest and explain gaps',async t=>{
+    const failures=[];
+    let ask;
+    for(const id of cityIds){
+      if(cityIds.indexOf(id)%10===0)({ask}=await assistant(t,kind));
+      const trip=city(id),seen=new Map(),dates=daysOf(trip).map(d=>d.date),layouts=new Set();
+      for(const interest of interests){
+        const available=places.filter(p=>p.city===id&&p.interest===interest&&dates.some(d=>openOn(p,d)));
+        const {result}=await ask({q:'Replan my trip for '+interest+'.',trip,calls:[['replan_trip',{interests:[interest]}]],reply:'Review the new stops.'});
+        const plan=result.proposal?.trip;
+        if(!plan){failures.push([id,interest,result.content]);continue}
+        const route=plan.days.map(d=>d.stops),stops=route.flat().filter(k=>!isNightSight(k)&&!trip.mustSee.includes(k));
+        const matches=stops.filter(k=>byId.get(k).interest===interest);
+        layouts.add(JSON.stringify(route));
+        if(available.length>=3){
+          if(!matches.length||matches.length*2<stops.length)failures.push([id,interest,route]);
+        }
+        if(available.length){
+          const anchors=route.flat().filter(k=>!trip.mustSee.includes(k)&&byId.get(k).interest!==interest&&Number.isFinite(rank(id,k)));
+          assert.ok(anchors.length<=2,id+' '+interest+' '+anchors.join(', '));
+          if(seen.has(JSON.stringify(route)))failures.push([id,interest,'identical to '+seen.get(JSON.stringify(route))]);
+          seen.set(JSON.stringify(route),interest);
+        }
+        if(available.length<3&&!/only|no |few|limited/i.test(result.content))failures.push([id,interest,'missing caveat']);
+        const views=(await timelines(plan,4))('en');
+        assert.deepEqual(views.flatMap(v=>v.conflicts),[],id+' '+interest);
+        for(const [i,d] of daysOf(plan).entries())for(const k of d.stops){
+          assert.ok(openOn(byId.get(k),d.date));
+          assert.ok(views[i].items.some(r=>r.stop?.id===k),id+' '+k);
+        }
+      }
+      if(['beijing','chengdu','shanghai','xian','hangzhou'].includes(id))assert.equal(layouts.size,4,id);
+    }
+    assert.deepEqual(failures,[]);
+  });
+
+  test(kind+' relaxed schedules cap actual visits, including automatic stops, across the catalogue',async t=>{
+    const {ask}=await assistant(t,kind);
+    for(const id of cityIds){
+      const {result}=await ask({q:'Make it more relaxed.',trip:city(id),
+        calls:[['change_pace',{pace:'Relaxed'}]],reply:'Review the shorter days.'});
+      assert.ok(result.proposal,id+' '+result.content);
+      for(const view of (await timelines(result.proposal.trip,4))('en')){
+        const minutes=view.items.reduce((n,r)=>n+(r.visitMinutes??(r.kind==='visit'?r.end-r.start:0)),0);
+        assert.ok(minutes<=300,id+' '+view.day.date+' '+minutes);
+        assert.deepEqual(view.conflicts,[]);
+      }
+    }
+  });
+
+  test(kind+' light local walks fit between arrival, luggage and departure',async t=>{
+    const {ask}=await assistant(t,kind);
+    for(const id of ['zhangjiajie','lijiang']){
+      const {result}=await ask({q:'Replan with less walking.',trip:city(id),
+        calls:[['replan_trip',{lessWalking:true}]],reply:'Leave time to rest.'});
+      const views=(await timelines(result.proposal.trip,4))('en');
+      for(const i of [0,4])assert.ok(views[i].items.some(r=>r.kind==='visit'&&r.stop),id+' '+i);
+      const walk=views[4].items.find(r=>r.kind==='visit'&&r.outing);
+      assert.ok(walk&&walk.end<=views[4].items.find(r=>r.id==='pickup').start);
+      assert.ok(result.proposal.changes.some(s=>s.includes(walk.stop.name)));
+      assert.deepEqual(views.flatMap(v=>v.conflicts),[]);
+    }
+  });
+
+  test(kind+' less walking uses shorter accessible visits and comparable distances',async t=>{
+    const {ask}=await assistant(t,kind);
+    for(const interests of [[],['Nature']]){
+      const trip=city(),{result}=await ask({q:'Replan my Beijing trip with less walking.',trip,
+        calls:[['replan_trip',{lessWalking:true,interests}]],reply:'Try shorter visits.'});
+      const plan=result.proposal.trip;
+      assert.ok(plan.days[0].stops.length&&plan.days.at(-1).stops.length);
+      assert.ok(!plan.days.flatMap(d=>d.stops).some(id=>['palace','summer-palace','temple-heaven','great-wall'].includes(id)));
+      const views=(await timelines(plan,4))('en');
+      const visits=views.flatMap(v=>v.items.filter(r=>r.kind==='visit'&&r.stop?.place));
+      assert.ok(visits.length>=4);
+      assert.ok(visits.every(r=>r.visitMinutes<=90));
+      assert.match(result.content,/short|flat|level|stairs|shore/i);
+      assert.match(result.proposal.changes.join(' '),/Walking.*km.*→.*km/);
+      assert.deepEqual(views.flatMap(v=>v.conflicts),[]);
+    }
+  });
+}

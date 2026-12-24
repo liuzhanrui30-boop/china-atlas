@@ -7,6 +7,7 @@ import {regionalDays,validRegionPreferences,visitIssues} from '../src/regionPlan
 import {daysOf} from '../server/trip-view.mjs';
 import {assistant,city,region,start} from './helper-fixture.mjs';
 import {reviewEntry,writeReview} from './helper-review.mjs';
+import {followups} from './helper-followups.mjs';
 
 const base={cities:['beijing','shanghai'],start:'2032-05-01',days:6,roundTrip:false,pace:'Balanced',budget:'Comfort',
   interests:['History','Food'],mustSee:[],excluded:[],startHour:9,details:[]};
@@ -54,7 +55,8 @@ const edits=[
   ['Allow two and a half hours for the Great Wall on day two.',b,'change_length',{day:2,id:'great-wall',minutes:150},t=>t.times['2032-04-11']['visit:great-wall'].minutes===150],
   ['北京这几天节奏调轻松些。',b,'change_pace',{pace:'Relaxed'},t=>t.plan.pace==='Relaxed'],
   ['Move our Beijing trip back by one week.',b,'change_dates',{start:'2032-04-17'},t=>t.plan.start==='2032-04-17'],
-  ['Add one night after the Great Wall day.',b,'add_night',{day:2},t=>t.days.length===6&&!t.days[2].stops.length],
+  ['Add one night after the Great Wall day.',b,'add_night',{day:2},t=>t.days.length===6&&t.days[2].stops.length>0&&
+    t.days[2].stops.every(id=>!b.days.some(d=>d.stops.includes(id)))],
   ['Shorten Beijing by a night and drop day four.',b,'remove_night',{day:4},t=>t.days.length===4&&!t.days.flatMap(d=>d.stops).includes('summer-palace')],
   ['Finish our trip with three days in Shanghai.',b,'add_city',{city:'shanghai',days:3},t=>t.days.slice(5).filter(d=>d.city==='shanghai').length===3],
   ['去掉最后一站上海。',multi,'remove_city',{city:'shanghai'},t=>t.days.every(d=>d.city==='beijing')],
@@ -107,6 +109,7 @@ for(const kind of ['local','worker'])test(kind+' replays 20 existing requests an
   }
   assert.equal(usage().answered_today,40);
   assert.equal(usage().free_used,0);
+  entries.push(...await followups(t,kind));
   reviews.set(kind,entries);
   if(reviews.size===2){
     assert.deepEqual(reviews.get('local'),reviews.get('worker'));
