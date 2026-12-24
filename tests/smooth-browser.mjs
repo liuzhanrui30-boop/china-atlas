@@ -7,26 +7,27 @@ import {setImmediate} from 'node:timers/promises';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import config from '../src/publicConfig.json' with {type: 'json'};
-import {frameGate, installCommitProbe, panelPaint, panPixels, releaseWindowMs, repeatCount, repeatedLongTasks, summarizeTrace, taskWindow} from './smooth-trace.mjs';
+import {frameGate, installCommitProbe, panelPaint, panPixels, releaseWindowMs, repeatCount, repeatedLongTasks, smoothExitCode, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {
   build: {type: 'string', default: 'dist/github-pages'}, before: {type: 'string'}, 'report-only': {type: 'boolean'},
 }});
 const root = new URL(config.web + '/');
-const failures = [];
-let inconclusive = false;
+let exitCode;
 const cpuRate = 4, dragMs = 1500, dx = 143, dy = 92;
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
 try {
   if (values.before) await run(values.before, 'before', true);
-  await run(values.build, values['report-only'] ? 'report' : 'after', values['report-only']);
+  exitCode = await run(values.build, values['report-only'] ? 'report' : 'after', values['report-only']);
 } finally {
   await browser.close();
 }
-if (inconclusive) {
-  process.exitCode = 2;
+process.exitCode = exitCode;
+if (exitCode === 2) {
   console.error('INCONCLUSIVE, run again. Plain layer below 57 fps. / 基准帧率低于 57，无法判定，请重新运行。');
-} else if (failures.length) throw Error(failures.join('\n'));
+} else if (exitCode === 1) {
+  console.error('FAILED. See the checks above. / 检查未通过，详情见上方。');
+}
 
 function instrument() {
   const state = window.atlasTest ??= {};
@@ -188,10 +189,11 @@ async function watchShadows(page, session) {
 async function run(folder, label, reportOnly) {
   const dir = resolve(folder), output = resolve('dist/checks/smooth');
   mkdirSync(output, {recursive: true});
+  const failures = [];
   const check = (ok, message) => {
     if (ok) return;
     console.warn(label + ' | ' + message);
-    if (!reportOnly) failures.push(label + ' | ' + message);
+    failures.push(message);
   };
   const fileFor = url => {
     if (!url.href.startsWith(root.href)) return;
@@ -215,9 +217,8 @@ async function run(folder, label, reportOnly) {
   for (const {repeat, fps} of frames.lowBaselines) {
     console.warn(label + ' | run ' + repeat + ' | plain layer ' + fps + ' fps, below 57');
   }
-  if (!reportOnly && frames.status === 'inconclusive') inconclusive = true;
-  for (const {name, medianFps, lowestFps, belowTarget} of frames.gestures) {
-    console.log(label + ' | ' + name + ' | median ' + medianFps.toFixed(2) + ' fps | lowest ' + lowestFps.toFixed(2) + ' fps');
+  for (const {name, medianFps, lowestFps, requirement, belowTarget} of frames.gestures) {
+    console.log(label + ' | ' + name + ' | median ' + medianFps.toFixed(2) + ' fps | lowest ' + lowestFps.toFixed(2) + ' fps | ' + requirement);
     if (frames.status === 'fail') check(!belowTarget, name + ' needs median ≥ 50 fps and every run ≥ 40 fps');
   }
   const recurring = repeatedLongTasks(runs);
@@ -225,8 +226,11 @@ async function run(folder, label, reportOnly) {
     check(false, name + ' exceeded 80 ms during input or within 700 ms of release in runs ' + repeats.join(', '));
   }
   const report = resolve(output, label + '.json');
-  writeFileSync(report, JSON.stringify({label, dir, browser: browser.version(), firstScriptGzipBytes: bytes, runs, frames, recurring}, null, 2) + '\n');
+  const code = smoothExitCode(frames, failures);
+  writeFileSync(report, JSON.stringify({label, dir, browser: browser.version(), firstScriptGzipBytes: bytes,
+    runs, frames, recurring, failures, reportOnly: !!reportOnly, exitCode: reportOnly ? null : code}, null, 2) + '\n');
   console.log(label, 'three-run report', report);
+  return reportOnly ? 0 : code;
 }
 
 async function measure({label, repeat, output, fileFor, check}) {

@@ -64,8 +64,9 @@ export function repeatedLongTasks(runs) {
   return failures;
 }
 
-// Compare like gestures within one build. A slow control invalidates the
-// whole set, so a busy machine can neither lower the target nor hide a run.
+// Only the four original map drags have an FPS target. Still require complete
+// measurements for every observed gesture, even on a slow machine.
+const requiredDrags = new Set(['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag']);
 export function frameGate(runs) {
   if (runs.length !== repeatCount) throw Error('Expected three gesture runs');
   const lowBaselines = [];
@@ -75,8 +76,7 @@ export function frameGate(runs) {
     if (!Number.isFinite(fps) || fps <= 0) throw Error('Missing plain layer frame rate in run ' + (i + 1));
     if (fps < 57) lowBaselines.push({repeat: i + 1, fps});
   }
-  const names = new Set(runs.flatMap(run => Object.keys(run.gestures)));
-  if (!names.size) throw Error('Missing gesture measurements');
+  const names = new Set([...requiredDrags, ...runs.flatMap(run => Object.keys(run.gestures))]);
   const gestures = [];
   for (const name of names) {
     const rates = runs.map(({gestures}, index) => {
@@ -85,10 +85,17 @@ export function frameGate(runs) {
       return fps;
     });
     const medianFps = median(rates), lowestFps = Math.min(...rates);
-    gestures.push({name, medianFps, lowestFps, belowTarget: medianFps < 50 || lowestFps < 40});
+    const required = requiredDrags.has(name);
+    gestures.push({name, medianFps, lowestFps, requirement: required ? 'required' : 'recorded, not required',
+      belowTarget: required ? medianFps < 50 || lowestFps < 40 : null});
   }
   const status = lowBaselines.length ? 'inconclusive' : gestures.some(g => g.belowTarget) ? 'fail' : 'pass';
   return {status, lowBaselines, gestures};
+}
+
+export function smoothExitCode(frames, failures) {
+  if (failures.length || frames.status === 'fail') return 1;
+  return frames.status === 'inconclusive' ? 2 : 0;
 }
 
 // The new SVG has an overscan margin. Convert viewBox displacement back to

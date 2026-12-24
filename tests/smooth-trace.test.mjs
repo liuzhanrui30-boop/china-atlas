@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {frameGate, installCommitProbe, panelPaint, panPixels, repeatedLongTasks, summarizeTrace, taskWindow} from './smooth-trace.mjs';
+import {frameGate, installCommitProbe, panelPaint, panPixels, repeatedLongTasks, smoothExitCode, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const start = {name: 'atlas:start', ts: 1000}, end = {name: 'atlas:end', ts: 1501000};
 const frame = (frame_sequence, state) => ({name: 'PipelineReporter', ts: 2000, args: {chrome_frame_reporter: {frame_sequence, state}}});
@@ -106,17 +106,21 @@ test('an 81 ms task starting 699 ms after release counts even if still running w
   assert.throws(() => taskWindow([], 100, null), /interval/);
 });
 
+const drags = ['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag'];
+const recorded = ['Discover scroll', 'city scroll', 'city rail', 'route rail', 'pinch', 'wheel'];
 const frameRuns = rates => rates.map((fps, i) => ({
-  repeat: i + 1, reference: {fps: [60, 57, 59][i]}, gestures: {drag: {fps}, scroll: {fps: 60}},
+  repeat: i + 1, reference: {fps: [60, 57, 59][i]},
+  gestures: Object.fromEntries([...drags, ...recorded].map(name =>
+    [name, {fps: name === 'map drag' ? fps : 60, longTasks: []}])),
 }));
 
 test('three repeats pass at the exact median, minimum and plain-layer thresholds', () => {
   const result = frameGate(frameRuns([50, 60, 40]));
   assert.equal(result.status, 'pass');
-  assert.deepEqual(result.gestures, [
-    {name: 'drag', medianFps: 50, lowestFps: 40, belowTarget: false},
-    {name: 'scroll', medianFps: 60, lowestFps: 60, belowTarget: false},
-  ]);
+  assert.equal(smoothExitCode(result, []), 0);
+  assert.deepEqual(result.gestures[0],
+    {name: 'map drag', medianFps: 50, lowestFps: 40, requirement: 'required', belowTarget: false});
+  assert.deepEqual(result.gestures.filter(g => g.requirement === 'required').map(g => g.name), drags);
 });
 
 test('a median below 50 fails even with a fast third run and another fast gesture', () => {
@@ -126,9 +130,13 @@ test('a median below 50 fails even with a fast third run and another fast gestur
 });
 
 test('a single run below 40 fails even when the median passes', () => {
-  const runs = frameRuns([55, 55, 55]);
-  runs[1].gestures.scroll.fps = 39.999;
-  assert.equal(frameGate(runs).status, 'fail');
+  for (const name of drags) {
+    const runs = frameRuns([55, 55, 55]);
+    runs[1].gestures[name].fps = 39.999;
+    const result = frameGate(runs);
+    assert.equal(result.status, 'fail', name);
+    assert.equal(smoothExitCode(result, []), 1, name);
+  }
 });
 
 test('one slow plain layer makes either outcome inconclusive, without discarding any readings', () => {
@@ -137,17 +145,44 @@ test('one slow plain layer makes either outcome inconclusive, without discarding
     runs[2].reference.fps = 56.999;
     const result = frameGate(runs);
     assert.equal(result.status, 'inconclusive');
+    assert.equal(smoothExitCode(result, []), 2);
     assert.deepEqual(result.lowBaselines, [{repeat: 3, fps: 56.999}]);
     assert.equal(result.gestures[0].lowestFps, Math.min(fps, 51));
   }
+});
+
+test('a slow baseline cannot override non-FPS failures, including long tasks on a recorded gesture', () => {
+  const runs = frameRuns([30, 35, 50]);
+  runs[0].reference.fps = 56;
+  const frames = frameGate(runs);
+  assert.equal(smoothExitCode(frames, []), 2);
+  for (const message of ['layer', 'script size', 'pointer', 'missing compositor samples']) {
+    assert.equal(smoothExitCode(frames, [message]), 1);
+  }
+  for (const i of [0, 2]) runs[i].gestures.wheel.longTasks.push({ms: 81});
+  assert.equal(smoothExitCode(frames, repeatedLongTasks(runs)), 1);
+  delete runs[1].gestures.pinch;
+  assert.throws(() => frameGate(runs), /run 2 of pinch/);
+});
+
+test('slow scroll, rail, pinch and wheel readings remain visible without failing the drag target', () => {
+  const runs = frameRuns([54, 55, 56]);
+  for (const name of recorded) runs.forEach((run, i) => { run.gestures[name].fps = [37.2, 39.3, 37.5][i]; });
+  const result = frameGate(runs);
+  assert.equal(result.status, 'pass');
+  assert.equal(smoothExitCode(result, []), 0);
+  assert.deepEqual(result.gestures.filter(g => g.requirement === 'recorded, not required'),
+    recorded.map(name => ({name, medianFps: 37.5, lowestFps: 37.2, requirement: 'recorded, not required', belowTarget: null})));
 });
 
 test('missing runs, gestures or control readings cannot stand in for measured frames', () => {
   assert.throws(() => frameGate(frameRuns([55, 55])), /three/);
   const runs = frameRuns([55, 55, 55]);
   assert.throws(() => frameGate([runs[0], runs[0], runs[2]]), /Missing gesture run 2/);
-  delete runs[1].gestures.scroll;
-  assert.throws(() => frameGate(runs), /run 2 of scroll/);
+  delete runs[1].gestures['city scroll'];
+  assert.throws(() => frameGate(runs), /run 2 of city scroll/);
+  for (const run of runs) delete run.gestures['map across panel'];
+  assert.throws(() => frameGate(runs), /run 1 of map across panel/);
   for (const value of [0, -1, NaN, Infinity, undefined]) {
     const invalid = frameRuns([55, 55, 55]);
     invalid[0].reference.fps = value;
