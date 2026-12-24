@@ -25,7 +25,7 @@
     "access": ["Wet stone steps and low light make this a difficult pushchair route.","洞内有湿滑的石阶，光线又暗，推童车不方便。"]},
   {"id": "yulong-river",
     "why": ["Water spilling over a low weir is often the loudest sound between the fields and the river.","从田边拐到河边，最先听见的往往是水漫过矮坝的声音。"],
-    "entry": ["For this land route start by Yulong Bridge. A raft may leave from a different jetty.","这段陆路从遇龙桥附近起步，坐竹筏另按票面找码头。"],
+    "entry": ["Start at Yulong Bridge and follow the village lanes to the fields.","从遇龙桥出发，穿过村巷走到田边。"],
     "steps": [{"name": ["Bridge and village lanes","遇龙桥和村巷"],"minutes": 30},{"name": ["On foot beside the fields","沿田边小路慢走"],"minutes": 70},{"name": ["Stop by the water","河边停留"],"minutes": 45},{"name": ["Retrace the field path","沿田边原路返回"],"minutes": 65},{"name": ["Rest near the bridge","回桥头歇脚"],"minutes": 30}],
     "photo": ["Stay on a public field lane and line up the arch of Yulong Bridge with its reflection.","在田边公共小路上找角度，让遇龙桥的桥拱和水里的倒影合成一个圆。"],
     "avoid": ["A raft can finish far from where you started walking. Agree on a ride back before adding a stretch on the water.","下筏的地方可能离起步的村口很远，想加一段漂流，先问怎么坐车回来。"],

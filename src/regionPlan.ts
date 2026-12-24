@@ -171,7 +171,8 @@ export function regionalDays(p:RegionalPreferences) {
   // A user-added free day is a whole extra day, never a replacement for
   // a departure buffer that was already included in the itinerary.
   const finalVisit=[...days].reverse().find(d=>d.kind==='visit')!;
-  const protectEnd=last.type==='m'||last.mode!=='m'||evenings.has(last.key)||finalVisit.picks.length>1;
+  // Keep the departure day after the four-hour Yulong walk and the transfer back to town.
+  const protectEnd=last.key==='gx1'||last.type==='m'||last.mode!=='m'||evenings.has(last.key)||finalVisit.picks.length>1;
   if(p.edges==='both'||(p.edges==='smart'&&protectEnd))push('leave',base);
   return days;
 }

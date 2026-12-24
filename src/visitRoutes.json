@@ -163,10 +163,10 @@
       "zh": "磨盘山仅为候选，认准船票码头，提前安排阳朔行李。"
     },
     {
-      "type": "b",
-      "pin": "阳朔遇龙河金龙桥码头",
-      "en": "Check the raft section and its downstream exit before leaving a bike at the start.",
-      "zh": "先看漂流分段及下筏点，再决定是否骑车来。"
+      "type": "v",
+      "pin": "阳朔遇龙桥",
+      "en": "Start the riverside walk at Yulong Bridge. Rafting leaves from the pier printed on your ticket.",
+      "zh": "从遇龙桥出发，沿河步行。竹筏从票面注明的码头出发。"
     },
     {
       "type": "v",

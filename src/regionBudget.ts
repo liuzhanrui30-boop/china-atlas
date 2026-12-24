@@ -51,7 +51,7 @@ export function regionEstimate(p:RegionalPreferences,days=regionalDays(p)){
         if(s.mode==='s')outings=add(outings,times([30,145],p.people));
         if(s.mode==='b')outings=add(outings,times([40,145],p.people));
         const known=s.partner?visitBand(s.partner):undefined;
-        const entry:Band=s.key==='gx1'?[0,320]:known??(s.type==='w'?[0,60]:s.type==='b'?[130,530]:s.type==='m'?[90,370]:[0,200]);
+        const entry:Band=known??(s.type==='w'?[0,60]:s.type==='b'?[130,530]:s.type==='m'?[90,370]:[0,200]);
         admission=add(admission,times(entry,p.people));
       }else{
         const entry:Band=p.id==='tw'?(s.type==='m'?[200,650]:[0,400]):[0,130];

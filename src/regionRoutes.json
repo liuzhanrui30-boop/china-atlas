@@ -206,8 +206,8 @@
     }
   },
   "gx": {
-    "title": "River bends & bamboo rafts",
-    "titleZh": "漓江山水与遇龙河",
+    "title": "Li River cruise & Yulong River walk",
+    "titleZh": "漓江游船与遇龙河步道",
     "order": [0, 1],
     "bases": [
       {
@@ -228,14 +228,14 @@
       }
     ],
     "stops": [0, 1, 0, 0],
-    "modes": "bbrm",
-    "idea": "Start in Guilin, take the river cruise and sleep in Yangshuo for the next morning on the Yulong River.",
-    "ideaZh": "从桂林出发游漓江，当晚住阳朔，次日再去遇龙河。",
+    "modes": "bmrm",
+    "idea": "Start in Guilin, take the river cruise and sleep in Yangshuo for a morning walk from Yulong Bridge.",
+    "ideaZh": "从桂林出发游漓江，当晚住阳朔，次日清早从遇龙桥出发，沿河步行。",
     "gateway": "Guilin · 桂林站 / Yangshuo · 阳朔站",
     "travel": "A downstream cruise can double as your hotel move. Otherwise book a coach or car between the two towns. Yangshuo railway station needs a road transfer.",
     "travelZh": "顺流游船可兼作换城，其余情况选班车或约车。阳朔高铁站到县城还需公路接驳。",
-    "tip": "Confirm the pier and where the boat ends. Arrange luggage separately if it cannot travel with you.",
-    "tipZh": "查清码头与下船地点。行李不能随船时提前安排寄送或寄存。",
+    "tip": "For the Li River cruise, confirm both piers. Arrange luggage separately if it cannot travel with you.",
+    "tipZh": "坐漓江游船请核对上下船码头。行李不能随船时提前安排寄送或寄存。",
     "reference": {
       "en": "Li River sailing route",
       "zh": "漓江游船路线",

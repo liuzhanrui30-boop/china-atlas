@@ -215,6 +215,7 @@ try{
       await item('visit:li-river').click();await click('Close','关闭');await open(2);
       assert.match(await item('leave').innerText(),/Yangshuo|阳朔/);
       await item('visit:yulong-river').click();assert.match(await details.innerText(),/遇龙河/);
+      assert.match(await details.innerText(),/阳朔遇龙桥/);
     },false,{data:river,name:/^(Guilin|桂林)/});
 
     await scenario('open, inspect and collapse',async({p,open,item,details,click})=>{

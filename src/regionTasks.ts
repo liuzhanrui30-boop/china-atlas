@@ -72,8 +72,8 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
       const access=accessFor(stop.key,day.date,lang);
       const boat=stop.type==='b';
       const river=stop.key==='gx1';
-      const what=access?t('Check entry','核对入馆要求'):river?t('Choose a walk or raft','选择步行或漂流'):boat?t('Confirm the sailing','确认船班'):stop.type==='m'?t('Check park access','核对景区入口'):t('Check reservations','核对预约要求');
-      const detail=access?access.detail:river?t('For rafting, check the section, passenger restrictions, meeting point and return ride. Keep the riverside walk as a backup.','漂流先核对河段、乘坐限制、集合点与接驳，岸边散步可作备选。'):boat?t('Verify both piers, boarding time and bags.','确认起讫码头、检票时间和行李。'):
+      const what=access?t('Check entry','核对入馆要求'):river?t('Plan the riverside walk','安排河边步行'):boat?t('Confirm the sailing','确认船班'):stop.type==='m'?t('Check park access','核对景区入口'):t('Check reservations','核对预约要求');
+      const detail=access?access.detail:river?stop[lang]:boat?t('Verify both piers, boarding time and bags.','确认起讫码头、检票时间和行李。'):
         stop.type==='m'?t('Check the gate, shuttle, lifts and last descent.','确认入口、摆渡、索道及末班下山时间。'):
         t('Check the visit date and passport option with the venue. Save the booking offline.','向场馆确认日期、证件类型与可用时段，离线保存订单。');
       tasks.push({id:'stop-'+i+'-'+day.date+'-'+p.people,due:nextDate(day.date,-14),pick:i,
