@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "Stand on Jingshan and look south. The roofs of the Forbidden City line up so neatly that the walk across it looks short. Down at street level a single courtyard can take several minutes to cross. Give the palace a morning. In the afternoon, follow the edge of Qianhai. Turn into a hutong where two bicycles can just squeeze past each other and look for the stone blocks beside courtyard doors.",
+    "在景山顶上往南看，故宫的屋顶排得整整齐齐，仿佛几步就能走完。真到了宫里，光穿过一座院子就得走好几分钟。不妨把整个上午留给故宫。下午沿着前海慢慢走，拐进一条刚够两辆自行车错身的胡同。走到小院门前，低头看看门口那一对石墩，上面有时还蹲着小狮子。"
+  ],
+  "suits": [
+    "If you like history and enjoy finding your way through unfamiliar lanes, start in Beijing.",
+    "喜欢历史，也愿意自己认路逛胡同，可以从北京开始。"
+  ],
+  "stay": [
+    "Allow four days. Keep one for Mutianyu and split the big parks between different mornings.",
+    "留四天，其中一天去慕田峪。几座大公园分开逛，每天上午选一座。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Dongsi",
+        "东四"
+      ],
+      "note": [
+        "Look for the numbers in the hutong names as you walk between the lanes.",
+        "穿过几条胡同，看看巷口的门牌，胡同名里还排着号。"
+      ]
+    },
+    {
+      "name": [
+        "Shichahai",
+        "什刹海"
+      ],
+      "note": [
+        "Qianhai has busy terraces along the water and much quieter lanes behind them.",
+        "前海沿岸露台上人多，往后拐一条胡同就清静了。"
+      ]
+    },
+    {
+      "name": [
+        "Dashilar",
+        "大栅栏"
+      ],
+      "note": [
+        "Old shop signs hang over the lanes west of Qianmen Street.",
+        "前门大街往西拐，沿街抬头看老字号的牌匾。"
+      ]
+    },
+    {
+      "name": [
+        "Wangfujing",
+        "王府井"
+      ],
+      "note": [
+        "Base yourself here for an early walk towards the east side of the palace.",
+        "住在这儿，早起可以往故宫东边散步。"
+      ]
+    },
+    {
+      "name": [
+        "Jiuxianqiao",
+        "酒仙桥"
+      ],
+      "note": [
+        "The old factory compounds around 798 are big enough for an afternoon of gallery visits.",
+        "光是798一带的旧厂房和画廊，就能逛上半天。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -10,
+      "high": 5,
+      "note": [
+        "Dry wind cuts across the palace courts. Weekdays are quiet before the holiday rush.",
+        "宫里院子空旷，干风很冷。还没到年关，平日游客少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Cold mornings. Temple fairs draw families around Spring Festival.",
+        "清早还很冷，春节前后逛庙会的人多。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Dusty gusts can spoil a wall walk. Park paths fill on mild weekends.",
+        "风大起沙时不宜爬长城。周末一暖和，公园里人就多了。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Blossom weekends bring queues to the parks. Evenings still feel cool.",
+        "花期碰上周末，公园门口容易排队。傍晚还有凉意。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Sun heats the stone by noon. Mutianyu is busiest over the May holiday.",
+        "中午石阶晒得发热，五一假期慕田峪尤其挤。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Hot afternoons often leave the open squares quieter than the shaded walks.",
+        "午后暑气重，广场上反倒比树荫下清静。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "School holidays fill the museums on hot, rainy days.",
+        "暑假又热又多雨，博物馆里常有不少学生。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Thunderstorms interrupt busy summer days on the wall.",
+        "长城正值暑期客流高峰，午后可能有雷雨。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Clearer air draws walkers back to the hills. Weekdays are easier.",
+        "天气转爽，进山的人多起来，平日去从容些。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "National Day crowds give way to busy autumn weekends in the hills.",
+        "国庆过后山里渐凉，周末看秋色的人仍多。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Leaves thin out and so do palace queues. Carry a warm coat.",
+        "叶子快落尽时，宫门前的队也短了。带件厚外套。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Short, dry days leave room on the lake paths outside weekends.",
+        "白天短，空气干。避开周末，湖边很清静。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Try a sesame flatbread with a bowl of salty soft tofu. The sauce goes on top.",
+      "早上点个芝麻烧饼，配一碗浇卤的豆腐脑。"
+    ],
+    [
+      "Mix the dark bean paste into zhajiang noodles a spoonful at a time. It can be salty.",
+      "炸酱面先挑一勺酱拌匀，尝过咸淡再加。"
+    ],
+    [
+      "For roast duck, spread a little sweet bean sauce on a pancake before adding the slices.",
+      "吃烤鸭，先在饼上薄薄抹一层甜面酱，再夹鸭片。"
+    ],
+    [
+      "After a cold walk, share a copper pot of lamb. Sesame paste is the dip.",
+      "晚上吹了冷风，围着铜锅涮羊肉，蘸着麻酱吃。"
+    ]
+  ],
+  "transport": [
+    "Ride the metro between districts. At the palace, plan the next ride from the north exit. Your arrival point is a long walk back.",
+    "跨区坐地铁。逛完故宫从北边出去，就近找下一程车，走回午门很远。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Mutianyu",
+        "慕田峪"
+      ],
+      "note": [
+        "Pick a stretch between towers and turn back while you still have energy for the uneven descent.",
+        "选几座敌楼走一段，下坡石阶高低不一，要留点体力。"
+      ]
+    },
+    {
+      "name": [
+        "Tianjin",
+        "天津"
+      ],
+      "note": [
+        "Take the train for a river walk. Follow the Hai River towards the old bank buildings on Jiefang North Road.",
+        "坐火车去天津，沿海河散步，再到解放北路看老银行大楼。"
+      ]
+    }
+  ],
+  "customs": [
+    "A painted hutong gate can lead straight into somebody’s home. Admire the door fittings from the lane and leave room for bikes.",
+    "胡同里漆得漂亮的大门后面常是住家。在街上看门环就好，给自行车留条道。"
+  ],
+  "mistakes": [
+    [
+      "Bring the passport used for your palace reservation. A photo can leave you stuck at the gate.",
+      "故宫预约用的是哪本护照，就带哪本原件，别只存张照片。"
+    ],
+    [
+      "The Palace Museum and the Summer Palace are far apart. Put them on separate mornings.",
+      "故宫和颐和园离得远，分两个上午去。"
+    ],
+    [
+      "Agree on a return pickup at Mutianyu before heading up the wall. Mobile maps often show several pins.",
+      "慕田峪在地图上有好几个定位，上长城前就跟司机约好回程在哪儿碰头。"
+    ]
+  ]
+}

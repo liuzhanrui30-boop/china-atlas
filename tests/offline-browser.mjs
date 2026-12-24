@@ -8,6 +8,8 @@ import {resolve,sep,extname} from 'node:path';
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
 import config from '../src/publicConfig.json' with {type:'json'};
+import chengdu from '../src/cityGuides/chengdu.json' with {type:'json'};
+import walks from '../src/sightGuides/chengdu.json' with {type:'json'};
 
 const root=new URL(config.web).pathname+'/',dir=resolve('dist/github-pages');
 const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json',
@@ -51,6 +53,20 @@ try{
   const click=name=>role('button',name).click();
   const tab=name=>role('tab',name).click();
   const has=t=>p.getByText(t,{exact:typeof t==='string'}).first().waitFor();
+  // Reload both routes in fresh documents to require the lazy data in the service worker cache.
+  const checkGuides=async()=>{
+    await open('city/chengdu/');
+    await has(chengdu.intro[0]);
+    await click('When to go');
+    await has(chengdu.months[6].note[0]);
+    await click('Close');
+    await role('button','When to go').waitFor();
+    await open('place/panda-base/');
+    await click('What to see');
+    const panda=walks.find(walk=>walk.id==='panda-base');
+    await has(panda.access[0]);
+    await has(panda.children[0]);
+  };
   const cached=()=>p.evaluate(async()=>{
     const name=(await caches.keys()).find(n=>n.endsWith('-photos'));
     return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname);
@@ -77,6 +93,7 @@ try{
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   const parallel=await p.evaluate(async path=>Promise.all([1,2,3].map(async()=>{const res=await fetch(path);return (await res.blob()).size})),area('ah')[0].path);
   assert.ok(parallel.every(n=>n===area('ah')[0].bytes));assert.equal(requests,2);
+  await checkGuides();
   await save('js');await save('yn');
   await p.getByRole('checkbox').first().click();
   await click('Save to Trips');await has('View trips');
@@ -90,6 +107,7 @@ try{
   slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
+  await checkGuides();
   await open('journey/yn/');await click('Trip options');await click('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
   await tab('Map');await click('Fit stops');
   await p.locator('path[fill="var(--map-land)"]').first().waitFor({state:'attached'});

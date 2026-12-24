@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "It takes a little practice to walk slowly enough in a Suzhou garden. Through a small window in a blank wall you might glimpse water. Turn a corner and you’re right beside the pond. Choose one garden for your first morning. After lunch try the lanes off Pingjiang Road. There’s a similar surprise in stepping onto a small bridge and finding a whole street reflected beneath you.",
+    "逛苏州园林，头一回往往走得太快。一堵墙把景色挡住，漏窗里透出一点水光，再转个弯，人已经到了池边。头一个上午挑一座园子就好。午饭后去平江路旁边的小巷走走。登上一座不起眼的小桥，低头一看，整条街都倒映在脚下的水里，也有几分逛园子的意思。"
+  ],
+  "suits": [
+    "Come for garden design or sketching. Many of the best views fit inside a window frame.",
+    "爱看造园巧思或喜欢写生的人，很适合坐下来画一扇窗里的景。"
+  ],
+  "stay": [
+    "Give the old town two days. With a third day, go out to one of the canal towns.",
+    "老城用两天，第三天可以从容去一趟水乡。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Dongbei Street",
+        "东北街"
+      ],
+      "note": [
+        "Base a garden morning here and reach Lion Grove on foot.",
+        "从这里开始逛园子，步行就能到狮子林。"
+      ]
+    },
+    {
+      "name": [
+        "Pingjiang",
+        "平江路一带"
+      ],
+      "note": [
+        "Cross a side bridge to see the narrow houses from the far bank.",
+        "过一座支巷小桥，到对岸看沿河的窄面民居。"
+      ]
+    },
+    {
+      "name": [
+        "Changmen",
+        "阊门"
+      ],
+      "note": [
+        "Start here for Shantang’s lanterns and walk northwest by the canal.",
+        "从阊门出发看山塘的灯笼，顺河往西北走。"
+      ]
+    },
+    {
+      "name": [
+        "Jinji Lake",
+        "金鸡湖"
+      ],
+      "note": [
+        "Choose an east bank base for an open view towards the modern skyline.",
+        "住东岸，隔着开阔的湖面就能看到对岸的高楼。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Cold settles into the stone corridors. The main gardens are quiet on weekdays.",
+        "石廊里透着寒气，工作日大园子里人少。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Spring Festival brings lantern crowds even on cold nights by the canals.",
+        "春节前后河边夜里冷，看灯的人却不少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Plum blossoms draw the first big garden outings. A light coat helps.",
+        "梅花一开，逛园子的游人多起来，带件薄外套。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Mild spring weekends fill the bridges on Pingjiang Road.",
+        "春日温和，周末平江路的小桥上常站满人。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Warm May holiday mornings bring early lines at the garden gates.",
+        "五一假期早晨已经暖和，园门口很早就排上队。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "The rainy season sends garden visitors under the covered walks.",
+        "梅雨季逛园子，游人都往有顶的长廊下聚。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Family groups arrive before the heat. Lotus ponds are busy in the morning.",
+        "暑天亲子游客来得早，上午荷池边人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Humid afternoons send crowds to shaded halls. Expect sudden rain.",
+        "午后湿热，厅堂里歇脚的人多，随时可能下阵雨。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "School groups thin out before the summer warmth leaves the lanes.",
+        "开学后巷子里学生少了，暑气还没退。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "National Day crowds slow the canal walks. Cooler evenings follow later.",
+        "国庆时沿河人多走得慢，节后夜晚渐凉。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Autumn colour brings weekend photographers to the gardens. Mornings are cool.",
+        "秋色正好，周末园子里拍照的人多，早起有点凉。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Damp weather clears the smaller lanes early. Night falls quickly.",
+        "天黑得早，湿冷天小巷很快就静了下来。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Ask for red-broth noodles with the topping on a separate plate. Try the broth first.",
+      "早起吃碗红汤面，浇头要“过桥”，另装一碟，先尝口面汤。"
+    ],
+    [
+      "Share a squirrel-cut mandarin fish. The crisp pieces soften quickly under the sweet and sour sauce.",
+      "午饭合点松鼠桂鱼，糖醋汁浇上去容易回软，趁脆吃。"
+    ],
+    [
+      "Look for a seasonal river shrimp dish to go with a bowl of rice.",
+      "晚饭看看时令菜单上有没有河虾，配碗米饭。"
+    ],
+    [
+      "Try a warm bowl of sweet red bean soup with tiny glutinous rice balls.",
+      "晚上想吃甜的，来碗热乎的赤豆小圆子。"
+    ]
+  ],
+  "transport": [
+    "Take the metro between the old town and Jinji Lake. In the canal quarter, send a driver the name of the nearest road bridge and walk the last lane.",
+    "老城和金鸡湖之间坐地铁。水巷里叫车，约在附近通车的桥头，最后一段巷子自己走。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Tongli",
+        "同里"
+      ],
+      "note": [
+        "Follow the canals between the old bridges and leave time for the garden at Tuisi Yuan.",
+        "沿河走过几座老桥，再留点时间去退思园。"
+      ]
+    },
+    {
+      "name": [
+        "Zhouzhuang",
+        "周庄"
+      ],
+      "note": [
+        "Go early for the Twin Bridges. Look for one curved opening beside a rectangular one.",
+        "早些去双桥，看看一圆一方两个桥洞怎样挨在一起。"
+      ]
+    }
+  ],
+  "customs": [
+    "In a garden, take one photograph through a lattice window and step aside. Someone behind you may have waited for that exact view.",
+    "园林的漏窗前，拍好一张就让一让，身后的人可能也正等这个角度。"
+  ],
+  "mistakes": [
+    [
+      "Check for Suzhou or Suzhou North on the rail ticket. The old town is much closer to Suzhou Railway Station.",
+      "车票上看清是苏州站还是苏州北站，去老城从苏州站近得多。"
+    ],
+    [
+      "The Humble Administrator’s Garden and Lingering Garden are in different parts of town. Leave time to cross the city.",
+      "拙政园和留园分在老城两边，赶下一场前留出路上的时间。"
+    ],
+    [
+      "Wheelie bags catch in stone joints on Pingjiang Road. Drop them off before starting the canal walk.",
+      "平江路石板缝容易卡箱轮，先放好行李再沿河逛。"
+    ]
+  ]
+}

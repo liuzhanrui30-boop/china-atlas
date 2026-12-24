@@ -1,4 +1,5 @@
 import { sourceLabel } from './venueUpdates';
+import {loadSightGuides, type Guides} from './sightGuides';
 import {infoLink,supportURL} from './endpoints';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -38,9 +39,17 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,plan
   useEffect(() => {
     if (!ready) void loadChinese().then(() => setReady(true), () => {});
   }, [ready]);
+  const [guides,setGuides] = useState<Guides>({});
+  useEffect(() => {
+    let active = true;
+    void loadSightGuides(place.city).then(rows => { if (active) setGuides(rows); }, () => {});
+    return () => { active = false; };
+  }, [place.city]);
+  const guide = guides[place.id];
   const [gate,changeGate]=useState<string>(),[picking,pick]=useState(false);
   const city=cities[place.city];
   const lang=useLanguage(),zh=lang==='zh',tr=useTranslate(),t=(en:string,cn:string)=>zh?cn:en;
+  const i=zh?1:0;
   const today=useChinaDate();
   const date = requested ?? (planned && planned >= today ? planned : today);
   const status = visitStatus(place, date, useChinaClock());
@@ -103,6 +112,22 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,plan
       <Button mode="soft" icon="copy" onPress={() => onCopy(address)}>Copy destination</Button>
     </>}
     {selected === 'Visit' && <>
+      {guide && <Panel>
+        <T raw>{guide.why[i]}</T>
+        <T raw kind="heading">{t('Start at','从这里出发')}</T>
+        <T raw selectable>{guide.entry[i]}</T>
+        <T raw kind="heading">{t('Walking order','游览顺序')}</T>
+        {guide.steps.map(({name,minutes},index) =>
+          <T raw key={index}>{(index+1)+' · '+name[i]+' · '+minutes+t(' min',' 分钟')}</T>)}
+        <T raw kind="heading">{t('Photo spot','拍照位置')}</T>
+        <T raw>{guide.photo[i]}</T>
+        <T raw kind="heading">{t('Common mistake','容易出错的地方')}</T>
+        <T raw>{guide.avoid[i]}</T>
+        <T raw kind="heading">{t('With children','带孩子游览')}</T>
+        <T raw>{guide.children[i]}</T>
+        <T raw kind="heading">{t('Steps and access','台阶与通行')}</T>
+        <T raw>{guide.access[i]}</T>
+      </Panel>}
       <Panel style={{gap:12}}>
         {!!place.bestTime&&<>
           <View style={common.row}><Icon name="time" size={17}/><T kind="label">Best time to visit</T></View>

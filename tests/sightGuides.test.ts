@@ -11,7 +11,7 @@ const pair=z.tuple([z.string().trim().regex(/[a-z]/i),z.string().trim().regex(/[
 const record=z.strictObject({
   id:z.string().regex(/^[a-z0-9-]+$/),wgs84:z.tuple([z.number().min(100).max(125),z.number().min(25).max(43)]),
   why:pair,entry:pair,steps:z.array(z.strictObject({name:pair,minutes:z.int().positive()})).min(3).max(6),
-  photo:pair,avoid:pair,again:z.array(z.strictObject({focus:z.int().nonnegative(),why:pair,avoid:pair})).optional(),passport:z.boolean().optional(),ahead:z.int().positive().optional(),
+  photo:pair,avoid:pair,children:pair,access:pair,again:z.array(z.strictObject({focus:z.int().nonnegative(),why:pair,avoid:pair})).optional(),passport:z.boolean().optional(),ahead:z.int().positive().optional(),
 });
 
 test('every Beijing, Xi’an and Shanghai city and regional sight has one bilingual walking guide',async()=>{
@@ -49,5 +49,6 @@ test('every Beijing, Xi’an and Shanghai city and regional sight has one biling
       if(row.ahead)assert.equal(row.id,'shaanxi-museum');
     }
   }
-  assert.deepEqual(await loadSightGuides('chengdu'),{});
+  assert.equal(Object.keys(await loadSightGuides('chengdu')).length,6);
+  assert.deepEqual(await loadSightGuides('shenzhen'),{});
 });

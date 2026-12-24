@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The name Zhangjiajie on a hotel listing tells you very little about tomorrow’s walk. In the city, the Tianmen cableway climbs out over the rooftops. In Wulingyuan, you wake closer to the forest gates and the sandstone pillars. Choose your entrance before you pick a hotel. A morning of low cloud up on Yuanjiajie can still be a fine one for following Golden Whip Stream down in the trees.",
+    "订房时只看“张家界”几个字，还不知道明早得走多远。住在市区，抬头能看见天门山索道从屋顶上过去。住在武陵源，去森林公园看石峰就近些。先想好从哪个门进山，再找住处。早上要是云压得低，袁家界山顶什么也看不见，山下的金鞭溪却正好可以沿着林子走一段。"
+  ],
+  "suits": [
+    "A good fit for walkers who can change plans with the clouds. Allow for stairs even on days with cable cars.",
+    "适合肯看天换路线、能走台阶的人。坐索道的日子也得爬一些楼梯。"
+  ],
+  "stay": [
+    "Four days give you two forest mornings and a day at Tianmen, with time to change bases.",
+    "留四天，森林公园能进两次，天门山用一天，中间也有时间换住处。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Yongding",
+        "永定城区"
+      ],
+      "note": [
+        "Sleep in town if your Tianmen route begins at the city cableway.",
+        "天门山线路从市区索道起步的话，前一晚就住城里。"
+      ]
+    },
+    {
+      "name": [
+        "Wulingyuan East Gate",
+        "武陵源东门一带"
+      ],
+      "note": [
+        "Check the walking distance to the landmark gate before choosing an inn.",
+        "挑客栈先看走到标志门有多远。"
+      ]
+    },
+    {
+      "name": [
+        "Suoxiyu",
+        "索溪峪"
+      ],
+      "note": [
+        "Useful for a day around Baofeng Lake or Yellow Dragon Cave.",
+        "从这一带出发，去宝峰湖或黄龙洞方便。"
+      ]
+    },
+    {
+      "name": [
+        "Forest Park south gate",
+        "森林公园南门一带"
+      ],
+      "note": [
+        "Stay on this side for an early start along Golden Whip Stream.",
+        "想清早沿金鞭溪散步，可以住在南门这边。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Ice is possible high up. The colder trails see few groups.",
+        "高处可能结冰，冷天山道上团队少。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "At Spring Festival even a foggy morning can mean a long wait for the lift.",
+        "春节赶上雾天，早上乘梯也可能排长队。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Damp, cool paths get busier as the first spring groups arrive.",
+        "山路湿凉，开春的团队陆续来了。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Rain comes and goes. Clear intervals draw walkers to the upper platforms.",
+        "阵雨时来时停，一放晴，山顶观景台就聚起人来。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Warm days and May holiday crowds stretch shuttle queues.",
+        "天气转暖，五一假期等环保车的队伍长。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Rain can be heavy. A busy viewpoint sometimes clears as mist rolls in.",
+        "雨势有时很大，山雾一起，热闹的观景台也会空下来。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Valley heat sends school holiday groups uphill early.",
+        "谷里热，放暑假后团队一早就往山上走。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Thunderstorms can hold up busy mountain transport. Leave space for delays.",
+        "雷雨可能耽搁上山交通，暑期人多，行程别排太满。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Warm afternoons persist but weekday shuttle lines shorten after school starts.",
+        "午后还热，开学后工作日候车的队伍短了。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "National Day crowds ease before the cooler late autumn walks.",
+        "国庆高峰过去，游客渐少，月底山里凉快。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Chilly ridges draw fewer hikers. Clear days still bring photographers.",
+        "山脊风凉，徒步的人少，晴天仍有人上山拍照。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Short days and frost make for quiet mornings at the forest gates.",
+        "日短有霜，森林公园各门清早人少。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Before a climb, try rice noodles with shredded pork. Ask for the chilli on the side.",
+      "上山前吃碗肉丝米粉，辣椒让店家另外放。"
+    ],
+    [
+      "Smoked pork with garlic shoots goes well with plain rice. The meat is quite salty.",
+      "午饭点蒜苗炒腊肉，味道偏咸，配白饭正好。"
+    ],
+    [
+      "For Tujia sanxiaguo, ask which cuts are going into the pan. Some cooks include tripe.",
+      "晚上吃土家三下锅，先问锅里配哪些肉，有的店会放肚片。"
+    ],
+    [
+      "After a late return, look for a grilled rice cake and eat it while the centre is soft.",
+      "下山回来晚了，碰见烤糍粑就趁热吃，里面还是软的。"
+    ]
+  ],
+  "transport": [
+    "Allow a road transfer between Yongding and Wulingyuan. Inside the forest park, photograph the shuttle map at your gate and check the last downhill connection with staff.",
+    "永定城区和武陵源之间留出坐车时间。进森林公园先拍下门口的环保车路线图，再向工作人员问清末班下山车。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Grand Canyon in Cili",
+        "慈利大峡谷"
+      ],
+      "note": [
+        "Take the road from Wulingyuan and leave most of the day for the glass bridge and the shaded gorge below.",
+        "从武陵源坐车去，留大半天走玻璃桥和下面背阴的峡谷。"
+      ]
+    },
+    {
+      "name": [
+        "Furong Town",
+        "芙蓉镇"
+      ],
+      "note": [
+        "From the city, go for the old streets above the waterfall. Plan the ride back before going down the steps.",
+        "从市区出发去逛瀑布上方的老街，下石梯前先安排好回程。"
+      ]
+    }
+  ],
+  "customs": [
+    "In Tujia restaurants, a host may offer rice wine with the meal. A quiet “I don’t drink” is enough. Ask before filming a welcome song.",
+    "在土家餐馆吃饭，遇上主人敬米酒，不喝就说声“我不喝酒，谢谢”。想录迎客歌先问一声。"
+  ],
+  "mistakes": [
+    [
+      "A forest park pass and a Tianmen route refer to different mountains. Put the Chinese destination on each day’s plan.",
+      "森林公园和天门山不是一处，每天要去哪里，存好中文名。"
+    ],
+    [
+      "The cable car may stop running before sunset. Check the last ride down before taking a longer trail.",
+      "天还亮着，末班索道可能已经停了，按下山时间决定几点折返。"
+    ],
+    [
+      "Keep snacks zipped away around macaques. A bag in your hand can attract them.",
+      "遇到猕猴，先把零食收进包里，拉好拉链。手里拎着食品袋容易把猴子引来。"
+    ]
+  ]
+}

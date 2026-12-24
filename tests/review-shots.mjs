@@ -1,4 +1,4 @@
-// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R4/after --check
+// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5/after --check
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -7,13 +7,14 @@ import {chromium} from 'playwright';
 import {cityDays,openDayTrip} from './day-fixture.mjs';
 import {auditLayout, measureLayout} from './review-layout.mjs';
 import config from '../src/publicConfig.json' with {type: 'json'};
+import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
 import chinese from '../src/zh.json' with {type: 'json'};
 import ids from '../src/routeIds.json' with {type: 'json'};
 
 const {values} = parseArgs({options: {
   build: {type: 'string', default: 'dist/github-pages'}, output: {type: 'string'}, out: {type: 'string'}, check: {type: 'boolean'},
 }});
-const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R4/after');
+const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R5/after');
 const root = new URL(config.web + '/');
 function localFile(url) {
   if (!url.href.startsWith(root.href)) return;
@@ -88,9 +89,32 @@ try {
       await shot('02-search', page.getByLabel(t('Destination search')));
       await go(''); await label('Classic China').waitFor(); await button('Account and settings').click();
       await shot('03-account', label('Language · 语言'));
-      await go('city/beijing/'); await shot('04-city', button('Save favorite'));
+      await go('city/beijing/'); await button('Save favorite').waitFor();
+      await shot('04-city', label(...beijing.intro));
+      for (const [key,en,cn,body] of [
+        ['areas','Neighbourhoods','街区',beijing.areas[0].note],
+        ['months','When to go','什么时候去',beijing.months[4].note],
+        ['meals','What to eat','吃什么',beijing.meals[0]],
+        ['travel','Getting around','交通指南',beijing.transport],
+        ['outings','Day trips','周边一日游',beijing.trips[0].note],
+        ['advice','Good to know','实用信息',beijing.suits],
+      ]) {
+        const trigger=page.getByRole('button',{name:t(en,cn),exact:true});
+        await trigger.click();
+        const sheet=page.locator('[data-sheet],[data-dialog]').last();
+        await shot('04-city-'+key,sheet.getByText(t(...body),{exact:true}),true);
+        if (key==='months') {
+          const first=await sheet.getByText(/ °C$/).first().innerText();
+          if (!first.startsWith(t('May ·','5月 ·'))) failures.push(prefix+' expected May first, got '+first);
+        }
+        await sheet.getByRole('button',{name:t('Close'),exact:true}).click();
+        await sheet.waitFor({state:'detached'});
+        await trigger.waitFor();
+      }
       await go('region/yn/'); await shot('05-region', label('See the day-by-day plan', '查看每日行程'));
       await go('place/palace/'); await shot('06-place', button('Save favorite'));
+      await button('What to see').click();
+      await shot('06-place-walk',label('Steps and access','台阶与通行'),true);
       await go('routes/'); await shot('07-routes', label('Curated routes'), true);
       await go('route/' + ids.palace + '/'); await shot('08-route', label('Plan this route'));
       await go('journey/yn/'); await shot('09-regional-plan', label('Edit stops'));
@@ -191,6 +215,7 @@ try {
           await item.click();
           const details=page.getByTestId('day-item-details');
           await details.waitFor();
+          if(kind==='visit')await details.getByText(t('With children','带孩子游览'),{exact:true}).waitFor();
           await item.evaluate(el=>el.scrollIntoView({block:'start'}));
           await shot('20-'+type+'-'+kind,details,true);
           await item.click();await details.waitFor({state:'detached'});
@@ -246,4 +271,4 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + planShots.length + cityDays.length * 4 + 7) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + planShots.length + cityDays.length * 4 + 7) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

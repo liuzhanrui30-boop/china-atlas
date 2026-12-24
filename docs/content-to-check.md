@@ -30,3 +30,28 @@ The day planner uses the bundled place, access, dining, transport and budget rec
 - New or clarified walking suggestions in Luoyang, Hongcun, Sanlitun and Yangshuo use approximate WGS84 planning points. Verify access, especially whether Hongcun’s Moon Pond, water lanes and South Lake require village admission or have evening restrictions. Confirm the actual Yangshuo landing and arrangements for bags with the cruise operator. Match the Yulong River jetty to the ticket.
 - Run `node --import tsx tools/check-points.mjs` from the repository root with network access. Review `docs/point-review.md` before changing any stored coordinate. Start with Anfu Road and Wukang Road. A linear street may be pinned at its midpoint rather than the junction. Check the entrance or boarding point used by the itinerary.
 - The checker uses only the official Wikidata API. Raw replies, failed responses and partial reports live under `dist/review/R4c/`. Rerun after an interruption to reuse successful answers. `--offline` reads only that cache. A pending row has not been checked. Compare nearby features for a consistent mainland coordinate shift before moving any point. The report includes rejected candidates so a reviewer can distinguish a bad match from an inaccurate pin.
+
+## R5 · first twelve cities
+
+Run `node node_modules/tsx/dist/cli.mjs tests/print-guides.ts` to recreate the twelve bilingual files under `dist/review/R5/`. The review copy includes the two regional walks, the existing return visits and the proposed time at each stop. The routes use the catalogue visit budget. Times for crossings and queues are planning allowances. Local checks and a public-source review of 30 randomly selected records are still pending.
+
+All twelve city guides and 90 catalogue walks have the requested sections. The access notes describe terrain. A level section does not establish step-free access from the street through a whole site. No new route is certified step-free. For the nine new sight files the day planner continues to use its existing points. Keeping them in one place lets the separate point review update them.
+
+The monthly figures describe rough city temperatures in °C, rounded to broad intervals. Compare each set with local climate normals and the crowd notes with local holiday travel notices. The holiday windows describe visitor pressure, including travel from the mainland to Hong Kong. They do not define statutory days off. Mountain weather can differ sharply from town.
+
+Please check these details before adding more precise instructions.
+
+| City | Open questions |
+| --- | --- |
+| Beijing | Which ramp route connects the palace courts, and which park entrances avoid steps? Confirm access to upper galleries at the Capital Museum’s Muxidi site. |
+| Xi’an | Which pit entrances are accessible on the day? At Yongning Gate, which approaches bypass the stairs? Which Mount Hua return connections are operating? |
+| Shanghai | Which collections and accessible entrances are in use at People’s Square? Confirm the current ramp approaches to the Bund. The walk does not assume that a given bronze or ceramics display is at this branch. |
+| Chengdu | Which Panda Base gate and shuttle stops serve the open enclosures with the least climbing? Check the shadow puppet gallery location before specifying a floor. |
+| Chongqing | Which lifts connect Cangbai Road and the riverfront? Can both cableway terminals be reached without steps? Where does a vehicle reach the upper end of Longmenhao? |
+| Guilin | Which pier and landing apply to each sailing and water level? Can the traveller board with a wheelchair? Which Yulong sections have separate raft returns and bike drop-offs? |
+| Zhangjiajie | Which gate, shuttle and last descent match each route? Confirm the current direction of the cave circuit, underground boat operation and access to the canyon section. |
+| Hangzhou | Which tea paths are public during picking? Where can someone who cannot cross Gongchen Bridge by the stairs reach the west bank? |
+| Suzhou | Which garden thresholds have ramps or alternative paths? Which east-shore access point works for the Jinji Lake sunset walk? The catalogue destination can be on a different stretch of shore. |
+| Guangzhou | Which Yuexiu entrance minimises steps to the Five Rams? Which museum and tower lifts serve the selected levels? |
+| Hong Kong | Which ferry deck has the appropriate gangway at the current tide? Confirm any closures on Lugard Road, the Wisdom Path and the descent to Big Wave Bay. |
+| Lijiang | Which shuttle serves the chosen cableway and which paths are open above it? Where can a car reach the edge of Dayan? Dali Old Town and Erhai stay under the existing Lijiang catalogue ID and require a separate journey. |

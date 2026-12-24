@@ -5,6 +5,8 @@ import { existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
 import settings from '../src/publicConfig.json' with {type:'json'};
+import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
+import chengdu from '../src/sightGuides/chengdu.json' with {type:'json'};
 import {checkBars, checkQuietPages, runChecks} from './quiet-browser.mjs';
 
 const root=settings.web+'/',dir=resolve('dist/github-pages');
@@ -78,6 +80,59 @@ async function checkWidth(width,height){
       assert.ok(!over,name+' extends outside '+width+'px');
       await p.screenshot({path:resolve(output,name+'-'+width+'.png')});
     };
+    async function checkReading(zh) {
+      const i=zh?1:0;
+      await go('city/beijing/');
+      await has(beijing.intro[i]);
+      const sheets=[
+        ['Neighbourhoods','街区',beijing.areas[0].note],
+        ['When to go','什么时候去',beijing.months[0].note],
+        ['What to eat','吃什么',beijing.meals[3]],
+        ['Getting around','交通指南',beijing.transport],
+        ['Day trips','周边一日游',beijing.trips[1].note],
+        ['Good to know','实用信息',beijing.mistakes[2]],
+      ];
+      for(const [n,[en,cn,body]] of sheets.entries()){
+        const name=zh?cn:en, trigger=control(name);
+        const box=await trigger.boundingBox();
+        assert.ok(box&&box.width>=44&&box.height>=44,name);
+        await trigger.press('Enter');
+        const modal=p.locator('[aria-modal="true"]').last();
+        await modal.getByText(body[i],{exact:true}).waitFor();
+        assert.equal(await modal.getAttribute('aria-label'),name);
+        if(n===1){
+          for(const month of beijing.months)await modal.getByText(month.note[i],{exact:true}).waitFor();
+        }
+        if(width===320){
+          // Double measured text, including line heights, without scaling the viewport.
+          const overflow=await modal.evaluate(root=>{
+            const nodes=[...root.querySelectorAll('*')].filter(el=>[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
+            const metrics=nodes.map(el=>[el,parseFloat(getComputedStyle(el).fontSize),parseFloat(getComputedStyle(el).lineHeight)]);
+            for(const [el,font,line] of metrics){
+              el.style.fontSize=font*2+'px';
+              if(Number.isFinite(line))el.style.lineHeight=line*2+'px';
+            }
+            return nodes.filter(el=>el.clientWidth>0&&el.scrollWidth>el.clientWidth+1).map(el=>el.textContent);
+          });
+          assert.deepEqual(overflow,[],name+' at 200%');
+        }
+        if(n%3===0)await p.goBack();
+        else if(n%3===1)await p.keyboard.press('Escape');
+        else await modal.getByRole('button',{name:zh?'关闭':'Close',exact:true}).click();
+        await modal.waitFor({state:'detached'});
+        await trigger.waitFor();
+      }
+      await go('place/panda-base/');
+      await click(zh?'游览看点':'What to see');
+      const panda=chengdu.find(r=>r.id==='panda-base');
+      for(const key of ['why','entry','photo','avoid','children','access'])await has(panda[key][i]);
+      for(const step of panda.steps)await has((panda.steps.indexOf(step)+1)+' · '+step.name[i]+' · '+step.minutes+(zh?' 分钟':' min'));
+      await click(zh?'返回':'Back');
+      await control(zh?'游览看点':'What to see').waitFor();
+      await go('city/shenzhen/');
+      await control(zh?'美食':'Food').waitFor();
+      assert.equal(await p.getByRole('button',{name:zh?'什么时候去':'When to go',exact:true}).count(),0);
+    }
     await go('');await has('Classic China');await shot('map');
     await checkBars(p, width >= 945);
     await control('Search cities, sights or food').waitFor();
@@ -102,6 +157,8 @@ async function checkWidth(width,height){
       await p.waitForTimeout(380);await photo.scrollIntoViewIfNeeded();await p.waitForTimeout(300);
       await photo.click();await has('Plan this route');await click('Back');await has('Classic China');
     }
+    await checkReading(false);
+    await go('');await has('Classic China');
     await click('See all');await click('Add to comparison');
     await has('Pick a second route to compare');await click('Compare with A');
     await has('Plan B');await shot('compare');
@@ -238,9 +295,10 @@ async function checkWidth(width,height){
     await waitImages(44);await click('屏蔽这位发布者');await waitImages(42);
     await p.reload();await has('取消屏蔽所有发布者');await waitImages(42);
     await click('取消屏蔽所有发布者');await waitImages(43);
-    await go('city/beijing/');await click('美食');await has('大众点评');
+    await checkReading(true);
+    await go('city/beijing/');await click('吃什么');await click('看菜名和点餐卡');await has('大众点评');
     await click('给司机看');await has('请带我去北京市东城区前门大街附近，谢谢！');await click('关闭');
-    await click('返回');await click('住宿推荐');await tab('舒适');await has('Novotel Beijing Peace');
+    await click('返回');await control('看菜名和点餐卡').waitFor();await click('关闭');await click('住宿推荐');await tab('舒适');await has('Novotel Beijing Peace');
     await tab('高端');await has('The Peninsula Beijing');
     await click('不限星级搜全城');await has('恢复推荐区域');await shot('stay');
     for(const lang of ['','zh/']){

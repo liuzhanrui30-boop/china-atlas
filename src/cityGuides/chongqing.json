@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "You can enter a building in Chongqing at street level, take a lift down several floors and step out onto another pavement. Remember the name of the road where you came in. Along the tip of the Yuzhong peninsula, stairs drop between houses towards the two rivers. Follow one set down before dusk. When the lights come on, look across the water to see just how far you’ve descended.",
+    "在重庆，推门出去是马路，坐电梯下了好几层，门外还是马路。进楼时记一记路名，出来才好找方向。往渝中半岛尖上走，房子之间常有一串石梯通向江边。趁天还亮，挑一条慢慢下去。等两岸的灯亮起来，隔着江看看对面的楼有多高，才知道自己刚才下了多长一段坡。"
+  ],
+  "suits": [
+    "People who enjoy bridges and evening walks will find plenty here. Tight transfers are harder with luggage.",
+    "爱看桥、喜欢夜里散步的人可以多住几晚。带大箱子换车要宽裕些。"
+  ],
+  "stay": [
+    "Give the peninsula and the south bank a day each. Add a third for Ciqikou and Liziba.",
+    "渝中半岛和南岸各逛一天，再有一天可以去磁器口和李子坝。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Jiefangbei",
+        "解放碑"
+      ],
+      "note": [
+        "From the high streets around the monument, walk down towards Hongyadong.",
+        "住在高处，从这里可以往洪崖洞方向下坡走。"
+      ]
+    },
+    {
+      "name": [
+        "Chaotianmen",
+        "朝天门"
+      ],
+      "note": [
+        "Walk towards the point where the Jialing joins the Yangtze.",
+        "往半岛尖走，看嘉陵江汇入长江。"
+      ]
+    },
+    {
+      "name": [
+        "Nan’an",
+        "南岸"
+      ],
+      "note": [
+        "The paths above Nanbin Road look back at the peninsula from several heights.",
+        "南滨路上方几层步道，都能回望渝中半岛。"
+      ]
+    },
+    {
+      "name": [
+        "Shapingba",
+        "沙坪坝"
+      ],
+      "note": [
+        "Allow a separate outing for the sloping lanes of Ciqikou in the west.",
+        "磁器口的坡巷在城西，值得专程来逛。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Cold mist often hides the far bank. The morning promenades are quiet.",
+        "冷雾常遮住对岸，早上滨江路人少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Damp evenings bring Spring Festival visitors to Hongyadong for the lights.",
+        "春节前后夜里湿冷，洪崖洞看灯的人仍多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Warm breaks between showers bring weekend walkers to the river.",
+        "春雨一停，气温回升，周末江边散步的人就多了。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mild afternoons are popular in the old lanes. Carry a light raincoat.",
+        "午后温和，老街游客多，随身带件薄雨衣。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "The May holiday fills bridge viewpoints. Rain makes the steps slick.",
+        "五一假期看桥的地方拥挤，雨后石梯打滑。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Humid days push the riverside crowd towards evening. Watch for downpours.",
+        "白天湿热，江边到傍晚才热闹起来，当心急雨。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Hot stairs are quiet at noon. School holidays swell cableway lines.",
+        "中午石梯晒得烫，人少。暑假索道排队的人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Heat can go well above this range. Night walks draw much of the crowd.",
+        "酷热时气温还会高出不少，许多人等入夜才出门。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Some summer heat lingers. Weekday viewpoints get quieter after school starts.",
+        "暑气未散，开学后工作日的观景台清静些。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mist returns on cooler days. National Day evenings are busy on both banks.",
+        "天凉起雾，国庆期间两岸夜里都热闹。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Shorter days leave fewer walkers on wet hillside paths.",
+        "白昼渐短，山城步道一遇雨就少有行人。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Grey skies and a raw wind keep the upper lookouts quieter than the food streets.",
+        "天阴风冷，高处的观景台比小吃街清静。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Start with Chongqing xiaomian. Ask for a dry bowl if you like the seasoning to cling to the noodles.",
+      "早上吃碗重庆小面，想让佐料裹住面条就点干溜。"
+    ],
+    [
+      "For lunch, try a bowl topped with soft peas and minced pork. Crush the peas into the sauce.",
+      "午饭试试豌杂面，把炖软的豌豆压开，拌进肉酱里。"
+    ],
+    [
+      "At hotpot, check if the mild side has beef fat. Try garlic in sesame oil for dipping.",
+      "吃火锅先问清汤那边有没有牛油。香油碟里加点蒜泥，入口没那么辣。"
+    ],
+    [
+      "Finish the evening with fried sticky rice cakes dipped in brown sugar syrup.",
+      "宵夜点份糍粑，趁外皮还脆蘸红糖浆吃。"
+    ]
+  ],
+  "transport": [
+    "Use rail to get across the rivers. Read the exit signs for the road you need before leaving a station. A different exit can put you below a retaining wall.",
+    "过江坐轨道交通方便。出站前按路名找出口，走错一个口，可能就到了挡墙下面。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Dazu",
+        "大足"
+      ],
+      "note": [
+        "Spend your day on the rock carvings at Baodingshan. Step back first to follow the long sequence of scenes.",
+        "用一天看宝顶山石刻，先退远几步，顺着崖面看一整段故事。"
+      ]
+    },
+    {
+      "name": [
+        "Wulong",
+        "武隆"
+      ],
+      "note": [
+        "Leave early for the Three Natural Bridges. The deep valley walk takes time even after the road journey.",
+        "去天生三桥要早出发，坐车到了武隆，谷底还要走好一段。"
+      ]
+    }
+  ],
+  "customs": [
+    "At a hotpot table, use separate utensils to lower raw meat into the broth. Ask before putting a whole plate into a shared pot.",
+    "涮生肉另用一双筷子。想把整盘菜倒进公用锅里，先问问同桌的人。"
+  ],
+  "mistakes": [
+    [
+      "Ask the hotel which road leads to reception. The shortest way with a suitcase can involve several flights of stairs.",
+      "地图上相隔很近的两条街可能差着好几层楼，拖箱子去酒店前先问坡度。"
+    ],
+    [
+      "To photograph all of Hongyadong, step away from the building. The upper entrance puts you on its roofline.",
+      "要拍洪崖洞全景得走远些，上层入口已经和楼顶差不多高了。"
+    ],
+    [
+      "Watch the return time on a day out in Wulong. An evening cableway ride in the city may be too tight.",
+      "去武隆要算好回城时间，晚上再赶长江索道可能来不及。"
+    ]
+  ]
+}

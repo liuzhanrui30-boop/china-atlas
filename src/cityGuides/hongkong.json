@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "From the Star Ferry you can watch the towers of Central grow taller with each turn of the propeller. Once ashore, follow the covered walkways inland. A few streets back from the water, you’ll find yourself looking down on a tram from a footbridge. Hong Kong changes height almost as quickly as it changes neighbourhoods. Keep a clear morning free for the Peak and a cloudy one for the galleries in West Kowloon.",
+    "坐天星小轮过海，船每往前走一点，中环的楼就高出一截。上岸沿有盖天桥往里走，离开海边才几条街，已经能低头看电车从桥下经过。在香港，换条街往往也换了个高度。要上太平山顶，挑个看得见远处的早晨。碰到云层压得低的日子，就去西九慢慢看展。"
+  ],
+  "suits": [
+    "A good base for travellers who enjoy using ferries and trams as part of a walk.",
+    "喜欢把渡轮和电车也当成逛街的一段，香港很合适。"
+  ],
+  "stay": [
+    "Three days cover both harbour shores and the Peak. Add one full day for Lantau or a coastal hike.",
+    "维港两岸加山顶用三天，再多一天可以去大屿山或走海边山径。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Tsim Sha Tsui",
+        "尖沙咀"
+      ],
+      "note": [
+        "Walk east from the ferry pier for a long view of Hong Kong Island.",
+        "从天星码头向东沿海走，隔海看港岛楼群。"
+      ]
+    },
+    {
+      "name": [
+        "Central",
+        "中环"
+      ],
+      "note": [
+        "Use the covered links for the first part of the climb from the waterfront.",
+        "从海边上坡，头一段可以走有盖通道。"
+      ]
+    },
+    {
+      "name": [
+        "Sheung Wan",
+        "上环"
+      ],
+      "note": [
+        "Dried seafood shops line stretches of the old tram route.",
+        "沿老电车线走几段，路边能见到成排海味店。"
+      ]
+    },
+    {
+      "name": [
+        "West Kowloon",
+        "西九"
+      ],
+      "note": [
+        "Combine the museums with a breezy stretch of the harbour promenade.",
+        "看完博物馆，沿海滨长廊吹吹风。"
+      ]
+    },
+    {
+      "name": [
+        "Mong Kok",
+        "旺角"
+      ],
+      "note": [
+        "Choose a side street for supper away from the busiest market junctions.",
+        "避开最挤的市场路口，拐进横街找宵夜。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Dry, cool weather brings hikers to the ridges, especially on Sundays.",
+        "天气干爽清凉，周日山径上远足的人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Cool harbour breezes meet Spring Festival crowds on the waterfront.",
+        "春节前后海滨游人多，海风还有凉意。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mist can hide the Peak. The harbour galleries get busier on grey weekends.",
+        "山顶容易起雾，阴天的周末，海边展馆人多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "Humidity rises and holiday weekends bring families to the islands.",
+        "湿度上升，假日周末一家人去离岛的多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "Showers get heavier. The ferry piers are busy over the May break.",
+        "雨势转大，五一前后各码头游客多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "Hot, wet days push shoppers into covered passages. Watch for storm warnings.",
+        "天气湿热，逛街的人挤进有盖通道，留意风暴警告。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Strong sun makes the ridge walk hard. School holidays fill the ferries.",
+        "山脊烈日当头，走起来吃力。暑假坐船的家庭多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Busy summer weekends can change quickly when storms interrupt island sailings.",
+        "暑期周末出游人多，遇风暴，离岛船班可能临时调整。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "The sea stays warm. Beaches ease up on weekdays after school starts.",
+        "海水还暖，开学后平日沙滩上人少些。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "National Day brings visitors to the harbour. Drier days draw walkers back uphill.",
+        "国庆假期海港两岸人多，天气转干后远足的人也多了。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "Clearer, cooler weekends bring long lines for the Peak Tram.",
+        "周末天清气爽，上山顶的缆车容易排长队。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Cool evenings bring people to the harbour lights, especially around Christmas.",
+        "夜里清凉，圣诞前后海边看灯的人尤其多。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "At a cha chaan teng, try macaroni in broth with ham and a cup of milk tea.",
+      "在茶餐厅吃早餐，试试火腿通粉配港式奶茶。"
+    ],
+    [
+      "For lunch ask for char siu over rice. Say if you prefer a leaner cut.",
+      "午饭叫碟叉烧饭，爱吃瘦的可以说“要瘦叉”。"
+    ],
+    [
+      "Share a claypot rice and scrape up the crisp layer at the bottom once it cools a little.",
+      "晚饭合吃一煲煲仔饭，等锅底稍凉再刮起饭焦。"
+    ],
+    [
+      "After a harbour walk, look for warm black sesame soup in a dessert shop.",
+      "夜里逛完海旁，去糖水铺喝碗热芝麻糊。"
+    ]
+  ],
+  "transport": [
+    "Use the MTR for longer trips and Octopus for everyday rides. Traffic keeps left. Follow the arrows painted at crossings and check both ways.",
+    "跨区坐港铁，日常搭车可用八达通。车靠左行。过马路留意地上的指示，两边都看清楚再过。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Lantau",
+        "大屿山"
+      ],
+      "note": [
+        "Head up to Ngong Ping for the Buddha. Keep the bus route handy if wind affects the cable car.",
+        "上昂坪看大佛，先存好巴士路线，遇大风停缆车也有办法下山。"
+      ]
+    },
+    {
+      "name": [
+        "Cheung Chau",
+        "长洲"
+      ],
+      "note": [
+        "Take a ferry from Central and cross the narrow part of the island on foot to the beach.",
+        "从中环坐船到长洲，步行横过岛上最窄的一段去沙滩。"
+      ]
+    }
+  ],
+  "customs": [
+    "In a busy café a server may point you to seats at a table already in use. This is called daap toi, sharing the table. Keep bags on your side.",
+    "茶餐厅忙时，侍应可能请你和别人同桌，这叫搭台。随身的包收在自己这边。"
+  ],
+  "mistakes": [
+    [
+      "Hong Kong has separate immigration checks. Check your documents for the journey back to the mainland as well.",
+      "香港出入境单独查验，回内地要用的证件也得提前核对。"
+    ],
+    [
+      "Allow time for both checks at West Kowloon before a train to the mainland.",
+      "在西九龙坐高铁去内地，开车前要留出两地查验的时间。"
+    ],
+    [
+      "The Peak Tram starts uphill from the ferry piers. Leave time to get there on foot.",
+      "山顶缆车下站在码头上方，从渡轮下来还要留时间走上坡。"
+    ]
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "A suitcase makes a surprising amount of noise on the stone lanes of Dayan. Ask your host where a car can stop and leave the heavy bag behind before exploring. From Sifang Square, follow a channel of water away from the shops. On a clear morning, look up as you cross a bridge for a glimpse of the mountain. Spend your first day down in town to get used to the altitude.",
+    "行李箱拖过大研古城的石板路，声音比想象中响得多。先问客栈车能停到哪儿，放下大件行李再出来逛。从四方街出发，顺着一条水渠走出热闹的店铺区。晴天早上过桥时记得抬头，说不定能瞥见雪山。刚到丽江，先在城里慢慢走，等适应了这里的海拔再往高处去。"
+  ],
+  "suits": [
+    "Best for a slower highland stay, especially if you like village walks and early morning photography.",
+    "想在高原住几天，清早拍照，白天走走村子，适合来这里。"
+  ],
+  "stay": [
+    "Allow four days around Lijiang. Add two and change bases if you want Dali and Erhai as well.",
+    "丽江周边留四天。还想去大理古城和洱海，就再加两天，换到大理住。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Dayan",
+        "大研古城"
+      ],
+      "note": [
+        "A room near the edge means a shorter walk with bags over the stones.",
+        "住古城边上，拖着箱子走石板路的距离短些。"
+      ]
+    },
+    {
+      "name": [
+        "Black Dragon Pool",
+        "黑龙潭一带"
+      ],
+      "note": [
+        "Stay close to the water for a first look at the mountain before the breeze rises.",
+        "离潭边近，清早赶在起风前去看雪山倒影。"
+      ]
+    },
+    {
+      "name": [
+        "Shuhe",
+        "束河"
+      ],
+      "note": [
+        "Walk beside the water channels here if you prefer a smaller centre than Dayan.",
+        "想逛比大研小一些的街区，可以沿束河的水渠走走。"
+      ]
+    },
+    {
+      "name": [
+        "Baisha",
+        "白沙"
+      ],
+      "note": [
+        "Low roofs leave open views to the north on a clear day.",
+        "屋檐低，晴天顺街往北看，雪山就在眼前。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Frosty mornings and clear skies draw a few early photographers to the pool.",
+        "早晨有霜，晴天潭边有零星早起拍照的人。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Spring Festival crowds arrive in warm coats. Sunny afternoons feel much milder.",
+        "春节游客多，早上穿厚外套，午后晒着太阳暖和得多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Wind picks up in the dry season. Weekdays in the villages are quieter.",
+        "旱季风渐大，工作日村子里游客少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Strong sunshine brings more walkers out to Baisha. Evenings cool quickly.",
+        "阳光强，去白沙走老街的人多了，入夜降温快。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "The May holiday fills Dayan. Expect warm days and occasional showers.",
+        "五一大研人多，白天暖和，偶尔有阵雨。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "More rain brings cloud to the mountain. The lanes empty during showers.",
+        "雨水多起来，山上常罩着云，落雨时巷子里人少。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "School holidays keep the old town busy through the rainy season.",
+        "雨季里正逢暑假，古城游客仍多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Wet afternoons send summer visitors under the shop eaves. Stone lanes get slick.",
+        "暑期午后常下雨，游客往檐下躲，石板路湿滑。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Cloud still gathers over the peaks. Village cafés quieten after school resumes.",
+        "峰顶还有云，开学后村里的咖啡馆清静些。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "National Day crowds ease as drier, colder mornings return.",
+        "国庆客流退去，早晨渐冷，雨也少了。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Clear mornings attract mountain visitors. The old town is calmer midweek.",
+        "晴天一早上山的人不少，古城里周中较清静。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Nights can freeze. Fewer tour groups head into the villages.",
+        "夜里可能结冰，进村的旅行团少了。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Start with a bowl of rice noodles and add pickles little by little. The chilli can be strong.",
+      "早上吃碗米线，酸菜慢慢加，油辣子先少舀一点。"
+    ],
+    [
+      "Try Naxi chickpea jelly pan-fried so the edges crisp up around a soft centre.",
+      "午饭尝尝煎鸡豆凉粉，外边煎出薄脆的一层，里面还是软的。"
+    ],
+    [
+      "Cured rib hotpot is salty to start with. Taste the broth before adding any dip.",
+      "腊排骨火锅本来就有咸味，调蘸水前先喝口汤。"
+    ],
+    [
+      "Take a rose pastry back for later. Break it in half over the paper to catch the flakes.",
+      "夜里留块鲜花饼，垫着包装纸掰开，酥皮碎屑就不会撒一身。"
+    ]
+  ],
+  "transport": [
+    "Agree on a roadside pickup outside the old town and save a photo of the meeting point. For Dali, take the train and plan a separate ride to the old town or lake.",
+    "在古城外约好路边上车点，拍张照片存着。去大理坐火车，到站后还要另坐车到古城或湖边。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Baisha and Shuhe",
+        "白沙和束河"
+      ],
+      "note": [
+        "Go to Baisha first for the morning mountain view. Stop at Shuhe on the way back to Dayan.",
+        "上午先去白沙看雪山，回大研的路上再到束河歇歇脚。"
+      ]
+    },
+    {
+      "name": [
+        "Jade Dragon Snow Mountain",
+        "玉龙雪山"
+      ],
+      "note": [
+        "Choose a cableway that suits your group. Have a lower walk in mind if the wind rises.",
+        "按同行人的情况选索道，风大时也可以改走低一些的路线。"
+      ]
+    }
+  ],
+  "customs": [
+    "In Naxi villages a courtyard behind a shop may be the family home. Ask before entering or photographing a household shrine.",
+    "纳西村落里，铺子后面的院子可能就是一家人的住处。进院或想拍家里的供奉处，先问主人。"
+  ],
+  "mistakes": [
+    [
+      "Leave the high mountain for later in your stay. If you feel unwell at altitude, stop ascending.",
+      "别把雪山排在刚到的那天。在高处感到不舒服就别再往上走。"
+    ],
+    [
+      "Cool air can disguise strong sun. Take a hat and sun protection even for a village walk.",
+      "风凉也会晒伤，哪怕只在村子里逛，也带上帽子，做好防晒。"
+    ],
+    [
+      "Erhai belongs to the Dali part of the trip. Plan the train to Dali before you choose a lakeside walk near Panxi.",
+      "洱海要排在大理那段行程里。磻溪村的定位离丽江客栈很远。"
+    ]
+  ]
+}

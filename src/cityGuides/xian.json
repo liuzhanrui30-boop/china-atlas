@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Bread comes out of the ovens around Dapiyuan while the metal shutters next door are still down. Start there on foot, then work back towards the Drum Tower. Walk on towards the Bell Tower, where four broad streets meet inside the walls. The Qin army lies well to the east, beyond those walls. Leave town for it on a separate day so you can linger over individual faces in the pits.",
+    "大皮院的馍已经出炉，隔壁铺子的卷帘门还没拉起来。早上从这里起步，边吃边往鼓楼走。再往钟楼走，眼前一下子敞亮了，东西南北四条大街在这里交会。秦兵马俑远在城东的临潼，另留一天出城去看，才有工夫站在坑边，细看陶俑一张张不同的面孔。"
+  ],
+  "suits": [
+    "Curious eaters can spend a morning on a few streets. Archaeology fans will want an extra museum day.",
+    "爱吃面食的，几条街就够逛一早上。喜欢考古，再给博物馆留一天。"
+  ],
+  "stay": [
+    "Allow three days, including a full day in Lintong. That leaves time to walk the wall and visit the pagodas on separate days.",
+    "留三天，临潼单独用一天。余下的两天，把走城墙和看古塔分开。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Beiyuanmen",
+        "北院门"
+      ],
+      "note": [
+        "The lane behind the Drum Tower leads into a network of halal food streets.",
+        "从鼓楼后面进去，支巷里有许多清真食铺。"
+      ]
+    },
+    {
+      "name": [
+        "Yongning Gate",
+        "永宁门"
+      ],
+      "note": [
+        "Come down from the wall near the brush shops of Shuyuanmen.",
+        "在南门一带下城墙，顺道去书院门看笔墨铺子。"
+      ]
+    },
+    {
+      "name": [
+        "Xiaozhai",
+        "小寨"
+      ],
+      "note": [
+        "A useful lunch base on the way to the main Shaanxi History Museum.",
+        "去陕西历史博物馆本馆，午饭可以在这一带解决。"
+      ]
+    },
+    {
+      "name": [
+        "Qujiang",
+        "曲江"
+      ],
+      "note": [
+        "Trade the evening crowds near the pagoda for a walk beside the pool.",
+        "大雁塔附近晚上人多，想清静些就沿曲江池走走。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Cold air sweeps the wall. Visitor groups are smaller between holidays.",
+        "城墙上风冷，节假日之间团队少些。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Lantern displays bring Spring Festival crowds out on frosty evenings.",
+        "春节花灯吸引不少人，夜里看灯要防寒。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Warm spells bring families to Qujiang. Wind still picks up dust.",
+        "一回暖，曲江池边就多了出来玩的家庭，起风时有扬尘。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Mild days and spring outings fill the squares by the pagoda.",
+        "天气温和，春游的人多，大雁塔广场渐渐热闹。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "The pits get packed during the May break. Sun is strong on the approach.",
+        "五一假期俑坑边人挤人，进馆前那段路挺晒。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Early summer heat pushes wall walkers towards dusk.",
+        "入夏后白天热，傍晚上城墙的人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "The pit halls get stuffy in the heat when school groups arrive. Start with a smaller pit.",
+        "暑热加上学生团，展厅里闷，先逛小一点的俑坑。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Storms can break the heat. Museum queues still build in the morning.",
+        "雷雨过后能凉快些，上午博物馆门前仍容易排队。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Rain lingers some weeks. The lanes ease up as school starts.",
+        "有时连着几天下雨，开学后巷子没那么挤。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "National Day is busy across town. Cool afternoons suit a later wall walk.",
+        "国庆期间全城游客多，节后午后凉爽，适合登城。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Dry, chilly mornings often mean a shorter wait at the towers.",
+        "早晨干冷，钟鼓楼前通常不用等太久。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Few people stay long on the cold parapet. Food lanes draw the evening crowd.",
+        "城头冷，久留的人少，晚上人流转到小吃街。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "In Dapiyuan, ask for niurou jiamo, a hot flatbread split and filled with chopped beef.",
+      "大皮院买个热牛肉夹馍，点单时把肉的种类也说清楚。"
+    ],
+    [
+      "Tear paomo bread into small pieces before handing the bowl back for lamb broth.",
+      "吃羊肉泡馍，把馍掰成小粒，再把碗交回去烩煮。"
+    ],
+    [
+      "Turn wide biangbiang noodles over from the bottom to catch the vinegar under the chilli oil.",
+      "吃油泼扯面，筷子伸到底翻几下，把碗底的醋也拌上来。"
+    ],
+    [
+      "Look for a slice of jinggao, sticky rice steamed with dates, to carry back to your hotel.",
+      "夜里碰上卖甑糕的，切一块枣香糯米糕带回住处。"
+    ]
+  ],
+  "transport": [
+    "Use the underpasses around the Bell Tower and check the street name before coming up. Allow a separate journey east for the warriors.",
+    "到钟楼走地下通道，上地面之前认准街名。兵马俑在东边，要单算一段出城的时间。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Lintong",
+        "临潼"
+      ],
+      "note": [
+        "Start at the Terracotta Army. Add the baths at Huaqing only if there’s daylight to spare.",
+        "先看兵马俑。天色还早，再去华清宫看汤池。"
+      ]
+    },
+    {
+      "name": [
+        "Mount Hua",
+        "华山"
+      ],
+      "note": [
+        "Choose your descent before climbing. Leave time for the bus between the cableway and the visitor centre.",
+        "先定下山路线再上山，索道口和游客中心之间还得坐车。"
+      ]
+    }
+  ],
+  "customs": [
+    "In the Muslim Quarter, keep pork and alcohol out of halal restaurants. At the Great Mosque, stay in the visitor areas and leave the prayer hall to worshippers.",
+    "回坊的清真餐馆里别带猪肉和酒。到清真大寺按指引参观，礼拜大殿留给做礼拜的人。"
+  ],
+  "mistakes": [
+    [
+      "Pit 1 is long. Stopping at the first packed railing hides the views farther along the sides.",
+      "一号坑很长，别只挤在进门的栏杆前，两侧还能慢慢看。"
+    ],
+    [
+      "Check the museum branch before the taxi leaves. The Qin-Han branch is across town from the main building.",
+      "上车前核对陕历博馆名，秦汉馆和本馆不在一处。"
+    ],
+    [
+      "Choose a gate to come down from the wall while your legs are fresh. The next exit can be a long walk.",
+      "趁还有体力先选好下城的门，错过了可能要多走好一段。"
+    ]
+  ]
+}

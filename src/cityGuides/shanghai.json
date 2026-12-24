@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "At the north end of the Bund, turn away from the towers for a moment. Suzhou Creek slips under the steelwork of Waibaidu Bridge here. Walk upstream and the big river traffic falls out of sight surprisingly quickly. You can spend the morning following the creek, then cross the Huangpu later in the day. From the other bank, the old waterfront looks low enough to hold in one hand.",
+    "走到外滩北头，先别急着拍对岸的高楼。外白渡桥的钢架下，苏州河在这里汇进黄浦江。沿着苏州河往里走，没多远就看不见江上的大船了。上午沿河慢慢逛，傍晚再过黄浦江。等站到浦东回头看，刚才从脚下仰望的外滩大楼，远远地排成了窄窄的一条。"
+  ],
+  "suits": [
+    "Leave room here if you enjoy photographing buildings or looking around small galleries between long walks.",
+    "爱拍建筑，或是喜欢走累了进小展馆歇一歇，上海可以多留些时间。"
+  ],
+  "stay": [
+    "With three days in town you can walk the Bund twice, once in morning light and once after dark. Add a day for a water town.",
+    "在市区留三天，外滩就能清早和入夜各去一回。想去水乡再加一天。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Hongkou",
+        "虹口"
+      ],
+      "note": [
+        "North of the bridge, follow the creek past the old post office.",
+        "过桥往北，沿苏州河走到老邮政大楼。"
+      ]
+    },
+    {
+      "name": [
+        "Huangpu",
+        "黄浦"
+      ],
+      "note": [
+        "Stay near People’s Square to walk east along Nanjing Road to the Bund.",
+        "住在人民广场附近，可以一路沿南京东路走到外滩。"
+      ]
+    },
+    {
+      "name": [
+        "Xuhui",
+        "徐汇"
+      ],
+      "note": [
+        "On Wukang Road, look through the plane trees for balconies on the upper floors.",
+        "武康路一带慢慢走，透过梧桐树看老房子的上层。"
+      ]
+    },
+    {
+      "name": [
+        "Lujiazui",
+        "陆家嘴"
+      ],
+      "note": [
+        "By the river the view opens west across the Huangpu, away from the tower queues.",
+        "离开高楼下的队伍，去滨江向西望，隔江就是外滩。"
+      ]
+    },
+    {
+      "name": [
+        "West Bund",
+        "西岸"
+      ],
+      "note": [
+        "Break up a day in the art museums with a walk past the old industrial structures.",
+        "看展中间出来透口气，沿江找找旧厂区留下的设施。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Damp cold keeps the river walk quiet on weekdays. Gloves help in the wind.",
+        "阴冷潮湿，工作日江边人少。风大时戴上手套。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Cold nights still draw Spring Festival crowds to the lanterns around Yuyuan.",
+        "夜里还冷，春节前后豫园一带看灯的人却很多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "A few warm afternoons bring weekend crowds back to the plane trees.",
+        "午后渐暖，周末梧桐树下又多了散步的人。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Mild days suit long walks. Flowering trees draw photographers to the parks.",
+        "气温宜人，适合多走几条街。公园里拍花的人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "The Bund fills over the May break. Later weeks feel warm by the river.",
+        "五一假期外滩拥挤，到了下旬江边也暖和了。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Plum rains can last all day. More visitors head indoors to exhibitions.",
+        "梅雨有时下一整天，展馆里躲雨看展的人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Humid heat slows the afternoon streets. Families queue at the towers.",
+        "午后街上闷热，观光楼下常有带孩子排队的游客。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "The ferries are busy in the summer heat. Check for storm warnings before crossing.",
+        "暑假客流还在，天气炎热。遇风暴预警，过江前先看渡轮消息。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Summer visitors thin out. Warm evenings can still bring heavy showers.",
+        "暑期人潮散去，傍晚还热，也可能有阵雨。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Expect National Day crowds on Nanjing Road. Late October is cooler for walking.",
+        "国庆时南京路人多，月底转凉，走路舒服些。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Cooler air and yellow leaves make the old lanes popular at weekends.",
+        "天凉叶黄，周末到老街区散步的人不少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Wind off the water feels sharp. The Bund is quietest early in the day.",
+        "江风刮在脸上发冷。要避开外滩人群，趁早上去。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Bite a small hole in a shengjian bun first. Hot broth sits just above the crisp base.",
+      "早饭吃生煎，先在皮上咬个小口，焦脆的底上面藏着烫汤。"
+    ],
+    [
+      "For a quick lunch, toss scallion-oil noodles until the soy sauce coats every strand.",
+      "中午来碗葱油拌面，趁热把碗底的酱油拌匀。"
+    ],
+    [
+      "Share a plate of glossy red-braised pork with plain rice and a dish of greens.",
+      "晚饭合点一盘浓油赤酱的红烧肉，配白饭和青菜。"
+    ],
+    [
+      "A small bowl of wontons in clear broth makes a light supper after the river walk.",
+      "夜游江边回来，喝碗清汤小馄饨。"
+    ]
+  ],
+  "transport": [
+    "The metro is handy for crossing the Huangpu. If taking a ferry from the Bund, read the destination on the pier sign. Several boats use this waterfront.",
+    "过黄浦江坐地铁方便。在外滩改坐渡轮，要看码头牌子上的对岸目的地，沿江有好几处坐船的地方。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Suzhou",
+        "苏州"
+      ],
+      "note": [
+        "Go by rail for a garden morning. Leave the afternoon for the canal along Pingjiang Road.",
+        "乘火车去苏州，上午挑一座园林，下午沿平江路看水巷。"
+      ]
+    },
+    {
+      "name": [
+        "Zhujiajiao",
+        "朱家角"
+      ],
+      "note": [
+        "Cross the old town’s arched bridges early and stop for lunch by a canal.",
+        "早些到古镇走石拱桥，中午在河边找家小店吃饭。"
+      ]
+    }
+  ],
+  "customs": [
+    "Many shikumen lanes still lead to shared homes. If you see laundry and kitchen stools outside, photograph the street from the corner and let residents pass.",
+    "石库门弄堂里还住着人。看见门口晾着衣服、摆着小凳子，就在弄口取景，把路让给进出的邻居。"
+  ],
+  "mistakes": [
+    [
+      "Check which Shanghai Museum site has your exhibition before setting out for People’s Square.",
+      "想看的展览在哪个馆，查清楚再往人民广场去。"
+    ],
+    [
+      "West Bund is south of the historic Bund. A gallery address with “West Bund” means a separate ride.",
+      "西岸在外滩以南，展馆地址写着西岸，要另坐一程车。"
+    ],
+    [
+      "Look at the cloud line before going up Shanghai Tower. You can lose the river view completely.",
+      "登上海中心前先看看云底有多低，云厚时整条江都可能看不见。"
+    ]
+  ]
+}
