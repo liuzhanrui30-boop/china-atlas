@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {z} from 'zod';
 import {cities, cityIds, places} from '../src/catalog';
 import {toChinese} from '../src/language';
-import {cityForDay,dayModel} from '../src/dayModel';
+import {cityForDay,dayModel,type Stop} from '../src/dayModel';
 import {visitDetails} from '../src/dayDetails';
 import {buildTrip,defaultPreferences} from '../src/planner';
 import {hasReading, holidays, loadCityReading, monthOrder, topicKeys, topics} from '../src/cityReading';
@@ -187,6 +187,14 @@ test('regional partner walks resolve to their city guide, including the new citi
   }
 });
 
+function checkDestination(stop:Stop){
+  // R5c uses the new museum address until its entrance coordinates are verified.
+  if(stop.id==='nm3'||stop.id==='hh-museum'){
+    assert.equal(stop.point,undefined,stop.id);
+    assert.equal(stop.pin,'内蒙古自治区呼和浩特市赛罕区新华东街76号 内蒙古博物院(新馆)');
+  }else assert.ok(stop.point,stop.id);
+}
+
 test('a regional day loads the city of its stops, including provinces with two guide cities',async()=>{
   for (const id of regionalIds) {
     const base=guideCity(id);
@@ -199,7 +207,8 @@ test('a regional day loads the city of its stops, including provinces with two g
       for (const pick of day.picks) {
         const {key,partner}=stops[pick]!;
         const stop=dayModel({plan},i,'en',guides).stops.find(s=>s.id===key);
-        assert.ok(stop?.point,key);
+        assert.ok(stop,key);
+        checkDestination(stop);
         if (!partner) {
           // Regional-only walks keep their own copy, including the original Xi’an and Beijing extras.
           assert.ok(stop.note,key);
@@ -237,11 +246,21 @@ test('each city walk reaches a saved day and keeps its walking order at an edite
         const i = lang==='zh'?1:0;
         const day = dayModel({trip,catalog:places},1,lang,guides);
         const stop = day.stops.find(s=>s.id===place.id)!;
-        assert.ok(stop.point,place.id);
+        checkDestination(stop);
         assert.ok(stop.guide,place.id);
         assert.equal(stop.guide, guides[place.id]);
         const minutes = Math.floor(place.minutes/2);
-        const details = visitDetails(stop,lang,minutes);
+        let details = visitDetails(stop,lang,minutes);
+        if (place.id==='gy-jiaxiu') {
+          // A first visit is the bridge view at night. The interior walk is for a saved daytime visit.
+          assert.equal(day.nightSight,stop);
+          assert.ok(details.some(row=>(i?/桥边.*外观/:/lit pavilion from the bridge/).test(row.value)));
+          assert.ok(!details.some(row=>row.label===(i?'游览顺序':'Walking order')));
+          const saved=dayModel({trip:{...trip,firstVisit:false},catalog:places},1,lang,guides);
+          const pavilion=saved.stops.find(s=>s.id===place.id)!;
+          assert.equal(pavilion.guide,stop.guide);
+          details=visitDetails(pavilion,lang,minutes);
+        }
         const walk = details.find(row=>row.label===(i?'游览顺序':'Walking order'))!.value.split('\n');
         const guide = stop.guide;
         assert.equal(walk.length,guide.steps.length);
