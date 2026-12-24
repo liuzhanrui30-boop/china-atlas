@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The pavilions at Shenyang’s early Qing palace face each other across a great open space. Walk down the middle and the arrangement feels more like an encampment than a street. A few turns away, the Zhang family built a house with tall Western windows beside their courtyard rooms. Both places fit into a day on foot with time to warm up over dumplings on Zhongjie.",
+    "沈阳故宫东路的亭子分列两边，中间空出好大一片地方。站到当中，倒有几分走进营地的感觉。出宫拐几道弯，到了张氏帅府，老院落旁边又立起一座开着西式长窗的楼。两处放在同一天，步行就能串起来。冬天走得手脚发凉，回中街坐下，等一盘热饺子端上来。"
+  ],
+  "suits": [
+    "If you like industrial history, leave a morning for the foundries of Tiexi.",
+    "想知道沈阳的老工厂里是什么样，给铁西的铸造车间留个上午。"
+  ],
+  "stay": [
+    "Two days give you the old centre and one museum district. Add a day for Beiling and a longer lunch.",
+    "老城和一处馆区用两天，多留一天去北陵，午饭也吃得从容。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Shenhe",
+        "沈河区"
+      ],
+      "note": [
+        "Base yourself between the palace and the mansion to go everywhere on foot for a day.",
+        "住在故宫和帅府之间，一天的景点都能走到。"
+      ]
+    },
+    {
+      "name": [
+        "Zhongjie",
+        "中街"
+      ],
+      "note": [
+        "Busy after dark and handy for a late plate of dumplings.",
+        "入夜人多，晚些回来也好找饺子馆。"
+      ]
+    },
+    {
+      "name": [
+        "Tiexi",
+        "铁西区"
+      ],
+      "note": [
+        "The scale of the old factories is clear along North Weigong Street.",
+        "沿卫工北街走，能看出老厂区的规模。"
+      ]
+    },
+    {
+      "name": [
+        "Hunnan",
+        "浑南区"
+      ],
+      "note": [
+        "Plan a separate ride south for the provincial collections.",
+        "看省博要往南走，单独留一段车程。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -20,
+      "high": -5,
+      "note": [
+        "Bitter wind leaves the palace yards quiet between groups.",
+        "寒风刺骨，团队一走，宫院里就很静。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": 0,
+      "note": [
+        "Icy pavements and a holiday rush around Zhongjie.",
+        "人行道上有冰，中街又赶上节日客流。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Thawing days bring walkers back to Beiling.",
+        "白天化冻，北陵散步的人渐多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "A brisk wind still blows through the busier palace courts.",
+        "宫院里游客多了，穿堂风还挺凉。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Warm weekends fill the avenues in the park.",
+        "暖和的周末，园里大路上都是游人。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Early heat sends visitors to the museum after lunch.",
+        "暑气初起，午饭后去博物馆的人增多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Humid afternoons bring showers and long indoor queues.",
+        "午后闷热多阵雨，室内展厅队伍长。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Families on holiday spread out under the trees at Beiling.",
+        "暑期带孩子出游的家庭挤满北陵树荫下的空地。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Mild dry days suit walking as school groups thin out.",
+        "天高气爽，学生游客少些，适合步行。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Golden leaves draw park visitors even after the holiday.",
+        "假期过后天气转凉，仍有不少人到公园赏黄叶。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "First freezes and lighter foot traffic on the shopping street.",
+        "开始上冻，逛街的人少了。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "Cold sunshine brings a few photographers to the red walls.",
+        "阳光好却很冷，红墙边偶有游客拍照。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Start with a hot bowl of tofu pudding and a fried dough stick broken into the savoury topping.",
+      "早上来碗咸豆腐脑，把油条掰成段浸进卤里。"
+    ],
+    [
+      "Laobian dumplings have a cooked filling tucked into a thin skin. Try the first one without vinegar.",
+      "老边饺子皮薄，里面包的是熟馅，头一个先别蘸醋。"
+    ],
+    [
+      "Eat guobaorou as soon as it arrives, while the sweet and sour glaze still sits on a crisp shell.",
+      "锅包肉一上桌就夹，趁酸甜汁还没浸软脆壳。"
+    ],
+    [
+      "For a late snack ask for kao jijia. Pick the last bits of cumin-scented chicken from the grilled bones by hand.",
+      "宵夜啃烤鸡架急不得，用手慢慢拆骨缝里沾着孜然的肉。"
+    ]
+  ],
+  "transport": [
+    "Take metro Line 1 to Zhongjie for the palace. Shenyang and Shenyang North are both in town, so show the full name on your ticket when leaving for a train.",
+    "去故宫可乘地铁一号线到中街。沈阳站和沈阳北站都在市区，赶火车时把车票上的全名给司机看。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Fushun",
+        "抚顺"
+      ],
+      "note": [
+        "For more on the coal that fed the factories, ask about views of the western open pit before setting out.",
+        "想接着看工厂用的煤从哪儿来，出发前先问抚顺西露天矿能从哪里看。"
+      ]
+    },
+    {
+      "name": [
+        "Dandong riverfront",
+        "丹东江畔"
+      ],
+      "note": [
+        "Stay on the riverbank for a view of the Broken Bridge. Check current border access rules for your itinerary.",
+        "沿江岸看鸭绿江断桥，出发前核实所走路线最新的边境通行要求。"
+      ]
+    }
+  ],
+  "customs": [
+    "In a busy dumpling shop check how many come in an order before choosing several fillings to share.",
+    "饺子馆里先问一份有几个，再商量几个人合点几种馅。"
+  ],
+  "mistakes": [
+    [
+      "The palace and the provincial museum are a substantial ride apart. Leave Hunnan for another morning.",
+      "从故宫去省博得坐好一阵车，浑南那边可以另挑个上午。"
+    ],
+    [
+      "A thin sheen on shaded paving may be ice even when the street looks dry.",
+      "大路干了，背阴地砖上亮亮的一层还可能是冰。"
+    ],
+    [
+      "Check which scrolls are out before travelling south for a particular painting.",
+      "为某幅画专程去南边的馆区，先查这期展出的卷轴。"
+    ]
+  ]
+}

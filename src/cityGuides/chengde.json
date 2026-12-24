@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Look out from the lakes in Chengde and you’ll see temples climbing the hills beyond the palace wall. Leave a second day to see the view in reverse. The long walk up through Putuo Zongcheng ends high above the trees of the Mountain Resort. Down by the Wulie River in the evening, a short stretch on the flat may be all the walking you want.",
+    "在承德避暑山庄的湖边往外望，宫墙外的寺庙顺着山势一层层往上排。第二天不妨换个方向，从山上回看山庄。从普陀宗乘之庙山门一路往高处走，原先在湖边遮阴的大树，远看连成了一片。下了山，傍晚再沿武烈河散散步，走一小段平路就很舒服。"
+  ],
+  "suits": [
+    "For people who like to see a landscape from both sides of a garden wall.",
+    "喜欢逛园子，也好奇园墙外借来的那片景色，适合来这里。"
+  ],
+  "stay": [
+    "Two days cover the resort and a pair of temples. With three you can walk the Great Wall as well.",
+    "山庄和两座寺庙分两天逛，第三天再去走长城。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Lizheng Gate",
+        "丽正门一带"
+      ],
+      "note": [
+        "Stay just south of the resort for a short walk to the palace entrance.",
+        "住在山庄南侧，走到宫门就能开始逛。"
+      ]
+    },
+    {
+      "name": [
+        "Wulie riverbank",
+        "武烈河沿岸"
+      ],
+      "note": [
+        "Check which bank your room is on before choosing a walking route home.",
+        "看清住处在河哪一边，再选晚上散步回去的路。"
+      ]
+    },
+    {
+      "name": [
+        "Shizigou",
+        "狮子沟"
+      ],
+      "note": [
+        "Start on this side for the long ascent at Putuo Zongcheng.",
+        "从这一带出发，趁腿脚有劲先爬普陀宗乘之庙。"
+      ]
+    },
+    {
+      "name": [
+        "Puning Road",
+        "普宁寺路"
+      ],
+      "note": [
+        "End your temple walk here with a long look at the wooden Guanyin.",
+        "逛外八庙，最后给这里的木雕观音多留一点时间。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -15,
+      "high": 0,
+      "note": [
+        "Dry cold leaves the lakeside paths almost empty.",
+        "干冷的天，湖边小路很清静。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 0,
+      "note": [
+        "Holiday groups come through despite the frost.",
+        "虽有霜冻，过年时仍能遇见旅行团。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Blustery afternoons keep numbers low on the wall.",
+        "午后风大，长城上游人稀少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "As the banks turn green the resort draws weekend walkers.",
+        "岸边返青，周末进山庄踏青的人渐多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Mild mornings get busy at the palace gates.",
+        "早上气温舒服，宫门前容易排队。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Shade beside the lakes starts to fill up in the heat.",
+        "暑气渐重，湖畔树荫下常坐满人。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Summer visitors pack the park between showers.",
+        "阵雨间歇，园里都是来避暑的游客。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Humid days bring long queues for a ride into the hills.",
+        "闷热天坐车进山区，候车队伍长。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Clearer air and shorter queues after the school break.",
+        "开学后空气清爽，排队时间也短了。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Cool nights colour the hills and draw photographers.",
+        "夜凉山林变色，来拍秋景的人多。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Chilly steps up to the temples get quieter.",
+        "石阶上透着寒气，上山看庙的人少了。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": 0,
+      "note": [
+        "The river wind bites and the promenade empties early.",
+        "河风冷得扎人，步道很早就静下来。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Split a warm flatbread filled with chopped donkey meat while the crust still cracks.",
+      "驴肉火烧刚出炉，趁外皮一碰就掉渣时掰开吃。"
+    ],
+    [
+      "After the lake walk, look for a bowl of pressed buckwheat noodles, called hele.",
+      "绕湖回来找碗荞面饸饹，尝尝现压出来的口感。"
+    ],
+    [
+      "Share a pot of mushroom stew after a day up and down temple steps.",
+      "走了一天寺里的台阶，晚饭点锅蘑菇炖菜分着吃。"
+    ],
+    [
+      "Save a tart hawthorn roll for the walk along the Wulie.",
+      "留一卷酸山楂，晚上沿武烈河走时慢慢撕着吃。"
+    ]
+  ],
+  "transport": [
+    "Use taxis between the temple entrances. For Jinshanling agree on a return gate and waiting time before leaving town. Allow for the ride out to Chengde South on departure day.",
+    "寺庙之间打车接着走。去金山岭，出城前就约好返程在哪个门等、等多久。离开承德那天给去承德南站的路留点时间。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Jinshanling",
+        "金山岭"
+      ],
+      "note": [
+        "From the high ridge follow the towers east, with a firm time to turn back.",
+        "上到山脊，顺着敌楼往东走，事先定好折返时间。"
+      ]
+    },
+    {
+      "name": [
+        "Puning and Putuo Zongcheng",
+        "普宁寺和普陀宗乘之庙"
+      ],
+      "note": [
+        "Spend the day outside the resort wall and leave a long lunch break between the two climbs.",
+        "拿一天逛山庄墙外，两次爬坡之间留足午饭和歇脚的工夫。"
+      ]
+    }
+  ],
+  "customs": [
+    "At Puning leave the space directly in front of the image free for worshippers. Step aside before you stop to look up.",
+    "普宁寺佛像正前方留给礼佛的人，想抬头细看，往两旁让一让。"
+  ],
+  "mistakes": [
+    [
+      "The museum on Shiziyuan Road is separate from the palace displays inside the resort.",
+      "狮子园路的承德博物馆和山庄里的宫殿展览是两处。"
+    ],
+    [
+      "A circuit of the hills on foot can swallow the afternoon you meant to spend by the lakes.",
+      "山区要是全程步行，原本留给湖区的半天也容易用掉。"
+    ],
+    [
+      "Chengde South is well outside the centre. A short train ride from Beijing can still mean a late start at the palace.",
+      "承德南站离市中心有段路。从北京坐车虽快，到宫门前未必还早。"
+    ]
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The east gate gives you a place to come back to in Kashgar’s old city. Beyond it, pick a lane where someone is working with their hands and give yourself time to watch. A morning can go by without getting very far. For a change of scale, set aside a whole day with a driver for the road towards the lakes on the Pamir plateau.",
+    "进喀什古城，先认住东门，回来就有了方向。往里走，挑一条能看人做手艺的小巷，站在不碍事的地方慢慢看。半天下来，可能还没走出多远。想换个开阔的地方，就另留一整天，约好司机往帕米尔高原的湖边走。看地图觉得只是两个湖，来回路上就得花去大半天。"
+  ],
+  "suits": [
+    "If you like watching a craftsperson at work, allow a few mornings to revisit the same lane.",
+    "喜欢看手艺人怎么干活，可以多留几个早晨，再去同一条巷子里看看进度。"
+  ],
+  "stay": [
+    "Three days cover town and a lake outing. Four or five make it easier to include the Sunday market.",
+    "城里加上湖区至少三天，留四五天更容易赶上周日牛羊巴扎。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "East gate",
+        "古城东门"
+      ],
+      "note": [
+        "Choose this end of the old city to start in the craft lanes.",
+        "从这一头进古城，早上先找条手艺巷逛。"
+      ]
+    },
+    {
+      "name": [
+        "Id Kah Square",
+        "艾提尕尔广场"
+      ],
+      "note": [
+        "Meet in the open square well clear of the mosque entrance.",
+        "约人碰面选广场上开阔的地方，离清真寺入口远些。"
+      ]
+    },
+    {
+      "name": [
+        "Grand Bazaar area",
+        "大巴扎一带"
+      ],
+      "note": [
+        "Use the international trade market name when asking for the textile stalls.",
+        "想去看布料摊，问路时说中西亚国际贸易市场。"
+      ]
+    },
+    {
+      "name": [
+        "East Lake",
+        "东湖一带"
+      ],
+      "note": [
+        "Consider staying here if you prefer sleeping outside the old city lanes.",
+        "想住在古城巷子外，可以看看东湖边的住处。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -10,
+      "high": 0,
+      "note": [
+        "Cold air and few sightseers in the old city.",
+        "天气寒冷，古城里游客稀少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Sunny walls warm up and holiday walkers appear.",
+        "向阳的墙边暖起来，假日里有人出来逛。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Dusty spells leave the open square quieter.",
+        "扬尘天，广场上停留的人少。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Warm afternoons draw more visitors through the east gate.",
+        "午后暖和，从东门进城的游客多起来。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Bright dry days bring more drivers onto the plateau road.",
+        "晴天干燥，往高原方向去的车增多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "The lanes grow quiet in the noon heat and fill again later.",
+        "正午炎热，巷子静下来，晚些时候人又多了。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Summer groups gather in the shade around the market.",
+        "暑期团队多在市场周边的阴凉处聚集。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Warm late afternoons are busy at the juice stalls.",
+        "傍晚暑气未退，果汁摊前人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Gentler sun keeps the walking lanes busy well into the day.",
+        "日晒缓和，逛巷子的游客到下午还不少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "After the holiday, the streets empty quickly in the evening chill.",
+        "月初高峰过后，天一凉街上就没那么挤了。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "A dry chill arrives and fewer groups head for the lakes.",
+        "干冷起来，前往湖区的团队减少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Frosty mornings see more local shoppers than visitors.",
+        "清晨有霜，巴扎上买东西的多是本地人。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Break a baked bun open carefully. Lamb and onion stay hot inside the crust.",
+      "早饭吃烤包子，掰开小心烫，酥皮里的羊肉和洋葱散热慢。"
+    ],
+    [
+      "Look for the raisins among the carrots in a plate of Kashgar polo.",
+      "中午来盘喀什抓饭，尝尝夹在胡萝卜丝里的葡萄干。"
+    ],
+    [
+      "A whole pigeon comes in clear soup with noodles. Check the portion before adding another dish.",
+      "鸽子汤里有整只鸽子，还有面，先看分量再添菜。"
+    ],
+    [
+      "Sip pomegranate juice on the last walk back through town.",
+      "晚上往回走，买杯石榴汁慢慢喝。"
+    ]
+  ],
+  "transport": [
+    "Use a driver for the Karakoram road and keep your original passport ready at checks. Ask a licensed agency about current entry and permit rules for your exact route. Tashkurgan and border areas may need additional permission.",
+    "走喀喇昆仑公路请司机带路，备好护照原件接受查验。按实际路线向有资质的旅行社核对最新入境和通行要求，塔什库尔干和边境地区可能另需许可。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Karakul and Baisha lakes",
+        "卡拉库里湖和白沙湖"
+      ],
+      "note": [
+        "Agree on the return point before leaving town. The stops are high and the drive is long.",
+        "出城前先讲好走到哪里就折返。沿途海拔高，车程也长。"
+      ]
+    },
+    {
+      "name": [
+        "Huangdi township",
+        "荒地乡"
+      ],
+      "note": [
+        "Make a shorter Sunday outing to the livestock market and come back to the old city for lunch.",
+        "周日去牛羊巴扎走半天，回古城吃午饭。"
+      ]
+    }
+  ],
+  "customs": [
+    "Ask before photographing a person or entering a courtyard. Keep cameras away from checkpoints and police.",
+    "拍人像、进院子都要先征得同意。遇到检查站和执勤人员就收好相机。"
+  ],
+  "mistakes": [
+    [
+      "Write Beijing time on a pickup message. A casual reference to morning can mean a later start than you expect.",
+      "约车消息里写明北京时间，光说早上，见面时间可能比预想晚。"
+    ],
+    [
+      "The Grand Bazaar and the Sunday livestock market are separate destinations. Give the driver the full name.",
+      "大巴扎和周日牛羊巴扎是两处，给司机看完整名称。"
+    ],
+    [
+      "Pack warm layers for the lake at 3,600 metres even on a hot day in Kashgar.",
+      "即使喀什市里热，去海拔三千六百米的湖边也要带上厚衣服。"
+    ]
+  ]
+}

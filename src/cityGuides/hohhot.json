@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "In Hohhot a steamer of lamb dumplings often arrives with a pot of salty milk tea. Take your time over breakfast before walking clockwise around Dazhao Temple. At the museum, lean in close to see the detail on tiny gold ornaments found on the grassland. Out at Xilamuren the next day, you’ll see how much ground a rider can cover.",
+    "呼和浩特的早晨，一笼羊肉烧麦上桌，旁边常配着一壶咸奶茶。慢慢吃完，再到大召寺顺时针走一圈。想去草原，先在城里花半天看展也好。博物院里小小的金饰件，要凑近看才知道有多精细。第二天到了希拉穆仁，抬头望出去，才发觉骑马的人转眼就能走得那么远。"
+  ],
+  "suits": [
+    "Good for a family that wants a day outdoors between mornings at the monastery and museum.",
+    "带孩子看过寺院和博物院，还想抽一天到开阔处跑跑，这里好安排。"
+  ],
+  "stay": [
+    "Plan three days from town or a fourth to sleep out on the grassland.",
+    "从城里往返算三天，想在草原上住一晚就留四天。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Yuquan",
+        "玉泉区"
+      ],
+      "note": [
+        "Around Dazhao, breakfast shops are a short stroll from the temple.",
+        "大召附近吃完早饭，散步就能到寺前。"
+      ]
+    },
+    {
+      "name": [
+        "Saishang Old Street",
+        "塞上老街"
+      ],
+      "note": [
+        "Browse the lanes off the main shopping street for snacks to take away.",
+        "拐进主街旁的小巷，挑些能带走的零嘴。"
+      ]
+    },
+    {
+      "name": [
+        "Xincheng",
+        "新城区"
+      ],
+      "note": [
+        "The racecourse roofs make a useful landmark on North Hulunbuir Road.",
+        "走呼伦贝尔北路，远远看见赛马场的屋顶就好认路了。"
+      ]
+    },
+    {
+      "name": [
+        "Saihan",
+        "赛罕区"
+      ],
+      "note": [
+        "The Inner Mongolia Museum is near Hohhot East station at 76 Xinhua East Street.",
+        "内蒙古博物院在新华东街76号，离呼和浩特东站不远。"
+      ]
+    },
+    {
+      "name": [
+        "Taohua",
+        "桃花一带"
+      ],
+      "note": [
+        "Explore the grounds of the Zhaojun Museum on the southern edge of town.",
+        "在城南留点空闲，慢慢逛昭君博物院一带。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -20,
+      "high": -5,
+      "note": [
+        "Dry cold keeps tour groups well away from the grassland.",
+        "严寒干燥，草原上很少见到团队。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": 0,
+      "note": [
+        "Temple streets draw holiday visitors even in a biting wind.",
+        "寒风里，寺前街巷过节时游人仍多。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Gusts lift dust and the roads out of town stay quiet.",
+        "阵风卷起沙尘，出城游玩的车还少。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Sun warms the old street and weekend foot traffic grows.",
+        "老街晒得暖和了，周末逛街的人多起来。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 25,
+      "note": [
+        "Clear days bring school outings before the grass greens up.",
+        "晴天常见学生出游，草还没全绿。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Later in the month, warmer nights bring more camp guests.",
+        "下旬夜里暖些，营地客人渐多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Passing storms do little to ease the summer crowds.",
+        "雷阵雨来得快，避暑客流依然大。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Cool evenings and busy roads back from the steppe.",
+        "傍晚凉爽，从草原回城的路上车多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Chilly dawns thin out the overnight visitors.",
+        "清早寒意重，留宿草原的人少了。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Frost is possible and the old streets quieten after the break.",
+        "可能见霜，长假后老街清静下来。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 5,
+      "note": [
+        "Cutting winds leave open spaces to a few hardy walkers.",
+        "风刮得脸疼，空地上只有零星行人。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "With most tours gone, icy pavements are the bigger concern.",
+        "旅行团已经不多，走路更要当心地面结冰。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Bite a corner off a lamb shaomai first to let out steam from the onion filling.",
+      "羊肉烧麦先咬开个小口，让葱肉馅里的热气散一散。"
+    ],
+    [
+      "On the old street, follow a savoury lunch with a bowl of cool yoghurt.",
+      "午间沿老街边逛边吃，来碗凉酸奶换换口。"
+    ],
+    [
+      "Pull the tender meat from a piece of boiled lamb and dip it lightly in chive blossom sauce.",
+      "吃手把肉，顺着骨头撕一块下来，蘸一点韭菜花酱。"
+    ],
+    [
+      "Keep some dried beef for a late snack after the drive back to town.",
+      "从草原回城晚，留几条风干牛肉垫肚子。"
+    ]
+  ],
+  "transport": [
+    "Use the metro in the centre. A grassland pickup needs a camp location as well as the name Xilamuren. Check the airport printed on your itinerary again before ordering a car.",
+    "市中心可坐地铁。约车去希拉穆仁，除了地名还要发营地定位。去机场前按行程单再核一遍机场名。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Xilamuren",
+        "希拉穆仁"
+      ],
+      "note": [
+        "Arrange a round trip to one family camp and leave most of the afternoon free to walk nearby.",
+        "约好一家营地和往返车辆，把下午大半时间留给营地附近的草地。"
+      ]
+    },
+    {
+      "name": [
+        "Zhaojun grounds",
+        "昭君博物院一带"
+      ],
+      "note": [
+        "Go south for a quieter outing with a morning in the galleries and a walk near the mound.",
+        "往南走，上午看展，午后在青冢附近散步，行程轻松些。"
+      ]
+    }
+  ],
+  "customs": [
+    "At a family camp let your host show you where to sit and which ground you can walk across.",
+    "到牧民家做客，听主人招呼入座，出门散步也先问清哪片地能走。"
+  ],
+  "mistakes": [
+    [
+      "A trip in early spring will show you last year’s dry grass. Green usually comes much later.",
+      "早春去多半还是去年的枯草，要再等一阵才会返青。"
+    ],
+    [
+      "A city forecast can leave you short of layers for a night in a yurt.",
+      "照着市区预报带衣服，住蒙古包的晚上可能不够穿。"
+    ],
+    [
+      "Before getting on a horse agree how far the ride goes and ask for a helmet that fits.",
+      "上马前讲好骑到哪儿，试一试头盔是否合适。"
+    ]
+  ]
+}

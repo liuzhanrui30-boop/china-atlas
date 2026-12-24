@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Taipei 101 is easy to spot from Elephant Mountain. From the windows high in the tower, it takes a moment to find the hill you just climbed. Back at street level, keep some cash in New Taiwan dollars for supper. A small bowl of rice with braised pork leaves just enough room to share an oyster omelette while you work your way along the stalls at Shilin Night Market.",
+    "从象山往外看，台北101一眼就能认出来。换到楼里往下望，倒要找一阵子，才知道刚才爬的是哪座山。回到街上，口袋里留些新台币现金，晚上去士林夜市用得着。先吃一小碗卤肉饭，留点肚子，逛到卖蚵仔煎的摊位，还能和同伴分一份刚出锅的。"
+  ],
+  "suits": [
+    "For people who like a morning in front of a museum case and supper on their feet.",
+    "愿意在博物馆展柜前站上半天，晚上又爱边逛边吃，台北很合适。"
+  ],
+  "stay": [
+    "Three days cover Taipei and Jiufen. With a fourth, walk through Beitou Park and finish with a private soak.",
+    "台北市区加九份玩三天。多一天就去北投公园走走，再找间汤屋泡汤。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Shilin",
+        "士林"
+      ],
+      "note": [
+        "Allow time for the ride from the National Palace Museum to the night market.",
+        "从故宫北部院区到夜市还要坐一段车，两处之间别排太紧。"
+      ]
+    },
+    {
+      "name": [
+        "Xinyi",
+        "信义区"
+      ],
+      "note": [
+        "From the indoor decks at Taipei 101, look down towards the foot of Elephant Mountain.",
+        "在台北101的室内观景台往下看，找找象山脚下的街道。"
+      ]
+    },
+    {
+      "name": [
+        "Wanhua",
+        "万华"
+      ],
+      "note": [
+        "Start at Longshan Temple and finish with a snack on Huaxi Street.",
+        "从龙山寺走起，逛到华西街吃点小吃。"
+      ]
+    },
+    {
+      "name": [
+        "Main Station",
+        "台北车站周边"
+      ],
+      "note": [
+        "Handy for the airport metro if you are flying through Taoyuan.",
+        "从桃园机场进出，住这一带方便搭机场捷运。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Cold, damp weekends bring more guests to Beitou’s hot spring hotels.",
+        "周末碰上湿冷天，北投的温泉旅馆客人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Holiday visitors fill the covered spots on rainy days.",
+        "假日碰上下雨，能遮雨的地方挤满游客。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mild afternoons bring more walkers up Elephant Mountain.",
+        "午后温和，爬象山的人渐多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "Passing showers drive the weekend crowds into museums.",
+        "周末阵雨一来，馆里客流就大了。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Longer rainy spells leave more room on the outdoor steps.",
+        "连日阴雨，露天台阶上行人少了。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "Hot humid evenings get busy once the rain eases.",
+        "入夜闷热，雨一歇夜市就忙起来。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "School holidays and fierce sun mean queues for indoor views.",
+        "暑假日头烈，室内观景处容易排队。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Storms can interrupt travel even during the summer rush.",
+        "暑期客流大，风雨可能打乱行程。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "Warm nights still draw crowds to Shilin between showers.",
+        "夜里还热，阵雨间歇士林夜市人多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Cooler hill walks are popular at weekends.",
+        "天气转凉，周末上山走步道的人多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "On breezy days the teahouses fill up towards dusk.",
+        "白天风凉，傍晚茶楼门前常有人等位。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "On drizzly evenings, private baths in Beitou can be busy. Ask a hotel about availability before heading out.",
+        "傍晚飘着冷雨，北投泡汤的人多。出门前先问问旅馆还有没有空着的汤屋。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "A small bowl of rice topped with minced braised pork makes a quick savoury breakfast.",
+      "早上赶时间，来小碗卤肉饭，趁热拌开让米粒裹上肉汁。"
+    ],
+    [
+      "At lunch start a bowl of beef noodles with a sip of the dark soy broth.",
+      "午饭叫碗牛肉面，先尝一口带酱香的浓汤。"
+    ],
+    [
+      "At the market share an oyster omelette while the edges are still crisp and the centre soft.",
+      "夜市里分一份蚵仔煎，趁边缘还脆、中间还软的时候吃。"
+    ],
+    [
+      "If the walk through Wanhua goes on late, keep the last snack for Huaxi Street.",
+      "万华逛到夜里，最后一口小吃留到华西街。"
+    ]
+  ],
+  "transport": [
+    "An EasyCard is handy on the metro. Taoyuan has a rail link to Taipei Main Station, while Songshan is in town. Carry New Taiwan dollars for stalls where your usual payment app may not work.",
+    "搭捷运用悠游卡方便。桃园机场可搭机场捷运到台北车站，松山机场就在市区。摊位未必能用平日的付款软件，备些新台币现金。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Jiufen",
+        "九份"
+      ],
+      "note": [
+        "Spend the afternoon on Jishan Street and see the lanterns if the return bus allows.",
+        "下午逛基山街，回程巴士时间合适再留下来看灯笼。"
+      ]
+    },
+    {
+      "name": [
+        "Beitou",
+        "北投"
+      ],
+      "note": [
+        "Walk through Beitou Park for a view of the Hot Spring Museum’s exterior. Continue to Thermal Valley by daylight. It closes on Mondays. In rain or after dark, ask a hotel about a private bath.",
+        "逛北投公园，顺路从外面看温泉博物馆。想看地热谷的水汽，避开周一，趁天亮去。遇上下雨或天色已晚，可以问问温泉旅馆有没有独立汤屋。"
+      ]
+    }
+  ],
+  "customs": [
+    "At a temple stand to the side as people come forward to pray. Ask before lifting your camera during an evening service.",
+    "寺里有人上前礼拜，往边上让一让。晚课期间想拍照，先问过再举相机。"
+  ],
+  "mistakes": [
+    [
+      "Check Taiwan’s current entry rules for your passport before travel. A mainland visa or visa exemption does not cover entry to Taiwan.",
+      "出发前按所持护照核实台湾最新入境规定。大陆签证或免签待遇不适用于进入台湾。"
+    ],
+    [
+      "The two airports are far apart. Match the code on your ticket to Taoyuan or Songshan before choosing a ride.",
+      "两个机场相距很远，叫车前按机票代码认清是桃园还是松山。"
+    ],
+    [
+      "Check the branch before you set off for the National Palace Museum. The Taipei galleries are in Shilin and charge admission.",
+      "去台北故宫，先看清地图上选的是士林的北部院区。进馆要买门票。"
+    ]
+  ]
+}

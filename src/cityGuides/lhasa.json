@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "A pot of sweet tea makes a gentle start in Lhasa. Sit a while before taking even a short walk at 3,650 metres. Around the Jokhang, people follow the Barkhor clockwise and the easiest way to find your bearings is to let the circuit bring you back to your starting point. Save the long run of steps at the Potala for a day when you feel up to it.",
+    "初到拉萨，可以先坐下来喝壶甜茶。这里海拔三千六百五十米，哪怕只打算出门走一小段，也不妨先歇一歇。大昭寺外，八廓街上转经的人顺时针往前走。头一回认路，跟着走一圈，就回到刚才出发的地方。布达拉宫那一长段台阶，等身体适应些了再和向导商量哪天去爬。"
+  ],
+  "suits": [
+    "A slower itinerary suits anyone who wants to spend time on the Barkhor between guided visits.",
+    "想在向导陪同参观的空当慢慢走八廓街，行程可以排松一点。"
+  ],
+  "stay": [
+    "Allow four to six days, with the high pass as an optional day out.",
+    "拉萨留四到六天，即使住得久，去羊湖山口那天也可以看情况调整。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Barkhor",
+        "八廓街"
+      ],
+      "note": [
+        "A short walk to a teahouse can be enough for your first afternoon.",
+        "第一天下午，从住处走到甜茶馆就可以歇下了。"
+      ]
+    },
+    {
+      "name": [
+        "Old town edge",
+        "老城外围"
+      ],
+      "note": [
+        "Agree on a spot your guide’s car can reach before carrying luggage into the lanes.",
+        "进巷搬行李之前，和向导约好车能停靠的地方。"
+      ]
+    },
+    {
+      "name": [
+        "Beijing Middle Road",
+        "北京中路"
+      ],
+      "note": [
+        "From this side you can take in the palace before attempting the steps.",
+        "在这一带先远望布达拉宫，改天再登阶。"
+      ]
+    },
+    {
+      "name": [
+        "Minzu South Road",
+        "民族南路"
+      ],
+      "note": [
+        "Choose the museum here for a short outing with time to sit down.",
+        "想少走路又能坐下来休息，可以来这边逛博物馆。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -10,
+      "high": 10,
+      "note": [
+        "Strong winter light and cold shade on quiet streets.",
+        "冬日光照强，背阴处冷，街上游客少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Cold mornings and variable visitor numbers around the new year.",
+        "早晨冷，年节前后客流变化大。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 15,
+      "note": [
+        "Wind raises dust and organised visits can be limited.",
+        "风起有沙尘，团队参观安排可能较少。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Warmer afternoons bring more visitors to the old town.",
+        "午后暖和起来，老城游客渐多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Bright days draw groups to the palace approach.",
+        "晴天多，宫前常见团队等候。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Rain becomes more frequent as the summer visitors arrive.",
+        "雨水渐多，暑期游客开始进城。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Showers break up warm days during the busiest travel weeks.",
+        "旅游旺季，白天暖和，时有阵雨。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Cloud can cover the passes while the city remains busy.",
+        "山口容易被云遮住，城内客流仍大。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "A clearer sky and fewer families after the school break.",
+        "开学后天空渐晴，亲子游客减少。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 20,
+      "note": [
+        "Dry air and chilly mornings follow the first rush of visitors.",
+        "月初客流高峰过后，空气干，早晨凉。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 15,
+      "note": [
+        "Sunny courtyards are quieter as the nights freeze.",
+        "夜里上冻，向阳的院子里游客也不多。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 10,
+      "note": [
+        "A sharp drop after sunset sends the few visitors indoors.",
+        "日落后降温快，零星游客陆续进屋。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Try roasted barley flour, tsampa, with a cup of sweet milk tea.",
+      "早饭尝一口青稞磨成的糌粑，配杯甜茶。"
+    ],
+    [
+      "A bowl of firm Tibetan noodles comes in a light yak broth.",
+      "中午吃藏面，面条偏硬，汤是清淡的牦牛肉汤。"
+    ],
+    [
+      "Open a steamed yak momo carefully so the hot juices stay in the wrapper.",
+      "晚饭吃牦牛肉馅的包子，咬小口，留住里面滚烫的肉汁。"
+    ],
+    [
+      "Keep a little tsampa for later if you turn in early after the walk.",
+      "走累了想早点回住处，可以留一点糌粑，夜里饿了再吃。"
+    ]
+  ],
+  "transport": [
+    "Foreign visitors generally need a Tibet permit and a tour with a licensed agency. Check current requirements for your passport with the agency before paying. Confirm the documents you need to board and have your guide arrange travel outside Lhasa.",
+    "外国游客通常需要办理入藏许可，由有资质的旅行社组织行程。付款前按所持护照向旅行社核实最新要求，问清乘机或乘车时要出示的证件。出城用车请向导安排。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Yamdrok Lake",
+        "羊卓雍措"
+      ],
+      "note": [
+        "Ask your operator about visibility and a lower alternative before the drive to the pass.",
+        "上山口之前，请接待方确认能见度，也商量好天气差时改去的低处。"
+      ]
+    },
+    {
+      "name": [
+        "Sera Monastery",
+        "色拉寺"
+      ],
+      "note": [
+        "For a shorter day stay in Lhasa and plan the monastery visit around the debate if it takes place.",
+        "想把一天排得轻松些就留在拉萨，先问有无辩经，再安排去色拉寺的时间。"
+      ]
+    }
+  ],
+  "customs": [
+    "Move clockwise on the Barkhor and step out of the stream before stopping. Leave space for pilgrims to lie flat as they pray.",
+    "八廓街上随人流顺时针走。想停步先靠边，给磕长头的信众留出地方。"
+  ],
+  "mistakes": [
+    [
+      "A flight booking alone won’t settle travel permission. Confirm the agency arrangements first, especially around February and March.",
+      "订好机票不等于办妥入藏手续，二三月前后尤其要先向旅行社核实。"
+    ],
+    [
+      "The pass above Yamdrok is much higher than Lhasa. Plan a short stop even if you feel comfortable walking in town.",
+      "羊湖上方的山口比拉萨高得多，市里走着轻松，到了山口也只宜短停。"
+    ],
+    [
+      "A street address in the old town may be beyond the reach of your pickup car. Ask for a meeting point you can recognise.",
+      "老城有些门牌车开不到，约接车要问一处自己认得出的地标。"
+    ]
+  ]
+}

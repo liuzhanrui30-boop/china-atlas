@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "In Yanji the Water Market makes a good first stop for breakfast. Follow the bowls of hot soup to a place to sit, then take a rice cake with you for later. By evening the shop signs opposite Yanbian University are lit in two scripts. Look for the name of a dish you ate that morning and see how often it turns up along the building.",
+    "到延吉的第一顿早饭，先到水上市场转转。看哪儿有人端出热汤，就近找个座位坐下，吃完再带块打糕。天黑后去延边大学对面，满墙的店招上，朝鲜文和汉字一齐亮起来。记得早晨吃的那样东西叫什么吗？顺着一排排招牌找过去，看看有多少家店也在卖。"
+  ],
+  "suits": [
+    "Best for early risers who can spare a day to wait for clear skies on the mountain.",
+    "适合爱赶早市，也愿意空出一天等山上放晴的人。"
+  ],
+  "stay": [
+    "Three days work with a clear summit forecast. A fourth lets you stay near the north slope.",
+    "山顶天气好就排三天，多一天可以到北坡附近住一晚。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Market quarter",
+        "水上市场周边"
+      ],
+      "note": [
+        "Choose a room near the current market address for a walk to breakfast.",
+        "想走路去吃早饭，选住处时对照市场新址。"
+      ]
+    },
+    {
+      "name": [
+        "Gongyuan Road",
+        "公园路"
+      ],
+      "note": [
+        "Keep the stretch opposite the university for a walk after dark.",
+        "把大学对面这一段留到入夜再逛。"
+      ]
+    },
+    {
+      "name": [
+        "Youth Lake",
+        "青年湖一带"
+      ],
+      "note": [
+        "This part of the river suits a short outing to see the lit bridges.",
+        "从这段河岸出发，看一会儿桥灯正合适。"
+      ]
+    },
+    {
+      "name": [
+        "Changbai West Road",
+        "长白西路"
+      ],
+      "note": [
+        "The museum here gives some background to the houses in the folk park.",
+        "先来这边看博物馆，再去民俗园看房子就更有头绪。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -20,
+      "high": -5,
+      "note": [
+        "Sharp cold keeps the riverbank quiet even at dusk.",
+        "天寒，黄昏的河边也少有人走动。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "Holiday breakfasts get busy despite the morning frost.",
+        "早市还冻手，假期里吃早饭的人却不少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "The first thaw brings a few walkers back to Youth Lake.",
+        "天气刚解冻，青年湖一带开始有人散步。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Windy spring days see modest crowds at the folk park.",
+        "春风大，民俗园里人不算多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Warmer weekends bring queues for photos by the houses.",
+        "周末天气暖和，木屋旁拍照要排队。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Showers become common as mountain traffic grows.",
+        "阵雨渐多，上山的客流也大起来。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Warm wet days coincide with the school holiday rush.",
+        "正值暑期高峰，天热雨水多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Rain clouds can hide the summit even on busy days.",
+        "山上人多，碰到雨云也可能看不见天池。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Cool clear spells draw walkers after the family crowds ease.",
+        "亲子客流回落，秋高气爽时徒步的人多。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Cold mornings and lighter mountain traffic after the break.",
+        "长假过后清早冷，上山的人也少了。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 5,
+      "note": [
+        "Few walkers stay long beside the river once the ground starts to freeze.",
+        "入夜上冻，河边游人稀少，走不久就回去了。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "In the deep cold more visitors gather around hot food indoors.",
+        "天冷得厉害，卖热汤的店里常常坐满了人。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Pair hot market soup with a fried snack while it is still crisp.",
+      "早市喝口热汤，配一份刚炸好的点心。"
+    ],
+    [
+      "Try buckwheat cold noodles in chilled sweet and sour beef broth.",
+      "午饭来碗荞麦冷面，先喝一口酸甜的冰牛肉汤。"
+    ],
+    [
+      "Wrap a piece of freshly grilled beef in a leaf with a dab of sauce.",
+      "烤牛肉趁热用菜叶包起来，酱抹一点就够。"
+    ],
+    [
+      "Save a soft piece of pounded rice cake dusted with bean flour for the evening.",
+      "晚些时候吃一块裹着豆粉的软打糕。"
+    ]
+  ],
+  "transport": [
+    "From Yanji West take the train to Changbaishan and change for the approach to your chosen slope. Check current entry and permit rules before adding any border excursion.",
+    "从延吉西站坐到长白山站，再换车去选好的坡。想加边境行程，先核实最新入境和通行规定。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Changbai north slope",
+        "长白山北坡"
+      ],
+      "note": [
+        "Check the view before setting out. Give the lake priority during a gap in the cloud.",
+        "出发看一眼实时画面，云散开就先奔天池。"
+      ]
+    },
+    {
+      "name": [
+        "Changbai west slope",
+        "长白山西坡"
+      ],
+      "note": [
+        "Treat the west approach as a separate outing and confirm the right gate with your accommodation.",
+        "西坡单独排一天，先请住处帮忙对一下该去哪个入口。"
+      ]
+    }
+  ],
+  "customs": [
+    "Ask before including someone in a picture of the wooden houses, even if they have dressed for a photograph of their own.",
+    "拍木屋想把人也拍进去，先征求本人同意。对方换了服装来拍照也一样。"
+  ],
+  "mistakes": [
+    [
+      "An old market pin can put you about a kilometre too far south. Search for 参花街2599号.",
+      "旧定位偏南约一公里，去早市认准参花街2599号。"
+    ],
+    [
+      "A clear sky in town tells you little about the lake high on Changbai Mountain.",
+      "延吉市里万里无云，山上天池也可能全在雾里。"
+    ],
+    [
+      "Warm gloves matter even for a brief stop at the summit in winter.",
+      "冬天到山顶哪怕只停一会儿，也得备足够暖的手套。"
+    ]
+  ]
+}

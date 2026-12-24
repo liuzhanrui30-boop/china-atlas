@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Turn a cup upside down in Jingdezhen and look at the ring it stands on. After a morning at a potter’s wheel you’ll know how much work goes into that small circle. At the Imperial Kiln Museum, follow the joins across a bowl pieced back together from broken porcelain. Later, in the old factory yards at Taoxichuan, you can ask a maker how their own bowls came out of the kiln.",
+    "在景德镇拿起一只杯子，不妨先翻过来看圈足。自己坐到拉坯机前试过，才知道底下小小一个圆要费多少工夫。到御窑博物馆，沿着碗上的接缝看碎瓷片怎样拼回原样。晚上再去陶溪川的老厂房转转，碰到摊主摆出新烧的碗，问问这一窑出得怎么样。"
+  ],
+  "suits": [
+    "For anyone who has a favourite mug at home and wonders why it feels right in the hand.",
+    "家里有只特别顺手的杯子，想弄明白它好在哪儿，可以来试着做一只。"
+  ],
+  "stay": [
+    "Two days fit the kilns and a class. Stay a third for the villages of Wuyuan.",
+    "逛窑址、上陶艺课用两天，再留一天去婺源看村子。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Taoxichuan",
+        "陶溪川"
+      ],
+      "note": [
+        "Stay close enough to carry your porcelain home on foot after the evening market.",
+        "住得近，逛完夜市可以抱着瓷器走回去。"
+      ]
+    },
+    {
+      "name": [
+        "Sculpture Porcelain Factory",
+        "雕塑瓷厂"
+      ],
+      "note": [
+        "Allow time to find a particular studio among the workshops.",
+        "厂里工作室多，约了课要留出找门牌的时间。"
+      ]
+    },
+    {
+      "name": [
+        "Taoyangli",
+        "陶阳里"
+      ],
+      "note": [
+        "Narrow lanes lead from former kiln workers’ homes towards the imperial site.",
+        "顺着窑工住过的窄巷，慢慢走向御窑遗址。"
+      ]
+    },
+    {
+      "name": [
+        "Changjiang district",
+        "昌江区"
+      ],
+      "note": [
+        "On this side of town the ceramics museum deserves a morning of its own.",
+        "住在这边，拿一个上午专门看中国陶瓷博物馆。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Cold damp lanes see few visitors away from the kilns.",
+        "阴冷潮湿，走出窑址小巷就很清静。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Holiday shoppers gather inside the workshops on rainy days.",
+        "过节碰上下雨，逛街的人都聚到工坊里。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 15,
+      "note": [
+        "Even in the drizzle, the roads to Wuyuan fill with people coming to see the rapeseed flowers.",
+        "春雨绵绵，往婺源赏花的车多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Mild weekends bring more visitors to the factory yards.",
+        "天气温和，周末来厂区逛的人多了。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Warm evenings fill the outdoor markets when they run.",
+        "入夜暖和，有集市时摊前围满人。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Long spells of rain make the museums busier than the lanes.",
+        "连日下雨，馆里比巷子里热闹。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "In the heat, families head for indoor pottery classes.",
+        "盛夏炎热，室内陶艺课多了亲子客。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "The yards stay hot and quiet until late afternoon.",
+        "院里暑气重，傍晚才渐渐有人。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Cooler nights bring weekend shoppers back outside.",
+        "夜里凉下来，周末逛露天摊的人又多了。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Dry sunny days draw crowds to the drying racks in Huangling.",
+        "晴朗干爽，篁岭晒架旁聚了许多游客。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Crisp air and fewer groups make studio visits easier.",
+        "天气清爽，团队少了，逛工作室更从容。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Short chilly days leave the brick lanes largely empty.",
+        "天短又冷，砖巷里行人稀落。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Mix the chilli and garlic right through a bowl of thick cold rice noodles.",
+      "早餐吃冷粉，粗米粉从底下挑起来，把辣椒和蒜末拌匀。"
+    ],
+    [
+      "Try a pair of steamed jiaozi ba with different fillings, perhaps radish and chives.",
+      "中午各挑一个萝卜馅和韭菜馅的饺子粑，尝尝米皮的韧劲。"
+    ],
+    [
+      "Share a chicken baked in a shell of clay and watch how the crust cracks open.",
+      "几个人分一只瓷泥煨鸡，看看外面那层泥壳怎么敲开。"
+    ],
+    [
+      "A spare dumpling cake makes a handy snack on the way back from the market.",
+      "逛完集市回去，留个饺子粑当宵夜。"
+    ]
+  ],
+  "transport": [
+    "Give taxi drivers the factory gate nearest your studio. For Wuyuan settle on one village before arranging a car so you can spend more of the day on foot.",
+    "打车去上课，发离工作室最近的厂门。包车去婺源，先选定一个村，多留时间下车走。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Huangling",
+        "篁岭"
+      ],
+      "note": [
+        "Look across the hillside from the village lanes for the round bamboo trays used to dry crops.",
+        "穿行村巷，隔坡望去，找屋前用来晒庄稼的圆竹匾。"
+      ]
+    },
+    {
+      "name": [
+        "Yaoli",
+        "瑶里"
+      ],
+      "note": [
+        "Take a day away from the workshops to walk beside the river past whitewashed houses.",
+        "在工坊坐久了，换一天去瑶里沿河走，看看两岸的白墙民居。"
+      ]
+    }
+  ],
+  "customs": [
+    "At a stall, wait for the potter to set a piece down before picking it up. Put it back on the table to pass it on.",
+    "摊主拿着瓷器，等对方放稳了再拿。想递给同伴看，也先放回桌上。"
+  ],
+  "mistakes": [
+    [
+      "A freshly thrown cup cannot go straight into a suitcase. Ask about firing and delivery to your country first.",
+      "刚拉好的杯子不能直接装箱带走，先商量烧好以后能否寄到自己所在的国家。"
+    ],
+    [
+      "Market dates vary. A weekend train ticket alone won’t guarantee a particular group of makers will be there.",
+      "市集排期会变，买了周末的车票，也未必碰得上想见的摊主。"
+    ],
+    [
+      "Porcelain rims knock together in a bag. Wrap each bowl separately and keep the receipt.",
+      "碗口在包里互相碰容易磕坏，逐个包好，收据也留着。"
+    ]
+  ]
+}
