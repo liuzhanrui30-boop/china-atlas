@@ -225,11 +225,25 @@ try {
       await press('Review trip', '查看行程摘要'); await plan('summary', 7);
       await press('Create my trip', '创建行程');
       await shot('15-itinerary', label('Day by day'));
+      const rename=async(name,kind)=>{
+        await press('Trip options');await press('Rename','重命名');
+        const field=page.getByRole('textbox',{name:t('Trip name','行程名称'),exact:true});
+        await field.fill('  '+name+'  ');
+        await shot('R7-rename-'+kind,field,true);
+        await press('Save','保存');await field.waitFor({state:'detached'});
+        await page.getByText(name,{exact:false}).first().waitFor();
+      };
+      const cityName=t('Our spring trip','春天的旅行'),regionalName=t('Tea country','茶山之旅');
+      await rename(cityName,'city');
       await press('Trip options'); await press('Edit trip preferences'); await plan('edit', 7);
       await go(''); await shot('16-discover-saved', label('Classic China'));
       await go('trips/'); await shot('17-saved-trips', label(directory ? 'New trip' : 'Day by day'), true);
       await go('journey/yn/'); await click('Save to Trips');
       await shot('18-regional-trip', label('View trips'));
+      await rename(regionalName,'region');
+      await go('trips/');
+      for(const name of [cityName,regionalName])await page.getByRole('button',{name:new RegExp('^'+name+' · ')}).waitFor();
+      await shot('R7-renamed-trips',page.getByText(cityName,{exact:true}).first(),true);
       await go('toolkit/');
       if (directory) await click('All tools');
       await shot('19-tools-list', label('Get around'), true);
@@ -304,4 +318,5 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+// R7f adds sign-in, exhausted allowance, both rename forms and the renamed list.
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

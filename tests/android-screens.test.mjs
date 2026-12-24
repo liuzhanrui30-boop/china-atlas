@@ -647,3 +647,190 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists only priced
     assert.ok(!all(view()).some(el=>[join,buy].includes(el.props.children)));
   }
 });
+
+function sessionClients(t,kind){
+  let code;
+  const api=service(t,kind,{ATLAS_IDENTITY_SECRET:crypto.randomUUID(),ATLAS_EMAIL_SIGN_IN:'1',
+    ATLAS_MAILER:{send:async v=>{code=v.code}}});
+  const syncURL='https://atlas.example/api/sync';
+  const client=store=>load('account.ts',{react:{useSyncExternalStore:(_,get)=>get()},
+    './endpoints':{syncURL},'./keyStore':store},(url,init)=>{
+    assert.equal(url,syncURL);
+    return api.send('/api/sync',JSON.parse(init.body));
+  });
+  const login=async(store,keep)=>{
+    const app=client(store);
+    await app.restoreAccount();
+    const complete=await app.challenge('email','en','guest@example.org');
+    await complete(code,keep);
+    return app;
+  };
+  return {client,api,login,syncURL};
+}
+
+function browserStorage(t){
+  for(const name of ['localStorage','sessionStorage']){
+    const before=Object.getOwnPropertyDescriptor(globalThis,name),data=new Map();
+    Object.defineProperty(globalThis,name,{configurable:true,value:{
+      setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k)??null,removeItem:k=>data.delete(k),clear:()=>data.clear(),
+      values:()=>[...data.values()]
+    }});
+    t.after(()=>{if(before)Object.defineProperty(globalThis,name,before);else delete globalThis[name]});
+  }
+  return load('keyStore.ts',{});
+}
+
+for(const kind of ['local','worker']){
+  test(kind+' web sign-in is opt-in and a permanent key can only be kept in its tab',async t=>{
+    const web=browserStorage(t),{api,client,login}=sessionClients(t,kind);
+    const transient=await login(web);
+    assert.ok(transient.myKey());
+    assert.equal(await web.readKey(),null);
+    await transient.signOut();
+    api.env.ATLAS_EMAIL_SIGN_IN='0'; // Private-key creation is available in the legacy configuration.
+    const permanent=client(web);
+    await permanent.syncAction('create','',undefined,true);
+    assert.equal(JSON.parse(await web.readKey()).key,permanent.myKey());
+    assert.ok(!localStorage.values().some(v=>v.includes(permanent.myKey())));
+    sessionStorage.clear();
+    assert.equal(await web.readKey(),null);
+  });
+
+  for(const outcome of ['revoked','expired','local expiry','withdraw','signOut','signOutAll','delete'])
+    test(kind+' remembered web session after closing the tab · '+outcome,async t=>{
+      const web=browserStorage(t),{api,client,login,syncURL}=sessionClients(t,kind);
+      const before=Date.now(),first=await login(web,true),token=first.myKey();
+      sessionStorage.clear();
+      const saved=JSON.parse(await web.readKey());
+      assert.deepEqual(saved,{api:syncURL,key:token,temporary:true,expiresAt:saved.expiresAt});
+      assert.ok(saved.expiresAt>=before+30*86400000&&saved.expiresAt<=Date.now()+30*86400000);
+      if(outcome==='revoked')assert.equal((await api.sync('signOut',{token})).status,200);
+      if(outcome==='expired')api.db.prepare('UPDATE atlas_sessions SET expires=0').run();
+      if(outcome==='local expiry')localStorage.setItem('china-atlas.signin.session.v1',JSON.stringify({...saved,expiresAt:before}));
+      const next=client(web);
+      await next.restoreAccount();
+      if(outcome==='revoked'||outcome==='expired'||outcome==='local expiry'){
+        if(outcome!=='local expiry')assert.equal((await api.sync('read',{token})).status,401);
+        assert.equal(next.useAccount().snapshot,undefined);
+        assert.equal(next.myKey(),'');
+      }else{
+        assert.equal(next.myKey(),token);
+        assert.equal(next.useAccount().snapshot.room,first.useAccount().snapshot.room);
+        assert.equal(JSON.parse(await web.readKey()).expiresAt,saved.expiresAt);
+        if(outcome==='withdraw'){
+          localStorage.setItem('china-atlas:helper-consent-v1','yes');
+          assert.equal(await next.withdrawConsent(),true);
+          assert.equal(localStorage.getItem('china-atlas:helper-consent-v1'),null);
+          assert.equal(next.useAccount().remembered,false);
+        }else if(outcome==='delete')await next.syncAction('delete');
+        else await next[outcome]();
+      }
+      await new Promise(setImmediate);
+      assert.equal(await web.readKey(),null);
+      assert.ok(!localStorage.values().some(v=>v.includes(token)));
+      const reopened=client(web);
+      await reopened.restoreAccount();
+      assert.equal(reopened.myKey(),'');
+    });
+
+  test(kind+' native sign-in automatically uses device-only secure storage',async t=>{
+    const {api,client,login}=sessionClients(t,kind),secure=new Map();
+    const native=load('keyStore.native.ts',{'expo-secure-store':{
+      WHEN_UNLOCKED_THIS_DEVICE_ONLY:42,
+      getItemAsync:async k=>secure.get(k)??null,
+      setItemAsync:async(k,v,options)=>{assert.equal(options.keychainAccessible,42);secure.set(k,v)},
+      deleteItemAsync:async k=>secure.delete(k)
+    }});
+    const first=await login(native,false),next=client(native);
+    assert.ok(first.useAccount().remembered);
+    await next.restoreAccount();
+    assert.equal(next.myKey(),first.myKey());
+    await next.signOutAll();
+    assert.equal(await native.readKey(),null);
+    api.env.ATLAS_EMAIL_SIGN_IN='0'; // Private-key creation is available in the legacy configuration.
+    const permanent=client(native);
+    await permanent.syncAction('create');
+    assert.equal(JSON.parse(await native.readKey()).key,permanent.myKey());
+    await permanent.signOut();
+    await new Promise(setImmediate);
+    assert.equal(await native.readKey(),null);
+  });
+}
+
+test('the fifth answer opens membership once and returning to Helper preserves blocked questions',async t=>{
+  const {mount,bindings}=host();
+  // Run the screen effects, leaving layout to the browser tests.
+  const original=Object.getOwnPropertyDescriptor(globalThis,'requestAnimationFrame');
+  globalThis.requestAnimationFrame=()=>1;
+  t.after(()=>{if(original)Object.defineProperty(globalThis,'requestAnimationFrame',original);else delete globalThis.requestAnimationFrame});
+  const status={enabled:true,identityVerified:true,signedIn:true,member:false,freeQuestionsLeft:1,signIn:{email:true}};
+  let draft='',chat={lines:[]},sent=0;
+  const Membership=()=>null,AssistantTools=()=>null;
+  const {AIPlanner}=load('AIPlanner.tsx',{
+    ...bindings,'./account':{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
+    './helperStatus':{useHelperStatus:()=>({status:{...status},refresh:async()=>({...status})})},
+    './AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},'./Membership':{Membership},
+    './AssistantTools':{AssistantTools},'./motion':{mark:()=>({}),order:()=>({})},'./DraftStrip':{},
+    './DraftPreview':{},'./ProposalCard':{},'./HelperConsent':{},'./Report':{Report:()=>null},
+    './CostSummary':{},'./regionMedia':{},'./TravelArt':{},'./consentStore':{agreed:()=>true},
+    './endpoints':{planURL:'/api/plan'},'./tripHub':{hubTitle:()=> 'Beijing'},'./helperApply':{proposalState:()=>({})},
+    './helperTrip':{...createRequire(import.meta.url)('../src/helperTrip.ts'),tripContext:()=>undefined}
+  },async(url,init)=>{
+    assert.equal(url,'/api/plan');
+    assert.equal(JSON.parse(init.body).messages.at(-1).content,'What time should we go?');
+    sent++;status.freeQuestionsLeft=0;
+    return Response.json({content:'Go early.'});
+  });
+  const token=crypto.randomUUID();
+  const props=()=>({initialText:draft,onText:value=>{draft=value},device:{row:{key:'city/demo'}},
+    session:chat,update:value=>{chat=value}});
+  let screen=mount(AIPlanner);
+  const elements=()=>all(screen(props()));
+  const input=()=>elements().find(e=>e.type==='TextInput').props;
+  const sheet=()=>elements().find(e=>e.type===Membership);
+  const send=()=>elements().find(e=>e.props.accessibilityLabel==='Send').props.onPress();
+  input().onChangeText('What time should we go?');
+  send();await new Promise(setImmediate);
+  assert.equal(sent,1);
+  assert.equal(chat.lines.at(-1).content,'Go early.');
+  assert.equal(draft,'');
+  sheet().props.onClose();
+  assert.equal(sheet(),undefined);
+  input().onChangeText('Which bus?');
+  for(let i=0;i<2;i++){
+    screen=mount(AIPlanner);
+    screen(props());
+    assert.equal(sheet(),undefined);
+    assert.ok(elements().some(e=>e.props.children==='Free questions used'));
+    assert.equal(input().value,'Which bus?');
+  }
+  press(screen(props()),'Membership');
+  sheet().props.onClose();
+  assert.equal(input().value,'Which bus?');
+  send();
+  sheet().props.onClose();
+  assert.equal(input().value,'Which bus?');
+  input().onChangeText('When is my next train?');
+  send();
+  assert.equal(elements().find(e=>e.type===AssistantTools).props.request.ticket,'train');
+  assert.equal(sheet(),undefined);
+  assert.equal(sent,1);
+});
+
+test('only web offers a switch for staying signed in, initially off',()=>{
+  for(const os of ['android','ios','web']){
+    const {mount,bindings}=host();
+    bindings['react-native'].Platform.OS=os;
+    const access=load('AssistantAccess.tsx',{...bindings,'./account':{useAccount:()=>({})},
+      './helperStatus':{},'./identityBridge':{},'./Membership':{},'./HelperConsent':{}});
+    const render=mount(access.VerifiedMethods),methods={email:true,google:false,apple:false};
+    const toggle=()=>all(render({methods})).find(e=>e.type===access.KeepSignedIn);
+    if(os!=='web'){assert.equal(toggle(),undefined);continue}
+    assert.equal(toggle().props.checked,false);
+    const control=mount(access.KeepSignedIn)(toggle().props);
+    assert.equal(control.props.accessibilityRole,'switch');
+    assert.equal(control.props.accessibilityLabel,'Keep me signed in on this device');
+    control.props.onPress();
+    assert.equal(toggle().props.checked,true);
+  }
+});
