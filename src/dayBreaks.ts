@@ -47,7 +47,8 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
   // A longer, unbooked afternoon can fit a second stop. Keep the last
   // stretch free when another visit would squeeze the next appointment.
   const atBags=gap.id==='free:pickup'&&items.some(r=>r.kind==='return');
-  const auto=!atBags&&day.auto&&day.pace!=='Relaxed'&&!Object.keys(day.timing).some(k=>k.startsWith('extra:'));
+  const dinnerHere=gap.id==='free:dinner'&&gap.anchor?.id==='muslim-quarter';
+  const auto=!dinnerHere&&!atBags&&day.auto&&day.pace!=='Relaxed'&&!Object.keys(day.timing).some(k=>k.startsWith('extra:'));
   let added=0;
   while(gap.end-gap.start>=45){
     const anchor=gap.anchor!;

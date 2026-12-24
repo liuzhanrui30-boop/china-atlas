@@ -1,4 +1,4 @@
-import {choices,mealLog,type MealLog} from './dayMeals';
+import {choices,mealLog,type Choice,type MealLog} from './dayMeals';
 import {type DayModel,type Mode,type Stop,scale} from './dayModel';
 import {type Language,toChinese} from './language';
 import type {Band} from './estimate';
@@ -20,12 +20,24 @@ export const modes:Record<Mode,Pair>={
   train:['Train','火车'],flight:['Flight','航班'],ferry:['Ferry','渡船'],
 };
 const requests:Record<FoodNeed,Pair>={
-  vegetarian:['Vegetarian · check the stock','我吃素，请确认汤底和配料。'],
-  halal:['Halal · confirm preparation','我需要清真餐，请确认食材和做法。'],
+  vegetarian:['Vegetarian · check stock and cooking oil','我吃素，请确认不用肉类、鱼虾、荤油或肉汤。'],
+  halal:['Halal · check certification and preparation','我需要清真餐，请确认清真资质、食材和做法。'],
   allergies:['Allergy · check ingredients and cross-contact','我有食物过敏，请帮我确认食材和交叉接触风险。'],
   noSpice:['No chilli','请不要放辣椒。'],
 };
 export type Meal='breakfast'|'lunch'|'dinner';
+const marks={
+  pork:['pork','猪肉'],beef:['beef','牛肉'],seafood:['fish or shellfish','鱼或其他水产'],
+  peanuts:['peanuts','花生'],gluten:['gluten','麸质'],verySpicy:['very spicy','很辣'],
+};
+export function dishInfo(d:Choice,z:boolean){
+  const tags=d.usual?.filter(m=>m!=='verySpicy').map(m=>marks[m][+z]).join(z?'、':', ');
+  return line(z?d.chinese:d.name+' · '+d.chinese,[
+    d.pinyin,d.common?(z?'各地常见':'Common everywhere'):undefined,d.note?.[+z],
+    tags?(z?'通常含'+tags:'Usually contains '+tags):undefined,
+    d.usual?.includes('verySpicy')?(z?'通常很辣':'Usually very spicy'):undefined,
+  ].filter(Boolean).join(' · '));
+}
 export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,packed=false,log:MealLog=mealLog()){
   const z=lang==='zh',needs=day.answers.foodNeeds??[];
   const dishes=choices(day.city,kind,needs,log,packed);
@@ -39,9 +51,9 @@ export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,pac
   const cost=day.costs?scale(day.costs.meals,kind==='breakfast'?.2:.4):undefined;
   return {cost,waiter,order,dishes,details:[
     ...line(z?'用餐区域':'Area',area),
-    ...dishes.flatMap(d=>line(z?d.chinese:d.name+' · '+d.chinese,d.pinyin+(d.common?(z?' · 各地常见':' · Common everywhere'):''))),
+    ...dishes.flatMap(d=>dishInfo(d,z)),
     ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost)),
-    {label:z?'饮食需求':'Food needs',value:note||(z?'点餐前确认配料与辣度':'Check ingredients and spice level'),personal:!!needs.length},
+    {label:z?'饮食需求':'Food needs',value:note||(z?'做法各异，点餐前请确认配料与辣度':'Recipes vary · check ingredients and heat before ordering'),personal:!!needs.length},
   ]};
 }
 export function visitDetails(stop:Stop,lang:Language,duration:number){
@@ -76,6 +88,8 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
   // Keep common entry requirements as short facts. Venue-specific
   // exceptions and instructions remain in the catalog's own translation.
   const facts:Record<string,Pair>={
+    'The main museum and Qin-Han branch have different locations. International visitors can follow the main museum’s Trip.com link below. Check up to five days ahead.':
+      ['Check Trip.com up to five days ahead for the main museum. The Qin-Han branch is at a different address.','主馆可提前最多五天在携程国际版查票。秦汉馆在别处，订票时请核对馆址。'],
     'Reserve a free or timed slot on the museum’s official channel. Bring your passport.':
       ['Official museum booking · free or timed slot · bring passport','博物馆官方渠道预约 · 免费或分时段名额 · 携带护照'],
     'No ticket needed for the public route.':['Public walk · no ticket','公共路线免票'],
@@ -93,7 +107,9 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
   const booking=rule&&Object.hasOwn(facts,rule)?label(facts[rule]!):tr(rule)?.replace('. Bring your passport.',' · Bring your passport');
   const outdoor=p?.hours==='Public outdoor route; shops and venues keep their own hours.';
   const seasonal=(p?.id==='jingshan'||p?.id==='beihai')&&stop.open!==undefined&&stop.close!==undefined;
-  const hours=outdoor?(z?'户外路线 · 商铺和场馆另有开放时间':'Outdoors · separate shop and venue hours'):tr(p?.hours);
+  const rawHours=outdoor?(z?'户外路线 · 商铺和场馆另有开放时间':'Outdoors · separate shop and venue hours'):tr(p?.hours);
+  // The closed weekday already has its own row below.
+  const hours=p?.closure===1?rawHours?.replace(/\s*(?:Usually closed Mondays\.|通常周一闭馆。|周一通常闭馆。|; usually closed Mon|，一般周一闭馆)$/, ''):rawHours;
   const exceptions=seasonal?hours?.match(/[^.。]+[.。]?/g)?.filter(s=>!s.includes(':')).join(' ').trim():undefined;
   const admission=tr(p?.ticketCny??p?.price);
   // The bare English tower names otherwise pick up Xi’an’s city prefix.
