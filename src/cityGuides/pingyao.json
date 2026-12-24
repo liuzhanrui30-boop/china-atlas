@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Spend a night inside Pingyao’s walls and you get the same street twice. In the evening the lights of the City Tower draw people down South Street. Come back before breakfast and you can hear a cart approaching long before you see it. Look up at the shop signs on West Street. Behind one modest frontage a bank once moved money across China on slips of paper.",
+    "在平遥城里住一晚，同一条南大街能逛出两个样子。晚上跟着市楼的灯光走，人越聚越多。第二天早饭前再来，隔着老远就听得见车轮碾过石板的声响。拐到西大街，留神看看铺面上的字号。当年一张汇票能把银子汇到外地，办这件事的票号，门脸却不怎么起眼。"
+  ],
+  "suits": [
+    "Stay overnight if you like wandering after supper and peeking into old shops as they open.",
+    "爱在饭后串巷子，早起看店铺开门，值得在城里过夜。"
+  ],
+  "stay": [
+    "Two days leave a morning for Shuanglin Temple and an evening under the City Tower.",
+    "安排两天，匀一个上午给双林寺，留一个晚上逛市楼周边。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "South Street",
+        "南大街"
+      ],
+      "note": [
+        "Pick a side lane for sleep if you want to be close to the evening lights.",
+        "想看夜景又怕吵，挑旁边小巷里的住处。"
+      ]
+    },
+    {
+      "name": [
+        "West Street",
+        "西大街"
+      ],
+      "note": [
+        "Plain shop doors open into surprisingly deep banking courtyards.",
+        "沿街门面不大，票号的院落却进深十足。"
+      ]
+    },
+    {
+      "name": [
+        "Yamen quarter",
+        "县衙一带"
+      ],
+      "note": [
+        "Turn onto Zhengfu Street to see how much ground the magistrate occupied.",
+        "拐进政府街，看看一座县衙占了多大地方。"
+      ]
+    },
+    {
+      "name": [
+        "South Gate",
+        "南门一带"
+      ],
+      "note": [
+        "Meet a ride outside the walls here before heading out to the villages.",
+        "出城去村里看古建，可以约在南门外碰面。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -10,
+      "high": 0,
+      "note": [
+        "Frost whitens the tiles and few people walk the wall.",
+        "瓦上结霜，城墙上少有行人。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Cold evenings can still draw festival crowds to South Street.",
+        "天寒，过节的晚上南大街仍挤满人。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Dry winds blow through fairly empty courtyards.",
+        "干风穿院，游客还少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Warmer stone lanes fill with weekend groups.",
+        "石板路暖起来，周末常有团队经过。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Sunny afternoons bring queues at the smaller banks.",
+        "日头好的下午，小票号前也要等一等。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "The wall bakes at midday and walkers favour dusk.",
+        "正午城头晒，登城的人多选傍晚。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Summer rain sends family groups into the yamen halls.",
+        "暑天一下雨，县衙大堂里就多了带孩子的游客。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Warm nights keep noodle shops busy well after dinner.",
+        "夜里仍热，过了饭点面馆还满座。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Soft autumn light draws photographers into the lanes.",
+        "光线柔和，巷子里拍照的人多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Cool courtyards empty out once the holiday passes.",
+        "院里渐凉，长假后游客散去。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "A sharp wind cuts across the quieter gate towers.",
+        "城楼上风硬，来的人少了。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 0,
+      "note": [
+        "Icy patches linger in shaded alleys with little foot traffic.",
+        "背阴巷子走的人少，冰面化得慢。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Look for wantuo, buckwheat batter steamed in a shallow bowl and cut into strips.",
+      "早上尝碗托，荞面糊摊在浅碗里蒸熟，再划成条。"
+    ],
+    [
+      "Try the honeycomb of rolled oat noodles with a small dish of dipping sauce.",
+      "午饭要一笼莜面栲栳栳，一卷一卷揭开蘸着吃。"
+    ],
+    [
+      "Order Pingyao beef sliced thin so you can see the grain of the meat.",
+      "平遥牛肉请店家切薄片，顺着纹理慢慢嚼。"
+    ],
+    [
+      "Turn off South Street for a small bowl of noodles with aged vinegar.",
+      "夜里从南大街拐进巷子，吃碗加了陈醋的面。"
+    ]
+  ],
+  "transport": [
+    "Send the inn your arrival station and ask which gate a car can reach. Check where to transfer your bags to a cart for the last stretch inside the walls.",
+    "把到达站名发给客栈，请店家指一个汽车能停靠的城门，再问好进城那段路在哪儿换电瓶车带行李。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Qiaojiabao village",
+        "乔家堡村"
+      ],
+      "note": [
+        "Go north into Qi county to follow the branching courtyards of the Qiao family estate.",
+        "往北去祁县，走一遍乔家大院里从主通道分出去的院子。"
+      ]
+    },
+    {
+      "name": [
+        "Qiaotou village",
+        "桥头村"
+      ],
+      "note": [
+        "Spend an unhurried half day with the painted figures of Shuanglin Temple and return for a walk on the wall.",
+        "拿半天去双林寺慢慢看彩塑，回城还有时间登城墙。"
+      ]
+    }
+  ],
+  "customs": [
+    "Your hosts may live in the same courtyard as their guests. Ask the host which doors lead to guest rooms before exploring.",
+    "院落客栈里有时也住着主人家。进院先问哪几扇门通客房，别挨个推门看。"
+  ],
+  "mistakes": [
+    [
+      "Pingyao Gucheng is the high-speed stop outside town. The name can make it sound as if the train pulls up at the wall.",
+      "平遥古城站是城外的高铁站，别看名字就以为下车到了城门口。"
+    ],
+    [
+      "Wheeling a case over stone joints is slow work even a few streets from your gate.",
+      "只隔几条街，拉着箱子过一道道石缝也快不起来。"
+    ],
+    [
+      "Check that your entry arrangements cover Pingyao before adding it to a transit itinerary.",
+      "在过境行程里加上平遥前，先核实自己的入境条件是否允许到这里。"
+    ]
+  ]
+}

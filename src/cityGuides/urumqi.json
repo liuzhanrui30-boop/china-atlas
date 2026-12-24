@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The climb above Ürümqi starts in town. From the pagoda on Red Hill you can pick out the blocks you walked through on the way up. Save the longer climb into the Tian Shan for a day of its own. Back in town, take a handful of raisins from the bazaar on a walk beside the creek in Shuimogou. The water makes a good guide when the paths divide.",
+    "想先看看乌鲁木齐有多大，可以从市里爬一趟红山。到了塔下，低头找找刚才走过的那几条街。去天山深处看天池，得另外腾出一整天。回到城里，逛大巴扎时买一小袋葡萄干，带去水磨沟边走边吃。园里的路分了岔，沿着溪水走的那条平缓些，爬过山的第二天走正合适。"
+  ],
+  "suits": [
+    "Anyone curious about the cloth carried along the Silk Road will find plenty to compare in the two museums.",
+    "想知道丝路上运过什么样的布，可以把两家馆连起来看。"
+  ],
+  "stay": [
+    "Allow three days with the lake, four if you want an unhurried morning in Shuimogou.",
+    "连天池算三天，想在水磨沟慢慢走上半天就住满四天。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Youhao",
+        "友好商圈"
+      ],
+      "note": [
+        "A base for the regional museum on Xibei Road.",
+        "住这边，去西北路的自治区博物馆方便。"
+      ]
+    },
+    {
+      "name": [
+        "Jiefang South Road",
+        "解放南路"
+      ],
+      "note": [
+        "Use the bazaar as a landmark when you head out for skewers.",
+        "出门找烤肉摊，先认准大巴扎的位置。"
+      ]
+    },
+    {
+      "name": [
+        "Red Hill",
+        "红山一带"
+      ],
+      "note": [
+        "Leave the short climb for a clear spell between errands in town.",
+        "在市区办事，碰上天晴就顺道上山看看。"
+      ]
+    },
+    {
+      "name": [
+        "Shuimogou",
+        "水磨沟"
+      ],
+      "note": [
+        "Pick the creek for a quieter stretch away from the shops.",
+        "逛累了商场，可以换到溪边走一段。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "Deep frost keeps the hill paths quiet.",
+        "严寒里上红山的人少。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "Snow can linger on steps even as holiday traffic picks up.",
+        "假期出行的人多起来，台阶上还有积雪。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Thawing afternoons bring walkers back to the creek.",
+        "午后解冻，溪边散步的人渐多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Windy days leave space at the hilltop lookout.",
+        "春风大，山顶看景的人不多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Warm weekends fill the lower paths first.",
+        "暖和的周末，山脚小路先热闹起来。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Long sunny days draw more groups up to the lake.",
+        "天长日头足，去天池的团队渐多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Hot afternoons and school trips mean company in the galleries.",
+        "午后炎热，展厅里常碰到暑期学生团。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Warm evenings keep the bazaar lanes busy.",
+        "傍晚还有热气，大巴扎逛街的人多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Cooler air suits hiking and lake transport is still busy.",
+        "天凉好走山路，天池接驳客流仍大。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "After the holiday the air turns sharp and the paths grow quieter.",
+        "长假后寒意渐浓，山路上人少了。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Early ice makes for a quiet season in the parks.",
+        "开始结冰，公园进入淡季。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "Bitter winds leave more room at the outdoor stalls.",
+        "冷风刺骨，露天摊前不太挤。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "For a hearty start, try a small plate of polo, rice cooked with lamb and carrots.",
+      "要出门走一天，早饭可以来一小盘带羊肉和胡萝卜的抓饭。"
+    ],
+    [
+      "Share a plate of laghman. Lift the long noodles from the bottom to coat them in sauce.",
+      "午饭分一盘拉条子，筷子伸到底，挑起面条拌匀菜汁。"
+    ],
+    [
+      "Try lamb grilled over charcoal. A little fat between the pieces keeps the meat juicy.",
+      "傍晚吃炭火烤的羊肉串，瘦肉中间夹点肥的，烤出来更润。"
+    ],
+    [
+      "Keep a small bag of bazaar raisins for a late snack back at the hotel.",
+      "夜里回住处，拆一小袋巴扎买的葡萄干解馋。"
+    ]
+  ],
+  "transport": [
+    "Allow extra time for security checks before a train or flight. Keep your original passport handy. Check current entry and permit requirements for your route before adding excursions in Xinjiang.",
+    "乘车或搭飞机给安检留出余量，护照原件随身带。新疆行程要加支线，先核实沿途最新的入境和通行要求。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Heavenly Lake",
+        "天山天池"
+      ],
+      "note": [
+        "Set aside the day for the return journey through Fukang and a walk along the water.",
+        "经阜康去天池，算上往返接驳，留出一天在湖边走走。"
+      ]
+    },
+    {
+      "name": [
+        "Shuimogou and the craft museum",
+        "水磨沟与非遗馆"
+      ],
+      "note": [
+        "For a day out within the city, pair the creek with an afternoon looking at textile work on Huizhan Avenue.",
+        "想留在市内玩一天，上午沿溪走，下午去会展大道看织物工艺。"
+      ]
+    }
+  ],
+  "customs": [
+    "At a dried fruit stall, ask before tasting. Point to the bag you want weighed if several are open.",
+    "干果摊上想尝一颗先问摊主。几袋都敞着口，指明要从哪一袋称。"
+  ],
+  "mistakes": [
+    [
+      "A morning pickup can go wrong even when both phones show the same message. Write “Beijing time” next to the digits.",
+      "约早车只写几点，双方理解可能差一截，数字后面写上“北京时间”。"
+    ],
+    [
+      "A thin shirt that feels right in town can leave you cold beside the lake.",
+      "城里穿单衣正好，到天池边容易受凉。"
+    ],
+    [
+      "Kashgar needs a separate travel leg. Compare the entire train journey with a flight before fixing your nights here.",
+      "喀什得单独算一段行程。先比一比火车全程和飞行时间，再定乌鲁木齐住几晚。"
+    ]
+  ]
+}

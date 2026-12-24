@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "A morning at Yungang in Datong can leave you with a stiff neck. Some of the largest faces in the caves are a long way above eye level. At the city museum you can stand almost nose to nose with tiny figures from the same Northern Wei period. Look at the way a coat closes across the chest, then see if you can find that fold again in stone.",
+    "在大同逛完云冈石窟，仰了半天头，脖子难免有点酸。换到市博物馆看同是北魏的陶俑，弯下腰就能看清衣襟怎么掩过去。先去博物馆也有好处，记住一道衣褶的样子，第二天进窟试着在石头上找一找。傍晚回古城，趁天还亮从南门上城墙，看斜阳照到屋脊上。"
+  ],
+  "suits": [
+    "A good base if you enjoy comparing the way builders worked in rock and in timber.",
+    "想细看石头怎么凿、木头怎么搭，大同周边值得多留一天。"
+  ],
+  "stay": [
+    "Give the caves and old city two days together. Add one for the road to Hunyuan and Yingxian.",
+    "云冈和古城合起来安排两天，再用一天跑浑源和应县。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Drum Tower",
+        "鼓楼周边"
+      ],
+      "note": [
+        "An easy place to come back for noodles after the wall walk.",
+        "从城墙下来，到鼓楼附近找面馆方便。"
+      ]
+    },
+    {
+      "name": [
+        "Xiasipo Street",
+        "下寺坡街"
+      ],
+      "note": [
+        "Leave a morning free here for the two parts of Huayan Temple.",
+        "住在这里，可以腾个上午慢逛华严寺上下两部分。"
+      ]
+    },
+    {
+      "name": [
+        "South Gate",
+        "古城南门"
+      ],
+      "note": [
+        "The ramparts give you a first look at the pattern of streets inside.",
+        "站上城墙，先认一认城里的街巷走向。"
+      ]
+    },
+    {
+      "name": [
+        "Taihe Road",
+        "太和路"
+      ],
+      "note": [
+        "Use the main museum as your landmark on the far side of the Yu River.",
+        "过御河到这边，用博物馆总馆认路。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -15,
+      "high": -5,
+      "note": [
+        "Few visitors brave the icy wind outside the caves.",
+        "窟外寒风凛冽，来的人很少。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 0,
+      "note": [
+        "New Year visitors fill the old streets on freezing nights.",
+        "夜里还在零下，过年时古城街上却很热闹。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Dusty winds can leave the ramparts deserted.",
+        "起风扬尘时，城墙上几乎没人。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "A warmer midday brings small groups to the cliff.",
+        "中午回暖，石窟前开始有三三两两的游客。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 25,
+      "note": [
+        "Dry bright spells draw weekend traffic to Hunyuan.",
+        "晴朗干爽的周末，去浑源的车多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Sunny days bring more tours before the school rush.",
+        "晴天旅行团渐多，还没到暑期高峰。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Showers cool the air but the cave entrances stay busy.",
+        "雨过凉快些，窟口人流依旧密集。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Families crowd the museum on wet afternoons.",
+        "午后遇雨，博物馆里亲子游客多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Crisp mornings suit the wall and queues ease midweek.",
+        "清早凉爽适合登城，工作日排队少些。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Frost returns as the holiday groups leave.",
+        "长假团队散去，清晨又见霜。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "The exposed temple approach is cold and quiet.",
+        "寺外空旷处很冷，进香游览的人也少。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": 0,
+      "note": [
+        "Short days and hard frost mean sparse crowds at Yungang.",
+        "日短霜重，云冈进入淡季。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Lift a Datong shaomai by its pleated neck and catch the meat juices in a spoon.",
+      "大同烧麦夹住收口处，底下托个勺接肉汁。"
+    ],
+    [
+      "Order knife-cut noodles with the gravy on top. Mix down to the last thick curl.",
+      "刀削面浇上卤，一直拌到底，碗底那片厚面也能裹上味。"
+    ],
+    [
+      "Try a steamer of oat noodles with mushroom sauce to share at dinner.",
+      "晚饭合点一笼莜面，蘸着蘑菇卤吃。"
+    ],
+    [
+      "After a warm evening on the wall, cool down with Hunyuan jelly in vinegar.",
+      "天热逛完城墙，来碗带醋的浑源凉粉解暑。"
+    ]
+  ],
+  "transport": [
+    "A city bus can take you to Yungang. For the temples south of town, arrange a car with both county names written down and check where the driver will wait at each stop.",
+    "到云冈可乘公交。往南看古建，约车时把两个县名都写上，每到一处都和司机认好等车的位置。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Hunyuan",
+        "浑源"
+      ],
+      "note": [
+        "See how the Hanging Temple sits on the cliff from across the gorge, then go into town for jelly.",
+        "隔着峡谷看悬空寺怎样贴在崖上，再进县城吃凉粉。"
+      ]
+    },
+    {
+      "name": [
+        "Yingxian",
+        "应县"
+      ],
+      "note": [
+        "Go slowly around the wooden pagoda and compare the brackets under successive eaves.",
+        "绕木塔慢走一周，对照上下几层檐下的斗拱。"
+      ]
+    }
+  ],
+  "customs": [
+    "At a noodle shop try the gravy before adding the dark vinegar on the table. A small splash changes the whole bowl.",
+    "面馆桌上常摆着陈醋。先尝卤，沿碗边淋一小圈再拌。"
+  ],
+  "mistakes": [
+    [
+      "At Hunyuan, check access to the temple balconies separately from admission to the grounds.",
+      "进了悬空寺景区，还得另看能不能登临。"
+    ],
+    [
+      "A sunny forecast for Datong says little about the cold inside the rock at Yungang.",
+      "大同城里晒着挺暖和，云冈窟内却可能寒气逼人。"
+    ],
+    [
+      "Check the branch name on your museum map pin before you cross the river.",
+      "去看北魏陶俑，过河前先核对定位是不是总馆。"
+    ]
+  ]
+}

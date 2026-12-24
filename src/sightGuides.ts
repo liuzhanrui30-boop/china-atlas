@@ -48,11 +48,27 @@ const loaders = {
   dali:()=>import('./sightGuides/dali.json'),
   sanya:()=>import('./sightGuides/sanya.json'),
   macao:()=>import('./sightGuides/macao.json'),
-};
-const regionalCities:Partial<Record<RegionId,CityId>>={
+  urumqi:()=>import('./sightGuides/urumqi.json'),
+  chengde:()=>import('./sightGuides/chengde.json'),
+  datong:()=>import('./sightGuides/datong.json'),
+  pingyao:()=>import('./sightGuides/pingyao.json'),
+  hohhot:()=>import('./sightGuides/hohhot.json'),
+  jingdezhen:()=>import('./sightGuides/jingdezhen.json'),
+  guiyang:()=>import('./sightGuides/guiyang.json'),
+  shenyang:()=>import('./sightGuides/shenyang.json'),
+  yanji:()=>import('./sightGuides/yanji.json'),
+  yinchuan:()=>import('./sightGuides/yinchuan.json'),
+  xining:()=>import('./sightGuides/xining.json'),
+  lhasa:()=>import('./sightGuides/lhasa.json'),
+  kashgar:()=>import('./sightGuides/kashgar.json'),
+  taipei:()=>import('./sightGuides/taipei.json'),
+} satisfies Record<CityId,()=>Promise<unknown>>;
+const regionalCities:Record<RegionId,CityId>={
   bj:'beijing',sn:'xian',sh:'shanghai',sc:'chengdu',cq:'chongqing',gx:'guilin',hn:'zhangjiajie',
   zj:'hangzhou',js:'suzhou',gd:'guangzhou',hk:'hongkong',yn:'lijiang',
   fj:'xiamen',hl:'harbin',gs:'dunhuang',tj:'tianjin',sd:'qingdao',ha:'luoyang',hb:'wuhan',ah:'huangshan',hi:'sanya',mo:'macao',
+  xj:'urumqi',he:'chengde',sx:'datong',nm:'hohhot',jx:'jingdezhen',gz:'guiyang',
+  ln:'shenyang',jl:'yanji',nx:'yinchuan',qh:'xining',xz:'lhasa',tw:'taipei',
 };
 export const guideCity = (id:RegionId) => regionalCities[id];
 
@@ -61,6 +77,6 @@ export const guideCity = (id:RegionId) => regionalCities[id];
 export async function loadSightGuides(city?:CityId):Promise<Guides>{
   await loadChinese(); // English visits also show the Chinese name.
   if(!city||!Object.hasOwn(loaders,city))return {};
-  const {default:rows}=await chunk(loaders[city as keyof typeof loaders]);
+  const {default:rows}=await chunk(loaders[city]);
   return Object.fromEntries(rows.map(row=>[row.id,row as unknown as SightGuide]));
 }

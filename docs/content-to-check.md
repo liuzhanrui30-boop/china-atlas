@@ -131,3 +131,60 @@ All 90 walks have both languages and all required fields. The access notes descr
 | Dali | Confirm the Gantong link to Jade Belt Road and where riders can return bikes at Longkan. Lijiang retains the Panxi walk and the Fuxing Road route. Dali uses Longkan and the eastern lanes to Erhai Gate. |
 | Sanya | Check the supervised swimming area at Yalong Bay, forest park shuttle order and available help boarding at both ends of the island crossing. |
 | Macao | Check current pedestrian links and lift access in Cotai. For a Zhuhai excursion, check entry and return conditions for the traveller’s documents on both sides. No nationality-specific rules or exchange rates are assumed. |
+
+## R5d · indoor venue closure review
+
+The middle column lists visits that depend on a particular interior or a single museum complex. The last column flags mixed routes where access to part of the site may change independently. A dash means there is no separate entry in that column. Check the chosen studio at the Sculpture Porcelain Factory and the individual winery on the Helan foothills. The catalogue names an activity for each. No closure has been inferred.
+
+| City · 城市 | Main venue or interior · 主要室内场所 | Also check · 部分场馆或混合游线 |
+| --- | --- | --- |
+| Ürümqi 乌鲁木齐 | `xinjiang-museum` 新疆维吾尔自治区博物馆、`xinjiang-ich` 新疆非遗馆 | `grand-bazaar` 新疆国际大巴扎 |
+| Chengde 承德 | `cd-puning` 普宁寺、`cd-museum` 承德博物馆 | `cd-resort` 承德避暑山庄、`cd-putuo` 普陀宗乘之庙 |
+| Datong 大同 | `dt-huayan` 华严寺、`dt-museum` 大同市博物馆 | `dt-yungang` 云冈石窟、`dt-hanging` 悬空寺、`dt-yingxian` 应县木塔 |
+| Pingyao 平遥 | `py-bank` 日升昌票号、`py-county` 平遥县衙、`py-shuanglin` 双林寺、`py-qiao` 乔家大院 | — |
+| Hohhot 呼和浩特 | `hh-dazhao` 大召寺、`hh-museum` 内蒙古博物院、`hh-zhaojun` 昭君博物院 | — |
+| Jingdezhen 景德镇 | `jd-workshop` 陶艺体验、`jd-kiln` 御窑博物馆、`jd-museum` 景德镇中国陶瓷博物馆 | `jd-taoxichuan` 陶溪川文创街区 |
+| Guiyang 贵阳 | `gy-museum` 贵州省博物馆 | `gy-jiaxiu` 甲秀楼、`gy-qingyun` 青云市集 |
+| Shenyang 沈阳 | `sys-palace` 沈阳故宫、`sys-marshal` 张氏帅府、`sys-museum` 辽宁省博物馆、`sys-industry` 中国工业博物馆 | `sys-beiling` 北陵公园与清昭陵 |
+| Yanji 延吉 | `yj-museum` 延边博物馆 | `yj-folk` 中国朝鲜族民俗园 |
+| Yinchuan 银川 | `yc-wine` 贺兰山东麓酒庄、`yc-museum` 宁夏博物馆 | `yc-tombs` 西夏陵 |
+| Xining 西宁 | `xn-kumbum` 塔尔寺、`xn-museum` 青海省博物馆、`xn-tibetan` 青海藏文化博物院 | `xn-dongguan` 东关清真大寺 |
+| Lhasa 拉萨 | `ls-potala` 布达拉宫、`ls-jokhang` 大昭寺、`ls-museum` 西藏博物馆 | `ls-sera` 色拉寺辩经 |
+| Kashgar 喀什 | — | `kg-id-kah` 艾提尕尔清真寺、`kg-bazaar` 喀什大巴扎、`kg-tomb` 香妃园 |
+| Taipei 台北 | `tp-palace` 国立故宫博物院（台北）、`tp-101` 台北101 | `tp-longshan` 龙山寺与万华、`tp-beitou` 北投温泉 |
+
+## R5d · guide questions for review
+
+The 14 city files include all six catalogue walks each. The minute splits are suggested uses of the catalogue time, including breaks and transfers on longer outings. They are not timetables. Monthly ranges are rounded city estimates. Compare with local climate normals, especially in high country. Mountain conditions can differ sharply from the city. The holiday reminder is shared across guides and describes travel demand, not local public holiday dates.
+
+The closure table above is a review list. No live closures, new prices or booking windows were inferred. The guide files omit unverified gate names, lift locations and promises of step-free access. No new coordinates, advance booking intervals or passport flags were added. Entry and permit wording follows the existing catalogue and regional notes. Check rules for the traveller’s documents and actual route before departure.
+
+| City | Questions for the reviewer |
+| --- | --- |
+| Ürümqi | How does the regional museum currently handle foreign passports? Which Heavenly Lake shuttles can take a wheelchair? The second outing stays in town at Shuimogou and the craft museum. |
+| Chengde | Which temple terraces and hillside shuttle stops are open? Is there step-free access to the museum terrace on Shiziyuan Road? |
+| Datong | Which Yungang caves are resting, and which entrances have level access? Check the tower interior at Yingxian and separate access to the Hanging Temple balconies. |
+| Pingyao | Which wall gates allow visitors to come down, and where can a car meet the inn’s luggage cart? Confirm the traveller’s permitted transit area before routing through Pingyao. |
+| Hohhot | Which natural history exhibits are currently on view at the new museum? Confirm the flight’s airport separately. |
+| Jingdezhen | Which studios in the Sculpture Porcelain Factory currently accept visitors and ship overseas? Check market dates, the step-free links between the kiln vaults and the Huangling return cable car. |
+| Guiyang | Which waterfall paths and shuttle stops are available at high water? Which Xijiang gate has the final onward connection to Kaili South? |
+| Shenyang | Which rooms at the Zhang mansion and which scrolls in Hunnan are on view? Check public viewing access at Fushun and current border arrangements for the Dandong riverfront. |
+| Yanji | Confirm the Water Market at 2599 参花街 and check the two separate Changbai approaches. Which summit transfers accept wheelchairs? Check any extra border excursion separately. |
+| Yinchuan | Which winery and visitor entrance does the traveller intend? Confirm family access there, the shuttle to Tomb 3 and whether the bronze ox is on display. |
+| Xining | Confirm current foreign visitor access for the entire lake route and any detours. Which dancing-figure pottery is on view? Check visitor areas at Dongguan and the butter sculptures at Kumbum. |
+| Lhasa | Have the licensed operator confirm permits, boarding documents and the agreed route, including any seasonal limits. Check the Jokhang terrace, Sera debates and the optional high pass. The shorter Sera outing stays in Lhasa. |
+| Kashgar | Ask a licensed agency about the permitted extent of the lake drive and any extra border permission. Confirm the Sunday market location and which areas at Id Kah admit visitors. |
+| Taipei | Check current Taiwan entry rules separately. Is the Jadeite Cabbage at the northern branch? Confirm the Jiufen return bus and step-free access at the chosen private bath or hotel in Beitou. |
+
+## R5e · closure check follow-up
+
+The operator supplied these findings for the R5d guides. Temporary dates belong in the dated notices. Check the catalogue, notices and regional links together after the parallel changes merge.
+
+| Sight | Checked guidance |
+| --- | --- |
+| `tp-beitou` 北投温泉 | The Hot Spring Museum is under restoration until October 2027. The public outdoor bath has no confirmed reopening date. Use Beitou Park and the museum exterior. Thermal Valley closes on Mondays. For rain or an evening soak, check a private bath or hotel. |
+| `tp-101` 台北101 | The outdoor deck on 91 is closed until mid-January 2027. The walk uses the indoor decks on 88 and 89. Verify reopening before mentioning the outdoor deck. |
+| `hh-museum` 内蒙古博物院 | The museum moved in June 2025 to 76 Xinhua East Street, Saihan District (赛罕区新华东街76号), near Hohhot East station. Verify that the merged map links and driver card point to the new building. |
+| `gy-jiaxiu` 甲秀楼 | The pavilion closes on Mondays except public holidays. The walk stays on the riverside and the bridge outside. |
+| `tp-palace` 国立故宫博物院（台北） | The museum charges admission. Check that the merged booking text reflects this in both languages. |
+| `ls-museum` 西藏博物馆 | Opening hours are shorter in winter. The walk gives no fixed opening or closing times. |

@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The Helan Mountains keep turning up in Yinchuan. You see them behind the earthen towers of the Western Xia tombs and again at the end of a row of vines. Visit Ningxia Museum before you head out of town. A small patch of writing there will help you recognise the unfamiliar script at the tombs, even if you can’t read a single character.",
+    "在银川，走到哪儿都容易望见贺兰山。西夏陵的夯土陵塔背后是它，顺着葡萄架一垄垄看过去，尽头还是它。出城之前，先去宁夏博物馆认一认西夏文。头一眼觉得像汉字，仔细一看却一个也读不出来。第二天到了陵区，再见到这些笔画密密的字，就有了几分熟悉感。"
+  ],
+  "suits": [
+    "Suits anyone who would enjoy following a bronze figure from a museum label back to the landscape it came from.",
+    "喜欢顺着展签上的出土地，到现场看看文物从哪里来，银川很合适。"
+  ],
+  "stay": [
+    "Allow three days around the city and foothills. Shapotou takes a fourth day.",
+    "市区和贺兰山下安排三天，另加一天去沙坡头。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Xingqing",
+        "兴庆区"
+      ],
+      "note": [
+        "Stay around the old centre if you want a choice of breakfast soup shops.",
+        "想早起挑家羊杂汤馆，可以住老城一带。"
+      ]
+    },
+    {
+      "name": [
+        "Jinfeng",
+        "金凤区"
+      ],
+      "note": [
+        "Ningxia Museum is a good place to start near People’s Square.",
+        "从人民广场一带出发，先逛宁夏博物馆。"
+      ]
+    },
+    {
+      "name": [
+        "Huaiyuan Road",
+        "怀远路"
+      ],
+      "note": [
+        "Leave a little appetite for the night market in Xixia district.",
+        "到了西夏区，给怀远夜市留点胃口。"
+      ]
+    },
+    {
+      "name": [
+        "Zhenbeibu",
+        "镇北堡"
+      ],
+      "note": [
+        "Give your driver separate map pins for the film sets and the winery.",
+        "影城和酒庄都在镇北堡一带，叫车要分别定位。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -15,
+      "high": 0,
+      "note": [
+        "Winter sun gives little warmth at the quiet tombs.",
+        "冬阳照在陵区也不太暖，游人很少。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 5,
+      "note": [
+        "Dry wind keeps most holiday visitors in town.",
+        "风大又干，节日游客多在城里活动。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Dust can obscure the mountains and few groups head out.",
+        "风沙有时遮住山影，出城的团队不多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Warm, bright days bring visitors back to the rock art.",
+        "春日晴暖，来看岩画的游客渐多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Comfortable mornings get busy on the archaeological trails.",
+        "上午气温舒适，遗址步道上人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "The midday glare sends groups into the museum.",
+        "正午日光刺眼，馆内团队集中。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Hot days and school outings fill the shaded stops.",
+        "暑天学生出游多，背阴的歇脚处常满座。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Warm evenings keep the food lanes crowded.",
+        "入夜还有热气，夜市小巷里人挤人。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Cooler nights bring harvest visitors to the vineyards.",
+        "夜凉了，赶葡萄收获季来酒庄的人多。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Crisp days are quieter in the foothills after the break.",
+        "假期后秋高气爽，山脚游人减少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Cold gusts sweep across the nearly empty film sets.",
+        "冷风穿过片场，游客寥寥。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 0,
+      "note": [
+        "Frosty mornings see only a trickle of arrivals at the cliffs.",
+        "早晨霜重，崖下只有零星游客。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Peppery lamb offal soup is a local breakfast. Ask what goes in before choosing a bowl.",
+      "早上喝碗胡椒味浓的羊杂汤，点之前问清都有哪些部位。"
+    ],
+    [
+      "Pull a piece of tender Tan lamb off the bone and dip it in garlic and vinegar.",
+      "午饭尝手抓滩羊肉，顺着骨头撕一块，蘸点蒜醋汁。"
+    ],
+    [
+      "Over a long dinner let the rock sugar dissolve slowly in a cup of eight-treasure tea.",
+      "晚饭慢慢吃，八宝茶里的冰糖也一点点化开了。"
+    ],
+    [
+      "At Huaiyuan follow a skewer of hot lamb with a spoonful of cool yoghurt.",
+      "怀远夜市吃完热羊肉串，再舀一勺凉酸奶。"
+    ]
+  ],
+  "transport": [
+    "Hedong Airport is east of town. Most outings head west. Arrange a driver for the mountain road and agree on the winery pickup before anyone tastes wine.",
+    "河东机场在城东，多数景点却在城西。走贺兰山一线可约车，进酒庄品鉴前就把回程司机定好。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Helan foothills",
+        "贺兰山下"
+      ],
+      "note": [
+        "Start with rock carvings in slanting light and continue to a winery of your choice.",
+        "趁光线还斜先去看岩画，再到选好的酒庄。"
+      ]
+    },
+    {
+      "name": [
+        "Shapotou",
+        "沙坡头"
+      ],
+      "note": [
+        "Set aside the day for Zhongwei. Find out how to move between the Yellow River and desert sections on arrival.",
+        "去中卫单留一天，到景区先问黄河区和沙漠区怎么换乘。"
+      ]
+    }
+  ],
+  "customs": [
+    "At restaurants marked 清真 (halal), ask before bringing in food from another stall and leave alcohol outside.",
+    "进挂有清真标识的餐馆，外买的吃食先问能不能带，酒别带进去。"
+  ],
+  "mistakes": [
+    [
+      "The museum in town and the one at the tombs have different collections. Check the full name on your ride request.",
+      "市区的宁夏博物馆和陵区的博物馆展品不同，约车看清全名。"
+    ],
+    [
+      "Cloudless days can feel cool in the wind while the sun is strong. Carry water on the exposed paths.",
+      "风吹着凉快，晴天日晒却强，走无遮阴的路要随身带水。"
+    ],
+    [
+      "A map search for an entire wine region won’t get you to the cellar door. Request the estate’s own pin.",
+      "地图搜一整片产区到不了酒庄门口，让酒庄直接发定位。"
+    ]
+  ]
+}

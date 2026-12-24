@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The first thing to settle over dinner in Guiyang is how much chilli you want in the dip. The sourness in a pot of fish comes from the broth itself. Try a spoonful before you add anything. On Qingyun Road you can make a meal out of small orders shared between friends, then walk down to the Nanming River to see the lights of Jiaxiu Pavilion reflected under the bridge.",
+    "到贵阳吃酸汤鱼，先尝一口锅里的汤，再决定蘸水里放多少辣椒。汤底发酵出来的酸，和蘸水里的辣是两回事。晚上去青云路，几个人分着点小份，走过几家摊位，一顿饭就有了着落。雨要是停了，饭后沿南明河走走，看看甲秀楼的灯影在桥洞下碎成一片。"
+  ],
+  "suits": [
+    "A base for people who like to try a dish twice, once plain and once with the local dip.",
+    "爱尝地方菜，也想弄懂一碗蘸水怎么调，适合在贵阳住几晚。"
+  ],
+  "stay": [
+    "Allow three days for town and one long excursion. A fourth gives you room to go east as well as west.",
+    "城里加一趟远足留三天，凑足四天就能往东西两边各跑一趟。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Qingyun Road",
+        "青云路"
+      ],
+      "note": [
+        "Stay close enough to come back for a second round of snacks.",
+        "住在附近，晚上还能折回来再吃一轮小吃。"
+      ]
+    },
+    {
+      "name": [
+        "Jiaxiu Pavilion",
+        "甲秀楼一带"
+      ],
+      "note": [
+        "When the pavilion is closed, follow the Nanming River to the bridge for a view of the tower from the bank.",
+        "甲秀楼闭馆时，仍能沿南明河走到桥边，看看水里的楼影。"
+      ]
+    },
+    {
+      "name": [
+        "Yunyan",
+        "云岩区"
+      ],
+      "note": [
+        "Look towards Zaoshan Road for a morning on Qianling Hill.",
+        "想早起爬黔灵山，可以住枣山路方向。"
+      ]
+    },
+    {
+      "name": [
+        "Guanshanhu",
+        "观山湖区"
+      ],
+      "note": [
+        "Leave time on this side for the provincial museum before returning to the river.",
+        "到这一边先留足逛省博的时间，再回南明河边。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Damp cold leaves the river walk quiet.",
+        "湿冷天，河边散步的人少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "Even under grey skies, holiday queues build at the food stalls.",
+        "天色阴沉，过节出来找小吃的人还是多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 15,
+      "note": [
+        "Mist hangs on the hill as weekend walks pick up.",
+        "山间常有雾，周末爬山的人渐多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Spring showers bring more people indoors to see the silverwork.",
+        "春雨一来，到馆里看银饰的人多起来。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Warm wet days bring group tours to the falls.",
+        "暖湿多雨，瀑布边旅行团增多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "After heavy rain, crowds can build up on the paths still open at the falls.",
+        "大雨后能走的路少了，瀑布边的步道容易挤。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Milder than many lowland cities, Guiyang fills with summer guests.",
+        "比许多低海拔城市凉快，来避暑的人挤满市区。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Showery afternoons and busy trains in both directions.",
+        "午后阵雨多，往东西两头的列车客流都大。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mornings cool down and queues shorten as children go back to school.",
+        "早晨转凉，亲子游高峰过去，排队短了。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Misty days are calmer after the early holiday rush.",
+        "月初高峰一过，雾天游人稀疏些。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 15,
+      "note": [
+        "Drizzly evenings leave more seats at the market.",
+        "细雨蒙蒙的晚上，市集里容易找到空座。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 10,
+      "note": [
+        "The chill settles in and few linger by the bridge.",
+        "寒气渐重，桥边很少有人久留。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Changwang noodles come with pork intestine and blood curd. Ask about the toppings before the broth goes in.",
+      "肠旺面里有猪大肠和血旺，有忌口趁店家浇汤前说。"
+    ],
+    [
+      "Roll shredded vegetables into a siwawa wrapper and spoon in a little dip at the last moment.",
+      "午饭卷个丝娃娃，菜丝包紧，送到嘴边再舀点蘸水。"
+    ],
+    [
+      "Share a sour fish hotpot and taste the fermented tomato broth as the fish cooks through.",
+      "晚饭围锅吃酸汤鱼，等鱼熟透，尝尝番茄发酵的酸香。"
+    ],
+    [
+      "Finish a late stroll down Qingyun Road with a small helping of crisp fried pork.",
+      "夜逛青云路，收尾来一小份脆哨，趁酥吃。"
+    ]
+  ],
+  "transport": [
+    "The airport has a metro link. For the falls take a train towards Anshun West and continue by road. For Xijiang change at Kaili South. Work backwards from the last return you can make.",
+    "机场通地铁。去黄果树可到安顺西站换车，去西江从凯里南站接着走。先查回程赶得上的末班车，再往前推游览时间。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Huangguoshu",
+        "黄果树"
+      ],
+      "note": [
+        "Choose the main waterfall first if rain or a late arrival cuts your day short.",
+        "下雨或到得晚，先把大瀑布看了。"
+      ]
+    },
+    {
+      "name": [
+        "Xijiang",
+        "西江"
+      ],
+      "note": [
+        "Cross the river to see the hillside houses together. Stay the night for the lights if the return ride is early.",
+        "过河看成片的坡上人家，返程车走得早又想看灯，就在寨里住一晚。"
+      ]
+    }
+  ],
+  "customs": [
+    "In a village, ask before taking a portrait even when someone is wearing festival dress. Leave room at the door for people to come and go.",
+    "在寨里遇到穿节日盛装的人，拍人像照样要先征得同意。人家门口也要留出进出的路。"
+  ],
+  "mistakes": [
+    [
+      "Asking for a mild dip won’t change chilli already stirred into a dish. Ask before ordering.",
+      "让蘸水少放辣，改不了菜里已经拌进去的辣椒，点单时就问清楚。"
+    ],
+    [
+      "The train only covers part of the way to the waterfall. Save time for the road transfer at both ends of the visit.",
+      "火车到站还没到瀑布，去回两程都要算上换车的工夫。"
+    ],
+    [
+      "Summer rain can leave polished stone slippery long after the sky clears.",
+      "夏天雨停放晴了，脚下磨光的石板还可能打滑。"
+    ]
+  ]
+}
