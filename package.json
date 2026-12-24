@@ -21,6 +21,7 @@
     "test:assistant": "node tests/assistant-browser.mjs",
     "test:daily": "node tests/daily-browser.mjs",
     "test:reservations": "node tests/reservations-browser.mjs",
+    "test:backup": "tsx tests/backup-browser.mjs",
     "test:team": "tsx tests/team-browser.mjs",
     "test:regions": "node tests/region-browser.mjs --full",
     "test:day": "node tests/day-browser.mjs",
