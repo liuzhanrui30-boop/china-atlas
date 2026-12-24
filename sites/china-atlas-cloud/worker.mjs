@@ -31,7 +31,17 @@ async function body(request, limit) {
   if (!request.body) return new Uint8Array();
   const reader = request.body.getReader();
   const chunks = [];
-  const known = length === undefined ? undefined : new Uint8Array(length);
+  function collect(capacity) {
+    const bytes = new Uint8Array(capacity);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    chunks.length = 0;
+    return bytes;
+  }
+  let buffer = length === undefined ? undefined : new Uint8Array(length);
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
@@ -40,19 +50,16 @@ async function body(request, limit) {
       await reader.cancel().catch(() => {});
       return;
     }
-    if (known) known.set(value, size);
+    // Joining 64 MiB of chunks into a second copy exhausts a 128 MB Worker.
+    // Switch a large, unframed upload to one bounded buffer while still small.
+    if (!buffer && size && size + value.length > 8 * 1024 * 1024) buffer = collect(limit);
+    if (buffer) buffer.set(value, size);
     else chunks.push(value);
     size += value.length;
   }
-  if (known) return size === length ? known : undefined;
-  if (chunks.length === 1) return chunks[0];
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return bytes;
+  if (length !== undefined) return size === length ? buffer : undefined;
+  if (buffer) return buffer.subarray(0, size);
+  return chunks.length === 1 ? chunks[0] : collect(size);
 }
 function sameOrigin(request, url) {
   return request.headers.get('Origin') === url.origin;

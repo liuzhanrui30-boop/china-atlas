@@ -55,3 +55,33 @@ test('admin upload, opt-in visibility, video ranges, withdrawal and removal',asy
    assert.equal(files.size,0);
  }
 });
+
+test('unknown-length uploads switch to a bounded buffer, preserve the last bytes and enforce the media cap',async()=>{
+  const read=compileFunction(source.replace(/^export default \{/m,'return {body,'),['AtlasGateway'])(AtlasGateway).body;
+  const mb=1024*1024,limit=64*mb;
+  const block=new Uint8Array(mb).fill(29);
+  const tail=new Uint8Array([101,0,254]);
+  async function upload(blocks,header){
+    let count=0,cancelled=false;
+    const reader={
+      async read(){
+        if(count++<blocks)return {value:block};
+        if(count===blocks+1)return {value:tail};
+        return {done:true};
+      },
+      async cancel(){cancelled=true},
+    };
+    const headers=new Headers(header?{'Content-Length':String(header)}:{});
+    const bytes=await read({headers,body:{getReader:()=>reader}},limit);
+    return {bytes,cancelled};
+  }
+  const {bytes,cancelled}=await upload(10);
+  assert.equal(cancelled,false);
+  assert.equal(bytes.buffer.byteLength,limit);
+  assert.equal(bytes.byteLength,10*mb+tail.length);
+  for(let i=0;i<10;i++)assert.ok(bytes[i*mb]===29&&bytes[(i+1)*mb-1]===29);
+  assert.deepEqual(bytes.slice(-3),tail);
+  assert.deepEqual(await upload(64),{bytes:undefined,cancelled:true});
+  assert.equal((await upload(1,mb+4)).bytes,undefined);
+  assert.equal((await upload(1,mb+3)).bytes.byteLength,mb+3);
+});
