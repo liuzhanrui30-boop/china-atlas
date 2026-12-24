@@ -44,7 +44,7 @@ const citiesToRead=['beijing','shanghai','xian','chengdu','hangzhou','guilin','s
 const total=views=>views.reduce((sum,v)=>sum+walkingKm(v),0);
 const stops=trip=>trip.days.map(d=>d.stops);
 
-function checkDay(view,label){
+export function checkDay(view,label){
   assert.deepEqual(view.conflicts,[],label);
   const {items}=view;
   for(const [i,r] of items.entries()){
