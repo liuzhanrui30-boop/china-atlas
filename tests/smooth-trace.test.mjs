@@ -106,11 +106,11 @@ test('an 81 ms task starting 699 ms after release counts even if still running w
   assert.throws(() => taskWindow([], 100, null), /interval/);
 });
 
-const drags = ['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag'];
-const recorded = ['Discover scroll', 'city scroll', 'city rail', 'route rail', 'pinch', 'wheel'];
+const required = ['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag', 'Discover scroll'];
+const recorded = ['city scroll', 'city rail', 'route rail', 'pinch', 'wheel'];
 const frameRuns = rates => rates.map((fps, i) => ({
   repeat: i + 1, reference: {fps: [60, 57, 59][i]},
-  gestures: Object.fromEntries([...drags, ...recorded].map(name =>
+  gestures: Object.fromEntries([...required, ...recorded].map(name =>
     [name, {fps: name === 'map drag' ? fps : 60, longTasks: []}])),
 }));
 
@@ -120,7 +120,7 @@ test('three repeats pass at the exact median, minimum and plain-layer thresholds
   assert.equal(smoothExitCode(result, []), 0);
   assert.deepEqual(result.gestures[0],
     {name: 'map drag', medianFps: 50, lowestFps: 40, requirement: 'required', belowTarget: false});
-  assert.deepEqual(result.gestures.filter(g => g.requirement === 'required').map(g => g.name), drags);
+  assert.deepEqual(result.gestures.filter(g => g.requirement === 'required').map(g => g.name), required);
 });
 
 test('a median below 50 fails even with a fast third run and another fast gesture', () => {
@@ -129,8 +129,16 @@ test('a median below 50 fails even with a fast third run and another fast gestur
   assert.equal(result.gestures[0].medianFps, 49.999);
 });
 
+test('Discover scroll needs a median of 50 and a minimum of 40 even when all four drags pass', () => {
+  for (const [rates, code] of [[[40, 50, 60], 0], [[49.999, 48, 60], 1], [[39.999, 55, 60], 1]]) {
+    const runs = frameRuns([55, 55, 55]);
+    runs.forEach((run, i) => { run.gestures['Discover scroll'].fps = rates[i]; });
+    assert.equal(smoothExitCode(frameGate(runs), []), code);
+  }
+});
+
 test('a single run below 40 fails even when the median passes', () => {
-  for (const name of drags) {
+  for (const name of required) {
     const runs = frameRuns([55, 55, 55]);
     runs[1].gestures[name].fps = 39.999;
     const result = frameGate(runs);
@@ -165,7 +173,7 @@ test('a slow baseline cannot override non-FPS failures, including long tasks on 
   assert.throws(() => frameGate(runs), /run 2 of pinch/);
 });
 
-test('slow scroll, rail, pinch and wheel readings remain visible without failing the drag target', () => {
+test('slow city scroll, rail, pinch and wheel readings remain visible without failing the FPS gate', () => {
   const runs = frameRuns([54, 55, 56]);
   for (const name of recorded) runs.forEach((run, i) => { run.gestures[name].fps = [37.2, 39.3, 37.5][i]; });
   const result = frameGate(runs);

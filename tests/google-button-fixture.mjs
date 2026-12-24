@@ -4,8 +4,11 @@ import config from '../src/publicConfig.json' with {type:'json'};
 const google='https://accounts.google.com', origin=new URL(config.web).origin;
 const script=google+'/gsi/client', frame=google+'/gsi/button';
 
+// Reusing a URL with a fragment can leave the previous document and its session alive.
+let visit=0;
 export async function openSignInPage(page,path){
-  const response=await page.goto(config.web+path+'?invite=private-test-value#trip');
+  const response=await page.goto(config.web+path+'?invite=private-test-value&visit='+(++visit)+'#trip');
+  assert.ok(response,'Expected a new document response for '+path);
   assert.equal(response.status(),200);
   assert.doesNotMatch(response.headers()['cross-origin-opener-policy']??'',/(?:^|,)\s*same-origin\s*(?:;|,|$)/i);
   const policies=await page.locator('meta[name="referrer"]').evaluateAll(nodes=>nodes.map(n=>n.content));

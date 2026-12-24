@@ -1,3 +1,4 @@
+import {openSignInPage} from './google-button-fixture.mjs';
 import {protectApp} from '../deploy/sign-in-policy.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -102,6 +103,32 @@ test('the Android module uses the button flow, handles activity teardown and has
   assert.doesNotMatch(account,/console\.|logger\.|(?:storeKey|storeDevice|update|Error)\([^\n]*(?:email|idToken|displayName|\.message)/);
   assert.equal((account.match(/storeKey\(/g)??[]).length,1);
   assert.match(account,/JSON\.stringify\(\{api:syncURL,key,temporary:!!state\.temporary,expiresAt:/);
+});
+
+test('repeat sign-in visits load fresh documents and still check every response',async()=>{
+  const visited=new Set();
+  let checked=0;
+  const page={
+    async goto(address){
+      const url=new URL(address);
+      assert.equal(url.hash,'#trip');
+      assert.equal(url.searchParams.get('invite'),'private-test-value');
+      url.hash='';
+      if(visited.has(url.href))return null;
+      visited.add(url.href);
+      return {status:()=>200,headers:()=>({})};
+    },
+    locator:selector=>({evaluateAll:read=>{
+      assert.equal(selector,'meta[name="referrer"]');
+      checked++;
+      return read([{content:'strict-origin-when-cross-origin'}]);
+    }})
+  };
+  for(const path of ['/assistant/','/assistant/','/assistant/','/delete-account/','/delete-account/']){
+    await openSignInPage(page,path);
+  }
+  assert.equal(checked,5);
+  await assert.rejects(openSignInPage({...page,goto:async()=>null},'/assistant/'),/new document response/);
 });
 
 test('the web script is requested on demand, times out after eight seconds and can be retried',async t=>{

@@ -64,9 +64,8 @@ export function repeatedLongTasks(runs) {
   return failures;
 }
 
-// Only the four original map drags have an FPS target. Still require complete
-// measurements for every observed gesture, even on a slow machine.
-const requiredDrags = new Set(['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag']);
+// Require complete measurements even for gestures without an FPS target.
+const requiredGestures = new Set(['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag', 'Discover scroll']);
 export function frameGate(runs) {
   if (runs.length !== repeatCount) throw Error('Expected three gesture runs');
   const lowBaselines = [];
@@ -76,7 +75,7 @@ export function frameGate(runs) {
     if (!Number.isFinite(fps) || fps <= 0) throw Error('Missing plain layer frame rate in run ' + (i + 1));
     if (fps < 57) lowBaselines.push({repeat: i + 1, fps});
   }
-  const names = new Set([...requiredDrags, ...runs.flatMap(run => Object.keys(run.gestures))]);
+  const names = new Set([...requiredGestures, ...runs.flatMap(run => Object.keys(run.gestures))]);
   const gestures = [];
   for (const name of names) {
     const rates = runs.map(({gestures}, index) => {
@@ -85,7 +84,7 @@ export function frameGate(runs) {
       return fps;
     });
     const medianFps = median(rates), lowestFps = Math.min(...rates);
-    const required = requiredDrags.has(name);
+    const required = requiredGestures.has(name);
     gestures.push({name, medianFps, lowestFps, requirement: required ? 'required' : 'recorded, not required',
       belowTarget: required ? medianFps < 50 || lowestFps < 40 : null});
   }
