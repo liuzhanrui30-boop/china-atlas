@@ -8,7 +8,8 @@ This part adds server verification and restore. No service was deployed or conne
 2. Back up the database and test `0009_store_checks.sql` and then `0010_store_accounts.sql` on a copy after `0008_accounts.sql`. They add short-lived verification locks and an optional random account reference. Existing keys, trips and the shared entitlement table are unchanged. The Node adapter applies the same upgrades on opening a local database.
 3. When the owner has a Play account, register the app and its subscription products. Enable Android Publisher API access for a dedicated service account with permission to read subscriptions and orders and acknowledge purchases for this app. Keep its credentials in server secret storage.
 4. Connect Play real-time developer notifications to a Pub/Sub topic. Use an authenticated **wrapped** push subscription to the HTTPS path `/api/membership/play/notifications`. Use a dedicated push identity and an audience unique to this endpoint. Restrict who can publish to the topic or issue tokens for that identity. Set the sender, audience and subscription on the server before enabling purchases.
-5. Test the configuration in an isolated environment before public release. Check the authenticated test push, a purchase with the app account ID, acknowledgement, restore on a second device, expiry and refund. Monitor failed deliveries and configure retries. Offline fixtures do not establish that the owner's permissions or store configuration work. Production verification rejects license-test receipts marked `testPurchase`.
+5. For the closed test, list the licence testers in Play Console. Only those accounts can make licence-test purchases. Set `ATLAS_PLAY_ALLOW_TEST_PURCHASES` to `1` on the isolated test server. Check the authenticated test push, a purchase with the app account ID, acknowledgement, restore on a second device, expiry and refund. Monitor failed deliveries and configure retries. Offline fixtures cannot verify the owner's permissions or store configuration.
+6. **Before public release**, remove `ATLAS_PLAY_ALLOW_TEST_PURCHASES` or set it to `0` on every server and worker. Check the deployed settings separately from the local release check. Confirm a receipt marked `testPurchase` is refused. Keep the test database separate because changing this setting does not remove existing grants.
 
 ## Server settings
 
@@ -20,6 +21,7 @@ This part adds server verification and restore. No service was deployed or conne
 | `ATLAS_PLAY_PUSH_EMAIL` | Verified service account email used for the Pub/Sub push. |
 | `ATLAS_PLAY_PUSH_AUDIENCE` | Exact audience configured on that push subscription. |
 | `ATLAS_PLAY_PUSH_SUBSCRIPTION` | Optional exact resource name, including project and subscription. Set it to limit delivery to the intended subscription. |
+| `ATLAS_PLAY_ALLOW_TEST_PURCHASES` | Closed tests only. Only the exact string `1` accepts receipts marked `testPurchase`. All other values and a missing setting reject them. The same store, account, acknowledgement and refund checks still apply. |
 
 The purchase endpoint needs the identity secret and the first three Play settings. The notification endpoint also requires the push email and audience. Missing configuration returns HTTP 503 with `membership_unavailable`. Local preview uses the same server rules as the worker. Never log request bodies, authorization headers, purchase tokens or upstream URLs containing them.
 
@@ -44,7 +46,7 @@ A push must carry a Google-signed bearer ID token with the expected issuer, audi
 
 ## Deletion and restore
 
-Review [the sign-out and web deletion steps](r6d.md) before release. Account deletion does not cancel Google Play billing. The member sees a link to manage the subscription before confirming deletion.
+Review [the sign-out and web deletion steps](r6d.md) before release. Account deletion does not cancel Google Play billing. The app and web page link to subscription management whenever billing may continue, including during a hold or pause.
 
 Each store reference is random. The server authenticates it with a keyed tag when issuing the Play account ID. A receipt naming a different existing account cannot be transferred, even before the first verification. On deletion the reference disappears with the account. No deleted-owner list is kept.
 

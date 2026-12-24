@@ -10,6 +10,56 @@ const locks=db=>db.prepare('SELECT count(*) AS n FROM atlas_store_checks').get()
 const balance=async(api,token)=>ok(await api.status(token));
 
 for(const kind of ['local','worker']){
+  test(kind+' accepts licence-test receipts only with the exact server setting and keeps normal verification',async t=>{
+    const api=playFixture(t,kind),{env,accountFor,state,purchase,records,calls,db}=api;
+    const owner=await accountFor('tester@example.org'),other=await accountFor('other@example.org');
+    const marked=record=>({...record,testPurchase:{}});
+    state.custom=marked(records.active);
+    const invalid=async res=>{
+      assert.equal(res.status,400);
+      assert.equal((await res.json()).code,'invalid_purchase');
+    };
+    for(const value of [undefined,'0','true',' 1','1 ',1,true]){
+      if(value===undefined)delete env.ATLAS_PLAY_ALLOW_TEST_PURCHASES;
+      else env.ATLAS_PLAY_ALLOW_TEST_PURCHASES=value;
+      await invalid(await purchase(owner.token));
+    }
+    assert.equal((await purchase(owner.token,{allowTestPurchases:true})).status,400);
+    assert.equal(calls.ack,0);
+    assert.equal(rows(db).length,0);
+    env.ATLAS_PLAY_ALLOW_TEST_PURCHASES='1';
+    for(const patch of [{packageName:'another.app'},{lineItems:[{productId:'unknown'}]}]){
+      state.custom=marked({...records.active,...patch});
+      await invalid(await purchase(owner.token));
+    }
+    assert.equal(rows(db).length,0);
+    state.custom=marked(records.active);
+    assert.equal((await ok(await purchase(owner.token))).member,true);
+    assert.equal(calls.ack,1);
+    assert.equal(calls.order,1);
+    assert.equal((await purchase(other.token,{action:'restore'})).status,409);
+    assert.equal((await balance(api,other.token)).member,false);
+    state.custom=marked(records.acknowledged);
+    assert.equal((await ok(await purchase(owner.token,{action:'restore'}))).member,true);
+    assert.equal(calls.ack,1);
+    state.custom=marked(records.onHold);
+    await ok(await api.push());
+    assert.equal((await balance(api,owner.token)).member,false);
+    state.custom=marked(records.renewed);
+    env.ATLAS_PLAY_ALLOW_TEST_PURCHASES='0';
+    await invalid(await api.push());
+    await invalid(await purchase(owner.token,{action:'restore'}));
+    assert.equal((await balance(api,owner.token)).member,false);
+    state.custom=records.renewed;
+    assert.equal((await ok(await purchase(owner.token,{action:'restore'}))).member,true);
+    env.ATLAS_PLAY_ALLOW_TEST_PURCHASES='1';
+    state.custom=marked(records.refunded);
+    state.order=records.refundOrder;
+    await ok(await api.push());
+    assert.equal(rows(db)[0].state,'refunded');
+    assert.equal((await balance(api,owner.token)).member,false);
+  });
+
   test(kind+' missing Play settings give a clear bilingual response without external calls',async t=>{
     const api=service(t,kind);
     let calls=0;

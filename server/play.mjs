@@ -24,7 +24,7 @@ export function playSettings(env,push=false) {
     !account.private_key.startsWith('-----BEGIN PRIVATE KEY-----'))unavailable();
   const audience=env.ATLAS_PLAY_PUSH_AUDIENCE,sender=env.ATLAS_PLAY_PUSH_EMAIL;
   if(push&&(!serviceEmail(sender)||typeof audience!=='string'||!audience.trim()))unavailable();
-  return {name,products,account,audience,sender};
+  return {name,products,account,audience,sender,allowTestPurchases:env.ATLAS_PLAY_ALLOW_TEST_PURCHASES==='1'};
 }
 
 async function bearer(account,request,signal) {
@@ -69,7 +69,7 @@ function readSubscription(settings,data) {
   // subscriptionsv2.get scopes the token to the package in the request URL.
   // A normal V2 resource does not echo the package field.
   if(data.packageName!==undefined&&data.packageName!==settings.name)fail(400,'invalid_purchase');
-  if(data.testPurchase!==undefined)fail(400,'invalid_purchase');
+  if(data.testPurchase!==undefined&&!settings.allowTestPurchases)fail(400,'invalid_purchase');
   const lines=data.lineItems.filter(line=>settings.products.includes(line?.productId));
   if(!lines.length)fail(400,'invalid_purchase');
   let state=states[data.subscriptionState];

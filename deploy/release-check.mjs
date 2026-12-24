@@ -30,6 +30,7 @@ for (const name of ['EXPO_PUBLIC_PRIVACY_URL', 'EXPO_PUBLIC_SUPPORT_URL']) publi
 for (const name of ['EXPO_PUBLIC_CONTENT_URL', 'EXPO_PUBLIC_SYNC_URL','EXPO_PUBLIC_WEATHER_URL', 'EXPO_PUBLIC_MEDIA_URL', 'EXPO_PUBLIC_PLANNER_URL']) publicUrl(name, false);
 check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.EXPO_PUBLIC_SUPPORT_EMAIL ?? ''), 'Operator checklist: publish a monitored support email before commercial launch.');
 check(!!env.ATLAS_OPERATOR_NAME?.trim(), 'Operator checklist: confirm and publish the accountable operator name.');
+check(env.ATLAS_PLAY_ALLOW_TEST_PURCHASES!=='1', 'Turn off ATLAS_PLAY_ALLOW_TEST_PURCHASES before public release.');
 check(env.EXPO_PUBLIC_PREVIEW !== '1' && !env.EXPO_PUBLIC_PAGES_BASE, 'Disable preview and static web overrides for the store.');
 check(!Object.keys(env).some(key => /^EXPO_PUBLIC_.*(SECRET|API_KEY|PASSWORD|PRIVATE_KEY)/i.test(key)), 'Remove secrets from public Expo variables.');
 check(!!expo.ios?.bundleIdentifier && !!expo.version, 'Set iOS bundle ID and version.');
