@@ -41,7 +41,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
  const reset=()=>{setTiming(false);input('');invite('');ask('');say('');setSignInDetails(false);setSignOutFailed(false);reveal(false);isNew(false);setKeep(Platform.OS!=='web');pick('main')};
  async function run(action:string){
    if(busy)return;
-   if(action==='push'&&!regional&&trip&&!hostedKnows(trip.preferences.cities)){
+   if(action==='push'&&!regional&&trip&&!hostedKnows(trip.preferences.cities,state?.catalogVersion)){
      ask('');say(t('Team sharing does not cover one of these cities yet. Use Transfer itinerary to send this trip to a companion.','团队共享暂不支持行程中的部分城市。可用“迁移行程”把这趟行程发给旅伴。'));return;
    }
    if(['push','revoke','join','leave'].includes(action)&&confirm!==action){ask(action);return}

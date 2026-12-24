@@ -2,9 +2,9 @@ import {clear as clearGoogle} from '../modules/atlas-google-sign-in';
 import { useSyncExternalStore } from 'react';
 import { automaticSignIn, readDevice, readKey, storeDevice, storeKey } from './keyStore';
 import { consent } from './consentStore';
-import { syncURL } from './endpoints';
+import { previousNativeSyncURL, syncURL } from './endpoints';
 
-export type Snapshot={room:string;backupAccount?:string;revision:number;owner:boolean;code?:string;members?:number};
+export type Snapshot={room:string;catalogVersion?:number;backupAccount?:string;revision:number;owner:boolean;code?:string;members?:number};
 type State={snapshot?:Snapshot;expired?:boolean;temporary?:boolean;remembered:boolean;restoring:boolean;offline:boolean;epoch:number;storageError?:boolean};
 const initial:State={remembered:false,restoring:true,offline:false,epoch:0};
 const sessionLifetime=30*86400000;
@@ -52,7 +52,7 @@ async function request(payload:Record<string,unknown>){
 }
 function snapshot(data:Snapshot):Snapshot{
   if(typeof data.room!=='string'||!Number.isInteger(data.revision)||typeof data.owner!=='boolean')throw Error('invalid');
-  return {room:data.room,...(typeof data.backupAccount==='string'?{backupAccount:data.backupAccount}:{}),revision:data.revision,owner:data.owner,code:data.code||undefined,members:data.members};
+  return {room:data.room,...(data.catalogVersion===1?{catalogVersion:1}:{}),...(typeof data.backupAccount==='string'?{backupAccount:data.backupAccount}:{}),revision:data.revision,owner:data.owner,code:data.code||undefined,members:data.members};
 }
 let persisting=Promise.resolve();
 export function remember(wanted:boolean){
@@ -147,7 +147,8 @@ async function restoreSavedAccount(){
   const id=sequence;
   try{
     const saved=JSON.parse((await readKey())||'null');
-    if(sequence!==id||saved?.api!==syncURL)return;
+    const moving=automaticSignIn&&!!previousNativeSyncURL&&saved?.api===previousNativeSyncURL;
+    if(sequence!==id||(!moving&&saved?.api!==syncURL))return;
     if(saved.expired===true)return await forgetSync(true);
     if(!validKey(saved.key||''))return;
     expiresAt=saved.temporary===true?saved.expiresAt:undefined;
@@ -160,6 +161,7 @@ async function restoreSavedAccount(){
         const temporary=data.temporary===true||saved.temporary===true;
         if(temporary)expiresAt??=Date.now()+sessionLifetime;
         update({snapshot:snapshot(data),temporary});
+        if(moving)await remember(true);
       }
     }catch(e){
       if(id!==sequence)return;
