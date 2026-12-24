@@ -15,6 +15,8 @@ import {runAgent} from '../server/ai-core.mjs';
 import {changeRecord,revision} from '../src/helperApply.ts';
 import {helperTrip} from '../src/helperTrip.ts';
 import {citySource} from './helper-fixture.mjs';
+import {repairRequests} from './helper-replan-cases.mjs';
+import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {checkProposalPosition,signedHelper} from './helper-browser-fixture.mjs';
 import {openDayTrip} from './day-fixture.mjs';
 
@@ -62,12 +64,41 @@ try{
           await page.getByRole('button',{name:lang==='zh'?'关闭':'Close',exact:true}).click();
           await sheet.waitFor({state:'detached'});
         }
-        if(id==='beijing')await chat(page,lang,saveTrip({activeId:'',items:[]},source.item.trip));
+        if(id==='beijing'){
+          await repairedVisits(page,lang);
+          await chat(page,lang,saveTrip({activeId:'',items:[]},source.item.trip));
+        }
         assert.deepEqual(errors,[]);
       }finally{await page.close()}
     }
   }
 }finally{await browser.close()}
+
+// Reopen each applied repair in the exported app. Compare the day sheet
+// with the server timeline, including a walk with no catalogue stop ID.
+async function repairedVisits(page,lang){
+  const expected=['chengdu-teahouse','chengdu-teahouse','lane-lijiang-11','ls-potala','tower'];
+  for(const [j,[q,original,name,args]] of repairRequests().entries()){
+    const ids=[...new Set(original.days.map(d=>d.city))];
+    const source=citySource(ids[0]);
+    source.item.trip=buildTrip({...defaultPreferences(original.days.length,ids),start:original.plan.start,people:2});
+    const row={...source,key:'city/'+source.item.id,updated:revision(source)};
+    const proposal=await savedTool(helperTrip(row),name,args,lang);
+    const {trip}=changeRecord(row,row,proposal).after.item;
+    const views=(await timelines(proposal.trip,trip.days.length-1))(lang);
+    const visits=views.flatMap((v,i)=>v.items.filter(r=>r.stop?.id===expected[j]).map(r=>({i,r})));
+    assert.equal(visits.length,1,q);
+    const [{i,r}]=visits;
+    const title=ids.map(id=>cities[id][lang==='zh'?'chinese':'name']).join(' → ');
+    await openDayTrip(page,base.href,saveTrip({activeId:'',items:[]},trip),title+' · ');
+    await page.getByTestId('open-day-'+i).click();
+    const item=page.getByTestId('day-item-'+r.id);
+    await item.waitFor();
+    assert.ok((await item.getAttribute('aria-label')).includes(clock(r.start)+'–'+clock(r.end)),q);
+    await page.getByRole('button',{name:lang==='zh'?'关闭':'Close',exact:true}).click();
+    await page.getByTestId('day-page-'+i).waitFor({state:'detached'});
+  }
+}
 
 // One recorded call per turn. The exported app sends its actual filtered trip
 // and conversation. All dates, conflicts and alternatives run through runAgent.

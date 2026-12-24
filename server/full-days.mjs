@@ -1,3 +1,4 @@
+import {daylightEnd} from '../src/guideHours.ts';
 import {addStopToDay} from '../src/planner.ts';
 import {isNightSight} from '../src/signatures.ts';
 import {same,sourceFor,timelines} from './trip-view.mjs';
@@ -8,16 +9,16 @@ export const shortDay=t=>t.plan.pace==='Relaxed'||t.needs.lessWalking||t.needs.w
 export const schedule=async(t,lang)=>(await timelines(t,t.days.length-1))(lang);
 
 // Match the local outing rule in dayBreaks. A stated closing time wins.
-export const afterDaylight=r=>r.kind==='visit'&&r.end>1050&&r.stop?.place&&!r.stop.open&&!r.stop.close&&
-  /daylight|daytime|sunset/i.test(r.stop.place.hours??'');
-export function fitDaylight(t,view){
+export const afterDaylight=r=>r.kind==='visit'&&!!r.stop&&r.end>(daylightEnd(r.stop)??Infinity);
+export function fitDaylight(t,view,checked){
   for(const row of view.items.filter(afterDaylight)){
+    if(checked?.has(row.stop.id))continue;
     const visit=row.continuation?view.items.find(r=>r.id==='visit:'+row.stop.id):row;
     if(!visit?.visitMinutes||visit.fixed)return false;
     // A lunch break splits a visit into two rows. Shorten the visit once,
     // never the intervening meal or its fixed continuation row.
-    const minutes=visit.visitMinutes-(row.end-1050);
-    if(minutes<Math.max(30,visit.visitMinutes/2))return false;
+    const minutes=visit.visitMinutes-(row.end-daylightEnd(row.stop));
+    if(minutes<30)return false;
     const times=t.times[view.day.date]??={};
     times[visit.id]={...times[visit.id],minutes};
   }

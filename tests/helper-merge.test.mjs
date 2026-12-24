@@ -5,7 +5,7 @@ import {timelines,daysOf} from '../server/trip-view.mjs';
 import {loadGuides} from '../server/knowledge.mjs';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {toChinese} from '../src/language.ts';
-import {fullDayRequests,lastRequests} from './helper-replan-cases.mjs';
+import {fullDayRequests,lastRequests,repairRequests} from './helper-replan-cases.mjs';
 import {places} from '../src/catalog.ts';
 import {helperTrip,tripContext,proposalSchema} from '../src/helperTrip.ts';
 import * as app from '../src/helperApply.ts';
@@ -40,13 +40,17 @@ for(const kind of ['local','worker']){
   test(kind+' saved full days agree on the card, after Apply, on disk and after Undo',async t=>{
     const reopen=device(t),{ask}=await assistant(t,kind);
     const visits=v=>v.items.filter(r=>r.stop&&['visit','evening'].includes(r.kind));
-    for(const language of ['en','zh'])for(const [request,original,name,args] of fullDayRequests()){
+    for(const language of ['en','zh'])for(const [request,original,name,args] of [...fullDayRequests(),...repairRequests()]){
       const id=original.days[0].city,count=original.days.length,zh=language==='zh';
       const source=citySource(id,count);
-      source.item.trip=buildTrip({...defaultPreferences(count,[id]),start:original.plan.start,people:2});
+      const ids=[...new Set(original.days.map(d=>d.city))];
+      source.item.trip=buildTrip({...defaultPreferences(count,ids),start:original.plan.start,people:2});
       const row=rowFor(reopen(source)),trip=helperTrip(row);
       assert.deepEqual(wire(trip),original);
       const q=args.rain?(zh?'下雨了，请调整行程。':'Replan for rain.'):
+        args.lessWalking?(zh?'我想少走路。':'Less walking, please.'):
+        args.children?(zh?'带一个孩子。':'I’m travelling with one child.'):
+        args.pace?(zh?'把节奏调慢一点。':'Make this trip more relaxed.'):
         zh?'请按'+toChinese(args.interests[0])+'调整行程。':'Replan around '+args.interests[0]+'.';
       const {result}=await ask({q,trip,language,calls:[[name,args]],reply:zh?'请核对时间。':'Check the times.'});
       const p=result.proposal;
@@ -71,7 +75,13 @@ for(const kind of ['local','worker']){
           }
         }
       }
-      const {after,before}=app.changeRecord(row,row,p),guides=await loadGuides(id);
+      const visible=[result.content,...app.cardNotes(p,cards,result.content)].join('\n');
+      if(args.lessWalking||args.children||args.rain&&id==='shanghai'){
+        const match=args.rain?(zh?/云层/g:/cloud is high/g):/17:30/g;
+        assert.equal(visible.match(match)?.length,1,visible);
+      }
+      const {after,before}=app.changeRecord(row,row,p);
+      const guides=Object.assign({},...await Promise.all(ids.map(loadGuides)));
       const local=src=>tripTimelines({trip:src.item.trip,catalog:places},count-1,language,guides).map(summary);
       assert.deepEqual(local(after),proposed.map(summary),request+' Apply');
       const saved=reopen(after);

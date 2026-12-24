@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {cityIds,places} from '../src/catalog.ts';
-import {relax} from './pace.mjs';
+import {keepFreeOutings,relax} from './pace.mjs';
+import {repairVisits} from './visit-repair.mjs';
 import {planRain} from './rain.mjs';
 import {cityPreferences,helperAreas,proposalSchema} from '../src/helperTrip.ts';
 import {hotelStays} from '../src/overnights.ts';
@@ -384,7 +385,8 @@ async function applyTool(before,name,args,lang,question,onAdvice){
         }
       }else editRegion(t,name,args,index,lang);
   }
-  if(name==='replan_trip'||name==='change_pace')keepBookedDays(before,t,lang,notes);
+  const whole=name==='replan_trip'||name==='change_pace';
+  if(whole)keepBookedDays(before,t,lang,notes);
   if(!edit&&name!=='change_hotel_area'){
     requireFit(t.kind==='region'?validRegionPreferences(t.plan):t.days.length>0&&t.days.length<=30,lang);
     align(t,before,oldDays,rows);
@@ -398,9 +400,10 @@ async function applyTool(before,name,args,lang,question,onAdvice){
   }
   const access=shortenVisits(t,daysOf(t),short,lang);
   if(access)notes.push(access);
+  const repair=whole&&t.kind==='city'?await repairVisits(before,t,lang,notes):undefined;
   if(t.kind==='city'&&args.rain){
     const protect=!args.day&&args.interests?.length?savedPriorities(oldDays,t.needs).retain:new Set();
-    await planRain(t,args.day,lang,notes,protect);
+    await planRain(t,args.day,lang,notes,protect,repair?.views);
     if(notes.length&&same(before,t)){
       onAdvice?.(notes);
       return {status:'advice',notes};
@@ -408,25 +411,33 @@ async function applyTool(before,name,args,lang,question,onAdvice){
   }
   if(t.kind==='city'&&(short.size||name.startsWith('replan_')&&(args.interests?.length||args.rain))){
     const last=t.days.length-1;
-    const views=(await timelines(t,last))(lang);
+    const views=!args.rain&&repair?repair.views:(await timelines(t,last))(lang);
     if(views[last].conflicts.length&&short.has(last))
       views[last]=await fitDeparture(t,before,views[last],async()=>(await timelines(t,last))(lang)[last]);
     for(const [i,view] of views.entries()){
       const rebuilt=short.has(i)||!same(oldDays[i].stops,t.days[i].stops)||
         name==='replan_trip'&&t.days[i].edited&&!oldDays[i].edited&&!protectedDate(t,view.day.date);
-      if(rebuilt)requireFit(fitDaylight(t,view),lang);
+      if(rebuilt)requireFit(fitDaylight(t,view,repair?.checked),lang);
     }
   }
   const extension=name==='add_night'&&!args.free;
+  const rest=whole&&t.kind==='city'&&(args.pace==='Relaxed'||args.children)?
+    await keepFreeOutings(before,t,lang,question):new Set();
   if(gaps.length){
-    await nearbyBreaks(t,daysOf(t),gaps,async()=>(await timelines(t,t.days.length-1))('en'),
+    await nearbyBreaks(t,daysOf(t),gaps.filter(i=>!rest.has(i)),async()=>(await timelines(t,t.days.length-1))('en'),
       localInterest);
   }
-  if(short.size||extension){
+  // A late visit can be the sole sight of an old full day. If it moves,
+  // offer a light local outing in the gap when suggestions are enabled.
+  const freed=repair&&t.fillGaps?[...repair.cleared.keys()].filter(i=>
+    oldDays[i].kind==='explore'&&!t.days[i].stops.length):[];
+  if(short.size||extension||freed.length){
     const days=daysOf(t);
     const added=t.kind==='city'?t.days.findIndex(day=>!rows.includes(day)):index+1;
-    const spare=await nearbyBreaks(t,days,extension?[added]:[...short.keys()],
-      async()=>(await timelines(t,days.length-1))(lang));
+    const open=[...short.keys()].filter(i=>!rest.has(i)&&!repair?.cleared.has(i)&&
+      !Object.keys(t.times[days[i].date]??{}).some(k=>k.startsWith('extra:')));
+    const spare=(await nearbyBreaks(t,days,extension?[added]:[...open,...freed],
+      async()=>(await timelines(t,days.length-1))(lang))).filter(i=>!repair?.cleared.has(i));
     if(spare.length&&extension)deny(lang,'No unused visit fits. Would you like a free day instead?',
       '没有其他合适的景点。要留一天自由活动吗？');
     if(spare.length)notes.push(lang==='zh'?'第 '+spare.map(i=>i+1).join('、')+' 天没有合适的短线，可留作休息。':
@@ -437,13 +448,14 @@ async function applyTool(before,name,args,lang,question,onAdvice){
   if(t.kind==='city'&&(name==='replan_day'||name==='replan_trip')){
     // Even a rain plan or a one-day request must keep a sightseeing day.
     for(const [i,d] of oldDays.entries())if(d.kind==='explore'&&d.stops.length)
-      requireFit(t.days[i].stops.length||Object.keys(t.times[d.date]??{}).some(key=>key.startsWith('extra:rain:')),lang);
+      requireFit(t.days[i].stops.length||d.stops.every(k=>repair?.cleared.get(i)?.has(k))||
+        Object.keys(t.times[d.date]??{}).some(key=>key.startsWith('extra:rain:')),lang);
   }
-  const views=await validate(before,t,oldDays,lang,edit,notes);
+  const views=await validate(before,t,oldDays,lang,edit,notes,repair?.checked);
   if(args.rain||t.kind==='city'&&name==='replan_day'){
     const scheduled=new Set(views.flatMap(v=>v.items.map(r=>r.stop?.id)));
     const removed=[...new Set(oldDays.flatMap(d=>d.stops.filter(id=>
-      (args.rain||signatures[d.city].includes(id))&&!scheduled.has(id))))];
+      (args.rain||signatures[d.city].includes(id))&&!scheduled.has(id)&&!repair?.removed.has(id)&&!repair?.checked.has(id))))];
     if(removed.length){
       const regional=t.kind==='region'&&regionalGuide(t.plan.id);
       const names=removed.map(k=>regional?visitName(regional.stops.find(s=>s.key===k),lang):

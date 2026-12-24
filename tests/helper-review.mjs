@@ -77,20 +77,21 @@ function describe({name,args}){
 }
 
 export async function writeReview(entries){
-  assert.equal(entries.length,277);
+  assert.equal(entries.length,282);
   const counts=['Proposed','Asked back','Refused','Advice'].map(label=>label+' '+entries.filter(e=>e.outcome===label).length);
-  const lines=['# China Atlas R6c, R6f, R6g, R6i and R6j · '+entries.length+' helper requests','',counts.join(' · '),'',
+  const lines=['# China Atlas R6c, R6f, R6g, R6i, R6j and R6k · '+entries.length+' helper requests','',counts.join(' · '),'',
     'Requests 1–20 come from existing tests. Requests 21–40 edit saved trips. Both backends returned the same results with recorded model replies.','',
     'Requests 41–60 compare interests in five cities. Requests 61–75 cover access, bookings, older problems, extra nights and weekday changes. Requests 76–135 test English and Chinese booking advice. These recorded sentences are filter examples. Check current rules with the venue.','',
     'Requests 136–191 cover day references, reply filtering and full days in both languages. Requests 192–261 compare seven preferences across ten five-day trips.','',
     'Requests 262–271 cover saved landmarks and interests, indoor outings, departure time, a passing weekday reference and a booking request without a proposal.','',
     'Requests 272–277 compare the scheduled visits, evenings and minutes at sights after interest and rain requests. Split visits exclude the meal break.','',
+    'Requests 278–282 show the Xi’an to Chengdu transfer with less walking and with a child, a relaxed week in Lijiang and rainy days in Lhasa and Shanghai.','',
     'Tool arguments are shown as recorded. The server checks them against the request, so the proposed dates or stops can differ from the arguments.',
     'The right column shows the proposal, or the original trip when no change was returned. No saved trip was overwritten. Times are local.',''];
   for(const [index,entry] of entries.entries()){
     const {q,source,tools,answer,outcome,changes}=entry;
     const {foodNeeds,budget}=tools.at(-1)?.args??{};
-    const full=source.startsWith('R6j');
+    const full=source.startsWith('R6j')||source.startsWith('R6k');
     const before=await itinerary(entry.before,foodNeeds,budget,full),after=await itinerary(entry.after,foodNeeds,budget,full);
     lines.push('## '+String(index+1).padStart(2,'0')+' · '+q,'',
       '**'+outcome+'** · '+source,'','**Tools called**','',tools.map(describe).join(' → ')||'None','',

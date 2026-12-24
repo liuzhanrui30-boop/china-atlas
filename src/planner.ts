@@ -3,7 +3,8 @@ import { hotelStays,hotelFor,hotelKey,type StayKey } from './overnights';
 import {isNightSight,rank} from './signatures';
 import { placesFor } from './sightNames';
 import { ownBorder } from './catalogTypes';
-import { flightOnly, isShortRail, train, type Rail } from './rail';
+import { daylightEnd, guideHours, minutes as clockMinutes } from './guideHours';
+import { corridorHours, flightOnly, isShortRail, train, type Rail } from './rail';
 import { fullyClosed } from './notices';
 import { holidaysIn, holidayWarnings } from './holidays';
 import { activityTime, shortDays, suitableStop, validAnswers, visitWindow, type TravelAnswers } from './travelPreferences';
@@ -140,6 +141,16 @@ function dayCapacity(day: Day, pref: Preferences): number {
 
 function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): boolean {
   const capacity = dayCapacity(day,pref);
+  if(day.rail&&capacity){
+    // Mirror the rail morning and hotel check-in with the day page's
+    // transfer allowances. The timeline checks the actual local rides.
+    const slow=shortDays(pref)||!!pref.childAges?.length;
+    const start=pref.startTime?clockMinutes(pref.startTime):pref.pace==='Full'?480:540;
+    const travel=(corridorHours(day.rail.from,day.rail.to)??8)*60;
+    const ready=Math.min(start-45,450)+(slow?45+50+35+90:35+35+35+75)+travel+30+(slow?40:30);
+    const hours=guideHours(place,day.date);
+    if(ready>(hours?.entry??1440)||ready+30>(hours?.close??daylightEnd({place})??1440))return false;
+  }
   if(['cs-xiejiaping','sy-bay'].includes(place.id)&&day.kind==='departure')return false;
   if(place.id==='yj-market'&&(day.kind==='arrival'||day.rail))return false;
   if(!previous.length&&place.id==='army'&&day.kind==='explore'&&!day.rail&&

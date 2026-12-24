@@ -33,3 +33,14 @@ export function fullDayRequests(){
     ['苏州这几天下雨，帮我调整行程。',saved('suzhou',4,'2027-07-04'),'replan_trip',{rain:true}]
   ];
 }
+
+export function repairRequests(){
+  const start='2027-09-01',route=['xian','chengdu'];
+  return [
+    ['Plan less walking from Xi’an to Chengdu.',saved(route,8,start),'replan_trip',{lessWalking:true}],
+    ['西安到成都的八天行程，带一个孩子。',saved(route,8,start),'replan_trip',{children:1}],
+    ['Make my week in Lijiang more relaxed.',saved('lijiang',7,'2032-04-10'),'replan_trip',{pace:'Relaxed'}],
+    ['拉萨这几天会下雨，请调整行程。',saved('lhasa',3,start),'replan_trip',{rain:true}],
+    ['Plan my Shanghai trip for rain.',saved('shanghai',4,start),'replan_trip',{rain:true}]
+  ];
+}

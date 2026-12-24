@@ -5,15 +5,17 @@ import {daysOf,protectedDate} from './trip-view.mjs';
 import {schedule,shortDay,tryDay,visitMinutes,withStop} from './full-days.mjs';
 import {rainSight} from './rain-sights.mjs';
 
-const covered=(view,id)=>rainSight.has(id)?rainSight.get(id)==='covered':view.day.indoor.some(s=>s.id===id);
+const needsView=id=>rainSight.get(id)==='view';
+const covered=(view,id)=>rainSight.has(id)?rainSight.get(id)==='covered'||needsView(id):view.day.indoor.some(s=>s.id===id);
+const replacements=view=>rainOptions(view.day,[],new Map()).filter(s=>!needsView(s.id)&&covered(view,s.id));
 const scheduled=(view,id)=>view.items.some(r=>r.stop?.id===id);
 const avoid=id=>rainSight.get(id)==='avoid';
 
 // A venue must be on the dated menu. Reserve actual choices, including
 // outings, across the stay. Do not borrow a museum from a different date.
-export async function planRain(t,day,lang,notes,protect){
+export async function planRain(t,day,lang,notes,protect,prior){
   const days=daysOf(t),zh=lang==='zh',slow=shortDay(t);
-  const initial=await schedule(t,lang);
+  const initial=prior??await schedule(t,lang);
   let views=initial;
   const eligible=days.flatMap((d,i)=>(!day||day===i+1)&&!protectedDate(t,d.date)?[i]:[]);
   const reserved=new Set(days.flatMap(d=>d.stops));
@@ -39,8 +41,8 @@ export async function planRain(t,day,lang,notes,protect){
       const optional=stops.filter(k=>!keep.includes(k)).sort((a,b)=>Number(avoid(a))-Number(avoid(b)));
       const outdoorExtra=view.items.some(r=>r.stop?.suggested&&!covered(view,r.stop.id));
       if(indoor(i)&&!optional.length&&(day||!outdoorExtra))continue;
-      const options=rainOptions(view.day,[],new Map()).filter(s=>!reserved.has(s.id)&&!s.show&&
-        !isNightSight(s.id)&&covered(view,s.id)&&!views.some((v,j)=>i!==j&&scheduled(v,s.id)&&
+      const options=replacements(view).filter(s=>!reserved.has(s.id)&&!s.show&&
+        !isNightSight(s.id)&&!views.some((v,j)=>i!==j&&scheduled(v,s.id)&&
           (day||protectedDate(t,v.day.date))));
       const venues=options.filter(s=>!s.night),shops=options.filter(s=>s.night);
       const target=full(i)&&!slow?150:0;
@@ -103,7 +105,7 @@ export async function planRain(t,day,lang,notes,protect){
       }
     }
     if(day&&!changed){
-      const view=views[day-1],options=rainOptions(view.day,[],new Map());
+      const view=views[day-1],options=replacements(view);
       const visit=options.find(s=>scheduled(view,s.id))??options.find(s=>views.some(v=>scheduled(v,s.id)));
       if(visit){
         const at=views.findIndex(v=>scheduled(v,visit.id))+1;
@@ -119,6 +121,12 @@ export async function planRain(t,day,lang,notes,protect){
         outside.map(i=>i+1).join(zh?'、':', ')+(zh?' 天':''):''));
     }
   }
+  const towers=new Set();
+  for(const [i,v] of views.entries())if(!day||day===i+1){
+    for(const s of v.day.stops)if(needsView(s.id)&&days[i].stops.includes(s.id))towers.add(s.name);
+  }
+  if(towers.size)notes.push(zh?'云层较高时再去'+[...towers].join('、')+'。':
+    'Go to '+[...towers].join(', ')+' only if the cloud is high.');
   if(outdoors.length){
     const exposed=eligible.some(i=>views[i].items.some(r=>r.stop&&avoid(r.stop.id)));
     const advice=exposed?(zh?'带上雨衣，出发前确认天气和运营情况，条件不合适就改期。':

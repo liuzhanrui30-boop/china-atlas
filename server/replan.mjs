@@ -26,7 +26,7 @@ export function savedPriorities(selected,n){
     for(const k of saved){
       const rain=rainSight.get(k);
       if(landmarks.includes(k)||matches(byId.get(k),n)||n.rain&&
-        (rain==='covered'||rain!=='avoid'&&signatures[city].slice(0,2).includes(k)))retain.add(k);
+        (rain==='covered'||rain==='view'||rain!=='avoid'&&signatures[city].slice(0,2).includes(k)))retain.add(k);
     }
   }
   return {anchors,retain};
@@ -48,6 +48,7 @@ async function planInterests(t,indices,selected,lang,notes,gaps,interests){
     const usable=slots.filter(movable);
     const effort=n.lessWalking||n.wheelchair?await walkingOptions(city):undefined;
     const matching=places.filter(p=>p.city===city&&matches(p,n)&&!pref.excluded.includes(p.id)&&
+      !(n.rain&&rainSight.get(p.id)==='view')&&
       !(pref.cities.includes('dali')&&['dali-old-town','erhai'].includes(p.id))&&
       (!effort||!effort(p).hard&&!isNightSight(p.id))&&
       suitableStop(p,pref)&&(!isNightSight(p.id)||t.firstVisit)&&slots.some(i=>openOn(p,selected[i].date)))
@@ -88,6 +89,9 @@ async function planInterests(t,indices,selected,lang,notes,gaps,interests){
     };
     const tryStop=async(i,id,drop)=>{
       if(!allowed(i,id))return false;
+      // A matching suggestion already on this route adds no new visit
+      // in exchange for the saved sight it would displace.
+      if(drop&&views[i].items.some(r=>r.stop?.id===id))return false;
       const ids=withStop(t.days[i].stops.filter(k=>k!==drop),id);
       if(full(i)&&!ids.some(k=>!isNightSight(k)))return false;
       const original={...t.days[i]},date=selected[i].date,old=t.times[date];

@@ -1,4 +1,5 @@
 import {regionalDays} from './regionPlan';
+import {daylightEnd} from './guideHours';
 import {scheduleSources} from './savedSchedule';
 import {clock,dishInfo,estimateText,line,mealDetails,min,minute,modes,shortRideNote,visitDetails,type Info,type Meal} from './dayDetails';
 import {dayModel,stayDistrict,rideBudget,type DayModel,type DaySource,type Mode,type Stop} from './dayModel';
@@ -22,10 +23,10 @@ export type TimelineItem={
   id:string;kind:ItemKind;start:number;end:number;title:string;context:string;details:Info[];
   stop?:Stop;mode?:Mode;pin?:string;from?:string;privatePin?:boolean;cost?:Band;walk?:number;
   ideas?:Idea[];onward?:boolean;bags?:{hotel:Location;minutes:number};outing?:string;anchor?:Location;km?:number;dishes?:Choice[];
-  waiter?:string;order?:string;packed?:boolean;fixed?:boolean;continuation?:boolean;visitMinutes?:number;to?:string;
+  waiter?:string;order?:string;packed?:boolean;fixed?:boolean;continuation?:boolean;visitMinutes?:number;daylightTrimmed?:boolean;to?:string;
 };
 type Extra=Partial<Omit<TimelineItem,'id'|'kind'|'start'|'end'|'title'|'context'>>;
-export type Conflict={id:string;message:string;stop?:Stop};
+export type Conflict={id:string;message:string;stop?:Stop;window?:{available:number;deadline:number}};
 type PointOfInterest=Location&{place?:Stop['place'];guide?:Stop['guide']};
 export type Idea={stop:Stop;mode:Mode;minutes:number;returnMinutes:number;duration:number;key:string};
 const bookedDate=(date:string,z:boolean)=>{
@@ -112,8 +113,8 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   const walks=day.walks??[];
   const backup=rainOptions(day,day.stops,stay.rain,stay.previousRain)[0];
   if(backup)day.rain=backup.pin;
-  function conflict(id:string,message:string,stop?:Stop){
-    if(!conflicts.some(c=>c.id===id))conflicts.push({id,message,stop});
+  function conflict(id:string,message:string,stop?:Stop,window?:Conflict['window']){
+    if(!conflicts.some(c=>c.id===id))conflicts.push({id,message,stop,...window&&{window}});
   }
   // Keep saved choices available for repair, but never route to a closed stop.
   for(const stop of day.stops)if(stop.closed)
@@ -320,16 +321,29 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     // A dusk visit still needs the shuttle to the train and a ride home.
     const railLimit=villageLights&&trainOut?1350-back-mealtime-25:
       trainOut&&position===0?begin+300:1440;
+    const daylight=daylightEnd(stop);
     const latest=Math.min(railLimit,limitOut,stop.close??1440,arriveBy-(departure?reserve:0),1440-reserve,limit);
     // With a late start, use a shorter route through the same stops. Never
     // shorten an explicit edit silently, or schedule after the last entry.
     let length=minutes;
     if(outing&&!stored&&begin<720&&!lunch)length=Math.min(minutes,Math.max(150,(stops.length>1?750:810)-begin));
     if(!stored&&begin+length+gap>latest)length=Math.max(0,latest-begin-gap);
-    if((outlying&&position>0)||begin>(stop.entry??1440)||length<Math.min(45,minutes)||begin+length+gap>latest){
+    // Preserve explicit timings for review. On an automatic route, use
+    // the daylight left after transfers and any mid-visit meal.
+    const remaining=daylight===undefined?Infinity:daylight-begin-gap;
+    const daylightTrimmed=!stored&&length>remaining;
+    if(daylightTrimmed&&remaining>=30)length=remaining;
+    if(daylightTrimmed&&remaining<30&&stop.suggested){
+      items.length=before;cursor=previous;here=prior;lunch=hadLunch;
+      continue;
+    }
+    if((outlying&&position>0)||begin>(stop.entry??1440)||length<Math.min(daylight?30:45,minutes)||begin+length+gap>latest){
+      const deadline=begin>(stop.entry??1440)?stop.entry:
+        stop.close!==undefined&&begin+minutes+gap>stop.close?stop.close:undefined;
       items.length=before;cursor=previous;here=prior;lunch=hadLunch;
       conflict(id,departure?t(stop.name+' leaves too little time to reach your departure.',stop.name+'会挤占离程交通时间。'):
-        t(stop.name+' won’t fit before '+clock(Math.min(latest,stop.entry??latest))+'.',stop.name+'无法安排在 '+clock(Math.min(latest,stop.entry??latest))+' 之前。'),stop);
+        t(stop.name+' won’t fit before '+clock(Math.min(latest,stop.entry??latest))+'.',stop.name+'无法安排在 '+clock(Math.min(latest,stop.entry??latest))+' 之前。'),stop,
+        deadline===undefined?undefined:{deadline,available:deadline-begin-gap});
       continue;
     }
     if(stored?.at!==undefined&&stored.at<begin)conflict(id,t(stop.name+' can start at '+clock(begin)+' after travel and opening time.',stop.name+'考虑交通与开放时间，最早从 '+clock(begin)+' 开始。'),stop);
@@ -339,6 +353,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const subtitle=[stop.suggested?t('Suggested','建议'):undefined,stop.name===stop.area?undefined:stop.area,n(first)].filter(Boolean).join(' · ');
     const rainKey='extra:rain:'+stop.id;
     const row=put(id,'visit',length,stop.name,subtitle,{stop,visitMinutes:length,pin:stop.pin,details,cost:stop.cost,
+      ...(daylightTrimmed&&remaining>=30?{daylightTrimmed:true}:{}),
       ...(timing[rainKey]?{outing:rainKey}:{}),
       walk:length*(answers.mobility?0.005:slow?.008:.012)},begin);
     // Decide in Lintong, after the actual arrival and visit. Leave time

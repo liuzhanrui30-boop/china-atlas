@@ -56,3 +56,44 @@ export async function relax(t,lang,notes,keepVisits=false){
     }
   }
 }
+
+// Replay only the single light outing the traveller could already see.
+// The day page will recompute the outward and return journeys at the new
+// pace. Never create an extra visit on an intentionally empty day.
+export async function keepFreeOutings(before,t,lang,question){
+  const free=daysOf(before).flatMap((d,i)=>d.kind==='explore'&&!d.stops.length&&!t.days[i].stops.length&&
+    !protectedDate(t,d.date)?[i]:[]);
+  const rest=new Set(free.filter(i=>before.days[i].edited));
+  if(!free.length)return rest;
+  const off=/\b(?:rest day|day off|day of rest|rest on day|day\s*\d+\s+(?:off|free|empty|to rest))\b|休息一天|休息日|留空|不安排|第\s*[\d一二三四五六七八九十]+\s*天休息/i;
+  for(const part of question.split(/[,.!，。！]/).filter(s=>off.test(s))){
+    const numbers=[...part.matchAll(/day\s*(\d+)|第\s*([\d一二三四五六七八九十]+)\s*天/gi)].map(m=>{
+      if(m[1]||Number(m[2]))return Number(m[1]??m[2]);
+      const [a,b]=m[2].split('十'),digits='零一二三四五六七八九';
+      return b===undefined?digits.indexOf(a):10*(a?digits.indexOf(a):1)+digits.indexOf(b);
+    });
+    for(const i of free)if(!numbers.length||numbers.includes(i+1))rest.add(i);
+  }
+  if(t.needs.rain||t.needs.wheelchair||t.needs.lessWalking)return rest;
+  const prior=(await timelines(before,before.days.length-1))(lang);
+  const saved=[];
+  for(const i of free){
+    const view=prior[i],date=view.day.date;
+    if(rest.has(i)||view.day.kind!=='free'||t.times[date])continue;
+    const rows=view.items.filter(r=>r.kind==='visit'&&r.stop);
+    const row=rows[0];
+    if(rows.length!==1||!row.outing||!row.stop.suggested||row.end-row.start>70||row.end-row.start<30)continue;
+    t.times[date]={[row.outing]:{at:row.start}};
+    saved.push({i,date,key:row.outing});
+  }
+  if(saved.length){
+    const next=(await timelines(t,t.days.length-1))(lang);
+    for(const {i,date,key} of saved){
+      const row=next[i].items.find(r=>r.outing===key);
+      if(row&&row.end-row.start>=30&&row.end-row.start<=70&&!next[i].conflicts.length)
+        t.times[date][key].at=row.start;
+      else delete t.times[date];
+    }
+  }
+  return rest;
+}
