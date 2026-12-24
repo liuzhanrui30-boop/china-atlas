@@ -31,6 +31,8 @@ async function checkWidth(width,height){
     const reports=[],deletions=[];
     let webSignIn=false,googleLoads=0;
     let resumeStatus,failPhoto=true;
+    let recordedPlanner=false;
+    const questions=[];
     const photoId='11111111-1111-4111-8111-111111111111';
     const gallery=settings.cloud+'/public/media';
     const cors={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'};
@@ -83,9 +85,16 @@ async function checkWidth(width,height){
         signRequests++;
         return route.fulfill({headers,json:{items:[{original:'地铁入口',translated:'Metro entrance'}]}});
       }
+      if(recordedPlanner&&url.href===settings.cloud+'/api/plan'){
+        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
+        if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+        questions.push(request.postDataJSON());
+        return route.fulfill({headers,json:{content:'Six days in Yunnan.',regional:{
+          id:'yn',start:'2032-04-10',order:[2,1,0],extra:[],edges:'smart',people:2,budget:'Comfort',relaxed:false}}});
+      }
       if(request.method()!=='GET'){writes.push(url.pathname);return route.abort()}
       if(url.href===settings.cloud+'/api/plan/status'){await statusGate;return route.fulfill({
-        json:{enabled:true,accountRequired:true},headers:{'Access-Control-Allow-Origin':'*'}
+        json:{enabled:true,accountRequired:!recordedPlanner},headers:{'Access-Control-Allow-Origin':'*'}
       })}
       if(url.href===gallery)return route.fulfill({headers:cors,json:[
         {id:photoId,kind:'photo',city:'Beijing',author:'Test author',title:'Remote test image'}
@@ -412,7 +421,7 @@ async function checkWidth(width,height){
     assert.match(calendar.suggestedFilename(),/\.ics$/i);
     await go('trips/');await has('New trip');await click(/^Beijing → Xi’an → Shanghai/);await has('Day by day');
     await tab('Assistant');await has('Try asking');await has('Connecting…');
-    await click('How can I pay in China?');await has('Stay offline');
+    await click('How can I pay in China?');await has('Don’t send');
     assert.equal(await control('Allow for this chat').count(),0);
     resumeStatus();await has('Create account or sign in');
     await p.getByText(/5 free questions in total\. Only answered questions count/).first().waitFor();
@@ -429,13 +438,18 @@ async function checkWidth(width,height){
     await cap.fill('1');await click('Find my route');await has('No exact match');
     await click('Adjust preferences');await cap.fill('0');assert.ok(await control('Find my route').isDisabled());
     await click('Close');
-    await click('Use offline guides');
+    assert.deepEqual(questions,[]);
+    recordedPlanner=true;
+    await go('assistant/');
     // A saved trip has its own prompts. Starting a second trip still works in the composer.
     await has('What’s on my first day?');
     await p.getByRole('textbox',{name:'Your trip preferences'}).fill('6 days in Yunnan for two adults');
     await click('Send');
+    await has('Allow for this chat');assert.deepEqual(questions,[]);await click('Allow for this chat');
     await control('Preview regional itinerary').waitFor();
-    await has('View plan');await control('Report this answer').waitFor();await shot('offline-draft');
+    assert.deepEqual(questions.map(q=>q.messages),[[{role:'user',content:'6 days in Yunnan for two adults'}]]);
+    assert.equal(questions[0].trip,undefined);
+    await has('View plan');await control('Report this answer').waitFor();await shot('recorded-draft');
     await click('Preview regional itinerary');
     await p.getByText(/2 travelers/).first().waitFor();
     await tab('Stays');
@@ -581,7 +595,7 @@ async function checkWidth(width,height){
       ['Page errors',()=>assert.deepEqual(failures,[])],
       ['Unexpected writes',()=>assert.deepEqual(writes,[])],
     ]);
-    console.log('PASS '+width+'px • map, '+(safariEngine?'WebKit route paging':'swipe')+', finder, photo consent, comparison, saved trip, checklist, calendar, assistant consent and offline draft, split stays, bilingual cards, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
+    console.log('PASS '+width+'px • map, '+(safariEngine?'WebKit route paging':'swipe')+', finder, photo consent, comparison, saved trip, checklist, calendar, assistant consent and recorded draft, split stays, bilingual cards, two-way offline translation, Chinese tools, SIM, gallery and retry, dining, hotel tiers');
   } finally {await p.close()}
 }
 try {

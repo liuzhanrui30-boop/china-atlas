@@ -75,6 +75,16 @@ async function device(width,zone){
   await p.route('**/*',async r=>{
     const req=r.request(),url=new URL(req.url());
     if(url.origin===config.cloud){
+      if(url.pathname==='/api/plan/status'||url.pathname==='/api/plan'){
+        const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
+        if(req.method()==='OPTIONS')return r.fulfill({headers,status:204});
+        if(url.pathname==='/api/plan/status')return r.fulfill({headers,json:{enabled:true,accountRequired:false}});
+        const body=req.postDataJSON();
+        assert.deepEqual(body.messages,[{role:'user',content:'2 adults'}]);
+        assert.equal(body.regional.id,'gx');
+        assert.ok(!req.postData().includes(address)&&!req.postData().includes('rooms-'));
+        return r.fulfill({headers,json:{content:'Updated draft for two adults.',regional:{...body.regional,people:2}}});
+      }
       if(url.pathname!=='/api/sync'&&req.method()==='POST'){
         errors.push('unexpected outbound '+url.pathname);
         return r.abort();
@@ -141,6 +151,8 @@ try{
   assert.equal(events.length,0);
   const promptField=a.p.getByRole('textbox').first();
   await promptField.fill('2 adults');await a.click('Send');
+  await a.has('Allow for this chat');assert.equal(events.length,0);
+  await a.click('Allow for this chat');
   await a.has(/Updated draft/);
   await a.click('Preview regional itinerary');
   await a.has(/2 travelers/);

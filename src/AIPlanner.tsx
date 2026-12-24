@@ -5,7 +5,8 @@ import {areaStops,cityStops,draftChanges} from './draftStops';
 import {tripRange} from './dates';
 import {changeSummary} from './regionChoices';
 import {Report} from './Report';
-import {regionalReply} from './regionAgent';
+import {tripContext,proposalSchema} from './helperTrip';
+import {readRegionPlans,regionFragment} from './regionStore';
 import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
 import {AssistantAccess} from './AssistantAccess';
 import {AtlasSky} from './AtlasSky';
@@ -19,10 +20,7 @@ import { useLanguage, useTranslate } from './language';
 import { groupLabel } from './CostSummary';
 import {DraftPreview} from './DraftPreview';
 import type {Trip} from './planner';
-import { emptyChat, makePlan, planSchema, tripSpec, type ChatLine, type ChatSession } from './agent';
-import { localAgent, type AgentReply } from './localAgent';
-import { hostedKnows } from './hosted';
-import { citiesNamed } from './tripPrompt';
+import { emptyChat, makePlan, planSchema, type ChatLine, type ChatSession } from './agent';
 import type { GuideTopic } from './essentials';
 import { isKnowId, knowIndex, type KnowId } from './knowHowIndex';
 import { topicGuide } from './topicGuide';
@@ -33,10 +31,11 @@ import {AssistantJourney} from './AssistantJourney';
 import {AssistantTools,type OnDevice} from './AssistantTools';
 import {quickRequest,type QuickRequest} from './quickRequest';
 import {answerScroll} from './answerScroll';
-import {looksPrivate} from './privacy';
+import {privateQuestion} from './privacy';
 import {limitResponse} from './planLimits';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
-  topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
+  proposal:proposalSchema.optional(),topics:z.array(z.string().max(40)).max(24).optional()})
+  .refine(r=>[r.draft,r.regional,r.proposal].filter(Boolean).length<=1);
 
 function DraftMessage({value,active}:{value:string;active:boolean}){
   const [full,show]=useState(false);
@@ -57,7 +56,7 @@ function DraftMessage({value,active}:{value:string;active:boolean}){
   </>;
 }
 
-export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, trip, session, update, onGuide }: {
+export function AIPlanner({ device,onCopy,openUrl,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onRequest, onCity, session, update, onGuide }: {
   device:OnDevice;onFind:()=>void;initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void; onRequest?: (draft?:Trip)=>void;
   onRegional:(plan:RegionalPreferences,date?:string)=>void;
   openUrl:(url:string)=>void;onCopy:(value:string)=>void;
@@ -76,7 +75,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
   const [ready,setReady]=useState(false);
   const [checking,setChecking]=useState(!!endpoint);
   const probe=useRef<AbortController|null>(null);
-  const connecting=checking&&!ready&&session.online!==false;
+  const connecting=checking&&!ready;
   const [requiresLogin,requireLogin]=useState(false);
   const [busy,setBusy]=useState(false);
   const [initialDay,setInitialDay]=useState(0);
@@ -100,7 +99,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
   const changes=regional&&session.previousRegion?changeSummary(session.previousRegion,regional,zh):
     draft&&session.undo?draftChanges(session.undo,draft,language):[];
   const {snapshot:account}=useAccount();
-  const active=ready && session.online!==false;
+  const active=ready;
   const itinerary=useMemo(()=>{
     try { return draft ? makePlan(draft,catalog) : undefined; } catch { return undefined; }
   },[draft,catalog]);
@@ -159,49 +158,34 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
   });
   useEffect(()=>{if(lines.length)goBottom();},[lines,busy,error]);
   function loadTrip() {
-    if(savedRegion){
-      setError('');
-      update({lines:[],regional:savedRegion,online:session.online===false?false:undefined});
-      return;
-    }
-    if(!trip) return;
-    const imported=tripSpec(trip);
-    try {
-      makePlan(imported,catalog);
-      update({...session,draft:imported,previewAt:0,lines:[{role:'assistant',content:copy('I copied the route and stops. Your original trip stays unchanged.','已复制路线和景点。原行程保持不变。')}]});
-    } catch {setError(copy('This trip has past dates or conflicting stops. Start with new dates.','行程已过期或有景点冲突，请从新日期开始。'));}
-  }
-  function problem(e:unknown) {
-    if(e instanceof Error && !(e instanceof z.ZodError)) {
-      if(e.message.includes('does not fit'))return copy('That sight does not fit this day. Check the city, transfer time and opening days.','这个景点排不进当天，请核对城市、交通时间和开放日期。');
-      if(e.message.startsWith('Could not fit:')) {
-        const names=catalog.filter(place=>e.message.includes(place.id)).map(place=>t(place.name)).join(', ');
-        return copy('This change would remove a must-see stop. Try another day. ','这次调整会移除必去景点，请选择另一天。')+names;
-      }
-      return t(e.message);
-    }
-    return copy('Check your dates, times and trip length (1–30 days).','请检查日期、时间和行程天数（1 至 30 天）。');
+    if(!device.row)return;
+    const {key,updated}=device.row;
+    setError('');
+    update({source:{key,updated},lines:[{role:'assistant',content:copy('What would you like to change? Your saved trip stays unchanged.','想调整哪里？已保存的行程会保留原样。')}]});
   }
   async function send(raw:string, mode?:boolean) {
     const q=raw.trim();
     if(!q || busy || pending.current) return;
-    const local=quickRequest(q,!!draft||!!regional);
+    const local=quickRequest(q,!!draft||!!regional||!!session.source);
     if(local){
       setSheet(undefined);setError('');setText('');setPendingText('');showLocal(local);
       return;
     }
-    if(mode===undefined && (connecting || (ready && (session.online===undefined || (active&&requiresLogin&&!plannerAccess(endpoint)))))) {
+    if(!connecting&&(!ready||!endpoint)){
+      setText(q);setError(copy('Connect to ask a question. Saved trips and guides are still available.','联网后可以提问。已保存的行程和攻略仍可使用。'));
+      return;
+    }
+    if(!mode&&(connecting||!session.online||requiresLogin&&!plannerAccess(endpoint))) {
       setPendingText(q);setSheet('permission');return;
     }
-    const live=mode??active;
-    if(live && requiresLogin && !plannerAccess(endpoint)){
+    if(requiresLogin && !plannerAccess(endpoint)){
       setSheet(undefined); setText(q);
       setError(copy('Open Account to sign in, or continue with offline guides.','请打开账号页登录，或继续使用离线攻略。'));
       return;
     }
-    if(live && (looksPrivate(q)||lines.slice(-10).some(line=>line.role==='user'&&looksPrivate(line.content)))){
+    if(privateQuestion(q)||lines.slice(-10).some(line=>privateQuestion(line.content))){
       setSheet(undefined);setText(q);
-      setError(copy('A message may contain a private code, payment or passport number. Remove it or start a new chat before using DeepSeek.','消息可能含密钥、账号或证件号，请删除或开启新对话后再使用 DeepSeek。'));
+      setError(copy('Remove private details or start a new chat before sending.','请删除隐私信息或开启新对话后再发送。'));
       return;
     }
     const user:ChatLine={role:'user',content:q};
@@ -209,43 +193,48 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
     pending.current=controller;setBusy(true);setError('');setText('');setPendingText(q);setSheet(undefined);
     const timeout=setTimeout(()=>controller.abort(),60000);
     try {
-      let answer:AgentReply;
-      // Newer cities are planned here until the hosted service has them.
-      if(live && endpoint && hostedKnows([...draft?.cities??[],...citiesNamed(q)])) {
-        const messages=[...lines.slice(-10).map(({role,content})=>({role,content})),user];
-        while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
-        if(regional&&!validRegionPreferences(regional))throw Error('Invalid regional trip');
-        const route=draft&&planSchema.parse(draft);
-        if(route)route.details=route.details.map(({day,stops,startTime})=>({day,stops,startTime}));
-        const response=await fetch(endpoint,{method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft:route,regionalSupport:true,regional,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
-        if(response.status===401){await forgetSync();throw Error('login')}
-        if(response.status===429||response.status===403){
-          const reason=await response.json().catch(()=>null);
-          if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
-          if(pending.current===controller){setText(q);setError(limitResponse(reason?.code,language).error)}
-          return;
-        }
-        if(!response.ok)throw Error('network');
-        answer=replySchema.parse(await response.json());
-      } else answer=regional?regionalReply(q,regional,language):localAgent(q,draft,catalog,language);
+      const messages=[...lines.slice(-10).map(({role,content})=>({role,content})),user];
+      while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
+      if(regional&&!validRegionPreferences(regional))throw Error('Invalid regional trip');
+      const route=draft&&planSchema.parse(draft);
+      if(route)route.details=route.details.map(({day,stops,startTime})=>({day,stops,startTime}));
+      const saved=regional&&readRegionPlans()[regional.id];
+      const match=saved&&regionFragment(saved.plan)===regionFragment(regional);
+      const row=match?{kind:'region' as const,item:saved,key:'region/'+regional.id,updated:saved.updated}:device.row;
+      const context=tripContext(row,session,q,!!match);
+      if(context?.stale){
+        setText(q);setError(copy('The saved trip changed. Start a new chat to use it.','已保存的行程有变化，请开启新对话。'));return;
+      }
+      const payload=context?{trip:context.trip}:{draft:route,regionalSupport:true,regional};
+      const response=await fetch(endpoint,{method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,...payload,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
+      if(response.status===401){await forgetSync();throw Error('login')}
+      if(response.status===429||response.status===403){
+        const reason=await response.json().catch(()=>null);
+        if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
+        if(pending.current===controller){setText(q);setError(limitResponse(reason?.code,language).error)}
+        return;
+      }
+      if(!response.ok)throw Error('network');
+      const answer=replySchema.parse(await response.json());
+      if(answer.proposal&&answer.proposal.trip.kind!==context?.trip.kind||context&&(answer.draft||answer.regional))throw Error('Unexpected proposal');
       if((answer.draft&&regional)||(answer.regional&&(draft||regional&&answer.regional.id!==regional.id)))throw Error('Unexpected route type');
       if(controller.signal.aborted) return;
       if(answer.draft) makePlan(answer.draft,catalog);
-      setLinks([...new Set([...(answer.topics??[]),...(answer.guide?[answer.guide]:[])].map(id=>Object.hasOwn(topicGuide,id)?topicGuide[id as GuideTopic]:id))].slice(0,3));
+      setLinks([...new Set((answer.topics??[]).map(id=>Object.hasOwn(topicGuide,id)?topicGuide[id as GuideTopic]:id))].slice(0,3));
       const prior=lines.slice(-38);
       const previewAt=answer.regional||answer.draft?prior.length+1:
         session.previewAt===undefined?undefined:session.previewAt-(lines.length-prior.length);
-      update({...session,online:mode??session.online,previewAt,
+      update({...session,online:true,previewAt,source:context?.source,proposal:answer.proposal??session.proposal,
         lines:[...prior,user,{role:'assistant',content:answer.content}],
         ...(answer.regional?{regional:answer.regional,previousRegion:regional,saved:false}:{}),
         ...(answer.draft?{draft:answer.draft,undo:draft,saved:false}:{})});
     } catch(e) {
       if(pending.current!==controller) return;
       setText(q);
-      setError(!live?problem(e):e instanceof Error&&e.message==='login'?
-        copy('Sign in to China Atlas again or try offline.','请重新登录 China Atlas 或改用离线模式。'):
-        copy('No verified reply. Your draft is unchanged. Retry or use offline mode.','未取得可验证的回复，草案未变。可重试或改用离线模式。'));
+      setError(e instanceof Error&&e.message==='login'?
+        copy('Sign in to China Atlas again.','请重新登录 China Atlas。'):
+        copy('No verified reply. Your trip is unchanged. Try again.','未取得可验证的回复，行程未变。请重试。'));
     } finally {
       clearTimeout(timeout);
       if(pending.current===controller){pending.current=null;setBusy(false);}
@@ -258,7 +247,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
     if(!itinerary || session.saved) return;
     update({...session,saved:true});setSheet(undefined);onSave(itinerary);
   }
-  const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?(narrow?copy('Sign in','登录'):copy('China Atlas · Sign in','登录 China Atlas')):narrow?'DeepSeek':session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):narrow?copy('Offline','离线'):copy('Offline guides','离线向导');
+  const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?(narrow?copy('Sign in','登录'):copy('China Atlas · Sign in','登录 China Atlas')):copy('Online','在线')):copy('Offline','离线');
   const access=<AssistantAccess cloud={requiresLogin||!ready}/>;
   const openPlan=(day?:number)=>{
     if(regional)return onRegional(regional,day===undefined?undefined:regionDays[day]?.date);
@@ -336,7 +325,6 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
             {[copy('Where should we stay?','住哪里？'),copy('How much will it cost?','预算多少？'),copy('Add a free day','加一天自由活动')].map(s=>
               <Button key={s} mode="soft" onPress={()=>setText(s)}>{s}</Button>)}
           </View>
-          {session.online!==false&&(active||connecting)&&<Button mode="plain" onPress={()=>update({...session,online:false})}>{copy('Use offline guides','使用离线向导')}</Button>}
         </Panel>}
         {!regional&&!lines.length && !busy && <View style={{gap:wide?20:12}}>
           {saved?<AssistantJourney bookings={saved} active={underway} onFind={onFind}
@@ -359,11 +347,6 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
           </Pressable>}
           <View style={[common.row,{justifyContent:'space-between',marginBottom:-7,marginTop:-5,flexWrap:'wrap',gap:0}]}>
             <T raw kind="card" style={{fontSize:20}}>{copy('Try asking','可以这样问')}</T>
-            {session.online!==false&&(active||connecting)?
-              <Pressable accessibilityRole="button" onPress={()=>update({...session,online:false})}
-                style={({pressed})=>[common.row,{gap:4,minHeight:44},pressed&&{opacity:.6}]}>
-                <Icon name="disconnected" size={15}/><T raw kind="label">{copy('Use offline guides','使用离线向导')}</T>
-              </Pressable>:null}
           </View>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
             {samples?samples.map(([item,kind,icon],i)=>
@@ -403,7 +386,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
         {busy && <><View style={styles.user}><T raw style={{color:palette.onPhoto}}>{pendingText}</T></View>
           <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><View {...mark('typing')} style={[common.row,{gap:4}]}>{[0,1,2].map(n=><View key={n} style={[{width:8,height:8,borderRadius:999,backgroundColor:palette.accent},order(n)]}/>)}</View><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
         {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
-          {active && <Button mode="plain" onPress={()=>void send(text,false)}>{copy('Try offline','使用离线模式')}</Button>}</View>}
+          {!ready&&!!endpoint&&!checking&&<Button mode="plain" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>}</View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
         {flexible&&summary}
       </ScrollView>
@@ -428,7 +411,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
     {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
       {access}
-      <T raw>{copy('The operator and DeepSeek receive your question, up to 10 recent messages and the draft itinerary. Hotel addresses, booking numbers and notes stay on your device. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前行程草案。酒店地址、预订编号及备注留在本机。请勿输入证件号码和隐私信息。')}</T>
+      <T raw>{copy('The operator and DeepSeek receive your question, up to 10 recent messages and the trip you ask about. Hotel addresses, booking numbers and notes stay on your device. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与你询问的行程。酒店地址、预订编号及备注留在本机。请勿输入证件号码和隐私信息。')}</T>
       <T raw selectable>{pendingText}</T>
       {checking&&!ready?<T raw kind="small">{copy('Checking the connection. You can use saved guides now.','正在检查网络。你可以立即使用离线攻略。')}</T>:
        !ready?<Button mode="soft" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>:
@@ -436,15 +419,14 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
         <T raw kind="small">{copy('Sign in, then return and send your question. Nothing is sent to DeepSeek until you agree.','登录后请返回重发，确认前不会向 DeepSeek 发送内容。')}</T>
         <Button onPress={()=>{setText(pendingText);setSheet(undefined);onAccount()}}>{copy('Create account or sign in','创建账号或登录')}</Button>
       </>:<Button onPress={()=>void send(pendingText,true)}>{copy('Allow for this chat','允许本次对话')}</Button>}
-      <Button mode="outline" onPress={()=>void send(pendingText,false)}>{copy('Stay offline','仅使用离线模式')}</Button>
+      <Button mode="outline" onPress={()=>{setText(pendingText);setSheet(undefined)}}>{copy('Don’t send','不发送')}</Button>
     </Sheet>}
     {sheet==='info' && <Sheet title={status} onClose={()=>setSheet(undefined)}>
       {access}
-      <T raw>{connecting?copy('Checking DeepSeek. Saved guides are available now.','正在连接 DeepSeek。离线攻略可立即使用。'):ready?copy('DeepSeek can use local guides and the schedule planner. It cannot check live availability or make bookings. Start a new chat to clear this conversation.','DeepSeek 可查本地攻略并排程，不能查询实时库存或代下单。新建对话可清空本次聊天。'):
-        copy('Online answers are unavailable. The offline assistant supports common questions and basic trip changes.','在线服务暂不可用。离线助手支持常见问答和基础行程修改。')}</T>
-      {ready && <Button disabled={busy} onPress={()=>{update({...session,online:active?false:undefined});setSheet(undefined);}}>{active?copy('Use offline guides','使用离线向导'):copy('Enable DeepSeek','启用 DeepSeek')}</Button>}
+      <T raw>{connecting?copy('Checking the connection.','正在检查网络。'):ready?copy('Answers use the travel guides and planner. Confirm availability with the venue. Start a new chat to clear this conversation.','回答参考旅行攻略和行程规划。请向场馆确认余票。新建对话可清空本次聊天。'):
+        copy('Connect to ask a question. Saved trips and guides are still available.','联网后可以提问。已保存的行程和攻略仍可使用。')}</T>
+      {session.online&&<Button disabled={busy} onPress={()=>{update({...session,online:undefined});setSheet(undefined)}}>{copy('Ask before sending again','下次发送前再次询问')}</Button>}
       {requiresLogin&&ready&&!plannerAccess(endpoint)&&<Button onPress={()=>{setSheet(undefined);onAccount()}}>{copy('Create account or sign in','创建账号或登录')}</Button>}
-      {connecting&&<Button mode="soft" onPress={()=>{update({...session,online:false});setSheet(undefined);}}>{copy('Use offline guides','使用离线向导')}</Button>}
       {!!endpoint&&!ready&&!checking&&<Button mode="outline" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>}
       {onRequest && <Button mode="outline" onPress={()=>{setSheet(undefined);onRequest(itinerary);}}>Request human travel specialist</Button>}
     </Sheet>}

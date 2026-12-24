@@ -17,7 +17,7 @@ try{
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
     const messages=[],weather=[],reports=[];
-    let limitCode;
+    let limitCode,enabled=true;
     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
@@ -27,7 +27,7 @@ try{
       if(url.origin===new URL(settings.cloud).origin){
         if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
-          return route.fulfill({headers,json:{enabled:true,accountRequired:false}});
+          return route.fulfill({headers,json:{enabled,accountRequired:false}});
         if(url.pathname==='/api/support'&&req.method()==='POST'){
           reports.push(req.postDataJSON());
           assert.equal(req.headers().referer,undefined);
@@ -36,6 +36,14 @@ try{
         if(url.pathname==='/api/plan'&&req.method()==='POST'){
           messages.push(req.postDataJSON());
           if(limitCode)return route.fulfill({headers,status:limitCode==='sign_in_required'?403:429,json:{code:limitCode}});
+          const {trip,messages:history}=messages.at(-1);
+          if(history.at(-1).content==='Slow down my saved trip'){
+            assert.equal(trip.kind,'city');
+            assert.ok(trip.lockedDates.length);
+            assert.ok(!/G8881|测试酒店|北京西站|Mock lunch|booking|note|address/i.test(JSON.stringify(trip)));
+            return route.fulfill({headers,json:{content:'A slower pace is proposed.',proposal:{
+              trip:{...trip,plan:{...trip.plan,pace:'Relaxed'}},changes:['Pace · Balanced → Relaxed']}}});
+          }
           return route.fulfill({headers,json:{content:'Assistant fixture received.'}});
         }
         if(url.pathname==='/api/weather'&&req.method()==='GET'){
@@ -139,12 +147,26 @@ try{
      assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Which tea is mild?');
      assert.equal(messages.length,6);
      limitCode=undefined;
+     const savedTrip=()=>p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2'));
+     const original=await savedTrip();
+     await ask('Slow down my saved trip');await has('A slower pace is proposed.');
+     await ask('Tell me about day 2');await p.getByText('Assistant fixture received.',{exact:true}).nth(2).waitFor();
+     assert.equal(messages.at(-1).trip.plan.pace,'Relaxed');
+     assert.equal(await savedTrip(),original);
      await go('trips');await click(/^Beijing → Xi’an → Shanghai/);await click('Trip options');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');
      action='region';await go('journey/mo');await click('Save to Trips');await has('View trips');await click('View trips');
      await go('assistant');await has('Try asking');await click('Travel tools');await click('Spending');
      await has('Total spent · MOP');assert.ok(!(await txt()).includes('Mock lunch'));await click('Close');
      await ask('My bookings');await has('Add reservation');assert.ok(!(await txt()).includes('G8881'));await click('Close');
      await click('Travel tools');await click('Switch trip');await save('picker');await click('Close');
+     await ask('Read day 2');await click('Don’t send');
+     assert.equal(messages.length,8);await click('Send');await click('Allow for this chat');
+     await has('Assistant fixture received.');assert.equal(messages.at(-1).trip.kind,'region');
+     assert.equal(messages.at(-1).trip.plan.id,'mo');
+     enabled=false;await go('assistant');await has('Offline');await ask('Plan four days in Chengdu');
+     await has(/Connect to ask a question/);assert.equal(messages.length,9);
+     assert.equal(await button('Report this answer').count(),0);
+     await ask('My bookings');await has('Add reservation');await click('Close');
      assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
      await p.close();console.log(width,'personal assistant, local data separation, weather and privacy passed');
    }catch(e){console.log(width,action,external);await save('fail');throw e}

@@ -28,7 +28,17 @@ try{
           return route.fulfill({headers,json:{enabled:true,accountRequired:false}});
         if(url.pathname==='/api/plan'&&req.method()==='POST'){
           messages.push(req.postDataJSON());
-          return route.fulfill({headers,json:{content:'Assistant fixture received.'}});
+          const {messages:history,draft}=messages.at(-1);
+          const text=history.at(-1).content;
+          const json=text.startsWith('Plan 3 nights')?{content:'Nine days in three cities.',draft:{
+            allocation:[3,2,4],people:3,children:1,cities:['beijing','xian','shanghai'],days:9,start:'2032-04-04',
+            roundTrip:false,budget:'Comfort',pace:'Balanced',interests:['History','Food'],mustSee:[],excluded:[],startHour:9,details:[]}}
+            :text==='Start on 2 May 2032'?{content:'Start on 2 May.',draft:{...draft,start:'2032-05-02'}}
+            :text==='Start on 05/06/2032'?{content:'Which day do you mean, May 6 or June 5?'}
+            :text.startsWith('Yunnan.')?{content:'Eight days in Yunnan.',regional:{id:'yn',start:'2032-04-10',
+              order:[2,1,0],people:1,budget:'Comfort',edges:'both',relaxed:false,extra:[0]}}:undefined;
+          assert.ok(json,text);
+          return route.fulfill({headers,json});
         }
       }
       if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
@@ -67,7 +77,8 @@ try{
    try{
      await go('assistant');await has('Try asking');
      await ask('Plan 3 nights in Beijing, 2 nights in Xi’an and 3 nights in Shanghai, April 4–12, 2032, for two adults and a child.');
-     await click('Stay offline');await has('View plan');await save('draft');
+     await has('Allow for this chat');assert.deepEqual(messages,[]);
+     await click('Allow for this chat');await has('View plan');await save('draft');
      await tab(/Xi.an · Day 4/);await click(/Open itinerary · Xi.an/);
      await has('Day 4 of 9');await has('Check trains on 12306');await save('transfer');
      action='stay';
@@ -108,9 +119,12 @@ try{
      assert.equal(saved.preferences.people,3);assert.equal(saved.costs.children,1);
      action='region';
      await go('assistant');await ask('Yunnan. Two nights in Kunming, two nights in Dali and three nights in Lijiang');
-     await click('Stay offline');await has('View plan');await save('regional');
+     await has('Allow for this chat');assert.equal(messages.length,3);
+     await click('Allow for this chat');await has('View plan');await save('regional');
      await tab(/Dali · Day 3/);await click(/Open itinerary · Dali/);await has(/Day 3 ·/);await save('arrival');
-     assert.deepEqual(messages,[]);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+     assert.equal(messages.length,4);
+     assert.ok(messages.every(m=>!m.trip&&!m.draft?.details.some(d=>d.note)));
+     assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
      await p.close();console.log(width,'draft, overnight dates, hotel links, edits, undo, saved costs and regional jump passed');
    }catch(e){console.log(width,action,external,(await txt()).slice(-450));await save('fail');throw e}
  }
