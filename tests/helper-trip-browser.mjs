@@ -88,6 +88,7 @@ async function chat(page,lang,store){
     ['swap_days',{day:2,otherDay:4}],
     ['replan_trip',{lessWalking:true}],
     ['replan_trip',{interests:['Food']}],
+    ['replan_day',{day:2,rain:true}],
     ['replan_trip',{budget:'Value'}],
   ];
   let turn=0;
@@ -140,6 +141,8 @@ async function chat(page,lang,store){
     await ask('Move the Great Wall to Tuesday','把长城移到周二');
     await page.getByText(zh?/周二.*对调.*2.*4/:/Tuesday.*Swap days 2 and 4/).waitFor();
     assert.equal(await apply.count(),0);
+    const unchanged=t('Your trip has not changed.','行程没有改动。');
+    assert.equal((await page.locator('body').innerText()).split(unchanged).length,2);
     await ask('yes, swap them','好，对调吧');
     await apply.click();await undo.waitFor();
     assert.deepEqual((await data()).items[0].trip.days[3].stops,['great-wall']);
@@ -153,6 +156,14 @@ async function chat(page,lang,store){
     const more=button('See all changes','查看全部调整');
     if(await more.count())await more.click();
     assert.equal(await page.getByText(zh?/只有 2 处.*美食/:/only 2 suitable food stops/).count(),1);
+    await button('Keep as is','保持原样').click();
+    await ask('Plan day 2 for rain and book the museum for me.','第二天改成室内景点，并帮我预约博物馆。');
+    await apply.waitFor();await checkProposalPosition(page);
+    const card=page.getByTestId('helper-proposal');
+    await card.getByText(zh?/首都博物馆/:/Capital Museum/).first().waitFor();
+    const booking=t('China Atlas does not book or pay for you.','China Atlas 不代订，也不代付款。');
+    assert.equal((await page.locator('body').innerText()).split(booking).length,2);
+    assert.ok(!(await card.innerText()).includes(booking));
     await button('Keep as is','保持原样').click();
     await cheaper();
     assert.equal(turn,script.length);
