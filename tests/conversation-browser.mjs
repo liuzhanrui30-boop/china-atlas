@@ -122,4 +122,38 @@ try{
     await p.close();console.log(width,'typed replies, offline packs, language changes, consent and no conversation storage passed');
    }catch(e){console.log(width,action,external);await save('fail');throw e}
  }
+ // The protected overview is served separately from the public Pages export.
+ // Keep it on an isolated fixture origin and intercept every request.
+ for(const locale of ['en-US','zh-CN']){
+   const page=await b.newPage({locale,serviceWorkers:'block',viewport:{width:390,height:844}});
+   page.setDefaultTimeout(8000);
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   const monthly={month:'2032-05',warnings:[],ceilingNano:null,costNano:null};
+   const text={feature:'text',calls:2,limit:500,prompt:224,cached:128,completion:46,costNano:null};
+   await page.route('**/*',route=>{
+     const {pathname}=new URL(route.request().url());
+     if(pathname==='/manage')return route.fulfill({path:resolve('server/admin.html')});
+     if(pathname==='/manage/overview')return route.fulfill({json:{accounts:0,routes:0,companions:0,pending:0,monthly,daily:[text]}});
+     if(pathname==='/manage/support')return route.fulfill({json:{rows:[],counts:[]}});
+     return route.fulfill({json:[]});
+   });
+   await page.goto('https://admin.example/manage');
+   const zh=locale==='zh-CN',budget=page.locator('#budget'),daily=page.locator('#usage');
+   await budget.filter({hasText:zh?'费用未知':'Cost unknown'}).waitFor();
+   assert.doesNotMatch(await budget.innerText(),/\$/);
+   Object.assign(monthly,{ceilingNano:1000000,costNano:233250,estimatedNano:116625});
+   Object.assign(text,{costNano:233250,estimatedNano:116625});
+   await page.locator('#statRefresh').click();
+   for(const panel of [budget,daily]){
+     await panel.filter({hasText:zh?'按当前单价估算':'Estimated at current rates'}).waitFor();
+     assert.match(await panel.innerText(),/\$0\.00023325.*\$0\.000116625/);
+   }
+   Object.assign(monthly,{costNano:null,pending:1,unreported:1,reservedNano:224000,estimatedReserveNano:112000});
+   await page.locator('#statRefresh').click();
+   await budget.filter({hasText:zh?'预留中按单次上限估算':'estimated maximum'}).waitFor();
+   assert.match(await budget.innerText(),/\$0\.000224.*\$0\.000112/);
+   assert.deepEqual(errors,[]);
+   await page.close();
+ }
 }finally{await b.close()}

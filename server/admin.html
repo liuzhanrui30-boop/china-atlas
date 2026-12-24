@@ -101,10 +101,13 @@ function spending({daily,monthly:m}){
   const t=budgetLabel;
   const parts=[m.month+' UTC',usd(m.costNano),m.ceilingNano==null?t('No monthly ceiling','未设月度上限'):
     t('Monthly ceiling ','月度上限 ')+usd(m.ceilingNano)];
+  const estimate=n=>t('Estimated at current rates ','按当前单价估算 ')+usd(n);
+  if(m.estimatedNano!=null)parts.push(estimate(m.estimatedNano));
   if(m.blocked)parts.push(t('Calls paused. Check prices and limits.','已暂停调用，请核对单价和限额。'));
   if(m.warnings.length)parts.push(t('Budget warning ','预算提醒 ')+m.warnings.map(n=>n+'%').join(' / '));
   if(m.pending||m.unreported)parts.push(t('Pending ','待结算 ')+m.pending,
     t('Missing usage ','缺少用量 ')+m.unreported,t('Reserved ','预留 ')+usd(m.reservedNano));
+  if(m.estimatedReserveNano!=null)parts.push(t('Of the reserve, estimated maximum ','预留中按单次上限估算 ')+usd(m.estimatedReserveNano));
   $('budget').textContent=parts.join(' · ');
   const labels={helper:t('Helper','助手'),text:t('Text','文字翻译'),photo:t('Photo','照片翻译')};
   $('usage').replaceChildren(...daily.map(item=>{
@@ -113,6 +116,7 @@ function spending({daily,monthly:m}){
     p.textContent=[labels[item.feature],t('Calls today ','当日调用 ')+item.calls+' / '+item.limit+warning,
       t('Input tokens ','输入词元 ')+item.prompt,t('Cached ','其中缓存 ')+item.cached,
       t('Output tokens ','输出词元 ')+item.completion,usd(item.costNano)].join(' · ');
+    if(item.estimatedNano!=null)p.textContent+=' · '+estimate(item.estimatedNano);
     return p;
   }));
 }

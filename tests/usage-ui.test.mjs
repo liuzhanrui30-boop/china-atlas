@@ -68,5 +68,15 @@ test('admin renders exact dollar values and warnings and never presents unknown 
     assert.ok(budget.textContent.includes('$1.00'));
     assert.match(budget.textContent,/50%.*80%.*100%/);
     assert.ok(lines[0].textContent.includes('$0.000116625'));
+    assert.doesNotMatch(budget.textContent+lines[0].textContent,/Estimated|估算/);
+    display({monthly:{...monthly,costNano:233250,estimatedNano:116625},
+      daily:[{...daily[0],costNano:233250,estimatedNano:116625}]});
+    for(const label of [budget.textContent,lines[0].textContent]){
+      assert.ok(label.includes('$0.00023325'));
+      assert.match(label,language==='en'?/Estimated at current rates \$0\.000116625/:/按当前单价估算 \$0\.000116625/);
+    }
+    display({monthly:{...monthly,pending:1,unreported:1,reservedNano:224000,estimatedReserveNano:112000},daily});
+    assert.ok(budget.textContent.includes('$0.000224'));
+    assert.match(budget.textContent,language==='en'?/estimated maximum \$0\.000112/:/按单次上限估算 \$0\.000112/);
   }
 });
