@@ -1,0 +1,61 @@
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+
+const databases=new WeakMap();
+const migration=name=>readFileSync(new URL('../sites/china-atlas-cloud/drizzle/'+name+'.sql',import.meta.url),'utf8');
+const roomId=id=>createHash('sha256').update(id).digest('hex');
+
+function transaction(db,operation) {
+  db.exec('BEGIN IMMEDIATE');
+  try{
+    const result=operation();
+    db.exec('COMMIT');
+    return result;
+  }catch(error){
+    if(db.isTransaction)db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+function upgrade(db) {
+  const exists=name=>db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  if(!exists('atlas_travelers'))db.exec(migration('0001_trips'));
+  if(!db.prepare('PRAGMA table_info(atlas_travelers)').all().some(c=>c.name==='free_used'))
+    db.exec(migration('0008_accounts'));
+  if(exists('atlas_accounts')){
+    // 0.9.0 exposed SHA-256(room) in snapshots. Preserve even a guest's own
+    // route and outstanding invitation, not just the room currently in view.
+    const rows=db.prepare(`SELECT a.id,a.room,r.revision,r.code,r.invite,r.expiry
+      FROM atlas_accounts a LEFT JOIN atlas_rooms r ON r.id=a.id`).all();
+    const add=db.prepare(`INSERT INTO atlas_travelers(digest,home,room,revision,code,invitation,expires)
+      VALUES(?,?,?,?,?,?,?)`);
+    for(const row of rows)add.run(row.id,roomId(row.id),roomId(row.room),row.revision,row.code,row.invite,row.expiry);
+    db.exec('DROP TABLE atlas_rooms; DROP TABLE atlas_accounts');
+  }
+  if(exists('planner_limits')){
+    const date=new Date().toISOString().slice(0,10);
+    db.prepare(`INSERT INTO atlas_limits(bucket,period,used)
+      SELECT 'provider',?,total FROM planner_limits WHERE date=?`).run(Date.parse(date),date);
+    db.exec('DROP TABLE planner_limits');
+  }
+}
+
+// Small D1 interface over node:sqlite. Keep synchronous SQLite transactions
+// entirely inside batch(), never open while waiting for an external service.
+export function localDatabase(db) {
+  if(databases.has(db))return databases.get(db);
+  transaction(db,()=>upgrade(db));
+  const adapter={
+    prepare(sql){
+      const query=db.prepare(sql);
+      return {bind:(...params)=>({
+        run:()=>({meta:query.run(...params)}),
+        first:()=>query.get(...params),
+        all:()=>({results:query.all(...params)})
+      })};
+    },
+    batch(actions){return transaction(db,()=>actions.map(action=>action.run()))}
+  };
+  databases.set(db,adapter);
+  return adapter;
+}
