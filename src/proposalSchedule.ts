@@ -45,6 +45,18 @@ function shortVisits(before:Timeline|undefined,after:Timeline,zh:boolean){
   return hints;
 }
 
+function rainVisit(view?:Timeline){
+  return view?.items.find(r=>r.outing?.startsWith('extra:rain:')&&r.kind==='visit');
+}
+function route(view:Timeline|undefined,summary:string,budget:boolean,zh:boolean,changed:boolean,removed?:Map<string,string>){
+  if(!view)return summary;
+  if(budget)return timedRoute(view,zh,changed,removed);
+  const visit=rainVisit(view);
+  if(!visit)return summary;
+  if(view.items.some(r=>r.kind==='visit'&&r!==visit))return timedRoute(view,zh,changed,removed);
+  return [changed&&view.day.base,clock(visit.start)+'–'+clock(visit.end)+' · '+visit.title].filter(Boolean).join('\n');
+}
+
 // Match DayPage's guide lookup, even on a route with several catalogue
 // cities. Replay each city's ledger once, up to its last changed day.
 async function views(source:DaySource,days:PreviewDay[],zh:boolean){
@@ -65,8 +77,11 @@ export async function schedulePreview(change:Applied,days:PreviewDay[],budget:bo
   const [before,after]=await Promise.all([views(localSource(change.before),days,zh),views(localSource(change.after),days,zh)]);
   return days.map(day=>{
     const a=before.get(day.day-1),b=after.get(day.day-1);
-    return {...day,before:budget&&a?timedRoute(a,zh,day.cityChanged,day.departures):day.before,
-      after:budget&&b?timedRoute(b,zh,day.cityChanged):day.after,
-      reasons:b?shortVisits(a,b,zh):[]};
+    const stop=rainVisit(b)?.stop;
+    const reasons=b?shortVisits(a,b,zh):[];
+    if(stop?.access)reasons.push(stop.access);
+    if(stop?.note&&stop.note!==stop.access)reasons.push(stop.note);
+    return {...day,before:route(a,day.before,budget,zh,day.cityChanged,day.departures),
+      after:route(b,day.after,budget,zh,day.cityChanged),reasons};
   });
 }

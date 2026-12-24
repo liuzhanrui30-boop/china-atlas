@@ -135,7 +135,8 @@ export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean):Previe
       const start=city?.startTime??(city?.hour!==undefined?String(city.hour).padStart(2,'0')+':00':undefined);
       const budget=budgetChanged&&!protectedDay?t.plan.budget:undefined;
       const details=[budget&&(zh?toChinese(budget):budget),speed&&(zh?toChinese(speed):speed),start].filter(Boolean).join(' · ');
-      return {date,city:title,details,visits,timings,area:area&&(zh?toChinese(area):area)};
+      const outing=Object.keys(t.times[date]??{}).find(k=>k.startsWith('extra:rain:'));
+      return {date,city:title,details,visits,timings,outing,area:area&&(zh?toChinese(area):area)};
     });
   }
   const a=describe(before),b=describe(after);
@@ -192,7 +193,8 @@ export async function previewDays(row:HubTrip,proposal:TripProposal,zh:boolean):
   const before=helperTrip(row),after=proposal.trip;
   const days=changeRows(before,after,zh);
   const budget=before.plan.budget!==after.plan.budget;
-  if(!budget&&same(before.times,after.times))return days;
+  const hasRain=Object.values(after.times).some(rows=>Object.keys(rows).some(k=>k.startsWith('extra:rain:')));
+  if(!budget&&!hasRain&&same(before.times,after.times))return days;
   // Use the same local record as Apply, including private timing constraints.
   // The resulting display strings stay on this device.
   const change=changeRecord(row,row,proposal);

@@ -252,6 +252,18 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
     indoor.push({...galleries,place:undefined,indoor:true,name:lang==='zh'?'798 艺术区画廊':'Galleries at 798',
       pin:'北京 798 艺术区画廊'});
   }
+  // Replay a rain outing from the same dated list the day page offers.
+  // The saved key contains an inventory ID only, never a venue description.
+  const rain=indoor.find(s=>day.timing?.['extra:rain:'+s.id]&&!s.closed&&!s.show);
+  if(rain?.place){
+    const stop=stops.find(s=>s.id===rain.id);
+    if(stop)stop.indoor=true;
+  }else if(rain&&!stops.some(s=>s.id===rain.id)){
+    const museum=/^[a-z]{2}3$/.test(rain.id);
+    stops.unshift({...rain,suggested:false,indoor:true,note:rain.note??rain.night,
+      ...(museum?{activity:'museum',close:rain.close??1020}:{})});
+    used.add(rain.id);
+  }
   return {stops,options:available.filter(s=>!used.has(s.id)),walks,indoor,point,district,auto,all,nightSight,plannedStart};
 }
 function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>):DayModel{

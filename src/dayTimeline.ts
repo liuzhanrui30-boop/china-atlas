@@ -49,7 +49,11 @@ export function tripTimelines(source:DaySource,last:number,lang:Language='en',gu
 function replay(source:DaySource,last:number,lang:Language,guides:Guides){
   // Replay earlier days with a private ledger. Opening day four first,
   // switching languages and printing all make the same choices.
-  const stay:Stay={rain:new Map(),used:new Set('trip' in source?source.trip.days.flatMap(d=>d.stops):[]),meals:mealLog()};
+  const used=new Set('trip' in source?source.trip.days.flatMap(d=>d.stops):[]);
+  if('trip' in source)for(const day of source.trip.days)for(const key of Object.keys(day.timing??{})){
+    if(key.startsWith('extra:rain:'))used.add(key.slice(11));
+  }
+  const stay:Stay={rain:new Map(),used,meals:mealLog()};
   return Array.from({length:last+1},(_,i)=>schedule(source,i,lang,guides,stay));
 }
 function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay:Stay){
@@ -333,7 +337,9 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const details=visitDetails(stop,lang,length,date);
     if(long)details.splice(1,0,...line(t('Total visit time','游览总时长'),n(length)));
     const subtitle=[stop.suggested?t('Suggested','建议'):undefined,stop.name===stop.area?undefined:stop.area,n(first)].filter(Boolean).join(' · ');
+    const rainKey='extra:rain:'+stop.id;
     const row=put(id,'visit',length,stop.name,subtitle,{stop,visitMinutes:length,pin:stop.pin,details,cost:stop.cost,
+      ...(timing[rainKey]?{outing:rainKey}:{}),
       walk:length*(answers.mobility?0.005:slow?.008:.012)},begin);
     // Decide in Lintong, after the actual arrival and visit. Leave time
     // for a full palace circuit and the journey back before the evening.

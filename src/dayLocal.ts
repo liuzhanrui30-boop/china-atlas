@@ -50,8 +50,8 @@ export function coveredPlace(city:CityId,district:string,lang:Language):Stop|und
   const key=city==='guilin'&&district==='Yangshuo'?'gx1':city==='dali'?'yn1':
     city==='lijiang'?'yn2':city==='kashgar'?'xj1':city==='sanya'?'hi0':undefined;
   if(!key)return;
-  const {title,pin}=regionalIndoor[key];
-  return {id:'indoor-'+key,point:points[city].hotels[district],name:lang==='zh'?pin:title,en:title,zh:pin,area:pin,pin,minutes:75,closed:false,indoor:true};
+  const {title,pin,url,...note}=regionalIndoor[key];
+  return {id:'indoor-'+key,point:points[city].hotels[district],name:lang==='zh'?pin:title,en:title,zh:pin,area:pin,pin,minutes:75,closed:false,indoor:true,note:note[lang],url};
 }
 // Keep the district and the current day's actual route in the ranking.
 // With the same number of past suggestions, prefer an indoor attraction

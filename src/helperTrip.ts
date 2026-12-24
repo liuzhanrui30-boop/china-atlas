@@ -27,7 +27,7 @@ function publicRow(key:string){
   const [kind,id,...rest]=key.split(':');
   if(kind==='extra'&&id&&rest.length){
     const dest=rest.pop()!;
-    return timelineStop(dest)&&(rest.length===0?rows.has(id):
+    return timelineStop(dest)&&(rest.length===0?rows.has(id)||id==='rain':
       rest.length===1&&['move','visit','resume'].includes(id)&&timelineStop(rest[0]!));
   }
   return rows.has(key)||!!id&&!rest.length&&['move','visit','resume'].includes(kind!)&&timelineStop(id);
