@@ -120,7 +120,7 @@ async function device(width,zone){
   const commit=async name=>{await click(name);await click('Confirm · '+name)};
   const memory=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:region-plans-v1')||'{}'));
   const team=async()=>{await click('Trip options');await click('Team sync');await has('Account and settings')};
-  const register=async()=>{await team();await click('Create anonymous account');await click('I saved my key');await has('Signed in')};
+  const register=async()=>{await team();await click('Create anonymous account');await click('Not now');await click('I saved my key');await has('Signed in')};
   const remove=async(member=false)=>{
     await click('Settings');
     await click('Delete account and owned route');
@@ -231,6 +231,8 @@ try{
   // Hold back the server response. The page must still clear the remembered
   // sign-in. Only the test's newly generated private key can open it again.
   await a.click('Create anonymous account');
+  await a.click('Keep separate');
+  await a.click('Not now');
   await a.click('Remember in this tab');
   await a.p.waitForFunction(()=>!!sessionStorage.getItem('china-atlas.signin.tab.v1'));
   assert.equal(await a.p.evaluate(()=>{

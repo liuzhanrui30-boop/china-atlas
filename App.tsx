@@ -41,7 +41,7 @@ import type { ChatSession } from './src/agent';
 import { emptyChat } from './src/emptyChat';
 import type { SurvivalTool } from './src/SurvivalTools';
 import { canSpeakMandarin, speakMandarin } from './src/speech';
-import {forgetMoney,moneyKey} from './src/moneyStore';
+import {forgetMoney,reloadMoney,moneyKey} from './src/moneyStore';
 import {cityBookingDays,regionBookingDays} from './src/bookingDays';
 import type {BookingContext} from './src/bookings';
 import {replaceRegionRecord,saveRegionPlan,RegionalConflict} from './src/regionStore';
@@ -200,7 +200,17 @@ function Atlas() {
   const setQuestion=(value:string)=>{question.current={epoch,value}};
   const [chat, setChat] = useState<ChatSession>(emptyChat);
   const [regionalChat,setRegionalChat]=useState<ChatSession>(emptyChat);
-  const {epoch,snapshot,expired}=useAccount();
+  const {epoch,snapshot,expired,offline:accountOffline}=useAccount();
+  const [backup,setBackup]=useState<typeof import('./src/Backup')>();
+  const backupAccount=snapshot?.backupAccount;
+  useEffect(()=>{
+    if(!backupAccount&&!accountOffline)return;
+    let active=true;
+    const load=()=>void chunk(()=>import('./src/Backup')).then(file=>{if(active)setBackup(file)},()=>{});
+    load();
+    if(browser)window.addEventListener('online',load);
+    return ()=>{active=false;if(browser)window.removeEventListener('online',load)};
+  },[backupAccount,accountOffline]);
   useEffect(()=>{
     if(!snapshot||Platform.OS!=='android')return;
     const verify=()=>{void chunk(()=>import('./src/membershipClient')).then(m=>m.checkOnOpen()).catch(()=>{})};
@@ -244,6 +254,24 @@ function Atlas() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const catalog = useMemo(() => applyContent(content), [content]);
   const version = content && content.version > bundledVersion ? content.version : bundledVersion;
+  function refreshBackup(){
+    if(!volatile){
+      const next=loadTrips(),previous=committedTrips.current;
+      if(next.activeId!==previous.activeId||next.items.length!==previous.items.length||next.items.some((item,i)=>
+        item.id!==previous.items[i]?.id||item.updatedAt!==previous.items[i]?.updatedAt)){
+        committedTrips.current=next;setTrips(next);refreshRecord(n=>n+1);
+      }
+    }
+    reloadPlans(n=>n+1);setSelection(loadFocus());
+    setFavorites(loadFavorites());setLibrary(loadLibrary());reloadMoney();
+    const style=savedAppearance();
+    if(style!==appearance){showAppearance(style);if(browser)setAppearance(style)}
+    const next=savedLanguage();
+    if(next!==language&&read('language')){
+      if(next==='zh'&&!chineseReady())void loadChinese().then(()=>setLanguage(savedLanguage()),()=>{});
+      else setLanguage(next);
+    }
+  }
   const opened = dialogs.at(-1);
   const [shared, setShared] = useState<{ trip: Trip | undefined }>();
   async function savedContent() {
@@ -865,7 +893,7 @@ function Atlas() {
           if (!browser) setMessage(zh ? '下次打开应用时生效。' : 'Applies the next time you open the app.');
         }} />
       </View>
-      <Cloud expanded onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
+      <Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
       <GroupedList>
         <ListRow title="Recently viewed" icon="time" onPress={()=>open({type:'recent'})}/>
         <ListRow title="Favorites" icon="heart" onPress={()=>open({type:'favorites'})}/>
@@ -902,7 +930,7 @@ function Atlas() {
       onAdd={(title, note) => { save(addCustomItemToDay(trip, opened.day, title, note)); close(); }} />}
     {opened?.type === 'deleteTrip' && activeTrip && <Sheet title="Delete this trip?" onClose={close}>
       <T raw kind="card">{hubTitle({kind:'city',item:activeTrip},zh,say)}</T>
-      <T>This removes the itinerary and its checklist from this device.</T>
+      <T raw>{zh?'删除行程和清单。开启备份时，其他设备也会同步删除。':'This deletes the trip and checklist, including synced copies when backup is on.'}</T>
       {!!activeTrip.spending?.entries.length&&<T raw style={{color:palette.warning}}>{language==='zh'?'本机的支出记录也会删除。':'Your local expense records will be deleted too.'}</T>}
       {!!activeTrip.bookings?.length&&<T raw style={{color:palette.warning}}>{language==='zh'?'本机预订时间也会移除，外部订单不受影响。':'Saved reservation times will also be removed. External bookings stay in place.'}</T>}
       <View style={common.wrap}>
@@ -939,7 +967,7 @@ function Atlas() {
       <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
-          removeKeys(['helper-consent-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys(['backup-state-v1','backup-copies-v1','helper-consent-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
           searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};
@@ -974,6 +1002,7 @@ function Atlas() {
       </> : <T>This itinerary link is incomplete or no longer supported.</T>}
     </Sheet>}
     </SheetNotice.Provider>
+    {backup&&(backupAccount||accountOffline)&&<backup.BackupHost key={backupAccount??'offline'} account={backupAccount} refresh={refreshBackup}/>}
   </AppFrame></LanguageContext.Provider>;
 }
 
