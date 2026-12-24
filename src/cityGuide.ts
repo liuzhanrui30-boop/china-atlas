@@ -130,7 +130,7 @@ export const cityGuide = {
   ], [
     ["Wulingyuan","Destination Youth Hostel Wulingyuan","Useful if your forest entry uses the east gate."],
     ["Wulingyuan","Neodalle Zhangjiajie Wulingyuan","Good for multiple forest mornings."],
-    ["Yongding","Hampton by Hilton Zhangjiajie Tianmen Mountain","Convenient for the city cableway. Check room rates for festival dates."],
+    ["Yongding","Hampton by Hilton Zhangjiajie Tianmen Mountain","Near the city cableway station. Check where your mountain route starts."],
   ]),
   lijiang: guide("March–May or October–November", ["Snow mountains","Naxi culture","Erhai lakeside"], [
     "Save your first highland day for old-town walks and move slowly at higher elevations.",

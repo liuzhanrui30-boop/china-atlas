@@ -12,7 +12,7 @@ import {daySlots} from '../src/journey';
 import {defaultRegionPlan,regionalDays} from '../src/regionPlan';
 import {possibleClosure} from '../src/regionAccess';
 import {distance,points,ride,taxiCost,terminal} from '../src/dayTravel';
-import {loadSightGuides,type Point} from '../src/sightGuides';
+import {loadSightGuides,type Point,type Guides} from '../src/sightGuides';
 import {hotelFor,hotelStays,stayKey} from '../src/overnights';
 import {isNightSight,rank,signatures} from '../src/signatures';
 import {availableStopsForDay,buildTrip,defaultPreferences,openOn,paces,templatePreferences,templates} from '../src/planner';
@@ -127,11 +127,43 @@ test('61 itineraries protect first choices, evening slots and short transfers',a
 });
 
 
+test('Erhai walking times and directions keep Panxi separate from Longkan',async()=>{
+  const plan=defaultRegionPlan('yn',start);
+  const trips=dayCases();
+  for(const [city,id,pin,minutes] of [['lijiang','erhai','磻溪',190],['dali','dl-erhai','龙龛',200]] as const){
+    const records=await loadSightGuides(city);
+    const guide=records[id]!;
+    assert.equal(guide.steps.reduce((total,s)=>total+s.minutes,0),minutes);
+    const trip=trips.find(t=>t.days.some(d=>d.stops.includes(id)))!;
+    for(const lang of ['en','zh'] as const){
+      const views=[dayTimeline({trip,catalog:places},trip.days.findIndex(d=>d.stops.includes(id)),lang,records)];
+      if(id==='erhai')views.push(dayTimeline({plan},regionalDays(plan).findIndex(d=>d.picks.includes(1)),lang,records));
+      for(const view of views){
+        const visit=view.items.find(r=>r.stop?.place?.id===id)!;
+        const move=view.items.find(r=>r.id==='move:'+visit.stop!.id)!;
+        assert.equal(visit.stop!.minutes,minutes);
+        assert.ok(move.pin?.includes(pin));
+        assert.equal(visit.pin,move.pin);
+        assert.ok(visit.details.some(d=>d.value===guide.entry[lang==='zh'?1:0]));
+        const walk=visit.details.find(d=>d.label===(lang==='zh'?'游览顺序':'Walking order'))!;
+        const total=[...walk.value.matchAll(/(\d+) (?:min|分钟)/g)].reduce((sum,m)=>sum+Number(m[1]),0);
+        assert.equal(total,visit.end-visit.start);
+      }
+    }
+  }
+});
+
 test('the Lintong day keeps the gate check and all pits together before Huaqing Palace',async()=>{
-  const records=await guides();
+  const records:Guides=await guides();
   const army=places.find(p=>p.id==='army')!;
+  assert.equal(army.minutes,210);
+  assert.equal(records.army!.steps.reduce((n,s)=>n+s.minutes,0),army.minutes);
   const summary=routeSummary(templates[0]!,places,'2030-05-05');
   assert.equal(summary.visits.find(p=>p.id==='army')!.minutes,210);
+  // The pits take 210 minutes, but the outing still fills the day in Lintong.
+  const classic=build(cases[0]!);
+  const evening=classic.days.find(d=>d.stops.includes('tang-city'))!;
+  assert.ok(evening.stops.includes('wall')&&!evening.stops.includes('army'));
   for(const pace of paces){
     for(const profile of [{},{people:3,childAges:[5]},{mobility:'limited' as const}]){
       const trip=build([['xian'],4,{pace,...profile}]);
@@ -148,8 +180,9 @@ test('the Lintong day keeps the gate check and all pits together before Huaqing 
         assert.equal(visit.end-visit.start,210);
         const order=visit.details.find(l=>l.label===(lang==='zh'?'游览顺序':'Walking order'))!.value;
         const steps=[...order.matchAll(/(\d+) (?:min|分钟)/g)].map(m=>Number(m[1]));
-        assert.equal(steps.length,records.army.steps.length);
+        assert.equal(steps.length,records.army!.steps.length);
         assert.equal(steps[0],30);
+        assert.deepEqual(steps,records.army!.steps.map(s=>s.minutes));
         assert.ok(steps.every(m=>m>0&&m%5===0));
         assert.equal(steps.reduce((n,m)=>n+m,0),210);
         const palace=items.find(r=>r.stop?.id==='huaqing')!;

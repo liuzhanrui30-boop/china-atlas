@@ -3,14 +3,15 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {test} from 'node:test';
 import {z} from 'zod';
 import {cityIds, places} from '../src/catalog';
-import {dayModel} from '../src/dayModel';
+import {cityForDay,dayModel} from '../src/dayModel';
 import {visitDetails} from '../src/dayDetails';
 import {buildTrip,defaultPreferences} from '../src/planner';
 import {hasReading, holidays, loadCityReading, monthOrder, topicKeys, topics} from '../src/cityReading';
-import {regionalGuide, type RegionId} from '../src/regionPlan';
+import {defaultRegionPlan, regionalDays, regionalGuide, type RegionId} from '../src/regionPlan';
 import {guideCity, loadSightGuides} from '../src/sightGuides';
 
-const scope = ['beijing','xian','shanghai','chengdu','chongqing','guilin','zhangjiajie','hangzhou','suzhou','guangzhou','hongkong','lijiang'] as const;
+const scope = ['beijing','xian','shanghai','chengdu','chongqing','guilin','zhangjiajie','hangzhou','suzhou','guangzhou','hongkong','lijiang',
+  'shenzhen','nanjing','xiamen','harbin','dunhuang','tianjin','qingdao','luoyang','wuhan','huangshan','changsha','kunming','dali','sanya','macao'] as const;
 const banned = /hidden gem|must[- ]see|vibrant|nestled|bustling|immerse yourself|whether you are|打卡|宝藏|不容错过|烟火气|[!！]/iu;
 const text = (max:number) => z.string().min(2).max(max).refine(s => s === s.trim() && !banned.test(s) && !/[\r\n]/.test(s));
 const pair = (en:number,zh:number) => z.tuple([
@@ -100,6 +101,24 @@ test('regional partner walks resolve to their city guide, including the new citi
     const partners = regionalGuide(region).stops.filter(s=>s.partner?.city===id);
     assert.ok(partners.length,region);
     for (const stop of partners) assert.ok(guides[stop.partner!.id]?.children,stop.key);
+  }
+});
+
+test('a regional day loads the city of its stops, including provinces with two guide cities',async()=>{
+  for (const id of ['gd','hn','js','yn','fj','hl','gs','tj','sd','ha','hb','ah','hi','mo'] as const) {
+    const plan=defaultRegionPlan(id,'2030-01-09',[0,1,2,3]);
+    const {stops}=regionalGuide(id);
+    for (const [i,day] of regionalDays(plan).entries()) {
+      const city=cityForDay({plan},i);
+      const guides=await loadSightGuides(city);
+      for (const pick of day.picks) {
+        const partner=stops[pick]!.partner;
+        if (!partner || !hasReading(partner.city)) continue;
+        assert.equal(city,partner.city,partner.id);
+        const stop=dayModel({plan},i,'en',guides).stops.find(s=>s.place?.id===partner.id);
+        assert.ok(stop?.guide?.children,partner.id);
+      }
+    }
   }
 });
 

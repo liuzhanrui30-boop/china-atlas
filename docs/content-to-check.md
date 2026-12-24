@@ -65,6 +65,7 @@ Please check these details before adding more precise instructions.
 ## R4d route checks
 
 - Yangshuo’s Yulong River walk starts at Yulong Bridge in the guide, while the driver card points to Jinlong Bridge pier (金龙桥码头). Confirm a road drop-off for the walk and keep the ticketed raft pier separate.
+
 ### Day trips by train
 
 Check the dated timetable in both directions, especially the first usable departure, last return and the connecting shuttle. These are planning allowances in minutes. A start time in the day plan does not establish that a train runs at that time.
@@ -72,7 +73,7 @@ Check the dated timetable in both directions, especially the first usable depart
 | Route | To station | At station | Train | To sight | What to confirm |
 |---|---:|---:|---:|---:|---|
 | Yanji West to Changbaishan | 35 | 30 | 80 | 50 | Check direct service, the seasonal connection to the north slope visitor centre, last admission and last descent. |
-| Lijiang to Dali | 35 | 30 | 120 | 40 to Old Town, 35 to Erhai | Check the return from Panxi and the last Dali train. The guided walk starts in Panxi. The separate regional route uses Longkan pier. Confirm pickup times for each. |
+| Lijiang to Dali | 35 | 30 | 120 | 40 to Old Town, 35 to Erhai | Check the return from Panxi and the last Dali train. The Lijiang and regional walks start in Panxi. The separate Dali guide uses Longkan pier. Confirm pickup times for each. |
 | Guiyang to Anshun West | 30 | 30 | 45 | 60 | Check which Guiyang station is on the ticket, timed entry at Huangguoshu and the last shuttle back to Anshun West. |
 | Guiyang to Kaili South | 30 | 30 | 65 | 70 | Check the Guiyang station, the last village shuttle and the road connection to Kaili South before staying for the Xijiang lights. |
 | Chengdu East to Leshan | 40 | 30 | 60 | 40 | Check both trains and the local connection to the Giant Buddha entrance. |
@@ -81,3 +82,41 @@ Check the dated timetable in both directions, especially the first usable depart
 Station names and routes come from the rail, regional and city transport records. The Lijiang train uses the upper end of the range in `src/rail.ts` and the Old Town transfer follows `src/moreCities.json`. The other durations are allowances to verify. Reverse the transfers on the way back and keep 30 minutes at the departure station each way. Allow five more minutes at each end for slower transfers. The separate buffer on days when changing cities is unchanged.
 
 Check long road estimates against local conditions. Beyond the first 40 road kilometres, allow 70 km/h on ordinary through routes and 55 km/h on mountain approaches. Allow extra time in bad weather.
+
+## R5b · dated notices
+
+The operator opened the three supplied sources on 2026-12-24. Each record carries the requested check date of 2026-12-23. No live verification was performed in this clone.
+
+### Maintaining a notice
+
+1. Append one object to `src/notices.json`. Use the catalogue sight `id` when there is a partner, such as `sh-museum` for regional stop `sh3`. The Xi’an Museum regional stop `sn3` shares the catalogue ID `small-pagoda`. For a regional sight without a catalogue partner use its real key, such as `sn2` for Mount Hua. Tianmen Mountain is `tianmen`.
+2. Set `from`, `until` and `checked` using China calendar dates in `YYYY-MM-DD`. Both ends are inclusive. Use `null` for an unannounced end. The page will show “Check before you go” and the check date. An undated sight view uses today in China.
+3. Set `source` to the public HTTPS announcement and `text` to an array with English first and Simplified Chinese second. Explain the change and what to do. Set `ticketRequired` to `true` only when every visitor needs a ticket and the regular admission line would mislead. Leave ongoing changes out of the permanent walk.
+4. To extend the same arrangement, update `until` and refresh `checked` and `source` against the new announcement. To end it, set `until` to the last affected date. If service resumes on a Monday, the preceding Sunday is the final affected day. If the advice changes, end the old record and add a new one for the new interval.
+5. Run `node node_modules/tsx/dist/cli.mjs --test tests/notices.test.ts`. Add date cases for changes to the published windows. The reader uses bundled records offline. A change reaches devices with the next app or cached web update. Opening the source needs a connection.
+
+Check for a reopening notice for the Tianmen city cableway or the two Mount Hua paths. Check the People’s Square exhibition end date and admission arrangements again before 2027-11-14.
+
+## R5b · second group of city guides
+
+Run `node node_modules/tsx/dist/cli.mjs tests/print-guides.ts` to refresh the bilingual printouts in `dist/review/R5b/` and the earlier twelve in `dist/review/R5/`. The Xi’an walk now totals 210 minutes at the pits. Lunch and transport are separate.
+
+All 90 walks have both languages and all required fields. The access notes describe terrain. An unverified lift, boarding point or accessible route is never a guarantee of step-free travel. Compare the rounded city temperature ranges with local climate normals and the crowds with holiday travel reports. Check the reviewer’s sample of 30 records against public sources, including the following open questions before adding more detail.
+
+| City | Questions for review |
+| --- | --- |
+| Shenzhen | Which path from exit D2 avoids steps at the bay? Which entrances to the former workshops at OCT Loft are level? |
+| Nanjing | Which chambers at Zhonghua Gate are open? How can visitors reach the museum’s indoor street without stairs? |
+| Xiamen | Which landing and return pier serve each sailing? When can the garden’s uphill paths be bypassed? |
+| Harbin | Which shows are at the Hongjun Street museum building? Which warming rooms and accessible routes are in service this ice season? |
+| Dunhuang | Confirm the museum street suffix and public entrance. Which Mogao visitor route and films are in use? Check the links between the Yumen remains. |
+| Tianjin | Which lower quays between Jinwan Square and Yongle Bridge have ramps? Where do riverside works interrupt the walk? |
+| Qingdao | Confirm the Dahedong transfer for Taiqing and the open coastal stretches. Which bridge or beach closures apply in rough seas? |
+| Luoyang | Which Longmen crossing and exit are operating? The catalogue’s old town walk uses Lijing Gate. Does the reviewer want a separate continuation to Luoyi Ancient City? |
+| Wuhan | Confirm the day’s ferry landings and gangway access. The English catalogue name also mentions Hankou. The Tanhualin walk stays in Wuchang and describes the river crossing separately. |
+| Huangshan | Are Yungu and Yuping both operating, and is the path via Bright Summit open? Check the local notices for the last descent before committing to a traverse. |
+| Changsha | Which textiles are originals on display at Hunan Museum? Check island metro service and the shopping centre lift route to Wenheyou. |
+| Kunming | Which Dragon Gate paths are open and in which direction? Check what is on display in the provincial bronze galleries. |
+| Dali | Confirm the Gantong link to Jade Belt Road and where riders can return bikes at Longkan. Lijiang retains the Panxi walk and the Fuxing Road route. Dali uses Longkan and the eastern lanes to Erhai Gate. |
+| Sanya | Check the supervised swimming area at Yalong Bay, forest park shuttle order and available help boarding at both ends of the island crossing. |
+| Macao | Check current pedestrian links and lift access in Cotai. For a Zhuhai excursion, check entry and return conditions for the traveller’s documents on both sides. No nationality-specific rules or exchange rates are assumed. |

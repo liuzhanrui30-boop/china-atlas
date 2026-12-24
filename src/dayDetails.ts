@@ -1,3 +1,4 @@
+import {admissionText} from './notices';
 import {choices,mealLog,type Choice,type MealLog} from './dayMeals';
 import {type DayModel,type Mode,type Stop,scale} from './dayModel';
 import {type Language,toChinese} from './language';
@@ -56,7 +57,7 @@ export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,pac
     {label:z?'饮食需求':'Food needs',value:note||(z?'做法各异，点餐前请确认配料与辣度':'Recipes vary · check ingredients and heat before ordering'),personal:!!needs.length},
   ]};
 }
-export function visitDetails(stop:Stop,lang:Language,duration:number){
+export function visitDetails(stop:Stop,lang:Language,duration:number,date?:string){
   const z=lang==='zh',g=stop.guide,p=stop.place;
   const tr=(s?:string)=>s&&z?toChinese(s):s;
   const label=(v:Pair)=>v[z?1:0];
@@ -111,7 +112,7 @@ export function visitDetails(stop:Stop,lang:Language,duration:number){
   // The closed weekday already has its own row below.
   const hours=p?.closure===1?rawHours?.replace(/\s*(?:Usually closed Mondays\.|通常周一闭馆。|周一通常闭馆。|; usually closed Mon|，一般周一闭馆)$/, ''):rawHours;
   const exceptions=seasonal?hours?.match(/[^.。]+[.。]?/g)?.filter(s=>!s.includes(':')).join(' ').trim():undefined;
-  const admission=tr(p?.ticketCny??p?.price);
+  const admission=p&&tr(admissionText(p,date,z));
   // The bare English tower names otherwise pick up Xi’an’s city prefix.
   lines.push(...line(z?'门票':'Admission',z&&p?.id==='drum-tower'?admission?.replaceAll('西安',''):admission),
     ...line(z?'预约':'Booking',booking),...line(z?'入场':'Access',stop.access),

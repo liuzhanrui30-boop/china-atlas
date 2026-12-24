@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "On a clear morning in Qingdao you can stand at the end of Zhanqiao Pier and look back at a hillside of red roofs. On a foggy one you might barely see the shore. Walk inland then, following the steep streets up from the harbour. When the mist lifts, little slices of blue sea appear between apartment blocks right at the top of the climb.",
+    "青岛晴朗的早晨，走到栈桥尽头回望，红屋顶从海边一直铺上山坡。碰上雾天，连岸边都快看不清了。这时不妨转身往老城走，顺着港湾边的小街慢慢爬坡。等海雾散开，走到坡顶再一回头，两栋居民楼之间，常常就露出一小片湛蓝的海。"
+  ],
+  "suits": [
+    "You can mix a beach holiday with short, fairly steep walks for city views.",
+    "想在海边休息，又愿意爬几段小坡看市景，青岛很合适。"
+  ],
+  "stay": [
+    "Use three days for the old town and the coast. Laoshan deserves a fourth day in clear weather.",
+    "三天慢慢逛老城和海岸，想去崂山再留一个晴天。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Old port",
+        "老港湾"
+      ],
+      "note": [
+        "Steep streets rise behind the pier towards the cathedral.",
+        "从栈桥背后顺坡上去，可以走到天主教堂附近。"
+      ]
+    },
+    {
+      "name": [
+        "Badaguan",
+        "八大关"
+      ],
+      "note": [
+        "A canopy of trees shades the villas above the second bathing beach.",
+        "第二海水浴场上方，老别墅藏在树荫里。"
+      ]
+    },
+    {
+      "name": [
+        "Dengzhou Road",
+        "登州路"
+      ],
+      "note": [
+        "The brewery’s brick buildings stand among seafood restaurants.",
+        "啤酒厂的红砖楼旁开着一排海鲜店。"
+      ]
+    },
+    {
+      "name": [
+        "Fushan Bay",
+        "浮山湾"
+      ],
+      "note": [
+        "A long waterfront walk links May Fourth Square to the sailing harbour.",
+        "从五四广场沿海湾一直能走到帆船港。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Wind off the sea empties the pier on cold weekdays.",
+        "冷风从海上吹来，工作日栈桥人少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Cold bright days bring families to watch the gulls around Spring Festival.",
+        "春节前后天冷，放晴时栈桥边看海鸥的家庭多。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "The sea keeps the air cool. Visitors still have room in the villa streets.",
+        "海边凉意未退，别墅区的街上游客还少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Spring flowers draw crowds to parks even on misty weekends.",
+        "周末即便有雾，公园里也挤满赏花的人。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Cool sea fog can linger through busy May holiday mornings.",
+        "五一早晨海雾带着凉意，岸边游人却不少。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Humid days and longer evenings bring more walkers to the sailing harbour.",
+        "空气潮起来，天黑得晚，帆船港散步的人增多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Summer rain interrupts a busy beach season. Popular stretches fill early on clear days.",
+        "暑假常下阵雨，一放晴，热门沙滩很早就挤满人。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "Warm seas and beer festival visitors keep the waterfront busy into the night.",
+        "海水温暖，啤酒节客流集中，入夜海边还很热闹。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Clearer skies and quieter beaches follow the school rush.",
+        "开学后沙滩清静些，晴朗日子也多起来。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "National Day visitors crowd the old town. The coast turns breezy later.",
+        "国庆假期老城人多，随后海风渐凉。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Chilly mornings bring photographers to the turning leaves of Badaguan.",
+        "清早有寒意，八大关拍秋叶的人却不少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Gusts and cold spray leave the shore to hardy walkers and gull watchers.",
+        "风大浪花冷，岸边多是坚持锻炼和看海鸥的人。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Ask for a steamed bun filled with pork and cabbage at a neighbourhood breakfast counter.",
+      "早上在街坊常去的包子铺买个白菜肉包。"
+    ],
+    [
+      "Lunch can be a plate of mackerel dumplings (鲅鱼水饺) with vinegar.",
+      "午饭吃鲅鱼水饺，蘸一点醋。"
+    ],
+    [
+      "Share a plate of clams fried with chillies. Ask how the shellfish are weighed before ordering.",
+      "晚饭分一盘辣炒蛤蜊，点菜前先问清海鲜按什么单位称。"
+    ],
+    [
+      "Look for grilled squid on a skewer after an evening by the water.",
+      "夜里逛完海边，找摊子吃一串烤鱿鱼。"
+    ]
+  ],
+  "transport": [
+    "Use the metro to skip the long middle stretch between the old town and the eastern beaches. For the hillside lanes, start high and walk down to the water.",
+    "老城和东边海滩相距挺远，中间坐地铁。逛坡路多的老街，先坐到高处再往海边走。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Laoshan",
+        "崂山"
+      ],
+      "note": [
+        "Follow the southern coast for Taiqing Palace and a walk below the granite slopes.",
+        "沿南线去太清宫，在花岗岩山坡下看海。"
+      ]
+    },
+    {
+      "name": [
+        "Jimo",
+        "即墨"
+      ],
+      "note": [
+        "Walk the rebuilt old town walls and look for local rice wine in the shops below.",
+        "去即墨古城走走复建的城墙，再到街上看看当地的老酒。"
+      ]
+    }
+  ],
+  "customs": [
+    "At a seafood shop the written unit 斤 means half a kilogram. Ask to see the weight before the cook takes your selection away.",
+    "买海鲜看清计量单位，一斤是半公斤。挑好先看秤，再交给店家加工。"
+  ],
+  "mistakes": [
+    [
+      "The closest beach to your hotel may be rocky. Check which bathing beach has a flagged swimming area that day.",
+      "住得离海近，门口也可能是礁石。下水前看当天哪个浴场划了游泳区。"
+    ],
+    [
+      "A hazy view from the pier tells you little about trail conditions on Laoshan. Check the mountain report separately.",
+      "栈桥边雾大雾小，不能拿来判断崂山路况，上山另看景区消息。"
+    ],
+    [
+      "The sailing harbour and the historic pier sit in different bays. Pick one for sunset and visit the other earlier.",
+      "奥帆中心和栈桥分属不同海湾，看日落别把两边排得太紧。"
+    ]
+  ]
+}

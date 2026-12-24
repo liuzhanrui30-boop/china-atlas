@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Nanjing’s city wall turns with the hills. At Xuanwu Lake you can follow its foot for a long way beside the water. The builders left their names on some of the bricks. Look for the marks at Zhonghua Gate in the south, then slip into Laomendong for a bowl of soup. Save a cooler morning for the long stone approaches on Purple Mountain.",
+    "南京的城墙顺着山势拐弯。到了玄武湖，贴着墙根就能沿湖走很远。细看城砖，有些还留着当年造砖人的名字。去城南中华门找找砖上的字，再转进老门东喝碗热汤。紫金山上通往陵墓的石路很长，挑个凉快的早晨，留足时间慢慢往上走。"
+  ],
+  "suits": [
+    "If you like reading a city through its buildings, start with the gate defences and finish among the plane trees.",
+    "喜欢顺着建筑读历史，可以从城门的防御工事看到梧桐树下的老房子。"
+  ],
+  "stay": [
+    "Spend three days here. Give Purple Mountain a day of its own so the walk through the stone animals is unhurried.",
+    "留三天，其中一天单给紫金山，走石象路就不用赶。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Laomendong",
+        "老门东"
+      ],
+      "note": [
+        "Follow the low roofs east of Zhonghua Gate for small snacks between courtyards.",
+        "中华门以东，沿低矮的屋檐往里走，院子之间有小吃铺。"
+      ]
+    },
+    {
+      "name": [
+        "Qinhuai",
+        "秦淮河畔"
+      ],
+      "note": [
+        "The water runs behind the shops around Gongyuan Street.",
+        "贡院街一带，河水从店铺背后流过。"
+      ]
+    },
+    {
+      "name": [
+        "Yihe Road",
+        "颐和路"
+      ],
+      "note": [
+        "Garden walls hide much of the old housing, but the tree canopy is out in the open.",
+        "院墙挡住了不少老宅，树冠倒把整条街遮住了。"
+      ]
+    },
+    {
+      "name": [
+        "Xuanwu Lake",
+        "玄武湖"
+      ],
+      "note": [
+        "Choose the city wall shore for a walk back towards town.",
+        "沿靠城墙的一岸散步，顺路走回市区。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Cold wind crosses the lake. The island paths are quiet on weekdays.",
+        "湖面风冷，工作日岛上行人少。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Damp cold lingers. Lantern displays bring Spring Festival crowds to Qinhuai.",
+        "湿冷未退，春节前后秦淮灯会人多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Warming days draw blossom crowds to Purple Mountain.",
+        "天气转暖，紫金山赏花的人多起来。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Mild weather fills the lakeside lawns on sunny weekends.",
+        "气温舒适，晴朗的周末湖边草地坐满人。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "The May holiday packs the gate passages. Shade feels good by midday.",
+        "五一城门洞里人挤人，中午开始想找树荫。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Plum rains make the steps slick and museum foyers busy.",
+        "梅雨天台阶湿滑，博物馆门厅里人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Summer heat sends families indoors. Expect queues at popular exhibitions.",
+        "盛夏炎热，亲子游客多往室内去，热门展览要排队。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Thunderstorms can cut a hill walk short. River walks pick up after sunset.",
+        "雷雨容易打断登山计划，日落后河边渐渐热闹。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "School crowds ease although early afternoons can still be hot.",
+        "开学后游客少些，午后还常有暑气。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Cool air brings walkers back to the wall, especially during National Day.",
+        "天气凉爽，国庆假期上城墙的人尤其多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "Autumn colour brings cameras to the Sacred Way on crisp mornings.",
+        "秋高气爽，清早神道上拍秋色的人多。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Bare branches open up the hill views. Cold keeps the long approaches quieter.",
+        "树叶落尽，山景开阔，天冷时陵前长道上人少。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Warm your hands around duck blood and vermicelli soup (鸭血粉丝汤). It comes with pieces of duck offal.",
+      "早上喝碗鸭血粉丝汤，碗里常有鸭肝、鸭肠。"
+    ],
+    [
+      "For lunch, break a sesame pancake over a bowl of wontons.",
+      "午饭买个烧饼，掰开配小馄饨吃。"
+    ],
+    [
+      "Order saltwater duck (盐水鸭) as a cold dish. Watch for bones in the slices.",
+      "晚饭点盘凉切盐水鸭，薄片里也有骨头。"
+    ],
+    [
+      "Finish a Qinhuai walk with warm red bean dumplings (赤豆元宵).",
+      "夜游秦淮后吃小碗热赤豆元宵。"
+    ]
+  ],
+  "transport": [
+    "The metro handles the long gaps between the south wall and the lake. On Purple Mountain check the name of your next mausoleum before joining a shuttle queue.",
+    "城南到玄武湖坐地铁省脚力。钟山景区里，排接驳车前先看清下一站是哪座陵。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Yangzhou",
+        "扬州"
+      ],
+      "note": [
+        "Plan around an early tea meal and a long walk beside Slender West Lake.",
+        "奔着早茶去，吃完沿瘦西湖走一大段。"
+      ]
+    },
+    {
+      "name": [
+        "Zhenjiang",
+        "镇江"
+      ],
+      "note": [
+        "Try pot-cover noodles before climbing to a river view at Beigu Hill.",
+        "先吃锅盖面，再登北固山看江。"
+      ]
+    }
+  ],
+  "customs": [
+    "At the Sun Yat-sen Mausoleum people often pause in silence. Finish group conversations outside the memorial hall.",
+    "中山陵祭堂里常有人静静致意，同行的人有话留到堂外说。"
+  ],
+  "mistakes": [
+    [
+      "南京博物院 and 南京市博物馆 are different museums. Copy the full Chinese name into your map.",
+      "南京博物院和南京市博物馆不是同一处，存地址时别把馆名写混。"
+    ],
+    [
+      "Some entrances to the city wall are several kilometres from Zhonghua Gate. Choose the gate before setting off.",
+      "城墙有好几处能上，先选好中华门再出发，免得跑到另一段。"
+    ],
+    [
+      "A map of Purple Mountain understates the climb. Leave some energy for the walk down to the shuttle.",
+      "紫金山地图看不出坡有多长，留点力气下山走回车站。"
+    ]
+  ]
+}

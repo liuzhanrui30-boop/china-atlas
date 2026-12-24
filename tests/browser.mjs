@@ -5,6 +5,9 @@ import { existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
 import settings from '../src/publicConfig.json' with {type:'json'};
+import notices from '../src/notices.json' with {type:'json'};
+import xian from '../src/sightGuides/xian.json' with {type:'json'};
+import shenzhen from '../src/cityGuides/shenzhen.json' with {type:'json'};
 import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
 import chengdu from '../src/sightGuides/chengdu.json' with {type:'json'};
 import {checkBars, checkQuietPages, runChecks} from './quiet-browser.mjs';
@@ -83,7 +86,39 @@ async function checkWidth(width,height){
     async function checkReading(zh) {
       const i=zh?1:0;
       await go('city/beijing/');
+      const preview=zh?'在景山顶上往南看，故宫的屋顶排得整整齐齐，仿佛几步就能走完。真到了宫里，光穿过一座院子就得走好几分钟。':
+        'Stand on Jingshan and look south. The roofs of the Forbidden City line up so neatly that the walk across it looks short.';
+      const more=control(zh?'展开阅读':'Read more'), less=control(zh?'收起':'Show less');
+      await has(preview);
+      assert.equal(await more.getAttribute('aria-expanded'),'false');
+      const target=await more.boundingBox();
+      assert.ok(target&&target.width>=44&&target.height>=44);
+      assert.equal(await p.getByText(beijing.intro[i],{exact:true}).count(),0);
+      const checkIntroSize=async text=>{
+        if(width!==320)return;
+        await more.or(less).first().waitFor();
+        const overflow=await p.getByText(text,{exact:true}).first().evaluate(node=>{
+          const group=node.parentElement;
+          const nodes=[...group.querySelectorAll('*')].filter(n=>[...n.childNodes].some(c=>c.nodeType===3));
+          const original=nodes.map(el=>el.style.cssText);
+          const sizes=nodes.map(el=>[parseFloat(getComputedStyle(el).fontSize),parseFloat(getComputedStyle(el).lineHeight)]);
+          nodes.forEach((el,i)=>{
+            el.style.fontSize=sizes[i][0]*2+'px';
+            if(Number.isFinite(sizes[i][1]))el.style.lineHeight=sizes[i][1]*2+'px';
+          });
+          const bad=nodes.filter(el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1).map(el=>el.textContent);
+          nodes.forEach((el,i)=>{el.style.cssText=original[i]});
+          return bad;
+        });
+        assert.deepEqual(overflow,[],'Introduction at 200%');
+      };
+      await checkIntroSize(preview);
+      await more.press('Enter');
       await has(beijing.intro[i]);
+      assert.equal(await less.getAttribute('aria-expanded'),'true');
+      await checkIntroSize(beijing.intro[i]);
+      await less.press('Enter');await has(preview);
+      assert.equal(await more.getAttribute('aria-expanded'),'false');
       const sheets=[
         ['Neighbourhoods','街区',beijing.areas[0].note],
         ['When to go','什么时候去',beijing.months[0].note],
@@ -129,9 +164,62 @@ async function checkWidth(width,height){
       for(const step of panda.steps)await has((panda.steps.indexOf(step)+1)+' · '+step.name[i]+' · '+step.minutes+(zh?' 分钟':' min'));
       await click(zh?'返回':'Back');
       await control(zh?'游览看点':'What to see').waitFor();
+      await go('place/army/');
+      await p.getByText(zh?/^3 小时 30 分钟 · /:/^3 hr 30 min · /).first().waitFor();
+      await click(zh?'游览看点':'What to see');
+      const army=xian.find(g=>g.id==='army');
+      assert.equal(army.steps.reduce((sum,s)=>sum+s.minutes,0),210);
+      for(const [n,s] of army.steps.entries())await has((n+1)+' · '+s.name[i]+' · '+s.minutes+(zh?' 分钟':' min'));
       await go('city/shenzhen/');
+      await click(zh?'展开阅读':'Read more');
+      await has(shenzhen.intro[i]);
+      await click(zh?'周边一日游':'Day trips');await has(shenzhen.trips[0].note[i]);
+      await go('city/urumqi/');
       await control(zh?'美食':'Food').waitFor();
       assert.equal(await p.getByRole('button',{name:zh?'什么时候去':'When to go',exact:true}).count(),0);
+    }
+    async function checkNotices(){
+      // Run last, with no saved travel date, to exercise the China date across midnight.
+      await p.addInitScript(()=>{
+        localStorage.removeItem('china-atlas:trips-v2');
+        localStorage.removeItem('china-atlas:region-plans-v1');
+        localStorage.setItem('china-atlas:language','en');
+        // Observe activation before the browser tries to leave the local export.
+        document.addEventListener('click',event=>{
+          const link=event.target.closest?.('a[href]');
+          if(link){event.preventDefault();window.noticeUrl=link.href}
+        },true);
+      });
+      const record=id=>notices.find(n=>n.id===id);
+      for(const [time,day,shown] of [
+        ['2026-07-08T15:59:00Z','2026-07-08',false],['2026-07-08T16:00:00Z','2026-07-09',true],
+        ['2027-11-14T15:59:00Z','2027-11-14',true],['2027-11-14T16:00:00Z','2027-11-15',false],
+      ]){
+        await p.clock.setFixedTime(new Date(time));
+        await go('place/sh-museum/');
+        await control('What to see').waitFor();
+        const notice=p.getByTestId('notice-sh-museum-'+day);
+        assert.equal(await p.locator('[data-testid^="notice-sh-museum-"]').count(),shown?1:0);
+        if(!shown)continue;
+        await notice.getByText(record('sh-museum').text[0],{exact:true}).waitFor();
+        await has('Through 2027-11-14 · Checked 2026-12-23');
+        const link=notice.getByRole('link',{name:'View source · '+day});
+        assert.equal(await link.getAttribute('href'),record('sh-museum').source);
+        const bounds=await link.boundingBox();
+        assert.ok(bounds&&bounds.width>=44&&bounds.height>=44);
+        await link.click();
+        assert.equal(await p.evaluate(()=>window.noticeUrl),record('sh-museum').source);
+        assert.doesNotMatch(await p.locator('body').innerText(),/Free general admission/);
+      }
+      await go('place/tianmen/');
+      await has(record('tianmen').text[0]);await has('Check before you go · Checked 2026-12-23');
+      await click('What to see');
+      await has('3 · Summit paths and a cliff walk if open · 95 min');
+      await go('region/sn/');await click(/^Mount Hua\b/);
+      const hua=p.getByTestId('notice-sn2-2027-11-15');
+      await hua.getByText(record('sn2').text[0],{exact:true}).waitFor();
+      await hua.getByRole('link').press('Enter');
+      assert.equal(await p.evaluate(()=>window.noticeUrl),record('sn2').source);
     }
     await go('');await has('Classic China');await shot('map');
     await checkBars(p, width >= 945);
@@ -315,6 +403,7 @@ async function checkWidth(width,height){
     assert.deepEqual(deletions,Array(2).fill({action:'delete',token:'c'.repeat(64)}));
     await runChecks([
       ...(width===390 ? [['Quiet pages',()=>checkQuietPages(p,go)]] : []),
+      ['Dated notices',checkNotices],
       ['Page errors',()=>assert.deepEqual(failures,[])],
       ['Unexpected writes',()=>assert.deepEqual(writes,[])],
     ]);

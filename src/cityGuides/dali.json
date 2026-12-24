@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "In Dali you can tell which way you’re facing without a map. Cangshan runs down the west side of the valley and Erhai catches the morning light to the east. From the old town, a lane leading downhill can take you past a vegetable stall and out towards the fields. The lake looks close from here. Leave time for the stretch through the villages before you reach the shore.",
+    "在大理，不看地图也容易分清方向。往西是连绵的苍山，往东是晨光里发亮的洱海。从古城找一条往下走的巷子，经过卖菜的小摊，再往外就到了田边。站在这里看湖面，觉得水就在眼前，真走起来，穿过村子到湖边还得好一阵。回城时再抬头，就能认出苍山上的那一道云。"
+  ],
+  "suits": [
+    "A few nights in one village suit anyone who likes a morning ride before breakfast or a slow look at courtyard houses.",
+    "喜欢早饭前骑一段车，或是愿意慢慢看院落的人，可以在同一个村子住几晚。"
+  ],
+  "stay": [
+    "Three days give you time on the west shore and in the mountains. Stay a fourth to see Shuanglang across the water.",
+    "洱海西岸加上苍山留三天，多一天再到对岸逛双廊。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Old town east side",
+        "古城东边"
+      ],
+      "note": [
+        "The lower lanes around Erhai Gate are handy for trips towards Longkan.",
+        "洱海门附近地势低，去龙龛方向方便。"
+      ]
+    },
+    {
+      "name": [
+        "Longkan",
+        "龙龛"
+      ],
+      "note": [
+        "Farms meet the lakeside path just beyond the village.",
+        "穿出村子，田地一直铺到湖边步道旁。"
+      ]
+    },
+    {
+      "name": [
+        "Xizhou",
+        "喜洲"
+      ],
+      "note": [
+        "Painted gatehouses open onto courtyards behind the market streets.",
+        "街市后头，彩绘门楼里面是一进进院子。"
+      ]
+    },
+    {
+      "name": [
+        "Shuanglang",
+        "双廊"
+      ],
+      "note": [
+        "Look across the lake towards the ridgeline at sunset.",
+        "傍晚隔湖向西，能看见太阳落向山脊。"
+      ]
+    },
+    {
+      "name": [
+        "Xiaguan",
+        "下关"
+      ],
+      "note": [
+        "The southern end of the lake puts you close to the main transport connections.",
+        "住在洱海南端，赶车换乘更方便。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 20,
+      "note": [
+        "Dry air and winter wind keep sunrise watchers bundled up by the lake.",
+        "冬风干冷，湖边等日出的人都裹着厚衣服。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Spring Festival fills old town inns. Gusts can make the return ride hard.",
+        "春节古城客栈人多，起风时骑回程很费劲。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 25,
+      "note": [
+        "Clear breezy days bring cyclists to the west shore.",
+        "晴天风大，西岸骑车的人渐多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Warm spring weekends draw photographers to the fields outside Xizhou.",
+        "春暖的周末，喜洲村外田边常有人来拍照。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 30,
+      "note": [
+        "The May holiday brings heavy road traffic and strong midday sun.",
+        "五一环湖路车多，中午阳光很强。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Rain clouds gather along Cangshan. The shore is quieter between showers.",
+        "苍山云层厚了，阵雨间歇湖边人少。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Families escaping the heat fill the villages. Rain can arrive quickly.",
+        "村里避暑的家庭多，雨常常说来就来。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Wet mornings and school holidays bring more visitors into old town cafés.",
+        "暑期碰上阴雨的早晨，古城咖啡店坐满躲雨的人。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "After the summer rush, showers still pass over the quieter east shore.",
+        "暑期客流退去，东岸清静些，仍有阵雨。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "The October break brings lakeside crowds. Clear days become more frequent.",
+        "国庆湖边人多，之后晴天渐多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Cold nights return. Sunny afternoons draw a few walkers to the village paths.",
+        "夜里开始冷，晴朗的午后村道上有零星散步的人。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 20,
+      "note": [
+        "Wind lifts whitecaps on the lake. The cycling path thins out on blustery days.",
+        "风吹得湖面起白浪，大风天骑行道上人少。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Ask for a grilled rice cake wrapped round a fried dough stick (烤饵块夹油条).",
+      "早餐要个烤饵块，抹好酱夹一根油条。"
+    ],
+    [
+      "In Xizhou, compare the sweet and savoury versions of the layered round baba (喜洲粑粑).",
+      "中午在喜洲买粑粑，甜咸两种切开分着吃。"
+    ],
+    [
+      "Try a Bai-style casserole of fish and tofu. Ask about the fine bones when ordering for children.",
+      "晚饭试试白族风味的砂锅鱼，和豆腐一起炖，带孩子先问鱼刺多不多。"
+    ],
+    [
+      "Try warm grilled rushan (乳扇), a thin sheet of milk curd rolled round a stick.",
+      "夜里来一串烤乳扇，薄薄的奶皮卷在签上，趁热吃。"
+    ]
+  ],
+  "transport": [
+    "Pick a shore for the day. Arrange car pickups on the village road and walk to the lakeside path. The east bank looks close across the water, but the road goes all the way round.",
+    "一天选一岸。约车约在村道上，下车再走到生态廊道。去东岸要算绕湖的路程，不能只看水面有多宽。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Zhoucheng",
+        "周城"
+      ],
+      "note": [
+        "Go north for Bai tie-dye workshops. Ask to see how the cloth is tied before it enters the vat.",
+        "往北去看白族扎染，问问能不能看看布料下缸前怎么扎花。"
+      ]
+    },
+    {
+      "name": [
+        "Weishan",
+        "巍山"
+      ],
+      "note": [
+        "Spend a day south of Dali around the old town towers and noodle shops.",
+        "往南到巍山，逛古城门楼，找家铺子吃面。"
+      ]
+    }
+  ],
+  "customs": [
+    "The white screen wall opposite the main rooms of a Bai home reflects light into the courtyard. Wait for an invitation to go inside a lived-in compound.",
+    "白族院子正房对面的白色照壁能把光反射进院里。碰到还住着人家的院落，主人招呼再进去。"
+  ],
+  "mistakes": [
+    [
+      "Longkan and Panxi are different starts on the western shore. Send the village name when meeting another rider.",
+      "龙龛和磻溪都在西岸，却是两处起点，约骑车要把村名发清楚。"
+    ],
+    [
+      "A booking described as Dali can be in Xiaguan. Check the map before assuming you can walk to the old town.",
+      "住宿地点写大理也可能在下关，别以为出门就能走到古城。"
+    ],
+    [
+      "Cangshan has several cableways. Check the lower station name before you hail a car.",
+      "苍山有几条索道，打车前先核对索道下站的名字。"
+    ]
+  ]
+}

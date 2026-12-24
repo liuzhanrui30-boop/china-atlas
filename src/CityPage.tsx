@@ -1,3 +1,4 @@
+import {introPreview} from './intro';
 import {useEffect, useState} from 'react';
 import {hasReading, loadCityReading, topicKeys, topics, type CityReading} from './cityReading';
 import {CityReadingSheet} from './CityReadingSheet';
@@ -42,6 +43,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
   const language = useLanguage();
   const places = catalog.filter(place => place.city === city?.id);
   const zh = language === 'zh';
+  const [expanded, setExpanded] = useState(false);
   const [reading,setReading] = useState<CityReading>();
   const [failed,setFailed] = useState(false);
   const id = city?.id;
@@ -57,6 +59,9 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
   const regional = !city && region && isRegionId(region.id) ? regionalGuide(region.id).data : undefined;
   const summary = city?.summary ?? browseCities[name] ?? region?.description ?? name;
   const intro = city ? (zh ? t(city.subtitle) + '。' : city.subtitle + '.') : t(region?.description ?? summary).match(/^[^.。]*[.。]?/)?.[0];
+  const full = reading?.intro[zh ? 1 : 0];
+  const preview = full && introPreview(full);
+  const toggleIntro = expanded ? (zh?'收起':'Show less') : (zh?'展开阅读':'Read more');
   const rows = sectionRows(citySections).filter(({key}) => key !== 'Areas' || areas.length > 0);
   const selected = rows.find(({key, title}) =>
     [key, title].some(label => label.toLowerCase() === String(section).toLowerCase()))?.key;
@@ -71,7 +76,14 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
         <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favorite' : 'Save favorite'} onPress={onFavorite} />
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare} />}
       </>} />
-    <T raw style={{paddingHorizontal: spacing.hair}}>{reading?.intro[zh ? 1 : 0] ?? intro}</T>
+    <View style={{paddingHorizontal: spacing.hair}}>
+      <T raw>{(expanded ? full : preview) ?? intro}</T>
+      {full && full!==preview && <Pressable accessibilityRole="button" accessibilityLabel={toggleIntro} accessibilityState={{expanded}}
+        aria-expanded={expanded} onPress={()=>setExpanded(value=>!value)}
+        style={{alignSelf:'flex-start',minWidth:44,minHeight:44,justifyContent:'center'}}>
+        <T raw kind="label">{toggleIntro}</T>
+      </Pressable>}
+    </View>
     {region?.id === 'xz' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
     {city ? <KeyFactsBar facts={[
       { icon: 'calendar', label: 'Best season', value: city.bestSeason ?? region?.bestSeason ?? 'Check locally' },

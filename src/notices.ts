@@ -1,0 +1,80 @@
+import records from './notices.json';
+import type {Place} from './catalog';
+import {chunk} from './chunks';
+import type {Day,Trip} from './planner';
+import type {Timeline} from './dayTimeline';
+import type {Language} from './language';
+import type {RegionalDay} from './regionPlan';
+
+type Notice = typeof records[number] & {ticketRequired?:boolean};
+const applies=(n:Notice,date:string)=>n.from<=date && (n.until===null || date<=n.until);
+export type NoticeVisit = {id:string; date:string; name?:string};
+
+// The app stores local calendar dates as YYYY-MM-DD. No network or UTC
+// conversion is involved, including on the last day of an exhibition.
+export function noticesFor(id:string, date:string):Notice[] {
+  return records.filter(n => n.id===id && applies(n,date));
+}
+
+export function noticeRows(visits:NoticeVisit[]) {
+  const seen = new Set<string>();
+  return visits.flatMap(visit => {
+    const key = visit.date+'/'+visit.id;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return noticesFor(visit.id,visit.date).map(notice => ({visit,notice}));
+  });
+}
+
+export function cityVisits(days:Pick<Day,'date'|'stops'>[], catalog:Place[]):NoticeVisit[] {
+  return days.flatMap(day => day.stops.map(id => ({
+    id, date:day.date, name:catalog.find(p=>p.id===id)?.name,
+  })));
+}
+
+type RegionalStop = {key:string; partner?:Place; name:string; chinese:string};
+// Xi’an Museum is also the Small Wild Goose Pagoda stop in the day model.
+export function regionalNoticeId({key,partner}:Pick<RegionalStop,'key'|'partner'>) {
+  return partner?.id??(key==='sn3'?'small-pagoda':key);
+}
+export function regionalVisits(days:RegionalDay[], stops:readonly RegionalStop[], zh:boolean):NoticeVisit[] {
+  return days.flatMap(day => day.picks.map(i => {
+    const stop=stops[i]!;
+    return {id:regionalNoticeId(stop),date:day.date,name:zh?stop.chinese:stop.name};
+  }));
+}
+
+export function admissionText(place:Place, date:string|undefined, zh:boolean) {
+  return date && noticesFor(place.id,date).some(n=>n.ticketRequired)
+    ? (zh?'所有观众均须凭票入场':'Every visitor needs a ticket')
+    : place.ticketCny??place.price;
+}
+
+export function timelineVisits({day,visited}:Timeline):NoticeVisit[] {
+  return [...day.stops,...visited].map(stop=>({
+    id:stop.place?.id??stop.id, date:day.date, name:stop.name,
+  }));
+}
+
+// The scheduler can add a visit that isn't in a saved 0.9.0 stop list.
+// Replay only matching city dates, and only when the checklist is open.
+export async function suggestedVisits(trip:Trip,catalog:Place[],lang:Language):Promise<NoticeVisit[]> {
+  if (!trip.fillGaps) return [];
+  const scheduled=new Set(trip.days.flatMap(d=>d.stops));
+  const candidates=records.filter(n=>!scheduled.has(n.id)).map(n=>({...n,city:catalog.find(p=>p.id===n.id)?.city}));
+  const days=trip.days.flatMap(({date,city},index)=>
+    candidates.some(n=>n.city===city && applies(n,date))?[{city,index}]:[]);
+  if (!days.length) return [];
+  const [{dayTimeline},{loadSightGuides}]=await Promise.all([
+    chunk(()=>import('./dayTimeline')),chunk(()=>import('./sightGuides')),
+  ]);
+  const extra:NoticeVisit[]=[];
+  for (const city of new Set(days.map(d=>d.city))) {
+    const guides=await loadSightGuides(city).catch(()=>({}));
+    for (const d of days) if (d.city===city) {
+      const view=dayTimeline({trip,catalog},d.index,lang,guides);
+      extra.push(...timelineVisits(view).filter(v=>!scheduled.has(v.id)&&noticesFor(v.id,v.date).length));
+    }
+  }
+  return extra;
+}

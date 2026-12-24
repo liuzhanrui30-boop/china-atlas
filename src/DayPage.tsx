@@ -1,3 +1,5 @@
+import {timelineVisits} from './notices';
+import {VisitNotices} from './VisitNotices';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Image,Keyboard,PanResponder,Platform,Pressable,TextInput,useWindowDimensions,View,type GestureResponderEvent} from 'react-native';
 import {BookingWallet,ReservationLink} from './BookingWallet';
@@ -117,6 +119,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
   const [busy,working]=useState(false);
   const touch=useRef<{x:number;y:number}|undefined>(undefined);
   const view=useMemo(()=>dayTimeline(source,index,lang,guides),[source,index,lang,guides]),{day,items}=view;
+  const notices=<VisitNotices visits={timelineVisits(view)} openUrl={openUrl}/>;
   const regional='plan' in source?regionalDays(source.plan)[index]:undefined;
   const cityDay='trip' in source?source.trip.days[index]:undefined;
   const adjust=regional&&'plan' in source?changeFreeDay(source.plan,index,regional.kind==='free'?-1:1):undefined;
@@ -189,6 +192,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
     switch(layer.kind){
       case 'notes':return <Sheet title={z?'出门前':'Before you go'} onClose={close}>
         <T raw kind="card">{view.summary}</T>
+        {notices}
         <T raw kind="small">{totals(view,lang)}</T><Lines lines={view.notes}/>
         {day.hotel&&<>
           <T raw selectable>{day.hotel}</T>
@@ -259,6 +263,7 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
         <Button mode="plain" icon="print" onPress={()=>show({kind:'print'})}>{z?'打印预览':'Print view'}</Button>
         {undo&&<Button mode="plain" icon="reset" onPress={()=>commit(undo,true)}>{z?'撤销':'Undo'}</Button>}
       </View>
+      {notices}
       {!!retry&&<Button mode="soft" icon="reload" onPress={retry}>{z?'重新载入景点指南':'Reload sight guides'}</Button>}
       {!!error&&!overlay&&<T raw style={{color:palette.warning}}>{error}</T>}
       {view.conflicts.map(c=>{

@@ -316,7 +316,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     }
     if(stored?.at!==undefined&&stored.at<begin)conflict(id,t(stop.name+' can start at '+clock(begin)+' after travel and opening time.',stop.name+'考虑交通与开放时间，最早从 '+clock(begin)+' 开始。'),stop);
     const first=long?Math.min(length-15,Math.max(90,750-begin)):length;
-    const details=visitDetails(stop,lang,length);
+    const details=visitDetails(stop,lang,length,date);
     if(long)details.splice(1,0,...line(t('Total visit time','游览总时长'),n(length)));
     const subtitle=[stop.suggested?t('Suggested','建议'):undefined,stop.name===stop.area?undefined:stop.area,n(first)].filter(Boolean).join(' · ');
     const row=put(id,'visit',length,stop.name,subtitle,{stop,visitMinutes:length,pin:stop.pin,details,cost:stop.cost,
@@ -453,7 +453,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
       const duration=timing[id]?.minutes??Math.max(20,Math.min(s.minutes,endBy-begin));
       if(begin>(s.entry??1440)||begin+duration>endBy)conflict(id,t(s.name+' leaves too little time to get home.',s.name+'游览结束后，返程时间不足。'),s);
       put(id,'evening',duration,s.name,s.area+' · '+n(duration),{stop:s,pin:s.pin,to:s.id,cost:s.cost,
-        walk:duration*(answers.mobility?0.005:slow?.008:.012),visitMinutes:duration,details:visitDetails(s,lang,duration)},begin);
+        walk:duration*(answers.mobility?0.005:slow?.008:.012),visitMinutes:duration,details:visitDetails(s,lang,duration,date)},begin);
       if(s.place?.reservation||s.guide?.ahead)book.push(...line(s.name,bookedDate(nextDate(date,-(s.guide?.ahead??14)),z)));
     }else if(cursor<1360||day.kind==='full'){
       const easy=arrival||!!leg||slow;

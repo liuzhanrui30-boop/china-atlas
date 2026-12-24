@@ -1,3 +1,5 @@
+import {VisitNotices} from './VisitNotices';
+import {regionalVisits} from './notices';
 import {GovernmentNote} from './GovernmentNote';
 import {useState} from 'react';
 import {Platform,Image,Pressable,StyleSheet,View} from 'react-native';
@@ -255,7 +257,8 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
 }){
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const tasks=regionalTasks(plan,lang),today=chinaDate();
-  const past=regionalDays(plan).at(-1)!.date<today;
+  const days=regionalDays(plan);
+  const past=days.at(-1)!.date<today;
   const first=tasks.find(task=>!done.includes(task.id));
   const [expanded,expand]=useState<string>();
   const selected=expanded??first?.id;
@@ -267,6 +270,7 @@ export function RegionalPrep({plan,onHelp,done,toggle,openUrl,stays,download,onD
         <T raw kind="small">{done.length} / {tasks.length} {zh?'已完成 · 建议核对日期':'done · Suggested check-in dates'}</T>
       </View>
     </View>
+    <VisitNotices visits={regionalVisits(days,regionalGuide(plan.id).stops,zh)} openUrl={openUrl}/>
     {tasks.map(task=>{
       const checked=done.includes(task.id);
       const open=task.id===selected;

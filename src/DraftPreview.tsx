@@ -1,3 +1,5 @@
+import {TripNotices,VisitNotices} from './VisitNotices';
+import {cityVisits} from './notices';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
 import {makePlan,schedule,type PlanSpec} from './agent';
@@ -151,6 +153,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
         (zh?'预留退房、取行李和前往车站或机场的时间。':'Leave time for checkout, bags and your onward journey.')}</T>
     </View>}
     {!rows.length&&!leg&&<T raw kind="card">{zh?'自由活动':'Flexible time'}</T>}
+    <VisitNotices visits={cityVisits([day],catalog)} openUrl={openUrl}/>
     {rows.map(({place,when},i)=><View key={place.id} style={leg||arrival||departure||i?styles.divider:undefined}>
       <AgendaStop {...{place,when,openUrl,onCopy}}/>
     </View>)}
@@ -225,6 +228,7 @@ function Checks({trip,catalog,openUrl}:PlanProps&Pick<Links,'openUrl'>){
   return <>
     <T raw kind="small">{zh?'以下为建议核对日期。保存后可在行前清单勾选进度，预约时间以官方公告为准。':
       'These are suggested review dates. Confirm official booking windows. Save your trip to track progress.'}</T>
+    <TripNotices {...{trip,catalog,openUrl}}/>
     <Panel style={{gap:0,paddingVertical:2}}>
       {tasks.map((item,i)=>{
         const title=taskHeading(trip,item,zh,t),open=item.id===active;

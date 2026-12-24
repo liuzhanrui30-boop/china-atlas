@@ -6,8 +6,10 @@ import {toChinese} from '../src/language';
 import {loadSightGuides,type Pair} from '../src/sightGuides';
 
 async function printGuides() {
+  const first = new Set(['beijing','chengdu','chongqing','guangzhou','guilin','hangzhou','hongkong','lijiang','shanghai','suzhou','xian','zhangjiajie']);
   const dir = 'dist/review/R5';
   mkdirSync(dir,{recursive:true});
+  mkdirSync(dir+'b',{recursive:true});
   const words = new Intl.Segmenter('zh-CN',{granularity:'word'});
   for (const id of cityIds.filter(hasReading)) {
     const city = cities[id], g = (await loadCityReading(id))!;
@@ -53,7 +55,7 @@ async function printGuides() {
         add('Avoid · 提醒',a.avoid);
       }
     }
-    writeFileSync(dir+'/'+id+'.txt',lines.join('\n')+'\n');
+    writeFileSync((first.has(id)?dir:dir+'b')+'/'+id+'.txt',lines.join('\n')+'\n');
   }
 }
 void printGuides();

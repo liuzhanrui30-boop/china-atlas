@@ -66,7 +66,7 @@ test('Android Modal and Activity Back use the actual day, edit stack, planner na
   assert.equal(JSON.parse(readFileSync('app.json','utf8')).expo.android.predictiveBackGestureEnabled,true);
   const {mount,ui,bindings}=host();
   const {useDayPage}=load('useDayPage.ts',bindings);
-  const {DayPage}=load('DayPage.tsx',{...bindings,'./BookingWallet':{},'./Navigate':{},'./RegionalOutlook':{},
+  const {DayPage}=load('DayPage.tsx',{...bindings,'./VisitNotices':load('VisitNotices.tsx',bindings),'./BookingWallet':{},'./Navigate':{},'./RegionalOutlook':{},
     './regionMedia':{images:{}},'./sendFile':{},'./sightGuides':{loadSightGuides:async()=>({})},'./sightPhotos':{sightPhoto:()=>null}});
   const {Planner}=load('TripPlanner.tsx',{...bindings,'./cityPhotos':{},'./PlanCities':{},'./PlanDates':{},
     './PlanOptions':{},'./PlanReview':{}});
@@ -158,4 +158,26 @@ test('restoring on a new Android device with empty SecureStore finishes signed o
   assert.deepEqual(account.useAccount(),{restoring:false,remembered:false,offline:false,epoch:0});
   assert.equal(account.myKey(),'');
   assert.equal(account.plannerAccess('/api/plan'),'');
+});
+
+test('a bundled notice shows its checked date and opens its source only on request in either language',()=>{
+  const notices=JSON.parse(readFileSync('src/notices.json','utf8'));
+  for(const [index,lang] of ['en','zh'].entries()){
+    const {bindings,mount}=host();
+    const {VisitNotices}=load('VisitNotices.tsx',{...bindings,'./language':{useLanguage:()=>lang,useTranslate:()=>s=>s}});
+    const opened=[];
+    const render=mount(VisitNotices);
+    const show=(id,date)=>all(render({visits:[{id,date}],openUrl:url=>opened.push(url)}));
+    const items=show('tianmen','2026-12-24');
+    const record=notices.find(n=>n.id==='tianmen');
+    assert.ok(items.some(e=>e.props.children===record.text[index]));
+    assert.ok(items.some(e=>Array.isArray(e.props.children)&&e.props.children.join('')===
+      (index?'出发前请再确认 · 核实于 2026-12-23':'Check before you go · Checked 2026-12-23')));
+    const source=items.find(e=>e.props.accessibilityRole==='link');
+    assert.equal(source.props.accessibilityLabel,(index?'查看来源':'View source')+' · 2026-12-24');
+    assert.deepEqual(opened,[]);
+    source.props.onPress();
+    assert.deepEqual(opened,[record.source]);
+    assert.ok(!show('sh-museum','2027-11-15').some(e=>e.props.accessibilityRole==='link'));
+  }
 });

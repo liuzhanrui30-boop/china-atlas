@@ -1,3 +1,5 @@
+import {VisitNotices} from './VisitNotices';
+import {admissionText} from './notices';
 import { sourceLabel } from './venueUpdates';
 import {loadSightGuides, type Guides} from './sightGuides';
 import {infoLink,supportURL} from './endpoints';
@@ -52,6 +54,8 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,plan
   const i=zh?1:0;
   const today=useChinaDate();
   const date = requested ?? (planned && planned >= today ? planned : today);
+  const notice = <VisitNotices visits={[{id:place.id,date}]} openUrl={openUrl}/>;
+  const admission = admissionText(place,date,zh);
   const status = visitStatus(place, date, useChinaClock());
   const state = {
     closed: t('Usually closed', '通常闭馆'), ended: t('Entry has ended', '已过入场时间'),
@@ -72,17 +76,18 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,plan
   const driver = () => onShow(place.name, '请带我去 ' + address + '，谢谢！');
   const otherName = zh ? place.name : ready ? toChinese(place.name) : place.address;
   return <View style={common.stack}>
-    {selected ? <GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/> : <>
+    {selected ? <><GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/>{notice}</> : <>
     <HeroHeader title={title} eyebrow={area} rawSubtitle subtitle={otherName} artwork={<SightArt place={place} hero/>}
       onBack={onBack} actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite?'Remove favorite':'Save favorite'} onPress={onFavorite}/>
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare}/>}
       </>}/>
+      {notice}
       <Panel style={{gap: 8}}>
         <T raw kind="card" style={{color: status === 'open' ? palette.ink : palette.warning}}>
           {formatDate(date, false, lang)} · {state}
         </T>
-        <T raw>{duration + ' · ' + tr(place.ticketCny ?? place.price)}</T>
+        <T raw>{duration + ' · ' + tr(admission)}</T>
         {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
         {gateInfo?.choice && <T raw kind="label" style={{color: palette.warning}}>{t('Match the entrance to your ticket', '按票面核对入口或码头')}</T>}
       </Panel>
@@ -151,7 +156,7 @@ export function PlacePage({ requested,chooseDate,onRefresh,updating,catalog,plan
         {place.closure !== undefined && <T kind="small">Usually closed · {weekdays[place.closure]}</T>}
         {!!planned && <T raw kind="label">{t('In your trip · ', '已安排 · ') + formatDate(planned, true, lang)}</T>}
         <View style={common.row}><Icon name="ticket"/><T kind="heading">{place.reservation?'How to book':place.free?'Visitor tips':'Admission'}</T></View>
-        <T>{place.ticketCny??place.price}</T>
+        <T>{admission}</T>
         <T>{place.bookingTip??place.reservation??'Check ticket and reservation details with the venue before visiting.'}</T>
         {official}
         {(!place.free||place.reservation)&&<T raw kind="small">{t('If the venue accepts passports, use the same one to book and enter. Save the confirmation offline.','若场馆支持护照购票，请使用同一证件预约和入场，并离线保存确认信息。')}</T>}

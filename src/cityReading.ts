@@ -29,6 +29,21 @@ const loaders = {
   guangzhou:()=>import('./cityGuides/guangzhou.json'),
   hongkong:()=>import('./cityGuides/hongkong.json'),
   lijiang:()=>import('./cityGuides/lijiang.json'),
+  shenzhen:()=>import('./cityGuides/shenzhen.json'),
+  nanjing:()=>import('./cityGuides/nanjing.json'),
+  xiamen:()=>import('./cityGuides/xiamen.json'),
+  harbin:()=>import('./cityGuides/harbin.json'),
+  dunhuang:()=>import('./cityGuides/dunhuang.json'),
+  tianjin:()=>import('./cityGuides/tianjin.json'),
+  qingdao:()=>import('./cityGuides/qingdao.json'),
+  luoyang:()=>import('./cityGuides/luoyang.json'),
+  wuhan:()=>import('./cityGuides/wuhan.json'),
+  huangshan:()=>import('./cityGuides/huangshan.json'),
+  changsha:()=>import('./cityGuides/changsha.json'),
+  kunming:()=>import('./cityGuides/kunming.json'),
+  dali:()=>import('./cityGuides/dali.json'),
+  sanya:()=>import('./cityGuides/sanya.json'),
+  macao:()=>import('./cityGuides/macao.json'),
 };
 export const hasReading = (id?:CityId):id is keyof typeof loaders => !!id && Object.hasOwn(loaders,id);
 

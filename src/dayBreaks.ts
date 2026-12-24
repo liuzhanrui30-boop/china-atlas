@@ -132,7 +132,7 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
     items.push({id:'visit:'+stop.id,kind:'visit',stop:place,outing,fixed:true,start:at,end:at+duration,
       title:stop.name,context:[!selected?t('Suggested','建议'):'',stop.name===stop.area?'':stop.area,min(duration,z)].filter(Boolean).join(' · '),
       cost:stop.cost,walk:duration*(day.answers.mobility?.005:day.slow?.008:.012),pin:stop.pin,
-      details:visitDetails(place,lang,duration)});
+      details:visitDetails(place,lang,duration,day.date)});
     at+=duration;
     if(!gap.onward)transfer(stop,destination??anchor,true);
     used.add(stop.id);

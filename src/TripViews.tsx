@@ -1,3 +1,5 @@
+import {TripNotices,VisitNotices} from './VisitNotices';
+import {cityVisits} from './notices';
 import {GovernmentNote} from './GovernmentNote';
 import { ReadinessRing, ToolGlyph } from './TravelArt';
 import { sightPhoto } from './sightPhotos';
@@ -77,6 +79,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
   const {arrivalPoint,arrivalTime,departurePoint,departureTime} = trip.preferences;
   const warning = (place: Place) => place.closure === new Date(day.date + 'T00:00:00Z').getUTCDay();
   return <Panel>
+    <VisitNotices visits={cityVisits([day],catalog)} openUrl={openUrl}/>
     {!!direction && <Navigate {...direction} openUrl={openUrl} onClose={()=>setDirection(undefined)}/>}
     {day.rail&&!hideRail&&<>
       {day.kind==='departure'&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
@@ -368,6 +371,7 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
         </View>
       </View>
       <T raw kind="small">{zh?'按照建议日期依次核对。正式放票日期和可订状态请看官方渠道。':'Use these dates as reminders. Confirm release dates and availability with each provider.'}</T>
+      <TripNotices {...{trip,catalog,openUrl}}/>
       {stages.map(([key, title]) => {
         const group = tasks.filter(task => task.stage === key);
         const count = group.filter(task => trip.checked.includes(task.id)).length;
