@@ -9,7 +9,7 @@ function viewport(t: TestContext, height = 300) {
   let id = 0, now = 0;
   const frames = new Map<number, (time: number) => void>();
   const paints: number[][] = [], commits: Box[] = [];
-  t.mock.method(performance, 'now', () => now);
+  const clockReads = t.mock.method(performance, 'now', () => now);
   const clock = {
     requestAnimationFrame(callback: (time: number) => void) { frames.set(++id, callback); return id; },
     cancelAnimationFrame(n: number) { frames.delete(n); },
@@ -29,7 +29,7 @@ function viewport(t: TestContext, height = 300) {
     frames.clear();
     for (const callback of queued) callback(now);
   }
-  return {motion, paints, commits, tick};
+  return {motion, paints, commits, tick, clockReads: () => clockReads.mock.callCount()};
 }
 
 test('the benchmark drag follows the entire finger path at national and closer scales without hitting a camera limit', t => {
@@ -210,6 +210,29 @@ test('a pinch preserves the moving midpoint and commits only after the last fing
   assert.equal(commits.length, 0);
   motion.end(false);
   assert.equal(commits.length, 1);
+});
+
+test('pinch skips velocity sampling through the last release and the next pan can coast', t => {
+  const {motion, commits, tick, clockReads} = viewport(t);
+  motion.begin([{x: 80, y: 100}]);
+  const before = clockReads();
+  motion.begin([{x: 80, y: 100}, {x: 180, y: 100}]);
+  motion.move([{x: 60, y: 100}, {x: 260, y: 100}]);
+  tick(16);
+  motion.begin([{x: 60, y: 100}]);
+  motion.move([{x: 85, y: 100}]);
+  motion.end(false);
+  assert.equal(clockReads(), before);
+  assert.equal(commits.length, 1);
+  motion.sync(commits[0]!);
+  motion.begin([{x: 120, y: 100}]);
+  tick(16);
+  motion.move([{x: 160, y: 100}]);
+  motion.end(false);
+  assert.ok(clockReads() > before);
+  assert.equal(commits.length, 1);
+  tick(250);
+  assert.equal(commits.length, 2);
 });
 
 test('an interrupted focus rebases the next drag and disposing it cancels pending work', async t => {

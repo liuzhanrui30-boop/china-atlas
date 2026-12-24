@@ -77,19 +77,22 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     }
     const start = sample(points);
     pinched ||= !!start.span;
-    drag = {from: live, start, last: start, vx: 0, vy: 0, time: performance.now()};
+    drag = {from: live, start, last: start, vx: 0, vy: 0, time: pinched ? 0 : performance.now()};
   }
   function move(points: Point[]) {
     if (!drag || !points.length) return false;
     const next = sample(points), {from, start, last} = drag;
     if (!!next.span !== !!start.span) { begin(points); return false; }
     if (!moved && !next.span && Math.hypot(next.x - start.x, next.y - start.y) <= 6) return false;
-    const now = performance.now(), dt = Math.max(1, now - drag.time);
-    const blend = Math.min(1, dt / 40);
-    drag.vx += ((next.x - last.x) / dt - drag.vx) * blend;
-    drag.vy += ((next.y - last.y) / dt - drag.vy) * blend;
-    drag.time = now;
-    drag.last = next;
+    // A pinch never coasts, even if one finger moves after the other lifts.
+    if (!pinched) {
+      const now = performance.now(), dt = Math.max(1, now - drag.time);
+      const blend = Math.min(1, dt / 40);
+      drag.vx += ((next.x - last.x) / dt - drag.vx) * blend;
+      drag.vy += ((next.y - last.y) / dt - drag.vy) * blend;
+      drag.time = now;
+      drag.last = next;
+    }
     const first = !moved;
     moved = true;
     queue(anchored(from, start.span ? start.span / next.span : 1, start, next));
@@ -102,9 +105,10 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
       else stop();
       return;
     }
+    if (reduced || pinched) return finish();
     const {time, vx, vy} = drag;
     const speed = Math.hypot(vx, vy);
-    if (reduced || pinched || performance.now() - time > 70 || speed < .12) return finish();
+    if (performance.now() - time > 70 || speed < .12) return finish();
     const travel = Math.min(76, 105 / speed) * live[2] / width;
     glide(limit([live[0] - travel * vx, live[1] - travel * vy, live[2], live[3]]), 230);
   }
