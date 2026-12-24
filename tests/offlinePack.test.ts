@@ -23,6 +23,14 @@ test('a regional pack needs all four distinct indexed stops, including alternati
   assert.throws(()=>photoPack(pack,base,{region:'sh'}));
   assert.throws(()=>photoPack([...pack.slice(0,3),{...pack[3],stop:'bj2'}],base,{region:'bj'}));
 });
+test('the Inner Mongolia pack contains exactly its three photos and no museum download',()=>{
+  const region={region:'nm'};
+  const photos=pack.slice(0,3).map((photo,i)=>({...photo,stop:'nm'+i}));
+  assert.deepEqual(photoPack(photos,base,region),photos);
+  assert.deepEqual(photoPack([...photos,{...pack[3]!,stop:'nm3'}],base,region),photos);
+  assert.throws(()=>photoPack(photos.slice(1),base,region));
+  assert.throws(()=>photoPack([...photos.slice(1),{...pack[0]!,stop:'nm2'}],base,region));
+});
 test('invalid or duplicate offline assets cannot initiate downloads',()=>{
   for(const path of ['https://evil.example/a.jpg',base+'/assets/../x.jpg',base+'/assets/../x.js','/x/assets/a.jpg',
     base+'/assets/x.jpg?token=example',base+'/api/me.jpg',base+'/assets/%2f.jpg']){

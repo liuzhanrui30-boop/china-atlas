@@ -64,8 +64,6 @@ Please check these details before adding more precise instructions.
 
 ## R4d route checks
 
-- Yangshuo’s Yulong River walk starts at Yulong Bridge in the guide, while the driver card points to Jinlong Bridge pier (金龙桥码头). Confirm a road drop-off for the walk and keep the ticketed raft pier separate.
-
 ### Day trips by train
 
 Check the dated timetable in both directions, especially the first usable departure, last return and the connecting shuttle. These are planning allowances in minutes. A start time in the day plan does not establish that a train runs at that time.
@@ -188,3 +186,7 @@ The operator supplied these findings for the R5d guides. Temporary dates belong 
 | `gy-jiaxiu` 甲秀楼 | The pavilion closes on Mondays except public holidays. The walk stays on the riverside and the bridge outside. |
 | `tp-palace` 国立故宫博物院（台北） | The museum charges admission. Check that the merged booking text reflects this in both languages. |
 | `ls-museum` 西藏博物馆 | Opening hours are shorter in winter. The walk gives no fixed opening or closing times. |
+
+## Photo wish list
+
+- Inner Mongolia Museum, new building or an exhibit (`hh-museum`, `nm3`). For an exterior, verify the new site at 76 Xinhua East Street, Hohhot.

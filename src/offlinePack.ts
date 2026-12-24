@@ -6,6 +6,11 @@ export type Pack={region:string}|{days:readonly Pick<Day,'city'|'stops'>[]};
 export const bytesOf=(list:Asset[])=>list.reduce((sum,item)=>sum+item.bytes,0);
 export const byteLabel=(n:number)=>n<1_000_000?Math.ceil(n/1000)+' KB':(n/1_000_000).toFixed(1)+' MB';
 
+// The museum illustration is bundled with the UI. All other stops need a photo.
+export function regionPhotoKeys(region:string){
+  return [0,1,2,3].map(n=>region+n).filter(key=>key!=='nm3');
+}
+
 // Only use paths from the static export. Resolve the saved itinerary in
 // memory, so names, dates, notes, addresses and private reservations stay off the wire.
 export function photoPack(photos:unknown,base:string,pack?:Pack):Asset[]{
@@ -16,9 +21,9 @@ export function photoPack(photos:unknown,base:string,pack?:Pack):Asset[]{
   if(new Set(photos.map(p=>p.path)).size!==photos.length)throw Error('Duplicate offline paths');
   if(!pack)return photos;
   if('region' in pack){
-    const ids=new Set([0,1,2,3].map(n=>pack.region+n));
+    const ids=new Set(regionPhotoKeys(pack.region));
     const items=photos.filter((p:Asset)=>!!p.stop&&ids.has(p.stop));
-    if(items.length!==4||new Set(items.map(item=>item.stop)).size!==4)throw Error('Photo pack unavailable');
+    if(items.length!==ids.size||new Set(items.map(item=>item.stop)).size!==ids.size)throw Error('Photo pack unavailable');
     return items;
   }
   const wants=new Set(pack.days.flatMap(d=>['city/'+d.city,...d.stops.map(id=>'place/'+id)]));

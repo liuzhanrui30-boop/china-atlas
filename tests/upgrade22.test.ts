@@ -47,7 +47,7 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
   const others = ['.png', '.mp4'].map(ext => [ext, loader.extensions[ext]] as const);
   for (const ext of ['.jpg', '.png', '.mp4']) loader.extensions[ext] = (module, filename) => { module.exports = filename; };
   try {
-    const { sightCredits, sightPhoto, landmarkPhotos } = loader('../src/sightPhotos') as typeof import('../src/sightPhotos');
+    const { sightCredits, sightPhoto, sightAttribution, landmarkPhotos } = loader('../src/sightPhotos') as typeof import('../src/sightPhotos');
     assert.equal(new Set(sightCredits.map(credit => credit.original)).size, 33);
     for (const credit of sightCredits) {
       assert.match(credit.original, /^https:\/\/unsplash\.com\/photos\//);
@@ -63,7 +63,12 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
     // Added cities reuse photos of the same sight from the regional guides. The rest show drawn art.
     const { addedStops } = loader('../src/moreCities') as typeof import('../src/moreCities');
     const shared = ['dl-erhai', 'dl-town'];
-    assert.equal(photos.length, landmarkPhotos.size + sightCredits.length + Object.keys(licensedPhotos).length + Object.keys(addedStops).length + shared.length);
+    const partners = places.filter(p => addedStops[p.id]);
+    assert.equal(partners.length, Object.keys(addedStops).length);
+    const drawn = partners.filter(p => !sightPhoto(p));
+    assert.deepEqual(drawn.map(p=>p.id), ['hh-museum']);
+    assert.equal(sightAttribution(drawn[0]!), undefined);
+    assert.equal(photos.length, landmarkPhotos.size + sightCredits.length + Object.keys(licensedPhotos).length + partners.length - drawn.length + shared.length);
     const added = new Set<string>(addedCityIds);
     for (const place of places) assert.ok(sightPhoto(place) || added.has(place.city), place.id);
     const originals = new Set<string>();

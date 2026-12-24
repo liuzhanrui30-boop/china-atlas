@@ -92,7 +92,8 @@ function tagGuidePhotos(){
   const byFile=new Map(photos.map(row=>[row.path.replace(/\.[a-f0-9]{20,}(?=\.)/,''),row]));
   try{
     for(const ext of exts)loader.extensions[ext]=(m,file)=>{m.exports=file};
-    const {images}=loader('../src/regionMedia');
+    const {images,illustrations}=loader('../src/regionMedia');
+    const {regionPhotoKeys}=loader('../src/offlinePack');
     const {cityPhotos}=loader('../src/cityPhotos');
     const {sightPhoto}=loader('../src/sightPhotos');
     function associate(source,id){
@@ -106,8 +107,13 @@ function tagGuidePhotos(){
     // Sights in the newer cities may show drawn art until a licensed photo is added.
     for(const place of places)if(sightPhoto(place)||!addedCityIds.includes(place.city))associate(sightPhoto(place),'place/'+place.id);
     for(const region of regions){
+      const required=new Set(regionPhotoKeys(region.id));
       for(let i=0;i<4;i++){
         const key=region.id+i,src=images[key]?.source;
+        if(!required.has(key)){
+          if(!illustrations[key]||src)throw Error('Expected regional illustration for '+key);
+          continue;
+        }
         if(!src)throw Error('Missing offline photograph for '+key);
         const file=relative(process.cwd(),src).replaceAll('\\','/');
         const photo=byFile.get(root+'assets/'+file);

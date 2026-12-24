@@ -19,7 +19,8 @@ const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'te
   '.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
 const manifest=JSON.parse(readFileSync(resolve(dir,'offline-photos.json'),'utf8'));
 const area=id=>manifest.photos.filter(x=>x.stop?.startsWith(id));
-assert.equal(new Set(manifest.photos.map(x=>x.stop).filter(Boolean)).size,136);
+assert.equal(new Set(manifest.photos.map(x=>x.stop).filter(Boolean)).size,135);
+assert.deepEqual(area('nm').map(p=>p.stop).sort(),['nm0','nm1','nm2']);
 const shell=readFileSync(resolve(dir,'index.html'),'utf8');
 const entry=new URL(shell.match(/id="atlas-shell" src="([^"]+)"/)[1],'https://example.org');
 const first=readFileSync(resolve(dir,entry.pathname.slice(root.length)));
@@ -75,6 +76,15 @@ try{
     await click('Good to know');await has(macao.mistakes[1][0]);await click('Close');
     await open('place/mo-taipa/');
     await click('What to see');await has(taipa.find(w=>w.id==='mo-taipa').access[0]);
+    await open('region/nm/');
+    await p.getByTestId('illustration-hh-museum').locator('svg').waitFor();
+    await click(/Inner Mongolia Museum/);
+    await has('Travel illustration · not a site photo');
+    await has(/赛罕区新华东街76号/);
+    await open('place/hh-museum/');
+    await p.getByTestId('illustration-hh-museum').first().locator('svg').waitFor();
+    await click('What to see');
+    await has('Travel illustration · not a site photo');
     await open('place/tianmen/');
     await has(notices.find(n=>n.id==='tianmen').text[0]);
     await has('Since 13 October 2026, no end date announced');
@@ -94,10 +104,11 @@ try{
     await open('journey/'+id+'/');
     await role('button','Trip options').waitFor();
     if(await role('button','View trips').count()){await click('Trip options');await click('Prepare');}
-    await tab('Prepare');await click(/^Offline photos/);await has(/\/ 4 ·/);
+    const expected=id==='nm'?3:4;
+    await tab('Prepare');await click(/^Offline photos/);await has(new RegExp('/ '+expected+' ·'));
     if(await role('button',/^Save remaining/).count())await click(/^Save remaining/);
     await has('Photo pack complete.');
-    assert.equal(await count(id),4);
+    assert.equal(await count(id),expected);
     await click('Close');
   };
   breakScript=true;
@@ -112,7 +123,7 @@ try{
   const parallel=await p.evaluate(async path=>Promise.all([1,2,3].map(async()=>{const res=await fetch(path);return (await res.blob()).size})),area('ah')[0].path);
   assert.ok(parallel.every(n=>n===area('ah')[0].bytes));assert.equal(requests,2);
   await checkGuides();
-  await save('js');await save('yn');
+  await save('nm');await save('js');await save('yn');
   await p.getByRole('checkbox').first().click();
   await click('Save to Trips');await has('View trips');
   await tab('Stays');await click('Add hotel address');
@@ -154,7 +165,8 @@ try{
   const required=new Set(trip.days.flatMap(d=>['city/'+d.city,...d.stops.map(id=>'place/'+id)]));
   const targets=manifest.photos.filter(photo=>photo.guides?.some(id=>required.has(id)));
   const all=manifest.photos.flatMap(photo=>photo.guides??[]);
-  assert.equal(new Set(all).size,244);
+  assert.equal(new Set(all).size,243);
+  assert.ok(!all.includes('place/hh-museum'));
   assert.ok(targets.length>2&&targets.length<manifest.photos.length);
   const lost=await p.evaluate(async()=>{
     const name=(await caches.keys()).find(n=>/atlas-pages-.*-[0-9a-f]{16}$/.test(n));
@@ -187,7 +199,7 @@ try{
   assert.equal((await cached()).filter(path=>targets.some(item=>item.path===path)).length,0);
   assert.equal(await p.evaluate(()=>localStorage.getItem('china-atlas:trips-v2')),saved);
   assert.deepEqual(errors,[]);
-  console.log('PASS · 18 city + 126 sight + 136 regional references, trip-only pack, missing chunk detection and repair, merged retries, regional cache, stalled network, 503 and offline recovery, private hotel, directions card, HTML + calendar, selective cleanup');
+  console.log('PASS · 243 city and sight references + 135 regional photos and the museum illustration, trip-only pack, missing chunk detection and repair, merged retries, regional cache, stalled network, 503 and offline recovery, private hotel, directions card, HTML + calendar, selective cleanup');
 }finally{
   await browser.close();server.closeAllConnections();server.close();
 }
