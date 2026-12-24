@@ -8,6 +8,7 @@ coverage/
 ios/
 android/
 !modules/atlas-google-sign-in/android/
+!modules/atlas-play-billing/android/
 
 .atlas-media/
 .openai/
