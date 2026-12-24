@@ -169,7 +169,7 @@ export default {
       // cannot construct a MIME EmailMessage.
       if (env.ATLAS_MAIL_PROVIDER === 'cloudflare') env = Object.assign(Object.create(env), { EmailMessage });
       const method = request.method;
-      if (['/api/sync','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
+      if (['/api/sync','/api/backup','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
            '/api/support','/api/rates','/api/weather','/api/language','/api/sign','/api/guide'].includes(pathname)) {
         return await AtlasGateway.gateway(request,env,body);
       }
