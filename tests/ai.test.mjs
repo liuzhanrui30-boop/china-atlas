@@ -106,6 +106,20 @@ test('HTTP gateway rejects invalid body and counts actual model requests, includ
   }finally{db.close();}
 });
 
+test('injected local planner settings enforce the monthly ceiling before the provider',async t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const {token,room}=await handleSync(db,{action:'create'});
+  db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),room,'email');
+  const settings=agentSettings({DEEPSEEK_API_KEY:'fixture',ATLAS_MONTHLY_USD:'0',
+    ATLAS_INPUT_USD_PER_MILLION:'1',ATLAS_OUTPUT_USD_PER_MILLION:'1'});
+  let sent=0;
+  const response=await nodeRequest(planRequest,db,settings,()=>{sent++},'/api/plan',{token,...ask});
+  assert.equal(response.status,429);
+  assert.equal((await response.json()).code,'monthly_limit');
+  assert.equal(sent,0);
+});
+
 test('the gateway keeps a named must-see and filters accidental itinerary edits on price questions',async()=>{
   const missing={...plan,mustSee:[]};
   let round=0;

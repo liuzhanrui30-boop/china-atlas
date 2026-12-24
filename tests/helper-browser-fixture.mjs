@@ -20,7 +20,7 @@ function access(signedIn,member=false,free=5){
 
 // A verified account for suites that already have their own recorded answers.
 // No changes to the browser's persistent credentials or the app's sign-in code.
-export async function signedHelper(page,online=()=>true){
+export async function signedHelper(page,online=()=>true,member=true){
   const token=randomBytes(32).toString('hex');
   await page.evaluate(({tab,sync,token})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key:token,temporary:true})),{tab,sync,token});
   const intercept=async route=>{
@@ -29,7 +29,7 @@ export async function signedHelper(page,online=()=>true){
     if(req.url()===status){
       if(!online())return route.abort();
       assert.equal(req.headers().authorization,'Bearer '+token);
-      return success(route,access(true,true));
+      return success(route,access(true,member));
     }
     const body=req.postDataJSON();
     if(body.action!=='read'||body.token!==token)return route.fallback();

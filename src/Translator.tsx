@@ -11,6 +11,7 @@ import { canSpeakMandarin,speakMandarin } from './speech';
 import * as Clipboard from 'expo-clipboard';
 import { useLanguage, useTranslate } from './language';
 import {SignReader} from './SignReader';
+import {requestTranslation} from './translationRequest';
 import { translateURL } from './endpoints';
 import { looksPrivate } from './privacy';
 import { read,write } from './storage';
@@ -87,16 +88,16 @@ export function Translator() {
     const controller=new AbortController();pending.current=controller;setBusy(true);setError('');
     const timeout=setTimeout(()=>controller.abort(),16500);
     try{
-      const res=await fetch(translateURL,{method:'POST',redirect:'error',credentials:'omit',cache:'no-store',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({text:query,language,reverse}),signal:controller.signal});
-      if(!res.ok)throw Error(String(res.status));
-      const data=await res.json();
+      const result=await requestTranslation(translateURL,zh,{text:query,language,reverse},controller.signal);
+      if('error' in result){
+        if(pending.current===controller)setError(result.error);
+        return;
+      }
+      const {data}=result;
       if(!data?.translation||typeof data.translation!=='string'||data.translation.length>1400)throw Error();
       if(pending.current===controller){setOutput(data.translation);setOnline(true)}
-    }catch(e){
-      if(pending.current===controller)setError(e instanceof Error&&e.message==='429'?
-        c('Online translation limit reached. Use offline phrases or try later.','在线翻译额度已用完，请使用离线短语或稍后再试。'):
-        c('Online translation is unavailable. Try the offline phrases below.','在线翻译暂不可用，请尝试下方离线短语。'));
+    }catch{
+      if(pending.current===controller)setError(c('Online translation is unavailable. Try the offline phrases below.','在线翻译暂不可用，请尝试下方离线短语。'));
     }finally{
       clearTimeout(timeout);
       if(pending.current===controller){setBusy(false);pending.current=null}
@@ -153,7 +154,7 @@ export function Translator() {
           <Icon name="expand" size={15}/>
         </Pressable>)}
       </View>}
-      {!!error&&<T raw kind="small" style={{color:palette.warning}}>{error}</T>}
+      {!!error&&<View accessibilityLiveRegion="polite"><T raw kind="small" style={{color:palette.warning}}>{error}</T></View>}
       {!!error&&!output&&!looksPrivate(input)&&<Button mode="soft" icon="external" onPress={()=>void Linking.openURL('https://translate.google.com/?sl='+from+'&tl='+to+'&text='+encodeURIComponent(input)+'&op=translate').catch(()=>setError(t('Unable to open translation.')))}>Send to Google Translate</Button>}
     </Panel>
     {large&&output&&<ConversationCard {...{row,code,language,reverse,prior}} starred={saved.includes(row.id)}

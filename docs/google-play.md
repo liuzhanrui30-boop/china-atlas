@@ -149,7 +149,7 @@ Set-Location ..
 | AI 输入及搜索 | 可选。最近对话、草稿、用户询问的行程、所选翻译文本、城市或景点查询用于提供功能。行程可含饮食偏好、过敏等饮食需求、少走路或使用轮椅等行动需求，以及儿童和老年人的人数。填写数据安全表时，逐项核对用户生成内容、个人信息和健康信息的收集、共享及临时处理。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |
 | 照片和视频 | 可选收集照片用于翻译。仅确认后向外部 AI 传压缩图及语言。应用服务不将图存入数据库。不采集视频、麦克风或整个相册。公开影像由后台发布。 | `src/SignReader.tsx`、`src/photoPreview.native.ts`、`server/sign.mjs`、`sites/china-atlas-cloud/worker.mjs` |
 | 位置和地址 | 不读 GPS。天气按选中地点而非设备位置查询。外部地图可收到用户选定的目的地和起点，按用户主动操作披露。核对托管商是否利用 IP 推断粗略位置。 | `app.json`、`src/Navigate.tsx`、`src/androidIntents.ts`、`server/weather.mjs` |
-| 设备或其他标识符、应用活动 | 无广告 ID 或广告 SDK。联网会产生连接信息、每日 IP 摘要及限流计数，用于安全防滥用。按实际日志核对是否申报其他标识符和活动，联网时不可单独关闭安全计数。 | `server/cloud.mjs`、`server/support.mjs`、`app.json`、`package.json` |
+| 设备或其他标识符、应用活动 | 无广告 ID 或广告 SDK。联网会产生连接信息、按日更换的网络地址摘要及防滥用计数。翻译按账号或未登录时的随机安装标识摘要计次。模型用量和费用按功能、日期汇总，不含账号和内容。按实际日志核对是否申报其他标识符和活动，联网时不可单独关闭安全计数。 | `server/cloud.mjs`、`server/support.mjs`、`app.json`、`package.json` |
 | 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本、预订记录保存在行程中，可参与系统备份。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
 | 广告和购买 | 无广告、数字会员或应用内购买。外部交通和住宿为实体旅行服务。 | `package.json`、`src/services.ts`、`src/StaySearch.tsx` |
 | 内容分级 | 旅行工具。无模拟赌博、付费随机物品或刻意的暴力色情内容。存在网络内容、外链、后台审核发布的影像和私有路线协作，按问卷具体问题如实勾选。最终分级由 IARC 生成。 | `src/Journals.tsx`、`src/LiveTools.tsx`、`src/Cloud.tsx`、`server/admin.html` |

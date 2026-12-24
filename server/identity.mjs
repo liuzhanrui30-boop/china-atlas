@@ -1,4 +1,4 @@
-import {day,deviceBucket,digest,fail,keyed,quota,randomKey,statement,valid} from './access.mjs';
+import {day,deviceBucket,digest,fail,keyed,positive,quota,randomKey,statement,valid} from './access.mjs';
 
 const issuers={
   google:{names:['accounts.google.com','https://accounts.google.com'],keys:'https://www.googleapis.com/oauth2/v3/certs'},
@@ -112,7 +112,8 @@ function emailCode() {
 export async function challenge(env,data,home,client) {
   const {provider}=data,db=env.DB;
   const device=await deviceBucket(data.device,client);
-  if(!await quota(db,'challenge:'+client,600000,25)||!await quota(db,'challenge-device:'+device,600000,15))fail(429);
+  if(!await quota(db,'challenge-device:'+device,600000,15)||
+     !await quota(db,'challenge:'+client,600000,positive(env.ATLAS_CHALLENGES_PER_ADDRESS_10_MIN,600)))fail(429);
   const nonce=randomKey(),id=await digest(nonce),expires=Date.now()+600000;
   const sql=(query,...args)=>statement(db,query,...args);
   await db.batch([
@@ -125,8 +126,8 @@ export async function challenge(env,data,home,client) {
     return {nonce};
   }
   const email=emailAddress(data.email),identity=await keyed(env,'email',email);
-  if(!await quota(db,'mail:'+identity,3600000,4)||!await quota(db,'mail-address:'+client,3600000,12)||
-     !await quota(db,'mail-device:'+device,3600000,8)||!await quota(db,'mail',60000,100))fail(429);
+  if(!await quota(db,'mail:'+identity,3600000,4)||!await quota(db,'mail-device:'+device,3600000,8)||
+     !await quota(db,'mail-address:'+client,3600000,positive(env.ATLAS_EMAILS_PER_ADDRESS_HOUR,120))||!await quota(db,'mail',60000,100))fail(429);
   const code=emailCode(),proof=await keyed(env,'code',id,identity,code);
   // Resending replaces the previous challenge. Store neither the address nor the code.
   await sql(`INSERT OR REPLACE INTO atlas_challenges(digest,provider,link_home,identity,proof,expires)

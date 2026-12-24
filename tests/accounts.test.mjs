@@ -139,9 +139,9 @@ for(const kind of ['local','worker']){
       const response=await sync('create',{device},{ip:'192.0.2.'+i});
       assert.equal(response.status,i<5?200:429);
     }
-    for(let i=0;i<11;i++){
+    for(let i=0;i<61;i++){
       const response=await sync('create',{device:crypto.randomUUID()},{ip:'192.0.2.88'});
-      assert.equal(response.status,i<10?200:429);
+      assert.equal(response.status,i<60?200:429);
     }
     for(let i=0;i<5;i++)assert.equal((await sync('create',{}, {ip:'192.0.2.90'})).status,i<4?200:429);
     assert.equal((await sync('create',{device:'bad'})).status,400);

@@ -1,0 +1,72 @@
+import {authenticate,day,deviceBucket,digest,fail,positive,statement} from './access.mjs';
+import {activeEntitlement} from './questions.mjs';
+import {meteredProvider} from './usage.mjs';
+import {photoInput,readSign} from './sign.mjs';
+import {translationInput,translateOne} from './translate.mjs';
+
+const limits={
+  text:{guest:['ATLAS_DEVICE_TEXT_DAILY',5],account:['ATLAS_ACCOUNT_TEXT_DAILY',30],member:['ATLAS_MEMBER_TEXT_DAILY',90]},
+  photo:{guest:['ATLAS_DEVICE_PHOTO_DAILY',1],account:['ATLAS_ACCOUNT_PHOTO_DAILY',5],member:['ATLAS_MEMBER_PHOTO_DAILY',15]}
+};
+
+async function reserve(env,feature,request,client) {
+  const db=env.DB,sql=(query,...args)=>statement(db,query,...args);
+  const auth=request.headers.get('Authorization');
+  const token=/^Bearer ([a-f0-9]{64})$/i.exec(auth)?.[1];
+  const account=auth===null?null:await authenticate(db,token);
+  const home=account?.home??null;
+  const session=account?.temporary?await digest(token):null;
+  const subject=home?'account:'+home:'guest:'+await deviceBucket(request.headers.get('X-Atlas-Device')??undefined,client);
+  const now=Date.now(),today=Math.floor(now/day)*day,id=crypto.randomUUID();
+  const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,now,now).first();
+  const [setting,fallback]=limits[feature][member?'member':home?'account':'guest'];
+  const limit=positive(env[setting],fallback);
+  // Each live slot represents one successful translation or an unfinished
+  // request. A failed request releases only its own slot, even across midnight.
+  const [,held]=await db.batch([
+    sql('DELETE FROM atlas_translation_slots WHERE expires<=?',now),
+    sql(`INSERT INTO atlas_translation_slots(id,subject,feature,period,expires)
+      SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM atlas_translation_slots
+        WHERE subject=? AND feature=? AND period=?)<?
+        AND (? IS NULL OR EXISTS(SELECT 1 FROM atlas_travelers WHERE home=?))`,
+      id,subject,feature,today,now+75000,subject,feature,today,limit,home,home)
+  ]);
+  if(!held.meta.changes){
+    if(home&&!await sql('SELECT 1 FROM atlas_travelers WHERE home=?',home).first())fail(401);
+    fail(429,feature==='photo'?'photo_limit':'text_limit');
+  }
+  return {id,member,today,session};
+}
+
+export async function translate(env,feature,request,client,data,provider,{key,model,enabled}) {
+  const photo=feature==='photo';
+  if(!enabled||photo&&model!=='deepseek-flash')fail(503);
+  const parsed=(photo?photoInput:translationInput).safeParse(data);
+  if(!parsed.success)fail(400);
+  if(request.signal.aborted)fail(408);
+  const {id,member,today,session}=await reserve(env,feature,request,client);
+  let complete=false;
+  try{
+    const upstream=meteredProvider(env,feature,member,provider,request.signal);
+    const result=await (photo?readSign:translateOne)(parsed.data,{key,model,request:upstream});
+    if(request.signal.aborted)fail(408);
+    // A session may have ended while the provider was working. Confirm the
+    // same session in the write that charges the personal slot. The provider
+    // call has already settled independently, even if the session is gone.
+    const now=Date.now();
+    const saved=await statement(env.DB,`UPDATE atlas_translation_slots SET expires=?
+      WHERE id=? AND expires>? AND (? IS NULL OR EXISTS(
+        SELECT 1 FROM atlas_sessions s WHERE s.digest=? AND s.expires>?
+        AND 'account:'||s.home=atlas_translation_slots.subject))`,
+      today+day,id,now,session,session,now).run();
+    if(!saved.meta.changes)fail(401);
+    complete=true;
+    return result;
+  }catch(error){
+    if(request.signal.aborted)fail(408);
+    if([401,408,429,503].includes(error.status))throw error;
+    fail(error.message==='LIMIT'?429:502);
+  }finally{
+    if(!complete)await statement(env.DB,'DELETE FROM atlas_translation_slots WHERE id=?',id).run();
+  }
+}

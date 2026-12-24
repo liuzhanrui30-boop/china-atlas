@@ -83,7 +83,10 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const canLogin=canSignIn(methods);
   const verified=!!status?.signedIn&&status.identityVerified;
   const open=!!status?.enabled&&(canLogin||verified&&Object.values(status.signIn).some(Boolean));
-  const wall=open&&verified&&!status.member&&status.freeQuestionsLeft===0;
+  // A refusal can arrive before a status read sees the fifth answer from
+  // another device. The lifetime balance cannot increase in this account.
+  const [freeUsed,markUsed]=useState(false);
+  const wall=open&&verified&&!status.member&&(freeUsed||status.freeQuestionsLeft===0);
   const [busy,setBusy]=useState(false);
   const [initialDay,setInitialDay]=useState(0);
   const [sheet,setSheet]=useState<'permission'|'login'|'membership'|'reset'|'schedule'>();
@@ -219,9 +222,14 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         const reason=await response.json().catch(()=>null);
         if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
         if(pending.current===controller){
-          setText(raw);setError(reason?.code==='free_limit'?'':limitResponse(reason?.code,language).error);
-          if(reason?.code==='free_limit')setSheet('membership');
-          void refresh();
+          const code=status.member&&reason?.code==='free_limit'?'busy':reason?.code;
+          setText(raw);
+          if(code==='free_limit'){
+            markUsed(true);
+            setSheet('membership');
+          }else setError(limitResponse(code,language).error);
+          // A rate-limited status request must not turn "busy" into "no connection".
+          if(code==='sign_in_required')void refresh();
         }
         return;
       }
@@ -396,7 +404,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         <T raw kind="small">{copy('Free questions used','免费提问次数已用完')}</T>
         <Button mode="plain" onPress={()=>setSheet('membership')}>{copy('Membership','会员')}</Button>
       </View>}
-      {open&&verified&&!status.member&&status.freeQuestionsLeft>0&&status.freeQuestionsLeft<=2&&!lost&&<T raw kind="small" style={{textAlign:'center',marginBottom:4}}>
+      {open&&verified&&!status.member&&!wall&&status.freeQuestionsLeft>0&&status.freeQuestionsLeft<=2&&!lost&&<T raw kind="small" style={{textAlign:'center',marginBottom:4}}>
         {zh?'还可免费提问 '+status.freeQuestionsLeft+' 次':status.freeQuestionsLeft+(status.freeQuestionsLeft===1?' free question left':' free questions left')}
       </T>}
       <View testID="helper-composer" style={styles.composer}>

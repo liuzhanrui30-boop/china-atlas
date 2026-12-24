@@ -13,12 +13,40 @@ export async function keyed(env,...parts) {
   return hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(JSON.stringify(parts)))));
 }
 
+export function positive(value,fallback) {
+  const number=Number(value??fallback);
+  if(!Number.isSafeInteger(number)||number<1)fail(503);
+  return number;
+}
+
+// Canonicalize compressed forms and IPv4-mapped sockets before grouping IPv6.
+// Only the edge or the Node socket supplies this value, never forwarding lists.
+export function network(address) {
+  if(!address||address==='shared')return 'shared';
+  try{
+    if(!address.includes(':'))return new URL('http://'+address).hostname;
+    const ip=new URL('http://['+address.split('%')[0]+']').hostname.slice(1,-1);
+    const [left,right]=ip.split('::');
+    const head=left?left.split(':'):[],tail=right?right.split(':'):[];
+    const words=[...head,...Array(8-head.length-tail.length).fill('0'),...tail];
+    if(words.slice(0,6).join(':')==='0:0:0:0:0:ffff'){
+      return words.slice(6).flatMap(word=>[parseInt(word,16)>>8,parseInt(word,16)&255]).join('.');
+    }
+    return words.slice(0,4).join(':')+'::/64';
+  }catch{return 'shared'}
+}
+
+export async function addressBucket(env,request) {
+  const parts=['network',Math.floor(Date.now()/day),network(request.headers.get('CF-Connecting-IP'))];
+  return env.ATLAS_IDENTITY_SECRET?.trim().length>=32?keyed(env,...parts):digest(JSON.stringify(parts));
+}
+
 export async function quota(db,bucket,size,limit) {
   const period=Math.floor(Date.now()/size)*size;
   const result=await statement(db,`INSERT INTO atlas_limits VALUES (?, ?, 1)
     ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,
     used=CASE WHEN period=excluded.period THEN used+1 ELSE 1 END
-    WHERE period<>excluded.period OR used<?`,bucket,period,limit).run();
+    WHERE period<excluded.period OR (period=excluded.period AND used<?)`,bucket,period,limit).run();
   return result.meta.changes===1;
 }
 
@@ -41,10 +69,11 @@ export async function deviceBucket(device,client) {
   return digest('device|'+Math.floor(Date.now()/day)+'|'+device);
 }
 
-export async function limitSignup(db,client,device) {
-  const bucket=await deviceBucket(device,client);
-  if(!await quota(db,'signup:'+client,3600000,10) ||
-     !await quota(db,'new-device:'+bucket,day,4) ||
+export async function limitSignup(env,client,device) {
+  const db=env.DB,bucket=await deviceBucket(device,client);
+  const limit=positive(env.ATLAS_SIGNUPS_PER_ADDRESS_HOUR,60);
+  if(!await quota(db,'new-device:'+bucket,day,4) ||
+     !await quota(db,'signup:'+client,3600000,limit) ||
      !await quota(db,'signups',60000,150))fail(429,'signup_limit');
   await statement(db,'DELETE FROM atlas_limits WHERE bucket IN (SELECT bucket FROM atlas_limits WHERE period<? LIMIT 100)',Date.now()-2*day).run();
 }

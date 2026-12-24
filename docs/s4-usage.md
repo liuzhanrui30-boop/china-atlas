@@ -1,0 +1,58 @@
+# S4 usage and spending
+
+The Worker and full Node service use the same gateway and SQL. Limits apply per database. Run one shared database per budget. A separate deployment with its own database has its own ceiling.
+
+Apply `0011_usage.sql` after `0010_store_accounts.sql` on a backup copy before release. Node upgrades its SQLite database on open. The migration adds tables and indexes only. It keeps the previous `provider` count as today’s helper count, including any earlier translations already counted there. The two new daily call counters start empty. Earlier versions did not store tokens. The first month covers only calls metered after upgrade. Account for earlier bills when choosing the remaining budget.
+
+## Server settings
+
+Set these on the server only. Keep settings identical across instances. Counts are positive integers in fixed UTC windows. Dollar amounts are plain nonnegative decimals. Supply the actual tariff for the configured model, including its image input and cache terms. Check the provider’s maximum billable prompt size before enabling a ceiling.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ATLAS_ACCOUNT_TEXT_DAILY` | 30 | Successful text translations per signed-in account per day. |
+| `ATLAS_ACCOUNT_PHOTO_DAILY` | 5 | Successful photo reads per signed-in account per day. |
+| `ATLAS_MEMBER_TEXT_DAILY` | 90 | Total daily text allowance for a current member. |
+| `ATLAS_MEMBER_PHOTO_DAILY` | 15 | Total daily photo allowance for a current member. |
+| `ATLAS_DEVICE_TEXT_DAILY` | 5 | Daily text allowance per signed-out installation. |
+| `ATLAS_DEVICE_PHOTO_DAILY` | 1 | Daily photo allowance per signed-out installation. |
+| `ATLAS_DAILY_QUESTION_LIMIT` | 200 | Existing per-account daily helper answer limit, including members. |
+| `ATLAS_DAILY_REQUEST_LIMIT` | 500 | Helper provider calls per day, including tool rounds and failed attempts. |
+| `ATLAS_DAILY_TEXT_CALLS` | 500 | Text provider calls per day. |
+| `ATLAS_DAILY_PHOTO_CALLS` | 100 | Photo provider calls per day. |
+| `ATLAS_DAILY_TRANSLATIONS` | Unset | Legacy fallback for each translation call budget without its own setting. Set the two new limits explicitly when upgrading. |
+| `ATLAS_SIGNUPS_PER_ADDRESS_HOUR` | 60 | New account attempts per network per hour, including key creation. Returning sign-ins use no signup slots. |
+| `ATLAS_REQUESTS_PER_ADDRESS_MINUTE` | 600 | Gateway API requests per network per minute, excluding CORS preflight. |
+| `ATLAS_CHALLENGES_PER_ADDRESS_10_MIN` | 600 | Sign-in and link challenges per network per ten minutes. |
+| `ATLAS_EMAILS_PER_ADDRESS_HOUR` | 120 | Sign-in code sends per network per hour. |
+| `ATLAS_INPUT_USD_PER_MILLION` | Unset | USD per million input tokens. Up to three decimal places. |
+| `ATLAS_CACHED_INPUT_USD_PER_MILLION` | Same input tariff | Optional separate USD per million cache hits. Set this for discounted input. |
+| `ATLAS_OUTPUT_USD_PER_MILLION` | Unset | USD per million output tokens. Up to three decimal places. |
+| `ATLAS_PROVIDER_MAX_INPUT_TOKENS` | 1048576 | Cap on reserved input tokens for text and Helper. Photos reserve this full amount. Must cover the upstream model’s enforced maximum. |
+| `ATLAS_MONTHLY_USD` | Unset | Shared spending ceiling for one UTC calendar month. Up to nine decimal places. Zero stops all calls. |
+| `ATLAS_FREE_STOP_PERCENT` | 80 | Percentage of the shared ceiling available before guest and nonmember use stops. |
+| `ATLAS_ALL_STOP_PERCENT` | 100 | Percentage at which member use also stops. Whole percentages must satisfy 1 ≤ free < all ≤ 100. |
+
+Members get three times the account allowance. The default daily budgets allow 100 visitors a full five-call helper turn each, five text calls and one photo call each. They bound calls independently. Review them against the actual tariff before rollout. Five lifetime helper answers per verified nonmember remain unchanged. Free use stops at 80% to leave the final fifth for members and give the operator time to respond to the 80% warning. Member usage also contributes to the shared total from the first call.
+
+## Admission and privacy
+
+Send a bearer session or account key to the matching Atlas translation endpoints. Signed-out clients send the existing random installation ID as `X-Atlas-Device`. The request body still contains just the chosen text and direction or photo, plus language. `Accept-Language` selects English or Simplified Chinese errors independently of the translation language. The app withholds both identifiers from unrelated endpoint overrides. A bad bearer credential gets 401. If a session expires or is revoked while a translation is running, the server discards the result and releases the personal slot. The app clears that sign-in and its consent, explains the choice to sign in or retry using the device allowance, and never retries automatically. A late response cannot sign out a newer session. Older requests without either identifier share one guest allowance per network. Removing or inventing an installation ID can reset its small allowance. The network limit, independent daily budgets and monthly ceiling protect the service.
+
+The Worker relies on the managed edge overwriting `CF-Connecting-IP`. Keep it behind that edge. Node constructs that header from `req.socket.remoteAddress`, discarding client address and forwarding headers. A reverse proxy therefore counts as one peer on Node. IPv4-mapped sockets use their IPv4 address. IPv6 addresses share a /64. A missing address shares one fallback bucket.
+
+No raw address goes into SQLite or D1. The gateway rotates a domain-separated address HMAC daily using the existing identity secret. Without a configured identity secret, legacy installations use a daily SHA-256 digest, which provides weaker protection against guessing. Rate rows contain a bucket, window start and count. Old buckets are pruned during account and challenge activity. The existing signup safeguards remain four per installation per day and 150 per minute globally. Mail retains its per-email, per-installation and global guards.
+
+Translation slots use the account’s internal home ID or a daily installation digest. They expire at UTC midnight after success or after 75 seconds if abandoned. The next translation removes expired slots. Account deletion removes its slots immediately. Answer and translation failures release the person’s slot. Daily provider attempts still count. Only the three provider functions share the monthly budget. Offline phrases, trips and sign-in stay available.
+
+## Money and alerts
+
+Without a ceiling, requests continue under personal, address and daily limits. Missing rates show **Cost unknown**. A configured ceiling with missing or invalid rates, invalid shares or earlier unpriced calls in that month fails closed. Setting prices later does not silently reprice old calls. Start metering with the correct prices. Check any unpriced month against the provider bill before release.
+
+Each provider call atomically checks its daily count and admits only if the maximum cost fits, including concurrent holds across all three functions. For Helper and text translation, the input reserve is the smaller of `ATLAS_PROVIDER_MAX_INPUT_TOKENS` and the UTF-8 byte count of the actual outgoing JSON body plus 64 tokens for message framing. Each tool round is measured again, including instructions, tools and earlier results. Photos use the full configured input maximum. The reserve prices input at the higher of the two input rates and adds the request’s `max_tokens` at the output rate. A large reserve can stop use before a threshold or prevent a very small budget from admitting even one call. An understated upstream bound or tariff can cause an overspend. This is an application guard, not a provider billing guarantee.
+
+Settlement uses integer nanodollars. Multiply cache misses, cache hits and completion tokens by their respective nanodollars per token and add once. Reasoning tokens are included in the completion total. Day and month are fixed at the start of each provider call. Daily totals contain only the function, day, counts, tokens and money. A response with usage is charged even when the provider reports an error or the answer fails validation. A lost or malformed usage report marks the cost unknown and holds the maximum against the month. If a process stops before settlement, its anonymous reservation continues to count until the month changes. A crash after billing settlement leaves the recorded cost intact. Personal holds expire independently.
+
+Open the existing protected `/manage/overview` through the Worker owner/admin session or the Node local admin port. The admin page shows daily totals, unconfirmed charges, reservations and warnings at 50%, 80% and 100% of confirmed monthly spend. The exact bill remains with the provider. Without an S2 mail adapter no email is attempted. Implement `ATLAS_MAILER.sendBudgetWarning({month, level, idempotencyKey})` to send the operator one email per level per UTC month. The adapter selects the recipient and must deduplicate that key. A unique database claim serializes senders. Rejections release the claim and an interrupted sender’s lease expires after one minute. Later settlements or overview reads retry outstanding warnings.
+
+HTTP 429 distinguishes personal `text_limit`, `photo_limit`, `fair_use` or `free_limit`, service `busy` or `service_limit`, and `monthly_limit`. A member never consumes free questions. See [account behavior](r6-accounts.md) and [membership verification](r6-membership.md).

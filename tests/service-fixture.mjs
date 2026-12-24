@@ -3,8 +3,9 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {Readable} from 'node:stream';
 import {EventEmitter} from 'node:events';
 import {compileFunction} from 'node:vm';
-import {gateway} from '../server/api.mjs';
-import {localRequest} from '../server/sync.mjs';
+import {gateway,overview} from '../server/api.mjs';
+import {localOverview,localRequest} from '../server/sync.mjs';
+import {preparePreview} from '../server/preview.mjs';
 
 export const migrations=new URL('../sites/china-atlas-cloud/drizzle/',import.meta.url);
 const scripts=readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort();
@@ -62,10 +63,19 @@ export function service(t,kind,settings={},setup) {
     if(kind==='local')return nodeRequest(localRequest,db,env,provider,path,data,{ip,headers,signal});
     const request=new Request('https://atlas.example'+path,{method:data===undefined?'GET':'POST',
       headers:{'content-type':'application/json','cf-connecting-ip':ip,...headers},body:JSON.stringify(data),signal});
-    const app=worker({gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected);
+    const app=worker({overview,gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected);
     return app.fetch(request,env);
   }
   const sync=(action,fields={},opts)=>send('/api/sync',{action,...fields},opts);
   const status=token=>send('/api/plan/status',undefined,{headers:token?{authorization:'Bearer '+token}:{}});
-  return {db,env,send,sync,status};
+  const admin=async()=>{
+    if(kind==='local'){
+      preparePreview(db);
+      return localOverview(db,env);
+    }
+    const response=await send('/manage/overview',undefined,{headers:{cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY}});
+    if(!response.ok)throw Error('Overview unavailable');
+    return response.json();
+  };
+  return {db,env,send,sync,status,admin};
 }

@@ -15,8 +15,9 @@ try{
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
-    const messages=[];
-    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
+    const messages=[],devices=[];
+    let limitCode;
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, authorization, x-atlas-device, accept-language'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
@@ -27,7 +28,10 @@ try{
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
           return route.fulfill({headers,json:{enabled:true,accountRequired:false}});
         if(url.pathname==='/api/language'&&req.method()==='POST'){
+          assert.equal(req.headers().authorization,undefined);
+          devices.push(req.headers()['x-atlas-device']);
           messages.push(req.postDataJSON());
+          if(limitCode)return route.fulfill({headers,status:429,json:{code:limitCode}});
           return route.fulfill({headers,json:{translation:'测试译文'}});
         }
       }
@@ -94,6 +98,24 @@ try{
     await has('测试译文');assert.equal(await p.getByText('Agree',{exact:true}).count(),0);
     assert.deepEqual(messages.at(-1),{text:'我会把行李放在门口',language:'en',reverse:true});
     assert.equal(messages.length,2);
+    const installation=await p.evaluate(()=>localStorage.getItem('china-atlas:signup-device'));
+    assert.match(installation,/^[-a-zA-Z0-9_]{16,128}$/);
+    assert.deepEqual(devices,[installation,installation]);
+    action='translation allowance';
+    await go('toolkit');await click(/^Translation/);
+    await input('Text to translate','Please leave the bag beside the door');
+    for(const [code,message] of [
+      ['text_limit','You’ve reached today’s text translation limit. Try again after midnight UTC.'],
+      ['service_limit','The service is busy. The daily service limit resets at midnight UTC.'],
+      ['monthly_limit','The monthly spending limit has been reached. Try again next month.']
+    ]){
+      limitCode=code;
+      await click('Translate');await has(message);
+      assert.equal(devices.at(-1),installation);
+      assert.equal(await p.getByRole('textbox',{name:'Text to translate'}).inputValue(),'Please leave the bag beside the door');
+      await save(code);
+    }
+    assert.equal(messages.length,5);
     const stored=await p.evaluate(()=>JSON.stringify(localStorage));
     assert.doesNotMatch(stored,/P98765432|请去服务台|12\.50|put the bag|测试译文|行李放在门口/);
     assert.deepEqual(external,[]);assert.deepEqual(errors,[]);

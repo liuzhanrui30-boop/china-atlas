@@ -4,6 +4,7 @@ import {Report} from './Report';
 import {useEffect,useRef,useState} from 'react';
 import {Image,Pressable,View} from 'react-native';
 import {z} from 'zod';
+import {requestTranslation} from './translationRequest';
 import {signURL} from './endpoints';
 import {useLanguage} from './language';
 import {chooseSign} from './photoPreview';
@@ -49,18 +50,17 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
     current.current=controller;loading(true);fail('');
     const timeout=setTimeout(()=>controller.abort(),27000);
     try{
-      const response=await fetch(signURL,{
-        method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({language,jpeg}),signal:controller.signal,
-      });
-      if(!response.ok)throw Error(String(response.status));
-      const parsed=reply.parse(await response.json());
+      const result=await requestTranslation(signURL,zh,{language,jpeg},controller.signal);
+      if('error' in result){
+        if(current.current===controller)fail(result.error);
+        return;
+      }
+      const parsed=reply.parse(result.data);
       if(current.current===controller)read(parsed.items);
     }catch(e){
       if(current.current===controller){
         const code=e instanceof Error?e.message:'';
-        fail(code==='429'?c('Photo limit reached. Try typing the text or use offline phrases.','照片翻译次数已达上限，请输入文字或使用离线短语。'):
-          ['400','413'].includes(code)?c('Try a smaller crop with just the Chinese text.','请裁剪至少量中文后重试。'):
+        fail(['400','413'].includes(code)?c('Try a smaller crop with just the Chinese text.','请裁剪至少量中文后重试。'):
           c('Couldn’t read the photo. Check your connection or use offline phrases.','未能识别照片，请检查网络或改用离线短语。'));
       }
     }finally{
@@ -85,8 +85,8 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
         source={{uri:'data:image/jpeg;base64,'+jpeg}} style={{width:'100%',height:items?.length?134:203,borderRadius:22,backgroundColor:palette.night}}/>
       {!items?<Panel style={{gap:12}}>
         <T raw kind="card">{c('Send this photo for translation?','发送这张照片翻译？')}</T>
-        <T raw style={{fontSize:15,lineHeight:22}}>{c('Only a resized copy and your chosen language are sent. The photo isn’t saved to your trip.',
-          '只发送压缩副本和所选语种，照片不会保存到行程。')}</T>
+        <T raw style={{fontSize:15,lineHeight:22}}>{c('The translator receives a resized copy and your chosen language. The photo isn’t saved to your trip.',
+          '翻译服务会收到压缩副本和所选语种，照片不会保存到行程。')}</T>
         <T raw kind="small">{c('Check again for people, documents or payment details.','请再次确认没有人脸、证件或付款信息。')}</T>
         <Button disabled={busy} style={{alignSelf:'stretch'}} icon="translate" onPress={()=>void submit()}>
           {busy?c('Reading photo…','识别中…'):c('Translate photo','翻译照片')}

@@ -1,4 +1,5 @@
-import {authenticate,day,fail,quota,statement} from './access.mjs';
+import {authenticate,day,fail,statement} from './access.mjs';
+import {meteredProvider} from './usage.mjs';
 import {signInMethods} from './identity.mjs';
 import {agentSettings,input,runAgent} from './ai-core.mjs';
 import {privateQuestion} from '../src/privacy.ts';
@@ -55,7 +56,9 @@ async function reserve(db,home,limit) {
     if(!row.memberUntil&&row.free_used>=freeQuestions)fail(429,'free_limit');
     fail(429,row.today>=limit?'fair_use':'in_progress');
   }
-  return {id,home,today};
+  const hold=await sql('SELECT free FROM atlas_question_holds WHERE id=?',id).first();
+  if(!hold)fail(401);
+  return {id,home,today,member:!hold.free};
 }
 
 async function finish(db,{id,home,today}) {
@@ -87,7 +90,7 @@ function question(body) {
 }
 
 export async function answer(env,data,request,clientSignal) {
-  const {enabled,key,model,cap,fairUse}=agentSettings(env);
+  const {enabled,key,model,fairUse}=agentSettings(env);
   if(!enabled)fail(503);
   const {token,...body}=data,db=env.DB;
   const {home}=await authenticate(db,token);
@@ -97,14 +100,8 @@ export async function answer(env,data,request,clientSignal) {
   const hold=await reserve(db,home,fairUse);
   let completed=false,unresolved=false;
   try {
-    // Count actual upstream calls, including retries and tool rounds, only
-    // against the global cost ceiling. No identity is sent to the model.
-    const consume=async()=>{
-      if(!await quota(db,'provider',day,cap))fail(429,'service_limit');
-      signal.throwIfAborted();
-      return true;
-    };
-    const output=await runAgent(parsed,{key,model,request,consume,signal,onUnresolved:()=>{unresolved=true}});
+    const upstream=meteredProvider(env,'helper',hold.member,request);
+    const output=await runAgent(parsed,{key,model,request:upstream,signal,onUnresolved:()=>{unresolved=true}});
     signal.throwIfAborted();
     if(!unresolved){
       await finish(db,hold);

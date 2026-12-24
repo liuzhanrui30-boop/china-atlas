@@ -658,8 +658,7 @@ function sessionClients(t,kind){
     assert.equal(url,syncURL);
     return api.send('/api/sync',JSON.parse(init.body));
   });
-  const login=async(store,keep)=>{
-    const app=client(store);
+  const login=async(store,keep,app=client(store))=>{
     await app.restoreAccount();
     const complete=await app.challenge('email','en','guest@example.org');
     await complete(code,keep);
@@ -681,6 +680,103 @@ function browserStorage(t){
 }
 
 for(const kind of ['local','worker']){
+  test(kind+' a late translation refusal cannot clear a newer session or its consent',async t=>{
+    const web=browserStorage(t),{api,login,syncURL}=sessionClients(t,kind);
+    api.env.DEEPSEEK_API_KEY='fixture';
+    const app=await login(web,true),old=app.myKey();
+    const permission=createRequire(import.meta.url)('../src/consentStore.ts');
+    permission.consent(true);
+    const {requestTranslation}=load('translationRequest.ts',{'./account':app,'./endpoints':{syncURL}},(_,init)=>
+      api.send('/api/language',JSON.parse(init.body),{
+        headers:Object.fromEntries(new Headers(init.headers)),
+        provider:async()=>{
+          await app.signOutAll();
+          await login(web,true,app);
+          permission.consent(true);
+          return Response.json({choices:[{finish_reason:'stop',message:{content:'请给我一杯茶。'}}]});
+        }
+      }));
+    const result=await requestTranslation('https://atlas.example/api/language',false,
+      {text:'A cup of tea, please.',language:'en',reverse:false},new AbortController().signal);
+    assert.equal(result.error,'Sign-in or permission changed. Please try again.');
+    assert.ok(app.myKey()&&app.myKey()!==old);
+    assert.equal(JSON.parse(await web.readKey()).key,app.myKey());
+    assert.equal(permission.agreed(),true);
+    permission.consent(false);
+  });
+
+  for(const step of ['challenge','link'])
+    test(kind+' a wrong link proof keeps sign-in but revocation during '+step+' clears it',async t=>{
+      const web=browserStorage(t),{api,login}=sessionClients(t,kind);
+      const app=await login(web,true),token=app.myKey();
+      const challenge=()=>app.challenge('email','en','another@example.org');
+      const finish=await challenge();
+      await assert.rejects(finish('invalid'),/401/);
+      assert.equal(app.myKey(),token);
+      assert.equal(JSON.parse(await web.readKey()).key,token);
+      assert.equal((await api.sync('signOut',{token})).status,200);
+      await assert.rejects(step==='challenge'?challenge():finish('invalid'),/401/);
+      assert.equal(app.myKey(),'');
+      assert.equal(await web.readKey(),null);
+    });
+
+  for(const photo of [false,true])
+    test(kind+' '+(photo?'photo':'text')+' translation waits for restore and switches to device only with permission',async t=>{
+      const web=browserStorage(t),{api,client,login,syncURL}=sessionClients(t,kind);
+      api.env.DEEPSEEK_API_KEY='fixture';
+      const first=await login(web,true),token=first.myKey(),device=await first.installationId();
+      sessionStorage.clear();
+      const app=client(web),permission=createRequire(import.meta.url)('../src/consentStore.ts');
+      const path=photo?'/api/sign':'/api/language',zh=photo;
+      const body=photo?{language:'en',jpeg:readFileSync(new URL('../assets/sights/army.jpg',import.meta.url)).toString('base64')}:
+        {text:'A cup of tea, please.',language:'en',reverse:false};
+      const calls=[];
+      let revoke=false;
+      const {requestTranslation}=load('translationRequest.ts',{'./account':app,'./endpoints':{syncURL}},(url,init)=>{
+        assert.equal(url,'https://atlas.example'+path);
+        const headers=Object.fromEntries(new Headers(init.headers));
+        calls.push(headers);
+        return api.send(path,JSON.parse(init.body),{headers,provider:async()=>{
+          if(revoke)assert.equal((await api.sync('signOut',{token})).status,200);
+          const content=photo?JSON.stringify({items:[{original:'入口',translated:'Entrance'}]}):'请给我一杯茶。';
+          return Response.json({choices:[{finish_reason:'stop',message:{content}}]});
+        }});
+      });
+      const submit=()=>requestTranslation('https://atlas.example'+path,zh,body,new AbortController().signal);
+      permission.consent(true);
+      const restoring=app.restoreAccount();
+      assert.ok((await submit()).data);
+      await restoring;
+      assert.equal(calls[0].authorization,'Bearer '+token);
+      assert.equal(calls[0]['x-atlas-device'],undefined);
+      assert.equal(await app.withdrawConsent(),true);
+      assert.equal(await web.readKey(),null);
+      assert.equal(permission.agreed(),false);
+      assert.ok((await submit()).error);
+      assert.equal(calls.length,1);
+      permission.consent(true);
+      await app.remember(true);
+      assert.ok(await web.readKey());
+      revoke=true;
+      assert.equal((await submit()).error,zh?'登录已失效。请重新登录，或重试并使用本设备的翻译次数。':
+        'Your sign-in ended. Sign in again or retry using this device’s translation allowance.');
+      assert.equal(calls[1].authorization,'Bearer '+token);
+      assert.equal(calls[1]['x-atlas-device'],undefined);
+      assert.equal(app.myKey(),'');
+      assert.equal(await web.readKey(),null);
+      assert.equal(permission.agreed(),false);
+      assert.ok((await submit()).error);
+      assert.equal(calls.length,2);
+      permission.consent(true);
+      revoke=false;
+      assert.ok((await submit()).data);
+      assert.equal(calls.length,3);
+      assert.equal(calls[2].authorization,undefined);
+      assert.equal(calls[2]['x-atlas-device'],device);
+      assert.equal(await app.installationId(),device);
+      permission.consent(false);
+    });
+
   test(kind+' web sign-in is opt-in and a permanent key can only be kept in its tab',async t=>{
     const web=browserStorage(t),{api,client,login}=sessionClients(t,kind);
     const transient=await login(web);
@@ -757,17 +853,16 @@ for(const kind of ['local','worker']){
   });
 }
 
-test('the fifth answer opens membership once and returning to Helper preserves blocked questions',async t=>{
+function plannerScreen(t,status,token,request,zh=false){
   const {mount,bindings}=host();
   // Run the screen effects, leaving layout to the browser tests.
   const original=Object.getOwnPropertyDescriptor(globalThis,'requestAnimationFrame');
   globalThis.requestAnimationFrame=()=>1;
   t.after(()=>{if(original)Object.defineProperty(globalThis,'requestAnimationFrame',original);else delete globalThis.requestAnimationFrame});
-  const status={enabled:true,identityVerified:true,signedIn:true,member:false,freeQuestionsLeft:1,signIn:{email:true}};
-  let draft='',chat={lines:[]},sent=0;
   const Membership=()=>null,AssistantTools=()=>null;
   const {AIPlanner}=load('AIPlanner.tsx',{
-    ...bindings,'./account':{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
+    ...bindings,'./language':{...bindings['./language'],useLanguage:()=>zh?'zh':'en'},
+    './account':{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
     './helperStatus':{useHelperStatus:()=>({status:{...status},refresh:async()=>({...status})})},
     './AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},'./Membership':{Membership},
     './AssistantTools':{AssistantTools},'./motion':{mark:()=>({}),order:()=>({})},'./DraftStrip':{},
@@ -775,13 +870,75 @@ test('the fifth answer opens membership once and returning to Helper preserves b
     './CostSummary':{},'./regionMedia':{},'./TravelArt':{},'./consentStore':{agreed:()=>true},
     './endpoints':{planURL:'/api/plan'},'./tripHub':{hubTitle:()=> 'Beijing'},'./helperApply':{proposalState:()=>({})},
     './helperTrip':{...createRequire(import.meta.url)('../src/helperTrip.ts'),tripContext:()=>undefined}
-  },async(url,init)=>{
+  },request);
+  return {mount,AIPlanner,Membership,AssistantTools};
+}
+
+for(const kind of ['local','worker']){
+  for(const member of [false,true])for(const zh of [false,true])
+    test(kind+' Helper receives free_limit after a stale '+(member?'member':'free')+' status · '+(zh?'zh':'en'),async t=>{
+      const {login,api}=sessionClients(t,kind);
+      api.env.DEEPSEEK_API_KEY='fixture';
+      const app=await login(browserStorage(t),true),token=app.myKey();
+      const {room}=app.useAccount().snapshot;
+      api.db.prepare('UPDATE atlas_travelers SET free_used=3 WHERE home=?').run(room);
+      if(member)api.db.prepare('INSERT INTO atlas_entitlements VALUES(?,?,?,?,?,?,?)')
+        .run('play',crypto.randomUUID(),'subscription',room,'active',Date.now()+86400000,Date.now());
+      const status=await (await api.status(token)).json();
+      assert.equal(status.member,member);
+      if(!member)assert.equal(status.freeQuestionsLeft,2);
+      // A different device used the balance or membership ended after the read.
+      api.db.prepare('UPDATE atlas_travelers SET free_used=5 WHERE home=?').run(room);
+      if(member)api.db.prepare('UPDATE atlas_entitlements SET state=? WHERE home=?').run('expired',room);
+      const reply=Promise.withResolvers();
+      let requests=0;
+      const {mount,AIPlanner,Membership}=plannerScreen(t,status,token,async(path,init)=>{
+        requests++;
+        const response=await api.send(path,JSON.parse(init.body));
+        reply.resolve(response.clone());
+        return response;
+      },zh);
+      const question=zh?'  哪种茶比较清淡？  ':'  Which tea is mild?  ';
+      let draft=question;
+      const screen=mount(AIPlanner);
+      const elements=()=>all(screen({initialText:draft,onText:value=>{draft=value},device:{row:{key:'city/demo'}},
+        session:{lines:[]},update:()=>assert.fail('Refused questions do not add messages')}));
+      const sheet=()=>elements().find(e=>e.type===Membership);
+      const count=label=>elements().filter(e=>e.props.children===label).length;
+      const send=()=>elements().find(e=>e.props.accessibilityLabel===(zh?'发送':'Send')).props.onPress();
+      send();
+      const response=await reply.promise;
+      assert.equal(response.status,429);
+      assert.equal((await response.json()).code,'free_limit');
+      await new Promise(setImmediate);
+      if(!member){
+        sheet().props.onClose();
+        assert.equal(sheet(),undefined);
+        send();
+        sheet().props.onClose();
+      }
+      assert.equal(requests,1);
+      assert.equal(sheet(),undefined);
+      assert.equal(draft,question);
+      assert.equal(elements().find(e=>e.type==='TextInput').props.value,question);
+      assert.equal(count(zh?'服务繁忙，请稍后重试。':'The service is busy. Try again later.'),member?1:0);
+      assert.equal(count(zh?'免费提问次数已用完':'Free questions used'),member?0:1);
+      assert.equal(count(zh?'会员':'Membership'),member?0:1);
+      assert.equal(count(zh?'五次免费提问已用完。':'You’ve used all five free questions.'),0);
+      assert.equal(count(zh?'还可免费提问 2 次':'2 free questions left'),0);
+    });
+}
+
+test('the fifth answer opens membership once and returning to Helper preserves blocked questions',async t=>{
+  const status={enabled:true,identityVerified:true,signedIn:true,member:false,freeQuestionsLeft:1,signIn:{email:true}};
+  let draft='',chat={lines:[]},sent=0;
+  const token=crypto.randomUUID();
+  const {mount,AIPlanner,Membership,AssistantTools}=plannerScreen(t,status,token,async(url,init)=>{
     assert.equal(url,'/api/plan');
     assert.equal(JSON.parse(init.body).messages.at(-1).content,'What time should we go?');
     sent++;status.freeQuestionsLeft=0;
     return Response.json({content:'Go early.'});
   });
-  const token=crypto.randomUUID();
   const props=()=>({initialText:draft,onText:value=>{draft=value},device:{row:{key:'city/demo'}},
     session:chat,update:value=>{chat=value}});
   let screen=mount(AIPlanner);
