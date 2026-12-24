@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {readFileSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
 import {chromium} from 'playwright';
+import notices from '../src/notices.json' with {type:'json'};
 import settings from '../src/publicConfig.json' with {type:'json'};
 import {cityDays,closeHotelCard,dayStore,openDayTrip} from './day-fixture.mjs';
 
@@ -40,7 +41,7 @@ try{
         p.setDefaultTimeout(12000);
         await p.context().route('https://**/*',r=>r.abort());
         await p.addInitScript(lang=>localStorage.setItem('china-atlas:language',lang),lang);
-        await p.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
+        await p.clock.setFixedTime(new Date(fixture?.now??'2030-05-06T02:14:00Z'));
         await p.goto(root);
         await p.getByTestId('atlas-ready').waitFor();
         if(offline)await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',undefined,{timeout:45000});
@@ -93,10 +94,36 @@ try{
       assert.deepEqual(ids.filter(id=>required.includes(id.slice('day-item-'.length))),required.map(id=>'day-item-'+id));
       await pits.click();
       assert.match(await details.innerText(),/Walking order|游览顺序/);
+      const walk=await details.getByText(/^1 · (North entrance|北门)/).innerText();
+      assert.deepEqual([...walk.matchAll(/ · (\d+) (?:min|分钟)/g)].map(m=>Number(m[1])),[30,65,30,50,35]);
       assert.match(await palace.getAttribute('aria-label'),/^15:10–17:50 .*160 (min|分钟)/);
       await palace.click();
       assert.match(await details.innerText(),/华清路38号/);
     },false,{data:lintong});
+
+    const exhibition=structuredClone(dayStore);
+    exhibition.items[0].name='Shanghai';
+    exhibition.items[0].trip={
+      preferences:{start:'2027-11-12',days:5,cities:['shanghai'],arrival:'shanghai',departure:'shanghai',
+        pace:'Balanced',budget:'Comfort',interests:['History']},
+      checked:[],days:[12,13,14,15,16].map((d,i)=>({date:'2027-11-'+d,city:'shanghai',
+        kind:i===0?'arrival':i===4?'departure':'explore',stops:i>0&&i<4?['sh-museum']:[]})),
+    };
+    await scenario('each museum date and the pre-trip list use the same exhibition window',async({p,open,page,click})=>{
+      const body=notices.find(n=>n.id==='sh-museum').text[z?1:0];
+      for(const i of [1,2,3]){
+        await open(i);
+        const day=page(i);
+        assert.equal(await day.getByText(body,{exact:true}).count(),i===3?0:1);
+        if(i!==3)await day.getByTestId('notice-sh-museum-2027-11-'+(12+i)).getByRole('link').waitFor();
+        await click('Close','关闭');await day.waitFor({state:'detached'});
+      }
+      await click('Trip options','行程选项');await click('Prepare','行前准备');
+      await p.getByTestId('notice-sh-museum-2027-11-13').waitFor();
+      await p.getByTestId('notice-sh-museum-2027-11-14').waitFor();
+      assert.equal(await p.getByText(body,{exact:true}).count(),2);
+      assert.equal(await p.getByTestId('notice-sh-museum-2027-11-15').count(),0);
+    },false,{data:exhibition,name:/^(Shanghai|上海)/,now:'2026-12-24T02:14:00Z'});
 
     const river=structuredClone(dayStore);
     river.items[0].name='Guilin';

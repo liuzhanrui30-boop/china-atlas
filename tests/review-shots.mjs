@@ -1,4 +1,4 @@
-// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5/after --check
+// node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5b/after --check
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 import {cityDays,openDayTrip} from './day-fixture.mjs';
 import {auditLayout, measureLayout} from './review-layout.mjs';
 import config from '../src/publicConfig.json' with {type: 'json'};
+import notices from '../src/notices.json' with {type:'json'};
 import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
 import chinese from '../src/zh.json' with {type: 'json'};
 import ids from '../src/routeIds.json' with {type: 'json'};
@@ -14,7 +15,7 @@ import ids from '../src/routeIds.json' with {type: 'json'};
 const {values} = parseArgs({options: {
   build: {type: 'string', default: 'dist/github-pages'}, output: {type: 'string'}, out: {type: 'string'}, check: {type: 'boolean'},
 }});
-const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R5/after');
+const build = resolve(values.build), output = resolve(values.output ?? values.out ?? 'dist/review/R5b/after');
 const root = new URL(config.web + '/');
 function localFile(url) {
   if (!url.href.startsWith(root.href)) return;
@@ -90,7 +91,10 @@ try {
       await go(''); await label('Classic China').waitFor(); await button('Account and settings').click();
       await shot('03-account', label('Language · 语言'));
       await go('city/beijing/'); await button('Save favorite').waitFor();
-      await shot('04-city', label(...beijing.intro));
+      await shot('04-city',label('Read more','展开阅读'));
+      await click('Read more','展开阅读');
+      await shot('04-city-expanded',label(...beijing.intro));
+      await click('Show less','收起');
       for (const [key,en,cn,body] of [
         ['areas','Neighbourhoods','街区',beijing.areas[0].note],
         ['months','When to go','什么时候去',beijing.months[4].note],
@@ -115,6 +119,14 @@ try {
       await go('place/palace/'); await shot('06-place', button('Save favorite'));
       await button('What to see').click();
       await shot('06-place-walk',label('Steps and access','台阶与通行'),true);
+      await go('place/army/');await button('What to see').click();
+      await shot('06-army-walk',label('5 · Individual figures on display · 35 min','5 · 单件陶俑展陈 · 35 分钟'),true);
+      await go('place/tianmen/');
+      await shot('06-mountain-notice',label(...notices.find(n=>n.id==='tianmen').text));
+      await page.clock.setFixedTime(new Date('2026-12-24T02:14:00Z'));
+      await go('place/sh-museum/');
+      await shot('06-museum-notice',label(...notices.find(n=>n.id==='sh-museum').text));
+      await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
       await go('routes/'); await shot('07-routes', label('Curated routes'), true);
       await go('route/' + ids.palace + '/'); await shot('08-route', label('Plan this route'));
       await go('journey/yn/'); await shot('09-regional-plan', label('Edit stops'));
@@ -271,4 +283,4 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + 7 + planShots.length + cityDays.length * 4 + 7) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

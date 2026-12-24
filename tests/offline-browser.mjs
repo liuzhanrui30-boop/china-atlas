@@ -8,6 +8,9 @@ import {resolve,sep,extname} from 'node:path';
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
 import config from '../src/publicConfig.json' with {type:'json'};
+import notices from '../src/notices.json' with {type:'json'};
+import macao from '../src/cityGuides/macao.json' with {type:'json'};
+import taipa from '../src/sightGuides/macao.json' with {type:'json'};
 import chengdu from '../src/cityGuides/chengdu.json' with {type:'json'};
 import walks from '../src/sightGuides/chengdu.json' with {type:'json'};
 
@@ -45,6 +48,7 @@ const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefine
 try{
   const p=await browser.newPage({viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
   p.setDefaultTimeout(10000);
+  await p.clock.setFixedTime(new Date('2026-12-24T02:14:00Z'));
   await p.context().route('https://**/*',r=>r.abort());
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -53,10 +57,10 @@ try{
   const click=name=>role('button',name).click();
   const tab=name=>role('tab',name).click();
   const has=t=>p.getByText(t,{exact:typeof t==='string'}).first().waitFor();
-  // Reload both routes in fresh documents to require the lazy data in the service worker cache.
+  // Reload guide routes in fresh documents to require the lazy data in the service worker cache.
   const checkGuides=async()=>{
     await open('city/chengdu/');
-    await has(chengdu.intro[0]);
+    await click('Read more');await has(chengdu.intro[0]);await click('Show less');
     await click('When to go');
     await has(chengdu.months[6].note[0]);
     await click('Close');
@@ -66,6 +70,17 @@ try{
     const panda=walks.find(walk=>walk.id==='panda-base');
     await has(panda.access[0]);
     await has(panda.children[0]);
+    await open('city/macao/');
+    await click('Read more');await has(macao.intro[0]);
+    await click('Good to know');await has(macao.mistakes[1][0]);await click('Close');
+    await open('place/mo-taipa/');
+    await click('What to see');await has(taipa.find(w=>w.id==='mo-taipa').access[0]);
+    await open('place/tianmen/');
+    await has(notices.find(n=>n.id==='tianmen').text[0]);
+    await has('Check before you go · Checked 2026-12-23');
+    await role('link',/^View source · /).waitFor();
+    await click('What to see');
+    await has('3 · Summit paths and a cliff walk if open · 95 min');
   };
   const cached=()=>p.evaluate(async()=>{
     const name=(await caches.keys()).find(n=>n.endsWith('-photos'));
