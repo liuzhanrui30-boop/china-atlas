@@ -38,3 +38,20 @@ for(const [i,lang] of ['en','zh'].entries()){
     assert.equal(usage().free_used,2);
   });
 }
+
+test('trip claims need a completed edit to the traveller’s own itinerary',()=>{
+  for(const [lang,keep,drop] of [
+    ['en',['We added a map of the route.','The museum schedule was updated last year.',
+      'After your itinerary is updated, check the train times.','I updated the museum opening hours.'],
+      ['I moved Qianmen.','I’ve added the Summer Palace.','I rescheduled your stop.','Your itinerary has been updated.']],
+    ['zh',['我们添加了路线图。','博物馆搬迁了。','更新行程后，请检查车次。'],
+      ['我已移除前门。','已为您添加颐和园。','您的行程已调整。']]
+  ]){
+    for(const text of keep)assert.equal(conciseReply(text,lang),text);
+    for(const text of drop){
+      const sep=lang==='en'?' ':'';
+      assert.equal(conciseReply(text+sep+keep[0],lang),keep[0]);
+      assert.equal(conciseReply(text,lang,true),text);
+    }
+  }
+});

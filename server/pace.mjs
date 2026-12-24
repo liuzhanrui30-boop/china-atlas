@@ -6,7 +6,7 @@ import {daysOf,protectedDate,timelines} from './trip-view.mjs';
 const sum=items=>items.reduce((n,r)=>n+(r.visitMinutes??(r.kind==='visit'?r.end-r.start:0)),0);
 const limit=300;
 
-export async function relax(t,lang,notes){
+export async function relax(t,lang,notes,keepVisits=false){
   if(t.kind==='city'?t.plan.pace!=='Relaxed':t.dayPace?t.dayPace!=='Relaxed':!t.plan.relaxed)return;
   const days=daysOf(t),views=(await timelines(t,days.length-1))(lang);
   for(const [i,d] of days.entries()){
@@ -21,7 +21,7 @@ export async function relax(t,lang,notes){
         day.edited=true;
         await refresh();
       }
-      while(day.stops.length>1&&(tooLong()||sum(view.items)>limit)){
+      while(!keepVisits&&day.stops.length>1&&(tooLong()||sum(view.items)>limit)){
         const drop=day.stops.filter(id=>!t.mustSee.includes(id))
           .sort((a,b)=>rank(d.city,b)-rank(d.city,a)||minutes(b)-minutes(a))[0];
         if(!drop)break;
@@ -44,7 +44,7 @@ export async function relax(t,lang,notes){
       const excess=sum(view.items)-limit;
       if(excess<=0)break;
       const length=Math.max(45,visit.visitMinutes-excess);
-      if(visit.fixed||length>=visit.visitMinutes)continue;
+      if(visit.fixed||keepVisits&&visit.stop?.id==='li-river'||length>=visit.visitMinutes)continue;
       const times=t.times[d.date]??={};
       times[visit.id]={...times[visit.id],minutes:length};
       await refresh();

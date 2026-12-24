@@ -42,7 +42,7 @@ const airportModes:Record<string,Mode>={
   KWE:'metro',KMG:'metro',INC:'bus',TPE:'metro',
 };
 const round=(n:number)=>Math.ceil(n/5)*5;
-export type WalkingProfile=boolean|Pick<DayModel,'slow'|'answers'|'direct'>;
+export type WalkingProfile=boolean|Pick<DayModel,'slow'|'answers'|'direct'|'preferMetro'>;
 type Ride={mode:Mode;minutes:number;km:number|undefined;reason?:'mobility'|'toddler';
   rail?:DayRail;taxiMinutes?:number;budgetMinutes?:number;directReason?:'children'|'schedule'};
 // The slower approach applies in either direction. Regional stop keys
@@ -77,7 +77,9 @@ export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?
   // Slower walking changes the time estimate. Only a mobility need or
   // a very young child justifies cutting the walking radius to 350 m.
   const short=km<=(limited ? 0.35 : slow ? 1 : 1.25);
-  const mode=transit||(crossesRiver?'metro':undefined)||(short&&(!preferred||preferred==='taxi')?'walk':preferred??'taxi');
+  const metro=typeof profile!=='boolean'&&profile.preferMetro&&!limited&&!preferred&&!short&&km<=12&&
+    (from.hotel||to.hotel)&&![from.id,to.id].includes('longjing');
+  const mode=transit||(crossesRiver||metro?'metro':undefined)||(short&&(!preferred||preferred==='taxi')?'walk':preferred??'taxi');
   const reason=mode==='taxi'&&km<=1?limited:undefined;
   const speed=mode==='train'?125:mode==='bus'?(km>30?60:35):mode==='walk'?(slow?2.5:4):mode==='ferry'?25:km>18?45:24;
   const taxi=taxiMinutes(km,slow,from.id,to.id);

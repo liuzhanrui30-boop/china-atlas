@@ -24,6 +24,7 @@
     "test:team": "tsx tests/team-browser.mjs",
     "test:regions": "node tests/region-browser.mjs --full",
     "test:day": "node tests/day-browser.mjs",
+    "test:helper-trip": "tsx tests/helper-trip-browser.mjs",
     "test:plan": "node tests/plan-browser.mjs",
     "test:smooth": "node tests/smooth-browser.mjs",
     "test:browser": "node tests/browser.mjs",

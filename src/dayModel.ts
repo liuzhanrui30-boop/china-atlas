@@ -22,7 +22,7 @@ import {shortDays,suitableStop,type TravelAnswers} from './travelPreferences';
 import {destination,regionalKey} from './visit';
 import {guideHours} from './visitFit';
 
-export type CitySource={trip:Trip;catalog:Place[];areas?:Record<string,string>};
+export type CitySource={trip:Trip;catalog:Place[];valuePlan?:boolean;areas?:Record<string,string>};
 export type RegionSource={helper?:import('./savedSchedule').SavedSchedule;plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses;answers?:TravelAnswers;areas?:Record<string,string>;dayPace?:'Relaxed'|'Balanced'};
 export type DaySource=CitySource|RegionSource;
 export type Mode='taxi'|'walk'|'metro'|'bus'|'train'|'flight'|'ferry'|'check';
@@ -37,7 +37,7 @@ export type DayModel={
   kind:'full'|'arrival'|'departure'|'travel'|'free';date:string;index:number;count:number;
   base:string;area:string;areaPin:string;hotel?:string;point?:Point;endPoint?:Point;city?:CityId;currency:string;food?:string;
   stops:Stop[];options:Stop[];leg?:Leg;answers:TravelAnswers;pace:Trip['preferences']['pace'];
-  slow:boolean;direct?:boolean;timing:ReturnType<typeof readTiming>;rain?:string;evening?:string;
+  slow:boolean;direct?:boolean;preferMetro?:boolean;timing:ReturnType<typeof readTiming>;rain?:string;evening?:string;
   firstVisit?:boolean;change?:Location;nightSight?:Stop;lintong?:Stop;
   auto?:boolean;keepMorning?:number;walks?:Stop[];indoor?:Stop[];all?:Stop[];
   costs?:{local:Band;meals:Band};arrival?:boolean;departure?:boolean;start?:string;airport?:string;
@@ -100,7 +100,7 @@ export function stayDistrict(trip:Trip,index:number,areas?:Record<string,string>
 }
 // Reserve every original stop across the trip before suggesting anything.
 // Keep the selected order for edited days and saved plans.
-function cityStops({trip,catalog,areas}:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>){
+function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>){
   const pref=trip.preferences,day=trip.days[index]!,city=day.city;
   const local=catalog.filter(p=>p.city===city&&!pref.excluded?.includes(p.id)&&suitableStop(p,pref)&&
     !(pref.cities.includes('dali')&&['erhai','dali-old-town'].includes(p.id)));
@@ -117,7 +117,9 @@ function cityStops({trip,catalog,areas}:CitySource,index:number,lang:Language,gu
   const needsWalk=trip.firstVisit&&remainingWalks.length===1&&trip.days.slice(index+1).some(d=>
     d.city===city&&d.kind==='explore'&&d.stops.length===1&&(catalog.find(p=>p.id===d.stops[0])?.minutes??0)<330);
   if(needsWalk)remainingWalks[0]!.reserve=true;
-  const all=local.filter(p=>!fullyClosed(p.id,day.date)).map(p=>sight(p,day.date,lang,guides));
+  // A lower budget affects optional detours only. Keep explicit outings and every saved sight.
+  const all=local.filter(p=>!fullyClosed(p.id,day.date)&&(!valuePlan||p.free||day.stops.includes(p.id)||
+    Object.keys(day.timing??{}).some(k=>k.endsWith(':'+p.id)))).map(p=>sight(p,day.date,lang,guides));
   const options=all.filter(s=>!used.has(s.id));
   // A time edit to a paired stop must keep that stop in the itinerary.
   const keepsRoute=(key:string)=>key.startsWith('extra:')||/^(move|visit):(army|huaqing|sc3|js3|food-chengdu|bj3|hk3|shenzhen-museum|m-plus|hs-museum|small-pagoda|dunhuang-museum|chengdu-museum|ls-museum)$/.test(key);
@@ -283,6 +285,8 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
     firstVisit:trip.firstVisit,change,nightSight,
     lintong:palace&&{...palace,reserve:used.has(palace.id)},
     area:tr(district,lang),areaPin:toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:staysAt(trip,index),city,currency:'CNY',
+    // Only use metro estimates in cities with in-town routes in the guide.
+    preferMetro:source.valuePlan&&['beijing','shanghai','chengdu','guangzhou','chongqing','nanjing','suzhou','hangzhou'].includes(city),
     stops,options,leg,answers:p,pace:p.pace,slow:shortDays(p)||!!p.childAges?.length,
     timing:readTiming(day.timing),arrival:arrive,departure:depart,
     start,
