@@ -6,6 +6,7 @@ const suites = [
   'test:day',
   'test:helper-trip',
   'test:team',
+  'test:hosting',
   'test:offline',
   'test:conversation',
   'test:visits',
