@@ -9,6 +9,7 @@ import {chinaDate, preferencesError, resolvePins, tripRoute, type Preferences, t
 import {CityQuiz, PlanCities} from './PlanCities';
 import {PlanDates} from './PlanDates';
 import {DayChoices, Logistics, MustSee, Travellers} from './PlanOptions';
+import {documentReason,numberWarning} from './backupText';
 import {PlanReview, PricePreview} from './PlanReview';
 import {planHistory, type PlanNavigation} from './planHistory';
 import {Button, common, IconButton, palette, radius, size, T} from './ui';
@@ -79,7 +80,8 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
   const total=quiz?3:route?2:6;
   const current=quiz?Math.min(quiz.question+1,3):route?step-1:step;
   const progress=zh?'第 '+current+' 步，共 '+total+' 步':current+' of '+total;
-  const ready=canAdvance(flow,today,editing) && !fit.missing.length;
+  const blocked=(step===5||review)&&!!(documentReason(a.arrivalPoint??'')||documentReason(a.departurePoint??''));
+  const ready=canAdvance(flow,today,editing) && !fit.missing.length && !blocked;
   const finish=(value:Answers)=>{
     const p=preferences(value,today);
     if (!p || preferencesError(p) || !editing && p.start<today) return;
@@ -140,6 +142,7 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
       {step===6 && form && <MustSee {...main} {...{form,catalog,favorites}}/>}
       {review && form && <PlanReview {...main} {...{form,catalog,today,editing,fit,route}} pins={a.pins} edit={line=>go(editLine(flow,line))}/>}
       {route && step===3 && form && !preferencesError(form) && <PricePreview {...{form,catalog}} pins={a.pins}/>}
+      {blocked&&<T raw kind="small">{numberWarning(zh)}</T>}
       <Button style={s.main} disabled={!ready} onPress={()=>submit()}>{action}</Button>
     </>}
   </View>;

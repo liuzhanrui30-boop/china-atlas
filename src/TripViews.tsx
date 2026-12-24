@@ -37,6 +37,7 @@ import {useChinaDate} from './useChinaDate';
 import type {KnowId} from './knowHowIndex';
 import { availableStopsForDay, formatDayTitle, replacements, type Day, type TaskStage, type Trip } from './planner';
 import {RenameTrip} from './RenameTrip';
+import {documentReason,numberWarning} from './backupText';
 import { useLanguage, useTranslate } from './language';
 import { Button, common, Icon, IconButton, palette, Panel, Sheet, T, type IconName } from './ui';
 
@@ -487,6 +488,7 @@ export function AddStopSheet({ trip, dayIndex, catalog, onClose, onAdd }: {
 export function AddNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (title: string, note: string) => void }) {
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
+  const zh=useLanguage()==='zh',blocked=!!(documentReason(title)||documentReason(note));
   const t = useTranslate();
   return <Sheet title="Add note" onClose={onClose}>
     <T kind="label">Title</T>
@@ -494,7 +496,8 @@ export function AddNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (
     <T kind="label">Note (optional)</T>
     <TextInput value={note} onChangeText={setNote} accessibilityLabel={t('Note (optional)')} maxLength={500} multiline
       style={[common.input, { minHeight: 84, paddingVertical: 8 }]} />
-    <Button icon="check" disabled={!title.trim()} onPress={() => onAdd(title, note)}>Save note</Button>
+    {blocked&&<T raw kind="small">{numberWarning(zh)}</T>}
+    <Button icon="check" disabled={!title.trim()||blocked} onPress={() => onAdd(title, note)}>Save note</Button>
   </Sheet>;
 }
 

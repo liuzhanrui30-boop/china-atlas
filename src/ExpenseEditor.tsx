@@ -6,6 +6,7 @@ import {chinaDate,formatDate} from './planner';
 import {realBookingDate} from './bookings';
 import {useMoney} from './moneyStore';
 import {quote,type MoneyCode} from './money';
+import {documentReason,numberWarning} from './backupText';
 import {expenseStyle} from './SpendingArt';
 import {Button,Chip,common,GroupedList,Icon,ListRow,palette,Sheet,T} from './ui';
 
@@ -50,6 +51,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   function submit(){
     if(!amount)return warn(zh?'请输入大于零的金额，最多两位小数。':'Enter a positive amount with up to two decimals.');
     if(!base||!Number.isSafeInteger(base))return warn(zh?'请填写换算后的实际金额。':'Enter the amount in '+currency+'.');
+    if(documentReason(title))return warn(numberWarning(zh));
     if(title.trim()&&!expenseTitle(title))return warn(zh?'请使用简短说明，不含网址或个人号码。':'Use a short label without links or personal numbers.');
     if(!members.length)return warn(zh?'请至少选择一位分摊者。':'Choose at least one person to split with.');
     const entry=validateExpense({id:id.current,date,category,title:title.trim()||undefined,payer,members,amount:base,
