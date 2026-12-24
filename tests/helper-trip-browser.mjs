@@ -13,7 +13,7 @@ import {runAgent} from '../server/ai-core.mjs';
 import {changeRecord,revision} from '../src/helperApply.ts';
 import {helperTrip} from '../src/helperTrip.ts';
 import {citySource} from './helper-fixture.mjs';
-import {signedHelper} from './helper-browser-fixture.mjs';
+import {checkProposalPosition,signedHelper} from './helper-browser-fixture.mjs';
 import {openDayTrip} from './day-fixture.mjs';
 
 const dir=resolve('dist/github-pages'),base=new URL(config.web+'/');
@@ -122,7 +122,10 @@ async function chat(page,lang,store){
   const cheaper=async()=>{
     await ask('Lower my budget','把预算调低一些');
     await apply.waitFor();
-    const after=page.getByText(zh?/^调整后 · /:/^After · /).first();
+    await checkProposalPosition(page);
+    const after=page.getByTestId('proposal-after-1');
+    assert.equal(await after.getByText(t('After','调整后'),{exact:true}).count(),1);
+    assert.doesNotMatch(await after.innerText(),/2032-/);
     assert.match(await after.innerText(),zh?/15:15–15:35.*地铁/:/15:15–15:35.*Metro/);
     await apply.click();await undo.waitFor();
     assert.equal((await data()).items[0].trip.helper.valuePlan,true);

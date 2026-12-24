@@ -17,14 +17,15 @@ function localSource(source:TripSource):DaySource{
   return {plan,times:readDayTimes(times,regionalDays(plan).map(d=>d.date)),addresses,...regionSchedule(source.item)};
 }
 
-function timedRoute(view:Timeline,zh:boolean){
+function timedRoute(view:Timeline,zh:boolean,cityChanged:boolean,departures?:Map<string,string>){
   const lines=view.items.filter(r=>r.mode||r.kind==='visit').map(r=>{
     // The day page can say “Metro and bus” or “Transfer and ferry” for a
     // leg whose routing code alone would only say bus or ferry.
     const mode=r.mode&&(r.kind==='move'||r.kind==='return'?r.context.split(' · ',1)[0]:modes[r.mode][zh?1:0]);
-    return [clock(r.start)+'–'+clock(r.end),mode,r.title].filter(Boolean).join(' · ');
+    const label=r.stop&&!r.continuation&&departures?.get(r.stop.id);
+    return [clock(r.start)+'–'+clock(r.end),mode,r.title+(label||'')].filter(Boolean).join(' · ');
   });
-  return [[view.day.date,view.day.base,view.day.area].filter(Boolean).join(' · '),...lines].join('\n');
+  return [[cityChanged&&view.day.base,view.day.area].filter(Boolean).join(' · '),...lines].join('\n');
 }
 
 function shortVisits(before:Timeline|undefined,after:Timeline,zh:boolean){
@@ -64,7 +65,8 @@ export async function schedulePreview(change:Applied,days:PreviewDay[],budget:bo
   const [before,after]=await Promise.all([views(localSource(change.before),days,zh),views(localSource(change.after),days,zh)]);
   return days.map(day=>{
     const a=before.get(day.day-1),b=after.get(day.day-1);
-    return {...day,before:budget&&a?timedRoute(a,zh):day.before,after:budget&&b?timedRoute(b,zh):day.after,
+    return {...day,before:budget&&a?timedRoute(a,zh,day.cityChanged,day.departures):day.before,
+      after:budget&&b?timedRoute(b,zh,day.cityChanged):day.after,
       reasons:b?shortVisits(a,b,zh):[]};
   });
 }

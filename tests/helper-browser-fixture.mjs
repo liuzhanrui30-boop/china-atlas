@@ -60,6 +60,19 @@ export function checkHelperCopy(build){
   assert.ok(privacy&&permission,'The privacy and consent disclosures must be present in the export');
 }
 
+// Check the app's own final scroll position. Moving focus or clicking Apply
+// before measuring would let the browser scroll the action into view for us.
+export async function checkProposalPosition(page){
+  await page.waitForFunction(()=>{
+    const box=id=>document.querySelector('[data-testid="'+id+'"]')?.getBoundingClientRect();
+    const body=box('helper-conversation'),card=box('helper-proposal'),composer=box('helper-composer');
+    if(!body||!card||!composer||card.top<body.top-1)return false;
+    if(card.height>body.height)return card.top<=body.top+14;
+    const gap=Math.min(12,body.height-card.height);
+    return card.bottom+gap<=Math.min(body.bottom,composer.top)+1;
+  });
+}
+
 function savedTrip(){
   const days=['arrival','explore','departure'].map((kind,i)=>({kind,date:'2032-04-'+(10+i),city:'beijing',
     stops:[['palace'],['great-wall','beihai'],[]][i]}));
@@ -146,7 +159,10 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       trip.times['2032-04-11']={'visit:great-wall':{minutes:90}};
       const locked=t('Day 1 was left unchanged.','第 1 天保持原样。');
       return success(route,{content:locked+' '+t('Leave the afternoon free after the Great Wall.','游览长城后，下午留空。'),
-        proposal:{trip,changes:[t('Day 2 · Leave out Beihai Park','第 2 天 · 略过北海公园'),locked]}});
+        proposal:{trip,changes:[
+          t('Day 2 · Beijing · Mutianyu Great Wall · Beihai Park → Beijing · Mutianyu Great Wall',
+            '第 2 天 · 北京 · 慕田峪长城 · 北海公园 → 北京 · 慕田峪长城'),
+          t('Day 2 · Mutianyu Great Wall 90 min','第 2 天 · 慕田峪长城 90 分钟'),locked]}});
     }
     return success(route,messages.length===1?{topics:['Payments'],content:t(
       'Link a bank card in Alipay or WeChat before you leave. Check fees with your bank and carry some cash as a backup.',
@@ -195,6 +211,13 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await warning.waitFor();
     assert.equal(await input.inputValue(),question);
     await send();await shot('R7-consent',button('Agree','同意'));
+    const decisions=await page.getByRole('button',{name:/^(Agree|Not now|同意|暂不)$/}).evaluateAll(nodes=>
+      nodes.map(node=>node.getBoundingClientRect().toJSON()));
+    assert.equal(decisions.length,2);
+    assert.ok(decisions.every(b=>b.width>=44&&b.height>=44));
+    const [a,b]=decisions;
+    assert.ok(Math.abs(a.top-b.top)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1);
+    assert.ok(a.right<b.left||b.right<a.left);
     await tap('Not now','暂不');
     assert.equal(await input.inputValue(),question);assert.equal(messages.length,0);
     await send();await tap('Agree','同意');await report.first().waitFor();
@@ -205,12 +228,25 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await ask('Make it more relaxed','行程太累了');
     const apply=button('Apply','应用');
     await apply.waitFor();
-    assert.equal(await page.getByText(zh?/^原来 · /:/^Before · /).count(),1);
-    assert.equal(await page.getByText(zh?/^调整后 · /:/^After · /).count(),1);
+    const card=page.getByTestId('helper-proposal');
+    for(const title of [t('Before','原来'),t('After','调整后'),t('Day 2 · Sun, Apr 11','第 2 天 · 4月11日 周日')])
+      assert.equal(await card.getByText(title,{exact:true}).count(),1);
+    const summary=await card.innerText();
+    assert.equal(summary.split(t('Sun, Apr 11','4月11日 周日')).length,2);
+    assert.doesNotMatch(summary,/2032-|Beijing|北京/);
+    assert.match(await card.getByTestId('proposal-before-2').innerText(),
+      zh?/慕田峪长城\s*\n北海公园（已移除）/:/Mutianyu Great Wall\s*\nBeihai Park \(removed\)/);
+    const after=await card.getByTestId('proposal-after-2').innerText();
+    assert.match(after,zh?/慕田峪长城 90 分钟/:/Mutianyu Great Wall 90 min/);
+    assert.doesNotMatch(after,/北海公园|Beihai Park/);
     assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
     await page.getByText(zh?/90 分钟.*缆车/:/90 min.*cable car/).first().waitFor();
     assert.equal(await page.getByText(zh?/第 1 天保持原样/:/Day 1 was left unchanged/).count(),1);
-    await apply.scrollIntoViewIfNeeded();await shot('R7-proposal',apply,true);
+    await checkProposalPosition(page);
+    const labelBox=await button('Remove trip','移除行程').boundingBox();
+    const conversation=await page.getByTestId('helper-conversation').boundingBox();
+    assert.ok(conversation.y>=labelBox.y+labelBox.height+7,'space below the trip label');
+    await shot('R7-proposal',apply,true);
     const prior=await data();
     assert.deepEqual(prior,initial);
     await apply.click();

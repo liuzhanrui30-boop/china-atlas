@@ -75,6 +75,8 @@ for(const kind of ['local','worker']){
         assert.ok(d);
         for(const [view,body] of [[past[i],d.before],[v,d.after]]){
           assert.ok(body.includes(view.day.area));
+          assert.doesNotMatch(body,/\d{4}-\d{2}-\d{2}/);
+          assert.ok(!body.startsWith(view.day.base+' · '),'unchanged city is omitted from the timeline');
           for(const r of view.items.filter(r=>r.mode||r.kind==='visit')){
             assert.ok(body.includes(clock(r.start)+'–'+clock(r.end)),r.id);
             if(r.mode)assert.ok(body.includes(modes[r.mode][Number(zh)]),r.mode);

@@ -1,5 +1,5 @@
 import {cityPreferences,helperAnswers,helperTrip,proposalSchema,type HelperTrip,type TripProposal} from './helperTrip';
-import {chinaDate,itineraryDays,type Trip} from './planner';
+import {chinaDate,formatDate,itineraryDays,type Trip} from './planner';
 import {regionalDays,regionalGuide,visitName} from './regionPlan';
 import {matchingAddresses,type RegionRecord} from './regionStore';
 import {readDayTimes} from './dayTiming';
@@ -92,7 +92,18 @@ export function changeRecord(row:HubTrip,source:{key:string;updated:number},prop
   return {before:{kind:row.kind,item:row.item} as TripSource,after,key:row.key,updated,review};
 }
 
-export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean){
+export type PreviewDay={
+  day:number;title:string;before:string;after:string;reasons?:string[];
+  cityChanged:boolean;departures:Map<string,string>;
+};
+
+function cardDate(date:string,zh:boolean){
+  const weekday=new Date(date+'T00:00:00Z').getUTCDay();
+  return zh?formatDate(date,false,'zh')+' 周'+'日一二三四五六'[weekday]:
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][weekday]+', '+formatDate(date);
+}
+
+export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean):PreviewDay[]{
   const lang=zh?'zh':'en';
   const pace=(t:HelperTrip)=>t.kind==='city'?t.plan.pace:t.dayPace??(t.plan.relaxed?'Relaxed':'Balanced');
   const paceChanged=pace(before)!==pace(after);
@@ -123,13 +134,33 @@ export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean){
       const speed=paceChanged&&!protectedDay?pace(t):undefined;
       const start=city?.startTime??(city?.hour!==undefined?String(city.hour).padStart(2,'0')+':00':undefined);
       const budget=budgetChanged&&!protectedDay?t.plan.budget:undefined;
-      return [date,title,budget&&(zh?toChinese(budget):budget),speed&&(zh?toChinese(speed):speed),start,...visits.map(v=>v.name),...timings,area&&(zh?toChinese(area):area)].filter(Boolean).join(' · ');
+      const details=[budget&&(zh?toChinese(budget):budget),speed&&(zh?toChinese(speed):speed),start].filter(Boolean).join(' · ');
+      return {date,city:title,details,visits,timings,area:area&&(zh?toChinese(area):area)};
     });
   }
   const a=describe(before),b=describe(after);
-  const fallback=zh?'无':'None';
-  return Array.from({length:Math.max(a.length,b.length)},(_,i)=>({day:i+1,before:a[i]??fallback,after:b[i]??fallback}))
-    .filter(r=>r.before!==r.after);
+  const destinations=new Map(b.flatMap((d,i)=>d.visits.map(v=>[v.id,i+1] as const)));
+  const changes:PreviewDay[]=[];
+  for(let i=0;i<Math.max(a.length,b.length);i++){
+    const old=a[i],next=b[i],day=i+1;
+    if(same(old,next))continue;
+    const cityChanged=old?.city!==next?.city;
+    const departures=new Map<string,string>();
+    for(const {id} of old?.visits??[]){
+      const to=destinations.get(id);
+      if(to!==day)departures.set(id,to?(zh?'（移至第 '+to+' 天）':' (moved to day '+to+')'):(zh?'（已移除）':' (removed)'));
+    }
+    function lines(d:typeof old){
+      if(!d)return zh?'无此日程':'No day planned';
+      const stops=d.visits.map(v=>v.name+(d===old?departures.get(v.id)??'':''));
+      return [cityChanged&&d.city,d.details,...stops,...d.timings,d.area].filter(Boolean).join('\n')||
+        (zh?'未安排景点':'No stops planned');
+    }
+    const stamps=[...new Set([old?.date,next?.date])].filter(date=>date!==undefined);
+    const title=(zh?'第 '+day+' 天':'Day '+day)+' · '+stamps.map(date=>cardDate(date,zh)).join(' → ');
+    changes.push({day,title,before:lines(old),after:lines(next),cityChanged,departures});
+  }
+  return changes;
 }
 
 // A refusal is a reply, not a replacement proposal. Never leave a previous
@@ -142,10 +173,11 @@ export function proposalState(session:{proposal?:TripProposal;alternativeBase?:T
   return {proposal:reply.proposal??session.proposal,alternativeBase:undefined};
 }
 
-export type PreviewDay={day:number;before:string;after:string;reasons?:string[]};
 export function cardNotes(proposal:TripProposal,days:PreviewDay[],answer:string){
   return [...new Set(proposal.changes)].filter(note=>{
     if(answer.includes(note))return false;
+    // A date shift is already shown in the heading, including both dates.
+    if(days.length&&/^(?:Start|出发日期) · \d{4}-\d{2}-\d{2} → \d{4}-\d{2}-\d{2}$/.test(note))return false;
     // Route and timing rows are already presented side by side. Keep an
     // outing name or warning when the terse day summary does not cover it.
     const match=/^(?:Day (\d+)|第 (\d+) 天) · (.+)$/.exec(note);

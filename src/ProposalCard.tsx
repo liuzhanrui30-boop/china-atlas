@@ -29,10 +29,16 @@ export function ProposalCard({proposal,row,answer,disabled,apply,keep}:{proposal
   return <Panel style={{gap:12}}>
     <T raw kind="card">{t('Suggested changes','调整建议')}</T>
     {notes.slice(0,full?notes.length:2).map((note,i)=><T raw key={i} kind="small">{note}</T>)}
-    {days.slice(0,full?days.length:1).map(d=><View key={d.day} style={{gap:4,paddingTop:8,borderTopWidth:1,borderColor:palette.separator}}>
-      <T raw kind="label">{zh?'第 '+d.day+' 天':'Day '+d.day}</T>
-      <T raw kind="small">{t('Before','原来')+' · '+d.before}</T>
-      <T raw>{t('After','调整后')+' · '+d.after}</T>
+    {days.slice(0,full?days.length:1).map(d=><View key={d.day} style={{gap:8,paddingTop:12,borderTopWidth:1,borderColor:palette.separator}}>
+      <T raw style={{color:palette.ink,fontWeight:'600'}}>{d.title}</T>
+      <View testID={'proposal-before-'+d.day} style={{gap:2}}>
+        <T raw kind="small" style={{fontWeight:'600'}}>{t('Before','原来')}</T>
+        <T raw kind="small">{d.before}</T>
+      </View>
+      <View testID={'proposal-after-'+d.day} style={{gap:2}}>
+        <T raw kind="label">{t('After','调整后')}</T>
+        <T raw style={{color:palette.ink,fontWeight:'500'}}>{d.after}</T>
+      </View>
       {d.reasons?.map(reason=><T raw kind="small" key={reason}>{reason}</T>)}
     </View>)}
     {more&&<Button mode="plain" icon={full?'up':'down'} onPress={()=>expand(!full)}>{full?t('Show less','收起'):t('See all changes','查看全部调整')}</Button>}

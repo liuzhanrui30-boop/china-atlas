@@ -4,7 +4,7 @@ import {citySource,regionSource,start} from './helper-fixture.mjs';
 import {quickRequest} from '../src/quickRequest.ts';
 import {savedTool} from '../server/trip-tools.mjs';
 import {helperAreas,helperTrip} from '../src/helperTrip.ts';
-import {changeRecord,changeRows,revision} from '../src/helperApply.ts';
+import {cardNotes,changeRecord,changeRows,previewDays,revision} from '../src/helperApply.ts';
 import {saveRegionPlan,readRegionPlans,replaceRegionRecord,addressKey} from '../src/regionStore.ts';
 import {regionalDays,regionalStays} from '../src/regionPlan.ts';
 import {hotelKey,hotelFor,hotelStays} from '../src/overnights.ts';
@@ -210,4 +210,47 @@ test('every suggestion shown without a connection opens an on-device tool in bot
     ['spending','How much have I spent?','我花了多少钱？'],['stations','Station finder','车站查询'],
     ['currency','Currency converter','货币换算'],['translate','Translator','翻译器']
   ])for(const text of [en,zh])assert.equal(quickRequest(text,true)?.kind,kind,text);
+});
+
+test('proposal dates appear once in the heading, with one stop per line and named removals',async()=>{
+  const source=citySource('beijing',3),{days}=source.item.trip;
+  days[0].stops=['palace'];days[1].stops=['great-wall','beihai'];days[2].stops=[];
+  const row=rowFor(source),before=helperTrip(row),trip=wire(before);
+  trip.days[1].stops=['great-wall'];
+  trip.times['2032-04-11']={'visit:great-wall':{minutes:90}};
+  for(const zh of [false,true]){
+    const preview=await previewDays(row,{trip,changes:['Day 2']},zh);
+    assert.equal(preview.length,1);
+    const day=preview[0];
+    assert.equal(day.title,zh?'第 2 天 · 4月11日 周日':'Day 2 · Sun, Apr 11');
+    assert.equal(day.before,zh?'慕田峪长城\n北海公园（已移除）':'Mutianyu Great Wall\nBeihai Park (removed)');
+    assert.equal(day.after,zh?'慕田峪长城 90 分钟':'Mutianyu Great Wall 90 min');
+    assert.ok(!day.cityChanged);
+    const moved=wire(trip);
+    moved.days[2].stops=['beihai'];
+    const rows=changeRows(before,moved,zh);
+    assert.match(rows[0].before,zh?/北海公园（移至第 3 天）/:/Beihai Park \(moved to day 3\)/);
+    assert.equal(rows[1].after,zh?'北海公园':'Beihai Park');
+  }
+});
+
+test('changing dates keeps old and new dates in the title for city and regional trips',()=>{
+  for(const source of [citySource(),regionSource()])for(const zh of [false,true]){
+    const before=helperTrip(source),trip=wire(before);
+    trip.plan.start='2032-04-11';
+    const preview=changeRows(before,trip,zh);
+    assert.equal(preview[0].title,zh?'第 1 天 · 4月10日 周六 → 4月11日 周日':'Day 1 · Sat, Apr 10 → Sun, Apr 11');
+    for(const day of preview)assert.doesNotMatch(day.before+day.after,/2032-|Apr \d+|4月/);
+    const changes=[(zh?'出发日期':'Start')+' · 2032-04-10 → 2032-04-11','Check opening hours'];
+    assert.deepEqual(cardNotes({trip,changes},preview,''),['Check opening hours']);
+  }
+});
+
+test('the card names both cities when a day changes city',()=>{
+  const before=helperTrip(citySource()),trip=wire(before);
+  trip.days[1].city='shanghai';
+  const [day]=changeRows(before,trip,false);
+  assert.equal(day.day,2);
+  assert.match(day.before,/^Beijing\b/);
+  assert.match(day.after,/^Shanghai\b/);
 });
