@@ -24,7 +24,7 @@ export function reviewEntry(q,source,before,{rounds,result}){
   return {q,source,tools,before,after:proposed??before,answer:result.content,outcome,changes:result.proposal?.changes};
 }
 
-async function itinerary(state){
+async function itinerary(state,showMeals,showRides){
   if(!state)return {profile:'No trip supplied',days:[]};
   const draft=state.draft&&makePlan(state.draft);
   const trip=draft?helperTrip({kind:'city',item:{trip:draft}}):state.regional?
@@ -50,6 +50,10 @@ async function itinerary(state){
     });
     for(const row of view.items)if(row.kind==='visit'&&row.outing&&row.stop&&!d.stops.includes(row.stop.id))
       route.push((row.stop.suggested?'Suggested walk — ':'')+row.stop.name+' ('+hhmm(row.start)+' · '+(row.visitMinutes??row.end-row.start)+' min)');
+    if(showMeals)for(const r of view.items.filter(r=>['breakfast','lunch','dinner'].includes(r.kind)))
+      route.push(r.title+' — '+(r.dishes?.map(d=>d.name).join(' / ')||'Check with the restaurant'));
+    if(showRides)route.push('Travel — '+view.items.filter(r=>r.mode&&['move','return'].includes(r.kind))
+      .map(r=>r.mode+' '+(r.end-r.start)+' min').join(' → '));
     const area=trip.areas[d.date]??view.day.area;
     const weekday=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d.date).getUTCDay()];
     return [weekday+' '+d.date+' · '+from+location(d.city)+' · '+labels[d.kind]+(trip.lockedDates.includes(d.date)?' · Locked':''),route.join(' → '),
@@ -66,16 +70,18 @@ function describe({name,args}){
 }
 
 export async function writeReview(entries){
-  assert.equal(entries.length,135);
+  assert.equal(entries.length,261);
   const counts=['Proposed','Asked back','Refused','Advice'].map(label=>label+' '+entries.filter(e=>e.outcome===label).length);
-  const lines=['# China Atlas R6c and R6f · '+entries.length+' helper requests','',counts.join(' · '),'',
+  const lines=['# China Atlas R6c, R6f and R6g · '+entries.length+' helper requests','',counts.join(' · '),'',
     'Requests 1–20 come from existing tests. Requests 21–40 edit saved trips. Both backends returned the same results with recorded model replies.','',
     'Requests 41–60 compare interests in five cities. Requests 61–75 cover access, bookings, older problems, extra nights and weekday changes. Requests 76–135 test English and Chinese booking advice. These recorded sentences are filter examples. Check current rules with the venue.','',
+    'Requests 136–191 cover day references, reply filtering and full days in both languages. Requests 192–261 compare seven preferences across ten five-day trips.','',
     'Tool arguments are shown as recorded. The server checks them against the request, so the proposed dates or stops can differ from the arguments.',
     'The right column shows the proposal, or the original trip when no change was returned. No saved trip was overwritten. Times are local.',''];
   for(const [index,entry] of entries.entries()){
     const {q,source,tools,answer,outcome,changes}=entry;
-    const before=await itinerary(entry.before),after=await itinerary(entry.after);
+    const {foodNeeds,budget}=tools.at(-1)?.args??{};
+    const before=await itinerary(entry.before,foodNeeds,budget),after=await itinerary(entry.after,foodNeeds,budget);
     lines.push('## '+String(index+1).padStart(2,'0')+' · '+q,'',
       '**'+outcome+'** · '+source,'','**Tools called**','',tools.map(describe).join(' → ')||'None','',
       '| Day | Trip before | Trip after |','| --- | --- | --- |',
@@ -83,6 +89,7 @@ export async function writeReview(entries){
     for(let i=0;i<Math.max(before.days.length,after.days.length);i++){
       lines.push('| '+(i+1)+' | '+cell(before.days[i]??'—')+' | '+cell(after.days[i]??'—')+' |');
     }
+    if(entry.raw)lines.push('','**Recorded reply before filtering**','',entry.raw);
     if(changes)lines.push('','**Changes**','',...changes.map(c=>'- '+c));
     lines.push('','**Answer**','',...answer.split('\n').map(line=>'> '+line),'');
   }

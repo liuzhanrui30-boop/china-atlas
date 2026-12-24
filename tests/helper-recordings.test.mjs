@@ -7,6 +7,7 @@ import {regionalDays,validRegionPreferences,visitIssues} from '../src/regionPlan
 import {daysOf} from '../server/trip-view.mjs';
 import {assistant,city,region,start} from './helper-fixture.mjs';
 import {reviewEntry,writeReview} from './helper-review.mjs';
+import {reviewRoundTwo} from './helper-round-two.mjs';
 import {followups} from './helper-followups.mjs';
 
 const base={cities:['beijing','shanghai'],start:'2032-05-01',days:6,roundTrip:false,pace:'Balanced',budget:'Comfort',
@@ -72,7 +73,7 @@ const edits=[
 ];
 
 const reviews=new Map();
-for(const kind of ['local','worker'])test(kind+' replays 20 existing requests and 20 saved-trip edits with recorded model calls',async t=>{
+for(const kind of ['local','worker'])test(kind+' replays 261 travel requests with recorded model calls and replies',async t=>{
   const {ask,usage}=await assistant(t,kind);
   const entries=[];
   assert.equal(old.length,20);assert.equal(edits.length,20);
@@ -110,6 +111,10 @@ for(const kind of ['local','worker'])test(kind+' replays 20 existing requests an
   assert.equal(usage().answered_today,40);
   assert.equal(usage().free_used,0);
   entries.push(...await followups(t,kind));
+  assert.equal(entries.length,135);
+  const second=await reviewRoundTwo(t,kind);
+  assert.equal(second.length,126);
+  entries.push(...second);
   reviews.set(kind,entries);
   if(reviews.size===2){
     assert.deepEqual(reviews.get('local'),reviews.get('worker'));
