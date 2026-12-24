@@ -5,9 +5,12 @@ import {deletionMethods,verifyIdentity} from './identity.mjs';
 async function review(db,home) {
   // Billing can resume during a hold or pause. A missed renewal can also
   // leave a stale end date. Keep the existing deletion response field.
-  const warning=await statement(db,`SELECT 1 FROM atlas_entitlements
-    WHERE home=? AND store='play' AND state NOT IN ('expired','refunded','replaced') LIMIT 1`,home).first();
-  return {playMember:!!warning};
+  const row=await statement(db,`SELECT
+    MAX(CASE WHEN p.purchase_id IS NULL THEN 1 ELSE 0 END) AS subscription,
+    MAX(CASE WHEN p.settlement='owned' AND e.member_until>? THEN 1 ELSE 0 END) AS pass
+    FROM atlas_entitlements e LEFT JOIN atlas_play_passes p ON p.purchase_id=e.purchase_id
+    WHERE e.home=? AND e.store='play' AND e.state NOT IN ('expired','refunded','replaced')`,Date.now(),home).first();
+  return {playMember:!!row.subscription,...row.pass?{playPass:true}:{}};
 }
 
 async function prepareDelete(env,data,request) {

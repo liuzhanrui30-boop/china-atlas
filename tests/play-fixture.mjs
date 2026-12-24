@@ -102,22 +102,30 @@ export function playFixture(t,kind) {
     assert.equal(options.headers.Authorization,'Bearer '+access);
     const token=encodeURIComponent(state.token);
     const record=state.custom??records[state.record];
-    if(url===base+'/purchases/subscriptionsv2/tokens/'+token){
+    const pass=record.productLineItem?.[0];
+    if(url===base+'/purchases/'+(pass?'productsv2':'subscriptionsv2')+'/tokens/'+token){
       calls.get++;
       assert.equal(options.method,'GET');
       if(state.beforeRead)await state.beforeRead();
       if(state.readStatus!==200)return new Response(null,{status:state.readStatus});
       return Response.json(record,{status:record.error?.code??200});
     }
-    if(url===base+'/orders/'+record.lineItems[0].latestSuccessfulOrderId){
+    const orderId=pass?record.orderId:record.lineItems[0].latestSuccessfulOrderId;
+    if(url===base+'/orders/'+orderId){
       calls.order++;
       assert.equal(options.method,'GET');
       if(state.orderStatus!==200)return new Response(null,{status:state.orderStatus});
       return Response.json(state.order??(state.record==='refunded'?records.refundOrder:{
-        orderId:record.lineItems[0].latestSuccessfulOrderId,packageName,purchaseToken:state.token,state:'PROCESSED'
+        orderId,packageName,purchaseToken:state.token,state:'PROCESSED'
       }));
     }
-    if(url===base+'/purchases/subscriptions/'+productId+'/tokens/'+token+':acknowledge'){
+    const item=base+'/purchases/'+(pass?'products/'+pass.productId:'subscriptions/'+productId)+'/tokens/'+token;
+    if(pass&&url===item+':consume'){
+      calls.consume=(calls.consume??0)+1;
+      assert.equal(options.method,'POST');
+      return new Response(null,{status:state.consumeStatus??204});
+    }
+    if(url===item+':acknowledge'){
       calls.ack++;
       assert.equal(options.method,'POST');
       assert.deepEqual(JSON.parse(options.body),{});
