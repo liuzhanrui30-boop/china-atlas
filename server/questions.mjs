@@ -1,7 +1,7 @@
 import {authenticate,day,fail,quota,statement} from './access.mjs';
 import {signInMethods} from './identity.mjs';
 import {agentSettings,input,runAgent} from './ai-core.mjs';
-import {looksPrivate} from '../src/privacy.ts';
+import {privateQuestion} from '../src/privacy.ts';
 import {places} from '../src/catalog.ts';
 import {freeQuestions} from '../src/planLimits.ts';
 export {limitResponse} from '../src/planLimits.ts';
@@ -75,7 +75,7 @@ async function finish(db,{id,home,today}) {
 
 function question(body) {
   const parsed=input.safeParse(body);
-  if(!parsed.success||parsed.data.messages.some(m=>looksPrivate(m.content)))fail(400);
+  if(!parsed.success||parsed.data.messages.some(m=>privateQuestion(m.content)))fail(400);
   const {draft}=parsed.data;
   if(draft){
     if([...draft.mustSee,...draft.excluded,...draft.details.flatMap(d=>d.stops??[])].some(id=>!placeIds.has(id)))fail(400);
