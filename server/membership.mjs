@@ -18,11 +18,14 @@ const conflict=()=>fail(409,'purchase_conflict');
 // Google keeps the original ID even when the account is deleted. A signed
 // random handle can be recognized after deletion without keeping a tombstone.
 const accountId=async(env,ref)=>ref+(await keyed(env,'play-account',ref)).slice(0,32);
-async function issueAccountId(env,home) {
+async function issueAccountId(env,home,settings) {
   const row=await statement(env.DB,`UPDATE atlas_travelers SET store_ref=COALESCE(store_ref,?)
     WHERE home=? RETURNING store_ref`,randomKey().slice(0,32),home).first();
   if(!row)fail(401);
-  return {obfuscatedAccountId:await accountId(env,row.store_ref)};
+  // Advertise only the product types this verifier can check. Play may
+  // already return one-time products while the server supports subscriptions.
+  return {obfuscatedAccountId:await accountId(env,row.store_ref),
+    supportedProducts:settings.products.map(product=>({product,type:'subscription'}))};
 }
 
 async function checkOwner(env,home,id,canRestore) {
@@ -148,7 +151,7 @@ async function purchase(env,settings,data,client,request) {
   const verified=await statement(env.DB,`SELECT 1 FROM atlas_identities
     WHERE home=? AND provider IN ('google','apple','email')`,home).first();
   if(!verified)fail(403,'sign_in_required');
-  if(action==='account')return issueAccountId(env,home);
+  if(action==='account')return issueAccountId(env,home,settings);
   if(!validPurchase(purchaseToken))fail(400,'invalid_purchase');
   if(!await quota(env.DB,'play:'+client,60000,20))fail(429);
   const state=await refresh(env,settings,purchaseToken,home,request,action==='restore');

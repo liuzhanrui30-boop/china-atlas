@@ -18,7 +18,7 @@ export async function sync(env,data,client,provider) {
   const {action,token,invite,revision,code}=data;
   const sql=(query,...params)=>statement(db,query,...params);
   if(['create','challenge','signIn','link','unlink'].includes(action))return accountAction(env,data,client,provider);
-  const {home,room}=await authenticate(db,token);
+  const {home,room,temporary}=await authenticate(db,token);
   switch(action){
     case 'read': break;
     case 'invite': {
@@ -67,7 +67,7 @@ export async function sync(env,data,client,provider) {
     (SELECT COUNT(*) FROM atlas_travelers p WHERE p.room=t.home) AS members FROM atlas_travelers m
     JOIN atlas_travelers t ON t.home=m.room WHERE m.home=?`,home).first();
   if(!snapshot)fail(401);
-  return {...snapshot,owner:snapshot.room===home};
+  return {...snapshot,owner:snapshot.room===home,...(action==='read'&&temporary?{temporary:true}:{})};
 }
 
 export async function overview(env) {

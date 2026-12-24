@@ -25,8 +25,8 @@ export async function quota(db,bucket,size,limit) {
 export async function authenticate(db,token) {
   if(!valid(token))fail(401);
   const id=await digest(token);
-  const row=await statement(db,`SELECT home,room FROM atlas_travelers WHERE digest=?
-    UNION ALL SELECT t.home,t.room FROM atlas_sessions s JOIN atlas_travelers t ON s.home=t.home
+  const row=await statement(db,`SELECT home,room,0 AS temporary FROM atlas_travelers WHERE digest=?
+    UNION ALL SELECT t.home,t.room,1 AS temporary FROM atlas_sessions s JOIN atlas_travelers t ON s.home=t.home
     WHERE s.digest=? AND s.expires>?`,id,id,Date.now()).first();
   if(!row)fail(401);
   return row;

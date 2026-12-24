@@ -10,6 +10,18 @@ const locks=db=>db.prepare('SELECT count(*) AS n FROM atlas_store_checks').get()
 const balance=async(api,token)=>ok(await api.status(token));
 
 for(const kind of ['local','worker']){
+  test(kind+' advertises only configured subscription products to an identified Play account',async t=>{
+    const api=playFixture(t,kind);
+    const {token}=await api.accountFor('products@example.org');
+    api.env.ATLAS_PLAY_PRODUCT_IDS='one , two,three';
+    const {supportedProducts,obfuscatedAccountId}=await ok(await api.send(path,{action:'account',token}));
+    assert.match(obfuscatedAccountId,/^[0-9a-f]{64}$/);
+    assert.deepEqual(supportedProducts,['one','two','three'].map(product=>({product,type:'subscription'})));
+    assert.equal((await api.send(path,{action:'account',token,supportedProducts:[{product:'one',type:'pass'}]})).status,400);
+    assert.equal(api.calls.get,0);
+    assert.equal(api.calls.ack,0);
+  });
+
   test(kind+' accepts licence-test receipts only with the exact server setting and keeps normal verification',async t=>{
     const api=playFixture(t,kind),{env,accountFor,state,purchase,records,calls,db}=api;
     const owner=await accountFor('tester@example.org'),other=await accountFor('other@example.org');
