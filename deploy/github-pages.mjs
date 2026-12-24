@@ -1,3 +1,5 @@
+import {config} from '../src/hosting.js';
+import {buildCarry} from './carry.mjs';
 import {protectApp} from './sign-in-policy.mjs';
 import { createHash } from 'node:crypto';
 import { buildHelp } from './store-pages.mjs';
@@ -13,6 +15,8 @@ import { themeColor, themeCss } from '../src/themeTokens.ts';
 
 const base = process.env.EXPO_PUBLIC_PAGES_BASE;
 if (!base || !/^\/[a-zA-Z0-9._-]+$/.test(base)) throw new Error('Set EXPO_PUBLIC_PAGES_BASE to /your-repository.');
+if(config.target!=='sites'&&(new URL(config.web).pathname!==base||[config.web,config.cloud].some(address=>new URL(address).hostname.endsWith('.invalid'))))
+  throw Error('Replace the hosting placeholders and use the web base from src/publicConfig.json.');
 const output = resolve('dist/github-pages');
 const title = resolve(output, 'index.html');
 const index = await readFile(title, 'utf8');
@@ -31,6 +35,7 @@ const runtime=await readFile(resolve(output,'_expo/static/js/web',runtimeTag[1])
 if(/<\/script/i.test(runtime))throw new Error('The module loader cannot be placed inside the page.');
 const shell = protectApp(index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
   .replace('</head>', `<meta name="robots" content="noindex,nofollow">
+<meta name="atlas-host" content="${config.target}">
 <meta name="theme-color" content="${themeColor.light}"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
 <link rel="manifest" href="${root}manifest.webmanifest"><link rel="apple-touch-icon" href="${root}pwa-192.png">
@@ -153,3 +158,5 @@ await Promise.all([...pageDirectories.values()].map(async directory => {
   await mkdir(directory, { recursive: true });
   await writeFile(resolve(directory, 'index.html'), shell);
 }));
+
+await buildCarry(output,config);
