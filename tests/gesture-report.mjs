@@ -1,0 +1,100 @@
+import {gunzipSync, gzipSync} from 'node:zlib';
+import {costs} from './gesture-analysis.mjs';
+import {repeatCount} from './smooth-trace.mjs';
+
+const columns = ['intervalMs', ...costs, 'FunctionCall', 'nodeSet', 'layerSet'];
+const limit = 200000;
+function table(head, rows) {
+  return [head, head.map(() => '---'), ...rows].map(row => '| ' + row.join(' | ') + ' |').join('\n');
+}
+function rank(items, count) {
+  return [...items].sort((a, b) => b[1] - a[1]).slice(0, count);
+}
+function add(map, id, n = 1) {
+  map.set(id, (map.get(id) || 0) + n);
+}
+function summary(run, i) {
+  const {frames, totals} = run;
+  const means = costs.map((_, j) => (frames.reduce((n, row) => n + row[j+1], 0) / frames.length).toFixed(2));
+  return [i + 1, run.ms, run.fps, frames.length, ...means, totals.FunctionCall || 0, totals.Layerize || 0, totals.Commit || 0];
+}
+
+function markdown({name, browser, cpuRate, runs, calls, listeners}, detail) {
+  const output = [
+    '# ' + name + ' · ' + browser + ' · ' + cpuRate + '× CPU',
+    'Mean ms per frame interval / 每帧平均毫秒数. E includes handler JS. Script excludes it. Raster workers run in parallel. FPS here includes profiling overhead.',
+    table(['Run', 'ms', 'FPS', 'N', ...costs, 'JS entries', 'Layerizes', 'Commits'], runs.map(summary)),
+  ];
+  const self = new Map(), forced = new Map();
+  for (const run of runs) {
+    for (const [time, site] of run.selfMs) add(self, site, time);
+    for (const [, phase, time, site] of run.forced) add(forced, phase + ' ' + site, time);
+  }
+  const top = rank(self, 10);
+  output.push('## JavaScript · 脚本',
+    'Sampled leaf time summed over each run’s top ten. Exact calls from a separate untimed replay.',
+    table(['Self ms', 'Function / source', 'Calls', 'Function / source'],
+      Array.from({length: Math.max(10, calls.length)}, (_, i) => {
+        const [site, total] = top[i] ?? [];
+        return [total?.toFixed(2) ?? '', site ?? '', ...(calls[i] ?? ['', ''])];
+      }).filter(row => row[0] || row[2])),
+    '## Listeners · 事件监听',
+    'Entries per dispatch × events across three runs. Registration sites come from a separate audit. JSON lists actual callback sites in order and the inventory of targets.',
+    table(['Type', 'Entries × events', 'Observed addEventListener sites'], Object.entries(listeners).map(([type, info]) => {
+      const counts = new Map();
+      for (const run of runs) for (const [n, ids] of run.dispatches[type] ?? []) add(counts, ids.length, n);
+      return [type, [...counts].map(([k,n]) => k + '×' + n).join(', '), info.registeredAt.join(', ') || 'See handler owners in JSON'];
+    })),
+    '## Synchronous layout and style · 同步布局与样式',
+    forced.size ? table(['Source or enclosing callback', 'ms'], rank(forced, 8).map(([site, ms]) => [site, ms.toFixed(2)])) : 'None observed / 未发现',
+    '## Frames · 帧',
+    'Times in ms. Columns are interval, event, script, style, layout, layerize, paint, raster, commit, compositor, JS entries, node and layer set indices. Tree diffs use approximate receipt time. See JSON for sets and labels.');
+  for (let i = 0; i < runs.length; i++) {
+    const {clock, frames, nodeSets, layerSets, nodeNames, layerNames} = runs[i];
+    const nodes = new Map(), layers = new Map();
+    for (const row of frames) {
+      for (const id of nodeSets[row.at(-2)]) add(nodes, id);
+      for (const id of layerSets[row.at(-1)]) add(layers, id);
+    }
+    const list = (items, labels) => rank(items, 4).map(([id, n]) => (labels[id] ?? '#'+id) + ' ×' + n).join(', ') || '—';
+    output.push('Run ' + (i+1) + ' · ' + clock + ' · Nodes ' + list(nodes, nodeNames) + ' · Layers ' + list(layers, layerNames));
+    const selected = frames.map((row, index) => [index, ...row]);
+    if (!detail) selected.sort((a,b) => b[1] - a[1]).splice(5);
+    const header = ['#', 'ms', 'E', 'JS', 'Sty', 'Lay', 'Lyr', 'Pnt', 'Ras', 'Cmt', 'Cmp', 'Fn', 'N', 'L'];
+    const rows = [header, ...selected].map(row => row.map(n => String(n).replace(/^0\./, '.')));
+    const widths = header.map((_, j) => Math.max(...rows.map(row => row[j].length)));
+    output.push((detail ? '' : 'Five longest intervals. All frames are in JSON.\n\n') +
+      rows.map(row => '    ' + row.map((cell, j) => cell.padStart(widths[j])).join(' ')).join('\n'));
+  }
+  return output.join('\n\n') + '\n';
+}
+
+// Keep the entire set under the budget, including tables. Prefer plain JSON.
+// High-refresh displays can produce far more frames. Preserve their complete
+// rows losslessly even if we must shorten the human-readable frame appendix.
+export function unpack(report) {
+  if (!report.runsGzip) return report;
+  const {runsGzip, ...rest} = report;
+  return {...rest, runs: JSON.parse(gunzipSync(Buffer.from(runsGzip, 'base64')).toString())};
+}
+
+export function renderReports(reports) {
+  for (const report of reports) {
+    if (report.runs.length !== repeatCount || report.runs.some(run => !run.frames.length)) {
+      throw Error('Incomplete trace for ' + report.name);
+    }
+  }
+  for (const [detail, pack] of [[true, false], [false, false], [false, true]]) {
+    const files = new Map();
+    for (const report of reports) {
+      const stem = report.name.replaceAll(' ', '-').toLowerCase();
+      const {runs, ...meta} = report;
+      const data = pack ? {...meta, runsGzip: gzipSync(JSON.stringify(runs)).toString('base64')} : report;
+      files.set(stem + '.json', JSON.stringify({columns, ...data}) + '\n');
+      files.set(stem + '.md', markdown(report, detail));
+    }
+    const bytes = [...files.values()].reduce((n, body) => n + Buffer.byteLength(body), 0);
+    if (bytes < limit) return {files, bytes};
+  }
+  throw Error('Review exceeds 200 KB even with compressed frame rows');
+}

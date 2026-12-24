@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {mkdtempSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {analyze} from './gesture-analysis.mjs';
+import {registrationProbe, registrationSites, sourceIndex, topCalls, topSelf} from './gesture-sources.mjs';
+import {renderReports, unpack} from './gesture-report.mjs';
+
+test('Metro external source maps resolve both Blink and V8 positions and exact JS calls', t => {
+  const dir = mkdtempSync(join(process.cwd(), 'trace-test-'));
+  const path = join(dir, 'index-test.js'), url = 'https://example.invalid/index-test.js';
+  writeFileSync(path, 'first\nfunction a(){}');
+  writeFileSync(path + '.map', JSON.stringify({version: 3, names: ['draw'], sources: ['src/mapMotion.ts'], mappings: ';AAAAA'}));
+  t.after(() => { unlinkSync(path + '.map'); unlinkSync(path); rmdirSync(dir); });
+  const index = sourceIndex(u => u.href === url ? path : undefined);
+  const site = 'draw src/mapMotion.ts:1:1';
+  assert.equal(index.locate({url, lineNumber: 2, columnNumber: 1}, true), site);
+  assert.equal(index.locate({url, lineNumber: 1, columnNumber: 0}), site);
+  assert.deepEqual(topCalls([{url, functions: [
+    {functionName: 'b', ranges: [{startOffset: 0, count: 3}]},
+    {functionName: 'a', ranges: [{startOffset: 6, count: 177}, {startOffset: 7, count: 250}]},
+  ]}], index, 1), [[177, site]]);
+});
+
+test('registration audit uses literal and delegated registrations, excluding unrelated listeners', () => {
+  const sites = registrationSites('node.addEventListener("wheel",f);n.addEventListener("online",g);\nroot.addEventListener(t,h,true)');
+  assert.deepEqual(sites, [
+    {lineNumber: 0, columnNumber: 5, type: 'wheel', variable: undefined},
+    {lineNumber: 1, columnNumber: 5, type: undefined, variable: 't'},
+  ]);
+});
+
+test('registration audit associates a delegated site with handler targets and releases every breakpoint', async () => {
+  const handlers = {}, calls = [];
+  const session = {
+    on(name, fn) { handlers[name] = fn; },
+    async send(method, opts) {
+      calls.push(method);
+      if (method === 'Debugger.setBreakpointByUrl') return {breakpointId:'id'};
+      if (method === 'Debugger.evaluateOnCallFrame') {
+        assert.equal(opts.expression, 'kind');
+        assert.equal(opts.throwOnSideEffect, true);
+        return {result:{value:'scroll'}};
+      }
+      if (method === 'Runtime.evaluate') return {result:{objectId:opts.expression}};
+      if (method === 'DOMDebugger.getEventListeners') return {listeners: opts.objectId === 'window' ? [] : [
+        {type:'scroll', backendNodeId:9, scriptId:'42', useCapture:true, passive:true, lineNumber:8},
+      ]};
+    },
+  };
+  const entry = new URL('https://example.invalid/index.js');
+  const locate = e => e.url.split('/').at(-1) + ':' + (e.lineNumber+1);
+  const inventory = await registrationProbe(session, entry, 'root.addEventListener(kind, fn)', {locate});
+  handlers['Debugger.scriptParsed']({scriptId:'42', url:entry.href});
+  await handlers['Debugger.paused']({hitBreakpoints:['id'], callFrames:[{callFrameId:'top'}]});
+  const listeners = await inventory(new Map([[9, 'div#root']]));
+  assert.deepEqual(listeners('scroll'), {registeredAt:['index.js:1'], owners:['div#root capture passive index.js:9']});
+  assert.deepEqual(listeners('wheel'), {registeredAt:[], owners:[]});
+  assert.ok(calls.includes('Debugger.resume'));
+});
+
+const sources = {locate: d => d.functionName + ':' + d.lineNumber};
+const profile = {
+  nodes: ['(idle)', 'zoom', 'paint'].map((functionName, i) => ({id: i, callFrame: {functionName, lineNumber: i+10}})),
+  samples: [0, 1, 2, 1], timeDeltas: [0, 500, 2000, 1000], startTime: 0, endTime: 20200,
+};
+test('sampled self time counts only leaf intervals inside input, separately from invocation counts', () => {
+  assert.deepEqual(topSelf(profile, 1000, 4000, sources), [[2, 'zoom:11'], [1, 'paint:12']]);
+  assert.throws(() => topSelf(profile, 25000, 26000, sources), /clock/);
+});
+
+const event = (name, ts, dur = 0, data = {}, tid = 1) => ({pid: 5, tid, name, ts, dur, args: {data}, ph: 'X'});
+const input = (type, ts, dur) => event('EventDispatch', ts, dur, {type});
+function fixture() {
+  return {
+    name: 'pinch', sources, profile,
+    nodes: new Map([[12, 'svg'], [23, 'div[data-map-layer]']]),
+    layerOwners: new Map([['17', 23]]), layerChanges: [{ts: 14000, ids: ['17']}],
+    events: [
+      input('pointerdown', 1000, 6000), event('BeginFrame', 1000), event('DrawFrame', 2000),
+      event('FunctionCall', 1300, 5500, {functionName:'outer', lineNumber:1}),
+      event('FunctionCall', 1400, 300, {functionName:'nested', lineNumber:2}),
+      event('UpdateLayoutTree', 2000, 1000),
+      {...event('Layout', 3000, 1000), args:{beginData:{stackTrace:[{functionName:'readBounds', lineNumber:7}]}}},
+      event('FunctionCall', 6900, 100, {functionName:'second', lineNumber:3}),
+      event('FireAnimationFrame', 7000, 6000), event('Paint', 10000, 2000, {nodeId:12}),
+      event('BeginFrame', 11000), event('DrawFrame', 12000),
+      event('Layerize', 13000, 1000), {...event('Commit', 14000), ph:'B'}, {...event('Commit', 15000), ph:'E'},
+      {...event('thread_name', 0, 0, {}, 2), ph:'M', args:{name:'Compositor'}},
+      event('RunTask', 8000, 5000, {}, 2), event('LayerTreeHostImpl::DrawLayers', 8500, 800, {}, 2),
+      event('RasterTask', 10000, 2000, {layerId:4}, 3), event('RasterTask', 10500, 2000, {}, 4),
+      { ...event('Paint', 3000, 5000, {nodeId:555}), pid: 11 },
+      input('pointermove', 16000, 1000), input('pointermove', 18000, 1000), input('touchend', 20000, 1000),
+      event('Layout', 22000, 1000), event('Paint', 22000, 1000, {nodeId:555}),
+    ],
+  };
+}
+
+test('frame accounting splits straddling spans, avoids nested double counting and separates worker time', () => {
+  const run = analyze(fixture());
+  assert.equal(run.clock, 'BeginFrame');
+  assert.equal(run.presented, 2);
+  assert.equal(run.frames.length, 2);
+  // length, event including listeners, other JS, style, layout, layerize, paint, raster, commit, compositor, JS entries
+  assert.deepEqual(run.frames[0].slice(0, 11), [10, 4, 3, 1, 1, 0, 1, 1.5, 0, 3, 3]);
+  assert.deepEqual(run.frames[1].slice(0, 11), [10, 3, 1, 0, 0, 1, 1, 2.5, 1, 2, 0]);
+  assert.deepEqual(run.nodeSets[run.frames[0].at(-2)], [12]);
+  assert.deepEqual(run.layerSets[run.frames[0].at(-1)], ['4']);
+  assert.deepEqual(run.layerSets[run.frames[1].at(-1)], ['17']);
+  assert.deepEqual(run.layerNames, {'17':'div[data-map-layer]'});
+  assert.deepEqual(run.nodeNames, {'12':'svg'});
+  assert.equal(run.totals.Commit, 1);
+  assert.equal(run.totals.Layout, 1);
+});
+
+test('listener counts preserve dispatch order, skip nested JS and show forced layout origins', () => {
+  const run = analyze(fixture());
+  assert.deepEqual(run.dispatchFrames.pointermove, [1, 1]);
+  assert.deepEqual(run.callbacks, ['outer:1','second:3']);
+  assert.deepEqual(run.dispatches.pointerdown, [[1,[0,1]]]);
+  assert.deepEqual(run.dispatches.pointermove, [[2,[]]]);
+  assert.deepEqual(run.forced, [[0, 'UpdateLayoutTree', 1, 'in outer:1'], [0, 'Layout', 1, 'readBounds:7']]);
+});
+
+test('Chrome frame clocks fall back to renderer draws or unique pipeline reports', () => {
+  const data = fixture();
+  const events = data.events.filter(e => e.name !== 'BeginFrame');
+  assert.equal(analyze({...data, events}).clock, 'DrawFrame/DroppedFrame');
+  const pipeline = events.filter(e => e.name !== 'DrawFrame');
+  for (const [ts, frame_sequence, state] of [[1000,1,'PRESENTED'], [11000,2,'DROPPED'], [11100,2,'PRESENTED']]) {
+    pipeline.push({...event('PipelineReporter', ts), args: {chrome_frame_reporter: {frame_sequence, state}}});
+  }
+  const run = analyze({...data, events:pipeline});
+  assert.equal(run.clock, 'PipelineReporter');
+  assert.equal(run.presented, 2);
+  assert.equal(run.frames.length, 2);
+});
+
+test('missing frames, missing releases and abbreviated wheel traces cannot look successful', () => {
+  const data = fixture();
+  assert.throws(() => analyze({...data, events:data.events.filter(e => !e.name.endsWith('Frame'))}), /frame boundaries/);
+  assert.throws(() => analyze({...data, events:data.events.filter(e => e.args.data?.type !== 'touchend')}), /input stream/);
+  assert.throws(() => analyze({...data, name:'wheel', events:[input('wheel', 0, 12),input('wheel', 220000, 10)]}), /one second/);
+});
+
+test('six reports retain all three runs and all frames below 200 KB including the tables', () => {
+  const names = ['Discover scroll','map drag','city scroll','city rail','pinch','wheel'];
+  const run = analyze(fixture());
+  const reports = names.map(name => ({name, cpuRate:4, browser:'fixture', calls:[[5,'mapMotion.ts:26']],
+    runs:[run,run,run], listeners:{pointerdown:{registeredAt:['mapInput.ts:71'], owners:['div']}}}));
+  assert.throws(() => renderReports([{...reports[0], runs:[run]}]), /Incomplete/);
+  for (const copies of [1, 500]) {
+    run.frames = Array.from({length: copies}, () => run.frames.slice(0, 2)).flat();
+    const {files, bytes} = renderReports(reports);
+    assert.equal(files.size, 12);
+    assert.ok(bytes < 200000);
+    assert.equal(bytes, [...files.values()].reduce((n, item) => n + Buffer.byteLength(item), 0));
+    assert.match(files.get('city-scroll.md'), /mapInput\.ts:71/);
+    const report = unpack(JSON.parse(files.get('map-drag.json')));
+    assert.equal(report.runs.length, 3);
+    assert.deepEqual(report.runs[2].frames, run.frames);
+    assert.equal(report.columns.length, run.frames[0].length);
+  }
+});
