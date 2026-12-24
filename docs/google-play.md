@@ -146,7 +146,7 @@ Set-Location ..
 | 账号及用户 ID | 可选。匿名账号以随机登录凭据验证，云端存摘要、团队关系和邀请，用于账号管理及功能。选择记住登录才在安全存储中保存。 | `src/Cloud.tsx`、`src/keyStore.native.ts`、`server/cloud.mjs` |
 | 安卓系统备份 | 在设备设置允许时，系统可备份和迁移保存的行程，包括地址、备注、预订和支出。China Atlas 服务器不接收系统备份。登录凭据、邀请、客服回执、聊天和其他本机偏好不参与。核对实际备份服务和表单对系统传输的说明，勿承诺所有旅行数据永不离开设备。 | `src/storage.native.ts`、`src/localDatabase.ts`、`deploy/with-android.cjs`、`deploy/store-pages.mjs` |
 | 用户生成内容、其他应用内消息 | 可选。共享路线含目的地、日期、人数、偏好等。用户主动分享给旅伴。客服留言、举报和回复用于处理请求，30 天到期后分批清除。账号删除不会自动删除独立工单。 | `src/teamRoute.ts`、`src/reports.ts`、`server/support.mjs`、`deploy/help.js` |
-| AI 输入及搜索 | 可选。最近对话、草稿、所选翻译文本、城市或景点查询用于提供功能。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |
+| AI 输入及搜索 | 可选。最近对话、草稿、用户询问的行程、所选翻译文本、城市或景点查询用于提供功能。行程可含饮食偏好、过敏等饮食需求、少走路或使用轮椅等行动需求，以及儿童和老年人的人数。填写数据安全表时，逐项核对用户生成内容、个人信息和健康信息的收集、共享及临时处理。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |
 | 照片和视频 | 可选收集照片用于翻译。仅确认后向外部 AI 传压缩图及语言。应用服务不将图存入数据库。不采集视频、麦克风或整个相册。公开影像由后台发布。 | `src/SignReader.tsx`、`src/photoPreview.native.ts`、`server/sign.mjs`、`sites/china-atlas-cloud/worker.mjs` |
 | 位置和地址 | 不读 GPS。天气按选中地点而非设备位置查询。外部地图可收到用户选定的目的地和起点，按用户主动操作披露。核对托管商是否利用 IP 推断粗略位置。 | `app.json`、`src/Navigate.tsx`、`src/androidIntents.ts`、`server/weather.mjs` |
 | 设备或其他标识符、应用活动 | 无广告 ID 或广告 SDK。联网会产生连接信息、每日 IP 摘要及限流计数，用于安全防滥用。按实际日志核对是否申报其他标识符和活动，联网时不可单独关闭安全计数。 | `server/cloud.mjs`、`server/support.mjs`、`app.json`、`package.json` |

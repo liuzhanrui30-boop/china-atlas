@@ -411,7 +411,7 @@ export function AIPlanner({ device,onCopy,openUrl,onFind,initialText, consume, o
       onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
     {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
       {access}
-      <T raw>{copy('The operator and DeepSeek receive your question, up to 10 recent messages and the trip you ask about. Hotel addresses, booking numbers and notes stay on your device. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与你询问的行程。酒店地址、预订编号及备注留在本机。请勿输入证件号码和隐私信息。')}</T>
+      <T raw>{copy('The operator and DeepSeek receive your question, up to 10 recent messages and the trip you ask about. We share travel preferences, including food and mobility needs, and how many children and seniors are travelling. Hotel addresses, booking numbers and notes stay on your device. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与你询问的行程，包括饮食和行动需求等旅行偏好，以及儿童和老年人的人数。酒店地址、预订编号及备注留在本机。请勿输入证件号码和隐私信息。')}</T>
       <T raw selectable>{pendingText}</T>
       {checking&&!ready?<T raw kind="small">{copy('Checking the connection. You can use saved guides now.','正在检查网络。你可以立即使用离线攻略。')}</T>:
        !ready?<Button mode="soft" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>:
