@@ -4,22 +4,32 @@ import {toChinese} from '../src/language.ts';
 import {availableStopsForDay,openOn} from '../src/planner.ts';
 import {rank,isNightSight} from '../src/signatures.ts';
 import {suitableStop} from '../src/travelPreferences.ts';
-import {byId,loadGuides,TripConflict} from './knowledge.mjs';
+import {hasInterest} from './second-interests.mjs';
+import {byId,TripConflict} from './knowledge.mjs';
 import {sourceFor,daysOf,timelines} from './trip-view.mjs';
 import {shortenVisits,walkingOptions} from './walking.mjs';
+
+// Match the local outing rule in dayBreaks. A stated closing time wins.
+const afterDaylight=r=>r.kind==='visit'&&r.end>1050&&r.stop?.place&&!r.stop.open&&!r.stop.close&&
+  /daylight|daytime|sunset/i.test(r.stop.place.hours??'');
+export function fitDaylight(t,view){
+  for(const row of view.items.filter(afterDaylight)){
+    const visit=row.continuation?view.items.find(r=>r.id==='visit:'+row.stop.id):row;
+    if(!visit?.visitMinutes||visit.fixed||row.stop.suggested)return false;
+    // A lunch break splits a visit into two rows. Shorten the visit once,
+    // never the intervening meal or its fixed continuation row.
+    const minutes=visit.visitMinutes-(row.end-1050);
+    if(minutes<Math.max(30,visit.visitMinutes/2))return false;
+    const times=t.times[view.day.date]??={};
+    times[visit.id]={...times[visit.id],minutes};
+  }
+  return true;
+}
 
 const labels={'Modern city':'现代都市',Food:'美食',History:'历史',Nature:'自然'};
 const priority=p=>rank(p.city,p.id);
 const daytime=d=>d.stops.filter(id=>!isNightSight(id));
-const matches=(p,needs)=>needs.interests.includes(p.interest);
-// When the catalogue is sparse, prefer a related route described by the
-// guide over another famous sight. Never count this as a category match.
-const related={
-  Nature:/\b(?:lakes?|gardens?|rivers?|ponds?|trees?|parks?|shores?|forests?|hills?|waterfront|riverside|riverbank|lakeside)\b/i,
-  Food:/tea\b|snack|market|food|bread|restaurant|café|dining|noodle|kitchen|distillery/i,
-  History:/dynasty|shrine|historic|imperial|ancient|relic|temple|museum|old town|city gate/i,
-  'Modern city':/\b(?:modern|metro|skyscrapers?|stadium|industrial|contemporary|shopping|design district|art street)\b/i
-};
+const matches=(p,needs)=>needs.interests.some(v=>hasInterest(p,v));
 
 // Only the saved-trip tools use this allocation. New itineraries continue to
 // use the first-visit planner. Preserve required visits on their existing date.
@@ -28,13 +38,17 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
   const selected=daysOf(t),wanted=new Set(t.mustSee);
   for(const i of indices){
     const d=t.days[i];
+    // The cruise is also the hotel transfer. For shorter outings, put
+    // existing landmarks on their short routes before changing other slots.
+    if(!single)for(const id of d.stops){
+      if(id==='li-river'||(n.rain?indoors(byId.get(id)):(light||n.children)&&Number.isFinite(rank(d.city,id))))wanted.add(id);
+    }
     d.stops=d.stops.filter(id=>wanted.has(id));
     d.edited=true;
   }
   for(const city of new Set(indices.map(i=>t.days[i].city))){
     const slots=indices.filter(i=>t.days[i].city===city);
     const pref=sourceFor(t).trip.preferences;
-    const guides=await loadGuides(city);
     const effort=light?await walkingOptions(city):undefined;
     const options=new Map(),shortRoutes=new Set();
     if(light&&!n.wheelchair)for(const p of places)if(p.city===city&&effort(p).alternate)shortRoutes.add(p.id);
@@ -42,15 +56,17 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
       !(pref.cities.includes('dali')&&['dali-old-town','erhai'].includes(p.id))&&
       (!n.rain||indoors(p))&&slots.some(i=>openOn(p,selected[i].date))&&
       (!light||!isNightSight(p.id)&&!effort(p).hard)&&(suitableStop(p,pref)||shortRoutes.has(p.id)));
-    for(const p of pool)if(light)options.set(p.id,{...effort(p),name:zh?toChinese(p.name):p.name});
-    if(light)for(const i of slots)short.set(i,options);
+    if(light)for(const p of places.filter(p=>p.city===city))options.set(p.id,{...effort(p),name:zh?toChinese(p.name):p.name});
+    if(light)for(const i of slots){
+      short.set(i,options);
+      // A demanding landmark without a verified shortcut keeps its existing
+      // day. Do not present a rebuilt route through it as a short option.
+      if(!single&&!n.rain&&t.days[i].stops.some(k=>options.get(k)?.hard))t.days[i].stops=selected[i].stops.slice();
+    }
     const matching=pool.filter(p=>matches(p,n));
-    const context=p=>{
-      const g=guides[p.id];
-      return n.interests.some(interest=>related[interest].test([p.name,g?.why[0],...g?.steps.map(s=>s.name[0])??[]].join(' ')));
-    };
+
     if(!extension)for(const interest of interests){
-      const count=pool.filter(p=>p.interest===interest).length;
+      const count=pool.filter(p=>hasInterest(p,interest)).length;
       if(count<(single?1:3))notes.push(zh?
         cities[city].chinese+'的攻略里，'+(count?'只有 '+count+' 处':'没有')+'适合这几天的'+labels[interest]+'景点。':
         cities[city].name+' has '+(count?'only '+count:'no')+' suitable '+interest.toLowerCase()+' '+(count===1?'stop':'stops')+' in the guide for these dates.');
@@ -63,12 +79,15 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
         t.days[i].stops=selected[i].stops;
         t.days[i].edited=selected[i].edited;
       }
+      if(interests.includes('Food'))gaps.push(...slots);
       notes.push(zh?'保留了原来的景点。':'I kept the original stops.');
       continue;
     }
+    const saved=new Set(slots.flatMap(i=>selected[i].stops));
     const order=(a,b)=>Number(matches(b,n))-Number(matches(a,n))||
+      (single?Number(n.interests.includes(b.interest))-Number(n.interests.includes(a.interest)):0)||priority(a)-priority(b)||
+      (!matches(a,n)?Number(saved.has(b.id))-Number(saved.has(a.id)):0)||
       (light?effort(a).score-effort(b).score:0)||
-      (!matches(a,n)&&matching.length<3?Number(context(b))-Number(context(a)):0)||priority(a)-priority(b)||
       Number(pref.budget==='Value'&&!!b.free)-Number(pref.budget==='Value'&&!!a.free)||a.minutes-b.minutes;
     // Place evening stops after the daytime anchors so a non-priority night
     // can share a neighbourhood with the visit already on the plan.
@@ -76,23 +95,22 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
     // The planner checks the same day windows, zones, exclusions and transfers
     // as a manual addition. Use short-route durations only for suitable visits.
     const catalog=light?places.map(p=>options.has(p.id)?{...p,minutes:options.get(p.id).minutes}:p):places;
-    const count=()=>slots.flatMap(i=>daytime(t.days[i])).filter(id=>!wanted.has(id));
-    const enough=matching.length>=3;
+    const covered=i=>daytime(t.days[i]).length>0;
+    const full=i=>selected[i].kind==='explore';
+    const needsSight=i=>full(i)&&selected[i].stops.length>0;
     const fits=(i,p)=>{
       const d=t.days[i],day=selected[i];
       if((light||extension&&isNightSight(p.id))&&d.stops.length)return false;
       if(isNightSight(p.id)&&!t.firstVisit)return false;
       if(!matches(p,n)&&interests.length&&!extension){
         if(single&&matching.length)return false;
-        const others=slots.flatMap(i=>t.days[i].stops).filter(k=>!wanted.has(k)&&!matches(byId.get(k),n)).map(k=>byId.get(k));
-        if(isNightSight(p.id)&&(priority(p)>=2||matching.length===1&&!context(p)))return false;
-        if(Number.isFinite(priority(p))&&others.filter(s=>Number.isFinite(priority(s))).length>=2)return false;
-        if(!context(p)&&others.filter(s=>!context(s)).length>=2)return false;
-        if(!isNightSight(p.id)){
-          const used=count(),hits=used.filter(k=>matches(byId.get(k),n)).length;
-          if(enough&&used.length-hits>=Math.min(2,hits))return false;
-          if(daytime(d).length||enough&&priority(p)>=2&&p.minutes>150)return false;
-        }
+        // Do not crowd out matches with unrelated second visits. A
+        // shortage of matches never limits the number of landmark days.
+        if(!isNightSight(p.id)&&covered(i))return false;
+        if(!isNightSight(p.id)&&matching.length>=3&&!needsSight(i)&&
+          slots.filter(covered).length+slots.filter(j=>needsSight(j)&&!covered(j)).length>=
+          2*matching.filter(s=>!isNightSight(s.id)).length)return false;
+        if(isNightSight(p.id)&&!Number.isFinite(priority(p)))return false;
       }
       if(day.kind==='departure'&&['mo-coloane','west-street'].includes(p.id))return false;
       if(city==='guilin'){
@@ -106,15 +124,29 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
     for(const p of candidates){
       if(t.days.some(d=>d.stops.includes(p.id)))continue;
       const weight=i=>{
-        const d=selected[i],full=d.kind==='explore';
+        const d=selected[i];
         const load=daytime(t.days[i]).length;
         // Give short trips to the arrival and departure windows first.
         if(isNightSight(p.id)){
+          // With only an evening match, give it the first full evening
+          // away from a long excursion or an arrival delay.
+          if(n.interests.includes(p.interest)&&!matching.some(s=>!isNightSight(s.id))){
+            if(candidates.filter(s=>isNightSight(s.id)).length>1)return i;
+            const excursion=t.days[i].stops.some(k=>byId.get(k).minutes>=300||k==='army');
+            return (excursion?20:full(i)?0:10)+i;
+          }
+          if(!load&&d.kind==='arrival'&&!matches(p,n))return -1;
           const close=t.days[i].stops.some(k=>byId.get(k).zone===p.zone);
-          return (close?0:10)+(load?0:5)+Number(!full&&matches(p,n));
+          return (close?0:10)+(load?0:5)+Number(!full(i)&&matches(p,n));
         }
         const night=matching.some(s=>isNightSight(s.id)&&s.zone===p.zone);
-        return load*10+Number(full)+(night&&d.kind==='departure'?15:0);
+        // A sight on a full day matters more than a short transfer-day
+        // outing. Keep the original date as the tie-breaker for landmarks.
+        const original=d.stops.includes(p.id);
+        const reserve=slots.filter(j=>needsSight(j)&&!covered(j)).length;
+        const remaining=candidates.filter(s=>!isNightSight(s.id)&&!t.days.some(x=>x.stops.includes(s.id))).length;
+        return load*20+(reserve>=remaining&&!needsSight(i)?12:0)+(night&&d.kind==='departure'?15:0)+
+          (matches(p,n)?Number(!full(i))*3:Number(!original)*2+Number(full(i)));
       };
       const eligible=slots.filter(i=>fits(i,p)).sort((a,b)=>weight(a)-weight(b));
       for(const i of eligible){
@@ -130,15 +162,29 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
         const assigned=slots.filter(j=>j>=i&&t.days[j].stops.length);
         const views=(await timelines(trial,assigned.at(-1)))(lang);
         const remote=light&&selected[i].kind!=='explore'&&views[i].items.some(r=>r.id==='move:'+p.id&&r.end-r.start>50);
-        if(!remote&&assigned.every(j=>!views[j].conflicts.length)&&views[i].items.some(r=>r.stop?.id===p.id))break;
+        if(!remote&&assigned.every(j=>!views[j].conflicts.length&&fitDaylight(trial,views[j]))&&
+          views[i].items.some(r=>r.stop?.id===p.id))break;
         d.stops=previous;
       }
     }
-    // A local walk can give a sparse category a real place on the day,
-    // without promoting a side street to a catalogue attraction.
-    if(!light&&!single&&!extension&&!n.rain&&interests.length&&matching.length<3){
-      for(const i of slots)if(!t.days[i].stops.length)gaps.push(i);
+    // Greedy placement can strand the last suitable visit on a different
+    // date (closures, an evening-only sight or a hotel change). Fall back to
+    // the known working stay rather than replacing an occupied day with a walk.
+    if(n.rain&&!single){
+      const kept=slots.filter(i=>needsSight(i)&&!covered(i));
+      // Existing indoor visits were reserved on their own dates above.
+      // Outdoor visits cannot have been assigned elsewhere by the indoor pool.
+      for(const i of kept)t.days[i].stops=selected[i].stops.slice();
+      if(kept.length)notes.push(zh?'室内景点有限，部分日期保留原景点。':'Indoor options are limited. Some days keep their original sights.');
     }
+    if(!extension&&!single&&!n.rain&&slots.some(i=>needsSight(i)&&!covered(i))){
+      for(const i of slots){
+        t.days[i].stops=selected[i].stops;
+        t.days[i].edited=selected[i].edited;
+      }
+      notes.push(zh?'为保留每天的景点，沿用原来的游览安排。':'The original visits fit best without leaving a sightseeing day empty.');
+    }
+    if(!light&&!extension&&!n.rain&&interests.includes('Food'))gaps.push(...slots);
     if(single&&!extension&&slots.every(i=>!t.days[i].stops.length)&&slots.some(i=>selected[i].stops.length))
       throw new TripConflict(zh?'没有合适的景点。可以换一天吗？':'No suitable visit fits. Could you choose another day?');
     if(light&&!extension&&slots.every(i=>!t.days[i].stops.length))
@@ -149,6 +195,10 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
   }
 }
 
-export function localInterest(stop,interests){
-  return interests.some(v=>related[v].test(stop.en+' '+(stop.note??'')));
+// Named dining points and food streets already described in the local guides.
+// Keep pottery markets, tea bowls and private kitchens out of food suggestions.
+const foodStreets=new Set(['lane-shanghai-1','lane-shanghai-13','lane-xian-5','lane-xian-10','lane-xian-11',
+  'lane-guilin-7','lane-guangzhou-1','lane-nanjing-3','lane-dali-6']);
+export function localInterest(stop){
+  return stop.id.startsWith('food-')||foodStreets.has(stop.id);
 }

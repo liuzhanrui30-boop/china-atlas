@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cityIds,places} from '../src/catalog.ts';
 import {interests,openOn} from '../src/planner.ts';
-import {isNightSight,rank} from '../src/signatures.ts';
+import {isNightSight} from '../src/signatures.ts';
+import {hasInterest} from '../server/second-interests.mjs';
 import {byId} from '../server/knowledge.mjs';
 import {daysOf,timelines} from '../server/trip-view.mjs';
 import {walkingKm} from '../server/walking.mjs';
@@ -22,19 +23,22 @@ for(const kind of ['local','worker']){
       if(cityIds.indexOf(id)%10===0)({ask}=await assistant(t,kind));
       const trip=city(id),seen=new Map(),dates=daysOf(trip).map(d=>d.date),layouts=new Set();
       for(const interest of interests){
-        const available=places.filter(p=>p.city===id&&p.interest===interest&&dates.some(d=>openOn(p,d)));
+        const available=places.filter(p=>p.city===id&&hasInterest(p,interest)&&dates.some(d=>openOn(p,d)));
         const {result}=await ask({q:'Replan my trip for '+interest+'.',trip,calls:[['replan_trip',{interests:[interest]}]],reply:'Review the new stops.'});
         const plan=result.proposal?.trip;
         if(!plan){failures.push([id,interest,result.content]);continue}
         const route=plan.days.map(d=>d.stops),stops=route.flat().filter(k=>!isNightSight(k)&&!trip.mustSee.includes(k));
-        const matches=stops.filter(k=>byId.get(k).interest===interest);
+        const matches=stops.filter(k=>hasInterest(byId.get(k),interest));
         layouts.add(JSON.stringify(route));
         if(available.length>=3){
           if(!matches.length||matches.length*2<stops.length)failures.push([id,interest,route]);
         }
         if(available.length){
-          const anchors=route.flat().filter(k=>!trip.mustSee.includes(k)&&byId.get(k).interest!==interest&&Number.isFinite(rank(id,k)));
-          assert.ok(anchors.length<=2,id+' '+interest+' '+anchors.join(', '));
+          // An interest cannot displace the only visit on a full day.
+          for(const [i,d] of daysOf(trip).entries()){
+            if(d.kind!=='explore'||!d.stops.length)continue;
+            assert.ok(route[i].some(k=>!isNightSight(k)),id+' '+interest+' day '+(i+1));
+          }
           if(seen.has(JSON.stringify(route)))failures.push([id,interest,'identical to '+seen.get(JSON.stringify(route))]);
           seen.set(JSON.stringify(route),interest);
         }
@@ -68,7 +72,16 @@ for(const kind of ['local','worker']){
   test(kind+' light local walks fit between arrival, luggage and departure',async t=>{
     const {ask}=await assistant(t,kind);
     for(const id of ['zhangjiajie','lijiang']){
-      const {result}=await ask({q:'Replan with less walking.',trip:city(id),
+      // A short version of the departure sight now takes precedence.
+      // Exercise the local outing separately when that morning is free.
+      const trip=city(id),last=trip.days.at(-1);
+      const retained=await ask({q:'Replan with less walking.',trip,
+        calls:[['replan_trip',{lessWalking:true}]],reply:'Leave time to rest.'});
+      assert.deepEqual(retained.result.proposal.trip.days.at(-1).stops,last.stops);
+      const morning=(await timelines(retained.result.proposal.trip,4))('en')[4];
+      assert.ok(morning.items.some(r=>r.stop?.id===last.stops[0]&&r.end<=morning.items.find(r=>r.id==='pickup').start));
+      last.stops=[];
+      const {result}=await ask({q:'Replan with less walking.',trip,
         calls:[['replan_trip',{lessWalking:true}]],reply:'Leave time to rest.'});
       const views=(await timelines(result.proposal.trip,4))('en');
       for(const i of [0,4])assert.ok(views[i].items.some(r=>r.kind==='visit'&&r.stop),id+' '+i);
@@ -86,7 +99,10 @@ for(const kind of ['local','worker']){
         calls:[['replan_trip',{lessWalking:true,interests}]],reply:'Try shorter visits.'});
       const plan=result.proposal.trip;
       assert.ok(plan.days[0].stops.length&&plan.days.at(-1).stops.length);
-      assert.ok(!plan.days.flatMap(d=>d.stops).some(id=>['palace','summer-palace','temple-heaven','great-wall'].includes(id)));
+      for(const id of ['palace','summer-palace','temple-heaven','great-wall']){
+        assert.ok(plan.days.flatMap(d=>d.stops).includes(id),id);
+      }
+      assert.match(result.content,/central axis.*cable car.*steps/i);
       const views=(await timelines(plan,4))('en');
       const visits=views.flatMap(v=>v.items.filter(r=>r.kind==='visit'&&r.stop?.place));
       assert.ok(visits.length>=4);
@@ -94,6 +110,27 @@ for(const kind of ['local','worker']){
       assert.match(result.content,/short|flat|level|stairs|shore/i);
       assert.match(result.proposal.changes.join(' '),/Walking.*km.*→.*km/);
       assert.deepEqual(views.flatMap(v=>v.conflicts),[]);
+    }
+  });
+
+  test(kind+' family days keep both palace parks and daylight routes finish before dinner',async t=>{
+    const {ask}=await assistant(t,kind);
+    for(const [id,args] of [
+      ['beijing',{children:1}],['harbin',{lessWalking:true}],['harbin',{children:1}],
+      ['harbin',{interests:['History']}],['changsha',{interests:['History']}],
+      ['xiamen',{lessWalking:true}],['pingyao',{interests:['Food']}],
+      ...['zhangjiajie','hohhot','shenyang'].map(id=>[id,{lessWalking:true,interests:['Nature']}])
+    ]){
+      const trip=city(id),{result}=await ask({q:'Replan this trip.',trip,calls:[['replan_trip',args]],reply:'Check the route.'});
+      const next=result.proposal?.trip;
+      assert.ok(next,id+' '+result.content);
+      if(!args.interests)assert.deepEqual(next.days.map(d=>d.stops),trip.days.map(d=>d.stops));
+      if(id==='beijing')assert.ok(next.times['2032-04-13']['visit:summer-palace'].minutes<=90);
+      for(const v of (await timelines(next,4))('en')){
+        assert.deepEqual(v.conflicts,[]);
+        for(const r of v.items)if(/daylight|daytime|sunset/i.test(r.stop?.place?.hours??'')&&!r.stop.open)
+          assert.ok(r.end<=1050,id+' '+r.id+' '+r.end);
+      }
     }
   });
 }
