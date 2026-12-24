@@ -128,22 +128,36 @@ for(const kind of ['local','worker']){
       assert.deepEqual(visit,await venue(p.trip));
       assert.deepEqual(helperTrip(before),helperTrip(row));
       const day=rows.find(d=>d.day===2);
-      assert.equal(day.after,visit.start+'–'+visit.end+' · '+visit.title);
+      const garden=(await readDay(again,1,lang)).timeline.find(r=>r.stop==='humble-garden');
+      assert.ok(garden);
+      assert.equal(day.after,[visit,garden].map(r=>r.start+'–'+r.end+' · '+r.title).join('\n'));
       assert.deepEqual(day.reasons,[visit.access,visit.booking]);
       assert.ok(!cardNotes(p,rows,result.content).join(' ').includes(visit.title));
     });
-    test(kind+' '+lang+' an indoor catalogue sight shows its scheduled hours and guide note just like a regional museum',async t=>{
+    test(kind+' '+lang+' day two in Chengdu keeps the pandas with the museum that fits',async t=>{
       const {ask}=await assistant(t,kind),source=citySource('chengdu',3);
       const row={...source,key:'city/chengdu',updated:revision(source)};
       const result=await proposed(ask,zh?'第二天改成室内游。':'Replan day 2 for rain.',helperTrip(row),'replan_day',{day:2,rain:true},lang);
       const p=result.proposal,rows=await previewDays(row,p,zh);
       const again=helperTrip(changeRecord(row,row,p).after);
-      const day=(await readDay(again,1,lang)).timeline.filter(r=>r.stop==='chengdu-museum');
+      const visits=(await readDay(again,1,lang)).timeline.filter(r=>r.kind==='visit');
+      assert.deepEqual(visits.map(v=>v.stop),['sc3','panda-base']);
+      assert.equal(rows.find(d=>d.day===2).after,visits.map(r=>r.start+'–'+r.end+' · '+r.title).join('\n'));
+    });
+    test(kind+' '+lang+' an indoor catalogue sight shows its scheduled hours and guide note just like a regional museum',async t=>{
+      const {ask}=await assistant(t,kind),source=citySource('chengdu',5);
+      const row={...source,key:'city/chengdu',updated:revision(source)};
+      const result=await proposed(ask,zh?'第四天改成室内游。':'Replan day 4 for rain.',helperTrip(row),'replan_day',{day:4,rain:true},lang);
+      const p=result.proposal,rows=await previewDays(row,p,zh);
+      const again=helperTrip(changeRecord(row,row,p).after);
+      const day=(await readDay(again,3,lang)).timeline.filter(r=>r.stop==='chengdu-museum');
       assert.equal(day.length,1);
-      assert.equal(rows[0].after,day[0].start+'–'+day[0].end+' · '+day[0].title);
-      assert.ok(day[0].booking&&rows[0].reasons.includes(day[0].booking));
-      const drop=await proposed(ask,zh?'删掉成都博物馆。':'Remove Chengdu Museum.',again,'remove_stop',{day:2,id:'chengdu-museum'},lang);
-      assert.ok(!(await readDay(drop.proposal.trip,1,lang)).timeline.some(r=>r.stop==='chengdu-museum'));
+      const museum=(await readDay(again,3,lang)).timeline.find(r=>r.stop==='sc3');
+      assert.ok(museum);
+      assert.equal(rows.find(d=>d.day===4).after,[museum,day[0]].map(r=>r.start+'–'+r.end+' · '+r.title).join('\n'));
+      assert.ok(day[0].booking&&rows.find(d=>d.day===4).reasons.includes(day[0].booking));
+      const drop=await proposed(ask,zh?'删掉成都博物馆。':'Remove Chengdu Museum.',again,'remove_stop',{day:4,id:'chengdu-museum'},lang);
+      assert.ok(!(await readDay(drop.proposal.trip,3,lang)).timeline.some(r=>r.stop==='chengdu-museum'));
     });
     test(kind+' '+lang+' Qingdao Museum fits before departure with less walking',async t=>{
       const {ask}=await assistant(t,kind);

@@ -104,7 +104,7 @@ function cardDate(date:string,zh:boolean){
     ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][weekday]+', '+formatDate(date);
 }
 
-export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean):PreviewDay[]{
+export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean,includeAll=false):PreviewDay[]{
   const lang=zh?'zh':'en';
   const pace=(t:HelperTrip)=>t.kind==='city'?t.plan.pace:t.dayPace??(t.plan.relaxed?'Relaxed':'Balanced');
   const paceChanged=pace(before)!==pace(after);
@@ -145,7 +145,7 @@ export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean):Previe
   const changes:PreviewDay[]=[];
   for(let i=0;i<Math.max(a.length,b.length);i++){
     const old=a[i],next=b[i],day=i+1;
-    if(same(old,next))continue;
+    if(!includeAll&&same(old,next))continue;
     const cityChanged=old?.city!==next?.city;
     const departures=new Map<string,string>();
     for(const {id} of old?.visits??[]){
@@ -192,13 +192,17 @@ export function cardNotes(proposal:TripProposal,days:PreviewDay[],answer:string)
 
 export async function previewDays(row:HubTrip,proposal:TripProposal,zh:boolean):Promise<PreviewDay[]>{
   const before=helperTrip(row),after=proposal.trip;
-  const days=changeRows(before,after,zh);
   const budget=before.plan.budget!==after.plan.budget;
-  const hasRain=Object.values(after.times).some(rows=>Object.keys(rows).some(k=>k.startsWith('extra:rain:')));
-  if(!budget&&!hasRain&&same(before.times,after.times))return days;
+  const hasOuting=Object.values(after.times).some(rows=>Object.keys(rows).some(k=>k.startsWith('extra:')));
+  // Day-page suggestions share a ledger. A new outing can change what
+  // appears on a date whose saved stop IDs did not change.
+  const detailed=after.kind==='city'&&(hasOuting||after.needs.rain!==before.needs.rain||
+    !same(before.needs.interests,after.needs.interests));
+  const days=changeRows(before,after,zh,detailed);
+  if(!budget&&!detailed&&same(before.times,after.times))return days;
   // Use the same local record as Apply, including private timing constraints.
   // The resulting display strings stay on this device.
   const change=changeRecord(row,row,proposal);
   const {schedulePreview}=await chunk(()=>import('./proposalSchedule'));
-  return schedulePreview(change,days,budget,zh);
+  return schedulePreview(change,days,budget,zh,detailed);
 }

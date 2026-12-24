@@ -22,3 +22,14 @@ export function lastRequests(){
     ['请帮我订酒店并把第二天改到十点出发。',saved('beijing')]
   ];
 }
+
+export function fullDayRequests(){
+  return [
+    ['Replan my six days in Beijing around the modern city.',saved('beijing',6,'2027-10-22'),'replan_trip',{interests:['Modern city']}],
+    ['上海四天想多看自然风光。',saved('shanghai',4,'2027-07-04'),'replan_trip',{interests:['Nature']}],
+    ['Replan my four days in Beijing for history.',saved('beijing',4,'2027-07-04'),'replan_trip',{interests:['History']}],
+    ['西安行程遇到雨天，请调整。',saved('xian',6,'2027-10-22'),'replan_trip',{rain:true}],
+    ['Plan my Beijing trip for rain.',saved('beijing',6,'2027-10-22'),'replan_trip',{rain:true}],
+    ['苏州这几天下雨，帮我调整行程。',saved('suzhou',4,'2027-07-04'),'replan_trip',{rain:true}]
+  ];
+}
