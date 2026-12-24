@@ -14,7 +14,7 @@ export function distance(a:Point,b:Point){
   const x=Math.sin((b[1]-a[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[0]-a[0])*r/2)**2;
   return 12742*Math.asin(Math.sqrt(Math.min(x,1)));
 }
-export type Location={name:string;point?:Point;pin?:string;hotel?:boolean;area?:string;id?:string;mode?:Mode};
+export type Location={name:string;point?:Point;pin?:string;hotel?:boolean;area?:string;id?:string;mode?:Mode;direct?:boolean};
 export function terminal(city:CityId|undefined,name:string|undefined,air:boolean){
   const key=name?.split(' · ').at(-1)?.trim();
   const station=key&&Object.keys(stations).find(k=>key===k);
@@ -42,15 +42,20 @@ const airportModes:Record<string,Mode>={
   KWE:'metro',KMG:'metro',INC:'bus',TPE:'metro',
 };
 const round=(n:number)=>Math.ceil(n/5)*5;
-export type WalkingProfile=boolean|Pick<DayModel,'slow'|'answers'>;
-type Ride={mode:Mode;minutes:number;km:number|undefined;reason?:'mobility'|'toddler'};
+export type WalkingProfile=boolean|Pick<DayModel,'slow'|'answers'|'direct'>;
+type Ride={mode:Mode;minutes:number;km:number|undefined;reason?:'mobility'|'toddler';
+  taxiMinutes?:number;budgetMinutes?:number;directReason?:'children'|'schedule'};
+export function taxiMinutes(km:number,slow:boolean){
+  const road=km*1.35;
+  return round(road/(road>15?45:20)*60+(slow?10:5));
+}
+export const transferWait=5;
 export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?:Mode,allowance=35):Ride{
   const slow=typeof profile==='boolean'?profile:profile.slow;
   const group=typeof profile==='boolean'?undefined:profile.answers;
   const limited=group?.mobility?'mobility':group?.childAges?.some(age=>age!==null&&age<3)?'toddler':undefined;
   const km=from.point&&to.point?distance(from.point,to.point):undefined;
   if(km===undefined)return {mode:'check' as const,minutes:allowance+(slow?10:0),km};
-  const road=1.35*km;
   // Both of these airport links are recorded in the city guide. Depending
   // on the hotel, their straight-line distance can fall just below 25 km.
   const connected=[from.id,to.id].some(code=>code==='KMG'||code==='INC');
@@ -63,7 +68,17 @@ export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?
   const mode=transit||(crossesRiver?'metro':undefined)||(short&&(!preferred||preferred==='taxi')?'walk':preferred??'taxi');
   const reason=mode==='taxi'&&km<=1?limited:undefined;
   const speed=mode==='train'?125:mode==='bus'?(km>30?60:35):mode==='walk'?(slow?2.5:4):mode==='ferry'?25:km>18?45:24;
-  const minutes=mode==='taxi'?round(road/(road>15?45:20)*60+(slow?10:5)):
+  const taxi=taxiMinutes(km,slow);
+  const minutes=mode==='taxi'?taxi:
     round(km*1.25/speed*60+(mode==='walk'?0:mode==='train'?45:12))+(slow&&mode!=='walk'?10:0);
+  // These are door-to-door connections, including the return. A booked
+  // intercity journey has its own duration, station transfer and buffer.
+  if(km>15&&(mode==='train'||mode==='bus'||mode==='metro')){
+    const children=group?.childAges?.some(age=>age!==null&&age<7);
+    if(children||from.direct||to.direct||typeof profile!=='boolean'&&profile.direct){
+      return {mode:'taxi',km,minutes:taxi,directReason:children?'children':'schedule'};
+    }
+    return {mode,km,taxiMinutes:taxi,budgetMinutes:minutes,minutes:Math.max(minutes,round(taxi*1.5+transferWait))};
+  }
   return {mode,km,reason,minutes:Math.max(5,minutes)};
 }

@@ -36,7 +36,7 @@ export type DayModel={
   kind:'full'|'arrival'|'departure'|'travel'|'free';date:string;index:number;count:number;
   base:string;area:string;areaPin:string;hotel?:string;point?:Point;endPoint?:Point;city?:CityId;currency:string;food?:string;
   stops:Stop[];options:Stop[];leg?:Leg;answers:TravelAnswers;pace:Trip['preferences']['pace'];
-  slow:boolean;timing:ReturnType<typeof readTiming>;rain?:string;evening?:string;
+  slow:boolean;direct?:boolean;timing:ReturnType<typeof readTiming>;rain?:string;evening?:string;
   firstVisit?:boolean;change?:Location;nightSight?:Stop;lintong?:Stop;
   auto?:boolean;keepMorning?:number;walks?:Stop[];indoor?:Stop[];all?:Stop[];
   costs?:{local:Band;meals:Band};arrival?:boolean;departure?:boolean;start?:string;airport?:string;
@@ -54,7 +54,9 @@ export function rideBudget(day:DayModel,trip:ReturnType<typeof ride>,length=trip
     // Apportion their existing local allowance by road distance (75 min at 20 km/h).
     return day.costs&&scale(day.costs.local,Math.max(.2,trip.km*1.35/25));
   }
-  return day.costs&&scale(day.costs.local,Math.max(.2,length/75));
+  // Access and waiting add time to the day, not to the fare allowance.
+  const budgetMinutes=length===trip.minutes?trip.budgetMinutes??length:length;
+  return day.costs&&scale(day.costs.local,Math.max(.2,budgetMinutes/75));
 }
 const coords=(p:{lon:number;lat:number}):Point=>[p.lon,p.lat];
 const tr=(s:string,lang:Language)=>lang==='zh'?toChinese(s):s;
@@ -109,7 +111,7 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
   const all=local.map(p=>sight(p,day.date,lang,guides));
   const options=all.filter(s=>!used.has(s.id));
   // A time edit to a paired stop must keep that stop in the itinerary.
-  const keepsRoute=(key:string)=>key.startsWith('extra:')||/^(move|visit):(army|huaqing|sc3|js3|food-chengdu)$/.test(key);
+  const keepsRoute=(key:string)=>key.startsWith('extra:')||/^(move|visit):(army|huaqing|sc3|js3|food-chengdu|bj3|hk3|shenzhen-museum|m-plus|hs-museum|small-pagoda|dunhuang-museum|chengdu-museum|ls-museum)$/.test(key);
   const auto=trip.fillGaps===true&&!day.editedStops&&!day.custom?.length&&Object.keys(day.timing??{}).every(keepsRoute)&&!day.agent?.note;
   const profile={slow:shortDays(pref)||!!pref.childAges?.length,answers:pref};
   let nightSight=trip.firstVisit&&day.kind!=='departure'?stops.find(s=>isNightSight(s.id)):undefined;
@@ -136,7 +138,8 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
     const earliest=at?Number(at.slice(0,2))*60+Number(at.slice(3)):540;
     const described=walks.filter(s=>s.note&&!s.night&&!used.has(s.id));
     const moving=!!index&&trip.days[index-1]?.city===city&&stayDistrict(trip,index-1)!==district;
-    const extra=nearby(anchor,[...options,...described],profile)
+    const extra=nearby(anchor,[...options,...described],profile,35)
+      .filter(({s,trip})=>trip.minutes<=30||s.id==='shenzhen-museum')
       .filter(({trip})=>!moving||trip.mode==='walk')
       .filter(({s})=>(s.note||s.guide)&&!eveningOnly(s)&&(!trip.firstVisit||!isNightSight(s.id)))
       .filter(({s,trip})=>s.minutes<=(shortDays(pref)?120:240)&&
@@ -158,6 +161,10 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
       (stops.length>2||!stops[i-1]?.close&&!stops[i-1]?.entry));
     if(urgent&&!adjacent)stops.sort((a,b)=>latest(a)-latest(b));
   }
+  // Finish the old-city walk where dinner is served. Preserve a saved
+  // or explicitly timed order, including its ride back to the quarter.
+  if(auto&&trip.firstVisit&&stops.some(s=>s.id==='muslim-quarter'))
+    stops.sort((a,b)=>Number(a.id==='muslim-quarter')-Number(b.id==='muslim-quarter'));
   // Stop for tea before Wuhou. The shrine and Jinli share an entrance
   // area, so a trip across town between those two would undo the walk.
   if(auto&&full&&adjacent&&anchor?.id==='wuhou'&&stops[0]?.id==='chengdu-museum'&&
@@ -184,7 +191,8 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
     const partner=all.find(s=>s.id===id);
     if(!possibleClosure(museum.key,day.date)&&!partner?.closed&&!pref.excluded?.includes(id)){
       const venue:Stop={id,name:lang==='zh'?museum.chinese:museum.name,en:museum.name,zh:museum.chinese,
-        pin:museum.pin,area:district,minutes:90,indoor:true,closed:false,point:coords(museum.location)};
+        pin:museum.pin,area:district,minutes:90,indoor:true,closed:false,point:coords(museum.location),
+        note:museum[lang],access:accessFor(id,day.date,lang)?.detail};
       indoor.push(venue);
       // Use regional museums with an access record on a suitable day.
       // Keep the timed admission visible and never assume a slot is held.
@@ -198,12 +206,36 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
       }
     }
   }
+  let plannedStart=at;
+  // A timed museum only fits before the last admission and with the
+  // full visit available. Check this before giving a street the slot.
+  if(auto&&trip.firstVisit&&full&&anchor&&!profile.slow){
+    const beforeDinner=stops.filter(s=>s!==nightSight);
+    const start=at?Number(at.slice(0,2))*60+Number(at.slice(3)):pref.pace==='Full'?480:pref.pace==='Relaxed'?600:540;
+    const museum=available.find(s=>!s.closed&&(
+      (s.id==='ls-museum'&&anchor.id==='ls-potala')||
+      (s.id==='chengdu-museum'&&anchor.id==='panda-base'&&!trip.days.some(d=>d.city===city&&d.stops.includes('wuhou')))));
+    if(museum&&beforeDinner.every(s=>s===anchor||s.suggested&&!s.place)){
+      const ready=start+5+ride({name:district,point},anchor,profile).minutes+anchor.minutes+
+        (pref.pace==='Full'?55:pref.pace==='Relaxed'?95:70)+ride(anchor,museum,profile).minutes;
+      const until=Math.min(museum.entry??1440,(museum.close??1050)-museum.minutes);
+      if(ready<=until+(at?0:30)){
+        const other=beforeDinner[1];
+        if(other){stops.splice(stops.indexOf(other),1);used.delete(other.id)}
+        stops.splice(1,0,{...museum,suggested:true});used.add(museum.id);
+        if(ready>until){
+          const earlier=start-(ready-until);
+          plannedStart=String(Math.floor(earlier/60)).padStart(2,'0')+':'+String(earlier%60).padStart(2,'0');
+        }
+      }
+    }
+  }
   const galleries=all.find(s=>s.id==='798');
   if(galleries&&!galleries.closed&&new Date(day.date+'T00:00Z').getUTCDay()!==1){
     indoor.push({...galleries,place:undefined,indoor:true,name:lang==='zh'?'798 艺术区画廊':'Galleries at 798',
       pin:'北京 798 艺术区画廊'});
   }
-  return {stops,options:available,walks,indoor,point,district,auto,all,nightSight,plannedStart:at};
+  return {stops,options:available.filter(s=>!used.has(s.id)),walks,indoor,point,district,auto,all,nightSight,plannedStart};
 }
 function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>):DayModel{
   const {trip}=source,p=trip.preferences,day=trip.days[index]!;
@@ -280,7 +312,7 @@ function regionalModel({plan,times,addresses}:RegionSource,index:number,lang:Lan
     const ordinal=days.slice(0,index).filter(x=>x.end===d.end&&x.kind==='visit').length;
     const candidates=places.filter(p=>p.city===city&&p.free&&p.minutes<=125&&!p.reservation&&
       !all.some(s=>s.partner?.id===p.id)&&openOn(p,date)).map(p=>sight(p,date,lang,guides))
-      .filter(p=>!p.closed&&!p.close);
+      .filter(p=>!p.closed&&!p.close&&ride(anchor,p,plan.relaxed,p.mode).minutes<=30);
     let extra=candidates[ordinal];
     if(!extra&&ordinal>0&&rain&&!rain.closed&&rain.order===undefined){
       extra={id:'indoor-'+plan.id+d.base,name:rain.title,en:indoorChoice(plan.id,d.end,date,'en')!.title,zh:rain.pin,
