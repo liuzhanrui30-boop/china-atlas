@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
+export const automaticSignIn=true;
 const key='china-atlas.signin.v1';
 const options={keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY};
 const installation='china-atlas.signup.v1';

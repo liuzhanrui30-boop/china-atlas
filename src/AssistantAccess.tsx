@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {Platform,TextInput,View} from 'react-native';
-import {Button,Chip,common,T} from './ui';
+import {Platform,Pressable,TextInput,View} from 'react-native';
+import {Button,common,palette,radius,T} from './ui';
 import {useLanguage} from './language';
 import {challenge,googleWebClient,useAccount} from './account';
 import {useHelperStatus,type Status} from './helperStatus';
@@ -21,11 +21,23 @@ export function useMethods(status?:Status){
 }
 export const canSignIn=(methods:ReturnType<typeof useMethods>)=>methods.email||methods.google||methods.apple;
 
+export function KeepSignedIn({checked,onChange,disabled=false}:{checked:boolean;onChange:()=>void;disabled?:boolean}){
+  const label=useLanguage()==='zh'?'在此设备上保持登录':'Keep me signed in on this device';
+  return <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={checked} accessibilityState={{checked,disabled}}
+    disabled={disabled} onPress={onChange} style={[common.row,{minHeight:44,opacity:disabled ? .45 : 1}]}>
+    <T raw kind="label" style={{flex:1}}>{label}</T>
+    <View style={{borderRadius:radius.round,width:44,padding:3,backgroundColor:checked?palette.accentFill:palette.control,
+      alignItems:checked?'flex-end':'flex-start'}}>
+      <View style={{borderRadius:radius.round,width:20,height:20,backgroundColor:palette.onAccent}}/>
+    </View>
+  </Pressable>;
+}
+
 type Method='google'|'email'|'apple';
 export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useMethods>;onDone:()=>void}){
   const lang=useLanguage(),zh=lang==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const {snapshot}=useAccount();
-  const [email,setEmail]=useState(''),[code,setCode]=useState(''),[keep,remember]=useState(false);
+  const [email,setEmail]=useState(''),[code,setCode]=useState(''),[keep,remember]=useState(Platform.OS!=='web');
   const [error,say]=useState(''),[busy,wait]=useState(false),[method,pick]=useState<Method>();
   const proof=useRef<Awaited<ReturnType<typeof challenge>>|undefined>(undefined);
   const current=useRef(0);
@@ -84,8 +96,7 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
       <Button disabled={busy||code.length!==6} onPress={()=>void finish(code,current.current)}>{snapshot?t('Link account','关联账号'):t('Sign in','登录')}</Button>
       <Button disabled={busy} mode="plain" onPress={()=>void start('email')}>{t('Send another code','重新发送验证码')}</Button>
     </>}
-    {!snapshot&&!method&&<Chip label={Platform.OS==='web'?t('Remember in this tab','在此标签页记住登录'):t('Remember on this device','在此设备记住登录')}
-      selected={keep} onPress={()=>remember(!keep)}/>}
+    {Platform.OS==='web'&&!snapshot&&!method&&<KeepSignedIn checked={keep} disabled={busy} onChange={()=>remember(!keep)}/>}
     {!!method&&<Button mode="plain" onPress={reset} disabled={busy}>Cancel</Button>}
     {!!error&&<View accessibilityLiveRegion="polite"><T raw>{error}</T></View>}
   </View>;

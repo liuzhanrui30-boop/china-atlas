@@ -2,7 +2,7 @@ import {readRegionalCode} from './teamRoute';
 import {regionFragment} from './regionStore';
 import {regionalGuide,regionalDays,type RegionalPreferences} from './regionPlan';
 import {ConsentSetting} from './HelperConsent';
-import {AssistantAccess} from './AssistantAccess';
+import {AssistantAccess,KeepSignedIn} from './AssistantAccess';
 import {useState,useEffect} from 'react';
 import {SharedReview,SharedTitle,TimeChoice} from './SharedReview';
 import {Image,Platform,TextInput,View} from 'react-native';
@@ -12,7 +12,7 @@ import {readSharedTrip,tripCode} from './transfer';
 import {hostedKnows} from './hosted';
 import {cities,type Place} from './catalog';
 import {tripRoute,type Trip} from './planner';
-import {forgetSync,myKey,remember,reviewDeletion,signOut,signOutAll,syncAction,useAccount,validKey} from './account';
+import {myKey,remember,reviewDeletion,signOut,signOutAll,syncAction,useAccount,validKey} from './account';
 import {openLink} from './externalLink';
 
 type Props={regional?:RegionalPreferences;onRegional:(plan:RegionalPreferences)=>void;expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
@@ -20,7 +20,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
  const {snapshot:state,remembered,restoring,offline,storageError,temporary}=useAccount();
  const [show,expand]=useState(!!expanded),[typed,input]=useState(''),[revealed,reveal]=useState(false);
- const [keep,setKeep]=useState(false),[created,isNew]=useState(false);
+ const [keep,setKeep]=useState(Platform.OS!=='web'),[created,isNew]=useState(false);
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
  const [playMember,setPlayMember]=useState(false);
@@ -36,8 +36,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  useEffect(()=>{ask('')},[state?.revision,state?.room,local]);
  useEffect(()=>{setTiming(false)},[state?.room,trip,regional]);
  const label=(v:Trip)=>tripRoute(v.preferences).map(id=>zh?cities[id].chinese:cities[id].name).join(' → ')+' · '+v.preferences.start+' · '+v.days.length+t('d',' 天');
- const reset=()=>{setTiming(false);input('');invite('');ask('');say('');reveal(false);isNew(false);setKeep(false);pick('main')};
- const storeLabel=Platform.OS==='web'?t('Remember in this tab','在此标签页记住登录'):t('Remember on this device','在此设备记住登录');
+ const reset=()=>{setTiming(false);input('');invite('');ask('');say('');reveal(false);isNew(false);setKeep(Platform.OS!=='web');pick('main')};
  async function run(action:string){
    if(busy)return;
    if(action==='push'&&!regional&&trip&&!hostedKnows(trip.preferences.cities)){
@@ -65,7 +64,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
      if(section==='login')pick('main');
    }catch(e){
      const code=e instanceof Error?e.message:'';
-     if(code==='401'&&myKey()){await forgetSync();reset()}
+     if(code==='401')reset()
      say(code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your private sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
    }finally{wait(false)}
  }
@@ -74,7 +73,10 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    const hint=join?t('Invitation code','邀请口令'):t('Private account key','私人账号密钥');
    return <TextInput editable={!busy} accessibilityLabel={hint} autoComplete="off" autoCapitalize="none" autoCorrect={false} maxLength={72} secureTextEntry style={common.input} value={typed} onChangeText={v=>{input(v);ask('')}} placeholder={hint}/>;
  };
- const rememberControl=<Chip label={storeLabel} selected={state?remembered:keep} disabled={busy} onPress={()=>state?void remember(!remembered):setKeep(!keep)} />;
+ const rememberControl=Platform.OS==='web'&&(temporary?
+   <KeepSignedIn checked={remembered} disabled={busy} onChange={()=>void remember(!remembered)}/>:
+   <Chip label={t('Remember in this tab','在此标签页记住登录')} selected={state?remembered:keep} disabled={busy}
+     onPress={()=>state?void remember(!remembered):setKeep(!keep)} />);
  const sessions=<>
    <T raw kind="small">{temporary?t('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。'):
      t('Your permanent private key still works after you sign out. Keep a backup.','退出登录后，永久私人密钥仍然有效。请留好备份。')}</T>

@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import { readDevice, readKey, storeDevice, storeKey } from './keyStore';
+import { automaticSignIn, readDevice, readKey, storeDevice, storeKey } from './keyStore';
 import { consent } from './consentStore';
 import { syncURL } from './endpoints';
 
 export type Snapshot={room:string;revision:number;owner:boolean;code?:string;members?:number};
 type State={snapshot?:Snapshot;temporary?:boolean;remembered:boolean;restoring:boolean;offline:boolean;epoch:number;storageError?:boolean};
 const initial:State={remembered:false,restoring:true,offline:false,epoch:0};
+const sessionLifetime=30*86400000;
+let expiresAt:number|undefined;
 let state=initial, key='', started=false, sequence=0;
 const listeners=new Set<()=>void>();
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return ()=>{listeners.delete(fn)}};
@@ -36,6 +38,8 @@ async function request(payload:Record<string,unknown>){
     const response=await fetch(syncURL,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(payload),signal:ctl.signal,credentials:'omit',redirect:'error',cache:'no-store',
       ...(payload.action==='signOut'||payload.action==='signOutAll'?{keepalive:true}:{})});
+    // A rejected link proof can mean a wrong email code, not a revoked session.
+    if(response.status===401&&key&&payload.token===key&&payload.action!=='link'&&payload.action!=='challenge')await forgetSync();
     if(!response.ok)throw Error(String(response.status));
     return await response.json();
   }finally{clearTimeout(timer)}
@@ -46,7 +50,7 @@ function snapshot(data:Snapshot):Snapshot{
 }
 let persisting=Promise.resolve();
 export function remember(wanted:boolean){
-  const saved=wanted&&key?JSON.stringify({api:syncURL,key,temporary:!!state.temporary}):undefined;
+  const saved=wanted&&key?JSON.stringify({api:syncURL,key,temporary:!!state.temporary,expiresAt:state.temporary?expiresAt:undefined}):undefined;
   const operation=sequence;
   persisting=persisting.then(async()=>{
     try{
@@ -56,8 +60,13 @@ export function remember(wanted:boolean){
   });
   return persisting;
 }
+export async function withdrawConsent(){
+  const removed=consent(false);
+  if(!automaticSignIn)await remember(false);
+  return removed&&(automaticSignIn||!state.storageError);
+}
 export function forgetSync(){
-  sequence++;key='';
+  sequence++;key='';expiresAt=undefined;
   consent(false);
   update({...initial,temporary:undefined,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
   return remember(false);
@@ -90,6 +99,7 @@ export async function challenge(provider:Method,language:string,email?:string){
   if(sequence!==id||typeof nonce!=='string'||!nonce)throw Error('invalid');
   const finish=async(value:string,persist=false)=>{
     if(sequence!==id||token!==key)throw Error('cancelled');
+    const issued=Date.now();
     const response=await request({action:token?'link':'signIn',...proof,nonce,
       ...(provider==='email'?{code:value}:{idToken:value})});
     if(sequence!==id)throw Error('cancelled');
@@ -103,9 +113,9 @@ export async function challenge(provider:Method,language:string,email?:string){
     if(sequence!==id)throw Error('cancelled');
     const room=snapshot(data);
     sequence++;
-    key=response.token;
+    key=response.token;expiresAt=issued+sessionLifetime;
     update({snapshot:room,temporary:true,offline:false,restoring:false});
-    await remember(persist);
+    await remember(automaticSignIn||persist);
   };
   return Object.assign(finish,{nonce:nonce as string});
 }
@@ -122,15 +132,20 @@ export async function restoreAccount(){
   try{
     const saved=JSON.parse((await readKey())||'null');
     if(sequence!==id||saved?.api!==syncURL||!validKey(saved?.key||''))return;
+    expiresAt=saved.temporary===true?saved.expiresAt:undefined;
+    if(expiresAt!==undefined&&expiresAt<=Date.now())return await forgetSync();
     key=saved.key;
     update({remembered:true,temporary:saved.temporary===true});
     try{
       const data=await request({action:'read',token:key});
-      if(id===sequence)update({snapshot:snapshot(data),temporary:data.temporary===true||saved.temporary===true});
+      if(id===sequence){
+        const temporary=data.temporary===true||saved.temporary===true;
+        if(temporary)expiresAt??=Date.now()+sessionLifetime;
+        update({snapshot:snapshot(data),temporary});
+      }
     }catch(e){
       if(id!==sequence)return;
-      if(e instanceof Error && e.message==='401')await forgetSync();
-      else update({offline:true});
+      update({offline:true});
     }
   }catch{/* Storage can be unavailable in private browsing. */}
   finally{if(id===sequence)update({restoring:false})}
@@ -156,12 +171,17 @@ export async function syncAction(action:string,typed='',code?:string,persist=fal
   const value:string=creating?data.token:token;
   if(!validKey(value))throw Error('invalid');
   key=value;
-  if(!active)update({temporary:!creating&&(data.temporary===true||!!state.temporary)});
+  if(!active){
+    const temporary=!creating&&(data.temporary===true||!!state.temporary);
+    expiresAt=temporary?expiresAt??Date.now()+sessionLifetime:undefined;
+    update({temporary});
+  }
   if(creating&&!data.room){
     update({offline:true});
     const restored=await request({action:'read',token:key});
     if(id!==sequence)throw Error('cancelled');
     update({snapshot:snapshot(restored),offline:false});
   }else update({snapshot:snapshot(data),offline:false});
-  if(!active&&persist!==state.remembered)await remember(persist);
+  const keep=automaticSignIn||persist;
+  if(!active&&keep!==state.remembered)await remember(keep);
 }

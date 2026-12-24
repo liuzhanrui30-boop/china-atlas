@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {View} from 'react-native';
 import {Button,Sheet,T} from './ui';
 import {useLanguage} from './language';
+import {withdrawConsent} from './account';
 import {agreed,consent} from './consentStore';
 
 export function HelperConsent({onClose,onAgree}:{onClose:()=>void;onAgree:()=>void}){
@@ -21,8 +22,8 @@ export function ConsentSetting(){
   const [allowed,set]=useState(agreed),[failed,warn]=useState(false);
   return <>
     <T raw kind="label">{zh?'小助手和翻译':'Helper and translation'}</T>
-    {allowed?<Button mode="plain" onPress={()=>{
-      warn(!consent(false));set(agreed());
+    {allowed?<Button mode="plain" onPress={async()=>{
+      warn(!await withdrawConsent());set(agreed());
     }}>{zh?'撤回同意':'Withdraw consent'}</Button>:
       <T raw kind="small">{zh?'发送问题、文字或照片之前会先征求你的同意。':'We’ll ask before sending a question, text or photo.'}</T>}
     {failed&&<T raw kind="small">{zh?'设置未保存，请检查设备存储。':'Couldn’t save this setting. Check device storage.'}</T>}

@@ -132,7 +132,7 @@ Set-Location ..
 | `language`、`appearance`、`translate-language` | 界面语言、外观和翻译语言偏好 | 否 | `App.tsx`、`src/theme.ts`、`src/Translator.tsx` |
 | `catalog-v1` | 公开指南更新缓存 | 否 | `App.tsx` |
 
-账号凭据从未通过这些键写入 SQLite，无需迁移登录凭据。选择记住登录时，`src/account.ts` 只用 `src/keyStore.native.ts` 的 SecureStore。团队访问依赖该登录凭据，邀请码与团队快照只存在运行中的账号界面和内存。主动另存的路线是本地行程，无法用它登录。助手对话和未保存的助手草案在 `App.tsx` 的会话状态中。举报回执在 `src/reports.ts` 中验证，`src/Report.tsx` 不持久化。网页客服回执只在 `deploy/help.js` 的当前表单中。不要把登录资料或私人代码粘贴到行程笔记，自填内容会跟随行程备份。
+账号凭据从未通过这些键写入 SQLite，无需迁移登录凭据。在安卓和 iPhone 上，登录后自动保存在系统安全存储中，`src/account.ts` 只用 `src/keyStore.native.ts` 的 SecureStore。团队访问依赖该登录凭据，邀请码与团队快照只存在运行中的账号界面和内存。主动另存的路线是本地行程，无法用它登录。助手对话和未保存的助手草案在 `App.tsx` 的会话状态中。举报回执在 `src/reports.ts` 中验证，`src/Report.tsx` 不持久化。网页客服回执只在 `deploy/help.js` 的当前表单中。不要把登录资料或私人代码粘贴到行程笔记，自填内容会跟随行程备份。
 
 恢复测试应使用专用测试数据。先在旧版保存城市及地区行程并登录，升级后核对行程和设备设置，再分别验证云恢复及换机迁移。新设备应能离线打开行程、显示未登录、无旧聊天和客服回执，必须重新登录才能读取团队。验证新建、清除和再次启动，不应恢复已清除的记录。系统备份取决于设备设置、备份服务和配额，清除本机或删除账号不会立即清除系统旧副本。
 
@@ -143,7 +143,7 @@ Set-Location ..
 | 表单项 | 建议回答和限制 | 代码依据 |
 | --- | --- | --- |
 | 数据安全总览 | 收集数据选是。远程服务使用 HTTPS。支持删除账号和相关数据。无独立安全审查证明，不申报认证。 | `src/endpoints.ts`、`src/account.ts`、`server/cloud.mjs`、`deploy/delete-account.js` |
-| 账号及用户 ID | 可选。匿名账号以随机登录凭据验证，云端存摘要、团队关系和邀请，用于账号管理及功能。选择记住登录才在安全存储中保存。 | `src/Cloud.tsx`、`src/keyStore.native.ts`、`server/cloud.mjs` |
+| 账号及用户 ID | 可选。匿名账号以随机登录凭据验证，云端存摘要、团队关系和邀请，用于账号管理及功能。登录后自动保存在系统安全存储中，退出时清除。 | `src/Cloud.tsx`、`src/keyStore.native.ts`、`server/cloud.mjs` |
 | 安卓系统备份 | 在设备设置允许时，系统可备份和迁移保存的行程，包括地址、备注、预订和支出。China Atlas 服务器不接收系统备份。登录凭据、邀请、客服回执、聊天和其他本机偏好不参与。核对实际备份服务和表单对系统传输的说明，勿承诺所有旅行数据永不离开设备。 | `src/storage.native.ts`、`src/localDatabase.ts`、`deploy/with-android.cjs`、`deploy/store-pages.mjs` |
 | 用户生成内容、其他应用内消息 | 可选。共享路线含目的地、日期、人数、偏好等。用户主动分享给旅伴。客服留言、举报和回复用于处理请求，30 天到期后分批清除。账号删除不会自动删除独立工单。 | `src/teamRoute.ts`、`src/reports.ts`、`server/support.mjs`、`deploy/help.js` |
 | AI 输入及搜索 | 可选。最近对话、草稿、用户询问的行程、所选翻译文本、城市或景点查询用于提供功能。行程可含饮食偏好、过敏等饮食需求、少走路或使用轮椅等行动需求，以及儿童和老年人的人数。填写数据安全表时，逐项核对用户生成内容、个人信息和健康信息的收集、共享及临时处理。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |

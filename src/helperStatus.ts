@@ -25,7 +25,7 @@ export function verifiedPurchases(){
 }
 
 export function useHelperStatus(){
-  const {snapshot,restoring,offline,epoch}=useAccount();
+  const {snapshot,restoring,offline,remembered,epoch}=useAccount();
   const [status,set]=useState<Status>();
   const [lost,lose]=useState(false);
   const [checking,wait]=useState(true);
@@ -35,10 +35,9 @@ export function useHelperStatus(){
     const controller=new AbortController();
     flight.current=controller;
     if(offline&&myKey()){
-      try{await syncAction('read','',undefined,true)}catch(e){
+      try{await syncAction('read','',undefined,remembered)}catch(e){
         if(flight.current===controller){
-          if(e instanceof Error&&e.message==='401')await forgetSync();
-          else lose(true);
+          if(!(e instanceof Error&&e.message==='401'))lose(true);
           wait(false);
         }
       }
@@ -60,7 +59,7 @@ export function useHelperStatus(){
       clearTimeout(timeout);
       if(flight.current===controller){flight.current=null;wait(false)}
     }
-  },[offline]);
+  },[offline,remembered]);
   useEffect(()=>{
     set(undefined);
     if(!restoring)void refresh();

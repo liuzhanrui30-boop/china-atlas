@@ -232,6 +232,11 @@ try{
   // sign-in. Only the test's newly generated private key can open it again.
   await a.click('Create anonymous account');
   await a.click('Remember in this tab');
+  await a.p.waitForFunction(()=>!!sessionStorage.getItem('china-atlas.signin.tab.v1'));
+  assert.equal(await a.p.evaluate(()=>{
+    const {key,temporary}=JSON.parse(sessionStorage.getItem('china-atlas.signin.tab.v1'));
+    return temporary===false&&!!key&&!Object.values(localStorage).some(value=>value.includes(key));
+  }),true);
   await a.click('I saved my key');
   await a.click('Settings');
   signOutGate=Promise.withResolvers();
