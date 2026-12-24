@@ -2,16 +2,19 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {test} from 'node:test';
 import {z} from 'zod';
-import {cityIds, places} from '../src/catalog';
+import {cities, cityIds, places} from '../src/catalog';
+import {toChinese} from '../src/language';
 import {cityForDay,dayModel} from '../src/dayModel';
 import {visitDetails} from '../src/dayDetails';
 import {buildTrip,defaultPreferences} from '../src/planner';
 import {hasReading, holidays, loadCityReading, monthOrder, topicKeys, topics} from '../src/cityReading';
-import {defaultRegionPlan, regionalDays, regionalGuide, type RegionId} from '../src/regionPlan';
+import {defaultRegionPlan, regionalDays, regionalGuide, regionalIds, type RegionId} from '../src/regionPlan';
 import {guideCity, loadSightGuides} from '../src/sightGuides';
 
+const finalCities = ['urumqi','chengde','datong','pingyao','hohhot','jingdezhen','guiyang','shenyang','yanji','yinchuan','xining','lhasa','kashgar','taipei'] as const;
 const scope = ['beijing','xian','shanghai','chengdu','chongqing','guilin','zhangjiajie','hangzhou','suzhou','guangzhou','hongkong','lijiang',
-  'shenzhen','nanjing','xiamen','harbin','dunhuang','tianjin','qingdao','luoyang','wuhan','huangshan','changsha','kunming','dali','sanya','macao'] as const;
+  'shenzhen','nanjing','xiamen','harbin','dunhuang','tianjin','qingdao','luoyang','wuhan','huangshan','changsha','kunming','dali','sanya','macao',
+  ...finalCities] as const;
 const banned = /hidden gem|must[- ]see|vibrant|nestled|bustling|immerse yourself|whether you are|打卡|宝藏|不容错过|烟火气|[!！]/iu;
 const text = (max:number) => z.string().min(2).max(max).refine(s => s === s.trim() && !banned.test(s) && !/[\r\n]/.test(s));
 const pair = (en:number,zh:number) => z.tuple([
@@ -81,15 +84,95 @@ test('every published guide has distinct bilingual copy, a full city year and wa
   }
 });
 
-test('catalogue cities outside this release keep their original pages and never borrow another guide',async()=>{
-  for (const id of cityIds) {
-    const included = scope.some(key=>key===id);
-    assert.equal(hasReading(id),included);
-    if (included) continue;
-    assert.equal(await loadCityReading(id),undefined);
-    assert.deepEqual(await loadSightGuides(id),{});
+test('all 41 catalogue cities publish guides and unknown keys never borrow one',async()=>{
+  assert.equal(scope.length,41);
+  assert.deepEqual([...scope].sort(),[...cityIds].sort());
+  for (const id of cityIds) assert.equal(hasReading(id),true,id);
+  assert.equal(hasReading(undefined),false);
+  assert.deepEqual(await loadSightGuides(),{});
+  for (const id of ['missing','constructor','__proto__']) {
+    assert.equal(hasReading(id as never),false);
+    assert.equal(await loadCityReading(id as never),undefined);
+    assert.deepEqual(await loadSightGuides(id as never),{});
   }
-  assert.equal(await loadCityReading('constructor' as never),undefined);
+});
+
+test('the R5d closure review lists catalogue IDs and Chinese names under the right city',()=>{
+  const review=readFileSync('docs/content-to-check.md','utf8').split('## R5d · indoor venue closure review')[1];
+  assert.ok(review);
+  const table=review.split(/\r?\n\r?\n/).find(block=>block.startsWith('| City · 城市 |'));
+  assert.ok(table);
+  const rows=table.trimEnd().split(/\r?\n/).slice(2);
+  assert.equal(rows.length,finalCities.length);
+  const seen=new Set<string>();
+  for (const id of finalCities) {
+    const city=cities[id];
+    const row=rows.find(line=>line.startsWith('| '+city.name+' '+city.chinese+' |'));
+    assert.ok(row,id);
+    const columns=row.split('|').slice(2,-1);
+    assert.equal(columns.length,2,id);
+    for (const column of columns) {
+      if (column.trim()==='—') continue;
+      for (const entry of column.trim().split('、')) {
+        const match=/^`([a-z0-9-]+)` (.+)$/.exec(entry);
+        assert.ok(match,entry);
+        const place=places.find(p=>p.city===id&&p.id===match[1]);
+        assert.ok(place,entry);
+        assert.equal(match[2],toChinese(place.name),entry);
+        assert.ok(!seen.has(place.id),entry);
+        seen.add(place.id);
+      }
+    }
+  }
+  for (const place of places) {
+    if (finalCities.some(id=>id===place.city) && /博物馆|博物院|非遗馆/.test(toChinese(place.name))) {
+      assert.ok(seen.has(place.id),place.id);
+    }
+  }
+});
+
+test('border and permit advice directs travellers to check the current route in both languages',async()=>{
+  for (const id of ['urumqi','kashgar','lhasa','xining','yanji','taipei','shenyang'] as const) {
+    const guide=(await loadCityReading(id))!;
+    const notes=[guide.transport,...guide.mistakes,...guide.trips.map(trip=>trip.note)];
+    assert.ok(notes.some(([en,zh])=>/current/i.test(en)&&/entry|permit|access/i.test(en)
+      && /最新/.test(zh)&&/入境|通行|许可/.test(zh)),id);
+  }
+});
+
+test('Taipei guides keep Beitou usable on Mondays and in rain, with indoor tower views and paid museum entry',async()=>{
+  const city=(await loadCityReading('taipei'))!;
+  const guides=await loadSightGuides('taipei');
+  const beitou=guides['tp-beitou']!;
+  const outing=city.trips.find(t=>t.name[0]==='Beitou')!.note;
+  const walk=beitou.steps.map(s=>s.name);
+  const tower=guides['tp-101']!;
+  const palace=guides['tp-palace']!;
+  assert.doesNotMatch(JSON.stringify([city,beitou]),/swimwear|outdoor (public )?bath|public (outdoor )?bath|泳衣|露天池|公共浴/i);
+  assert.doesNotMatch(JSON.stringify(tower),/outdoor deck|\b91\b|户外观景|露天观景/i);
+  assert.doesNotMatch(JSON.stringify(palace),/free (?:or timed )?(?:slot|admission|entry)|免费/i);
+  for (const i of [0,1] as const) {
+    const route=walk.map(name=>name[i]).join(' / ');
+    assert.match(route,i?/北投公园.*温泉博物馆外观.*地热谷.*周一.*汤屋/:/Beitou Park.*Hot Spring Museum.*outside.*Thermal Valley.*Monday.*private bath/i);
+    assert.match(beitou.avoid[i],i?/地热谷.*周一.*休园/:/Thermal Valley.*closed.*Monday/i);
+    assert.match(outing[i],i?/地热谷.*周一.*雨.*天色.*汤屋/:/Thermal Valley.*Monday.*rain.*dark.*private bath/i);
+    assert.match(tower.steps.map(s=>s.name[i]).join(' '),i?/88层.*89层.*室内/:/indoor.*88.*89/i);
+    assert.match(palace.entry[i],i?/购票|买票|收费/:/charges admission|paid admission/i);
+  }
+});
+
+test('museum and pavilion walks use the current Hohhot address, Monday exception and seasonal guidance',async()=>{
+  const museum=(await loadSightGuides('hohhot'))['hh-museum']!;
+  assert.match(museum.entry[0],/76 Xinhua East Street.*Saihan.*Hohhot East/i);
+  assert.match(museum.entry[1],/呼和浩特东站.*赛罕区新华东街76号/);
+  assert.doesNotMatch(JSON.stringify(museum),/27 Xinhua|新华东街27号|old and new museum|新老馆址/i);
+  const pavilion=(await loadSightGuides('guiyang'))['gy-jiaxiu']!;
+  assert.match(pavilion.avoid[0],/Monday.*except.*public holidays.*river.*bridge/i);
+  assert.match(pavilion.avoid[1],/周一.*节假日除外.*沿河.*桥/);
+  const tibet=(await loadSightGuides('lhasa'))['ls-museum']!;
+  assert.match(tibet.avoid[0],/shorter winter hours/i);
+  assert.match(tibet.avoid[1],/冬季.*时间短/);
+  assert.doesNotMatch(JSON.stringify(tibet),/\d{1,2}[:：]\d{2}|\d+\s*(?:点|时|[ap]\.?m\.?)/i);
 });
 
 test('regional partner walks resolve to their city guide, including the new cities',async()=>{
@@ -105,18 +188,28 @@ test('regional partner walks resolve to their city guide, including the new citi
 });
 
 test('a regional day loads the city of its stops, including provinces with two guide cities',async()=>{
-  for (const id of ['gd','hn','js','yn','fj','hl','gs','tj','sd','ha','hb','ah','hi','mo'] as const) {
+  for (const id of regionalIds) {
+    const base=guideCity(id);
+    assert.ok(regionalGuide(id).stops.some(s=>s.partner?.city===base),id);
     const plan=defaultRegionPlan(id,'2030-01-09',[0,1,2,3]);
     const {stops}=regionalGuide(id);
     for (const [i,day] of regionalDays(plan).entries()) {
       const city=cityForDay({plan},i);
       const guides=await loadSightGuides(city);
       for (const pick of day.picks) {
-        const partner=stops[pick]!.partner;
-        if (!partner || !hasReading(partner.city)) continue;
+        const {key,partner}=stops[pick]!;
+        const stop=dayModel({plan},i,'en',guides).stops.find(s=>s.id===key);
+        assert.ok(stop?.point,key);
+        if (!partner) {
+          // Regional-only walks keep their own copy, including the original Xi’an and Beijing extras.
+          assert.ok(stop.note,key);
+          assert.equal(stop.guide,guides[key==='sn3'?'small-pagoda':key],key);
+          continue;
+        }
         assert.equal(city,partner.city,partner.id);
-        const stop=dayModel({plan},i,'en',guides).stops.find(s=>s.place?.id===partner.id);
-        assert.ok(stop?.guide?.children,partner.id);
+        assert.equal(stop.place?.id,partner.id);
+        assert.ok(stop.guide?.children,partner.id);
+        assert.equal(stop.guide,guides[partner.id],key);
       }
     }
   }

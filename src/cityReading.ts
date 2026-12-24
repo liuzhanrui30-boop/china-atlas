@@ -44,7 +44,21 @@ const loaders = {
   dali:()=>import('./cityGuides/dali.json'),
   sanya:()=>import('./cityGuides/sanya.json'),
   macao:()=>import('./cityGuides/macao.json'),
-};
+  urumqi:()=>import('./cityGuides/urumqi.json'),
+  chengde:()=>import('./cityGuides/chengde.json'),
+  datong:()=>import('./cityGuides/datong.json'),
+  pingyao:()=>import('./cityGuides/pingyao.json'),
+  hohhot:()=>import('./cityGuides/hohhot.json'),
+  jingdezhen:()=>import('./cityGuides/jingdezhen.json'),
+  guiyang:()=>import('./cityGuides/guiyang.json'),
+  shenyang:()=>import('./cityGuides/shenyang.json'),
+  yanji:()=>import('./cityGuides/yanji.json'),
+  yinchuan:()=>import('./cityGuides/yinchuan.json'),
+  xining:()=>import('./cityGuides/xining.json'),
+  lhasa:()=>import('./cityGuides/lhasa.json'),
+  kashgar:()=>import('./cityGuides/kashgar.json'),
+  taipei:()=>import('./cityGuides/taipei.json'),
+} satisfies Record<CityId,()=>Promise<unknown>>;
 export const hasReading = (id?:CityId):id is keyof typeof loaders => !!id && Object.hasOwn(loaders,id);
 
 export async function loadCityReading(id:CityId):Promise<CityReading | undefined> {
