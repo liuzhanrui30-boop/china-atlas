@@ -154,7 +154,7 @@ export function BookingEditor({context,initial,date,close,onSave}:{
     </Button>}
     {overlap&&<T raw kind="small" style={{color:palette.warning}}>{zh?'时间重叠 · ':'Overlaps with '}{overlap.time} · {overlap.title}</T>}
     <T raw kind="small">{Platform.OS==='android'?(zh?'可随行程备份。请勿填写身份证件、支付信息或订单号。':'May be backed up with your trip. Leave out ID numbers, payment details and booking codes.'):
-      zh?'仅存于本机。请勿填写身份证件、支付信息或订单号。':'Saved only on this device. Leave out ID numbers, payment details and booking codes.'}</T>
+      zh?'默认仅存于本机。请勿填写身份证件、支付信息或订单号。':'Local unless you back up bookings. Leave out ID numbers, payment details and booking codes.'}</T>
 
   </Sheet>;
 }

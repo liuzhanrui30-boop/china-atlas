@@ -63,7 +63,7 @@ The overview shows warnings at 50%, 80% and 100% of the monthly ceiling. Spend i
 
 Configure the [S2 mail adapter](r6-accounts.md#email-delivery-s2) and set `ATLAS_BUDGET_EMAIL` to the operator’s address. Without either setting no email is attempted. Repricing can move the overview below a warning level. Crossing it again in the same UTC month does not repeat a delivered warning.
 
-One database claim per UTC month and level prevents concurrent sends. Resend keeps the claim’s idempotency key for 24 hours. An explicit first-attempt rejection such as a quota error releases the claim for a later check. A key already used for another body stays claimed.
+One database claim per UTC month and level prevents concurrent sends. The adapter receives the month, percentage and stable ID, with no dollar amount. Resend keeps the claim’s idempotency key for 24 hours. An explicit first-attempt rejection such as a quota error releases the claim for a later check. A key already used for another body stays claimed.
 
 If a Resend delivery is uncertain or the server stops just after sending, the claim stays in place for one minute. A later settlement or overview read can then recover that warning once with the same key. Recovery closes one minute before the 24-hour window ends to allow time for the request. After that the server leaves the claim alone to avoid duplicate mail. A missed warning remains visible in the overview.
 

@@ -166,7 +166,7 @@ export default {
       const url = new URL(request.url);
       const pathname = url.pathname;
       const method = request.method;
-      if (['/api/sync','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
+      if (['/api/sync','/api/backup','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
            '/api/support','/api/rates','/api/weather','/api/language','/api/sign','/api/guide'].includes(pathname)) {
         return await AtlasGateway.gateway(request,env,body);
       }

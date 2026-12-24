@@ -372,7 +372,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
         {delta.map(value=><View key={value} style={common.row}><Icon name="switch" size={16}/><T raw style={{flex:1}}>{value}</T></View>)}
         {!cost.requiresQuote&&<T raw kind="label">{(zh?'新预算合计约 ':'New estimate · ')+money(cost.currency,cost.total)}</T>}
       </Panel>}
-      <T raw>{sheet==='delete'?(zh?'仅移除本机的这条地区行程和勾选记录。外部订单不受影响。':'This removes this route and its checklist from this device. It does not cancel reservations.'):
+      <T raw>{sheet==='delete'?(zh?'移除此行程和勾选记录。开启备份时，其他设备也会同步删除。外部订单不受影响。':'This removes the route and checklist, including synced copies when backup is on. It does not cancel reservations.'):
         (zh?'每个地区在本机保留一条行程。本次更新会替换原行程，变更日期与安排的待办需重新确认。':'This device keeps one plan per region. Updating replaces the previous plan. Recheck tasks affected by your changes.')}</T>
       {!!saved.spending?.entries.length&&<T raw style={{color:palette.warning}}>{sheet==='delete'?
         (zh?'本机的支出明细也会删除。':'Local expense records will also be deleted.'):

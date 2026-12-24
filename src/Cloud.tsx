@@ -15,8 +15,8 @@ import {tripRoute,type Trip} from './planner';
 import {myKey,remember,reviewDeletion,signOut,signOutAll,syncAction,useAccount,validKey} from './account';
 import {openLink} from './externalLink';
 
-type Props={regional?:RegionalPreferences;onRegional:(plan:RegionalPreferences)=>void;expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
-export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded,onDone}:Props){
+type Props={backup?:React.ReactNode;regional?:RegionalPreferences;onRegional:(plan:RegionalPreferences)=>void;expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
+export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,expanded,onDone}:Props){
  const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
  const {snapshot:state,expired,remembered,restoring,offline,storageError,temporary}=useAccount();
  const [show,expand]=useState(!!expanded),[typed,input]=useState(''),[revealed,reveal]=useState(false);
@@ -25,6 +25,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
  const [playMember,setPlayMember]=useState(false);
  const [signInDetails,setSignInDetails]=useState(false),[signOutFailed,setSignOutFailed]=useState(false);
+ const localAfterSignOut=t('Trips, bookings, notes and unsynced changes stay on this device.','行程、预订、备注和未同步的更改会保留在本机。');
  const remote=state?.code?readSharedTrip(state.code,catalog):undefined;
  const sharedRegion=readRegionalCode(state?.code);
  const regionalLabel=(plan:RegionalPreferences)=>{
@@ -48,12 +49,13 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    ask('');say('');setSignOutFailed(false);setSignInDetails(false);wait(true);
    try{
      if(action==='out'){
-       reset();say(t('Signed out.','已退出登录。'));
-       await signOut(()=>say(t('Signed out on this device. Your session may stay active for up to 30 days. When online, sign in again and choose Sign out all sessions.','已在本机退出登录。服务器上的会话可能仍然有效，最长 30 天。联网后请重新登录，选择“退出所有会话”。')));
+       reset();say(t('Signed out. ','已退出登录。')+localAfterSignOut);
+       await signOut(()=>say(t('Signed out on this device. ','已在本机退出登录。')+localAfterSignOut+
+         t(' Your session may stay active for up to 30 days. When online, sign in again and choose Sign out all sessions.','服务器上的会话可能仍然有效，最长 30 天。联网后请重新登录，选择“退出所有会话”。')));
        return;
      }
      if(action==='all'){
-       try{await signOutAll();reset();say(t('All sessions signed out.','已退出所有会话。'))}
+       try{await signOutAll();reset();say(t('All sessions signed out. ','已退出所有会话。')+localAfterSignOut)}
        catch{setSignOutFailed(true);say(t('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。'))}
        return;
      }
@@ -86,8 +88,11 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    <Button mode="plain" icon={signInDetails?'down':'chevron'} onPress={()=>setSignInDetails(!signInDetails)}>
      {signInDetails?t('Hide sign-in details','收起登录说明'):t('Sign-in details','登录说明')}
    </Button>
-   {signInDetails&&<T raw kind="small">{temporary?t('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。'):
-     t('Your permanent private key still works after you sign out. Keep a backup.','退出登录后，永久私人密钥仍然有效。请留好备份。')}</T>}
+   {signInDetails&&<>
+     <T raw kind="small">{temporary?t('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。'):
+       t('Your permanent private key still works after you sign out. Keep a backup.','退出登录后，永久私人密钥仍然有效。请留好备份。')}</T>
+     <T raw kind="small">{localAfterSignOut}</T>
+   </>}
    {(offline||signOutFailed)&&<T raw kind="small">{t('Sessions may stay active for up to 30 days. Sign out all sessions when connected.','服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。')}</T>}
    {action('out',t('Sign out','退出登录'),'soft')}
    {action('all',t('Sign out all sessions','退出所有会话'),'plain')}
@@ -141,12 +146,13 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          <Button mode="plain" disabled={busy} icon="settings" onPress={()=>{reset();if(section!=='settings')pick('settings')}}>{section==='settings'?t('Done','完成'):t('Settings','设置')}</Button>
        </View>
        {section==='settings'?<>
+         {backup}
          <AssistantAccess settings/>
          {!temporary&&<Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>}
          {rememberControl}
          {sessions}
          {confirm==='delete'&&<View accessibilityLiveRegion="polite" style={{gap:8}}>
-           <T raw>{t('Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
+           <T raw>{t('Deletion removes your account, personal backups and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除个人备份、你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
            {playMember&&<>
              <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
              <Button mode="plain" icon="external" onPress={()=>void openLink('https://play.google.com/store/account/subscriptions')
@@ -166,8 +172,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          {!regional&&<TimeChoice trip={trip} checked={timing} onChange={setTiming} disabled={busy}/>}
          {confirm==='push'&&<View style={{padding:12,gap:8,borderRadius:16,backgroundColor:palette.warningPale}}>
            <T raw>{state.code?t('Replace this team version with the route on this device? Companions keep their saved copies.','用这台设备的行程替换团队版？旅伴已保存到本机的副本会保留。'):
-             Platform.OS==='android'?t('Publish this route to the team? Reservations, addresses, notes and expenses are excluded.','要将这份行程共享给团队吗？不会共享预订、住址、备注或支出。'):
-             t('Publish this route to the team? Your private reservations, addresses, notes and expenses stay on this device.','要将这份行程共享给团队吗？私人预订、住址、备注与支出保留在本机。')}</T>
+             t('Publish this route to the team? Reservations, addresses, notes and expenses are excluded.','要将这份行程共享给团队吗？不会共享预订、住址、备注或支出。')}</T>
            {remote?.days.some(day=>day.agent?.startTime)&&!timing&&<T raw kind="small" style={{color:palette.warning}}>{t('This replacement will remove shared start times.','此次替换会移除原先共享的游览时间。')}</T>}
            <Button mode="plain" onPress={()=>ask('')}>Cancel</Button>
          </View>}

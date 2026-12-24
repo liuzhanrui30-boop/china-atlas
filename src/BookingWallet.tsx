@@ -164,7 +164,7 @@ export function BookingWallet({context,date,ticket,onClose}:{
       <Icon name="lock" size={15} color={palette.muted}/>
       <T raw kind="small" style={{flex:1}}>
         {Platform.OS==='android'?(zh?'可随行程备份，不随旅伴同步或分享。请保留商家的正式凭证。':'Android may back up these notes. Sharing and team sync exclude them. Keep your original ticket or confirmation.'):
-          zh?'仅保存在此设备，不含在分享或云同步中。请保留商家的正式凭证。':'Only on this device. Excluded from sharing and sync. Keep your original ticket or confirmation.'}
+          zh?'默认保存在本机，不随旅伴同步或分享。请保留商家的正式凭证。':'Local by default. Excluded from sharing and team sync. Keep your original ticket or confirmation.'}
       </T>
     </View>
   </Sheet>;

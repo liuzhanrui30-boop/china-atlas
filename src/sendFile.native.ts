@@ -16,6 +16,18 @@ export async function sendFile(name:string, content:string, calendar:boolean) {
   }
 }
 
+export async function saveAccountData(content:string){
+  if(!await isAvailableAsync())throw new Error('Sharing unavailable');
+  const file=new File(Paths.cache,'china-atlas.json');
+  try{
+    file.create({overwrite:true});
+    await file.write(content);
+    await shareAsync(file.uri,{mimeType:'application/json',UTI:'public.json',dialogTitle:'China Atlas'});
+  }finally{
+    if(file.exists)file.delete();
+  }
+}
+
 export async function savePassImage(name:string,base64:string){
   if(!await isAvailableAsync())throw new Error('Sharing unavailable');
   const image=new File(Paths.cache,name+'.png');

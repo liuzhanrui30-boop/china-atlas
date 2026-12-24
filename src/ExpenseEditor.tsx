@@ -144,6 +144,6 @@ export function ExpenseEditor({context,expense,close,save}:Props){
 
     {expense&&<Button mode="plain" icon="trash" onPress={()=>{warn('');open('remove')}}>{zh?'删除支出':'Delete expense'}</Button>}
     <T raw kind="small">{Platform.OS==='android'?(zh?'可随行程备份。请勿填写银行卡、收据号码或证件信息。':'May be backed up with your trip. Leave out card numbers, receipt codes and personal IDs.'):
-      zh?'仅保存在本机。不填写银行卡、收据号码或证件信息。':'On this device only. Leave out card numbers, receipt codes and personal IDs.'}</T>
+      zh?'支出备注默认仅存于本机。不填写银行卡、收据号码或证件信息。':'Expense labels are local by default. Leave out card numbers, receipt codes and personal IDs.'}</T>
   </Sheet>;
 }

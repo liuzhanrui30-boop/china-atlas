@@ -30,6 +30,10 @@ export function saveMoney(value:MoneyState){
   for(const listener of listeners)listener();
   return saved;
 }
+export function reloadMoney(){
+  epoch++;current=undefined;pending=undefined;
+  for(const listener of listeners)listener();
+}
 export function forgetMoney(){
   epoch++;current=defaultMoney;pending=undefined;
   for(const listener of listeners)listener();

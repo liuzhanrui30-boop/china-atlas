@@ -127,7 +127,7 @@ export function SpendingSheet({context,onClose,top}:Props){
     <View style={[common.row,{gap:8}]}>
       <Icon name="lock" size={15} color={palette.muted}/>
       <T raw kind="small" style={{flex:1}}>{Platform.OS==='android'?(zh?'可随行程备份，不随旅伴同步或分享。':'Android may back up expenses. Sharing and team sync exclude them.'):
-        zh?'仅保存在本机，不随行程分享或同步。':'On this device only. Excluded from sharing and sync.'}</T>
+        zh?'可随行程备份，不随行程分享或旅伴同步。':'Included in trip backup. Excluded from sharing and team sync.'}</T>
     </View>
   </Sheet>;
 }

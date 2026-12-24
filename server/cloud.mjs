@@ -68,7 +68,8 @@ export async function sync(env,data,client,provider) {
     (SELECT COUNT(*) FROM atlas_travelers p WHERE p.room=t.home) AS members FROM atlas_travelers m
     JOIN atlas_travelers t ON t.home=m.room WHERE m.home=?`,home).first();
   if(!snapshot)fail(401);
-  return {...snapshot,owner:snapshot.room===home,...(action==='read'&&temporary?{temporary:true}:{})};
+  return {...snapshot,owner:snapshot.room===home,...(action==='read'&&temporary?{temporary:true}:{}),
+    ...(data.backup===true?{backupAccount:home}:{})};
 }
 
 export async function overview(env,local=false,provider=fetch) {
@@ -99,11 +100,13 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
     'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, Accept-Language','Access-Control-Max-Age':'600'}});
   const ui=request.headers.get('Accept-Language')?.toLowerCase().startsWith('zh')?'zh':'en';
+  const backup=url.pathname==='/api/backup';
   let client;
   if(env.DB){
     try{
       client=await addressBucket(env,request);
-      if(!await quota(env.DB,'api:'+client,60000,positive(env.ATLAS_REQUESTS_PER_ADDRESS_MINUTE,600)))
+      if(!await quota(env.DB,(backup?'backup:':'api:')+client,60000,backup?
+        positive(env.ATLAS_BACKUP_PER_ADDRESS_MINUTE,120):positive(env.ATLAS_REQUESTS_PER_ADDRESS_MINUTE,600)))
         return json(limitResponse('busy',ui),429);
     }catch{return json({},503)}
   }
@@ -143,7 +146,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
     const photo=url.pathname==='/api/sign';
-    const bytes=await readBody(request,photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
+    const bytes=await readBody(request,backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
     if(!bytes)fail(413);
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);

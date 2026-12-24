@@ -4,7 +4,7 @@ import { automaticSignIn, readDevice, readKey, storeDevice, storeKey } from './k
 import { consent } from './consentStore';
 import { syncURL } from './endpoints';
 
-export type Snapshot={room:string;revision:number;owner:boolean;code?:string;members?:number};
+export type Snapshot={room:string;backupAccount?:string;revision:number;owner:boolean;code?:string;members?:number};
 type State={snapshot?:Snapshot;expired?:boolean;temporary?:boolean;remembered:boolean;restoring:boolean;offline:boolean;epoch:number;storageError?:boolean};
 const initial:State={remembered:false,restoring:true,offline:false,epoch:0};
 const sessionLifetime=30*86400000;
@@ -38,7 +38,7 @@ async function request(payload:Record<string,unknown>){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
   try{
     const response=await fetch(syncURL,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(payload),signal:ctl.signal,credentials:'omit',redirect:'error',cache:'no-store',
+      body:JSON.stringify({...payload,...(['read','create','join','leave','push','revoke'].includes(String(payload.action))?{backup:true}:{})}),signal:ctl.signal,credentials:'omit',redirect:'error',cache:'no-store',
       ...(payload.action==='signOut'||payload.action==='signOutAll'?{keepalive:true}:{})});
     if(response.status===401&&key&&payload.token===key){
       // A link can reject the new identity proof even when this session is
@@ -52,7 +52,7 @@ async function request(payload:Record<string,unknown>){
 }
 function snapshot(data:Snapshot):Snapshot{
   if(typeof data.room!=='string'||!Number.isInteger(data.revision)||typeof data.owner!=='boolean')throw Error('invalid');
-  return {room:data.room,revision:data.revision,owner:data.owner,code:data.code||undefined,members:data.members};
+  return {room:data.room,...(typeof data.backupAccount==='string'?{backupAccount:data.backupAccount}:{}),revision:data.revision,owner:data.owner,code:data.code||undefined,members:data.members};
 }
 let persisting=Promise.resolve();
 export function remember(wanted:boolean){

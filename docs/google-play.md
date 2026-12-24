@@ -152,6 +152,8 @@ Set-Location ..
 | `trips-v2`、`trip-v1` | 私人城市行程、同行偏好、日期、酒店地址、备注、预订、支出及分摊。后者只用于旧版读取迁移。 | 是 | `src/tripsStore.ts` |
 | `region-plans-v1`、`regional-days-v1` | 私人地区行程、景点选择、住宿、预订、消费、时间和进度 | 是 | `src/regionStore.ts`、`src/regional.ts` |
 | `trip-focus-v1` | 私人行程选择和日期 | 是 | `App.tsx`、`src/tripHub.ts` |
+| `backup-state-v1`、`backup-copies-v1` | 本机备份选择、版本、待同步项、切换账号时保留的行程及冲突副本，可能含个人内容 | 否 | `src/backupDevice.ts` |
+| `helper-consent-v1` | 小助手和翻译的设备授权，与个人备份分开 | 否 | `src/consentStore.ts` |
 | `trips-recovery` | 异常存档的原始恢复副本，可能含私人行程 | 否 | `src/tripsStore.ts` |
 | `guided-plans-v1` | 问卷草稿、出行日期和偏好，可能涉及饮食或行动需求 | 否 | `src/planFlow.ts` |
 | `passport-country` | 护照所属国家或地区，不保存证件号码 | 否 | `src/entryProfile.ts` |
@@ -175,13 +177,14 @@ Set-Location ..
 | 数据安全总览 | 收集数据选是。远程服务使用 HTTPS。支持删除账号和相关数据。无独立安全审查证明，不申报认证。 | `src/endpoints.ts`、`src/account.ts`、`server/cloud.mjs`、`deploy/delete-account.js` |
 | 账号及用户 ID | 可选。匿名账号以随机登录凭据验证，云端存摘要、团队关系和邀请，用于账号管理及功能。登录后自动保存在系统安全存储中，退出时清除。 | `src/Cloud.tsx`、`src/keyStore.native.ts`、`server/cloud.mjs` |
 | 邮箱和第三方登录 | 可选，用于登录与关联账号。邮箱及验证码交由所选邮件服务投递。Google 身份令牌只交给服务器验证。应用不保存 Google 令牌、姓名、头像或邮箱。服务器保存登录身份和验证码的带密钥哈希值，按实际供应商的数据处理协议核对共享申报。 | `server/mailer.mjs`、`server/identity.mjs`、`src/AssistantAccess.tsx`、`modules/atlas-google-sign-in` |
+| 个人行程备份 | 可选，登录后单独同意，用于在设备间还原。行程名称、日期和目的地、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出金额、币种、类别、日期、分摊和设置与账号关联，持续保存。按用户生成内容、个人信息、健康信息和财务信息核对申报。预订号、酒店地址、联系方式、手写备注及支出说明须另开选项，默认关闭，关闭会删除云端相应字段。不要填写证件号。个人备份不分享给旅伴或外部 AI 服务。设置可下载 JSON、停止备份并选择保留或删除副本。普通删除仅保留 90 天删除标记，删除账号同时清除个人备份。 | `src/Backup.tsx`、`src/backupSchema.ts`、`server/backup.mjs`、`server/accounts.mjs` |
 | 安卓系统备份 | 在设备设置允许时，系统可备份和迁移保存的行程，包括地址、备注、预订和支出。China Atlas 服务器不接收系统备份。登录凭据、邀请、客服回执、聊天和其他本机偏好不参与。核对实际备份服务和表单对系统传输的说明，勿承诺所有旅行数据永不离开设备。 | `src/storage.native.ts`、`src/localDatabase.ts`、`deploy/with-android.cjs`、`deploy/store-pages.mjs` |
 | 用户生成内容、其他应用内消息 | 可选。共享路线含目的地、日期、人数、偏好等。用户主动分享给旅伴。客服留言、举报和回复用于处理请求，30 天到期后分批清除。账号删除不会自动删除独立工单。 | `src/teamRoute.ts`、`src/reports.ts`、`server/support.mjs`、`deploy/help.js` |
 | AI 输入及搜索 | 可选。最近对话、草稿、用户询问的行程、所选翻译文本、城市或景点查询用于提供功能。行程可含饮食偏好、过敏等饮食需求、少走路或使用轮椅等行动需求，以及儿童和老年人的人数。填写数据安全表时，逐项核对用户生成内容、个人信息和健康信息的收集、共享及临时处理。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |
 | 照片和视频 | 可选收集照片用于翻译。仅确认后向外部 AI 传压缩图及语言。应用服务不将图存入数据库。不采集视频、麦克风或整个相册。公开影像由后台发布。 | `src/SignReader.tsx`、`src/photoPreview.native.ts`、`server/sign.mjs`、`sites/china-atlas-cloud/worker.mjs` |
 | 位置和地址 | 不读 GPS。天气按选中地点而非设备位置查询。外部地图可收到用户选定的目的地和起点，按用户主动操作披露。核对托管商是否利用 IP 推断粗略位置。 | `app.json`、`src/Navigate.tsx`、`src/androidIntents.ts`、`server/weather.mjs` |
 | 设备或其他标识符、应用活动 | 无广告 ID 或广告 SDK。联网会产生连接信息、按日更换的网络地址摘要及防滥用计数。翻译按账号或未登录时的随机安装标识摘要计次。模型用量和费用按功能、日期汇总，不含账号和内容。按实际日志核对是否申报其他标识符和活动，联网时不可单独关闭安全计数。 | `server/cloud.mjs`、`server/support.mjs`、`app.json`、`package.json` |
-| 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本、预订记录保存在行程中，可参与系统备份。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
+| 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本和预订可参与系统备份。个人备份另行征得同意，预订及支出说明还需额外开启。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
 | 广告和购买 | 无广告、数字会员或应用内购买。外部交通和住宿为实体旅行服务。 | `package.json`、`src/services.ts`、`src/StaySearch.tsx` |
 | 内容分级 | 旅行工具。无模拟赌博、付费随机物品或刻意的暴力色情内容。存在网络内容、外链、后台审核发布的影像和私有路线协作，按问卷具体问题如实勾选。最终分级由 IARC 生成。 | `src/Journals.tsx`、`src/LiveTools.tsx`、`src/Cloud.tsx`、`server/admin.html` |
 | 目标受众 | 已确定仅选“18 岁及以上”。可规划儿童同行，应用无年龄验证。 | `src/PlanOptions.tsx`、`src/TripPlanner.tsx` |

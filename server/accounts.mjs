@@ -49,7 +49,7 @@ export async function accountAction(env,data,client,request) {
     await limitSignup(env,client,device);
     const token=randomKey(),home=crypto.randomUUID();
     await sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',await digest(token),home,home).run();
-    return {token,room:home,owner:true,revision:0,code:null};
+    return {token,room:home,owner:true,revision:0,code:null,...(data.backup===true?{backupAccount:home}:{})};
   }
   if(typeof provider!=='string'||!Object.hasOwn(methods,provider))fail(400);
   if(action==='unlink')return unlink(db,data.token,provider);
@@ -119,6 +119,8 @@ export async function deleteAccount(db,home) {
       (SELECT identity FROM atlas_identities WHERE home=?)`,home,home),
     sql('DELETE FROM atlas_question_holds WHERE home=?',home),
     sql('DELETE FROM atlas_translation_slots WHERE subject=?','account:'+home),
+    sql('DELETE FROM atlas_backup_items WHERE account=?',home),
+    sql('DELETE FROM atlas_backup_state WHERE account=?',home),
     sql('DELETE FROM atlas_sessions WHERE home=?',home),
     sql('DELETE FROM atlas_entitlements WHERE home=?',home),
     sql('DELETE FROM atlas_identities WHERE home=?',home),
