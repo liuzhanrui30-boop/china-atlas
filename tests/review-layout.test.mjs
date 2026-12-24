@@ -51,10 +51,13 @@ test('an opaque fixed header clears rows clipped by a separate scrolling body', 
   const behind = {...row, top: 26, bottom: 46};
   assert.deepEqual(audit([body], [behind, title], [header]), []);
   assert.deepEqual(audit([body], [title, behind], [header]), []);
+  const unsafe = ['Unsafe header · One'];
+  assert.deepEqual(audit([body], [behind], [{...header, anchored: false}]), unsafe);
   for (const change of [{opaque: false}, {anchored: false}])
-    assert.deepEqual(audit([body], [behind, title], [{...header, ...change}]), overlap);
-  assert.deepEqual(audit([{...body, dy: 0, y: 0}], [behind, title], [header]), ['Clipped · One', ...overlap]);
-  for (const change of [{clipY: false}, {top: 40}, {start: -60}])
+    assert.deepEqual(audit([body], [behind, title], [{...header, ...change}]), unsafe);
+  assert.deepEqual(audit([{...body, dy: 0, y: 0}], [behind, title], [header]), ['Clipped · One', ...unsafe]);
+  assert.deepEqual(audit([{...body, start: -60}], [behind, title], [header]), unsafe);
+  for (const change of [{clipY: false}, {top: 40}])
     assert.deepEqual(audit([{...body, ...change}], [behind, title], [header]), overlap);
   // Overlapping rows or two labels in the header are still real collisions.
   assert.deepEqual(audit([body], [behind, {...title, ids: [0], bar: undefined}], [header]), overlap);
@@ -71,4 +74,39 @@ test('only an independent opaque footer with room to scroll the last row clear c
   assert.deepEqual(audit([{...scroll, dy: 0}], [row, action], [footer]), overlap);
   assert.deepEqual(audit([scroll], [row, {...action, bar: undefined}], [footer]), overlap);
   assert.deepEqual(audit([scroll], [row, {...action, bar: 0, ids: [0]}], [{...footer, anchored: false}]), overlap);
+});
+
+test('a scrolled reply cannot cover the trip label unless their painted parts intersect', () => {
+  const body = {...scroll, top: 152, bottom: 665, y: 270};
+  const reply = {...row, top: 128, bottom: 149};
+  const label = {...action, bar: undefined, top: 122, bottom: 145};
+  assert.deepEqual(audit([body], [reply, label]), []);
+  assert.deepEqual(audit([body], [label, reply]), []);
+  // Two visible texts outside, two inside, and one on each side of the boundary.
+  assert.deepEqual(audit([body], [{...reply, ids: []}, label]), overlap);
+  const inside = {...reply, top: 157, bottom: 180};
+  assert.deepEqual(audit([body], [inside, {...inside, el: 2, name: 'Two'}]), overlap);
+  const partial = {...reply, top: 135, bottom: 160};
+  assert.deepEqual(audit([body], [partial, {...label, bottom: 151}]), []);
+  assert.deepEqual(audit([body], [partial, {...label, top: 155, bottom: 175}]), overlap);
+  assert.deepEqual(audit([body], [{...reply, top: 638, bottom: 678}, {...label, top: 666, bottom: 687}]), []);
+});
+
+test('the window, nested vertical clips and horizontal clips all trim the collision area', () => {
+  const inner = {...scroll, top: 50, bottom: 350, y: 140};
+  const outer = {...scroll, top: 110, bottom: 250, y: 90, clipX: false};
+  const item = {...row, ids: [0, 1], top: 95, bottom: 120};
+  const floating = {...action, bar: undefined, top: 90, bottom: 108};
+  assert.deepEqual(audit([inner, outer], [item, floating]), []);
+  assert.deepEqual(audit([inner, outer], [item, {...floating, bottom: 118}]), overlap);
+  const clipped = {...frame, dx: 0, clipY: false, right: 170};
+  // The hidden overflow is still a clipping defect, not a text collision.
+  assert.deepEqual(audit([clipped, outer], [{...item, top: 115, bottom: 135},
+    {...floating, left: 174, top: 115, bottom: 135}]), ['Clipped · One']);
+  const page = {width: 320, height: 1800, viewportHeight: 108, issues: [], frames: [], bars: []};
+  const fragments = [{...item, ids: []}, {...floating, top: 109, bottom: 123}];
+  assert.deepEqual(auditLayout({...page, fragments}).issues, []);
+  assert.deepEqual(auditLayout({...page, viewportHeight: 120, fragments}).issues, overlap);
+  assert.deepEqual(audit([], [{...item, ids: [], top: -25, bottom: 4},
+    {...floating, top: -28, bottom: 0}]), []);
 });

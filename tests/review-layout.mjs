@@ -36,10 +36,17 @@ export async function measureLayout() {
       if (!root.contains(el)) surfaces.push(el);
     }
   }
-  for (const surface of surfaces) for (const el of [surface, ...surface.querySelectorAll('*')]) {
+  // A page, sheet or sibling toolbar can itself be inside a clipping wrapper.
+  const content = new Set(surfaces.flatMap(surface => [surface, ...surface.querySelectorAll('*')]));
+  const boxes = new Set(content);
+  for (const surface of surfaces) {
+    for (let node = surface.parentElement; node; node = node.parentElement) boxes.add(node);
+  }
+  for (const el of boxes) {
     if (!shown(el)) continue;
-    const {overflowX, overflowY} = getComputedStyle(el);
-    if (scrolls(overflowY) && el.clientWidth >= innerWidth * .7)
+    const {overflowX, overflowY, display} = getComputedStyle(el);
+    if (display === 'inline' || display === 'contents') continue;
+    if (content.has(el) && scrolls(overflowY) && el.clientWidth >= innerWidth * .7)
       height = Math.max(height, el.scrollHeight + Math.max(0, root.clientHeight - el.clientHeight));
     if (overflowX === 'visible' && overflowY === 'visible') continue;
     const b = el.getBoundingClientRect(), left = b.left + el.clientLeft, top = b.top + el.clientTop;
@@ -102,7 +109,7 @@ export async function measureLayout() {
       }
     }
   }
-  return {width: innerWidth, height, issues, frames, bars, fragments, controls, tabGap};
+  return {width: innerWidth, viewportHeight: innerHeight, height, issues, frames, bars, fragments, controls, tabGap};
 }
 
 // Propagate the possible translations from the text outwards. Scrolling can
@@ -125,48 +132,77 @@ function reachable(r, frames, horizontal, width) {
   return !horizontal || (r.left + max >= -2 && r.right + min <= width + 2 && r.right - r.left <= width + 4);
 }
 
-function clearsBar(bar, row, frames) {
-  if (!bar?.opaque || !bar.anchored || row.bar !== undefined) return false;
+// Check sheet structure independently of text collisions. Even if the body
+// clips a row today, its first control must clear an opaque, anchored header
+// at scroll zero. This also works for headers with no text.
+function unsafeHeader(header, row, frames) {
+  if (!header || row.bar !== undefined || row.bottom <= header.top || row.top >= header.bottom) return false;
+  const ancestors = row.ids.map(i => frames[i]);
+  const body = ancestors.find(f => f.dy > 0) ?? ancestors.find(f => f.clipY && row.bottom <= f.top);
+  return body?.clipY && body.top >= header.bottom - 1 &&
+    (!header.opaque || !header.anchored || !body.dy || body.start + body.y < header.bottom - 1);
+}
+
+function clearsFooter(bar, row, frames) {
+  if (!bar?.opaque || bar.header || !bar.anchored || row.bar !== undefined) return false;
   const scroll = row.ids.map(i => frames[i]).find(f => f.dy > 0);
   if (!scroll) return false;
-  // A sheet header takes its own space above the viewport. At scroll zero
-  // even the first control must clear it. An obscured first row is a defect.
-  if (bar.header) return scroll.clipY && scroll.top >= bar.bottom - 1 &&
-    scroll.start + scroll.y >= bar.bottom - 1;
   // A fixed footer may either take its own space below the scroll viewport
   // or overlay it. In both cases the last row must scroll entirely clear.
   if (scroll.bottom > bar.top + 1 && !bar.pinned) return false;
   return scroll.end - (scroll.dy - scroll.y) <= bar.top + 1;
 }
 
-export function auditLayout({width, height, issues, frames, bars, fragments, controls = [], tabGap}) {
+// Work from the window inwards. A Range reports entire lines, including
+// text above or below a ScrollView and behind overflow-hidden wrappers.
+function painted(r, frames, width, height, sibling) {
+  let left = 0, right = width, top = 0, bottom = height;
+  for (let i = r.ids.length - 1; i >= 0; --i) {
+    const id = r.ids[i], f = frames[id];
+    if (f.clipX) { left = Math.max(left, f.left); right = Math.min(right, f.right); }
+    if (f.clipY) { top = Math.max(top, f.top); bottom = Math.min(bottom, f.bottom); }
+    if (left >= right || top >= bottom) return null;
+    // Additional rail check: two siblings scroll together. Project the
+    // visible slice into their shared content so we also catch collisions
+    // on the next scroll. Never extend a clip belonging to only one text.
+    if (sibling?.ids.includes(id)) {
+      if (f.dx > 0) { left -= f.x; right += f.dx - f.x; }
+      if (f.dy > 0) { top -= f.y; bottom += f.dy - f.y; }
+    }
+  }
+  left = Math.max(left, r.left); right = Math.min(right, r.right);
+  top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+  return left < right && top < bottom ? {left, right, top, bottom} : null;
+}
+
+function collide(a, b) {
+  return a && b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) * .35;
+}
+
+export function auditLayout({width, height, viewportHeight = height, issues, frames, bars, fragments, controls = [], tabGap}) {
   const findings = new Set(issues);
+  const header = bars.find(b => b.header);
+  const visible = fragments.map(r => painted(r, frames, width, viewportHeight));
   if (tabGap !== undefined && tabGap < 11.5) findings.add('Less than 12px above the tab title');
   for (const [index, r] of fragments.entries()) {
     const fits = reachable(r, frames, true, width);
     if (!fits && (r.left < -2 || r.right > width + 2)) findings.add('Outside screen · ' + r.name);
     if (!fits || !reachable(r, frames, false, width)) findings.add('Clipped · ' + r.name);
+    if (unsafeHeader(header, r, frames)) findings.add('Unsafe header · ' + r.name);
     // Check the whole button, including the icon and padding outside its title.
     if (r.marker && controls.some(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top))
       findings.add('Map control covers · ' + r.name);
     for (let i = 0; i < index; i++) {
       const prev = fragments[i];
-      if (prev.el === r.el) continue;
-      const y = Math.min(prev.bottom, r.bottom) - Math.max(prev.top, r.top);
-      if (y <= Math.min(prev.bottom - prev.top, r.bottom - r.top) * .35) continue;
-      let left = Math.max(prev.left, r.left), right = Math.min(prev.right, r.right);
-      if (right - left <= 3) continue;
-      // Compare even offscreen siblings in the same rail. Between different
-      // rails only the portions painted inside their viewports can collide.
-      for (const [a, b] of [[prev, r], [r, prev]]) for (const id of a.ids) {
-        const f = frames[id];
-        if (f.dx > 0 && !b.ids.includes(id)) {
-          left = Math.max(left, f.left);
-          right = Math.min(right, f.right);
-        }
+      if (prev.el === r.el || prev.top >= r.bottom || r.top >= prev.bottom ||
+          prev.left >= r.right || r.left >= prev.right) continue;
+      if (clearsFooter(bars[r.bar], prev, frames) || clearsFooter(bars[prev.bar], r, frames)) continue;
+      const together = r.ids.some(id => (frames[id].dx > 0 || frames[id].dy > 0) && prev.ids.includes(id));
+      if (collide(visible[i], visible[index]) || (together && collide(
+        painted(prev, frames, width, viewportHeight, r), painted(r, frames, width, viewportHeight, prev)))) {
+        findings.add('Overlap · ' + r.name + ' / ' + prev.name);
       }
-      if (right - left <= 3 || clearsBar(bars[r.bar], prev, frames) || clearsBar(bars[prev.bar], r, frames)) continue;
-      findings.add('Overlap · ' + r.name + ' / ' + prev.name);
     }
   }
   return {height, issues: [...findings]};
