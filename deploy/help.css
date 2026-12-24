@@ -31,6 +31,8 @@ button:disabled{opacity:.55;cursor:wait}button.remove{background:var(--danger-pa
 #delete-account+#status[data-error=true]{color:var(--ink);font-weight:600}
 #google-button{min-height:52px;margin-block:12px}
 #google-button iframe{transform:scale(1.1);transform-origin:left center}
+#methods form>p:last-child{margin-top:12px}
+#methods form>input,#format{display:block}
 #delete-account button{margin-block:4px}
 footer{margin:24px 0 10px}
 [hidden]{display:none!important}

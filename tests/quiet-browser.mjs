@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createCityTrip, planUntilPace} from './plan-fixture.mjs';
+import config from '../src/publicConfig.json' with {type:'json'};
 
 // Uses the same isolated page, local export and network interception as browser.mjs.
 export async function checkBars(page, desktop) {
@@ -63,6 +64,18 @@ export async function checkQuietPages(p, go) {
     localStorage.setItem('china-atlas:appearance', 'dark');
   });
   const checks = [];
+  // The calling browser fixture has enabled email sign-in. Neither form
+  // needs to submit credentials to measure its label, hint and button.
+  for(const lang of ['','zh/'])checks.push(['Deletion form spacing '+(lang||'en'),async()=>{
+    await p.goto(config.web+'/delete-account/'+lang);
+    await p.locator('#email-check button').waitFor();
+    for(const [above,button] of [['#email','#email-check button'],['#format','#key-check button']]){
+      const field=await p.locator(above).boundingBox(),target=await p.locator(button).boundingBox();
+      assert.ok(field&&target&&target.width>=44&&target.height>=44,button);
+      const gap=target.y-field.y-field.height;
+      assert.ok(Math.abs(gap-12)<1,button+' gap '+gap+'px');
+    }
+  }]);
   const check = (name, path, run) => checks.push([name, async () => {
     // A fresh document also clears any sheet left open by a failed assertion.
     await go(path);
