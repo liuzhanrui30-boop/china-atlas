@@ -1,4 +1,5 @@
 import type {CityId} from './catalog';
+import {dayRail,type DayRail} from './dayRail';
 import locations from './dayPoints.json';
 import stations from './dayStations.json';
 import type {DayModel,Mode} from './dayModel';
@@ -31,8 +32,7 @@ export function taxiCost(km:number):Band{
   return [nearestFive(10+extra*1.9),nearestFive(14+extra*3.6)];
 }
 const publicRides:Record<string,Mode>={
-  'great-wall':'bus',army:'bus','qd-laoshan':'metro','gy-huangguoshu':'train','gy-xijiang':'train',
-  'yj-changbai':'train','hs-mountain':'bus','dali-old-town':'train',erhai:'train',
+  'great-wall':'bus',army:'bus','qd-laoshan':'metro','hs-mountain':'bus',
   tianchi:'bus','tp-jiufen':'bus','jd-wuyuan':'bus',wulingyuan:'bus','ngong-ping':'bus',
   'km-stone-forest':'bus','xn-kumbum':'bus',
 };
@@ -44,10 +44,21 @@ const airportModes:Record<string,Mode>={
 const round=(n:number)=>Math.ceil(n/5)*5;
 export type WalkingProfile=boolean|Pick<DayModel,'slow'|'answers'|'direct'>;
 type Ride={mode:Mode;minutes:number;km:number|undefined;reason?:'mobility'|'toddler';
-  taxiMinutes?:number;budgetMinutes?:number;directReason?:'children'|'schedule'};
-export function taxiMinutes(km:number,slow:boolean){
+  rail?:DayRail;taxiMinutes?:number;budgetMinutes?:number;directReason?:'children'|'schedule'};
+// The slower approach applies in either direction. Regional stop keys
+// use the same terrain as their partner sights.
+const mountainRoads=new Set([
+  'great-wall','bj2','cd-jinshanling','hs-mountain','ah0','hs-hongcun','ah1','tianchi','yj-changbai','jl0',
+  'tp-jiufen','wulingyuan','tianmen','jade-dragon','gy-xijiang','gy-huangguoshu','gz0','sn2',
+  'dt-hanging','kg-karakul','ls-yamdrok','xn-lake','yc-rock','ngong-ping','qd-laoshan',
+  'he1','xj2','hn0','xz2','qh0','gx2','tw2','ly-shaolin','ha1','jd-wuyuan','jx1','jx2','sd2','gz1','fj1',
+]);
+export function taxiMinutes(km:number,slow:boolean,from?:string,to?:string){
   const road=km*1.35;
-  return round(road/(road>15?45:20)*60+(slow?10:5));
+  const mountain=mountainRoads.has(from??'')||mountainRoads.has(to??'');
+  const approach=Math.min(road,40)/(road>15?45:20);
+  const beyond=Math.max(0,road-40)/(mountain?55:70);
+  return round((approach+beyond)*60+(slow?10:5));
 }
 export const transferWait=5;
 export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?:Mode,allowance=35):Ride{
@@ -59,7 +70,8 @@ export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?
   // Both of these airport links are recorded in the city guide. Depending
   // on the hotel, their straight-line distance can fall just below 25 km.
   const connected=[from.id,to.id].some(code=>code==='KMG'||code==='INC');
-  const transit=(km>25||connected)&&(publicRides[to.id??'']??publicRides[from.id??'']??airportModes[from.id??'']??airportModes[to.id??'']);
+  const rail=km>25?dayRail(from.id,to.id,slow):undefined;
+  const transit=rail?'train':(km>25||connected)&&(publicRides[to.id??'']??publicRides[from.id??'']??airportModes[from.id??'']??airportModes[to.id??'']);
   const pudong=(id?:string)=>id==='lujiazui'||id==='tower';
   const crossesRiver=(pudong(from.id)||pudong(to.id))&&pudong(from.id)!==pudong(to.id);
   // Slower walking changes the time estimate. Only a mobility need or
@@ -68,17 +80,19 @@ export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?
   const mode=transit||(crossesRiver?'metro':undefined)||(short&&(!preferred||preferred==='taxi')?'walk':preferred??'taxi');
   const reason=mode==='taxi'&&km<=1?limited:undefined;
   const speed=mode==='train'?125:mode==='bus'?(km>30?60:35):mode==='walk'?(slow?2.5:4):mode==='ferry'?25:km>18?45:24;
-  const taxi=taxiMinutes(km,slow);
+  const taxi=taxiMinutes(km,slow,from.id,to.id);
   const minutes=mode==='taxi'?taxi:
     round(km*1.25/speed*60+(mode==='walk'?0:mode==='train'?45:12))+(slow&&mode!=='walk'?10:0);
-  // These are door-to-door connections, including the return. A booked
-  // intercity journey has its own duration, station transfer and buffer.
+  // Only buses and metro need the road-based waiting floor.
+  // Airport express trains keep their own allowance. Booked transfers
+  // between hotel bases have a separate timetable and station buffer.
   if(km>15&&(mode==='train'||mode==='bus'||mode==='metro')){
+    const total=mode==='train'?rail?.minutes??minutes:Math.max(minutes,round(taxi*1.5+transferWait));
     const children=group?.childAges?.some(age=>age!==null&&age<7);
-    if(children||from.direct||to.direct||typeof profile!=='boolean'&&profile.direct){
+    if((children||from.direct||to.direct||typeof profile!=='boolean'&&profile.direct)&&(!rail||taxi<total)){
       return {mode:'taxi',km,minutes:taxi,directReason:children?'children':'schedule'};
     }
-    return {mode,km,taxiMinutes:taxi,budgetMinutes:minutes,minutes:Math.max(minutes,round(taxi*1.5+transferWait))};
+    return {mode,km,rail,taxiMinutes:taxi,budgetMinutes:minutes,minutes:total};
   }
   return {mode,km,reason,minutes:Math.max(5,minutes)};
 }

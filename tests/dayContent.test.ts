@@ -316,7 +316,7 @@ test('every city, hotel area, dining point and sight has a plausible WGS84 point
 test('taxi allowances follow road distance, public alternatives lead and unknown endpoints have no quote',()=>{
   const hill=points.guilin.sights['elephant-hill']!,base=points.guilin.hotels.Yangshuo!;
   const leg=ride({name:'Yangshuo',point:base},{name:'Elephant Trunk Hill',point:hill},true);
-  assert.equal(leg.mode,'taxi');assert.ok(leg.minutes>=110&&leg.km!>55);
+  assert.equal(leg.mode,'taxi');assert.ok(leg.km!>55);assert.equal(leg.minutes,100);
   assert.deepEqual(taxiCost(61),[160,300]);
   assert.deepEqual(taxiCost(1),[10,15]);
   const c=points.chengdu.sights;
@@ -356,14 +356,14 @@ test('short walks stay on foot with a five-year-old and a short taxi explains it
   assert.ok(accessible.details.some(l=>l.value.includes('limited mobility')));
 });
 
-test('a direct ride fits Jingshan at 15:45 and identifies a conflict at 15:30',async()=>{
+test('a direct ride fits Jingshan at 15:30 and 15:45 and identifies a conflict at 15:15',async()=>{
   const trip=build(cases[1]!),catalog=places,records=await guides();
   delete trip.fillGaps;
   const index=trip.days.findIndex(d=>d.stops.includes('palace'));
   // The saved browser fixture hasn't booked the wall on a different day.
   for(const d of trip.days)d.stops=d.stops.filter(id=>id!=='great-wall');
   trip.days[index]!.stops=['palace','jingshan'];
-  for(const at of [945,930]){
+  for(const at of [945,930,915]){
     trip.days[index]!.timing={'visit:jingshan':{at}};
     const src={trip,catalog},before=JSON.stringify(trip),view=dayTimeline(src,index,'en',records);
     assert.deepEqual(view.conflicts,[]);
@@ -371,14 +371,14 @@ test('a direct ride fits Jingshan at 15:45 and identifies a conflict at 15:30',a
     assert.equal(JSON.stringify(trip),before);
     const revised=dayTimeline(replacement.candidate,index,'en',records);
     const times=(id:string)=>revised.items.filter(r=>r.id===id).map(r=>[r.start,r.end])[0];
-    assert.deepEqual(times('move:great-wall'),[480,595]);assert.deepEqual(times('visit:great-wall'),[595,750]);
+    assert.deepEqual(times('move:great-wall'),[480,585]);assert.deepEqual(times('visit:great-wall'),[585,750]);
     assert.deepEqual(times('lunch'),[750,800]);assert.deepEqual(times('rest'),[800,820]);
-    assert.deepEqual(times('move:jingshan'),[820,935]);
+    assert.deepEqual(times('move:jingshan'),[820,925]);
     for(const r of revised.items.filter(r=>r.id==='move:great-wall'||r.id==='move:jingshan'))assert.equal(r.mode,'taxi');
-    if(at===945){
-      assert.equal(replacement.message,undefined);assert.deepEqual(times('visit:jingshan'),[945,1015]);
+    if(at>=930){
+      assert.equal(replacement.message,undefined);assert.deepEqual(times('visit:jingshan'),[at,at+70]);
     }else{
-      assert.match(replacement.message!,/15:35/);assert.ok(replacement.fix);
+      assert.match(replacement.message!,/15:25/);assert.ok(replacement.fix);
       assert.deepEqual(dayTimeline(replacement.fix,index,'en',records).conflicts,[]);
     }
   }
@@ -467,10 +467,14 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
             assert.equal(r.cost,undefined);assert.match(r.context,/Check the route in your map app/);
           }else assert.ok(r.km!==undefined&&r.km>=0);
           if(r.mode==='taxi'){
-            const road=r.km!*1.35,extra=Math.max(0,road-3),time=road/(road>15?45:20)*60;
+            const road=r.km!*1.35,extra=Math.max(0,road-3);
+            const previous=items.slice(0,j).reverse().find(m=>m.stop||m.mode)?.stop;
+            const mountain=[previous?.id,r.id.slice(5)].some(id=>
+              ['dt-hanging','xn-lake','ls-yamdrok','kg-karakul','yc-rock'].includes(id??''));
+            const time=60*(Math.min(road,40)/(road>15?45:20)+Math.max(0,road-40)/(mountain?55:70));
             assert.ok(road>1.2,ctx+' short taxi '+r.title);
             assert.deepEqual(r.cost,[5*Math.round((10+1.9*extra)/5),5*Math.round((14+3.6*extra)/5)]);
-            assert.ok(r.end-r.start>=time+5-1e-6&&r.end-r.start<time+15,ctx+' '+r.id);
+            assert.equal(r.end-r.start,5*Math.ceil((time+(day.slow?10:5))/5),ctx+' '+r.id);
           }
         }
         if(r.kind==='free'){

@@ -65,4 +65,19 @@ Please check these details before adding more precise instructions.
 ## R4d route checks
 
 - Yangshuo’s Yulong River walk starts at Yulong Bridge in the guide, while the driver card points to Jinlong Bridge pier (金龙桥码头). Confirm a road drop-off for the walk and keep the ticketed raft pier separate.
-- Check the first and last usable train and mountain connections for the Changbai day from Yanji, and the last shuttle and late ride back from Xijiang to Guiyang. Door-to-door allowances are estimates. They do not establish that a service runs at that time.
+### Day trips by train
+
+Check the dated timetable in both directions, especially the first usable departure, last return and the connecting shuttle. These are planning allowances in minutes. A start time in the day plan does not establish that a train runs at that time.
+
+| Route | To station | At station | Train | To sight | What to confirm |
+|---|---:|---:|---:|---:|---|
+| Yanji West to Changbaishan | 35 | 30 | 80 | 50 | Check direct service, the seasonal connection to the north slope visitor centre, last admission and last descent. |
+| Lijiang to Dali | 35 | 30 | 120 | 40 to Old Town, 35 to Erhai | Check the return from Panxi and the last Dali train. The guided walk starts in Panxi. The separate regional route uses Longkan pier. Confirm pickup times for each. |
+| Guiyang to Anshun West | 30 | 30 | 45 | 60 | Check which Guiyang station is on the ticket, timed entry at Huangguoshu and the last shuttle back to Anshun West. |
+| Guiyang to Kaili South | 30 | 30 | 65 | 70 | Check the Guiyang station, the last village shuttle and the road connection to Kaili South before staying for the Xijiang lights. |
+| Chengdu East to Leshan | 40 | 30 | 60 | 40 | Check both trains and the local connection to the Giant Buddha entrance. |
+| Xi’an North to Huashan North | 45 | 30 | 45 | 35 | Check both trains, access to the visitor centre and the last descent from Mount Hua. |
+
+Station names and routes come from the rail, regional and city transport records. The Lijiang train uses the upper end of the range in `src/rail.ts` and the Old Town transfer follows `src/moreCities.json`. The other durations are allowances to verify. Reverse the transfers on the way back and keep 30 minutes at the departure station each way. Allow five more minutes at each end for slower transfers. The separate buffer on days when changing cities is unchanged.
+
+Check long road estimates against local conditions. Beyond the first 40 road kilometres, allow 70 km/h on ordinary through routes and 55 km/h on mountain approaches. Allow extra time in bad weather.
