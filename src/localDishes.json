@@ -220,7 +220,7 @@
     "山西打卤面": {"chinese":"山西打卤面","pinyin":"shānxī dǎlǔmiàn","name":"Shanxi noodles with gravy","kind":"main","usual":["pork","gluten"],"note":["Wheat noodles with pork and mushroom gravy, ask for extra gravy","肉片香菇卤浇面，多要一勺卤"]},
     "平遥牛肉": {"chinese":"平遥牛肉","pinyin":"píngyáo niúròu","name":"Pingyao beef","kind":"main","usual":["beef"],"note":["Slow-cooked cured beef, ask for a small sliced portion","卤牛肉切薄片，点小份"],"portable":true},
     "莜面栲栳栳": {"chinese":"莜面栲栳栳","pinyin":"yóumiàn kǎolǎolǎo","name":"Oat noodle rolls","kind":"main","usual":[],"note":["Steamed oat tubes, ask for a tomato dip","莜面卷蒸熟，配番茄蘸汁"],"vegetarian":true},
-    "碗托": {"chinese":"碗托","pinyin":"wǎntuō","name":"Wantuo","kind":"light","usual":["gluten"],"note":["Steamed noodle cake cut into strips, ask for vinegar separately","碗托蒸熟切条，陈醋另放"],"vegetarian":true,"chilli":true},
+    "碗托": {"chinese":"碗托","pinyin":"wǎntuō","name":"Wantuo","kind":"light","usual":["gluten"],"note":["Savoury batter steamed in a shallow bowl and cut into strips. Ask which flour is used","咸面糊倒进浅碗里，蒸熟后切成条。点餐前问清用的是什么面"],"vegetarian":true,"chilli":true},
     "猫耳朵": {"chinese":"猫耳朵","pinyin":"māo ěrduo","name":"Curled Shanxi pasta","kind":"main","usual":["gluten"],"note":["Tiny curled dough pieces, ask for a vegetable stir-fry","面搓成小卷，点素炒的"],"vegetarian":true},
     "手把肉": {"chinese":"手把肉","pinyin":"shǒubǎròu","name":"Hand-held lamb","kind":"main","usual":[],"note":["Lamb gently boiled on the bone, ask for the salt separately","带骨羊肉清煮，盐另放"],"halalStyle":true},
     "烧麦": {"chinese":"烧麦","pinyin":"shāomài","name":"Hohhot shaomai","kind":"main","usual":["gluten"],"note":["Open-topped dumplings with lamb, order one basket","羊肉大葱馅烧麦，先要一笼"],"halalStyle":true,"morning":true},

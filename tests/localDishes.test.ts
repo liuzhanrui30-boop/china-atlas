@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {cities,cityIds} from '../src/catalog';
+import {loadCityReading} from '../src/cityReading';
+import {dishInfo} from '../src/dayDetails';
+import {toChinese} from '../src/language';
 import local from '../src/localDishes.json';
 import {localMenu} from '../src/dayMeals';
 import kinds from '../src/dayDishKinds.json';
+
+test('Pingyao wantuo leaves the grain open and keeps the flour question and gluten warning',async()=>{
+  const guide=(await loadCityReading('pingyao'))!.meals.find(m=>m[1].includes('碗托'))!;
+  const description=cities.pingyao.dishes!.find(d=>d.chinese==='碗托')!.description;
+  const dish=localMenu('pingyao').find(d=>d.chinese==='碗托')!;
+  assert.equal(guide[0],'Look for wantuo, a savoury batter steamed in a shallow bowl and cut into strips.');
+  assert.ok(dish.usual?.includes('gluten'));
+  const en=dishInfo(dish,false)[0]!.value,zh=dishInfo(dish,true)[0]!.value;
+  assert.match(en,/Usually contains gluten/);
+  assert.match(zh,/通常含麸质/);
+  for(const text of [description,en])assert.match(text,/ask which flour is used/i);
+  for(const text of [toChinese(description),zh])assert.match(text,/问清用的是什么面/);
+  assert.doesNotMatch([...guide,description,toChinese(description),en,zh].join(' '),/wheat|荞|小麦/i);
+});
 
 test('41 city menus link to shared, bilingual dishes and retain every catalogue choice',()=>{
   const {menus,dishes}=local;
