@@ -1,4 +1,5 @@
 import {cities,places} from '../src/catalog.ts';
+import {localStops} from '../src/dayLocal.ts';
 import {cityForDay} from '../src/dayModel.ts';
 import {tripTimelines} from '../src/dayTimeline.ts';
 import {cityPreferences,helperAnswers,helperAreas} from '../src/helperTrip.ts';
@@ -7,6 +8,7 @@ import {regionalNoticeId} from '../src/notices.ts';
 import {chinaDate,itineraryDays} from '../src/planner.ts';
 import {regionalDays,regionalGuide} from '../src/regionPlan.ts';
 import {byId,loadGuides,notices,TripConflict} from './knowledge.mjs';
+import {walkingKm} from './walking.mjs';
 
 export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const protectedDate=(t,date)=>date<chinaDate()||t.lockedDates.includes(date);
@@ -14,7 +16,7 @@ export const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).p
 
 export function sourceFor(t){
   const {plan,times,areas,firstVisit,fillGaps,mustSee}=t;
-  if(t.kind==='region')return {plan,times,areas,answers:helperAnswers(t)};
+  if(t.kind==='region')return {plan,times,areas,dayPace:t.dayPace,answers:helperAnswers(t)};
   const preferences=cityPreferences(t);
   const days=itineraryDays(preferences).map((d,i)=>{
     const {stops,hour,startTime,edited}=t.days[i];
@@ -27,7 +29,18 @@ export async function timelines(t,last){
   const source=sourceFor(t);
   const ids=new Set(Array.from({length:last+1},(_,i)=>cityForDay(source,i)));
   const guides=Object.assign({},...await Promise.all([...ids].map(loadGuides)));
-  return (lang)=>tripTimelines(source,last,lang,guides);
+  return lang=>{
+    const views=tripTimelines(source,last,lang,guides);
+    if(!t.baseline)return views;
+    // A new stop can take an automatic suggestion away from a different
+    // day, even with the old pace. Replay the unmodified public itinerary.
+    const original=sourceFor(t.baseline),dates=daysOf(t.baseline).map(d=>d.date);
+    const prior=tripTimelines(original,dates.length-1,lang,guides);
+    return views.map(view=>{
+      const date=view.day.date,index=dates.indexOf(date);
+      return index>=0&&protectedDate(t,date)?prior[index]:view;
+    });
+  };
 }
 
 export function daysOf(t){
@@ -60,7 +73,7 @@ export async function readDay(t,i,lang){
       detail:r.context,fixed:r.fixed,minutes:r.visitMinutes??r.end-r.start,stop:r.stop?.id,
       dishes:r.dishes?.map(d=>({name:d.name,chinese:d.chinese,ask:d.onRequest,usual:d.usual}))})),
     conflicts:view.conflicts.map(c=>c.message),rain:view.rainStop?.name??view.day.rain,
-    walkingMinutes:view.walking,notices:readTrip(t,lang).days[i].notices};
+    walkingKm:Math.round(walkingKm(view)*10)/10,notices:readTrip(t,lang).days[i].notices};
 }
 
 const labels={
@@ -87,9 +100,10 @@ export function changes(before,after,lang){
   }
   field(tr('Days','天数'),a.length,b.length);
   field(tr('Start','出发日期'),before.plan.start,after.plan.start);
-  const pace=t=>region?(t.plan.relaxed?'Relaxed':'Balanced'):t.plan.pace;
+  const pace=t=>region?t.dayPace??(t.plan.relaxed?'Relaxed':'Balanced'):t.plan.pace;
   field(tr('Pace','节奏'),pace(before),pace(after));
   field(tr('Budget','预算'),before.plan.budget,after.plan.budget);
+  if(!region)field(tr('Leave out','不再安排'),before.plan.excluded.map(name),after.plan.excluded.map(name));
   for(const [key,en,cn] of [['interests','Interests','兴趣'],['children','Children','儿童'],['foodNeeds','Food','饮食需求'],
     ['lessWalking','Less walking','少走路'],['rain','Rain plan','雨天方案']])field(tr(en,cn),before.needs[key],after.needs[key]);
   const describe=d=>d?[city(d.city),...d.stops.map(name)].join(' · '):tr('No day','无');
@@ -103,7 +117,9 @@ export function changes(before,after,lang){
       for(const id of new Set([...Object.keys(x?.timing??{}),...Object.keys(y.timing??{})])){
         const t=y.timing?.[id];
         if(same(x?.timing?.[id],t))continue;
-        const target=id.startsWith('visit:')?name(id.slice(6)):tr('Schedule','日程');
+        const lane=/^extra:.*:(lane-([a-z]+)-\d+)$/.exec(id);
+        const outing=lane&&localStops(lane[2],lang).find(s=>s.id===lane[1]);
+        const target=id.startsWith('visit:')?name(id.slice(6)):outing?.name??tr('Schedule','日程');
         diff.push([target,t?.at!==undefined&&hhmm(t.at),t?.minutes&&t.minutes+tr(' min',' 分钟'),
           !t&&tr('Reset','重置'),t?.omitted&&tr('Omitted','略过')].filter(Boolean).join(' '));
       }

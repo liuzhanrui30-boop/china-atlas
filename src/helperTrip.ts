@@ -39,12 +39,12 @@ const timing=z.record(z.string().refine(publicRow),z.strictObject({
   omitted:z.boolean().optional(),first:z.boolean().optional()
 })).refine(v=>Object.keys(v).length<=40);
 const sight=z.string().refine(id=>sights.has(id));
+const needs=z.strictObject({children:z.int().min(0).max(20),seniors:z.int().min(0).max(20),
+    lessWalking:z.boolean(),wheelchair:z.boolean(),rain:z.boolean(),
+    interests:z.array(z.enum(interests)).max(4),foodNeeds:z.array(z.enum(foodNeeds)).max(4)});
 const shared={
   lockedDates:z.array(date).max(30),mustSee:z.array(z.string().refine(publicId)).max(120),
-  times:z.record(date,timing),areas:z.record(date,z.string().max(100)),
-  needs:z.strictObject({children:z.int().min(0).max(20),seniors:z.int().min(0).max(20),
-    lessWalking:z.boolean(),wheelchair:z.boolean(),rain:z.boolean(),
-    interests:z.array(z.enum(interests)).max(4),foodNeeds:z.array(z.enum(foodNeeds)).max(4)})
+  times:z.record(date,timing),areas:z.record(date,z.string().max(100)),needs
 };
 const cityTrip=z.strictObject({...shared,kind:z.literal('city'),
   plan:z.strictObject({start:date,people:z.int().min(1).max(20),budget:z.enum(budgets),pace:z.enum(paces),
@@ -54,7 +54,8 @@ const cityTrip=z.strictObject({...shared,kind:z.literal('city'),
   days:z.array(z.strictObject({city:z.enum(cityIds),stops:z.array(sight).max(20),edited:z.boolean().optional(),
     hour:z.int().min(0).max(23).optional(),startTime:clock.optional()})).min(1).max(30)
 });
-const regionTrip=z.strictObject({...shared,kind:z.literal('region'),plan:z.custom<RegionalPreferences>(validRegionPreferences)});
+const regionTrip=z.strictObject({...shared,kind:z.literal('region'),plan:z.custom<RegionalPreferences>(validRegionPreferences),
+  dayPace:z.enum(['Relaxed','Balanced']).optional()});
 export type HelperTrip=z.infer<typeof cityTrip>|z.infer<typeof regionTrip>;
 export function helperAnswers({needs:n}:HelperTrip){
   return {childAges:Array(n.children).fill(null),seniors:n.seniors,foodNeeds:n.foodNeeds,
@@ -77,7 +78,7 @@ export function helperAreas(t:HelperTrip,index:number){
   return [...new Set([base.area,...hotels(cityIds.find(id=>cities[id].chinese===base.zh))])];
 }
 
-export const helperTripSchema=z.discriminatedUnion('kind',[cityTrip,regionTrip]).refine(t=>{
+function validTrip(t:HelperTrip){
   if(t.needs.children+t.needs.seniors>t.plan.people)return false;
   let dates:string[];
   if(t.kind==='city'){
@@ -90,7 +91,13 @@ export const helperTripSchema=z.discriminatedUnion('kind',[cityTrip,regionTrip])
   }
   return dates.length<=30&&[...t.lockedDates,...Object.keys(t.times)].every(d=>dates.includes(d))&&
     Object.entries(t.areas).every(([d,area])=>dates.includes(d)&&helperAreas(t,dates.indexOf(d)).includes(area));
-});
+}
+// A protected day's automatic stops, food and times depend on earlier days.
+// Retain one public, validated baseline across follow-ups, never a saved record
+// or a chain of previous proposals.
+export const helperTripSchema=z.discriminatedUnion('kind',[
+  cityTrip.extend({baseline:cityTrip.optional()}),regionTrip.extend({baseline:regionTrip.optional()})
+]).refine(t=>validTrip(t)&&(!t.baseline||validTrip(t.baseline)));
 export const proposalSchema=z.strictObject({trip:helperTripSchema,changes:z.array(z.string().min(1).max(1200)).min(1).max(100)});
 export type TripProposal=z.infer<typeof proposalSchema>;
 
@@ -151,6 +158,7 @@ export function tripContext(row:Pick<HubTrip,'key'|'updated'>&TripSource|undefin
   if(source&&(!row||source.key!==row.key||source.updated!==row.updated))return {stale:true} as const;
   if(!row||session.draft)return;
   const refersToTrip=/\b(?:my|our|this|the) (?:saved )?(?:trip|itinerary|route|plan)\b|\bday\s*\d+\b|第[一二三四五六七八九十\d]+天|(?:我的|这份|目前的)行程/i;
-  if(!source&&!(session.regional?matchingRegion:refersToTrip.test(question)))return;
+  const edit=/\b(?:skip|drop|replace|swap|reschedule|move|remove|replan|slow down|more relaxed|less walking|too tiring|change (?:the )?pace|add (?:a|one|another) (?:day|night))\b|(?:换到|挪到|移到|调换|互换|去掉|删掉|少走路|慢一点|放慢|轻松些|行程太累|重新规划|加一晚)|(?:周|星期|礼拜)[一二三四五六日天].{0,8}(?:雨|安排|去|换|改)|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b.{0,25}\brain/i;
+  if(!source&&!(session.regional?matchingRegion:refersToTrip.test(question)||edit.test(question)))return;
   return {stale:false,source:{key:row.key,updated:row.updated},trip:proposal?.trip??helperTrip(row)} as const;
 }

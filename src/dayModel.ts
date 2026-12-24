@@ -23,7 +23,7 @@ import {destination,regionalKey} from './visit';
 import {guideHours} from './visitFit';
 
 export type CitySource={trip:Trip;catalog:Place[];areas?:Record<string,string>};
-export type RegionSource={plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses;answers?:TravelAnswers;areas?:Record<string,string>};
+export type RegionSource={plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses;answers?:TravelAnswers;areas?:Record<string,string>;dayPace?:'Relaxed'|'Balanced'};
 export type DaySource=CitySource|RegionSource;
 export type Mode='taxi'|'walk'|'metro'|'bus'|'train'|'flight'|'ferry'|'check';
 export type Stop={
@@ -289,7 +289,8 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
     costs:{local:scale(tier.local,factor.ride),meals:scale(tier.meals,factor.meal)},
   };
 }
-function regionalModel({plan,times,addresses,answers={},areas}:RegionSource,index:number,lang:Language,guides:Guides):DayModel{
+function regionalModel({plan,times,addresses,answers={},areas,dayPace}:RegionSource,index:number,lang:Language,guides:Guides):DayModel{
+  const relaxed=dayPace?dayPace==='Relaxed':plan.relaxed;
   const days=regionalDays(plan),d=days[index]!,{date}=d,z=lang==='zh';
   const {data,stops:all,region}=regionalGuide(plan.id);
   const start=data.bases[d.base]!,end=data.bases[d.end]!,base=baseName(end,lang);
@@ -327,7 +328,7 @@ function regionalModel({plan,times,addresses,answers={},areas}:RegionSource,inde
     const ordinal=days.slice(0,index).filter(x=>x.end===d.end&&x.kind==='visit').length;
     const candidates=places.filter(p=>p.city===city&&p.free&&p.minutes<=125&&!p.reservation&&
       !all.some(s=>s.partner?.id===p.id)&&openOn(p,date)).map(p=>sight(p,date,lang,guides))
-      .filter(p=>!p.closed&&!p.close&&ride(anchor,p,plan.relaxed,p.mode).minutes<=30);
+      .filter(p=>!p.closed&&!p.close&&ride(anchor,p,relaxed,p.mode).minutes<=30);
     let extra=candidates[ordinal];
     if(!extra&&ordinal>0&&rain&&!rain.closed&&rain.order===undefined){
       extra={id:'indoor-'+plan.id+d.base,name:rain.title,en:indoorChoice(plan.id,d.end,date,'en')!.title,zh:rain.pin,
@@ -345,7 +346,7 @@ function regionalModel({plan,times,addresses,answers={},areas}:RegionSource,inde
     airport:arrival(plan.id,d.end,lang).ride,hotel:stay?addresses?.[addressKey(stay)]:undefined,city,currency,
     food:tr(region.signatureFood,lang),stops,options:all.flatMap((s,i)=>plan.order.includes(i)||regionalClosure(s.key,date)?[]:[option(i)]),
     lintong:palace?sight(palace,date,lang,guides):undefined,
-    walks:city?localStops(city,lang):[],leg,answers,pace:plan.relaxed?'Relaxed':'Balanced',slow:plan.relaxed||!!answers.mobility||!!answers.childAges?.length,timing,start:anchor?.place?.id==='yj-market'?'06:30':undefined,
+    walks:city?localStops(city,lang):[],leg,answers,pace:relaxed?'Relaxed':'Balanced',slow:relaxed||!!answers.mobility||!!answers.childAges?.length,timing,start:anchor?.place?.id==='yj-market'?'06:30':undefined,
     arrival:d.kind==='arrive',departure:d.kind==='leave',evening:firstInBase&&d.kind!=='visit'?arrival(plan.id,d.end,lang).walk:undefined,
     costs:costs.requiresQuote?undefined:{local:scale(budget('Local rides & day trips'),fraction),meals:scale(budget('Food'),fraction)},
     rain:rain&&!rain.closed&&!d.picks.includes(3)&&!stops.some(s=>s.pin===rain.pin)?rain.title+' · '+rain.pin:undefined};
