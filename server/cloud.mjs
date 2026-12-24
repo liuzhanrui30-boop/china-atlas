@@ -1,3 +1,4 @@
+import {withMailer} from './mailer.mjs';
 import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,statement,valid} from './access.mjs';
 import {accountAction,deleteAccount} from './accounts.mjs';
 import {answer,limitResponse,planStatus} from './questions.mjs';
@@ -70,7 +71,8 @@ export async function sync(env,data,client,provider) {
   return {...snapshot,owner:snapshot.room===home,...(action==='read'&&temporary?{temporary:true}:{})};
 }
 
-export async function overview(env,local=false) {
+export async function overview(env,local=false,provider=fetch) {
+  env=withMailer(env,provider);
   const db=env.DB,now=Date.now();
   const {enabled,model}=providerSettings(env);
   const pending=local?'(SELECT count(*) FROM inbox)':'(SELECT count(*) FROM atlas_feedback WHERE answered IS NULL AND created>?)';
@@ -87,6 +89,7 @@ export async function checkLoginRate(db,request,env={}){
 }
 
 export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
+  env=withMailer(env,provider);
   const url=new URL(request.url);
   const origin=request.headers.get('Origin');
   const headers={'Cache-Control':'private, no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};

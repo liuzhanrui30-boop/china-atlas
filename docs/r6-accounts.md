@@ -19,11 +19,22 @@ This contract covers the local Node server and the cloud worker. The changes hav
 | `ATLAS_IDENTITY_SECRET` | A stable, high-entropy server secret of at least 32 characters for HMAC-SHA-256. Keep it separate from the database and common to all instances. Changing it without a migration breaks sign-in matching and reuse of previous counts. |
 | `ATLAS_GOOGLE_CLIENT_ID` | One allowed Google client ID or a comma-separated list for different clients. |
 | `ATLAS_APPLE_CLIENT_ID` | Equivalent Apple audience setting. Leave unset until Apple sign-in is ready. |
-| `ATLAS_EMAIL_SIGN_IN` | Set to `1` together with an injected server mail adapter. Its `ATLAS_MAILER.send({to, code, language, expires})` method must reject on delivery failure. No mail implementation or delivery credentials ship with this change. |
+| `ATLAS_EMAIL_SIGN_IN` | Set to `1` after verifying the sender and configuring one [S2 mail provider](#email-delivery-s2). Without a complete configuration the server hides email sign-in. |
 | `ATLAS_DAILY_QUESTION_LIMIT` | Per-account fair use, default 200 answered questions per UTC day, including members. |
 | `ATLAS_DAILY_REQUEST_LIMIT` | Daily helper calls, including failed calls and tool rounds. See [usage and spending](s4-usage.md) for the separate translation budgets, monthly ceiling and address settings. |
 
 Each new method needs the identity secret. If no method is available, `create` still issues a private account key. Enabling a method closes anonymous registration. Existing private keys keep working. By default the service accepts 60 new accounts per address per hour, four per installation per UTC day and 150 per minute overall. New clients send a persistent, random `device` value of 16 to 128 letters, digits, underscores or hyphens at signup. Older `create` requests without it share a four-per-day bucket at their address. This identifier is resettable and never authenticates a user.
+
+## Email delivery (S2)
+
+Set `ATLAS_MAIL_PROVIDER` to `cloudflare` or `resend` and set `ATLAS_MAIL_FROM` to a verified, bare email address. There is no default sender or delivery service. Keep `ATLAS_EMAIL_SIGN_IN` off until the delivery test succeeds. The existing identity secret is required for sign-in. The optional `ATLAS_BUDGET_EMAIL` is a separate recipient for [usage alerts](s4-usage.md). Leave it unset to disable alerts. Alerts work independently of the sign-in switch.
+
+**External contracts unchecked.** Both services were exercised with recorded replies. The operator must confirm these assumptions against the current provider documentation before enabling delivery.
+
+- **Cloudflare Workers.** Configure a `send_email` binding named `ATLAS_EMAIL`. The Worker imports `EmailMessage` from `cloudflare:email` and calls `await env.ATLAS_EMAIL.send(new EmailMessage(from, to, raw))`. The raw message uses CRLF headers, a stable Message-ID and base64 UTF-8 plain text. We assume success resolves and failure rejects. Verify sender and recipient restrictions, including whether the binding can send to arbitrary visitor addresses. If delivery is restricted to approved recipients, use Resend for public sign-in. A Node process has no Workers binding. The Node tests inject the same interface.
+- **Resend.** Store `ATLAS_RESEND_API_KEY` as a server secret. The adapter posts to `https://api.resend.com/emails` with Bearer authorization, `Content-Type: application/json` and `Idempotency-Key`. The JSON fields are `from`, `to` (one-element array), `subject` and `text`. A successful reply must contain a nonempty `id`. A network failure or 5xx gets one retry with the same body and key. Each attempt has a four-second timeout and rejects redirects. Confirm idempotency scope, retry window and response shape.
+
+The server builds `ATLAS_MAILER` in memory. No function goes in a hosted setting. One challenge creates one key from its nonce digest. A deliberate resend creates a fresh challenge and invalidates the previous code. Both languages appear in one message. A delivery failure removes the challenge and returns HTTP 503. Keep provider request bodies, addresses, codes and authorization headers out of logs. Use a dedicated test mailbox to check delivery, wrong codes, resend, expiry and all three budget warnings.
 
 ## Sign-in and linking
 
@@ -37,9 +48,11 @@ Use JSON POST requests to `/api/sync`. Keep credentials out of URLs, logs and re
 
 `action: "delete"` with a valid token removes the account, all sessions, owned shared trip, invitations, links, pending questions and account usage. Guests return to their own rooms. For each linked identity with spent free questions, only the one-way keyed hash and used count survive. On a later sign-in or link the higher of the two counts applies. No field on a client request grants membership.
 
-## Android sign-in (S2)
+## Google sign-in (S2)
 
-S2 will connect the existing sign-in adapter to a small local Android module using Google’s own sign-in libraries. It must pass the server challenge nonce through to the signed identity token. No npm sign-in package is planned. Keep native Google sign-in hidden until the module and the server client IDs are ready.
+Web and Android read the existing public `googleClientId` from `deletionMethods` only when Google is enabled. Set `ATLAS_GOOGLE_WEB_CLIENT_ID` to the Web client and include it in `ATLAS_GOOGLE_CLIENT_ID`. The original single-client configuration also works with the Web ID first. An absent or disallowed client hides Google. No client ID is built into the app. See [Android certificate setup](google-play.md#google-登录s2).
+
+The web app loads Google’s own button only on request. Android uses the local Expo module. Both pass the exact server nonce. No Google token, name, photo or email is saved by the app. An eight-second delay suggests email when available. Cancellation never resubmits. Google remains hidden on iPhone. When sign-in expires the app clears the session and consent, keeps the unsent question in memory and waits for the person to send it again. Explicit sign-out also clears the draft.
 
 ## Assistant
 

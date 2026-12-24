@@ -134,7 +134,7 @@ export async function challenge(env,data,home,client) {
     VALUES(?,?,?,?,?,?)`,id,provider,home,identity,proof,expires).run();
   try {
     // Owner-supplied mail adapter. Disabled until configured. Never echo or log a code.
-    await env.ATLAS_MAILER.send({to:email,code,language:data.language==='zh'?'zh':'en',expires});
+    await env.ATLAS_MAILER.send({to:email,code,language:data.language==='zh'?'zh':'en',expires,idempotencyKey:'atlas-code-'+id});
   }catch{
     await sql('DELETE FROM atlas_challenges WHERE digest=?',id).run();
     fail(503);
