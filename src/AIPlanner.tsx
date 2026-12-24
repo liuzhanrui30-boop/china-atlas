@@ -143,12 +143,21 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   useEffect(()=>()=>{pending.current?.abort();pending.current=null},[]);
   const viewport=useRef(0),latest=useRef(0),contentHeight=useRef(0);
   const requestRow=useRef<{line:ChatLine;top:number}>(undefined);
-  const goBottom=()=>requestAnimationFrame(()=>{
-    const request=requestRow.current;
-    const question=request&&request.line===lines.at(-2)?request.top:undefined;
-    const top=answerScroll(viewport.current,contentHeight.current,latest.current,question,!!(busy||error||lost));
-    scroll.current?.scrollTo({y:top,animated:false});
-  });
+  const proposal=row&&!stale?session.proposal:undefined;
+  const card=useRef<{proposal:ChatSession['proposal'];top:number;height:number}>(undefined);
+  const frame=useRef<number>(undefined);
+  useEffect(()=>()=>{if(frame.current!==undefined)cancelAnimationFrame(frame.current)},[]);
+  function goBottom(){
+    if(frame.current!==undefined)cancelAnimationFrame(frame.current);
+    frame.current=requestAnimationFrame(()=>{
+      frame.current=undefined;
+      const request=requestRow.current;
+      const question=request&&request.line===lines.at(-2)?request.top:undefined;
+      const box=proposal&&card.current?.proposal===proposal?card.current:undefined;
+      const top=answerScroll(viewport.current,contentHeight.current,latest.current,question,!!(busy||error||lost),box);
+      scroll.current?.scrollTo({y:top,animated:false});
+    });
+  }
   useEffect(()=>{if(lines.length)goBottom();},[lines,busy,error,lost]);
   function apply(){
     if(!row||!session.source||!session.proposal||busy)return;
@@ -273,7 +282,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   // stays pinned when the available Android window becomes short.
   const [short,setShort]=useState(false);
   const flexible=Platform.OS==='android'&&(short||fontScale>1.3);
-  const header=<View style={{gap:4}}>
+  const header=<View style={{gap:4,paddingBottom:row&&!flexible?8:0}}>
     <View style={[common.row,{paddingVertical:4,gap:8,flexWrap:'wrap'}]}>
       <Icon name="message" size={24} color={palette.accent}/>
       <T raw kind={lines.length?'card':'heading'} style={{flexGrow:1}}>{copy('Helper','小助手')}</T>
@@ -312,7 +321,10 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={styles.main} onLayout={Platform.OS==='android'?e=>setShort(e.nativeEvent.layout.height<460):undefined}>
       {!flexible&&header}
-      <ScrollView ref={scroll} onLayout={e=>{viewport.current=e.nativeEvent.layout.height}}
+      <ScrollView ref={scroll} testID="helper-conversation" onLayout={e=>{
+        viewport.current=e.nativeEvent.layout.height;
+        if(proposal)goBottom();
+      }}
         onContentSizeChange={(_,h)=>{contentHeight.current=h;if(lines.length)goBottom()}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingVertical:16}}>
         {flexible&&header}
@@ -348,8 +360,14 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           {session.previewAt===i&&stops.length>0&&<DraftStrip disabled={busy} onView={openPlan} stops={stops}/>}
         </View>)}
         {stale&&<T raw>{copy('The trip has changed. Start a new chat to use it.','行程已更改，请开启新对话。')}</T>}
-        {session.proposal&&row&&!stale&&<ProposalCard proposal={session.proposal} answer={lines.filter(l=>l.role==='assistant').map(l=>l.content).join('\n')} row={row} disabled={busy} apply={apply}
-          keep={()=>{setError('');update({...session,proposal:undefined})}}/>}
+        {proposal&&row&&<View testID="helper-proposal" onLayout={e=>{
+          const {y,height}=e.nativeEvent.layout;
+          card.current={proposal,top:y,height};
+          goBottom();
+        }}>
+          <ProposalCard proposal={proposal} answer={lines.filter(l=>l.role==='assistant').map(l=>l.content).join('\n')}
+            row={row} disabled={busy} apply={apply} keep={()=>{setError('');update({...session,proposal:undefined})}}/>
+        </View>}
         {session.applied&&!stale&&<Panel style={{gap:4}}>
           <View style={[common.row,{flexWrap:'wrap'}]} accessibilityLiveRegion="polite">
             <T raw style={{flexGrow:1}}>{copy('Trip updated','行程已更新')}</T>
@@ -376,7 +394,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       {open&&verified&&!status.member&&status.freeQuestionsLeft<=2&&!lost&&<T raw kind="small" style={{textAlign:'center',marginBottom:4}}>
         {zh?'还可免费提问 '+status.freeQuestionsLeft+' 次':status.freeQuestionsLeft+(status.freeQuestionsLeft===1?' free question left':' free questions left')}
       </T>}
-      <View style={styles.composer}>
+      <View testID="helper-composer" style={styles.composer}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy('Travel tools','旅行工具')} disabled={busy} onPress={()=>showLocal({kind:'tools'})}
           style={({pressed})=>[styles.avatar,{backgroundColor:pressed?palette.line:palette.canvas,opacity:busy?.55:1}]}>
           <Icon name="plus" size={23} color={palette.accent}/>

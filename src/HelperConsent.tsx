@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {View} from 'react-native';
 import {Button,Sheet,T} from './ui';
 import {useLanguage} from './language';
 import {agreed,consent} from './consentStore';
@@ -8,8 +9,10 @@ export function HelperConsent({onClose,onAgree}:{onClose:()=>void;onAgree:()=>vo
   return <Sheet title={zh?'允许发送内容吗？':'Allow sharing?'} onClose={onClose}>
     <T raw>{zh?'为回答问题，China Atlas 会将你的问题和这趟行程发送给外部人工智能服务 DeepSeek。酒店地址、预订和备注不会发送。还会发送最近最多 10 条消息、饮食和行动需求等旅行偏好，以及儿童和老年人的人数。':'To answer, China Atlas sends your question and this trip to DeepSeek, an outside AI service. Hotel addresses, bookings and notes are not sent. We also send up to 10 recent messages, travel preferences, including food and mobility needs, and the numbers of children and seniors.'}</T>
     <T raw kind="small">{zh?'翻译时会发送所选文字或确认过的压缩照片和语种。请去掉个人信息。你可以随时在设置中撤回同意。':'For translation we send the text or resized photo you choose and the languages. Leave out personal details. You can withdraw consent in Settings.'}</T>
-    <Button onPress={()=>{consent(true);onAgree()}}>{zh?'同意':'Agree'}</Button>
-    <Button mode="plain" onPress={onClose}>{zh?'暂不':'Not now'}</Button>
+    <View style={{flexDirection:'row',gap:12}}>
+      <Button style={{flex:1,alignSelf:'stretch'}} onPress={()=>{consent(true);onAgree()}}>{zh?'同意':'Agree'}</Button>
+      <Button mode="soft" style={{flex:1,alignSelf:'stretch'}} onPress={onClose}>{zh?'暂不':'Not now'}</Button>
+    </View>
   </Sheet>;
 }
 
