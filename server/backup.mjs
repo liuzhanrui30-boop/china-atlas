@@ -1,5 +1,5 @@
 import {authenticate,day,digest,fail,statement} from './access.mjs';
-import {itemKey,kinds,project,validId} from '../src/backupSchema.ts';
+import {itemKey,kinds,project,validId,withoutNotes} from '../src/backupSchema.ts';
 import {completedFor} from '../src/regionTasks.ts';
 
 const encoder=new TextEncoder();
@@ -71,7 +71,7 @@ function edits(data,current,now){
     // Rebuild from the positive list. Nested descriptions and saved schedules
     // follow exactly the same rules as a device with private backup disabled.
     for(const row of current.rows)if(!row.deleted){
-      const clean=project(row.kind,row.id,row.payload,false);
+      const clean=withoutNotes(row.kind,row.id,row.payload);
       if(JSON.stringify(clean)!==JSON.stringify(row.payload))set(row.kind,row.id,clean);
     }
   }
@@ -85,9 +85,20 @@ export async function backup({env,data,json}){
   const {action,version}=data;
   const reading=action==='read'||action==='download';
   if(!reading&&!writeActions.includes(action))fail(400);
-  if(!fields(data,['token','action',...reading?[]:['version'],...action==='write'?['changes']:[]]))fail(400);
+  if(!fields(data,['token','action',...action==='download'?[]:['version'],...action==='write'?['changes']:[]]))fail(400);
+  if((!reading||version!==undefined)&&(!Number.isSafeInteger(version)||version<0))fail(400);
   const now=Date.now(),cutoff=now-90*day;
-  await sql('DELETE FROM atlas_backup_items WHERE deleted=1 AND updated<=?',cutoff).run();
+  // Expiring a marker changes the snapshot too. Invalidate its version
+  // atomically so a cached revision can never resurrect an expired marker.
+  await db.batch([
+    sql('UPDATE atlas_backup_state SET version=version+1,receipt=NULL WHERE account IN (SELECT account FROM atlas_backup_items WHERE deleted=1 AND updated<=?)',cutoff),
+    sql('DELETE FROM atlas_backup_items WHERE deleted=1 AND updated<=?',cutoff)
+  ]);
+  if(action==='read'&&version!==undefined){
+    const state=await sql('SELECT coalesce(s.version,0) AS version FROM atlas_travelers t LEFT JOIN atlas_backup_state s ON s.account=t.home WHERE t.home=?',home).first();
+    if(!state)fail(401);
+    if(version===state.version)return json({version,unchanged:true});
+  }
   const {receipt,...current}=await read(sql,home,cutoff);
   if(reading){
     if(action==='read')return json(current);
@@ -97,7 +108,6 @@ export async function backup({env,data,json}){
     return json({backup:current,ownedRoute:{code:traveler.code,revision:traveler.revision},
       freeAnswersUsed:traveler.freeAnswersUsed,methods:methods.results.map(r=>r.provider)});
   }
-  if(!Number.isSafeInteger(version)||version<0)fail(400);
   const confirmation=await digest(JSON.stringify([action,version,data.changes]));
   if(version!==current.version){
     if(receipt===confirmation)return json({version:current.version});
