@@ -7,7 +7,7 @@ import {regionalDays,validRegionPreferences,visitIssues} from '../src/regionPlan
 import {daysOf} from '../server/trip-view.mjs';
 import {assistant,city,region,start} from './helper-fixture.mjs';
 import {reviewEntry,writeReview} from './helper-review.mjs';
-import {lastRequests} from './helper-replan-cases.mjs';
+import {fullDayRequests,lastRequests} from './helper-replan-cases.mjs';
 import {reviewRoundTwo} from './helper-round-two.mjs';
 import {followups} from './helper-followups.mjs';
 
@@ -74,7 +74,7 @@ const edits=[
 ];
 
 const reviews=new Map();
-for(const kind of ['local','worker'])test(kind+' replays 271 travel requests with recorded model calls and replies',async t=>{
+for(const kind of ['local','worker'])test(kind+' replays 277 travel requests with recorded model calls and replies',async t=>{
   const {ask,usage}=await assistant(t,kind);
   const entries=[];
   assert.equal(old.length,20);assert.equal(edits.length,20);
@@ -129,6 +129,15 @@ for(const kind of ['local','worker'])test(kind+' replays 271 travel requests wit
     else assert.ok(replay.result.content.endsWith('China Atlas 不代订，也不代付款。\n行程没有改动。'));
     entries.push(reviewEntry(q,'R6i · Saved trip',trip,replay));
   }
+  assert.equal(entries.length,271);
+  for(const [q,trip,name,args] of fullDayRequests()){
+    const zh=/\p{Script=Han}/u.test(q);
+    const replay=await latest.ask({trip,q,language:zh?'zh':'en',calls:[[name,args]],
+      reply:zh?'请核对调整后的时间。':'Check the proposed times.'});
+    assert.ok(replay.result.proposal,q+' '+replay.result.content);
+    entries.push(reviewEntry(q,'R6j · Saved trip',trip,replay));
+  }
+  assert.equal(entries.length,277);
   reviews.set(kind,entries);
   if(reviews.size===2){
     assert.deepEqual(reviews.get('local'),reviews.get('worker'));

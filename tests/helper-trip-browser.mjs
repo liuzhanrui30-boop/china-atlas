@@ -9,6 +9,8 @@ import config from '../src/publicConfig.json' with {type:'json'};
 import {cities} from '../src/catalog.ts';
 import {saveTrip} from '../src/tripsStore.ts';
 import {savedTool} from '../server/trip-tools.mjs';
+import {timelines} from '../server/trip-view.mjs';
+import {clock} from '../src/dayDetails.ts';
 import {runAgent} from '../server/ai-core.mjs';
 import {changeRecord,revision} from '../src/helperApply.ts';
 import {helperTrip} from '../src/helperTrip.ts';
@@ -160,11 +162,23 @@ async function chat(page,lang,store){
     await ask('Plan day 2 for rain and book the museum for me.','第二天改成室内景点，并帮我预约博物馆。');
     await apply.waitFor();await checkProposalPosition(page);
     const card=page.getByTestId('helper-proposal');
-    await card.getByText(zh?/首都博物馆/:/Capital Museum/).first().waitFor();
+    // Day three already suggests the Capital Museum. Day two has a
+    // full gallery visit, with its actual clock shown on the proposal.
+    const original=helperTrip({kind:'city',item:store.items[0]});
+    const expected=await savedTool(original,'replan_day',{day:2,rain:true},lang);
+    const visit=(await timelines(expected.trip,1))(lang)[1].items.find(r=>r.outing==='extra:rain:798');
+    assert.ok(visit&&visit.end-visit.start>=150);
+    const range=clock(visit.start)+'–'+clock(visit.end);
+    await card.getByText(zh?/798 艺术区画廊/:/Galleries at 798/).first().waitFor();
+    assert.ok((await card.innerText()).includes(range));
     const booking=t('China Atlas does not book or pay for you.','China Atlas 不代订，也不代付款。');
     assert.equal((await page.locator('body').innerText()).split(booking).length,2);
     assert.ok(!(await card.innerText()).includes(booking));
-    await button('Keep as is','保持原样').click();
+    await apply.click();await undo.waitFor();
+    const rainy=await data();
+    assert.deepEqual(rainy.items[0].trip.days[1].timing['extra:rain:798'],{});
+    await undo.click();await undo.waitFor({state:'detached'});
+    assert.deepEqual(await data(),JSON.parse(JSON.stringify(store)));
     await cheaper();
     assert.equal(turn,script.length);
     await page.goto(new URL('trips/',base).href);
@@ -174,6 +188,12 @@ async function chat(page,lang,store){
     await move.waitFor();
     assert.match(await move.innerText(),zh?/地铁/:/Metro/);
     assert.match(await move.getAttribute('aria-label'),/15:15–15:35/);
+    await button('Close','关闭').click();
+    await openDayTrip(page,base.href,rainy,t('Beijing · ','北京 · '));
+    await page.getByTestId('open-day-1').click();
+    const gallery=page.getByTestId('day-item-visit:798');
+    await gallery.waitFor();
+    assert.ok((await gallery.getAttribute('aria-label')).includes(range));
   }finally{
     await page.unroute(url,answer);
     await release();

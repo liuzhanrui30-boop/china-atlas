@@ -5,7 +5,7 @@ import {timelines,daysOf} from '../server/trip-view.mjs';
 import {loadGuides} from '../server/knowledge.mjs';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {toChinese} from '../src/language.ts';
-import {lastRequests} from './helper-replan-cases.mjs';
+import {fullDayRequests,lastRequests} from './helper-replan-cases.mjs';
 import {places} from '../src/catalog.ts';
 import {helperTrip,tripContext,proposalSchema} from '../src/helperTrip.ts';
 import * as app from '../src/helperApply.ts';
@@ -37,6 +37,51 @@ function booking(source,index){
   return date;
 }
 for(const kind of ['local','worker']){
+  test(kind+' saved full days agree on the card, after Apply, on disk and after Undo',async t=>{
+    const reopen=device(t),{ask}=await assistant(t,kind);
+    const visits=v=>v.items.filter(r=>r.stop&&['visit','evening'].includes(r.kind));
+    for(const language of ['en','zh'])for(const [request,original,name,args] of fullDayRequests()){
+      const id=original.days[0].city,count=original.days.length,zh=language==='zh';
+      const source=citySource(id,count);
+      source.item.trip=buildTrip({...defaultPreferences(count,[id]),start:original.plan.start,people:2});
+      const row=rowFor(reopen(source)),trip=helperTrip(row);
+      assert.deepEqual(wire(trip),original);
+      const q=args.rain?(zh?'下雨了，请调整行程。':'Replan for rain.'):
+        zh?'请按'+toChinese(args.interests[0])+'调整行程。':'Replan around '+args.interests[0]+'.';
+      const {result}=await ask({q,trip,language,calls:[[name,args]],reply:zh?'请核对时间。':'Check the times.'});
+      const p=result.proposal;
+      assert.ok(p,request+' '+result.content);
+      const beforeViews=(await timelines(original,count-1))(language);
+      const proposed=(await timelines(p.trip,count-1))(language);
+      const cards=await app.previewDays(row,p,zh);
+      for(const [i,v] of proposed.entries()){
+        const card=cards.find(d=>d.day===i+1);
+        if(!card){
+          assert.deepEqual(visits(v).map(r=>[r.id,r.start,r.end]),visits(beforeViews[i]).map(r=>[r.id,r.start,r.end]),request);
+          continue;
+        }
+        for(const [id,label] of card.departures){
+          const to=proposed.findIndex(view=>visits(view).some(r=>r.stop.id===id))+1;
+          assert.equal(label,to?(zh?'（移至第 '+to+' 天）':' (moved to day '+to+')'):(zh?'（已移除）':' (removed)'));
+        }
+        for(const [view,detail] of [[v,card.after],[beforeViews[i],card.before]]){
+          for(const r of visits(view)){
+            assert.ok(detail.includes(r.title),request+' '+detail+' '+r.title);
+            assert.ok(detail.includes(clock(r.start)+'–'+clock(r.end)),request+' '+detail);
+          }
+        }
+      }
+      const {after,before}=app.changeRecord(row,row,p),guides=await loadGuides(id);
+      const local=src=>tripTimelines({trip:src.item.trip,catalog:places},count-1,language,guides).map(summary);
+      assert.deepEqual(local(after),proposed.map(summary),request+' Apply');
+      const saved=reopen(after);
+      assert.deepEqual(local(saved),proposed.map(summary),request+' reopened');
+      assert.deepEqual(wire(helperTrip(saved)),wire(p.trip),request+' public trip');
+      const undone=reopen(before);
+      assert.deepEqual(local(undone),beforeViews.map(summary),request+' Undo');
+      assert.deepEqual(wire(helperTrip(undone)),original);
+    }
+  });
   test(kind+' request 266 uses the visit time after travel in the tool, reply, preview and reopened trip',async t=>{
     const {ask}=await assistant(t,kind),reopen=device(t);
     const [question,original,name,args]=lastRequests()[4];
@@ -74,7 +119,8 @@ for(const kind of ['local','worker']){
       const saved=trip.days.flatMap(d=>d.stops);
       const remaining=new Set(views.flatMap(v=>v.items.map(r=>r.stop?.id)));
       const removed=saved.filter(id=>!remaining.has(id)).map(id=>places.find(x=>x.id===id).name);
-      assert.deepEqual(removed,['Pingjiang Road','Humble Administrator’s Garden','Lion Grove Garden','Shantang Street','Longjing tea village']);
+      assert.deepEqual(removed,['Lion Grove Garden','Shantang Street']);
+      for(const id of ['pingjiang','humble-garden','longjing'])assert.ok(remaining.has(id));
       const line=(zh?'这次调整会移除':'This change leaves out ')+removed.map(n=>zh?toChinese(n):n).join(zh?'、':', ')+(zh?'。':'.');
       assert.equal(result.content.split(line).length,2,result.content);
       assert.equal(p.changes.filter(c=>c===line).length,1);

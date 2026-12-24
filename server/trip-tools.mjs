@@ -11,7 +11,8 @@ import {signatures} from '../src/signatures.ts';
 import {foodNeeds} from '../src/travelPreferences.ts';
 import {toChinese} from '../src/language.ts';
 import {byId,checkSight,TripConflict} from './knowledge.mjs';
-import {fitDaylight,localInterest,planCityDays,savedPriorities} from './replan.mjs';
+import {fitDaylight} from './full-days.mjs';
+import {localInterest,planCityDays,savedPriorities} from './replan.mjs';
 import {fitDeparture,keepShortVisits,nearbyBreaks,shortenVisits} from './walking.mjs';
 import {deny,keepBookedDays,requireFit,validate} from './trip-validation.mjs';
 import {resolveDays,weekReferences} from './weekdays.mjs';
@@ -175,7 +176,7 @@ function align(t,before,oldDays,originalRows){
     used.add(from);
     const old=oldDays[from],date=old.date;
     if(before.areas[date])areas[d.date]=before.areas[date];
-    for(const [key,value] of Object.entries(before.times[date]??{})){
+    for(const [key,value] of Object.entries(t.times[date]??{})){
       const stop=key.startsWith('extra:rain:')?key.slice(11):key.split(':')[1];
       if(stop&&old.stops.includes(stop)&&!d.stops.includes(stop))continue;
       (times[d.date]??={})[key]=value;

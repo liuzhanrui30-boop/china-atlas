@@ -16,12 +16,13 @@ test('a mobility flag alone does not reduce the walking comparison',()=>{
 });
 
 for(const kind of ['local','worker']){
-  test(kind+' five-day replans lead with the stated interest and explain gaps',async t=>{
+  test(kind+' five-day replans replace only with a matching sight and explain gaps',async t=>{
     const failures=[];
     let ask;
     for(const id of cityIds){
       if(cityIds.indexOf(id)%10===0)({ask}=await assistant(t,kind));
-      const trip=city(id),seen=new Map(),dates=daysOf(trip).map(d=>d.date),layouts=new Set();
+      const trip=city(id),dates=daysOf(trip).map(d=>d.date),saved=trip.days.flatMap(d=>d.stops);
+      const requests=new Set();
       for(const interest of interests){
         const available=places.filter(p=>p.city===id&&hasInterest(p,interest)&&dates.some(d=>openOn(p,d)));
         const {result}=await ask({q:'Replan my trip for '+interest+'.',trip,calls:[['replan_trip',{interests:[interest]}]],reply:'Review the new stops.'});
@@ -29,9 +30,25 @@ for(const kind of ['local','worker']){
         if(!plan){failures.push([id,interest,result.content]);continue}
         const route=plan.days.map(d=>d.stops),stops=route.flat().filter(k=>!isNightSight(k)&&!trip.mustSee.includes(k));
         const matches=stops.filter(k=>hasInterest(byId.get(k),interest));
-        layouts.add(JSON.stringify(route));
+        assert.deepEqual(plan.needs.interests,[interest]);
+        requests.add(interest);
+        // A short catalogue can already be exhausted. Every missing stop
+        // needs its own new match on that date, even in a mixed pair.
+        const wanted=k=>hasInterest(byId.get(k),interest);
+        const all=route.flat();
+        assert.deepEqual(all.filter(k=>!saved.includes(k)&&!wanted(k)),[],id+' '+interest+' unrelated addition');
+        for(const [i,day] of trip.days.entries()){
+          const gone=day.stops.filter(k=>!all.includes(k));
+          const newMatches=route[i].filter(k=>!saved.includes(k)&&wanted(k));
+          assert.deepEqual(gone.filter(wanted),[],id+' '+interest);
+          assert.ok(gone.length<=newMatches.length,id+' '+interest+' day '+(i+1));
+        }
         if(available.length>=3){
-          if(!matches.length||matches.length*2<stops.length)failures.push([id,interest,route]);
+          // Preserve a majority where the saved trip already had it.
+          // On other trips no replacement may reduce the matching share.
+          const old=saved.filter(k=>!isNightSight(k)&&!trip.mustSee.includes(k));
+          if(!matches.length||matches.length*old.length<old.filter(wanted).length*stops.length)
+            failures.push([id,interest,route]);
         }
         if(available.length){
           // An interest cannot displace the only visit on a full day.
@@ -39,8 +56,7 @@ for(const kind of ['local','worker']){
             if(d.kind!=='explore'||!d.stops.length)continue;
             assert.ok(route[i].some(k=>!isNightSight(k)),id+' '+interest+' day '+(i+1));
           }
-          if(seen.has(JSON.stringify(route)))failures.push([id,interest,'identical to '+seen.get(JSON.stringify(route))]);
-          seen.set(JSON.stringify(route),interest);
+          assert.ok(route.flat().filter(wanted).length>=saved.filter(wanted).length,id+' '+interest);
         }
         if(available.length<3&&!/only|no |few|limited/i.test(result.content))failures.push([id,interest,'missing caveat']);
         const views=(await timelines(plan,4))('en');
@@ -50,7 +66,7 @@ for(const kind of ['local','worker']){
           assert.ok(views[i].items.some(r=>r.stop?.id===k),id+' '+k);
         }
       }
-      if(['beijing','chengdu','shanghai','xian','hangzhou'].includes(id))assert.equal(layouts.size,4,id);
+      assert.deepEqual([...requests],interests,id);
     }
     assert.deepEqual(failures,[]);
   });

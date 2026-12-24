@@ -1,4 +1,4 @@
-// Loaded only for a saved-trip proposal with budget or timetable changes.
+// Loaded only for a saved-trip proposal that needs the day-page timeline.
 import {places} from './catalog';
 import {clock,min,modes} from './dayDetails';
 import {cityForDay,type DaySource} from './dayModel';
@@ -18,7 +18,7 @@ function localSource(source:TripSource):DaySource{
 }
 
 function timedRoute(view:Timeline,zh:boolean,cityChanged:boolean,departures?:Map<string,string>){
-  const lines=view.items.filter(r=>r.mode||r.kind==='visit').map(r=>{
+  const lines=view.items.filter(r=>r.mode||r.kind==='visit'||r.kind==='evening'&&r.stop).map(r=>{
     // The day page can say “Metro and bus” or “Transfer and ferry” for a
     // leg whose routing code alone would only say bus or ferry.
     const mode=r.mode&&(r.kind==='move'||r.kind==='return'?r.context.split(' · ',1)[0]:modes[r.mode][zh?1:0]);
@@ -45,23 +45,25 @@ function shortVisits(before:Timeline|undefined,after:Timeline,zh:boolean){
   return hints;
 }
 
-function rainVisit(view?:Timeline){
-  return view?.items.find(r=>r.outing?.startsWith('extra:rain:')&&r.kind==='visit');
-}
-function route(view:Timeline|undefined,summary:string,budget:boolean,zh:boolean,changed:boolean,removed?:Map<string,string>){
+function route(view:Timeline|undefined,summary:string,budget:boolean,zh:boolean,changed:boolean,detailed:boolean,removed?:Map<string,string>){
   if(!view)return summary;
   if(budget)return timedRoute(view,zh,changed,removed);
-  const visit=rainVisit(view);
-  if(!visit){
-    const outings=view.items.filter(r=>r.kind==='visit'&&r.outing&&!r.stop?.suggested);
-    if(!outings.length)return summary;
-    return summary.split('\n').map(line=>{
-      const row=outings.find(r=>clock(r.start)===line);
-      return row?row.title+' '+clock(row.start):line;
-    }).join('\n');
+  if(detailed){
+    const lines=view.items.filter(r=>r.stop&&(r.kind==='visit'||r.kind==='evening')).map(r=>{
+      const label=!r.continuation&&removed?.get(r.stop!.id);
+      const time=clock(r.start)+'–'+clock(r.end);
+      // Keep the same name and start as the local outing notice.
+      return r.outing&&!r.outing.startsWith('extra:rain:')?r.title+' '+time:
+        time+' · '+r.title+(label||'');
+    });
+    if(lines.length)return [changed&&view.day.base,...lines].filter(Boolean).join('\n');
   }
-  if(view.items.some(r=>r.kind==='visit'&&r!==visit))return timedRoute(view,zh,changed,removed);
-  return [changed&&view.day.base,clock(visit.start)+'–'+clock(visit.end)+' · '+visit.title].filter(Boolean).join('\n');
+  const outings=view.items.filter(r=>r.kind==='visit'&&r.outing&&!r.stop?.suggested);
+  if(!outings.length)return summary;
+  return summary.split('\n').map(line=>{
+    const row=outings.find(r=>clock(r.start)===line);
+    return row?row.title+' '+clock(row.start):line;
+  }).join('\n');
 }
 
 // Match DayPage's guide lookup, even on a route with several catalogue
@@ -80,15 +82,28 @@ async function views(source:DaySource,days:PreviewDay[],zh:boolean){
   return result;
 }
 
-export async function schedulePreview(change:Applied,days:PreviewDay[],budget:boolean,zh:boolean):Promise<PreviewDay[]>{
+export async function schedulePreview(change:Applied,days:PreviewDay[],budget:boolean,zh:boolean,detailed=false):Promise<PreviewDay[]>{
   const [before,after]=await Promise.all([views(localSource(change.before),days,zh),views(localSource(change.after),days,zh)]);
+  // A removed catalogue stop can return on another date as a suggestion.
+  // Use the final schedule for move labels, just like the removal notice.
+  const destinations=new Map<string,number>();
+  if(detailed)for(const [index,v] of after)for(const r of v.items)if(r.stop)destinations.set(r.stop.id,index+1);
   return days.map(day=>{
     const a=before.get(day.day-1),b=after.get(day.day-1);
-    const stop=rainVisit(b)?.stop;
+    const departures=new Map(day.departures);
+    if(detailed)for(const id of departures.keys()){
+      const to=destinations.get(id);
+      if(to===day.day)departures.delete(id);
+      else if(to)departures.set(id,zh?'（移至第 '+to+' 天）':' (moved to day '+to+')');
+    }
     const reasons=b?shortVisits(a,b,zh):[];
-    if(stop?.access)reasons.push(stop.access);
-    if(stop?.note&&stop.note!==stop.access)reasons.push(stop.note);
-    return {...day,before:route(a,day.before,budget,zh,day.cityChanged,day.departures),
-      after:route(b,day.after,budget,zh,day.cityChanged),reasons};
-  });
+    for(const r of b?.items??[]){
+      if(!r.outing?.startsWith('extra:rain:')||!r.stop)continue;
+      const {access,note}=r.stop;
+      if(access)reasons.push(access);
+      if(note&&note!==access)reasons.push(note);
+    }
+    return {...day,departures,before:route(a,day.before,budget,zh,day.cityChanged,detailed,departures),
+      after:route(b,day.after,budget,zh,day.cityChanged,detailed),reasons};
+  }).filter((row,i)=>!detailed||row.before!==row.after||days[i]!.before!==days[i]!.after);
 }

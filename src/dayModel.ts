@@ -122,7 +122,11 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
     Object.keys(day.timing??{}).some(k=>k.endsWith(':'+p.id)))).map(p=>sight(p,day.date,lang,guides));
   const options=all.filter(s=>!used.has(s.id));
   // A time edit to a paired stop must keep that stop in the itinerary.
-  const keepsRoute=(key:string)=>key.startsWith('extra:')||/^(move|visit):(army|huaqing|sc3|js3|food-chengdu|bj3|hk3|shenzhen-museum|m-plus|hs-museum|small-pagoda|dunhuang-museum|chengdu-museum|ls-museum)$/.test(key);
+  // A helper duration can shorten an automatic companion before dusk.
+  // Rebuild the same pairing so its saved time still has a visit to apply to.
+  const keepsRoute=(key:string)=>key.startsWith('extra:')||
+    key.startsWith('visit:')&&!!day.timing?.[key]?.minutes&&!day.stops.includes(key.slice(6))||
+    /^(move|visit):(army|huaqing|sc3|js3|food-chengdu|bj3|hk3|shenzhen-museum|m-plus|hs-museum|small-pagoda|dunhuang-museum|chengdu-museum|ls-museum)$/.test(key);
   const auto=trip.fillGaps===true&&!day.editedStops&&!day.custom?.length&&Object.keys(day.timing??{}).every(keepsRoute)&&!day.agent?.note;
   const profile={slow:shortDays(pref)||!!pref.childAges?.length,answers:pref};
   let nightSight=trip.firstVisit&&day.kind!=='departure'?stops.find(s=>isNightSight(s.id)):undefined;
@@ -254,15 +258,17 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
   }
   // Replay a rain outing from the same dated list the day page offers.
   // The saved key contains an inventory ID only, never a venue description.
-  const rain=indoor.find(s=>day.timing?.['extra:rain:'+s.id]&&!s.closed&&!s.show);
-  if(rain?.place){
-    const stop=stops.find(s=>s.id===rain.id);
-    if(stop)stop.indoor=true;
-  }else if(rain&&!stops.some(s=>s.id===rain.id)){
-    const museum=/^[a-z]{2}3$/.test(rain.id);
-    stops.unshift({...rain,suggested:false,indoor:true,note:rain.note??rain.night,
-      ...(museum?{activity:'museum',close:rain.close??1020}:{})});
-    used.add(rain.id);
+  for(const rain of indoor.filter(s=>day.timing?.['extra:rain:'+s.id]&&!s.closed&&!s.show)){
+    if(rain.place){
+      const stop=stops.find(s=>s.id===rain.id);
+      if(stop)stop.indoor=true;
+    }else if(!stops.some(s=>s.id===rain.id)){
+      const museum=/^[a-z]{2}3$/.test(rain.id);
+      // A covered shopping stop follows the main visit, before any night sight.
+      stops.splice(rain.night?1:0,0,{...rain,suggested:false,indoor:true,note:rain.note??rain.night,
+        ...(museum?{activity:'museum',close:rain.close??1020}:{})});
+      used.add(rain.id);
+    }
   }
   return {stops,options:available.filter(s=>!used.has(s.id)),walks,indoor,point,district,auto,all,nightSight,plannedStart};
 }
