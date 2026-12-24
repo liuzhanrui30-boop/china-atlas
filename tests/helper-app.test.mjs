@@ -11,6 +11,8 @@ import {hotelKey,hotelFor,hotelStays} from '../src/overnights.ts';
 import {places} from '../src/catalog.ts';
 import {printSection,publicDay} from '../src/dayPrint.ts';
 import {dayTimeline} from '../src/dayTimeline.ts';
+import {renameTrip} from '../src/tripNames.ts';
+import {hubTitle} from '../src/tripHub.ts';
 import {loadTrips,persistTrips} from '../src/tripsStore.ts';
 import {agreed,consent} from '../src/consentStore.ts';
 import {purchase,restorePurchases,recheckPurchases,store,playCheck} from '../src/billing.ts';
@@ -253,4 +255,44 @@ test('the card names both cities when a day changes city',()=>{
   assert.equal(day.day,2);
   assert.match(day.before,/^Beijing\b/);
   assert.match(day.after,/^Shanghai\b/);
+});
+
+for(const kind of ['city','region'])test(kind+' offline rename survives reload, Apply, another rename and Undo',async t=>{
+  storage(t);
+  const source=kind==='city'?citySource():regionSource();
+  const key=kind+'/'+(kind==='city'?source.item.id:source.item.plan.id);
+  const load=()=>({kind,item:kind==='city'?loadTrips().items[0]:readRegionPlans()[source.item.plan.id]});
+  function replace({item},expected){
+    if(kind==='region')return replaceRegionRecord(item,expected);
+    const store=loadTrips();
+    assert.equal(Date.parse(store.items[0].updatedAt),expected);
+    persistTrips({...store,items:[item]},store);
+  }
+  if(kind==='city')persistTrips({items:[source.item],activeId:source.item.id});
+  else saveRegionPlan(source.item.plan,[]);
+  const before=load(),base={key,updated:revision(before)};
+  const proposal=wire(await savedTool(helperTrip(before),'change_pace',{pace:'Relaxed'}));
+  const first=renameTrip(before,'  Private holiday  ');
+  replace(first.next,first.expected);
+  const renamed=load();
+  assert.equal(renamed.item.name,'Private holiday');
+  assert.deepEqual(helperTrip(renamed),helperTrip(before));
+  const chat=first.renameChat({source:base,lines:[],proposal});
+  const applied=changeRecord({...renamed,key,updated:revision(renamed)},chat.source,chat.proposal);
+  assert.deepEqual(applied.before,renamed);
+  replace(applied.after,revision(renamed));
+  assert.equal(load().item.name,'Private holiday');
+  const second=renameTrip(load(),'  上海 · Private trip  ');
+  replace(second.next,second.expected);
+  const session={lines:[],source:{key,updated:applied.updated},applied};
+  const stale={...session,source:base};
+  assert.equal(second.renameChat(stale),stale,'a rename cannot revive a stale proposal');
+  const undo=second.renameChat(session).applied;
+  assert.equal(undo.updated,revision(load()));
+  replace(undo.before,undo.updated);
+  if(kind==='region')saveRegionPlan(load().item.plan,[],{expected:revision(load())});
+  const restored=load();
+  for(const lang of [true,false])assert.equal(hubTitle(restored,lang,()=>assert.fail('translated private name')),'上海 · Private trip');
+  assert.deepEqual(helperTrip(restored),helperTrip(before));
+  assert.doesNotMatch(JSON.stringify(helperTrip(restored)),/Private/);
 });

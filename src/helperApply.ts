@@ -6,6 +6,7 @@ import {readDayTimes} from './dayTiming';
 import type {HubTrip,TripSource} from './tripHub';
 import {cities,places} from './catalog';
 import {toChinese} from './language';
+import {cityName} from './tripNames';
 import {isTrip} from './tripsStore';
 import {bookingAgenda} from './bookings';
 import {cityBookingDays,regionBookingDays} from './bookingDays';
@@ -74,7 +75,7 @@ export function changeRecord(row:HubTrip,source:{key:string;updated:number},prop
     const trip={...cityPlan(t,row.item.trip),helper};
     const stops=trip.days.flatMap(d=>d.stops);
     if(!isTrip(trip)||t.mustSee.some(k=>!stops.includes(k))||new Set(stops).size!==stops.length)throw Error('route');
-    after={kind:'city',item:{...row.item,trip,updatedAt:new Date(updated).toISOString()}};
+    after={kind:'city',item:{...row.item,...cityName(trip,row.item),trip,updatedAt:new Date(updated).toISOString()}};
   }else if(row.kind==='region'&&t.kind==='region'&&row.item.plan.id===t.plan.id){
     const old=row.item,addresses=matchingAddresses(t.plan,old.addresses);
     // Retain an address for a removed or shortened stay without assigning

@@ -58,7 +58,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
   const tools=kind==='tools';
   if(tools||missing){
     return <Sheet title={tools?say('Travel tools','旅行工具'):say('No saved trip yet','暂无已保存行程')}
-      detail={tools?say('Private to this device','本机查询')+(name?' · '+name:''):undefined} compact onClose={onClose}>
+      rawDetail detail={tools?say('Private to this device','本机查询')+(name?' · '+name:''):undefined} compact onClose={onClose}>
       {!tools&&<>
         <T raw>{say('Save a route to see your next stop, hotel, reservations and spending here. You can still look up a station or translate a phrase.','先保存一条路线，就能在这里查看下一站、酒店、预订和开销。查找车站、翻译短语无需保存行程。')}</T>
         <Button icon="route" onPress={closeAnd('route')}>{say('Help me choose a route','帮我选路线')}</Button>
@@ -94,7 +94,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
   if(weather){
     const out=!day&&row.phase==='next'?roadDay(row,bookings,catalog,now,lang,t):undefined;
     const pick=day??out;
-    return <Sheet title={say('Trip weather','行程天气')} detail={name} onClose={onClose}>
+    return <Sheet title={say('Trip weather','行程天气')} rawDetail detail={name} onClose={onClose}>
       {!!out&&<T raw>{say('Your trip hasn’t started. This is your first travel day.','行程还未开始，下方为出发当天。')}</T>}
       {pick?.forecast&&pick.weatherPlace?<View style={{gap:12}}>
         <T raw kind="card">{formatDate(pick.date,true,lang)} · {pick.weatherPlace}</T>
@@ -107,7 +107,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
       {switchTrip}
     </Sheet>;
   }
-  if(!day)return <Sheet title={say('Trip complete','这趟行程已结束')} detail={name} onClose={onClose} compact>
+  if(!day)return <Sheet title={say('Trip complete','这趟行程已结束')} rawDetail detail={name} onClose={onClose} compact>
     <T raw>{say('There are no more planned stops. Your saved tickets and spending are still available.','行程中没有接下来的站点，仍可查看预订和支出。')}</T>
     <Button icon="calendar" onPress={closeAnd('now')}>{say('Review itinerary','回顾行程')}</Button>
     {switchTrip}
@@ -121,7 +121,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
     next?say('Planned stop','计划景点'):day.elapsed?say('After planned visits','已过计划游览时段'):say('Your day','当天安排');
   const title=lodging?say('My hotel','我的酒店'):today?say('What’s next?','下一站'):say('First day','第一天');
   const until=ticket&&focus.minutes!==undefined?(focus.booking?.current?say('In progress','进行中'):relativeTime(focus.minutes,zh)):undefined;
-  return <Sheet title={title} detail={name} onClose={onClose} compact>
+  return <Sheet title={title} rawDetail detail={name} onClose={onClose} compact>
     <View style={{gap:12}}>
       <T raw kind="small">{stamp}{today?' · '+clock.time+say(' China time',' 中国时间'):''}</T>
       <View style={{padding:16,borderRadius:22,backgroundColor:palette.paper,gap:8}}>

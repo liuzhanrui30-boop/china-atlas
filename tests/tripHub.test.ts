@@ -2,8 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildTrip,defaultPreferences} from '../src/planner';
 import {saveTrip} from '../src/tripsStore';
-import {defaultRegionPlan,regionalIds,regionalDays} from '../src/regionPlan';
-import {regionalFeature,tripHub} from '../src/tripHub';
+import {defaultRegionPlan,regionalIds,regionalDays,regionalGuide} from '../src/regionPlan';
+import {toChinese} from '../src/language';
+import {nameLimit,renameTrip} from '../src/tripNames';
+import {hubTitle,personalTitle,regionalFeature,tripHub} from '../src/tripHub';
 import {fit,markerLayout,routeBounds} from '../src/mapLayout';
 
 const now='2031-01-06';
@@ -61,5 +63,45 @@ test('all 34 regions keep four tappable labels in dense home maps without coveri
         seen.push(r);
       }
     }
+  }
+});
+
+test('unmarked trip names translate only exact generated names and their copy numbers',()=>{
+  const item=one.items[0]!;
+  const english=item.name,chinese=english.split(' → ').map(toChinese).join(' → ');
+  const region=regionalGuide('yn').region;
+  for(const kind of ['city','region'] as const){
+    const en=kind==='city'?english:region.name,zh=kind==='city'?chinese:region.chinese;
+    assert.notEqual(en,zh);
+    const named=(name:string)=>kind==='city'?{kind,item:{...item,name}}:{kind,item:{...yn,name}};
+    for(const base of [en,zh])for(const suffix of ['',' (2)',' (12)']){
+      const old=named(base+suffix);
+      assert.equal(personalTitle(old),undefined);
+      assert.equal(hubTitle(old,false,toChinese),en+suffix);
+      assert.equal(hubTitle(old,true,toChinese),zh+suffix);
+    }
+    for(const custom of ['Family (2)','春游',en+' with Sam',zh+' (1)','History','<b>Trip</b>']){
+      assert.equal(personalTitle(named(custom)),custom);
+      for(const lang of [true,false])assert.equal(hubTitle(named(custom),lang,toChinese),custom);
+    }
+    const renamed=renameTrip(named(en),'  '+zh+'  ').next;
+    assert.equal(hubTitle(renamed,false,toChinese),zh,'explicit names remain literal');
+    assert.equal(renamed.item.customName,true);
+    assert.throws(()=>renameTrip(renamed,'  \n '));
+    assert.throws(()=>renameTrip(renamed,'行'.repeat(nameLimit+1)));
+    assert.equal(renameTrip(renamed,'山'.repeat(nameLimit)).next.item.name,'山'.repeat(nameLimit));
+    assert.equal(renameTrip(renamed,'  Spring\ntrip  ').next.item.name,'Spring trip');
+  }
+});
+
+test('saving an edited route updates generated names and keeps personal names',()=>{
+  const item=one.items[0]!,trip=buildTrip({...defaultPreferences(3,['chengdu']),start:now});
+  const saved=saveTrip(one,trip,item.id).items[0]!;
+  assert.equal(saved.name,'Chengdu');
+  assert.equal(hubTitle({kind:'city',item:saved},true,toChinese),'成都');
+  for(const copy of [{...item,name:'Going west'}, {...item,customName:true}]){
+    const edited=saveTrip({...one,items:[copy]},trip,item.id).items[0]!;
+    assert.equal(edited.name,copy.name);
+    assert.equal(hubTitle({kind:'city',item:edited},true,toChinese),copy.name);
   }
 });

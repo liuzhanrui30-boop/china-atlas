@@ -1,18 +1,19 @@
-import { cities, cityIds, places } from './catalog';
-import { budgets, interests, nextDate, paces, preferencesError, tripRoute, type Trip } from './planner';
+import {cityName} from './tripNames';
+import { cityIds, places } from './catalog';
+import { budgets, interests, nextDate, paces, preferencesError, type Trip } from './planner';
 import {readBook,checkedBook,type SpendBook} from './spending';
 import {readBookings,validatedBookings,type Booking} from './bookings';
 import { read, write } from './storage';
 
-export type SavedTrip = { id: string; name: string; updatedAt: string; trip: Trip; bookings?: Booking[]; spending?: SpendBook };
+export type SavedTrip = { id: string; name: string; customName?:boolean; updatedAt: string; trip: Trip; bookings?: Booking[]; spending?: SpendBook };
 export type TripsStore = { activeId: string; items: SavedTrip[]; damaged?: boolean };
 
 const key = 'trips-v2';
 export class TripsChanged extends Error {}
-function localRecord({id,name,updatedAt,trip,bookings,spending}:SavedTrip):SavedTrip{
+function localRecord({id,name,customName,updatedAt,trip,bookings,spending}:SavedTrip):SavedTrip{
   const items=readBookings(bookings);
   const book=readBook(spending,'CNY');
-  return {id,name,updatedAt,trip,...(book.entries.length||book.limit?{spending:book}:{}),...(items.length?{bookings:items}:{})};
+  return {id,name,...(customName===true?{customName}:{}),updatedAt,trip,...(book.entries.length||book.limit?{spending:book}:{}),...(items.length?{bookings:items}:{})};
 }
 
 const stopCities = new Map(places.map(place => [place.id, place.city]));
@@ -90,17 +91,15 @@ export function persistTrips(store: TripsStore, expected?:TripsStore): void {
 }
 
 export function saveTrip(store: TripsStore, trip: Trip, id?: string): TripsStore {
-  const routeName = (value: Trip) => tripRoute(value.preferences).map(city => cities[city].name).join(' → ');
   const previous = store.items.find(saved => saved.id === id);
-  const route = routeName(trip);
-  let name = previous && routeName(previous.trip) === route ? previous.name : route;
-  let suffix = 2;
-  while (store.items.some(saved => saved.id !== id && saved.name === name)) {
-    name = route + ' (' + suffix++ + ')';
+  const title=cityName(trip,previous);
+  let name=title.name,suffix=2;
+  while (!title.customName && store.items.some(saved => saved.id !== id && saved.name === name)) {
+    name = cityName(trip).name + ' (' + suffix++ + ')';
   }
   const item = {
     id: id ?? 'trip-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
-    name,
+    name,...(title.customName?{customName:true}:{}),
     updatedAt: new Date().toISOString(),
     ...(previous?.spending?{spending:previous.spending}:{}),
     ...(previous?.bookings?.length?{bookings:previous.bookings}:{}),

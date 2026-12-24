@@ -5,6 +5,7 @@ import {projectRegion} from './regionMapLayout';
 import {cities} from './catalog';
 import {tripRoute} from './planner';
 import {read} from './storage';
+import {automaticSuffix,citySuffix} from './tripNames';
 
 export const focusKey='trip-focus-v1';
 export type Selection={key:string;date:string};
@@ -45,14 +46,24 @@ export function tripHub(store:TripsStore,regions:RegionPlans,date:string,selecti
   return {list,focused};
 }
 
+function suffixFor(row:TripSource){
+  if(row.kind==='city')return citySuffix(row.item);
+  const region=regionalGuide(row.item.plan.id).region;
+  return automaticSuffix(row.item,region.name,region.chinese);
+}
+
+export function personalTitle(row:TripSource){
+  if(row.item.name&&suffixFor(row)===undefined)return row.item.name;
+}
+
 export function hubTitle(row:TripSource,zh:boolean,translate:(v:string)=>string){
+  const suffix=suffixFor(row);
+  if(suffix===undefined)return row.item.name!;
   if(row.kind==='region'){
     const region=regionalGuide(row.item.plan.id).region;
-    return zh?region.chinese:region.name;
+    return (zh?region.chinese:region.name)+suffix;
   }
-  const route=tripRoute(row.item.trip.preferences);
-  if(!zh)return row.item.name;
-  return route.map(id=>translate(cities[id].name)).join(' → ')+(row.item.name.match(/ \(\d+\)$/)?.[0]??'');
+  return tripRoute(row.item.trip.preferences).map(id=>zh?translate(cities[id].name):cities[id].name).join(' → ')+suffix;
 }
 
 export function regionalFeature(plan:RegionalPreferences,lang:'en'|'zh',date:string){

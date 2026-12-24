@@ -90,8 +90,8 @@ export function Chip({ label, selected, onPress, disabled, style }: { label: str
 }
 export const SheetNotice = createContext('');
 
-export function Sheet({ title, detail, onClose, onBackDetail, children, fullScreen = false, compact = false, expanded = false, footer, form = false }: {
-  title: string; detail?: string; onClose: () => void; onBackDetail?:()=>void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode; form?:boolean;
+export function Sheet({ title, detail, rawDetail, onClose, onBackDetail, children, fullScreen = false, compact = false, expanded = false, footer, form = false }: {
+  title: string; detail?: string; rawDetail?:boolean; onClose: () => void; onBackDetail?:()=>void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode; form?:boolean;
 }) {
   const {width,height,fontScale}=useWindowDimensions();
   const mobile=width<620;
@@ -155,14 +155,14 @@ export function Sheet({ title, detail, onClose, onBackDetail, children, fullScre
           <View style={styles.sheetHead}>
             <View style={{ flex: 1, gap: 2 }}>
               {!largeTitle&&<T kind="heading">{title}</T>}
-              {!!detail && !largeTitle && <T kind="small">{detail}</T>}
+              {!!detail && !largeTitle && <T raw={rawDetail} kind="small">{detail}</T>}
             </View>
             <IconButton name="close" label="Close" onPress={()=>leave()} />
           </View>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetBody,!pin&&slides&&{paddingBottom:Math.max(insets.bottom+16,28)}]}>
           {largeTitle&&<T kind="heading">{title}</T>}
-          {largeTitle&&!!detail&&<T kind="small">{detail}</T>}
+          {largeTitle&&!!detail&&<T raw={rawDetail} kind="small">{detail}</T>}
           {children}
           {!pin&&footer}
         </ScrollView>
@@ -222,16 +222,16 @@ export function GroupedList({ children }: { children: ReactNode }) {
     <View key={index} style={index > 0 ? product.separator : undefined}>{child}</View>)}</View>;
 }
 
-export function ListRow({ title, subtitle, icon, value, tags, warning, onPress, action, leading, trailing }: {
+export function ListRow({ title, rawTitle, subtitle, icon, value, tags, warning, onPress, action, leading, trailing }: {
   leading?: ReactNode; trailing?: ReactNode;
-  title: string; subtitle?: string; icon?: IconName; value?: string; tags?: readonly string[];
+  title: string; rawTitle?:boolean; subtitle?: string; icon?: IconName; value?: string; tags?: readonly string[];
   warning?: boolean; onPress?: () => void; action?: ReactNode;
 }) {
   const content = <>
     {leading}
     {icon && <View style={common.iconTile}><Icon name={icon} size={18} /></View>}
     <View style={{ flex: 1, gap: 4 }}>
-      <T kind="card">{title}</T>
+      <T raw={rawTitle} kind="card">{title}</T>
       {!!subtitle && <T kind="small">{subtitle}</T>}
       {!!tags?.length && <View style={common.wrap}>{tags.slice(0, 2).map(tag =>
         <T key={tag} kind="label" style={product.tag}>{tag}</T>)}</View>}

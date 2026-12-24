@@ -6,7 +6,7 @@ import {completedFor} from './regionTasks';
 import {read,write} from './storage';
 
 export type LocalAddresses=Record<string,string>;
-export type RegionRecord={helper?:import('./savedSchedule').SavedSchedule;retainedAddresses?:LocalAddresses;plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:unknown};
+export type RegionRecord={name?:string;customName?:boolean;helper?:import('./savedSchedule').SavedSchedule;retainedAddresses?:LocalAddresses;plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:unknown};
 export function readVisits(plan:RegionalPreferences,raw:unknown){
   if(!Array.isArray(raw))return [];
   const valid=new Set(regionalDays(plan).flatMap(d=>d.picks.map(i=>d.date+'/'+i)));
@@ -40,6 +40,10 @@ export const regionPlanKey='region-plans-v1';
 export function readRegionPlans():RegionPlans{
   return loadPlans(true);
 }
+function localName(record?:RegionRecord){
+  return typeof record?.name==='string'&&record.name.trim()?
+    {name:record.name,...(record.customName===true?{customName:true}:{})}:{};
+}
 function loadPlans(tolerateFailure:boolean){
   const out:RegionPlans={};
   try{
@@ -54,7 +58,7 @@ function loadPlans(tolerateFailure:boolean){
       // Keep local timing data opaque until the regional itinerary is opened.
       // Discover reads this index, but never needs to build dates for edits.
       const times=r.times;
-      out[id]={...(r.helper?{helper:r.helper}:{}),...(r.retainedAddresses?{retainedAddresses:r.retainedAddresses}:{}),...(times?{times}:{}),...(book.limit||book.entries.length?{spending:book}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
+      out[id]={...localName(r),...(r.helper?{helper:r.helper}:{}),...(r.retainedAddresses?{retainedAddresses:r.retainedAddresses}:{}),...(times?{times}:{}),...(book.limit||book.entries.length?{spending:book}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
     }
   }catch(err){if(!tolerateFailure)throw err;}
   return out;
@@ -72,7 +76,7 @@ export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{
     ? (Object.keys(options.times).length?options.times:undefined)
     : (prior?.times&&regionFragment(prior.plan)===regionFragment(plan)?prior.times:undefined);
   const helper=prior?.helper&&regionFragment(prior.plan)===regionFragment(plan)?prior.helper:undefined;
-  const next={...(helper?{helper}:{}),...(prior?.retainedAddresses?{retainedAddresses:prior.retainedAddresses}:{}),...(times?{times}:{}),...(spending?{spending}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
+  const next={...localName(prior),...(helper?{helper}:{}),...(prior?.retainedAddresses?{retainedAddresses:prior.retainedAddresses}:{}),...(times?{times}:{}),...(spending?{spending}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
   plans[plan.id]=next;
   write(regionPlanKey,JSON.stringify(plans));
   return next;
