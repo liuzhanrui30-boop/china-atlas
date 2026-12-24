@@ -2,7 +2,12 @@ import {TripConflict} from './knowledge.mjs';
 import {daysOf} from './trip-view.mjs';
 
 const names=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
-const weekday=/\b(?:sun|mon|tue(?:s)?|wed(?:nes)?|thu(?:rs?)?|fri|sat)(?:day)?\b|(?:周|星期|礼拜)[一二三四五六日天]/gi;
+// A bare sun, sat, mon or wed can be part of a perfectly ordinary sentence.
+const weekday=/\b(?:sunday|monday|tue(?:s(?:day)?)?|wednesday|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|saturday)\b|(?:周|星期|礼拜)[一二三四五六日天]/gi;
+const numbered=/\b(?:days?\s*#?\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty)|(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+day|d\d{1,2})\b|第\s*[一二三四五六七八九十两零〇\d]+\s*[天日]/i;
+const month='(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const writtenDate=new RegExp('\\b(?:'+month+'\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?'+month+'|\\d{1,2}(?:st|nd|rd|th))\\b','i');
+const numericDate=/(?:^|[^\d])(?:\d{4}[-/.])?\d{1,2}[-/.]\d{1,2}(?!\d)|[一二三四五六七八九十廿零〇\d]+\s*(?:月\s*[一二三四五六七八九十廿零〇\d]+|日|号)/;
 export function weekReferences(t,question){
   const dates=daysOf(t).map(d=>d.date);
   return Array.from(question.matchAll(weekday),([word])=>{
@@ -13,17 +18,13 @@ export function weekReferences(t,question){
   });
 }
 
-// Use the traveller's dates even if a recorded or live tool guessed a day
-// number. A repeated weekday on a longer journey needs clarification.
-export function resolveDays(name,args,refs,lang){
-  if(!refs.length||!('day' in args))return args;
-  const days=refs.map(({word,days})=>{
-    if(days.length!==1)throw new TripConflict(lang==='zh'?
-      word+'在行程中'+(days.length?'不止一次':'没有对应日期')+'。请指定具体日期。':
-      (days.length?'There is more than one '+word:word+' is outside this trip')+'. Which date do you mean?');
-    return days[0].day;
-  });
-  if(name==='swap_days'&&days.length===2)return {...args,day:days[0],otherDay:days[1]};
-  if(name==='move_stop')return {...args,...(days.length===2?{day:days[0]}:{}),toDay:days.at(-1)};
-  return days.length===1?{...args,day:days[0]}:args;
+// Keep the full reference table in the prompt. Correct a guessed day only
+// for one unqualified weekday. In a move that weekday names the destination.
+export function resolveDays(name,args,refs,lang,question=''){
+  if(refs.length!==1||!('day' in args)||numbered.test(question)||writtenDate.test(question)||numericDate.test(question))return args;
+  const [{word,days}]=refs;
+  if(days.length!==1)throw new TripConflict(lang==='zh'?
+    word+'在行程中'+(days.length?'不止一次':'没有对应日期')+'。请指定具体日期。':
+    (days.length?'There is more than one '+word:word+' is outside this trip')+'. Which date do you mean?');
+  return {...args,[name==='move_stop'?'toDay':'day']:days[0].day};
 }

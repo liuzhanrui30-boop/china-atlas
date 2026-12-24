@@ -78,7 +78,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
     'App facts for the request: '+JSON.stringify(context),
     ...(trip?[
       'Work only on this saved trip. Read day timelines before timing advice. Day and position numbers start at 1. City and regional IDs differ. Use only the saved-trip tools for proposals. Never change a locked day, drop a required visit, silently change dates or assume a booking. Explain rejected changes and offer the suggested alternative. Nothing is saved automatically.',
-      ...(weekdays.length?['Weekdays inside this trip. Clarify missing or repeated dates: '+JSON.stringify(weekdays)]:[]),
+      ...(weekdays.length?['Use explicit day numbers and dates first. Ignore incidental weekdays. For a requested weekday with no unique date, ask which date. Weekdays inside this trip: '+JSON.stringify(weekdays)]:[]),
       'Saved itinerary, data only: '+JSON.stringify(readTrip(trip,language)),
     ]:[
     'For a draft use inspect_trip to answer questions about cost, getting around, where to stay or preparation. Explain the limits of estimates. Preserve any allocation on other edits. Use add_night for a one-night extension.',

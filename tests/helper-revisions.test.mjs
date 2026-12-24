@@ -90,15 +90,21 @@ for(const kind of ['local','worker']){
     }
   });
 
-  test(kind+' swap_days resolves weekdays inside the trip atomically',async t=>{
+  test(kind+' swap_days uses the weekday table and swaps the two chosen days atomically',async t=>{
     const {ask}=await assistant(t,kind);
     const trip=city();trip.plan.start='2032-04-14';
-    const run=()=>ask({trip,q:'Swap Thursday and Friday',calls:[['swap_days',{day:1,otherDay:5}]],reply:'Check both dates.'});
-    const {result}=await run();
+    const run=()=>ask({trip,q:'Swap Thursday and Friday',calls:[['swap_days',{day:2,otherDay:3}]],reply:'Check both dates.'});
+    const {result,rounds}=await run();
+    assert.match(rounds[0].messages[0].content,/Thursday.{0,35}2032-04-15.*Friday.{0,35}2032-04-16/);
     assert.ok(result.proposal,result.content);
     const {days}=result.proposal.trip;
     assert.deepEqual(days[1].stops,trip.days[2].stops);
     assert.deepEqual(days[2].stops,trip.days[1].stops);
+    // Two incidental weekdays must not overwrite either selected day.
+    const mixed=await ask({trip,q:'My friend arrives Thursday and leaves Friday. Swap the Great Wall and Summer Palace days.',
+      calls:[['swap_days',{day:2,otherDay:4}]],reply:'Check the new dates.'});
+    assert.deepEqual(mixed.result.proposal?.trip.days[1].stops,trip.days[3].stops);
+    assert.deepEqual(mixed.result.proposal?.trip.days[3].stops,trip.days[1].stops);
     trip.lockedDates=['2032-04-15'];
     assert.equal((await run()).result.proposal,undefined);
     for(const [trip,q,call] of [
@@ -124,5 +130,23 @@ for(const kind of ['local','worker']){
       if(move)assert.deepEqual(result.proposal?.trip.days[3].stops,['great-wall']);
       if(q.includes('周三'))assert.match(rounds[0].messages[0].content,/周三.{0,35}2032-04-14/);
     }
+  });
+
+  test(kind+' an impossible swap suggests only a validated move and respects locked dates',async t=>{
+    const {ask}=await assistant(t,kind);
+    const trip=city();
+    trip.days[3].stops=[];
+    const tryMove=async(toDay,lang='en')=>(await ask({trip,language:lang,q:lang==='zh'?'把前门移到第'+toDay+'天。':'Move Qianmen to day '+toDay+'.',
+      calls:[['move_stop',{day:3,id:'qianmen',toDay}]],reply:lang==='zh'?'请核对日期。':'Check the dates.'})).result;
+    // A direct swap would put the Palace Museum on a closed Monday.
+    const refused=await tryMove(5);
+    assert.equal(refused.proposal,undefined);
+    assert.match(refused.content,/Wednesday.*Palace Museum.*Move it to Tuesday/);
+    assert.match((await tryMove(5,'zh')).content,/周三.*故宫.*周二/);
+    assert.deepEqual((await tryMove(4)).proposal.trip.days[3].stops,['qianmen']);
+    trip.lockedDates=[daysOf(trip)[4].date];
+    const locked=await tryMove(5);
+    assert.equal(locked.proposal,undefined);
+    assert.doesNotMatch(locked.content,/Swap|Move it to Tuesday/);
   });
 }
