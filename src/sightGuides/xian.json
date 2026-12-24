@@ -3,7 +3,7 @@
     "wgs84": [109.2731,34.385],
     "why": ["Pick a face in the front rank of Pit 1. Now look behind it, all the way to the back of the hall.","在一号坑前排挑一张脸细看，再顺着它身后的队伍，一直望到大厅尽头。"],
     "entry": ["North entrance, warrior pits site","兵马俑馆区北门"],
-    "steps": [{"name": ["North entrance and ID check","北门与证件核验"],"minutes": 30},{"name": ["Pit 1 front and side walkways","一号坑正面与侧廊"],"minutes": 120},{"name": ["Pit 3 command group","三号坑指挥俑群"],"minutes": 55},{"name": ["Pit 2 formations","二号坑军阵"],"minutes": 95},{"name": ["Individual figures on display","单件陶俑展陈"],"minutes": 60}],
+    "steps": [{"name": ["North entrance and ID check","北门与证件核验"],"minutes": 30},{"name": ["Pit 1 front and side walkways","一号坑正面与侧廊"],"minutes": 65},{"name": ["Pit 3 command group","三号坑指挥俑群"],"minutes": 30},{"name": ["Pit 2 formations","二号坑军阵"],"minutes": 50},{"name": ["Individual figures on display","单件陶俑展陈"],"minutes": 35}],
     "photo": ["The side gallery of Pit 1 gives a diagonal view down the ranks.","在一号坑侧廊斜拍一排排陶俑。"],
     "avoid": ["A map search for the emperor’s mausoleum can take you to the burial mound, away from the pits.","只搜秦始皇陵，可能到不了兵马俑展坑。"],
     "passport": true,

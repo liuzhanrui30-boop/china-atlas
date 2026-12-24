@@ -113,7 +113,7 @@ const rows: Record<ClassicCityId, PlaceRow[]> = {
     ['olympic', 'Olympic Green', '北京市朝阳区奥林匹克公园', 'Northern Beijing', 'Modern city', 100, 'Free to walk', 'Walk the exterior promenade for views of the Bird’s Nest and Water Cube.'],
   ],
   xian: [
-    ['army', 'Terracotta Army', '陕西省西安市临潼区秦陵北路 秦始皇帝陵博物院', 'Lintong', 'History', 360, 'Ticket + transfer', 'Keep most of the day open. Bring the same passport used for the reservation.', { reservation: 'Advance reservation through the museum’s official ticketing channels.', url: 'https://www.bmy.com.cn/jingtai/bmyweb/ticketing.html' }],
+    ['army', 'Terracotta Army', '陕西省西安市临潼区秦陵北路 秦始皇帝陵博物院', 'Lintong', 'History', 210, 'Ticket + transfer', 'Allow extra time for travel to Lintong. Bring the same passport used for the reservation.', { reservation: 'Advance reservation through the museum’s official ticketing channels.', url: 'https://www.bmy.com.cn/jingtai/bmyweb/ticketing.html' }],
     ['wall', 'City Wall at Yongning Gate', '陕西省西安市碑林区 西安城墙永宁门', 'Old city', 'History', 140, 'Ticket', 'Enter from the south gate and walk a section. Confirm bicycle rental hours if you intend to cycle.'],
     ['bell', 'Bell Tower', '陕西省西安市碑林区 西安钟楼', 'Old city', 'History', 65, 'Ticket', 'Use the pedestrian underpass. Street-level photos are a good alternative on a busy day.'],
     ['muslim-quarter', 'Muslim Quarter food lanes', '陕西省西安市莲湖区 北院门', 'Old city', 'Food', 100, 'Free to walk', 'Go beyond the main lane for smaller stalls and try one dish at a time.'],
@@ -129,7 +129,7 @@ const rows: Record<ClassicCityId, PlaceRow[]> = {
   shanghai: [
     ['bund', 'The Bund', '上海市黄浦区 中山东一路外滩', 'Huangpu', 'Modern city', 100, 'Free to walk', 'Walk the west bank promenade for the classic skyline view, especially near dusk.'],
     ['yuyuan', 'Yu Garden', '上海市黄浦区安仁街218号 豫园', 'Huangpu', 'History', 120, 'Ticket', 'The garden and the surrounding bazaar are separate visits. Check holiday opening times.', { closure: 1, reservation: 'Check the current ticket channel and timed entry before visiting.' }],
-    ['sh-museum', 'Shanghai Museum, People’s Square', '上海市黄浦区人民大道201号 上海博物馆', 'Huangpu', 'History', 150, 'Check exhibition ticket', 'Check the current exhibitions. The East Museum in Pudong houses the permanent displays during the Americas exhibition.', { closure: 1, reservation: 'Check visitor requirements for the People’s Square building.', url: 'https://www.shanghaimuseum.net/mu/frontend/pg/m/en/service/visit-west' }],
+    ['sh-museum', 'Shanghai Museum, People’s Square', '上海市黄浦区人民大道201号 上海博物馆', 'Huangpu', 'History', 150, 'Check exhibition ticket', 'Match the exhibition name to the branch before going to People’s Square.', { closure: 1, reservation: 'Check visitor requirements for the People’s Square building.', url: 'https://www.shanghaimuseum.net/mu/frontend/pg/m/en/service/visit-west' }],
     ['nanjing-road', 'East Nanjing Road', '上海市黄浦区 南京东路步行街', 'Huangpu', 'Food', 90, 'Free to walk', 'Use the pedestrian stretch from People’s Square toward the river for a simple first walk.'],
     ['xintiandi', 'Xintiandi lane houses', '上海市黄浦区太仓路181弄 上海新天地', 'French Concession', 'History', 100, 'Free to walk', 'Look for the shikumen stone doorways before stopping in a café or restaurant.'],
     ['fuxing', 'Fuxing Park', '上海市黄浦区雁荡路105号 复兴公园', 'French Concession', 'Nature', 75, 'Free to walk', 'A shaded morning stop that pairs well with nearby lane-house streets.'],

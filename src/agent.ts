@@ -1,7 +1,7 @@
 import {isNightSight} from './signatures';
 import { z } from 'zod';
 import { cities, cityIds, places, type Place } from './catalog';
-import { addStopToDay, budgets, buildTrip, chinaDate, defaultPreferences, interests, itineraryPlace, paces, preferencesError, tripRoute, type Trip } from './planner';
+import { addStopToDay, budgets, buildTrip, chinaDate, defaultPreferences, interests, paces, preferencesError, tripRoute, type Trip } from './planner';
 import { missingStops } from './journey';
 
 const ids = z.array(z.string().min(1).max(70)).max(90);
@@ -44,7 +44,7 @@ export function schedule(day: Trip['days'][number], catalog: Place[], hour: numb
   if (day.agent?.startTime) time = Number(day.agent.startTime.slice(0,2))*60 + Number(day.agent.startTime.slice(3));
   const clock = (m: number) => String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
   return day.stops.map((id,i) => {
-    const place = itineraryPlace(catalog.find(p => p.id === id)!);
+    const place = catalog.find(p => p.id === id)!;
     if (i) {
       time += 25;
       if (time >= 11 * 60 + 30 && time < 14 * 60) time += 60;

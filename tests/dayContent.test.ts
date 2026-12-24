@@ -12,7 +12,7 @@ import {daySlots} from '../src/journey';
 import {defaultRegionPlan,regionalDays} from '../src/regionPlan';
 import {possibleClosure} from '../src/regionAccess';
 import {distance,points,ride,taxiCost,terminal} from '../src/dayTravel';
-import {loadSightGuides,type Point} from '../src/sightGuides';
+import {loadSightGuides,type Point,type Guides} from '../src/sightGuides';
 import {hotelFor,hotelStays,stayKey} from '../src/overnights';
 import {isNightSight,rank,signatures} from '../src/signatures';
 import {availableStopsForDay,buildTrip,defaultPreferences,openOn,paces,templatePreferences,templates,type Preferences} from '../src/planner';
@@ -136,8 +136,10 @@ test('61 itineraries protect first choices, evening slots and short transfers',a
 
 
 test('the Lintong day keeps the gate check and all pits together before Huaqing Palace',async()=>{
-  const records=await guides();
+  const records:Guides=await guides();
   const army=places.find(p=>p.id==='army')!;
+  assert.equal(army.minutes,210);
+  assert.equal(records.army!.steps.reduce((n,s)=>n+s.minutes,0),army.minutes);
   const summary=routeSummary(templates[0]!,places,'2030-05-05');
   assert.equal(summary.visits.find(p=>p.id==='army')!.minutes,210);
   for(const pace of paces){
@@ -156,8 +158,9 @@ test('the Lintong day keeps the gate check and all pits together before Huaqing 
         assert.equal(visit.end-visit.start,210);
         const order=visit.details.find(l=>l.label===(lang==='zh'?'游览顺序':'Walking order'))!.value;
         const steps=[...order.matchAll(/(\d+) (?:min|分钟)/g)].map(m=>Number(m[1]));
-        assert.equal(steps.length,records.army.steps.length);
+        assert.equal(steps.length,records.army!.steps.length);
         assert.equal(steps[0],30);
+        assert.deepEqual(steps,records.army!.steps.map(s=>s.minutes));
         assert.ok(steps.every(m=>m>0&&m%5===0));
         assert.equal(steps.reduce((n,m)=>n+m,0),210);
         const palace=items.find(r=>r.stop?.id==='huaqing')!;

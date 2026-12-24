@@ -126,12 +126,6 @@ export function openOn(place: Place, date: string) {
   return seasonFits(place, date) && place.closure !== new Date(date + 'T00:00:00Z').getUTCDay();
 }
 
-// The catalogue and guide cover the whole site. Trip times cover the
-// warrior pits in one visit, with the journey and lunch counted separately.
-export function itineraryPlace(place:Place):Place{
-  return place.id==='army'?{...place,minutes:210}:place;
-}
-
 function dayCapacity(day: Day, pref: Preferences): number {
   if (day.rail) return day.rail.long || day.kind==='departure' || ownBorder(day.rail.from) || ownBorder(day.rail.to) ? 0 : 100;
   const full = pref.pace === 'Relaxed' ? 330 : pref.pace === 'Full' ? 485 : 425;
@@ -144,7 +138,7 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
   if(['cs-xiejiaping','sy-bay'].includes(place.id)&&day.kind==='departure')return false;
   if(place.id==='yj-market'&&(day.kind==='arrival'||day.rail))return false;
   if(!previous.length&&place.id==='army'&&day.kind==='explore'&&!day.rail&&
-    !(pref.days===1&&(pref.arrivalTime||pref.departureTime)))return capacity>=itineraryPlace(place).minutes;
+    !(pref.days===1&&(pref.arrivalTime||pref.departureTime)))return capacity>=place.minutes;
   // Sailing is also the transfer to Yangshuo. Its elapsed time is not
   // six hours of walking for a family.
   if(!previous.length&&place.id==='li-river'&&day.kind==='explore'&&
@@ -153,6 +147,9 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
     place.minutes<=(day.kind==='departure'?200:150)&&place.minutes<=visitWindow(day,pref)&&!pref.arrivalTime&&!pref.departureTime)return true;
   // A full-day excursion may take the whole of a free day, whatever the pace.
   if (!previous.length) return capacity >= 330 && place.minutes <= visitWindow(day,pref) || place.minutes <= capacity;
+  // Only the timeline can tell whether lunch, the local ride and Huaqing
+  // Palace fit after the pits. Don't pre-fill the afternoon at a late start.
+  if (place.id==='army' || previous.some(item=>item.id==='army')) return false;
   if (place.minutes >= 330 || previous.some(item => item.minutes >= 330 || item.zone !== place.zone)) return false;
   const duration = previous.reduce((total, item) => total + item.minutes + 25, place.minutes);
   return duration <= capacity && duration + 60 <= visitWindow(day,pref);

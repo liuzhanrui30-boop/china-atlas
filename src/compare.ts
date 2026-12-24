@@ -1,12 +1,12 @@
 import { places } from './catalog';
-import { buildTrip, itineraryPlace, templatePreferences, tripRoute, type RouteTemplate } from './planner';
+import { buildTrip, templatePreferences, tripRoute, type RouteTemplate } from './planner';
 
 export function routeSummary(template: RouteTemplate, catalog = places, start?: string) {
   const preferences = templatePreferences(template);
   if (start) preferences.start = start;
   const { days } = buildTrip(preferences, catalog);
   const byId = new Map(catalog.map(place => [place.id, place]));
-  const visits = days.flatMap(day => day.stops.map(id => itineraryPlace(byId.get(id)!)));
+  const visits = days.flatMap(day => day.stops.map(id => byId.get(id)!));
   const legs = days.flatMap(day => day.rail ? [day.rail] : []);
   return {
     visits,
