@@ -4,7 +4,7 @@ import {service} from './service-fixture.mjs';
 import {defaultPreferences,buildTrip} from '../src/planner.ts';
 import config from '../src/publicConfig.json' with {type:'json'};
 
-export const backupShots=['consent','off','options','waiting','failed','backed-up','bookings','download','conflict','stop','switch'];
+export const backupShots=['consent','off','options','waiting','failed','backed-up','bookings','left-out','left-out-detail','download','conflict','stop','switch'];
 export async function exerciseBackup(p,{lang,theme,shot:capture}){
   const root=config.web+'/';
   const finish=[],errors=[],calls=[];
@@ -100,6 +100,24 @@ export async function exerciseBackup(p,{lang,theme,shot:capture}){
     assert.equal(await toggle.getAttribute('aria-checked'),'false');
     await toggle.click();await state('Backed up','已备份').waitFor();
     await shot('bookings',toggle);assert.match(JSON.stringify(stored()),/Sample hotel/);
+    await savedStatus.click();
+    const note=async value=>p.evaluate(value=>{
+      const key='china-atlas:trips-v2',store=JSON.parse(localStorage.getItem(key));
+      store.items[0].trip.days[0].custom=[{id:'note-1',title:'Guide',note:value}];
+      localStorage.setItem(key,JSON.stringify(store));
+      window.dispatchEvent(new Event('online'));
+    },value);
+    await note('Passport: ABC123');
+    const skipped=state('Backed up, 1 item left out','已备份，1 项未备份');
+    const detail=label('North · Looks like a passport number','North · 疑似护照号码');
+    await shot('left-out',skipped);
+    assert.equal(await detail.count(),0);
+    await skipped.click();await shot('left-out-detail',detail);
+    assert.doesNotMatch(await p.locator('body').innerText(),/ABC123/);
+    assert.doesNotMatch(JSON.stringify(stored()),/ABC123/);
+    await note('Call guide Li +86 138 1234 5678');
+    await savedStatus.waitFor();await detail.waitFor({state:'detached'});
+    assert.match(JSON.stringify(stored()),/Call guide Li/);
     await toggle.click();await state('Backed up','已备份').waitFor();
     assert.doesNotMatch(JSON.stringify(stored()),/Sample hotel/);
     const download=button('Download my data','下载我的数据');

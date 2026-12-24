@@ -14,6 +14,7 @@ import {loadTrips} from '../src/tripsStore.ts';
 import {capture,readState,selectAccount,useCopy,copies} from '../src/backupDevice.ts';
 import {command,decide,scheduler,syncOnce} from '../src/backupSync.ts';
 import {project} from '../src/backupSchema.ts';
+import {checkedBooking} from '../src/bookings.ts';
 
 const day=86400000,now=Date.parse('2031-01-01T08:00:00Z');
 const trial=async res=>{assert.equal(res.status,200);return res.json()};
@@ -86,6 +87,380 @@ test('0012 applies to empty and populated databases through both paths',t=>{
 });
 
 for(const kind of ['local','worker']){
+  test(kind+' S3c overfull expense union stays on both devices until there is space',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);
+    edit(a.db,v=>{
+      const e=v.spending.entries[0];
+      v.spending.entries=Array.from({length:239},(_,i)=>({...e,id:'e-'+i}));
+    });
+    a.allow();await a.sync();b.allow();await b.sync();
+    for(const [device,id] of [[a,'e-a'],[b,'e-b']])
+      edit(device.db,v=>v.spending.entries.push({...v.spending.entries[0],id}));
+    await a.sync();await b.sync();
+    assert.equal(b.db.get('trips-v2').items.length,1);
+    assert.equal(readState(b.db).base.skipped[0].reason,'capacity');
+    assert.ok(first(b.db).spending.entries.some(e=>e.id==='e-b'));
+    assert.ok(first(a.db).spending.entries.some(e=>e.id==='e-a'));
+    edit(b.db,v=>v.spending.entries.shift());await b.sync();await a.sync();
+    for(const device of [a,b]){
+      const entries=first(device.db).spending.entries;
+      assert.equal(entries.length,240);
+      assert.deepEqual(entries.filter(e=>/^e-[ab]$/.test(e.id)).map(e=>e.id).sort(),['e-a','e-b']);
+      assert.equal(readState(device.db).base.skipped,undefined);
+    }
+  });
+
+  test(kind+' S3c selecting older favourite and settings copies reuses the existing slots',async t=>{
+    const api=service(t,kind),a=session(api,await make(api));
+    seed(a.db);a.allow();await a.sync();
+    const {version}=await a.call({action:'read'}),id='main~old-device';
+    await a.call({action:'write',version,changes:[
+      row('settings',id,{language:'zh',name:'Saved',customName:true}),
+      row('favourites',id,{cities:[],places:['beihai'],routes:[],name:'Saved',customName:true})
+    ]});
+    await a.sync();
+    for(const kind of ['settings','favourites'])useCopy(a.db,kind+'/'+id,false);
+    await a.sync();
+    assert.equal(a.db.read('language'),'zh');assert.deepEqual(a.db.get('favorites-v1').places,['beihai']);
+    assert.deepEqual(copies(a.db).map(v=>v.id),[id,id]);
+    assert.equal(mapRow(api.db,a.account).filter(r=>r.item_id.includes('~')).length,2);
+  });
+
+  test(kind+' S3c a reversed currency pair is still a single setting after a stale write',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();b.allow();await b.sync();
+    a.db.put('money-v1',{currency:'EUR',custom:{'USD/CNY':7.2,'EUR/CNY':8}});
+    b.db.put('money-v1',{currency:'USD',custom:{'CNY/USD':0.14}});
+    await a.sync();await b.sync();await a.sync();
+    for(const d of [a,b]){
+      assert.deepEqual(d.db.get('money-v1').custom,{'CNY/USD':0.14,'EUR/CNY':8});
+      assert.equal(d.db.get('money-v1').currency,'EUR');
+      assert.deepEqual(copies(d.db),[]);
+    }
+    a.db.put('money-v1',{currency:'EUR',custom:{'USD/CNY':7.1,'EUR/CNY':8}});
+    b.db.put('money-v1',{currency:'EUR',custom:{'CNY/USD':0.13,'EUR/CNY':8}});
+    await a.sync();await b.sync();await a.sync();
+    for(const d of [a,b])assert.deepEqual(d.db.get('money-v1').custom,{'CNY/USD':0.13,'EUR/CNY':8});
+  });
+
+  test(kind+' S3c a label accepted by a previous release cannot stall reads or withdrawal',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();a.action('include');await a.sync();
+    // This exact value passed S3. Recreate the stored record and device
+    // baseline from before the stricter ID-label check was introduced.
+    const key='backup-state-v1',state=readState(a.db);
+    const old=state.base.rows.find(r=>r.kind==='city');
+    old.payload.name='ID: AB123';delete state.base.version;a.db.put(key,state);
+    api.db.prepare("UPDATE atlas_backup_items SET payload=? WHERE kind='city'").run(JSON.stringify(old.payload));
+    edit(a.db,v=>v.name=old.payload.name);
+    a.db.put('favorites-v1',{places:['beihai'],cities:[]});
+    await a.sync();assert.equal(readState(a.db).base.skipped.length,1);
+    b.allow();await b.sync();assert.deepEqual(b.db.get('favorites-v1').places,['beihai']);
+    assert.equal(b.db.get('trips-v2')?.items.length??0,0);
+    a.action('exclude');await a.sync();
+    assert.doesNotMatch(JSON.stringify(mapRow(api.db,a.account)),/Private/);
+    edit(a.db,v=>v.name='Park');await a.sync();await b.sync();
+    assert.equal(first(b.db).name,'Park');assert.equal(first(b.db).spending.entries[0].amount,1234);
+    assert.equal(first(a.db).trip.stays.beijing,'Private hotel');
+  });
+
+  test(kind+' S3c regional ticks merge, including when a different plan invalidates a tick',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();b.allow();await b.sync();
+    const change=(device,fn)=>{
+      const plans=device.db.get('region-plans-v1');
+      fn(plans.gx);device.db.put('region-plans-v1',plans);
+    };
+    const tasks=regionalTasks(a.db.get('region-plans-v1').gx.plan).map(v=>v.id);
+    change(a,v=>v.done=[tasks[1]]);change(b,v=>v.done.push(tasks[2]));
+    await a.sync();await b.sync();await a.sync();
+    for(const device of [a,b]){
+      assert.deepEqual(new Set(device.db.get('region-plans-v1').gx.done),new Set(tasks.slice(1,3)));
+      assert.deepEqual(copies(device.db),[]);
+    }
+    change(a,v=>{v.plan.start='2031-06-07';v.done=[];delete v.addresses;delete v.times});
+    change(b,v=>v.done.push(tasks[3]));
+    await a.sync();await b.sync();await a.sync();
+    for(const device of [a,b]){
+      assert.equal(device.db.get('region-plans-v1').gx.plan.start,'2031-06-07');
+      const copy=copies(device.db).find(v=>v.kind==='region');
+      assert.ok(copy);
+      assert.ok(capture(device.db).get('checklist/region/'+copy.id).payload.checked.includes(tasks[3]));
+    }
+  });
+
+  test(kind+' S3c fresh additions survive removal of a whole list and a lost reply',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();b.allow();await b.sync();
+    for(const key of ['favorites-v1','travel-library-v1'])a.db.removeKeys([key]);
+    edit(a.db,v=>delete v.spending);
+    b.db.put('travel-library-v1',{saved:['region-gx','region-yn']});
+    edit(b.db,v=>v.spending.entries.push({...v.spending.entries[0],id:'e-new',amount:71}));
+    await a.sync();
+    await assert.rejects(b.sync({request:async q=>{
+      const response=await b.call(q);
+      if(q.action==='write')throw Error('lost');
+      return response;
+    }}),/lost/);
+    await b.sync();await a.sync();
+    for(const device of [a,b]){
+      assert.deepEqual(device.db.get('travel-library-v1').saved,['region-yn']);
+      assert.deepEqual(device.db.get('favorites-v1'),{cities:[],places:[]});
+      assert.deepEqual(first(device.db).spending.entries.map(e=>e.id),['e-new']);
+      assert.equal(first(device.db).spending.limit,undefined);
+      assert.equal(device.db.get('trips-v2').items.length,1);
+      assert.deepEqual(copies(device.db),[]);
+    }
+  });
+
+  test(kind+' S3c marker expiry invalidates the conditional read and allows reusing the item ID',async t=>{
+    t.mock.timers.enable({apis:['Date'],now});
+    const api=service(t,kind),a=session(api,await make(api));
+    a.db.write('language','zh');a.allow();await a.sync();
+    a.db.removeKeys(['language']);await a.sync();
+    const {version,rows}=await a.call({action:'read'});
+    assert.ok(rows[0].deleted);
+    t.mock.timers.tick(90*day);
+    const fresh=await a.call({action:'read',version});
+    assert.ok(fresh.version>version);
+    assert.deepEqual(fresh.rows,[]);
+    a.db.write('language','en');await a.sync();
+    assert.equal((await a.call({action:'read'})).rows[0].payload.language,'en');
+  });
+  test(kind+' S3c ordinary phone, ticket and trip names do not interrupt backup',async t=>{
+    const api=service(t,kind),a=session(api,await make(api));
+    seed(a.db);edit(a.db,v=>{
+      v.name='Tour 987654321';
+      v.trip.days[0].custom[0].note='Call guide Li +86 138 1234 5678';
+      v.trip.days[0].custom[0].title='Ticket 987654321';
+    });
+    a.allow();await a.sync();a.action('include');await a.sync();
+    const saved=JSON.parse(mapRow(api.db,a.account).find(r=>r.kind==='city').payload);
+    assert.equal(saved.name,first(a.db).name);
+    assert.deepEqual(saved.trip.days[0].custom,first(a.db).trip.days[0].custom);
+  });
+
+  test(kind+' S3c a refused expense leaves its row alone while the rest of the trip syncs',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();a.action('include');await a.sync();
+    const spending=()=>mapRow(api.db,a.account).find(r=>r.kind==='spending');
+    const old=spending();
+    edit(a.db,v=>{v.spending.entries[0].title='ID: AB123';v.name='River';v.trip.checked.push('data')});
+    await a.sync();assert.deepEqual(spending(),old);
+    assert.equal(readState(a.db).base.skipped[0].name,'River');
+    assert.equal(readState(a.db).base.skipped[0].reason,'id');
+    b.allow();await b.sync();assert.equal(first(b.db).name,'River');
+    assert.deepEqual(first(b.db).trip.checked,['passport','data']);
+    assert.equal(first(b.db).spending.entries[0].title,'Private meal');
+    edit(a.db,v=>v.spending.entries[0].title='Breakfast');await a.sync();await b.sync();
+    assert.equal(first(b.db).spending.entries[0].title,'Breakfast');
+  });
+
+  test(kind+' S3c whole-record writes preserve unrecognised local fields during reconciliation',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner);
+    seed(a.db);a.allow();await a.sync();
+    const {version,rows}=await a.call({action:'read'});
+    const changes=rows.filter(r=>['city','favourites','spending','settings'].includes(r.kind)).map(({kind,id,payload,revision})=>{
+      if(kind==='city')payload.name='New name';
+      if(kind==='favourites')payload.places.push('beihai');
+      if(kind==='spending')payload.entries[0].amount=4545;
+      if(kind==='settings')payload.translate='de';
+      return row(kind,id,payload,revision);
+    });
+    await a.call({action:'write',version,changes});
+    edit(a.db,v=>{
+      v.future='local only';v.trip.days[0].future=true;
+      v.spending.future=1;v.spending.entries[0].future='keep';
+    });
+    for(const key of ['favorites-v1','money-v1'])a.db.put(key,{...a.db.get(key),future:true});
+    await a.sync();await a.sync();
+    const saved=first(a.db);
+    assert.equal(saved.name,'New name');assert.equal(saved.future,'local only');assert.equal(saved.trip.days[0].future,true);
+    assert.equal(saved.spending.future,1);assert.equal(saved.spending.entries[0].future,'keep');
+    assert.equal(saved.spending.entries[0].amount,4545);
+    for(const key of ['favorites-v1','money-v1'])assert.equal(a.db.get(key).future,true);
+    assert.doesNotMatch(JSON.stringify(mapRow(api.db,a.account)),/future|local only/);
+  });
+  test(kind+' S3c isolates a refused trip across restore, account switch, withdrawal and erase',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();a.action('include');await a.sync();
+    const saved=mapRow(api.db,a.account).find(r=>r.kind==='city');
+    const store=a.db.get('trips-v2'),bad=city('trip-local-only');
+    bad.name='Weekend P12345678';
+    store.items.push(bad);a.db.put('trips-v2',store);
+    edit(a.db,v=>v.trip.days[0].custom[0].note='Passport: ABC123');
+    a.db.put('favorites-v1',{places:['beihai'],cities:[]});
+    const sent=[];
+    assert.equal(await a.sync({request:q=>{sent.push(q);return a.call(q)}}),'saved');
+    assert.doesNotMatch(JSON.stringify(sent),/ABC123|P12345678/);
+    const rows=()=>mapRow(api.db,a.account);
+    assert.deepEqual(rows().find(r=>r.kind==='city'),saved);
+    assert.ok(!rows().some(r=>r.item_id.includes('local-only')));
+    const skipped=readState(a.db).base.skipped;
+    assert.equal(skipped.length,2);assert.doesNotMatch(JSON.stringify(skipped),/ABC123|P12345678/);
+    assert.equal(skipped[0].reason,'passport');
+    b.allow();await b.sync();
+    assert.deepEqual(b.db.get('favorites-v1').places,['beihai']);
+    assert.equal(b.db.get('trips-v2').items.length,1);
+    assert.equal(first(b.db).trip.days[0].custom[0].note,'Private contact');
+    const other=session(api,await make(api),a.db);
+    selectAccount(a.db,other.account,false,false);other.allow();await other.sync();
+    assert.equal(mapRow(api.db,other.account).length,0);
+    selectAccount(a.db,a.account,false,false);await a.sync();
+    assert.equal(first(a.db).trip.days[0].custom[0].note,'Passport: ABC123');
+    assert.equal(a.db.get('trips-v2').items[1].name,bad.name);
+    a.action('exclude');await a.sync();
+    assert.equal(readState(a.db).base.skipped.length,1);
+    assert.doesNotMatch(JSON.stringify(rows()),/Private|ABC123|P12345678|local-only/);
+    assert.equal(first(a.db).trip.days[0].custom[0].note,'Passport: ABC123');
+    const third=session(api,owner);third.allow();await third.sync();
+    assert.equal(third.db.get('trips-v2').items.length,1);
+    a.action('erase');assert.equal(await a.sync(),'off');
+    assert.equal(rows().length,0);assert.equal(a.db.get('trips-v2').items[1].name,bad.name);
+    a.allow();await a.sync();assert.equal(rows().filter(r=>r.kind==='city').length,1);
+    const fixed=a.db.get('trips-v2');fixed.items[1].name='Weekend';a.db.put('trips-v2',fixed);
+    await a.sync();await a.sync();
+    assert.equal(rows().filter(r=>r.kind==='city').length,2);
+    assert.equal(readState(a.db).base.skipped?.length??0,0);
+    assert.equal(readState(a.db).notice,undefined);
+  });
+
+  test(kind+' S3c correcting a skipped name still detects a concurrent cloud plan edit',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();b.allow();await b.sync();
+    edit(a.db,v=>v.name='North P12345678');
+    edit(b.db,v=>v.name='South');await b.sync();await a.sync();await a.sync();
+    assert.equal(first(a.db).name,'North P12345678');
+    edit(a.db,v=>v.name='North');await a.sync();await b.sync();
+    assert.deepEqual(b.db.get('trips-v2').items.map(v=>v.name),['South','North (from another device)']);
+  });
+
+  test(kind+' S3c phone and ticket prose survives the forms and both projections, labelled and checked numbers stay out',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner);
+    a.allow();await a.sync();a.action('include');await a.sync();
+    const v=city(),payload=project('city',v.id,v,true);
+    const post=async(name,revision=0)=>request(api,owner)({action:'write',version:revision||2,changes:[
+      row('city',v.id,{...payload,name},revision)]});
+    for(const name of ['Passport no. 987654321','Passport987654321','ID: A65B9','Passport: X 12345678',
+      '护照号码：AB1234','身份证号 1234567','P12345678',
+      '11010519491231002X','4111 1111 1111 1111','４１１１１１１１１１１１１１１１']){
+      assert.throws(()=>project('city',v.id,{...payload,name},true),/document/,name);
+      assert.equal((await post(name)).status,400,name);
+    }
+    let rev=0;
+    for(const name of ['Tour 987654321','Ticket 987654321','Call guide Li +86 138 1234 5678','+1 (212) 555-1234',
+      '+8613812345678','1234567','123456789012','11010519491231003X','4111-1111-1111-1112','Bring passport tomorrow']){
+      assert.doesNotThrow(()=>project('city',v.id,{...payload,name},true),name);
+      rev=(await trial(await post(name,rev))).version;
+    }
+    const phone='Call guide Li +86 138 1234 5678';
+    v.name='Tour 987654321';v.trip.days[0].custom[0].note=phone;v.bookings[0].title='Ticket 987654321';
+    assert.ok(checkedBooking(v.bookings[0]));
+    const data=project('city',v.id,v,true);
+    await a.call({action:'write',version:rev,changes:[row('city',v.id,data,rev)]});
+    assert.equal(JSON.parse(mapRow(api.db,a.account)[0].payload).trip.days[0].custom[0].note,phone);
+  });
+
+  test(kind+' S3c three-way ticks, favourites and expense entries converge without copying a trip',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();b.allow();await b.sync();
+    for(const [d,label] of [[a,'a'],[b,'b']]){
+      edit(d.db,v=>{
+        v.trip.checked=d===a?['visa']:['passport','data'];
+        v.spending.entries.push({...v.spending.entries[0],id:'e-'+label,amount:d===a?35:46});
+        if(d===b)v.spending.entries[0].amount=81;
+      });
+      d.db.put('favorites-v1',{cities:d===a?['shanghai']:['beijing','xian'],places:d===a?['palace','beihai']:[]});
+    }
+    await a.sync();await b.sync();await a.sync();await b.sync();
+    for(const d of [a,b]){
+      assert.equal(d.db.get('trips-v2').items.length,1);
+      assert.deepEqual(first(d.db).trip.checked.sort(),['data','visa']);
+      assert.deepEqual(d.db.get('favorites-v1').cities.sort(),['shanghai','xian']);
+      assert.deepEqual(d.db.get('favorites-v1').places,['beihai']);
+      assert.deepEqual(first(d.db).spending.entries.map(v=>v.amount).sort(),[35,46,81]);
+      assert.deepEqual(copies(d.db),[]);assert.equal(readState(d.db).notice,undefined);
+    }
+    assert.equal(first(a.db).spending.entries.find(v=>v.id==='e-1').title,'Private meal');
+    assert.doesNotMatch(JSON.stringify(mapRow(api.db,a.account)),/Private/);
+    edit(a.db,v=>v.trip.checked=[]);edit(b.db,v=>v.trip.checked.push('rail'));
+    await a.sync();await b.sync();await a.sync();
+    assert.deepEqual(first(a.db).trip.checked,['rail']);assert.equal(a.db.get('trips-v2').items.length,1);
+  });
+
+  test(kind+' S3c simultaneous changes to one expense keep both versions and tell the user once',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();b.allow();await b.sync();
+    edit(a.db,v=>v.spending.entries[0].amount=123);
+    edit(b.db,v=>v.spending.entries[0].amount=456);
+    await a.sync();await b.sync();await a.sync();await b.sync();
+    assert.equal(readState(b.db).notice,true);
+    for(const d of [a,b]){
+      const items=d.db.get('trips-v2').items;
+      assert.deepEqual(items.flatMap(v=>v.spending.entries.map(e=>e.amount)).sort(),[123,456]);
+      assert.equal(items.length,2);assert.match(items[1].name,/from another device/);
+    }
+  });
+
+  test(kind+' S3c first join keeps device choices, then settings follow server write order per field',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
+    seed(a.db);a.allow();await a.sync();
+    b.db.write('language','zh');b.db.write('appearance','light');
+    b.db.put('money-v1',{custom:{'EUR/CNY':8}});
+    b.allow();await b.sync();await b.sync();await a.sync();
+    assert.equal(b.db.read('language'),'zh');assert.equal(b.db.read('appearance'),'light');
+    assert.equal(a.db.read('language'),'en');assert.equal(a.db.read('appearance'),'dark');
+    assert.equal(b.db.read('translate-language'),'fr');assert.equal(b.db.get('money-v1').currency,'USD');
+    assert.deepEqual(b.db.get('money-v1').custom,{'USD/CNY':7,'EUR/CNY':8});
+    a.db.write('translate-language','de');b.db.write('appearance','system');
+    await a.sync();await b.sync();await a.sync();
+    assert.equal(b.db.read('language'),'zh');assert.equal(b.db.read('translate-language'),'de');
+    assert.equal(a.db.read('appearance'),'system');
+    a.db.write('appearance','light');b.db.write('appearance','dark');
+    await a.sync();await b.sync();await a.sync();
+    for(const d of [a,b]){
+      assert.equal(d.db.read('appearance'),'dark');
+      assert.deepEqual(copies(d.db),[]);assert.equal(readState(d.db).notice,undefined);
+    }
+    assert.equal(mapRow(api.db,a.account).filter(r=>r.kind==='settings').length,1);
+  });
+
+  test(kind+' S3c the optional fields match the booking form and bilingual disclosures',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner);
+    seed(a.db);a.allow();await a.sync();a.action('include');await a.sync();
+    const rows=mapRow(api.db,a.account),v=JSON.parse(rows.find(r=>r.kind==='city').payload);
+    assert.equal(v.bookings[0].time,'09:30');assert.equal(v.bookings[0].address,'Private station');
+    assert.equal(v.trip.stays.beijing,'Private hotel');assert.equal(v.trip.days[0].custom[0].note,'Private contact');
+    assert.equal(JSON.parse(rows.find(r=>r.kind==='spending').payload).entries[0].title,'Private meal');
+    assert.equal(checkedBooking({...v.bookings[0],title:'Booking number: 12345'}),undefined);
+    for(const file of ['src/Backup.tsx','src/TravelKit.tsx','deploy/store-pages.mjs','docs/google-play.md']){
+      const line=readFileSync(file,'utf8').split('\n').find(l=>l.includes('酒店地址')&&l.includes('支出说明'));
+      assert.ok(line,file);assert.match(line,/酒店地址、预订时间和地点、.*备注.*支出说明/,file);
+      assert.doesNotMatch(line,/预订号|联系方式|booking numbers|contact details/i,file);
+      if(!file.startsWith('docs'))assert.match(line,/hotel addresses, booking times and places, notes and expense descriptions/i,file);
+    }
+  });
+
+  test(kind+' S3c conditional read reuses the acknowledged version, including after a restart',async t=>{
+    const api=service(t,kind),owner=await make(api),a=session(api,owner);
+    seed(a.db);a.allow();await a.sync();
+    const read=request(api,owner);
+    const full=await (await read({action:'read'})).text(),{version}=JSON.parse(full);
+    const cached=await (await read({action:'read',version})).text();
+    assert.deepEqual(JSON.parse(cached),{version,unchanged:true});
+    t.diagnostic(kind+' fixture read bytes, full '+Buffer.byteLength(full)+', unchanged '+Buffer.byteLength(cached));
+    const opened=session(api,owner,a.db),calls=[];
+    await opened.sync({request:async q=>{const value=await opened.call(q);calls.push([q,value]);return value}});
+    assert.deepEqual(calls,[[{action:'read',version},{version,unchanged:true}]]);
+    edit(a.db,v=>v.name='Later');await opened.sync();
+    const newer=await a.call({action:'read',version});
+    assert.equal(newer.rows.find(r=>r.kind==='city').payload.name,'Later');
+    assert.equal(newer.version,version+1);
+    assert.equal((await request(api,owner)({action:'read',version:-1})).status,400);
+    assert.equal((await request(api,owner)({action:'download',version})).status,400);
+  });
+
   test(kind+' 0.9.0 sign-in, separate consent, full clean restore, private switch and stored rows',async t=>{
     const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
     const legacy=trip();legacy.checked=['passport'];
@@ -304,7 +679,7 @@ for(const kind of ['local','worker']){
     assert.equal(capture(db).size,0);assert.equal(mapRow(api.db,other.room).length,0);
   });
 
-  test(kind+' Chinese conflict copies for regions, favourites and settings can be re-opened without dropping either version',async t=>{
+  test(kind+' Chinese regional copies can be re-opened while favourites and settings reconcile in place',async t=>{
     const api=service(t,kind),owner=await make(api),a=session(api,owner),b=session(api,owner);
     seed(a.db);a.db.write('language','zh');a.allow();await a.sync();b.allow();await b.sync();
     for(const [device,name,appearance,place] of [[a,'南方','light','palace'],[b,'北方','system','beihai']]){
@@ -316,7 +691,9 @@ for(const kind of ['local','worker']){
     }
     await a.sync();await b.sync();
     const alternatives=copies(b.db);
-    assert.equal(alternatives.length,3);
+    assert.equal(alternatives.length,1);
+    assert.deepEqual(b.db.get('favorites-v1'),{cities:[],places:['beihai']});
+    assert.equal(b.db.read('appearance'),'system');
     for(const v of alternatives){
       assert.equal(v.payload.customName,true);assert.match(v.payload.name,/（来自另一台设备）$/);
     }

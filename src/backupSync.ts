@@ -1,5 +1,5 @@
 import {applyItems,capture,readState,saveState,selectAccount,type Action,type Disk} from './backupDevice';
-import {acknowledge,reconcile} from './backupMerge';
+import {acknowledge,reconcile,type Baseline} from './backupMerge';
 import {stable,type Change,type Snapshot} from './backupSchema';
 
 export type Request={action:Action|'read'|'write'|'download';version?:number;changes?:Change[]};
@@ -31,15 +31,25 @@ export async function syncOnce({db,account,request,active,refresh}:Session):Prom
     if(!active()||s.owner!==account)throw Error('account');
     return s;
   };
-  const read=async()=>{
-    const snapshot=await request({action:'read'}) as Snapshot;
+  const read=async(cache?:Baseline):Promise<Snapshot>=>{
+    const version=cache?.version;
+    const snapshot=await request(version===undefined?{action:'read'}:{action:'read',version}) as Snapshot|{version:number;unchanged:true};
+    if('unchanged' in snapshot){
+      if(snapshot.unchanged!==true||!cache||cache.generation===undefined||version===undefined||snapshot.version!==version)
+        throw Error('backup');
+      // Only completed reads of an enabled account are cached. Local edits
+      // still need comparing, even if no other device has written anything.
+      return {account,version,generation:cache.generation,enabled:true,notes:cache.notes,
+        rows:cache.rows.map(row=>({...row,deleted:row.payload===null,updated:0}))};
+    }
     if(snapshot.account!==account)throw Error('account');
     return snapshot;
   };
   const first=load();
   if(!first.choices[account]&&!first.action)return 'off';
-  let remote=await read();
+  let remote=await read(first.action||first.base.pending?undefined:first.base);
   let state=load();
+  if(first.base.version!==state.base.version||first.action!==state.action)return 'waiting';
   const action=state.action;
   // Erasing cloud copies is not a deletion of every device's trips. An
   // offline device must not replay its old queue into a new backup either.

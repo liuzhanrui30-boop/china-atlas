@@ -3,6 +3,7 @@ import {Platform,Pressable,TextInput,View} from 'react-native';
 import {wayfinding} from './wayfinding';
 import {GatePicker} from './GatePicker';
 import {TransportFinder} from './TransportFinder';
+import {documentReason,numberWarning} from './backupText';
 import {bookingStyle} from './BookingArt';
 import {bookingAgenda,bookingKinds,bookingTime,checkedBooking,type Booking,type BookingContext,type BookingKind} from './bookings';
 import {useLanguage} from './language';
@@ -49,6 +50,7 @@ export function BookingEditor({context,initial,date,close,onSave}:{
   }
   function save(){
     if(!day)return warn(zh?'请选择当前行程中的一天。':'Choose a date in this trip.');
+    if(documentReason(title)||documentReason(address))return warn(numberWarning(zh));
     if(!title.trim())return warn(zh?'请填写名称。':'Add a title.');
     if(!start||end.trim()&&!until)return warn(zh?'请用 09:30 或 0930 格式填写时间。':'Enter a time like 09:30, 0930 or 2 pm.');
     if(until===start)return warn(zh?'结束时间需与开始时间不同。':'Choose a different end time.');

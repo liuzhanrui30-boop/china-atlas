@@ -160,6 +160,12 @@ test('backup settings expose just the current status until opened, in both langu
     press(view(),zh?'重试备份':'Retry backup');
     Object.assign(state,{status:'saved',message:undefined});
     assert.equal(label(),zh?'行程备份 · 已备份':'Trip backup · Backed up');
+    state.skipped=[{name:'North',reason:'passport'}];
+    assert.equal(label(),zh?'行程备份 · 已备份，1 项未备份':'Trip backup · Backed up, 1 item left out');
+    const details=()=>all(view()).some(el=>el.props.children===(zh?'North · 疑似护照号码':'North · Looks like a passport number'));
+    assert.ok(details());
+    row().props.onPress();assert.ok(!details());
+    row().props.onPress();state.skipped=[];
     const toggle=()=>all(view()).find(el=>el.props.accessibilityRole==='switch');
     assert.equal(toggle().props.accessibilityState.checked,false);
     toggle().props.onPress();state.notes=true;toggle().props.onPress();
@@ -169,6 +175,21 @@ test('backup settings expose just the current status until opened, in both langu
     row().props.onPress();state.status='waiting';
     assert.equal(label(),zh?'行程备份 · 等待中':'Trip backup · Waiting');
     assert.equal(all(view()).filter(el=>el.props.onPress).length,1);
+  }
+});
+
+test('S3c local trip forms accept phone and ticket prose and flag document numbers before saving',()=>{
+  const {mount,bindings}=host();
+  for(const [file,component,props,caption] of [
+    ['RenameTrip.tsx','RenameTrip',{title:'Trip'},'Save'],
+    ['StayCard.tsx','StayCard',{value:''},'Save hotel address'],
+  ]){
+    const render=mount(load(file,bindings)[component]),view=()=>render(props);
+    if(component==='StayCard')press(view(),'Add hotel address');
+    for(const [value,disabled] of [['Passport: ABC123',true],['Ticket 987654321',false],['Guide +86 138 1234 5678',false]]){
+      all(view()).find(e=>e.type==='TextInput').props.onChangeText(value);
+      assert.equal(!!all(view()).find(e=>e.props.children===caption).props.disabled,disabled,component);
+    }
   }
 });
 

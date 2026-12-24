@@ -12,7 +12,7 @@ import {categories,checkedBook,maxExpenses} from './spending';
 import {isCurrency,readMoney,localCurrencies} from './money';
 import {languages} from './quickTranslate';
 import {findRoute} from './routeLookup';
-import {looksPrivate} from './privacy';
+import {documentReason,type Reason} from './backupText';
 import blueprints from './regionRoutes.json';
 
 // The same projection runs on the device and in both gateways. Zod objects
@@ -52,7 +52,11 @@ const named={name:text.min(1).max(512).optional(),customName:z.literal(true).opt
 const dayPace=z.enum(['Relaxed','Balanced']).optional();
 const bookings=z.array(z.object({id:code,kind:z.enum(bookingKinds),date,time:text,end:text.optional(),overnight:z.literal(true).optional(),
   title:text,address:text.optional(),dayKey:text,done:z.literal(true).optional()})).max(maxBookings)
-  .refine(list=>readBookings(list).length===list.length);
+  .refine(list=>{
+    if(readBookings(list).length===list.length)return true;
+    checkText(list);
+    return false;
+  });
 const addressBook=z.record(text.regex(/^\d+\/\d{4}-\d\d-\d\d\/\d{4}-\d\d-\d\d$/),text.min(1).max(320));
 const flag=bool.optional();
 function cityFields(notes:boolean){
@@ -101,7 +105,8 @@ function schemas(notes:boolean){
       original:z.object({amount:int,currency:text.refine(isCurrency),source:text}).optional(),
       ...(notes?{title:text.optional()}:{})})).max(maxExpenses)}).refine(v=>{
         const {currency,...book}=v;
-        try{return !!checkedBook(book as import('./spending').SpendBook,currency)}catch{return false}
+        try{return !!checkedBook(book as import('./spending').SpendBook,currency)}
+        catch{checkText(book.entries);return false}
       }),
     settings:z.object({...named,language:z.enum(['en','zh']).optional(),appearance:z.enum(['light','dark','system']).optional(),
       translate:text.refine(v=>Object.hasOwn(languages,v)).optional(),money:money.optional()})
@@ -123,17 +128,26 @@ export function validId(kind:Kind,id:string):boolean{
 
 // No document field exists in any schema. Also decline likely identifiers
 // embedded in allowed prose. Do this before sending and again on receipt.
+export class DocumentError extends Error{
+  constructor(readonly reason:Reason){super('document')}
+}
+
+// Previously accepted prose might now be refused. An existing account must
+// still be able to remove its private fields. Only use this for the basic
+// projection of an already stored row, never to accept a new upload.
+export function withoutNotes(kind:Kind,id:string,stored:unknown):Item['payload']{
+  return basic[kind==='region'&&id.startsWith('picks-')?'picks':kind].parse(stored);
+}
 function checkText(value:unknown){
   if(typeof value==='string'){
-    const s=value.normalize('NFKC');
-    if(looksPrivate(s)||/(?:^|[^a-z0-9])(?:[a-z]\d{8}|\d{9}|[a-z]{2}\d{7}|\d{17}[\dx])(?:$|[^a-z0-9])/i.test(s)||/(?:passport|identity card|national id|document (?:no|number)|护照|身份证|证件号)\s*(?:number|no\.?|号|号码|[:：#\s])*[a-z0-9]{4,}|\b\d{17}[\dx]\b/i.test(s))
-      throw Error('document');
+    const reason=documentReason(value);
+    if(reason)throw new DocumentError(reason);
   }else if(value&&typeof value==='object')for(const v of Object.values(value))checkText(v);
 }
 
 export function project(kind:Kind,id:string,raw:unknown,notes:boolean,strict=false):Item['payload']{
   if(!validId(kind,id))throw Error('id');
-  if(/(?:^|[-/])(?:[a-z]{1,2}\d{7,9}|\d{17}[\dx])$/i.test(id))throw Error('document');
+  checkText(id);
   const schema=(notes?full:basic)[kind==='region'&&id.startsWith('picks-')?'picks':kind];
   const out=schema.parse(raw) as Record<string,unknown>;
   if(strict&&!same(out,raw))throw Error('field');
