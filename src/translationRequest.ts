@@ -41,7 +41,7 @@ export async function requestTranslation(endpoint:string,zh:boolean,body:object,
     headers,body:JSON.stringify(body),signal});
   if(response.status===401&&headers.Authorization){
     // A delayed refusal from the old account must not clear a newer sign-in.
-    if(key===myKey())await forgetSync();
+    if(key===myKey())await forgetSync(true);
     return changed();
   }
   if(key!==myKey()||!agreed())return changed();

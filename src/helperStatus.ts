@@ -53,7 +53,7 @@ export function useHelperStatus(){
       return info;
     }catch(e){
       if(flight.current!==controller)return;
-      if(token&&token===myKey()&&e instanceof Error&&e.message==='401')await forgetSync();
+      if(token&&token===myKey()&&e instanceof Error&&e.message==='401')await forgetSync(true);
       else lose(true);
     }finally{
       clearTimeout(timeout);

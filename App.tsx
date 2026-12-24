@@ -200,7 +200,7 @@ function Atlas() {
   const setQuestion=(value:string)=>{question.current={epoch,value}};
   const [chat, setChat] = useState<ChatSession>(emptyChat);
   const [regionalChat,setRegionalChat]=useState<ChatSession>(emptyChat);
-  const {epoch,snapshot}=useAccount();
+  const {epoch,snapshot,expired}=useAccount();
   useEffect(()=>{
     if(!snapshot||Platform.OS!=='android')return;
     const verify=()=>{void chunk(()=>import('./src/membershipClient')).then(m=>m.checkOnOpen()).catch(()=>{})};
@@ -209,7 +209,7 @@ function Atlas() {
     return ()=>listener.remove();
   },[snapshot?.room]);
   useEffect(()=>{void restoreAccount()},[]);
-  useEffect(()=>{if(epoch){setQuestion('');setChat(emptyChat);setRegionalChat(emptyChat)}},[epoch]);
+  useEffect(()=>{if(epoch){setQuestion(expired?question.current.value:'');setChat(emptyChat);setRegionalChat(emptyChat)}},[epoch]);
   const [volatile, setVolatile] = useState(false);
   const localDate=useChinaDate();
   const [regionRevision,reloadPlans]=useState(0);
@@ -692,7 +692,7 @@ function Atlas() {
         }else if(trip){
           showTrip(activeTrip!.id, kind==='prepare'?'checklist':kind==='hotel'||focused?.phase==='now'?'today':'itinerary');
         }else open({type:'finder'});
-      }}} onFind={()=>open({type:'finder'})} initialText={question.current.epoch===epoch?question.current.value:''} onText={setQuestion} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary}
+      }}} onFind={()=>open({type:'finder'})} initialText={question.current.epoch===epoch||expired?question.current.value:''} onText={setQuestion} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : page === 'discover' ? <View style={{ flex: 1 }} aria-hidden={modalOpen}>
       <Explore memory={home.current} {...{ compact, onCity, onRegion }} top={compact ? insets.top : desktopHeight} onAccount={() => open({ type: 'account' })}

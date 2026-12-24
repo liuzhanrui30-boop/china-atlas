@@ -25,7 +25,7 @@ export function canSell(offer:StoreOffer,account:Result){
   return complete(offer)&&present(account?.obfuscatedAccountId)&&Array.isArray(account.supportedProducts)&&
     account.supportedProducts.some(p=>p?.product===offer.product&&p.type===offer.type);
 }
-export function playCheck(url:string,token:string,language:string,current:()=>string):Check{
+export function playCheck(url:string,token:string,language:string,current:()=>string,onExpired?:()=>Promise<void>):Check{
   return async(action,purchaseToken)=>{
     if(!token||current()!==token)throw Error('sign_in_required');
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
@@ -33,6 +33,10 @@ export function playCheck(url:string,token:string,language:string,current:()=>st
       const r=await fetch(url,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
         headers:{'Content-Type':'application/json'},signal:controller.signal,
         body:JSON.stringify({action,token,language,purchaseToken})});
+      if(r.status===401){
+        if(current()===token)await onExpired?.();
+        throw Error('sign_in_required');
+      }
       const result=await r.json();
       if(current()!==token)throw Error('sign_in_required');
       if(!r.ok)throw Error(result?.code||'store_retry');

@@ -18,7 +18,7 @@ import {openLink} from './externalLink';
 type Props={regional?:RegionalPreferences;onRegional:(plan:RegionalPreferences)=>void;expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
 export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded,onDone}:Props){
  const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
- const {snapshot:state,remembered,restoring,offline,storageError,temporary}=useAccount();
+ const {snapshot:state,expired,remembered,restoring,offline,storageError,temporary}=useAccount();
  const [show,expand]=useState(!!expanded),[typed,input]=useState(''),[revealed,reveal]=useState(false);
  const [keep,setKeep]=useState(Platform.OS!=='web'),[created,isNew]=useState(false);
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
@@ -64,7 +64,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
      if(section==='login')pick('main');
    }catch(e){
      const code=e instanceof Error?e.message:'';
-     if(code==='401')reset()
+     if(code==='401'){reset();if(state)return}
      say(code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your private sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
    }finally{wait(false)}
  }
@@ -103,6 +103,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
        <T raw>{t('No connection. Your sign-in is still on this device.','暂无网络，登录信息仍在本机。')}</T>
        {action('read',t('Try again','重试'))}<ConsentSetting/>{sessions}
      </>:!state?<>
+       {expired&&<T raw kind="small">{t('Sign in again. Your trips are still here.','请重新登录。你的行程都还在。')}</T>}
        <View style={[common.row,{gap:12}]}>
          <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:16}}/>
          <View style={{flex:1,gap:3}}>

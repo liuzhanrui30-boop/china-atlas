@@ -1,11 +1,10 @@
-// A native implementation must put the server challenge nonce in the signed
-// identity token. Never offer the method until that bridge is installed.
+export * as nativeGoogle from '../modules/atlas-google-sign-in';
+
 export type IdentityBridge={available:boolean;signIn:(nonce:string)=>Promise<string>};
-export const nativeGoogle:IdentityBridge={available:false,signIn:async()=>{throw Error('unavailable')}};
 export const nativeApple:IdentityBridge={available:false,signIn:async()=>{throw Error('unavailable')}};
 
 type GoogleId={
-  initialize:(data:{client_id:string;nonce:string;callback:(r:{credential?:string})=>void})=>void;
+  initialize:(data:{client_id:string;nonce:string;auto_select:false;ux_mode:'popup';callback:(r:{credential?:string})=>void})=>void;
   renderButton:(target:HTMLElement,options:Record<string,unknown>)=>void;
 };
 let pending:Promise<GoogleId>|undefined;
@@ -14,11 +13,20 @@ export function googleScript(){
     const script=document.createElement('script');
     script.src='https://accounts.google.com/gsi/client';
     script.async=true;
-    script.onload=()=>{
-      const api=(window as Window&{google?:{accounts?:{id?:GoogleId}}}).google?.accounts?.id;
-      if(api)resolve(api);else reject(Error('unavailable'));
+    script.referrerPolicy='no-referrer';
+    const fail=()=>{
+      clearTimeout(timer);
+      script.onload=script.onerror=null;
+      script.remove();
+      reject(Error('unavailable'));
     };
-    script.onerror=()=>reject(Error('unavailable'));
+    const timer=setTimeout(fail,8000);
+    script.onload=()=>{
+      clearTimeout(timer);
+      const api=(window as Window&{google?:{accounts?:{id?:GoogleId}}}).google?.accounts?.id;
+      if(api)resolve(api);else fail();
+    };
+    script.onerror=fail;
     document.head.appendChild(script);
   }).catch(error=>{pending=undefined;throw error});
   return pending;
