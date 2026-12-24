@@ -5,6 +5,8 @@ import {existsSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import {chromium,webkit} from 'playwright';
 import config from '../src/publicConfig.json' with {type:'json'};
+import {cities} from '../src/catalog.ts';
+import {saveTrip} from '../src/tripsStore.ts';
 import {savedTool} from '../server/trip-tools.mjs';
 import {sourceFor} from '../server/trip-view.mjs';
 import {city} from './helper-fixture.mjs';
@@ -40,8 +42,10 @@ try{
         });
         await page.goto(base.href);
         await page.getByTestId('atlas-ready').waitFor();
-        const name='R6g '+id;
-        await openDayTrip(page,base.href,{activeId:'review',items:[{id:'review',name,updatedAt:'2031-05-01T00:00:00.000Z',trip}]},new RegExp(name));
+        // Use the generated route title so the card can localize it in Chinese.
+        const store=saveTrip({activeId:'',items:[]},trip);
+        const title=lang==='zh'?cities[id].chinese:cities[id].name;
+        await openDayTrip(page,base.href,store,title+' · ');
         for(const i of indices){
           await page.getByTestId('open-day-'+i).click();
           const sheet=page.getByTestId('day-page-'+i);
