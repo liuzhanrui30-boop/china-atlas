@@ -17,6 +17,7 @@ try{
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
     const messages=[],weather=[],reports=[];
+    let limitCode;
     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
@@ -34,6 +35,7 @@ try{
         }
         if(url.pathname==='/api/plan'&&req.method()==='POST'){
           messages.push(req.postDataJSON());
+          if(limitCode)return route.fulfill({headers,status:429,json:{code:limitCode}});
           return route.fulfill({headers,json:{content:'Assistant fixture received.'}});
         }
         if(url.pathname==='/api/weather'&&req.method()==='GET'){
@@ -119,6 +121,19 @@ try{
      assert.deepEqual(reports,Array(2).fill({answer:'Assistant fixture received.',reason:'inaccurate'}));
      assert.equal(messages.length,2);
      assert.ok(!/G8881|测试酒店|北京西站|Mock lunch|my reservations|what time is my flight|spending|hotel address|beijing south/i.test(JSON.stringify(messages)));
+     action='account and service limits';
+     for(const [code,message] of [
+       ['free_limit','You’ve used all five free questions.'],
+       ['fair_use','You’ve reached today’s question limit. Try again after midnight UTC.'],
+       ['service_limit','The daily service limit has been reached. Try again after midnight UTC.']
+     ]){
+       limitCode=code;
+       await ask('Which tea is mild?');await has(message);
+       assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Which tea is mild?');
+       assert.equal(await button('Report this answer').count(),2);
+     }
+     limitCode=undefined;
+     assert.equal(messages.length,5);
      await go('trips');await click(/^Beijing → Xi’an → Shanghai/);await click('Trip options');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');
      action='region';await go('journey/mo');await click('Save to Trips');await has('View trips');await click('View trips');
      await go('assistant');await has('Try asking');await click('Travel tools');await click('Spending');

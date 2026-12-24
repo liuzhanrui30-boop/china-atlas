@@ -1,51 +1,23 @@
-import {dailyModelCalls} from '../src/planLimits.ts';
+import {authenticate,day,digest,fail,quota,randomKey,statement,valid} from './access.mjs';
+import {accountAction,deleteAccount} from './accounts.mjs';
+import {answer,limitResponse,planStatus} from './questions.mjs';
 import {photoInput,readSign} from './sign.mjs';
 import {translationInput,translateOne} from './translate.mjs';
-import {looksPrivate} from '../src/privacy.ts';
 import {publicGuide} from './guide.mjs';
 export {manageGuide} from './guide.mjs';
 import {referenceRates} from './rates.mjs';
 import {weather} from './weather.mjs';
 import {feedback} from './support.mjs';
 export {manageFeedback} from './support.mjs';
-import {agentSettings, input, runAgent} from './ai-core.mjs';
+import {agentSettings} from './ai-core.mjs';
 import {canonicalTeamCode} from '../src/teamRoute.ts';
 import {places} from '../src/catalog.ts';
 
-const hex = bytes => Array.from(bytes, x=>x.toString(16).padStart(2,'0')).join('');
-const randomKey = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-const digest = async text => hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))));
-const valid = value => typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
-const day = 86400000;
-const fail = status => {throw Object.assign(new Error('Request refused'),{status})};
-const statement = (db,sql,...params)=>db.prepare(sql).bind(...params);
-async function quota(db,bucket,size,limit) {
-  const period=Math.floor(Date.now()/size)*size;
-  const result=await statement(db,`INSERT INTO atlas_limits VALUES (?, ?, 1)
-    ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,
-    used=CASE WHEN period=excluded.period THEN used+1 ELSE 1 END
-    WHERE period<>excluded.period OR used<?`,bucket,period,limit).run();
-  return result.meta.changes===1;
-}
-async function authenticate(db,token) {
-  if(!valid(token))fail(401);
-  const id=await digest(token);
-  const row=await statement(db,'SELECT home,room FROM atlas_travelers WHERE digest=?',id).first();
-  if(!row)fail(401);
-  return row;
-}
-async function sync(db,data,client) {
+export async function sync(env,data,client,provider) {
+  const db=env.DB;
   const {action,token,invite,revision,code}=data;
   const sql=(query,...params)=>statement(db,query,...params);
-  if(action==='create'){
-    if(!await quota(db,'signup:'+client,3600000,25) || !await quota(db,'signups',60000,150))fail(429);
-    const key=randomKey(),home=crypto.randomUUID();
-    await db.batch([
-      sql('DELETE FROM atlas_limits WHERE bucket IN (SELECT bucket FROM atlas_limits WHERE period<? LIMIT 100)',Date.now()-2*day),
-      sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',await digest(key),home,home)
-    ]);
-    return {token:key,room:home,owner:true,revision:0,code:null};
-  }
+  if(['create','challenge','signIn','link'].includes(action))return accountAction(env,data,client,provider);
   const {home,room}=await authenticate(db,token);
   switch(action){
     case 'read': break;
@@ -72,23 +44,21 @@ async function sync(db,data,client) {
     case 'leave':
       await sql('UPDATE atlas_travelers SET room=home WHERE home=?',home).run();
       break;
+    case 'delete':return deleteAccount(db,home);
     case 'revoke':
-    case 'delete':
-      if(action==='revoke'&&home!==room)fail(403);
+      if(home!==room)fail(403);
       await db.batch([
         sql('UPDATE atlas_travelers SET room=home WHERE room=?',home),
-        sql(action==='delete'?'DELETE FROM atlas_travelers WHERE home=?':'UPDATE atlas_travelers SET invitation=NULL,expires=NULL WHERE home=?',home),
-        sql('DELETE FROM atlas_limits WHERE bucket=?','ai:'+home)
-      ].slice(0,action==='delete'?3:2));
-      if(action==='delete')return {deleted:true};
+        sql('UPDATE atlas_travelers SET invitation=NULL,expires=NULL WHERE home=?',home)
+      ]);
       break;
     case 'push': {
       const payload=canonicalTeamCode(code,places);
       if(!payload||!Number.isSafeInteger(revision)||revision<0)fail(400);
-      if(data.room!==room)fail(409);
+      if(data.room!==room)fail(409,'conflict');
       const updated=await sql(`UPDATE atlas_travelers SET code=?,revision=revision+1 WHERE home=? AND revision=?
         AND EXISTS(SELECT 1 FROM atlas_travelers WHERE home=? AND room=?)`,payload,room,revision,home,room).run();
-      if(!updated.meta.changes)fail(409);
+      if(!updated.meta.changes)fail(409,'conflict');
       break;
     }
     default:fail(400);
@@ -127,9 +97,14 @@ export async function gateway(request,env,readBody,provider=fetch) {
   if(origin&&origin!==url.origin&&origin!=='https://liuzhanrui30-boop.github.io')return json({},403);
   if(origin)headers['Access-Control-Allow-Origin']=origin;
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
-    'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
+    'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Max-Age':'600'}});
   const {enabled,key,model,cap}=agentSettings(env);
-  if(url.pathname==='/api/plan/status')return request.method==='GET'?json({enabled,accountRequired:true,dailyModelCalls}):json({},405);
+  if(url.pathname==='/api/plan/status'){
+    if(request.method!=='GET')return json({},405);
+    if(url.search)return json({},400);
+    try{return json(await planStatus(env,request.headers.get('Authorization')))}
+    catch(error){return json({},error.status===401?401:503)}
+  }
   if(url.pathname==='/api/guide'){
     if(request.method!=='GET')return json({},405);
     try{return json(await publicGuide(env.DB))}catch{return json({},503)}
@@ -154,13 +129,13 @@ export async function gateway(request,env,readBody,provider=fetch) {
   }
   if(request.method!=='POST')return json({},405);
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return json({},415);
+  let data;
   try{
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
     const photo=url.pathname==='/api/sign';
     const bytes=await readBody(request,photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
     if(!bytes)fail(413);
-    let data;
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);
     const client=await digest(Math.floor(Date.now()/day)+'|'+(request.headers.get('CF-Connecting-IP')||'shared'));
@@ -186,15 +161,11 @@ export async function gateway(request,env,readBody,provider=fetch) {
       try{return json(await translateOne(parsed.data,{key,model,request:provider}))}
       catch(e){fail(e.message==='LIMIT'?429:502)}
     }
-    if(!plan&&url.pathname!=='/api/sync')fail(404);
-    if(!plan)return json(await sync(db,data,client));
-    if(!enabled)fail(503);
-    const {token,...body}=data;
-    const {home}=await authenticate(db,token);
-    const parsed=input.safeParse(body);
-    if(!parsed.success||parsed.data.messages.some(m=>m.role==='user'&&looksPrivate(m.content)))fail(400);
-    const consume=async()=>await quota(db,'ai:'+home,day,dailyModelCalls) && await quota(db,'provider',day,cap);
-    try{return json(await runAgent(parsed.data,{key,model,consume,request:provider}))}
-    catch(e){fail(e.message==='LIMIT'?429:502)}
-  }catch(e){return json({error:'Request refused'},[400,401,403,404,409,413,429,502,503].includes(e.status)?e.status:500)}
+    if(url.pathname==='/api/sync')return json(await sync(env,data,client,provider));
+    if(plan)return json(await answer(env,data,provider,request.signal));
+    fail(404);
+  }catch(e){
+    if(e.status===429&&url.pathname==='/api/plan')return json(limitResponse(e.code,data?.language),429);
+    return json({error:'Request refused'},[400,401,403,404,408,409,413,429,502,503].includes(e.status)?e.status:500);
+  }
 }

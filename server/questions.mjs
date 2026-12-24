@@ -1,0 +1,117 @@
+import {authenticate,day,fail,quota,statement} from './access.mjs';
+import {signInMethods} from './identity.mjs';
+import {agentSettings,input,runAgent} from './ai-core.mjs';
+import {looksPrivate} from '../src/privacy.ts';
+import {places} from '../src/catalog.ts';
+import {freeQuestions} from '../src/planLimits.ts';
+export {limitResponse} from '../src/planLimits.ts';
+
+const placeIds=new Set(places.map(p=>p.id));
+
+// Status and admission use exactly the same server-side entitlement predicate.
+// A cancelled subscription remains paid through its verified end date.
+const balance=`SELECT t.home,t.free_used,
+  CASE WHEN t.question_day=? THEN t.answered_today ELSE 0 END AS today,
+  (SELECT MAX(member_until) FROM atlas_entitlements e WHERE e.home=t.home
+    AND e.state IN ('active','grace','cancelled') AND e.verified_at>0
+    AND e.verified_at<=? AND e.member_until>?) AS memberUntil
+  FROM atlas_travelers t WHERE t.home=?`;
+const period=now=>Math.floor(now/day)*day;
+const balanceArgs=(home,now)=>[period(now),now,now,home];
+
+export async function planStatus(env,authorization) {
+  const status={enabled:agentSettings(env).enabled,accountRequired:true,signIn:signInMethods(env),
+    signedIn:false,freeQuestionsLeft:0,member:false,memberUntil:null};
+  if(authorization===null)return status;
+  const token=/^Bearer ([a-f0-9]{64})$/i.exec(authorization)?.[1];
+  const {home}=await authenticate(env.DB,token);
+  const row=await statement(env.DB,balance,...balanceArgs(home,Date.now())).first();
+  if(!row)fail(401);
+  return {...status,signedIn:true,freeQuestionsLeft:freeQuestions-row.free_used,
+    member:row.memberUntil!==null,memberUntil:row.memberUntil};
+}
+
+async function reserve(db,home,limit) {
+  const id=crypto.randomUUID(),now=Date.now(),today=period(now);
+  const sql=(query,...args)=>statement(db,query,...args);
+  // One conditional write, including all live holds, across every worker and
+  // session. A crashed worker loses its slot after the 55 s model timeout.
+  const [,held]=await db.batch([
+    sql('DELETE FROM atlas_question_holds WHERE expires<=?',now),
+    sql(`INSERT INTO atlas_question_holds(id,home,period,free,expires)
+      SELECT ?,b.home,?,b.memberUntil IS NULL,? FROM (${balance}) b
+      WHERE (b.memberUntil IS NOT NULL OR b.free_used+
+        (SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND free=1)<?)
+        AND b.today+(SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period=?)<?`,
+      id,today,now+75000,...balanceArgs(home,now),freeQuestions,today,limit)
+  ]);
+  if(!held.meta.changes){
+    const row=await sql(balance,...balanceArgs(home,now)).first();
+    if(!row)fail(401);
+    if(!row.memberUntil&&row.free_used>=freeQuestions)fail(429,'free_limit');
+    fail(429,row.today>=limit?'fair_use':'in_progress');
+  }
+  return {id,home,today};
+}
+
+async function finish(db,{id,home,today}) {
+  const sql=(query,...args)=>statement(db,query,...args);
+  // Charge the admission day. A late answer cannot reset the new UTC day.
+  const [result]=await db.batch([
+    sql(`UPDATE atlas_travelers SET
+      free_used=free_used+(SELECT free FROM atlas_question_holds WHERE id=?),
+      answered_today=CASE WHEN question_day>? THEN answered_today WHEN question_day=? THEN answered_today+1 ELSE 1 END,
+      question_day=MAX(question_day,?)
+      WHERE home=? AND EXISTS(SELECT 1 FROM atlas_question_holds WHERE id=? AND home=? AND expires>?)`,
+      id,today,today,today,home,id,home,Date.now()),
+    sql('DELETE FROM atlas_question_holds WHERE id=?',id)
+  ]);
+  if(!result.meta.changes)fail(401);
+}
+
+function question(body) {
+  const parsed=input.safeParse(body);
+  if(!parsed.success||parsed.data.messages.some(m=>looksPrivate(m.content)))fail(400);
+  const {draft}=parsed.data;
+  if(draft){
+    if([...draft.mustSee,...draft.excluded,...draft.details.flatMap(d=>d.stops??[])].some(id=>!placeIds.has(id)))fail(400);
+    // Also strip suggestions from older clients. Only the day, time and
+    // catalog IDs can cross this boundary, even on the next turn.
+    draft.details=draft.details.map(({day,stops,startTime})=>({day,stops,startTime}));
+  }
+  return parsed.data;
+}
+
+export async function answer(env,data,request,clientSignal) {
+  const {enabled,key,model,cap,fairUse}=agentSettings(env);
+  if(!enabled)fail(503);
+  const {token,...body}=data,db=env.DB;
+  const {home}=await authenticate(db,token);
+  const parsed=question(body);
+  const signal=AbortSignal.any([clientSignal,AbortSignal.timeout(55000)]);
+  if(signal.aborted)fail(408);
+  const hold=await reserve(db,home,fairUse);
+  let completed=false,unresolved=false;
+  try {
+    // Count actual upstream calls, including retries and tool rounds, only
+    // against the global cost ceiling. No identity is sent to the model.
+    const consume=async()=>{
+      if(!await quota(db,'provider',day,cap))fail(429,'service_limit');
+      signal.throwIfAborted();
+      return true;
+    };
+    const output=await runAgent(parsed,{key,model,request,consume,signal,onUnresolved:()=>{unresolved=true}});
+    signal.throwIfAborted();
+    if(!unresolved){
+      await finish(db,hold);
+      completed=true;
+    }
+    return output;
+  }catch(error){
+    if(signal.aborted)fail(408);
+    if(error.status===429||error.status===401)throw error;
+    fail(error.message==='LIMIT'?429:502);
+  }finally{
+    if(!completed)await statement(db,'DELETE FROM atlas_question_holds WHERE id=?',hold.id).run();
+  }
+}

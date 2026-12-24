@@ -34,6 +34,7 @@ import {AssistantTools,type OnDevice} from './AssistantTools';
 import {quickRequest,type QuickRequest} from './quickRequest';
 import {answerScroll} from './answerScroll';
 import {looksPrivate} from './privacy';
+import {limitResponse} from './planLimits';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
   topics:z.array(z.string().max(40)).max(24).optional()}).refine(r=>!r.draft||!r.regional);
 
@@ -76,7 +77,6 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
   const [checking,setChecking]=useState(!!endpoint);
   const probe=useRef<AbortController|null>(null);
   const connecting=checking&&!ready&&session.online!==false;
-  const [limit,setLimit]=useState<number>();
   const [requiresLogin,requireLogin]=useState(false);
   const [busy,setBusy]=useState(false);
   const [initialDay,setInitialDay]=useState(0);
@@ -137,7 +137,6 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       const info=res.ok?await res.json():{};
       if(probe.current!==controller)return;
       requireLogin(info.accountRequired===true);
-      setLimit(Number.isSafeInteger(info.dailyModelCalls)&&info.dailyModelCalls>0?info.dailyModelCalls:undefined);
       setReady(info.enabled===true);
     } catch {
       if(probe.current===controller)setReady(false);
@@ -213,12 +212,20 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       let answer:AgentReply;
       // Newer cities are planned here until the hosted service has them.
       if(live && endpoint && hostedKnows([...draft?.cities??[],...citiesNamed(q)])) {
-        const messages=[...lines.slice(-10),user];
+        const messages=[...lines.slice(-10).map(({role,content})=>({role,content})),user];
         while(messages.reduce((n,m)=>n+m.content.length,0)>18000)messages.splice(0,2);
-        const response=await fetch(endpoint,{method:'POST',signal:controller.signal,
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft,regionalSupport:true,regional,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
+        if(regional&&!validRegionPreferences(regional))throw Error('Invalid regional trip');
+        const route=draft&&planSchema.parse(draft);
+        if(route)route.details=route.details.map(({day,stops,startTime})=>({day,stops,startTime}));
+        const response=await fetch(endpoint,{method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,draft:route,regionalSupport:true,regional,...(requiresLogin?{token:plannerAccess(endpoint)}:{})})});
         if(response.status===401){await forgetSync();throw Error('login')}
-        if(!response.ok)throw Error(response.status===429?'limit':'network');
+        if(response.status===429){
+          const reason=await response.json().catch(()=>null);
+          if(pending.current===controller){setText(q);setError(limitResponse(reason?.code,language).error)}
+          return;
+        }
+        if(!response.ok)throw Error('network');
         answer=replySchema.parse(await response.json());
       } else answer=regional?regionalReply(q,regional,language):localAgent(q,draft,catalog,language);
       if((answer.draft&&regional)||(answer.regional&&(draft||regional&&answer.regional.id!==regional.id)))throw Error('Unexpected route type');
@@ -236,8 +243,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       if(pending.current!==controller) return;
       setText(q);
       setError(!live?problem(e):e instanceof Error&&e.message==='login'?
-        copy('Sign in to China Atlas again or try offline.','请重新登录 China Atlas 或改用离线模式。'):e instanceof Error && e.message==='limit'?
-        copy('The request limit was reached. Try offline or retry later.','已达到调用上限，请使用离线模式或稍后重试。'):
+        copy('Sign in to China Atlas again or try offline.','请重新登录 China Atlas 或改用离线模式。'):
         copy('No verified reply. Your draft is unchanged. Retry or use offline mode.','未取得可验证的回复，草案未变。可重试或改用离线模式。'));
     } finally {
       clearTimeout(timeout);
@@ -252,7 +258,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
     update({...session,saved:true});setSheet(undefined);onSave(itinerary);
   }
   const status=connecting?copy('Connecting…','正在连接…'):active?(requiresLogin&&!plannerAccess(endpoint)?(narrow?copy('Sign in','登录'):copy('China Atlas · Sign in','登录 China Atlas')):narrow?'DeepSeek':session.online?copy('DeepSeek · Online','DeepSeek · 在线'):copy('DeepSeek · Ready','DeepSeek · 可用')):narrow?copy('Offline','离线'):copy('Offline guides','离线向导');
-  const access=<AssistantAccess limit={limit} cloud={requiresLogin||!ready}/>;
+  const access=<AssistantAccess cloud={requiresLogin||!ready}/>;
   const openPlan=(day?:number)=>{
     if(regional)return onRegional(regional,day===undefined?undefined:regionDays[day]?.date);
     setInitialDay(day??0);setSheet('schedule');
@@ -421,7 +427,7 @@ export function AIPlanner({ device,onCopy,openUrl,savedRegion,onFind,initialText
       onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
     {sheet==='permission' && <Sheet title={copy('Use DeepSeek for this chat?','此对话使用 DeepSeek？')} onClose={()=>setSheet(undefined)}>
       {access}
-      <T raw>{copy('The operator and DeepSeek receive your message, up to 10 recent messages and this draft, including dates, stops and suggested notes. Saved hotel addresses and private notes are excluded. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前草案，包含日期、景点及助手建议。不附带保存的酒店地址或私人备注。请勿输入证件号码和隐私信息。')}</T>
+      <T raw>{copy('The operator and DeepSeek receive your question, up to 10 recent messages and the draft itinerary. Hotel addresses, booking numbers and notes stay on your device. Leave out passport numbers and private information.','运营方及 DeepSeek 会收到本次提问、最近最多 10 条消息与当前行程草案。酒店地址、预订编号及备注留在本机。请勿输入证件号码和隐私信息。')}</T>
       <T raw selectable>{pendingText}</T>
       {checking&&!ready?<T raw kind="small">{copy('Checking the connection. You can use saved guides now.','正在检查网络。你可以立即使用离线攻略。')}</T>:
        !ready?<Button mode="soft" onPress={()=>void check()}>{copy('Check connection','重新检查连接')}</Button>:

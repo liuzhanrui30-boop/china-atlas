@@ -53,7 +53,7 @@ function guide(topic, language) {
 const callSchema = z.object({ id:z.string().min(1).max(256), type:z.literal('function'),
   function:z.object({name:z.string().max(80), arguments:z.string().max(24000)}) });
 const endpoint = 'https://api.deepseek.com/chat/completions';
-export async function runAgent(data, {key, model=defaultModel, request=fetch, signal=AbortSignal.timeout(55000), consume=()=>true}) {
+export async function runAgent(data, {key, model=defaultModel, request=fetch, signal=AbortSignal.timeout(55000), consume=()=>true, onUnresolved=()=>{}}) {
   const {messages:history, language, draft, regionalSupport, regional} = input.parse(data);
   const latest=history.at(-1).content;
   const readOnly=adviceOnly(latest);
@@ -101,7 +101,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
       if (choice.finish_reason !== 'stop') throw Error('INCOMPLETE');
       // Never display a claimed edit (including an earlier partial edit)
       // when the last scheduling tool failed and no correction followed.
-      if(failed)return {content:failed,topics:[...topics]};
+      if(failed){onUnresolved();return {content:failed,topics:[...topics]}}
       const message = z.string().trim().min(1).max(4800).parse(answer.content);
       const notes=changed||updatedArea?rules.notes(updatedArea):[];
       const content=[...notes,message].join('\n').slice(0,4800);
@@ -160,5 +160,7 @@ export function agentSettings(env=process.env) {
   const key=env.DEEPSEEK_API_KEY?.trim();
   const model=env.ATLAS_PLANNER_MODEL?.trim() || defaultModel;
   const cap=Number(env.ATLAS_DAILY_REQUEST_LIMIT ?? 100);
-  return {key,model,cap,enabled:!!key && ['deepseek-flash','deepseek-v4-pro'].includes(model) && Number.isSafeInteger(cap) && cap>0};
+  const fairUse=Number(env.ATLAS_DAILY_QUESTION_LIMIT ?? 200);
+  return {key,model,cap,fairUse,enabled:!!key && ['deepseek-flash','deepseek-v4-pro'].includes(model)
+    && Number.isSafeInteger(cap) && cap>0 && Number.isSafeInteger(fairUse) && fairUse>0};
 }
