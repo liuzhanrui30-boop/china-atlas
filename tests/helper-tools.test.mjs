@@ -124,7 +124,7 @@ for(const kind of ['local','worker']){
     assert.equal(result.proposal,undefined);
     const invented=await ask({q:'Change day 3.',trip:b,reply:'Day 3 has been updated.'});
     assert.equal(invented.result.proposal,undefined);
-    assert.match(invented.result.content,/\?$/);
+    assert.match(invented.result.content,/\?\nYour trip has not changed\.$/);
     assert.equal(usage().free_used,1);
     const multi=await ask({q:'Move our start by a week and shorten the Wall visit.',trip:b,calls:[
       ['change_dates',{start:'2032-04-17'}],['change_length',{day:2,id:'great-wall',minutes:150}]],reply:'The proposed visit takes 150 minutes.'});

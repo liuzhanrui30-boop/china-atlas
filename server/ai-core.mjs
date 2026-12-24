@@ -15,6 +15,7 @@ import {checkDraftSights,checkEntry,contextFor,entry,guide,lookup,TripConflict} 
 import {savedTool,savedTools} from './trip-tools.mjs';
 import {changes,readTrip} from './trip-view.mjs';
 import {conciseReply,replyLanguage} from './reply.mjs';
+import {actionNotices} from './action-notices.mjs';
 import {weekReferences} from './weekdays.mjs';
 import { chinaDate, nextDate } from '../src/planner.ts';
 
@@ -61,6 +62,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
   const latest=history.at(-1).content;
   const language=replyLanguage(latest,preferred);
   const readOnly=adviceOnly(latest)||!!trip&&/^(?:(?:please )?(?:read|show|describe|summarize|list) (?:me )?(?:my |our |the )?(?:saved )?(?:trip|itinerary|route|day \d+)|查看(?:行程|第.{1,3}天)|读一下行程)[.?!。？！ ]*$/i.test(latest);
+  const finish=actionNotices(latest,language,!!trip,readOnly);
   const estimate=!readOnly?undefined:regional?regionalComparison(latest,regional,language):
     draft?cityComparison(latest,draft,places,language):undefined;
   const today = chinaDate();
@@ -117,7 +119,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
       if (choice.finish_reason !== 'stop') throw Error('INCOMPLETE');
       // Never display a claimed edit (including an earlier partial edit)
       // when the last scheduling tool failed and no correction followed.
-      if(failed){onUnresolved();return {content:failed,topics:[...topics],...(failedEdit?{rejected:true}:{})}}
+      if(failed){onUnresolved();return {content:finish(failed,false),topics:[...topics],...(failedEdit?{rejected:true}:{})}}
       const message = z.string().trim().min(1).max(4800).parse(answer.content);
       const notes=changed||updatedArea?rules.notes(updatedArea):[];
       // A recorded or live answer can quote an advisory already supplied by a
@@ -125,7 +127,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
       let body=message;
       for(const note of tripAdvice)body=body.replaceAll(note,'');
       const content=conciseReply([...tripAdvice,...notes,body.trim()].join('\n'),language,changed||updatedArea||!!proposal,onUnresolved);
-      return {content, topics:[...topics],...(proposal?{proposal}:{}), ...(changed ? {draft:plan} : {}),...(updatedArea?{regional:area}:{})};
+      return {content:finish(content,!!proposal), topics:[...topics],...(proposal?{proposal}:{}), ...(changed ? {draft:plan} : {}),...(updatedArea?{regional:area}:{})};
     }
     const calls = z.array(callSchema).min(1).max(5).parse(answer.tool_calls);
     messages.push({role:'assistant',content:answer.content || '',tool_calls:calls});
@@ -145,7 +147,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
           // of a compound request. A retry of the failed tool can fix it.
           if(failedEdit&&name!==failedEdit&&!readable.has(name))throw new TripConflict(failed);
           result=await savedTool(proposal?.trip??trip,name,args,language,{question:latest,onAdvice:notes=>notes.forEach(note=>tripAdvice.add(note))});
-          if(!readable.has(name)){
+          if(!readable.has(name)&&result.status!=='advice'){
             proposal=proposalSchema.parse({trip:result.trip,changes:[...changes(trip,result.trip,language),...tripAdvice]});
             failed=failedEdit=undefined;
             // The replay baseline belongs to the deterministic scheduler.
