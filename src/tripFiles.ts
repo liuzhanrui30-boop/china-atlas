@@ -2,6 +2,7 @@ import { schedule } from './agent';
 import { cities, type Place } from './catalog';
 import { toChinese, type Language } from './language';
 import {hotelFor,hotelStays} from './overnights';
+import {noticesFor} from './notices';
 import {preparation,taskHeading} from './preparation';
 import { chinaDate, nextDate, tripRoute, type Trip } from './planner';
 import {gateOptions} from './wayfinding';
@@ -38,7 +39,10 @@ export function calendarFile(trip:Trip, catalog:Place[], lang:Language, now=new 
     const summary=(lang==='zh'?'第'+(i+1)+'天':'Day '+(i+1))+' · '+name;
     const description=[
       ...(leg?[tr(leg.estimate,lang),(lang==='zh'?'查票参考 · ':'Station examples · ')+leg.leaving+' → '+leg.arriving]:[]),
-      ...places.map(p=>tr(p.name,lang)+' · '+(gateOptions(p.id,lang==='zh')??destination(p.id,p.address))),
+      ...places.map(p=>{
+        const closure=noticesFor(p.id,day.date).find(n=>n.closed);
+        return tr(p.name,lang)+' · '+(closure?.text[lang==='zh'?1:0]??gateOptions(p.id,lang==='zh')??destination(p.id,p.address));
+      }),
       lang==='zh'?'仅供规划，请核对开放时间、预约及车票。':'Plan only. Check hours, reservations and tickets.',
     ].join('\n');
     const signature=[trip.preferences.start,...tripRoute(trip.preferences),day.date,...day.stops].join('-');
@@ -101,6 +105,8 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
       +'<br>'+(zh?'查票参考 · ':'Examples · ')+escapeText(rail.leaving)+' → '+escapeText(rail.arriving)
       +'<br>'+(zh?'以车票所列车站为准。':'Use the stations on your ticket.')+'</p>':'';
     const content=times.map(({place:p,when})=>{
+      const closure=noticesFor(p.id,day.date).find(n=>n.closed);
+      if(closure)return '<article><b>'+t(p.name)+'</b><p>'+escapeText(closure.text[zh?1:0]!)+'</p></article>';
       const address=destination(p.id,p.address);
       const options=gateOptions(p.id,zh);
       const point=options?'<p>'+escapeText(options)+'</p><p class="cn" lang="zh-CN">请帮我核对票上的地点。</p>':

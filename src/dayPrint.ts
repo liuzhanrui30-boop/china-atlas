@@ -2,6 +2,7 @@ import {clock,type Info} from './dayDetails';
 import {cityForDay,type DaySource} from './dayModel';
 import {dayTimeline,type Timeline} from './dayTimeline';
 import type {Language} from './language';
+import {noticeRows,noticePeriod,timelineVisits} from './notices';
 import {money} from './regionBudget';
 import {regionTravelCard} from './regionFiles';
 import {formatDayTitle} from './planner';
@@ -16,6 +17,14 @@ export function totals(view:Timeline,lang:Language){
     view.cost&&money(view.day.currency,view.cost)+(zh?' / 人':' per person')].filter(Boolean).join(' · ');
 }
 
+export function printedNotices(view:Timeline,lang:Language):Info[]{
+  const k=lang==='zh'?1:0;
+  return noticeRows(timelineVisits(view)).map(({notice,visit})=>({
+    label:visit.name+' · '+noticePeriod(notice,lang==='zh'),
+    value:[notice.text[k],notice.detail?.[k],notice.caution?.[k]].filter(Boolean).join('\n'),
+  }));
+}
+
 // Produce a fresh public timeline. A saved hotel or free-text terminal must
 // never appear in an export, even indirectly in a transfer's route description.
 export function publicDay(source:DaySource,index:number,lang:Language,guides:Guides){
@@ -28,7 +37,7 @@ export function publicDay(source:DaySource,index:number,lang:Language,guides:Gui
   };
   const view=dayTimeline(publicSource(),index,lang,guides);
   // Keep the same meal filtering and timing, but omit health and family notes.
-  return {...view,notes:view.notes.filter(n=>!n.personal),items:view.items.map(r=>({
+  return {...view,notes:printedNotices(view,lang).concat(view.notes.filter(n=>!n.personal)),items:view.items.map(r=>({
     ...r,waiter:undefined,details:r.details.filter(n=>!n.personal).concat(r.order?
       [{label:lang==='zh'?'出示给服务员':'Show to waiter',value:r.order}]:[]),
   }))};

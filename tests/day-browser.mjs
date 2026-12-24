@@ -157,7 +157,11 @@ try{
         await open(i);
         const day=page(i);
         assert.equal(await day.getByText(body,{exact:true}).count(),i===3?0:1);
-        if(i!==3)await day.getByTestId('notice-sh-museum-2027-11-'+(12+i)).getByRole('link').waitFor();
+        if(i!==3){
+          const notice=day.getByTestId('notice-sh-museum-2027-11-'+(12+i));
+          await notice.getByRole('button').click();
+          await notice.getByRole('link').waitFor();
+        }
         await click('Close','关闭');await day.waitFor({state:'detached'});
       }
       await click('Trip options','行程选项');await click('Prepare','行前准备');
@@ -166,6 +170,31 @@ try{
       assert.equal(await p.getByText(body,{exact:true}).count(),2);
       assert.equal(await p.getByTestId('notice-sh-museum-2027-11-15').count(),0);
     },false,{data:exhibition,name:/^(Shanghai|上海)/,now:'2026-12-24T02:14:00Z'});
+
+    const closed=structuredClone(dayStore);
+    closed.items[0].name='Luoyang';
+    closed.items[0].trip={
+      preferences:{start:'2027-01-13',days:3,cities:['luoyang'],arrival:'luoyang',departure:'luoyang',
+        pace:'Balanced',budget:'Comfort',interests:['History']},
+      checked:[],days:[13,14,15].map((d,i)=>({date:'2027-01-'+d,city:'luoyang',
+        kind:i===0?'arrival':i===2?'departure':'explore',stops:i===1?['ly-museum']:[]})),
+    };
+    await scenario('a saved museum visit stays intact until the traveller accepts a replacement',async({open,page,item,trip,click})=>{
+      await open(1);
+      const day=page(1);
+      await day.getByTestId('notice-ly-museum-2027-01-14').getByText(t('Closed for now','暂时关闭'),{exact:true}).waitFor();
+      await day.getByText(/usually closed on this date|在这一天通常不开放/).waitFor();
+      assert.equal(await item('visit:ly-museum').count(),0);
+      assert.deepEqual((await trip()).days[1].stops,['ly-museum']);
+      await day.getByRole('button',{name:/^(Use |改为)/}).click();
+      await day.getByTestId('notice-ly-museum-2027-01-14').waitFor({state:'hidden'});
+      const stops=(await trip()).days[1].stops;
+      assert.ok(stops.length&&!stops.includes('ly-museum'));
+      await item('visit:'+stops[0]).waitFor();
+      await click('Undo','撤销');
+      await day.getByTestId('notice-ly-museum-2027-01-14').waitFor();
+      assert.deepEqual((await trip()).days[1].stops,['ly-museum']);
+    },false,{data:closed,name:/^(Luoyang|洛阳)/,now:'2026-12-24T02:14:00Z'});
 
     const river=structuredClone(dayStore);
     river.items[0].name='Guilin';

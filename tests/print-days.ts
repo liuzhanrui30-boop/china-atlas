@@ -3,7 +3,7 @@ import {cities as catalogCities,cityIds,places} from '../src/catalog';
 import {signatures} from '../src/signatures';
 import {toChinese} from '../src/language';
 import {clock} from '../src/dayDetails';
-import {totals} from '../src/dayPrint';
+import {printedNotices,totals} from '../src/dayPrint';
 import {dayTimeline} from '../src/dayTimeline';
 import {buildTrip,defaultPreferences,formatDayTitle,templates} from '../src/planner';
 import {loadSightGuides} from '../src/sightGuides';
@@ -12,8 +12,13 @@ import {dayCases} from './dayCases';
 import {writeDinnerReview} from './dinnerReview';
 
 async function main(){
+  if(process.argv.includes('--closures')){
+    const trips=([['luoyang','2027-01-13'],['qingdao','2027-02-20']] as const).map(([city,start])=>
+      buildTrip({...defaultPreferences(3,[city]),start,pace:'Balanced'}));
+    const records=Object.assign({},...await Promise.all(trips.map(t=>loadSightGuides(t.preferences.cities[0]!))));
+    return printTrips('dist/review/R5c',trips,records);
+  }
   const dir='dist/review/R4d';
-  mkdirSync(dir,{recursive:true});
   const table=['# First visits by city','',
     'The suggested range comes from each city guide. The check uses its upper end, starting Wednesday, April 7, 2027, at Balanced pace and Comfort budget. D1 is arrival day. A dash means the sight is absent from the timeline. Harbin’s ice park is seasonal. Datong’s two excursions need separate full days.','',
     '| City | Suggested | Days tested | Signature sights in order | Days in that order |','|---|---|---:|---|---|'];
@@ -32,13 +37,19 @@ async function main(){
   writeDinnerReview(trips,records);
   const excursions=trips.filter(t=>t.days.some(d=>d.stops.some(id=>
     ['yj-changbai','dali-old-town','gy-huangguoshu','gy-xijiang'].includes(id))));
-  for(const trip of [...trips.slice(templates.length,templates.length+6),...excursions]){
+  printTrips(dir,[...trips.slice(templates.length,templates.length+6),...excursions],records);
+}
+
+function printTrips(dir:string,trips:ReturnType<typeof dayCases>,records:Awaited<ReturnType<typeof loadSightGuides>>){
+  mkdirSync(dir,{recursive:true});
+  for(const trip of trips){
     const {cities,days}=trip.preferences;
     for(const lang of ['en','zh'] as const){
       const lines:string[]=[];
       for(const [i,d] of trip.days.entries()){
         const v=dayTimeline({trip,catalog:places},i,lang,records);
         lines.push(formatDayTitle(i,d.date,lang)+' · '+v.summary,totals(v,lang));
+        for(const line of printedNotices(v,lang))lines.push('  '+line.label+' · '+line.value.replaceAll('\n','\n    '));
         for(const c of v.conflicts)lines.push('! '+c.message);
         for(const line of v.notes)lines.push('  '+line.label+' · '+line.value);
         for(const row of v.items){
