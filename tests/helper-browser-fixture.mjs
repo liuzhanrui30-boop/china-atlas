@@ -181,7 +181,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
         return success(route,{signedOut:true});
       }
       assert.equal(body.action,'read');
-      return success(route,room);
+      assert.equal(body.backup,true);
+      return success(route,{...room,backupAccount:accountId});
     }
     assert.ok(signed&&!offline&&(member||free>0));
     assert.equal(body.token,token);
@@ -230,7 +231,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await page.evaluate(({initial,tab,remembered})=>{
       localStorage.removeItem(remembered);
       sessionStorage.removeItem(tab);
-      for(const k of ['helper-consent-v1','region-plans-v1','trip-focus-v1'])localStorage.removeItem('china-atlas:'+k);
+      for(const k of ['helper-consent-v1','region-plans-v1','trip-focus-v1','backup-state-v1','backup-copies-v1'])localStorage.removeItem('china-atlas:'+k);
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(initial));
     },{initial,tab,remembered});
     await go();
@@ -257,6 +258,10 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       await tap('Send email code','发送邮箱验证码');
       await page.getByLabel(t('Six-digit code','六位验证码'),{exact:true}).fill('012345');
       await tap('Sign in','登录');
+      if(picture){
+        await button('Back up','备份').waitFor();
+        await tap('Not now','暂不');
+      }
       await warning.waitFor();
       assert.equal((await deviceSession()).key,token);
       assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),tab),null);
@@ -405,6 +410,10 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     const sessionWarning=label('Sessions may stay active for up to 30 days. Sign out all sessions when connected.','服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。');
     const deletion=page.getByText(zh?/操作不可撤销。/:/Other people’s saved copies and local trips remain/);
     const manage=button('Manage Google Play subscriptions','管理 Google Play 订阅');
+    const backup=button('Trip backup · Off','行程备份 · 已关闭');
+    await backup.waitFor();
+    assert.equal(await backup.getAttribute('aria-expanded'),'false');
+    assert.equal(await button('Download my data','下载我的数据').count(),0);
     await page.getByRole('switch',{name:t('Keep me signed in on this device','在此设备上保持登录'),exact:true}).waitFor();
     await button('Sign out','退出登录').waitFor();
     for(const hidden of [duration,sessionWarning,deletion,manage])assert.equal(await hidden.count(),0);
@@ -418,6 +427,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await remove.click();
     const confirm=button('Confirm · Delete account and owned route','确认 · 删除账号和本人创建的路线');
     await deletion.waitFor();await manage.waitFor();await confirm.waitFor();
+    assert.equal(await page.getByText(zh?/删除账号将移除个人备份/:/Deletion removes your account, personal backups/).count(),1);
     const cancel=button('Cancel','取消');
     await cancel.scrollIntoViewIfNeeded();await shot('S2b-delete-confirmation',confirm,true);
     await cancel.click();await remove.waitFor();
@@ -431,7 +441,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await all.click();
     await label('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。').waitFor();
     await sessionWarning.waitFor();
-    await all.click();await label('All sessions signed out.','已退出所有会话。').waitFor();
+    await all.click();await label('All sessions signed out. Trips, bookings, notes and unsynced changes stay on this device.','已退出所有会话。行程、预订、备注和未同步的更改会保留在本机。').waitFor();
     assert.equal(await sessionWarning.count(),0);
     assert.equal(await page.evaluate(tab=>sessionStorage.getItem(tab),tab),null);
     assert.equal(await deviceSession(),null);
@@ -465,6 +475,10 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await page.getByTestId('atlas-ready').waitFor();
   };
   const key=randomBytes(32).toString('hex'),session=randomBytes(32).toString('hex');
+  const backupURL=origin+'backup',backupState='china-atlas:backup-state-v1';
+  const queued=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),backupState);
+  const backupRead=req=>req.url()===backupURL&&req.method()==='POST';
+  let expireBackup=false;
   const client='recorded.apps.googleusercontent.com',address='traveler@example.org';
   let credential='',linked=false,offline=false,attempts=0,loads=0,issued=0,nonce='',links=0;
   const api=origin+'**',script='https://accounts.google.com/gsi/client';
@@ -497,6 +511,12 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
       return success(route,{...access(!!credential),identityVerified:!!credential&&(credential===session||linked),
         signIn:{google:true,email:true,apple:false}});
     }
+    if(req.url()===backupURL){
+      assert.equal(req.postDataJSON().action,'read');
+      if(!expireBackup)return route.abort();
+      credential='';
+      return route.fulfill({status:401,headers,json:{}});
+    }
     if(req.url()!==sync&&req.url()!==origin+'plan')return route.fallback();
     const body=req.postDataJSON();
     if(req.url()===origin+'plan'){
@@ -509,7 +529,8 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     if(body.action==='deletionMethods')return success(route,{googleClientId:client,email:true});
     if(body.action==='read'){
       assert.ok(credential&&body.token===credential);
-      return success(route,{...room,temporary:credential===session});
+      assert.equal(body.backup,true);
+      return success(route,{...room,backupAccount:credential===session?'email-account':'key-account',temporary:credential===session});
     }
     if(body.action==='challenge'){
       assert.equal(body.token,credential||undefined);
@@ -533,12 +554,13 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   await page.route(api,intercept);
   await page.route(script,gis);
   try{
-    await page.evaluate(({tab,remembered,original,lang})=>{
+    await page.evaluate(({tab,remembered,original,lang,backupState})=>{
       sessionStorage.removeItem(tab);localStorage.removeItem(remembered);
+      localStorage.removeItem(backupState);
       localStorage.removeItem('china-atlas:helper-consent-v1');
       localStorage.setItem('china-atlas:language',lang);
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(original));
-    },{tab,remembered,original,lang:t('en','zh')});
+    },{tab,remembered,original,lang:t('en','zh'),backupState});
     await go();await start.waitFor();
     await input.fill(question);await start.click();
     await google.waitFor();
@@ -562,6 +584,9 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await button('Send another code','重新发送验证码').click();
     await wrong.waitFor({state:'detached'});
     await code.fill('012345');await button('Sign in','登录').click();
+    await Promise.all([page.waitForRequest(backupRead),button('Back up','备份').click()]);
+    const unsynced=await queued();
+    assert.equal(unsynced.action,'start');
     await signedIn.waitFor();assert.equal(issued,2);
     assert.equal(await input.inputValue(),question);
     await button('Send','发送').click();await button('Agree','同意').click();
@@ -569,17 +594,32 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await expired.waitFor();await start.waitFor();
     assert.equal(await input.inputValue(),question);
     assert.deepEqual(await trips(),original);
+    assert.deepEqual(await queued(),unsynced);
     await shot('S2-expired-session',expired);
     await start.click();await email.fill(address);await sendCode.click();
-    await code.fill('012345');await button('Sign in','登录').click();
+    await code.fill('012345');
+    await Promise.all([page.waitForRequest(backupRead),button('Sign in','登录').click()]);
     await signedIn.waitFor();assert.equal(await input.inputValue(),question);
+    assert.equal(attempts,1);
+    // A background backup can also expire while the draft is still in the input.
+    expireBackup=true;
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await expired.waitFor();await start.waitFor();
+    assert.equal(await input.inputValue(),question);
+    assert.deepEqual(await trips(),original);
+    assert.deepEqual(await queued(),unsynced);
     assert.equal(attempts,1);
     const storage=()=>page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
     assert.ok(!(await storage()).includes(address));
     // The existing permanent key must be linked in place, with its trip intact.
     credential=key;
     await page.evaluate(({tab,sync,key})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key,temporary:false})),{tab,sync,key});
-    await go();await start.click();
+    await go();
+    await button('Copy trips and settings','复制行程和设置').click();
+    await button('Back up','备份').waitFor();await button('Not now','暂不').click();
+    assert.equal((await queued()).archives['email-account'].action,'start');
+    assert.deepEqual(await trips(),original);
+    await start.click();
     await label('Link a sign-in to this account. Your trips stay here.','关联登录方式，保留当前账号和行程。').waitFor();
     assert.equal(loads,1);await google.click();
     await page.getByRole('button',{name:'Recorded Google account'}).click();

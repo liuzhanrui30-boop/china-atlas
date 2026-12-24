@@ -15,6 +15,11 @@ import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
 import chinese from '../src/zh.json' with {type: 'json'};
 import ids from '../src/routeIds.json' with {type: 'json'};
 
+// The backup suite exercises the in-memory Worker and the same TypeScript
+// planner as the app. Keep this script runnable with plain Node.
+await import('tsx');
+const {exerciseBackup,backupShots}=await import('./backup-browser-fixture.mjs');
+
 const {values} = parseArgs({options: {
   build: {type: 'string', default: 'dist/github-pages'}, output: {type: 'string'}, out: {type: 'string'}, check: {type: 'boolean'},
 }});
@@ -301,6 +306,9 @@ try {
         await page.goto(new URL(path+'/'+(zh?'zh/':''),root).href);
         await shot('26-'+path,page.locator('h1'),true);
       }
+      await exerciseBackup(page,{lang:language,theme,shot:(name,target)=>shot('S3-'+name,target,true)});
+      for(const name of backupShots)if(!shots.some(s=>s.file==='S3-'+name+'-'+prefix+'.png'))
+        failures.push('Missing backup capture '+name+' '+prefix);
       console.log('Captured', prefix);
     } catch (error) {
       failures.push(prefix + ' ' + page.url() + ' ' + error.message);
@@ -320,4 +328,4 @@ if(opened.length){
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
 // S2 adds email sent, wrong code, slow Google and an expired session.
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4 + 1) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4 + 1 + backupShots.length) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
