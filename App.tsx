@@ -52,7 +52,8 @@ import { resolveCity } from './src/cityLookup';
 import {phraseKey} from './src/phraseKey';
 import type {JourneyDraft,RegionTab} from './src/RegionalJourney';
 import {isRegionId,validRegionPreferences,type RegionalPreferences,type RegionId} from './src/regionPlan';
-import {focusKey,loadFocus,plannedVisit,tripHub,type HubTrip,type TripSource} from './src/tripHub';
+import {renameTrip} from './src/tripNames';
+import {hubTitle,personalTitle,focusKey,loadFocus,plannedVisit,tripHub,type HubTrip,type TripSource} from './src/tripHub';
 import {useChinaDate} from './src/useChinaDate';
 import {readRegionPlans,regionPlanKey,hotelTonight} from './src/regionStore';
 import {regionalSlug} from './src/travelLibrary';
@@ -195,7 +196,8 @@ function Atlas() {
   const [trips, setTrips] = useState(loadTrips);
   const committedTrips=useRef(trips);
   const [recordRevision,refreshRecord]=useState(0);
-  const [question,setQuestion]=useState('');
+  const question=useRef({epoch:0,value:''});
+  const setQuestion=(value:string)=>{question.current={epoch,value}};
   const [chat, setChat] = useState<ChatSession>(emptyChat);
   const [regionalChat,setRegionalChat]=useState<ChatSession>(emptyChat);
   const {epoch,snapshot}=useAccount();
@@ -207,7 +209,7 @@ function Atlas() {
     return ()=>listener.remove();
   },[snapshot?.room]);
   useEffect(()=>{void restoreAccount()},[]);
-  useEffect(()=>{if(epoch){setChat(emptyChat);setRegionalChat(emptyChat)}},[epoch]);
+  useEffect(()=>{if(epoch){setQuestion('');setChat(emptyChat);setRegionalChat(emptyChat)}},[epoch]);
   const [volatile, setVolatile] = useState(false);
   const localDate=useChinaDate();
   const [regionRevision,reloadPlans]=useState(0);
@@ -425,6 +427,12 @@ function Atlas() {
       reloadPlans(n=>n+1);
       return true;
     }catch{reloadPlans(n=>n+1);return false}
+  }
+  function rename(source:TripSource,name:string){
+    const {next,expected,renameChat}=renameTrip(source,name);
+    if(!replaceSaved(next,expected))return;
+    setChat(renameChat);setRegionalChat(renameChat);
+    return next;
   }
   function save(next: Trip, notice = '') {
     updateTrips(saveTrip(trips, next, activeTrip?.id), notice);
@@ -659,7 +667,7 @@ function Atlas() {
     <Bleed.Provider value={{ x: compact ? 16 : 0, top: headTop }}>
     <View {...mark('page')} style={styles.page}>
     {journey?<SheetNotice.Provider value={message}>
-      <RegionalJourney key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
+      <RegionalJourney onRename={rename} key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
         onTeam={()=>open({type:'account'})} onAsk={(value,regional,saved)=>{
           if(saved)chooseTrip('region/'+regional.id);
           setRegionalChat(saved?emptyChat:{lines:[],regional});setQuestion(value);goto({name:'assistant'});
@@ -684,11 +692,12 @@ function Atlas() {
         }else if(trip){
           showTrip(activeTrip!.id, kind==='prepare'?'checklist':kind==='hotel'||focused?.phase==='now'?'today':'itinerary');
         }else open({type:'finder'});
-      }}} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary}
+      }}} onFind={()=>open({type:'finder'})} initialText={question.current.epoch===epoch?question.current.value:''} onText={setQuestion} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : page === 'discover' ? <View style={{ flex: 1 }} aria-hidden={modalOpen}>
       <Explore memory={home.current} {...{ compact, onCity, onRegion }} top={compact ? insets.top : desktopHeight} onAccount={() => open({ type: 'account' })}
         trip={upcoming?.kind === 'city' ? upcoming.item.trip : undefined}
+        tripName={upcoming&&personalTitle(upcoming)}
         savedRegion={upcoming?.kind === 'region' ? upcoming.item.plan : undefined}
         onStop={stop=>{if(upcoming?.kind==='region')goto({name:'journey',id:upcoming.item.plan.id},undefined,false,undefined,undefined,{stop})}}
         onResume={() => {
@@ -727,7 +736,9 @@ function Atlas() {
         drafts={draftRegions.length ? <GroupedList>{draftRegions.map(r =>
           <ListRow key={r.id} icon="map" title={r.name} subtitle={zh ? '已选景点' : 'Saved stops'} onPress={() => onRegion(r.id)}/>
         )}</GroupedList> : undefined}/>}
-      {page === 'trips' && detailTrip && trip && <TripViews tripKey={detailTrip.id} onAsk={value=>{
+      {page === 'trips' && detailTrip && trip && <TripViews tripKey={detailTrip.id}
+          title={hubTitle({kind:'city',item:detailTrip},zh,say)}
+          onRename={name=>!!rename({kind:'city',item:detailTrip},name)} onAsk={value=>{
           chooseTrip('city/'+detailTrip.id);setChat(emptyChat);setQuestion(value);goto({name:'assistant'});
         }} saveDay={next=>updateTrips(saveTrip(trips,next,detailTrip.id),'',true)} initialDay={focusDay&&activeTrip?.id===focusDay.id?focusDay.index:undefined}
         initialOptions={screen.options} spending={spending} reservations={reservations}
@@ -890,7 +901,7 @@ function Atlas() {
     {opened?.type === 'addNote' && trip && <AddNoteSheet onClose={close}
       onAdd={(title, note) => { save(addCustomItemToDay(trip, opened.day, title, note)); close(); }} />}
     {opened?.type === 'deleteTrip' && activeTrip && <Sheet title="Delete this trip?" onClose={close}>
-      <T kind="card">{activeTrip.name}</T>
+      <T raw kind="card">{hubTitle({kind:'city',item:activeTrip},zh,say)}</T>
       <T>This removes the itinerary and its checklist from this device.</T>
       {!!activeTrip.spending?.entries.length&&<T raw style={{color:palette.warning}}>{language==='zh'?'本机的支出记录也会删除。':'Your local expense records will be deleted too.'}</T>}
       {!!activeTrip.bookings?.length&&<T raw style={{color:palette.warning}}>{language==='zh'?'本机预订时间也会移除，外部订单不受影响。':'Saved reservation times will also be removed. External bookings stay in place.'}</T>}

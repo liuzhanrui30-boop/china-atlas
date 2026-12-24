@@ -3,7 +3,7 @@ import {View} from 'react-native';
 import {useLanguage} from './language';
 import {reportURL} from './endpoints';
 import {reasons, sendReport, type Reason, type ReportSubject} from './reports';
-import {Button, Chip, common, Sheet, T} from './ui';
+import {Button, IconButton, Chip, common, Sheet, T} from './ui';
 
 const labels = {
   inaccurate:['Inaccurate','信息有误'], unsafe:['Unsafe','有安全风险'], offensive:['Offensive','令人不适'],
@@ -29,7 +29,8 @@ export function Report({subject}:{subject:ReportSubject}) {
     finally {sending.current=false}
   }
   return <>
-    <Button mode="plain" icon="flag" style={{alignSelf:'flex-start'}} onPress={()=>show(true)}>{title}</Button>
+    {answer?<View style={{alignSelf:'flex-end'}}><IconButton name="flag" label={title} tone="bare" onPress={()=>show(true)}/></View>:
+      <Button mode="plain" icon="flag" style={{alignSelf:'flex-start'}} onPress={()=>show(true)}>{title}</Button>}
     {open&&<Sheet title={title} onClose={()=>show(false)}>
       {state==='sent'?<View accessibilityLiveRegion="polite"><T raw>{zh?'举报已提交给客服。':'Report sent to support.'}</T></View>:<>
         <T raw>{answer?(zh?'只将这条回答和原因发送给客服。请先检查是否含有私人信息。':'Only this answer and your reason go to support. Check for private details first.'):

@@ -60,9 +60,9 @@ function DraftMessage({value,active}:{value:string;active:boolean}){
   </>;
 }
 
-export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, consume, onAccount, catalog, onRegional, onSave, onCity, session, update, onGuide }: {
+export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, onText, onAccount, catalog, onRegional, onSave, onCity, session, update, onGuide }: {
   onReplace:(item:TripSource,expected:number)=>boolean;
-  device:OnDevice;onFind:()=>void;initialText?:string;consume?:()=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void;
+  device:OnDevice;onFind:()=>void;initialText:string;onText:(text:string)=>void;onAccount:()=>void; catalog: Place[]; onSave: (trip:Trip)=>void;
   onRegional:(plan:RegionalPreferences,date?:string)=>void;
   openUrl:(url:string)=>void;onCopy:(value:string)=>void;
   session: ChatSession; update: (next:ChatSession)=>void;
@@ -75,8 +75,9 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const zh=language==='zh';
   const t=useTranslate();
   const copy=(en:string,cn:string)=>zh?cn:en;
-  const [text,setText]=useState(initialText||'');
-  useEffect(()=>{if(initialText)consume?.()},[]);
+  // Keep an unsent question in memory across tab changes, including while a request is pending.
+  const [text,showText]=useState(initialText);
+  const setText=(value:string)=>{showText(value);onText(value)};
   const {status,lost,checking,refresh,disconnected}=useHelperStatus();
   const methods=useMethods(status);
   const canLogin=canSignIn(methods);
@@ -115,9 +116,6 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     pending.current?.abort();pending.current=null;setBusy(false);
     setSheet(undefined);setLinks([]);setError('');setText('');update(emptyChat);
   },[device.row?.key]);
-  useEffect(()=>{
-    if(wall&&!lost)setSheet('membership');
-  },[wall,lost]);
   const itinerary=useMemo(()=>{
     try { return draft ? makePlan(draft,catalog) : undefined; } catch { return undefined; }
   },[draft,catalog]);
@@ -186,21 +184,21 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       setSheet(undefined);setError('');setText('');setPendingText('');showLocal(local);
       return;
     }
-    setText(q);
+    setText(raw);
     if(lost||!status)return;
     if(!open)return;
     const token=plannerAccess(endpoint);
     if(!verified||!token){if(canLogin)setSheet('login');return}
     if(wall){setSheet('membership');return}
-    if(!approved&&!agreed()){setPendingText(q);setSheet('permission');return}
+    if(!approved&&!agreed()){setPendingText(raw);setSheet('permission');return}
     if(privateQuestion(q)||lines.slice(-10).some(line=>privateQuestion(line.content))){
-      setSheet(undefined);setText(q);
+      setSheet(undefined);setText(raw);
       setError(copy('Remove private details or start a new chat before sending.','请删除隐私信息或开启新对话后再发送。'));
       return;
     }
     const user:ChatLine={role:'user',content:q};
     const controller=new AbortController();
-    pending.current=controller;setBusy(true);setError('');setText('');setPendingText(q);setSheet(undefined);
+    pending.current=controller;setBusy(true);setError('');showText('');setPendingText(raw);setSheet(undefined);
     const timeout=setTimeout(()=>controller.abort(),60000);
     try {
       const messages=[...lines.slice(-10).map(({role,content})=>({role,content})),user];
@@ -210,7 +208,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       if(route)route.details=route.details.map(({day,stops,startTime})=>({day,stops,startTime}));
       const context=tripContext(row,{...session,source:session.source??attached},q);
       if(context?.stale){
-        setText(q);setError(copy('The saved trip changed. Start a new chat to use it.','已保存的行程有变化，请开启新对话。'));return;
+        setText(raw);setError(copy('The saved trip changed. Start a new chat to use it.','已保存的行程有变化，请开启新对话。'));return;
       }
       const payload=context?{trip:context.trip}:{draft:route,regionalSupport:true,regional};
       const response=await fetch(endpoint,{method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
@@ -221,7 +219,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         const reason=await response.json().catch(()=>null);
         if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
         if(pending.current===controller){
-          setText(q);setError(limitResponse(reason?.code,language).error);
+          setText(raw);setError(reason?.code==='free_limit'?'':limitResponse(reason?.code,language).error);
           if(reason?.code==='free_limit')setSheet('membership');
           void refresh();
         }
@@ -241,10 +239,13 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         lines:[...prior,user,{role:'assistant',content:answer.content}],
         ...(answer.regional?{regional:answer.regional,previousRegion:regional,saved:false}:{}),
         ...(answer.draft?{draft:answer.draft,undo:draft,saved:false}:{})});
-      await refresh();
+      onText('');
+      const next=await refresh();
+      if(pending.current===controller&&token===plannerAccess(endpoint)&&!status.member&&status.freeQuestionsLeft>0&&
+        next?.identityVerified&&!next.member&&next.freeQuestionsLeft===0)setSheet('membership');
     } catch(e) {
       if(pending.current!==controller) return;
-      setText(q);
+      setText(raw);
       if(e instanceof TypeError){disconnected();return}
       setError(e instanceof Error&&e.message==='login'?
         copy('Sign in to China Atlas again.','请重新登录 China Atlas。'):
@@ -292,7 +293,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     {row&&<Pressable accessibilityRole="button" accessibilityLabel={copy('Remove trip','移除行程')} disabled={busy}
       onPress={()=>{update({lines:[],detached:true});setLinks([]);setError('')}} style={[common.row,{minHeight:44,
         gap:8,borderRadius:22,backgroundColor:palette.pale,paddingHorizontal:12,alignSelf:'flex-start',maxWidth:'100%'}]}>
-      <Icon name="calendar" size={16}/><T raw numberOfLines={1} style={{flexShrink:1}}>{hubTitle(row,zh,t)}</T>
+      <Icon name="calendar" size={16}/><T raw style={{flexShrink:1}}>{hubTitle(row,zh,t)}</T>
       <Icon name="close" size={16}/>
     </Pressable>}
     {session.detached&&device.row&&!draft&&!regional&&<Button mode="plain" disabled={busy} icon="plus"
@@ -346,10 +347,10 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         </View>}
         {lost?null:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。')}</T>:
           status&&!verified&&canLogin?<View style={{gap:8}}>
-            <Button onPress={()=>setSheet('login')}>{copy('Sign in to ask','登录后提问')}</Button>
+            <Button style={{alignSelf:wide?'center':'stretch'}} onPress={()=>setSheet('login')}>{copy('Sign in to ask','登录后提问')}</Button>
             <T raw kind="small" style={{textAlign:'center'}}>{copy('5 free questions, then membership','免费提问 5 次，之后需开通会员')}</T>
           </View>:null}
-        {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:12}}
+        {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:4}}
           onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:
             i===lines.length-2&&line.role==='user'?e=>{requestRow.current={line,top:e.nativeEvent.layout.y};goBottom()}:undefined}>
           <View style={line.role==='user'?styles.user:styles.answer}>
@@ -391,7 +392,11 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         {flexible&&summary}
       </ScrollView>
       {!flexible&&summary}
-      {open&&verified&&!status.member&&status.freeQuestionsLeft<=2&&!lost&&<T raw kind="small" style={{textAlign:'center',marginBottom:4}}>
+      {wall&&!lost&&<View style={[common.row,{justifyContent:'center',flexWrap:'wrap'}]}>
+        <T raw kind="small">{copy('Free questions used','免费提问次数已用完')}</T>
+        <Button mode="plain" onPress={()=>setSheet('membership')}>{copy('Membership','会员')}</Button>
+      </View>}
+      {open&&verified&&!status.member&&status.freeQuestionsLeft>0&&status.freeQuestionsLeft<=2&&!lost&&<T raw kind="small" style={{textAlign:'center',marginBottom:4}}>
         {zh?'还可免费提问 '+status.freeQuestionsLeft+' 次':status.freeQuestionsLeft+(status.freeQuestionsLeft===1?' free question left':' free questions left')}
       </T>}
       <View testID="helper-composer" style={styles.composer}>

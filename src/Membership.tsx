@@ -78,10 +78,10 @@ export function Membership({member,onClose,onRefresh,channel=Platform.OS==='web'
           </Pressable>;
         })}
       </View>
-      <Button disabled={busy} onPress={()=>void run(offer)}>{offer.type==='pass'?t('Get pass','购买通行证'):t('Join','开通会员')}</Button>
+      <Button style={{alignSelf:'stretch'}} disabled={busy} onPress={()=>void run(offer)}>{offer.type==='pass'?t('Get pass','购买通行证'):t('Join','开通会员')}</Button>
     </>}
     {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
-    {catalogue&&<Button mode="soft" disabled={busy} onPress={()=>void run('restore')}>{t('Restore purchases','恢复购买')}</Button>}
+    {catalogue&&<Button mode="soft" style={{alignSelf:'stretch'}} disabled={busy} onPress={()=>void run('restore')}>{t('Restore purchases','恢复购买')}</Button>}
     <View testID={web?'atlas-web-membership':'atlas-device-membership'} style={common.wrap}>
       <Button mode="plain" onPress={()=>show(!terms)}>{t('Terms','条款')}</Button>
       <Button mode="plain" onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>

@@ -34,7 +34,8 @@ import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { cities, type Place } from './catalog';
 import {useChinaDate} from './useChinaDate';
 import type {KnowId} from './knowHowIndex';
-import { availableStopsForDay, formatDayTitle, replacements, tripRoute, type Day, type TaskStage, type Trip } from './planner';
+import { availableStopsForDay, formatDayTitle, replacements, type Day, type TaskStage, type Trip } from './planner';
+import {RenameTrip} from './RenameTrip';
 import { useLanguage, useTranslate } from './language';
 import { Button, common, Icon, IconButton, palette, Panel, Sheet, T, type IconName } from './ui';
 
@@ -165,7 +166,7 @@ function MealRequest({needs}: {needs: FoodNeed[]}) {
   </View>;
 }
 
-export function TripViews({ onAsk,tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   tripKey:string;saveDay:(trip:Trip)=>boolean;
   initialOptions?:boolean;initialDay?:number;spending?:SpendingContext;reservations?:BookingContext;
   updateBudget:(trip:Trip)=>void;
@@ -175,6 +176,7 @@ export function TripViews({ onAsk,tripKey,saveDay,initialOptions,initialDay,rese
   onVisit: (id: string) => void; onRescue: (hotel?: string) => void;
   onShow: (english: string, chinese: string) => void; onCopy: (value: string) => void;
   onCity: (name: string) => void; onRegion: (id: string) => void; onFavorites: () => void;
+  title:string;onRename:(name:string)=>boolean;
   onAsk:(text:string)=>void;
   onPickTrip: () => void; onDeleteTrip: () => void;
   onStay: (city: StayKey, address: string) => void; onShowAddress: (address: string) => void;
@@ -186,6 +188,7 @@ export function TripViews({ onAsk,tripKey,saveDay,initialOptions,initialDay,rese
 } & DayEditProps) {
   const [selected, setSelected] = useState<number|undefined>(initialDay);
   const language = useLanguage();
+  const [renaming,rename]=useState(false);
   const [menu, setMenu] = useState(!!initialOptions);
   useEffect(() => { if (initialOptions) setMenu(true); }, [initialOptions]);
   const [budget,openBudget]=useState(false);
@@ -213,7 +216,6 @@ export function TripViews({ onAsk,tripKey,saveDay,initialOptions,initialDay,rese
   const stay=staysAt(trip,index)??'';
   const stayId=hotelKey(trip,index);
   const currentBase=hotelStays(trip).find(b=>b.first<=index&&index<=b.last)!;
-  const route = tripRoute(trip.preferences).map(city => translate(cities[city].name)).join(' → ');
   const tabs: Record<TripTab, string> = { itinerary: 'Itinerary', map: 'Trip map', checklist: 'Prepare', today: 'Today' };
   const zh=language==='zh';
   const stage = selectedStage === undefined ? pending?.stage ?? '30d' : selectedStage;
@@ -291,12 +293,14 @@ export function TripViews({ onAsk,tripKey,saveDay,initialOptions,initialDay,rese
     {activeDay!==undefined&&<DayPage onAsk={onAsk} source={{trip,catalog}} index={activeDay} onSelect={showDay} onClose={()=>showDay()}
       onChange={source=>'trip' in source&&saveDay(source.trip)} {...{reservations,openUrl}}/>}
     {exporting && <TripExport initial={activeDay??index} source={{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
+    {renaming&&<RenameTrip title={route} onSave={onRename} onClose={()=>rename(false)}/>}
     {menu && <ActionSheet title="Trip options" onClose={() => setMenu(false)} actions={[
       { label: 'Today', icon: 'time', onPress: () => {setSelected(undefined); onTab('today');} },
       { label: 'Trip map', icon: 'map', onPress: () => onTab('map') },
       { label: 'Prepare', icon: 'checklist', onPress: () => onTab('checklist') },
       { label: 'Take your trip offline', icon: 'download', onPress: () => setExport(true) },
       { label:zh?'调整我的行程':'Change my trip',icon:'message',onPress:()=>onAsk(zh?'帮我调整行程，':'Change my trip, ') },
+      { label:zh?'重命名':'Rename',icon:'file',onPress:()=>rename(true) },
       { label: 'Edit trip preferences', icon: 'calendar', onPress: onEdit },
       { label:zh?'预订时间表':'Reservations', icon:'ticket',onPress:()=>setSchedule('') },
       { label:'Trip budget',icon:'wallet',onPress:()=>openBudget(true) },

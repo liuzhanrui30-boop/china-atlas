@@ -108,9 +108,9 @@ function RegionCard({id, onOpen, onClose}: {id: string; onOpen: () => void; onCl
 }
 
 export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
-  trip, savedRegion, onStop, onResume, favorites, onFavorite, onSaved, onCities, onPlan, onAccount, top}: {
+  trip, savedRegion, tripName, onStop, onResume, favorites, onFavorite, onSaved, onCities, onPlan, onAccount, top}: {
   memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onCities: () => void; onPlan: () => void;
-  compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; savedRegion?: RegionalPreferences; onStop: (index: number) => void;
+  compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; savedRegion?: RegionalPreferences; tripName?: string; onStop: (index: number) => void;
   onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onGuide: (template: RouteTemplate) => void; onRoutes: (index?: number) => void;
   onVisa: () => void; onPayments: () => void; onTranslate: () => void; onAccount: () => void; top: number;
 }) {
@@ -234,7 +234,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
       ]}/>
       {upcoming && <View {...mark('upcoming')} style={{paddingHorizontal: 16, gap: 8}}>
         <T kind="card" style={{paddingLeft: 4}}>{live ? 'Today' : 'Coming up'}</T>
-        <GroupedList><ListRow title={upcoming.title} subtitle={upcoming.dates} onPress={onResume}
+        <GroupedList><ListRow rawTitle title={tripName??upcoming.title} subtitle={upcoming.dates} onPress={onResume}
           leading={<View style={{width: 56, height: 56, borderRadius: radius.small, overflow: 'hidden'}}>
             <DiscoverPhoto cover={upcoming.image} width={56} height={56}/>
           </View>}/></GroupedList>
