@@ -150,7 +150,7 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
   if(!previous.length&&place.id==='li-river'&&day.kind==='explore'&&
     (!pref.startTime||pref.startTime<'10:00')&&visitWindow(day,pref)>=place.minutes)return true;
   if(!previous.length&&!day.rail&&day.kind!=='explore'&&!shortDays(pref)&&Number.isFinite(rank(day.city,place.id))&&
-    place.minutes<=(day.kind==='departure'?200:150)&&place.minutes<=visitWindow(day,pref)&&!pref.arrivalTime&&!pref.departureTime)return true;
+    place.minutes<=(day.kind==='departure'?200:place.id==='m-plus'||place.id==='yellow-dragon-cave'?160:150)&&place.minutes<=visitWindow(day,pref)&&!pref.arrivalTime&&!pref.departureTime)return true;
   // A full-day excursion may take the whole of a free day, whatever the pace.
   if (!previous.length) return capacity >= 330 && place.minutes <= visitWindow(day,pref) || place.minutes <= capacity;
   if (place.minutes >= 330 || previous.some(item => item.minutes >= 330 || item.zone !== place.zone)) return false;
@@ -289,6 +289,16 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
     const room=(d:Day)=>d.kind!=='explore'&&(needsFullDay||place.id==='yc-rock'||place.id==='yc-tombs')?600:dayCapacity(d,pref);
     const pick=eligible.sort((a,b)=>room(a)-room(b)||a.stops.length-b.stops.length)[0];
     if(pick){pick.stops.push(place.id);used.add(place.id)}
+    // On a Monday departure, give the museum the open Qujiang window.
+    // Move the pagoda only if it still fits in full on another day.
+    else if(place.id==='shaanxi-museum'&&!used.has(place.id)&&!requested.has('pagoda')){
+      const pagoda=byId.get('pagoda');
+      const slot=automatic.find(d=>d.stops.length===1&&d.stops[0]==='pagoda'&&
+        openOn(place,d.date)&&canAdd(place,[],d,pref));
+      const alternate=pagoda&&automatic.find(d=>d.city===place.city&&!d.stops.length&&
+        openOn(pagoda,d.date)&&canAdd(pagoda,[],d,pref));
+      if(slot&&alternate){slot.stops=[place.id];alternate.stops.push('pagoda');used.add(place.id)}
+    }
   }
   // Travel west to east once. Keep the island visit on the hotel-change
   // day so a final beach morning starts beside the beach.
