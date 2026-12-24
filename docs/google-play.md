@@ -14,6 +14,14 @@
 8. 完成“应用内容”、商店资料、测试国家或地区及测试人员名单。发布封闭测试后发放加入链接。按本项目给出的个人账号要求，至少 12 人连续选择加入满 14 天，建议留有替补。以控制台显示为准，内部测试时间不计入。记录实际使用、问题和改动，达到门槛后由负责人申请正式发布权限。
 9. 从封闭测试开始，负责人每天至少一次打开管理后台“游客服务”，刷新待回复留言，检查回答举报、影像举报和侵权请求。优先处理涉及人身安全和隐私的问题。对照举报原因核查原回答，记录需要修正的问题并跟进复测。按影像编号核对作品和授权，必要时先在“相册管理”取消公开，确认违规后删除文件。在原留言中回复处理结果。
 
+## Google 登录（S2）
+
+- 在同一个 Google Cloud 项目创建 Web 客户端和 Android 客户端。Web 客户端登记应用网页和删除账号页所在的 HTTPS 来源，只填协议、域名和端口。服务器的 `ATLAS_GOOGLE_WEB_CLIENT_ID` 填 Web 客户端 ID，`ATLAS_GOOGLE_CLIENT_ID` 的允许列表必须包含它。若签名令牌另有 Android 授权方 ID，也须将对应 ID 加入允许列表。客户端从现有公开配置读取 Web ID，无需在应用中填写密钥。
+- Android 包名固定为 `app.chinaatlas.travel`。登记 **EAS 上传密钥和 Play App Signing 应用签名密钥的两份 SHA-1**。一份从 EAS 构建凭据核对，另一份从 Play Console 的应用签名页面核对。若控制台每个 Android 客户端只能填一份指纹，为同一包名分别登记两个客户端。遗漏 Play 的指纹时，上传包测试可能正常，只有商店安装版会表现为用户取消登录。
+- 对照 [邮件配置](r6-accounts.md#email-delivery-s2) 核实投递条件，启用验证码。在中国大陆网络及没有 Google Play 服务的设备上测试邮箱登录。仅当服务器开启并且设备支持时展示 Google。网页点选后才加载 Google，等待 8 秒仍无回应时推荐邮箱。iPhone 暂不显示 Google。
+- 本地 Expo 模块在 `modules/atlas-google-sign-in`。Gradle 直接引用 AndroidX Credentials 及其 Play 服务适配器 1.6.0、googleid 1.2.1 和 play-services-base 18.11.1。未引入 npm 登录包。运行已安装 Expo 的 `expo-modules-autolinking search --platform android --json` 和 `resolve --platform android --json`，应找到 `app.chinaatlas.signin.AtlasGoogleSignInModule`。
+- [Google 接入说明](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation) 据操作员核对未要求额外 R8 规则。本地 Expo Modules Core 的 consumer 规则保留模块构造器和 `definition()`。本机没有 Google AAR，未核对其 consumer 规则，也未编译 Kotlin。请在 EAS 查看实际解析版本、合并权限清单和 R8 配置，在开启压缩的发行包及 Play 测试轨道安装包分别验证登录、取消、旋转或关闭页面、断网、关联旧账号、退出、删除及切换 Google 账号。参考 [Expo 本地模块说明](https://docs.expo.dev/modules/get-started/)。
+
 ## 测试购买与公开发布检查
 
 - [ ] 封闭测试时，由负责人在 Play Console 的许可测试名单中添加测试账号。只有名单中的账号可以进行许可测试购买。在独立测试服务器上把 `ATLAS_PLAY_ALLOW_TEST_PURCHASES` 设为字符串 `1`，验证购买、确认、恢复和退款。其他值或不设置均拒绝测试凭证。
@@ -144,6 +152,7 @@ Set-Location ..
 | --- | --- | --- |
 | 数据安全总览 | 收集数据选是。远程服务使用 HTTPS。支持删除账号和相关数据。无独立安全审查证明，不申报认证。 | `src/endpoints.ts`、`src/account.ts`、`server/cloud.mjs`、`deploy/delete-account.js` |
 | 账号及用户 ID | 可选。匿名账号以随机登录凭据验证，云端存摘要、团队关系和邀请，用于账号管理及功能。登录后自动保存在系统安全存储中，退出时清除。 | `src/Cloud.tsx`、`src/keyStore.native.ts`、`server/cloud.mjs` |
+| 邮箱和第三方登录 | 可选，用于登录与关联账号。邮箱及验证码交由所选邮件服务投递。Google 身份令牌只交给服务器验证。应用不保存 Google 令牌、姓名、头像或邮箱。服务器保存登录身份和验证码的带密钥哈希值，按实际供应商的数据处理协议核对共享申报。 | `server/mailer.mjs`、`server/identity.mjs`、`src/AssistantAccess.tsx`、`modules/atlas-google-sign-in` |
 | 安卓系统备份 | 在设备设置允许时，系统可备份和迁移保存的行程，包括地址、备注、预订和支出。China Atlas 服务器不接收系统备份。登录凭据、邀请、客服回执、聊天和其他本机偏好不参与。核对实际备份服务和表单对系统传输的说明，勿承诺所有旅行数据永不离开设备。 | `src/storage.native.ts`、`src/localDatabase.ts`、`deploy/with-android.cjs`、`deploy/store-pages.mjs` |
 | 用户生成内容、其他应用内消息 | 可选。共享路线含目的地、日期、人数、偏好等。用户主动分享给旅伴。客服留言、举报和回复用于处理请求，30 天到期后分批清除。账号删除不会自动删除独立工单。 | `src/teamRoute.ts`、`src/reports.ts`、`server/support.mjs`、`deploy/help.js` |
 | AI 输入及搜索 | 可选。最近对话、草稿、用户询问的行程、所选翻译文本、城市或景点查询用于提供功能。行程可含饮食偏好、过敏等饮食需求、少走路或使用轮椅等行动需求，以及儿童和老年人的人数。填写数据安全表时，逐项核对用户生成内容、个人信息和健康信息的收集、共享及临时处理。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |
@@ -156,7 +165,7 @@ Set-Location ..
 | 目标受众 | 已确定仅选“18 岁及以上”。可规划儿童同行，应用无年龄验证。 | `src/PlanOptions.tsx`、`src/TripPlanner.tsx` |
 | 政府应用 | 否。独立旅行工具，不代表政府。入境信息显示声明及官方链接。 | `src/GovernmentNote.tsx`、`src/SurvivalTools.tsx`、`src/entryCheck.ts`、`src/entryRules.ts` |
 | AI 内容及举报 | 有生成式问答及翻译。用户先确认外部处理。选择“举报此回答”并选择原因即可在应用内提交。用户影像支持举报和屏蔽，按发布署名匹配，可能影响同名者。 | `src/Report.tsx`、`src/MediaSafety.tsx`、`src/mediaBlocks.ts`、`server/support.mjs` |
-| 应用访问权限 | 部分受限。探索、本地规划、离线向导无需登录。账户和设置 → 一键创建匿名账号 → 已保存密钥，可使用旅伴同步。联网助手另需确认且有配额。若审核要求可复用凭据，仅在控制台受限栏提供专用测试账号，确保审核地区可访问、额度充足。 | `src/Cloud.tsx`、`src/AIPlanner.tsx`、`src/planLimits.ts`、`server/cloud.mjs` |
+| 应用访问权限 | 部分受限。探索、本地规划、离线向导无需登录。已开启登录时可通过邮箱或 Google 验证，旧私人密钥仍可登录并关联。旅伴同步、会员和联网助手使用账号。联网助手另需确认且有配额。若审核要求可复用凭据，仅在控制台受限栏提供专用测试账号，确保审核地区可访问、额度充足。 | `src/Cloud.tsx`、`src/AIPlanner.tsx`、`src/planLimits.ts`、`server/cloud.mjs` |
 
 ## 商店素材
 
