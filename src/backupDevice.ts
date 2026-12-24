@@ -1,5 +1,6 @@
 import {itemKey,stable,type Item} from './backupSchema';
 import {fork,moveFamily,type Baseline,type Items} from './backupMerge';
+import {mergeSets,mergeSettings} from './backupFields';
 import {isTrip,type TripsStore,type SavedTrip} from './tripsStore';
 import {localCurrency,validRegionPreferences,validOrder,isRegionId} from './regionPlan';
 import {matchingAddresses,type RegionRecord} from './regionStore';
@@ -107,7 +108,8 @@ export function applyItems(db:Disk,before:Items,next:Items){
     const id=key.split('/')[1]!;
     const checked=(next.get('checklist/'+key)?.payload.checked??[]) as string[];
     const book=next.get('spending/'+key)?.payload;
-    const spending=book?{entries:book.entries,limit:book.limit} as SpendBook:undefined;
+    const {currency,...fields}=book??{};
+    const spending=book?fields as SpendBook:undefined;
     if(key.startsWith('city/')){
       cityChanged=true;
       if(!data)cities.delete(id);
@@ -132,20 +134,20 @@ export function applyItems(db:Disk,before:Items,next:Items){
           done:checked,spending,updated:Math.max(Date.now(),(regions[id]?.updated??0)+1)};
       }
     }else if(key==='favourites/main'){
-      writeJSON(db,'favorites-v1',{cities:data?.cities??[],places:data?.places??[]});
+      writeJSON(db,'favorites-v1',{...parse(db,'favorites-v1',{}),cities:data?.cities??[],places:data?.places??[]});
       writeJSON(db,'travel-library-v1',{...parse(db,'travel-library-v1',{}),saved:data?.routes??[]});
     }else if(key==='settings/main'){
       for(const [name,value] of [['language',data?.language],['appearance',data?.appearance],['translate-language',data?.translate]] as const){
         if(typeof value==='string')db.write(name,value);
         else db.removeKeys([name]);
       }
-      const rates=readMoney(parse(db,'money-v1',{}));
-      writeJSON(db,'money-v1',{...rates,currency:undefined,custom:{},...data?.money as object});
+      const old=parse(db,'money-v1',{});
+      writeJSON(db,'money-v1',{...old,...readMoney(old),currency:undefined,custom:{},...data?.money as object});
     }
   }
   const alternate=[...next.values()].filter(v=>v.id.includes('~'));
   if(alternate.length||db.read(copiesKey))writeJSON(db,copiesKey,alternate);
-  if(cityChanged)writeJSON(db,'trips-v2',{items:[...cities.values()],activeId:cities.has(store.activeId)?store.activeId:cities.keys().next().value??''});
+  if(cityChanged)writeJSON(db,'trips-v2',{...store,items:[...cities.values()],activeId:cities.has(store.activeId)?store.activeId:cities.keys().next().value??''});
   if(regionChanged)writeJSON(db,'region-plans-v1',regions);
   if(picksChanged)writeJSON(db,'regional-days-v1',picks);
   return true;
@@ -158,7 +160,12 @@ export function useCopy(db:Disk,key:string,zh:boolean){
   if(!entry||!key.includes('~'))return;
   const main=key.split('~')[0]!;
   for(const k of [key,main])for(const prefix of ['','checklist/','spending/'])next.delete(prefix+k);
-  if(before.has(main))fork(next,before,main,zh);
+  const displaced=before.get(main);
+  // Older versions could create an alternate list or settings record.
+  // Reuse that slot on selection instead of issuing a new copy and marker.
+  if(displaced&&(entry.kind==='settings'||entry.kind==='favourites')){
+    next.set(key,{...entry,payload:{...displaced.payload,name:entry.payload.name,customName:true}});
+  }else if(displaced)fork(next,before,main,zh);
   moveFamily(before,key,next,main.split('/')[1]!);
   if(entry.kind!=='region'||entry.id.startsWith('picks-')){
     const {name,customName,...values}=entry.payload;
@@ -176,7 +183,12 @@ export function selectAccount(db:Disk,account:string,copy:boolean,zh:boolean){
   const next=asItems(stored?.items??[]);
   if(copy)for(const [k,item] of previous){
     if(item.kind==='spending'||item.kind==='checklist')continue;
-    if(next.has(k))fork(next,previous,k,zh);
+    const target=next.get(k);
+    if(target&&(item.kind==='settings'||item.kind==='favourites')){
+      const payload=item.kind==='settings'?mergeSettings(null,null,item.payload,target.payload,true).here:
+        mergeSets('favourites',null,item.payload,target.payload);
+      if(payload)next.set(k,{...item,payload});
+    }else if(target)fork(next,previous,k,zh);
     else moveFamily(previous,k,next,item.id);
   }
   state.archives[state.owner]={base:state.base,action:state.action,scrub:state.scrub,notice:state.notice,items:[...previous.values()]};

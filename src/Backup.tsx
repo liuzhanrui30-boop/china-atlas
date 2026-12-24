@@ -9,10 +9,11 @@ import * as db from './storage';
 import {watchStorage} from './storageEvents';
 import {copies,readState,recoverSwitch,saveState,selectAccount,stateKey,useCopy,watched,type Action} from './backupDevice';
 import {itemKey} from './backupSchema';
+import type {Skipped} from './backupMerge';
 import {command,decide,scheduler,syncOnce,type Request,type SyncStatus} from './backupSync';
 
 type Prompt='consent'|'switch'|'stop'|'conflict';
-type Controller={account:string;enabled:boolean;notes:boolean;status:SyncStatus;message?:'document'|'limit'|'file';
+type Controller={account:string;enabled:boolean;notes:boolean;status:SyncStatus;skipped?:Skipped[];message?:'document'|'limit'|'file';
   ask:(p?:Prompt)=>void;retry:()=>void;change:(a:Action)=>void;use:(key:string)=>void;download:()=>void};
 let current:Controller|undefined;
 const listeners=new Set<()=>void>();
@@ -39,13 +40,14 @@ function controller(account:string,refresh:()=>void,ask:(p?:Prompt)=>void){
   }
   function show(status:SyncStatus,message?:Controller['message']){
     if(!active())return;
-    let enabled=false,notes=false;
+    let enabled=false,notes=false,skipped:Skipped[]|undefined;
     try{
       const state=readState(db);
       enabled=state.owner===account&&!!state.choices[account];
+      if(enabled)skipped=state.base.skipped;
       notes=state.owner===account&&(state.action==='include'||!state.scrub&&state.base.notes);
     }catch{status='failed'}
-    publish({account,enabled,notes,status,message,ask,retry:()=>void queue.flush(),change,download,use});
+    publish({account,enabled,notes,status,skipped,message,ask,retry:()=>void queue.flush(),change,download,use});
   }
   const run=async()=>{
     if(!active())return true;
@@ -212,7 +214,16 @@ export function BackupSettings(){
   try{if(expanded&&s?.enabled)alternate=copies(db)}catch{/* Storage error is also shown in the status line. */}
   if(!s)return null;
   const status={off:t('Off','已关闭'),saved:t('Backed up','已备份'),waiting:t('Waiting','等待中'),failed:t('Failed','备份失败')};
-  const title=t('Trip backup · ','行程备份 · ')+status[s.status];
+  const skipped=s.status==='saved'?s.skipped??[]:[],count=skipped.length;
+  const title=t('Trip backup · ','行程备份 · ')+status[s.status]+(count?
+    t(', '+count+(count===1?' item':' items')+' left out','，'+count+' 项未备份'):'');
+  const reasons={
+    passport:t('Looks like a passport number','疑似护照号码'),
+    id:t('Looks like an ID number','疑似证件号码'),
+    payment:t('Looks like a payment card number','疑似银行卡号'),
+    private:t('Looks like private account information','疑似账号私密信息'),
+    capacity:t('Over 240 expenses across devices','各设备合计超过 240 笔支出'),
+  };
   return <View style={{gap:8}}>
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityLiveRegion="polite"
       accessibilityState={{expanded}} aria-expanded={expanded} onPress={()=>expand(!expanded)}
@@ -221,6 +232,7 @@ export function BackupSettings(){
       <Icon name={expanded?'down':'chevron'} size={16}/>
     </Pressable>
     {expanded&&<>
+      {skipped.map(({name,reason},i)=><T key={i} raw kind="small">{name+' · '+reasons[reason]}</T>)}
       {!!s.message&&<View accessibilityLiveRegion="polite">
         {s.message==='limit'&&<T raw kind="small">{t('Backup limit reached. Up to 200 items, 2 MB total and 100 KB per item.','已达到备份上限。最多 200 项，共 2 MB，每项 100 KB。')}</T>}
         {s.message==='document'&&<T raw kind="small">{t('Remove document or payment numbers before backing up.','请先移除证件号或支付号码，再备份。')}</T>}
@@ -234,7 +246,7 @@ export function BackupSettings(){
           <View style={{width:20,height:20,borderRadius:radius.round,backgroundColor:palette.onAccent}}/>
         </View>
       </Pressable>
-      <T raw kind="small">{t('Includes booking numbers, hotel addresses, contact details, notes and expense descriptions. Turning this off removes these details from the cloud when connected.','包括预订号、酒店地址、联系方式、手写备注及支出说明。关闭后会在联网时从云端删除这些内容。')}</T>
+      <T raw kind="small">{t('Includes hotel addresses, booking times and places, notes and expense descriptions. Turning this off removes these details from the cloud when connected.','包括酒店地址、预订时间和地点、备注和支出说明。关闭后会在联网时从云端删除这些内容。')}</T>
       {alternate.map(v=><Button mode="soft" key={itemKey(v)} onPress={()=>s.use(itemKey(v))}>{t('Use copy · ','使用副本 · ')+v.payload.name}</Button>)}
       <Button mode="plain" onPress={()=>s.ask('stop')}>{t('Stop backup','停止备份')}</Button></>:
       <Button mode="soft" onPress={()=>s.ask('consent')}>{t('Back up trips','备份行程')}</Button>}
