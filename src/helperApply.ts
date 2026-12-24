@@ -194,14 +194,14 @@ export async function previewDays(row:HubTrip,proposal:TripProposal,zh:boolean):
   const before=helperTrip(row),after=proposal.trip;
   const budget=before.plan.budget!==after.plan.budget;
   const hasOuting=Object.values(after.times).some(rows=>Object.keys(rows).some(k=>k.startsWith('extra:')));
+  // A transfer repair can move a visit to another day. A simple removal
+  // for a slower pace keeps the compact stop list and edited duration.
+  const movedVisit=before.kind==='city'&&after.kind==='city'&&
+    (before.plan.pace!==after.plan.pace||!same(before.needs,after.needs))&&
+    before.days.some((d,i)=>d.stops.some(id=>after.days.some((other,j)=>i!==j&&other.stops.includes(id))));
   // Day-page suggestions share a ledger. A new outing can change what
   // appears on a date whose saved stop IDs did not change.
-  // A whole-trip change can also move a saved visit across dates when
-  // there is no longer enough daylight after a transfer.
-  const rerouted=before.kind==='city'&&after.kind==='city'&&
-    (before.plan.pace!==after.plan.pace||!same(before.needs,after.needs))&&
-    before.days.some((d,i)=>!same(d.stops,after.days[i]?.stops));
-  const detailed=after.kind==='city'&&(hasOuting||rerouted||after.needs.rain!==before.needs.rain||
+  const detailed=after.kind==='city'&&(hasOuting||movedVisit||after.needs.rain!==before.needs.rain||
     !same(before.needs.interests,after.needs.interests));
   const days=changeRows(before,after,zh,detailed);
   if(!budget&&!detailed&&same(before.times,after.times))return days;

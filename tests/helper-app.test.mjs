@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {citySource,regionSource,start} from './helper-fixture.mjs';
 import {quickRequest} from '../src/quickRequest.ts';
 import {savedTool} from '../server/trip-tools.mjs';
+import {afterDaylight} from '../server/full-days.mjs';
 import {helperAreas,helperTrip} from '../src/helperTrip.ts';
 import {cardNotes,changeRecord,changeRows,previewDays,revision} from '../src/helperApply.ts';
 import {saveRegionPlan,readRegionPlans,replaceRegionRecord,addressKey} from '../src/regionStore.ts';
@@ -233,6 +234,38 @@ test('proposal dates appear once in the heading, with one stop per line and name
     const rows=changeRows(before,moved,zh);
     assert.match(rows[0].before,zh?/北海公园（移至第 3 天）/:/Beihai Park \(moved to day 3\)/);
     assert.equal(rows[1].after,zh?'北海公园':'Beihai Park');
+  }
+});
+
+test('a less-walking removal keeps both sides compact when Beihai is open',async()=>{
+  // Same saved day and recorded proposal as the assistant and review screenshots.
+  const source=citySource('beijing',3),{trip}=source.item;
+  trip.firstVisit=false;
+  trip.fillGaps=false;
+  trip.days[0].stops=['palace'];
+  trip.days[1].stops=['great-wall','beihai'];
+  trip.days[2].stops=[];
+  const row=rowFor(source),next=wire(helperTrip(row));
+  const park=dayTimeline({trip,catalog:places},1).items.find(r=>r.stop?.id==='beihai');
+  assert.deepEqual([park.start,park.end,park.stop.close],[1030,1130,1260]);
+  assert.equal(afterDaylight(park),false);
+  next.days[1].stops=['great-wall'];
+  next.days[1].edited=true;
+  next.needs.lessWalking=true;
+  next.times[trip.days[1].date]={'visit:great-wall':{minutes:90}};
+  for(const zh of [false,true]){
+    const cards=await previewDays(row,{trip:next,changes:['Day 2']},zh);
+    assert.deepEqual(cards.map(c=>[c.day,c.before,c.after]),[
+      [2,zh?'慕田峪长城\n北海公园（已移除）':'Mutianyu Great Wall\nBeihai Park (removed)',
+        zh?'慕田峪长城 90 分钟':'Mutianyu Great Wall 90 min']
+    ]);
+    assert.match(cards[0].reasons.join(' '),zh?/缆车/:/cable car/);
+
+    const before=helperTrip(row);
+    const relaxed=await savedTool(wire(before),'change_pace',{pace:'Relaxed'},zh?'zh':'en');
+    assert.deepEqual(relaxed.trip.days[1].stops,['great-wall']);
+    const compact=days=>days.map(({day,before,after})=>[day,before,after]);
+    assert.deepEqual(compact(await previewDays(row,relaxed,zh)),compact(changeRows(before,relaxed.trip,zh)));
   }
 });
 
