@@ -14,11 +14,13 @@ const ids=new Set(places.map(p=>p.id));
 for(const region of Object.keys(routes) as RegionId[]){
   for(const stop of regionalGuide(region).stops) if(!stop.partner&&stop.key!=='sn3') ids.add(stop.key);
 }
+const pair=z.tuple([z.string().min(10).max(290).regex(/[a-z]/i),z.string().min(5).max(125).regex(/\p{Script=Han}/u)]);
 const schema=z.strictObject({
   id:z.string().refine(id=>ids.has(id),'Unknown sight or a regional alias of a catalogue sight'),
   from:z.iso.date(),until:z.iso.date().nullable(),checked:z.iso.date(),
   source:z.url({protocol:/^https$/}),ticketRequired:z.literal(true).optional(),
-  text:z.tuple([z.string().min(10).max(290).regex(/[a-z]/i),z.string().min(5).max(125).regex(/\p{Script=Han}/u)]),
+  text:pair,detail:pair.optional(),caution:pair.optional(),closed:z.literal(true).optional(),
+  additionalSources:z.array(z.url({protocol:/^https$/})).min(1).optional(),
 }).refine(n=>!n.until||n.until>=n.from);
 test('every notice names a real sight, two languages and a unique dated source',()=>{
   assert.equal(regionalNoticeId(regionalGuide('sn').stops[3]!), 'small-pagoda');
@@ -94,4 +96,33 @@ test('regional day pages and preparation agree on the actual visit date and sigh
     const shown=days.flatMap((_,i)=>noticeRows(timelineVisits(dayTimeline({plan},i,'en',guides))));
     assert.deepEqual(shown.map(r=>[r.visit.date,r.notice]),prep.map(r=>[r.visit.date,r.notice]));
   }
+});
+
+test('partial notices preserve access, both Beitou records and both pier sources',()=>{
+  const date='2026-12-24';
+  const visits=Array(2).fill({id:'tp-beitou',date});
+  assert.deepEqual(noticeRows(visits).map(r=>r.notice.from).sort(),['2025-01-24','2026-11-09']);
+  assert.equal(noticesFor('tp-beitou','2025-01-23').length,0);
+  assert.equal(noticesFor('tp-beitou','2027-10-31').length,2);
+  assert.equal(noticesFor('tp-beitou','2027-11-01').length,1);
+  const pier=noticesFor('qd-zhanqiao','2026-12-31')[0]!;
+  assert.equal(pier.source,'https://www.sohu.com/a/1111244911_120646855');
+  assert.deepEqual(pier.additionalSources,['https://weibo.com/2/detail/5353869539279904']);
+  assert.equal(noticesFor('qd-zhanqiao','2027-01-01').length,0);
+  assert.equal(noticesFor('tp-101','2027-01-17').length,1);
+  assert.equal(noticesFor('tp-101','2027-01-18').length,0);
+  for(const n of records){
+    if(!['sn2','tianmen','sh-museum'].includes(n.id))assert.equal(n.checked,date);
+    assert.equal(!!n.closed,n.id==='ly-museum'||n.id==='qd-beer'&&n.from==='2026-12-01');
+    assert.ok(n.text.every(line=>line.split(/[.。!?！？]/).filter(s=>s.trim()).length===1),n.id);
+  }
+});
+
+test('Tianmen directions stay behind the summary in two sentences and both languages',()=>{
+  const change=noticesFor('tianmen','2027-01-14')[0]!;
+  const [en,zh]=change.detail!;
+  assert.match(en!,/^Only Route C runs\. Take the shuttle from the city cableway station to the mountain gate, then the Tianmen Cave express cableway and the escalators to the summit, and return the same way\.$/);
+  assert.match(zh!,/^目前只开放 C 线。从市区索道站乘接驳车到山门，换乘天门洞快线索道，再乘穿山扶梯登顶，返程原路返回。$/);
+  assert.match(change.caution![0]!,/Glass walkways/);
+  assert.match(change.caution![1]!,/玻璃栈道/);
 });

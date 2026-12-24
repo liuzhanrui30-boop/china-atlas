@@ -77,7 +77,10 @@ try{
     await click('What to see');await has(taipa.find(w=>w.id==='mo-taipa').access[0]);
     await open('place/tianmen/');
     await has(notices.find(n=>n.id==='tianmen').text[0]);
-    await has('Check before you go · Checked 2026-12-23');
+    await has('Since 13 October 2026, no end date announced');
+    await click(/^Details · Since 13 October 2026/);
+    await has(notices.find(n=>n.id==='tianmen').detail[0]);
+    await has('Checked 23 December 2026');
     await role('link',/^View source · /).waitFor();
     await click('What to see');
     await has('3 · Summit paths and a cliff walk if open · 95 min');

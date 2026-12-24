@@ -6,8 +6,16 @@
     "checked": "2026-12-23",
     "source": "https://i.ifeng.com/c/8x6fWllxyWX",
     "text": [
-      "The city cableway is closed for upgrades. Glass walkways may close without notice.\nRoute C only · Shuttle from the city cableway station to the mountain gate → Tianmen Cave express cableway → escalators to the summit → same way back",
-      "市区索道停运改造。玻璃栈道可能临时关闭。\n仅开放C线 · 市区索道站坐接驳车到山门 → 换乘天门洞快线索道 → 乘穿山扶梯登顶 → 原路返回"
+      "Use Route C while the city cableway is closed for upgrades.",
+      "市区索道停运改造期间，请走 C 线。"
+    ],
+    "detail": [
+      "Only Route C runs. Take the shuttle from the city cableway station to the mountain gate, then the Tianmen Cave express cableway and the escalators to the summit, and return the same way.",
+      "目前只开放 C 线。从市区索道站乘接驳车到山门，换乘天门洞快线索道，再乘穿山扶梯登顶，返程原路返回。"
+    ],
+    "caution": [
+      "Glass walkways may close without notice.",
+      "玻璃栈道可能临时关闭。"
     ]
   },
   {
@@ -18,8 +26,12 @@
     "source": "https://m.thepaper.cn/newsDetail_forward_33655993",
     "ticketRequired": true,
     "text": [
-      "The People’s Square building shows only the Ancient Americas exhibition and everyone needs a ticket. The permanent collection is at the East Museum in Pudong.",
-      "人民广场馆只开放古代美洲展，所有观众都要凭票入场。常设展在浦东的东馆。"
+      "Buy a ticket for the Ancient Americas exhibition at People’s Square.",
+      "参观人民广场馆的古代美洲展，请先购票。"
+    ],
+    "detail": [
+      "This is the only exhibition in the building and everyone needs a ticket. The permanent collection is at the East Museum in Pudong.",
+      "人民广场馆只开放这一展览，所有观众都要凭票入场。常设展在浦东的东馆。"
     ]
   },
   {
@@ -29,8 +41,122 @@
     "checked": "2026-12-23",
     "source": "https://m.gmw.cn/2026-09/16/content_1304564402.htm",
     "text": [
-      "Changkong Plank Road and Yaozi Fanshen are closed for safety work. The rest of Mount Hua is open.",
-      "华山长空栈道和鹞子翻身因安全施工暂停开放。其余游览区域正常开放。"
+      "Skip Changkong Plank Road and Yaozi Fanshen while safety work is underway.",
+      "安全施工期间，请绕开长空栈道和鹞子翻身。"
+    ],
+    "detail": [
+      "Both paths are closed. The rest of Mount Hua is open.",
+      "这两段路暂停开放，华山其余游览区域正常开放。"
+    ]
+  },
+  {
+    "id": "ly-museum",
+    "from": "2026-10-19",
+    "until": null,
+    "checked": "2026-12-24",
+    "source": "https://www.lymuseum.cn/tzgg/13541.html",
+    "closed": true,
+    "text": [
+      "Visit the Yingtian Gate site while Luoyang Museum is closed.",
+      "洛阳博物馆闭馆期间，可以去看应天门遗址。"
+    ],
+    "detail": [
+      "All galleries and grounds are closed for renovation, expected to take about a year.",
+      "全馆及馆区暂停开放，改造预计持续约一年。"
+    ]
+  },
+  {
+    "id": "qd-beer",
+    "from": "2026-12-01",
+    "until": "2027-02-20",
+    "checked": "2026-12-24",
+    "source": "https://qd.ifeng.com/c/8y5ynoTKKGC",
+    "closed": true,
+    "text": [
+      "Choose another stop while the entire beer museum is closed.",
+      "青岛啤酒博物馆全馆闭馆，请另选景点。"
+    ],
+    "detail": [
+      "Only part of the museum is due to reopen on 21 February. Check the museum’s announcement before travelling.",
+      "2 月 21 日起计划先开放部分展区，出发前请核对馆方公告。"
+    ]
+  },
+  {
+    "id": "qd-beer",
+    "from": "2027-02-21",
+    "until": "2027-06-30",
+    "checked": "2026-12-24",
+    "source": "https://qd.ifeng.com/c/8y5ynoTKKGC",
+    "text": [
+      "Check which galleries the beer museum has reopened before you go.",
+      "出发前请查看青岛啤酒博物馆公告，确认开放的展区。"
+    ],
+    "detail": [
+      "Only a partial reopening is planned at first. The museum expects to reopen fully in late June 2027.",
+      "初期计划只开放部分展区，预计 2027 年 6 月下旬全面恢复开放。"
+    ]
+  },
+  {
+    "id": "qd-zhanqiao",
+    "from": "2026-10-13",
+    "until": "2026-12-31",
+    "checked": "2026-12-24",
+    "source": "https://www.sohu.com/a/1111244911_120646855",
+    "additionalSources": [
+      "https://weibo.com/2/detail/5353869539279904"
+    ],
+    "text": [
+      "Walk the open front section of the pier and turn back before Huilan Pavilion.",
+      "栈桥前段仍可通行，走到回澜阁前请折返。"
+    ],
+    "detail": [
+      "The pavilion at the end of the pier is closed for restoration. Its planned reopening moved to late December 2026.",
+      "桥头的回澜阁封闭修缮，预计恢复开放时间推迟到 2026 年 12 月下旬。"
+    ]
+  },
+  {
+    "id": "tp-beitou",
+    "from": "2026-11-09",
+    "until": "2027-10-31",
+    "checked": "2026-12-24",
+    "source": "https://hotspringmuseum.taipei/content.aspx?id=605&pid=2",
+    "text": [
+      "While Beitou Hot Spring Museum is closed, walk to Thermal Valley except on Mondays.",
+      "北投温泉博物馆闭馆期间，可以步行去地热谷，周一休园。"
+    ],
+    "detail": [
+      "Restoration of the museum is expected to continue until October 2027.",
+      "博物馆修缮预计持续到 2027 年 10 月。"
+    ]
+  },
+  {
+    "id": "tp-beitou",
+    "from": "2025-01-24",
+    "until": null,
+    "checked": "2026-12-24",
+    "source": "https://www.taiwanobsessed.com/closed-attractions/",
+    "text": [
+      "Use a private or hotel bath while the public outdoor bath is closed.",
+      "公共露天浴池整修期间，请选私人汤屋或酒店温泉。"
+    ],
+    "detail": [
+      "Reopening has been postponed several times. The source is a travel blog and no official reopening date has been confirmed.",
+      "重新开放时间已多次推迟。消息来自旅行博客，尚未查到官方复开日期。"
+    ]
+  },
+  {
+    "id": "tp-101",
+    "from": "2026-12-01",
+    "until": "2027-01-17",
+    "checked": "2026-12-24",
+    "source": "https://www.cna.com.tw/news/afe/202612080180.aspx",
+    "text": [
+      "Use the indoor decks on floors 88 and 89 while the outdoor deck on 91 is closed.",
+      "91 层户外观景台整修期间，请到 88、89 层室内观景台。"
+    ],
+    "detail": [
+      "Ticket prices are due to rise when the outdoor deck reopens in mid-January 2027. Check the new price before buying.",
+      "户外观景台计划于 2027 年 1 月中旬重新开放，届时票价将上调，购票前请核对。"
     ]
   }
 ]

@@ -171,10 +171,19 @@ test('a bundled notice shows its checked date and opens its source only on reque
     const items=show('tianmen','2026-12-24');
     const record=notices.find(n=>n.id==='tianmen');
     assert.ok(items.some(e=>e.props.children===record.text[index]));
-    assert.ok(items.some(e=>Array.isArray(e.props.children)&&e.props.children.join('')===
-      (index?'出发前请再确认 · 核实于 2026-12-23':'Check before you go · Checked 2026-12-23')));
-    const source=items.find(e=>e.props.accessibilityRole==='link');
-    assert.equal(source.props.accessibilityLabel,(index?'查看来源':'View source')+' · 2026-12-24');
+    const period=index?'2026 年 10 月 13 日起，恢复日期待定':'Since 13 October 2026, no end date announced';
+    assert.ok(items.some(e=>e.props.children===(index?'临时调整':'Temporary change')));
+    assert.ok(items.some(e=>e.props.children===period));
+    assert.ok(!items.some(e=>e.props.accessibilityRole==='link'||e.props.children===record.detail[index]));
+    const more=items.find(e=>e.props.accessibilityRole==='button');
+    assert.equal(more.props.accessibilityState.expanded,false);
+    more.props.onPress();
+    const details=show('tianmen','2026-12-24');
+    assert.ok(details.some(e=>e.props.children===record.detail[index]));
+    assert.ok(details.some(e=>e.props.children===record.caution[index]));
+    assert.ok(details.some(e=>e.props.children===(index?'核实于 2026 年 12 月 23 日':'Checked 23 December 2026')));
+    const source=details.find(e=>e.props.accessibilityRole==='link');
+    assert.equal(source.props.accessibilityLabel,(index?'查看来源':'View source')+' · '+period);
     assert.deepEqual(opened,[]);
     source.props.onPress();
     assert.deepEqual(opened,[record.source]);

@@ -6,7 +6,7 @@ import type {Timeline} from './dayTimeline';
 import type {Language} from './language';
 import type {RegionalDay} from './regionPlan';
 
-type Notice = typeof records[number] & {ticketRequired?:boolean};
+export type Notice = typeof records[number] & {ticketRequired?:boolean;closed?:boolean};
 const applies=(n:Notice,date:string)=>n.from<=date && (n.until===null || date<=n.until);
 export type NoticeVisit = {id:string; date:string; name?:string};
 
@@ -14,6 +14,22 @@ export type NoticeVisit = {id:string; date:string; name?:string};
 // conversion is involved, including on the last day of an exhibition.
 export function noticesFor(id:string, date:string):Notice[] {
   return records.filter(n => n.id===id && applies(n,date));
+}
+
+export function fullyClosed(id:string,date:string) {
+  return records.some(n=>n.closed && n.id===id && applies(n,date));
+}
+
+export function noticeDate(date:string,zh:boolean) {
+  const [year,month,day]=date.split('-').map(Number);
+  return zh ? year+' 年 '+month+' 月 '+day+' 日' :
+    new Date(date+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+}
+
+export function noticePeriod({from,until}:Notice,zh:boolean) {
+  const start=noticeDate(from,zh);
+  if(until)return start+(zh?' 至 ':' to ')+noticeDate(until,zh);
+  return zh?start+'起，恢复日期待定':'Since '+start+', no end date announced';
 }
 
 export function noticeRows(visits:NoticeVisit[]) {
@@ -51,9 +67,12 @@ export function admissionText(place:Place, date:string|undefined, zh:boolean) {
 }
 
 export function timelineVisits({day,visited}:Timeline):NoticeVisit[] {
-  return [...day.stops,...visited].map(stop=>({
-    id:stop.place?.id??stop.id, date:day.date, name:stop.name,
-  }));
+  const visits=new Map<string,NoticeVisit>();
+  for(const stop of [...day.stops,...visited]){
+    const id=stop.place?.id??stop.id;
+    visits.set(id,{id,date:day.date,name:stop.name});
+  }
+  return [...visits.values()];
 }
 
 // The scheduler can add a visit that isn't in a saved 0.9.0 stop list.
@@ -61,7 +80,7 @@ export function timelineVisits({day,visited}:Timeline):NoticeVisit[] {
 export async function suggestedVisits(trip:Trip,catalog:Place[],lang:Language):Promise<NoticeVisit[]> {
   if (!trip.fillGaps) return [];
   const scheduled=new Set(trip.days.flatMap(d=>d.stops));
-  const candidates=records.filter(n=>!scheduled.has(n.id)).map(n=>({...n,city:catalog.find(p=>p.id===n.id)?.city}));
+  const candidates=records.filter(n=>!n.closed&&!scheduled.has(n.id)).map(n=>({...n,city:catalog.find(p=>p.id===n.id)?.city}));
   const days=trip.days.flatMap(({date,city},index)=>
     candidates.some(n=>n.city===city && applies(n,date))?[{city,index}]:[]);
   if (!days.length) return [];

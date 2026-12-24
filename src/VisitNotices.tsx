@@ -3,28 +3,51 @@ import type {Place} from './catalog';
 import type {Trip} from './planner';
 import {Platform,Pressable,View} from 'react-native';
 import {useLanguage,useTranslate} from './language';
-import {cityVisits,noticeRows,suggestedVisits,type NoticeVisit} from './notices';
+import {cityVisits,noticeDate,noticePeriod,noticeRows,suggestedVisits,type NoticeVisit} from './notices';
 import {common,Icon,palette,spacing,T} from './ui';
 
 export function VisitNotices({visits,openUrl}:{visits:NoticeVisit[];openUrl:(url:string)=>void}) {
   const zh=useLanguage()==='zh', t=useTranslate();
-  return <>{noticeRows(visits).map(({visit,notice})=>{
-    const label=visit.name?t(visit.name)+' · '+visit.date:visit.date;
-    const source=zh?'查看来源':'View source';
-    return <View key={visit.id+visit.date+notice.from+notice.source} testID={'notice-'+visit.id+'-'+visit.date}
-      style={{gap:spacing.xs,paddingHorizontal:spacing.xs}}>
-      <T raw kind="label">{label}</T>
-      <T raw selectable>{notice.text[zh?1:0]}</T>
-      <T raw kind="small">{notice.until
-        ? (zh?'截至 '+notice.until:'Through '+notice.until)
-        : (zh?'出发前请再确认':'Check before you go')}{zh?' · 核实于 ':' · Checked '}{notice.checked}</T>
-      <Pressable accessibilityRole="link" accessibilityLabel={source+' · '+label}
-        {...(Platform.OS==='web'?{href:notice.source,hrefAttrs:{target:'_blank',rel:'noopener noreferrer'}}:
-          {onPress:()=>openUrl(notice.source)})}
+  const [expanded,setExpanded]=useState<string[]>([]);
+  const rows=noticeRows(visits);
+  return <>{rows.map(({visit,notice},i)=>{
+    const key=[visit.id,visit.date,notice.from,notice.source].join('/');
+    const shown=expanded.includes(key);
+    const date=noticeDate(visit.date,zh), k=zh?1:0;
+    const period=noticePeriod(notice,zh);
+    const heading=notice.closed?(zh?'暂时关闭':'Closed for now'):(zh?'临时调整':'Temporary change');
+    const more=shown?(zh?'收起详情':'Hide details'):(zh?'查看详情':'Details');
+    const sources=[notice.source,...(notice.additionalSources??[])];
+    const testID='notice-'+visit.id+'-'+visit.date+(rows[i-1]?.visit===visit?'-'+notice.from:'');
+    return <View key={key} testID={testID} style={{gap:spacing.xs,paddingHorizontal:spacing.xs}}>
+      <View style={[common.row,{gap:spacing.xs}]}>
+        <Icon name="alert" size={18} color={palette.accent}/>
+        <T raw kind="card" style={{flex:1}}>{heading}</T>
+      </View>
+      {!!visit.name&&<T raw kind="small">{t(visit.name)+' · '+date}</T>}
+      <T raw kind="small">{period}</T>
+      <T raw selectable>{notice.text[k]}</T>
+      <Pressable accessibilityRole="button" accessibilityState={{expanded:shown}} aria-expanded={shown}
+        accessibilityLabel={more+' · '+(visit.name?t(visit.name)+' · ':'')+period}
+        onPress={()=>setExpanded(keys=>shown?keys.filter(v=>v!==key):[...keys,key])}
         style={[common.row,{alignSelf:'flex-start',minHeight:44,minWidth:44,gap:spacing.xs}]}>
-        <Icon name="external" size={16} color={palette.accent}/>
-        <T raw kind="label" style={{flexShrink:1}}>{source}</T>
+        <T raw kind="label">{more}</T><Icon name={shown?'up':'down'} size={16} color={palette.accent}/>
       </Pressable>
+      {shown&&<>
+        {!!notice.detail&&<T raw selectable>{notice.detail[k]}</T>}
+        {!!notice.caution&&<T raw>{notice.caution[k]}</T>}
+        <T raw kind="small">{(zh?'核实于 ':'Checked ')+noticeDate(notice.checked,zh)}</T>
+        {sources.map((url,index)=>{
+          const source=(zh?'查看来源':'View source')+(sources.length>1?' '+(index+1):'');
+          return <Pressable key={url} accessibilityRole="link" accessibilityLabel={source+' · '+(visit.name?t(visit.name)+' · ':'')+period}
+            {...(Platform.OS==='web'?{href:url,hrefAttrs:{target:'_blank',rel:'noopener noreferrer'}}:
+              {onPress:()=>openUrl(url)})}
+            style={[common.row,{alignSelf:'flex-start',minHeight:44,minWidth:44,gap:spacing.xs}]}>
+            <Icon name="external" size={16} color={palette.accent}/>
+            <T raw kind="label" style={{flexShrink:1}}>{source}</T>
+          </Pressable>;
+        })}
+      </>}
     </View>;
   })}</>;
 }
