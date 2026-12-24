@@ -1,0 +1,102 @@
+import {authenticate,day,digest,fail,limitSignup,randomKey,statement,validDevice} from './access.mjs';
+import {challenge,signInMethods,verifyIdentity} from './identity.mjs';
+
+const sessionLifetime=30*day;
+
+// Restore a deleted identity's allowance only to its verified owner. Linking
+// cannot erase the higher count or change the balance under an in-flight answer.
+function restore(sql,identity,home) {
+  return [
+    sql(`UPDATE atlas_travelers SET free_used=MAX(free_used,COALESCE(
+      (SELECT used FROM atlas_free_history WHERE identity=?),0))
+      WHERE home=? AND EXISTS(SELECT 1 FROM atlas_identities WHERE identity=? AND home=?)`,
+      identity,home,identity,home),
+    sql(`DELETE FROM atlas_free_history WHERE identity=?
+      AND EXISTS(SELECT 1 FROM atlas_identities WHERE identity=? AND home=?)`,identity,identity,home)
+  ];
+}
+
+export async function accountAction(env,data,client,request) {
+  const db=env.DB,sql=(query,...args)=>statement(db,query,...args);
+  const {action,provider,device}=data;
+  const methods=signInMethods(env);
+  if(action==='create'){
+    if(Object.values(methods).some(Boolean))fail(403);
+    await limitSignup(db,client,device);
+    const token=randomKey(),home=crypto.randomUUID();
+    await sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',await digest(token),home,home).run();
+    return {token,room:home,owner:true,revision:0,code:null};
+  }
+  if(typeof provider!=='string'||!Object.hasOwn(methods,provider))fail(400);
+  if(!methods[provider])fail(503);
+  if(action==='challenge'){
+    const home=data.token===undefined?null:(await authenticate(db,data.token)).home;
+    return challenge(env,data,home,client);
+  }
+  if(action==='signIn'&&(data.token!==undefined||!validDevice(device)))fail(400);
+  const target=action==='link'?(await authenticate(db,data.token)).home:null;
+  const identity=await verifyIdentity(env,data,target,request);
+  if(target){
+    const [linked]=await db.batch([
+      sql(`INSERT INTO atlas_identities(identity,home,provider)
+        SELECT ?,home,? FROM atlas_travelers WHERE home=? AND NOT EXISTS
+        (SELECT 1 FROM atlas_question_holds WHERE home=? AND expires>?)
+        ON CONFLICT DO NOTHING`,identity,provider,target,target,Date.now()),
+      ...restore(sql,identity,target)
+    ]);
+    if(!linked.meta.changes)fail(409);
+    return {linked:true};
+  }
+
+  // Matching is by the provider's verified subject only. An email claim in an
+  // identity token is never sufficient to take over another sign-in method.
+  const existing=await sql('SELECT home FROM atlas_identities WHERE identity=?',identity).first();
+  const home=existing?.home??crypto.randomUUID();
+  const token=randomKey(),session=await digest(token);
+  const create=[];
+  if(!existing){
+    await limitSignup(db,client,device);
+    // A provider-only account has no permanent bearer key.
+    create.push(
+      sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',crypto.randomUUID(),home,home),
+      sql('INSERT INTO atlas_identities(identity,home,provider) VALUES(?,?,?)',identity,home,provider),
+      ...restore(sql,identity,home)
+    );
+  }
+  try{
+    const result=await db.batch([...create,
+      sql(`INSERT INTO atlas_sessions(digest,home,expires)
+        SELECT ?,home,? FROM atlas_identities WHERE identity=? AND home=?`,session,Date.now()+sessionLifetime,identity,home)
+    ]);
+    if(!result.at(-1).meta.changes)fail(401);
+  }catch(error){
+    // A simultaneous first sign-in may have claimed the unique identity. The
+    // losing transaction has rolled back including its traveler and session.
+    if(!existing&&await sql('SELECT 1 FROM atlas_identities WHERE identity=?',identity).first())fail(409);
+    throw error;
+  }
+  return {token};
+}
+
+export async function deleteAccount(db,home) {
+  const sql=(query,...args)=>statement(db,query,...args);
+  // Write the minimum anti-reset record and remove credentials and trip data
+  // in one transaction. Explicit deletes also work when foreign keys are off.
+  await db.batch([
+    sql(`INSERT INTO atlas_free_history(identity,used)
+      SELECT i.identity,t.free_used FROM atlas_identities i JOIN atlas_travelers t ON t.home=i.home
+      WHERE t.home=? AND t.free_used>0
+      ON CONFLICT(identity) DO UPDATE SET used=MAX(used,excluded.used)`,home),
+    sql('UPDATE atlas_travelers SET room=home WHERE room=?',home),
+    sql(`DELETE FROM atlas_limits WHERE bucket=? OR bucket IN
+      (SELECT 'mail:'||identity FROM atlas_identities WHERE home=?)`,'ai:'+home,home),
+    sql(`DELETE FROM atlas_challenges WHERE link_home=? OR identity IN
+      (SELECT identity FROM atlas_identities WHERE home=?)`,home,home),
+    sql('DELETE FROM atlas_question_holds WHERE home=?',home),
+    sql('DELETE FROM atlas_sessions WHERE home=?',home),
+    sql('DELETE FROM atlas_entitlements WHERE home=?',home),
+    sql('DELETE FROM atlas_identities WHERE home=?',home),
+    sql('DELETE FROM atlas_travelers WHERE home=?',home)
+  ]);
+  return {deleted:true};
+}
