@@ -85,13 +85,13 @@ try{
     await input('Text to translate','Please use my code P98765432');
     await click('Translate');await has(/Remove private codes/);assert.deepEqual(messages,[]);
     await input('Text to translate','Please put the bag by the door');
-    await click('Translate');await has('Send to DeepSeek');assert.deepEqual(messages,[]);
-    await click('Cancel');assert.deepEqual(messages,[]);
-    await click('Translate');await click('Send to DeepSeek');await has('测试译文');
+    await click('Translate');await has('Agree');assert.deepEqual(messages,[]);
+    await click('Not now');assert.deepEqual(messages,[]);
+    await click('Translate');await click('Agree');await has('测试译文');
     assert.deepEqual(messages,[{language:'en',text:'Please put the bag by the door',reverse:false}]);
     await click('Show large');await click(/Reply in Chinese/);await has('Your question');
-    await input('Text to translate','我会把行李放在门口');await click('Translate');await click('Send to DeepSeek');
-    await has('测试译文');
+    await input('Text to translate','我会把行李放在门口');await click('Translate');
+    await has('测试译文');assert.equal(await p.getByText('Agree',{exact:true}).count(),0);
     assert.deepEqual(messages.at(-1),{text:'我会把行李放在门口',language:'en',reverse:true});
     assert.equal(messages.length,2);
     const stored=await p.evaluate(()=>JSON.stringify(localStorage));

@@ -66,6 +66,18 @@ try{
         errors.push(failure);console.error(failure.message);
       }finally{await p?.close()}
     }
+    for(const [en,cn,prefix] of [
+      ['Ask about this day','问问这一天',t('Day 2, ','第 2 天，')],
+      ['Change this day','调整这一天',t('Change day 2, ','帮我调整第 2 天，')],
+      ['Change my trip','调整我的行程',t('Change my trip, ','帮我调整行程，')]
+    ])await scenario(en,async({p,open,click,trip})=>{
+      const original=await trip();
+      if(en==='Change my trip')await click('Trip options','行程选项');else await open(1);
+      await click(en,cn);
+      await p.getByRole('button',{name:t('Remove trip','移除行程'),exact:true}).waitFor();
+      assert.equal(await p.getByRole('textbox',{name:t('Your trip preferences','你的旅行需求')}).inputValue(),prefix);
+      assert.deepEqual(await trip(),original);
+    });
     const cityNight=structuredClone(dayStore);
     const firstVisit=cityNight.items[0].trip;
     firstVisit.firstVisit=true;

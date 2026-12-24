@@ -1,3 +1,5 @@
+import {storeOffers} from './store-fixture.mjs';
+import {exerciseHelper,checkHelperCopy} from './helper-browser-fixture.mjs';
 // node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5b/after --check
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
@@ -30,6 +32,7 @@ const entry = html.match(/id="atlas-shell" src="([^"]+)"/)?.[1] ?? html.match(/<
 const script = entry && localFile(new URL(entry, root));
 if (!script) throw Error('Missing first script in ' + build);
 const gzipBytes = gzipSync(readFileSync(script)).length;
+checkHelperCopy(build);
 const shots = [], failures = [];
 const planShots = [
   'cities-empty', 'cities-answered', 'theme', 'search', 'quiz-1-empty', 'quiz-1-answered',
@@ -56,21 +59,11 @@ try {
         localStorage.setItem('china-atlas:appearance', theme);
         localStorage.setItem('china-atlas:language', language);
       }, {theme, language});
-      let plannerReady=false,requests=0;
       await page.route(/^https?:\/\//, route => {
         const request = route.request(), url = new URL(request.url());
-        if(url.href===config.cloud+'/api/plan'&&plannerReady){
-          const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
-          if(request.method()==='OPTIONS')return route.fulfill({headers,status:204});
-          if(request.method()!=='POST')return route.abort();
-          requests++;
-          return route.fulfill({headers,json:{topics:['Payments'],content:language==='zh'?
-            '出发前在支付宝或微信绑定银行卡，向银行确认手续费。随身带少量现金备用。':
-            'Link a bank card in Alipay or WeChat before you leave. Check fees with your bank and carry some cash as a backup.'}});
-        }
         if (request.method() !== 'GET') return route.abort();
         const headers = {'Access-Control-Allow-Origin': '*'};
-        if (url.href === config.cloud + '/api/plan/status') return route.fulfill({headers, json: {enabled:plannerReady,accountRequired:false}});
+        if (url.href === config.cloud + '/api/plan/status') return route.fulfill({headers, json: {enabled:false,signIn:{}}});
         const gallery=config.cloud+'/public/media', id='11111111-1111-4111-8111-111111111111';
         if (url.href === gallery) return route.fulfill({headers, json: [{id,kind:'photo',city:'Shanghai',author:'CC0',title:'Shanghai · 外滩'}]});
         if (url.href === gallery+'/'+id) return route.fulfill({headers,path:resolve('assets/shanghai.jpg')});
@@ -271,36 +264,22 @@ try {
       await go('');await press('Visa & entry','签证入境');
       await shot('21-entry',label('China Atlas is not a government app','China Atlas 不是政府应用。'),true);
       await press('Macao');await shot('22-border',label('Macao Public Security Police'),true);
-      await go('assistant/');
-      await page.getByText(zh?/^离线(向导)?$/:/^Offline( guides)?$/).first().waitFor();
-      const question=zh?'在中国旅行怎么支付？':'How can I pay in China?';
-      await page.getByRole('textbox',{name:zh?'你的旅行需求':'Your trip preferences'}).fill(question);
-      await press('Send','发送');
-      await page.getByText(zh?/联网后可以提问/:/Connect to ask a question/).first().waitFor();
-      plannerReady=true;
-      await press('Check connection','重新检查连接');
-      await label('Online','在线').waitFor();
-      await press('Send','发送');
-      if(requests)throw Error('Question sent without consent');
-      await press('Allow for this chat','允许本次对话');
-      const report=page.getByRole('button',{name:zh?'举报此回答':'Report this answer',exact:true}).first();
-      await shot('23-answer',report,true);
-      if(requests!==1)throw Error('Expected one recorded answer');
-      const reset=page.getByRole('button',{name:zh?'新对话':'New chat',exact:true});
-      const headerBottom=await reset.evaluate(el=>{
-        const b=el.getBoundingClientRect();
-        if(!el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))throw Error('Header action covered');
-        return b.bottom;
-      });
-      const request=page.getByText(question,{exact:true});
-      await request.evaluate((el,edge)=>{
-        const b=el.getBoundingClientRect();
-        if(b.top<edge || b.bottom>innerHeight || !el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))
-          throw Error('Question is outside the visible conversation');
-      },headerBottom);
-      if(!(await page.locator('[data-page]').ariaSnapshot()).includes(question))throw Error('Question missing from accessibility tree');
-      await report.click();
-      await shot('24-report',label('Send report','提交举报'),true);
+      const [subscription,,longPass]=storeOffers(zh);
+      await exerciseHelper(page,{zh,build,shot,products:[subscription,longPass],onChat:async question=>{
+        const reset=page.getByRole('button',{name:zh?'新对话':'New chat',exact:true});
+        const headerBottom=await reset.evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          if(!el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))throw Error('Header action covered');
+          return b.bottom;
+        });
+        const request=page.getByText(question,{exact:true});
+        await request.evaluate((el,edge)=>{
+          const b=el.getBoundingClientRect();
+          if(b.top<edge || b.bottom>innerHeight || !el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))
+            throw Error('Question is outside the visible conversation');
+        },headerBottom);
+        if(!(await page.locator('[data-page]').ariaSnapshot()).includes(question))throw Error('Question missing from accessibility tree');
+      }});
       await go('journals/');await click('Shanghai · 外滩');
       await shot('25-media',label('Block this contributor','屏蔽这位发布者'),true);
       for (const path of ['delete-account','privacy']) {
@@ -325,4 +304,4 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

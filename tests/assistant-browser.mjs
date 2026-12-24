@@ -1,3 +1,4 @@
+import {signedHelper,exerciseHelper,checkHelperCopy} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -8,6 +9,7 @@ import settings from '../src/publicConfig.json' with {type:'json'};
 
 const safari=process.argv.includes('--webkit');
 const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/assistant'+(safari?'-webkit':''));
+checkHelperCopy(dir);
 mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
@@ -27,7 +29,7 @@ try{
       if(url.origin===new URL(settings.cloud).origin){
         if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
-          return route.fulfill({headers,json:{enabled,accountRequired:false}});
+          return route.fulfill({headers,json:{enabled:false,signIn:{}}});
         if(url.pathname==='/api/support'&&req.method()==='POST'){
           reports.push(req.postDataJSON());
           assert.equal(req.headers().referer,undefined);
@@ -86,6 +88,7 @@ try{
    const txt=()=>p.locator('body').innerText();
    let action='fresh';
    try{
+     await go('');const release=await signedHelper(p,()=>enabled);
      await go('assistant');await has('Try asking');await save('fresh');
      await ask('Where is my hotel?');await has('No saved trip yet');await save('empty');await click('Close');
      await ask('How do I get to Beijing South Station?');await click(/北京南站/);await has('北京南站');await save('search');await click('Show to driver');await has('北京南站');await click('Close');await click('Navigate');await has('北京南站');await click('Close');await click('Close');
@@ -113,8 +116,8 @@ try{
      await ask('When is my next train?');await has('G8881 private');await has('Edit reservation');await click('Close');
      await ask('What time is my flight?');await has(/no upcoming flight/);await click('Close');
      action='model consent boundary';
-     await ask('What is a typical local breakfast?');await has('Allow for this chat');assert.equal(messages.length,0);
-     await click('Allow for this chat');await has('Assistant fixture received.');
+     await ask('What is a typical local breakfast?');await has('Agree');assert.equal(messages.length,0);
+     await click('Agree');await has('Assistant fixture received.');
      assert.deepEqual(messages[0].messages,[{role:'user',content:'What is a typical local breakfast?'}]);
      await ask('My reservations');await has('G8881 private');await click('Close');
      await ask('Is the tea sweet?');await p.getByText('Assistant fixture received.',{exact:true}).nth(1).waitFor();
@@ -136,7 +139,9 @@ try{
        ['service_limit','The daily service limit has been reached. Try again after midnight UTC.']
      ]){
        limitCode=code;
-       await ask('Which tea is mild?');await has(message);
+       await ask('Which tea is mild?');
+       if(code==='free_limit'){await has('Membership is available in the Android app.');await click('Close')}
+       await has(message);
        assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Which tea is mild?');
        assert.equal(await button('Report this answer').count(),2);
      }
@@ -159,14 +164,18 @@ try{
      await has('Total spent · MOP');assert.ok(!(await txt()).includes('Mock lunch'));await click('Close');
      await ask('My bookings');await has('Add reservation');assert.ok(!(await txt()).includes('G8881'));await click('Close');
      await click('Travel tools');await click('Switch trip');await save('picker');await click('Close');
-     await ask('Read day 2');await click('Don’t send');
-     assert.equal(messages.length,8);await click('Send');await click('Allow for this chat');
+     await click('Account and settings');await click('Settings');await click('Withdraw consent');await click('Close');
+     await ask('Read day 2');await click('Not now');
+     assert.equal(messages.length,8);await click('Send');await click('Agree');
      await has('Assistant fixture received.');assert.equal(messages.at(-1).trip.kind,'region');
      assert.equal(messages.at(-1).trip.plan.id,'mo');
-     enabled=false;await go('assistant');await has('Offline');await ask('Plan four days in Chengdu');
-     await has(/Connect to ask a question/);assert.equal(messages.length,9);
+     enabled=false;await go('assistant');await has('No connection. Your trip and guides still work.');await input('Your trip preferences','Plan four days in Chengdu');assert.ok(await button('Send').isDisabled());
+     assert.equal(await p.getByRole('textbox',{name:'Your trip preferences'}).inputValue(),'Plan four days in Chengdu');assert.equal(messages.length,9);
      assert.equal(await button('Report this answer').count(),0);
      await ask('My bookings');await has('Add reservation');await click('Close');
+     await release();
+     action='sign-in, consent, five questions, apply and undo, membership, settings';
+     await exerciseHelper(p,{shot:async(name,ready)=>{await ready.waitFor();await save(name)}});
      assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
      await p.close();console.log(width,'personal assistant, local data separation, weather and privacy passed');
    }catch(e){console.log(width,action,external);await save('fail');throw e}

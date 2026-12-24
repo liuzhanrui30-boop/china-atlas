@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {readFileSync,readdirSync} from 'node:fs';
+import {resolve,sep} from 'node:path';
+import {capabilities,storeOffers} from './store-fixture.mjs';
+import config from '../src/publicConfig.json' with {type:'json'};
+
+const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type',
+  'Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
+const origin=config.cloud+'/api/',sync=origin+'sync',status=origin+'plan/status',tab='china-atlas.signin.tab.v1';
+const methods={email:true,apple:false,google:false};
+const room={room:'fixture',owner:true,revision:0,temporary:true};
+const success=(route,json)=>route.fulfill({headers,json});
+const preflight=route=>route.fulfill({headers,status:204});
+function access(signedIn,member=false,free=5){
+  return {signedIn,identityVerified:signedIn,enabled:true,accountRequired:true,signIn:methods,member,
+    freeQuestionsLeft:signedIn?free:0,memberUntil:member?Date.UTC(2034,3,10):null};
+}
+
+// A verified account for suites that already have their own recorded answers.
+// No changes to the browser's persistent credentials or the app's sign-in code.
+export async function signedHelper(page,online=()=>true){
+  const token=randomBytes(32).toString('hex');
+  await page.evaluate(({tab,sync,token})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key:token,temporary:true})),{tab,sync,token});
+  const intercept=async route=>{
+    const req=route.request();
+    if(req.method()==='OPTIONS')return preflight(route);
+    if(req.url()===status){
+      if(!online())return route.abort();
+      assert.equal(req.headers().authorization,'Bearer '+token);
+      return success(route,access(true,true));
+    }
+    const body=req.postDataJSON();
+    if(body.action!=='read'||body.token!==token)return route.fallback();
+    return success(route,room);
+  };
+  await page.route(status,intercept);
+  await page.route(sync,intercept);
+  return async()=>{
+    await page.unroute(status,intercept);
+    await page.unroute(sync,intercept);
+    await page.evaluate(tab=>sessionStorage.removeItem(tab),tab);
+  };
+}
+
+export function checkHelperCopy(build){
+  let permission=false,privacy=false;
+  for(const file of readdirSync(build,{recursive:true})){
+    if(!/\.(js|html)$/i.test(file)||file.split(sep).includes('privacy'))continue;
+    const source=readFileSync(resolve(build,file),'utf8').replace(/\\u([0-9a-f]{4})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
+    assert.doesNotMatch(source,/Request human travel specialist|Request tailored help|预约人工定制师|申请定制协助|Request saved on this device/i,file);
+    for(const {index} of source.matchAll(/deepseek/gi)){
+      const before=source.slice(Math.max(index-70,0),index),after=source.slice(index,index+60);
+      if(/(?:question and this trip to |发送给外部人工智能服务 )$/.test(before))permission=true;
+      else if(/(?:chosen language to |trip you ask about to |目标语言至 |行程发送给 )$/.test(before)||
+        /^DeepSeek (?:is an external AI service|是外部人工智能服务)/.test(after))privacy=true;
+      else assert.fail('Unexpected service name in '+file+' …'+before+after);
+    }
+  }
+  assert.ok(privacy&&permission,'The privacy and consent disclosures must be present in the export');
+}
+
+function savedTrip(){
+  const days=['arrival','explore','departure'].map((kind,i)=>({kind,date:'2032-04-'+(10+i),city:'beijing',
+    stops:[['palace'],['great-wall','beihai'],[]][i]}));
+  const preferences={cities:['beijing'],arrival:'beijing',departure:'beijing',budget:'Comfort',people:2,
+    start:days[0].date,days:3,pace:'Balanced',interests:['History','Food']};
+  days[0].agent={hour:9,note:'Private reminder',original:days[0].stops};
+  const id='r7-review';
+  return {activeId:id,items:[{id,name:'Beijing · 北京',updatedAt:'2026-04-10T00:00:00.000Z',
+    trip:{days,preferences,checked:[],stays:{beijing:'Private address'}},
+    bookings:[{id:'train',date:days[0].date,kind:'train',time:'07:30',title:'G123',dayKey:'previous'}],
+    spending:{entries:[{id:'e-1',date:days[0].date,category:'food',payer:1,members:[1],amount:1234,title:'Private lunch'}]}
+  }]};
+}
+
+// Drive the same states in the normal acceptance run and in the screenshot matrix.
+export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-pages'),shot=async(_,el)=>el.waitFor(),products=storeOffers(zh).slice(0,2),onChat}={}){
+  const t=(en,cn)=>zh?cn:en;
+  const button=(...names)=>page.getByRole('button',{name:t(...names),exact:true}).first();
+  const label=(...names)=>page.getByText(t(...names),{exact:true}).first();
+  const tap=(...names)=>button(...names).click();
+  const close=()=>page.getByRole('button',{name:t('Close','关闭'),exact:true}).last().click();
+  const input=page.getByRole('textbox',{name:t('Your trip preferences','你的旅行需求')});
+  const report=page.getByRole('button',{name:t('Report this answer','举报此回答'),exact:true});
+  const send=()=>tap('Send','发送');
+  const ask=async(...names)=>{await input.fill(t(...names));await send()};
+  const go=async(path='assistant/')=>{
+    await page.goto(config.web+'/'+path);
+    await page.getByTestId('atlas-ready').waitFor();
+  };
+  const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')));
+  const initial=savedTrip(),messages=[];
+  const token=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex');
+  let signed=false,offline=false,member=false,free=5,android=false,signOuts=0,configured=true;
+  let previewStore=false,accountRequests=0;
+  const accountId=randomBytes(32).toString('hex');
+  const intercept=async route=>{
+    const req=route.request();
+    if(req.method()==='OPTIONS')return preflight(route);
+    if(req.url()===status){
+      if(offline)return route.abort();
+      if(signed)assert.equal(req.headers().authorization,'Bearer '+token);
+      const info=access(signed,member,free);
+      if(!configured)info.signIn={email:false,google:false,apple:false};
+      return success(route,info);
+    }
+    if(req.url()===origin+'membership/play'){
+      const body=req.postDataJSON();
+      assert.ok(signed&&previewStore);
+      assert.equal(body.token,token);
+      assert.equal(body.action,'account');
+      accountRequests++;
+      return success(route,{obfuscatedAccountId:accountId,supportedProducts:capabilities(products).reverse()});
+    }
+    if(req.url()!==sync&&req.url()!==origin+'plan')return route.fallback();
+    const body=req.postDataJSON();
+    if(req.url()===sync){
+      if(body.action==='challenge'||body.action==='signIn'){
+        assert.equal(body.provider,'email');assert.equal(body.email,'visitor@example.org');
+        if(body.action==='challenge')return success(route,{nonce});
+        assert.equal(body.code,'012345');assert.equal(body.nonce,nonce);
+        signed=true;
+        return success(route,{token});
+      }
+      assert.equal(body.token,token);
+      if(body.action==='signOutAll'){
+        if(++signOuts===1)return success(route,{});
+        signed=false;
+        return success(route,{signedOut:true});
+      }
+      assert.equal(body.action,'read');
+      return success(route,room);
+    }
+    assert.ok(signed&&!offline&&(member||free>0));
+    assert.equal(body.token,token);
+    assert.equal(body.trip.kind,'city');
+    assert.doesNotMatch(JSON.stringify(body.trip),/Private|G123|address|booking|spending|note/i);
+    messages.push(body);
+    if(!member)free--;
+    if(messages.length===2||messages.length===3){
+      const trip=structuredClone(body.trip);
+      trip.days[1].stops=['great-wall'];
+      trip.days[1].edited=true;
+      return success(route,{content:t('Keep the Great Wall for day two and leave the afternoon free.','第二天去长城，下午留空。'),
+        proposal:{trip,changes:[t('Day 2 · Leave out Beihai Park','第 2 天 · 略过北海公园')]}});
+    }
+    return success(route,messages.length===1?{topics:['Payments'],content:t(
+      'Link a bank card in Alipay or WeChat before you leave. Check fees with your bank and carry some cash as a backup.',
+      '出发前在支付宝或微信绑定银行卡，向银行确认手续费。随身带少量现金备用。')}:
+      {content:t('Check the last return bus before heading up the wall.','上长城前先确认末班返程车的时间。')});
+  };
+  const api=origin+'**';
+  await page.route(api,intercept);
+  // Test-only platform substitution in local JS responses. No device purchase,
+  // server flag, runtime query parameter or alternate production build.
+  const scripts=config.web+'/**/*.js*';
+  const preview=async route=>{
+    const path=decodeURIComponent(new URL(route.request().url()).pathname.slice(new URL(config.web+'/').pathname.length));
+    const file=resolve(build,path);
+    if(!android||!file.startsWith(build+sep)||!file.endsWith('.js'))return route.fallback();
+    const js=readFileSync(file,'utf8');
+    if(!js.includes('atlas-web-membership'))return route.fallback();
+    const adapter=previewStore?
+      `(globalThis.__recordedStore??={available:true,products:async()=>${JSON.stringify(products)},owned:async()=>[],buy:async()=>{throw Error("Unexpected purchase")}})`:
+      '"atlas-device-membership"';
+    const body=js.replace(/(["'])atlas-web-membership\1/,()=>adapter);
+    assert.notEqual(body,js,'Missing membership channel in the export');
+    return route.fulfill({contentType:'application/javascript',body});
+  };
+  await page.route(scripts,preview);
+  try{
+    await page.evaluate(({initial,tab})=>{
+      sessionStorage.removeItem(tab);
+      for(const k of ['helper-consent-v1','region-plans-v1','trip-focus-v1'])localStorage.removeItem('china-atlas:'+k);
+      localStorage.setItem('china-atlas:trips-v2',JSON.stringify(initial));
+    },{initial,tab});
+    await go();
+    const start=button('Sign in to ask','登录后提问');
+    await label('5 free questions, then membership','免费提问 5 次，之后需开通会员').waitFor();
+    await shot('R7-signed-out',start);
+    await tap('Remove trip','移除行程');await tap('Attach trip','附上行程');
+    const question=t('How can I pay in China?','在中国旅行怎么支付？');
+    await input.fill(question);await start.click();
+    assert.equal(await button('Continue with Google','使用 Google 登录').count(),0);
+    await page.getByLabel(t('Email address','电子邮箱'),{exact:true}).fill('visitor@example.org');
+    await tap('Remember in this tab','在此标签页记住登录');
+    await tap('Send email code','发送邮箱验证码');
+    await page.getByLabel(t('Six-digit code','六位验证码'),{exact:true}).fill('012345');
+    await tap('Sign in','登录');
+    const warning=label('Answers are generated by AI and can be wrong. Check tickets and opening hours.','回答由人工智能生成，可能有误。请核对门票和开放时间。');
+    await warning.waitFor();
+    assert.equal(await input.inputValue(),question);
+    await send();await shot('R7-consent',button('Agree','同意'));
+    await tap('Not now','暂不');
+    assert.equal(await input.inputValue(),question);assert.equal(messages.length,0);
+    await send();await tap('Agree','同意');await report.first().waitFor();
+    assert.equal(messages.length,1);assert.deepEqual(messages[0].messages,[{role:'user',content:question}]);
+    await shot('23-answer',report.first(),true);
+    if(onChat)await onChat(question);
+    await report.first().click();await shot('24-report',label('Send report','提交举报'),true);await close();
+    await ask('Make it more relaxed','行程太累了');
+    const apply=button('Apply','应用');
+    await apply.waitFor();
+    assert.equal(await page.getByText(zh?/^原来 · /:/^Before · /).count(),1);
+    assert.equal(await page.getByText(zh?/^调整后 · /:/^After · /).count(),1);
+    assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
+    await apply.scrollIntoViewIfNeeded();await shot('R7-proposal',apply,true);
+    const prior=await data();
+    assert.deepEqual(prior,initial);
+    await apply.click();
+    const undo=button('Undo','撤销');await undo.waitFor();
+    await label('Check this booking · G123','请核对预订 · G123').waitFor();
+    await undo.scrollIntoViewIfNeeded();await shot('R7-applied',undo,true);
+    const updated=(await data()).items[0];
+    assert.deepEqual(updated.trip.days[1].stops,['great-wall']);
+    assert.deepEqual(updated.spending,prior.items[0].spending);
+    assert.deepEqual(updated.bookings,prior.items[0].bookings);
+    assert.deepEqual(updated.trip.stays,prior.items[0].trip.stays);
+    assert.deepEqual(updated.trip.days[0],prior.items[0].trip.days[0]);
+    await undo.click();await undo.waitFor({state:'detached'});assert.deepEqual(await data(),prior);
+    await ask('Leave day two lighter','第二天轻松一点');
+    await tap('Keep as is','保持原样');assert.deepEqual(await data(),prior);
+    await shot('R7-two-left',label('2 free questions left','还可免费提问 2 次'),true);
+    await ask('What should I check at Mutianyu?','去慕田峪要留意什么？');
+    await label('1 free question left','还可免费提问 1 次').waitFor();
+    await ask('How do I get back?','怎么回去？');
+    const web=label('Membership is available in the Android app.','请在安卓应用中开通会员。');
+    await shot('R7-membership-web',web,true);
+    assert.equal(messages.length,5);assert.equal(await button('Join','开通会员').count(),0);
+    await tap('Terms','条款');await button('Privacy','隐私').waitFor();
+    await close();await report.nth(4).waitFor();assert.equal(await report.count(),5);
+    await ask('Which bus?','坐哪趟车？');await web.waitFor();assert.equal(messages.length,5);
+    android=true;await go();
+    await shot('R7-membership-android',label('Membership is coming soon. No payment is needed.','会员服务即将开放，暂不收款。'),true);
+    assert.equal(await button('Join','开通会员').count(),0);
+    previewStore=true;await go();
+    const options=page.getByRole('radio');
+    await options.nth(1).waitFor();
+    assert.equal(await options.count(),2);
+    assert.ok(accountRequests>0);
+    for(const [i,product] of products.entries()){
+      const row=options.nth(i);
+      assert.ok((await row.getAttribute('aria-label')).includes(product.name));
+      await row.getByText(product.price,{exact:true}).waitFor();
+      assert.ok(await row.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&
+          [el,...el.querySelectorAll('*')].every(x=>x.scrollWidth<=x.clientWidth+1||!x.clientWidth);
+      }),'Membership option or text exceeds its row');
+    }
+    await button('Join','开通会员').waitFor();
+    await options.nth(1).click();
+    const pass=button('Get pass','购买通行证');
+    await pass.waitFor();
+    assert.equal(await options.nth(1).getAttribute('aria-checked'),'true');
+    await label('Ends by itself. No renewal.','到期自动结束，不会续订。').waitFor();
+    await shot('R7-membership-products',pass,true);
+    previewStore=false;android=false;member=true;await go();await warning.waitFor();
+    await ask('Which bus?','坐哪趟车？');await shot('R7-member',report.first(),true);
+    assert.equal(messages.length,6);
+    assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
+    offline=true;await go();
+    await shot('R7-no-connection',label('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。'));
+    await input.fill(t('Which bus?','坐哪趟车？'));assert.ok(await button('Send','发送').isDisabled());assert.equal(messages.length,6);
+    offline=false;await tap('Check connection','重新检查连接');await warning.waitFor();
+    assert.equal(await input.inputValue(),t('Which bus?','坐哪趟车？'));
+    await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置');
+    const all=button('Sign out all sessions','退出所有会话');
+    await button('Your membership','我的会员').waitFor();
+    await all.scrollIntoViewIfNeeded();await shot('R7-account-settings',all,true);
+    assert.equal(await button('Back up sign-in key','备份登录密钥').count(),0);
+    await tap('Withdraw consent','撤回同意');
+    await close();await go();await warning.waitFor();
+    await ask('What should I pack?','需要带什么？');await tap('Not now','暂不');
+    assert.equal(messages.length,6);
+    await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置');
+    await all.click();
+    await label('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。').waitFor();
+    await all.click();await label('All sessions signed out.','已退出所有会话。').waitFor();
+    assert.equal(await page.evaluate(tab=>sessionStorage.getItem(tab),tab),null);
+    configured=false;await go();
+    await label('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。').waitFor();
+    assert.equal(await start.count(),0);
+  }finally{
+    await page.unroute(api,intercept);
+    await page.unroute(scripts,preview);
+  }
+}
