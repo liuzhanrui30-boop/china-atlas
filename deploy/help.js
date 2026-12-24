@@ -35,6 +35,8 @@
         return;
       }
       if(create){
+        if(typeof result?.receipt!=='string'||!/^[a-f0-9]{64}$/.test(result.receipt)||
+            !Number.isSafeInteger(result.expires))throw Error('Unconfirmed');
         receipt.value=result.receipt; form.reset();
       }
       byId('question').textContent=create?payload.message:result.message;

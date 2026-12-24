@@ -224,3 +224,41 @@ test('a failed review, malformed answer or page exit prevents accidental deletio
     assert.equal(requests.length,2);
   }
 });
+
+test('support keeps the message until the server confirms a new private receipt in either language',async()=>{
+  for(const lang of ['en','zh-CN']){
+    const elements={};
+    let resets=0,reply;
+    const element=id=>elements[id]??={dataset:{},options:[],value:'',hidden:true,scrollIntoView(){},reset(){resets++}};
+    const document={body:{dataset:{api:config.cloud+'/api/support'}},documentElement:{lang},
+      querySelectorAll:()=>Object.values(elements),getElementById:element};
+    const fetch=async(url,init)=>{
+      assert.equal(url,document.body.dataset.api);
+      assert.equal(JSON.parse(init.body).message,'A question from the support form');
+      return reply;
+    };
+    runInNewContext(readFileSync('deploy/help.js','utf8'),{document,window:{addEventListener(){}},
+      location:{search:''},URLSearchParams,fetch,AbortController,setTimeout,clearTimeout});
+    element('message').value='A question from the support form';
+    element('agree').checked=true;
+    const submit=async response=>{
+      reply=response;
+      element('request').onsubmit({preventDefault(){}});
+      await new Promise(setImmediate);
+    };
+    const expires=Date.now()+86400000;
+    for(const result of [{},{expires},{receipt:'local-draft',expires},{receipt:'a'.repeat(64)}]){
+      await submit(Response.json(result));
+      assert.equal(element('status').dataset.error,'true');
+      assert.equal(element('ticket').hidden,true);
+      assert.equal(element('receipt').value,'');
+      assert.equal(resets,0);
+    }
+    const receipt='a'.repeat(64);
+    await submit(Response.json({expires,receipt}));
+    assert.equal(element('status').dataset.error,'false');
+    assert.equal(element('receipt').value,receipt);
+    assert.equal(element('ticket').hidden,false);
+    assert.equal(resets,1);
+  }
+});
