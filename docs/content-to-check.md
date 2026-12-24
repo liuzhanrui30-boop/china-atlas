@@ -55,3 +55,14 @@ Please check these details before adding more precise instructions.
 | Guangzhou | Which Yuexiu entrance minimises steps to the Five Rams? Which museum and tower lifts serve the selected levels? |
 | Hong Kong | Which ferry deck has the appropriate gangway at the current tide? Confirm any closures on Lugard Road, the Wisdom Path and the descent to Big Wave Bay. |
 | Lijiang | Which shuttle serves the chosen cableway and which paths are open above it? Where can a car reach the edge of Dayan? Dali Old Town and Erhai stay under the existing Lijiang catalogue ID and require a separate journey. |
+
+## R4d meal checks
+
+- Ask local kitchens to check the default stock, cooking fat, soy sauce, chilli oil and nut garnishes, especially for noodles, braised dishes and hotpot. Fish and shellfish share the seafood flag. Ingredient marks describe common preparations and cannot rule out other ingredients or cross-contact.
+- Verify halal preparation and certification with the venue. A dish flagged for a halal enquiry has a plausible preparation at a halal kitchen. No venue or dish here is certified by the app.
+- Check local variations in fillings for Xi’an roujiamo, Datong shaomai and Shenyang dumplings, and seasonal availability of bamboo shoots and water vegetables. Keep dishes usually served raw, offal and unfamiliar specialities out of automatic meal suggestions.
+
+## R4d route checks
+
+- Yangshuo’s Yulong River walk starts at Yulong Bridge in the guide, while the driver card points to Jinlong Bridge pier (金龙桥码头). Confirm a road drop-off for the walk and keep the ticketed raft pier separate.
+- Check the first and last usable train and mountain connections for the Changbai day from Yanji, and the last shuttle and late ride back from Xijiang to Guiyang. Door-to-door allowances are estimates. They do not establish that a service runs at that time.
