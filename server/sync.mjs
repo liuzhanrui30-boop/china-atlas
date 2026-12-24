@@ -1,6 +1,10 @@
 import {require as load} from 'tsx/cjs/api';
 import {localDatabase} from './local-db.mjs';
-const {gateway,sync}=load('./api.mjs',import.meta.url);
+const {gateway,sync,overview}=load('./api.mjs',import.meta.url);
+
+export function localOverview(db,env=process.env) {
+  return overview(Object.assign(Object.create(env),{DB:localDatabase(db)}),true);
+}
 
 export function handleSync(db,body) {
   return sync({DB:localDatabase(db)},body,'local');
@@ -11,7 +15,7 @@ export async function localRequest(req,res,db,json,env=process.env,provider=fetc
   res.once('close',()=>cancel.abort());
   if(res.destroyed)cancel.abort();
   const headers=new Headers({'CF-Connecting-IP':req.socket?.remoteAddress||'shared'});
-  for(const name of ['origin','content-type','authorization']){
+  for(const name of ['origin','content-type','authorization','x-atlas-device','accept-language']){
     if(req.headers[name])headers.set(name,req.headers[name]);
   }
   const scheme=req.headers['x-forwarded-proto']==='https'?'https':'http';

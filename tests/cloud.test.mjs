@@ -329,6 +329,7 @@ test('public planner status exposes readiness, configured methods and signed-out
 test('photo translation accepts only bounded local previews and never includes the account, filename or URL',async t=>{
   const {env,send}=fixture(t);
   const path='/api/sign';
+  env.ATLAS_DEVICE_PHOTO_DAILY=2; // Two successes fit, the intervening failed read is refunded.
   const jpeg=readFileSync(new URL('../assets/sights/army.jpg',import.meta.url)).toString('base64');
   const data={jpeg,language:'es'};
   const items=[{original:'出口',translated:'Salida'}];
