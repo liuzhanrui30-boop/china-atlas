@@ -9,7 +9,20 @@ export function replyLanguage(text,fallback){
   return fallback;
 }
 
-const claims=/\b(?:i|we|atlas)(?:['’]ve| have| already| just| successfully| now)*\s+(?:booked|paid|reserved|purchased|charged|confirmed|cancelled|saved)\b|\b(?:booking|payment|reservation|tickets?|hotel|order|purchase|trip)\b.{0,32}\b(?:confirmed|successful|completed|paid|booked|reserved|purchased|saved)\b|^(?:booked|paid|reserved|purchased|confirmed)[.!\s]|(?:已|帮你|为你|为您|成功).{0,8}(?:预订|预约|订好|买好|购票|付款|支付|订票|保存)|(?:支付|预订|付款|订票|预约|订单).{0,6}(?:成功|完成|已确认)/im;
+// A rule about how a ticket is booked is useful. A claim to have acted on
+// someone's behalf, or a purported receipt, isn't a travel answer.
+function completion(sentence){
+  const text=sentence.trim().replace(bullet,'');
+  if(/[?？]$/.test(text))return false;
+  if(/^(?:if|suppose|imagine)\b|^(?:如果|假如|假设)/i.test(text))return false;
+  if(/^(?:已(?:经)?|刚刚?)(?:为|帮|给)[你您](?:预订|预定|预约|订好|买好|支付|付款|保存|完成|取消)/.test(text))return true;
+  if(/\b(?:i|we|china atlas|atlas|the (?:app|helper|assistant))(?:['’](?:ve|d)| (?:have|had|has|already|just|successfully|now|also))*\s+(?:booked|paid|reserved|purchased|charged|cancelled|canceled|bought|confirmed(?=.{0,35}\b(?:reservation|booking|order|payment|tickets?|hotel|room|seat)\b)|saved(?=.{0,35}\b(?:it|this|that|your|trip|itinerary|plan|changes|route)\b)|made (?:a |the |your )?(?:booking|reservation|payment))\b/i.test(text))return true;
+  if(/(?:我(?:们)?|助手|小助手|本应用|China Atlas)(?:已(?:经)?|刚刚?|成功|为[你您]|帮[你您]|给[你您])+(?:预订|预定|预约|订好|买好|购票|付款|支付|订票|保存|(?:确认|完成|取消)(?=.{0,10}(?:预订|订单|预约|付款|支付|订票|购票))|扣款)/i.test(text))return true;
+  if(/\b(?:if|once|until|when|after|before|whether|unless|only|check|ensure|verify|make sure|as soon as|not|never|usually|normally|often|must|can|may|should|could|would|needs? to)\b|(?:如果|若|一旦|只有|请|是否|还没|没有|才能|才算|成功后|确认后|付款后|支付后|已不能|需提前|完成后)/i.test(text))return false;
+  return /\byour\s+(?:[\w'-]+\s+){0,3}(?:booking|payment|reservation|tickets?|hotel|room|seat|flight|train|order|purchase|trip|plan|itinerary|card|deposit)\s+(?:is |are |was |were |has been |have been |now |already |successfully )*(?:confirmed|successful|completed|paid|booked|reserved|purchased|charged|saved|cancelled|canceled|placed)(?:\s+(?:for (?!at\b|on\b|by\b).+|successfully|in full))?(?:[.,!;:]|$)/i.test(text)
+    || /^(?:(?:booking|reservation|payment|order|tickets?|trip|itinerary) (?:is )?)?(?:booked|paid|reserved|purchased|confirmed|saved|successful)(?:[.!,:]|$| for you)/i.test(text)
+    || /^(?:(?:您|你)的)?(?:酒店|机票|车票|门票|座位|房间|行程|计划|订单|预订|预定|预约|支付|付款|订票|购票|票款)*(?:已(?:经)?|刚刚?|成功|为[你您]|帮[你您]|给[你您])*(?:确认|订好|订完|订妥|买好|付好款|保存|预订|预定|预约|支付|付款|订票|购票|扣款)(?:了|成功|完成|您的|你的|酒店|门票|车票|房间|行程|座位)*(?:[。！!，,]|$)/.test(text)&&/(?:已|成功|完成|好了|为[你您]|帮[你您]|订好|付款了)/.test(text);
+}
 const bullet=/^\s*(?:[-*•·]|\d{1,2}[.)、]|[一二三四五六七八九十]、)\s*/;
 export function conciseReply(raw,lang,hasChange=false,onUnresolved=()=>{}){
   const zh=lang==='zh';
@@ -22,8 +35,13 @@ export function conciseReply(raw,lang,hasChange=false,onUnresolved=()=>{}){
     .replace(/^(?:(?:hi(?: there)?|hello(?: there)?|hey|good (?:morning|afternoon|evening)|of course|certainly|sure|您好|你好|嗨|当然可以|没问题)(?:[,，！!。.\s]+|$))+/i,'')
     .replace(/(?:as an? (?:ai|artificial intelligence)(?: language model| assistant)?|作为(?:一个|一名)?(?:人工智能|AI)(?:语言模型|助手)?)[，, ]*/gi,'')
     .trim();
-  if(claims.test(s)||/\b(?:has been|have been|is now|successfully|just)\s+(?:booked|paid|reserved|purchased|charged|confirmed)\b|(?:订好了|付款了|买好了|付好款)|deepseek/i.test(s)||privateQuestion(s))
+  const parts=s.split(/(?<=[。！？!?])|(?<!^\s*\d{1,2}\.)(?<=\.)(?=\s|$)|(?=\n)/mu);
+  const kept=parts.filter(part=>!completion(part)&&!/deepseek/i.test(part));
+  if(kept.length!==parts.length)s=kept.join('').trim();
+  if(!s||privateQuestion(s)){
+    onUnresolved();
     return zh?'这里仅提供行程建议。请直接向商家确认预订和付款。':'This is planning advice only. Confirm bookings and payments directly with the provider.';
+  }
   if(!hasChange&&/(?:\b(?:i|we)(?:['’]ve| have)? (?:changed|updated|added|moved|removed|rescheduled|replaced)\b|(?:行程|计划)?已(?:经|帮你|为您)?(?:修改|更新|添加|移动|移除|调整)|\b(?:updated (?:your |the )?(?:trip|plan|itinerary)|(?:trip|plan|itinerary|day \d+) (?:is |was |has been )?(?:updated|changed))\b)/i.test(s))return fallback();
   if(zh&&!/\p{Script=Han}/u.test(s)&&/[a-z]{3,}\s+[a-z]{2,}/i.test(s))return fallback();
   if(!zh&&/\p{Script=Han}/u.test(s)&&!/[a-z]{2,}/i.test(s))return fallback();
