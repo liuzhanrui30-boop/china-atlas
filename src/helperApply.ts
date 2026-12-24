@@ -196,7 +196,12 @@ export async function previewDays(row:HubTrip,proposal:TripProposal,zh:boolean):
   const hasOuting=Object.values(after.times).some(rows=>Object.keys(rows).some(k=>k.startsWith('extra:')));
   // Day-page suggestions share a ledger. A new outing can change what
   // appears on a date whose saved stop IDs did not change.
-  const detailed=after.kind==='city'&&(hasOuting||after.needs.rain!==before.needs.rain||
+  // A whole-trip change can also move a saved visit across dates when
+  // there is no longer enough daylight after a transfer.
+  const rerouted=before.kind==='city'&&after.kind==='city'&&
+    (before.plan.pace!==after.plan.pace||!same(before.needs,after.needs))&&
+    before.days.some((d,i)=>!same(d.stops,after.days[i]?.stops));
+  const detailed=after.kind==='city'&&(hasOuting||rerouted||after.needs.rain!==before.needs.rain||
     !same(before.needs.interests,after.needs.interests));
   const days=changeRows(before,after,zh,detailed);
   if(!budget&&!detailed&&same(before.times,after.times))return days;

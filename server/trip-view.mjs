@@ -122,7 +122,7 @@ export function changes(before,after,lang){
           const venue=dayModel(sourceFor(after),i,lang,{}).indoor.find(s=>s.id===id.slice(11));
           if(venue){diff.push(venue.name);continue}
         }
-        const lane=/^extra:.*:((?:lane|food)-([a-z]+)(?:-\d+)?)$/.exec(id);
+        const lane=/^extra:.*:((?:lane|walk|food)-([a-z]+)(?:-\d+)?)$/.exec(id);
         const outing=lane&&localStops(lane[2],lang).find(s=>s.id===lane[1]);
         const target=id.startsWith('visit:')?name(id.slice(6)):outing?.name??tr('Schedule','日程');
         diff.push([target,t?.at!==undefined&&hhmm(t.at),t?.minutes&&t.minutes+tr(' min',' 分钟'),

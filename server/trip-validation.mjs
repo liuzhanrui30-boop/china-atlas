@@ -34,7 +34,7 @@ function locks(before,t,oldDays,days,lang){
   }
 }
 
-export async function validate(before,t,oldDays,lang,edit,notes){
+export async function validate(before,t,oldDays,lang,edit,notes,checked){
   const days=daysOf(t),zh=lang==='zh';
   locks(before,t,oldDays,days,lang);
   if(oldDays.some(d=>protectedDate(before,d.date)))t.baseline??=before;
@@ -95,14 +95,15 @@ export async function validate(before,t,oldDays,lang,edit,notes){
   async function original(){return prior??=(await timelines(before,oldDays.length-1))(lang)}
   for(const [i,view] of views.entries()){
     const d=days[i];
-    if(!touched[i]&&view.conflicts.length){
+    const conflicts=view.conflicts.filter(c=>!(c.window&&checked?.has(c.stop?.id)));
+    if(!touched[i]&&conflicts.length){
       const old=(await original())[i];
-      if(view.conflicts.every(c=>old.conflicts.some(v=>v.id===c.id&&v.message===c.message))){
-        warn(i,view.conflicts[0].message);
+      if(conflicts.every(c=>old.conflicts.some(v=>v.id===c.id&&v.message===c.message))){
+        warn(i,conflicts[0].message);
         continue;
       }
     }
-    if(view.conflicts.length)throw new TripConflict(view.conflicts[0].message+(zh?' 可以调整时间吗？':' Could you choose another time?'));
+    if(conflicts.length)throw new TripConflict(conflicts[0].message+(zh?' 可以调整时间吗？':' Could you choose another time?'));
     if(edit&&edit.date===d.date){
       const row=view.items.find(r=>r.id===edit.id);
       requireFit(row&&!row.fixed&&(edit.at===undefined||row.start===edit.at)&&
