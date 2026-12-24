@@ -50,5 +50,6 @@ test('every Beijing, Xi’an and Shanghai city and regional sight has one biling
     }
   }
   assert.equal(Object.keys(await loadSightGuides('chengdu')).length,6);
-  assert.deepEqual(await loadSightGuides('shenzhen'),{});
+  assert.equal(Object.keys(await loadSightGuides('shenzhen')).length,6);
+  assert.deepEqual(await loadSightGuides('urumqi'),{});
 });

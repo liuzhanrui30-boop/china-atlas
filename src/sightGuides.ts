@@ -33,10 +33,26 @@ const loaders = {
   guangzhou:()=>import('./sightGuides/guangzhou.json'),
   hongkong:()=>import('./sightGuides/hongkong.json'),
   lijiang:()=>import('./sightGuides/lijiang.json'),
+  shenzhen:()=>import('./sightGuides/shenzhen.json'),
+  nanjing:()=>import('./sightGuides/nanjing.json'),
+  xiamen:()=>import('./sightGuides/xiamen.json'),
+  harbin:()=>import('./sightGuides/harbin.json'),
+  dunhuang:()=>import('./sightGuides/dunhuang.json'),
+  tianjin:()=>import('./sightGuides/tianjin.json'),
+  qingdao:()=>import('./sightGuides/qingdao.json'),
+  luoyang:()=>import('./sightGuides/luoyang.json'),
+  wuhan:()=>import('./sightGuides/wuhan.json'),
+  huangshan:()=>import('./sightGuides/huangshan.json'),
+  changsha:()=>import('./sightGuides/changsha.json'),
+  kunming:()=>import('./sightGuides/kunming.json'),
+  dali:()=>import('./sightGuides/dali.json'),
+  sanya:()=>import('./sightGuides/sanya.json'),
+  macao:()=>import('./sightGuides/macao.json'),
 };
 const regionalCities:Partial<Record<RegionId,CityId>>={
   bj:'beijing',sn:'xian',sh:'shanghai',sc:'chengdu',cq:'chongqing',gx:'guilin',hn:'zhangjiajie',
   zj:'hangzhou',js:'suzhou',gd:'guangzhou',hk:'hongkong',yn:'lijiang',
+  fj:'xiamen',hl:'harbin',gs:'dunhuang',tj:'tianjin',sd:'qingdao',ha:'luoyang',hb:'wuhan',ah:'huangshan',hi:'sanya',mo:'macao',
 };
 export const guideCity = (id:RegionId) => regionalCities[id];
 
