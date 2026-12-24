@@ -320,4 +320,4 @@ if(opened.length){
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
 // S2 adds email sent, wrong code, slow Google and an expired session.
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4 + 1) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

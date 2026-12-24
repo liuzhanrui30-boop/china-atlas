@@ -24,6 +24,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
  const [playMember,setPlayMember]=useState(false);
+ const [signInDetails,setSignInDetails]=useState(false),[signOutFailed,setSignOutFailed]=useState(false);
  const remote=state?.code?readSharedTrip(state.code,catalog):undefined;
  const sharedRegion=readRegionalCode(state?.code);
  const regionalLabel=(plan:RegionalPreferences)=>{
@@ -36,7 +37,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  useEffect(()=>{ask('')},[state?.revision,state?.room,local]);
  useEffect(()=>{setTiming(false)},[state?.room,trip,regional]);
  const label=(v:Trip)=>tripRoute(v.preferences).map(id=>zh?cities[id].chinese:cities[id].name).join(' → ')+' · '+v.preferences.start+' · '+v.days.length+t('d',' 天');
- const reset=()=>{setTiming(false);input('');invite('');ask('');say('');reveal(false);isNew(false);setKeep(Platform.OS!=='web');pick('main')};
+ const reset=()=>{setTiming(false);input('');invite('');ask('');say('');setSignInDetails(false);setSignOutFailed(false);reveal(false);isNew(false);setKeep(Platform.OS!=='web');pick('main')};
  async function run(action:string){
    if(busy)return;
    if(action==='push'&&!regional&&trip&&!hostedKnows(trip.preferences.cities)){
@@ -44,12 +45,16 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    }
    if(['push','revoke','join','leave'].includes(action)&&confirm!==action){ask(action);return}
    const review=action==='delete'&&confirm!=='delete';
-   ask('');say('');wait(true);
+   ask('');say('');setSignOutFailed(false);setSignInDetails(false);wait(true);
    try{
-     if(action==='out'){await signOut();reset();say(t('Signed out.','已退出登录。'));return}
+     if(action==='out'){
+       reset();say(t('Signed out.','已退出登录。'));
+       await signOut(()=>say(t('Signed out on this device. Your session may stay active for up to 30 days. When online, sign in again and choose Sign out all sessions.','已在本机退出登录。服务器上的会话可能仍然有效，最长 30 天。联网后请重新登录，选择“退出所有会话”。')));
+       return;
+     }
      if(action==='all'){
        try{await signOutAll();reset();say(t('All sessions signed out.','已退出所有会话。'))}
-       catch{say(t('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。'))}
+       catch{setSignOutFailed(true);say(t('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。'))}
        return;
      }
      if(review){setPlayMember(await reviewDeletion());ask('delete');return}
@@ -78,9 +83,12 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    <Chip label={t('Remember in this tab','在此标签页记住登录')} selected={state?remembered:keep} disabled={busy}
      onPress={()=>state?void remember(!remembered):setKeep(!keep)} />);
  const sessions=<>
-   <T raw kind="small">{temporary?t('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。'):
-     t('Your permanent private key still works after you sign out. Keep a backup.','退出登录后，永久私人密钥仍然有效。请留好备份。')}</T>
-   <T raw kind="small">{t('If you sign out without a connection, a session can stay active for up to 30 days. Sign out all sessions when connected.','未联网时退出登录，服务器上的会话最多仍可使用 30 天。联网后可退出所有会话。')}</T>
+   <Button mode="plain" icon={signInDetails?'down':'chevron'} onPress={()=>setSignInDetails(!signInDetails)}>
+     {signInDetails?t('Hide sign-in details','收起登录说明'):t('Sign-in details','登录说明')}
+   </Button>
+   {signInDetails&&<T raw kind="small">{temporary?t('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。'):
+     t('Your permanent private key still works after you sign out. Keep a backup.','退出登录后，永久私人密钥仍然有效。请留好备份。')}</T>}
+   {(offline||signOutFailed)&&<T raw kind="small">{t('Sessions may stay active for up to 30 days. Sign out all sessions when connected.','服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。')}</T>}
    {action('out',t('Sign out','退出登录'),'soft')}
    {action('all',t('Sign out all sessions','退出所有会话'),'plain')}
  </>;
@@ -137,11 +145,13 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          {!temporary&&<Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>}
          {rememberControl}
          {sessions}
-         <T raw kind="small">{t('Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
-         {confirm==='delete'&&playMember&&<View accessibilityLiveRegion="polite" style={{gap:4}}>
-           <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
-           <Button mode="plain" icon="external" onPress={()=>void openLink('https://play.google.com/store/account/subscriptions')
-             .catch(()=>say(t('Link unavailable.','暂时不能打开链接。')))}>{t('Manage Google Play subscriptions','管理 Google Play 订阅')}</Button>
+         {confirm==='delete'&&<View accessibilityLiveRegion="polite" style={{gap:8}}>
+           <T raw>{t('Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
+           {playMember&&<>
+             <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
+             <Button mode="plain" icon="external" onPress={()=>void openLink('https://play.google.com/store/account/subscriptions')
+               .catch(()=>say(t('Link unavailable.','暂时不能打开链接。')))}>{t('Manage Google Play subscriptions','管理 Google Play 订阅')}</Button>
+           </>}
          </View>}
          {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'plain')}
          {confirm==='delete'&&<Button mode="plain" onPress={()=>ask('')}>Cancel</Button>}

@@ -174,6 +174,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
         return success(route,{token});
       }
       assert.equal(body.token,token);
+      if(body.action==='prepareDelete')return success(route,{playMember:true});
       if(body.action==='signOutAll'){
         if(++signOuts===1)return success(route,{});
         signed=false;
@@ -398,8 +399,29 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置');
     const all=button('Sign out all sessions','退出所有会话');
     await button('Your membership','我的会员').waitFor();
-    await all.scrollIntoViewIfNeeded();await shot('R7-account-settings',all,true);
+    const remove=button('Delete account and owned route','删除账号和本人创建的路线');
+    const details=button('Sign-in details','登录说明');
+    const duration=label('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。');
+    const sessionWarning=label('Sessions may stay active for up to 30 days. Sign out all sessions when connected.','服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。');
+    const deletion=page.getByText(zh?/操作不可撤销。/:/Other people’s saved copies and local trips remain/);
+    const manage=button('Manage Google Play subscriptions','管理 Google Play 订阅');
+    await page.getByRole('switch',{name:t('Keep me signed in on this device','在此设备上保持登录'),exact:true}).waitFor();
+    await button('Sign out','退出登录').waitFor();
+    for(const hidden of [duration,sessionWarning,deletion,manage])assert.equal(await hidden.count(),0);
+    await remove.scrollIntoViewIfNeeded();await shot('R7-account-settings',remove,true);
     assert.equal(await button('Back up sign-in key','备份登录密钥').count(),0);
+    const [box]=await settledBoxes(details);
+    assert.ok(box.width>=44&&box.height>=44);
+    await details.click();await duration.waitFor();
+    assert.equal(await sessionWarning.count(),0);
+    await tap('Hide sign-in details','收起登录说明');await duration.waitFor({state:'detached'});
+    await remove.click();
+    const confirm=button('Confirm · Delete account and owned route','确认 · 删除账号和本人创建的路线');
+    await deletion.waitFor();await manage.waitFor();await confirm.waitFor();
+    const cancel=button('Cancel','取消');
+    await cancel.scrollIntoViewIfNeeded();await shot('S2b-delete-confirmation',confirm,true);
+    await cancel.click();await remove.waitFor();
+    for(const hidden of [deletion,manage,confirm])assert.equal(await hidden.count(),0);
     await tap('Withdraw consent','撤回同意');
     await page.waitForFunction(key=>!localStorage.getItem(key),remembered);
     await close();signed=false;await go();await signIn(false);
@@ -408,7 +430,9 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置');
     await all.click();
     await label('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。').waitFor();
+    await sessionWarning.waitFor();
     await all.click();await label('All sessions signed out.','已退出所有会话。').waitFor();
+    assert.equal(await sessionWarning.count(),0);
     assert.equal(await page.evaluate(tab=>sessionStorage.getItem(tab),tab),null);
     assert.equal(await deviceSession(),null);
     configured=false;await go();

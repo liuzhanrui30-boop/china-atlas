@@ -78,11 +78,18 @@ export function forgetSync(expired=false){
   update({...initial,expired,temporary:undefined,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
   return remember(false);
 }
-export function signOut(){
-  const token=key;
+export function signOut(onUnconfirmed?:()=>void){
+  const token=key,temporary=state.temporary;
   const cleared=forgetSync();
   // Never hold up local sign-out or save the credential to retry offline.
-  if(token)void request({action:'signOut',token}).catch(()=>{});
+  const id=sequence;
+  const warn=()=>{if(temporary&&id===sequence)onUnconfirmed?.()};
+  if(token)void request({action:'signOut',token}).then(result=>{
+    if(result?.signedOut!==true)warn();
+  },error=>{
+    // A rejected credential is already unusable.
+    if(!(error instanceof Error&&error.message==='401'))warn();
+  });
   return cleared;
 }
 export async function signOutAll(){

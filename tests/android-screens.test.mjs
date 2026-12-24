@@ -100,11 +100,74 @@ test('sign-out clears memory and device storage before a slow response and while
 });
 
 function deletionScreen(bindings,account,openLink){
-  return load('Cloud.tsx',{...bindings,'./AssistantAccess':{},'./HelperConsent':{},'./SharedReview':{},'./hosted':{},
+  return load('Cloud.tsx',{...bindings,'../assets/mark.png':1,'./AssistantAccess':{},'./HelperConsent':{},'./SharedReview':{},'./hosted':{},
     './teamRoute':{readRegionalCode:()=>undefined},'./regionStore':{},'./regionPlan':{},'./transfer':{},
     './catalog':{},'./planner':{},'./externalLink':{openLink},'./account':account
   }).Cloud;
 }
+
+test('account details open on demand and the session warning only appears offline or after sign-out fails',async()=>{
+  for(const zh of [false,true])for(const temporary of [false,true]){
+    const {mount,bindings}=host();
+    bindings['./language'].useLanguage=()=>zh?'zh':'en';
+    const account={snapshot:{room:'home',owner:true,revision:0},temporary,offline:false};
+    const render=mount(deletionScreen(bindings,{useAccount:()=>account,signOutAll:async()=>{throw Error('offline')}}));
+    const view=()=>render({expanded:true,catalog:[]});
+    const has=text=>all(view()).some(el=>el.props.children===text);
+    const detail=temporary?(zh?'本次登录最长有效期为 30 天。':'This sign-in lasts up to 30 days.'):
+      (zh?'退出登录后，永久私人密钥仍然有效。请留好备份。':'Your permanent private key still works after you sign out. Keep a backup.');
+    const warning=zh?'服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。':'Sessions may stay active for up to 30 days. Sign out all sessions when connected.';
+    press(view(),zh?'设置':'Settings');
+    assert.ok(has(zh?'退出登录':'Sign out'));
+    assert.ok(has(zh?'删除账号和本人创建的路线':'Delete account and owned route'));
+    assert.ok(!has(detail)&&!has(warning));
+    press(view(),zh?'登录说明':'Sign-in details');
+    assert.ok(has(detail)&&!has(warning));
+    press(view(),zh?'收起登录说明':'Hide sign-in details');
+    assert.ok(!has(detail));
+    press(view(),zh?'退出所有会话':'Sign out all sessions');
+    await new Promise(setImmediate);
+    assert.ok(has(warning));
+    press(view(),zh?'完成':'Done');
+    press(view(),zh?'设置':'Settings');
+    assert.ok(!has(warning));
+    account.offline=true;
+    assert.ok(has(warning));
+  }
+});
+
+test('a delayed sign-out failure warns only for the session that just ended on this device',async()=>{
+  for(const outcome of ['offline','invalid','success','revoked','new sign-in','permanent key']){
+    const syncURL='https://atlas.example/api/sync',pending=Promise.withResolvers();
+    const temporary=outcome!=='permanent key';
+    const account=load('account.ts',{
+      './endpoints':{syncURL},'./keyStore':{readKey:async()=>JSON.stringify({api:syncURL,key:'a'.repeat(64),temporary}),storeKey:async()=>{}},
+      react:{useSyncExternalStore:(_,read)=>read()},
+    },async(url,init)=>{
+      const {action}=JSON.parse(init.body);
+      if(action==='read')return Response.json({room:'fixture',revision:0,owner:true,temporary});
+      assert.equal(action,'signOut');
+      return pending.promise;
+    });
+    await account.restoreAccount();
+    const {mount,bindings}=host();
+    const render=mount(deletionScreen(bindings,account));
+    const view=()=>render({expanded:true,catalog:[]});
+    const warned=()=>all(view()).some(el=>typeof el.props.children==='string'&&el.props.children.startsWith('Signed out on this device.'));
+    press(view(),'Settings');
+    press(view(),'Sign out');
+    await new Promise(setImmediate);
+    assert.equal(account.myKey(),'');
+    assert.equal(warned(),false);
+    if(outcome==='new sign-in')await account.syncAction('read','b'.repeat(64));
+    if(outcome==='success')pending.resolve(Response.json({signedOut:true}));
+    else if(outcome==='revoked')pending.resolve(new Response(null,{status:401}));
+    else if(outcome==='invalid')pending.resolve(Response.json({}));
+    else pending.reject(Error('offline'));
+    await new Promise(setImmediate);
+    assert.equal(warned(),outcome==='offline'||outcome==='invalid',outcome);
+  }
+});
 
 for(const kind of ['local','worker'])test(kind+' app checks every Play billing state in both languages before showing the delete confirmation',async t=>{
   const {api,token,room,select}=await billingFixture(t,kind);
@@ -127,10 +190,13 @@ for(const kind of ['local','worker'])test(kind+' app checks every Play billing s
     const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
     const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
     const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
+    const consequences=zh?'删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。':
+      'Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.';
     press(view(),zh?'设置':'Settings');
     for(const example of billingCases){
       select(example);
       assert.ok(!all(view()).some(el=>el.props.children===link));
+      assert.ok(!all(view()).some(el=>el.props.children===consequences));
       pending=undefined;
       press(view(),title);
       assert.ok(pending);
@@ -138,10 +204,13 @@ for(const kind of ['local','worker'])test(kind+' app checks every Play billing s
       const captions=all(view()).map(el=>el.props.children).filter(text=>typeof text==='string');
       const confirm=captions.indexOf((zh?'确认 · ':'Confirm · ')+title);
       assert.ok(confirm>=0);
+      assert.equal(captions.filter(text=>text===consequences).length,1);
+      assert.ok(captions.indexOf(consequences)<confirm);
       assert.equal(captions.includes(link),example.warn,JSON.stringify(example));
       assert.equal(captions.some(text=>text.includes(zh?'继续扣费':'keep charging')),example.warn);
       if(example.warn)assert.ok(captions.indexOf(link)<confirm);
       press(view(),'Cancel');
+      assert.ok(!all(view()).some(el=>el.props.children===consequences));
     }
   }
 });
