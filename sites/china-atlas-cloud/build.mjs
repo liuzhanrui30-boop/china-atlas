@@ -8,7 +8,7 @@ const requireApp = createRequire(resolve(app,'package.json'));
 const esbuild = requireApp(requireApp.resolve('esbuild',{paths:[requireApp.resolve('tsx')]}));
 const tags=JSON.parse(readFileSync(resolve(app,'server/mediaTags.json'),'utf8'));
 const gateway = esbuild.buildSync({
-  entryPoints:[resolve(app,'server/cloud.mjs')],bundle:true,platform:'browser',
+  entryPoints:[resolve(app,'server/api.mjs')],bundle:true,platform:'browser',
   target:'es2022',format:'iife',globalName:'AtlasGateway',minify:true,write:false,
   define:{'process.env.NODE_ENV':'"production"'}
 }).outputFiles[0].text;

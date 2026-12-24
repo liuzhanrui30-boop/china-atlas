@@ -65,9 +65,11 @@ function handler(admin) {
     try {
       const url=new URL(req.url,'http://localhost');
       res.setHeader('X-Content-Type-Options','nosniff');
-      if(!admin && previewEnabled && !previewAccess(req,res,url))return json(res,404,{error:'Open your China Atlas invitation link.'});
       const planner=previewEnabled||process.env.ATLAS_ENABLE_PLANNER==='1';
-      if(!admin && ((url.pathname==='/api/sync' && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
+      const push=url.pathname==='/api/membership/play/notifications';
+      if(!admin && previewEnabled && !push && !previewAccess(req,res,url))return json(res,404,{error:'Open your China Atlas invitation link.'});
+      const accountRoute=url.pathname==='/api/sync'||url.pathname==='/api/membership/play'||push;
+      if(!admin && ((accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
         (planner && ['/api/plan','/api/plan/status'].includes(url.pathname)))){
         const {localRequest}=await import('./sync.mjs');
         return await localRequest(req,res,db,json);

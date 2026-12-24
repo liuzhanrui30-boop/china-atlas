@@ -1,6 +1,6 @@
 import {require as load} from 'tsx/cjs/api';
 import {localDatabase} from './local-db.mjs';
-const {gateway,sync}=load('./cloud.mjs',import.meta.url);
+const {gateway,sync}=load('./api.mjs',import.meta.url);
 
 export function handleSync(db,body) {
   return sync({DB:localDatabase(db)},body,'local');

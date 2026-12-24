@@ -19,14 +19,14 @@ async function chat(req,res,path) {
   const host='127.0.0.1:'+port;
   if(req.headers.host!==host || (req.headers.origin && req.headers.origin!=='http://'+host)) return json(res,403,{});
   if(!existsSync(agentFile)) return json(res,200,{enabled:false});
-  if(path!=='/api/plan/status' && req.headers.origin!=='http://'+host)return json(res,403,{});
+  if(path!=='/api/plan/status' && !path.startsWith('/api/membership/') && req.headers.origin!=='http://'+host)return json(res,403,{});
   const {localRequest}=await import('../server/sync.mjs');
   if(!db) {
     mkdirSync(localFolder,{recursive:true});
     const {DatabaseSync}=await import('node:sqlite');
     db=new DatabaseSync(new URL('agent.sqlite',localFolder));
   }
-  if(path==='/api/sync')return localRequest(req,res,db,json);
+  if(path==='/api/sync'||path.startsWith('/api/membership/'))return localRequest(req,res,db,json);
   const file=new URL('deepseek.env',localFolder);
   const env=existsSync(file) ? parseEnv(readFileSync(file,'utf8')) : {};
   return localRequest(req,res,db,json,{...env,...process.env});
@@ -90,7 +90,7 @@ register('/atlas-worker.js', '(' + offlineWorker.toString() + ')(' +
   [version, core, assets].map(item => JSON.stringify(item)).join(',') + ')');
 export const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
-  if(path==='/api/sync' || path==='/api/plan' || path==='/api/plan/status') return chat(req,res,path).catch(()=>{
+  if(['/api/sync','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications'].includes(path)) return chat(req,res,path).catch(()=>{
     if(!res.headersSent)res.writeHead(503);
     res.end();
   });

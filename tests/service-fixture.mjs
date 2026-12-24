@@ -3,7 +3,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {Readable} from 'node:stream';
 import {EventEmitter} from 'node:events';
 import {compileFunction} from 'node:vm';
-import {gateway} from '../server/cloud.mjs';
+import {gateway} from '../server/api.mjs';
 import {localRequest} from '../server/sync.mjs';
 
 export const migrations=new URL('../sites/china-atlas-cloud/drizzle/',import.meta.url);
