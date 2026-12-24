@@ -25,6 +25,7 @@ function upgrade(db) {
   if(!exists('atlas_store_checks'))db.exec(migration('0009_store_checks'));
   if(!db.prepare('PRAGMA table_info(atlas_travelers)').all().some(c=>c.name==='store_ref'))
     db.exec(migration('0010_store_accounts'));
+  if(!exists('atlas_usage'))db.exec(migration('0011_usage'));
   if(exists('atlas_accounts')){
     // 0.9.0 exposed SHA-256(room) in snapshots. Preserve even a guest's own
     // route and outstanding invitation, not just the room currently in view.
