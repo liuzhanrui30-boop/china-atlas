@@ -12,14 +12,14 @@ import credits from '../src/guidePhotos.json' with {type:'json'};
 
 // Run the screen functions and their event closures without loading a native
 // binary. Substitute only the host, unloaded media and unrelated child pages.
-function load(file,bindings){
+function load(file,bindings,request=()=>assert.fail('Unexpected network access')){
   const url=new URL('../src/'+file,import.meta.url), local=createRequire(url);
   const {outputText}=ts.transpileModule(readFileSync(url,'utf8'),{fileName:file,compilerOptions:{
     target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,
   }});
   const result={};
   compileFunction(outputText,['exports','require','fetch'],{filename:file})(result,
-    id=>Object.hasOwn(bindings,id)?bindings[id]:local(id),()=>assert.fail('Unexpected network access'));
+    id=>Object.hasOwn(bindings,id)?bindings[id]:local(id),request);
   return result;
 }
 
@@ -62,6 +62,84 @@ function press(root,caption){
   assert.ok(el&&!el.props.disabled,caption);
   el.props.onPress();
 }
+
+test('sign-out clears memory and device storage before a slow response and while offline',async()=>{
+  for(const offline of [false,true]){
+    const syncURL='https://atlas.example/api/sync',token='a'.repeat(64);
+    let saved=JSON.stringify({api:syncURL,key:token});
+    const pending=Promise.withResolvers(),calls=[];
+    const account=load('account.ts',{
+      './endpoints':{syncURL},'./keyStore':{readKey:async()=>saved,storeKey:async value=>{saved=value}},
+    },async(url,init)=>{
+      assert.equal(url,syncURL);
+      const body=JSON.parse(init.body);
+      if(body.action==='read'){
+        if(offline)throw Error('offline');
+        return Response.json({room:'fixture',revision:0,owner:true});
+      }
+      calls.push({body,keepalive:init.keepalive,credentials:init.credentials,redirect:init.redirect});
+      if(offline)throw Error('offline');
+      return pending.promise;
+    });
+    await account.restoreAccount();
+    assert.equal(account.myKey(),token);
+    let cleared=false;
+    const done=account.signOut().then(()=>{cleared=true});
+    assert.equal(account.myKey(),'');
+    await new Promise(setImmediate);
+    const beforeNetwork=cleared;
+    pending.resolve(Response.json({signedOut:true}));
+    await done;
+    assert.equal(beforeNetwork,true);
+    assert.equal(saved,undefined);
+    assert.deepEqual(calls,[{body:{action:'signOut',token},keepalive:true,credentials:'omit',redirect:'error'}]);
+  }
+});
+
+test('the account screen checks Play before confirming deletion and only members get the subscription link',async()=>{
+  for(const zh of [false,true])for(const member of [false,true,'unavailable']){
+    const {mount,bindings}=host(),calls=[];
+    bindings['./language'].useLanguage=()=>zh?'zh':'en';
+    const snapshot={room:'home',owner:true,revision:0};
+    const {Cloud}=load('Cloud.tsx',{...bindings,'./AssistantAccess':{},'./SharedReview':{},'./hosted':{},
+      './teamRoute':{readRegionalCode:()=>undefined},'./regionStore':{},'./regionPlan':{},'./transfer':{},
+      './catalog':{},'./planner':{},'./externalLink':{openLink:async url=>{calls.push(url)}},
+      './account':{
+        useAccount:()=>({snapshot}),reviewDeletion:async()=>{
+          calls.push('review');
+          if(member==='unavailable')throw Error('offline');
+          return member;
+        },
+        signOut:async()=>calls.push('signOut'),syncAction:async action=>calls.push(action)
+      }
+    });
+    const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
+    const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
+    const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
+    const confirm=(zh?'确认 · ':'Confirm · ')+title;
+    const present=caption=>all(view()).some(el=>el.props.children===caption);
+    press(view(),zh?'设置':'Settings');
+    assert.equal(present(link),false);
+    press(view(),title);
+    await new Promise(setImmediate);
+    assert.deepEqual(calls,['review']);
+    assert.equal(present(confirm),member!=='unavailable');
+    assert.equal(present(link),member===true);
+    const warning=all(view()).some(el=>typeof el.props.children==='string'&&el.props.children.includes(zh?'继续扣费':'keep charging'));
+    assert.equal(warning,member===true);
+    if(member===true){
+      press(view(),link);
+      assert.deepEqual(calls,['review','https://play.google.com/store/account/subscriptions']);
+    }
+    if(member==='unavailable'){
+      press(view(),zh?'退出登录':'Sign out');
+      assert.equal(calls.at(-1),'signOut');
+    }else{
+      press(view(),confirm);
+      assert.equal(calls.at(-1),'delete');
+    }
+  }
+});
 
 test('each reviewed cover, its one-tap detail and About use the same bilingual credit and links',()=>{
   const local=createRequire(import.meta.url),previous=local.extensions['.jpg'];

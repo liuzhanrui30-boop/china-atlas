@@ -11,7 +11,8 @@ import {readSharedTrip,tripCode} from './transfer';
 import {hostedKnows} from './hosted';
 import {cities,type Place} from './catalog';
 import {tripRoute,type Trip} from './planner';
-import {forgetSync,myKey,remember,syncAction,useAccount,validKey} from './account';
+import {forgetSync,myKey,remember,reviewDeletion,signOut,syncAction,useAccount,validKey} from './account';
+import {openLink} from './externalLink';
 
 type Props={regional?:RegionalPreferences;onRegional:(plan:RegionalPreferences)=>void;expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
 export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded,onDone}:Props){
@@ -21,6 +22,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  const [keep,setKeep]=useState(false),[created,isNew]=useState(false);
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
+ const [playMember,setPlayMember]=useState(false);
  const remote=state?.code?readSharedTrip(state.code,catalog):undefined;
  const sharedRegion=readRegionalCode(state?.code);
  const regionalLabel=(plan:RegionalPreferences)=>{
@@ -40,10 +42,12 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    if(action==='push'&&!regional&&trip&&!hostedKnows(trip.preferences.cities)){
      ask('');say(t('Team sharing does not cover one of these cities yet. Use Transfer itinerary to send this trip to a companion.','团队共享暂不支持行程中的部分城市。可用“迁移行程”把这趟行程发给旅伴。'));return;
    }
-   if(['push','delete','revoke','join','leave'].includes(action)&&confirm!==action){ask(action);return}
+   if(['push','revoke','join','leave'].includes(action)&&confirm!==action){ask(action);return}
+   const review=action==='delete'&&confirm!=='delete';
    ask('');say('');wait(true);
    try{
-     if(action==='out'){await forgetSync();reset();say(t('Signed out.','已退出登录。'));return}
+     if(action==='out'){await signOut();reset();say(t('Signed out.','已退出登录。'));return}
+     if(review){setPlayMember(await reviewDeletion());ask('delete');return}
      const result=await syncAction(action,typed.trim(),action==='push'?local:undefined,keep||remembered);
      if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号及本人拥有的云路线。本机行程保留。'));return}
      if(action==='invite'){invite(result||'');return}
@@ -116,7 +120,13 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          {rememberControl}
          {action('out',t('Sign out','退出登录'),'outline')}
          <T raw kind="small">{t('Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
+         {confirm==='delete'&&playMember&&<View accessibilityLiveRegion="polite" style={{gap:4}}>
+           <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
+           <Button mode="plain" icon="external" onPress={()=>void openLink('https://play.google.com/store/account/subscriptions')
+             .catch(()=>say(t('Link unavailable.','暂时不能打开链接。')))}>{t('Manage Google Play subscriptions','管理 Google Play 订阅')}</Button>
+         </View>}
          {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'plain')}
+         {confirm==='delete'&&<Button mode="plain" onPress={()=>ask('')}>Cancel</Button>}
        </>:<>
          <T raw kind="label">{t('Team route · Version ','团队路线 · 版本 ')+state.revision+(state.members&&state.members>1?t(' · Travelers ',' · 人数 ')+state.members:'')}</T>
          {incoming?<SharedTitle plan={incoming}/>:<T raw>{state.code?t('Update the app to read this shared plan.','请更新应用以读取共享路线。'):t('No shared route yet.','暂无共享路线。')}</T>}

@@ -33,7 +33,8 @@ async function request(payload:Record<string,unknown>){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
   try{
     const response=await fetch(syncURL,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(payload),signal:ctl.signal,credentials:'omit',redirect:'error',cache:'no-store'});
+      body:JSON.stringify(payload),signal:ctl.signal,credentials:'omit',redirect:'error',cache:'no-store',
+      ...(payload.action==='signOut'||payload.action==='signOutAll'?{keepalive:true}:{})});
     if(!response.ok)throw Error(String(response.status));
     return await response.json();
   }finally{clearTimeout(timer)}
@@ -58,6 +59,19 @@ export function forgetSync(){
   sequence++;key='';
   update({...initial,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
   return remember(false);
+}
+export function signOut(all=false){
+  const token=key;
+  const cleared=forgetSync();
+  // Never hold up local sign-out or save the credential to retry offline.
+  if(token)void request({action:all?'signOutAll':'signOut',token}).catch(()=>{});
+  return cleared;
+}
+export async function reviewDeletion(){
+  const id=sequence;
+  const result=await request({action:'prepareDelete',token:key});
+  if(id!==sequence||typeof result?.playMember!=='boolean')throw Error('invalid');
+  return result.playMember as boolean;
 }
 export async function restoreAccount(){
   if(started)return;

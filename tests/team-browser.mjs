@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync,statSync,readdirSync,readFileSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
-import {gateway} from '../server/cloud.mjs';
+import {gateway} from '../server/api.mjs';
+import {path as playPath,playFixture} from './play-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
 const db=new DatabaseSync(':memory:');
@@ -29,7 +30,44 @@ const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefine
 const errors=[],events=[],plans=[];
 const installations=new Set();
 const address='测试酒店 · Sample Street';
-let invitation;
+let invitation,signOutGate;
+
+// Exercise the future client's cross-origin service calls from the exported
+// page. Only this probe receives a temporary store, account and Play replies.
+async function checkMembership(p){
+  const cleanup=[];
+  const fixture=playFixture({after:fn=>cleanup.push(fn)},'worker');
+  const endpoint=config.cloud+playPath;
+  const intercept=async route=>{
+    const req=route.request();
+    const request=new Request(req.url(),{method:req.method(),headers:{...req.headers(),origin:new URL(root).origin},
+      body:req.postData()||undefined});
+    const response=await gateway(request,fixture.env,async r=>new Uint8Array(await r.arrayBuffer()),fixture.provider);
+    await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
+  };
+  await p.route(endpoint,intercept);
+  try{
+    const {token}=await fixture.accountFor('restore@example.org');
+    const send=action=>p.evaluate(async({url,data})=>{
+      const response=await fetch(url,{method:'POST',credentials:'omit',redirect:'error',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+      return {status:response.status,body:await response.json()};
+    },{url:endpoint,data:{token,action,purchaseToken:fixture.purchaseToken}});
+    const verified=await send('verify');
+    assert.equal(verified.status,200);
+    assert.equal(verified.body.member,true);
+    fixture.state.record='refunded';
+    const restored=await send('restore');
+    assert.equal(restored.status,200);
+    assert.deepEqual(restored.body,{state:'refunded',member:false,memberUntil:null,freeQuestionsLeft:5});
+    assert.equal(fixture.calls.get,2);
+    assert.equal(fixture.calls.ack,1);
+  }finally{
+    await p.unroute(endpoint,intercept);
+    for(const finish of cleanup)finish();
+  }
+}
+
 async function device(width,zone){
   const p=await browser.newPage({viewport:{width,height:808},hasTouch:true,serviceWorkers:'block',timezoneId:zone});
   p.setDefaultTimeout(6500);
@@ -51,6 +89,7 @@ async function device(width,zone){
           installations.add(body.device);
         }else if('device' in body)errors.push('signup device sent outside account creation');
         events.push([body.action,response.status]);
+        if(body.action==='signOut'&&signOutGate)await signOutGate.promise;
         if(req.postData().includes(address)||req.postData().includes('rooms-'))errors.push('local-only data');
         if(body.action==='push')plans.push(body.code);
         if(body.action==='invite')invitation=JSON.parse(raw).invite;
@@ -71,13 +110,22 @@ async function device(width,zone){
   const memory=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:region-plans-v1')||'{}'));
   const team=async()=>{await click('Trip options');await click('Team sync');await has('Account and settings')};
   const register=async()=>{await team();await click('Create anonymous account');await click('I saved my key');await has('Signed in')};
-  const remove=async()=>{await click('Settings');await commit('Delete account and owned route');await has('Account and owned route deleted. Local trips remain.')};
+  const remove=async(member=false)=>{
+    await click('Settings');
+    await click('Delete account and owned route');
+    await role('button','Confirm · Delete account and owned route').waitFor();
+    assert.equal(await role('button','Manage Google Play subscriptions').count(),member?1:0);
+    if(member)await has(/Google Play may keep charging you/);
+    await click('Confirm · Delete account and owned route');
+    await has('Account and owned route deleted. Local trips remain.');
+  };
   return {p,click,has,tab,role,team,commit,memory,register,remove};
 }
 
 try{
   const [a,b]=await Promise.all([device(390,'America/New_York'),device(320,'Europe/Paris')]);
   await a.p.goto(root+'routes/');
+  await checkMembership(a.p);
   await a.tab('By region');
   await a.p.getByRole('textbox').fill('Longji');
   await a.click('View route · Guangxi');
@@ -159,7 +207,33 @@ try{
   await a.team();await a.click('Manage companions');await a.commit('Remove all companions');
   await a.has('Team updated.');
   await b.click('Refresh');await b.has('No shared route yet.');
-  await b.remove();await a.remove();
+  await b.remove();
+  db.prepare(`INSERT INTO atlas_entitlements SELECT 'play','fixture','member',home,'active',?,? FROM atlas_travelers`)
+    .run(Date.now()+86400000,Date.now());
+  await a.remove(true);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_entitlements').get().n,0);
+  assert.equal(events.filter(([op,status])=>op==='prepareDelete'&&status===200).length,2);
+  // Hold back the server response. The page must still clear the remembered
+  // sign-in. Only the test's newly generated private key can open it again.
+  await a.click('Create anonymous account');
+  await a.click('Remember in this tab');
+  await a.click('I saved my key');
+  await a.click('Settings');
+  signOutGate=Promise.withResolvers();
+  const sent=a.p.waitForRequest(req=>req.url()===config.cloud+'/api/sync'&&req.method()==='POST'&&req.postDataJSON().action==='signOut');
+  let generated;
+  try{
+    await a.click('Sign out');
+    await a.has('Signed out.');
+    assert.equal(await a.p.evaluate(()=>sessionStorage.getItem('china-atlas.signin.tab.v1')===null),true);
+    generated=(await sent).postDataJSON().token;
+  }finally{signOutGate.resolve();signOutGate=undefined}
+  await a.click('Sign in with key');
+  await a.p.getByLabel('Private account key').fill(generated);
+  await a.click('Sign in');
+  await a.has('Signed in.');
+  await a.remove();
+  assert.ok(events.some(([op,status])=>op==='signOut'&&status===200));
   for(const browserDevice of [a,b]){
     const id=await browserDevice.p.evaluate(()=>localStorage.getItem('china-atlas:signup-device'));
     assert.ok(installations.has(id));
