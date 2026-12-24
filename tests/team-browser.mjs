@@ -27,6 +27,7 @@ const env={DB:{
 const root=config.web+'/',dir=resolve('dist/github-pages');
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 const errors=[],events=[],plans=[];
+const installations=new Set();
 const address='测试酒店 · Sample Street';
 let invitation;
 async function device(width,zone){
@@ -45,6 +46,10 @@ async function device(width,zone){
       const raw=await response.text();
       if(req.method()==='POST'){
         const body=req.postDataJSON();
+        if(body.action==='create'){
+          if(!/^[-a-zA-Z0-9_]{16,128}$/.test(body.device||''))errors.push('missing signup device');
+          installations.add(body.device);
+        }else if('device' in body)errors.push('signup device sent outside account creation');
         events.push([body.action,response.status]);
         if(req.postData().includes(address)||req.postData().includes('rooms-'))errors.push('local-only data');
         if(body.action==='push')plans.push(body.code);
@@ -121,6 +126,7 @@ try{
   assert.ok(invitation);
   await b.p.goto(root+'journey/yn/');
   await b.register();
+  assert.equal(installations.size,2);
   await b.click('Manage companions');
   await b.p.getByPlaceholder('Invitation code').fill(invitation);
   await b.commit('Join team');
@@ -154,6 +160,10 @@ try{
   await a.has('Team updated.');
   await b.click('Refresh');await b.has('No shared route yet.');
   await b.remove();await a.remove();
+  for(const browserDevice of [a,b]){
+    const id=await browserDevice.p.evaluate(()=>localStorage.getItem('china-atlas:signup-device'));
+    assert.ok(installations.has(id));
+  }
 
   // This phone is still on New York time. China has already begun the next day.
   const {p,click,has,role}=await device(390,'America/New_York');

@@ -2,6 +2,9 @@ import * as SecureStore from 'expo-secure-store';
 
 const key='china-atlas.signin.v1';
 const options={keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY};
+const installation='china-atlas.signup.v1';
+export const readDevice=()=>SecureStore.getItemAsync(installation,options);
+export const storeDevice=(id:string)=>SecureStore.setItemAsync(installation,id,options);
 export async function readKey(){
   return SecureStore.getItemAsync(key,options);
 }

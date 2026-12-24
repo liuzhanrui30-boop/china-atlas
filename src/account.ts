@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { readKey, storeKey } from './keyStore';
+import { readDevice, readKey, storeDevice, storeKey } from './keyStore';
 import { syncURL } from './endpoints';
 
 export type Snapshot={room:string;revision:number;owner:boolean;code?:string;members?:number};
@@ -20,6 +20,15 @@ export function plannerAccess(endpoint:string){
 }
 export const validKey=(value:string)=>/^[a-f0-9]{64}$/.test(value);
 export function myKey(){return key}
+let installation:Promise<string>|undefined;
+// A resettable signup rate-limit hint, independent of the user's account key.
+async function signupDevice(){
+  const saved=await readDevice().catch(()=>null);
+  if(saved&&/^[-a-zA-Z0-9_]{16,128}$/.test(saved))return saved;
+  const id=globalThis.crypto?.randomUUID?.()??[0,1,2].map(()=>Math.random().toString(36).slice(2).padEnd(10,'0')).join('');
+  await storeDevice(id).catch(()=>{}); // Private browsing can allow only an in-memory value.
+  return id;
+}
 async function request(payload:Record<string,unknown>){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
   try{
@@ -74,7 +83,10 @@ export async function syncAction(action:string,typed='',code?:string,persist=fal
   const id=++sequence;
   const active=state.snapshot;
   const token=action==='create'?'':key||typed;
-  const data=await request({action,token,room:active?.room,revision:active?.revision,invite:action==='join'?typed:undefined,code:action==='push'?code:undefined});
+  const device=action==='create'?await (installation??=signupDevice()):undefined;
+  if(id!==sequence)throw Error('cancelled');
+  const data=await request({action,token,device,
+    room:active?.room,revision:active?.revision,invite:action==='join'?typed:undefined,code:action==='push'?code:undefined});
   if(id!==sequence)throw Error('cancelled');
   if(action==='delete'){
     if(data?.deleted!==true)throw Error('invalid');
