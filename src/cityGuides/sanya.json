@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The beach that makes sense for a swim in Sanya may be a long ride from the one you want at sunset. Choose a bay before you choose a hotel. At Yalong Bay the sand curves under a ridge of green hills. Closer to town along Sanya Bay, people bring folding chairs out under the coconut trees and stay to watch the fishing boats go by.",
+    "在三亚，白天想下水的海滩和傍晚想看日落的地方，坐车过去可能要好一阵。订酒店之前先选海湾。亚龙湾的沙滩顺着一片青山弯过去，抬头就能望见山上的树林。回到离市区近些的三亚湾，傍晚有人搬着折叠椅来椰子树下坐着，一直看到渔船从眼前慢慢开过。"
+  ],
+  "suits": [
+    "Good for families who want an unhurried day by the water between longer outings. Pick a hotel near the beach you will use most.",
+    "一家人出门玩一天，隔天想在海边慢慢歇，住在常去的那片海滩附近最省事。"
+  ],
+  "stay": [
+    "Of four days in Sanya, keep one free of long drives. Let the sea conditions decide when to take the island boat.",
+    "留四天，其中一天不坐长途车。哪天坐船上岛，看海况再定。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Sanya Bay",
+        "三亚湾"
+      ],
+      "note": [
+        "Walk beneath coconut trees with a view west along the coast.",
+        "在椰林下散步，顺着海岸向西望。"
+      ]
+    },
+    {
+      "name": [
+        "Dadonghai",
+        "大东海"
+      ],
+      "note": [
+        "Beach paths here are a short walk from places to eat.",
+        "从海滩步道往里走几步，就有不少吃饭的地方。"
+      ]
+    },
+    {
+      "name": [
+        "Yalong Bay",
+        "亚龙湾"
+      ],
+      "note": [
+        "The public approach by the central square leads straight to sand.",
+        "从中心广场旁的公共通道进去就到沙滩。"
+      ]
+    },
+    {
+      "name": [
+        "Haitang Bay",
+        "海棠湾"
+      ],
+      "note": [
+        "Long gaps between resorts make a pickup point worth agreeing on first.",
+        "酒店之间隔得远，先把上车点约清楚。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Warm dry days draw visitors from colder provinces. Popular bays fill up early.",
+        "天气暖而干，北方来避寒的人多，热门海湾一早就热闹。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Spring Festival brings heavy beach traffic even when a cool wind blows.",
+        "春节车多人多，起凉风也挡不住去海边的人。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Sunny mornings and lighter resort crowds follow the winter rush.",
+        "避寒高峰过去，清早阳光好，度假区人少些。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Heat builds and beach walkers wait for late afternoon. Midday sands are quieter.",
+        "天气渐热，正午沙滩清静，傍晚散步的人才多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "May holiday crowds meet hot sun and the first heavier showers.",
+        "五一游客集中，时而烈日，时而一阵大雨。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Humid days and sharp downpours leave more room by the water on weekdays.",
+        "天气湿热，大雨来得急，平日海边空一些。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Families arrive for school holidays. Wind can change boat plans at short notice.",
+        "暑假亲子游客多，起风时船班可能临时调整。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Hot, wet weeks bring busy indoor pools when storms interrupt beach days.",
+        "又热又多雨，遇上风暴，酒店室内泳池里人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Rain and rough seas can keep the quieter island pier closed for stretches.",
+        "雨水多，海浪大时上岛码头可能停航，旅客也少。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "The October holiday brings beach crowds while storm warnings are still possible.",
+        "国庆海边人多，仍要留意风暴预警。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Drier breezes draw winter visitors back to the bays.",
+        "海风转干爽，避寒游客陆续来到各海湾。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Mild afternoons and cool evenings keep the sunset promenade busy.",
+        "午后暖和，傍晚微凉，海边步道看日落的人多。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Try Hainan rice noodles (海南粉) tossed with peanuts and a little thick gravy.",
+      "早餐尝海南粉，拌上花生和浓浓的芡汁。"
+    ],
+    [
+      "Order Wenchang chicken with rice and dip each piece in the sharp lime sauce.",
+      "午饭点文昌鸡配米饭，蘸点酸桔汁。"
+    ],
+    [
+      "Choose a fish at the market and ask for it steamed with ginger and spring onion.",
+      "晚饭在市场挑条鱼，和店家说好加葱姜清蒸。"
+    ],
+    [
+      "Cool down with qingbuliang (清补凉), a bowl of coconut milk with beans and fruit.",
+      "宵夜来碗椰奶清补凉，豆子和水果浸在椰奶里。"
+    ]
+  ],
+  "transport": [
+    "Use buses for a short hop along one bay. Between bays a car may save a long wait in the sun. Name the public beach entrance if your destination is outside a resort.",
+    "同一片海湾内坐公交方便，跨湾叫车可以少在太阳下等。去公共沙滩报入口，别只说旁边的酒店名。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Nanshan",
+        "南山"
+      ],
+      "note": [
+        "Go west for the Buddhist grounds and the sea bridge to the Guanyin statue.",
+        "往西去南山，看寺院和通向海上观音的长桥。"
+      ]
+    },
+    {
+      "name": [
+        "Wuzhizhou Island",
+        "蜈支洲岛"
+      ],
+      "note": [
+        "Take the boat from the Haitang Bay side and leave room for the return queue.",
+        "到海棠湾一侧乘船上岛，回程给候船留足时间。"
+      ]
+    }
+  ],
+  "customs": [
+    "At First Market you may buy from one vendor and pay another to cook. Ask the kitchen to repeat the weight and cooking method before starting.",
+    "在第一市场，卖海鲜和做海鲜的可能是两家。下锅前请加工店再确认一遍重量和做法。"
+  ],
+  "mistakes": [
+    [
+      "Calm water close to shore can hide a strong current. Swim only where the lifeguards have marked an open area.",
+      "岸边看着风平浪静也可能有暗流，只在救生员标明开放的区域游泳。"
+    ],
+    [
+      "For the boat to Wuzhizhou, send your driver the pier location near Houhai. The island pin is out at sea.",
+      "去蜈支洲岛，叫车时发后海附近的码头定位。只搜岛名，定位可能落在海上。"
+    ],
+    [
+      "Clouds hide how quickly you can burn here. Keep shoulders covered on boat decks and on the exposed sea bridge.",
+      "阴天也容易晒伤，坐船上甲板或走海上长桥时遮好肩膀。"
+    ]
+  ]
+}

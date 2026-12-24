@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Soup shops start early in Luoyang. Take a piece of flatbread and tear it into the steaming broth before heading south to Longmen. At the grottoes the smallest carvings sit just a hand’s breadth apart, while the largest figures look right over the river. Come back into town by way of the museum for a closer look at the horses that Tang potters modelled in clay.",
+    "洛阳的汤馆开得早。出城去龙门之前，先掰个饼泡进热腾腾的汤里。到了石窟，细小的佛龛挨得很近，隔不了一掌宽，抬头又见大佛越过伊河望向对岸。回城路上不妨去洛阳博物馆，凑近看看唐代陶工捏出的马，连扬起的脖子都很有劲儿。"
+  ],
+  "suits": [
+    "A good choice for a first look at Buddhist sculpture, especially if you like to draw or look at faces.",
+    "想开始看佛教造像，特别是喜欢画速写、观察人物神态的人，可以从龙门看起。"
+  ],
+  "stay": [
+    "Two days cover the river cliffs and the old city. Add a whole day for Shaolin.",
+    "两天看龙门和老城，去少林寺再加一整天。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Laocheng",
+        "老城"
+      ],
+      "note": [
+        "West Street leads east from Lijing Gate past soup stalls and snack shops.",
+        "进丽景门沿西大街往东走，路边有汤馆和小吃铺。"
+      ]
+    },
+    {
+      "name": [
+        "Luonan",
+        "洛南"
+      ],
+      "note": [
+        "Wide park paths on the south side of the Luo River surround the city museum.",
+        "洛河南岸，博物馆周围是宽阔的公园步道。"
+      ]
+    },
+    {
+      "name": [
+        "Yingtian Gate",
+        "应天门一带"
+      ],
+      "note": [
+        "The open square gives a long view of the reconstructed towers.",
+        "从开阔的广场上能退远看复建的门楼。"
+      ]
+    },
+    {
+      "name": [
+        "Longmen",
+        "龙门"
+      ],
+      "note": [
+        "Stay near the Yi River if your main interest is the grottoes in early light.",
+        "想赶早看晨光里的石窟，可以住在伊河边。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Frost lingers on shaded stone. The western cliff is quiet in the cold.",
+        "背阴的石面霜化得慢，天冷时西山游人少。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Lantern outings bring Spring Festival crowds to the old town on cold nights.",
+        "春节夜里虽冷，老城看灯的人不少。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 15,
+      "note": [
+        "The weather turns milder. Weekends get busier ahead of the peony season.",
+        "天气回暖，还没到牡丹花期，周末游客已经多起来。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Peony crowds can fill hotels during warm spells. Flowering dates vary.",
+        "一暖和，来看牡丹的人就多，住宿紧张，花期每年不同。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Early May crowds meet strong sun on the exposed stairways.",
+        "五一游人集中，石阶上没有遮挡，日头已经很晒。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Hot afternoons favour indoor collections. Early cliff walks are cooler and quieter.",
+        "午后热，博物馆人多，清早看石窟凉快又清静。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Summer groups arrive in force. Thunderstorms can interrupt a mountain day.",
+        "暑期团队多，雷雨可能打断山上的行程。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Humid weather persists and evening crowds gather near the lit gates.",
+        "闷热未消，入夜门楼亮灯后游人聚过来。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Clearer mornings and fewer school groups make the riverside easier to walk.",
+        "早上晴爽，学生团少了，河边好走些。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Longmen is busiest around National Day. Later weeks bring cool walking weather.",
+        "国庆前后龙门客流大，随后天气转凉，适合步行。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Wind rises along the Yi River and fewer people cross to the east bank.",
+        "伊河边风大，过东岸的人也少了。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Cold dry days bring short queues but little warmth in the shade.",
+        "天冷干燥，排队较短，背阴处几乎没有暖意。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Join a morning queue for beef soup (牛肉汤) and pick up a round bread to soak in it.",
+      "早晨跟着街坊排队喝牛肉汤，拿张饼掰碎了泡。"
+    ],
+    [
+      "At lunch look for jiangmiantiao (浆面条), noodles in a tangy fermented bean broth.",
+      "午饭尝浆面条，酸味来自发酵的豆浆。"
+    ],
+    [
+      "Try a few soup dishes from the Luoyang water banquet. Mudan yancai (牡丹燕菜) uses finely shredded radish.",
+      "晚饭从洛阳水席里挑几样，牡丹燕菜用的是细细的萝卜丝。"
+    ],
+    [
+      "Find a bowl of bu fan tang (不翻汤) with a thin pancake floating on top.",
+      "夜宵点碗不翻汤，汤面上浮着一张薄饼。"
+    ]
+  ],
+  "transport": [
+    "The metro serves the centre and the high-speed rail area. For the grottoes, give a driver the visitor area on your chosen bank. The high-speed trains stop some way from the caves.",
+    "市中心和高铁站一带有地铁。去石窟叫车要报清楚哪一岸的服务区，下了高铁离石窟还有一段路。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Dengfeng",
+        "登封"
+      ],
+      "note": [
+        "Follow the road out to Shaolin and leave the afternoon for a short walk below Mount Song.",
+        "去登封看少林寺，下午在嵩山脚下走一段。"
+      ]
+    },
+    {
+      "name": [
+        "Gongyi",
+        "巩义"
+      ],
+      "note": [
+        "Visit the cave temples above the Yiluo River for a smaller group of stone carvings.",
+        "到伊洛河边看巩义石窟寺，细看规模小些的石刻。"
+      ]
+    }
+  ],
+  "customs": [
+    "Keep voices low at the White Horse Temple and pass around people bowing in front of the halls. Leave incense offerings where they are.",
+    "白马寺里轻声说话，遇到殿前礼佛的人从旁边绕行，香案上的供品不要挪动。"
+  ],
+  "mistakes": [
+    [
+      "A peony photograph from last April is a poor guide to this year’s bloom. Check the gardens’ current reports.",
+      "去年的牡丹照片不能拿来定今年的花期，出发前看各园花情。"
+    ],
+    [
+      "Longmen’s most familiar statue is high up the west bank. Looking from across the water saves steps but loses the close detail.",
+      "龙门最有名的大佛在西山高处，隔河看省台阶，却看不清近处的细节。"
+    ],
+    [
+      "The old lanes at Lijing Gate and the complex called Luoyi Ancient City have different entrances.",
+      "丽景门老街和洛邑古城各有入口，约人在古城见面要讲清是哪一处。"
+    ]
+  ]
+}

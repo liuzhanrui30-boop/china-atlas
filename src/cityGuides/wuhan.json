@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "In Wuhan the morning rush smells of sesame paste. A noodle seller shakes the water from a wire basket and drops a portion into your bowl. Stir straight away, while the noodles still slide apart. Down by the Yangtze, the ferry carries people between two very different walks, from the hill lanes of Wuchang to the old commercial streets behind the Hankou riverfront.",
+    "武汉的早高峰是麻酱味的。面摊师傅提起笊篱抖两下，热气腾腾的面就落进了碗里。赶快拌匀，趁着面条还没粘在一起。吃完过早走到长江边，坐轮渡就能换个走法。上船前还在武昌爬坡逛小巷，下船后穿过汉口的江滩，又能一路看到老商行的楼房。"
+  ],
+  "suits": [
+    "Come hungry if you like savoury breakfasts. A ferry ride gives tired feet a rest on a day of walking.",
+    "爱吃咸口早点的人可以多留几个早晨。逛累了上轮渡坐一段，正好歇脚。"
+  ],
+  "stay": [
+    "Give each side of the Yangtze a day. Add a third to spend time by East Lake after seeing the bronze bells.",
+    "长江两岸各玩一天，有第三天就去看编钟，再到东湖边坐坐。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Simenkou",
+        "司门口"
+      ],
+      "note": [
+        "Streets below Yellow Crane Tower lead down towards the ferry.",
+        "黄鹤楼下顺街往江边走，能去坐轮渡。"
+      ]
+    },
+    {
+      "name": [
+        "Tanhualin",
+        "昙华林"
+      ],
+      "note": [
+        "Look up the hill lanes for brick buildings behind garden walls.",
+        "顺着山坡小巷往里看，院墙后面露出砖楼。"
+      ]
+    },
+    {
+      "name": [
+        "Hankou riverfront",
+        "汉口江滩"
+      ],
+      "note": [
+        "Leave the embankment for the former trading houses on Yanjiang Avenue.",
+        "从江滩走上沿江大道，看老商行的门面。"
+      ]
+    },
+    {
+      "name": [
+        "East Lake",
+        "东湖"
+      ],
+      "note": [
+        "Tingtao gives an easy stretch of shoreline near the provincial museum.",
+        "省博物馆附近，听涛一带有一段平缓的湖岸。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Damp cold leaves the lake paths quiet. Breakfast counters still draw queues.",
+        "阴冷天湖边人少，早点摊前照样排队。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Crowds return to Yellow Crane Tower for Spring Festival despite the chill.",
+        "春节仍有寒意，黄鹤楼游人多起来。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Spring warmth and cherry blossom bring heavy traffic around East Lake.",
+        "春日回暖，樱花季东湖周边容易堵车。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Warm breezes and occasional rain bring weekend walkers to the river parks.",
+        "江边风暖，偶有阵雨，周末公园里人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Holiday crowds queue at the ferry as afternoons start getting hot.",
+        "五一轮渡排队的人多，午后开始有暑气。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Plum rains swell the rivers. Indoor galleries fill on wet days.",
+        "梅雨季江水上涨，下雨天室内展馆人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Intense heat moves most lakeside activity to early morning and evening.",
+        "酷暑里，湖边多是清早和傍晚有人活动。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Hot nights keep riverside crowds out late. Watch for thunderstorms.",
+        "入夜仍热，江边的人很晚才散，留意雷雨。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Early autumn can feel like summer, with lighter weekday museum queues.",
+        "初秋还像夏天，工作日进博物馆的队伍短些。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Clear weather favours long walks. National Day packs the tower approaches.",
+        "晴天适合走远路，国庆假期登楼沿途人很密。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Cooler weekends draw people to the changing trees around the lake.",
+        "周末天气凉爽，东湖边看秋叶的人多。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Cold wind on the ferry deck sends most passengers inside.",
+        "轮渡甲板上风冷，乘客多往船舱里坐。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Stir re gan mian (热干面) from the bottom to lift the sesame sauce.",
+      "热干面要从碗底挑起来拌，麻酱才裹得匀。"
+    ],
+    [
+      "Try steamed Wuchang fish with rice if you have time for a sit-down lunch. Watch for fine bones.",
+      "中午有空坐下来，点条清蒸武昌鱼配米饭，吃时留意细刺。"
+    ],
+    [
+      "In cooler weather, share pork rib and lotus root soup cooked until the root turns floury.",
+      "天凉时喝排骨藕汤，藕煨到粉糯才好吃。"
+    ],
+    [
+      "On summer nights crayfish shops set out bowls for the shells. Ask about the heat of the sauce.",
+      "夏夜吃小龙虾，桌上有盆放虾壳，先问清酱汁有多辣。"
+    ]
+  ],
+  "transport": [
+    "Plan your day by riverbank. Use the ferry for the view and the metro if fog or high water changes sailings. On the west side of the Yangtze, the Han River separates Hankou from Hanyang.",
+    "先按江岸分配行程。想看江景坐轮渡，雾大或水位影响船班时改地铁。到了长江西边，汉江还把汉口和汉阳分开。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Ezhou",
+        "鄂州"
+      ],
+      "note": [
+        "Climb Xishan for a different view of the Yangtze above the old town.",
+        "到鄂州登西山，换个角度俯瞰老城和长江。"
+      ]
+    },
+    {
+      "name": [
+        "Huangpi",
+        "黄陂"
+      ],
+      "note": [
+        "Choose one of the Mulan scenic areas and spend the day outdoors north of town.",
+        "从木兰一带挑一处景区，去城北的山水间走一天。"
+      ]
+    }
+  ],
+  "customs": [
+    "In Wuhan you will hear people call breakfast guo zao (过早). At a crowded stall collect your bowl and move aside before mixing the noodles.",
+    "武汉人把吃早饭叫过早。摊前人多，端到面先往旁边站，给后面的人腾出取餐的位置。"
+  ],
+  "mistakes": [
+    [
+      "Hankou and Wuchang are on opposite banks. Check which name appears on the rail ticket before you leave the hotel.",
+      "汉口和武昌隔江相望，出酒店前先看车票写的是哪一边。"
+    ],
+    [
+      "Tanhualin is in Wuchang. The old streets of Hankou need a separate crossing.",
+      "昙华林在武昌，逛完要去汉口老街还得过江。"
+    ],
+    [
+      "The lake has several entrances. A taxi to East Lake alone may leave you far from the museum.",
+      "东湖有不少入口，坐车只说去东湖，可能在离省博物馆很远的地方下车。"
+    ]
+  ]
+}

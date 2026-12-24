@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The first thing you notice inside a Mogao cave is how slowly your eyes adjust. Give the painted walls a moment to come into focus. Back outside, the strip of green along the cliff looks impossibly thin against all that sand. Dunhuang is small enough to cross on foot in the centre, but the two old passes to the west take a day of driving between them.",
+    "走进莫高窟，最先感到的是眼睛一时跟不上光线的变化。稍等一会儿，墙上的颜色和人物才慢慢清楚起来。再走出洞窟，望着满眼黄沙，崖下那一带绿色显得格外细。敦煌市中心走路就能逛，往西去看两座古关，却得把一整天都留给路上和遗址。"
+  ],
+  "suits": [
+    "People interested in painting will want time for the museum as well as the caves. The old forts are a better fit if you enjoy long drives.",
+    "爱看壁画，除了洞窟还要给博物馆留时间。能坐长途车再去西边访古关。"
+  ],
+  "stay": [
+    "In three days you can see Mogao and the dunes without rushing. Add a day for the western passes.",
+    "莫高窟和沙山分开玩，三天比较从容。西边两关另加一天。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Shazhou Market",
+        "沙州夜市"
+      ],
+      "note": [
+        "The food lanes off Yangguan Middle Road stay lively after the desert excursions return.",
+        "从阳关中路拐进小吃巷，出城玩的人回来后正热闹。"
+      ]
+    },
+    {
+      "name": [
+        "Danghe riverfront",
+        "党河沿岸"
+      ],
+      "note": [
+        "Follow the river paths for a cooler walk after dinner.",
+        "晚饭后沿党河走，河边凉快些。"
+      ]
+    },
+    {
+      "name": [
+        "Crescent Lake village",
+        "月牙泉村"
+      ],
+      "note": [
+        "Courtyard stays here face the dunes on the southern edge of town.",
+        "城南沙山下有不少带院子的住处。"
+      ]
+    },
+    {
+      "name": [
+        "Mogao visitor centre area",
+        "莫高窟数字展示中心一带"
+      ],
+      "note": [
+        "The eastern approach suits an early start for the caves but leaves you outside the market streets.",
+        "住在城东去看窟方便，逛夜市要另坐一程车。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -15,
+      "high": 0,
+      "note": [
+        "Dry cold keeps the dunes nearly empty. Wind bites on the ridges.",
+        "干冷的日子沙山人少，沙脊上风刮脸。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 5,
+      "note": [
+        "Winter is quiet outside Spring Festival. Exposed paths can still freeze.",
+        "春节以外游人不多，露天步道还会结冰。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 15,
+      "note": [
+        "Spring winds lift sand. Few groups linger at the passes.",
+        "春风卷沙，古关附近很少有团队久留。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Warm spells bring more cave visitors, with dust storms still possible.",
+        "回暖后看窟的人渐多，仍可能遇上沙尘天。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 30,
+      "note": [
+        "May holiday crowds head for the dunes after the afternoon heat eases.",
+        "五一假期午后热气一退，上沙山的人就多了。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 35,
+      "note": [
+        "Strong sunshine empties the slopes at midday. Evening trips get busier.",
+        "正午日晒强，沙坡上人少，傍晚游客渐多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "The busiest family weeks coincide with intense desert heat.",
+        "暑期亲子游客集中，沙漠里也最热。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 35,
+      "note": [
+        "Hot sunny days bring long lines for the cave shuttles.",
+        "晴热天多，去洞窟的接驳车常要排长队。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 30,
+      "note": [
+        "Nights cool quickly. Sunset still attracts plenty of dune walkers.",
+        "入夜降温快，日落前上沙山的人仍不少。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 20,
+      "note": [
+        "The early October rush gives way to chilly, quieter mornings.",
+        "国庆客流过后，清冷的早晨游人少了。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 10,
+      "note": [
+        "Cold returns and the long western routes see fewer vehicles.",
+        "天气转冷，西线公路上旅游车少了。"
+      ]
+    },
+    {
+      "low": -15,
+      "high": 5,
+      "note": [
+        "Daylight is short. Even on sunny days the wind keeps the ruins quiet.",
+        "白天短，晴天也冷，景点清静，换地方时要添衣。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Break a hot flatbread into mutton soup for breakfast.",
+      "早起喝羊肉汤，趁热掰个饼泡进去。"
+    ],
+    [
+      "Try donkey meat with yellow noodles (驴肉黄面). The meat often comes on a separate plate.",
+      "午饭尝驴肉黄面，驴肉和面常分盘端上来。"
+    ],
+    [
+      "After a day out west, share a pan of chicken with wide belt noodles.",
+      "西线回来，几个人分一盘大盘鸡，拌上宽面。"
+    ],
+    [
+      "Look for a cup of tart apricot peel drink (杏皮水) in the night market.",
+      "夜市逛累了，喝杯酸甜的杏皮水。"
+    ]
+  ],
+  "transport": [
+    "Tell your driver you want the digital centre for Mogao. For the western road agree on the ruins to visit and the return to town before leaving. A pin for one pass covers only part of the journey.",
+    "看窟先向司机说明去数字展示中心。走西线，出发前说好看哪几处遗址、怎么回城，只定位一个关口说不清整天的路线。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Yumen Pass",
+        "玉门关"
+      ],
+      "note": [
+        "Bring water for the exposed walk between earthen remains on the northwest road.",
+        "走西北线看夯土遗址，沿路没什么遮挡，水要带足。"
+      ]
+    },
+    {
+      "name": [
+        "Yangguan",
+        "阳关"
+      ],
+      "note": [
+        "Follow the old southern route past vineyards to the remains of a beacon tower.",
+        "往西南穿过葡萄园，到阳关看烽燧遗址。"
+      ]
+    }
+  ],
+  "customs": [
+    "Cave guides move small groups through narrow entrances. Step aside as you come out so the next visitors can enter without brushing the walls.",
+    "洞口窄，听讲解跟着队伍走，出洞就让到一旁，给下一组留地方，免得蹭到洞壁。"
+  ],
+  "mistakes": [
+    [
+      "The entrance to Mogao is a journey from the cliff itself. Allow for the visitor centre and shuttle.",
+      "到莫高窟数字展示中心还没到崖下，得给展示和接驳车留时间。"
+    ],
+    [
+      "Windblown sand works into a camera quickly. Change lenses indoors.",
+      "风里细沙很容易钻进机身，换镜头进屋再换。"
+    ],
+    [
+      "Distances on the dunes shrink in photographs. Keep enough water for the climb back over soft sand.",
+      "照片里沙丘看着近，回程踩着软沙爬坡还得喝水，别在山顶就喝光。"
+    ]
+  ]
+}

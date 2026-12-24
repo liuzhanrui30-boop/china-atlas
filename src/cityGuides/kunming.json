@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "At Green Lake in winter, a flock of gulls can lift off the water all at once. For a moment you hear nothing but wings. In summer the same ponds fill with lotus leaves. Spend the morning on the shaded paths and leave by the south side for the old streets. Kunming’s gentle air can be deceptive, so take a hat even when the temperature looks low.",
+    "冬天的昆明翠湖，一群红嘴鸥忽然齐刷刷地飞起来。耳边一时只剩翅膀扑扇的声音。到了夏天，同一片水面上又铺满了荷叶。早上顺着树荫下的小路走，逛够了从南边出去，再往老街找碗米线。昆明的风吹在身上很舒服，气温看着也不高，可别因此忘了带遮阳帽。"
+  ],
+  "suits": [
+    "Gardeners will find a day’s worth of flowers at Dounan. The lake paths also suit an easy first day at altitude.",
+    "爱花的人在斗南能逛很久。刚到高原想走得轻松一点，可以先逛翠湖。"
+  ],
+  "stay": [
+    "Take two days for the city and Dianchi Lake. Spend the third at the Stone Forest east of town.",
+    "城里和滇池玩两天，第三天往东去石林。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Green Lake",
+        "翠湖"
+      ],
+      "note": [
+        "Small bookshops and cafés occupy the streets on the university side.",
+        "靠大学一侧的街上，有小书店和咖啡馆。"
+      ]
+    },
+    {
+      "name": [
+        "Guanghua Street",
+        "光华街"
+      ],
+      "note": [
+        "Look along the curve of the corner building for the old street’s changing roofline.",
+        "沿着转角老楼的弧线往里看，屋檐高低错落。"
+      ]
+    },
+    {
+      "name": [
+        "Guandu",
+        "官渡"
+      ],
+      "note": [
+        "Allow time for the little pagodas in the old town after a museum visit.",
+        "逛完博物馆，留点时间去官渡古镇看塔。"
+      ]
+    },
+    {
+      "name": [
+        "Dounan",
+        "斗南"
+      ],
+      "note": [
+        "Flower porters move bunches bigger than their shoulders through the lanes of stalls.",
+        "花市的摊位之间，搬运工扛着比肩膀还宽的花束穿行。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 20,
+      "note": [
+        "Cold clear mornings bring gull watchers to the lake as soon as the sun warms the paths.",
+        "清晨冷，太阳一晒暖湖边小路，看鸥的人就来了。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Dry afternoons bring Spring Festival visitors out to the parks.",
+        "午后干爽，春节公园里游客多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 25,
+      "note": [
+        "Wind picks up on sunny days. The last gulls still attract photographers.",
+        "晴天风渐大，还有摄影爱好者来拍即将离开的红嘴鸥。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Strong sun and flowering street trees draw crowds to a few avenues.",
+        "阳光强，行道树开花的几条街上游人集中。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "The first heavier showers follow a busy May holiday at outdoor sights.",
+        "五一户外景点人多，之后较大的阵雨开始增多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Frequent rain keeps weekday hill paths quiet. Stone steps get slippery.",
+        "雨水频繁，工作日山径人少，石阶容易滑。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mild days attract families escaping hotter cities. Afternoon showers are common.",
+        "暑期不少家庭来避暑，午后常有阵雨。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "The rainy season continues through busy school holidays. Carry a light rain layer.",
+        "暑假游客多，雨季还没过，随身带件薄雨衣。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Showers ease and the main lake paths feel quieter on weekdays.",
+        "阵雨渐少，工作日湖边主路清静些。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "October holiday groups fill the Stone Forest. Mornings turn cooler.",
+        "国庆期间石林团队多，早晨开始转凉。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Gull watchers return with the birds. Dry mornings are chilly by the water.",
+        "红嘴鸥回来，看鸥的人也多了，清早湖边干冷。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 20,
+      "note": [
+        "Bright afternoons fill sunny benches while shady lanes stay cold.",
+        "晴天下午向阳的长凳坐满人，背阴巷子里依旧冷。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Look for rice noodles bubbling in an individual copper pot (小锅米线).",
+      "早点找家小锅米线，看师傅一口小铜锅煮一碗。"
+    ],
+    [
+      "Try erkuai (饵块), chewy rice cakes sliced and fried with vegetables and ham.",
+      "午饭尝炒饵块，米做的饵块切片，配蔬菜和火腿一起炒。"
+    ],
+    [
+      "Lift the lid of a steam pot chicken dish carefully. Condensed steam makes much of the clear broth.",
+      "晚饭点汽锅鸡，揭盖时小心热气，清汤有不少来自凝结的水汽。"
+    ],
+    [
+      "Order a chilled bowl of seed jelly (木瓜水) with rose syrup on a warm evening.",
+      "暖和的晚上叫碗木瓜水，加点玫瑰糖。"
+    ]
+  ],
+  "transport": [
+    "The metro is useful for long journeys south to Dounan. Check the return route before taking flowers back to the centre. Set aside separate trips for the western hills and the eastern Stone Forest.",
+    "南下斗南路长，坐地铁方便。抱着鲜花回城前先看好返程路线。西边的西山和东边的石林分两趟去。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Stone Forest",
+        "石林"
+      ],
+      "note": [
+        "Follow a marked path down between limestone blades after seeing them from above.",
+        "先从高处看石峰，再沿标明的步道钻进峰林之间。"
+      ]
+    },
+    {
+      "name": [
+        "Chengjiang",
+        "澄江"
+      ],
+      "note": [
+        "Pick one public stretch of Fuxian Lake for lunch and an afternoon by the water.",
+        "在抚仙湖选一处开放的湖岸，吃过午饭沿水边走走。"
+      ]
+    }
+  ],
+  "customs": [
+    "At the wholesale flower stalls ask whether the quoted amount is for one stem or a tied bunch. Leave the wrapping on until the seller opens it.",
+    "在批发花摊先问按枝还是按扎算，想拆开看花请摊主帮忙。"
+  ],
+  "mistakes": [
+    [
+      "Cool air can hide strong plateau sunshine. Cover your neck for the open sections at the Stone Forest.",
+      "高原风凉也晒，石林无遮阴的路段记得护住后颈。"
+    ],
+    [
+      "Do not taste an unidentified wild mushroom at a market. If ordering mushrooms, follow the cook’s advice on when to eat.",
+      "市场里不认识的野生菌别试吃，点了菌子听店家说煮好再动筷。"
+    ],
+    [
+      "Check your train ticket for the word South. Kunming South is well outside the city centre.",
+      "去火车站先把站名看全，昆明南站和市区的昆明站方向不同。"
+    ]
+  ]
+}

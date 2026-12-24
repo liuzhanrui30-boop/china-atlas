@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "At low tide the water retreats a long way from the path at Shenzhen Bay. Look down for tiny crabs in the mud. Across the bay you can see the hills of Hong Kong. For a sense of how the city grew, spend a morning in the lanes behind Nantou’s south gate. Then ride east to Futian and look back over the roofs from Lianhuashan.",
+    "深圳湾退潮，水边离步道远了好大一截。低头仔细找，泥滩上有小螃蟹在跑。隔着海湾望过去，对面起起伏伏的山头已经在香港了。想知道深圳以前什么样，早上可以从南头古城南门进去，往小巷深处走一走。下午再往东坐车到福田，登上莲花山，回头看看脚下的城市。"
+  ],
+  "suits": [
+    "Families with pushchairs have room along the bay. Designers may prefer an afternoon in the old factory buildings of OCT.",
+    "推婴儿车沿海湾走很宽敞。喜欢看设计，可以把下午留给华侨城的老厂房。"
+  ],
+  "stay": [
+    "Two days are enough for Futian and Nanshan. Dafen is well to the northeast, so give it a third morning.",
+    "玩福田和南山留两天。大芬在东北边，最好另留一个上午。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Futian",
+        "福田"
+      ],
+      "note": [
+        "Walk north from the Civic Center towards the lawns below Lianhuashan.",
+        "从市民中心往北走，山脚下就是莲花山公园的草坪。"
+      ]
+    },
+    {
+      "name": [
+        "Nantou",
+        "南头"
+      ],
+      "note": [
+        "A turn off the main lane takes you past doorways hung with washing.",
+        "从主街转进小巷，门前还晾着街坊的衣服。"
+      ]
+    },
+    {
+      "name": [
+        "Overseas Chinese Town",
+        "华侨城"
+      ],
+      "note": [
+        "Tree shade links the café terraces along the old workshop lanes.",
+        "沿厂房之间的林荫小路走，路边是咖啡馆的露台。"
+      ]
+    },
+    {
+      "name": [
+        "Dafen",
+        "大芬"
+      ],
+      "note": [
+        "Frames stacked along the wall mark the turn into a painters’ lane.",
+        "看见靠墙摞着一排画框，就到画室小巷口了。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Cool dry mornings bring birdwatchers to the bay at low tide.",
+        "清早干凉，退潮时湾边观鸟的人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Spring Festival thins the office crowds, though parks fill up on mild afternoons.",
+        "春节前后写字楼附近清静，暖和的下午公园里人多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Fog softens the skyline. The waterfront is quieter before lunch on weekdays.",
+        "雾里楼群看不真切，工作日上午海边人少。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Warm rain sends weekend walkers under the covered shopping links in Futian.",
+        "天气回暖，周末下雨时福田的商场连廊里人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 30,
+      "note": [
+        "Showers pass quickly between hot spells. Nantou gets busy over the May break.",
+        "一阵热一阵雨，五一假期南头古城人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Heavy rain can empty the promenade in minutes. Museum queues grow on wet weekends.",
+        "暴雨一来海边很快就空了，周末下雨，博物馆排队的人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "School holidays bring families to indoor exhibits during the hottest hours.",
+        "暑假最热的时段，室内展馆里多是亲子游客。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "In stormy weather the coast is quiet. Check wind warnings before setting out.",
+        "风雨天海边人少，出门先看大风预警。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Evenings stay warm and the cycle paths fill after work.",
+        "入夜还热，下班后骑行道上车多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Drier air makes long walks easier. Expect crowds at the bay during National Day.",
+        "天渐干爽，适合走远些，国庆假期湾边很挤。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "Migrant birds return in cooler weather. Long lenses line the rail on weekends.",
+        "天气转凉，候鸟陆续回来，周末栏杆边排满长镜头。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Clear afternoons draw walkers up Lianhuashan. A north wind can chill the summit.",
+        "晴朗的午后登莲花山的人多，刮北风时山顶冷。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Watch the cook scrape a sheet of rice noodles into folds for cheung fun (肠粉).",
+      "早餐来一碟肠粉，看师傅把粉皮从蒸盘上刮下来。"
+    ],
+    [
+      "Near the offices, point to the cuts you want over rice at a roast meat counter.",
+      "中午在写字楼旁找家烧腊店，指着想吃的肉点一碟饭。"
+    ],
+    [
+      "Share a Hakka meal of stuffed tofu with a pot of soup.",
+      "晚饭点份客家酿豆腐，配一盅炖汤。"
+    ],
+    [
+      "On a warm night, look for chilled green bean soup in a dessert shop.",
+      "夜里还有暑气，就进糖水铺喝碗冰绿豆沙。"
+    ]
+  ],
+  "transport": [
+    "Use the metro between districts. Save the exit number as well as the station name in Futian. A wrong exit can leave you across several lanes of traffic.",
+    "从南山到福田一带坐地铁方便。把出口编号和站名一起存下来，出错一个口，可能就隔着一条很宽的马路。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Dapeng Fortress",
+        "大鹏所城"
+      ],
+      "note": [
+        "Go east for the old walled settlement. Allow for slow traffic coming back from the peninsula.",
+        "往东去看老城墙，周末从半岛回市区别把时间卡得太紧。"
+      ]
+    },
+    {
+      "name": [
+        "Guangzhou",
+        "广州"
+      ],
+      "note": [
+        "Take the train for a day in Liwan and walk beside the water at Shamian.",
+        "坐火车去荔湾，在沙面沿江走一段。"
+      ]
+    }
+  ],
+  "customs": [
+    "A studio in Dafen may open straight onto the lane. Ask the painter before photographing a canvas, even from outside.",
+    "大芬的画室常常直接敞着门。哪怕站在街上，想拍画也先问画师。"
+  ],
+  "mistakes": [
+    [
+      "Shenzhen Bay Park and the border crossing have similar names. Check the park pin before calling a car.",
+      "叫车去深圳湾公园，别选成深圳湾口岸。"
+    ],
+    [
+      "Crossing into Hong Kong means separate entry checks. Confirm you can enter both ways before planning a quick return.",
+      "去香港要另过关，当天往返也得先确认两边的入境条件。"
+    ],
+    [
+      "The airport is west of town. A last stop in Dafen leaves a long ride back for a flight.",
+      "机场在城西，临飞前才去大芬，赶回机场路很长。"
+    ]
+  ]
+}

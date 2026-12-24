@@ -1,0 +1,226 @@
+{
+  "intro": [
+    "Black and white waves run across the paving of Senado Square. Follow them into the lanes that climb towards the Ruins of St Paul’s. You will hear Cantonese around the bakery counters and see Portuguese beside Chinese on the street signs. Beyond the biscuit shops a turn up a quieter hill takes you to Mount Fortress, with a view right over the crowded roofs of the peninsula.",
+    "澳门议事亭前地上，黑白相间的石子铺出了一道道波浪。顺着波纹走进小街，沿坡就能往大三巴去。饼店柜台边传来粤语招呼声，街角的路牌上，中文旁边还写着葡萄牙文。走过卖杏仁饼的铺子，转上另一段清静些的山路，到了大炮台，半岛上挤挤挨挨的屋顶就全铺在脚下。"
+  ],
+  "suits": [
+    "Good for people who like working out bilingual street signs and taking a pastry break between climbs.",
+    "喜欢对着两种文字的路牌认路，爬完一段坡就找家饼店歇脚，澳门很适合这样慢逛。"
+  ],
+  "stay": [
+    "A day covers the historic peninsula. Stay overnight to give Taipa and Coloane a day across the bridges.",
+    "半岛老城玩一天，住一晚，过桥再花一天逛氹仔和路环。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Senado Square",
+        "议事亭前地"
+      ],
+      "note": [
+        "Bakeries pull you uphill from the wave-patterned paving towards the old church façade.",
+        "从波浪石子路往上，顺着饼香走向大三巴牌坊。"
+      ]
+    },
+    {
+      "name": [
+        "Barra",
+        "妈阁"
+      ],
+      "note": [
+        "Lanes near the Inner Harbour end at the temple square below the hill.",
+        "内港附近的巷子通到山脚的妈阁庙前地。"
+      ]
+    },
+    {
+      "name": [
+        "Taipa Village",
+        "氹仔旧城区"
+      ],
+      "note": [
+        "Step off Rua do Cunha to see the simpler shopfronts in the back streets.",
+        "离开官也街，背街小铺的门面朴素得多。"
+      ]
+    },
+    {
+      "name": [
+        "Coloane",
+        "路环"
+      ],
+      "note": [
+        "The waterfront path rounds a small chapel square and low village houses.",
+        "沿水边散步，经过小教堂前的广场和低矮的村屋。"
+      ]
+    },
+    {
+      "name": [
+        "Cotai",
+        "路氹"
+      ],
+      "note": [
+        "Large resort buildings stand far apart even where their lights seem to join up.",
+        "远看灯光连成一片，走起来度假酒店之间还隔着很长一段。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Cool dry air suits the hill streets. Weekday mornings are quieter on the steps.",
+        "天气干凉，适合爬坡，平日早上牌坊前台阶人少。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 20,
+      "note": [
+        "Spring Festival brings long lines at crossings even on chilly mornings.",
+        "春节过关人多，清冷的早晨也可能排长队。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mist can hide the bridges. Visitors cluster in the covered shopping passages.",
+        "雾大时看不清跨海大桥，游客多往有盖商廊里走。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 25,
+      "note": [
+        "Warm showery days bring weekend queues to the Taipa bakeries.",
+        "周末暖湿多雨，氹仔饼店外常有人排队。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "The May holiday brings mainland visitors and humid afternoons in the lanes.",
+        "五一内地游客多，午后街巷里湿热。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Heavy showers make the stone paving slippery. Covered arcades get crowded.",
+        "大雨后石子路滑，骑楼下避雨的人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Summer visitors move indoors at midday. Heat lingers after sunset.",
+        "暑期中午游客多进室内，太阳下山后暑气仍重。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Typhoon alerts can disrupt ferries during the busy holiday season.",
+        "暑假船客多，台风预警可能影响渡轮。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "School holidays end but stormy days still affect arrivals by sea.",
+        "开学后亲子游客减少，风暴天从海上来的行程仍受影响。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "National Day crowds fill the centre before cooler evenings settle in.",
+        "国庆假期市中心拥挤，之后夜里渐渐凉快。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 25,
+      "note": [
+        "Mild weather brings walkers out. Race weekends can fill hotels and divert traffic.",
+        "天气温和，步行的人多，赛车周末住宿紧张，路面也可能改道。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 20,
+      "note": [
+        "Dry bright afternoons give way to busy evenings under the festive lights.",
+        "午后晴朗干爽，入夜节庆灯饰下人多。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Take a seat for congee with lean pork and preserved egg (皮蛋瘦肉粥).",
+      "早餐坐下来喝碗皮蛋瘦肉粥。"
+    ],
+    [
+      "In Taipa, lift the top off a pork chop bun to check for bone before you bite.",
+      "中午在氹仔吃猪扒包，先掀开面包看看猪扒有没有带骨。"
+    ],
+    [
+      "Macanese African chicken comes under a rich spiced sauce. Ask about peanuts if you need to avoid them.",
+      "晚饭尝澳门土生菜非洲鸡，酱汁香浓，忌花生要先问清配料。"
+    ],
+    [
+      "Finish with a chilled cup of serradura, layers of cream and fine biscuit crumbs.",
+      "夜里吃杯冰凉的木糠布丁，奶油和饼干碎一层叠一层。"
+    ]
+  ],
+  "transport": [
+    "Walk the historic centre and use a bus to cross to Taipa. Keep the Chinese stop name beside the Portuguese spelling. The return stop can be on a different street in the one-way system.",
+    "老城适合步行，过桥去氹仔可以坐公交。把中文和葡文站名一起存好，单行路多，回程车站可能在另一条街。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Coloane and Hac Sa",
+        "路环与黑沙"
+      ],
+      "note": [
+        "Start by the village chapel and continue by bus to the dark sand of Hac Sa Beach.",
+        "从村里的教堂前地出发，再坐公交到黑沙海滩看深色沙粒。"
+      ]
+    },
+    {
+      "name": [
+        "Zhuhai",
+        "珠海"
+      ],
+      "note": [
+        "Cross to the mainland for a walk along Lovers’ Road only if your travel documents allow entry and a return to Macao.",
+        "证件符合进入内地和返回澳门的条件，再过关去珠海情侣路散步。"
+      ]
+    }
+  ],
+  "customs": [
+    "Cantonese is widely spoken. Show the written address if a street name sounds unfamiliar. A sign reading 前地 means the square or open space in front of a building.",
+    "街上常听到粤语。问路时读音对不上，直接出示地址。地名里的“前地”指建筑前面的广场或空地。"
+  ],
+  "mistakes": [
+    [
+      "Macao has separate entry checks. Before leaving mainland China, confirm that you can enter again on your return.",
+      "澳门单独办理出入境手续。从内地出发，先确认回程还能入境内地。"
+    ],
+    [
+      "The local currency is the Macao pataca (MOP). If paying in Hong Kong dollars, ask what currency you will get back.",
+      "本地货币是澳门元。用港币付账，先问找零用哪种货币。"
+    ],
+    [
+      "A shuttle to a resort in Cotai may leave you well away from old Taipa. Check the drop-off before joining the queue.",
+      "坐去路氹酒店的接驳车，下车后可能离氹仔旧街很远，排队前先看下车点。"
+    ]
+  ]
+}

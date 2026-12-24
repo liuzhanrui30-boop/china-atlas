@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "A hotel in Huangshan can be a long bus ride from the mountain. Look for Tangkou if you want to start near the south gate. Down in Tunxi, tea shops run along a narrow street near the river. Farther west the lanes of Hongcun carry water right past the doorsteps. Spend some time following those small channels after a day of watching cloud spill between the peaks.",
+    "订了黄山的酒店，离上山的地方可能还有一大段车程。想从南大门进山，先在汤口找住处。到了屯溪，江边不远的老街上开着一间间茶叶铺。再往西走进宏村，细细的水渠一直流到家家户户门前。山上看过云从两峰之间漫出来，下山后不妨换个心情，沿村里的水圳慢慢走。"
+  ],
+  "suits": [
+    "While the climbers in your group are up on the ridge, others can spend the day exploring village courtyards.",
+    "同行的人有的爱爬山，有的想看老宅，可以分开玩一天再会合。"
+  ],
+  "stay": [
+    "Four days let you change the mountain day if the weather turns. Use the other mornings for villages.",
+    "留四天，遇到坏天气可以调换上山日期，其他早晨用来逛村子。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Tangkou",
+        "汤口"
+      ],
+      "note": [
+        "The town below the south gate is the place to sort out the mountain transfer.",
+        "在南大门下的镇子里，先弄清上山怎么换车。"
+      ]
+    },
+    {
+      "name": [
+        "Tunxi Old Street",
+        "屯溪老街"
+      ],
+      "note": [
+        "Turn towards the river for a break from the tea and ink shops.",
+        "从茶铺和墨店之间穿出去，到江边歇一歇。"
+      ]
+    },
+    {
+      "name": [
+        "Liyang",
+        "黎阳"
+      ],
+      "note": [
+        "Cross the river from the old street for a mix of old houses and new places to eat.",
+        "从老街过江，老屋之间有不少新餐馆。"
+      ]
+    },
+    {
+      "name": [
+        "Yixian",
+        "黟县"
+      ],
+      "note": [
+        "A village stay here brings Hongcun and Xidi closer than a base in Tunxi.",
+        "住进黟县的村子，去宏村和西递都比从屯溪近。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": 0,
+      "high": 10,
+      "note": [
+        "Town is damp and quiet. Snow on the peaks can bring a sudden rush of walkers.",
+        "山下湿冷清静，山上一落雪，登山客可能一下多起来。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Spring Festival crowds arrive despite icy mountain steps and cold valley mornings.",
+        "山阶可能结冰，清早谷地也冷，春节游客仍多。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "As the valleys warm, flowering fields draw groups to the villages.",
+        "山谷回暖，田里花开，村边拍花的团队多。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Mild, wet days bring steady weekend traffic to Hongcun.",
+        "天气温和多雨，周末去宏村的车多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "May holiday lines form early for transfers. Town afternoons feel warm.",
+        "五一换乘队伍一早就排起来，山下到了午后已经很热。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Heavy rain can interrupt climbs. More visitors stay under the eaves in town.",
+        "大雨可能打乱登山计划，老街屋檐下避雨的人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Hot school holidays bring busy cableway approaches and afternoon storms.",
+        "暑假山下炎热，索道口人多，午后常有雷雨。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Summer groups fill the mountain buses. Valleys stay hot after sunset.",
+        "暑期团队挤满进山车，日落后山谷里还有热气。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Drier mornings return. Weekday lanes grow quieter after the school break.",
+        "清早干爽些，暑假结束后平日的村巷清静下来。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Clear cool days make the October holiday particularly busy on summit paths.",
+        "国庆天气晴凉时，山顶步道尤其拥挤。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "Cold nights colour the leaves and photographers gather at the village ponds.",
+        "夜里转冷，树叶变色，村里池塘边聚了不少摄影爱好者。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Frost reaches the valleys. Expect quieter villages and cold waits for transport.",
+        "谷地开始结霜，村里游客少，等车时很冷。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Break open a small flaky Huangshan shaobing while the preserved greens and pork are warm.",
+      "趁热掰开黄山烧饼，里面是梅干菜和肉馅。"
+    ],
+    [
+      "Try a bowl of noodles with bamboo shoots in a Tunxi lane.",
+      "在屯溪巷子里来碗笋干面。"
+    ],
+    [
+      "Ask how the cook prepares fermented mandarin fish (臭鳜鱼). The flesh is firmer than the aroma suggests.",
+      "晚饭问问店家臭鳜鱼怎么做，闻起来味重，肉却是一瓣一瓣的。"
+    ],
+    [
+      "Find a stall browning hairy tofu (毛豆腐) on a griddle for a late bite.",
+      "宵夜找摊子吃毛豆腐，看店家把两面都煎黄。"
+    ]
+  ],
+  "transport": [
+    "From Huangshan North check whether your bus goes to Tunxi or Tangkou. At the south gate change to the mountain shuttle for your chosen cableway. Photograph the return information before going up.",
+    "从黄山北站出来，看清车是去屯溪还是汤口。到南大门再换景区车去选好的索道，进山前把回程信息拍下来。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Shexian",
+        "歙县"
+      ],
+      "note": [
+        "Look for the Xu Guo stone arch, then walk down to the river outside the old centre.",
+        "先看许国石坊，再穿出老城往江边走。"
+      ]
+    },
+    {
+      "name": [
+        "Qiyun Mountain",
+        "齐云山"
+      ],
+      "note": [
+        "Choose a dry day for the old Taoist paths and the red rock above the river.",
+        "挑干爽的日子走山间道教古道，看江边的红色山岩。"
+      ]
+    }
+  ],
+  "customs": [
+    "The water channels in Hongcun run past working kitchens. Keep shoes and hands out of the flow, even when it looks like a convenient place to rinse off.",
+    "宏村的水圳从人家厨房门前流过，再方便也别把手脚伸进去冲洗。"
+  ],
+  "mistakes": [
+    [
+      "The temperature strip describes town. Carry a layer for wind on the ridge even when Tunxi feels hot.",
+      "气温表说的是山下。屯溪即便很热，山脊风大也用得上外套。"
+    ],
+    [
+      "Before heading for one last viewpoint, check how long the walk back to the cable car will take.",
+      "末班索道从山上发车，别漏算最后一个观景点走回索道的时间。"
+    ],
+    [
+      "Hongcun and Xidi are separate villages. A stroll from one pond will not bring you to the other village gate.",
+      "宏村和西递是两个村，看完水塘要另坐车去下一个村口。"
+    ]
+  ]
+}

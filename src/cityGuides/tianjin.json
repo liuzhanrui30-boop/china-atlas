@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "The easiest way to find your bearings in Tianjin is to choose a bridge. From Jiefang Bridge the Hai River bends past the old banking streets. Follow the same bank for a while and buildings you saw face on appear in profile across the water. Leave the river for the Five Great Avenues when you want quieter pavements and a look through the gates of old houses.",
+    "初到天津，先认准一座桥，方向就好找了。站在解放桥上，看海河拐过老银行扎堆的那片街区。沿同一侧河岸走一段，刚才还正对着的楼，转眼又隔着水露出了侧面。想换条安静的路，就离开河边去五大道，隔着院门看看老房子，走累了在民园坐一会儿。"
+  ],
+  "suits": [
+    "Flat river walks suit a short stop between trains. Architecture enthusiasts will want an overnight stay.",
+    "两班火车之间可以沿平坦的河岸走走。想细看老建筑，值得住一晚。"
+  ],
+  "stay": [
+    "One day covers a river bend and the avenues. Stay a second for the museum and an evening by the wheel.",
+    "海河选一段，配上五大道能玩一天。第二天逛博物馆，傍晚去看天津之眼。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Five Great Avenues",
+        "五大道"
+      ],
+      "note": [
+        "Begin among the brick houses around Minyuan Square.",
+        "从民园广场周围的砖楼看起。"
+      ]
+    },
+    {
+      "name": [
+        "Jiefang North Road",
+        "解放北路"
+      ],
+      "note": [
+        "Close-set stone bank buildings line the street behind the river.",
+        "河岸后面一条街上，石砌的老银行一家挨着一家。"
+      ]
+    },
+    {
+      "name": [
+        "Italian Style Town",
+        "意式风情区"
+      ],
+      "note": [
+        "Radiating streets meet around Marco Polo Square.",
+        "好几条街从马可波罗广场向外伸出去。"
+      ]
+    },
+    {
+      "name": [
+        "Old City",
+        "老城厢"
+      ],
+      "note": [
+        "Look for the Drum Tower above the low shop roofs.",
+        "越过低矮的铺面找鼓楼的屋顶。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -10,
+      "high": 5,
+      "note": [
+        "Dry wind clears the river walks. The sunny side of the avenues is warmer.",
+        "河风干冷，河边人少，五大道向阳的一侧暖和些。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Even in freezing weather Spring Festival visitors fill Ancient Culture Street.",
+        "气温还在零度上下，春节古文化街已经挤满游客。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Dusty winds ease on some afternoons and the first walkers return to the river.",
+        "风沙小些的午后，河边散步的人开始多起来。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Blossom season draws large crowds to the avenues on warm weekends.",
+        "暖和的周末，五大道上赏花的人很多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Sunny May holidays bring queues to popular bridge viewpoints.",
+        "五一阳光足，热门桥头拍照要等位。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "Hot days give way to busy evenings on the embankment.",
+        "白天炎热，夜里河堤上散步的人多。"
+      ]
+    },
+    {
+      "low": 25,
+      "high": 35,
+      "note": [
+        "Humid heat and sudden rain bring more families to the museum.",
+        "闷热天常来阵雨，带孩子进博物馆的多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 35,
+      "note": [
+        "The river feels cooler after rain. Busy summer evenings continue.",
+        "雨后河边有些凉意，暑期晚上人还是多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Bright dry mornings are quieter on the old banking streets.",
+        "晴爽的早晨，老银行一带还很清静。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 20,
+      "note": [
+        "National Day fills riverside terraces before cool nights thin the crowds.",
+        "国庆假期沿河露台坐满人，夜里转凉才慢慢散去。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Leaves fall along the avenues. Fewer visitors stay out in the cold wind.",
+        "五大道开始落叶，冷风里久留的游客少了。"
+      ]
+    },
+    {
+      "low": -5,
+      "high": 5,
+      "note": [
+        "Sharp frosts leave the museum busier than the riverfront on weekends.",
+        "周末有霜冻时，博物馆里比河边热闹。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "Watch a jianbing guozi vendor wrap the crêpe around fried dough or a crisp sheet (馃箅儿).",
+      "早点摊买煎饼馃子，想吃脆的就要馃箅儿。"
+    ],
+    [
+      "For lunch, try Tianjin steamed pork buns. Bite a small hole first to let the hot juices cool.",
+      "中午吃天津肉包子，先咬个小口，晾一晾里面的热汤。"
+    ],
+    [
+      "Order eight-treasure tofu (八珍豆腐) for the table and spoon the sauce over rice.",
+      "晚饭合点一份八珍豆腐，汤汁拌饭。"
+    ],
+    [
+      "A twist of mahua keeps well for the train. Break off a piece with tea back at the hotel.",
+      "麻花掰一截配茶当宵夜，剩下的留到火车上吃。"
+    ]
+  ],
+  "transport": [
+    "Walk one section of river at a time. For a car pickup send the bank and the bridge name together. The next place to cross may be well downstream.",
+    "海河分段走。约车把桥名和所在的河岸一起发给司机，错过这座桥，可能得绕到下游才能过河。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Tanggu",
+        "塘沽"
+      ],
+      "note": [
+        "Head towards the port for a look at the old Dagu Fort ruins near the river mouth.",
+        "往港口方向去，在海河入海口附近看大沽口炮台遗址。"
+      ]
+    },
+    {
+      "name": [
+        "Jizhou",
+        "蓟州"
+      ],
+      "note": [
+        "Leave the centre early for the timber architecture of Dule Temple in the north.",
+        "一早从市区往北走，去独乐寺看木构建筑。"
+      ]
+    }
+  ],
+  "customs": [
+    "Some old villas house several families. An open gate may be a shared driveway, so admire the brickwork from the pavement.",
+    "有的老洋楼里住着好几户人家，门开着也可能是共用车道，站在人行道上看砖饰就好。"
+  ],
+  "mistakes": [
+    [
+      "Tianjin Eye is on a bridge. Standing directly underneath gives a poor view of the circle.",
+      "天津之眼就架在桥上，站在正下方反而看不全圆环。"
+    ],
+    [
+      "Allow time to reach the station printed on your rail ticket. A train to Beijing may leave from a different part of town.",
+      "返京前先核对票面车站，不同车次可能要去城里不同方向坐车。"
+    ],
+    [
+      "The Binhai library is far from Tianjin Museum. Pairing them takes more than a lunch break.",
+      "滨海图书馆离天津博物馆很远，别想着午休时顺便去一趟。"
+    ]
+  ]
+}

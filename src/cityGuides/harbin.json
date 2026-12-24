@@ -1,0 +1,216 @@
+{
+  "intro": [
+    "Central Street runs down to the Songhua River. On the way, look in the bakery windows for round loaves of dalieba almost as wide as a dinner plate. In winter you feel the wind as soon as you step beyond the last row of buildings. In summer the same stretch fills with people strolling after supper. Cross to the north bank for a closer look at the white curves of the Grand Theatre.",
+    "顺着中央大街往北走，一直走到松花江边。路过面包店，瞧瞧橱窗里的大列巴，有的快赶上家里的大盘子了。冬天一过最后一排楼，迎面就是江风。换成夏天，同一段江堤上尽是吃过晚饭出来乘凉的人。再过江到北岸，走近一些，看看哈尔滨大剧院白色的屋顶怎样从地面弯上去。"
+  ],
+  "suits": [
+    "Enjoy long summer evenings here, or come in winter if you can take frequent breaks from the cold.",
+    "夏天适合晚饭后爱散步的人。冬天来看冰灯，行程要排得开，随时能进屋暖和。"
+  ],
+  "stay": [
+    "Three days leave room for both banks. In winter keep a fourth for bad weather or a slower evening on the ice.",
+    "江南江北玩三天。冬天多留一天，赶上风雪或想慢慢看冰灯都有余地。"
+  ],
+  "areas": [
+    {
+      "name": [
+        "Daoli",
+        "道里"
+      ],
+      "note": [
+        "Bakery windows break up the walk from Central Street to the river.",
+        "从中央大街走到江边，沿街可以挑家面包店歇脚。"
+      ]
+    },
+    {
+      "name": [
+        "Daowai",
+        "道外"
+      ],
+      "note": [
+        "Look above the shop signs for carved plaster around the windows.",
+        "往招牌上方看，老楼的窗框边有灰塑花纹。"
+      ]
+    },
+    {
+      "name": [
+        "Nangang",
+        "南岗"
+      ],
+      "note": [
+        "Look up from Hongjun Street at the roof of the former department store by the square.",
+        "沿红军街走到广场边，抬头看老商场的屋顶。"
+      ]
+    },
+    {
+      "name": [
+        "Songbei",
+        "松北"
+      ],
+      "note": [
+        "Open ground between attractions makes the wind more noticeable here.",
+        "景点之间空地多，风吹过来比市中心更冷。"
+      ]
+    }
+  ],
+  "months": [
+    {
+      "low": -25,
+      "high": -10,
+      "note": [
+        "Bitter cold and peak ice festival crowds make outdoor queues hard going.",
+        "冰雪节人最多，严寒中在室外排队很辛苦。"
+      ]
+    },
+    {
+      "low": -20,
+      "high": -5,
+      "note": [
+        "Spring Festival brings families to the snow. A thaw can change which sites open.",
+        "春节玩雪的家庭多，回暖时冰雪景点开放情况会变。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 5,
+      "note": [
+        "Melting snow leaves slick corners on much quieter streets.",
+        "冰雪消融，街上游客少了，转角处容易打滑。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "Wind lifts dust on the riverbank. Few groups linger there yet.",
+        "江边风大扬尘，还没多少团队久留。"
+      ]
+    },
+    {
+      "low": 5,
+      "high": 25,
+      "note": [
+        "Warm days bring the May crowds back to Sun Island, though evenings stay cool.",
+        "五一白天回暖，太阳岛游客多起来，晚上仍凉。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Long bright evenings fill the river walks after dinner.",
+        "天黑得晚，晚饭后江边散步的人多。"
+      ]
+    },
+    {
+      "low": 20,
+      "high": 30,
+      "note": [
+        "Showers punctuate warm days. The summer school break fills the parks.",
+        "暖和的日子里常有阵雨，暑假公园里孩子多。"
+      ]
+    },
+    {
+      "low": 15,
+      "high": 30,
+      "note": [
+        "Busy summer outings continue while nights start cooling down.",
+        "暑期出游的人还多，夜里已经渐凉。"
+      ]
+    },
+    {
+      "low": 10,
+      "high": 25,
+      "note": [
+        "Cool mornings return and weekday riverside paths grow quiet.",
+        "早晨转凉，平日江边小路清静下来。"
+      ]
+    },
+    {
+      "low": 0,
+      "high": 15,
+      "note": [
+        "The October break draws crowds for autumn leaves. Frost can follow soon afterwards.",
+        "国庆假期赏秋的人多，节后不久就可能结霜。"
+      ]
+    },
+    {
+      "low": -10,
+      "high": 0,
+      "note": [
+        "Freezing days arrive before the main winter crowds.",
+        "天已上冻，来看冰灯的游客还不多。"
+      ]
+    },
+    {
+      "low": -20,
+      "high": -5,
+      "note": [
+        "Snow and short days bring the first wave of ice tourism as displays open.",
+        "日短雪多，冰景陆续开放时迎来第一拨看冰灯的游客。"
+      ]
+    }
+  ],
+  "meals": [
+    [
+      "At a morning market ask for hot tofu pudding with savoury gravy (豆腐脑).",
+      "早市来碗浇咸卤的豆腐脑。"
+    ],
+    [
+      "A plate of dumplings with pickled cabbage and pork cuts through the cold.",
+      "中午吃盘酸菜猪肉馅饺子，热乎又开胃。"
+    ],
+    [
+      "Share guobaorou (锅包肉) while the thin coating on the pork still cracks under your chopsticks.",
+      "锅包肉刚上桌就趁热分，筷子一夹，外壳还脆。"
+    ],
+    [
+      "Pick up sliced Harbin red sausage and rye bread for a late supper indoors.",
+      "夜里买点切好的哈尔滨红肠，夹着黑麦面包回屋吃。"
+    ]
+  ],
+  "transport": [
+    "For the river crossing in winter, use metro Line 2. On either bank count the outdoor walk from the exit as part of your time in the cold.",
+    "冬天过江可以坐地铁2号线。出站到景点这段路也算在挨冻的时间里，两岸都一样。"
+  ],
+  "trips": [
+    {
+      "name": [
+        "Acheng",
+        "阿城"
+      ],
+      "note": [
+        "Look for the remains of the early Jin capital and visit the history museum nearby.",
+        "去看金上京遗址，顺路逛附近的历史博物馆。"
+      ]
+    },
+    {
+      "name": [
+        "Volga Manor",
+        "伏尔加庄园"
+      ],
+      "note": [
+        "Set aside a day outside town to walk between reconstructed wooden buildings beside the water.",
+        "到城外留一天，沿水边看复建的木建筑。"
+      ]
+    }
+  ],
+  "customs": [
+    "A shared pot of stew may come with corn cakes stuck to the rim. Wait for the cook to lift the lid before reaching for one.",
+    "吃铁锅炖，锅边常贴着玉米饼。等店员揭锅再伸筷子夹。"
+  ],
+  "mistakes": [
+    [
+      "A frozen river can look solid beyond the marked activity area. Stay inside the supervised section.",
+      "江面看着一样白，冰层厚薄却不同，冰上活动留在有人管理的区域内。"
+    ],
+    [
+      "Cold drains a phone quickly. Put it in an inside pocket between photos so you can still show your ride details.",
+      "手机在低温下掉电快，拍完放回内兜，留点电给回程叫车用。"
+    ],
+    [
+      "December on the calendar does not guarantee finished ice sculptures. Check the park’s own opening announcement.",
+      "到了十二月，冰雕未必已经建好，先看园方的开园消息。"
+    ]
+  ]
+}
