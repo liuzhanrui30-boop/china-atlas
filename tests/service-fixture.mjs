@@ -12,7 +12,7 @@ const scripts=readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort()
 // The worker build provides AtlasGateway as a bundle global. Bind it in
 // memory so requests also exercise the worker's real routing and body limits.
 const workerSource=readFileSync(new URL('../sites/china-atlas-cloud/worker.mjs',import.meta.url),'utf8');
-const worker=compileFunction(workerSource.replace(/^export default \{/m,'return {'),['AtlasGateway','fetch','EmailMessage']);
+const worker=compileFunction(workerSource.replace(/^export default \{/m,'return {'),['AtlasGateway','fetch']);
 export function migrate(db,files=scripts) {
   for(const file of files)db.exec(readFileSync(new URL(file,migrations),'utf8'));
 }
@@ -63,7 +63,7 @@ export function service(t,kind,settings={},setup) {
     if(kind==='local')return nodeRequest(localRequest,db,env,provider,path,data,{ip,headers,signal});
     const request=new Request('https://atlas.example'+path,{method:data===undefined?'GET':'POST',
       headers:{'content-type':'application/json','cf-connecting-ip':ip,...headers},body:JSON.stringify(data),signal});
-    const app=worker({overview:env=>overview(env,false,provider),gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected,env.EmailMessage);
+    const app=worker({overview:env=>overview(env,false,provider),gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected);
     return app.fetch(request,env);
   }
   const sync=(action,fields={},opts)=>send('/api/sync',{action,...fields},opts);

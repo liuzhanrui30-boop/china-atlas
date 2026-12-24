@@ -49,5 +49,5 @@ self.addEventListener('fetch', event => {
 });`, types['.js']);
 
 mkdirSync('dist/server', { recursive: true });
-writeFileSync('dist/server/index.js', "import { EmailMessage } from 'cloudflare:email';\n"+gateway+'\nconst MEDIA_TAGS = '+JSON.stringify(tags)+';\nconst ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
+writeFileSync('dist/server/index.js', gateway+'\nconst MEDIA_TAGS = '+JSON.stringify(tags)+';\nconst ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
   JSON.stringify([...files]) + ');\n' + readFileSync('worker.mjs', 'utf8'));

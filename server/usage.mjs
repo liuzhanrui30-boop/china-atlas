@@ -155,24 +155,34 @@ export function meteredProvider(env,feature,member,request,clientSignal) {
   };
 }
 
-// S2 can supply this method independently of the email-code adapter. The
-// mailer must deduplicate retries of the same key after an ambiguous failure.
+// A binding without idempotency must own the month/level permanently before
+// dispatch. Retrying a lost acknowledgement could otherwise send a second copy.
 async function notify(env,month,level) {
   const mailer=env.ATLAS_MAILER;
   if(typeof mailer?.sendBudgetWarning!=='function')return;
-  const now=Date.now(),lease=now+60000;
+  const now=Date.now(),minute=60000,windowMs=mailer.budgetRetryWindowMs;
+  const lease=windowMs===0?0:now+minute;
+  // For a finite idempotency window, recover an abandoned send only once.
+  // The first lease expires a minute after dispatch. Leave another minute
+  // for recovery so a late read cannot replay a key the provider has forgotten.
+  const cutoff=windowMs?now-windowMs+2*minute:0;
+  const recovery=windowMs===undefined?lease:0;
   const claim=await statement(env.DB,`INSERT INTO atlas_budget_alerts(month,level,lease) VALUES(?,?,?)
-    ON CONFLICT(month,level) DO UPDATE SET lease=excluded.lease
-    WHERE lease>0 AND lease<=?`,month,level,lease,now).run();
+    ON CONFLICT(month,level) DO UPDATE SET lease=?
+    WHERE excluded.lease>0 AND lease>0 AND lease>? AND lease<=?`,month,level,lease,recovery,cutoff,now).run();
   if(!claim.meta.changes)return;
   const args=[month,level,lease];
   try{
     await mailer.sendBudgetWarning({month,level,idempotencyKey:'atlas-budget-'+month+'-'+level});
-  }catch{
-    await statement(env.DB,'DELETE FROM atlas_budget_alerts WHERE month=? AND level=? AND lease=?',...args).run();
-    return;
+  }catch(error){
+    if(!lease||error?.delivery==='unknown')return;
+    // A body conflict means the key was already used. Keep that claim.
+    if(error?.delivery!=='conflict'){
+      await statement(env.DB,'DELETE FROM atlas_budget_alerts WHERE month=? AND level=? AND lease=?',...args).run();
+      return;
+    }
   }
-  await statement(env.DB,'UPDATE atlas_budget_alerts SET lease=0 WHERE month=? AND level=? AND lease=?',...args).run();
+  if(lease)await statement(env.DB,'UPDATE atlas_budget_alerts SET lease=0 WHERE month=? AND level=? AND lease=?',...args).run();
 }
 
 async function monthlyStatus(env,month,rules) {
