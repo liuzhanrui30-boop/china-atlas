@@ -3,7 +3,7 @@ import {hotelStays} from './overnights';
 import {cities,type CityId,type Place} from './catalog';
 import {availableStopsForDay,chinaDate,nextDate,openOn,type Trip} from './planner';
 
-import config from './publicConfig.json';
+import {config} from './hosting';
 import {protectedCityDay} from './rainPlans';
 import type {Booking} from './bookings';
 import type {ForecastId} from './forecastPoints';

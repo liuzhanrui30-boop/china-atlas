@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
+import * as AtlasGateway from '../server/api.mjs';
+import {compileFunction} from 'node:vm';
 const dir='sites/china-atlas-cloud/';
 const source='const MEDIA_TAGS='+readFileSync('server/mediaTags.json','utf8')+';\n'+readFileSync(dir+'worker.mjs','utf8');
-const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const worker=compileFunction(source.replace(/^export default \{/m,'return {'),['AtlasGateway'])(AtlasGateway);
 test('admin upload, opt-in visibility, video ranges, withdrawal and removal',async t=>{
  const sql=new DatabaseSync(':memory:');
  t.after(()=>sql.close());
@@ -20,8 +22,12 @@ test('admin upload, opt-in visibility, video ranges, withdrawal and removal',asy
   get:(id,opts)=>({body:opts?.range?files.get(id).slice(0,5):files.get(id),size:files.get(id).length,range:opts?.range?{offset:0,length:5}:null}),
   delete:id=>files.delete(id)
  }};
- const origin='https://test.example',auth={origin,Cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY,'X-Atlas-Admin':'1'};
+ const origin='https://test.example';
  const send=(path,headers={},method='GET',body)=>worker.fetch(new Request(origin+path,{method,headers,body}),env);
+ const login=await send('/manage/login',{origin},'POST',new URLSearchParams({key:env.ATLAS_ADMIN_KEY}));
+ assert.equal(login.status,303);
+ const auth={origin,Cookie:login.headers.get('set-cookie').split(';')[0],'X-Atlas-Admin':'1'};
+ assert.equal((await send('/manage/places',{Cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY})).status,404);
  assert.equal((await send('/manage/places')).status,404);
  assert.ok((await (await send('/manage/places',auth)).json()).ah0);
  for(const file of ['ah0.jpg','sh0.mp4']){
@@ -48,4 +54,34 @@ test('admin upload, opt-in visibility, video ranges, withdrawal and removal',asy
    assert.equal((await send('/unpublish/'+id,auth,'POST')).status,200);
    assert.equal(files.size,0);
  }
+});
+
+test('unknown-length uploads switch to a bounded buffer, preserve the last bytes and enforce the media cap',async()=>{
+  const read=compileFunction(source.replace(/^export default \{/m,'return {body,'),['AtlasGateway'])(AtlasGateway).body;
+  const mb=1024*1024,limit=64*mb;
+  const block=new Uint8Array(mb).fill(29);
+  const tail=new Uint8Array([101,0,254]);
+  async function upload(blocks,header){
+    let count=0,cancelled=false;
+    const reader={
+      async read(){
+        if(count++<blocks)return {value:block};
+        if(count===blocks+1)return {value:tail};
+        return {done:true};
+      },
+      async cancel(){cancelled=true},
+    };
+    const headers=new Headers(header?{'Content-Length':String(header)}:{});
+    const bytes=await read({headers,body:{getReader:()=>reader}},limit);
+    return {bytes,cancelled};
+  }
+  const {bytes,cancelled}=await upload(10);
+  assert.equal(cancelled,false);
+  assert.equal(bytes.buffer.byteLength,limit);
+  assert.equal(bytes.byteLength,10*mb+tail.length);
+  for(let i=0;i<10;i++)assert.ok(bytes[i*mb]===29&&bytes[(i+1)*mb-1]===29);
+  assert.deepEqual(bytes.slice(-3),tail);
+  assert.deepEqual(await upload(64),{bytes:undefined,cancelled:true});
+  assert.equal((await upload(1,mb+4)).bytes,undefined);
+  assert.equal((await upload(1,mb+3)).bytes.byteLength,mb+3);
 });

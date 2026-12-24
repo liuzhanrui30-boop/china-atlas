@@ -7,11 +7,33 @@ import {createRequire} from 'node:module';
 const app = resolve(process.argv[4] ?? 'app');
 const requireApp = createRequire(resolve(app,'package.json'));
 const esbuild = requireApp(requireApp.resolve('esbuild',{paths:[requireApp.resolve('tsx')]}));
+// Owner-only maintenance build. No application or write routes run during a snapshot.
+if(process.argv[5]==='--export-only'){
+  const output=esbuild.buildSync({entryPoints:[resolve(app,'server/export-source.mjs')],bundle:true,
+    platform:'browser',target:'es2022',format:'esm',minify:true,write:false});
+  mkdirSync('dist/server',{recursive:true});
+  writeFileSync('dist/server/index.js',output.outputFiles[0].contents);
+  process.exit(0);
+}
+// After cutover only. Old client APIs use the production database, never a
+// second writable copy. Do not enable while addresses are placeholders.
+if(process.argv[5]==='--relay'){
+  const {production}=JSON.parse(readFileSync(resolve(app,'src/publicConfig.json'),'utf8'));
+  for(const address of [production.web,production.cloud]){
+    const url=new URL(address);
+    if(url.protocol!=='https:'||url.hostname.endsWith('.invalid'))throw Error('Replace the production host placeholders first.');
+  }
+  const output=esbuild.buildSync({stdin:{contents:"import {legacyService} from './server/legacy-service.mjs';export default legacyService("+JSON.stringify(production)+");",resolveDir:app},
+    bundle:true,platform:'browser',target:'es2022',format:'esm',minify:true,write:false});
+  mkdirSync('dist/server',{recursive:true});
+  writeFileSync('dist/server/index.js',output.outputFiles[0].contents);
+  process.exit(0);
+}
 const tags=JSON.parse(readFileSync(resolve(app,'server/mediaTags.json'),'utf8'));
 const gateway = esbuild.buildSync({
   entryPoints:[resolve(app,'server/api.mjs')],bundle:true,platform:'browser',
   target:'es2022',format:'iife',globalName:'AtlasGateway',minify:true,write:false,
-  define:{'process.env.NODE_ENV':'"production"'}
+  define:{'process.env.EXPO_PUBLIC_ATLAS_HOST':'"sites"','process.env.NODE_ENV':'"production"'}
 }).outputFiles[0].text;
 
 const web = resolve(process.argv[2] ?? 'app/dist/invite');

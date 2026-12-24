@@ -3,6 +3,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {Readable} from 'node:stream';
 import {EventEmitter} from 'node:events';
 import {compileFunction} from 'node:vm';
+import * as gatewayAPI from '../server/api.mjs';
 import {gateway,overview} from '../server/api.mjs';
 import {localOverview,localRequest} from '../server/sync.mjs';
 import {preparePreview} from '../server/preview.mjs';
@@ -12,7 +13,7 @@ const scripts=readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort()
 // The worker build provides AtlasGateway as a bundle global. Bind it in
 // memory so requests also exercise the worker's real routing and body limits.
 const workerSource=readFileSync(new URL('../sites/china-atlas-cloud/worker.mjs',import.meta.url),'utf8');
-const worker=compileFunction(workerSource.replace(/^export default \{/m,'return {'),['AtlasGateway','fetch']);
+const worker=compileFunction(workerSource.replace(/^export default \{/m,'return {'),['AtlasGateway','fetch','FILES']);
 export function migrate(db,files=scripts) {
   for(const file of files)db.exec(readFileSync(new URL(file,migrations),'utf8'));
 }
@@ -32,14 +33,15 @@ export async function nodeRequest(handler,db,env,provider,path,data,{headers,ip,
   }finally{signal?.removeEventListener('abort',close)}
 }
 
-function workerDB(db) {
+export function workerDB(db) {
   return {
     prepare(sql){
       const query=db.prepare(sql);
-      return {bind:(...params)=>({
+      const bind=(...params)=>({
         run:async()=>({meta:query.run(...params)}),first:async()=>query.get(...params),
         all:async()=>({results:query.all(...params)}),execute:()=>({meta:query.run(...params)})
-      })};
+      });
+      return {...bind(),bind};
     },
     async batch(actions){
       db.exec('BEGIN');
@@ -56,6 +58,7 @@ export function service(t,kind,settings={},setup) {
   if(kind==='worker'){
     migrate(db);
     env.DB=workerDB(db);
+    if(process.env.ATLAS_TEST_WORKER==='cloudflare')env.ASSETS={fetch:()=>new Response('Static asset')};
   }
   setup?.(db);
   const unexpected=()=>{throw Error('Unexpected external request')};
@@ -63,7 +66,7 @@ export function service(t,kind,settings={},setup) {
     if(kind==='local')return nodeRequest(localRequest,db,env,provider,path,data,{ip,headers,signal});
     const request=new Request('https://atlas.example'+path,{method:data===undefined?'GET':'POST',
       headers:{'content-type':'application/json','cf-connecting-ip':ip,...headers},body:JSON.stringify(data),signal});
-    const app=worker({overview:env=>overview(env,false,provider),gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected);
+    const app=worker({...gatewayAPI,overview:env=>overview(env,false,provider),gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected,env.ASSETS?undefined:new Map());
     return app.fetch(request,env);
   }
   const sync=(action,fields={},opts)=>send('/api/sync',{action,...fields},opts);
@@ -73,7 +76,8 @@ export function service(t,kind,settings={},setup) {
       preparePreview(db);
       return localOverview(db,env,provider);
     }
-    const response=await send('/manage/overview',undefined,{provider,headers:{cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY}});
+    const cookie=(await gatewayAPI.adminCookie(env.ATLAS_ADMIN_KEY,'https://atlas.example')).split(';')[0];
+    const response=await send('/manage/overview',undefined,{provider,headers:{cookie}});
     if(!response.ok)throw Error('Overview unavailable');
     return response.json();
   };
