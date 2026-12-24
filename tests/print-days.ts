@@ -9,7 +9,7 @@ import {buildTrip,defaultPreferences,formatDayTitle,templates} from '../src/plan
 import {loadSightGuides} from '../src/sightGuides';
 
 import {dayCases} from './dayCases';
-import {writeDinnerReview} from './dinnerReview';
+import {reviewDir,writeMealReview} from './dinnerReview';
 
 async function main(){
   if(process.argv.includes('--closures')){
@@ -18,7 +18,16 @@ async function main(){
     const records=Object.assign({},...await Promise.all(trips.map(t=>loadSightGuides(t.preferences.cities[0]!))));
     return printTrips('dist/review/R5c',trips,records);
   }
-  const dir='dist/review/R4d';
+  if(process.argv.includes('--signatures'))await writeSignatures();
+  const records=Object.assign({},...await Promise.all(cityIds.map(loadSightGuides)));
+  const trips=dayCases();
+  writeMealReview(trips,records);
+  const excursions=trips.filter(t=>t.days.some(d=>d.stops.some(id=>
+    ['yj-changbai','dali-old-town','gy-huangguoshu','gy-xijiang'].includes(id))));
+  printTrips(reviewDir,[...trips.slice(templates.length,templates.length+6),...excursions],records);
+}
+
+async function writeSignatures(){
   const table=['# First visits by city','',
     'The suggested range comes from each city guide. The check uses its upper end, starting Wednesday, April 7, 2027, at Balanced pace and Comfort budget. D1 is arrival day. A dash means the sight is absent from the timeline. Harbin’s ice park is seasonal. Datong’s two excursions need separate full days.','',
     '| City | Suggested | Days tested | Signature sights in order | Days in that order |','|---|---|---:|---|---|'];
@@ -32,12 +41,6 @@ async function main(){
     table.push('| '+[c.name+' '+c.chinese,c.stay,days,names.map(s=>s+' '+toChinese(s)).join(' → '),visits.map(n=>n?'D'+n:'—').join(' · ')].join(' | ')+' |');
   }
   writeFileSync('docs/signature-coverage.md',table.join('\n')+'\n');
-  const records=Object.assign({},...await Promise.all(cityIds.map(loadSightGuides)));
-  const trips=dayCases();
-  writeDinnerReview(trips,records);
-  const excursions=trips.filter(t=>t.days.some(d=>d.stops.some(id=>
-    ['yj-changbai','dali-old-town','gy-huangguoshu','gy-xijiang'].includes(id))));
-  printTrips(dir,[...trips.slice(templates.length,templates.length+6),...excursions],records);
 }
 
 function printTrips(dir:string,trips:ReturnType<typeof dayCases>,records:Awaited<ReturnType<typeof loadSightGuides>>){
