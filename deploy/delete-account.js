@@ -139,7 +139,6 @@
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
         script.async = true;
-        script.referrerPolicy = 'no-referrer';
         const timer = setTimeout(() => reject(Error()), 15000);
         script.onload = () => { clearTimeout(timer); resolve(); };
         script.onerror = () => { clearTimeout(timer); reject(Error()); };

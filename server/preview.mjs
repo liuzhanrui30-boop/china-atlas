@@ -96,6 +96,7 @@ export async function servePreview(req, res, url) {
   const workerPath = url.pathname === '/offline-worker.js';
   const registerPath = url.pathname === '/offline-register.js';
   if (spa || workerPath || registerPath) {
+    if (spa) res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Content-Type', spa ? types['.html'] : types['.js']);
     res.end(req.method === 'HEAD' ? undefined : spa ? shell : workerPath ? worker :
       "if ('serviceWorker' in navigator) navigator.serviceWorker.register('/offline-worker.js').catch(() => {});");

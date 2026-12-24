@@ -13,7 +13,6 @@ export function googleScript(){
     const script=document.createElement('script');
     script.src='https://accounts.google.com/gsi/client';
     script.async=true;
-    script.referrerPolicy='no-referrer';
     const fail=()=>{
       clearTimeout(timer);
       script.onload=script.onerror=null;

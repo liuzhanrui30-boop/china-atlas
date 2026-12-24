@@ -17,6 +17,7 @@
 ## Google 登录（S2）
 
 - 在同一个 Google Cloud 项目创建 Web 客户端和 Android 客户端。Web 客户端登记应用网页和删除账号页所在的 HTTPS 来源，只填协议、域名和端口。服务器的 `ATLAS_GOOGLE_WEB_CLIENT_ID` 填 Web 客户端 ID，`ATLAS_GOOGLE_CLIENT_ID` 的允许列表必须包含它。若签名令牌另有 Android 授权方 ID，也须将对应 ID 加入允许列表。客户端从现有公开配置读取 Web ID，无需在应用中填写密钥。
+- 正式开启 Google 登录前，先登记预发布站点的来源。在预发布地址用真实的 Google 按钮登录，再到删除账号页验证身份，停在删除确认前。检查点击前没有 Google 请求，点击后脚本和按钮框架的 `Referer` 只有来源和末尾的 `/`，不含路径和查询参数。按 [Google 网页配置说明](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) 检查托管平台没有添加 `Cross-Origin-Opener-Policy: same-origin`。
 - Android 包名固定为 `app.chinaatlas.travel`。登记 **EAS 上传密钥和 Play App Signing 应用签名密钥的两份 SHA-1**。一份从 EAS 构建凭据核对，另一份从 Play Console 的应用签名页面核对。若控制台每个 Android 客户端只能填一份指纹，为同一包名分别登记两个客户端。遗漏 Play 的指纹时，上传包测试可能正常，只有商店安装版会表现为用户取消登录。
 - 对照 [邮件配置](r6-accounts.md#email-delivery-s2) 核实投递条件，启用验证码。在中国大陆网络及没有 Google Play 服务的设备上测试邮箱登录。仅当服务器开启并且设备支持时展示 Google。网页点选后才加载 Google，等待 8 秒仍无回应时推荐邮箱。iPhone 暂不显示 Google。
 - 本地 Expo 模块在 `modules/atlas-google-sign-in`。Gradle 直接引用 AndroidX Credentials 及其 Play 服务适配器 1.6.0、googleid 1.2.1 和 play-services-base 18.11.1。未引入 npm 登录包。运行已安装 Expo 的 `expo-modules-autolinking search --platform android --json` 和 `resolve --platform android --json`，应找到 `app.chinaatlas.signin.AtlasGoogleSignInModule`。

@@ -250,9 +250,10 @@ export default {
       if (pathname === '/api/media') return json((await env.DB.prepare('SELECT id,city,author,title,kind,created,public_tag AS tag FROM media ORDER BY created DESC LIMIT 1000').all()).results);
       if (pathname === '/api/inbox' && admin) return json((await env.DB.prepare('SELECT * FROM inbox ORDER BY submitted DESC LIMIT 500').all()).results);
       if (item?.[1] === 'media') return await uploaded(request, env, item[2]);
-      if (/^\/assets\/assets\/temple-film\.[a-f0-9]+\.mp4$/.test(pathname))return Response.redirect('https://liuzhanrui30-boop.github.io/china-atlas'+pathname,302);
-      if (/^\/assets\/assets\/(cities|sights|regions)\/[a-z0-9-]+\.[a-f0-9]+\.(jpg|png|mp4)$/.test(pathname)) {
-        return Response.redirect('https://liuzhanrui30-boop.github.io/china-atlas'+pathname,302);
+      if (/^\/assets\/assets\/temple-film\.[a-f0-9]+\.mp4$/.test(pathname) ||
+          /^\/assets\/assets\/(cities|sights|regions)\/[a-z0-9-]+\.[a-f0-9]+\.(jpg|png|mp4)$/.test(pathname)) {
+        // Apply no-referrer to the cross-origin hop for bundled images and films.
+        return new Response(null,{status:302,headers:{...headers,Location:'https://liuzhanrui30-boop.github.io/china-atlas'+pathname}});
       }
       const route=/^\/(trips|assistant|toolkit|plan|route|routes|journals|city|place|region|journey)(\/[^/]+)?\/?$/.test(pathname);
       const file = FILES.get(route?'/':pathname);
@@ -264,6 +265,7 @@ export default {
         new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),
       ).arrayBuffer()) : bytes;
       const response = fileResponse(request, plain, type, compressed && acceptsGzip ? 'gzip' : '');
+      if (pathname === '/' || route) response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       if (compressed) response.headers.set('Vary', 'Accept-Encoding');
       if (invite) response.headers.append('Set-Cookie', `atlas_invite=${env.ATLAS_INVITE}; Max-Age=2592000; ${cookieOptions}`);
       return response;

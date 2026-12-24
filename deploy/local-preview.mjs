@@ -98,6 +98,7 @@ export const server = createServer((req, res) => {
   if (!file || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404); res.end(); return; }
   const br = file.br && /\bbr\b/.test(req.headers['accept-encoding'] ?? '');
   const body = br ? file.br : file.raw;
+  if (file.type === types['.html']) res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.writeHead(200, { 'Content-Type': file.type, 'Content-Length': body.length, 'Vary': 'Accept-Encoding',
     ...(br ? { 'Content-Encoding': 'br' } : {}), 'X-Content-Type-Options': 'nosniff',
     'Cache-Control': file.immutable ? 'public,max-age=31536000,immutable' : 'no-cache' });

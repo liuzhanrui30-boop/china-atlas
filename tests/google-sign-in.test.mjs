@@ -118,7 +118,7 @@ test('the web script is requested on demand, times out after eight seconds and c
   assert.equal(exports.googleScript(),attempt);
   assert.equal(scripts.length,1);
   assert.equal(scripts[0].src,'https://accounts.google.com/gsi/client');
-  assert.equal(scripts[0].referrerPolicy,'no-referrer');
+  assert.equal(scripts[0].referrerPolicy,undefined, 'inherit the page policy for the Google script');
   t.mock.timers.tick(7999);
   assert.ok(!scripts[0].removed);
   t.mock.timers.tick(1);
@@ -137,6 +137,8 @@ test('app shells allow the exact identity script and only hashed inline scripts'
   const digest=createHash('sha256').update(code).digest('base64');
   const html=protectApp('<html><head><script>'+code+'</script></head><body><script defer src="/app.js"></script></body></html>',
     {EXPO_PUBLIC_CONTENT_URL:'https://guide.example.org/path?q=1'});
+  assert.match(html,/<meta name="referrer" content="strict-origin-when-cross-origin">/);
+  assert.doesNotMatch(html,/Cross-Origin-Opener-Policy/i);
   const policy=html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
   assert.equal(policy.split(';')[0],"script-src 'self' https://accounts.google.com/gsi/client 'sha256-"+digest+"'");
   assert.ok(html.indexOf('Content-Security-Policy')<html.indexOf('<script>'));
@@ -145,4 +147,38 @@ test('app shells allow the exact identity script and only hashed inline scripts'
   assert.doesNotMatch(policy,/unsafe-eval|\*|path\?q/);
   assert.doesNotMatch(html,/<script[^>]*google\.com/);
   for(const file of ['deploy/github-pages.mjs','sites/china-atlas-cloud/build.mjs'])assert.match(read(file),/protectApp\(/);
+});
+
+test('only Worker app documents share their origin, without isolating the sign-in popup',async()=>{
+  const files=new Map([['/',[Buffer.from('<html></html>').toString('base64'),'text/html; charset=utf-8',false]],
+    ['/offline-register.js',['','text/javascript',false]]]);
+  const source=read('sites/china-atlas-cloud/worker.mjs').replace(/^export default \{/m,'return {');
+  // Node 24 lacks the Worker's base64 decoder. Keep this shim local to the fixture.
+  class Bytes extends Uint8Array{
+    static fromBase64(value){return Buffer.from(value,'base64')}
+  }
+  const worker=compileFunction(source,['FILES','ADMIN_HTML','Uint8Array'])(files,'<html>Admin</html>',Bytes);
+  const env={ATLAS_INVITE:crypto.randomUUID(),ATLAS_ADMIN_KEY:crypto.randomUUID()};
+  const invited='atlas_invite='+env.ATLAS_INVITE;
+  const get=(path,cookie=invited)=>worker.fetch(new Request('https://atlas.example'+path,{headers:{cookie}}),env);
+  for(const path of ['/','/?invite='+env.ATLAS_INVITE,'/assistant/','/city/beijing/']){
+    const response=await get(path);
+    assert.equal(response.status,200,path);
+    assert.match(response.headers.get('Content-Type'),/^text\/html/);
+    assert.equal(response.headers.get('Referrer-Policy'),'strict-origin-when-cross-origin');
+    assert.doesNotMatch(response.headers.get('Cross-Origin-Opener-Policy')??'',/(?:^|,)\s*same-origin\s*(?:;|,|$)/i);
+  }
+  for(const [path,cookie,status] of [['/manage','',200],['/manage','atlas_admin='+env.ATLAS_ADMIN_KEY,200],
+    ['/','',404],['/offline-register.js',invited,200],['/unknown',invited,404]]){
+    const response=await get(path,cookie);
+    assert.equal(response.status,status,path);
+    assert.equal(response.headers.get('Referrer-Policy'),'no-referrer',path);
+  }
+  for(const asset of ['temple-film.123.mp4','cities/beijing.abc.jpg','regions/sh0.def.mp4']){
+    const path='/assets/assets/'+asset;
+    const response=await get(path);
+    assert.equal(response.status,302);
+    assert.equal(response.headers.get('Location'),'https://liuzhanrui30-boop.github.io/china-atlas'+path);
+    assert.equal(response.headers.get('Referrer-Policy'),'no-referrer');
+  }
 });
