@@ -138,16 +138,27 @@ export class DocumentError extends Error{
 export function withoutNotes(kind:Kind,id:string,stored:unknown):Item['payload']{
   return basic[kind==='region'&&id.startsWith('picks-')?'picks':kind].parse(stored);
 }
-function checkText(value:unknown){
+type Destination='backup'|'carry';
+function checkText(value:unknown,destination:Destination='backup'){
   if(typeof value==='string'){
     const reason=documentReason(value);
-    if(reason)throw new DocumentError(reason);
-  }else if(value&&typeof value==='object')for(const v of Object.values(value))checkText(v);
+    if(reason&&(destination==='backup'||reason==='private'))throw new DocumentError(reason);
+  }else if(value&&typeof value==='object')for(const v of Object.values(value))checkText(v,destination);
 }
 
 export function project(kind:Kind,id:string,raw:unknown,notes:boolean,strict=false):Item['payload']{
+  return projectRecord(kind,id,raw,notes,strict,'backup');
+}
+
+// The two consented browser tabs can preserve notes that backup must skip.
+// Both directions still validate the full schema and reject credential text.
+export function projectForCarry({kind,id,payload}:Item,strict:boolean):Item['payload']{
+  return projectRecord(kind,id,payload,true,strict,'carry');
+}
+
+function projectRecord(kind:Kind,id:string,raw:unknown,notes:boolean,strict:boolean,destination:Destination):Item['payload']{
   if(!validId(kind,id))throw Error('id');
-  checkText(id);
+  checkText(id,destination);
   const schema=(notes?full:basic)[kind==='region'&&id.startsWith('picks-')?'picks':kind];
   const out=schema.parse(raw) as Record<string,unknown>;
   if(strict&&!same(out,raw))throw Error('field');
@@ -164,6 +175,6 @@ export function project(kind:Kind,id:string,raw:unknown,notes:boolean,strict=fal
     for(const key of out.checked as string[]){
       if(!/^[a-z][a-z0-9-]*$/i.test(key)||/^[a-z]{1,2}\d{7,9}$/i.test(key))throw Error('task');
     }
-  }else checkText(out);
+  }else checkText(out,destination);
   return out;
 }

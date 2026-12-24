@@ -15,8 +15,16 @@ function luhn(digits:string){
   return sum%10===0;
 }
 
+// Only for newly generated IDs. A letter outside hexadecimal breaks both
+// key-shaped hashes and digit runs that the payment check joins across hyphens.
+export function groupGeneratedId(value:string){
+  return value.replaceAll('-','').match(/.{1,8}/g)!.join('z');
+}
+
 export function documentReason(text:string):Reason|undefined{
   const s=text.normalize('NFKC');
+  // Credentials must still be detected in a note that also mentions a document.
+  if(/\bsk-[\da-z_-]{15,}|[a-f\d]{64}|[\u0000-\u0008\u000b\u000c\u000e-\u001f]/i.test(s))return 'private';
   // Require a value, so reminders such as "bring your passport" are fine.
   const labels=/(?:\b(passport|national id|identity card|id(?: card)?|document (?:no\.?|number))(?=\b|\d)|(护照|身份证|证件))\s*(?:number\b|no\.?|号码?|编号)?\s*(?:is\b|为|是)?\s*[:#=-]?\s*([a-z]\s+\d+|[a-z0-9][a-z0-9-]*)/gi;
   for(const match of s.matchAll(labels)){
@@ -33,7 +41,6 @@ export function documentReason(text:string):Reason|undefined{
     if(number.startsWith('+')&&digits.length<=15)continue;
     if(digits.length>=13&&digits.length<=19&&luhn(digits))return 'payment';
   }
-  if(/\bsk-[\da-z_-]{15,}|[a-f\d]{64}|[\u0000-\u0008\u000b\u000c\u000e-\u001f]/i.test(s))return 'private';
 }
 
 export const numberWarning=(zh:boolean)=>zh?'请移除证件号或支付号码。':'Remove ID, passport or payment numbers.';

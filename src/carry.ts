@@ -1,7 +1,8 @@
 // Only the standalone move pages import this module. Do not enumerate browser
 // storage. In particular, account keys, backup state and consents stay behind.
 import {applyItems,capture,type Disk} from './backupDevice';
-import {project,itemKey,type Item} from './backupSchema';
+import {projectForCarry,itemKey,type Item} from './backupSchema';
+import {groupGeneratedId} from './backupText';
 import {isTrip,saveTrip} from './tripsStore';
 
 const names=['trips-v2','trip-v1','region-plans-v1','regional-days-v1'];
@@ -15,7 +16,8 @@ async function snapshot(store:Store){
     const trip:unknown=JSON.parse(legacy);
     if(!isTrip(trip))throw Error('legacy');
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(legacy));
-    const id='legacy-'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+    const hex=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+    const id='legacy-'+groupGeneratedId(hex);
     values.set('trips-v2',JSON.stringify(saveTrip({items:[],activeId:''},trip,id)));
   }
   for(const name of names.slice(2)){
@@ -44,9 +46,9 @@ async function snapshot(store:Store){
 const parent=(item:Item)=>itemKey(item).replace(/^(checklist|spending)\//,'');
 const tripKind=(kind:string)=>['city','region','checklist','spending'].includes(kind);
 function checked(item:Item,strict:boolean):Item{
-  const {kind,id,payload}=item;
+  const {kind,id}=item;
   if(!tripKind(kind)||typeof id!=='string'||id.includes('~'))throw Error('scope');
-  return {kind,id,payload:project(kind,id,payload,true,strict)};
+  return {kind,id,payload:projectForCarry(item,strict)};
 }
 export async function packTrips(store:Store){
   const {current}=await snapshot(store);

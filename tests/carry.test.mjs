@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext,compileFunction} from 'node:vm';
 import {gzipSync} from 'node:zlib';
 import {packTrips,acceptTrips} from '../src/carry.ts';
+import {reconcile} from '../src/backupMerge.ts';
+import {itemKey,project,DocumentError} from '../src/backupSchema.ts';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {defaultRegionPlan} from '../src/regionPlan.ts';
 import {saveTrip} from '../src/tripsStore.ts';
@@ -14,7 +16,7 @@ import {config} from '../src/hosting.js';
 const oldWeb=config.web,web='https://new.example/china-atlas';
 const key='china-atlas:',names=['trips-v2','trip-v1','region-plans-v1','regional-days-v1'];
 const plan=buildTrip(defaultPreferences());
-const city=id=>saveTrip({items:[],activeId:''},plan,id).items[0];
+const city=id=>saveTrip({items:[],activeId:''},structuredClone(plan),id).items[0];
 const region=id=>({plan:defaultRegionPlan(id,'2031-06-16'),done:[],updated:1});
 function disk(data){
   const rows=new Map(Object.entries(data).map(([name,value])=>[key+name,JSON.stringify(value)]));
@@ -67,6 +69,7 @@ test('legacy trip-v1, damaged storage, disallowed message data and partial quota
   const destination=disk({'trip-v1':buildTrip({...defaultPreferences(),people:4})});
   const rows=await packTrips(source);
   assert.equal(rows.length,2);
+  for(const row of rows)assert.doesNotThrow(()=>project(row.kind,row.id,row.payload,true,true));
   const blocked=disk({'trips-v2':{damaged:true}});
   await assert.rejects(acceptTrips(blocked,rows));
   assert.deepEqual(blocked.get('trips-v2'),{damaged:true});
@@ -88,6 +91,40 @@ test('legacy trip-v1, damaged storage, disallowed message data and partial quota
   assert.ok(destination.get('region-plans-v1').yn);
   assert.equal((await acceptTrips(destination,rows)).added,0);
   assert.equal(source.get('trips-v2'),null);
+});
+
+test('browser copies retain valid local trips that backup skips without carrying credentials or unknown fields',async()=>{
+  const v=city('local-only');
+  v.trip.days[0].custom=[{id:'a',title:'Reminder',note:'Passport: ABC123',session:'never-send'}];
+  v.trip.checked=['passport'];
+  v.spending={entries:[{id:'e-1',date:v.trip.days[0].date,title:'Lunch',category:'food',payer:1,members:[1],amount:1234}]};
+  const source=disk({'trips-v2':{activeId:v.id,items:[v,city('other')]},
+    'region-plans-v1':{yn:{...region('yn'),name:'身份证号 1234567'}}});
+  const target=disk({});
+  const rows=await packTrips(source);
+  assert.ok(!JSON.stringify(rows).includes('never-send'));
+  assert.deepEqual(await acceptTrips(target,rows),{added:3,kept:0});
+  const copied=target.get('trips-v2').items[0];
+  assert.equal(copied.trip.days[0].custom[0].note,'Passport: ABC123');
+  assert.deepEqual(copied.trip.checked,v.trip.checked);
+  assert.deepEqual(copied.spending,v.spending);
+  assert.equal(target.get('region-plans-v1').yn.name,'身份证号 1234567');
+  const again=await packTrips(target);
+  assert.deepEqual(await acceptTrips(target,again),{added:0,kept:3});
+  const local=new Map(again.map(row=>[itemKey(row),row]));
+  const result=reconcile(local,{rows:[],notes:true},{generation:1,version:1,notes:true,enabled:true,rows:[]},false);
+  assert.deepEqual(result.baseline.skipped.map(s=>s.reason).sort(),['id','passport']);
+  assert.deepEqual(result.changes.map(itemKey),['city/other']);
+  const row=local.get('city/local-only');
+  const payment={...row,payload:{...row.payload,name:'4111 1111 1111 1111'}};
+  assert.throws(()=>project(payment.kind,payment.id,payment.payload,true,true),DocumentError);
+  assert.equal((await acceptTrips(disk({}),[payment])).added,1);
+  const key=crypto.randomUUID().replaceAll('-','').repeat(2);
+  for(const payload of [{...row.payload,key},{...row.payload,name:'Passport: ABC123 '+key},
+    {...row.payload,trip:{...row.payload.trip,days:[]}}]){
+    await assert.rejects(acceptTrips(disk({}),[{...row,payload}]));
+  }
+  await assert.rejects(packTrips(disk({'trips-v2':{items:[{...v,name:'ID: AB123 '+key}]}})),DocumentError);
 });
 
 test('both message listeners require explicit consent, exact window, exact origin and a single exchange',async()=>{

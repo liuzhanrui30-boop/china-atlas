@@ -255,3 +255,31 @@ test('maintenance blocks reads and writes, then the old service relays only publ
   assert.equal(result.headers.has('Set-Cookie'),false);
   assert.equal((await relay.fetch(new Request(addresses.cloud+'/?invite=ignore'))).headers.get('Location'),host.web+'/');
 });
+
+test('old-client relay preserves conditional backup reads and returns the full snapshot after a change',async t=>{
+  const target=service(t,'worker');
+  const cloud='https://api.atlas.example.org';
+  const relay=legacyService({cloud,web:cloud+'/china-atlas'},async(url,init)=>{
+    assert.equal(url,cloud+'/api/backup');
+    assert.equal(init.headers.get('Origin'),old);
+    return sites.fetch(new Request(url,{...init,duplex:'half'}),target.env);
+  });
+  const {token,backupAccount}=await (await target.sync('create',{backup:true})).json();
+  async function read(version){
+    const response=await relay.fetch(new Request(addresses.cloud+'/api/backup',{method:'POST',
+      headers:{Origin:old,'Content-Type':'application/json'},body:JSON.stringify({token,action:'read',version})}));
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'),old);
+    return response.json();
+  }
+  const first=await read();
+  assert.equal(first.account,backupAccount);
+  assert.deepEqual(await read(first.version),{version:first.version,unchanged:true});
+  const started=await target.send('/api/backup',{action:'start',version:first.version,token});
+  assert.equal(started.status,200);
+  const fresh=await read(first.version);
+  assert.equal(fresh.enabled,true);
+  assert.equal(fresh.account,backupAccount);
+  assert.equal(fresh.version,first.version+1);
+  assert.deepEqual(await read(fresh.version),{version:fresh.version,unchanged:true});
+});

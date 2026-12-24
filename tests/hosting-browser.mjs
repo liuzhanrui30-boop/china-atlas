@@ -102,6 +102,8 @@ try{
       const old=await context.newPage(),dest=await context.newPage();
       await old.goto(oldWeb+'/');
       const original={activeId:'copy',items:[{...item('copy'),name:'My private itinerary'},item('collision')]};
+      const localNote=t('Passport: ABC123','护照号 ABC123');
+      original.items[0].trip.days[0].custom=[{id:'note',title:t('Reminder','提醒'),note:localNote}];
       await seed(old,{[trips]:original,[regions]:{yn:record('yn'),bj:record('bj')},
         [session]:{key:'private-session'},'china-atlas:backup-state-v1':{owner:'not-a-trip'}});
       await old.evaluate(()=>sessionStorage.setItem('china-atlas.signin.tab.v1','private-key'));
@@ -137,6 +139,7 @@ try{
         const result=await readStore(page);
         assert.equal(result.cities.activeId,'collision');
         assert.deepEqual(result.cities.items.map(row=>row.name),['Do not replace','My private itinerary']);
+        assert.equal(result.cities.items[1].trip.days[0].custom[0].note,localNote);
         assert.deepEqual(Object.keys(result.regions).sort(),['bj','yn']);
         assert.equal(result.regions.yn.name,'Keep');
         assert.equal(result.signedIn,false);
@@ -148,7 +151,7 @@ try{
       }
       for(const [url,method] of seen){
         assert.equal(method,'GET');
-        assert.ok(!new URL(url).search&&!new URL(url).hash&&!/private|itinerary|collision/i.test(url));
+        assert.ok(!new URL(url).search&&!new URL(url).hash&&!/private|itinerary|collision|ABC123/i.test(url));
       }
       assert.deepEqual(errors,[]);
     }finally{await context.close()}
