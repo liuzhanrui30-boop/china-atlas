@@ -18,11 +18,14 @@ export async function guidePhoto(page, id, zh) {
   assert.equal(await cover.getAttribute('aria-label'), caption(id, zh));
   assert.equal(await page.locator('[data-hero] img[src*="/guides/"]').count(), 1);
   await page.getByTestId('guide-caption').getByText(caption(id, zh), {exact: true}).waitFor();
-  if (id === 'hongkong-53') {
-    const frame = await cover.boundingBox(), photo = await img.locator('..').boundingBox();
-    assert.ok(photo.x >= frame.x - 1 && photo.x + photo.width <= frame.x + frame.width + 1);
-    assert.ok(photo.y >= frame.y - 1 && photo.y + photo.height <= frame.y + frame.height + 1);
-    assert.ok(Math.abs(photo.width / photo.height - 1280 / 583) < .02, 'Preserve the full skyline');
+  // React Native Web paints the JPEG in the parent of its accessible img.
+  const frame = await cover.boundingBox(), photo = await img.locator('..').boundingBox();
+  assert.ok(frame.width > 0 && frame.height > 0, id);
+  assert.ok(Math.abs(photo.width / photo.height - size[0] / size[1]) < .02, id + ' aspect ratio');
+  for (const [axis, length, focus] of [['x', 'width', credits[id].focus[0]], ['y', 'height', credits[id].focus[1]]]) {
+    const start = photo[axis] - frame[axis], point = start + photo[length] * focus / 100;
+    assert.ok(start <= 1 && start + photo[length] >= frame[length] - 1, id + ' gap on ' + axis);
+    assert.ok(point >= -1 && point <= frame[length] + 1, id + ' focus outside ' + axis);
   }
   return cover;
 }
@@ -33,6 +36,12 @@ export async function openCredit(page, id, zh) {
   const detail = page.getByTestId('guide-credit');
   await detail.getByText(credits[id].author, {exact: true}).waitFor();
   await detail.getByText(caption(id, zh), {exact: true}).waitFor();
+  const full = detail.locator('img');
+  assert.ok((await full.getAttribute('src')).includes('/guides/' + id + '.'));
+  assert.equal(await full.evaluate(async el => {
+    await el.decode();
+    return getComputedStyle(el.parentElement.firstElementChild).backgroundSize;
+  }), 'contain', id + ' uncropped in credits');
   assert.deepEqual(await detail.locator('a[href]').evaluateAll(links => links.map(el => el.getAttribute('href'))),
     [credits[id].original, credits[id].terms]);
   await detail.getByText(credits[id].license, {exact: true}).waitFor();
@@ -88,9 +97,14 @@ export async function checkGallery(page, go, zh, width) {
     await openCredit(page, 'beijing-11', zh);
     await go('place/victoria-peak/');
     await guidePhoto(page, 'hongkong-53', zh);
-    if (width !== 320) return;
+    await openCredit(page, 'hongkong-53', zh);
+    await go('city/guangzhou/');
+    await guidePhoto(page, 'guangzhou-12', zh);
     await go('place/canton-tower/');
+    await guidePhoto(page, 'guangzhou-01', zh);
+    await click(next);
     await guidePhoto(page, 'guangzhou-79', zh);
+    if (width !== 320) return;
     await checkLargeText(page.getByTestId('guide-caption'));
     await checkLargeText(await openCredit(page, 'guangzhou-79', zh));
     await go('toolkit/');

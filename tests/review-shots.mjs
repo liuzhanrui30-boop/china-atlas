@@ -134,8 +134,13 @@ try {
       await shot('06-beihai-second',await guidePhoto(page,'beijing-11',zh));
       await go('place/victoria-peak/');
       await shot('06-peak-panorama',await guidePhoto(page,'hongkong-53',zh));
+      await shot('06-peak-credit',await openCredit(page,'hongkong-53',zh));
+      await go('city/guangzhou/');
+      await shot('04-guangzhou',await guidePhoto(page,'guangzhou-12',zh));
       await go('place/canton-tower/');
-      await shot('06-tower',await guidePhoto(page,'guangzhou-79',zh));
+      await shot('06-tower',await guidePhoto(page,'guangzhou-01',zh));
+      await nextPhoto();
+      await shot('06-tower-night',await guidePhoto(page,'guangzhou-79',zh));
       await shot('06-tower-credit',await openCredit(page,'guangzhou-79',zh));
       await go('place/army/');await button('What to see').click();
       await shot('06-army-walk',label('5 · Individual figures on display · 35 min','5 · 单件陶俑展陈 · 35 分钟'),true);
@@ -302,4 +307,4 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 6) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

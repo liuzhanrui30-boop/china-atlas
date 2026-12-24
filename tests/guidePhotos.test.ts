@@ -78,7 +78,7 @@ test('only the 81 approved JPEGs ship, byte for byte, each with a caption, credi
 
 test('city covers lead each gallery and catalogue aliases only target the right sights', () => {
   const covers = ['beijing-07','shanghai-53','xian-25','chengdu-14','chongqing-62','guilin-47',
-    'hongkong-01','hangzhou-07','suzhou-20','zhangjiajie-30','lijiang-54','guangzhou-79'];
+    'hongkong-01','hangzhou-07','suzhou-20','zhangjiajie-30','lijiang-54','guangzhou-12'];
   assert.deepEqual(cityIds.flatMap(city => galleryFor(city).slice(0, 1).map(p => p.id)).sort(), covers.sort());
   const matches = places.flatMap(place => galleryFor(place.city, place.id));
   assert.deepEqual(matches.map(p => p.id).sort(), guidePhotos.filter(p => p.sightId).map(p => p.id).sort());
@@ -88,28 +88,51 @@ test('city covers lead each gallery and catalogue aliases only target the right 
   assert.equal(galleryFor('hongkong', 'victoria-peak')[0]?.id, 'hongkong-53');
   assert.deepEqual(galleryFor('beijing', 'great-wall'), []); // Badaling is not Mutianyu.
   assert.deepEqual(galleryFor('hohhot', 'hh-museum'), []);
-  const tower = galleryFor('guangzhou', 'canton-tower')[0]!;
+  const towerPhotos = galleryFor('guangzhou', 'canton-tower');
+  assert.deepEqual(towerPhotos.map(p => p.id), ['guangzhou-01', 'guangzhou-79']);
+  const tower = towerPhotos[1]!;
   assert.equal(tower.author, 'Man21');
   assert.equal(tower.terms, 'https://creativecommons.org/licenses/by-sa/3.0/de/');
 });
 
-test('portrait, phone and wide frames preserve each marked subject, including the full Peak panorama', () => {
+test('every guide photo covers the header with its focus visible at 360, 390, 768 and 1366 px', () => {
+  const boxes = [
+    [250, 340], [320, 250], [360, 300], [360, 312], [360, 316],
+    [390, 300], [390, 312], [390, 316], [430, 300],
+    [768, 300], [768, 312], [768, 316], [820, 329], // Constrained header on the 1366 px desktop.
+    [1050, 340], [1366, 340],
+  ] as const;
   for (const photo of guidePhotos) {
     for (const pair of [photo.focus, photo.keep]) {
       assert.equal(pair.length, 2);
       assert.ok(pair.every(n => n > 0 && n <= 100));
     }
-    for (const [w, h] of [[250, 340], [320, 250], [390, 300], [430, 300], [768, 300], [1050, 340]] as const) {
+    for (const [w, h] of boxes) {
+      const label = photo.id + ' at ' + w + 'x' + h;
       const frame = photoFrame(photo, w, h);
-      assert.ok(frame.width <= photo.width && frame.height <= photo.height);
+      const scale = Math.max(w / photo.width, h / photo.height);
+      assert.ok(Math.abs(frame.width / photo.width - scale) < 1e-9, label);
+      assert.ok(Math.abs(frame.height / photo.height - scale) < 1e-9, label);
       for (const [i, size, edge, length] of [[0, frame.width, frame.left, w], [1, frame.height, frame.top, h]] as const) {
         const focus = photo.focus[i]! / 100, half = photo.keep[i]! / 200;
-        assert.ok(edge + Math.max(0, focus - half) * size >= -.001, photo.id);
-        assert.ok(edge + Math.min(1, focus + half) * size <= length + .001, photo.id);
-        if (photo.id === 'hongkong-53') assert.ok(edge >= -.001 && edge + size <= length + .001);
+        assert.ok(edge <= 0 && edge + size >= length - .001, label + ' gap');
+        const point = edge + focus * size;
+        assert.ok(point >= -.001 && point <= length + .001, label + ' focus');
+        const start = Math.max(0, focus - half) * size, end = Math.min(1, focus + half) * size;
+        if (end - start <= length) {
+          assert.ok(edge + start >= -.001 && edge + end <= length + .001, label + ' keep');
+        }
       }
     }
   }
+});
+
+test('keep can move the crop but never change the cover scale', () => {
+  const source = {width: 1200, height: 600, focus: [30, 50]};
+  const narrow = photoFrame({...source, keep: [10, 20]}, 600, 600);
+  const wide = photoFrame({...source, keep: [100, 100]}, 600, 600);
+  assert.deepEqual([narrow.width, narrow.height, narrow.left], [1200, 600, -300]);
+  assert.deepEqual([wide.width, wide.height, wide.left], [1200, 600, -60]);
 });
 
 test('the entry and Discover import graphs cannot load the guide gallery or its JPEGs', () => {

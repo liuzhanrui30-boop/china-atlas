@@ -18,14 +18,17 @@ export function galleryAssets(): Asset[] {
   });
 }
 
-// Percentages in the original image. Keep a rectangle around the focus in
-// view, even if a tall subject or a panorama needs room beside it.
+// The header always covers its box. The credit sheet shows the whole photo.
 export function photoFrame(photo: Pick<GuidePhoto, 'width' | 'height' | 'focus' | 'keep'>, w: number, h: number) {
-  const scale = Math.min(1, Math.max(w / photo.width, h / photo.height),
-    w / (photo.width * photo.keep[0]! / 100), h / (photo.height * photo.keep[1]! / 100));
-  const width = photo.width * scale, height = photo.height * scale;
-  function offset(frame: number, size: number, focus: number) {
-    return size <= frame ? (frame - size) / 2 : Math.min(0, Math.max(frame - size, frame / 2 - size * focus / 100));
+  const scale = Math.max(w / photo.width, h / photo.height);
+  const width = Math.max(w, photo.width * scale), height = Math.max(h, photo.height * scale);
+  function offset(frame: number, size: number, axis: number) {
+    const point = size * photo.focus[axis]! / 100;
+    // Start with a centred crop. Slide just far enough to include the marked
+    // area. If it is too large, centre the focus, stopping at the image edges.
+    const radius = Math.min(frame / 2, size * photo.keep[axis]! / 200);
+    const start = Math.min(point - radius, Math.max(point + radius - frame, (size - frame) / 2));
+    return Math.min(0, Math.max(frame - size, -start));
   }
-  return {width, height, left: offset(w, width, photo.focus[0]!), top: offset(h, height, photo.focus[1]!)};
+  return {width, height, left: offset(w, width, 0), top: offset(h, height, 1)};
 }

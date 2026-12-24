@@ -85,13 +85,15 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
         const render=mount(GalleryHeader);
         const view=()=>render({city,place,openUrl});
         const next=page=>page.find(e=>e.props.label===(zh?'下一张照片':'Next photo')).props.onPress();
-        const originalFirst=['temple-heaven','wall','wulingyuan'].includes(place?.id);
+        const originalFirst=['temple-heaven','wall','wulingyuan','nanjing-road','army','chen-clan'].includes(place?.id);
         if(originalFirst){
           const first=all(view());
           assert.equal(first.find(e=>e.type===ui.HeroHeader).props.artwork.props.source,42);
           next(first);
         }
-        for(const [id,p] of rows.filter(([,p])=>p.city===city&&(!place||p.sightId===place.id))){
+        const gallery=rows.filter(([,p])=>p.city===city&&(!place||p.sightId===place.id));
+        if(!originalFirst)assert.ok(gallery[0][1].width>gallery[0][1].height,'Landscape lead for '+gallery[0][0]);
+        for(const [id,p] of gallery){
           const caption=zh?p.captionZh:p.captionEn;
           const page=all(view());
           const art=page.find(e=>e.type===ui.HeroHeader).props.artwork;
@@ -107,6 +109,9 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
           const label=(zh?'照片来源':'Photo credits')+' · '+caption;
           page.find(e=>e.props.accessibilityLabel===label).props.onPress();
           const sheet=all(view()).find(e=>e.type===ui.Sheet);
+          const full=all(sheet).find(e=>e.type==='Image');
+          assert.equal(full.props.resizeMode,'contain',id);
+          assert.equal(full.props.source.uri,art.props.source,id);
           const detail=all(sheet).find(e=>e.props.credit);
           assert.equal(detail.props.caption,caption);
           assert.equal(detail.props.credit.id,id);

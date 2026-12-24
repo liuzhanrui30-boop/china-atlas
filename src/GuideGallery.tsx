@@ -14,9 +14,8 @@ export {galleryAssets} from './galleryModel';
 type Credit = Pick<GuidePhoto, 'author' | 'license' | 'terms' | 'original'>;
 type Open = Pick<GuideHeaderProps, 'openUrl'>;
 const captionOf = (photo: GuidePhoto, zh: boolean) => zh ? photo.captionZh : photo.captionEn;
-// The older views show the Hall of Prayer, Yongning Gate and the sandstone
-// peaks. The new photos of a side hall, wall and lift follow those landmarks.
-const originalFirst = new Set(['temple-heaven', 'wall', 'wulingyuan']);
+// Lead with the landmark or a wide establishing view before portrait details.
+const originalFirst = new Set(['temple-heaven', 'wall', 'wulingyuan', 'nanjing-road', 'army', 'chen-clan']);
 const mat = tokens.canvas[1];
 
 function Changes() {
