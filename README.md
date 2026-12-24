@@ -106,7 +106,7 @@ The browser, visits, daily, assistant, preview, conversation and reservations sc
 
 On systems without Edge use `pnpm exec playwright install chromium` and leave `ATLAS_BROWSER` unset. [The browser suite](tests/browser.mjs) simulates the hosted origin with the local output, blocks writes and takes screenshots in `dist/checks` at four sizes. The regional suite exercises the 34 journeys at three widths. The team suite uses two browser contexts and an isolated database. The offline suite installs the worker in a local secure context, simulates downtime and checks recovery. Run a separate live smoke test after publishing. Copy only `dist/github-pages` into the Pages checkout, retaining the previous hashed assets during rollout. Never copy a workspace or credentials into a public web root.
 
-The bundled defaults in [publicConfig.json](src/publicConfig.json) point to this project. Forks should change them and the origin allowlist before distribution. Keep secrets server-side. The preview is subject to [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Move the paid service to suitable hosting first.
+The bundled defaults in [publicConfig.json](src/publicConfig.json) point to this project. See [owner-managed hosting](docs/hosting.md) for the staging and production settings, private database transfer and rollback procedure. Forks should change them and the origin allowlist before distribution. Keep secrets server-side. The preview is subject to [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Move the paid service to suitable hosting first.
 
 ### Photo translation
 
