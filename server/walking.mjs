@@ -76,6 +76,26 @@ export function shortenVisits(t,days,short,lang){
     ...suggestions.slice(0,2).map(s=>s.name+' · '+s.access[lang==='zh'?1:0])].join(' ');
 }
 
+// A generated short visit is a ceiling. The return to the hotel and the
+// journey to the terminal can leave a smaller window on a relaxed morning.
+export async function fitDeparture(t,before,view,viewFor){
+  const {day}=view;
+  if(!day.departure)return view;
+  for(const conflict of view.conflicts){
+    const key=conflict.id,row=t.times[day.date]?.[key];
+    if(!key.startsWith('visit:')||!row?.minutes||before.times[day.date]?.[key]||
+      !day.stops.some(s=>s.id===key.slice(6))||t.mustSee.includes(key.slice(6)))continue;
+    const original=row.minutes;
+    for(let minutes=original-5;minutes>=30;minutes-=5){
+      row.minutes=minutes;
+      const trial=await viewFor();
+      if(!trial.conflicts.length&&trial.items.some(r=>r.id===key&&r.visitMinutes===minutes))return trial;
+    }
+    row.minutes=original;
+  }
+  return view;
+}
+
 // Use the same named, timed local outings offered on the day page. Reserve
 // a short option for departure before using the rest on free days. Trial
 // the whole stay again to protect bag collection and any earlier choice.

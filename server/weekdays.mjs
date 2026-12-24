@@ -20,9 +20,15 @@ export function weekReferences(t,question){
 
 // Keep the full reference table in the prompt. Correct a guessed day only
 // for one unqualified weekday. In a move that weekday names the destination.
-export function resolveDays(name,args,refs,lang,question=''){
+export function resolveDays(name,args,refs,lang,question='',trip){
   if(refs.length!==1||!('day' in args)||numbered.test(question)||writtenDate.test(question)||numericDate.test(question))return args;
   const [{word,days}]=refs;
+  // A source sight identifies its day. An incidental arrival weekday must
+  // not override that evidence. A move still needs its destination resolved.
+  if(trip&&args.id&&name!=='move_stop'){
+    const route=daysOf(trip),id=args.id.replace(/^(?:move|visit|resume):/,'');
+    if(route[args.day-1]?.stops.includes(id)&&!days.some(d=>route[d.day-1].stops.includes(id)))return args;
+  }
   if(days.length!==1)throw new TripConflict(lang==='zh'?
     word+'在行程中'+(days.length?'不止一次':'没有对应日期')+'。请指定具体日期。':
     (days.length?'There is more than one '+word:word+' is outside this trip')+'. Which date do you mean?');

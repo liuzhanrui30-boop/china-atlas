@@ -1,8 +1,7 @@
 import {cities,places} from '../src/catalog.ts';
-import {indoors} from '../src/dayLocal.ts';
 import {toChinese} from '../src/language.ts';
-import {availableStopsForDay,openOn} from '../src/planner.ts';
-import {rank,isNightSight} from '../src/signatures.ts';
+import {addStopToDay,availableStopsForDay,openOn} from '../src/planner.ts';
+import {rank,isNightSight,signatures} from '../src/signatures.ts';
 import {suitableStop} from '../src/travelPreferences.ts';
 import {hasInterest} from './second-interests.mjs';
 import {byId,TripConflict} from './knowledge.mjs';
@@ -31,17 +30,66 @@ const priority=p=>rank(p.city,p.id);
 const daytime=d=>d.stops.filter(id=>!isNightSight(id));
 const matches=(p,needs)=>needs.interests.some(v=>hasInterest(p,v));
 
+export function savedPriorities(selected,n){
+  // Count the whole stay, including protected days. A saved match can
+  // change dates, so reserve its old slot only if allocation would lose it.
+  const anchors=new Map(),retain=new Set();
+  for(const city of new Set(selected.map(d=>d.city))){
+    const stay=selected.filter(d=>d.city===city);
+    const landmarks=signatures[city].slice(0,stay.length>=4?2:1);
+    const saved=stay.flatMap(d=>d.stops);
+    anchors.set(city,landmarks.filter(k=>saved.includes(k)));
+    for(const k of saved)if(landmarks.includes(k)||matches(byId.get(k),n))retain.add(k);
+  }
+  return {anchors,retain};
+}
+
+// If the saved sights already cover the whole stay, give the requested
+// interest the first full sightseeing day. Keep timed visits and pins put.
+async function leadWithInterest(t,slots,selected,lang){
+  const full=slots.filter(i=>selected[i].kind==='explore');
+  const movable=i=>!t.times[selected[i].date]&&!t.days[i].hour&&
+    !t.days[i].stops.some(k=>t.mustSee.includes(k)||k==='li-river');
+  const primary=i=>daytime(t.days[i]).filter(id=>t.needs.interests.includes(byId.get(id).interest));
+  const first=full[0];
+  if(full.length<2||!movable(first)||daytime(t.days[first]).some(id=>matches(byId.get(id),t.needs)))return;
+  const options=full.slice(1).filter(i=>movable(i)&&primary(i).length);
+  for(const i of options){
+    const a=t.days[first],b=t.days[i];
+    const trial=structuredClone(t);
+    trial.days[first].stops=b.stops;
+    trial.days[i].stops=a.stops;
+    let {trip}=sourceFor(trial);
+    let fits=true;
+    for(const j of [first,i]){
+      trip.days[j].stops=[];
+      for(const k of trial.days[j].stops){
+        const next=addStopToDay(trip,j,k,places);
+        if(next===trip)fits=false;
+        trip=next;
+      }
+    }
+    if(!fits)continue;
+    const views=(await timelines(trial,slots.at(-1)))(lang);
+    if(slots.some(j=>views[j].conflicts.length||!fitDaylight(trial,views[j])))continue;
+    [a.stops,b.stops]=[b.stops,a.stops];
+    return;
+  }
+}
+
 // Only the saved-trip tools use this allocation. New itineraries continue to
 // use the first-visit planner. Preserve required visits on their existing date.
 export async function planCityDays(t,indices,lang,notes,short,{single=false,extension=false,interests=[],gaps=[]}={}){
   const zh=lang==='zh',n=t.needs,light=n.lessWalking||n.wheelchair;
   const selected=daysOf(t),wanted=new Set(t.mustSee);
+  const preserve=interests.length&&!single&&!extension;
+  const {anchors,retain}=savedPriorities(preserve?selected:[],n);
   for(const i of indices){
     const d=t.days[i];
     // The cruise is also the hotel transfer. For shorter outings, put
     // existing landmarks on their short routes before changing other slots.
     if(!single)for(const id of d.stops){
-      if(id==='li-river'||(n.rain?indoors(byId.get(id)):(light||n.children)&&Number.isFinite(rank(d.city,id))))wanted.add(id);
+      if(id==='li-river'||(light||n.children)&&Number.isFinite(rank(d.city,id)))wanted.add(id);
     }
     d.stops=d.stops.filter(id=>wanted.has(id));
     d.edited=true;
@@ -54,14 +102,14 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
     if(light&&!n.wheelchair)for(const p of places)if(p.city===city&&effort(p).alternate)shortRoutes.add(p.id);
     const pool=places.filter(p=>p.city===city&&!pref.excluded.includes(p.id)&&
       !(pref.cities.includes('dali')&&['dali-old-town','erhai'].includes(p.id))&&
-      (!n.rain||indoors(p))&&slots.some(i=>openOn(p,selected[i].date))&&
+      slots.some(i=>openOn(p,selected[i].date))&&
       (!light||!isNightSight(p.id)&&!effort(p).hard)&&(suitableStop(p,pref)||shortRoutes.has(p.id)));
     if(light)for(const p of places.filter(p=>p.city===city))options.set(p.id,{...effort(p),name:zh?toChinese(p.name):p.name});
     if(light)for(const i of slots){
       short.set(i,options);
       // A demanding landmark without a verified shortcut keeps its existing
       // day. Do not present a rebuilt route through it as a short option.
-      if(!single&&!n.rain&&t.days[i].stops.some(k=>options.get(k)?.hard))t.days[i].stops=selected[i].stops.slice();
+      if(!single&&t.days[i].stops.some(k=>options.get(k)?.hard))t.days[i].stops=selected[i].stops.slice();
     }
     const matching=pool.filter(p=>matches(p,n));
 
@@ -73,7 +121,7 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
     }
     // With no match at all, leave a working itinerary in place and explain
     // the gap. Changing the order of unrelated stops would be misleading.
-    if(!matching.length&&interests.length&&!single&&!extension&&!light&&!n.rain&&
+    if(!matching.length&&interests.length&&!single&&!extension&&!light&&
       slots.every(i=>selected[i].stops.every(k=>openOn(byId.get(k),selected[i].date)))){
       for(const i of slots){
         t.days[i].stops=selected[i].stops;
@@ -121,77 +169,97 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
       const trip=sourceFor(t).trip;
       return availableStopsForDay(trip,i,catalog,shortRoutes).some(s=>s.id===p.id&&s.fits&&!s.closed);
     };
-    for(const p of candidates){
-      if(t.days.some(d=>d.stops.includes(p.id)))continue;
-      const weight=i=>{
-        const d=selected[i];
-        const load=daytime(t.days[i]).length;
-        // Give short trips to the arrival and departure windows first.
-        if(isNightSight(p.id)){
-          // With only an evening match, give it the first full evening
-          // away from a long excursion or an arrival delay.
-          if(n.interests.includes(p.interest)&&!matching.some(s=>!isNightSight(s.id))){
-            if(candidates.filter(s=>isNightSight(s.id)).length>1)return i;
-            const excursion=t.days[i].stops.some(k=>byId.get(k).minutes>=300||k==='army');
-            return (excursion?20:full(i)?0:10)+i;
+    async function allocate(){
+      for(const p of candidates){
+        if(t.days.some(d=>d.stops.includes(p.id)))continue;
+        const weight=i=>{
+          const d=selected[i];
+          const load=daytime(t.days[i]).length;
+          // Give short trips to the arrival and departure windows first.
+          if(isNightSight(p.id)){
+            // With only an evening match, give it the first full evening
+            // away from a long excursion or an arrival delay.
+            if(n.interests.includes(p.interest)&&!matching.some(s=>!isNightSight(s.id))){
+              if(candidates.filter(s=>isNightSight(s.id)).length>1)return i;
+              const excursion=t.days[i].stops.some(k=>byId.get(k).minutes>=300||k==='army');
+              return (excursion?20:full(i)?0:10)+i;
+            }
+            if(!load&&d.kind==='arrival'&&!matches(p,n))return -1;
+            const close=t.days[i].stops.some(k=>byId.get(k).zone===p.zone);
+            return (close?0:10)+(load?0:5)+Number(!full(i)&&matches(p,n));
           }
-          if(!load&&d.kind==='arrival'&&!matches(p,n))return -1;
-          const close=t.days[i].stops.some(k=>byId.get(k).zone===p.zone);
-          return (close?0:10)+(load?0:5)+Number(!full(i)&&matches(p,n));
+          const night=matching.some(s=>isNightSight(s.id)&&s.zone===p.zone);
+          // A sight on a full day matters more than a short transfer-day
+          // outing. Keep the original date as the tie-breaker for landmarks.
+          const original=d.stops.includes(p.id);
+          const reserve=slots.filter(j=>needsSight(j)&&!covered(j)).length;
+          const remaining=candidates.filter(s=>!isNightSight(s.id)&&!t.days.some(x=>x.stops.includes(s.id))).length;
+          return load*20+(reserve>=remaining&&!needsSight(i)?12:0)+(night&&d.kind==='departure'?15:0)+
+            (matches(p,n)?Number(!full(i))*3:Number(!original)*2+Number(full(i)));
+        };
+        const eligible=slots.filter(i=>fits(i,p)).sort((a,b)=>weight(a)-weight(b));
+        for(const i of eligible){
+          const d=t.days[i];
+          const previous=d.stops;
+          d.stops=isNightSight(p.id)?[...previous,p.id]:[...daytime(d),p.id,...previous.filter(isNightSight)];
+          // Check actual transfers and last entry. Do not let the checks
+          // mutate the user's time edits or earlier days.
+          const trial={...t,times:structuredClone(t.times)};
+          if(light)shortenVisits(trial,daysOf(trial),short,lang);
+          // A later hotel change or luggage collection can invalidate an
+          // already allocated departure visit. Check the affected stay.
+          const assigned=slots.filter(j=>j>=i&&t.days[j].stops.length);
+          const views=(await timelines(trial,assigned.at(-1)))(lang);
+          const remote=light&&selected[i].kind!=='explore'&&views[i].items.some(r=>r.id==='move:'+p.id&&r.end-r.start>50);
+          if(!remote&&assigned.every(j=>!views[j].conflicts.length&&fitDaylight(trial,views[j]))&&
+            views[i].items.some(r=>r.stop?.id===p.id))break;
+          d.stops=previous;
         }
-        const night=matching.some(s=>isNightSight(s.id)&&s.zone===p.zone);
-        // A sight on a full day matters more than a short transfer-day
-        // outing. Keep the original date as the tie-breaker for landmarks.
-        const original=d.stops.includes(p.id);
-        const reserve=slots.filter(j=>needsSight(j)&&!covered(j)).length;
-        const remaining=candidates.filter(s=>!isNightSight(s.id)&&!t.days.some(x=>x.stops.includes(s.id))).length;
-        return load*20+(reserve>=remaining&&!needsSight(i)?12:0)+(night&&d.kind==='departure'?15:0)+
-          (matches(p,n)?Number(!full(i))*3:Number(!original)*2+Number(full(i)));
-      };
-      const eligible=slots.filter(i=>fits(i,p)).sort((a,b)=>weight(a)-weight(b));
-      for(const i of eligible){
-        const d=t.days[i];
-        const previous=d.stops;
-        d.stops=isNightSight(p.id)?[...previous,p.id]:[...daytime(d),p.id,...previous.filter(isNightSight)];
-        // Check actual transfers and last entry. Do not let the checks
-        // mutate the user's time edits or earlier days.
-        const trial={...t,times:structuredClone(t.times)};
-        if(light)shortenVisits(trial,daysOf(trial),short,lang);
-        // A later hotel change or luggage collection can invalidate an
-        // already allocated departure visit. Check the affected stay.
-        const assigned=slots.filter(j=>j>=i&&t.days[j].stops.length);
-        const views=(await timelines(trial,assigned.at(-1)))(lang);
-        const remote=light&&selected[i].kind!=='explore'&&views[i].items.some(r=>r.id==='move:'+p.id&&r.end-r.start>50);
-        if(!remote&&assigned.every(j=>!views[j].conflicts.length&&fitDaylight(trial,views[j]))&&
-          views[i].items.some(r=>r.stop?.id===p.id))break;
-        d.stops=previous;
       }
+    }
+    await allocate();
+    const missing=()=>[...saved].some(k=>retain.has(k)&&!slots.some(i=>t.days[i].stops.includes(k)));
+    if(preserve&&missing()){
+      // Give retained sights first choice of suitable dates. For an
+      // excursion or a market on a transfer day only the original slot
+      // may work, so reserve those dates if free allocation still fails.
+      for(const i of slots)t.days[i].stops=selected[i].stops.filter(k=>wanted.has(k));
+      candidates.sort((a,b)=>Number(retain.has(b.id))-Number(retain.has(a.id)));
+      await allocate();
+    }
+    if(preserve&&missing()){
+      for(const i of slots)t.days[i].stops=selected[i].stops.filter(k=>retain.has(k)||wanted.has(k));
+      await allocate();
     }
     // Greedy placement can strand the last suitable visit on a different
     // date (closures, an evening-only sight or a hotel change). Fall back to
     // the known working stay rather than replacing an occupied day with a walk.
-    if(n.rain&&!single){
-      const kept=slots.filter(i=>needsSight(i)&&!covered(i));
-      // Existing indoor visits were reserved on their own dates above.
-      // Outdoor visits cannot have been assigned elsewhere by the indoor pool.
-      for(const i of kept)t.days[i].stops=selected[i].stops.slice();
-      if(kept.length)notes.push(zh?'室内景点有限，部分日期保留原景点。':'Indoor options are limited. Some days keep their original sights.');
-    }
-    if(!extension&&!single&&!n.rain&&slots.some(i=>needsSight(i)&&!covered(i))){
+    if(!extension&&!single&&slots.some(i=>needsSight(i)&&!covered(i))){
       for(const i of slots){
         t.days[i].stops=selected[i].stops;
         t.days[i].edited=selected[i].edited;
       }
       notes.push(zh?'为保留每天的景点，沿用原来的游览安排。':'The original visits fit best without leaving a sightseeing day empty.');
     }
-    if(!light&&!extension&&!n.rain&&interests.includes('Food'))gaps.push(...slots);
+    if(preserve){
+      if(!light&&!n.children)await leadWithInterest(t,slots,selected,lang);
+      const kept=anchors.get(city).filter(id=>!matches(byId.get(id),n)&&slots.some(i=>t.days[i].stops.includes(id)));
+      const actual=slots.flatMap(i=>t.days[i].stops).filter(k=>matches(byId.get(k),n));
+      if(kept.length&&actual.length<slots.length){
+        const names=kept.map(k=>zh?toChinese(byId.get(k).name):byId.get(k).name).join(zh?'和':' and ');
+        const preference=interests.map(k=>zh?labels[k]:k==='Food'?'food stops':k.toLowerCase()).join(zh?'和':' and ');
+        if(kept.some(id=>t.mustSee.includes(id)||id==='li-river')){
+          notes.push(zh?'保留了'+names+'，其余时间有限。':'I kept '+names+'. There is little time for more stops.');
+        }else notes.push(zh?'保留了'+names+'。想多安排一些'+preference+'相关的去处，可以先移除'+(kept.length>1?'这两站':'这一站')+'。':
+          'I kept '+names+'. Remove '+(kept.length>1?'them':'it')+' if you prefer more '+preference+'.');
+      }
+    }
+    if(!light&&!extension&&interests.includes('Food'))gaps.push(...slots);
     if(single&&!extension&&slots.every(i=>!t.days[i].stops.length)&&slots.some(i=>selected[i].stops.length))
       throw new TripConflict(zh?'没有合适的景点。可以换一天吗？':'No suitable visit fits. Could you choose another day?');
     if(light&&!extension&&slots.every(i=>!t.days[i].stops.length))
       throw new TripConflict(zh?'攻略里没有符合这些条件的短线。可以换个城市或保留原计划吗？':
         'No short route in the guide fits these needs. Would you like to keep this plan or try another city?');
-    if(n.rain&&!slots.some(i=>t.days[i].stops.some(id=>indoors(byId.get(id)))))
-      throw new TripConflict(zh?'当天没有合适的室内景点。可以留作自由活动吗？':'No indoor visit fits these dates. Could you keep a free day?');
   }
 }
 

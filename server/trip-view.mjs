@@ -1,6 +1,6 @@
 import {cities,places} from '../src/catalog.ts';
 import {localStops} from '../src/dayLocal.ts';
-import {cityForDay} from '../src/dayModel.ts';
+import {cityForDay,dayModel} from '../src/dayModel.ts';
 import {tripTimelines} from '../src/dayTimeline.ts';
 import {cityPreferences,helperAnswers,helperAreas} from '../src/helperTrip.ts';
 import {toChinese} from '../src/language.ts';
@@ -70,7 +70,8 @@ export async function readDay(t,i,lang){
   return {date:day.date,locked:protectedDate(t,day.date),area:view.day.area,areaChoices:helperAreas(t,i),
     stops:day.stops,choices:view.day.options.map(s=>({id:s.id,name:s.name,closed:s.closed})),
     timeline:view.items.map(r=>({id:r.id,start:hhmm(r.start),end:hhmm(r.end),title:r.title,kind:r.kind,
-      detail:r.context,fixed:r.fixed,minutes:r.visitMinutes??r.end-r.start,stop:r.stop?.id,
+      detail:r.context,fixed:r.fixed,
+      ...(r.outing?.startsWith('extra:rain:')?{access:r.stop.access,booking:r.stop.note}:{}),minutes:r.visitMinutes??r.end-r.start,stop:r.stop?.id,
       dishes:r.dishes?.map(d=>({name:d.name,chinese:d.chinese,ask:d.onRequest,usual:d.usual}))})),
     conflicts:view.conflicts.map(c=>c.message),rain:view.rainStop?.name??view.day.rain,
     walkingKm:Math.round(walkingKm(view)*10)/10,notices:readTrip(t,lang).days[i].notices};
@@ -117,6 +118,10 @@ export function changes(before,after,lang){
       for(const id of new Set([...Object.keys(x?.timing??{}),...Object.keys(y.timing??{})])){
         const t=y.timing?.[id];
         if(same(x?.timing?.[id],t))continue;
+        if(id.startsWith('extra:rain:')&&t){
+          const venue=dayModel(sourceFor(after),i,lang,{}).indoor.find(s=>s.id===id.slice(11));
+          if(venue){diff.push(venue.name);continue}
+        }
         const lane=/^extra:.*:((?:lane|food)-([a-z]+)(?:-\d+)?)$/.exec(id);
         const outing=lane&&localStops(lane[2],lang).find(s=>s.id===lane[1]);
         const target=id.startsWith('visit:')?name(id.slice(6)):outing?.name??tr('Schedule','日程');

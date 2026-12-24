@@ -82,6 +82,15 @@ export async function validate(before,t,oldDays,lang,edit,notes){
     }
   }
   const views=(await timelines(t,days.length-1))(lang);
+  // An outing must survive the dated day-page lookup, reopening times and
+  // travel checks. A stale or invented timing key cannot stand in for a visit.
+  const scheduled=new Set(ids);
+  for(const [i,v] of views.entries())for(const key of Object.keys(t.times[days[i].date]??{})){
+    if(!key.startsWith('extra:rain:'))continue;
+    const visit=v.items.find(r=>r.outing===key&&r.kind==='visit');
+    requireFit(visit?.stop?.indoor&&(visit.stop.place?days[i].stops.includes(visit.stop.id):!scheduled.has(visit.stop.id)),lang);
+    scheduled.add(visit.stop.id);
+  }
   let prior;
   async function original(){return prior??=(await timelines(before,oldDays.length-1))(lang)}
   for(const [i,view] of views.entries()){
@@ -102,4 +111,5 @@ export async function validate(before,t,oldDays,lang,edit,notes){
   }
   if(t.needs.lessWalking&&!before.needs.lessWalking)
     notes.push(walkingComparison(await original(),views,lang));
+  return views;
 }
