@@ -43,8 +43,9 @@ export function dayTimeline(source:DaySource,index:number,lang:Language='en',gui
 }
 function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay:Stay){
   const day=dayModel(source,index,lang,guides,stay.used);
-  const {base,area,answers,pace,slow,leg,timing,date,arrival,departure,change,nightSight}=day;
-  const stops=day.stops.filter(s=>s!==nightSight);
+  const {base,area,answers,pace,slow,leg,timing,date,arrival,departure,change}=day;
+  const nightSight=day.nightSight?.closed?undefined:day.nightSight;
+  const stops=day.stops.filter(s=>!s.closed&&s!==nightSight);
   const z=lang==='zh',t=(en:string,zh:string)=>z?zh:en;
   const hotel:PointOfInterest={name:area,point:day.endPoint??day.point,pin:day.hotel??day.areaPin,hotel:true};
   const items:TimelineItem[]=[],conflicts:Conflict[]=[],book:Info[]=[];
@@ -99,6 +100,9 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   function conflict(id:string,message:string,stop?:Stop){
     if(!conflicts.some(c=>c.id===id))conflicts.push({id,message,stop});
   }
+  // Keep saved choices available for repair, but never route to a closed stop.
+  for(const stop of day.stops)if(stop.closed)
+    conflict('visit:'+stop.id,t(stop.name+' is usually closed on this date.',stop.name+'在这一天通常不开放。'),stop);
   let lunchReturn:number|undefined;
   function put(id:string,kind:ItemKind,minutes:number,title:string,context:string,extra:Extra={},earliest=cursor){
     const edit=extra.fixed?undefined:timing[id];
@@ -250,9 +254,6 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const id='visit:'+stop.id;
     if(day.firstVisit&&isNightSight(stop.id)){
       conflict(id,t(stop.name+' needs a free evening.',stop.name+'需要一个空闲的晚上。'),stop);continue;
-    }
-    if(stop.closed){
-      conflict(id,t(stop.name+' is usually closed on this date.',stop.name+'在这一天通常不开放。'),stop);continue;
     }
     const stored=timing[id];
     const army=stop.place?.id==='army';
@@ -446,7 +447,6 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
         {to:'dusk:'+first!.id,pin:here.pin,walk:.3,details:line(t('Evening','晚上'),note)});
     }else if(nightSight){
       const s=nightSight,id='visit:'+s.id;
-      if(s.closed)conflict(id,t(s.name+' is usually closed on this date.',s.name+'在这一天通常不开放。'),s);
       move('move:'+s.id,s,t('To ','前往')+s.name,s.mode);
       const begin=Math.max(cursor,19*60,s.open??0);
       const endBy=Math.min(s.close??1350,1410-ride(s,hotel,day).minutes);

@@ -16,7 +16,13 @@ test('offline search matches Chinese addresses, pinyin, English and updated cont
 
 test('every priority sight fits exactly once in a week in its city', () => {
   for (const place of places) {
-    const trip = buildTrip({ ...defaultPreferences(7, [place.city]), start: '2027-01-01' }, places, place.id);
+    const pref=defaultPreferences(7,[place.city]);
+    const affected=place.id==='ly-museum'||place.id==='qd-beer';
+    if(affected){
+      const january=buildTrip({...pref,start:'2027-01-01'},places,place.id);
+      assert.ok(january.days.every(d=>!d.stops.includes(place.id)));
+    }
+    const trip = buildTrip({ ...pref, start: affected?'2026-09-04':'2027-01-01' }, places, place.id);
     const visits = trip.days.filter(day => day.stops.includes(place.id));
     assert.equal(visits.length, 1, place.name);
     assert.notEqual(new Date(visits[0]!.date).getUTCDay(), place.closure);

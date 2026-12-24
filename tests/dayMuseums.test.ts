@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {cityIds,places} from '../src/catalog';
 import {dayTimeline} from '../src/dayTimeline';
-import {openOn,paces} from '../src/planner';
+import {buildTrip,openOn,paces} from '../src/planner';
 import {loadSightGuides} from '../src/sightGuides';
 import {signatures} from '../src/signatures';
 import {build,dayCases} from './dayCases';
@@ -36,7 +36,15 @@ test('the reviewed museum alternatives enter the itinerary before minor walks',a
     [31,['shenzhen-museum']],[32,['m-plus']],[44,['ly-museum']],[46,['hs-museum']],[56,['xn-museum']],
   ];
   for(const [index,ids] of expected){
-    const trip=cases[index]!;
+    let trip=cases[index]!;
+    if(ids.includes('ly-museum')){
+      for(const [i,d] of trip.days.entries())if(d.city==='luoyang'){
+        const view=dayTimeline({trip,catalog:places},i,'en',guides);
+        assert.ok(!view.visited.some(s=>s.id==='ly-museum')&&view.rainStop?.id!=='ly-museum');
+      }
+      // Exercise the same itinerary on the same weekdays before the renovation.
+      trip=buildTrip({...trip.preferences,start:index===16?'2026-09-06':'2026-09-09'});
+    }
     const days=trip.days.map((_,i)=>dayTimeline({trip,catalog:places},i,'en',guides));
     for(const id of ids){
       const matches=days.filter(v=>v.visited.some(s=>s.id===id));

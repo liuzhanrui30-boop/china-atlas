@@ -3,6 +3,7 @@ import {Image,Pressable,View} from 'react-native';
 import {cities,type Place} from './catalog';
 import {useLanguage,useTranslate} from './language';
 import {formatDayTitle,formatDate,type Trip} from './planner';
+import {fullyClosed} from './notices';
 import {regionalDays,regionalGuide,type RegionId} from './regionPlan';
 import type {RegionPlans} from './regionStore';
 import {SightArt} from './SightArt';
@@ -151,7 +152,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
         {!slot&&<T raw kind="card">{t('No suitable time in this trip','本行程暂无合适时段')}</T>}
         {slot&&<Button mode="plain" icon={more?'up':'down'} onPress={()=>showWhy(!more)}>{t('Why other dates don’t fit','查看其他日期的限制')}</Button>}
         {(!slot||more)&&<GroupedList>{blocked.map(b=><ListRow key={b.date} icon="time" title={formatDate(b.date,true,lang)}
-          subtitle={reasons[b.reason][zh?1:0]}/>)}</GroupedList>}
+          subtitle={fullyClosed(place.id,b.date)?t('Closed on this date.','当日暂停开放。'):reasons[b.reason][zh?1:0]}/>)}</GroupedList>}
       </>}
     </>}
     {!item&&regional<0&&<T>You have no saved trip for this city.</T>}

@@ -175,6 +175,21 @@ export function repairDay(source:DaySource,view:Timeline,id:string,lang:Language
     if(fix&&('trip' in fix||regionalDays(fix.plan).length===view.day.count)&&resolves(fix))
       return {fix,label:(z?'改为':'Use ')+choice.name};
   }
+  // On a departure day the only unused catalogue sight may be a full-day
+  // excursion. Try a described walk in the gap, including the ride back for bags.
+  if('trip' in source&&error.stop.closed){
+    const removed=editDay(source,view,{kind:'remove',id:error.stop.id});
+    if(!removed)return;
+    const open=dayTimeline(removed,view.day.index,lang,guides);
+    for(const row of open.items)for(const idea of row.ideas??[]){
+      if(!idea.stop.note&&!idea.stop.guide)continue;
+      const fix=editDay(removed,open,{kind:'outing',id:idea.key});
+      if(!fix)continue;
+      const after=dayTimeline(fix,view.day.index,lang,guides);
+      if(!after.conflicts.length&&after.items.some(r=>r.outing===idea.key))
+        return {fix,label:(z?'改为':'Use ')+idea.stop.name};
+    }
+  }
 }
 
 const clockRange=(row:{start:number;end:number})=>clock(row.start)+'–'+clock(row.end);

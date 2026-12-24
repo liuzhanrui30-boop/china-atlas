@@ -1,5 +1,5 @@
 import {TripNotices,VisitNotices} from './VisitNotices';
-import {cityVisits} from './notices';
+import {cityVisits,fullyClosed} from './notices';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
 import {makePlan,schedule,type PlanSpec} from './agent';
@@ -126,7 +126,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
   const zh=useLanguage()==='zh',t=useTranslate();
   const day=trip.days[index]!,leg=day.rail;
   const stay=hotelStays(trip).find(s=>s.first<=index&&index<s.first+s.nights);
-  const rows=schedule(day,catalog,draft.startHour);
+  const rows=schedule(day,catalog,draft.startHour).filter(r=>!fullyClosed(r.place.id,day.date));
   const arrival=day.kind==='arrival',departure=day.kind==='departure';
   return <Panel style={{gap:12,padding:16}}>
     {leg&&<View style={{gap:8}}>

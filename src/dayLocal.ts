@@ -66,7 +66,7 @@ export function rainOptions(day:DayModel,route:Stop[],past:Map<string,number>,pr
     count(a)-count(b)||Number(!!a.night)-Number(!!b.night)||km(a)-km(b));
 }
 
-const museums=new Set(['reed-flute','yellow-dragon-cave','py-bank','py-county','tj-porcelain','jd-workshop','sys-marshal','tower','tp-101','cs-xiejiaping']);
+const museums=new Set(['reed-flute','yellow-dragon-cave','py-bank','py-county','tj-porcelain','jd-workshop','sys-marshal','tower','tp-101','cs-xiejiaping','ly-yingtian']);
 export function indoors(place:Place){
   return (place.id!=='palace'&&/museum|gallery|aquarium/i.test(place.name))||museums.has(place.id);
 }

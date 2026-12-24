@@ -1,5 +1,5 @@
 import {TripNotices,VisitNotices} from './VisitNotices';
-import {cityVisits} from './notices';
+import {cityVisits,fullyClosed} from './notices';
 import {GovernmentNote} from './GovernmentNote';
 import { ReadinessRing, ToolGlyph } from './TravelArt';
 import { sightPhoto } from './sightPhotos';
@@ -77,7 +77,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
   const meals = suitableDishes(cities[day.city].dishes ?? [], needs);
   const dish = meals.length ? meals[trip.days.slice(0,index).filter(d=>d.city===day.city).length % meals.length] : undefined;
   const {arrivalPoint,arrivalTime,departurePoint,departureTime} = trip.preferences;
-  const warning = (place: Place) => place.closure === new Date(day.date + 'T00:00:00Z').getUTCDay();
+  const warning = (place: Place) => !fullyClosed(place.id,day.date)&&!openOn(place,day.date);
   return <Panel>
     <VisitNotices visits={cityVisits([day],catalog)} openUrl={openUrl}/>
     {!!direction && <Navigate {...direction} openUrl={openUrl} onClose={()=>setDirection(undefined)}/>}
@@ -95,14 +95,14 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
     {!!day.agent?.note && day.agent.original.join() === day.stops.join() && <T raw selectable>{day.agent.note}</T>}
     {daySlots(day, catalog).map(({ place, slot, buffer }, i) =>
       <View key={place.id} style={[common.row, { alignItems: 'center', borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 8 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={lang==='zh'?'导航至'+place.address:'Navigate to '+place.name}
+        {fullyClosed(place.id,day.date)?<SightArt place={place}/>:<Pressable accessibilityRole="button" accessibilityLabel={lang==='zh'?'导航至'+place.address:'Navigate to '+place.name}
           onPress={()=>{
-            const prev = suggested[i-1]?.place;
+            const prev = suggested.slice(0,i).findLast(s=>!fullyClosed(s.place.id,day.date))?.place;
             setDirection({address:destination(place.id,place.address),from:prev?destination(prev.id,prev.address):undefined});
           }} style={{alignItems:'center',gap:4}}>
           <SightArt place={place}/>
           <View style={[common.row,{gap:3}]}><Icon name="navigate" size={13}/><T kind="label">Go</T></View>
-        </Pressable><Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+        </Pressable>}<Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           {!!buffer && <T kind="small">Allow 25 min between stops · estimate</T>}
           <T kind="label">{suggested[i]?.when ?? slot} · {place.minutes} min</T>
           <T kind="card" style={{ fontSize: 15 }}>{place.name}</T><T kind="small">{place.zone} · {place.price}</T>

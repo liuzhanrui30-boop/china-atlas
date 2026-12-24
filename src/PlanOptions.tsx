@@ -3,7 +3,8 @@ import {Pressable, StyleSheet, TextInput, View} from 'react-native';
 import {cities, type CityId, type Place} from './catalog';
 import {useLanguage, useTranslate} from './language';
 import {chooseEndpoint, endpoints, toggle, type Answers} from './planFlow';
-import {budgets, interests, paces, type Preferences} from './planner';
+import {fullyClosed} from './notices';
+import {budgets, interests, itineraryDays, paces, type Preferences} from './planner';
 import {SightArt} from './SightArt';
 import {foodNeeds, suitableStop, type FoodNeed} from './travelPreferences';
 import {Button, Chip, common, Icon, IconButton, palette, Panel, radius, T} from './ui';
@@ -144,7 +145,9 @@ export function MustSee({answers:a,change,form,catalog,favorites}:Props & {form:
   const [focus,select]=useState<CityId>(form.arrival);
   const zh=useLanguage()==='zh', t=useTranslate();
   const pin=(id:string)=>change({...a,pins:toggle(a.pins,id)});
-  const options=catalog.filter(p=>p.city===focus && !a.excluded?.includes(p.id) && suitableStop(p,form))
+  const dates=itineraryDays(form).filter(d=>d.city===focus);
+  const options=catalog.filter(p=>p.city===focus && !a.excluded?.includes(p.id) && suitableStop(p,form) &&
+    dates.some(d=>!fullyClosed(p.id,d.date)))
     .sort((x,y)=>Number(favorites.includes(y.id))-Number(favorites.includes(x.id)));
   return <View style={common.stack}>
     {a.cities.length>1 && <View style={common.wrap}>{a.cities.map(id=>

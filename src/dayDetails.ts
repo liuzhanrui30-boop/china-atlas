@@ -62,6 +62,8 @@ export function visitDetails(stop:Stop,lang:Language,duration:number,date?:strin
   const tr=(s?:string)=>s&&z?toChinese(s):s;
   const label=(v:Pair)=>v[z?1:0];
   const lines:Info[]=[...line(stop.en,stop.zh)];
+  if(stop.id==='gy-jiaxiu'&&stop.night)return lines.concat(
+    line(z?'看点':'Visit',stop.night),line(z?'地址':'Address',stop.pin));
   if(g){
     lines.push(...line(z?'看点':'Why stop here',label(g.why)),...line(z?'入口':'Start at',label(g.entry)));
     // Keep the guide's ID check intact when scaling the walk between pits.

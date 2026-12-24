@@ -4,7 +4,8 @@ import {isNightSight,rank} from './signatures';
 import { placesFor } from './sightNames';
 import { ownBorder } from './catalogTypes';
 import { flightOnly, isShortRail, train, type Rail } from './rail';
-import { holidayWarnings } from './holidays';
+import { fullyClosed } from './notices';
+import { holidaysIn, holidayWarnings } from './holidays';
 import { activityTime, shortDays, suitableStop, validAnswers, visitWindow, type TravelAnswers } from './travelPreferences';
 import type { IconName } from './ui';
 export { train, type Rail } from './rail';
@@ -123,7 +124,10 @@ export function seasonFits(place: Place, date: string) {
   return place.id !== 'ice-snow-world' || ['12', '01', '02'].includes(date.slice(5, 7));
 }
 export function openOn(place: Place, date: string) {
-  return seasonFits(place, date) && place.closure !== new Date(date + 'T00:00:00Z').getUTCDay();
+  if (fullyClosed(place.id,date) || !seasonFits(place,date)) return false;
+  if (place.closure !== new Date(date + 'T00:00:00Z').getUTCDay()) return true;
+  return place.id==='gy-jiaxiu' && (date<'2026-09-02' ||
+    holidaysIn(Number(date.slice(0,4))).some(h=>h.official && h.from<=date && date<=h.to));
 }
 
 function dayCapacity(day: Day, pref: Preferences): number {
@@ -224,9 +228,8 @@ export function withDuration(pref:Preferences,days:number):Preferences{
   return {...pref,days,allocation};
 }
 
-export function buildTrip(pref: Preferences, catalog = places, priority?: string | readonly string[], reservedDays: number[] = [], reservedIds: string[] = []): Trip {
-  const error = preferencesError(pref);
-  if (error) throw new Error(error);
+// Use the same allocated city dates in the must-see picker and the planner.
+export function itineraryDays(pref:Preferences){
   const order = tripRoute(pref);
   const base = splitDays(pref);
 
@@ -244,7 +247,13 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
       });
     }
   }
+  return days;
+}
 
+export function buildTrip(pref: Preferences, catalog = places, priority?: string | readonly string[], reservedDays: number[] = [], reservedIds: string[] = []): Trip {
+  const error = preferencesError(pref);
+  if (error) throw new Error(error);
+  const days=itineraryDays(pref);
   const used = new Set<string>();
   const requested = new Set(typeof priority === 'string' ? [priority] : priority);
   // With Dali in the route, its own guide covers the two sights also listed under Lijiang.
@@ -400,6 +409,7 @@ export function availableStopsForDay(trip: Trip, dayIndex: number, catalog = pla
   const used = new Set(trip.days.flatMap(item => item.stops));
   const selected = catalog.filter(place => day.stops.includes(place.id));
   return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id) && suitableStop(place,trip.preferences))
+    .filter(place => !fullyClosed(place.id,day.date))
     .map(place => ({ ...place, closed: !openOn(place, day.date),
       fits: fitsDay(trip,day,place,selected) }));
 }
@@ -495,7 +505,7 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
     }] : []),
     ...trip.days.flatMap(day => day.stops.flatMap(id => {
       const place = catalog.find(item => item.id === id);
-      if (!place?.reservation||ticketed.has(id)) return [];
+      if (!place?.reservation||ticketed.has(id)||fullyClosed(id,day.date)) return [];
       ticketed.add(id);
       return [{ stage: '7d' as const, id: 'book-' + id, target:nextDate(day.date,-14), forDate:day.date, label: 'Check entry for ' + place.name, detail: formatDate(day.date, false, language) + ' · ' + place.reservation, url: place.url, link: 'Check visitor information' }];
     })),

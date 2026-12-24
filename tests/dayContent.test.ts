@@ -44,7 +44,9 @@ test('first visits cover the ranked catalogue at the suggested stay length',asyn
   }
   // April is outside the ice season. A three-day Datong stay has just
   // one full excursion day. A second one makes room for the Hanging Temple.
-  assert.deepEqual(absent,['ice-snow-world','dt-hanging']);
+  // Luoyang Museum has no announced reopening date.
+  assert.deepEqual(absent,['ice-snow-world','dt-hanging','ly-museum']);
+  assert.ok(!openOn(places.find(p=>p.id==='ly-museum')!,'2027-04-07'));
   assert.ok(build([['datong'],4]).days.some(d=>d.stops.includes('dt-hanging')));
   assert.ok(buildTrip({...defaultPreferences(4,['harbin']),start:'2027-01-15'}).days.some(d=>d.stops.includes('ice-snow-world')));
 });

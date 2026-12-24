@@ -10,7 +10,8 @@ import {isNightSight,rank} from './signatures';
 import {openOn,type Trip} from './planner';
 import {corridorHours,flightOnly} from './rail';
 import {indoorChoice} from './rainPlans';
-import {accessFor,possibleClosure} from './regionAccess';
+import {fullyClosed,noticesFor} from './notices';
+import {accessFor,possibleClosure,regionalClosure} from './regionAccess';
 import {arrival,rideNote,routeHubs} from './regionArrival';
 import {regionEstimate} from './regionBudget';
 import {areaName,baseName,regionalDays,regionalGuide,regionalStays,timeHint,transferMode,type RegionalPreferences} from './regionPlan';
@@ -83,8 +84,8 @@ function limits(p:Place,date:string){
 function sight(place:Place,date:string,lang:Language,guides:Guides):Stop{
   const {id,name,address,minutes,zone}=place;
   const guide=guides[id],key=regionalKey(id);
-  const location=key?regionalGuide(key.slice(0,2) as RegionalPreferences['id']).stops[Number(key[2])]!.location:undefined;
-  const point=guide?.wgs84??points[place.city].sights[id]??(location&&coords(location));
+  const regional=key?regionalGuide(key.slice(0,2) as RegionalPreferences['id']).stops[Number(key[2])]:undefined;
+  const point=regional?.pointPending?undefined:guide?.wgs84??points[place.city].sights[id]??(regional&&coords(regional.location));
   const pin=destination(id,address);
   return {id,place,guide,en:name,zh:toChinese(name),name:tr(name,lang),area:tr(zone,lang),minutes,point,
     mode:id==='ice-snow-world'?'metro':id==='gulangyu'||id==='sy-wuzhizhou'?'ferry':undefined,pin,cost:visitBand(place),closed:!openOn(place,date)||!!key&&possibleClosure(key,date),
@@ -114,7 +115,7 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
   const needsWalk=trip.firstVisit&&remainingWalks.length===1&&trip.days.slice(index+1).some(d=>
     d.city===city&&d.kind==='explore'&&d.stops.length===1&&(catalog.find(p=>p.id===d.stops[0])?.minutes??0)<330);
   if(needsWalk)remainingWalks[0]!.reserve=true;
-  const all=local.map(p=>sight(p,day.date,lang,guides));
+  const all=local.filter(p=>!fullyClosed(p.id,day.date)).map(p=>sight(p,day.date,lang,guides));
   const options=all.filter(s=>!used.has(s.id));
   // A time edit to a paired stop must keep that stop in the itinerary.
   const keepsRoute=(key:string)=>key.startsWith('extra:')||/^(move|visit):(army|huaqing|sc3|js3|food-chengdu|bj3|hk3|shenzhen-museum|m-plus|hs-museum|small-pagoda|dunhuang-museum|chengdu-museum|ls-museum)$/.test(key);
@@ -129,12 +130,16 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
       ride({name:district,point},s,profile).minutes<=25);
     if(nightSight){nightSight={...nightSight,suggested:true};stops.push(nightSight)}
   }
-  if(nightSight?.id==='gy-jiaxiu'){
+  if(nightSight?.id==='gy-jiaxiu'&&!fullyClosed(nightSight.id,day.date)){
+    // The evening stop is on the public bridge, outside the pavilion.
+    nightSight.open=nightSight.close=nightSight.entry=undefined;
+    nightSight.closed=false;
+    nightSight.place={...nightSight.place!,hours:undefined,closure:undefined};
     nightSight.name=lang==='zh'?'甲秀楼桥边夜景':'Jiaxiu Pavilion from the bridge';
     nightSight.night=lang==='zh'?'在桥边看亮灯的甲秀楼外观，楼内参观须另查白天开放时间。':
       'See the lit pavilion from the bridge. Check daytime hours separately for entry.';
   }
-  const anchor=stops.find(s=>s!==nightSight);
+  const anchor=stops.find(s=>s!==nightSight&&!s.closed);
   const at=day.agent?.startTime??pref.startTime??(day.agent?String(day.agent.hour).padStart(2,'0')+':00':undefined);
   const full=day.kind==='explore'&&!day.rail&&!(pref.days===1&&(pref.arrivalTime||pref.departureTime));
   // If the evening is beside the daytime sight, keep the two neighbours
@@ -186,7 +191,9 @@ function cityStops({trip,catalog}:CitySource,index:number,lang:Language,guides:G
   }
   const available=options.filter(s=>!used.has(s.id));
   const covered=coveredPlace(city,district,lang);
-  const indoor=all.filter(s=>s.place&&indoors(s.place)&&!s.closed).concat(walks.filter(s=>s.indoor||city==='guilin'&&s.show));
+  // A rainy-day fallback needs reliable indoor access during the phased reopening.
+  const indoor=all.filter(s=>s.place&&indoors(s.place)&&!s.closed&&
+    !(s.id==='qd-beer'&&noticesFor(s.id,day.date).length)).concat(walks.filter(s=>s.indoor||city==='guilin'&&s.show));
   if(covered)indoor.unshift(covered);
   // The regional catalogue has several indoor venues absent from the
   // shorter city menus. Keep the partner ID for same-day exclusions.
@@ -294,7 +301,7 @@ function regionalModel({plan,times,addresses}:RegionSource,index:number,lang:Lan
     const mode=s.mode==='k'?'train':s.mode==='s'?'bus':s.mode==='b'?'ferry':s.mode==='r'?'taxi':undefined;
     return {...record,id:s.key,regionKey:s.key,en:s.name,zh:s.chinese,name:z?s.chinese:s.name,guide,area:record?.area??area,
       minutes:record?.minutes??guide?.steps.reduce((n,v)=>n+v.minutes,0)??(s.type==='m'?360:s.type==='w'?100:180),
-      point:coords(s.location),pin:s.pin,late:timeHint(s,0)==='Late afternoon',closed:!!record?.closed||possibleClosure(s.key,date),mode,
+      point:s.pointPending?undefined:coords(s.location),pin:s.pin,late:timeHint(s,0)==='Late afternoon',closed:!!record?.closed||possibleClosure(s.key,date),mode,
       access:access?.detail,note:s[lang],url:access?.url??p?.url??s.location.url};
   };
   const costs=regionEstimate(plan,days),currency=costs.currency;
@@ -312,7 +319,7 @@ function regionalModel({plan,times,addresses}:RegionSource,index:number,lang:Lan
   // A light regional visit leaves time to explore the named overnight area.
   // Use a different nearby catalog walk when one exists. Keep the base order,
   // hotel nights and shared route unchanged by these optional local stops.
-  const anchor=stops[0];
+  const anchor=stops.find(s=>!s.closed);
   const palace=anchor?.place?.id==='army'&&stops.length===1&&!timing.local?.omitted?places.find(p=>p.id==='huaqing'):undefined;
   if(anchor&&anchor.place?.id!=='army'&&stops.length===1&&anchor.minutes<330&&!timing.local?.omitted){
     const ordinal=days.slice(0,index).filter(x=>x.end===d.end&&x.kind==='visit').length;
@@ -334,7 +341,7 @@ function regionalModel({plan,times,addresses}:RegionSource,index:number,lang:Lan
   return {date,kind:({visit:'full',arrive:'arrival',transfer:'travel',leave:'departure',free:'free'} as const)[d.kind],
     index,count:days.length,base,area,areaPin:end.zh+' '+end.areaZh,point:coords(start),endPoint:coords(end),
     airport:arrival(plan.id,d.end,lang).ride,hotel:stay?addresses?.[addressKey(stay)]:undefined,city,currency,
-    food:tr(region.signatureFood,lang),stops,options:all.flatMap((_,i)=>plan.order.includes(i)?[]:[option(i)]),
+    food:tr(region.signatureFood,lang),stops,options:all.flatMap((s,i)=>plan.order.includes(i)||regionalClosure(s.key,date)?[]:[option(i)]),
     lintong:palace?sight(palace,date,lang,guides):undefined,
     walks:city?localStops(city,lang):[],leg,answers:{},pace:plan.relaxed?'Relaxed':'Balanced',slow:plan.relaxed,timing,start:anchor?.place?.id==='yj-market'?'06:30':undefined,
     arrival:d.kind==='arrive',departure:d.kind==='leave',evening:firstInBase&&d.kind!=='visit'?arrival(plan.id,d.end,lang).walk:undefined,
