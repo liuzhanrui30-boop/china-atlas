@@ -31,6 +31,7 @@ export type ChatSession = {
   previewAt?:number;regional?:RegionPlan;previousRegion?:RegionPlan;lines: ChatLine[]; draft?: PlanSpec;
   undo?: PlanSpec; saved?: boolean; detached?:boolean; applied?:import('./helperApply').Applied;
   source?:{key:string;updated:number};proposal?:import('./helperTrip').TripProposal;
+  alternativeBase?:import('./helperTrip').TripProposal['trip'];
 };
 export { emptyChat } from './emptyChat';
 

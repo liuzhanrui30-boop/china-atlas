@@ -293,7 +293,8 @@ async function explainMove(before,{day,toDay,id,position},lang,error){
     catch(e){if(!(e instanceof TripConflict))throw e;return false}
   };
   if(await works('swap_days',{day,otherDay:toDay}))
-    throw new TripConflict(intro+(zh?'改为对调这两天吗？':'Swap the two days instead?'));
+    throw new TripConflict(intro+(zh?'改为对调第 '+day+' 天和第 '+toDay+' 天吗？':
+      'Swap days '+day+' and '+toDay+' instead?'));
   for(const [i,d] of days.entries()){
     if(d===from||d===to||d.city!==from.city||protectedDate(before,d.date))continue;
     if(await works('move_stop',{day,id,toDay:i+1}))

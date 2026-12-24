@@ -117,10 +117,14 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
       if (choice.finish_reason !== 'stop') throw Error('INCOMPLETE');
       // Never display a claimed edit (including an earlier partial edit)
       // when the last scheduling tool failed and no correction followed.
-      if(failed){onUnresolved();return {content:failed,topics:[...topics]}}
+      if(failed){onUnresolved();return {content:failed,topics:[...topics],...(failedEdit?{rejected:true}:{})}}
       const message = z.string().trim().min(1).max(4800).parse(answer.content);
       const notes=changed||updatedArea?rules.notes(updatedArea):[];
-      const content=conciseReply([...tripAdvice,...notes,message].join('\n'),language,changed||updatedArea||!!proposal,onUnresolved);
+      // A recorded or live answer can quote an advisory already supplied by a
+      // tool. Keep its first occurrence, including the protected day numbers.
+      let body=message;
+      for(const note of tripAdvice)body=body.replaceAll(note,'');
+      const content=conciseReply([...tripAdvice,...notes,body.trim()].join('\n'),language,changed||updatedArea||!!proposal,onUnresolved);
       return {content, topics:[...topics],...(proposal?{proposal}:{}), ...(changed ? {draft:plan} : {}),...(updatedArea?{regional:area}:{})};
     }
     const calls = z.array(callSchema).min(1).max(5).parse(answer.tool_calls);

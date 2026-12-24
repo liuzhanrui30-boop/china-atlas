@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {cities,cityIds,places,type CityId} from './catalog';
 import {readDayTimes,readTiming,type DayTimes} from './dayTiming';
 import {hotelKey,hotelStays,staysAt} from './overnights';
-import {budgets,interests,nextDate,paces,preferencesError,type Preferences} from './planner';
+import {budgets,chinaDate,interests,nextDate,paces,preferencesError,type Preferences} from './planner';
 import {regionalDays,regionalGuide,regionalIds,regionalStays,validRegionPreferences,type RegionalPreferences} from './regionPlan';
 import {bookingId} from './regionTasks';
 import {foodNeeds} from './travelPreferences';
@@ -101,7 +101,7 @@ export const helperTripSchema=z.discriminatedUnion('kind',[
 export const proposalSchema=z.strictObject({trip:helperTripSchema,changes:z.array(z.string().min(1).max(1200)).min(1).max(100)});
 export type TripProposal=z.infer<typeof proposalSchema>;
 
-export function helperTrip(source:TripSource):HelperTrip{
+function publicTrip(source:TripSource):HelperTrip{
   const locked=new Set<string>(),times:DayTimes={},areas:Record<string,string>={};
   for(const b of source.item.bookings??[]){
     locked.add(b.date);
@@ -151,6 +151,28 @@ export function helperTrip(source:TripSource):HelperTrip{
     mustSee:trip.mustSee??[],firstVisit:!!trip.firstVisit,fillGaps:!!trip.fillGaps});
 }
 
+// On reopening, replay locked days from the original schedule just as the
+// day page does. Rebuild the public fields through the same allowlist. Never
+// serialize a local helper record, addresses or nested baselines.
+export function helperTrip(source:TripSource){
+  const current=publicTrip(source);
+  const saved=(source.kind==='city'?source.item.trip.helper:source.item.helper)?.frozen;
+  if(!saved||!saved.dates.some(date=>current.lockedDates.includes(date)||date<chinaDate()))return current;
+  const {base}=saved;
+  if(source.kind==='city'&&'trip' in base){
+    const prior=publicTrip({kind:'city',item:{...source.item,trip:base.trip,bookings:[]}});
+    return helperTripSchema.parse({...current,baseline:{...prior,areas:base.areas??{}}});
+  }
+  if(source.kind==='region'&&'plan' in base){
+    const prior=publicTrip({kind:'region',item:{plan:base.plan,done:[],updated:0,times:base.times}});
+    const a=base.answers;
+    return helperTripSchema.parse({...current,baseline:{...prior,areas:base.areas??{},dayPace:base.dayPace,
+      needs:{...prior.needs,children:a?.childAges?.length??0,seniors:a?.seniors??0,foodNeeds:a?.foodNeeds??[],
+        lessWalking:!!a?.mobility,wheelchair:a?.mobility==='wheelchair'}}});
+  }
+  return current;
+}
+
 // A selection or explicit trip question starts a saved-trip conversation.
 // A general travel question and a new route request need no device record.
 export function tripContext(row:Pick<HubTrip,'key'|'updated'>&TripSource|undefined,
@@ -161,5 +183,5 @@ export function tripContext(row:Pick<HubTrip,'key'|'updated'>&TripSource|undefin
   const refersToTrip=/\b(?:my|our|this|the) (?:saved )?(?:trip|itinerary|route|plan)\b|\bday\s*\d+\b|第[一二三四五六七八九十\d]+天|(?:我的|这份|目前的)行程/i;
   const edit=/\b(?:skip|drop|replace|swap|reschedule|move|remove|replan|slow down|more relaxed|less walking|too tiring|change (?:the )?pace|add (?:a|one|another) (?:day|night))\b|(?:换到|挪到|移到|调换|互换|去掉|删掉|少走路|慢一点|放慢|轻松些|行程太累|重新规划|加一晚)|(?:周|星期|礼拜)[一二三四五六日天].{0,8}(?:雨|安排|去|换|改)|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b.{0,25}\brain/i;
   if(!source&&!(session.regional?matchingRegion:refersToTrip.test(question)||edit.test(question)))return;
-  return {stale:false,source:{key:row.key,updated:row.updated},trip:proposal?.trip??helperTrip(row)} as const;
+  return {stale:false,source:{key:row.key,updated:row.updated},trip:proposal?.trip??session.alternativeBase??helperTrip(row)} as const;
 }

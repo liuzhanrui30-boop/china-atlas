@@ -7,9 +7,10 @@ import type {RegionRecord} from './regionStore';
 // allowlist. A frozen source is one level deep and never contains a catalogue.
 export type SavedSchedule={
   areas:Record<string,string>;
+  valuePlan?:boolean;
   needs:HelperTrip['needs'];
   dayPace?:'Balanced'|'Relaxed';
-  frozen?:{dates:string[];base:{trip:Trip;areas?:Record<string,string>}|RegionSource};
+  frozen?:{dates:string[];base:{trip:Trip;valuePlan?:boolean;areas?:Record<string,string>}|RegionSource};
 };
 export function regionSchedule(record?:RegionRecord){
   const helper=record?.helper;
@@ -22,7 +23,9 @@ export function regionSchedule(record?:RegionRecord){
 export function scheduleSources(source:DaySource){
   const helper='trip' in source?source.trip.helper:source.helper;
   if(!helper)return {current:source};
-  const current={...source,areas:source.areas??helper.areas};
+  const areas=source.areas??helper.areas;
+  const current='trip' in source?{...source,areas,
+    valuePlan:source.valuePlan??(helper.valuePlan===true&&source.trip.preferences.budget==='Value')}:{...source,areas};
   const saved=helper.frozen;
   if(!saved)return {current};
   const {base,dates}=saved;
@@ -33,7 +36,7 @@ export function scheduleSources(source:DaySource){
     const preferences={...base.trip.preferences,...(arrivalPoint?{arrivalPoint}:{}),...(departurePoint?{departurePoint}:{})};
     const trip={...base.trip,preferences,stays:source.trip.stays,days:base.trip.days.map(d=>
       dates.includes(d.date)?source.trip.days.find(a=>a.date===d.date)??d:d)};
-    return {current,dates,previous:{trip,catalog:source.catalog,areas:base.areas}};
+    return {current,dates,previous:{trip,catalog:source.catalog,areas:base.areas,valuePlan:base.valuePlan}};
   }
   if('plan' in base&&'plan' in source)return {current,dates,previous:{...base,addresses:source.addresses}};
   return {current};

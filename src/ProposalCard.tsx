@@ -1,16 +1,30 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {View} from 'react-native';
 import {useLanguage} from './language';
 import {Button,common,Panel,T,palette} from './ui';
-import {changeRows} from './helperApply';
-import {helperTrip,type TripProposal} from './helperTrip';
+import {cardNotes,previewDays,type PreviewDay} from './helperApply';
+import type {TripProposal} from './helperTrip';
 import type {HubTrip} from './tripHub';
 
-export function ProposalCard({proposal,row,disabled,apply,keep}:{proposal:TripProposal;row:HubTrip;disabled:boolean;apply:()=>void;keep:()=>void}){
+export function ProposalCard({proposal,row,answer,disabled,apply,keep}:{proposal:TripProposal;answer:string;row:HubTrip;disabled:boolean;apply:()=>void;keep:()=>void}){
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const [full,expand]=useState(false);
-  const days=useMemo(()=>changeRows(helperTrip(row),proposal.trip,zh),[proposal,row,zh]);
-  const notes=proposal.changes.filter(s=>!days.length||!/^Day \d+ · |^第 \d+ 天 · /.test(s)||!s.includes(' → '));
+  const [preview,set]=useState<{proposal:TripProposal;zh:boolean;days?:PreviewDay[]}>();
+  const [attempt,retry]=useState(0);
+  useEffect(()=>{
+    let alive=true;
+    expand(false);set(undefined);
+    void previewDays(row,proposal,zh).then(days=>{if(alive)set({proposal,zh,days})},
+      ()=>{if(alive)set({proposal,zh})});
+    return ()=>{alive=false};
+  },[row.key,row.updated,proposal,zh,attempt]);
+  if(preview?.proposal!==proposal||preview.zh!==zh)return <T raw kind="small">{t('Checking the schedule…','正在核对日程…')}</T>;
+  if(!preview.days)return <Panel style={{gap:12}}>
+    <T raw>{t('Couldn’t check these changes. Your trip is unchanged.','暂时无法核对调整，行程保持原样。')}</T>
+    <Button onPress={()=>retry(v=>v+1)}>{t('Try again','重试')}</Button>
+    <Button mode="plain" onPress={keep}>{t('Keep as is','保持原样')}</Button>
+  </Panel>;
+  const days=preview.days,notes=cardNotes(proposal,days,answer);
   const more=days.length>1||notes.length>2;
   return <Panel style={{gap:12}}>
     <T raw kind="card">{t('Suggested changes','调整建议')}</T>
@@ -19,6 +33,7 @@ export function ProposalCard({proposal,row,disabled,apply,keep}:{proposal:TripPr
       <T raw kind="label">{zh?'第 '+d.day+' 天':'Day '+d.day}</T>
       <T raw kind="small">{t('Before','原来')+' · '+d.before}</T>
       <T raw>{t('After','调整后')+' · '+d.after}</T>
+      {d.reasons?.map(reason=><T raw kind="small" key={reason}>{reason}</T>)}
     </View>)}
     {more&&<Button mode="plain" icon={full?'up':'down'} onPress={()=>expand(!full)}>{full?t('Show less','收起'):t('See all changes','查看全部调整')}</Button>}
     <View style={common.wrap}>

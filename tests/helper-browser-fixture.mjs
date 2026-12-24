@@ -142,8 +142,11 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       const trip=structuredClone(body.trip);
       trip.days[1].stops=['great-wall'];
       trip.days[1].edited=true;
-      return success(route,{content:t('Keep the Great Wall for day two and leave the afternoon free.','第二天去长城，下午留空。'),
-        proposal:{trip,changes:[t('Day 2 · Leave out Beihai Park','第 2 天 · 略过北海公园')]}});
+      trip.needs.lessWalking=true;
+      trip.times['2032-04-11']={'visit:great-wall':{minutes:90}};
+      const locked=t('Day 1 was left unchanged.','第 1 天保持原样。');
+      return success(route,{content:locked+' '+t('Leave the afternoon free after the Great Wall.','游览长城后，下午留空。'),
+        proposal:{trip,changes:[t('Day 2 · Leave out Beihai Park','第 2 天 · 略过北海公园'),locked]}});
     }
     return success(route,messages.length===1?{topics:['Payments'],content:t(
       'Link a bank card in Alipay or WeChat before you leave. Check fees with your bank and carry some cash as a backup.',
@@ -205,6 +208,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await page.getByText(zh?/^原来 · /:/^Before · /).count(),1);
     assert.equal(await page.getByText(zh?/^调整后 · /:/^After · /).count(),1);
     assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
+    await page.getByText(zh?/90 分钟.*缆车/:/90 min.*cable car/).first().waitFor();
+    assert.equal(await page.getByText(zh?/第 1 天保持原样/:/Day 1 was left unchanged/).count(),1);
     await apply.scrollIntoViewIfNeeded();await shot('R7-proposal',apply,true);
     const prior=await data();
     assert.deepEqual(prior,initial);
@@ -214,6 +219,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await undo.scrollIntoViewIfNeeded();await shot('R7-applied',undo,true);
     const updated=(await data()).items[0];
     assert.deepEqual(updated.trip.days[1].stops,['great-wall']);
+    assert.equal(updated.trip.days[1].timing['visit:great-wall'].minutes,90);
     assert.deepEqual(updated.spending,prior.items[0].spending);
     assert.deepEqual(updated.bookings,prior.items[0].bookings);
     assert.deepEqual(updated.trip.stays,prior.items[0].trip.stays);

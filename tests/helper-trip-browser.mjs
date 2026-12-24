@@ -1,5 +1,6 @@
 // Operator only. Run with the installed tsx CLI against dist/github-pages.
-// Load verified public proposals as trip fixtures, without an account or live provider.
+// Exercise the same proposal and local save paths as the app, with recorded
+// model calls and a temporary browser-only account.
 import assert from 'node:assert/strict';
 import {existsSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
@@ -8,8 +9,11 @@ import config from '../src/publicConfig.json' with {type:'json'};
 import {cities} from '../src/catalog.ts';
 import {saveTrip} from '../src/tripsStore.ts';
 import {savedTool} from '../server/trip-tools.mjs';
-import {sourceFor} from '../server/trip-view.mjs';
-import {city} from './helper-fixture.mjs';
+import {runAgent} from '../server/ai-core.mjs';
+import {changeRecord,revision} from '../src/helperApply.ts';
+import {helperTrip} from '../src/helperTrip.ts';
+import {citySource} from './helper-fixture.mjs';
+import {signedHelper} from './helper-browser-fixture.mjs';
 import {openDayTrip} from './day-fixture.mjs';
 
 const dir=resolve('dist/github-pages'),base=new URL(config.web+'/');
@@ -21,8 +25,9 @@ try{
       ['beijing',{lessWalking:true},[1,4]],['xian',{interests:['Modern city']},[0,3]],
       ['nanjing',{interests:['Nature']},[2,3]],['suzhou',{interests:['Food']},[1,2,3]]
     ]){
-      const {trip:next}=await savedTool(city(id),'replan_trip',args,lang);
-      const {trip}=sourceFor(next);
+      const source=citySource(id),row={...source,key:'city/'+id,updated:revision(source)};
+      const proposal=await savedTool(helperTrip(row),'replan_trip',args,lang);
+      const {trip}=changeRecord(row,row,proposal).after.item;
       assert.ok(indices.every(i=>trip.days[i].stops.length));
       const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
         timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
@@ -55,8 +60,108 @@ try{
           await page.getByRole('button',{name:lang==='zh'?'关闭':'Close',exact:true}).click();
           await sheet.waitFor({state:'detached'});
         }
+        if(id==='beijing')await chat(page,lang,saveTrip({activeId:'',items:[]},source.item.trip));
         assert.deepEqual(errors,[]);
       }finally{await page.close()}
     }
   }
 }finally{await browser.close()}
+
+// One recorded call per turn. The exported app sends its actual filtered trip
+// and conversation. All dates, conflicts and alternatives run through runAgent.
+async function chat(page,lang,store){
+  const zh=lang==='zh',t=(en,cn)=>zh?cn:en;
+  const button=(...names)=>page.getByRole('button',{name:t(...names),exact:true}).first();
+  const apply=button('Apply','应用'),undo=button('Undo','撤销');
+  const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')));
+  const key='china-atlas:trips-v2';
+  await page.evaluate(({key,store})=>{
+    localStorage.setItem(key,JSON.stringify(store));
+    localStorage.setItem('china-atlas:helper-consent-v1','yes');
+  },{key,store});
+  const release=await signedHelper(page);
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  const url=config.cloud+'/api/plan';
+  const script=[
+    ['replan_trip',{budget:'Value'}],
+    ['move_stop',{day:2,id:'great-wall',toDay:3}],
+    ['swap_days',{day:2,otherDay:4}],
+    ['replan_trip',{lessWalking:true}],
+    ['replan_trip',{interests:['Food']}],
+    ['replan_trip',{budget:'Value'}],
+  ];
+  let turn=0;
+  const answer=async route=>{
+    const req=route.request();
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    const {language,messages,trip}=req.postDataJSON();
+    assert.equal(language,lang);assert.equal(trip.kind,'city');
+    assert.doesNotMatch(JSON.stringify(trip),/Private|booking|address|spending|note/i);
+    const [name,args]=script[turn++];
+    if(name==='swap_days'){
+      assert.equal(messages.at(-2).role,'assistant');
+      assert.match(messages.at(-2).content,zh?/对调.*2.*4/:/Swap days 2 and 4/);
+      assert.equal(messages.at(-1).content,t('yes, swap them','好，对调吧'));
+    }
+    let called=false;
+    const result=await runAgent({language,messages,trip},{key:'recorded',request:async()=>{
+      const choice=called?{finish_reason:'stop',message:{content:t('Check the proposed times.','请核对调整后的时间。')}}:
+        {finish_reason:'tool_calls',message:{tool_calls:[{type:'function',id:'fixture',function:{name,arguments:JSON.stringify(args)}}]}};
+      called=true;
+      return Response.json({choices:[choice]});
+    }});
+    await route.fulfill({headers,json:result});
+  };
+  await page.route(url,answer);
+  const ask=async(...names)=>{
+    await page.getByRole('textbox',{name:t('Your trip preferences','你的旅行需求')}).fill(t(...names));
+    await button('Send','发送').click();
+    await page.getByRole('button',{name:t('Report this answer','举报此回答'),exact:true}).nth(turns++).waitFor();
+  };
+  let turns=0;
+  const cheaper=async()=>{
+    await ask('Lower my budget','把预算调低一些');
+    await apply.waitFor();
+    const after=page.getByText(zh?/^调整后 · /:/^After · /).first();
+    assert.match(await after.innerText(),zh?/15:15–15:35.*地铁/:/15:15–15:35.*Metro/);
+    await apply.click();await undo.waitFor();
+    assert.equal((await data()).items[0].trip.helper.valuePlan,true);
+  };
+  try{
+    await page.goto(new URL('assistant/',base).href);
+    await button('Remove trip','移除行程').waitFor();
+    await page.getByText(zh?/回答由人工智能生成/:/Answers are generated by AI/).first().waitFor();
+    await cheaper();
+    await undo.click();await undo.waitFor({state:'detached'});
+    assert.deepEqual(await data(),JSON.parse(JSON.stringify(store)));
+    await ask('Move the Great Wall to Tuesday','把长城移到周二');
+    await page.getByText(zh?/周二.*对调.*2.*4/:/Tuesday.*Swap days 2 and 4/).waitFor();
+    assert.equal(await apply.count(),0);
+    await ask('yes, swap them','好，对调吧');
+    await apply.click();await undo.waitFor();
+    assert.deepEqual((await data()).items[0].trip.days[3].stops,['great-wall']);
+    await undo.click();await undo.waitFor({state:'detached'});
+    await ask('Less walking, please','想少走路');
+    await button('See all changes','查看全部调整').click();
+    await page.getByText(zh?/90 分钟.*长廊/:/90 min.*Long Corridor/).first().waitFor();
+    await button('Keep as is','保持原样').click();
+    await ask('Replan around food','多安排些美食');
+    await apply.waitFor();
+    const more=button('See all changes','查看全部调整');
+    if(await more.count())await more.click();
+    assert.equal(await page.getByText(zh?/只有 2 处.*美食/:/only 2 suitable food stops/).count(),1);
+    await button('Keep as is','保持原样').click();
+    await cheaper();
+    assert.equal(turn,script.length);
+    await page.goto(new URL('trips/',base).href);
+    await page.getByRole('button',{name:t('Beijing · ','北京 · ')}).click();
+    await page.getByTestId('open-day-0').click();
+    const move=page.getByTestId('day-item-move:drum-tower');
+    await move.waitFor();
+    assert.match(await move.innerText(),zh?/地铁/:/Metro/);
+    assert.match(await move.getAttribute('aria-label'),/15:15–15:35/);
+  }finally{
+    await page.unroute(url,answer);
+    await release();
+  }
+}

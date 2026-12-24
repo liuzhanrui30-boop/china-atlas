@@ -37,6 +37,10 @@ Use JSON POST requests to `/api/sync`. Keep credentials out of URLs, logs and re
 
 `action: "delete"` with a valid token removes the account, all sessions, owned shared trip, invitations, links, pending questions and account usage. Guests return to their own rooms. For each linked identity with spent free questions, only the one-way keyed hash and used count survive. On a later sign-in or link the higher of the two counts applies. No field on a client request grants membership.
 
+## Android sign-in (S2)
+
+S2 will connect the existing sign-in adapter to a small local Android module using Google’s own sign-in libraries. It must pass the server challenge nonce through to the signed identity token. No npm sign-in package is planned. Keep native Google sign-in hidden until the module and the server client IDs are ready.
+
 ## Assistant
 
 `GET /api/plan/status` returns `enabled`, `accountRequired`, the `signIn` method flags, `signedIn`, `identityVerified`, `freeQuestionsLeft`, `member` and `memberUntil`. Pass `Authorization: Bearer <token>` for account status. Without credentials the balance is zero. An invalid or expired credential gives HTTP 401. A valid private key without a linked identity has `signedIn` true, `identityVerified` false and zero free questions. The helper returns HTTP 403 with `sign_in_required`. Keep the trip session open. An active membership end is a Unix timestamp in milliseconds, otherwise null. Members retain their unused free balance.

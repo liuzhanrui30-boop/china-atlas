@@ -9,6 +9,7 @@ import {toChinese} from './language';
 import {isTrip} from './tripsStore';
 import {bookingAgenda} from './bookings';
 import {cityBookingDays,regionBookingDays} from './bookingDays';
+import {chunk} from './chunks';
 import type {SavedSchedule} from './savedSchedule';
 
 type City=Extract<HelperTrip,{kind:'city'}>;
@@ -37,12 +38,13 @@ function cityBaseline(before:City,row:HubTrip){
 }
 
 function localSchedule(row:HubTrip,before:HelperTrip,t:HelperTrip,locked:string[]):SavedSchedule{
-  const info:SavedSchedule={areas:t.areas,needs:t.needs,dayPace:t.kind==='region'?t.dayPace:undefined};
+  const info:SavedSchedule={areas:t.areas,needs:t.needs,dayPace:t.kind==='region'?t.dayPace:undefined,
+    valuePlan:t.kind==='city'&&t.plan.budget==='Value'};
   if(locked.length){
     const previous=row.kind==='city'?row.item.trip.helper:row.item.helper;
     // Recreate automatic meals, stops and transfers from the pre-edit route.
     // Never copy private fields from a network response.
-    const base=before.kind==='city'?{trip:cityBaseline(before,row),areas:before.areas}:
+    const base=before.kind==='city'?{trip:cityBaseline(before,row),areas:before.areas,valuePlan:previous?.valuePlan}:
       {plan:before.plan,times:before.times,areas:before.areas,answers:helperAnswers(before),dayPace:before.dayPace};
     info.frozen={dates:locked,base:previous?.frozen?.base??base};
   }
@@ -94,6 +96,7 @@ export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean){
   const lang=zh?'zh':'en';
   const pace=(t:HelperTrip)=>t.kind==='city'?t.plan.pace:t.dayPace??(t.plan.relaxed?'Relaxed':'Balanced');
   const paceChanged=pace(before)!==pace(after);
+  const budgetChanged=before.plan.budget!==after.plan.budget;
   const today=chinaDate();
   function describe(t:HelperTrip){
     const days=dates(t),region=t.kind==='region'?regionalGuide(t.plan.id):undefined;
@@ -101,22 +104,66 @@ export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean){
     return days.map((date,i)=>{
       const d=route?.[i],city=t.kind==='city'?t.days[i]:undefined;
       const title=city?cities[city.city][zh?'chinese':'name']:region!.data.bases[d!.end]![zh?'zh':'en'];
-      const visits=city?city.stops.map(id=>{const name=places.find(p=>p.id===id)!.name;return zh?toChinese(name):name}):
-        d!.picks.map(j=>visitName(region!.stops[j]!,lang));
+      const visits=city?city.stops.map(id=>{
+        const name=places.find(p=>p.id===id)!.name;
+        return {id,name:zh?toChinese(name):name};
+      }):d!.picks.map(j=>({id:region!.stops[j]!.key,name:visitName(region!.stops[j]!,lang)}));
       const timings=Object.entries(t.times[date]??{}).map(([key,row])=>{
         const id=key.split(':').at(-1),place=places.find(p=>p.id===id);
         const time=row.at===undefined?'':String(Math.floor(row.at/60)).padStart(2,'0')+':'+String(row.at%60).padStart(2,'0');
-        return [place&&(zh?toChinese(place.name):place.name),time,row.minutes&&row.minutes+(zh?' 分钟':' min'),
-          row.omitted&&(zh?'略过':'Omitted')].filter(Boolean).join(' ');
+        const detail=[time,row.minutes&&row.minutes+(zh?' 分钟':' min'),row.omitted&&(zh?'略过':'Omitted')].filter(Boolean).join(' ');
+        const visit=visits.find(v=>'visit:'+v.id===key);
+        if(visit){
+          if(detail)visit.name+=' '+detail;
+          return '';
+        }
+        return [place&&(zh?toChinese(place.name):place.name),detail].filter(Boolean).join(' ');
       });
       const area=t.areas[date],protectedDay=before.lockedDates.includes(date)||date<today;
       const speed=paceChanged&&!protectedDay?pace(t):undefined;
       const start=city?.startTime??(city?.hour!==undefined?String(city.hour).padStart(2,'0')+':00':undefined);
-      return [date,title,speed&&(zh?toChinese(speed):speed),start,...visits,...timings,area&&(zh?toChinese(area):area)].filter(Boolean).join(' · ');
+      const budget=budgetChanged&&!protectedDay?t.plan.budget:undefined;
+      return [date,title,budget&&(zh?toChinese(budget):budget),speed&&(zh?toChinese(speed):speed),start,...visits.map(v=>v.name),...timings,area&&(zh?toChinese(area):area)].filter(Boolean).join(' · ');
     });
   }
   const a=describe(before),b=describe(after);
   const fallback=zh?'无':'None';
   return Array.from({length:Math.max(a.length,b.length)},(_,i)=>({day:i+1,before:a[i]??fallback,after:b[i]??fallback}))
     .filter(r=>r.before!==r.after);
+}
+
+// A refusal is a reply, not a replacement proposal. Never leave a previous
+// Apply button next to an offered alternative. Read-only answers can keep it.
+export function proposalState(session:{proposal?:TripProposal;alternativeBase?:TripProposal['trip']},
+  reply:{proposal?:TripProposal;rejected?:boolean}){
+  // The suggested swap was checked against the last proposal, if any. Give
+  // the next turn that exact public route without offering the old Apply.
+  if(reply.rejected)return {proposal:undefined,alternativeBase:session.proposal?.trip??session.alternativeBase};
+  return {proposal:reply.proposal??session.proposal,alternativeBase:undefined};
+}
+
+export type PreviewDay={day:number;before:string;after:string;reasons?:string[]};
+export function cardNotes(proposal:TripProposal,days:PreviewDay[],answer:string){
+  return [...new Set(proposal.changes)].filter(note=>{
+    if(answer.includes(note))return false;
+    // Route and timing rows are already presented side by side. Keep an
+    // outing name or warning when the terse day summary does not cover it.
+    const match=/^(?:Day (\d+)|第 (\d+) 天) · (.+)$/.exec(note);
+    if(!match)return true;
+    const day=days.find(d=>d.day===Number(match[1]??match[2]));
+    if(!day)return true;
+    return !note.includes(' → ')&&!match[3]!.split(' / ').every(s=>day.after.includes(s));
+  });
+}
+
+export async function previewDays(row:HubTrip,proposal:TripProposal,zh:boolean):Promise<PreviewDay[]>{
+  const before=helperTrip(row),after=proposal.trip;
+  const days=changeRows(before,after,zh);
+  const budget=before.plan.budget!==after.plan.budget;
+  if(!budget&&same(before.times,after.times))return days;
+  // Use the same local record as Apply, including private timing constraints.
+  // The resulting display strings stay on this device.
+  const change=changeRecord(row,row,proposal);
+  const {schedulePreview}=await chunk(()=>import('./proposalSchedule'));
+  return schedulePreview(change,days,budget,zh);
 }

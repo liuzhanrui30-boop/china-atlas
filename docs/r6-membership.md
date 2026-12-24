@@ -2,6 +2,10 @@
 
 This part adds server verification and restore. No service was deployed or connected to a store. It does not add a billing library, a purchase screen or StoreKit verification.
 
+## Android billing (M1)
+
+M1 will connect the store adapter to a small local Android module using Google’s Play Billing Library. No npm billing package is planned. The module supplies localized offers and receipts. The caller must still check the server account and supported product list before checkout, then verify purchases on the server.
+
 ## Before launch
 
 1. Follow [the account release order](r6-accounts.md). Enable and test verified sign-in first. Keep the same `ATLAS_IDENTITY_SECRET` across instances. It also generates the opaque account identifier for Play.

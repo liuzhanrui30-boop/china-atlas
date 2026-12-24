@@ -1,0 +1,181 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {assistant,citySource,regionSource} from './helper-fixture.mjs';
+import {timelines,daysOf} from '../server/trip-view.mjs';
+import {loadGuides} from '../server/knowledge.mjs';
+import {places} from '../src/catalog.ts';
+import {helperTrip,tripContext,proposalSchema} from '../src/helperTrip.ts';
+import * as app from '../src/helperApply.ts';
+import {loadTrips,persistTrips} from '../src/tripsStore.ts';
+import {tripTimelines} from '../src/dayTimeline.ts';
+import {clock,modes} from '../src/dayDetails.ts';
+import {cityForDay} from '../src/dayModel.ts';
+import {regionSchedule} from '../src/savedSchedule.ts';
+import {quickRequest} from '../src/quickRequest.ts';
+
+const wire=value=>JSON.parse(JSON.stringify(value));
+const rowFor=source=>({...source,key:source.kind+'/fixture',updated:app.revision(source)});
+const summary=v=>[v.day.area,v.items.map(r=>[r.id,r.start,r.end,r.mode])];
+function device(t){
+  const memory=new Map();
+  const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)
+  }});
+  t.after(()=>{if(old)Object.defineProperty(globalThis,'localStorage',old);else delete globalThis.localStorage});
+  return source=>{
+    persistTrips({activeId:source.item.id,items:[source.item]},loadTrips());
+    return {kind:'city',item:loadTrips().items[0]};
+  };
+}
+function booking(source,index){
+  const date=source.kind==='city'?source.item.trip.days[index].date:daysOf(helperTrip(source))[index].date;
+  source.item.bookings=[{date,id:'train',kind:'train',time:'08:00',title:'Private booking',dayKey:'recorded'}];
+  return date;
+}
+for(const kind of ['local','worker']){
+  test(kind+' Value routes agree on the proposal, Apply, reopening, a follow-up and Undo',async t=>{
+    const reopen=device(t),{ask}=await assistant(t,kind);
+    for(const language of ['en','zh']){
+      const zh=language==='zh',source=citySource(),date=booking(source,1);
+      source.item.trip.preferences.hotel='Comfort';
+      source.item.trip.days[1].agent={hour:8,note:'Private note',original:source.item.trip.days[1].stops};
+      const row=rowFor(reopen(source)),trip=helperTrip(row);
+      assert.deepEqual(row.item.bookings,source.item.bookings);
+      const {result}=await ask({language,trip,q:zh?'把预算调低一些':'Replan on a lower budget.',
+        calls:[['replan_trip',{budget:'Value'}]],reply:zh?'请核对交通。':'Check the connections.'});
+      const p=proposalSchema.parse(result.proposal);
+      assert.match(result.content,zh?/第 2 天保持原样/:/Day 2 was left unchanged/);
+      const expected=(await timelines(p.trip,4))(language);
+      const past=(await timelines(trip,4))(language);
+      const guides=await loadGuides('beijing');
+      const local=s=>tripTimelines({trip:s.item.trip,catalog:places},4,language,guides);
+      const {after,before}=app.changeRecord(row,row,p);
+      assert.ok(expected.some(v=>v.items.some(r=>r.mode==='metro')));
+      assert.deepEqual(local(after).map(summary),expected.map(summary),'applied travel modes and clocks');
+      const reopened=reopen(after);
+      assert.deepEqual(local(reopened).map(summary),expected.map(summary));
+      assert.deepEqual(local(reopened)[1],local(row)[1]);
+      assert.equal(reopened.item.trip.days[1].agent.note,'Private note');
+      const again=helperTrip(reopened);
+      assert.doesNotMatch(JSON.stringify(again),/Private/);
+      assert.ok(again.lockedDates.includes(date));
+      assert.deepEqual((await timelines(again,4))(language).map(summary),expected.map(summary));
+      const read=await ask({language,trip:again,q:zh?'看看第 2 天':'Show day 2',calls:[['read_day',{day:2}]],
+        reply:zh?'这天保持原样。':'This day stays as planned.'});
+      assert.deepEqual(read.outputs[0].timeline.map(r=>[r.id,r.start,r.end]),
+        past[1].items.map(r=>[r.id,clock(r.start),clock(r.end)]));
+      assert.deepEqual(reopen(before),wire(source));
+      assert.deepEqual(local(before).map(summary),past.map(summary));
+      const days=await app.previewDays(row,p,zh);
+      assert.ok(!days.some(d=>d.day===2));
+      for(const [i,v] of expected.entries()){
+        if(i===1)continue;
+        const d=days.find(d=>d.day===i+1);
+        assert.ok(d);
+        for(const [view,body] of [[past[i],d.before],[v,d.after]]){
+          assert.ok(body.includes(view.day.area));
+          for(const r of view.items.filter(r=>r.mode||r.kind==='visit')){
+            assert.ok(body.includes(clock(r.start)+'–'+clock(r.end)),r.id);
+            if(r.mode)assert.ok(body.includes(modes[r.mode][Number(zh)]),r.mode);
+          }
+        }
+      }
+    }
+  });
+  test(kind+' budget previews keep the full transport description for combined rides',async t=>{
+    const {ask}=await assistant(t,kind);
+    for(const language of ['en','zh'])for(const [id,stop,en,zh] of [
+      ['xian','army','Metro and bus','地铁及巴士'],['xiamen','gulangyu','Transfer and ferry','接驳及渡船']
+    ]){
+      const row=rowFor(citySource(id)),trip=helperTrip(row);
+      const {result}=await ask({language,trip,q:language==='zh'?'把预算调低一些':'Lower my budget.',
+        calls:[['replan_trip',{budget:'Value'}]],reply:language==='zh'?'请核对交通。':'Check the connections.'});
+      const days=await app.previewDays(row,result.proposal,language==='zh');
+      const expected=(await timelines(result.proposal.trip,4))(language);
+      const i=expected.findIndex(v=>v.items.some(r=>r.id==='move:'+stop));
+      const travel=expected[i].items.find(r=>r.id==='move:'+stop);
+      const label=language==='zh'?zh:en;
+      assert.ok(travel.context.startsWith(label));
+      assert.ok(days.find(day=>day.day===i+1).after.includes(clock(travel.start)+'–'+clock(travel.end)+' · '+label));
+    }
+  });
+  test(kind+' short visits have local reasons, unchanged days are named and repeated notices appear once',async t=>{
+    const {ask}=await assistant(t,kind);
+    for(const language of ['en','zh']){
+      const zh=language==='zh',source=citySource();
+      booking(source,1);
+      const row=rowFor(source),trip=helperTrip(row);
+      const {result}=await ask({language,trip,q:zh?'想少走路':'Less walking, please.',
+        calls:[['replan_trip',{lessWalking:true}]],reply:zh?'请留出休息时间。':'Allow time for breaks.'});
+      const days=await app.previewDays(row,result.proposal,zh);
+      assert.ok(!days.some(d=>d.day===2));
+      assert.match(result.content,zh?/第 2 天保持原样/:/Day 2 was left unchanged/);
+      const park=days.find(d=>d.day===4),palace=days.find(d=>d.day===5);
+      assert.match(park.after,/90/);
+      assert.match(park.reasons.join(' '),zh?/长廊/:/Long Corridor/);
+      assert.match(park.reasons.join(' '),zh?/遗址/:/ruins/);
+      assert.match(palace.reasons.join(' '),zh?/中轴线/:/central axis/);
+      assert.ok(!app.cardNotes(result.proposal,days,result.content).some(line=>result.content.includes(line)));
+      const food=rowFor(citySource('suzhou')),state=helperTrip(food);
+      const request={language,trip:state,q:zh?'多安排些美食':'Replan around food.',calls:[['replan_trip',{interests:['Food']}]]};
+      const first=await ask({...request,reply:zh?'留点时间尝苏州菜。':'Try the local dishes.'});
+      const notice=first.result.content.split('\n')[0];
+      assert.match(notice,zh?/2.*美食/:/only 2 suitable food stops/);
+      const repeat=await ask({...request,reply:notice+' '+(zh?'留点时间尝苏州菜。':'Try the local dishes.')});
+      const reply=repeat.result,rows=await app.previewDays(food,reply.proposal,zh);
+      const visible=[reply.content,...app.cardNotes(reply.proposal,rows,reply.content)].join('\n');
+      assert.equal(visible.split(notice).length-1,1,visible);
+    }
+  });
+  test(kind+' an offered swap has no Apply, then a short confirmation uses the same attached trip and history',async t=>{
+    const {ask}=await assistant(t,kind);
+    for(const language of ['en','zh']){
+      const zh=language==='zh',row=rowFor(citySource()),source={key:row.key,updated:row.updated};
+      const q=zh?'把长城移到周二':'Move the Great Wall to Tuesday';
+      const initial=tripContext(row,{source,lines:[]},q);
+      // Also accept an alternative offered while editing an earlier, unsaved budget change.
+      const earlier=zh?(await ask({language,trip:initial.trip,q:'调低预算',calls:[['replan_trip',{budget:'Value'}]],reply:'请核对交通。'})).result.proposal:undefined;
+      const {trip}=tripContext(row,{source,lines:[],proposal:earlier},q);
+      assert.equal(trip.plan.budget,zh?'Value':'Comfort');
+      const blocked=await ask({language,trip,q,calls:[['move_stop',{day:2,id:'great-wall',toDay:3}]],reply:zh?'已移动。':'I moved the Great Wall.'});
+      const {result}=blocked;
+      assert.equal(result.proposal,undefined);
+      assert.match(result.content,zh?/周二.*对调/:/Tuesday.*Swap/);
+      const state=app.proposalState({lines:[],proposal:earlier},result);
+      assert.equal(state.proposal,undefined);
+      const history=[{role:'user',content:q},{role:'assistant',content:result.content}];
+      const yes=zh?'好，对调吧':'yes, swap them';
+      assert.equal(quickRequest(yes),undefined);
+      const attached=tripContext(row,{...state,source,lines:history},yes);
+      assert.equal(attached.stale,false);
+      assert.deepEqual(attached.trip,trip);
+      const swap=await ask({language,trip:attached.trip,q:yes,history,calls:[['swap_days',{day:2,otherDay:4}]],reply:zh?'请核对两天的安排。':'Check both days.'});
+      assert.deepEqual(swap.rounds[0].messages.slice(1,3),history);
+      const {proposal}=app.proposalState(state,swap.result);
+      assert.ok(proposal);
+      const {after}=app.changeRecord(row,source,proposal);
+      assert.equal(after.item.trip.preferences.budget,trip.plan.budget);
+      assert.deepEqual(after.item.trip.days[3].stops,trip.days[1].stops);
+      assert.deepEqual(after.item.trip.days[1].stops,trip.days[3].stops);
+    }
+  });
+  test(kind+' regional pace and locked day replay survive the merged source type',async t=>{
+    const {ask}=await assistant(t,kind),record=regionSource();
+    booking(record,1);
+    const row=rowFor(record),trip=helperTrip(row);
+    const {result}=await ask({trip,q:'Replan with less walking.',calls:[['replan_trip',{lessWalking:true}]],reply:'Keep the booking.'});
+    assert.match(result.content,/Day 2 was left unchanged/);
+    const {after,before}=app.changeRecord(row,row,result.proposal);
+    const {plan,helper}=wire(after.item);
+    assert.equal(helper.dayPace,'Relaxed');
+    assert.deepEqual(helper.frozen.dates,[daysOf(trip)[1].date]);
+    const server=(await timelines(result.proposal.trip,daysOf(trip).length-1))('en');
+    const source={plan,...regionSchedule(after.item)};
+    const cities=new Set(server.map((_,i)=>cityForDay(source,i)));
+    const guides=Object.assign({},...await Promise.all([...cities].map(loadGuides)));
+    const local=tripTimelines(source,server.length-1,'en',guides);
+    assert.deepEqual(local.map(summary),server.map(summary));
+    assert.deepEqual(before,record);
+  });
+}

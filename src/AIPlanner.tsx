@@ -7,7 +7,7 @@ import {changeSummary} from './regionChoices';
 import {Report} from './Report';
 import {tripContext,proposalSchema} from './helperTrip';
 import {hubTitle,type TripSource} from './tripHub';
-import {changeRecord,revision} from './helperApply';
+import {changeRecord,proposalState,revision} from './helperApply';
 import {ProposalCard} from './ProposalCard';
 import {HelperConsent} from './HelperConsent';
 import {agreed} from './consentStore';
@@ -38,7 +38,7 @@ import {answerScroll} from './answerScroll';
 import {privateQuestion} from './privacy';
 import {limitResponse} from './planLimits';
 const replySchema = z.strictObject({regional:z.custom<RegionalPreferences>(validRegionPreferences).optional(),content:z.string().trim().min(1).max(4800), draft:planSchema.optional(),
-  proposal:proposalSchema.optional(),topics:z.array(z.string().max(40)).max(24).optional()})
+  proposal:proposalSchema.optional(),rejected:z.literal(true).optional(),topics:z.array(z.string().max(40)).max(24).optional()})
   .refine(r=>[r.draft,r.regional,r.proposal].filter(Boolean).length<=1);
 
 function DraftMessage({value,active}:{value:string;active:boolean}){
@@ -228,7 +228,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       const prior=lines.slice(-38);
       const previewAt=answer.regional||answer.draft?prior.length+1:
         session.previewAt===undefined?undefined:session.previewAt-(lines.length-prior.length);
-      update({...session,previewAt,source:context?.source,proposal:answer.proposal??session.proposal,applied:answer.proposal?undefined:session.applied,
+      update({...session,previewAt,source:context?.source,...proposalState(session,answer),applied:answer.proposal?undefined:session.applied,
         lines:[...prior,user,{role:'assistant',content:answer.content}],
         ...(answer.regional?{regional:answer.regional,previousRegion:regional,saved:false}:{}),
         ...(answer.draft?{draft:answer.draft,undo:draft,saved:false}:{})});
@@ -348,7 +348,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           {session.previewAt===i&&stops.length>0&&<DraftStrip disabled={busy} onView={openPlan} stops={stops}/>}
         </View>)}
         {stale&&<T raw>{copy('The trip has changed. Start a new chat to use it.','行程已更改，请开启新对话。')}</T>}
-        {session.proposal&&row&&!stale&&<ProposalCard proposal={session.proposal} row={row} disabled={busy} apply={apply}
+        {session.proposal&&row&&!stale&&<ProposalCard proposal={session.proposal} answer={lines.filter(l=>l.role==='assistant').map(l=>l.content).join('\n')} row={row} disabled={busy} apply={apply}
           keep={()=>{setError('');update({...session,proposal:undefined})}}/>}
         {session.applied&&!stale&&<Panel style={{gap:4}}>
           <View style={[common.row,{flexWrap:'wrap'}]} accessibilityLiveRegion="polite">
