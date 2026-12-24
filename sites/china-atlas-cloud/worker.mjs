@@ -165,6 +165,9 @@ export default {
     try {
       const url = new URL(request.url);
       const pathname = url.pathname;
+      // The module build imports this Workers constructor. A binding alone
+      // cannot construct a MIME EmailMessage.
+      if (env.ATLAS_MAIL_PROVIDER === 'cloudflare') env = Object.assign(Object.create(env), { EmailMessage });
       const method = request.method;
       if (['/api/sync','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
            '/api/support','/api/rates','/api/weather','/api/language','/api/sign','/api/guide'].includes(pathname)) {

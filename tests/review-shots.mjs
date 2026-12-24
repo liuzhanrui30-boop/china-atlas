@@ -1,5 +1,5 @@
 import {storeOffers} from './store-fixture.mjs';
-import {exerciseHelper,checkHelperCopy} from './helper-browser-fixture.mjs';
+import {exerciseHelper,exerciseSignIn,checkHelperCopy} from './helper-browser-fixture.mjs';
 // node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5b/after --check
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
@@ -294,6 +294,7 @@ try {
         },headerBottom);
         if(!(await page.locator('[data-page]').ariaSnapshot()).includes(question))throw Error('Question missing from accessibility tree');
       }});
+      await exerciseSignIn(page,{zh,shot});
       await go('journals/');await click('Shanghai · 外滩');
       await shot('25-media',label('Block this contributor','屏蔽这位发布者'),true);
       for (const path of ['delete-account','privacy']) {
@@ -318,5 +319,5 @@ if(opened.length){
     (Math.min(...heights)/844).toFixed(2),'to',(Math.max(...heights)/844).toFixed(2),'screens');
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
-// R7f adds sign-in, exhausted allowance, both rename forms and the renamed list.
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+// S2 adds email sent, wrong code, slow Google and an expired session.
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

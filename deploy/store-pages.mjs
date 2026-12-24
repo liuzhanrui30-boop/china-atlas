@@ -1,3 +1,4 @@
+import {googleIdentity} from './sign-in-policy.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -22,7 +23,7 @@ export function buildHelp(output){
    function page(name,title,intro,body){
      const folder=resolve(output,name,lang);
      const script=name==='support'?'help.js':name==='delete-account'?'delete-account.js':'';
-     const gis=name==='delete-account'?' https://accounts.google.com/gsi/':'';
+     const gis=name==='delete-account'?' '+googleIdentity:'';
      mkdirSync(folder,{recursive:true});
      writeFileSync(resolve(folder,'index.html'),`<!doctype html>
 <html lang="${f('en','zh-CN')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">

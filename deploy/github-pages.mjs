@@ -1,3 +1,4 @@
+import {protectApp} from './sign-in-policy.mjs';
 import { createHash } from 'node:crypto';
 import { buildHelp } from './store-pages.mjs';
 import { guideAssets } from './guide-assets.mjs';
@@ -28,7 +29,7 @@ const runtimeTag=index.match(/<script src="[^"]*\/(__expo-metro-runtime-[^"]+\.j
 if(!runtimeTag)throw new Error('Expected the module loader in the Expo export.');
 const runtime=await readFile(resolve(output,'_expo/static/js/web',runtimeTag[1]),'utf8');
 if(/<\/script/i.test(runtime))throw new Error('The module loader cannot be placed inside the page.');
-const shell = index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
+const shell = protectApp(index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
   .replace('</head>', `<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="${themeColor.light}"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
@@ -38,7 +39,7 @@ const shell = index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').re
 <style>html,body{background:var(--canvas)}body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}</style></head>`)
   .replace('<div id="root"></div>',()=>launch)
   .replace('<script src="'+root+'_expo/','<script id="atlas-shell" src="'+root+'_expo/')
-  .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>');
+  .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>'));
 if(!shell.includes('id="atlas-shell"')||!shell.includes('id="boot-help"'))throw Error('Offline startup and retry controls missing');
 if((shell.match(/offline-register\.js/g)||[]).length!==1 || (shell.match(/rel="manifest"/g)||[]).length!==1)throw new Error('Expected a single registration script and web manifest.');
 const regionCities = [...Object.keys(browseCities), ...regions.flatMap(region => region.cities)];

@@ -1,10 +1,11 @@
+import {clear as clearGoogle} from '../modules/atlas-google-sign-in';
 import { useSyncExternalStore } from 'react';
 import { automaticSignIn, readDevice, readKey, storeDevice, storeKey } from './keyStore';
 import { consent } from './consentStore';
 import { syncURL } from './endpoints';
 
 export type Snapshot={room:string;revision:number;owner:boolean;code?:string;members?:number};
-type State={snapshot?:Snapshot;temporary?:boolean;remembered:boolean;restoring:boolean;offline:boolean;epoch:number;storageError?:boolean};
+type State={snapshot?:Snapshot;expired?:boolean;temporary?:boolean;remembered:boolean;restoring:boolean;offline:boolean;epoch:number;storageError?:boolean};
 const initial:State={remembered:false,restoring:true,offline:false,epoch:0};
 const sessionLifetime=30*86400000;
 let expiresAt:number|undefined;
@@ -43,7 +44,7 @@ async function request(payload:Record<string,unknown>){
       // A link can reject the new identity proof even when this session is
       // valid. Only clear it if a read with the same credential also gets 401.
       if(payload.action==='link')await request({action:'read',token:key}).catch(()=>{});
-      else await forgetSync();
+      else await forgetSync(true);
     }
     if(!response.ok)throw Error(String(response.status));
     return await response.json();
@@ -70,10 +71,11 @@ export async function withdrawConsent(){
   if(!automaticSignIn)await remember(false);
   return removed&&(automaticSignIn||!state.storageError);
 }
-export function forgetSync(){
+export function forgetSync(expired=false){
   sequence++;key='';expiresAt=undefined;
   consent(false);
-  update({...initial,temporary:undefined,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
+  void clearGoogle();
+  update({...initial,expired,temporary:undefined,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
   return remember(false);
 }
 export function signOut(){
@@ -119,7 +121,7 @@ export async function challenge(provider:Method,language:string,email?:string){
     const room=snapshot(data);
     sequence++;
     key=response.token;expiresAt=issued+sessionLifetime;
-    update({snapshot:room,temporary:true,offline:false,restoring:false});
+    update({snapshot:room,temporary:true,offline:false,restoring:false,expired:false});
     await remember(automaticSignIn||persist);
   };
   return Object.assign(finish,{nonce:nonce as string});
@@ -138,9 +140,11 @@ async function restoreSavedAccount(){
   const id=sequence;
   try{
     const saved=JSON.parse((await readKey())||'null');
-    if(sequence!==id||saved?.api!==syncURL||!validKey(saved?.key||''))return;
+    if(sequence!==id||saved?.api!==syncURL)return;
+    if(saved.expired===true)return await forgetSync(true);
+    if(!validKey(saved.key||''))return;
     expiresAt=saved.temporary===true?saved.expiresAt:undefined;
-    if(expiresAt!==undefined&&expiresAt<=Date.now())return await forgetSync();
+    if(expiresAt!==undefined&&expiresAt<=Date.now())return await forgetSync(true);
     key=saved.key;
     update({remembered:true,temporary:saved.temporary===true});
     try{
@@ -181,7 +185,7 @@ export async function syncAction(action:string,typed='',code?:string,persist=fal
   if(!active){
     const temporary=!creating&&(data.temporary===true||!!state.temporary);
     expiresAt=temporary?expiresAt??Date.now()+sessionLifetime:undefined;
-    update({temporary});
+    update({temporary,expired:false});
   }
   if(creating&&!data.room){
     update({offline:true});

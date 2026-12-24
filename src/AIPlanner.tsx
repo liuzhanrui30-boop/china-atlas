@@ -108,7 +108,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const regionDays=regional?regionalDays(regional):[];
   const changes=regional&&session.previousRegion?changeSummary(session.previousRegion,regional,zh):
     draft&&session.undo?draftChanges(session.undo,draft,language):[];
-  const {snapshot:account}=useAccount();
+  const {snapshot:account,expired}=useAccount();
   const row=!draft&&!regional&&!session.detached?device.row:undefined;
   const attached=row&&{key:row.key,updated:row.updated};
   const stale=!!session.source&&(row?.key!==session.source.key||row.updated!==session.source.updated);
@@ -217,7 +217,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       const response=await fetch(endpoint,{method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,...payload,token})});
       if(pending.current!==controller||token!==plannerAccess(endpoint))return;
-      if(response.status===401){await forgetSync();throw Error('login')}
+      if(response.status===401){setText(raw);await forgetSync(true);return}
       if(response.status===429||response.status===403){
         const reason=await response.json().catch(()=>null);
         if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
@@ -255,9 +255,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       if(pending.current!==controller) return;
       setText(raw);
       if(e instanceof TypeError){disconnected();return}
-      setError(e instanceof Error&&e.message==='login'?
-        copy('Sign in to China Atlas again.','请重新登录 China Atlas。'):
-        copy('Couldn’t get an answer. Your trip is unchanged. Try again.','暂时没有收到回答。行程未变，请重试。'));
+      setError(copy('Couldn’t get an answer. Your trip is unchanged. Try again.','暂时没有收到回答。行程未变，请重试。'));
     } finally {
       clearTimeout(timeout);
       if(pending.current===controller){pending.current=null;setBusy(false);}
@@ -356,7 +354,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         {lost?null:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。')}</T>:
           status&&!verified&&canLogin?<View style={{gap:8}}>
             <Button style={{alignSelf:wide?'center':'stretch'}} onPress={()=>setSheet('login')}>{copy('Sign in to ask','登录后提问')}</Button>
-            <T raw kind="small" style={{textAlign:'center'}}>{copy('5 free questions, then membership','免费提问 5 次，之后需开通会员')}</T>
+            <T raw kind="small" style={{textAlign:'center'}}>{expired?copy('Sign in again. Your trips are still here.','请重新登录。你的行程都还在。'):copy('5 free questions, then membership','免费提问 5 次，之后需开通会员')}</T>
           </View>:null}
         {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:4}}
           onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:

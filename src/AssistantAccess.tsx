@@ -13,11 +13,15 @@ export function useMethods(status?:Status){
   const google=!!status?.signIn.google;
   useEffect(()=>{
     let live=true;
-    if(google&&Platform.OS==='web')void googleWebClient().then(id=>{if(live)set(id)}).catch(()=>{});
+    set(undefined);
+    // Both clients use the public web audience already exposed by the server.
+    // Never contact Google here. A native availability check stays on device.
+    if(google&&(Platform.OS==='web'||(Platform.OS==='android'&&nativeGoogle.isAvailable())))
+      void googleWebClient().then(id=>{if(live)set(id)}).catch(()=>{});
     return ()=>{live=false};
   },[google]);
   return {email:!!status?.signIn.email,apple:!!status?.signIn.apple&&nativeApple.available,
-    google:google&&(Platform.OS==='web'?!!web:nativeGoogle.available),web};
+    google:google&&!!web,web,unavailable:()=>set(undefined)};
 }
 export const canSignIn=(methods:ReturnType<typeof useMethods>)=>methods.email||methods.google||methods.apple;
 
@@ -42,8 +46,16 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
   const proof=useRef<Awaited<ReturnType<typeof challenge>>|undefined>(undefined);
   const current=useRef(0);
   const google=useRef<React.ComponentRef<typeof View>>(null);
-  useEffect(()=>()=>{current.current++},[]);
-  const reset=()=>{current.current++;pick(undefined);proof.current=undefined;setCode('');say('');wait(false)};
+  const opening=useRef(false),submitting=useRef(false);
+  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const slow=methods.email?t('Google is taking a while. Try email instead.','Google 响应较慢，建议用邮箱登录。'):
+    t('Google is taking a while. Try again later.','Google 响应较慢，请稍后再试。');
+  useEffect(()=>()=>{current.current++;clearTimeout(timer.current)},[]);
+  function reset(){
+    current.current++;clearTimeout(timer.current);
+    opening.current=submitting.current=false;
+    pick(undefined);proof.current=undefined;setCode('');say('');wait(false);
+  }
   function failure(e:unknown){
     const reason=e instanceof Error?e.message:'';
     say(reason==='409'?t('That sign-in is already linked. Try another one.','此登录方式已关联账号，请换一个。'):
@@ -51,54 +63,91 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
       reason==='401'||reason==='400'?t('Check the code or request a new one.','请核对验证码或重新获取。'):
       t('Couldn’t sign in. Try again.','登录未完成，请重试。'));
   }
-  async function finish(value:string,id:number){
-    if(id!==current.current||!proof.current)return;
+  async function finish(value:string,id:number,provider:Method='email'){
+    if(id!==current.current||!proof.current||submitting.current)return;
+    submitting.current=true;clearTimeout(timer.current);
     say('');wait(true);
-    try{await proof.current(value,keep);if(current.current===id)onDone()}
-    catch(e){if(current.current===id)failure(e)}
-    finally{if(current.current===id)wait(false)}
+    try{
+      await proof.current(value,keep);
+      if(current.current===id){reset();onDone()}
+    }catch(e){
+      if(current.current!==id)return;
+      if(provider!=='email')reset();
+      submitting.current=false;wait(false);
+      if(provider==='google'&&e instanceof Error&&e.message==='401')
+        say(t('Couldn’t verify this Google sign-in. Try again.','未能验证 Google 登录，请重试。'));
+      else failure(e);
+    }
   }
   async function start(provider:Method){
-    if(busy)return;
+    if(busy||opening.current||submitting.current)return;
+    opening.current=true;
     const id=++current.current;
+    if(provider==='google')timer.current=setTimeout(()=>{
+      if(current.current===id&&!submitting.current)say(slow);
+    },8000);
     say('');wait(true);pick(provider);proof.current=undefined;setCode('');
     try{
       const complete=await challenge(provider,lang,provider==='email'?email.trim():undefined);
       if(id!==current.current)return;
       proof.current=complete;
       if(provider==='email')return;
-      if(provider==='google'&&Platform.OS==='web'){
+      if(provider==='apple'){await finish(await nativeApple.signIn(complete.nonce),id,provider);return}
+      if(!methods.web)throw Error('unavailable');
+      if(Platform.OS==='web'){
         const api=await googleScript();
-        if(id!==current.current||!google.current||!methods.web)return;
-        api.initialize({client_id:methods.web,nonce:complete.nonce,callback:r=>{
-          if(r.credential)void finish(r.credential,id);
+        if(id!==current.current)return;
+        if(!google.current)throw Error('unavailable');
+        api.initialize({client_id:methods.web,nonce:complete.nonce,auto_select:false,ux_mode:'popup',callback:r=>{
+          if(typeof r.credential==='string'&&r.credential)void finish(r.credential,id,provider);
         }});
         api.renderButton(google.current as unknown as HTMLElement,{type:'standard',size:'large',locale:zh?'zh_CN':'en'});
-      }else await finish(await (provider==='apple'?nativeApple:nativeGoogle).signIn(complete.nonce),id);
-    }catch(e){if(current.current===id){failure(e);pick(undefined)}}
-    finally{if(id===current.current)wait(false)}
+        return;
+      }
+      const result=await nativeGoogle.signIn(methods.web,complete.nonce);
+      if(id!==current.current)return;
+      if(result.status==='token'){await finish(result.token,id,provider);return}
+      reset();
+      if(result.status==='unavailable')methods.unavailable();
+      if(result.status!=='cancelled')say(methods.email?t('Google is unavailable. Try email instead.','Google 暂不可用，请用邮箱登录。'):
+        t('Google is unavailable. Try again later.','Google 暂不可用，请稍后再试。'));
+    }catch(e){
+      if(current.current!==id)return;
+      const connecting=provider==='google'&&!!proof.current;
+      reset();
+      if(connecting)say(slow);else failure(e);
+    }finally{
+      if(id===current.current){opening.current=false;if(!submitting.current)wait(false)}
+    }
   }
+  const choice={flex:1,alignSelf:'stretch' as const,paddingHorizontal:8};
   const address=t('Email address','电子邮箱'),pin=t('Six-digit code','六位验证码');
   return <View style={{gap:12}}>
     {snapshot&&<T raw kind="small">{t('Link a sign-in to this account. Your trips stay here.','关联登录方式，保留当前账号和行程。')}</T>}
     {!method&&<>
-      {methods.email&&<><TextInput accessibilityLabel={address} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
-        autoCorrect={false} style={common.input} placeholder={address} value={email} onChangeText={setEmail} maxLength={254}/>
-        <Button disabled={busy||!/^\S+@\S+\.\S+$/.test(email.trim())} onPress={()=>void start('email')}>{t('Send email code','发送邮箱验证码')}</Button></>}
-      {methods.google&&<Button mode={methods.email?'soft':'primary'} onPress={()=>void start('google')}>{t('Continue with Google','使用 Google 登录')}</Button>}
+      {methods.email&&<TextInput accessibilityLabel={address} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
+        autoCorrect={false} style={common.input} placeholder={address} value={email} onChangeText={setEmail} maxLength={254}/>}
+      <View style={[common.row,{alignItems:'stretch',gap:8}]}>
+        {methods.email&&<Button style={choice} disabled={busy||!/^\S+@\S+\.\S+$/.test(email.trim())}
+          onPress={()=>void start('email')}>{t('Send email code','发送邮箱验证码')}</Button>}
+        {methods.google&&<Button style={choice} disabled={busy} mode={methods.email?'soft':'primary'}
+          onPress={()=>void start('google')}>{t('Continue with Google','使用 Google 登录')}</Button>}
+      </View>
+      {methods.google&&Platform.OS==='web'&&<T raw kind="small">{t('Google loads only when you choose it.','选择 Google 后才会加载其登录页面。')}</T>}
       {methods.apple&&<Button mode="soft" onPress={()=>void start('apple')}>{t('Continue with Apple','使用 Apple 登录')}</Button>}
     </>}
-    {method==='google'&&<View ref={google} style={{minHeight:44}}/>}
+    {method==='google'&&Platform.OS==='web'&&<View ref={google} style={{minHeight:44,alignItems:'center'}}/>}
     {method==='email'&&proof.current&&<>
-      <T raw kind="small">{t('Check ','请查看邮箱 ')+email.trim()+t('. The code lasts 10 minutes.','，验证码 10 分钟内有效。')}</T>
+      <T raw kind="small">{t('Check your email. The code lasts 10 minutes.','请查看邮箱，验证码 10 分钟内有效。')}</T>
       <TextInput accessibilityLabel={pin} placeholder={pin} value={code} style={common.input} keyboardType="number-pad" autoComplete="one-time-code"
         maxLength={6} onChangeText={v=>setCode(v.replace(/\D/g,''))}/>
       <Button disabled={busy||code.length!==6} onPress={()=>void finish(code,current.current)}>{snapshot?t('Link account','关联账号'):t('Sign in','登录')}</Button>
       <Button disabled={busy} mode="plain" onPress={()=>void start('email')}>{t('Send another code','重新发送验证码')}</Button>
     </>}
     {Platform.OS==='web'&&!snapshot&&!method&&<KeepSignedIn checked={keep} disabled={busy} onChange={()=>remember(!keep)}/>}
-    {!!method&&<Button mode="plain" onPress={reset} disabled={busy}>Cancel</Button>}
-    {!!error&&<View accessibilityLiveRegion="polite"><T raw>{error}</T></View>}
+    {!!error&&<View accessibilityLiveRegion="polite"><T raw kind="small">{error}</T></View>}
+    {!!method&&<Button mode="plain" onPress={reset} disabled={method==='google'?submitting.current:busy}>
+      {method==='google'&&methods.email?t('Use email instead','改用邮箱登录'):t('Cancel','取消')}</Button>}
   </View>;
 }
 

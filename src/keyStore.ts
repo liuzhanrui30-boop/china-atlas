@@ -11,7 +11,12 @@ export async function readKey():Promise<string|null>{
   if(saved){
     try{
       const record=JSON.parse(saved);
-      if(record.temporary===true&&Number.isFinite(record.expiresAt)&&record.expiresAt>Date.now())return saved;
+      if(record.temporary===true&&Number.isFinite(record.expiresAt)){
+        if(record.expiresAt>Date.now())return saved;
+        // Report expiry to the account screen without returning a stale key.
+        localStorage.removeItem(session);
+        return JSON.stringify({api:record.api,expired:true});
+      }
     }catch{/* Discard damaged records. */}
     localStorage.removeItem(session);
   }

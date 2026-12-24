@@ -12,7 +12,7 @@ const scripts=readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort()
 // The worker build provides AtlasGateway as a bundle global. Bind it in
 // memory so requests also exercise the worker's real routing and body limits.
 const workerSource=readFileSync(new URL('../sites/china-atlas-cloud/worker.mjs',import.meta.url),'utf8');
-const worker=compileFunction(workerSource.replace(/^export default \{/m,'return {'),['AtlasGateway','fetch']);
+const worker=compileFunction(workerSource.replace(/^export default \{/m,'return {'),['AtlasGateway','fetch','EmailMessage']);
 export function migrate(db,files=scripts) {
   for(const file of files)db.exec(readFileSync(new URL(file,migrations),'utf8'));
 }
@@ -63,17 +63,17 @@ export function service(t,kind,settings={},setup) {
     if(kind==='local')return nodeRequest(localRequest,db,env,provider,path,data,{ip,headers,signal});
     const request=new Request('https://atlas.example'+path,{method:data===undefined?'GET':'POST',
       headers:{'content-type':'application/json','cf-connecting-ip':ip,...headers},body:JSON.stringify(data),signal});
-    const app=worker({overview,gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected);
+    const app=worker({overview:env=>overview(env,false,provider),gateway:(req,bindings,read)=>gateway(req,bindings,read,provider)},unexpected,env.EmailMessage);
     return app.fetch(request,env);
   }
   const sync=(action,fields={},opts)=>send('/api/sync',{action,...fields},opts);
   const status=token=>send('/api/plan/status',undefined,{headers:token?{authorization:'Bearer '+token}:{}});
-  const admin=async()=>{
+  const admin=async(provider=unexpected)=>{
     if(kind==='local'){
       preparePreview(db);
-      return localOverview(db,env);
+      return localOverview(db,env,provider);
     }
-    const response=await send('/manage/overview',undefined,{headers:{cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY}});
+    const response=await send('/manage/overview',undefined,{provider,headers:{cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY}});
     if(!response.ok)throw Error('Overview unavailable');
     return response.json();
   };

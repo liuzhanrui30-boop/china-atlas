@@ -1,4 +1,4 @@
-import {signedHelper,exerciseHelper,checkHelperCopy} from './helper-browser-fixture.mjs';
+import {signedHelper,exerciseHelper,exerciseSignIn,checkHelperCopy} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -235,6 +235,10 @@ try{
      await p.evaluate(()=>localStorage.setItem('china-atlas:language','en'));
      action='sign-in, consent, five questions, apply and undo, membership, settings';
      await exerciseHelper(p,{shot:async(name,ready)=>{await ready.waitFor();await save(name)}});
+     action='S2 email, slow Google, expiry, reauthentication and private-key linking';
+     for(const zh of [false,true])await exerciseSignIn(p,{zh,shot:async(name,ready)=>{
+       await ready.waitFor();await save(name+(zh?'-zh':'-en'));
+     }});
      assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
      await p.close();console.log(width,'personal assistant, local data separation, weather and privacy passed');
    }catch(e){console.log(width,action,external);await save('fail');throw e}

@@ -1,3 +1,4 @@
+import {pathToFileURL} from 'node:url';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
@@ -27,7 +28,8 @@ for (const dir of ['_expo/static/js/web', 'assets/assets']) {
   }
 }
 add('/favicon.ico', readFileSync(resolve(web, 'favicon.ico')), types['.ico']);
-const shell = readFileSync(resolve(web, 'index.html'), 'utf8').replace('</body>', '<script src="/offline-register.js" defer></script></body>');
+const {protectApp}=await import(pathToFileURL(resolve(app,'deploy/sign-in-policy.mjs')).href);
+const shell = protectApp(readFileSync(resolve(web, 'index.html'), 'utf8').replace('</body>', '<script src="/offline-register.js" defer></script></body>'));
 const cacheName = 'atlas-hosted-' + createHash('sha256').update(shell + JSON.stringify([...files.keys()])).digest('hex').slice(0, 16);
 const offline = [...files.keys()].filter(url => !url.endsWith('.mp4'));
 add('/', shell, 'text/html; charset=utf-8');
@@ -47,5 +49,5 @@ self.addEventListener('fetch', event => {
 });`, types['.js']);
 
 mkdirSync('dist/server', { recursive: true });
-writeFileSync('dist/server/index.js', gateway+'\nconst MEDIA_TAGS = '+JSON.stringify(tags)+';\nconst ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
+writeFileSync('dist/server/index.js', "import { EmailMessage } from 'cloudflare:email';\n"+gateway+'\nconst MEDIA_TAGS = '+JSON.stringify(tags)+';\nconst ADMIN_HTML = ' + JSON.stringify(admin) + ';\nconst FILES = new Map(' +
   JSON.stringify([...files]) + ');\n' + readFileSync('worker.mjs', 'utf8'));

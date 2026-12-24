@@ -474,7 +474,7 @@ test('only usable sign-in methods appear and the browser identity script waits f
   const calls=[];
   const proof=Object.assign(async value=>calls.push(['proof',value]),{nonce:'fixture-nonce'});
   let callback;
-  const bridge={nativeGoogle:{available:false},nativeApple:{available:false},googleScript:async()=>{
+  const bridge={nativeGoogle:{isAvailable:()=>false},nativeApple:{available:false},googleScript:async()=>{
     calls.push(['script']);
     return {initialize(options){callback=options.callback;calls.push([options.client_id,options.nonce])},
       renderButton(target){assert.equal(target.host,true)}};
@@ -503,6 +503,82 @@ test('only usable sign-in methods appear and the browser identity script waits f
   callback({credential:'recorded'});
   await new Promise(setImmediate);
   assert.deepEqual(calls.slice(-2),[['proof','recorded'],['done']]);
+});
+
+test('Google needs an enabled server, a public web audience and a supported Android phone or browser',async()=>{
+  for(const [platform,enabled,available,client,shown] of [
+    ['android',true,true,'client',true],['android',true,false,'client',false],
+    ['android',false,true,'client',false],['android',true,true,undefined,false],
+    ['web',true,false,undefined,false],['web',false,true,'client',false],['ios',true,true,'client',false]
+  ]){
+    const {bindings,mount}=host();
+    bindings['react-native'].Platform.OS=platform;
+    const {useMethods}=load('AssistantAccess.tsx',{...bindings,'./account':{googleWebClient:async()=>client},
+      './helperStatus':{},'./HelperConsent':{},'./Membership':{},
+      './identityBridge':{nativeGoogle:{isAvailable:()=>available}}});
+    const render=mount(useMethods),status={signIn:{google:enabled,email:true}};
+    assert.equal(render(status).google,false);
+    await new Promise(setImmediate);
+    const methods=render(status);
+    assert.equal(methods.google,shown);assert.equal(methods.email,true);
+  }
+});
+
+test('Android sends only the Google credential for its unmodified nonce and never retries cancellation',async()=>{
+  for(const status of ['token','cancelled','unavailable','failed']){
+    const {bindings,mount}=host(),calls=[];
+    const nonce=crypto.randomUUID(),token=crypto.randomUUID(),client='client';
+    const proof=Object.assign(async(v,keep)=>calls.push([v,keep]),{nonce});
+    const identity={nativeGoogle:{signIn:async(id,value)=>{calls.push([id,value]);return {status,token}}}};
+    const {VerifiedMethods}=load('AssistantAccess.tsx',{...bindings,'./account':{useAccount:()=>({}),challenge:async()=>proof},
+      './helperStatus':{},'./HelperConsent':{},'./Membership':{},'./identityBridge':identity});
+    const methods={web:client,google:true,email:true,unavailable:()=>{methods.google=false}};
+    const render=mount(VerifiedMethods),screen=()=>render({methods,onDone:()=>calls.push('done')});
+    const button=all(screen()).find(e=>e.props.children==='Continue with Google');
+    button.props.onPress();button.props.onPress();
+    await new Promise(setImmediate);
+    assert.deepEqual(calls,[[client,nonce],...status==='token'?[[token,true],'done']:[]]);
+    const labels=all(screen()).map(el=>el.props.children).filter(c=>typeof c==='string');
+    assert.ok(labels.includes('Send email code'));
+    assert.equal(labels.includes('Continue with Google'),status!=='unavailable');
+    assert.equal(labels.includes('Google is unavailable. Try email instead.'),['unavailable','failed'].includes(status));
+    assert.ok(!labels.join(' ').includes(token));
+  }
+});
+
+test('a slow Google callback cannot send a credential after switching to email',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {bindings,mount}=host();
+  bindings['react-native'].Platform.OS='web';
+  let callback,proofs=0;
+  const proof=Object.assign(async()=>{proofs++},{nonce:crypto.randomUUID()});
+  const {VerifiedMethods}=load('AssistantAccess.tsx',{...bindings,'./account':{useAccount:()=>({}),challenge:async()=>proof},
+    './helperStatus':{},'./HelperConsent':{},'./Membership':{},'./identityBridge':{
+      googleScript:async()=>({initialize:options=>{callback=options.callback},renderButton(){}})
+    }});
+  const render=mount(VerifiedMethods),screen=()=>render({methods:{web:'client',email:true,google:true}});
+  press(screen(),'Continue with Google');
+  all(screen()).find(e=>e.props.ref).props.ref.current={};
+  await new Promise(setImmediate);
+  const suggest=()=>all(screen()).some(el=>el.props.children==='Google is taking a while. Try email instead.');
+  t.mock.timers.tick(7999);assert.ok(!suggest());
+  t.mock.timers.tick(1);assert.ok(suggest());
+  press(screen(),'Use email instead');callback({credential:crypto.randomUUID()});
+  await new Promise(setImmediate);
+  assert.equal(proofs,0);
+  assert.ok(all(screen()).some(el=>el.props.children==='Send email code'));
+});
+
+test('a membership lookup expires only the session used for that lookup',async()=>{
+  let current='old',expired=0;
+  const {playCheck}=load('billing.ts',{},async()=>Response.json({},{status:401}));
+  const check=playCheck('/api/membership/play','old','en',()=>current,async()=>{expired++});
+  await assert.rejects(check('account'),/sign_in_required/);
+  assert.equal(expired,1);
+  const late=check('account');
+  current='new';
+  await assert.rejects(late,/sign_in_required/);
+  assert.equal(expired,1);
 });
 
 test('Android membership renders a localized offer only for an identified account and verifies purchases and restores',async()=>{
@@ -777,6 +853,15 @@ for(const kind of ['local','worker']){
       permission.consent(false);
     });
 
+  test(kind+' an elapsed web sign-in reports only expiry and never hands the stale key back',async t=>{
+    const web=browserStorage(t),{login,syncURL}=sessionClients(t,kind);
+    await login(web,true);
+    const previous=JSON.parse(await web.readKey());
+    localStorage.setItem('china-atlas.signin.session.v1',JSON.stringify({...previous,expiresAt:Date.now()-1}));
+    assert.deepEqual(JSON.parse(await web.readKey()),{api:syncURL,expired:true});
+    assert.equal(await web.readKey(),null);
+  });
+
   test(kind+' web sign-in is opt-in and a permanent key can only be kept in its tab',async t=>{
     const web=browserStorage(t),{api,client,login}=sessionClients(t,kind);
     const transient=await login(web);
@@ -808,6 +893,7 @@ for(const kind of ['local','worker']){
       if(outcome==='revoked'||outcome==='expired'||outcome==='local expiry'){
         if(outcome!=='local expiry')assert.equal((await api.sync('read',{token})).status,401);
         assert.equal(next.useAccount().snapshot,undefined);
+        assert.equal(next.useAccount().expired,true);
         assert.equal(next.myKey(),'');
       }else{
         assert.equal(next.myKey(),token);
@@ -828,6 +914,40 @@ for(const kind of ['local','worker']){
       await reopened.restoreAccount();
       assert.equal(reopened.myKey(),'');
     });
+
+  test(kind+' only the Atlas session reaches storage and credential state clears on exit',async t=>{
+    const web=browserStorage(t),{api,syncURL}=sessionClients(t,kind);
+    const stored=[],cleared=[];
+    const keyStore={...web,storeKey:value=>{stored.push(value);return web.storeKey(value)}};
+    const privateInfo=['private@example.org','Fixture Visitor',crypto.randomUUID()];
+    let delivered;
+    api.env.ATLAS_MAILER={send:async data=>{delivered=data.code}};
+    const client=load('account.ts',{react:{useSyncExternalStore:(_,get)=>get()},'./keyStore':keyStore,
+      './endpoints':{syncURL},'../modules/atlas-google-sign-in':{clear:async()=>cleared.push(true)}},
+      async(url,init)=>{
+        const body=JSON.parse(init.body);
+        if(body.action==='signIn'&&body.provider==='google'){
+          assert.equal(body.idToken,privateInfo[2]);
+          return Response.json({error:privateInfo.join(' ')},{status:401});
+        }
+        return api.send('/api/sync',body);
+      });
+    await client.restoreAccount();
+    api.env.ATLAS_GOOGLE_CLIENT_ID='fixture';
+    const google=await client.challenge('google','en');
+    await assert.rejects(google(privateInfo[2],true),{message:'401'});
+    assert.equal(stored.length,0);
+    for(const action of ['signOut','signOutAll','delete']){
+      const login=await client.challenge('email','en',privateInfo[0]);
+      await login(delivered,true);
+      assert.equal(JSON.parse(await web.readKey()).key,client.myKey());
+      if(action==='delete')await client.syncAction('delete');
+      else await client[action]();
+      assert.equal(await web.readKey(),null);
+    }
+    assert.equal(cleared.length,3);
+    for(const value of privateInfo)assert.ok(!JSON.stringify(stored).includes(value));
+  });
 
   test(kind+' native sign-in automatically uses device-only secure storage',async t=>{
     const {api,client,login}=sessionClients(t,kind),secure=new Map();
@@ -853,7 +973,7 @@ for(const kind of ['local','worker']){
   });
 }
 
-function plannerScreen(t,status,token,request,zh=false){
+function plannerScreen(t,status,token,request,zh=false,account){
   const {mount,bindings}=host();
   // Run the screen effects, leaving layout to the browser tests.
   const original=Object.getOwnPropertyDescriptor(globalThis,'requestAnimationFrame');
@@ -862,7 +982,7 @@ function plannerScreen(t,status,token,request,zh=false){
   const Membership=()=>null,AssistantTools=()=>null;
   const {AIPlanner}=load('AIPlanner.tsx',{
     ...bindings,'./language':{...bindings['./language'],useLanguage:()=>zh?'zh':'en'},
-    './account':{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
+    './account':account??{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
     './helperStatus':{useHelperStatus:()=>({status:{...status},refresh:async()=>({...status})})},
     './AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},'./Membership':{Membership},
     './AssistantTools':{AssistantTools},'./motion':{mark:()=>({}),order:()=>({})},'./DraftStrip':{},
@@ -875,6 +995,42 @@ function plannerScreen(t,status,token,request,zh=false){
 }
 
 for(const kind of ['local','worker']){
+  test(kind+' expiry during a question preserves just the draft and waits for a fresh send',async t=>{
+    const {login,api}=sessionClients(t,kind),web=browserStorage(t);
+    api.env.DEEPSEEK_API_KEY='fixture';
+    const app=await login(web,true),token=app.myKey();
+    const status=await (await api.status(token)).json();
+    api.db.prepare('UPDATE atlas_sessions SET expires=1').run();
+    const old=JSON.stringify({name:'My trip',days:[1,2,3]});
+    localStorage.setItem('china-atlas:trips-v2',old);
+    const request=Promise.withResolvers();
+    let sent=0,draft='  Which day for the Great Wall?  ';
+    const question=draft;
+    const {mount,AIPlanner}=plannerScreen(t,status,token,async(path,init)=>{
+      sent++;
+      const result=await api.send(path,JSON.parse(init.body));
+      request.resolve(result.status);
+      return result;
+    },false,{...app,plannerAccess:()=>app.myKey()});
+    const render=mount(AIPlanner);
+    const props=()=>({initialText:draft,onText:value=>{draft=value},session:{lines:[]},device:{row:{key:'city/demo'}},
+      update:()=>assert.fail('No answer was returned')});
+    all(render(props())).find(e=>e.props.accessibilityLabel==='Send').props.onPress();
+    assert.equal(await request.promise,401);
+    await new Promise(setImmediate);
+    assert.equal(app.useAccount().expired,true);
+    assert.equal(await web.readKey(),null);
+    assert.equal(draft,question);
+    Object.assign(status,await (await api.status()).json());
+    const signedOut=all(mount(AIPlanner)(props()));
+    assert.ok(signedOut.some(el=>el.props.children==='Sign in again. Your trips are still here.'));
+    assert.equal(signedOut.find(el=>el.type==='TextInput').props.value,question);
+    await login(web,true,app);
+    assert.equal(app.useAccount().expired,false);
+    assert.equal(sent,1);
+    assert.equal(localStorage.getItem('china-atlas:trips-v2'),old);
+  });
+
   for(const member of [false,true])for(const zh of [false,true])
     test(kind+' Helper receives free_limit after a stale '+(member?'member':'free')+' status · '+(zh?'zh':'en'),async t=>{
       const {login,api}=sessionClients(t,kind);

@@ -2,8 +2,8 @@ import {require as load} from 'tsx/cjs/api';
 import {localDatabase} from './local-db.mjs';
 const {gateway,sync,overview}=load('./api.mjs',import.meta.url);
 
-export function localOverview(db,env=process.env) {
-  return overview(Object.assign(Object.create(env),{DB:localDatabase(db)}),true);
+export function localOverview(db,env=process.env,provider=fetch) {
+  return overview(Object.assign(Object.create(env),{DB:localDatabase(db)}),true,provider);
 }
 
 export function handleSync(db,body) {
