@@ -3,10 +3,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const config = JSON.parse(readFileSync('src/publicConfig.json','utf8'));
+import {config as defaults} from '../src/hosting.js';
 const file = name => new URL(name,import.meta.url);
 const esc = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-export function buildHelp(output){
+export function buildHelp(output,config=defaults){
+ const sync=config.target==='sites'&&process.env.EXPO_PUBLIC_SYNC_URL?.startsWith('https://')
+   ?process.env.EXPO_PUBLIC_SYNC_URL:config.cloud+'/api/sync';
  const operator=process.env.ATLAS_OPERATOR_NAME?.trim();
  const email=process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
  mkdirSync(output,{recursive:true});
@@ -24,12 +26,13 @@ export function buildHelp(output){
      const folder=resolve(output,name,lang);
      const script=name==='support'?'help.js':name==='delete-account'?'delete-account.js':'';
      const gis=name==='delete-account'?' '+googleIdentity:'';
+     const api=name==='delete-account'?sync:config.cloud+'/api/support';
      mkdirSync(folder,{recursive:true});
      writeFileSync(resolve(folder,'index.html'),`<!doctype html>
 <html lang="${f('en','zh-CN')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="${gis?signInReferrer:'no-referrer'}">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'${gis&&gis+'style'}; img-src 'self'; connect-src ${config.cloud}${gis}; script-src 'self'${gis&&gis+'client'};${gis?' frame-src'+gis+';':''} base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'${gis&&gis+'style'}; img-src 'self'; connect-src ${new URL(api).origin}${gis}; script-src 'self'${gis&&gis+'client'};${gis?' frame-src'+gis+';':''} base-uri 'none'; form-action 'none'">
 <title>${title} · China Atlas</title><link rel="icon" href="${root}atlas.png"><link rel="stylesheet" href="${root}help.css">${script?'<script defer src="'+root+script+'"></script>':''}</head>
-<body data-page data-api="${config.cloud}/api/${name==='delete-account'?'sync':'support'}"><header><a href="${root}"><img width="36" height="36" src="${root}atlas.png" alt="">China Atlas</a><a hreflang="${f('zh-CN','en')}" href="${zh?'../':'zh/'}">${f('中文','English')}</a></header>
+<body data-page data-api="${esc(api)}"><header><a href="${root}"><img width="36" height="36" src="${root}atlas.png" alt="">China Atlas</a><a hreflang="${f('zh-CN','en')}" href="${zh?'../':'zh/'}">${f('中文','English')}</a></header>
 <main><div class="eyebrow">${f('Travel companion · Public preview','旅行助手 · 公开体验版')}</div>
 <h1>${title}</h1><p class="lead">${intro}</p>${body}</main>
 <footer><a href="${root}">${f('Open China Atlas','打开应用')}</a><a href="${support}">${f('Support','帮助中心')}</a><a href="${privacy}">${f('Privacy','隐私说明')}</a><a href="${deletion}">${f('Delete account','删除账号')}</a></footer>

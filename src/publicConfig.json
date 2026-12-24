@@ -1,6 +1,15 @@
 {
   "web": "https://liuzhanrui30-boop.github.io/china-atlas",
   "cloud": "https://china-atlas-trip.liuzhanrui30.chatgpt.site",
-  "support": "https://liuzhanrui30-boop.github.io/china-atlas/support/",
-  "privacy": "https://liuzhanrui30-boop.github.io/china-atlas/privacy/"
+  "allowedOrigins": [],
+  "staging": {
+    "web": "https://replace-staging.invalid/china-atlas",
+    "cloud": "https://replace-staging.invalid",
+    "allowedOrigins": []
+  },
+  "production": {
+    "web": "https://replace-production.invalid/china-atlas",
+    "cloud": "https://replace-production.invalid",
+    "allowedOrigins": []
+  }
 }

@@ -13,6 +13,10 @@ export {manageFeedback} from './support.mjs';
 import {providerSettings} from './ai-core.mjs';
 import {canonicalTeamCode} from '../src/teamRoute.ts';
 import {places} from '../src/catalog.ts';
+import {config,allowedOrigin} from '../src/hosting.js';
+export {allowedOrigin} from '../src/hosting.js';
+
+export const webAddress=config.web;
 
 export async function sync(env,data,client,provider) {
   const db=env.DB;
@@ -95,7 +99,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
   const origin=request.headers.get('Origin');
   const headers={'Cache-Control':'private, no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
   const json=(body,status=200)=>Response.json(body,{status,headers});
-  if(origin&&origin!==url.origin&&origin!=='https://liuzhanrui30-boop.github.io')return json({},403);
+  if(!allowedOrigin(origin,url,env))return json({},403);
   if(origin)headers['Access-Control-Allow-Origin']=origin;
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
     'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, Accept-Language','Access-Control-Max-Age':'600'}});

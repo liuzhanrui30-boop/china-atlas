@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {allowedOrigin} from '../src/hosting.js';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
@@ -25,7 +26,12 @@ function json(res, status, obj) {
 }
 async function publicRead(req,res,url) {
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin=req.headers.origin??null;
+  const scheme=req.headers['x-forwarded-proto']==='https'?'https':'http';
+  const own=new URL(scheme+'://'+req.headers.host);
+  if(!allowedOrigin(origin,own,process.env))return json(res,403,{});
+  res.setHeader('Vary','Origin');
+  if(origin)res.setHeader('Access-Control-Allow-Origin',origin);
   if (url.pathname === '/api/media') return json(res,200,select.all());
   const id = /^\/media\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
   const record = id && lookup.get(id);
@@ -85,7 +91,7 @@ function handler(admin) {
       }
       if(admin) {
         const hosts=['localhost:'+adminPort,'127.0.0.1:'+adminPort];
-        if(!hosts.includes(req.headers.host)) return json(res,403,{error:'Local access only'});
+        if(!hosts.includes(req.headers.host)||!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return json(res,403,{error:'Local access only'});
         res.setHeader('X-Frame-Options','DENY');
         if(req.method==='GET' && url.pathname==='/') {res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(adminPage);}
         if(req.method==='GET' && url.pathname==='/manage/overview') {

@@ -1,5 +1,5 @@
 import { forecastPoint } from '../src/forecastPoints.ts';
-import config from '../src/publicConfig.json' with { type:'json' };
+import {config} from '../src/hosting.js';
 const hour=3600000;
 
 // Use disjoint time windows. Precipitation amount is never a probability.
