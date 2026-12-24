@@ -64,7 +64,7 @@ export async function fetchWeather(id:ForecastId,date:string,endpoint:string,sig
     if(match&&!match.stale)return match;
   }
   try{
-    const res=await provider(url,{signal,credentials:'omit'});
+    const res=await provider(url,{referrerPolicy:'no-referrer',signal,credentials:'omit'});
     if(!res.ok)throw Error('Unavailable');
     const data=await res.json();
     if(signal.aborted)return;

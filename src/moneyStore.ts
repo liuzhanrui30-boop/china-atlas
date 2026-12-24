@@ -48,7 +48,7 @@ export function refreshRates(){
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),9500);
     try{
-      const res=await fetch(base+'/api/rates',{credentials:'omit',signal:controller.signal});
+      const res=await fetch(base+'/api/rates',{referrerPolicy:'no-referrer',credentials:'omit',signal:controller.signal});
       if(!res.ok)return 'unavailable' as const;
       const raw=await res.json();
       const state=moneyState(),table=validateRates(raw);

@@ -13,7 +13,7 @@ const cacheKey='china-atlas-pages-'+base?.slice(1)+'-photos';
 
 async function inspect(signal:AbortSignal,selection?:Pack):Promise<State>{
   if(!base||!navigator.serviceWorker||!('caches' in window))throw Error();
-  const res=await fetch(base+'/offline-photos.json',{signal});
+  const res=await fetch(base+'/offline-photos.json',{referrerPolicy:'no-referrer',signal});
   if(!res.ok)throw Error();
   const photos=photoPack((await res.json()).photos,base);
   if(!selection||'days' in selection&&selection.days.some(day=>hasGallery(day.city))){
@@ -95,7 +95,7 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
           ctl.signal.addEventListener('abort',cancel);
           const timeout=setTimeout(cancel,18000);
           try{
-            const res=await fetch(item.path+'?offline=1',{signal:current.signal,credentials:'omit',redirect:'error'});
+            const res=await fetch(item.path+'?offline=1',{referrerPolicy:'no-referrer',signal:current.signal,credentials:'omit',redirect:'error'});
             if(!res.ok||!/^image\/(jpeg|png|webp)/.test(res.headers.get('content-type')||''))throw Error();
             const blob=await res.blob();
             if(blob.size!==item.bytes)throw Error();

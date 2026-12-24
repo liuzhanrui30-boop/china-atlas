@@ -1,5 +1,6 @@
+import {openLink} from './externalLink';
 import {useState} from 'react';
-import {Linking,Pressable,View} from 'react-native';
+import {Pressable,View} from 'react-native';
 import {wayfinding} from './wayfinding';
 import {useLanguage} from './language';
 import {Button,common,Icon,palette,Sheet,T} from './ui';
@@ -30,7 +31,7 @@ export function GatePicker({address,onPick,onClose}:{
     <T raw kind="small">{zh?'如果票面另有集合点，以订单为准。此处选择不会更改订单。':
       'If your ticket gives another meeting point, follow the ticket. This choice does not change a booking.'}</T>
     {match?.source&&<Button mode="plain" icon="external" onPress={()=>{
-      Linking.openURL(match.source!).catch(()=>error(true));
+      openLink(match.source!).catch(()=>error(true));
     }}>{zh?'查看官方指引':'Official visitor guide'}</Button>}
     {failed&&<T raw kind="small">{zh?'无法打开，请稍后再试。':'Could not open the guide. Try again later.'}</T>}
   </Sheet>;

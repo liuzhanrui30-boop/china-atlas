@@ -9,7 +9,7 @@ export async function fetchContent(currentVersion: string): Promise<ContentPacka
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(contentUrl, { signal: controller.signal, cache: 'no-store' });
+    const response = await fetch(contentUrl, { referrerPolicy: 'no-referrer', signal: controller.signal, cache: 'no-store' });
     if (!response.ok) throw new Error('Update service is unavailable.');
     const data = await response.text();
     if (data.length > 160_000) throw new Error('Update is too large.');

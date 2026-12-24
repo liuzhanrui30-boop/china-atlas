@@ -1,5 +1,6 @@
+import {openLink} from './externalLink';
 import {useState} from 'react';
-import {Image,Linking,Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
+import {Image,Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
 import {Button,common,Icon,palette,PhotoShade,radius,Sheet,T} from './ui';
 import {images,illustrations,films,type RegionMedia} from './regionMedia';
 import {StopArt} from './StopArt';
@@ -11,7 +12,7 @@ function Credit({item}:{item:RegionMedia}){
  return <View style={{gap:4}}>
   <T raw kind="small">{item.artist} · {item.license==='Unsplash'?'Unsplash':'Wikimedia Commons'}</T>
   <View style={common.wrap}>{[[zh?'原作':'Source',item.url],[item.license,item.terms]].map(([name,url])=>
-   <Button key={name} mode="plain" onPress={()=>void Linking.openURL(url!).catch(()=>{})}>{name!}</Button>)}</View>
+   <Button key={name} mode="plain" onPress={()=>void openLink(url!).catch(()=>{})}>{name!}</Button>)}</View>
  </View>
 }
 export function LocalMedia({id,headline,caption}:{id:string;headline?:string;caption?:string}){

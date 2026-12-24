@@ -9,7 +9,7 @@ export type Status={
   signIn:{email:boolean;google:boolean;apple:boolean};
 };
 export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
-  const response=await fetch(planURL+'/status',{cache:'no-store',credentials:'omit',redirect:'error',signal,
+  const response=await fetch(planURL+'/status',{referrerPolicy:'no-referrer',cache:'no-store',credentials:'omit',redirect:'error',signal,
     headers:token?{Authorization:'Bearer '+token}:{}});
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();

@@ -214,7 +214,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         setText(raw);setError(copy('The saved trip changed. Start a new chat to use it.','已保存的行程有变化，请开启新对话。'));return;
       }
       const payload=context?{trip:context.trip}:{draft:route,regionalSupport:true,regional};
-      const response=await fetch(endpoint,{method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
+      const response=await fetch(endpoint,{referrerPolicy:'no-referrer',method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,...payload,token})});
       if(pending.current!==controller||token!==plannerAccess(endpoint))return;
       if(response.status===401){setText(raw);await forgetSync(true);return}

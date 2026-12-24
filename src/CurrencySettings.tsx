@@ -1,5 +1,6 @@
+import {openLink} from './externalLink';
 import {useState} from 'react';
-import {Linking,Pressable,TextInput,View} from 'react-native';
+import {Pressable,TextInput,View} from 'react-native';
 import {type MoneyCode,currencies,currencyName,favorites,parseRate,quote,rateValue,withManual} from './money';
 import {displayDate} from './dates';
 import {ecbPage,publishedCodes,rateAge} from './rates';
@@ -78,7 +79,7 @@ export function RefreshRate(){
       <Button mode="soft" icon="reload" onPress={refresh} disabled={busy}>
         {busy?(zh?'更新中…':'Updating…'):(zh?'更新汇率':'Update rates')}
       </Button>
-      <Button mode="plain" icon="external" onPress={()=>Linking.openURL(ecbPage).catch(()=>notice(zh?'暂时不能打开链接。':'Link unavailable.'))}>
+      <Button mode="plain" icon="external" onPress={()=>openLink(ecbPage).catch(()=>notice(zh?'暂时不能打开链接。':'Link unavailable.'))}>
         {zh?'欧洲央行':'ECB source'}
       </Button>
     </View>

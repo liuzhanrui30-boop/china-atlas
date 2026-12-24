@@ -37,7 +37,7 @@ async function signupDevice(){
 async function request(payload:Record<string,unknown>){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
   try{
-    const response=await fetch(syncURL,{method:'POST',headers:{'Content-Type':'application/json'},
+    const response=await fetch(syncURL,{referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({...payload,...(['read','create','join','leave','push','revoke'].includes(String(payload.action))?{backup:true}:{})}),signal:ctl.signal,credentials:'omit',redirect:'error',cache:'no-store',
       ...(payload.action==='signOut'||payload.action==='signOutAll'?{keepalive:true}:{})});
     if(response.status===401&&key&&payload.token===key){

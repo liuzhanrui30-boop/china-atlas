@@ -30,7 +30,7 @@ function controller(account:string,refresh:()=>void,ask:(p?:Prompt)=>void){
     if(!active()||!syncURL.endsWith('/sync'))throw Error('account');
     const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);
     try{
-      const res=await fetch(syncURL.slice(0,-5)+'/backup',{method:'POST',headers:{'Content-Type':'application/json'},
+      const res=await fetch(syncURL.slice(0,-5)+'/backup',{referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json'},
         credentials:'omit',redirect:'error',cache:'no-store',signal:ctl.signal,body:JSON.stringify({...data,token})});
       if(res.status===401&&active())await forgetSync(true);
       if(!res.ok)throw Error(String(res.status));
