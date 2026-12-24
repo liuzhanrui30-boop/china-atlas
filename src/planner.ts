@@ -403,12 +403,13 @@ function fitsDay(trip:Trip,day:Day,place:Place,previous:Place[]){
   return daytime.length<stopLimit(day,trip.preferences.pace)&&canAdd(place,daytime,day,trip.preferences);
 }
 
-export function availableStopsForDay(trip: Trip, dayIndex: number, catalog = places) {
+export function availableStopsForDay(trip: Trip, dayIndex: number, catalog = places, shortRoutes?:ReadonlySet<string>) {
   const day = trip.days[dayIndex];
   if (!day) return [];
   const used = new Set(trip.days.flatMap(item => item.stops));
   const selected = catalog.filter(place => day.stops.includes(place.id));
-  return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id) && suitableStop(place,trip.preferences))
+  return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id) &&
+    (suitableStop(place,trip.preferences)||trip.preferences.mobility==='limited'&&shortRoutes?.has(place.id)))
     .filter(place => !fullyClosed(place.id,day.date))
     .map(place => ({ ...place, closed: !openOn(place, day.date),
       fits: fitsDay(trip,day,place,selected) }));
@@ -418,9 +419,9 @@ function updateDay(trip: Trip, dayIndex: number, day: Day): Trip {
   return { ...trip, days: trip.days.map((item, index) => index === dayIndex ? day : item) };
 }
 
-export function addStopToDay(trip: Trip, dayIndex: number, stopId: string, catalog = places): Trip {
+export function addStopToDay(trip: Trip, dayIndex: number, stopId: string, catalog = places, shortRoutes?:ReadonlySet<string>): Trip {
   const day = trip.days[dayIndex];
-  if (!day || !availableStopsForDay(trip, dayIndex, catalog).some(place => place.id === stopId && !place.closed && place.fits)) return trip;
+  if (!day || !availableStopsForDay(trip, dayIndex, catalog,shortRoutes).some(place => place.id === stopId && !place.closed && place.fits)) return trip;
   return updateDay(trip, dayIndex, { ...day, stops: [...day.stops, stopId] });
 }
 
