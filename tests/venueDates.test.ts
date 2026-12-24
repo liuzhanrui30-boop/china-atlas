@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {places} from '../src/catalog';
 import {dayTimeline} from '../src/dayTimeline';
+import {estimateTrip,visitBand} from '../src/estimate';
 import {toChinese} from '../src/language';
 import {buildTrip,defaultPreferences,openOn} from '../src/planner';
 import {defaultRegionPlan,regionalDays,regionalGuide} from '../src/regionPlan';
@@ -32,6 +33,24 @@ test('museum seasons, last entries and last tickets switch on the advertised dat
   const baths=place('tp-beitou');
   assert.doesNotMatch(baths.ticketCny!+baths.insiderTip,/NT\$60|public outdoor bath/i);
   assert.match(baths.insiderTip!,/Thermal Valley.*Monday/);
+});
+
+test('Beitou never adds an invented bath fee to the Taipei budget',()=>{
+  const baths=place('tp-beitou');
+  const trip=buildTrip({...defaultPreferences(1,['taipei']),start:'2027-01-13'});
+  trip.days[0]!.stops=[];
+  const base=estimateTrip(trip,places);
+  trip.days[0]!.stops=[baths.id];
+  const current=estimateTrip(trip,places);
+  assert.deepEqual(current.unpriced,[baths.name]);
+  assert.deepEqual(current.total,base.total);
+  const park={...baths,ticketCny:'Free park · private baths priced by hotel'};
+  assert.deepEqual(visitBand(park),[0,0]);
+  const walk=estimateTrip(trip,[park]);
+  assert.deepEqual(walk.tickets,[0,0]);
+  assert.deepEqual(walk.unpriced,[]);
+  assert.deepEqual(walk.total,base.total);
+  assert.ok(walk.total.every(n=>Number.isFinite(n)&&n>0));
 });
 
 test('Jiaxiu admission observes Monday holidays and the evening route stays on the bridge',()=>{

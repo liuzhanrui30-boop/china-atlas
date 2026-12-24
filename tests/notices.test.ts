@@ -106,6 +106,7 @@ test('partial notices preserve access, both Beitou records and both pier sources
   assert.equal(noticesFor('tp-beitou','2027-10-31').length,2);
   assert.equal(noticesFor('tp-beitou','2027-11-01').length,1);
   const pier=noticesFor('qd-zhanqiao','2026-12-31')[0]!;
+  assert.match(pier.detail?.[1]??'',/^栈桥尽头的回澜阁/);
   assert.equal(pier.source,'https://www.sohu.com/a/1111244911_120646855');
   assert.deepEqual(pier.additionalSources,['https://weibo.com/2/detail/5353869539279904']);
   assert.equal(noticesFor('qd-zhanqiao','2027-01-01').length,0);
