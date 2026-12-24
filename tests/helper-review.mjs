@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {makePlan,schedule} from '../src/agent.ts';
+import {cities,places} from '../src/catalog.ts';
+import {helperTrip} from '../src/helperTrip.ts';
+import {regionalGuide} from '../src/regionPlan.ts';
+import {byId} from '../server/knowledge.mjs';
+import {daysOf,hhmm,timelines} from '../server/trip-view.mjs';
+
+const directory=new URL('../dist/review/R6c/',import.meta.url);
+const cell=text=>text.replaceAll('|','\\|').replaceAll('\n',' ');
+const labels={explore:'Explore',arrival:'Arrival',arrive:'Arrival',departure:'Departure',
+  leave:'Departure',rail:'Transfer',transfer:'Transfer',free:'Free day',visit:'Visit'};
+
+// Decode only the public itinerary and recorded function calls. Never write a
+// request envelope, model prompt, authentication header or database record.
+export function reviewEntry(q,source,before,{rounds,result}){
+  const tools=rounds.at(-1).messages.flatMap(m=>m.tool_calls??[]).map(c=>({
+    name:c.function.name,args:JSON.parse(c.function.arguments)
+  }));
+  const proposed=result.proposal?.trip??(result.draft?{draft:result.draft}:result.regional?{regional:result.regional}:undefined);
+  const outcome=proposed?'Proposed':/[?？]$/.test(result.content)?'Asked back':'Refused';
+  return {q,source,tools,before,after:proposed??before,answer:result.content,outcome,changes:result.proposal?.changes};
+}
+
+async function itinerary(state){
+  if(!state)return {profile:'No trip supplied',days:[]};
+  const draft=state.draft&&makePlan(state.draft);
+  const trip=draft?helperTrip({kind:'city',item:{trip:draft}}):state.regional?
+    helperTrip({kind:'region',item:{plan:state.regional,done:[]}}):state;
+  const {plan,needs}=trip,days=daysOf(trip),region=trip.kind==='region'&&regionalGuide(plan.id);
+  const views=(await timelines(trip,days.length-1))('en');
+  const location=key=>region?region.data.bases[Number(key.split(':')[1])].en:cities[key].name;
+  const sight=id=>region?region.stops[Number(id[2])].name:byId.get(id).name;
+  const profile=[region?region.region.name:'City trip',plan.people+(plan.people===1?' traveler':' travelers'),
+    needs.children&&needs.children+' child'+(needs.children===1?'':'ren'),plan.budget,
+    region?(plan.relaxed?'Relaxed':'Balanced'):plan.pace,...needs.interests,...needs.foodNeeds,
+    needs.lessWalking&&'less walking',needs.rain&&'rain plan',
+    trip.mustSee.length&&'Required — '+trip.mustSee.map(sight).join(', '),
+    plan.excluded?.length&&'Excluded — '+plan.excluded.map(sight).join(', ')
+  ].filter(Boolean).join(' · ');
+  return {profile,days:days.map((d,i)=>{
+    const view=views[i],from=d.from&&d.from!==d.city?location(d.from)+' → ':'';
+    const route=d.stops.map((id,j)=>{
+      const row=view.items.find(item=>item.id==='visit:'+id);
+      const time=draft?schedule(draft.days[i],places,state.draft.startHour)[j].when:
+        row?hhmm(row.start)+' · '+(row.visitMinutes??row.end-row.start)+' min':'';
+      return sight(id)+(time?' ('+time+')':'');
+    });
+    const area=trip.areas[d.date]??view.day.area;
+    return [d.date+' · '+from+location(d.city)+' · '+labels[d.kind],route.join(' → '),
+      i<days.length-1&&area&&(trip.areas[d.date]?'Chosen area — ':'Suggested area — ')+area
+    ].filter(Boolean).join('<br>');
+  })};
+}
+
+function describe({name,args}){
+  const fields=Object.entries(args).filter(([,v])=>!Array.isArray(v)||v.length).map(([key,value])=>
+    key+' '+(Array.isArray(value)?value.join(', '):value));
+  return '`'+name+'`'+(fields.length?' ('+fields.join(' · ')+')':'');
+}
+
+export async function writeReview(entries){
+  assert.equal(entries.length,40);
+  const counts=['Proposed','Asked back','Refused'].map(label=>label+' '+entries.filter(e=>e.outcome===label).length);
+  const lines=['# China Atlas R6c · 40 helper requests','',counts.join(' · '),'',
+    'Requests 1–20 come from existing tests. Requests 21–40 edit saved trips. Both backends returned the same results with recorded model replies.',
+    'Tool arguments are shown as recorded. The server checks them against the request, so the proposed dates or stops can differ from the arguments.',
+    'The right column shows the proposal, or the original trip when no change was returned. No saved trip was overwritten. Times are local.',''];
+  for(const [index,entry] of entries.entries()){
+    const {q,source,tools,answer,outcome,changes}=entry;
+    const before=await itinerary(entry.before),after=await itinerary(entry.after);
+    lines.push('## '+String(index+1).padStart(2,'0')+' · '+q,'',
+      '**'+outcome+'** · '+source,'','**Tools called**','',tools.map(describe).join(' → ')||'None','',
+      '| Day | Trip before | Trip after |','| --- | --- | --- |',
+      '| Plan | '+cell(before.profile)+' | '+cell(after.profile)+' |');
+    for(let i=0;i<Math.max(before.days.length,after.days.length);i++){
+      lines.push('| '+(i+1)+' | '+cell(before.days[i]??'—')+' | '+cell(after.days[i]??'—')+' |');
+    }
+    if(changes)lines.push('','**Changes**','',...changes.map(c=>'- '+c));
+    lines.push('','**Answer**','',...answer.split('\n').map(line=>'> '+line),'');
+  }
+  const text=lines.join('\n');
+  assert.equal(text.match(/^## \d{2} · /gm)?.length,40);
+  assert.equal(text.match(/^\*\*Tools called\*\*$/gm)?.length,40);
+  assert.equal(text.match(/^\*\*Answer\*\*$/gm)?.length,40);
+  assert.equal(text.match(/^\| Day \| Trip before \| Trip after \|$/gm)?.length,40);
+  assert.doesNotMatch(text,/\[object Object\]|\b(?:undefined|NaN)\b/);
+  assert.doesNotMatch(text,/private-local-id|PRIVATE_FIXTURE|Bearer |"token"|[a-f\d]{64}/i);
+  mkdirSync(directory,{recursive:true});
+  writeFileSync(new URL('trip-requests.md',directory),text,'utf8');
+}
