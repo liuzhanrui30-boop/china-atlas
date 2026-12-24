@@ -11,6 +11,7 @@ import { canSpeakMandarin,speakMandarin } from './speech';
 import * as Clipboard from 'expo-clipboard';
 import { useLanguage, useTranslate } from './language';
 import {SignReader} from './SignReader';
+import {translationHeaders,translationLimit} from './translationRequest';
 import { translateURL } from './endpoints';
 import { looksPrivate } from './privacy';
 import { read,write } from './storage';
@@ -88,15 +89,18 @@ export function Translator() {
     const timeout=setTimeout(()=>controller.abort(),16500);
     try{
       const res=await fetch(translateURL,{method:'POST',redirect:'error',credentials:'omit',cache:'no-store',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({text:query,language,reverse}),signal:controller.signal});
+        headers:await translationHeaders(translateURL,zh),body:JSON.stringify({text:query,language,reverse}),signal:controller.signal});
+      if(res.status===429){
+        const message=await translationLimit(res,zh);
+        if(pending.current===controller)setError(message);
+        return;
+      }
       if(!res.ok)throw Error(String(res.status));
       const data=await res.json();
       if(!data?.translation||typeof data.translation!=='string'||data.translation.length>1400)throw Error();
       if(pending.current===controller){setOutput(data.translation);setOnline(true)}
-    }catch(e){
-      if(pending.current===controller)setError(e instanceof Error&&e.message==='429'?
-        c('Online translation limit reached. Use offline phrases or try later.','在线翻译额度已用完，请使用离线短语或稍后再试。'):
-        c('Online translation is unavailable. Try the offline phrases below.','在线翻译暂不可用，请尝试下方离线短语。'));
+    }catch{
+      if(pending.current===controller)setError(c('Online translation is unavailable. Try the offline phrases below.','在线翻译暂不可用，请尝试下方离线短语。'));
     }finally{
       clearTimeout(timeout);
       if(pending.current===controller){setBusy(false);pending.current=null}

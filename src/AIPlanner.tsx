@@ -221,8 +221,9 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         const reason=await response.json().catch(()=>null);
         if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
         if(pending.current===controller){
-          setText(q);setError(limitResponse(reason?.code,language).error);
-          if(reason?.code==='free_limit')setSheet('membership');
+          const code=status.member&&reason?.code==='free_limit'?'busy':reason?.code;
+          setText(q);setError(limitResponse(code,language).error);
+          if(code==='free_limit')setSheet('membership');
           void refresh();
         }
         return;
