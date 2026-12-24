@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {checkRegionalSights} from './knowledge.mjs';
 import {regionalReview,extendRegion} from '../src/regionAgent.ts';
 import {regionalIds,regionalGuide,regionalDays,recommendedPlan,defaultRegionPlan,validRegionPreferences,visitIssues} from '../src/regionPlan.ts';
 import {budgets,chinaDate} from '../src/planner.ts';
@@ -28,7 +29,7 @@ export function viewRegion(args,current,lang){
     options:stops.map(s=>({key:s.key,name:lang==='zh'?s.chinese:s.name,base:data.bases[s.base].en,
       guidance:lang==='zh'?s.zh:s.en})),...regionalReview(plan,lang)};
 }
-export function scheduleRegion(input,current){
+export function scheduleRegion(input,current,language='en'){
   const args=buildRegion.parse(input);
   const {id,start,order,freeAfter,addDayAfter,days, ...patch}=args;
   if(current&&current.id!==id)throw Error('Start a new chat to switch regions. Keep this draft intact.');
@@ -48,5 +49,6 @@ export function scheduleRegion(input,current){
   const computed=regionalDays(plan);
   if(days!==undefined&&days!==computed.length)throw Error('This sequence takes '+computed.length+' days. Keep the requested duration and required stops. Check order, optional stops and freeAfter. Otherwise ask which constraint can change.');
   if(visitIssues(plan,computed).some(x=>x.season))throw Error('Seasonal conflict. Check dates or ask before dropping the ice park.');
+  checkRegionalSights(plan,language);
   return plan;
 }
