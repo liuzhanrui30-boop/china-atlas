@@ -4,7 +4,7 @@ import {cities,cityIds,places,type CityId} from '../src/catalog';
 import {mealDetails,min} from '../src/dayDetails';
 import {editDay,proposeEdit} from '../src/dayEdits';
 import {indoors,nightGuide,rainOptions} from '../src/dayLocal';
-import {dishKinds} from '../src/dayMeals';
+import {dishKinds,localMenu} from '../src/dayMeals';
 import {dayTimeline} from '../src/dayTimeline';
 import {schedule} from '../src/agent';
 import {routeSummary} from '../src/compare';
@@ -15,22 +15,14 @@ import {distance,points,ride,taxiCost,terminal} from '../src/dayTravel';
 import {loadSightGuides,type Point} from '../src/sightGuides';
 import {hotelFor,hotelStays,stayKey} from '../src/overnights';
 import {isNightSight,rank,signatures} from '../src/signatures';
-import {availableStopsForDay,buildTrip,defaultPreferences,openOn,paces,templatePreferences,templates,type Preferences} from '../src/planner';
+import {availableStopsForDay,buildTrip,defaultPreferences,openOn,paces,templatePreferences,templates} from '../src/planner';
 import {totals} from '../src/dayPrint';
 import {money} from '../src/regionBudget';
 import {isTrip} from '../src/tripsStore';
 import stops from '../src/dayEveningStops.json';
 
-const start='2027-04-07';
-const cases:[CityId[],number,Partial<Preferences>?][]=[
-  [['beijing','xian','shanghai'],10],[['beijing'],7],[['xian'],4,{pace:'Full'}],
-  [['shanghai'],5],[['chengdu','chongqing'],7],[['guilin'],4,{people:3,childAges:[5]}],
-  [['suzhou','hangzhou'],6],
-];
-for(const [i,c] of cityIds.filter(c=>!cases.some(([ids])=>ids.includes(c))).entries()){
-  cases.push([[c],4,{pace:paces[i%3]}]);
-}
-const build=([ids,days,options]:typeof cases[number])=>buildTrip({...defaultPreferences(days,ids),start,pace:'Balanced',...options});
+import {build,cases,dayCases,start} from './dayCases';
+
 const guides=async()=>Object.assign({},...await Promise.all((['beijing','xian','shanghai'] as const).map(loadSightGuides)));
 
 test('first visits cover the ranked catalogue at the suggested stay length',async()=>{
@@ -58,7 +50,7 @@ test('first visits cover the ranked catalogue at the suggested stay length',asyn
 });
 
 test('61 itineraries protect first choices, evening slots and short transfers',async()=>{
-  const trips=[...templates.map(t=>buildTrip({...templatePreferences(t),start:'2030-05-05'})),...cases.map(build)];
+  const trips=dayCases();
   assert.equal(trips.length,61);
   const records=await guides(),seenNight=new Set<string>();
   let changes=0,longDrives=0;
@@ -364,14 +356,14 @@ test('short walks stay on foot with a five-year-old and a short taxi explains it
   assert.ok(accessible.details.some(l=>l.value.includes('limited mobility')));
 });
 
-test('the wall, lunch, rest and return bus reach a saved Jingshan visit at 15:10',async()=>{
+test('a direct ride fits Jingshan at 15:45 and identifies a conflict at 15:30',async()=>{
   const trip=build(cases[1]!),catalog=places,records=await guides();
   delete trip.fillGaps;
   const index=trip.days.findIndex(d=>d.stops.includes('palace'));
   // The saved browser fixture hasn't booked the wall on a different day.
   for(const d of trip.days)d.stops=d.stops.filter(id=>id!=='great-wall');
   trip.days[index]!.stops=['palace','jingshan'];
-  for(const at of [930,900]){
+  for(const at of [945,930]){
     trip.days[index]!.timing={'visit:jingshan':{at}};
     const src={trip,catalog},before=JSON.stringify(trip),view=dayTimeline(src,index,'en',records);
     assert.deepEqual(view.conflicts,[]);
@@ -379,13 +371,14 @@ test('the wall, lunch, rest and return bus reach a saved Jingshan visit at 15:10
     assert.equal(JSON.stringify(trip),before);
     const revised=dayTimeline(replacement.candidate,index,'en',records);
     const times=(id:string)=>revised.items.filter(r=>r.id===id).map(r=>[r.start,r.end])[0];
-    assert.deepEqual(times('move:great-wall'),[480,570]);assert.deepEqual(times('visit:great-wall'),[570,750]);
+    assert.deepEqual(times('move:great-wall'),[480,595]);assert.deepEqual(times('visit:great-wall'),[595,750]);
     assert.deepEqual(times('lunch'),[750,800]);assert.deepEqual(times('rest'),[800,820]);
-    assert.deepEqual(times('move:jingshan'),[820,910]);
-    if(at===930){
-      assert.equal(replacement.message,undefined);assert.deepEqual(times('visit:jingshan'),[930,1000]);
+    assert.deepEqual(times('move:jingshan'),[820,935]);
+    for(const r of revised.items.filter(r=>r.id==='move:great-wall'||r.id==='move:jingshan'))assert.equal(r.mode,'taxi');
+    if(at===945){
+      assert.equal(replacement.message,undefined);assert.deepEqual(times('visit:jingshan'),[945,1015]);
     }else{
-      assert.match(replacement.message!,/15:10/);assert.ok(replacement.fix);
+      assert.match(replacement.message!,/15:35/);assert.ok(replacement.fix);
       assert.deepEqual(dayTimeline(replacement.fix,index,'en',records).conflicts,[]);
     }
   }
@@ -613,7 +606,7 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
             assert.ok(zh.items[j]!.details.some(l=>l.label.includes(food.chinese)&&l.value.includes('各地常见')),ctx);
           }else if(r.kind!=='breakfast'){
             const packed=r.kind==='journey'&&({beijing:'烧饼夹牛肉',xian:'锅盔',shanghai:'葱油饼'} as Record<string,string>)[city]===food.chinese;
-            const regional=city==='shenzhen'&&food.chinese==='肠粉';
+            const regional=localMenu(city).some(d=>d.chinese===food.chinese);
             assert.ok(packed||regional||cities[city].dishes!.some(v=>v.chinese===food.chinese),ctx+' wrong region '+food.chinese);
             if(r.kind==='lunch'||r.kind==='dinner')localMeals.add(city);
           }
@@ -638,7 +631,7 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
     assert.equal(JSON.stringify(trip),before);
   }
   assert.deepEqual(localMeals,new Set(cityIds));
-  assert.deepEqual([...repeated],['beijing']);
+  assert.deepEqual([...repeated],[]);
   console.log(additions+' choices checked. More than twice per stay in '+repeated.size+' of 41 cities: '+[...repeated].sort().join(', '));
   assert.equal(lintong,8);
   assert.ok(large<=15&&longest<=225,'long rests grew beyond the reviewed itineraries');

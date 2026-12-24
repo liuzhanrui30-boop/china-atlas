@@ -1,19 +1,18 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
-import {cities as catalogCities,cityIds,places,type CityId} from '../src/catalog';
+import {cities as catalogCities,cityIds,places} from '../src/catalog';
 import {signatures} from '../src/signatures';
 import {toChinese} from '../src/language';
 import {clock} from '../src/dayDetails';
 import {totals} from '../src/dayPrint';
 import {dayTimeline} from '../src/dayTimeline';
-import {buildTrip,defaultPreferences,formatDayTitle,type Preferences} from '../src/planner';
+import {buildTrip,defaultPreferences,formatDayTitle} from '../src/planner';
 import {loadSightGuides} from '../src/sightGuides';
 
-const cases:[CityId[],number,Partial<Preferences>?][]=[
-  [['beijing','xian','shanghai'],10], [['beijing'],7], [['xian'],4,{pace:'Full'}],
-  [['shanghai'],5], [['chengdu','chongqing'],7], [['guilin'],4,{people:3,childAges:[5]}],
-];
+import {cases,dayCases} from './dayCases';
+import {writeDinnerReview} from './dinnerReview';
+
 async function main(){
-  const dir='dist/review/R4c';
+  const dir='dist/review/R4d';
   mkdirSync(dir,{recursive:true});
   const table=['# First visits by city','',
     'The suggested range comes from each city guide. The check uses its upper end, starting Wednesday, April 7, 2027, at Balanced pace and Comfort budget. D1 is arrival day. A dash means the sight is absent from the timeline. Harbin’s ice park is seasonal. Datong’s two excursions need separate full days.','',
@@ -28,7 +27,9 @@ async function main(){
     table.push('| '+[c.name+' '+c.chinese,c.stay,days,names.map(s=>s+' '+toChinese(s)).join(' → '),visits.map(n=>n?'D'+n:'—').join(' · ')].join(' | ')+' |');
   }
   writeFileSync('docs/signature-coverage.md',table.join('\n')+'\n');
-  for(const [cities,days,opts] of cases){
+  const records=Object.assign({},...await Promise.all(cityIds.map(loadSightGuides)));
+  writeDinnerReview(dayCases(),records);
+  for(const [cities,days,opts] of cases.slice(0,6)){
     const trip=buildTrip({...defaultPreferences(days,cities),start:'2027-04-07',pace:'Balanced',...opts});
     const guides=Object.assign({},...await Promise.all(cities.map(loadSightGuides)));
     for(const lang of ['en','zh'] as const){
