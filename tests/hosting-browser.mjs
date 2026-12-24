@@ -4,6 +4,7 @@ import {chromium} from 'playwright';
 import {DatabaseSync} from 'node:sqlite';
 import {migrate,workerDB} from './service-fixture.mjs';
 import {workerBytes} from '../deploy/cloudflare.mjs';
+import {checkExport,assetRules} from '../deploy/cloudflare-assets.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -21,6 +22,10 @@ assert.ok(first?.startsWith(base+'/_expo/'));
 const bytes=gzipSync(read(first.slice(base.length+1))).length;
 assert.ok(bytes<=505000);
 console.log('First script gzip bytes',bytes);
+const inventory=checkExport(dist);
+assert.ok(inventory.count>0&&inventory.largest>0);
+assert.ok(assetRules(base).some(rule=>rule.startsWith('!')&&rule.endsWith('*')&&first.startsWith(rule.slice(1,-1))));
+console.log('Static files',inventory.count,'largest bytes',inventory.largest);
 const trips='china-atlas:trips-v2',regions='china-atlas:region-plans-v1',session='china-atlas.signin.session.v1';
 const item=id=>saveTrip({activeId:'',items:[]},buildTrip(defaultPreferences()),id).items[0];
 const record=id=>({done:[],updated:1,plan:defaultRegionPlan(id,'2031-06-16')});
@@ -40,6 +45,12 @@ async function checkAdminForm(browser){
     migrate(db);
     const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(await workerBytes('staging')).toString('base64'));
     const env={DB:workerDB(db),ATLAS_ADMIN_KEY:key,ASSETS:{fetch:()=>new Response(null,{status:404})}};
+    // The maintenance build must also block direct visits to public files.
+    env.ATLAS_MAINTENANCE='1';
+    for(const path of [first,base+'/pwa-192.png',base+'/move/','/manage','/api/plan/status','/public/media']){
+      assert.equal((await worker.fetch(new Request(origin+path),env)).status,503);
+    }
+    env.ATLAS_MAINTENANCE='0';
     let submitted,redirect;
     await context.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url());

@@ -1,10 +1,11 @@
 // Build locally. No Wrangler, account credentials, network access or deployment here.
 import {bundle} from './bundle.mjs';
-import {cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
 import {hostingFor} from '../src/hosting.js';
+import {assetRules,prepareAssets} from './cloudflare-assets.mjs';
 import template from '../sites/china-atlas-cloud/wrangler.template.json' with {type:'json'};
 
 const read=path=>readFileSync(path,'utf8');
@@ -24,7 +25,7 @@ export function databaseId(target,env=process.env) {
   return id;
 }
 
-export function deploymentConfig(target,env=process.env,source) {
+export function deploymentConfig(target,env=process.env,source,open=false) {
   const host=hostingFor(checkTarget(target),source);
   const {web,cloud,allowedOrigins}=host;
   const address=new URL(web);
@@ -44,6 +45,10 @@ export function deploymentConfig(target,env=process.env,source) {
   profile.d1_databases[0].database_id=databaseId(target,env);
   profile.d1_databases[0].migrations_dir='../../../'+site+'drizzle';
   profile.vars.ATLAS_ALLOWED_ORIGINS=allowedOrigins.join(',');
+  profile.vars.ATLAS_MAINTENANCE=open?'0':'1';
+  config.assets.run_worker_first=open?assetRules(address.pathname):true;
+  if(Object.keys(profile.vars).length>128||Object.values(profile.vars).some(value=>Buffer.byteLength(value)>5000))
+    throw Error('Check the Workers Paid variable count and size limits, including separately configured secrets.');
   profile.routes=[...domains].map(origin=>({pattern:new URL(origin).hostname,custom_domain:true}));
   config.env={[target]:profile};
   return config;
@@ -57,14 +62,15 @@ export async function workerBytes(target) {
     import MEDIA_TAGS from './server/mediaTags.json';
     const ADMIN_HTML=${JSON.stringify(read('server/admin.html'))};
     ${read(site+'worker.mjs')}`;
-  return bundle(contents,{format:'esm',
+  const worker=await bundle(contents,{format:'esm',
     define:{'process.env.NODE_ENV':'"production"','process.env.EXPO_PUBLIC_ATLAS_HOST':JSON.stringify(target),FILES:'undefined'},
   });
+  if(worker.length>64*1024*1024)throw Error('Worker exceeds 64 MiB uncompressed.');
+  return worker;
 }
 
 function assemble(target,worker,open) {
-  const config=deploymentConfig(target),host=hostingFor(target);
-  config.env[target].vars.ATLAS_MAINTENANCE=open?'0':'1';
+  const config=deploymentConfig(target,process.env,undefined,open),host=hostingFor(target);
   const source=resolve('dist/github-pages'),html=read(resolve(source,'index.html'));
   const base=new URL(host.web).pathname;
   if(!html.includes(`name="atlas-host" content="${target}"`)||!html.includes(`src="${base}/_expo/`)||
@@ -79,7 +85,8 @@ function assemble(target,worker,open) {
   const dir=resolve('dist/cloudflare',target);
   mkdirSync(dir,{recursive:true});
   const build=mkdtempSync(resolve(dir,'build-')),name=build.slice(dir.length+1);
-  cpSync(source,resolve(build,'assets',base.slice(1)),{recursive:true});
+  const stats=prepareAssets(source,resolve(build,'assets'),base);
+  console.log('Asset files',stats.count,'largest bytes',stats.largest);
   writeFileSync(resolve(build,'worker.mjs'),worker);
   config.main='./'+name+'/worker.mjs';
   config.assets.directory='./'+name+'/assets';
