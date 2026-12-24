@@ -7,6 +7,9 @@ import {assistant,city,citySource,region} from './helper-fixture.mjs';
 
 for(const kind of ['local','worker']){
   test(kind+' trip preferences leave booked and past days exactly on their old schedule',async t=>{
+    // Keep "yesterday" fixed. On a Friday the moving start put the Palace
+    // Museum on a closed Monday, testing a refusal instead of a past day.
+    t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-24T04:00:00Z')});
     const {ask}=await assistant(t,kind);
     const b=city(),y=region();
     for(const trip of [b,y]){
@@ -40,6 +43,8 @@ for(const kind of ['local','worker']){
     const {result}=await call(past);
     assert.ok(result.proposal,result.content);
     assert.match(result.content,/day 1\b/i);
+    assert.deepEqual(daysOf(result.proposal.trip)[0],daysOf(past)[0]);
+    assert.equal(result.proposal.trip.plan.pace,'Relaxed');
     past.lockedDates=daysOf(past).map(d=>d.date);
     assert.equal((await call(past)).result.proposal,undefined);
   });
