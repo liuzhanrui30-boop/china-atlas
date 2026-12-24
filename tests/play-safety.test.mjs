@@ -40,6 +40,12 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     assert.ok(html.includes(lang?'仍会保留':'What remains'));
     for(const page of ['privacy','support'])assert.ok(read(page+'/'+lang+'index.html').includes('delete-account/'+lang+'"'));
     const privacy=read('privacy/'+lang+'index.html');
+    for(const page of [privacy,html]){
+      assert.ok(page.includes(lang?'带密钥的单向哈希值':'one-way keyed hash'));
+      assert.ok(page.includes(lang?'已用的免费提问次数':'number of free questions used'));
+    }
+    assert.ok(privacy.includes(lang?'收到回答才计次':'Only answered questions count'));
+    assert.ok(privacy.includes(lang?'十分钟':'ten minutes'));
     assert.match(privacy,/DeepSeek/);
     assert.ok(privacy.includes(lang?'安卓应用':'Android'));
     assert.ok(privacy.includes(lang?'迁移到新设备':'transfer them to a new device'));

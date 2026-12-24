@@ -390,7 +390,7 @@ async function checkWidth(width,height){
     await click('How can I pay in China?');await has('Stay offline');
     assert.equal(await control('Allow for this chat').count(),0);
     resumeStatus();await has('Create account or sign in');
-    await p.getByText(/Up to 20 free model calls/).first().waitFor();
+    await p.getByText(/5 free questions in total\. Only answered questions count/).first().waitFor();
     await click('Close');await shot('assistant');
     await control('Edit my plan').waitFor();
     await click('New route');
@@ -505,8 +505,10 @@ async function checkWidth(width,height){
     for(const lang of ['','zh/']){
       await p.goto(root+'privacy/'+lang);
       await has(lang?'安卓应用':'Android');await has(lang?'举报和屏蔽':'Reports and blocked contributors');
+      await has(lang?/带密钥的单向哈希值和已用的免费提问次数/:/one-way keyed hash of each linked sign-in/);
       await p.locator('footer a[href*="delete-account"]').click();
       await has(lang?'删除 China Atlas 账号':'Delete your China Atlas account');
+      await has(lang?/带密钥的单向哈希值和已用的免费提问次数/:/number of free questions used/);
       await p.locator('#account-code').fill('c'.repeat(64));
       await p.getByRole('checkbox').check();await p.locator('#delete-account button').click();
       await has(lang?'已删除账号及本人拥有的云路线。本机行程保留。':'Deletion could not be confirmed. Check your connection and try again.');
