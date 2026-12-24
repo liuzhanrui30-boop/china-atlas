@@ -511,14 +511,163 @@ for(const kind of ['local','worker']){
     assert.deepEqual(sent,[{month:'2032-05',level:50,idempotencyKey:'atlas-budget-2032-05-50'}]);
   });
 
+  test(kind+' adding a ceiling prices earlier tokens once and revalues only the estimates on later rate changes',async t=>{
+    const {create,call,admin,env}=setup(t,kind);
+    const member=await create(true);
+    assert.equal((await call('text',member)).status,200);
+    assert.equal((await admin()).monthly.costNano,null);
+
+    // 48 misses, 64 hits and 23 output tokens cost 116,625. The next text
+    // reservation needs 112 × 1125 + 768 × 2375 = 1,950,000 nanodollars.
+    Object.assign(env,rates,{ATLAS_PROVIDER_MAX_INPUT_TOKENS:112,ATLAS_MONTHLY_USD:'0.002066624'});
+    const before=await admin();
+    assert.equal(before.monthly.blocked,false);
+    assert.equal(before.monthly.estimatedNano,116625);
+    assert.equal(before.monthly.costNano,116625);
+    await reason(await call('text',member),'monthly_limit');
+    env.ATLAS_MONTHLY_USD='0.002066625';
+    accepted(await parallel(8,()=>call('text',member)),1);
+    assert.equal((await admin()).monthly.costNano,233250);
+
+    // The original estimate changes to 181,000. The priced call stays at
+    // 116,625 and the new maximum is 112 × 2000 + 768 × 3000 = 2,528,000.
+    Object.assign(env,{ATLAS_INPUT_USD_PER_MILLION:'2',ATLAS_CACHED_INPUT_USD_PER_MILLION:'0.25',
+      ATLAS_OUTPUT_USD_PER_MILLION:'3',ATLAS_MONTHLY_USD:'0.002825624'});
+    const revised=await admin(),row=revised.daily.find(r=>r.feature==='text');
+    assert.equal(revised.monthly.estimatedNano,181000);
+    assert.equal(revised.monthly.costNano,297625);
+    assert.deepEqual([row.calls,row.prompt,row.cached,row.completion,row.estimatedNano,row.costNano],
+      [2,224,128,46,181000,297625]);
+    await reason(await call('text',member),'monthly_limit');
+    env.ATLAS_MONTHLY_USD='0.002825625';
+    accepted(await parallel(8,()=>call('text',member)),1);
+    assert.equal((await admin()).monthly.costNano,478625);
+    t.mock.timers.tick(day);
+    assert.equal((await admin()).monthly.costNano,478625);
+    assert.ok((await admin()).daily.every(row=>row.calls===0&&row.estimatedNano===null));
+  });
+
+  test(kind+' a mixed pre-S4c daily aggregate is counted once and keeps its recorded cost as a floor',async t=>{
+    const {create,call,admin,db,env}=setup(t,kind,budget);
+    const member=await create(true);
+    const today=Math.floor(start/day)*day;
+    // One priced and one unpriced call were coalesced before the upgrade.
+    db.prepare("INSERT INTO atlas_usage VALUES(?,'text',2,224,128,46,112000,1,0,0)").run(today);
+    db.prepare("INSERT INTO atlas_limits VALUES('provider:text',?,2)").run(today);
+    let summary=await admin();
+    assert.equal(summary.monthly.costNano,224000);
+    assert.equal(summary.monthly.estimatedNano,112000);
+    assert.equal(summary.daily.find(r=>r.feature==='text').costNano,224000);
+    env.ATLAS_MONTHLY_USD='0.000336';
+    accepted(await parallel(6,()=>call('text',member)),1);
+    env.ATLAS_INPUT_USD_PER_MILLION='0.25';
+    summary=await admin();
+    assert.equal(summary.monthly.costNano,224000);
+    assert.equal(summary.daily.find(r=>r.feature==='text').calls,3);
+  });
+
+  test(kind+' estimated usage competes with simultaneous free and member calls and triggers each warning once',async t=>{
+    const {call,create,env,admin}=setup(t,kind);
+    const free=await create(),member=await create(true),sent=[];
+    assert.equal((await call('photo',free)).status,200);
+    Object.assign(env,budget,{ATLAS_MAILER:{sendBudgetWarning:async msg=>sent.push(msg.level)}});
+    accepted(await parallel(12,()=>call('text',free)),7);
+    const atFreeStop=(await admin()).monthly;
+    assert.equal(atFreeStop.costNano,896000);
+    assert.deepEqual(atFreeStop.warnings,[50,80]);
+    accepted(await parallel(9,i=>call(['helper','text','photo'][i%3],member)),2);
+    const atCeiling=(await admin()).monthly;
+    assert.equal(atCeiling.costNano,1120000);
+    assert.equal(atCeiling.estimatedNano,112000);
+    assert.deepEqual(atCeiling.warnings,[50,80,100]);
+    assert.deepEqual(sent.sort((a,b)=>a-b),[50,80,100]);
+  });
+
+  test(kind+' missing reports retain stored reserves or use one full maximum per function, including on a mixed day',async t=>{
+    const prices={ATLAS_INPUT_USD_PER_MILLION:'0.001',ATLAS_CACHED_INPUT_USD_PER_MILLION:'0.002',
+      ATLAS_OUTPUT_USD_PER_MILLION:'0.003',ATLAS_PROVIDER_MAX_INPUT_TOKENS:4096};
+    const {call,create,env,admin}=setup(t,kind,prices);
+    const member=await create(true);
+    let held;
+    const lost=await call('text',{...member,provider:(_url,options)=>{
+      held=(Buffer.byteLength(options.body,'utf8')+64)*2+768*3;
+      throw Error('no response');
+    }});
+    assert.equal(lost.status,502);
+    assert.equal((await admin()).monthly.reservedNano,held);
+    delete env.ATLAS_INPUT_USD_PER_MILLION;
+    const caps={helper:4800,text:768,photo:1200};
+    for(const feature of Object.keys(caps)){
+      let sent;
+      const response=await call(feature,{...member,provider:(_url,options)=>{
+        sent=JSON.parse(options.body).max_tokens;
+        return answer(feature,null);
+      }});
+      assert.equal(response.status,200);
+      assert.equal(sent,caps[feature]);
+    }
+    assert.equal((await admin()).monthly.reservedNano,null);
+    Object.assign(env,{ATLAS_INPUT_USD_PER_MILLION:'0',ATLAS_CACHED_INPUT_USD_PER_MILLION:'0',
+      ATLAS_OUTPUT_USD_PER_MILLION:'0',ATLAS_MONTHLY_USD:'1'});
+    await reason(await call('text',member),'monthly_limit');
+    assert.equal((await admin()).monthly.reservedNano,null);
+    Object.assign(env,prices);
+    const missing=3*4096*2+(4800+768+1200)*3;
+    const report=(await admin()).monthly;
+    assert.equal(report.costNano,null);
+    assert.equal(report.unreported,4);
+    assert.equal(report.estimatedReserveNano,missing);
+    assert.equal(report.reservedNano,held+missing);
+    env.ATLAS_OUTPUT_USD_PER_MILLION='0.006';
+    const revised=missing+(4800+768+1200)*3;
+    assert.equal((await admin()).monthly.reservedNano,held+revised);
+    const boundary=held+revised+4096*2+1200*6;
+    env.ATLAS_MONTHLY_USD='0.'+String(boundary-1).padStart(9,'0');
+    await reason(await call('photo',member),'monthly_limit');
+    env.ATLAS_MONTHLY_USD='0.'+String(boundary).padStart(9,'0');
+    accepted(await parallel(8,()=>call('photo',member)),1);
+    assert.equal((await admin()).monthly.reservedNano,held+revised);
+  });
+
+  for(const reported of [true,false])test(kind+' an unpriced open hold counts until '+(reported?'its tokens arrive':'it settles without usage'),async t=>{
+    const {call,create,env,admin,db}=setup(t,kind);
+    const member=await create(true),entered=Promise.withResolvers(),release=Promise.withResolvers();
+    const pending=call('text',{...member,provider:async()=>{
+      entered.resolve();await release.promise;
+      return answer('text',reported?{prompt_tokens:56,completion_tokens:2}:null);
+    }});
+    try{
+      await Promise.race([entered.promise,pending]);
+      assert.equal(db.prepare('SELECT reserved_nano FROM atlas_spend_holds').get().reserved_nano,null);
+      Object.assign(env,budget,{ATLAS_MONTHLY_USD:'0.000336'});
+      const open=(await admin()).monthly;
+      assert.equal(open.pending,1);
+      assert.equal(open.blocked,false);
+      assert.equal(open.estimatedReserveNano,112000);
+      assert.equal(open.reservedNano,112000);
+      accepted(await parallel(7,()=>call('text',member)),2);
+      await reason(await call('helper',member),'monthly_limit');
+    }finally{release.resolve()}
+    assert.equal((await pending).status,200);
+    const after=(await admin()).monthly;
+    assert.equal(after.pending,0);
+    assert.equal(after.unreported,reported?0:1);
+    assert.equal(after.reservedNano,reported?0:112000);
+    assert.equal(after.costNano,reported?280000:null);
+    assert.equal(after.estimatedNano,reported?56000:null);
+    env.ATLAS_MONTHLY_USD='0.000392';
+    accepted(await parallel(6,()=>call('text',member)),reported?1:0);
+  });
+
   test(kind+' no invented rates, no unlimited fallback on invalid settings or a missing usage record',async t=>{
     const {call,create,env,admin}=setup(t,kind);
     const account=await create();
     assert.equal((await admin()).monthly.costNano,null);
     assert.equal((await call('text',account)).status,200);
     Object.assign(env,budget);
-    await reason(await call('text',account),'monthly_limit');
-    assert.equal((await admin()).monthly.costNano,null);
+    assert.equal((await admin()).monthly.costNano,112000);
+    assert.equal((await call('text',account)).status,200);
+    assert.equal((await admin()).monthly.costNano,224000);
     t.mock.timers.setTime(Date.parse('2032-06-01T00:00Z'));
     for(const patch of [{ATLAS_OUTPUT_USD_PER_MILLION:undefined},{ATLAS_MONTHLY_USD:'oops'},
       {ATLAS_INPUT_USD_PER_MILLION:'-1'},{ATLAS_MONTHLY_USD:'0'},{ATLAS_FREE_STOP_PERCENT:100}]){

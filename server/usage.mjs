@@ -73,16 +73,56 @@ function maximum(env,prices,feature,options) {
   return amount;
 }
 
-const monthly=`SELECT
-  COALESCE(SUM(cost_nano),0) AS cost,
-  COALESCE(SUM(unpriced),0) AS unpriced,
-  COALESCE(SUM(unreported),0) AS unreported,
-  COALESCE(SUM(uncertain_nano),0) AS uncertain,
-  (SELECT COUNT(*) FROM atlas_spend_holds WHERE period>=? AND period<?) AS pending,
-  (SELECT COUNT(*) FROM atlas_spend_holds WHERE period>=? AND period<? AND reserved_nano IS NULL) AS unknown,
-  (SELECT COALESCE(SUM(reserved_nano),0) FROM atlas_spend_holds WHERE period>=? AND period<?) AS reserved
-  FROM atlas_usage WHERE period>=? AND period<?`;
-const monthArgs=({start,end})=>[start,end,start,end,start,end,start,end];
+// An unpriced call has no stored dollar reserve or retained request body.
+// Use the full input cap and the output cap of the original function.
+const outputCaps={helper:4800,text:768,photo:1200};
+function fallback(env,prices,feature) {
+  if(!prices)return null;
+  const input=positive(env.ATLAS_PROVIDER_MAX_INPUT_TOKENS,1048576);
+  const amount=input*Math.max(prices.input,prices.cached)+outputCaps[feature]*prices.output;
+  return token(amount)&&amount>0?amount:null;
+}
+
+// The first tariff state of a day keeps the original feature key. A change
+// between priced and unpriced writes goes into a separate daily row below.
+// Both the dashboard and the conditional INSERT use this same valuation.
+// A pre-S4c row can mix priced and unpriced usage. Credit its recorded cost
+// against the combined token estimate. If there is a stored reserve we know
+// at least one missing report was covered, but 0011 didn't save how many.
+const valued=`WITH rates(input,hit,output) AS (
+    VALUES(CAST(? AS INTEGER),CAST(? AS INTEGER),CAST(? AS INTEGER))
+  ), usage_rows AS (
+    SELECT *,substr(feature,1,instr(feature||':',':')-1) AS service,
+      CASE WHEN uncertain_nano=0 THEN unreported
+           ELSE MIN(unpriced,MAX(0,unreported-1)) END AS missing
+    FROM atlas_usage WHERE period>=? AND period<?
+  ), valued AS (
+    SELECT usage_rows.*,
+      CASE WHEN unpriced>0 AND (unpriced>unreported OR uncertain_nano>0)
+           THEN MAX(0,(prompt-cached)*input+cached*hit+completion*output-cost_nano)
+           ELSE 0 END AS estimate
+    FROM usage_rows CROSS JOIN rates
+  )`;
+const rateArgs=prices=>[prices?.input??null,prices?.cached??null,prices?.output??null];
+
+const monthly=`${valued}, exposure AS (
+    SELECT service,cost_nano,estimate,unreported,uncertain_nano AS held,missing,0 AS pending FROM valued
+    UNION ALL
+    SELECT feature,0,0,0,COALESCE(reserved_nano,0),COALESCE(reserved_nano,0)=0,1
+      FROM atlas_spend_holds WHERE period>=? AND period<?
+  ), amounts AS (
+    SELECT *,CASE service WHEN 'helper' THEN CAST(? AS INTEGER)
+      WHEN 'text' THEN CAST(? AS INTEGER) WHEN 'photo' THEN CAST(? AS INTEGER) END AS maximum
+    FROM exposure
+  )
+  SELECT COALESCE(SUM(cost_nano+COALESCE(estimate,0)),0) AS cost,
+    SUM(estimate) AS estimate,COALESCE(SUM(unreported),0) AS unreported,
+    COALESCE(SUM(pending),0) AS pending,COALESCE(SUM(held),0) AS reserved,
+    COALESCE(SUM(missing*maximum),0) AS fallback,
+    COALESCE(SUM(missing>0 AND maximum IS NULL),0) AS unknown
+    FROM amounts`;
+const monthArgs=(env,prices,{start,end})=>[...rateArgs(prices),start,end,start,end,
+  ...features.map(feature=>fallback(env,prices,feature))];
 
 async function reserve(env,feature,member,options) {
   const db=env.DB,now=Date.now(),today=period(now),month=monthOf(now);
@@ -99,8 +139,8 @@ async function reserve(env,feature,member,options) {
       SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM atlas_limits WHERE bucket=?
         AND (period>? OR (period=? AND used>=?)))
       AND (? IS NULL OR EXISTS(SELECT 1 FROM (${monthly})
-        WHERE unpriced=0 AND unknown=0 AND cost+uncertain+reserved<? AND cost+uncertain+reserved+?<=?))`,
-      id,today,feature,amount,key,today,today,cap,limit,...monthArgs(month),limit,amount,limit),
+        WHERE unknown=0 AND cost+reserved+fallback<? AND cost+reserved+fallback+?<=?))`,
+      id,today,feature,amount,key,today,today,cap,limit,...monthArgs(env,prices,month),limit,amount,limit),
     sql(`INSERT INTO atlas_limits(bucket,period,used)
       SELECT ?,period,1 FROM atlas_spend_holds WHERE id=?
       ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,
@@ -116,18 +156,24 @@ async function reserve(env,feature,member,options) {
 async function settle(env,hold,usage) {
   const {id,month,rules,amount}=hold;
   const measured=reported(usage),cost=charge(rules.prices,measured);
+  const unpriced=Number(!rules.prices||!!measured&&cost===null);
   const sql=(query,...args)=>statement(env.DB,query,...args);
   // An incomplete answer can still be billable. Never replace an unknown
   // charge with zero or return it to the available monthly budget.
   const [saved]=await env.DB.batch([
     sql(`INSERT INTO atlas_usage(period,feature,calls,prompt,cached,completion,cost_nano,unpriced,unreported,uncertain_nano)
-      SELECT period,feature,1,?,?,?,?,?,?,? FROM atlas_spend_holds WHERE id=?
+      SELECT h.period,CASE
+        WHEN u.unpriced>0 AND ?=0 THEN h.feature||':priced'
+        WHEN u.calls>u.unpriced AND ?=1 THEN h.feature||':unpriced'
+        ELSE h.feature END,1,?,?,?,?,?,?,?
+      FROM atlas_spend_holds h LEFT JOIN atlas_usage u ON u.period=h.period AND u.feature=h.feature
+      WHERE h.id=?
       ON CONFLICT(period,feature) DO UPDATE SET calls=calls+1,
         prompt=prompt+excluded.prompt,cached=cached+excluded.cached,completion=completion+excluded.completion,
         cost_nano=cost_nano+excluded.cost_nano,unpriced=unpriced+excluded.unpriced,
         unreported=unreported+excluded.unreported,uncertain_nano=uncertain_nano+excluded.uncertain_nano`,
-      measured?.prompt??0,measured?.cached??0,measured?.completion??0,cost??0,
-      Number(!rules.prices||!!measured&&cost===null),Number(!measured),measured?0:amount??0,id),
+      unpriced,unpriced,measured?.prompt??0,measured?.cached??0,measured?.completion??0,cost??0,
+      unpriced,Number(!measured),measured?0:amount??0,id),
     sql('DELETE FROM atlas_spend_holds WHERE id=?',id)
   ]);
   if(!saved.meta.changes)fail(503);
@@ -176,29 +222,35 @@ async function notify(env,month,level) {
 }
 
 async function monthlyStatus(env,month,rules) {
-  const totals=await statement(env.DB,monthly,...monthArgs(month)).first();
+  const totals=await statement(env.DB,monthly,...monthArgs(env,rules.prices,month)).first();
   const {prices,ceiling,invalid}=rules;
   const warnings=[50,80,100].filter(level=>ceiling>0&&BigInt(totals.cost)*100n>=BigInt(ceiling)*BigInt(level));
   for(const level of warnings)await notify(env,month.name,level);
-  const unknown=!prices||totals.unpriced>0||totals.unreported>0||totals.pending>0||!token(totals.cost);
+  const unknown=!prices||totals.unreported>0||totals.pending>0||!token(totals.cost);
   return {month:month.name,ceilingNano:ceiling,costNano:unknown?null:totals.cost,
-    pending:totals.pending,reservedNano:totals.unknown?null:totals.reserved+totals.uncertain,
-    unreported:totals.unreported,blocked:invalid||ceiling===0||rules.configured&&(!prices||totals.unpriced>0||totals.unknown>0),
+    estimatedNano:prices&&totals.estimate>0?totals.estimate:null,
+    pending:totals.pending,reservedNano:totals.unknown?null:totals.reserved+totals.fallback,
+    estimatedReserveNano:totals.fallback||null,
+    unreported:totals.unreported,blocked:invalid||ceiling===0||rules.configured&&(!prices||totals.unknown>0),
     warnings};
 }
 
 export async function usageOverview(env,now=Date.now()) {
   const today=period(now);
-  const {results}=await statement(env.DB,`SELECT feature,calls,prompt,cached,completion,cost_nano,unpriced,unreported
-    FROM atlas_usage WHERE period=?`,today).all();
+  const rules=policy(env);
+  const {results}=await statement(env.DB,`${valued}
+    SELECT service AS feature,SUM(calls) AS calls,SUM(prompt) AS prompt,SUM(cached) AS cached,
+      SUM(completion) AS completion,SUM(cost_nano+estimate) AS cost_nano,SUM(estimate) AS estimate,
+      SUM(unreported) AS unreported FROM valued GROUP BY service`,
+    ...rateArgs(rules.prices),today,today+day).all();
   const counts=await statement(env.DB,`SELECT bucket,used FROM atlas_limits WHERE period=?
     AND bucket IN ('provider','provider:text','provider:photo')`,today).all();
-  const rules=policy(env);
   const daily=features.map(feature=>{
     const row=results.find(item=>item.feature===feature);
     const calls=counts.results.find(item=>item.bucket===bucket[feature])?.used??0;
     return {feature,calls,limit:dailyCalls(env,feature),prompt:row?.prompt??0,cached:row?.cached??0,
-      completion:row?.completion??0,costNano:rules.prices&&calls===(row?.calls??0)&&!row?.unpriced&&!row?.unreported?row?.cost_nano??0:null};
+      completion:row?.completion??0,estimatedNano:rules.prices&&row?.estimate>0?row.estimate:null,
+      costNano:rules.prices&&calls===(row?.calls??0)&&!row?.unreported?row?.cost_nano??0:null};
   });
   return {daily,monthly:await monthlyStatus(env,monthOf(now),rules)};
 }
