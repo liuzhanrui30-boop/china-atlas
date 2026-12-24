@@ -261,7 +261,7 @@ test('the account screen checks Play before confirming deletion and follows the 
         useAccount:()=>({snapshot}),reviewDeletion:async()=>{
           calls.push('review');
           if(member==='unavailable')throw Error('offline');
-          return member;
+          return {subscription:member,pass:false};
         },
         signOut:async()=>calls.push('signOut'),syncAction:async action=>calls.push(action)
     },async url=>{calls.push(url)});
@@ -687,6 +687,32 @@ test('a membership lookup expires only the session used for that lookup',async()
   assert.equal(expired,1);
 });
 
+test('foreground retries obtain fresh owned receipts with backoff and stop when Play confirms',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const calls=[],refreshes=[];
+  let attempts=0;
+  const {checkOnOpen}=load('membershipClient.ts',{
+    'react-native':{AppState:{currentState:'active'}},
+    './account':{plannerAccess:()=> 'session',myKey:()=> 'session'},'./endpoints':{planURL:'https://atlas.example/api/plan'},
+    './helperStatus':{readStatus:async()=>({passes:[{state:'ended'}]}),verifiedPurchases:()=>refreshes.push('updated')},
+    './billing':{store:{available:true},listenForPurchases:()=>({remove(){}}),
+      playCheck:()=>async(_action,token)=>{
+        calls.push(token);
+        if(attempts<3)throw Error('store_retry');
+        return {member:false,state:'expired'};
+      },
+      recheckPurchases:async(_bridge,_status,check)=>{await check('verify','owned-'+(++attempts));return false}}
+  });
+  await assert.rejects(checkOnOpen(),/store_retry/);
+  t.mock.timers.tick(14999);assert.equal(calls.length,1);
+  t.mock.timers.tick(1);await new Promise(setImmediate);assert.equal(calls.length,2);
+  t.mock.timers.tick(29999);assert.equal(calls.length,2);
+  t.mock.timers.tick(1);await new Promise(setImmediate);
+  t.mock.timers.tick(600000);await new Promise(setImmediate);
+  assert.deepEqual(calls,['owned-1','owned-2','owned-3']);
+  assert.deepEqual(refreshes,['updated']);
+});
+
 test('Android membership renders a localized offer only for an identified account and verifies purchases and restores',async()=>{
   const billing=load('billing.ts',{});
   for(const scenario of ['web','unavailable','missing ID','ready']){
@@ -716,10 +742,84 @@ test('Android membership renders a localized offer only for an identified accoun
       press(view(),'Restore purchases');await new Promise(setImmediate);
       assert.deepEqual(calls,['account','products','account',['buy','member','server ID'],'verify','refresh','owned','restore','refresh']);
     }else{
-      assert.ok(captions.includes(scenario==='web'?'Membership is available in the Android app.':'Membership is coming soon. No payment is needed.'));
+      assert.ok(captions.includes(scenario==='web'?'Trip passes are sold in the Android app.':'Membership is coming soon. No payment is needed.'));
       assert.deepEqual(calls,scenario==='missing ID'?['account']:[]);
     }
   }
+});
+
+for(const lang of ['en','zh'])test(lang+' pass start suggestion, editing, access states and deletion stay separate from billing warnings',async()=>{
+  const zh=lang==='zh',t=(a,b)=>zh?b:a;
+  const {bindings,mount}=host(),calls=[];
+  bindings['./language'].useLanguage=()=>lang;
+  bindings['react-native'].useWindowDimensions=()=>({width:320,height:640,fontScale:1.6});
+  const offer=storeOffers(zh)[1],product=offer.product;
+  const today='2030-05-01',tripStart='2030-05-08',latestDate='2030-05-20';
+  const startsAt=Date.parse(tripStart+'T00:00:00+08:00'),endsAt=Date.parse('2030-05-19T00:00:00+08:00');
+  const scheduled={product,today,latestDate,startsAt,endsAt,state:'scheduled'};
+  const store={available:true,products:async()=>[offer],buy:async()=> 'recorded',owned:async()=>[]};
+  const checkFor=()=>async(action,receipt,fields)=>{
+    if(action==='account')return {today,latestDate,obfuscatedAccountId:'server ID',supportedProducts:capabilities([offer])};
+    calls.push({action,receipt,fields});
+    return {passes:[scheduled],state:'scheduled'};
+  };
+  const billing=load('billing.ts',{});
+  const {Membership}=load('Membership.tsx',{...bindings,'./billing':{...billing,store},
+    './membershipClient':{checkFor},'./externalLink':{},'./endpoints':{}});
+  const render=mount(Membership);
+  const view=pass=>render({tripStart,member:pass?.state==='active',passes:pass?[pass]:undefined,onRefresh:async()=>({passes:[scheduled]})});
+  const buy=t('Get pass','购买通行证');
+  const change=t('Change start date','更改生效日期');
+  const captions=pass=>all(view(pass)).map(e=>e.props.children);
+  view();await new Promise(setImmediate);
+  press(view(),t('Use trip start · ','按行程开始日 · ')+tripStart);
+  press(view(),buy);await new Promise(setImmediate);
+  assert.deepEqual(calls.pop(),{action:'verify',receipt:'recorded',fields:{type:'pass',startDate:tripStart}});
+  assert.ok(!captions(scheduled).includes(buy));
+  press(view(scheduled),change);
+  const input=all(view(scheduled)).find(e=>e.props.onChangeText);
+  assert.equal(input.props.value,tripStart);assert.ok(input.props.accessibilityLabel);
+  input.props.onChangeText('2030-05-21');
+  const save=t('Save start date','保存生效日期');
+  assert.ok(all(view(scheduled)).find(e=>e.props.children===save).props.disabled);
+  input.props.onChangeText('20300512');
+  press(view(scheduled),save);await new Promise(setImmediate);
+  assert.deepEqual(calls.pop(),{action:'schedule',receipt:undefined,fields:{product,startsAt,startDate:'2030-05-12'}});
+  for(const state of ['active','pending','ended']){
+    const texts=captions({...scheduled,state});
+    assert.ok(!texts.includes(change)&&!texts.includes(buy));
+    assert.ok(texts.some(s=>typeof s==='string'&&s.includes(state==='active'?'2030-05-19':'Google Play')));
+  }
+  const Cloud=deletionScreen(bindings,{useAccount:()=>({snapshot:{room:'home',owner:true,revision:0}}),
+    reviewDeletion:async()=>({pass:true,subscription:false})},async()=>assert.fail());
+  const cloud=mount(Cloud),screen=()=>cloud({expanded:true,catalog:[]});
+  press(screen(),t('Settings','设置'));press(screen(),t('Delete account and owned route','删除账号和本人创建的路线'));
+  await new Promise(setImmediate);
+  const lines=all(screen()).map(e=>e.props.children).filter(v=>typeof v==='string').join(' ');
+  assert.match(lines,zh?/同一 Google 账号可恢复/:/remaining pass days with the same Google account/);
+  assert.doesNotMatch(lines,/keep charging|继续扣费|Manage Google Play|管理 Google Play/);
+});
+
+test('the two pre-trip checklists share one local reminder and iPhone has no Play prompt',()=>{
+  const memory=new Map();
+  for(const os of ['ios','web','android']){
+    for(const lang of ['en','zh']){
+      const {mount,bindings}=host();
+      bindings['react-native'].Platform.OS=os;
+      bindings['./language'].useLanguage=()=>lang;
+      memory.clear();
+      const loadReminder=()=>load('DepartureReminder.tsx',{...bindings,
+        './storage':{read:k=>memory.get(k),write:(k,v)=>memory.set(k,v)}}).DepartureReminder;
+      const Component=loadReminder(),first=mount(Component)({});
+      if(os==='ios'){assert.equal(first,null);assert.equal(memory.size,0);continue}
+      assert.match(first.props.children,lang==='zh'?/出发前.*Google 登录/:/signing in with Google.*before you arrive/);
+      assert.equal(mount(Component)({}),null);
+      assert.equal(mount(loadReminder())({}),null);
+      assert.deepEqual([...memory.entries()],[['departure-reminder-v1','yes']]);
+    }
+  }
+  assert.match(readFileSync('src/TripViews.tsx','utf8'),/phase==='before'&&<DepartureReminder/);
+  assert.match(readFileSync('src/RegionalJourney.tsx','utf8'),/today<plan.start&&<DepartureReminder/);
 });
 
 test('no specialist form is reachable, and old local drafts are removed only by confirmed clearing',()=>{
@@ -772,7 +872,7 @@ test('preview feedback never invents a receipt when offline or sent to the wrong
     {kind:'feedback',details:'Train times are hard to find.',email:''}]));
 });
 
-for(const lang of ['en','zh'])test('320 px '+lang+' membership lists only priced, supported products in store order',async()=>{
+for(const lang of ['en','zh'])test('320 px '+lang+' membership lists priced, supported passes first, preserving order within each kind',async()=>{
   const zh=lang==='zh',billing=load('billing.ts',{});
   const [sub,pass,long]=storeOffers(zh);
   const join=zh?'开通会员':'Join',buy=zh?'购买通行证':'Get pass';
@@ -792,7 +892,7 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists only priced
   const {Membership}=load('Membership.tsx',{...bindings,'./billing':{...billing,store},
     './membershipClient':{checkFor},'./externalLink':{},'./endpoints':{}});
   for(const [catalogue,expected,allowed=expected,revoked=false] of [
-    [[],[]],[[sub],[sub]],[[pass],[pass]],[[sub,pass],[sub,pass]],[[long,sub,pass],[long,sub,pass]],
+    [[],[]],[[sub],[sub]],[[pass],[pass]],[[sub,pass],[pass,sub]],[[long,sub,pass],[long,pass,sub]],
     [[{...sub,price:undefined},{...pass,price:'  '}],[],[sub,pass]],
     [[{...long,price:''},sub],[sub],[long,sub]],
     [[pass,sub],[sub],[sub]],[[pass],[],[sub]],[[pass],[pass],[pass],true],
@@ -806,8 +906,10 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists only priced
     assert.equal(radios().length,expected.length);
     assert.equal(texts.includes(ends),expected.some(o=>o.type==='pass'));
     assert.equal(texts.includes(renew),expected.includes(sub));
-    assert.equal(texts.includes(join),expected[0]?.type==='subscription');
-    assert.equal(texts.includes(buy),expected[0]?.type==='pass');
+    const single=expected.length===1;
+    assert.equal(texts.includes(join),single&&expected[0].type==='subscription');
+    assert.equal(texts.includes(buy),single&&expected[0].type==='pass');
+    assert.deepEqual(radios().map(el=>el.props.accessibilityState.checked),expected.map(()=>single));
     assert.ok(texts.includes(zh?'恢复购买':'Restore purchases'));
     for(const item of [sub,pass,long])assert.equal(texts.includes(item.name),expected.includes(item));
     for(const [index,item] of expected.entries()){

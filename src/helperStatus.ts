@@ -1,11 +1,12 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState,Platform} from 'react-native';
 import {forgetSync,myKey,plannerAccess,syncAction,useAccount} from './account';
+import type {Pass} from './billing';
 import {planURL} from './endpoints';
 
 export type Status={
   enabled:boolean; signedIn:boolean; identityVerified:boolean; freeQuestionsLeft:number;
-  member:boolean; memberUntil:number|null;
+  member:boolean; memberUntil:number|null; passes?:Pass[]; nextPassChange?:number;
   signIn:{email:boolean;google:boolean;apple:boolean};
 };
 export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
@@ -17,6 +18,10 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
   return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,
     freeQuestionsLeft:signedIn&&Number.isInteger(r.freeQuestionsLeft)?Math.max(0,Math.min(5,r.freeQuestionsLeft)):0,
     member:signedIn&&r.member===true,memberUntil:signedIn&&Number.isSafeInteger(r.memberUntil)?r.memberUntil:null,
+    nextPassChange:signedIn&&Number.isSafeInteger(r.nextPassChange)&&r.nextPassChange>0?r.nextPassChange:undefined,
+    passes:signedIn&&Array.isArray(r.passes)?r.passes.filter((p:Pass)=>p&&typeof p.product==='string'&&
+      (p.state==='pending'||['scheduled','active','ended'].includes(p.state)&&Number.isSafeInteger(p.startsAt)&&
+        Number.isSafeInteger(p.endsAt)&&p.startsAt>0&&p.endsAt>p.startsAt&&p.endsAt<8640000000000000)):undefined,
     signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true,apple:r.signIn?.apple===true}};
 }
 const afterVerification=new Set<()=>void>();
@@ -79,5 +84,12 @@ export function useHelperStatus(){
       }
     };
   },[restoring,snapshot,epoch,refresh]);
+  useEffect(()=>{
+    if(!status?.nextPassChange||lost||offline)return;
+    // The server supplies the delay. Re-read access at the boundary even
+    // when the traveller leaves the sheet open or changes the phone clock.
+    const timer=setTimeout(()=>void refresh(),Math.min(status.nextPassChange,2147483647));
+    return ()=>clearTimeout(timer);
+  },[status,refresh,lost,offline]);
   return {status,lost:lost||offline,checking,refresh,disconnected:()=>lose(true)};
 }

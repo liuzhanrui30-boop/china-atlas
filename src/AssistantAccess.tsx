@@ -5,7 +5,7 @@ import {useLanguage} from './language';
 import {challenge,googleWebClient,useAccount} from './account';
 import {useHelperStatus,type Status} from './helperStatus';
 import {googleScript,nativeApple,nativeGoogle} from './identityBridge';
-import {Membership} from './Membership';
+import {Membership,passLine} from './Membership';
 import {ConsentSetting} from './HelperConsent';
 
 export function useMethods(status?:Status){
@@ -151,7 +151,7 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
   </View>;
 }
 
-export function AssistantAccess({onDone,create,settings=false}:{onDone?:()=>void;create?:React.ReactNode;settings?:boolean}){
+export function AssistantAccess({onDone,create,settings=false,tripStart}:{onDone?:()=>void;create?:React.ReactNode;settings?:boolean;tripStart?:string}){
   const {status,refresh,lost}=useHelperStatus(),methods=useMethods(status);
   const [sheet,open]=useState(false),[done,linked]=useState(false);
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
@@ -159,8 +159,8 @@ export function AssistantAccess({onDone,create,settings=false}:{onDone?:()=>void
     <ConsentSetting/>
     {status?.identityVerified&&<>
       <Button mode="soft" onPress={()=>open(true)}>{status.member?t('Your membership','我的会员'):t('Membership','会员')}</Button>
-      {status.member&&status.memberUntil!==null&&<T raw kind="small">{t('Member through ','会员有效期至 ')+new Date(status.memberUntil).toLocaleDateString(zh?'zh-CN':'en')}</T>}
-      {sheet&&<Membership member={status.member} onRefresh={refresh} onClose={()=>open(false)}/>}
+      {status.passes?.length?<T raw kind="small">{passLine(status.passes[0]!,zh)}</T>:status.member&&status.memberUntil!==null&&<T raw kind="small">{t('Member through ','会员有效期至 ')+new Date(status.memberUntil).toLocaleDateString(zh?'zh-CN':'en')}</T>}
+      {sheet&&<Membership member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
     </>}
     {done&&<T raw>{t('Sign-in linked.','登录方式已关联。')}</T>}
     {status&&!status.identityVerified&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}

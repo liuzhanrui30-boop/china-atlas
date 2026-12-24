@@ -429,7 +429,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       <VerifiedMethods methods={methods} onDone={()=>{setSheet(undefined);setError('');void refresh()}}/>
       {!account&&<Button mode="plain" onPress={()=>{setSheet(undefined);onAccount()}}>{copy('I have a private key','我有私人密钥')}</Button>}
     </Sheet>}
-    {sheet==='membership'&&<Membership member={!!status?.member} onRefresh={refresh} onClose={()=>setSheet(undefined)}/>}
+    {sheet==='membership'&&<Membership member={!!status?.member} passes={status?.passes} tripStart={row?.start??draft?.start??regional?.start} onRefresh={refresh} onClose={()=>setSheet(undefined)}/>}
     {sheet==='reset' && <Sheet title={copy('Start a new chat?','开启新对话？')} onClose={()=>setSheet(undefined)}>
       <T raw>{copy('Clear these messages and the draft? Saved trips will remain.','清除对话和当前草案？已保存的行程会保留。')}</T>
       <Button onPress={()=>{update(emptyChat);setSheet(undefined);setLinks([]);setError('');setText('');setPendingText('');}}>{copy('New chat','新对话')}</Button>
