@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
+import * as AtlasGateway from '../server/api.mjs';
+import {compileFunction} from 'node:vm';
 const dir='sites/china-atlas-cloud/';
 const source='const MEDIA_TAGS='+readFileSync('server/mediaTags.json','utf8')+';\n'+readFileSync(dir+'worker.mjs','utf8');
-const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const worker=compileFunction(source.replace(/^export default \{/m,'return {'),['AtlasGateway'])(AtlasGateway);
 test('admin upload, opt-in visibility, video ranges, withdrawal and removal',async t=>{
  const sql=new DatabaseSync(':memory:');
  t.after(()=>sql.close());
@@ -20,8 +22,12 @@ test('admin upload, opt-in visibility, video ranges, withdrawal and removal',asy
   get:(id,opts)=>({body:opts?.range?files.get(id).slice(0,5):files.get(id),size:files.get(id).length,range:opts?.range?{offset:0,length:5}:null}),
   delete:id=>files.delete(id)
  }};
- const origin='https://test.example',auth={origin,Cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY,'X-Atlas-Admin':'1'};
+ const origin='https://test.example';
  const send=(path,headers={},method='GET',body)=>worker.fetch(new Request(origin+path,{method,headers,body}),env);
+ const login=await send('/manage/login',{origin},'POST',new URLSearchParams({key:env.ATLAS_ADMIN_KEY}));
+ assert.equal(login.status,303);
+ const auth={origin,Cookie:login.headers.get('set-cookie').split(';')[0],'X-Atlas-Admin':'1'};
+ assert.equal((await send('/manage/places',{Cookie:'atlas_admin='+env.ATLAS_ADMIN_KEY})).status,404);
  assert.equal((await send('/manage/places')).status,404);
  assert.ok((await (await send('/manage/places',auth)).json()).ah0);
  for(const file of ['ah0.jpg','sh0.mp4']){

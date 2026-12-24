@@ -1,3 +1,4 @@
+import * as AtlasGateway from '../server/api.mjs';
 import {protectApp} from '../deploy/sign-in-policy.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -157,9 +158,10 @@ test('only Worker app documents share their origin, without isolating the sign-i
   class Bytes extends Uint8Array{
     static fromBase64(value){return Buffer.from(value,'base64')}
   }
-  const worker=compileFunction(source,['FILES','ADMIN_HTML','Uint8Array'])(files,'<html>Admin</html>',Bytes);
+  const worker=compileFunction(source,['FILES','ADMIN_HTML','Uint8Array','AtlasGateway'])(files,'<html>Admin</html>',Bytes,AtlasGateway);
   const env={ATLAS_INVITE:crypto.randomUUID(),ATLAS_ADMIN_KEY:crypto.randomUUID()};
   const invited='atlas_invite='+env.ATLAS_INVITE;
+  const session=(await AtlasGateway.adminCookie(env.ATLAS_ADMIN_KEY,'https://atlas.example')).split(';')[0];
   const get=(path,cookie=invited)=>worker.fetch(new Request('https://atlas.example'+path,{headers:{cookie}}),env);
   for(const path of ['/','/?invite='+env.ATLAS_INVITE,'/assistant/','/city/beijing/']){
     const response=await get(path);
@@ -168,11 +170,13 @@ test('only Worker app documents share their origin, without isolating the sign-i
     assert.equal(response.headers.get('Referrer-Policy'),'strict-origin-when-cross-origin');
     assert.doesNotMatch(response.headers.get('Cross-Origin-Opener-Policy')??'',/(?:^|,)\s*same-origin\s*(?:;|,|$)/i);
   }
-  for(const [path,cookie,status] of [['/manage','',200],['/manage','atlas_admin='+env.ATLAS_ADMIN_KEY,200],
+  for(const [path,cookie,status] of [['/manage','',200],['/manage',session,200],
     ['/','',404],['/offline-register.js',invited,200],['/unknown',invited,404]]){
     const response=await get(path,cookie);
     assert.equal(response.status,status,path);
-    assert.equal(response.headers.get('Referrer-Policy'),'no-referrer',path);
+    const signInForm=path==='/manage'&&!cookie;
+    assert.equal(response.headers.get('Referrer-Policy'),signInForm?'same-origin':'no-referrer',path);
+    if(signInForm)assert.match(await response.text(),/action="\/manage\/login"/);
   }
   for(const asset of ['temple-film.123.mp4','cities/beijing.abc.jpg','regions/sh0.def.mp4']){
     const path='/assets/assets/'+asset;
