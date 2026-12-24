@@ -8,6 +8,8 @@ import settings from '../src/publicConfig.json' with {type:'json'};
 import notices from '../src/notices.json' with {type:'json'};
 import xian from '../src/sightGuides/xian.json' with {type:'json'};
 import shenzhen from '../src/cityGuides/shenzhen.json' with {type:'json'};
+import urumqi from '../src/cityGuides/urumqi.json' with {type:'json'};
+import urumqiWalks from '../src/sightGuides/urumqi.json' with {type:'json'};
 import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
 import chengdu from '../src/sightGuides/chengdu.json' with {type:'json'};
 import {checkBars, checkQuietPages, runChecks} from './quiet-browser.mjs';
@@ -175,6 +177,20 @@ async function checkWidth(width,height){
       await has(shenzhen.intro[i]);
       await click(zh?'周边一日游':'Day trips');await has(shenzhen.trips[0].note[i]);
       await go('city/urumqi/');
+      await more.press('Enter');
+      await has(urumqi.intro[i]);
+      await control(zh?'什么时候去':'When to go').press('Enter');
+      const seasons=p.locator('[aria-modal="true"]').last();
+      for(const month of urumqi.months)await seasons.getByText(month.note[i],{exact:true}).waitFor();
+      await p.goBack();
+      await seasons.waitFor({state:'detached'});
+      await control(zh?'什么时候去':'When to go').waitFor();
+      await go('place/xinjiang-museum/');
+      await click(zh?'游览看点':'What to see');
+      const museum=urumqiWalks.find(g=>g.id==='xinjiang-museum');
+      for(const field of ['why','entry','photo','avoid','children','access'])await has(museum[field][i]);
+      // A regional stop outside the catalogue still has the original sections.
+      await go('city/Dalian/');
       await control(zh?'美食':'Food').waitFor();
       assert.equal(await p.getByRole('button',{name:zh?'什么时候去':'When to go',exact:true}).count(),0);
     }

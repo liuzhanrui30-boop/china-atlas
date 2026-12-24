@@ -1,5 +1,5 @@
-// node node_modules/tsx/dist/cli.mjs tests/print-guides.ts
-import {mkdirSync,writeFileSync} from 'node:fs';
+// node node_modules/tsx/dist/cli.mjs tests/print-guides.ts [--r5d]
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {cities,cityIds,places} from '../src/catalog';
 import {hasReading,holidays,loadCityReading,mealNames,months} from '../src/cityReading';
 import {toChinese} from '../src/language';
@@ -7,11 +7,18 @@ import {loadSightGuides,type Pair} from '../src/sightGuides';
 
 async function printGuides() {
   const first = new Set(['beijing','chengdu','chongqing','guangzhou','guilin','hangzhou','hongkong','lijiang','shanghai','suzhou','xian','zhangjiajie']);
-  const dir = 'dist/review/R5';
-  mkdirSync(dir,{recursive:true});
-  mkdirSync(dir+'b',{recursive:true});
+  const last = new Set(['urumqi','chengde','datong','pingyao','hohhot','jingdezhen','guiyang','shenyang','yanji','yinchuan','xining','lhasa','kashgar','taipei']);
+  const onlyLast = process.argv.includes('--r5d');
+  const review = readFileSync('docs/content-to-check.md','utf8').split('## R5d · indoor venue closure review')[1];
+  const table = review?.split(/\r?\n\r?\n/).find(block=>block.startsWith('| City · 城市 |'));
+  if (!table) throw new Error('Missing R5d indoor venue table');
+  mkdirSync('dist/review/R5d',{recursive:true});
+  writeFileSync('dist/review/R5d/indoor-venues.txt',table.trimEnd().replace(/\r/g,'')+'\n');
   const words = new Intl.Segmenter('zh-CN',{granularity:'word'});
   for (const id of cityIds.filter(hasReading)) {
+    if (onlyLast && !last.has(id)) continue;
+    const dir = 'dist/review/R5'+(first.has(id)?'':last.has(id)?'d':'b');
+    mkdirSync(dir,{recursive:true});
     const city = cities[id], g = (await loadCityReading(id))!;
     const records = Object.values(await loadSightGuides(id));
     const lines:string[] = [];
@@ -55,7 +62,7 @@ async function printGuides() {
         add('Avoid · 提醒',a.avoid);
       }
     }
-    writeFileSync((first.has(id)?dir:dir+'b')+'/'+id+'.txt',lines.join('\n')+'\n');
+    writeFileSync(dir+'/'+id+'.txt',lines.join('\n')+'\n');
   }
 }
 void printGuides();
