@@ -1,6 +1,7 @@
 // Separate maintenance entry point. Never imported by the application Worker.
 // Parent tables precede children. No SQL, identifier or filename comes from a visitor.
 import {keyed,valid} from './access.mjs';
+import {checkStatement,checkRecord,pageBytes,RowSizeError} from './transfer-limits.mjs';
 
 export const tables=[
   'inbox','media','translation_limit','atlas_travelers','atlas_limits','atlas_feedback',
@@ -10,11 +11,15 @@ export const tables=[
   'atlas_usage','atlas_budget_alerts','atlas_backup_state','atlas_backup_items','atlas_play_passes',
 ];
 export const marker='atlas_restore_in_progress';
+class SourceReadError extends Error {}
 export const d1Query=db=>async(sql,params=[])=>{
-  const stmt=db.prepare(sql);
-  const result=await (params.length?stmt.bind(...params):stmt).all();
-  if(!result.results||result.success===false)throw Error('Database operation failed.');
-  return result.results;
+  checkStatement(sql,params);
+  try{
+    const stmt=db.prepare(sql);
+    const result=await (params.length?stmt.bind(...params):stmt).all();
+    if(!result.results||result.success===false)throw Error('Database operation failed.');
+    return result.results;
+  }catch{throw new SourceReadError('Source unavailable.')}
 };
 export async function tableNames(query){
   const rows=await query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
@@ -36,14 +41,55 @@ function cell(name){
     WHEN 'real' THEN 'r'||printf('%!.17g',${ref}) WHEN 'blob' THEN 'b'||hex(${ref})
     WHEN 'text' THEN CASE WHEN instr(${ref},char(0)) THEN 'x'||hex(${ref}) ELSE 't'||${ref} END END AS ${ref}`;
 }
+// First read sizes, never hex() a whole large value inside D1. A legal 2 MB
+// BLOB could otherwise create a 4 MB string before the client sees it.
+function describe(name){
+  const ref='"'+name+'"';
+  return `CASE typeof(${ref}) WHEN 'integer' THEN 'i'||${ref}
+    WHEN 'real' THEN 'r'||printf('%!.17g',${ref}) WHEN 'blob' THEN 'b'||length(${ref})
+    WHEN 'text' THEN 't'||length(CAST(${ref} AS BLOB)) END AS ${ref}`;
+}
+async function largeRow(query,table,columns,info){
+  const row=[info.cursor];
+  for(const name of columns){
+    const type=info[name]?.[0];
+    if(type!=='t'&&type!=='b'){row.push(info[name]);continue}
+    const length=Number(info[name].slice(1));
+    let hex='';
+    for(let start=0;start<length;start+=pageBytes){
+      const [part]=await query('SELECT hex(substr(CAST("'+name+'" AS BLOB),CAST(? AS INTEGER),'+pageBytes+
+        ')) AS chunk FROM '+table+' WHERE rowid=CAST(? AS INTEGER)',[String(start+1),info.cursor]);
+      if(part?.chunk?.length!==2*Math.min(length-start,pageBytes))throw Error('Source changed during transfer.');
+      hex+=part.chunk;
+    }
+    if(type==='b'){row.push('b'+hex);continue}
+    const bytes=new Uint8Array(length);
+    for(let i=0;i<length;i++)bytes[i]=parseInt(hex.slice(2*i,2*i+2),16);
+    row.push(bytes.includes(0)?'x'+hex:'t'+new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes));
+  }
+  return row;
+}
 export async function readPage(query,{table,after=null,limit=32}){
   if(!Number.isInteger(limit)||limit<1||limit>128||
     (after!==null&&(typeof after!=='string'||!/^[-]?\d{1,19}$/.test(after))))throw Error('Invalid page.');
   const columns=await columnsFor(query,table);
-  const select='SELECT CAST(rowid AS TEXT) AS cursor,'+columns.map(cell).join(',')+' FROM '+table;
-  const rows=await query(select+(after===null?'':' WHERE rowid > CAST(? AS INTEGER)')+' ORDER BY rowid LIMIT ?',
-    after===null?[limit]:[after,limit]);
-  return {columns,rows:rows.map(row=>[row.cursor,...columns.map(name=>row[name])])};
+  const select=async(expr,count)=>query('SELECT CAST(rowid AS TEXT) AS cursor,'+columns.map(expr).join(',')+
+    ' FROM '+table+(after===null?'':' WHERE rowid > CAST(? AS INTEGER)')+' ORDER BY rowid LIMIT ?',
+    after===null?[String(count)]:[after,String(count)]);
+  const info=await select(describe,limit);
+  let bytes=0,count=0;
+  for(const item of info){
+    const size=checkRecord(table,columns.map(name=>item[name]),true);
+    if(bytes+size>pageBytes){
+      if(!count)return {columns,rows:[await largeRow(query,table,columns,item)],more:info.length>1};
+      break;
+    }
+    bytes+=size;
+    count++;
+  }
+  const rows=count?await select(cell,count):[];
+  if(rows.length!==count||rows.some((row,i)=>row.cursor!==info[i].cursor))throw Error('Source changed during transfer.');
+  return {columns,rows:rows.map(row=>[row.cursor,...columns.map(name=>row[name])]),more:count<info.length};
 }
 
 function authorized(request,env){
@@ -69,6 +115,10 @@ export default {
         names:await tableNames(query),proof:await keyed(env,'atlas-transfer-v1',data.nonce),
       },{headers});
       return Response.json(await readPage(query,data),{headers});
-    }catch{return stop(400)}
+    }catch(error){
+      if(error instanceof RowSizeError)return Response.json({table:error.table,bytes:error.bytes},{status:413,headers});
+      if(error instanceof SourceReadError)return stop(503);
+      return stop(400);
+    }
   },
 };
