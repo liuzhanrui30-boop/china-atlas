@@ -82,6 +82,7 @@ export function playFixture(t,kind) {
       return Response.json({choices:[{finish_reason:'stop',message:{content:'Ask for no sugar.'}}]});
     }
     assert.equal(options.redirect,'error');
+    assert.equal(options.referrerPolicy,'no-referrer');
     assert.ok(options.signal instanceof AbortSignal);
     if(url===oauth){
       calls.oauth++;

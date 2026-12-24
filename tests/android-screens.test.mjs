@@ -675,6 +675,24 @@ test('a slow Google callback cannot send a credential after switching to email',
   assert.ok(all(screen()).some(el=>el.props.children==='Send email code'));
 });
 
+test('pass eligibility, verification, restoration and scheduling omit the page referrer',async()=>{
+  const url='https://atlas.example/api/membership/play';
+  const {playCheck}=load('billing.ts',{},async(target,init)=>{
+    assert.equal(target,url);
+    assert.equal(init.referrerPolicy,'no-referrer');
+    assert.equal(init.credentials,'omit');
+    assert.equal(init.redirect,'error');
+    return Response.json({action:JSON.parse(init.body).action});
+  });
+  const check=playCheck(url,'session','en',()=> 'session');
+  const startDate='2032-05-05';
+  assert.equal((await check('account')).action,'account');
+  assert.equal((await check('verify','recorded-receipt',{type:'pass',startDate})).action,'verify');
+  assert.equal((await check('restore','recorded-receipt',{type:'pass'})).action,'restore');
+  const change={product:'trip-pass',startsAt:Date.parse('2032-05-03T00:00:00+08:00'),startDate};
+  assert.equal((await check('schedule',undefined,change)).action,'schedule');
+});
+
 test('a membership lookup expires only the session used for that lookup',async()=>{
   let current='old',expired=0;
   const {playCheck}=load('billing.ts',{},async()=>Response.json({},{status:401}));

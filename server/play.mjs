@@ -53,7 +53,7 @@ async function bearer(account,request,signal) {
     const key=await crypto.subtle.importKey('pkcs8',bytes,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
     signature=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,encoder.encode(unsigned));
   }catch{unavailable()}
-  const response=await request(issuer,{method:'POST',signal,redirect:'error',
+  const response=await request(issuer,{method:'POST',signal,redirect:'error',referrerPolicy:'no-referrer',
     headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion:unsigned+'.'+url64(new Uint8Array(signature))}).toString()});
@@ -132,7 +132,7 @@ export async function readPlay(settings,purchaseToken,request,pass=false) {
   const authorization=await bearer(settings.account,request,signal);
   const base=publisher+encodeURIComponent(settings.name);
   const token=encodeURIComponent(purchaseToken);
-  const options={method:'GET',redirect:'error',signal,headers:{Authorization:authorization}};
+  const options={method:'GET',redirect:'error',referrerPolicy:'no-referrer',signal,headers:{Authorization:authorization}};
   const response=await request(base+'/purchases/'+(pass?'productsv2':'subscriptionsv2')+'/tokens/'+token,options);
   if(response.status===400)fail(400,'invalid_purchase');
   // A previously verified token may no longer be available after expiry
