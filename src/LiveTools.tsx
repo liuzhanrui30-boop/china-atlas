@@ -8,6 +8,7 @@ import {TravelDates} from './TravelDates';
 import {daysBetween} from './dates';
 import {Film} from './Journals';
 import {LocalMedia} from './LocalMedia';
+import {suitableMedia} from './regionMedia';
 import type {Booking} from './bookings';
 import {protectedCityDay} from './rainPlans';
 import {DayOutlook} from './DayOutlook';
@@ -45,7 +46,8 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
    }).catch(()=>show([]));
    try{
     const data=await get('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query+' filetype:'+type)+'&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*');
-    set((Object.values(data.query?.pages??{}) as Media[]).filter(item=>item.imageinfo?.[0]?.descriptionurl.startsWith('https://commons.wikimedia.org/')));
+    set((Object.values(data.query?.pages??{}) as Media[]).filter(item=>
+      item.imageinfo?.[0]?.descriptionurl.startsWith('https://commons.wikimedia.org/')&&suitableMedia(tag,item.title)));
    }catch{set([])}finally{wait(false)}
  }
  return <><Button mode="plain" icon="photo" onPress={()=>void load('bitmap')}>{c('Photos & videos','实景照片和视频')}</Button>

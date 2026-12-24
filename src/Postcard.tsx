@@ -1,19 +1,19 @@
 import type {ReactNode} from 'react';
-import {Image,Pressable,StyleSheet,useWindowDimensions,View,type ImageSourcePropType} from 'react-native';
+import {Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
 import Svg,{Circle,Defs,LinearGradient,Rect,Stop} from 'react-native-svg';
 import {common,Icon,type IconName,palette,T} from './ui';
 
 // Put the scrim behind the copy, so the unshaded part of the image can stay bright.
 // Both height and the gradient area grow with text size and longer translations.
-export function Postcard({id,source,kicker,icon='pin',onPress,label,title,subtitle,children,large=false}:{
-  id:string;source:ImageSourcePropType;kicker:string;icon?:IconName;onPress?:()=>void;
+export function Postcard({id,artwork,kicker,icon='pin',onPress,label,title,subtitle,children,large=false}:{
+  id:string;artwork:ReactNode;kicker:string;icon?:IconName;onPress?:()=>void;
   label?:string;title:string;subtitle?:string;children?:ReactNode;large?:boolean;
 }){
   const {width}=useWindowDimensions();
   const pad=width<365?17:width<640?21:30;
   const size=width<365?29:width<640?34:42;
   const art=<>
-    <Image source={source} accessible={false} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+    {artwork}
     <View style={[common.row,{justifyContent:'space-between',alignItems:'flex-start',padding:pad-5,gap:8}]}>
       <View style={[styles.badge,common.row,{gap:8,flexShrink:1}]}>
         <Icon name={icon} color={palette.deep} size={15}/>

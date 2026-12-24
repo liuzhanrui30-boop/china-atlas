@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {Image,Linking,Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
-import {Button,common,Icon,palette,PhotoShade,Sheet,T} from './ui';
-import {images,films,type RegionMedia} from './regionMedia';
+import {Button,common,Icon,palette,PhotoShade,radius,Sheet,T} from './ui';
+import {images,illustrations,films,type RegionMedia} from './regionMedia';
+import {StopArt} from './StopArt';
 import {useLanguage} from './language';
 import {Film} from './Journals';
 
@@ -19,7 +20,10 @@ export function LocalMedia({id,headline,caption}:{id:string;headline?:string;cap
  const {width,height}=useWindowDimensions();
  const [missing,failed]=useState(false);
  const zh=useLanguage()==='zh',image=images[id],film=films[id];
- if(!image)return null;
+ if(!image)return illustrations[id]?<>
+   <StopArt stop={id} style={{width:'100%',height:184,borderRadius:radius.image}}/>
+   <T kind="small">Travel illustration · not a site photo</T>
+ </>:null;
  if(headline){
    const showFilm=film&&(zh?'观看实景短片':'Watch a short film');
    return <>

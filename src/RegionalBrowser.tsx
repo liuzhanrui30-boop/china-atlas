@@ -1,12 +1,12 @@
 import {Converted,MoneyDisplay} from './MoneyDisplay';
 import {useMemo,useState} from 'react';
-import {Image,Pressable,StyleSheet,TextInput,useWindowDimensions,View} from 'react-native';
+import {Pressable,TextInput,useWindowDimensions,View} from 'react-native';
 import {groupLabel,Stepper} from './CostSummary';
 import {useLanguage,useTranslate} from './language';
 import {budgets,formatDate} from './planner';
 import {TravelDates} from './TravelDates';
 import {money,regionEstimate} from './regionBudget';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {compareRegions} from './regionChoices';
 import {regionalDuration} from './RegionOptions';
 import {baseName,matchesRegion,planForSearch,regionalDays,regionalGuide,regionalIds,regionalStays,routeBases,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
@@ -59,7 +59,7 @@ function CompareRegions({pair,onOpen,close}:{pair:RegionalPreferences[];onOpen:O
     <View style={{flexDirection:'row',gap:12}}>
       {options.map(({title,plan,duration,price,total,currency})=><View key={plan.id} style={[depth.card,{flex:1,minWidth:0,backgroundColor:palette.paper,borderRadius:22,overflow:'hidden'}]}>
         <View style={{minHeight:125,backgroundColor:palette.night,padding:12,paddingTop:55,justifyContent:'flex-end'}}>
-          <Image source={images[plan.id+plan.order[0]]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+          <StopArt stop={plan.id+plan.order[0]}/>
           <PhotoShade strong id={'choice-'+plan.id}/>
           <T kind="card" raw style={{color:palette.onPhoto,fontSize:20,lineHeight:23}}>{title}</T>
         </View>
@@ -170,7 +170,7 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
           <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看路线 · ':'View route · ')+title}
             onPress={()=>onOpen(id,plan)} style={({pressed})=>[{flex:1},pressed&&{opacity:.75}]}>
             <View style={{minHeight:width>=724?198:182,backgroundColor:palette.night,justifyContent:'flex-end',padding:16,paddingTop:55}}>
-              <Image source={images[id+(id==='bj'?2:plan.order.includes(0)?0:plan.order[0])]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+              <StopArt stop={id+(id==='bj'?2:plan.order.includes(0)?0:plan.order[0])}/>
               <PhotoShade id={'regional-'+id} strong/>
               <T raw kind="heading" style={{color:palette.onPhoto,fontSize:28,lineHeight:34,letterSpacing:-.8}}>{title}</T>
               <T raw style={{color:palette.onPhoto,fontSize:15,lineHeight:21,fontWeight:'500'}}>{zh?data.titleZh:data.title}</T>

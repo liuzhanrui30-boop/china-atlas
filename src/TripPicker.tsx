@@ -2,14 +2,15 @@ import {Image,Pressable,View} from 'react-native';
 import {cityPhotos} from './cityPhotos';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {regionalDays} from './regionPlan';
 import {hubTitle,type HubTrip} from './tripHub';
 import {Button,common,Icon,palette,Panel,radius,Sheet,T,TabHeading} from './ui';
 
 function art(row:HubTrip){
-  if(row.kind==='region')return images[row.item.plan.id+row.item.plan.order[0]]!.source;
-  return cityPhotos[row.item.trip.days[0]!.city];
+  const style={height:53,width:53,borderRadius:radius.image};
+  if(row.kind==='region')return <StopArt stop={row.item.plan.id+row.item.plan.order[0]} style={style}/>;
+  return <Image accessible={false} source={cityPhotos[row.item.trip.days[0]!.city]} style={style}/>;
 }
 
 type TripListProps = {items: HubTrip[]; selected?: string; onSelect: (row: HubTrip) => void};
@@ -34,7 +35,7 @@ function TripList({items, selected, onSelect}: TripListProps) {
               <Pressable accessibilityRole="button" accessibilityLabel={name+' · '+dates}
                 accessibilityState={{selected:isSelected}} onPress={()=>onSelect(row)}
                 style={({pressed})=>[common.row,{gap:12,paddingVertical:12},pressed&&{opacity:.62}]}>
-                <Image accessible={false} source={art(row)} style={{height:53,width:53,borderRadius:16}}/>
+                {art(row)}
                 <View style={{flex:1,gap:3}}>
                   <T raw kind="card" style={{fontSize:16,lineHeight:21}}>{name}</T>
                   <T raw kind="small">{dates}</T>

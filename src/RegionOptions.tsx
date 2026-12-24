@@ -1,16 +1,16 @@
 import {regionalClosure} from './regionAccess';
 import {MoneyDisplay} from './MoneyDisplay';
 import {useState} from 'react';
-import {Image,View} from 'react-native';
+import {View} from 'react-native';
 import {groupLabel,nightLabel,Stepper} from './CostSummary';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
 import {budgets,chinaDate,formatDate} from './planner';
 import {money,regionEstimate} from './regionBudget';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {baseName,defaultRegionPlan,fewerMoves,regionalDays,regionalGuide,routeBases,suggestStart,visitIssues,visitName,type RegionalPreferences} from './regionPlan';
 import {TravelDates} from './TravelDates';
-import {Button,common,IconButton,Panel,SegmentedControl,Sheet,T,palette} from './ui';
+import {Button,common,IconButton,Panel,SegmentedControl,Sheet,T,palette,radius} from './ui';
 
 type Props={plan:RegionalPreferences;onApply:(next:RegionalPreferences)=>void;onClose:()=>void};
 export function regionalDuration(length:number,zh:boolean){
@@ -118,7 +118,7 @@ export function RegionStops({plan,onApply,onClose}:Props){
         const on=selected.includes(i),spot=stops[i]!,name=visitName(spot,lang);
         if(!on&&regionalDays({...draft,order:[...selected,i]}).some(d=>d.picks.includes(i)&&regionalClosure(spot.key,d.date)))return null;
         return <View key={i} style={[common.row,{gap:8,borderTopWidth:k===0?0:1,borderTopColor:palette.separator,paddingTop:8}]}>
-          <Image source={images[spot.key]!.source} style={{width:40,height:47,borderRadius:10,opacity:on?1:.58}}/>
+          <StopArt stop={spot.key} style={{width:40,height:47,borderRadius:radius.small,opacity:on?1:.58}}/>
           <View style={{flex:1,gap:1}}>
             <T raw kind="label">{on?(k+1)+' · ':''}{baseName(data.bases[spot.base]!,lang)}</T>
             <T raw style={{color:palette.ink,fontSize:15,lineHeight:20,fontWeight:'500'}}>{name}</T>

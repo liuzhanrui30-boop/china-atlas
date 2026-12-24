@@ -29,7 +29,8 @@ function Motif({ place }: { place: Place }) {
 export function SightArt({ place, hero = false }: { place: Place; hero?: boolean }) {
   const photo = sightPhoto(place);
   const seed = [...place.id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 0);
-  return <View pointerEvents="none" style={hero ? StyleSheet.absoluteFill : { width: 62, height: 68, borderRadius: 10, overflow: 'hidden' }}>
+  return <View pointerEvents="none" testID={photo?undefined:'illustration-'+place.id}
+    style={hero ? StyleSheet.absoluteFill : { width: 62, height: 68, borderRadius: 10, overflow: 'hidden' }}>
     {photo ? <Image source={photo} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> :
       <Svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
         <Rect width="320" height="180" fill={['#F5DCAD','#FAD4B6','#C6E2D8','#D1E2EA'][seed % 4]} />

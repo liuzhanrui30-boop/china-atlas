@@ -3,7 +3,7 @@ import {Postcard,ProgressDial} from './Postcard';
 import {tripRange} from './dates';
 import {useLanguage} from './language';
 import {useChinaDate} from './useChinaDate';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {baseName,dayLabel,regionalDays,regionalGuide,routeBases,type RegionId} from './regionPlan';
 import type {RegionRecord} from './regionStore';
 import {regionalTasks} from './regionTasks';
@@ -30,12 +30,12 @@ export function RegionalShelf({record,onOpen,kit=false}:{
       :wait>0?(zh?'还有 '+wait+' 天':wait===1?'Tomorrow':wait+' days to go'):(zh?'已结束':'Past trip');
   const bases=routeBases(days).map(i=>baseName(data.bases[i]!,lang)).join(' → ');
   const dates=tripRange(plan.start,end,lang);
-  const photo=images[plan.id+(active?.picks[0]??plan.order[0])]!.source;
+  const cover=plan.id+(active?.picks[0]??plan.order[0]);
   if(kit&&end<today)return null;
   if(kit)return <GroupedList><ListRow icon="checklist" title={(zh?'出发准备 · ':'Before you go · ')+name}
     subtitle={dates+' · '+label} onPress={()=>onOpen(plan.id,true)}/></GroupedList>;
   return <Panel style={{padding:0,overflow:'hidden',borderRadius:22,gap:0}}>
-      <Postcard id="savedPostcard" source={photo} kicker={when} icon={summary?'locate':'calendar'}
+      <Postcard id="savedPostcard" artwork={<StopArt stop={cover}/>} kicker={when} icon={summary?'locate':'calendar'}
         title={name} subtitle={[dates,bases!==name?bases:''].filter(Boolean).join('  ·  ')}
         label={name+' · '+dates+' · '+bases} onPress={()=>onOpen(plan.id)}/>
       <View style={{paddingHorizontal:16,paddingVertical:16,gap:12}}>

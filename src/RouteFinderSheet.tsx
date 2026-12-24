@@ -10,7 +10,7 @@ import {useMoney} from './moneyStore';
 import {MoneyDisplay,Converted} from './MoneyDisplay';
 import {type MoneyCode,quote,dailyText,dailyRange} from './money';
 import {rateAge} from './rates';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {baseName,regionalDays,regionalGuide,routeBases,visitName} from './regionPlan';
 import {routeCover} from './routeCover';
 import {findRoutes,type FinderInput,type RouteMatch} from './routeFinder';
@@ -33,7 +33,6 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
     visitName(regionalGuide(p!.id).stops[p!.order[0]!]!,zh?'zh':'en'):zh?data!.titleZh:data!.title;
   const route=template?tripRoute(templatePreferences(template)).map(id=>t(cities[id].name)).join(' → '):
     routeBases(regionalDays(p!)).map(i=>baseName(data!.bases[i]!,zh?'zh':'en')).join(' → ');
-  const image=choice.kind==='featured'?routeCover(choice.template,choice.cover):images[choice.plan.id+choice.highlight]!.source;
   const daily=dailyText(useMoney(),currency,total,days,people)??money(currency,dailyRange(total,days,people));
   const unpriced=choice.kind==='featured'?choice.unpriced.map(name=>t(name)).join(zh?'、':', '):'';
   const caption=zh?days+' 天 · '+(moves?'换 '+moves+' 次酒店':'不换酒店'):
@@ -42,7 +41,8 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
     <Pressable accessibilityRole="button" accessibilityLabel={(zh?'打开方案 · ':'See plan · ')+name}
       onPress={onOpen} style={({pressed})=>pressed&&{opacity:.78}}>
       <View style={{minHeight:148,padding:16,paddingTop:57,gap:4,justifyContent:'flex-end',backgroundColor:palette.night}}>
-        <Image style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} source={image}/>
+        {choice.kind==='featured'?<Image style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} source={routeCover(choice.template,choice.cover)}/>:
+          <StopArt stop={choice.plan.id+choice.highlight}/>}
         <PhotoShade strong id={'finder-'+(template?.cover??p!.id)}/>
         <T raw kind="label" style={{color:palette.onPhoto}}>{caption}</T>
         <T raw kind="heading" style={{color:palette.onPhoto}}>{name}</T>

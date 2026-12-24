@@ -14,7 +14,7 @@ import {publicLink} from './preview';
 import {changeSummary} from './regionChoices';
 import {regionEstimate,money} from './regionBudget';
 import {TripExport} from './TripExport';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {RegionCost,regionalDuration,RegionSettings,RegionStops,RegionWarnings} from './RegionOptions';
 import {baseName,dayLabel,defaultRegionPlan,regionalGuide,recommendedPlan,regionalDays,routeBases,visitName,type RegionalPreferences,type RegionId} from './regionPlan';
 import {regionBookingDays} from './bookingDays';
@@ -236,7 +236,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
       contentContainerStyle={{width:'100%',maxWidth:1136,paddingHorizontal:bleed.x||24,paddingTop:bleed.top,gap:16,alignSelf:'center',paddingBottom:32}}>
       <HeroHeader title={summary} onBack={onBack}
         eyebrow={title+' · '+daysText}
-        subtitle={caption} rawSubtitle image={images[id+orderId]!.source} imageLabel={title}
+        subtitle={caption} rawSubtitle artwork={<StopArt stop={id+orderId} label={title}/>}
         actions={<>
           <IconButton round name="heart" selected={favorite} label={favorite?'Unsave route':'Save route'} onPress={onFavorite}/>
 

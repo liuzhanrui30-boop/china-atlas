@@ -2,7 +2,7 @@ import {introPreview} from './intro';
 import {useEffect, useState} from 'react';
 import {hasReading, loadCityReading, topicKeys, topics, type CityReading} from './cityReading';
 import {CityReadingSheet} from './CityReadingSheet';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { cities, sources, type CityId, type Place } from './catalog';
 import { cityPhotos } from './cityPhotos';
 import {isRegionId, regionalGuide} from './regionPlan';
@@ -11,6 +11,7 @@ import { images } from './regionMedia';
 import { regionIdeas } from './regional';
 import { fieldNotes } from './fieldNotes';
 import { SightArt } from './SightArt';
+import { StopArt } from './StopArt';
 import { useLanguage, useTranslate } from './language';
 import { interests, templates } from './planner';
 import { browseCities } from './regions';
@@ -67,7 +68,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
     [key, title].some(label => label.toLowerCase() === String(section).toLowerCase()))?.key;
   const regionalStops = region && ideas && <GroupedList>{[point,...[0,1,2,3].filter(i=>i!==point)].map(i=>
     <ListRow key={i} title={zh?ideas[i]!.chinese:ideas[i]!.name} subtitle={zh?ideas[i]!.name:ideas[i]!.chinese}
-      leading={images[region.id+i]?<Image source={images[region.id+i]!.source} style={{width:56,height:66,borderRadius:radius.small}}/>:undefined}
+      leading={<StopArt stop={region.id+i} style={{width:56,height:66,borderRadius:radius.small}}/>}
       onPress={()=>onRegion(region.id,i)}/>)}</GroupedList>;
   if (!selected) return <View style={common.stack}>
     <HeroHeader title={name} subtitle={city ? (language === 'en' ? city.chinese : city.name) : region?.name} rawSubtitle={!!city}

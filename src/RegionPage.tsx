@@ -12,7 +12,8 @@ import {images} from './regionMedia';
 import { Navigate } from './Navigate';
 import { cities, type Place } from './catalog';
 import {LocalMedia} from './LocalMedia';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { StopArt } from './StopArt';
 import {Gallery} from './LiveTools';
 import { regions } from './regions';
 import { Button, GroupedList, HeroHeader, ListRow, radius, T, Panel,common,Sheet,IconButton,palette } from './ui';
@@ -74,8 +75,8 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
       <Button icon="calendar" style={{alignSelf:'stretch'}} onPress={()=>onJourney()}>{prior?(zh?'打开已保存的行程':'Open saved trip'):(zh?'查看每日行程':'See the day-by-day plan')}</Button>
     </Panel>}
     <T raw kind="heading" style={{marginTop:8}}>{zh?'选择想去的景点':'Pick your stops'}</T>
-    <GroupedList>{choices.slice(0,4).map((item,i)=><ListRow key={item.name} icon={images[region.id+i]?undefined:(i===3?'landmark':'pin')} title={name(i)}
-      leading={images[region.id+i]?<Image source={images[region.id+i]!.source} resizeMode="cover" style={{width:64,height:73,borderRadius:radius.small}}/>:undefined}
+    <GroupedList>{choices.slice(0,4).map((item,i)=><ListRow key={item.name} title={name(i)}
+      leading={<StopArt stop={region.id+i} style={{width:64,height:73,borderRadius:radius.small}}/>}
       subtitle={regionalClosure(region.id+i,today)?(zh?'暂时关闭':'Closed for now'):i === 3 ? (zh ? '室内备选' : 'Indoor alternative') : zh ? undefined : item.chinese}
       value={days.includes(i)?label(days.indexOf(i)):undefined} onPress={()=>setPick(i)}/>)}</GroupedList>
     <GroupedList>{sectionRows(regionSections).map(({key, title, icon}) =>

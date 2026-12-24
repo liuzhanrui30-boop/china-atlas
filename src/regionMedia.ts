@@ -1,10 +1,11 @@
 import { regionPhotos, type RegionMedia } from './regionPhotos';
-import { places } from './catalog';
+import { places, type Place } from './catalog';
 import { related } from './visit';
 import { sightAttribution, sightPhoto } from './sightPhotos';
 
 export type { RegionMedia };
 export const images: Record<string, RegionMedia> = { ...regionPhotos };
+export const illustrations: Record<string, Place> = {};
 // Where a city guide and a regional stop describe the same place, reuse its licensed asset.
 for (const [key,id] of Object.entries(related)) {
   if (images[key]) continue;
@@ -12,6 +13,12 @@ for (const [key,id] of Object.entries(related)) {
   if (!sight) continue;
   const credit=sightAttribution(sight), source=sightPhoto(sight);
   if (credit && source!==undefined) images[key]={source,url:credit.original,artist:credit.author,license:credit.license,terms:credit.terms};
+  else if (source===undefined) illustrations[key]=sight;
+}
+
+// A live Commons search can still return the former building after the museum moved.
+export function suitableMedia(tag:string|undefined,title:string){
+  return (tag!=='hh-museum'&&tag!=='nm3') || !/^File:Inner Mongolia Museum\.jpg$/i.test(title.replaceAll('_',' '));
 }
 
 export const films:Record<string,RegionMedia>={

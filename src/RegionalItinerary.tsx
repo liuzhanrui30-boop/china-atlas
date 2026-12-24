@@ -2,7 +2,7 @@ import {VisitNotices} from './VisitNotices';
 import {regionalVisits} from './notices';
 import {GovernmentNote} from './GovernmentNote';
 import {useState} from 'react';
-import {Platform,Image,Pressable,StyleSheet,View} from 'react-native';
+import {Platform,Pressable,View} from 'react-native';
 import {formatDate,formatDayTitle,chinaDate} from './planner';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
@@ -15,7 +15,7 @@ import {ProgressDial} from './Postcard';
 import {bookingId,regionalTasks} from './regionTasks';
 import {distanceText,separation} from './mapMeasure';
 import {RegionalMap} from './RegionalMap';
-import {images} from './regionMedia';
+import {StopArt} from './StopArt';
 import {StayCard} from './StayCard';
 import {addressKey,type LocalAddresses} from './regionStore';
 import {Navigate} from './Navigate';
@@ -79,7 +79,7 @@ export function RegionalTimeline({plan,onDay}:{plan:RegionalPreferences;onDay:(i
       return <Pressable key={day.date} accessibilityRole="button" onPress={()=>onDay(i)}
         accessibilityLabel={formatDayTitle(i,day.date,lang)+' · '+title}
         style={({pressed})=>[common.row,{paddingVertical:12,gap:12,borderTopWidth:i===0?0:1,borderTopColor:palette.separator},pressed&&{opacity:.64}]}>
-        {stop?<Image source={images[stop.key]!.source} style={{width:52,height:56,borderRadius:radius.image}}/>:
+        {stop?<StopArt stop={stop.key} style={{width:52,height:56,borderRadius:radius.image}}/>:
           <View style={{width:52,height:56,borderRadius:radius.image,backgroundColor:palette.tint,alignItems:'center',justifyContent:'center'}}>
             <Icon name={icon} size={24} color={palette.accent}/>
           </View>}
@@ -114,7 +114,7 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
     <Panel style={{gap:12}}>
       <RegionalMap {...{plan,active,onPick}}/>
       <View style={common.row}>
-        <Image source={images[focus.key]!.source} style={{width:53,height:58,borderRadius:16}}/>
+        <StopArt stop={focus.key} style={{width:53,height:58,borderRadius:radius.image}}/>
         <View style={{flex:1,gap:3}}>
           <T raw kind="label">{formatDayTitle(dayIndex,day.date,lang)}</T>
           <T raw kind="card">{visitName(focus,lang)}</T>
@@ -201,7 +201,7 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
       const heading=baseName(base,lang)+' · '+nightLabel(s.nights,zh);
       return <Panel key={s.checkIn} style={{gap:0,padding:0,overflow:'hidden'}}>
         <View style={{minHeight:150,padding:16,paddingTop:62,backgroundColor:palette.night,justifyContent:'flex-end',gap:3}}>
-          <Image accessible={false} source={images[focus.key]!.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+          <StopArt stop={focus.key}/>
           <PhotoShade strong id="overnightBase"/>
           <T kind="label" style={{color:palette.onPhoto}} raw>{heading}</T>
           <T kind="heading" style={{color:palette.onPhoto,fontSize:22,lineHeight:30}} raw>{areaName(base,lang)}</T>
