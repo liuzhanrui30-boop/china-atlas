@@ -45,6 +45,19 @@ test('public deletion and privacy pages are bilingual, reachable from support an
       assert.ok(page.includes(lang?'已用的免费提问次数':'number of free questions used'));
     }
     assert.ok(privacy.includes(lang?'收到回答才计次':'Only answered questions count'));
+    assert.ok(privacy.includes(lang?'每个已验证账号':'per verified account'));
+    assert.ok(privacy.includes(lang?'购买凭证的哈希值':'a hash of the purchase token'));
+    assert.match(html,/<div id="subscription" hidden>/);
+    assert.ok(html.includes(lang?'Google Play 可能会继续扣费':'Google Play may keep charging you'));
+    assert.ok(html.indexOf('https://play.google.com/store/account/subscriptions')<html.indexOf('type="checkbox"'));
+    assert.match(html,/href="https:\/\/play\.google\.com\/store\/account\/subscriptions" target="_blank" rel="noopener noreferrer"/);
+    assert.match(html,/id="google-start" hidden/);
+    assert.match(html,/id="email-check" method="post" autocomplete="off" hidden/);
+    assert.match(html,/default-src 'none';/);
+    assert.match(html,/script-src 'self' https:\/\/accounts\.google\.com\/gsi\/client; frame-src https:\/\/accounts\.google\.com\/gsi\/;/);
+    assert.match(html,/base-uri 'none'; form-action 'none'/);
+    assert.doesNotMatch(html,/unsafe-inline|unsafe-eval|<script[^>]*src="https:/);
+    assert.doesNotMatch(read('support/'+lang+'index.html'),/accounts\.google\.com/);
     assert.ok(privacy.includes(lang?'十分钟':'ten minutes'));
     assert.match(privacy,/DeepSeek/);
     assert.ok(privacy.includes(lang?'安卓应用':'Android'));
@@ -58,27 +71,141 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     assert.equal(pages.split("'"+item+"'").length-1,2);
 });
 
-test('web deletion posts only the authenticated delete action, clears the field and refuses false success',async()=>{
-  const code=readFileSync('deploy/delete-account.js','utf8');
+async function deletionPage(send,lang='en'){
+  const elements={},requests=[],scripts=[],events={},gis={};
+  const element=id=>elements[id]??={
+    hidden:['delete-account','google-start','google-check','email-check','code-check','subscription'].includes(id),
+    value:'',dataset:{},reset(){},focus(){},reportValidity:()=>true,
+    addEventListener(type,fn){this[type]=fn}
+  };
+  const window={addEventListener:(type,fn)=>{events[type]=fn},location:{reload(){}}};
+  const document={
+    body:{dataset:{api:config.cloud+'/api/sync'}},documentElement:{lang},
+    getElementById:element,querySelectorAll:()=>Object.values(elements),createElement:name=>({name}),
+    head:{appendChild(script){
+      scripts.push({src:script.src,key:element('account-code').value,email:element('email').value});
+      window.google={accounts:{id:{
+        initialize:options=>Object.assign(gis,options),
+        renderButton:target=>{gis.rendered=target===element('google-button')}
+      }}};
+      script.onload();
+    }}
+  };
+  const fetch=async(target,init)=>{
+    const data=JSON.parse(init.body);
+    requests.push({target,init,data});
+    return send(data);
+  };
+  runInNewContext(readFileSync('deploy/delete-account.js','utf8'),{document,window,fetch,setTimeout,clearTimeout,AbortController});
+  await new Promise(setImmediate);
+  const submit=id=>element(id).submit({preventDefault(){}});
+  return {element,requests,scripts,events,gis,submit};
+}
+
+test('web deletion reviews the private key before confirmation, clears it and refuses false success',async()=>{
   const url=config.cloud+'/api/sync';
   for(const [reply,success] of [[Response.json({}),false],[Response.json({deleted:true},{status:503}),false],
     [Response.json({},{status:401}),false],[Response.json({deleted:true}),true]]){
-    let onSubmit,seen;
-    const submit={},status={dataset:{}},field={value:'b'.repeat(64)};
-    const form={querySelector:()=>submit,reset(){},reportValidity:()=>true,addEventListener:(name,run)=>{if(name==='submit')onSubmit=run}};
-    const elements={'delete-account':form,status,'account-code':field};
-    runInNewContext(code,{document:{body:{dataset:{api:url}},documentElement:{lang:'en'},getElementById:id=>elements[id]},
-      window:{addEventListener(){}},setTimeout,clearTimeout,AbortController,fetch:async(target,init)=>{seen={target,init};return reply}});
-    const expected=field.value;
-    await onSubmit({preventDefault(){}});
-    assert.equal(seen.target,url);
-    assert.equal(seen.init.method,'POST');
-    assert.equal(seen.init.credentials,'omit');
-    assert.equal(seen.init.redirect,'error');
-    assert.deepEqual(JSON.parse(seen.init.body),{action:'delete',token:expected});
+    const {element,requests,submit,scripts}=await deletionPage(data=>{
+      if(data.action==='deletionMethods')return Response.json({email:false,googleClientId:null});
+      if(data.action==='prepareDelete')return Response.json({playMember:false});
+      return reply;
+    });
+    const field=element('account-code'),form=element('delete-account'),status=element('status');
+    const expected='b'.repeat(64);
+    assert.equal(form.hidden,true);
+    assert.equal(element('google-start').hidden,true);
+    assert.equal(element('email-check').hidden,true);
+    await element('google-start').onclick();
+    assert.deepEqual(scripts,[]);
+    field.value=expected;
+    await submit('key-check');
     assert.equal(field.value,'');
-    assert.equal(!!form.hidden,success);
+    assert.equal(form.hidden,false);
+    assert.equal(element('subscription').hidden,true);
+    assert.deepEqual(requests.map(r=>r.data),[{action:'deletionMethods'},{action:'prepareDelete',token:expected}]);
+    await submit('delete-account');
+    assert.equal(requests.length,3);
+    for(const seen of requests){
+      assert.equal(seen.target,url);
+      assert.equal(seen.init.method,'POST');
+      assert.equal(seen.init.credentials,'omit');
+      assert.equal(seen.init.redirect,'error');
+      assert.equal(seen.init.cache,'no-store');
+      assert.equal(seen.init.referrerPolicy,'no-referrer');
+    }
+    assert.deepEqual(JSON.parse(requests.at(-1).init.body),{action:'delete',token:expected});
+    assert.equal(field.value,'');
+    assert.equal(form.hidden,success||reply.status===401);
+    if(reply.status===401)assert.equal(element('methods').hidden,false);
     assert.equal(status.dataset.error,String(!success));
     assert.equal(status.textContent.includes('Account and owned route deleted.'),success);
+  }
+});
+
+test('email verification displays the Play warning only for members and uses a scoped proof',async()=>{
+  for(const playMember of [false,true]){
+    const deletionToken='a'.repeat(64),nonce='d'.repeat(64);
+    const {element,submit,requests,scripts}=await deletionPage(data=>Response.json({
+      deletionMethods:{email:true,googleClientId:null},challenge:{nonce},prepareDelete:{deletionToken,playMember},delete:{deleted:true}
+    }[data.action]),'zh-CN');
+    assert.equal(element('email-check').hidden,false);
+    assert.equal(element('subscription').hidden,true);
+    element('email').value='visitor@example.org';
+    await submit('email-check');
+    assert.equal(element('code-check').hidden,false);
+    element('code').value='012345';
+    await submit('code-check');
+    assert.equal(element('email').value,'');
+    assert.equal(element('code').value,'');
+    assert.equal(element('subscription').hidden,!playMember);
+    assert.equal(element('delete-account').hidden,false);
+    assert.equal(requests.length,3);
+    await submit('delete-account');
+    assert.deepEqual(requests.map(r=>r.data),[
+      {action:'deletionMethods'},
+      {action:'challenge',provider:'email',email:'visitor@example.org',language:'zh'},
+      {action:'prepareDelete',provider:'email',email:'visitor@example.org',nonce,code:'012345'},
+      {action:'delete',deletionToken}
+    ]);
+    assert.match(element('status').textContent,/已删除账号/);
+    assert.deepEqual(scripts,[]);
+  }
+});
+
+test('Google loads only after selection and passes the challenge nonce to the sign-in button',async()=>{
+  const nonce='a'.repeat(64),deletionToken='c'.repeat(64);
+  const {element,submit,scripts,gis,requests}=await deletionPage(data=>Response.json({
+    deletionMethods:{email:true,googleClientId:'web.apps.googleusercontent.com'},challenge:{nonce},
+    prepareDelete:{deletionToken,playMember:true},delete:{deleted:true}
+  }[data.action]));
+  assert.equal(element('google-start').hidden,false);
+  assert.deepEqual(scripts,[]);
+  element('account-code').value='b'.repeat(64);
+  element('email').value='visitor@example.org';
+  await element('google-start').onclick();
+  assert.deepEqual(scripts,[{src:'https://accounts.google.com/gsi/client',key:'',email:''}]);
+  assert.equal(gis.rendered,true);
+  assert.equal(gis.client_id,'web.apps.googleusercontent.com');
+  assert.equal(gis.nonce,nonce);
+  assert.equal(gis.auto_select,false);
+  await gis.callback({credential:'recorded-test-response'});
+  assert.equal(requests.length,3);
+  assert.deepEqual(requests[2].data,{action:'prepareDelete',provider:'google',nonce,idToken:'recorded-test-response'});
+  assert.equal(element('subscription').hidden,false);
+  await submit('delete-account');
+  assert.deepEqual(requests[3].data,{action:'delete',deletionToken});
+});
+
+test('a failed review, malformed answer or page exit prevents accidental deletion',async()=>{
+  for(const [result,ready] of [[Response.json({},{status:503}),false],[Response.json({playMember:0}),false],[Response.json({playMember:true}),true]]){
+    const {element,submit,events,requests}=await deletionPage(data=>data.action==='deletionMethods'?Response.json({}):result);
+    element('account-code').value='c'.repeat(64);
+    await submit('key-check');
+    assert.equal(element('delete-account').hidden,!ready);
+    events.pagehide();
+    assert.equal(element('delete-account').hidden,true);
+    await submit('delete-account');
+    assert.equal(requests.length,2);
   }
 });

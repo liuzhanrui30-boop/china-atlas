@@ -29,6 +29,7 @@ async function checkWidth(width,height){
     const failures=[],writes=[];
     let signRequests=0;
     const reports=[],deletions=[];
+    let webSignIn=false,googleLoads=0;
     let resumeStatus,failPhoto=true;
     const photoId='11111111-1111-4111-8111-111111111111';
     const gallery=settings.cloud+'/public/media';
@@ -38,6 +39,20 @@ async function checkWidth(width,height){
     // WebKit can intercept blob: URLs. Local file previews must stay inside the browser.
     await p.route(/^https?:\/\//,async route=>{
       const request=route.request(),url=new URL(request.url());
+      if(url.href==='https://accounts.google.com/gsi/client'){
+        googleLoads++;
+        return route.fulfill({contentType:'application/javascript',body:`
+          window.google={accounts:{id:{
+            initialize(options){this.options=options},
+            renderButton(host){
+              const button=document.createElement('button');
+              button.textContent='Test Google sign-in';
+              button.onclick=()=>this.options.callback({credential:'fixture-'+this.options.nonce});
+              host.appendChild(button);
+            }
+          }}};
+        `});
+      }
       if(url.href===settings.cloud+'/api/support'||url.href===settings.cloud+'/api/sync'){
         const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -45,7 +60,17 @@ async function checkWidth(width,height){
           reports.push(request.postDataJSON());return route.fulfill({headers,json:{receipt:'f'.repeat(64)}});
         }
         if(request.method()==='POST'&&url.pathname==='/api/sync'&&new URL(p.url()).pathname.includes('/delete-account/')){
-          deletions.push(request.postDataJSON());return route.fulfill({headers,json:{deleted:deletions.length>1}});
+          const body=request.postDataJSON();
+          if(body.action==='deletionMethods')return route.fulfill({headers,json:{
+            email:webSignIn,googleClientId:webSignIn?'web.apps.googleusercontent.com':null}});
+          if(body.action==='challenge')return route.fulfill({headers,json:{nonce:'a'.repeat(64)}});
+          if(body.action==='prepareDelete'){
+            if(body.provider==='email')assert.equal(body.code,'012345');
+            if(body.provider==='google')assert.equal(body.idToken,'fixture-'+'a'.repeat(64));
+            return route.fulfill({headers,json:body.provider?{playMember:false,deletionToken:'d'.repeat(64)}:{playMember:true}});
+          }
+          assert.equal(body.action,'delete');
+          deletions.push(body);return route.fulfill({headers,json:{deleted:deletions.length>1}});
         }
       }
       if(url.href===settings.cloud+'/api/sign'){
@@ -506,16 +531,49 @@ async function checkWidth(width,height){
       await p.goto(root+'privacy/'+lang);
       await has(lang?'安卓应用':'Android');await has(lang?'举报和屏蔽':'Reports and blocked contributors');
       await has(lang?/带密钥的单向哈希值和已用的免费提问次数/:/one-way keyed hash of each linked sign-in/);
+      await has(lang?/购买凭证的哈希值/:/a hash of the purchase token/);
       await p.locator('footer a[href*="delete-account"]').click();
       await has(lang?'删除 China Atlas 账号':'Delete your China Atlas account');
       await has(lang?/带密钥的单向哈希值和已用的免费提问次数/:/number of free questions used/);
+      assert.equal(await p.locator('#subscription').isVisible(),false);
+      assert.equal(await p.locator('#google-start').isVisible(),false);
+      assert.equal(await p.locator('#delete-account').isVisible(),false);
       await p.locator('#account-code').fill('c'.repeat(64));
-      await p.getByRole('checkbox').check();await p.locator('#delete-account button').click();
+      await p.locator('#key-check button').click();
+      await has(lang?/Google Play 可能会继续扣费/:/Google Play may keep charging you/);
+      const manage=p.getByRole('link',{name:lang?'管理 Google Play 订阅':'Manage Google Play subscriptions'});
+      await manage.waitFor();
+      assert.equal(await manage.getAttribute('href'),'https://play.google.com/store/account/subscriptions');
+      await p.getByRole('checkbox').check();await p.locator('#delete-account button[type=submit]').click();
       await has(lang?'已删除账号及本人拥有的云路线。本机行程保留。':'Deletion could not be confirmed. Check your connection and try again.');
       assert.equal(await p.locator('#account-code').inputValue(),'');
       assert.equal(p.url(),root+'delete-account/'+lang);
     }
     assert.deepEqual(deletions,Array(2).fill({action:'delete',token:'c'.repeat(64)}));
+    assert.equal(googleLoads,0);
+    webSignIn=true;
+    for(const provider of ['email','google']){
+      await p.goto(root+'delete-account/');
+      await p.locator('#google-start').waitFor();
+      assert.equal(googleLoads,0);
+      if(provider==='email'){
+        await p.locator('#email').fill('visitor@example.org');
+        await click('Send email code');
+        await p.locator('#code').fill('012345');
+        await click('Verify code');
+      }else{
+        await click('Use Google');
+        await click('Test Google sign-in');
+        assert.equal(googleLoads,1);
+      }
+      await p.locator('#delete-account').waitFor();
+      assert.equal(await p.locator('#subscription').isVisible(),false);
+      await p.getByRole('checkbox').check();
+      await click('Delete account and owned route');
+      await has('Account and owned route deleted. Local trips remain.');
+      assert.deepEqual(deletions.at(-1),{action:'delete',deletionToken:'d'.repeat(64)});
+    }
+    assert.equal(deletions.length,4);
     await runChecks([
       ...(width===390 ? [['Quiet pages',()=>checkQuietPages(p,go)]] : []),
       ...(width===390 ? [['All city fact rows',checkCityFacts]] : []),

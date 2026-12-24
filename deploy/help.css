@@ -29,6 +29,9 @@ button:disabled{opacity:.55;cursor:wait}button.remove{background:var(--danger-pa
 #ticket p{white-space:pre-wrap;overflow-wrap:anywhere}
 #status:empty{display:none}#status{color:var(--blue);padding:6px 0}#status[data-error=true]{color:var(--danger)}
 #delete-account+#status[data-error=true]{color:var(--ink);font-weight:600}
+#google-button{min-height:52px;margin-block:12px}
+#google-button iframe{transform:scale(1.1);transform-origin:left center}
+#delete-account button{margin-block:4px}
 footer{margin:24px 0 10px}
 [hidden]{display:none!important}
 @media(max-width:460px){body{padding-inline:15px}button{width:100%}header{padding:12px 0}h1{margin-top:16px}}
