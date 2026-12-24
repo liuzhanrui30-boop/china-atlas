@@ -29,7 +29,8 @@ export function printedNotices(view:Timeline,lang:Language):Info[]{
 // never appear in an export, even indirectly in a transfer's route description.
 export function publicDay(source:DaySource,index:number,lang:Language,guides:Guides){
   const publicSource=():DaySource=>{
-    if('plan' in source)return {plan:source.plan,times:source.times};
+    if('plan' in source)return {plan:source.plan,times:source.times,helper:source.helper,
+      areas:source.areas,dayPace:source.dayPace,answers:source.answers&&{...source.answers,arrivalPoint:undefined,departurePoint:undefined}};
     const {trip,catalog}=source,p=trip.preferences;
     const rail=/station|rail|train|火车|高铁|站/i.test(p.departurePoint??'');
     const preferences={...p,arrivalPoint:undefined,departurePoint:rail?(lang==='zh'?'车站':'Station'):undefined};

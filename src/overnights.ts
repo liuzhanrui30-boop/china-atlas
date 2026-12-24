@@ -94,6 +94,7 @@ export function hotelKey(trip:Trip,index:number):StayKey{
 export function hotelFor(trip:Trip,stay:BaseStay){
   const tier=trip.preferences.hotel??trip.preferences.budget;
   const hotels=cities[stay.city].hotels;
-  return hotels.find(h=>h.area===stay.area&&h.tier===tier)??hotels.find(h=>h.area===stay.area)??
+  const area=trip.helper?.areas[stay.checkIn]??stay.area;
+  return hotels.find(h=>h.area===area&&h.tier===tier)??hotels.find(h=>h.area===area)??
     preferredHotel(stay.city,tier,trip.days.slice(stay.first,stay.last+1).flatMap(d=>d.stops));
 }

@@ -23,7 +23,7 @@ import {destination,regionalKey} from './visit';
 import {guideHours} from './visitFit';
 
 export type CitySource={trip:Trip;catalog:Place[];areas?:Record<string,string>};
-export type RegionSource={plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses;answers?:TravelAnswers;areas?:Record<string,string>;dayPace?:'Relaxed'|'Balanced'};
+export type RegionSource={helper?:import('./savedSchedule').SavedSchedule;plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses;answers?:TravelAnswers;areas?:Record<string,string>;dayPace?:'Relaxed'|'Balanced'};
 export type DaySource=CitySource|RegionSource;
 export type Mode='taxi'|'walk'|'metro'|'bus'|'train'|'flight'|'ferry'|'check';
 export type Stop={
@@ -295,7 +295,9 @@ function regionalModel({plan,times,addresses,answers={},areas,dayPace}:RegionSou
   const {data,stops:all,region}=regionalGuide(plan.id);
   const start=data.bases[d.base]!,end=data.bases[d.end]!,base=baseName(end,lang);
   const city=cityIds.find(id=>cities[id].chinese===end.zh);
-  const area=areas?.[date]?tr(areas[date],lang):areaName(end,lang);
+  const district=areas?.[date];
+  const area=district&&district!==end.area?tr(district,lang):areaName(end,lang);
+  const areaPin=district&&district!==end.area?toChinese(district):end.areaZh;
   const stay=regionalStays(days).find(s=>s.checkIn<=date&&date<s.checkOut);
   const option=(i:number):Stop=>{
     const s=all[i]!,p=s.partner??(s.key==='sn3'?placesBySmallPagoda:undefined);
@@ -342,7 +344,7 @@ function regionalModel({plan,times,addresses,answers={},areas,dayPace}:RegionSou
     else stops.push(suggested);
   }
   return {date,kind:({visit:'full',arrive:'arrival',transfer:'travel',leave:'departure',free:'free'} as const)[d.kind],
-    index,count:days.length,base,area,areaPin:end.zh+' '+end.areaZh,point:coords(start),endPoint:coords(end),
+    index,count:days.length,base,area,areaPin:end.zh+' '+areaPin,point:coords(start),endPoint:coords(end),
     airport:arrival(plan.id,d.end,lang).ride,hotel:stay?addresses?.[addressKey(stay)]:undefined,city,currency,
     food:tr(region.signatureFood,lang),stops,options:all.flatMap((s,i)=>plan.order.includes(i)||regionalClosure(s.key,date)?[]:[option(i)]),
     lintong:palace?sight(palace,date,lang,guides):undefined,

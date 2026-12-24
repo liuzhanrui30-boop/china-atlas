@@ -126,8 +126,8 @@ export function helperTrip(source:TripSource):HelperTrip{
       keepTiming(d.date,edits?.[d.date]);
     }
     return helperTripSchema.parse({kind:'region',plan:{id,start,order:[...order],people,budget,edges,relaxed,extra:[...extra]},
-      needs:{children:0,seniors:0,lessWalking:false,wheelchair:false,rain:false,foodNeeds:[],interests:[]},
-      times,areas,lockedDates:dates.filter(d=>locked.has(d)),mustSee:[]});
+      needs:source.item.helper?.needs??{children:0,seniors:0,lessWalking:false,wheelchair:false,rain:false,foodNeeds:[],interests:[]},
+      dayPace:source.item.helper?.dayPace,times,areas:source.item.helper?.areas??areas,lockedDates:dates.filter(d=>locked.has(d)),mustSee:[]});
   }
   const {trip}=source.item,{preferences:p}=trip;
   for(const stay of hotelStays(trip)){
@@ -135,17 +135,18 @@ export function helperTrip(source:TripSource):HelperTrip{
     for(const d of trip.days)if(stay.checkIn<=d.date&&d.date<=stay.checkOut)locked.add(d.date);
   }
   const days=trip.days.map((d,i)=>{
-    if(d.custom?.length||trip.checked.includes('rail-'+d.date)||d.stops.some(id=>trip.checked.includes('book-'+id)||trip.visited?.includes(id)))locked.add(d.date);
+    if(d.custom?.length||d.agent?.note||trip.checked.includes('rail-'+d.date)||d.stops.some(id=>trip.checked.includes('book-'+id)||trip.visited?.includes(id)))locked.add(d.date);
     keepTiming(d.date,d.timing);
     const stay=staysAt(trip,i);
     const area=stay&&cities[d.city].hotels.find(h=>h.area===stay||h.example===stay)?.area;
-    if(area)areas[d.date]=area;
+    const chosen=trip.helper?.areas[d.date]??area;
+    if(chosen&&cities[d.city].hotels.some(h=>h.area===chosen))areas[d.date]=chosen;
     return {city:d.city,stops:d.stops,edited:d.custom?.length||d.agent?.note?true:d.editedStops,hour:d.agent?.hour,startTime:d.agent?.startTime};
   });
   const {start,people=1,budget,pace,excluded=[],startTime,arrivalTime,departureTime,hotel}=p;
   return helperTripSchema.parse({kind:'city',plan:{start,people,budget,pace,excluded,startTime,arrivalTime,departureTime,hotel},
     needs:{children:p.childAges?.length??trip.costs?.children??0,seniors:p.seniors??trip.costs?.seniors??0,
-      lessWalking:!!p.mobility,wheelchair:p.mobility==='wheelchair',rain:false,foodNeeds:p.foodNeeds??[],interests:p.interests},
+      lessWalking:!!p.mobility,wheelchair:p.mobility==='wheelchair',rain:!!trip.helper?.needs.rain,foodNeeds:p.foodNeeds??[],interests:p.interests},
     days,times,areas,lockedDates:trip.days.map(d=>d.date).filter(d=>locked.has(d)),
     mustSee:trip.mustSee??[],firstVisit:!!trip.firstVisit,fillGaps:!!trip.fillGaps});
 }

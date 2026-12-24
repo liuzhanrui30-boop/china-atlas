@@ -1,0 +1,122 @@
+import {cityPreferences,helperAnswers,helperTrip,proposalSchema,type HelperTrip,type TripProposal} from './helperTrip';
+import {chinaDate,itineraryDays,type Trip} from './planner';
+import {regionalDays,regionalGuide,visitName} from './regionPlan';
+import {matchingAddresses,type RegionRecord} from './regionStore';
+import {readDayTimes} from './dayTiming';
+import type {HubTrip,TripSource} from './tripHub';
+import {cities,places} from './catalog';
+import {toChinese} from './language';
+import {isTrip} from './tripsStore';
+import {bookingAgenda} from './bookings';
+import {cityBookingDays,regionBookingDays} from './bookingDays';
+import type {SavedSchedule} from './savedSchedule';
+
+type City=Extract<HelperTrip,{kind:'city'}>;
+const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const dates=(t:HelperTrip)=>t.kind==='region'?regionalDays(t.plan).map(d=>d.date):itineraryDays(cityPreferences(t)).map(d=>d.date);
+
+function cityPlan(t:City,old?:Trip):Trip{
+  const preferences={...old?.preferences,...cityPreferences(t)};
+  if(old?.preferences.childAges)preferences.childAges=Array.from({length:t.needs.children},(_,i)=>old.preferences.childAges?.[i]??null);
+  const days=itineraryDays(preferences).map((day,i)=>{
+    const {city,stops,hour,startTime,edited}=t.days[i]!;
+    if(day.city!==city)throw Error('route');
+    const original=old?.days.find(d=>d.date===day.date&&d.city===city);
+    if(original&&(t.lockedDates.includes(day.date)||day.date<chinaDate()))return original;
+    return {...day,stops,timing:t.times[day.date],editedStops:edited,
+      agent:hour===undefined?undefined:{hour,startTime,original:stops}};
+  });
+  return {...old,preferences,days,mustSee:t.mustSee,checked:old?.checked??[],firstVisit:t.firstVisit,fillGaps:t.fillGaps,
+    ...(old?.costs?{costs:{...old.costs,children:t.needs.children,seniors:t.needs.seniors}}:{})};
+}
+
+function cityBaseline(before:City,row:HubTrip){
+  if(row.kind!=='city')throw Error('route');
+  const {arrivalPoint,departurePoint,...preferences}=row.item.trip.preferences;
+  return {...cityPlan(before),preferences};
+}
+
+function localSchedule(row:HubTrip,before:HelperTrip,t:HelperTrip,locked:string[]):SavedSchedule{
+  const info:SavedSchedule={areas:t.areas,needs:t.needs,dayPace:t.kind==='region'?t.dayPace:undefined};
+  if(locked.length){
+    const previous=row.kind==='city'?row.item.trip.helper:row.item.helper;
+    // Recreate automatic meals, stops and transfers from the pre-edit route.
+    // Never copy private fields from a network response.
+    const base=before.kind==='city'?{trip:cityBaseline(before,row),areas:before.areas}:
+      {plan:before.plan,times:before.times,areas:before.areas,answers:helperAnswers(before),dayPace:before.dayPace};
+    info.frozen={dates:locked,base:previous?.frozen?.base??base};
+  }
+  return info;
+}
+
+function schedule(t:HelperTrip){
+  const days=t.kind==='city'?t.days:regionalDays(t.plan);
+  return dates(t).map((date,i)=>({date,day:days[i],times:t.times[date],area:t.areas[date]}));
+}
+
+export type Applied={before:TripSource;after:TripSource;key:string;updated:number;review:string[]};
+export function revision(row:TripSource){
+  return row.kind==='city'?Date.parse(row.item.updatedAt):row.item.updated;
+}
+export function changeRecord(row:HubTrip,source:{key:string;updated:number},proposal:TripProposal,now=Date.now()):Applied{
+  if(source.key!==row.key||source.updated!==row.updated)throw Error('stale');
+  const t=proposalSchema.parse(proposal).trip,before=helperTrip(row);
+  if(before.kind!==t.kind||!same(before.mustSee,t.mustSee)||!same(before.lockedDates,t.lockedDates))throw Error('route');
+  const next=schedule(t);
+  const locked=schedule(before).filter(d=>before.lockedDates.includes(d.date)||d.date<chinaDate());
+  if(locked.some(d=>!same(d,next.find(a=>a.date===d.date))))throw Error('locked');
+  const helper=localSchedule(row,before,t,locked.map(d=>d.date));
+  const updated=Math.max(now,row.updated+1);
+  let after:TripSource;
+  if(row.kind==='city'&&t.kind==='city'){
+    const trip={...cityPlan(t,row.item.trip),helper};
+    const stops=trip.days.flatMap(d=>d.stops);
+    if(!isTrip(trip)||t.mustSee.some(k=>!stops.includes(k))||new Set(stops).size!==stops.length)throw Error('route');
+    after={kind:'city',item:{...row.item,trip,updatedAt:new Date(updated).toISOString()}};
+  }else if(row.kind==='region'&&t.kind==='region'&&row.item.plan.id===t.plan.id){
+    const old=row.item,addresses=matchingAddresses(t.plan,old.addresses);
+    // Retain an address for a removed or shortened stay without assigning
+    // it to different nights. An exact stay can recover it later.
+    const retained={...old.retainedAddresses,...old.addresses};
+    for(const [key,value] of Object.entries(matchingAddresses(t.plan,retained))){addresses[key]=value;delete retained[key]}
+    const times={...t.times},original=readDayTimes(old.times,dates(before));
+    for(const day of locked)if(original?.[day.date])times[day.date]=original[day.date]!;
+    const item:RegionRecord={...old,plan:t.plan,addresses,helper,times,updated,
+      retainedAddresses:Object.keys(retained).length?retained:undefined};
+    after={kind:'region',item};
+  }else throw Error('route');
+  const days=after.kind==='city'?cityBookingDays(after.item.trip,places,'en'):regionBookingDays(after.item.plan,'en');
+  const review=bookingAgenda(after.item.bookings??[],days).needsReview.map(r=>r.item.title);
+  return {before:{kind:row.kind,item:row.item} as TripSource,after,key:row.key,updated,review};
+}
+
+export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean){
+  const lang=zh?'zh':'en';
+  const pace=(t:HelperTrip)=>t.kind==='city'?t.plan.pace:t.dayPace??(t.plan.relaxed?'Relaxed':'Balanced');
+  const paceChanged=pace(before)!==pace(after);
+  const today=chinaDate();
+  function describe(t:HelperTrip){
+    const days=dates(t),region=t.kind==='region'?regionalGuide(t.plan.id):undefined;
+    const route=t.kind==='region'?regionalDays(t.plan):undefined;
+    return days.map((date,i)=>{
+      const d=route?.[i],city=t.kind==='city'?t.days[i]:undefined;
+      const title=city?cities[city.city][zh?'chinese':'name']:region!.data.bases[d!.end]![zh?'zh':'en'];
+      const visits=city?city.stops.map(id=>{const name=places.find(p=>p.id===id)!.name;return zh?toChinese(name):name}):
+        d!.picks.map(j=>visitName(region!.stops[j]!,lang));
+      const timings=Object.entries(t.times[date]??{}).map(([key,row])=>{
+        const id=key.split(':').at(-1),place=places.find(p=>p.id===id);
+        const time=row.at===undefined?'':String(Math.floor(row.at/60)).padStart(2,'0')+':'+String(row.at%60).padStart(2,'0');
+        return [place&&(zh?toChinese(place.name):place.name),time,row.minutes&&row.minutes+(zh?' 分钟':' min'),
+          row.omitted&&(zh?'略过':'Omitted')].filter(Boolean).join(' ');
+      });
+      const area=t.areas[date],protectedDay=before.lockedDates.includes(date)||date<today;
+      const speed=paceChanged&&!protectedDay?pace(t):undefined;
+      const start=city?.startTime??(city?.hour!==undefined?String(city.hour).padStart(2,'0')+':00':undefined);
+      return [date,title,speed&&(zh?toChinese(speed):speed),start,...visits,...timings,area&&(zh?toChinese(area):area)].filter(Boolean).join(' · ');
+    });
+  }
+  const a=describe(before),b=describe(after);
+  const fallback=zh?'无':'None';
+  return Array.from({length:Math.max(a.length,b.length)},(_,i)=>({day:i+1,before:a[i]??fallback,after:b[i]??fallback}))
+    .filter(r=>r.before!==r.after);
+}

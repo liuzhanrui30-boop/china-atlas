@@ -1,3 +1,5 @@
+import {regionalDays} from './regionPlan';
+import {scheduleSources} from './savedSchedule';
 import {clock,dishInfo,estimateText,line,mealDetails,min,minute,modes,shortRideNote,visitDetails,type Info,type Meal} from './dayDetails';
 import {dayModel,stayDistrict,rideBudget,type DayModel,type DaySource,type Mode,type Stop} from './dayModel';
 import {isNightSight,rank} from './signatures';
@@ -38,6 +40,13 @@ export function dayTimeline(source:DaySource,index:number,lang:Language='en',gui
   return tripTimelines(source,index,lang,guides)[index]!;
 }
 export function tripTimelines(source:DaySource,last:number,lang:Language='en',guides:Guides={}){
+  const {current,previous,dates}=scheduleSources(source);
+  const views=replay(current,last,lang,guides);
+  if(!previous||!dates)return views;
+  const prior=replay(previous,previous.trip?previous.trip.days.length-1:regionalDays(previous.plan).length-1,lang,guides);
+  return views.map(view=>dates.includes(view.day.date)?prior.find(v=>v.day.date===view.day.date)??view:view);
+}
+function replay(source:DaySource,last:number,lang:Language,guides:Guides){
   // Replay earlier days with a private ledger. Opening day four first,
   // switching languages and printing all make the same choices.
   const stay:Stay={rain:new Map(),used:new Set('trip' in source?source.trip.days.flatMap(d=>d.stops):[]),meals:mealLog()};
@@ -214,7 +223,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   }else if(leg){
     if(leg.minutes<660)meal('breakfast',leg.from);
     pack();
-    const district=leg.fromCity&&'trip' in source?stayDistrict(source.trip,index-1):undefined;
+    const district=leg.fromCity&&'trip' in source?stayDistrict(source.trip,index-1,source.areas):undefined;
     here={name:leg.from,point:leg.fromCity&&district?points[leg.fromCity].hotels[district]:day.point};
     const air=leg.mode==='flight',originHub=terminal(leg.fromCity,leg.leaving,air);
     move('terminal',{name:leg.leaving??originHub.code??leg.from,point:originHub.point,id:originHub.code,pin:leg.leaving?.split(' · ').at(-1)},

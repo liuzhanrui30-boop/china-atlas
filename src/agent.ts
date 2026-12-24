@@ -29,7 +29,7 @@ export type ChatLine = { role: 'user' | 'assistant'; content: string };
 type RegionPlan=import('./regionPlan').RegionalPreferences;
 export type ChatSession = {
   previewAt?:number;regional?:RegionPlan;previousRegion?:RegionPlan;lines: ChatLine[]; draft?: PlanSpec;
-  undo?: PlanSpec; saved?: boolean; online?: boolean;
+  undo?: PlanSpec; saved?: boolean; detached?:boolean; applied?:import('./helperApply').Applied;
   source?:{key:string;updated:number};proposal?:import('./helperTrip').TripProposal;
 };
 export { emptyChat } from './emptyChat';

@@ -33,6 +33,7 @@ export type Day = { date: string; city: CityId; stops: string[]; kind: 'arrival'
   timing?: import('./dayTiming').Timing; editedStops?:boolean;
   agent?: { hour: number; note?: string; startTime?: string; original: string[] } };
 export type Trip = {
+  helper?:import('./savedSchedule').SavedSchedule;
   // Older saved plans get selectable ideas only. No migration on read.
   fillGaps?:boolean;
   firstVisit?:boolean;

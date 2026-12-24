@@ -149,6 +149,6 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
     const row=regionalTasks(p,lang).find(x=>x.id.startsWith(prefix))!;
     return {content:row.detail+' '+t('Open Prepare in this route for official links.','在路线的行前准备中查看官方入口。')};
   }
-  return {content:t('I can check this route offline. Try “Where should we stay?”, “How much?”, “2 adults” or “Add a free day after day 2”. For other questions, connect to DeepSeek or open the route.',
-    '我能离线核对这条路线。试试“住哪里”“预算多少”“改成2人”或“第2天后加一天”。其他需求可连接 DeepSeek 或直接打开路线。')};
+  return {content:t('Which part of this route would you like to check?',
+    '你想查看这条路线的哪一段？')};
 }

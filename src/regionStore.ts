@@ -6,7 +6,7 @@ import {completedFor} from './regionTasks';
 import {read,write} from './storage';
 
 export type LocalAddresses=Record<string,string>;
-export type RegionRecord={plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:unknown};
+export type RegionRecord={helper?:import('./savedSchedule').SavedSchedule;retainedAddresses?:LocalAddresses;plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:unknown};
 export function readVisits(plan:RegionalPreferences,raw:unknown){
   if(!Array.isArray(raw))return [];
   const valid=new Set(regionalDays(plan).flatMap(d=>d.picks.map(i=>d.date+'/'+i)));
@@ -54,7 +54,7 @@ function loadPlans(tolerateFailure:boolean){
       // Keep local timing data opaque until the regional itinerary is opened.
       // Discover reads this index, but never needs to build dates for edits.
       const times=r.times;
-      out[id]={...(times?{times}:{}),...(book.limit||book.entries.length?{spending:book}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
+      out[id]={...(r.helper?{helper:r.helper}:{}),...(r.retainedAddresses?{retainedAddresses:r.retainedAddresses}:{}),...(times?{times}:{}),...(book.limit||book.entries.length?{spending:book}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
     }
   }catch(err){if(!tolerateFailure)throw err;}
   return out;
@@ -71,10 +71,19 @@ export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{
   const times=options?.times
     ? (Object.keys(options.times).length?options.times:undefined)
     : (prior?.times&&regionFragment(prior.plan)===regionFragment(plan)?prior.times:undefined);
-  const next={...(times?{times}:{}),...(spending?{spending}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
+  const helper=prior?.helper&&regionFragment(prior.plan)===regionFragment(plan)?prior.helper:undefined;
+  const next={...(helper?{helper}:{}),...(prior?.retainedAddresses?{retainedAddresses:prior.retainedAddresses}:{}),...(times?{times}:{}),...(spending?{spending}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
   plans[plan.id]=next;
   write(regionPlanKey,JSON.stringify(plans));
   return next;
+}
+// Apply and Undo replace exactly one checked record, leaving all other
+// routes alone. Undo also restores the original revision and private fields.
+export function replaceRegionRecord(item:RegionRecord,expected:number){
+  const plans=loadPlans(false),id=item.plan.id;
+  if(!validRegionPreferences(item.plan)||plans[id]?.updated!==expected)throw new RegionalConflict();
+  plans[id]=item;
+  write(regionPlanKey,JSON.stringify(plans));
 }
 export function removeRegionPlan(id:RegionId,expected?:number){
   const plans=loadPlans(false);
