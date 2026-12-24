@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {runInNewContext} from 'node:vm';
 import {buildHelp} from '../deploy/store-pages.mjs';
 import {sendReport} from '../src/reports.ts';
+import {billingCases,billingFixture} from './play-warning-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
 const output=resolve('dist/g1/store-fixtures');
@@ -102,6 +103,20 @@ async function deletionPage(send,lang='en'){
   return {element,requests,scripts,events,gis,submit};
 }
 
+for(const kind of ['local','worker'])test(kind+' web deletion shows the billing warning for every nonfinal Play state in both languages',async t=>{
+  const {api,token,select}=await billingFixture(t,kind);
+  for(const lang of ['en','zh-CN'])for(const example of billingCases){
+    select(example);
+    const {element,submit,requests}=await deletionPage(data=>api.send('/api/sync',data),lang);
+    assert.equal(element('subscription').hidden,true);
+    element('account-code').value=token;
+    await submit('key-check');
+    assert.equal(element('delete-account').hidden,false);
+    assert.equal(element('subscription').hidden,!example.warn,JSON.stringify(example));
+    assert.deepEqual(requests.map(r=>r.data.action),['deletionMethods','prepareDelete']);
+  }
+});
+
 test('web deletion reviews the private key before confirmation, clears it and refuses false success',async()=>{
   const url=config.cloud+'/api/sync';
   for(const [reply,success] of [[Response.json({}),false],[Response.json({deleted:true},{status:503}),false],
@@ -143,7 +158,7 @@ test('web deletion reviews the private key before confirmation, clears it and re
   }
 });
 
-test('email verification displays the Play warning only for members and uses a scoped proof',async()=>{
+test('email verification follows the Play billing warning flag and uses a scoped proof',async()=>{
   for(const playMember of [false,true]){
     const deletionToken='a'.repeat(64),nonce='d'.repeat(64);
     const {element,submit,requests,scripts}=await deletionPage(data=>Response.json({

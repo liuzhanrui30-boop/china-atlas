@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {migrate,service} from './service-fixture.mjs';
 import {ok,playFixture} from './play-fixture.mjs';
+import {billingCases,billingFixture} from './play-warning-fixture.mjs';
 
 function mailbox(api) {
   let delivered;
@@ -30,6 +31,18 @@ test('the store migrations preserve part 1 accounts, trips, answered questions a
 });
 
 for(const kind of ['local','worker']){
+  test(kind+' checks possible Play billing separately from current membership access',async t=>{
+    const {api,token,select}=await billingFixture(t,kind);
+    for(const example of billingCases){
+      select(example);
+      const before=await ok(await api.status(token));
+      const review=await ok(await api.sync('prepareDelete',{token}));
+      assert.deepEqual(review,{playMember:example.warn},JSON.stringify(example));
+      assert.equal(before.member,example.access,JSON.stringify(example));
+      assert.deepEqual(await ok(await api.status(token)),before);
+    }
+  });
+
   test(kind+' signOut revokes one session and signOutAll revokes only this account’s sessions',async t=>{
     const api=service(t,kind,{ATLAS_IDENTITY_SECRET:crypto.randomUUID()});
     const proof=mailbox(api);

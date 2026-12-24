@@ -1,13 +1,13 @@
 import {authenticate,digest,fail,randomKey,statement,valid} from './access.mjs';
 import {deleteAccount} from './accounts.mjs';
 import {deletionMethods,verifyIdentity} from './identity.mjs';
-import {activeEntitlement} from './questions.mjs';
 
 async function review(db,home) {
-  const now=Date.now();
-  const member=await statement(db,`SELECT 1 FROM atlas_entitlements e
-    WHERE e.home=? AND e.store='play' AND ${activeEntitlement}`,home,now,now).first();
-  return {playMember:!!member};
+  // Billing can resume during a hold or pause. A missed renewal can also
+  // leave a stale end date. Keep the existing deletion response field.
+  const warning=await statement(db,`SELECT 1 FROM atlas_entitlements
+    WHERE home=? AND store='play' AND state NOT IN ('expired','refunded','replaced') LIMIT 1`,home).first();
+  return {playMember:!!warning};
 }
 
 async function prepareDelete(env,data,request) {

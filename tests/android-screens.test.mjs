@@ -8,6 +8,7 @@ import ts from 'typescript';
 import {places} from '../src/catalog.ts';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {activityBack} from '../src/backOrder.ts';
+import {billingCases,billingFixture} from './play-warning-fixture.mjs';
 import credits from '../src/guidePhotos.json' with {type:'json'};
 
 // Run the screen functions and their event closures without loading a native
@@ -96,23 +97,66 @@ test('sign-out clears memory and device storage before a slow response and while
   }
 });
 
-test('the account screen checks Play before confirming deletion and only members get the subscription link',async()=>{
+function deletionScreen(bindings,account,openLink){
+  return load('Cloud.tsx',{...bindings,'./AssistantAccess':{},'./SharedReview':{},'./hosted':{},
+    './teamRoute':{readRegionalCode:()=>undefined},'./regionStore':{},'./regionPlan':{},'./transfer':{},
+    './catalog':{},'./planner':{},'./externalLink':{openLink},'./account':account
+  }).Cloud;
+}
+
+for(const kind of ['local','worker'])test(kind+' app checks every Play billing state in both languages before showing the delete confirmation',async t=>{
+  const {api,token,room,select}=await billingFixture(t,kind);
+  const syncURL='https://atlas.example/api/sync';
+  const client=load('account.ts',{
+    './endpoints':{syncURL},'./keyStore':{readKey:async()=>JSON.stringify({api:syncURL,key:token})}
+  },async(url,init)=>{
+    assert.equal(url,syncURL);
+    const data=JSON.parse(init.body);
+    assert.ok(['read','prepareDelete'].includes(data.action));
+    return api.send('/api/sync',data);
+  });
+  await client.restoreAccount();
+  for(const zh of [false,true]){
+    const {mount,bindings}=host();
+    bindings['./language'].useLanguage=()=>zh?'zh':'en';
+    let pending;
+    const Cloud=deletionScreen(bindings,{...client,useAccount:()=>({snapshot:{room,owner:true,revision:0}}),
+      reviewDeletion:()=>pending=client.reviewDeletion()},async()=>{});
+    const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
+    const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
+    const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
+    press(view(),zh?'设置':'Settings');
+    for(const example of billingCases){
+      select(example);
+      assert.ok(!all(view()).some(el=>el.props.children===link));
+      pending=undefined;
+      press(view(),title);
+      assert.ok(pending);
+      await pending;
+      const captions=all(view()).map(el=>el.props.children).filter(text=>typeof text==='string');
+      const confirm=captions.indexOf((zh?'确认 · ':'Confirm · ')+title);
+      assert.ok(confirm>=0);
+      assert.equal(captions.includes(link),example.warn,JSON.stringify(example));
+      assert.equal(captions.some(text=>text.includes(zh?'继续扣费':'keep charging')),example.warn);
+      if(example.warn)assert.ok(captions.indexOf(link)<confirm);
+      press(view(),'Cancel');
+    }
+  }
+});
+
+test('the account screen checks Play before confirming deletion and follows the billing warning flag',async()=>{
   for(const zh of [false,true])for(const member of [false,true,'unavailable']){
     const {mount,bindings}=host(),calls=[];
     bindings['./language'].useLanguage=()=>zh?'zh':'en';
     const snapshot={room:'home',owner:true,revision:0};
-    const {Cloud}=load('Cloud.tsx',{...bindings,'./AssistantAccess':{},'./SharedReview':{},'./hosted':{},
-      './teamRoute':{readRegionalCode:()=>undefined},'./regionStore':{},'./regionPlan':{},'./transfer':{},
-      './catalog':{},'./planner':{},'./externalLink':{openLink:async url=>{calls.push(url)}},
-      './account':{
+    const Cloud=deletionScreen(bindings,{
         useAccount:()=>({snapshot}),reviewDeletion:async()=>{
           calls.push('review');
           if(member==='unavailable')throw Error('offline');
           return member;
         },
         signOut:async()=>calls.push('signOut'),syncAction:async action=>calls.push(action)
-      }
-    });
+    },async url=>{calls.push(url)});
     const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
     const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
     const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
