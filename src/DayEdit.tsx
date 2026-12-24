@@ -99,7 +99,7 @@ export function QuickEdit({trip,draft,index,catalog,onChange,onAsk}:PlanProps&{d
       <T raw kind="small">{zh?'只调整这一天的游览建议，不会变更真实预订。':'Only this day changes. Check opening hours. Reservations stay as booked.'}</T>
       {issue&&<T raw style={{color:palette.warning}}>{issue}</T>}
       {!!stops.length&&!stops.some(id=>draft.mustSee.includes(id))&&<Button mode="outline" icon="time" onPress={()=>edit()}>{zh?'这一天不排景点':'Keep the day free'}</Button>}
-      <Button mode="plain" icon="spark" onPress={onAsk}>{zh?'告诉助手如何调整':'Describe a change'}</Button>
+      <Button mode="plain" icon="message" onPress={onAsk}>{zh?'告诉小助手如何调整':'Describe a change'}</Button>
     </Panel>}
   </View>;
 }

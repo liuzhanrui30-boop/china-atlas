@@ -1,5 +1,5 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Text, BackHandler, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text, AppState, BackHandler, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -44,7 +44,7 @@ import { canSpeakMandarin, speakMandarin } from './src/speech';
 import {forgetMoney,moneyKey} from './src/moneyStore';
 import {cityBookingDays,regionBookingDays} from './src/bookingDays';
 import type {BookingContext} from './src/bookings';
-import {saveRegionPlan,RegionalConflict} from './src/regionStore';
+import {replaceRegionRecord,saveRegionPlan,RegionalConflict} from './src/regionStore';
 import { deleteTrip, loadTrips, persistTrips, saveTrip, TripsChanged, updateCityBookings, updateSpending, type TripsStore } from './src/tripsStore';
 import type { ToolId } from './src/toolDirectory';
 import type { CitySection, PlaceSection, RegionSection } from './src/guideSections';
@@ -52,7 +52,7 @@ import { resolveCity } from './src/cityLookup';
 import {phraseKey} from './src/phraseKey';
 import type {JourneyDraft,RegionTab} from './src/RegionalJourney';
 import {isRegionId,validRegionPreferences,type RegionalPreferences,type RegionId} from './src/regionPlan';
-import {focusKey,loadFocus,plannedVisit,tripHub,type HubTrip} from './src/tripHub';
+import {focusKey,loadFocus,plannedVisit,tripHub,type HubTrip,type TripSource} from './src/tripHub';
 import {useChinaDate} from './src/useChinaDate';
 import {readRegionPlans,regionPlanKey,hotelTonight} from './src/regionStore';
 import {regionalSlug} from './src/travelLibrary';
@@ -139,7 +139,6 @@ type Dialog =
   | { type: 'rebuild'; next: Trip; id: string }
   | { type: 'navigate' | 'cities' | 'search' | 'phrases' | 'credits' | 'favorites' | 'recent' | 'routeShare' }
   | { type: 'feedback' | 'share' | 'deleteTrip' }
-  | { type: 'planning'; draft?: Trip }
   | { type: 'guide'; topic?: KnowId | KnowGroup }
   | { type: 'addPlace'; place: Place }
   | { type: 'phrase'; english: string; chinese: string; pinyin?: string }
@@ -199,7 +198,14 @@ function Atlas() {
   const [question,setQuestion]=useState('');
   const [chat, setChat] = useState<ChatSession>(emptyChat);
   const [regionalChat,setRegionalChat]=useState<ChatSession>(emptyChat);
-  const {epoch}=useAccount();
+  const {epoch,snapshot}=useAccount();
+  useEffect(()=>{
+    if(!snapshot||Platform.OS!=='android')return;
+    const verify=()=>{void chunk(()=>import('./src/membershipClient')).then(m=>m.checkOnOpen()).catch(()=>{})};
+    verify();
+    const listener=AppState.addEventListener('change',s=>{if(s==='active')verify()});
+    return ()=>listener.remove();
+  },[snapshot?.room]);
   useEffect(()=>{void restoreAccount()},[]);
   useEffect(()=>{if(epoch){setChat(emptyChat);setRegionalChat(emptyChat)}},[epoch]);
   const [volatile, setVolatile] = useState(false);
@@ -210,7 +216,9 @@ function Atlas() {
   const regionalRecords=useMemo(()=>Object.values(localPlans),[localPlans]);
   const hub=useMemo(()=>tripHub(trips,localPlans,localDate,selection),[trips,localPlans,localDate,selection]);
   const detailTrip = screen.tripId && trips.items.find(item => item.id === screen.tripId);
-  const focused = detailTrip ? hub.list.find(row => row.key === 'city/' + detailTrip.id) : hub.focused;
+  const focus=detailTrip?hub.list.find(row=>row.key==='city/'+detailTrip.id):hub.focused;
+  const focused=page==='assistant'&&focus?.phase==='previous'&&(selection?.key!==focus.key||selection.date!==localDate)?
+    hub.list.find(row=>row.phase!=='previous'):focus;
   const upcoming = hub.list.find(row => row.phase !== 'previous' && !(volatile && row.kind === 'city' && row.item.id === trips.activeId));
   const activeTrip=focused?.kind==='city'?focused.item:undefined;
   const activeRegion=focused?.kind==='region'?focused.item:undefined;
@@ -335,6 +343,10 @@ function Atlas() {
       scroll.current?.scrollTo({y:0,animated:!calm()});
       return;
     }
+    if(name==='assistant'&&detailTrip){
+      chooseTrip('city/'+detailTrip.id);
+      if(chat.source?.key!=='city/'+detailTrip.id)setChat(emptyChat);
+    }
     if(!screen.tripView&&primary.includes(page as PrimaryRoute))tabOffsets.current[page as PrimaryRoute]=offset.current;
     goto({name},undefined,false,undefined,undefined,undefined,tabOffsets.current[name]);
   }
@@ -402,6 +414,18 @@ function Atlas() {
     scroll.current?.scrollTo({y:0,animated:false});
     if(item.kind==='city'&&trips.activeId!==item.item.id)updateTrips({...trips,activeId:item.item.id});
   }
+  function replaceSaved(next:TripSource,expected:number){
+    if(next.kind==='city'){
+      const old=trips.items.find(item=>item.id===next.item.id);
+      if(!old||Date.parse(old.updatedAt)!==expected)return false;
+      return updateTrips({...trips,items:trips.items.map(item=>item===old?next.item:item)},'',true);
+    }
+    try{
+      replaceRegionRecord(next.item,expected);
+      reloadPlans(n=>n+1);
+      return true;
+    }catch{reloadPlans(n=>n+1);return false}
+  }
   function save(next: Trip, notice = '') {
     updateTrips(saveTrip(trips, next, activeTrip?.id), notice);
   }
@@ -463,12 +487,6 @@ function Atlas() {
   const onCity = (name: string) => goto({ name: 'city', key: resolveCity(name)?.city?.id ?? name });
   const onPlace = (place: Place) => goto({ name: 'place', id: place.id });
   const onPhrases = () => open({ type: 'phrases' });
-  const concierge = process.env.EXPO_PUBLIC_CONCIERGE_EMAIL?.trim();
-  const requestHelp = webPreview ? (draft?: Trip) => open({ type: 'planning', draft })
-    : concierge && /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(concierge) ? (draft?: Trip) => {
-      const summary = draft ? tripRoute(draft.preferences).map(city => cities[city].name).join(' → ') + ' · ' + draft.days.length + ' days' : '';
-      openUrl('mailto:' + concierge + '?subject=China%20Atlas%20trip%20request&body=' + encodeURIComponent(summary));
-    } : undefined;
   const onShow = (english: string, chinese: string, pinyin?: string) => open({ type: 'phrase', english, chinese, pinyin });
   const onGallery = (name = '') => goto({ name: 'journals', city: name || undefined });
   const onSwap = (day: number, id: string) => open({ type: 'swap', day, id });
@@ -622,7 +640,7 @@ function Atlas() {
   const headTop = compact ? insets.top + (rootTab ? barHeight : 12) : desktopHeight + 24;
   const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
   const zh = language === 'zh';
-  const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Assistant' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
+  const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Helper' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
     : destination?.name ?? place?.name ?? region?.name ?? guide?.name ?? '';
   const say = (value: string) => zh ? toChinese(value) : value;
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: !calm() });
@@ -642,8 +660,9 @@ function Atlas() {
     <View {...mark('page')} style={styles.page}>
     {journey?<SheetNotice.Provider value={message}>
       <RegionalJourney key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
-        onTeam={()=>open({type:'account'})} onAsk={(value,regional)=>{
-          setRegionalChat({lines:[],regional});setQuestion(value);goto({name:'assistant'});
+        onTeam={()=>open({type:'account'})} onAsk={(value,regional,saved)=>{
+          if(saved)chooseTrip('region/'+regional.id);
+          setRegionalChat(saved?emptyChat:{lines:[],regional});setQuestion(value);goto({name:'assistant'});
         }}
         onDraft={value=>{journeyDrafts.current.set(screen.depth,value)}} hash={browser?location.hash:''} initialOptions={screen.journey?.options} initialTab={screen.journey?.tab} openToday={screen.journey?.today} openDate={screen.journey?.date} openStop={screen.journey?.stop} preview={screen.journey?.preview}
         favorite={library.saved.includes(regionalSlug(journey))} onFavorite={()=>bookmark(regionalSlug(journey))}
@@ -653,7 +672,7 @@ function Atlas() {
         {...{onCopy,onShow,openUrl,modalOpen}} notify={setMessage}/>
     </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight(fontScale)+insets.bottom:0}} aria-hidden={modalOpen}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start',marginHorizontal:16}} onPress={back}>Back to itinerary</Button>}
-      <AIPlanner device={{row:focused,bookings:reservations,spending,switchable:hub.list.length>1,launch:kind=>{
+      <AIPlanner onReplace={replaceSaved} device={{row:focused,bookings:reservations,spending,switchable:hub.list.length>1,launch:kind=>{
         if(kind==='choose')return open({type:'picker'});
         if(kind==='route')return open({type:'finder'});
         if(kind==='translate')return onPhrases();
@@ -665,7 +684,7 @@ function Atlas() {
         }else if(trip){
           showTrip(activeTrip!.id, kind==='prepare'?'checklist':kind==='hotel'||focused?.phase==='now'?'today':'itinerary');
         }else open({type:'finder'});
-      }}} savedRegion={activeRegion?.plan} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,trip,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary} onRequest={requestHelp}
+      }}} onFind={()=>open({type:'finder'})} initialText={question} consume={()=>setQuestion('')} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : page === 'discover' ? <View style={{ flex: 1 }} aria-hidden={modalOpen}>
       <Explore memory={home.current} {...{ compact, onCity, onRegion }} top={compact ? insets.top : desktopHeight} onAccount={() => open({ type: 'account' })}
@@ -708,7 +727,9 @@ function Atlas() {
         drafts={draftRegions.length ? <GroupedList>{draftRegions.map(r =>
           <ListRow key={r.id} icon="map" title={r.name} subtitle={zh ? '已选景点' : 'Saved stops'} onPress={() => onRegion(r.id)}/>
         )}</GroupedList> : undefined}/>}
-      {page === 'trips' && detailTrip && trip && <TripViews tripKey={detailTrip.id} saveDay={next=>updateTrips(saveTrip(trips,next,detailTrip.id),'',true)} initialDay={focusDay&&activeTrip?.id===focusDay.id?focusDay.index:undefined}
+      {page === 'trips' && detailTrip && trip && <TripViews tripKey={detailTrip.id} onAsk={value=>{
+          chooseTrip('city/'+detailTrip.id);setChat(emptyChat);setQuestion(value);goto({name:'assistant'});
+        }} saveDay={next=>updateTrips(saveTrip(trips,next,detailTrip.id),'',true)} initialDay={focusDay&&activeTrip?.id===focusDay.id?focusDay.index:undefined}
         initialOptions={screen.options} spending={spending} reservations={reservations}
         updateBudget={next=>save(next,'Budget saved on this device.')} applyWeather={next=>save(next,language==='zh'?'已修改当天安排。':'Day plan updated.')} key={detailTrip.id+'-'+recordRevision+'-'+(screen.options ? screen.depth : '')} trip={trip} catalog={catalog} tab={tripTab}
         {...{ onCity, onRegion, onShow, onCopy }} onFavorites={() => open({ type: 'favorites' })}
@@ -734,7 +755,6 @@ function Atlas() {
         onSetup={tool=>open({type:'survival',tool})} onKnow={topic=>open({type:'guide',topic})}
         onRoutes={()=>goto({name:'routes'})} onRecent={()=>open({type:'recent'})}
         onOffline={()=>open({type:'offline'})}
-        onHelp={requestHelp ? () => requestHelp(trip) : undefined}
         {...{ onPlace, onSwap, onToggle, onPhrases, openUrl, compact }} />}
       {route.name === 'journals' && <View style={common.section}>
         <Journals onBack={back} key={route.city ?? ''} initialCity={route.city && (resolveCity(route.city)?.name ?? route.city)} />
@@ -805,7 +825,7 @@ function Atlas() {
         else goto({name: 'trips'});
       }}
       onFocus={(id,index)=>goto({name:'region',id},undefined,false,undefined,index)}
-      onAsk={value=>{setQuestion(value);goto({name:'assistant'})}}
+      onAsk={value=>{setChat({lines:[],detached:true});setQuestion(value);goto({name:'assistant'})}}
       onGuide={topic=>open({type:'guide',topic})}
       onShortcut={topic=>{
         if(topic==='translate')onPhrases();
@@ -908,7 +928,7 @@ function Atlas() {
       <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
-          removeKeys([planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys(['helper-consent-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
           searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};
@@ -926,8 +946,7 @@ function Atlas() {
       }}>Clear travel data</Button>
       <Button mode="plain" onPress={close}>Cancel</Button>
     </Sheet>}
-    {(opened?.type === 'feedback' || opened?.type === 'planning') && <PreviewForm key={opened.type} kind={opened.type}
-      trip={opened.type === 'planning' ? opened.draft ?? trip : trip} onClose={close} />}
+    {webPreview && opened?.type === 'feedback' && <PreviewForm onClose={close} />}
     {opened?.type==='share'&&trip&&<LinkSheet trip={trip} title={tripRoute(trip.preferences).map(city=>language==='zh'?cities[city].chinese:cities[city].name).join(' → ')}
       onClose={close} onCopy={onCopy} invite={webPreview}/>}
     {opened?.type==='routeShare'&&guide&&<LinkSheet route url={publicLink(route)} title={language==='zh'?toChinese(guide.name):guide.name}

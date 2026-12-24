@@ -5,7 +5,7 @@ import {useState} from 'react';
 import {Platform,Pressable,View} from 'react-native';
 import {formatDate,formatDayTitle,chinaDate} from './planner';
 import {tripRange} from './dates';
-import {useLanguage,useTranslate} from './language';
+import {toChinese,useLanguage,useTranslate} from './language';
 import {nightLabel,groupLabel} from './CostSummary';
 import {areaName,baseName,dayLabel,regionalDays,regionalGuide,regionalStays,trainsFor,
   transferMode,visitName,type RegionalPreferences,type RegionalDay} from './regionPlan';
@@ -146,8 +146,8 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
   </>;
 }
 
-export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,openUrl,onShow,onSettings}:Pick<ActionProps,'plan'|'addresses'|'openUrl'|'onShow'>&{
-  done:string[];toggle:(key:string)=>void;firstStay?:string;onSettings:()=>void;onAddress?:(key:string,value:string)=>void;
+export function RegionalHotels({plan,done,toggle,firstStay,areas,addresses,onAddress,openUrl,onShow,onSettings}:Pick<ActionProps,'plan'|'addresses'|'openUrl'|'onShow'>&{
+  done:string[];toggle:(key:string)=>void;firstStay?:string;areas?:Record<string,string>;onSettings:()=>void;onAddress?:(key:string,value:string)=>void;
 }){
   const lang=useLanguage(),zh=lang==='zh';
   const {data,stops,region}=regionalGuide(plan.id);
@@ -195,6 +195,8 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
       const base=data.bases[s.base]!;
       const focus=stops[plan.order.find(i=>stops[i]!.base===s.base)??plan.order[0]!]!;
       const key=addressKey(s),address=addresses?.[key]??'';
+      const area=areas?.[s.checkIn],custom=area&&area!==base.area?area:undefined;
+      const chinese=custom?toChinese(custom):base.areaZh;
       const link=stayUrl(base.en+', '+region.name,s.checkIn,s.checkOut,plan.people,rooms);
       const id=bookingId(plan,s),checked=done.includes(id);
       const total=s.nights*rooms;
@@ -204,7 +206,7 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
           <StopArt stop={focus.key}/>
           <PhotoShade strong id="overnightBase"/>
           <T kind="label" style={{color:palette.onPhoto}} raw>{heading}</T>
-          <T kind="heading" style={{color:palette.onPhoto,fontSize:22,lineHeight:30}} raw>{areaName(base,lang)}</T>
+          <T kind="heading" style={{color:palette.onPhoto,fontSize:22,lineHeight:30}} raw>{custom?(zh?chinese:custom):areaName(base,lang)}</T>
         </View>
         <View style={{padding:16,gap:12}}>
           <View style={[common.row,{gap:8}]}>
@@ -239,7 +241,7 @@ export function RegionalHotels({plan,done,toggle,firstStay,addresses,onAddress,o
           {onAddress&&<StayCard key={key+address} value={address} save={v=>onAddress(key,v)}
             show={v=>onShow('Please take me to this hotel.','麻烦送我到这家酒店。\n'+v)}/>}
           <T raw kind="small">{arrival(plan.id,s.base,lang).ride}</T>
-          {!address&&<Button mode="plain" icon="translate" onPress={()=>onShow('I am looking for accommodation around here.',base.zh+' · '+base.areaZh)}>Show area in Chinese</Button>}
+          {!address&&<Button mode="plain" icon="translate" onPress={()=>onShow('I am looking for accommodation around here.',base.zh+' · '+chinese)}>Show area in Chinese</Button>}
         </View>
       </Panel>;
     })}

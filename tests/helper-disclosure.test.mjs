@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readdirSync,readFileSync} from 'node:fs';
 
 test('consent, both privacy pages and the Play checklist name the preferences shared with the helper',()=>{
-  for(const path of ['src/AIPlanner.tsx','src/TravelKit.tsx','deploy/store-pages.mjs','docs/google-play.md']){
+  for(const path of ['src/HelperConsent.tsx','src/TravelKit.tsx','deploy/store-pages.mjs','docs/google-play.md']){
     const source=readFileSync(new URL('../'+path,import.meta.url),'utf8');
     const line=source.split('\n').find(s=>s.includes(path.startsWith('docs/')?'AI 输入':'DeepSeek')&&s.includes('饮食'));
     assert.ok(line,path);
@@ -15,4 +15,10 @@ test('consent, both privacy pages and the Play checklist name the preferences sh
       assert.match(line,/hotel addresses.*notes/i);
     }
   }
+});
+
+test('the two disclosure surfaces are the only app text that names the outside service',()=>{
+  const files=['App.tsx',...readdirSync('src',{recursive:true}).filter(f=>/\.(?:ts|tsx|json)$/.test(f)).map(f=>'src/'+f)];
+  assert.deepEqual(files.filter(f=>/deepseek/i.test(readFileSync(f,'utf8'))).sort(),
+    ['src/HelperConsent.tsx','src/TravelKit.tsx']);
 });

@@ -74,7 +74,7 @@ export function TripPicker({items,selected,onClose,onSelect,onNew}:{
   items:HubTrip[];selected?:string;onClose:()=>void;onSelect:(row:HubTrip)=>void;onNew:()=>void;
 }){
   const zh = useLanguage() === 'zh';
-  return <Sheet title="My trips" detail={zh?'选择后，地图和助手也会切换到这条行程。':'Choose a trip for your map and assistant.'} onClose={onClose}>
+  return <Sheet title="My trips" detail={zh?'选择后，地图和小助手也会切换到这条行程。':'Choose a trip for your map and Helper.'} onClose={onClose}>
     <TripList {...{items, selected, onSelect}}/>
     <Button mode="soft" icon="plus" onPress={onNew}>New trip</Button>
   </Sheet>;

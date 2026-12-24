@@ -1,3 +1,4 @@
+import {regionSchedule} from './savedSchedule';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {calm, usePast} from './motion';
 import {barHeight,desktopHeight,PageBar} from './Shell';
@@ -37,7 +38,7 @@ export type RegionTab=typeof tabs[number];
 type Modal='today'|'advice'|'export'|'spending'|'reservations'|'offline'|'settings'|'stops'|'menu'|'share'|'guideLink'|'delete'|'replace'|'travel';
 // Ephemeral screen state. Never serialized into route links or browser history.
 export type JourneyDraft={plan:RegionalPreferences;tab:RegionTab;active:number;done:string[];times?:DayTimes;savedAt?:number;hash:string;sample:boolean};
-type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences)=>void;
+type Props={id:RegionId;hash:string;shared?:boolean;onTeam:()=>void;onAsk:(text:string,plan:RegionalPreferences,saved:boolean)=>void;
   resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialOptions?:boolean;initialTab?:RegionTab;openToday?:boolean;openDate?:string;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
   onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
   onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;onCopy:(value:string)=>void;onShow:(en:string,zh:string)=>void;openUrl:(url:string)=>void;
@@ -268,7 +269,7 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
             </GroupedList>
           </>}
           {tab==='Map'&&<RegionalMapView {...props} active={active} onPick={(i,fromList)=>{pick(i);if(fromList)revealTabs()}} onDay={detail}/>}
-          {tab==='Stays'&&<RegionalHotels {...props} done={done} toggle={toggle} firstStay={focusStay} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
+          {tab==='Stays'&&<RegionalHotels {...props} areas={same?saved?.helper?.areas:undefined} done={done} toggle={toggle} firstStay={focusStay} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
             onSettings={()=>open('settings')}/>}
           {tab==='Prepare'&&<>
             <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={date=>{focusHotel(date);switchTo('Stays',true)}}
@@ -305,11 +306,11 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
     {sheet==='reservations'&&reservations&&<BookingWallet context={reservations} onClose={dismissSheet}/>}
     {sheet==='settings'&&<RegionSettings plan={plan} onApply={p=>{setSample(false);apply(p)}} onClose={dismissSheet}/>}
     {sheet==='stops'&&<RegionStops plan={plan} onApply={apply} onClose={dismissSheet}/>}
-    {sheet==='export'&&<TripExport source={{plan,done,times}} initial={todayIndex>=0?todayIndex:Math.max(0,days.findIndex(d=>d.picks.includes(active)))}
+    {sheet==='export'&&<TripExport source={{plan,done,times,...regionSchedule(same?saved:undefined)}} initial={todayIndex>=0?todayIndex:Math.max(0,days.findIndex(d=>d.picks.includes(active)))}
       onClose={dismissSheet} onOffline={()=>open('offline')}/>}
     {sheet==='offline'&&<OfflineGuide region={{id,name:title}} onClose={dismissSheet}/>}
     {sheet==='travel'&&<Sheet title="Transport" onClose={dismissSheet}><TravelNotes {...props}/></Sheet>}
-    {day!==undefined&&<DayPage source={{plan,times,addresses:props.addresses}} index={day} onSelect={detail} onClose={()=>detail()}
+    {day!==undefined&&<DayPage onAsk={value=>onAsk(value,plan,same)} source={{plan,times,addresses:props.addresses,...regionSchedule(same?saved:undefined)}} index={day} onSelect={detail} onClose={()=>detail()}
       {...{reservations,openUrl}} done={same&&saved.visits?[...done,...saved.visits]:done} onApply={apply}
       onChange={next=>{
         if(!('plan' in next))return false;
@@ -333,11 +334,12 @@ export function RegionalJourney({id,hash,shared,onTeam,onAsk,resume,onDraft,init
         <ListRow icon="train" title="Getting around" onPress={()=>open('travel')}/>
         {reservations&&<ListRow icon="wallet" title={zh?'旅行支出':'Spending'} onPress={()=>open('spending')}/>}
         {reservations&&<ListRow icon="ticket" title={zh?'预订时间表':'Reservations'} onPress={()=>open('reservations')}/>}
-        <ListRow icon="spark" title="Ask about this trip" onPress={()=>{
+        <ListRow icon="message" title={zh?'调整我的行程':'Change my trip'} onPress={()=>{dismissSheet();onAsk(zh?'帮我调整行程，':'Change my trip, ',plan,same)}}/>
+        <ListRow icon="message" title="Ask about this trip" onPress={()=>{
           const context=title+' · '+tripRange(plan.start,end,lang)+' · '+groupLabel(plan.people,zh)+'\n'+
             days.map((d,i)=>(zh?'第'+(i+1)+'天':'Day '+(i+1))+' · '+dayLabel(guide,d,lang)).join('\n');
           dismissSheet();
-          onAsk(context+'\n'+(zh?'请帮我审查换乘、行李和预约安排，列出最先要确认的三件事。':'Review these transfers, luggage and reservations. What are the first three things I should check?'),plan);
+          onAsk(context+'\n'+(zh?'请帮我审查换乘、行李和预约安排，列出最先要确认的三件事。':'Review these transfers, luggage and reservations. What are the first three things I should check?'),plan,same);
         }}/>
         <ListRow icon="people" title="Team sync" onPress={()=>{dismissSheet();onTeam()}}/>
         <ListRow icon="share" title="Share itinerary" onPress={()=>open('share')}/>

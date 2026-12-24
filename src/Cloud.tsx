@@ -1,6 +1,7 @@
 import {readRegionalCode} from './teamRoute';
 import {regionFragment} from './regionStore';
 import {regionalGuide,regionalDays,type RegionalPreferences} from './regionPlan';
+import {ConsentSetting} from './HelperConsent';
 import {AssistantAccess} from './AssistantAccess';
 import {useState,useEffect} from 'react';
 import {SharedReview,SharedTitle,TimeChoice} from './SharedReview';
@@ -11,13 +12,13 @@ import {readSharedTrip,tripCode} from './transfer';
 import {hostedKnows} from './hosted';
 import {cities,type Place} from './catalog';
 import {tripRoute,type Trip} from './planner';
-import {forgetSync,myKey,remember,reviewDeletion,signOut,syncAction,useAccount,validKey} from './account';
+import {forgetSync,myKey,remember,reviewDeletion,signOut,signOutAll,syncAction,useAccount,validKey} from './account';
 import {openLink} from './externalLink';
 
 type Props={regional?:RegionalPreferences;onRegional:(plan:RegionalPreferences)=>void;expanded?:boolean;trip?:Trip;catalog:Place[];onImport:(t:Trip)=>void;onCopy:(s:string)=>void;onDone?:()=>void};
 export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded,onDone}:Props){
  const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
- const {snapshot:state,remembered,restoring,offline,storageError}=useAccount();
+ const {snapshot:state,remembered,restoring,offline,storageError,temporary}=useAccount();
  const [show,expand]=useState(!!expanded),[typed,input]=useState(''),[revealed,reveal]=useState(false);
  const [keep,setKeep]=useState(false),[created,isNew]=useState(false);
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
@@ -47,6 +48,11 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    ask('');say('');wait(true);
    try{
      if(action==='out'){await signOut();reset();say(t('Signed out.','已退出登录。'));return}
+     if(action==='all'){
+       try{await signOutAll();reset();say(t('All sessions signed out.','已退出所有会话。'))}
+       catch{say(t('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。'))}
+       return;
+     }
      if(review){setPlayMember(await reviewDeletion());ask('delete');return}
      const result=await syncAction(action,typed.trim(),action==='push'?local:undefined,keep||remembered);
      if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号及本人拥有的云路线。本机行程保留。'));return}
@@ -69,6 +75,13 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
    return <TextInput editable={!busy} accessibilityLabel={hint} autoComplete="off" autoCapitalize="none" autoCorrect={false} maxLength={72} secureTextEntry style={common.input} value={typed} onChangeText={v=>{input(v);ask('')}} placeholder={hint}/>;
  };
  const rememberControl=<Chip label={storeLabel} selected={state?remembered:keep} disabled={busy} onPress={()=>state?void remember(!remembered):setKeep(!keep)} />;
+ const sessions=<>
+   <T raw kind="small">{temporary?t('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。'):
+     t('Your permanent private key still works after you sign out. Keep a backup.','退出登录后，永久私人密钥仍然有效。请留好备份。')}</T>
+   <T raw kind="small">{t('If you sign out without a connection, a session can stay active for up to 30 days. Sign out all sessions when connected.','未联网时退出登录，服务器上的会话最多仍可使用 30 天。联网后可退出所有会话。')}</T>
+   {action('out',t('Sign out','退出登录'),'soft')}
+   {action('all',t('Sign out all sessions','退出所有会话'),'plain')}
+ </>;
  const saveKey=<>
     <T raw kind="card">{created?t('Save your sign-in key','请保存登录密钥'):t('Private sign-in key','私人登录密钥')}</T>
     <T raw kind="small">{t('Save it in a password manager. Anyone with this key can access your account. It cannot be recovered. Send a one-use invite to companions.','请存入密码管理器。持有此密钥即可登录你的账号，丢失无法找回。请向旅伴发送一次性邀请。')}</T>
@@ -83,14 +96,15 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
  return <Panel>
    {!expanded&&<Button mode="plain" icon="people" onPress={()=>expand(!show)}>{t('Team sync','旅伴同步')}</Button>}
    {show&&<>
+     {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
      {restoring?<T raw>{t('Restoring your account…','正在恢复登录…')}</T>:offline?<>
-       <T raw>{t('Cannot reconnect. Your key is still on this device.','暂时无法连接，密钥仍在本机。')}</T>
-       {action('read',t('Try again','重试'))}{action('out',t('Sign out','退出登录'),'plain')}
+       <T raw>{t('No connection. Your sign-in is still on this device.','暂无网络，登录信息仍在本机。')}</T>
+       {action('read',t('Try again','重试'))}<ConsentSetting/>{sessions}
      </>:!state?<>
        <View style={[common.row,{gap:12}]}>
          <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:16}}/>
          <View style={{flex:1,gap:3}}>
-           <T raw kind="small">{t('Optional · No email needed','自愿使用 · 无需邮箱')}</T>
+           <T raw kind="small">{t('China Atlas account','China Atlas 账号')}</T>
          </View>
        </View>
        {section==='login'?<>
@@ -98,27 +112,28 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
          {privateKey(false)}{rememberControl}
          <View style={common.wrap}>{action('read',t('Sign in','登录'),'primary',!validKey(typed.trim()))}<Button disabled={busy} mode="plain" onPress={reset}>Cancel</Button></View>
        </>:<>
-         <AssistantAccess/>
+         <AssistantAccess onDone={onDone} create={<>
          <View style={[common.row,{backgroundColor:palette.pale,borderRadius:16,padding:12}]}>
            <Icon name="lock" size={18} color={palette.soft}/>
            <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your private key when you join. It’s the only way back into your account.','创建后请保存私人密钥。这是你重新登录的唯一凭证，丢失后无法找回。')}</T>
          </View>
+         {action('create',t('Create anonymous account','一键创建匿名账号'),'primary')}
+         </>}/>
          <View style={common.wrap}>
-           {action('create',t('Create anonymous account','一键创建匿名账号'),'primary')}
            <Button mode="soft" disabled={busy} onPress={()=>{reset();pick('login')}}>{t('Sign in with key','用密钥登录')}</Button>
          </View>
        </>}
-     </>:section==='key'?saveKey:<>
+     </>:section==='key'&&!temporary?saveKey:<>
        <View style={common.row}>
          <Icon name="done" color={palette.success}/><T raw kind="card">{t('Signed in','已登录')}</T>
          <View style={{flex:1}}/>
          <Button mode="plain" disabled={busy} icon="settings" onPress={()=>{reset();if(section!=='settings')pick('settings')}}>{section==='settings'?t('Done','完成'):t('Settings','设置')}</Button>
        </View>
        {section==='settings'?<>
-         <AssistantAccess/>
-         <Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>
+         <AssistantAccess settings/>
+         {!temporary&&<Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>}
          {rememberControl}
-         {action('out',t('Sign out','退出登录'),'outline')}
+         {sessions}
          <T raw kind="small">{t('Deletion removes your account and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
          {confirm==='delete'&&playMember&&<View accessibilityLiveRegion="polite" style={{gap:4}}>
            <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
@@ -166,8 +181,7 @@ export function Cloud({trip,catalog,onImport,regional,onRegional,onCopy,expanded
        </>}
      </>}
      {busy&&<T raw kind="small">{t('Connecting…','正在连接…')}</T>}
-     {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
-     {storageError&&<T raw kind="small" style={{color:palette.warning}}>{t('Cannot update saved sign-in. Keep a private backup of your key. Check your device or browser storage.','保存的登录状态未能更新。请妥善备份密钥，并检查设备或浏览器存储。')}</T>}
+     {storageError&&<T raw kind="small" style={{color:palette.warning}}>{t('Couldn’t update sign-in. Check device storage.','登录状态未能更新，请检查设备存储。')}</T>}
    </>}
  </Panel>
 }

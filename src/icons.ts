@@ -63,7 +63,6 @@ export {default as ShieldCheck} from 'lucide-react-native/icons/shield-check';
 export {default as Shield} from 'lucide-react-native/icons/shield';
 export {default as SlidersHorizontal} from 'lucide-react-native/icons/sliders-horizontal';
 export {default as Smartphone} from 'lucide-react-native/icons/smartphone';
-export {default as Sparkles} from 'lucide-react-native/icons/sparkles';
 export {default as Sparkle} from 'lucide-react-native/icons/sparkle';
 export {default as Ticket} from 'lucide-react-native/icons/ticket';
 export {default as Timer} from 'lucide-react-native/icons/timer';

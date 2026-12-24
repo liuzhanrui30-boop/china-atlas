@@ -40,7 +40,7 @@ export function AssistantJourney({bookings,onNext,onEdit,onFind,active}:{
         accessibilityHint={n?(zh?'按兴趣和日期帮我选路线':'Find routes by interest and date'):active?undefined:(zh?'以此行程为基础调整':'Start from my trip')}
         onPress={n?onFind:onEdit} style={({pressed})=>[common.row,{flex:n?1:1.16,gap:8,paddingHorizontal:8,minHeight:50,paddingVertical:4,
           justifyContent:'center',opacity:pressed?.56:1}]}>
-        <Icon name={n?'route':active?'calendar':'spark'} color={palette.accent} size={18}/>
+        <Icon name={n?'route':active?'calendar':'message'} color={palette.accent} size={18}/>
         <T raw kind="label" style={{color:palette.accent,fontSize:small?13:15,lineHeight:19,flexShrink:1,textAlign:'center'}}>
           {n?(zh?'选新路线':'New route'):active?(zh?'打开行程':'Open my trip'):(zh?'调整行程':'Edit my plan')}
         </T>

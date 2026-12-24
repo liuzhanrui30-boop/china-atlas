@@ -86,7 +86,7 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
   const title=zh?'帮我选路线':'Help me choose';
   const group=groupLabel(input.people,zh);
   return <Sheet key={results?'results':'criteria'} title={results?(zh?'推荐路线':'Your shortlist'):title} onClose={onClose} footer={!results&&<>
-        <Button style={{alignSelf:'stretch',minHeight:50}} disabled={invalid} icon="spark" onPress={()=>{
+        <Button style={{alignSelf:'stretch',minHeight:50}} disabled={invalid} icon="message" onPress={()=>{
           modify({limit:cap?Number(cap):undefined,limitCurrency:cap?unit:undefined});show(true);
         }}>{zh?'查看推荐路线':'Find my route'}</Button>
   </>}>
@@ -105,7 +105,7 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
     </T>}
     {matches.length===0?<Panel>
       <T raw kind="heading">{zh?'没有完全符合的路线':'No exact match'}</T>
-      <T raw>{zh?'可以多留一天、允许换酒店，或调整预算。也可以直接问助手定制。':'Try one more day, allow a hotel change or adjust your budget. The assistant can also build a custom trip.'}</T>
+      <T raw>{zh?'可以多留一天、允许换酒店，或调整预算。也可以问小助手。':'Try one more day, allow a hotel change or adjust your budget. Helper can also build a custom trip.'}</T>
       <Button onPress={()=>show(false)}>{zh?'调整条件':'Adjust preferences'}</Button>
     </Panel>:<>
       <T raw kind="small">{zh?'全组当地费用预估，不含抵达和离开路线的大交通。':'Estimates cover your group on the route. Travel to and from it is extra.'}</T>

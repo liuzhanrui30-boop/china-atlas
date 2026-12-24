@@ -10,7 +10,7 @@ import { useTranslate } from './language';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Sparkle, Clock3, HandCoins, Ellipsis, RefreshCw, WandSparkles, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from './icons';
-import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from './icons';
+import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from './icons';
 
 export {palette, spacing, radius, size} from './theme';
 // Shadows stay soft and wide. Dark appearance separates layers by tone instead.
@@ -30,7 +30,7 @@ const icons = {
   photo: Camera, map: Map, pin: MapPin, explore: Compass, trip: Briefcase, help: CircleHelp, kit: ShieldCheck, checklist: List,
   right: ArrowRight, left: ArrowLeft, external: ArrowUpRight, chevron: ChevronRight, search: Search,
   close: X, plus: Plus, minus: Minus, check: Check, copy: Copy, globe: Globe2, landmark: Landmark, train: TrainFront,
-  timer: Timer, spark: Sparkles, translate: Languages, wallet: Wallet, calendar: CalendarDays, walk: Footprints,
+  timer: Timer, translate: Languages, wallet: Wallet, calendar: CalendarDays, walk: Footprints,
   offline: CloudDownload, plane: Plane, alert: CircleAlert,
   heart: Heart, share: Share2, back: ChevronLeft, food: Utensils, bed: BedDouble, book: BookOpen, filters: SlidersHorizontal,
 };

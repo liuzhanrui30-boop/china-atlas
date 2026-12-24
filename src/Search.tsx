@@ -62,7 +62,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
       {regions.filter(r=>r.cities.includes(city.name)).map(r=><ListRow key={r.id} title={(language==='zh'?'地区路线 · ':'Regional plan · ')+(language==='zh'?r.chinese:r.name)} icon="calendar" onPress={()=>onRegion(r.id)}/>)}</GroupedList>}
     {empty&&<>
       {guesses.length?<><T kind="card">Did you mean…</T><View style={common.wrap}>{guesses.map(name=><Button key={name} mode="soft" onPress={()=>change(name)}>{name}</Button>)}</View></>:<T>No matches. Try a shorter name or a Chinese character.</T>}
-      <Button icon="spark" onPress={()=>onAsk(query.trim())}>Ask the trip assistant</Button>
+      <Button icon="message" onPress={()=>onAsk(query.trim())}>Ask Helper</Button>
       <T kind="small">Review your question before sending.</T>
     </>}
     {!match && <View style={common.wrap}>{['Forbidden City', 'Pandas', 'Great Wall', 'Taxi', 'Alipay', 'Toilet', 'Tax refund'].map(label =>

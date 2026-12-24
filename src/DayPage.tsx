@@ -26,6 +26,7 @@ const symbols:Record<TimelineItem['kind'],IconName>={
   evening:'walk',pack:'trip',station:'ticket',journey:'train',arrival:'plane',luggage:'trip',checkin:'bed',
 };
 type Props={
+  onAsk?:(text:string)=>void;
   source:DaySource;index:number;onSelect:(i:number)=>void;onClose:()=>void;onChange:(s:DaySource)=>boolean;
   reservations?:BookingContext;openUrl:(s:string)=>void;done?:string[];
   onMap?:(i:number)=>void;onApply?:(p:RegionalPreferences)=>void;
@@ -102,7 +103,7 @@ export function DayPage(props:Props){
   return <TimelinePage key={index} {...props} guides={data.guides} retry={data.failed?()=>retry(v=>v+1):undefined}/>;
 }
 
-function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openUrl,reservations,onApply,onMap,done}:Props&{guides:Guides;retry?:()=>void}){
+function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange,openUrl,reservations,onApply,onMap,done}:Props&{guides:Guides;retry?:()=>void}){
   const lang=useLanguage(),z=lang==='zh';
   const {width,fontScale}=useWindowDimensions();
   const stackTime=Platform.OS==='android'&&width/fontScale<290;
@@ -330,6 +331,10 @@ function TimelinePage({source,index,guides,retry,onClose,onSelect,onChange,openU
           </View>;
         })}
       </View>
+      {onAsk&&<View style={[common.wrap,{justifyContent:'center'}]}>
+        <Button mode="plain" icon="message" onPress={()=>onAsk(z?'第 '+(index+1)+' 天，':'Day '+(index+1)+', ')}>{z?'问问这一天':'Ask about this day'}</Button>
+        <Button mode="plain" onPress={()=>onAsk(z?'帮我调整第 '+(index+1)+' 天，':'Change day '+(index+1)+', ')}>{z?'调整这一天':'Change this day'}</Button>
+      </View>}
       <View style={[common.wrap,{columnGap:16}]}>
         {!!day.options.length&&<Button mode="soft" icon="plus" onPress={()=>show({kind:'choose'})}>{z?'添加景点':'Add visit'}</Button>}
         {cityDay&&<Button mode="plain" icon="plus" onPress={()=>show({kind:'note'})}>Add note</Button>}

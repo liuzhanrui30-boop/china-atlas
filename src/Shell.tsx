@@ -11,7 +11,7 @@ export const tabHeight=(scale:number)=>Platform.OS==='android'&&scale>1.4?Math.c
 const tabs: {page: PrimaryRoute; title: string; icon: IconName}[] = [
   {page: 'discover', title: 'Discover', icon: 'explore'},
   {page: 'trips', title: 'Trips', icon: 'trip'},
-  {page: 'assistant', title: 'Assistant', icon: 'spark'},
+  {page: 'assistant', title: 'Helper', icon: 'message'},
   {page: 'toolkit', title: 'Toolkit', icon: 'kit'},
 ];
 type TabProps = {current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};

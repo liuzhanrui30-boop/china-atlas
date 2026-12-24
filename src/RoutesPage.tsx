@@ -231,7 +231,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
       {pair.length===2 && <Button onPress={()=>setComparing(true)} style={{alignSelf:'stretch'}}>Compare routes</Button>}
     </Panel> : <View style={[common.wrap,{justifyContent:'space-between',marginVertical:-8}]}>
       <T raw kind="small">{zh?options.length+' 条路线':options.length+(options.length===1?' route':' routes')}</T>
-      <Button icon="spark" mode="plain" onPress={onFind}>{zh?'帮我选路线':'Help me choose'}</Button>
+      <Button icon="route" mode="plain" onPress={onFind}>{zh?'帮我选路线':'Help me choose'}</Button>
     </View>}
     {comparing && <Comparison {...{pair,catalog,onSelect,start,dated}} setStart={date=>{setDated(true);setStart(date)}} onClose={()=>setComparing(false)}/>}
     {areaResults.length>0&&<Button mode="soft" icon="map" onPress={byRegion}>

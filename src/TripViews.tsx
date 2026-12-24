@@ -165,7 +165,7 @@ function MealRequest({needs}: {needs: FoodNeed[]}) {
   </View>;
 }
 
-export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onHelp, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+export function TripViews({ onAsk,tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   tripKey:string;saveDay:(trip:Trip)=>boolean;
   initialOptions?:boolean;initialDay?:number;spending?:SpendingContext;reservations?:BookingContext;
   updateBudget:(trip:Trip)=>void;
@@ -175,13 +175,14 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
   onVisit: (id: string) => void; onRescue: (hotel?: string) => void;
   onShow: (english: string, chinese: string) => void; onCopy: (value: string) => void;
   onCity: (name: string) => void; onRegion: (id: string) => void; onFavorites: () => void;
+  onAsk:(text:string)=>void;
   onPickTrip: () => void; onDeleteTrip: () => void;
   onStay: (city: StayKey, address: string) => void; onShowAddress: (address: string) => void;
   onTab: (tab: TripTab) => void; onEdit: () => void; onPlan: () => void;
   onPlace: (place: Place) => void; onSwap: (day: number, id: string) => void; onToggle: (id: string) => void;
   onPhrases: () => void; openUrl: (url: string) => void;
   onSearch:()=>void;onRecent:()=>void;onRoutes:()=>void;onOffline:()=>void;onSetup:(id:'visa'|'apps')=>void;onKnow:(id:KnowId)=>void;
-  onShare: () => void; onHelp?: () => void;
+  onShare: () => void;
 } & DayEditProps) {
   const [selected, setSelected] = useState<number|undefined>(initialDay);
   const language = useLanguage();
@@ -287,7 +288,7 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
     {wallet}
     {spend}
     {budget&&<TripBudget spending={spending} catalog={catalog} trip={trip} onSave={updateBudget} onClose={()=>openBudget(false)}/>}
-    {activeDay!==undefined&&<DayPage source={{trip,catalog}} index={activeDay} onSelect={showDay} onClose={()=>showDay()}
+    {activeDay!==undefined&&<DayPage onAsk={onAsk} source={{trip,catalog}} index={activeDay} onSelect={showDay} onClose={()=>showDay()}
       onChange={source=>'trip' in source&&saveDay(source.trip)} {...{reservations,openUrl}}/>}
     {exporting && <TripExport initial={activeDay??index} source={{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
     {menu && <ActionSheet title="Trip options" onClose={() => setMenu(false)} actions={[
@@ -295,6 +296,7 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
       { label: 'Trip map', icon: 'map', onPress: () => onTab('map') },
       { label: 'Prepare', icon: 'checklist', onPress: () => onTab('checklist') },
       { label: 'Take your trip offline', icon: 'download', onPress: () => setExport(true) },
+      { label:zh?'调整我的行程':'Change my trip',icon:'message',onPress:()=>onAsk(zh?'帮我调整行程，':'Change my trip, ') },
       { label: 'Edit trip preferences', icon: 'calendar', onPress: onEdit },
       { label:zh?'预订时间表':'Reservations', icon:'ticket',onPress:()=>setSchedule('') },
       { label:'Trip budget',icon:'wallet',onPress:()=>openBudget(true) },
@@ -308,7 +310,6 @@ export function TripViews({ tripKey,saveDay,initialOptions,initialDay,reservatio
       { section:zh?'更多行程':'More trips', label: 'Search cities', icon:'search',onPress:onSearch },
       { section:zh?'更多行程':'More trips', label: 'Favorites', icon:'heart',onPress:onFavorites },
       { section:zh?'更多行程':'More trips', label:'Recently viewed',icon:'time',onPress:onRecent },
-      ...(onHelp ? [{ section:zh?'其他':'Other', label: 'Request tailored help', icon:'help' as const, onPress: onHelp }] : []),
       { section:zh?'其他':'Other', label: 'Delete trip', icon:'trash', onPress: onDeleteTrip },
     ]} />}
     {tab !== 'itinerary' && <SegmentedControl options={Object.values(tabs)} value={tabs[tab]} onChange={label => {
