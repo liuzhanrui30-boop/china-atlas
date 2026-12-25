@@ -47,7 +47,7 @@ function fixture(zh=false,choices){
   const h=host(zh,{width:320,fontScale:2,dark:zh});
   const language=zh?'zh':'en',check=client.checkFor(language);
   const {Membership}=load('Membership.tsx',{...h.bindings,'./billing':billing,'./membershipClient':client,
-    './TravelDates':{TravelDates:'TravelDates'},'./endpoints':{privacyURL:'privacy',infoLink:(url,l)=>url+'/'+l},
+    './TravelDates':{TravelDates:'TravelDates'},'./endpoints':{privacyURL:'privacy',termsURL:'terms',infoLink:(url,l)=>url+'/'+l},
     './externalLink':{openLink:async link=>calls.push(['open',link])}});
   return {kit,h,Membership,state,calls,billing,client,events,check};
 }
@@ -160,7 +160,10 @@ for(const zh of [false,true]){
       assert.ok(el.props.style.minHeight>=44&&el.props.style.minWidth>=44);
     }
     assert.doesNotMatch(text(view()),/android|google play|安卓|unlisted|wrong type|unknown/i);
+    press(view(),t('Read full terms','阅读完整使用条款'));
+    assert.deepEqual(calls.at(-1),['open',t('terms/en','terms/zh')]);
     press(view(),t('Terms','条款'));assert.match(text(view()),/37/);
+    assert.equal(all(view()).filter(node=>node.props.children===t('Read full terms','阅读完整使用条款')).length,1);
     press(view(),t('Privacy','隐私'));assert.deepEqual(calls.at(-1),['open',t('privacy/en','privacy/zh')]);
     rows[1].props.onPress();press(view(),t('Join','开通会员'));await settle();
     assert.deepEqual(calls.at(-1),['finish','123']);

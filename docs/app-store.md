@@ -19,8 +19,11 @@
 | --- | --- | --- |
 | 支持网址 | [Support](https://liuzhanrui30-boop.github.io/china-atlas/support/) | [帮助中心](https://liuzhanrui30-boop.github.io/china-atlas/support/zh/) |
 | 隐私政策网址 | [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/) | [隐私政策](https://liuzhanrui30-boop.github.io/china-atlas/privacy/zh/) |
+| 应用描述中的使用条款链接 | [Terms of use](https://liuzhanrui30-boop.github.io/china-atlas/terms/) | [使用条款](https://liuzhanrui30-boop.github.io/china-atlas/terms/zh/) |
 
 应用内点“账号与设置 › 隐私与素材来源 › 隐私政策”，再试“联系支持”。“账号与设置 › 帮助与反馈”也应能打开支持页。
+
+填写网站运营方和适用法律（`ATLAS_OPERATOR_NAME`、`ATLAS_GOVERNING_LAW`），核对中英文条款。分别从“账号与设置 › 使用条款”和会员购买页的“阅读完整使用条款”打开，确认购买前能读到对应语言的全文。
 
 如启用通用链接，在 `deploy/play-links.json` 的 `appleTeamId` 填真实团队 ID 后重新构建。测试示例不可用于发布。把生成的 `apple-app-site-association` 放到网站**域名根目录**的 `/.well-known/` 下，使用 HTTPS、JSON 类型、无重定向。项目子目录下的副本不能代替域名根目录。无法控制根目录时先留空。用真机试城市、路线、区域行程链接。
 
@@ -53,6 +56,7 @@
 ## 5. 准备商店页面
 
 1. 从 [中英文文案](app-store.json) 分别复制 `en` 和 `zh`。商店字段为名称（2–30 字符）、副标题（最多 30）、关键词（合计最多 100 个 UTF-8 字节，英文逗号分隔，每项超过两个字符）、宣传文本（最多 170）和描述（最多 4,000）。关键词填入专用栏。测试说明和审核备注另填。
+   将 `description` 末尾的使用条款网址一并粘贴到 App Store Connect 对应语言的“描述”栏。提交前按苹果页面核对许可协议（EULA）选项和链接要求。
 2. 在操作员窗口使用最新的 `dist/github-pages`，运行 `node tests/apple-shots.mjs`。脚本按真实界面操作，输出至 `dist/app-store/web-preview`。英文、简体中文在 **1320×2868** 和 **1206×2622** 各六张，共 24 张。第二种尺寸的资料有出入，两个都准备。每种尺寸可交 1–10 张，无透明通道的 PNG 或 JPG。脚本输出 RGB PNG。
 3. 这些是网页预览。逐张与同版 iPhone 核对，确认语言、照片、地图、排版、按钮和文字完整，无其他平台状态栏，无个人资料。若有出入，改用同尺寸真机或模拟器截图。2027 年 4 月起，用 iOS 27.1 SDK 构建的应用还需 iPhone Duo 的 **1398×2034** 和 **2007×2853**。Expo SDK 58 属于要准备的范围。仅在两个窗口布局都确认合适后运行 `node tests/apple-shots.mjs --duo`，另行核图。
 4. 在同一窗口运行 `node deploy/release-check.mjs --apple --no-env-file`。补齐缺少的公开信息和截图。离线检查不能证明网页可达、邮箱有人回复、商店配置正确或签名有效。

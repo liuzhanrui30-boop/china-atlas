@@ -129,8 +129,8 @@ ${contact?'<p>'+contact+'</p>':''}</body></html>`);
        '浏览和规划行程无需账号。请妥善保管登录信息、账号密钥和邀请链接，只与信任的人分享行程。你可以')+
        '<a href="'+deletion+'">'+f('delete your account','删除账号')+'</a>'+f(' at any time.','。'))+
      info(f('Membership and refunds','会员与退款'),f(
-       'Where available, purchases are handled by the app store. Check the price, duration and renewal terms there before paying. Manage or cancel subscriptions and request refunds through the store where you paid. Deleting your account does not cancel a subscription.',
-       '如提供购买服务，款项由应用商店收取。付款前请在商店核对价格、有效期与续订条件。请在付款的商店管理或取消订阅、申请退款。删除账号不会取消订阅。'))+
+       'Your app store handles payment. Check the price, duration and daily question limit before buying. A trip pass ends on its own. A subscription renews until you cancel it. Manage or cancel subscriptions and request refunds through the store where you paid.</p><p>Deleting your China Atlas account does not cancel a subscription. After deletion, sign in to a new China Atlas account and choose Restore purchases with the same store account. You can restore an active subscription or the remaining days of a pass. The pass keeps its original start date.',
+       '购买费用由应用商店收取。付款前请核对价格、时长和每日提问上限。旅行通行证到期自动结束。订阅在取消前会自动续订。请在付款的商店管理或取消订阅、申请退款。</p><p>删除 China Atlas 账号不会取消订阅。删除后，登录新的 China Atlas 账号，使用原来的商店账号点“恢复购买”，可恢复有效订阅或通行证的剩余天数。通行证的生效日期不变。'))+
      info(f('Acceptable use','使用规则'),f(
        'Only share material you have permission to use. Do not harass others, share private details without permission, post harmful or unlawful content, or interfere with the service. Report problems to support.',
        '仅分享你有权使用的内容。请勿骚扰他人、擅自披露隐私、发布有害或违法内容，或干扰服务。遇到问题可联系支持。'))+

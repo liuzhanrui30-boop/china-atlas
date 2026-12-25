@@ -183,7 +183,7 @@ export function Membership({member,passes,appStoreURL,appleSubscription,dailyQue
     </View>
     {terms&&<T raw kind="small">{membershipTerms(zh,dailyQuestionLimit,!!appStoreURL||web&&!!(appleSubscription||passes?.some(p=>p.store==='apple')))}</T>}
     {terms&&policy&&<T raw kind="small">{policy.terms}</T>}
-    {terms&&<Button mode="plain" style={link} icon="external" onPress={()=>void openLink(infoLink(termsURL,lang))
+    {(Platform.OS==='ios'||terms)&&<Button mode="plain" style={link} icon="external" onPress={()=>void openLink(infoLink(termsURL,lang))
       .catch(()=>say(t('Couldn’t open the terms. Try again later.','无法打开使用条款，请稍后重试。')))}>
       {t('Read full terms','阅读完整使用条款')}</Button>}
   </Sheet>;

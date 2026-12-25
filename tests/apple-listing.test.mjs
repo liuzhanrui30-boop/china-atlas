@@ -4,6 +4,20 @@ import {readFileSync} from 'node:fs';
 import listing from '../docs/app-store.json' with {type:'json'};
 import app from '../app.json' with {type:'json'};
 import {listingProblems} from '../tools/apple-release.mjs';
+import {load} from './ios-host.mjs';
+import config from '../src/publicConfig.json' with {type:'json'};
+
+test('the App Store descriptions, release guide and iPhone settings use the localized terms pages',()=>{
+  const guide=readFileSync('docs/app-store.md','utf8');
+  const {termsURL,infoLink}=load('endpoints.ts',{'react-native':{Platform:{OS:'ios'}},'./hosting':{config}});
+  for(const lang of ['en','zh']){
+    const page=config.web+'/terms/'+(lang==='zh'?'zh/':'');
+    assert.equal(infoLink(termsURL,lang),page);
+    assert.ok(listing[lang].description.includes(page));
+    assert.ok(guide.includes(']('+page+')'));
+  }
+  assert.match(readFileSync('App.tsx','utf8'),/title=\{language==='zh'\?'使用条款':'Terms of use'\}[^\n]+openUrl\(infoLink\(termsURL,language\)\)/);
+});
 
 test('English and Simplified Chinese fields fit the App Store limits',()=>{
   assert.deepEqual(listingProblems(),[]);
