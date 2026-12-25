@@ -5,7 +5,7 @@
 ## 负责人操作顺序
 
 1. 在 Play Console 完成开发者身份、联系方式及设备验证，创建免费应用 China Atlas，默认英语，增加简体中文，类别选旅行与本地。核对开发者展示名称、运营主体、支持渠道和版权授权。联系信息使用 `ATLAS_OPERATOR_NAME`、`EXPO_PUBLIC_SUPPORT_EMAIL` 对应的已核实资料。不要把凭据放进仓库、截图或普通反馈。
-2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。先按顺序应用数据库迁移，含 `0003_support.sql` 和 `0011_usage.sql`，再应用 `0012_backup.sql` 创建个人备份表，最后应用 `0013_trip_passes.sql` 保存通行证时间和结算状态。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
+2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。先按顺序应用数据库迁移，含 `0003_support.sql` 和 `0011_usage.sql`，再应用 `0012_backup.sql` 创建个人备份表，应用 `0013_trip_passes.sql` 保存通行证时间和结算状态。再应用 `0014_identity_guard.sql`，按[托管说明](hosting.md#先确认原身份密钥)核实旧密钥并完成首次登记。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
 3. 由操作员构建并发布同版网页。按[托管步骤](hosting.md)选择 `src/publicConfig.json` 中相应环境的 `web` 作为站点根，保留仓库子路径。将站点根拼接 `/privacy/` 填入隐私政策，将站点根拼接 `/delete-account/` 填入删除账号网址。中文分别为 `/privacy/zh/`、`/delete-account/zh/`。用未登录的浏览器打开两个语言版本，核对联系方式、服务商、保留期、页面可达性和隐私承诺。若正式账号服务改变，用同一环境的 `cloud` 重新构建静态页面和应用。
 4. 用专门的测试账号做端到端核对。发送一条无个人信息的助手举报，在管理后台“游客服务”确认出现原因和回答。再举报一张测试影像，核对编号，试用下架、屏蔽和取消屏蔽。用两个可丢弃账号分别从应用和网页删除，确认旧登录失效、旅伴退出共享、本机行程保留。不要删除真实旅客账号。
 5. 在负责人管理的 EAS 项目中核对项目归属、签名和历史版本。首次关联由负责人完成 `eas init`，按提示把项目关联写入动态 Expo 配置。核对 `eas build:version:get --platform android`。如已有上架版本，先用 `eas build:version:set --platform android` 对齐远端最大版本号。生产构建自动递增。不要把生成项目里的本地版本号当作上传号。

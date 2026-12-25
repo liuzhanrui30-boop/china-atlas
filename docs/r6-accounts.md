@@ -1,13 +1,13 @@
 # R6 account and question service
 
-This contract covers the local Node server and the cloud worker. The changes have not been deployed. Use migration `0008_accounts.sql` after the existing cloud migrations. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
+This contract covers the local Node server and the cloud worker. The changes have not been deployed. Apply migrations in order through `0014_identity_guard.sql`, including `0008_accounts.sql`. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
 
 ## Release order for the owner
 
 **Turn on verified sign-in before opening the helper to the public.** Existing private keys still open trips and allow sharing, even when all new settings are empty. A private key alone gives no free questions.
 
 1. Keep the public helper off. Have the operator back up the database and check the account migration on a copy first.
-2. As owner, create a strong, permanent server secret in your service’s secret manager. Give the operator access to configure `ATLAS_IDENTITY_SECRET` on every instance. Keep it out of the app, source files and messages. Losing it breaks the match between returning users and their used questions.
+2. **Before moving a service, recover and verify the original `ATLAS_IDENTITY_SECRET`.** Keep exactly the same value on every instance. Only a new installation should generate a strong permanent secret. Keep it in the owner’s secret manager, out of the app, source files and messages. Follow the [first registration and recovery steps](hosting.md#先确认原身份密钥) before opening an existing database. A verified email alone cannot recover a previous account after a real loss.
 3. Create your own Google sign-in clients for the app and web domains you control. Give the operator their client IDs. For email codes, choose a delivery service, verify your sending address and have the operator connect and test the mail adapter before turning on email. Apple stays off until you set up its client.
 4. Enable at least one verified method. Check it in the app with the sign-in and linking screens available. Link a private-key account, confirm its trip is intact, ask a question, then sign in again and check the balance. Verify that a key-only account can still sync but sees “Sign in to ask.”
 5. Check daily caps and account deletion. Only then enable the public helper. Keep it off if no verified sign-in method works.
@@ -16,7 +16,8 @@ This contract covers the local Node server and the cloud worker. The changes hav
 
 | Setting | Effect |
 | --- | --- |
-| `ATLAS_IDENTITY_SECRET` | A stable, high-entropy server secret of at least 32 characters for HMAC-SHA-256. Keep it separate from the database and common to all instances. Changing it without a migration breaks sign-in matching and reuse of previous counts. |
+| `ATLAS_IDENTITY_SECRET` | A stable, high-entropy server secret of at least 32 characters for HMAC-SHA-256. Keep it separate from the database and common to all instances. A mismatch pauses sign-in, registration and identity-based deletion. Valid sessions and private keys still work, including for deletion. |
+| `ATLAS_IDENTITY_ENROLLMENT` | For an existing identity database without a verifier, the owner first confirms the original secret. Temporarily set `verified-original-0014`, check the admin overview, remove the setting and check again. This cannot replace an existing verifier. |
 | `ATLAS_GOOGLE_CLIENT_ID` | One allowed Google client ID or a comma-separated list for different clients. |
 | `ATLAS_APPLE_CLIENT_ID` | Equivalent Apple audience setting. Leave unset until Apple sign-in is ready. |
 | `ATLAS_EMAIL_SIGN_IN` | Set to `1` after verifying the sender and configuring one [S2 mail provider](#email-delivery-s2). Without a complete configuration the server hides email sign-in. |
