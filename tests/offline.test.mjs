@@ -66,6 +66,28 @@ function device(...responses){
   return {read,media,core,report,install,installed,previous,calls:()=>calls};
 }
 
+test('public guides explain an offline or temporary failure in the URL language, without navigating home',async()=>{
+  for(const path of ['guides/','guides/city/beijing/','guides/route/classic-china/','guides/journey/yn/']){
+    for(const zh of [false,true]){
+      const url=root+path+(zh?'zh/':'')+'index.html?campaign=PRIVATE';
+      const d=device(error(),new Response('Online guide'),new Response('Missing',{status:404}));
+      for(const response of [await d.read(url,'navigate'),await device().read(url,'navigate')]){
+        assert.equal(response.headers.get('cache-control'),'no-store');
+        const html=await response.text();
+        assert.ok(html.includes(zh?'请联网后再打开这篇攻略。':'Connect to the internet to open this guide.'));
+        assert.ok(html.includes('lang="'+(zh?'zh-CN':'en')+'"'));
+        assert.ok(html.includes('href="'+root+'help.css"'));
+        assert.ok(html.includes('href="'+root+'"'));
+        assert.match(html,/<a href="">(Try again|重试)<\/a>/);
+        assert.doesNotMatch(html,/PRIVATE|<script|MAP/);
+      }
+      assert.equal(await (await d.read(url,'navigate')).text(),'Online guide');
+      assert.equal((await d.read(url,'navigate')).status,404);
+      assert.equal(d.core.has(url),false);
+    }
+  }
+});
+
 test('Pages leaves all 217 gallery assets and their index out of first-load files',()=>{
   const entries=['index-abcd.js','__common-1234.js','CityPage-4567.js','GuideGallery-1234.js','ignore.map'];
   const shellPhoto={path:root+'assets/assets/beijing.abc.jpg'};

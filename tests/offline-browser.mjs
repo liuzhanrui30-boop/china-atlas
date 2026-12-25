@@ -34,6 +34,7 @@ const {core,languages,optional,photos}=JSON.parse(worker.match(/^const atlas = (
 assert.equal(languages.length,2);
 assert.ok(languages.every(path=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(path)&&!core.includes(path)));
 assert.ok(core.includes(root+'trips/'));
+for(const lang of ['','zh/'])assert.ok(core.includes(root+'terms/'+lang));
 assert.deepEqual(readFileSync(resolve(dir,'trips/index.html')),readFileSync(resolve(dir,'404.html')));
 for(const path of [...shell.matchAll(/data-home-cover src="([^"]+)"/g)])assert.ok(core.includes(path[1]));
 const galleryPaths=photos.filter(path=>path.startsWith(root+'assets/assets/guides/'));
@@ -209,6 +210,19 @@ try{
   slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
+  const guideTab=await context.newPage();
+  try{
+    for(const zh of [false,true]){
+      const url=base+'guides/city/beijing/'+(zh?'zh/':'');
+      const response=await guideTab.goto(url);
+      assert.ok(response.fromServiceWorker());
+      await guideTab.getByText(zh?'请联网后再打开这篇攻略。':'Connect to the internet to open this guide.',{exact:true}).waitFor();
+      assert.equal(await guideTab.getByTestId('atlas-ready').count(),0);
+      assert.equal(await guideTab.getByRole('link',{name:zh?'打开 China Atlas':'Open China Atlas'}).getAttribute('href'),root);
+      await guideTab.getByRole('link',{name:zh?'重试':'Try again'}).click();
+      assert.equal(guideTab.url(),url);
+    }
+  }finally{await guideTab.close()}
   // Start with a fresh document and the exact Home Screen URL, without a tab's in-memory bundle.
   const installed=JSON.parse(readFileSync(resolve(dir,'manifest.webmanifest'),'utf8'));
   const cold=await p.context().newPage();
