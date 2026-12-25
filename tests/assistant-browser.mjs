@@ -169,7 +169,10 @@ try{
      assert.equal(messages.length,9);await click('Send');await click('Agree');
      await has('Assistant fixture received.');assert.equal(messages.at(-1).trip.kind,'region');
      assert.equal(messages.at(-1).trip.plan.id,'mo');
-     enabled=false;await go('assistant');await has('No connection. Your trip and guides are available offline.');await has('Travel tools');assert.equal(await p.getByText('Try asking',{exact:true}).count(),0);await input('Your trip or question','Plan four days in Chengdu');assert.ok(await button('Send').isDisabled());
+     enabled=false;await go('assistant');await has('No connection. Your trip and guides are available offline.');
+     await has('About this trip');await button('Travel tools').waitFor();
+     for(const question of ['Where is my hotel?','When is my next train?','How much have I spent?'])await button(question).waitFor();
+     assert.equal(await p.getByText('Try asking',{exact:true}).count(),0);await input('Your trip or question','Plan four days in Chengdu');assert.ok(await button('Send').isDisabled());
      assert.equal(await p.getByRole('textbox',{name:'Your trip or question'}).inputValue(),'Plan four days in Chengdu');assert.equal(messages.length,10);
      assert.equal(await button('Report this answer').count(),0);
      await ask('My bookings');await has('Add reservation');await click('Close');

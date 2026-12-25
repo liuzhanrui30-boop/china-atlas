@@ -145,6 +145,9 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const party=regional?.people??draft?.people??1;
   const stops=useMemo(()=>itinerary?cityStops(itinerary,language):regional?areaStops(regional,language):[],[itinerary,regional,language]);
   const localOnly=hidden||lost||!!status&&!open;
+  const examplesHeading=localOnly&&row?copy('About this trip','关于这趟行程'):
+    localOnly?copy('Travel tools','旅行工具'):
+    regional?copy('Ask about this trip','问问这趟行程'):copy('Try asking','可以这样问');
   const examples=localOnly?(row?[
     copy('Where is my hotel?','我的酒店在哪里？'),
     copy('When is my next train?','我的下一班火车'),
@@ -383,7 +386,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingVertical:16}}>
         {flexible&&header}
         {!lines.length&&!busy&&<View style={{gap:12}}>
-          <T raw kind="card">{localOnly?copy('Travel tools','旅行工具'):regional?copy('Ask about this trip','问问这趟行程'):copy('Try asking','可以这样问')}</T>
+          <T raw kind="card">{examplesHeading}</T>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
             {(regional&&!localOnly?[copy('Where should we stay?','住哪里？'),copy('How much will it cost?','预算多少？'),copy('Add a free day','加一天自由活动')]:examples).map((item,i)=>
               <Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>setText(item)}

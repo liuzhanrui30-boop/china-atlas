@@ -150,6 +150,11 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   };
   const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')));
   const initial=savedTrip(),messages=[];
+  const openTripOptions=async()=>{
+    await go('trips/');
+    await page.getByRole('button',{name:zh?/^北京 · 2032年4月10日至12日 · 3 天$/:/^Beijing · 北京/}).first().click();
+    await tap('Trip options','行程选项');
+  };
   const token=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex');
   let signed=false,offline=false,member=false,free=5,android=false,signOuts=0,configured=true;
   let previewStore=false,accountRequests=0,passState,sales=true;
@@ -460,9 +465,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await button('Manage Google Play subscriptions','管理 Google Play 订阅').count(),0);
     await tap('Cancel','取消');
     await page.evaluate(()=>localStorage.removeItem('china-atlas:departure-reminder-v1'));
-    await go('trips/');
-    await page.getByRole('button',{name:zh?/^北京 · 2032年4月10日至12日 · 3 天$/:/^Beijing · 北京/}).first().click();
-    await tap('Trip options','行程选项');await tap('Prepare','行前准备');
+    await openTripOptions();await tap('Prepare','行前准备');
     const reminder=page.getByText(timed,{exact:true});
     await reminder.scrollIntoViewIfNeeded();await shot('M1-reminder',reminder,true);
     assert.equal(await page.getByText(zh?/出发前购买通行证/:/Buying a pass and signing in/).count(),0);
@@ -483,11 +486,22 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     }
     // A guest can exchange a trip and read all notices before sign-in.
     sales=false;
+    await openTripOptions();
+    await tap('Share this itinerary','分享这份行程');await tap('Show link','查看链接');
+    const sharedURL=new URL(await page.getByText(/^https:.*#trip=/).first().innerText());
+    assert.match(sharedURL.hash,/^#trip=/);
+    assert.equal(sharedURL.search,'');
+    assert.ok(sharedURL.href.startsWith(config.web+'/guides/'));
+    assert.doesNotMatch(sharedURL.pathname,/2032|Private|G123/);
+    assert.doesNotMatch(decodeURIComponent(sharedURL.hash),/Private|G123/);
     await go('');
     await tap('Account and settings','账号与设置');
     await page.getByRole('button',{name:zh?/迁移行程.*无需登录/:/Transfer itinerary.*without signing in/}).click();
     await button('Copy trip code','复制迁移码').waitFor();
-    await page.getByRole('textbox',{name:t('Paste trip code','粘贴迁移码')}).fill('#journey=1.gx.2032-12-30.01.2.Comfort.smart.0.');
+    const paste=page.getByRole('textbox',{name:t('Paste trip code','粘贴迁移码')});
+    await paste.fill(sharedURL.href);
+    await button('Save as new trip','另存为新行程').waitFor();
+    await paste.fill('#journey=1.gx.2032-12-30.01.2.Comfort.smart.0.');
     await button('Preview regional trip','预览地区行程').waitFor();
     assert.deepEqual(await data(),initial);
     await go('');
@@ -703,7 +717,12 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await deviceSession(),null);
     configured=false;await go();
     await label('Questions aren’t open yet. Your trip and guides are available offline.','提问暂未开放，行程和攻略仍可使用。').waitFor();
+    await label('About this trip','关于这趟行程').waitFor();
+    await button('Travel tools','旅行工具').waitFor();
+    await tap('Remove trip','移除行程');
     await label('Travel tools','旅行工具').waitFor();
+    await button('Station finder','车站查询').waitFor();
+    assert.equal(await label('About this trip','关于这趟行程').count(),0);
     assert.equal(await label('Try asking','可以这样问').count(),0);
     assert.equal(await start.count(),0);
   }finally{
