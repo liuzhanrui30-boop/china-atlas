@@ -8,6 +8,7 @@ import {panPixels} from './smooth-trace.mjs';
 
 export const root = new URL(config.web + '/');
 export const cpuRate = 4, dragMs = 1500, dx = 143, dy = 92;
+const deviceScaleFactor = 3;
 
 export function pagesBuild(dir) {
   dir = resolve(dir);
@@ -24,10 +25,28 @@ export function pagesBuild(dir) {
   return {fileFor, entry: new URL(entry, root), first};
 }
 
+// Chrome 159 on the review PC delivers one CSS pixel for three CDP wheel
+// units at 3x. Establish units on the initial blank document, independent
+// of the app and its zoom result. Keep the gate's CSS distance unchanged.
+export async function wheelUnits(page) {
+  await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;height:100vh"></body>');
+  await page.evaluate(() => {
+    addEventListener('wheel', e => { e.preventDefault(); window.probeDelta = e.deltaY; }, {once: true, passive: false});
+  });
+  await page.mouse.move(190, 165);
+  await page.mouse.wheel(0, 90);
+  const delta = await (await page.waitForFunction(() => window.probeDelta)).jsonValue();
+  await page.mouse.move(0, 0);
+  const units = [1, deviceScaleFactor].find(n => Math.abs(delta * n - 90) < .01);
+  if (!units) throw Error('Unexpected wheel calibration on blank document: ' + delta);
+  return units;
+}
+
 export async function openScene(browser, fileFor, check, prepare) {
-  const page = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 3, hasTouch: true,
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor, hasTouch: true,
     isMobile: true, locale: 'en-US', colorScheme: 'light', serviceWorkers: 'block'});
   page.setDefaultTimeout(10000);
+  const wheelScale = await wheelUnits(page);
   page.on('pageerror', error => check(false, error.message));
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -58,16 +77,18 @@ export async function openScene(browser, fileFor, check, prepare) {
     if (!el) throw Error('Missing city rail');
     return el;
   });
-  return {page, session, panel, rail, route, city, map, view, top, left, cities};
+  return {page, session, panel, rail, route, city, map, view, top, left, cities, wheelScale};
 }
 
 // Absolute deadlines avoid the Windows timer quantum. Don't serialize on
 // Chrome's acknowledgements or the slowest device will get the least input.
-async function paced(count, offset, dispatch, now = () => performance.now(), pause = setImmediate) {
+async function paced(count, offset, dispatch, now = () => performance.now(), pause = setImmediate, sentAt) {
   const start = now(), pending = [];
   for (let i = 0; i < count; i++) {
     const target = start + offset(i);
-    while (now() < target) await pause();
+    let time = now();
+    while (time < target) { await pause(); time = now(); }
+    if (sentAt) sentAt.push(Math.round((time - start) * 100) / 100);
     pending.push(dispatch(i));
   }
   const elapsed = now() - start;
@@ -78,10 +99,10 @@ async function paced(count, offset, dispatch, now = () => performance.now(), pau
 // The old 36 ticks yielded exactly 36 presentations. Model a trackpad
 // at ~16 ms while keeping both its 180 px travel and first-to-last span.
 export const trackpad = {samples: 72, spanMs: 35 * 1000 / 30, pixels: 180};
-export async function sendWheel(page, now, pause) {
+export async function sendWheel(page, now, pause, wheelScale = 1) {
   const {samples, spanMs, pixels} = trackpad;
-  const sent = await paced(samples, i => i * spanMs / (samples - 1), () => page.mouse.wheel(0, pixels / samples), now, pause);
-  return {...sent, input: 'trackpad', intervalMs: spanMs / (samples - 1), pixels};
+  const sent = await paced(samples, i => i * spanMs / (samples - 1), () => page.mouse.wheel(0, wheelScale * pixels / samples), now, pause);
+  return {...sent, input: 'trackpad', intervalMs: spanMs / (samples - 1), pixels, wheelScale};
 }
 
 async function sendPath(session, points, duration, mouse) {
@@ -89,16 +110,20 @@ async function sendPath(session, points, duration, mouse) {
   const mouseEvent = (type, [{x, y}]) => session.send('Input.dispatchMouseEvent', {
     type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1,
   });
-  if (mouse) await mouseEvent('mousePressed', points(0));
-  else await touch('touchStart', points(0));
+  const initial = points(0);
+  const pairTimesMs = initial.length === 2 ? [] : undefined;
+  const press = pairTimesMs ? performance.now() : undefined;
+  if (mouse) await mouseEvent('mousePressed', initial);
+  else await touch('touchStart', initial);
+  const startAckMs = press === undefined ? undefined : Math.round((performance.now() - press) * 100) / 100;
   const steps = Math.ceil(duration * .1);
   const sent = await paced(steps, i => duration * (i + 1) / steps, i => {
     const at = points((i + 1) / steps);
     return mouse ? mouseEvent('mouseMoved', at) : touch('touchMove', at);
-  });
+  }, undefined, undefined, pairTimesMs);
   if (mouse) await mouseEvent('mouseReleased', points(1));
   else await touch('touchEnd', []);
-  return sent;
+  return pairTimesMs ? {...sent, startAckMs, pairTimesMs} : sent;
 }
 
 export async function onCard(locator, fraction, check) {
@@ -106,6 +131,28 @@ export async function onCard(locator, fraction, check) {
   const point = {x: x + width * fraction, y: (Math.max(74, y) + Math.min(780, y + height)) / 2};
   check(await locator.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point), 'Touch starts outside card');
   return point;
+}
+
+// Only the diagnostic replays use this wrapper. The gate reads the result
+// at its original deadline. A slow profile can leave the new SVG pending
+// after the trace closes, even though the moving layer already reached it.
+export function profiledMeasure(scene, check, measure) {
+  return async (name, send, options) => {
+    const camera = options.drag || options.wheel || name === 'pinch';
+    const before = camera && await scene.view();
+    await measure(name, send, options);
+    if (!camera) return;
+    try {
+      await scene.page.waitForFunction(old => {
+        const svg = document.querySelector('svg:has(path[role=button])');
+        const box = svg?.getAttribute('viewBox');
+        return !!box && box !== old && !svg.closest('[data-map-layer]')?.style.transform;
+      }, before, {timeout: 5000});
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+      check(false, name + ' did not settle within 5 s after profiling');
+    }
+  };
 }
 
 export async function replay(scene, check, measure) {
@@ -129,7 +176,8 @@ export async function replay(scene, check, measure) {
     const after = await view(), travel = panPixels(before, after, width);
     pans.push({name, travel});
     const sign = mouse ? -1 : 1;
-    check(travel && travel.x * sign >= 115 && travel.y * sign >= 74, name + ' lost the pointer or stopped short');
+    check(travel && travel.x * sign >= 115 && travel.y * sign >= 74, name + ' lost the pointer or stopped short (' +
+      (travel ? travel.x.toFixed(1) + ', ' + travel.y.toFixed(1) + ' px' : 'view width changed') + ')');
     check(after !== before && Math.abs(await top() - panelTop) < 3, name + ' moved the panel or failed to pan');
   }
   const reset = page.getByRole('button', {name: 'Reset', exact: true});
@@ -171,10 +219,11 @@ export async function replay(scene, check, measure) {
   await mapDrag('zoomed mouse drag', true, true);
   const wheelBefore = await view();
   await page.mouse.move(190, 165);
-  await measure('wheel', () => sendWheel(page), {wheel: true});
+  await measure('wheel', () => sendWheel(page, undefined, undefined, scene.wheelScale), {wheel: true});
   const wheelAfter = await view();
   check(wheelAfter !== wheelBefore, 'Wheel zoom failed to change the view');
   const widthRatio = Number(wheelAfter.split(' ')[2]) / Number(wheelBefore.split(' ')[2]);
-  check(Math.abs(widthRatio - Math.exp(trackpad.pixels * .002)) < .02, 'Wheel did not apply the full zoom distance');
+  check(Math.abs(widthRatio - Math.exp(trackpad.pixels * .002)) < .02,
+    'Wheel did not apply the full zoom distance (width ratio ' + widthRatio.toFixed(4) + ')');
   return {nationalView, reset, initialTop, cityTop, cityX, routeX: x, pans};
 }
