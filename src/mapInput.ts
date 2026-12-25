@@ -6,7 +6,7 @@ type Camera = Pick<ReturnType<typeof mapMotion>, 'begin' | 'move' | 'end' | 'bus
 // down. Once the map claims a drag, React's root and RNW's document responder
 // need neither the pointer moves nor their parallel touch/mouse events.
 export function bindMapDrag(node: HTMLElement, plane: HTMLElement, camera: Camera,
-  {panTouch, reduced, start, claim}: {panTouch: boolean; reduced: boolean; start: (multiple: boolean) => void; claim: () => void}) {
+  {panTouch, reduced, direct, start, claim}: {panTouch: boolean; reduced: boolean; direct?: boolean; start: (multiple: boolean) => void; claim: () => void}) {
   const host = node.ownerDocument.defaultView!;
   const pointers = new Map<number, Point>();
   const capture = {capture: true, passive: true};
@@ -42,10 +42,10 @@ export function bindMapDrag(node: HTMLElement, plane: HTMLElement, camera: Camer
     if (claimed) event.stopPropagation();
   }
   function touchMove(event: TouchEvent) {
-    if (!claimed || mouse) return;
+    if ((!claimed && !direct) || mouse) return;
     // A second finger may be scrolling an unrelated panel.
     for (let i = 0; i < event.changedTouches.length; i++) {
-      if (!node.contains(event.changedTouches[i]!.target as Node)) return;
+      if (!(claimed ? node : plane).contains(event.changedTouches[i]!.target as Node)) return;
     }
     event.stopPropagation();
   }
@@ -69,11 +69,18 @@ export function bindMapDrag(node: HTMLElement, plane: HTMLElement, camera: Camer
     }
   }
   node.addEventListener('pointerdown', down);
+  // The full map's artwork has only native buttons and SVG click targets.
+  // Pointer events own its gesture. Keep the parallel touch lifecycle out
+  // of the document responder, leaving the popover and inline maps alone.
+  const touchEvents = ['touchstart', 'touchend', 'touchcancel'] as const;
+  const localTouch = (event: TouchEvent) => event.stopPropagation();
+  if (direct) for (const name of touchEvents) plane.addEventListener(name, localTouch, {passive: true});
   const ends = ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'] as const;
   for (const name of ends) node.addEventListener(name, end);
   return () => {
     detach();
     node.removeEventListener('pointerdown', down);
+    if (direct) for (const name of touchEvents) plane.removeEventListener(name, localTouch);
     for (const name of ends) node.removeEventListener(name, end);
     if (pointers.size && camera.busy()) camera.stop();
     pointers.clear();

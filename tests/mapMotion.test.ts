@@ -104,7 +104,7 @@ test('nearby zoomed camera views keep the same detail geometry until the guard b
   }
 });
 
-function input(t: TestContext, panTouch = true) {
+function input(t: TestContext, panTouch = true, direct = false) {
   const {motion, paints, commits, tick} = viewport(t);
   const host = new EventTarget(), captured = new Set<number>();
   const node = Object.assign(new EventTarget(), {
@@ -114,7 +114,7 @@ function input(t: TestContext, panTouch = true) {
     setPointerCapture: (id: number) => captured.add(id),
   }) as unknown as HTMLElement;
   const claims: boolean[] = [], starts: boolean[] = [];
-  const detach = bindMapDrag(node, node, motion, {panTouch, reduced: true,
+  const detach = bindMapDrag(node, node, motion, {panTouch, reduced: true, direct,
     start: multiple => starts.push(multiple), claim: () => claims.push(true)});
   t.after(detach);
   function send(type: string, fields: object = {}) {
@@ -153,6 +153,7 @@ test('only claimed map moves bypass delegation, with one paint per frame and nor
 
 test('an inline map lets one finger scroll the parent and takes a pinch through the last release', t => {
   const {send, starts, claims, commits} = input(t, false);
+  assert.equal(send('touchstart'), false);
   send('pointerdown');
   assert.equal(send('pointermove', {clientY: 90}), false);
   send('pointerdown', {pointerId: 2, clientX: 180});
@@ -163,6 +164,20 @@ test('an inline map lets one finger scroll the parent and takes a pinch through 
   assert.equal(commits.length, 0);
   send('pointerup');
   assert.equal(commits.length, 1);
+});
+
+test('the full map keeps compatibility touches local without swallowing pointer release or click', t => {
+  const {send, node, detach} = input(t, true, true);
+  assert.equal(send('pointerdown'), false);
+  assert.equal(send('touchstart'), true);
+  assert.equal(send('touchmove', {changedTouches: [{target: node}]}), true);
+  assert.equal(send('touchmove', {changedTouches: [{target: new EventTarget()}]}), false);
+  assert.equal(send('pointerup'), false);
+  assert.equal(send('touchend'), true);
+  assert.equal(send('click'), false);
+  detach();
+  assert.equal(send('touchstart'), false);
+  assert.equal(send('touchcancel'), false);
 });
 
 test('mouse compatibility events stay local only during the drag and cleanup releases the listeners', t => {
@@ -210,6 +225,43 @@ test('a pinch preserves the moving midpoint and commits only after the last fing
   assert.equal(commits.length, 0);
   motion.end(false);
   assert.equal(commits.length, 1);
+});
+
+test('paired pointer bursts use the latest pair once and preserve a final sample before lift', t => {
+  const {motion, paints, commits, tick} = viewport(t);
+  const base = motion.current();
+  const span = t.mock.method(Math, 'hypot');
+  motion.begin([{x: 150, y: 90}, {x: 240, y: 90}]);
+  for (let i = 1; i <= 10; i++) {
+    motion.move([{x: 150 - i, y: 90}, {x: 239 + i, y: 90}]);
+    motion.move([{x: 150 - i, y: 90}, {x: 240 + i, y: 90}]);
+  }
+  assert.equal(span.mock.callCount(), 1);
+  tick(16);
+  assert.equal(span.mock.callCount(), 2);
+  assert.equal(paints.length, 1);
+  assert.ok(Math.abs(paints[0]![2]! - 110 / 90) < 1e-6);
+  motion.move([{x: 95, y: 90}, {x: 295, y: 90}]);
+  motion.begin([{x: 95, y: 90}]);
+  motion.end(false);
+  tick(16);
+  assert.equal(paints.length, 1);
+  assert.equal(commits.length, 1);
+  assert.ok(Math.abs(commits[0]![2] / base[2] - 90 / 200) < 1e-6);
+});
+
+test('a pending pinch can be read, interrupted or cancelled before its first frame', t => {
+  const {motion, paints, commits, tick} = viewport(t);
+  const base = motion.current();
+  motion.begin([{x: 100, y: 120}, {x: 200, y: 120}]);
+  motion.move([{x: 50, y: 120}, {x: 250, y: 120}]);
+  assert.equal(motion.current()[2], base[2] / 2);
+  motion.move([{x: 10, y: 120}, {x: 310, y: 120}]);
+  motion.stop();
+  tick(16);
+  assert.equal(paints.length, 0);
+  assert.equal(commits.length, 0);
+  assert.equal(motion.current()[2], base[2] / 2);
 });
 
 test('pinch skips velocity sampling through the last release and the next pan can coast', t => {
@@ -273,4 +325,70 @@ test('wheel samples share one idle commit, zoom limits hold and reset respects r
   assert.equal(commits.length, 3);
   motion.zoom(1 / .65);
   assert.deepEqual(commits.at(-1), national);
+});
+
+test('sparse wheel ticks ease toward the exact anchored zoom without overshooting or repainting at rest', t => {
+  const {motion, paints, commits, tick} = viewport(t);
+  const base = motion.current(), at = {x: 150, y: 130};
+  motion.zoom(.8, at, true);
+  tick(12);
+  tick(16);
+  motion.zoom(.75, at, true);
+  tick(12);
+  tick(16);
+  tick(36);
+  tick(100);
+  assert.equal(paints.length, 5);
+  let previous = 1;
+  for (const p of paints) {
+    const [x, y, k] = p as [number, number, number];
+    assert.ok(k > previous && k <= 1 / .6 + 1e-6);
+    assert.ok(Math.abs(x + k * at.x - at.x) < 1e-6);
+    assert.ok(Math.abs(y + k * at.y - at.y) < 1e-6);
+    previous = k;
+  }
+  assert.ok(Math.abs(previous - 1 / .6) < 1e-6);
+  assert.ok(Math.abs(motion.current()[2] - base[2] * .6) < 1e-6);
+  assert.equal(commits.length, 0);
+});
+
+test('reduced motion uses one direct wheel frame and a pan takes over at the displayed scale', t => {
+  const {motion, paints, tick, commits} = viewport(t);
+  motion.zoom(.5, undefined, true, true);
+  tick(8);
+  tick(8);
+  assert.equal(paints.length, 1);
+  assert.equal(paints[0]![2], 2);
+  motion.zoom(.5, undefined, true);
+  tick(16);
+  const displayed = paints.at(-1)![2]!;
+  assert.ok(displayed > 2 && displayed < 4);
+  motion.begin([{x: 150, y: 100}]);
+  motion.move([{x: 170, y: 110}]);
+  tick(16);
+  assert.ok(Math.abs(paints.at(-1)![2]! - displayed) < 1e-6);
+  motion.end(true);
+  assert.equal(commits.length, 1);
+});
+
+test('one wheel timer follows a sustained burst, settles from the final tick and cannot outlive stop', t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const {motion, tick, commits} = viewport(t);
+  const timers = t.mock.method(globalThis, 'setTimeout');
+  const base = motion.current();
+  const advance = (ms: number) => { tick(ms); t.mock.timers.tick(ms); };
+  for (let i = 0; i < 72; i++) {
+    if (i) advance(16);
+    motion.zoom(Math.exp(-2.5 * .002), undefined, true);
+  }
+  assert.ok(timers.mock.callCount() < 10);
+  advance(149);
+  assert.equal(commits.length, 0);
+  advance(1);
+  assert.equal(commits.length, 1);
+  assert.ok(Math.abs(commits[0]![2] / base[2] - Math.exp(-.36)) < 1e-6);
+  motion.zoom(.9, undefined, true);
+  motion.stop();
+  advance(300);
+  assert.equal(commits.length, 1);
 });

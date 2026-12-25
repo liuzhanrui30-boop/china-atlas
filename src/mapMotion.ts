@@ -19,11 +19,40 @@ function sample([a, b]: Point[]): Sample {
  * The layer retains its last transform until the layout effect installs the new artwork. */
 export function mapMotion(width: number, height: number, paint: Paint, commit: (box: Box) => void) {
   const largest = fit(national, width, height)[2];
-  let base = national, live = national;
+  let base = national, live = national, shown = national;
   let frame: number | undefined, idle: ReturnType<typeof setTimeout> | undefined;
   let drag: {from: Box; start: Sample; last: Sample; time: number; vx: number; vy: number} | undefined;
+  let fingers: Point[] | undefined;
+  let wheel: {at: number; from: Box; target: Box; reduced: boolean} | undefined;
   let moved = false, pinched = false, interrupted = false;
-  const draw = () => { frame = undefined; paint(...transformBetween(base, live, width)); };
+  // Chrome delivers the two fingers separately, often several times before
+  // a draw. Resolve one pair at the frame boundary or before a finger lifts.
+  function current() {
+    if (fingers && drag) {
+      const next = sample(fingers);
+      live = anchored(drag.from, drag.start.span / next.span, drag.start, next);
+      fingers = undefined;
+    }
+    return live;
+  }
+  function present(box: Box) {
+    shown = box;
+    paint(...transformBetween(base, box, width));
+  }
+  function draw(now: number) {
+    frame = undefined;
+    const target = current();
+    if (target.every((v, i) => v === shown[i])) return;
+    if (wheel && !wheel.reduced && now < wheel.at + 64) {
+      // Follow sparse wheel ticks between deliveries. Accumulate input on
+      // the exact camera, never on the intermediate picture.
+      const {from, at} = wheel;
+      const remaining = 1 - Math.max(0, now - at) / 64;
+      const fraction = 1 - .75 * remaining ** 2;
+      present(target.map((v, i) => from[i]! + (v - from[i]!) * fraction) as Box);
+      frame = requestAnimationFrame(draw);
+    } else present(target);
+  }
   function queue(next: Box) {
     // Further motion against an edge cannot reveal any new pixels.
     if (next.every((v, i) => v === live[i])) return;
@@ -32,20 +61,22 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
   }
   function stop() {
     if (frame !== undefined) cancelAnimationFrame(frame);
-    clearTimeout(idle);
+    if (idle !== undefined) clearTimeout(idle);
     frame = undefined;
     idle = undefined;
+    wheel = undefined;
+    fingers = undefined;
     drag = undefined;
     moved = pinched = interrupted = false;
   }
-  function finish(target = live) {
+  function finish(target = current()) {
     stop();
     live = fit(target, width, height);
     // A fresh tuple also settles a gesture that returned exactly to its origin.
     commit([...target]);
   }
   function glide(target: Box, duration: number) {
-    const from = live, to = fit(target, width, height);
+    const from = wheel ? shown : current(), to = fit(target, width, height);
     stop();
     if (!duration || !width || !height || typeof requestAnimationFrame !== 'function' ||
       from.every((v, i) => v === to[i])) return finish(target);
@@ -55,7 +86,7 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
       if (t >= 1) return finish(target);
       const eased = 1 - (1 - t) ** 3;
       live = from.map((v, i) => v + (to[i]! - v) * eased) as Box;
-      draw();
+      present(live);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -72,17 +103,26 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     // Rebase a pinch when another finger lands or lifts, without committing mid-gesture.
     if (!drag) {
       const running = frame !== undefined || idle !== undefined;
+      if (wheel) live = shown;
       stop();
       interrupted = running;
     }
     const start = sample(points);
     pinched ||= !!start.span;
-    drag = {from: live, start, last: start, vx: 0, vy: 0, time: pinched ? 0 : performance.now()};
+    drag = {from: current(), start, last: start, vx: 0, vy: 0, time: pinched ? 0 : performance.now()};
   }
   function move(points: Point[]) {
     if (!drag || !points.length) return false;
-    const next = sample(points), {from, start, last} = drag;
-    if (!!next.span !== !!start.span) { begin(points); return false; }
+    const {from, start, last} = drag;
+    if (!!points[1] !== !!start.span) { begin(points); return false; }
+    if (start.span) {
+      const first = !moved;
+      moved = true;
+      fingers = points;
+      frame ??= requestAnimationFrame(draw);
+      return first;
+    }
+    const next = sample(points);
     if (!moved && !next.span && Math.hypot(next.x - start.x, next.y - start.y) <= 6) return false;
     // A pinch never coasts, even if one finger moves after the other lifts.
     if (!pinched) {
@@ -95,7 +135,7 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     }
     const first = !moved;
     moved = true;
-    queue(anchored(from, start.span ? start.span / next.span : 1, start, next));
+    queue(anchored(from, 1, start, next));
     return first;
   }
   function end(reduced: boolean) {
@@ -112,23 +152,34 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     const travel = Math.min(76, 105 / speed) * live[2] / width;
     glide(limit([live[0] - travel * vx, live[1] - travel * vy, live[2], live[3]]), 230);
   }
-  function zoom(scale: number, anchor = {x: width / 2, y: height / 2}, wheel = false) {
+  // One outstanding deadline per burst. Don't cancel and create a timer on
+  // every high-frequency trackpad sample.
+  function settleWheel(delay: number) {
+    const observed = wheel!.at;
+    idle = setTimeout(() => {
+      if (!wheel) return;
+      const remaining = wheel.at + 150 - performance.now();
+      if (wheel.at !== observed && remaining > 0) settleWheel(remaining);
+      else finish(wheel.target);
+    }, delay);
+  }
+  function zoom(scale: number, anchor = {x: width / 2, y: height / 2}, fromWheel = false, reduced = false) {
     if (!width || !height || drag) return;
     if (idle === undefined) stop();
     const next = anchored(live, scale, anchor, anchor);
     const target = next[2] === largest && scale > 1 ? national : next;
-    if (!wheel) return finish(target);
+    if (!fromWheel) return finish(target);
+    wheel = {at: performance.now(), from: shown, target, reduced};
     queue(fit(target, width, height));
-    clearTimeout(idle);
-    idle = setTimeout(() => finish(target), 150);
+    if (idle === undefined) settleWheel(150);
   }
   return {begin, move, end, zoom, glide, stop,
     busy: () => !!drag || frame !== undefined || idle !== undefined,
-    current: () => live,
+    current,
     sync(box: Box) {
       base = box;
       if (!drag && frame === undefined && idle === undefined) live = box;
-      paint(...transformBetween(base, live, width));
+      present(wheel ? shown : current());
     },
   };
 }

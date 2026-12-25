@@ -261,7 +261,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     const node = surface.current, rect = plane.current;
     if (!web || !node || !rect || !size.width) return;
     const detach = bindMapDrag(node, rect, motion, {
-      panTouch: zoomed || !!full, reduced: reduce,
+      panTouch: zoomed || !!full, reduced: reduce, direct: !!full,
       start: multiple => { suppressClick.current = multiple; },
       claim: () => {
         targetLabel.current = undefined;
@@ -273,11 +273,12 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     const wheel = (event: WheelEvent) => {
       if (!full && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
+      event.stopPropagation();
       if (!motion.busy() || !wheelBounds) wheelBounds = rect.getBoundingClientRect();
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? wheelBounds.height : 1;
       targetLabel.current = undefined;
       motion.zoom(Math.exp(Math.max(-1, Math.min(1, event.deltaY * unit * .002))),
-        {x: event.clientX - wheelBounds.left, y: event.clientY - wheelBounds.top}, true);
+        {x: event.clientX - wheelBounds.left, y: event.clientY - wheelBounds.top}, true, reduce);
     };
     node.addEventListener('wheel', wheel, {passive: false});
     return () => {
