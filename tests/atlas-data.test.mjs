@@ -184,7 +184,7 @@ test('private source refuses owner spoofing, browsers, unknown SQL and secret mi
 });
 
 const beforeColumn='DROP INDEX atlas_apple_token_owner; DROP INDEX atlas_apple_unindexed; ALTER TABLE atlas_travelers DROP COLUMN apple_token_hash;';
-const beforeUpdates='DROP TRIGGER atlas_keep_pass_update; DROP TABLE atlas_apple_pass_updates;';
+const beforeUpdates='DROP TRIGGER atlas_keep_pass_update; DROP TRIGGER atlas_forget_pass_update; DROP TABLE atlas_apple_pass_updates;';
 const beforeRestore=beforeUpdates+beforeColumn+'DROP TRIGGER atlas_keep_apple_pass; DROP TABLE atlas_apple_passes;';
 test('0020 archives preserve orphan settlements without inventing an Apple signing time',async t=>{
   const {db}=await fixture(t);
