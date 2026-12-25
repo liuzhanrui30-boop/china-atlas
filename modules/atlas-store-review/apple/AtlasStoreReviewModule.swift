@@ -10,7 +10,7 @@ public final class AtlasStoreReviewModule: Module {
     // Observe the system path once. Never contact a server to test it.
     AsyncFunction("isOnline") { (promise: Promise) in
       let monitor = NWPathMonitor()
-      func finish(_ ready: Bool) {
+      @Sendable func finish(_ ready: Bool) {
         guard monitor.pathUpdateHandler != nil else { return }
         monitor.pathUpdateHandler = nil
         monitor.cancel()

@@ -3,7 +3,7 @@ import ExpoModulesCore
 import UIKit
 
 public final class AtlasAppleSignInModule: Module {
-  private var active: SignInSession?
+  @MainActor private var active: SignInSession?
 
   public func definition() -> ModuleDefinition {
     Name("AtlasAppleSignIn")
@@ -37,21 +37,23 @@ public final class AtlasAppleSignInModule: Module {
     }.runOnQueue(.main)
 
     AsyncFunction("credentialState") { (user: String, promise: Promise) in
-      ASAuthorizationAppleIDProvider().getCredentialState(forUserID: user) { state, error in
-        guard error == nil else { promise.resolve("unknown"); return }
-        switch state {
-        case .revoked: promise.resolve("revoked")
-        case .notFound:
-          #if targetEnvironment(simulator)
-          promise.resolve("unknown")
-          #else
-          promise.resolve("notFound")
-          #endif
-        case .authorized: promise.resolve("authorized")
-        default: promise.resolve("unknown")
+      MainActor.assumeIsolated {
+        ASAuthorizationAppleIDProvider().getCredentialState(forUserID: user) { state, error in
+          guard error == nil else { promise.resolve("unknown"); return }
+          switch state {
+          case .revoked: promise.resolve("revoked")
+          case .notFound:
+            #if targetEnvironment(simulator)
+            promise.resolve("unknown")
+            #else
+            promise.resolve("notFound")
+            #endif
+          case .authorized: promise.resolve("authorized")
+          default: promise.resolve("unknown")
+          }
         }
       }
-    }
+    }.runOnQueue(.main)
   }
 }
 
@@ -59,11 +61,11 @@ public final class AtlasAppleSignInModule: Module {
 private final class SignInSession: NSObject, ASAuthorizationControllerDelegate,
   ASAuthorizationControllerPresentationContextProviding {
   private let window: UIWindow
-  private var finish: (([String: String]) -> Void)?
+  private var finish: (@MainActor ([String: String]) -> Void)?
   private var controller: ASAuthorizationController?
   private var google: GoogleAuthorization?
 
-  init(window: UIWindow, finish: @escaping ([String: String]) -> Void) {
+  init(window: UIWindow, finish: @escaping @MainActor ([String: String]) -> Void) {
     self.window = window
     self.finish = finish
     super.init()
