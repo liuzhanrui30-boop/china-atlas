@@ -80,7 +80,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   }catch(error){
     const reason=['Target is not empty.','Different interrupted import.','Target differs from archive prefix.',
       'The source identity secret does not match.','Archive integrity or ATLAS_IDENTITY_SECRET mismatch.',
-      'ATLAS_IDENTITY_SECRET is required.','Missing Cloudflare credentials.','Unexpected Atlas schema. Apply migration 0014 to the target.',
+      'ATLAS_IDENTITY_SECRET is required.','Missing Cloudflare credentials.','Unexpected Atlas schema. Apply migration 0015 to the target.',
       'Name an absolute .atlas-data file outside the repository.','Archives cannot be stored in the repository.'];
     console.error(error instanceof UnsupportedCell||error instanceof RowSizeError||error instanceof TransferUnavailable||reason.includes(error?.message)?error.message:'Transfer stopped. Check the archive, settings, schema and access.');
     process.exitCode=1;
