@@ -1,5 +1,5 @@
 import {sightTitle} from './src/sightTitle';
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Component, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Text, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -41,6 +41,7 @@ import { read, write, removeKeys } from './src/storage';
 import {forgetSync} from './src/account';
 import {useDiscovery} from './src/useDiscovery';
 import type {HomeActions, HomeLaunch} from './src/homeLaunch';
+import {ScreenObserver} from './src/screenObserver';
 import { ClearNotice, SheetNotice } from './src/ui';
 import { missingStops, tripMoment } from './src/journey';
 import { webPreview, publicLink } from './src/sharing';
@@ -711,6 +712,10 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     onVisa: () => open({type:'survival',tool:'visa'}),
     onPayments: () => open({type:'guide',topic:'pay-setup'}),
   };
+  const observer = useContext(ScreenObserver);
+  useLayoutEffect(() => observer?.connect(opened?.type ?? page, {
+    onCity, onPlan: actions.onPlan, onAccount: actions.onAccount, onBuild: generate,
+  }));
   useEffect(() => {
     if (!launch?.action) return;
     const action = launch.action;

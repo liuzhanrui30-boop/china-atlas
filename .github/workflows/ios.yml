@@ -50,8 +50,8 @@ jobs:
         run: |
           set -euo pipefail
           bash tools/ios-build.sh
-      - name: Start four fresh guests and check the first screen
-        timeout-minutes: 10
+      - name: Check four fresh starts and tour Beijing, planning, a saved trip and settings
+        timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail

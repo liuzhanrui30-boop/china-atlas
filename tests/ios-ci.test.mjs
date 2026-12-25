@@ -6,6 +6,9 @@ import {dirname, join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {cleanLine, diagnostic, simulator} from '../tools/ios-ci.mjs';
+import {host, load} from './ios-host.mjs';
+import {buildTrip, defaultPreferences} from '../src/planner.ts';
+import {hubTitle} from '../src/tripHub.ts';
 
 const read = file => readFileSync(file, 'utf8');
 const require = createRequire(import.meta.url);
@@ -14,6 +17,9 @@ const workflow = read('.github/workflows/ios.yml');
 const jobFile = expo('js-yaml').load(workflow);
 const job = jobFile.jobs.simulator;
 const build = read('tools/ios-build.sh'), smoke = read('tools/ios-smoke.sh');
+const bash = process.platform === 'win32'
+  ? resolve(dirname(execFileSync('where.exe', ['git.exe'], {encoding: 'utf8'}).split(/\r?\n/)[0]), '../bin/bash.exe')
+  : 'bash';
 
 test('iOS CI is a read-only, cancellable standard Mac job for native pushes and manual runs', () => {
   assert.deepEqual(Object.keys(jobFile.on).sort(), ['push', 'workflow_dispatch']);
@@ -49,12 +55,14 @@ test('iOS CI is a read-only, cancellable standard Mac job for native pushes and 
     'simctl ui', 'light dark', 'en zh', '-AppleLanguages', '-AppleLocale', 'simctl io', 'tools/ios-screen.mjs'])
     assert.ok(smoke.includes(s), s);
   assert.match(smoke, /sleep 31\s+check_process[\s\S]*screenshot[\s\S]*check_process/);
+  assert.equal(job.steps.find(step => step.run?.includes('bash tools/ios-smoke.sh'))['timeout-minutes'], 15);
+  assert.equal(job.steps.find(step => step.run?.includes('bash tools/ios-build.sh'))['timeout-minutes'], 55);
+  assert.equal(JSON.parse(read('package.json')).main, 'index.ts');
+  for (const file of ['index.ts', 'App.tsx', 'src/initialApp.tsx', 'src/screenObserver.ts', 'src/ui.tsx'])
+    assert.doesNotMatch(read(file), /ios-entry|atlas-request|atlas-shown-|2030-05-13/);
 });
 
 test('all iOS workflow shell blocks, Bash files and Node entry points parse', () => {
-  const bash = process.platform === 'win32'
-    ? resolve(dirname(execFileSync('where.exe', ['git.exe'], {encoding: 'utf8'}).split(/\r?\n/)[0]), '../bin/bash.exe')
-    : 'bash';
   for (const script of [build, smoke, ...job.steps.filter(step => step.run).map(step => step.run)]) {
     assert.match(script, /^(?:#![^\n]+\n)?set -euo pipefail\n/);
     assert.doesNotMatch(script, /\r/);
@@ -73,6 +81,68 @@ test('selection uses the newest installed compatible runtime and an available iP
     runtime('26.4', true, [phone]), runtime('26.6', true, [{name: 'iPad'}])]};
   assert.deepEqual(simulator(list), ['type-from-list', 'runtime-26.4']);
   assert.throws(() => simulator({...list, runtimes: [runtime('26.4', false)]}), /No available/);
+});
+
+// Exercise the actual guest loop, without simulator setup, devices, real waits
+// or process signals. Each install gets an empty Documents directory.
+for (const faults of [false, true]) test('simulator capture matrix ' + (faults ? 'keeps going after individual failures' : 'passes in order'), t => {
+  const guests = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
+  const pictures = guests.flatMap(guest => [guest, ...(['en-light', 'zh-dark'].includes(guest)
+    ? ['beijing', 'plan', 'trip', 'account'].map(screen => guest + '-' + screen) : [])]);
+  mkdirSync('dist', {recursive: true});
+  const temp = mkdtempSync(resolve('dist', 'ios-loop-'));
+  t.after(() => rmSync(temp, {recursive: true, force: true}));
+  for (const guest of guests) mkdirSync(join(temp, guest, 'Documents'), {recursive: true});
+  const start = smoke.indexOf('check_process() {');
+  assert.ok(start > 0);
+  const fixture = [
+    'set -euo pipefail',
+    'work=. shots=. device=sim app=app bundle=bundle executable=Atlas pid="" failures=""',
+    'app_log() { echo "$caseName" >> logs; }',
+    'kill() { [[ $1 == -0 && $2 == 123 ]]; }',
+    'ps() { if [[ -f exited ]]; then echo Other; else echo /test/Atlas; fi; }',
+    'sleep() {',
+    '  echo "$1" >> waits',
+    '  if [[ -n $pid && -s "$container/Documents/atlas-request" ]]; then',
+    '    local asked=$(<"$container/Documents/atlas-request")',
+    '    if [[ $faults == yes && $caseName-$asked == en-light-beijing ]]; then return 0; fi',
+    '    echo heading > "$container/Documents/atlas-shown-$asked"',
+    '  fi',
+    '}',
+    'xcrun() {',
+    '  case $2 in',
+    '    get_app_container) echo "./$caseName" ;;',
+    '    launch) if [[ $3 != --wait-for-debugger ]]; then',
+    '      echo "$caseName" >> launches; printf "%s" "$caseName" > "$ready"; echo "bundle: 123"',
+    '    fi ;;',
+    '    io) if [[ $faults == yes && $6 == ./zh-dark-trip.png ]]; then touch exited; fi ;;',
+    '  esac',
+    '}',
+    'node() {',
+    '  [[ $1 == tools/ios-screen.mjs && $3 == "./splash-$appearance.png" ]] || exit 3',
+    '  echo "$2" >> checked',
+    '  [[ $faults != yes || $2 != ./en-light-plan.png ]]',
+    '}',
+    faults ? 'faults=yes' : 'faults=no',
+    smoke.slice(start),
+  ].join('\n');
+  const result = spawnSync(bash, ['--noprofile', '--norc'], {input: fixture, cwd: temp, encoding: 'utf8'});
+  assert.equal(result.status, faults ? 1 : 0, result.stderr + result.stdout);
+  const lines = file => read(join(temp, file)).trim().split(/\r?\n/);
+  assert.deepEqual(lines('launches'), guests);
+  assert.deepEqual(lines('checked'), pictures.map(name => './' + name + '.png'));
+  assert.equal(readdirSync(temp).includes('passed'), !faults);
+  assert.equal(lines('waits').filter(seconds => seconds === '31').length, 4);
+  if (faults) {
+    const failed = ['en-light-beijing', 'en-light-plan', 'zh-dark-trip', 'zh-dark-account'];
+    assert.deepEqual(lines('failed-screens'), failed);
+    assert.deepEqual(lines('passed-screens'), pictures.filter(name => !failed.includes(name)));
+    assert.deepEqual(lines('logs'), ['en-light', 'zh-dark']);
+    for (const name of failed) assert.ok(result.stdout.includes('::error::' + name + ' failed'));
+    assert.match(result.stdout, /en-light-beijing failed \(missing expected heading\)/);
+    assert.match(result.stdout, /zh-dark-trip failed \(original process exited\)/);
+    assert.ok(result.stdout.includes('Failed simulator screens: ' + failed.join(' ')));
+  } else assert.deepEqual(lines('passed-screens'), pictures);
 });
 
 test('only local Swift warnings are summarized, errors fail and failure artifacts stay scoped to the app', t => {
@@ -98,11 +168,14 @@ test('only local Swift warnings are summarized, errors fail and failure artifact
   writeFileSync(join(work, 'device'), 'device');
   writeFileSync(join(work, 'executable'), 'ChinaAtlas');
   writeFileSync(join(work, 'app-system.log'), 'launch failed\nAuthorization: Bearer hidden');
+  writeFileSync(join(work, 'failed-screens'), 'en-light-trip\nzh-dark-account\nuntrusted input\n');
   writeFileSync(join(crash, 'ChinaAtlas-123.ips'), 'crash');
   writeFileSync(join(crash, 'Other-123.ips'), 'other');
   const warned = report();
   assert.equal(warned.status, 0, warned.stderr);
   assert.ok(read(summary).includes(warning));
+  assert.match(read(summary), /Failed screens\n\n- en-light-trip\n- zh-dark-account/);
+  assert.doesNotMatch(read(summary), /untrusted input/);
   assert.deepEqual(readdirSync(results).sort(), ['ChinaAtlas-123.ips', 'app-system.log', 'build.log']);
   assert.doesNotMatch(read(join(results, 'app-system.log')), /hidden/);
   writeFileSync(join(work, 'build.log'), error);
@@ -113,9 +186,12 @@ test('only local Swift warnings are summarized, errors fail and failure artifact
 });
 
 const modules = ['AtlasAppleSignIn', 'AtlasBackup', 'AtlasStoreKit', 'AtlasStoreReview'];
-function runProbe(language, appearance, missing) {
-  const log = [], storage = new Map();
-  let wrapper;
+function runProbe(language, appearance, missing, exercise) {
+  const log = [], storage = new Map(), files = new Map();
+  let wrapper, observer, poll, cleanup;
+  const local = {read: key => storage.get(key) ?? null, write: (key, value) => storage.set(key, value)};
+  const trips = load('tripsStore.ts', {'./storage': local});
+  const provider = {};
   const provided = {
     '@expo/metro-runtime': {},
     expo: {requireNativeModule(name) {
@@ -128,19 +204,40 @@ function runProbe(language, appearance, missing) {
       Appearance: {getColorScheme: () => appearance},
       Settings: {get: key => key === 'AppleLanguages' ? [language] : undefined},
     },
-    react: {useEffect: fn => fn()},
+    react: {
+      useEffect: fn => { cleanup = fn(); },
+      createElement(type, props, children) {
+        assert.equal(type, provider);
+        observer = props.value;
+        return children;
+      },
+    },
     'expo-file-system': {Paths: {document: 'Documents'}, File: class {
-      create() {}
-      write(value) { log.push(value); }
+      constructor(folder, name) { assert.equal(folder, 'Documents'); this.name = name; }
+      get exists() { return files.has(this.name); }
+      textSync() { return files.get(this.name); }
+      create() { assert.equal(this.exists, false); files.set(this.name, ''); }
+      write(value) { files.set(this.name, value); log.push(value); }
     }},
-    '../src/storage': {read: key => storage.get(key), write: (key, value) => storage.set(key, value)},
+    '../src/storage': local,
+    '../src/tripsStore': trips,
+    '../src/planner': {defaultPreferences},
+    '../src/screenObserver': {ScreenObserver: {Provider: provider}},
   };
-  runInNewContext(read('tools/ios-entry.js'), {require(name) {
+  runInNewContext(read('tools/ios-entry.js'), {
+    setInterval(fn) { poll = fn; return 1; },
+    clearInterval(timer) { assert.equal(timer, 1); poll = undefined; },
+    require(name) {
     if (name === '../index') {
       log.push('entry-' + storage.get('language'));
       assert.equal(wrapper({children: 'home'}), 'home');
     } else return provided[name];
   }});
+  assert.equal(trips.loadTrips().items.length, 0);
+  assert.equal(!!poll, ['en-light', 'zh-dark'].includes(language.slice(0, 2) + '-' + appearance));
+  exercise?.({observer, files, poll, trips});
+  cleanup?.();
+  assert.equal(poll, undefined);
   return log;
 }
 
@@ -151,4 +248,62 @@ test('simulator entry requires all four bridges and writes a matching mount afte
   }
   for (const missing of [...modules, 'credentialState', 'prepare', 'finish', 'requestReview'])
     assert.throws(() => runProbe('en', 'light', missing), /Missing/);
+});
+
+for (const zh of [false, true]) test('the simulator confirms laid-out headings and a saved planner trip · ' + (zh ? 'zh' : 'en'), () => {
+  runProbe(zh ? 'zh-Hans' : 'en', zh ? 'dark' : 'light', undefined, ({observer, files, poll, trips}) => {
+    const {bindings, mount, t} = host(zh);
+    const {T} = load('ui.tsx', {...bindings, './screenObserver': {ScreenObserver: {_currentValue: observer}}});
+    const render = mount(T);
+    const requests = [];
+    let trip;
+    const actions = {
+      onCity: name => requests.push(name),
+      onPlan: () => requests.push('plan'),
+      onAccount: () => requests.push('account'),
+      onBuild(preferences, pins) {
+        requests.push('trip');
+        assert.equal(preferences.start, '2030-05-13');
+        assert.deepEqual([...preferences.cities], ['beijing', 'xian', 'shanghai']);
+        trip = buildTrip(preferences, undefined, pins);
+        assert.equal(trip.days.length, 7);
+        return true;
+      },
+    };
+    let disconnect = observer.connect('discover', actions);
+    const request = name => { files.set('atlas-request', name); poll(); poll(); };
+    request('unknown');
+    assert.deepEqual(requests, []);
+    const route = zh ? '北京 → 西安 → 上海' : 'Beijing → Xi’an → Shanghai';
+    const layout = (node, width = 300) => node.props.onLayout({nativeEvent: {layout: {width, height: 40}}});
+    for (const [name, page, title] of [
+      ['beijing', 'city', 'Beijing'], ['plan', 'plan', zh ? '想去哪里？' : 'Where do you want to go?'],
+      ['trip', 'trips', route], ['account', 'account', 'Account and settings'],
+    ]) {
+      const key = 'atlas-shown-' + name;
+      request(name);
+      const heading = render({kind: name === 'trip' || name === 'account' ? 'heading' : 'title',
+        children: title, raw: name === 'trip' || name === 'plan'});
+      layout(heading); // The route has not committed yet.
+      assert.equal(files.has(key), false);
+      disconnect();
+      disconnect = observer.connect(page, actions);
+      assert.equal(render({children: title}).props.onLayout, undefined);
+      layout(render({kind: 'heading', children: 'Wrong heading'}));
+      layout(heading, 0);
+      assert.equal(files.has(key), false);
+      if (name === 'trip') {
+        layout(heading);
+        assert.equal(files.has(key), false, 'an in-memory itinerary is not a saved trip');
+        trips.persistTrips(trips.saveTrip(trips.loadTrips(), trip));
+        const [item] = trips.loadTrips().items;
+        assert.equal(hubTitle({kind: 'city', item}, zh, t), route);
+      }
+      layout(heading);
+      layout(heading);
+      assert.equal(files.get(key), name === 'trip' ? route : t(title));
+    }
+    assert.deepEqual(requests, ['Beijing', 'plan', 'trip', 'account']);
+    disconnect();
+  });
 });

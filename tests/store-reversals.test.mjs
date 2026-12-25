@@ -22,6 +22,33 @@ async function inFlight({provider,send},type){
 }
 
 for(const kind of ['local','worker']){
+  for(const foreignKeys of ['OFF','ON'])test(kind+' delete, restore and delete an Apple pass again with foreign keys '+foreignKeys,async t=>{
+    const {api,token,pass,send,notify,metadata,row,now}=await fixture(t,kind);
+    const {db}=api,tx=pass();
+    db.exec('PRAGMA foreign_keys='+foreignKeys);
+    assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,Number(foreignKeys==='ON'));
+    const updates=()=>db.prepare('SELECT * FROM atlas_apple_pass_updates').all().map(r=>({...r}));
+    await ok(await send());
+    const {purchase_id,starts_at}=metadata();
+    await ok(await api.sync('delete',{token}));
+    assert.deepEqual(updates(),[{purchase_id,signed_at:now}]);
+
+    const next=await api.accountFor('restored@example.org');
+    assert.equal((await ok(await send({token:next.token,action:'restore'}))).member,true);
+    const afterRestore=updates();
+    tx.signedDate++;
+    tx.revocationDate=now;
+    await ok(await notify());
+    assert.equal(row().state,'refunded');
+    await ok(await api.sync('delete',{token:next.token}));
+    assert.deepEqual(afterRestore,[]);
+    assert.equal(row(),undefined);
+    assert.equal(metadata(),undefined);
+    assert.deepEqual(updates(),[{purchase_id,signed_at:tx.signedDate}]);
+    assert.deepEqual({...db.prepare('SELECT purchase_id,starts_at,settlement FROM atlas_apple_passes').get()},
+      {purchase_id,starts_at,settlement:'refunded'});
+  });
+
   for(const type of ['pass','subscription']){
     test(kind+' '+type+' only a newer signed Apple answer can reverse a refund',async t=>{
       const {tx,pass,send,now,metadata,row,record,info,notify,account}=await fixture(t,kind);
