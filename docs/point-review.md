@@ -1,6 +1,53 @@
 # Coordinate review
 
 <!-- point decisions -->
+## 26 December 2026 · L3 additions · 新增景点
+
+### L3 mapped places
+
+The operator supplied eight new Wikidata P625 points (CC0, WGS84, longitude first) on 26 December. All were previously blank. The operator compared each with a WGS84 OpenStreetMap object. Only the reported separations appear here. No OSM geometry or coordinates were imported. The last column gives the local WGS84 to GCJ-02 displacement from the checker, rounded to metres. No correction was applied. Hong Kong is outside the mainland check. The OSM vectors were unavailable for an independent directional check.
+
+以下八处原无坐标。复核人于 12 月 26 日提供维基数据的 WGS84 经纬度，以同坐标系的 OpenStreetMap 对象交叉确认。只记录核对距离，不存储后者的点位或几何数据。末列为本地估算的 GCJ-02 偏移量，香港不适用。未转换存储坐标，未拿到独立复算偏移方向所需的原始数据。
+
+| Record | Place · 地点 | WGS84 | Wikidata | OSM (m) | GCJ-02 offset (m) |
+|---|---|---|---|---:|---:|
+| `src/dayPoints.json#shanghai.sights.shanghai-disneyland` | Shanghai Disneyland · 上海迪士尼乐园 | 121.657, 31.144 | [Q865312](https://www.wikidata.org/wiki/Q865312) | 260 | 472 |
+| `src/dayPoints.json#beijing.sights.universal-beijing` | Universal Beijing Resort · 北京环球度假区 | 116.67886, 39.85632 | [Q18233530](https://www.wikidata.org/wiki/Q18233530) | 189 | 523 |
+| `src/dayPoints.json#beijing.sights.tiananmen-square` | Tiananmen Square · 天安门广场 | 116.391392, 39.904567 | [Q164055](https://www.wikidata.org/wiki/Q164055) | 205 | 555 |
+| `src/dayPoints.json#beijing.sights.ming-tombs` | Sacred Way · Ming Tombs · 明十三陵神路 | 116.2175, 40.253333 | [Q41135](https://www.wikidata.org/wiki/Q41135) | 273 | 537 |
+| `src/dayPoints.json#hongkong.sights.hong-kong-disneyland` | Hong Kong Disneyland · 香港迪士尼乐园 | 114.043333, 22.313333 | [Q605959](https://www.wikidata.org/wiki/Q605959) | 243 | – |
+| `src/dayPoints.json#guangzhou.sights.chimelong-paradise` | Chimelong Paradise · 广州长隆欢乐世界 | 113.326913, 23.004355 | [Q2963655](https://www.wikidata.org/wiki/Q2963655) | 268 | 628 |
+| `src/dayPoints.json#guangzhou.sights.chimelong-safari` | Chimelong Safari Park · 广州长隆野生动物世界 | 113.3093, 23.0056 | [Q10566319](https://www.wikidata.org/wiki/Q10566319) | 32 | 626 |
+| `src/dayPoints.json#guangzhou.sights.chimelong-ocean-kingdom` | Chimelong Ocean Kingdom · 珠海长隆海洋王国 | 113.53, 22.1001 | [Q16258099](https://www.wikidata.org/wiki/Q16258099) | 44 | 618 |
+
+Beijing and Shanghai also store four matching walk records in `src/sightGuides/beijing.json` and `src/sightGuides/shanghai.json`. Hong Kong and Guangzhou walks read the day points directly. The inventory now has 1,311 physical records. The original automated scan below remains a historical snapshot. The [timing comparison](point-timings.md#l3b) covers both languages.
+
+- **Ming Tombs** — Q41135 marks the Sacred Way only. The individual tombs are kilometres apart. No point or journey time is inferred for Dingling, Changling or Zhaoling.
+- **Tiananmen Square** — eligible for the normal Imperial centre day, with its own reservation advice. The six theme parks and the Sacred Way still require separate days. Ocean Kingdom keeps the Zhuhai stay and both travel days.
+- **明十三陵**只标神路。定陵、长陵、昭陵不沿用该点，不估算陵间车程。**天安门广场**可与故宫等皇城中心景点同日游览，保留预约提示。六个乐园和神路仍单独留出一天，珠海长隆海洋王国另留住宿和往返日。北京和上海的游览指南另有四条同坐标记录。
+
+### L3 open locations · 待核实点位
+
+No map point or estimated travel time for these eleven published places. 下列十一处已收录，暂不标点或估算交通时间。
+
+| Place · 地点 | Reason · 原因 |
+|---|---|
+| Jiuzhaigou · 九寨沟 | No confirmation · 未获确认 |
+| Huanglong · 黄龙 | 10 km apart · 相差 10 公里 |
+| Badaling · 八达岭长城 | 550–680 m apart · 相差 550 至 680 米 |
+| Dujiangyan · 都江堰 | Wikidata point unconfirmed · 维基数据点位未获确认 |
+| Mount Qingcheng · 青城山 | 11 km discrepancy · 相差 11 公里 |
+| Mount Emei · 峨眉山 | No confirmation · 未获确认 |
+| Zhangye Danxia · 张掖七彩丹霞 | 8.7 km apart · 相差 8.7 公里 |
+| Hong Kong Ocean Park · 香港海洋公园 | 1.3 km apart · 相差 1.3 公里 |
+| Wuzhen · 乌镇 | Town point does not confirm the West Zone · 镇区坐标不能确认西栅位置 |
+| Zhouzhuang · 周庄 | No confirmation · 未获确认 |
+| Zhujiajiao · 朱家角 | 577 m apart · 相差 577 米 |
+
+Dingling and Changling still need independent point checks. Tiger Leaping Gorge, Dukezong (748 m apart) and Pudacuo remain unconfirmed and unpublished. No unpublished destination was added.
+
+定陵、长陵仍需分别核实。虎跳峡、独克宗（相差 748 米）、普达措仍未确认，暂未收录。
+
 ## 25 December 2026 · manual decisions
 
 The review covers the 239 flagged differences over 300 m in the city, weather, evening and station files. **45 corrected, 119 kept, 75 open.** The separate regional and walking-guide records are outside this set. The [835 unmatched records](content-to-check.md#unchecked-coordinates) remain unchecked and unchanged. See the [day-by-day comparison](point-timings.md).

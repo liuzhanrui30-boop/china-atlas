@@ -240,7 +240,7 @@
     "city": "beijing",
     "name": "Tiananmen Square",
     "address": "天安门广场",
-    "zone": "Tiananmen",
+    "zone": "Imperial centre",
     "interest": "History",
     "minutes": 90,
     "price": "Free · book ahead",
@@ -255,6 +255,7 @@
     "bookingTip": "Reserve 1–7 days ahead on 天安门广场预约参观服务平台. Dates open at noon. Choose individual booking and use your entry passport or residence permit. WeChat 天安门广场预约参观 and 京通 also offer booking.",
     "insiderTip": "The published trial rules accept valid bookings for the Palace Museum, National Museum, Mao Memorial Hall, Zhongshan Park or the Working People’s Cultural Palace. Recheck this exception. A square booking does not admit you to those sites.",
     "outing": {
+      "cityVisit": true,
       "band": [
         0,
         0
@@ -288,21 +289,23 @@
     "id": "ming-tombs",
     "city": "beijing",
     "name": "Ming Tombs",
-    "address": "明十三陵",
+    "address": "明十三陵神路",
     "zone": "Ming Tombs area",
     "interest": "History",
     "minutes": 270,
     "price": "Priced by site",
     "free": false,
     "url": "https://english.beijing.gov.cn/travellinginbeijing/attractions/202603/t20260320_4562417.html",
-    "note": "Choose the specific site in your map app. Check transport and return options for that entrance.",
+    "note": "The pin marks the Sacred Way only. The tombs are kilometres apart. Search for each tomb by name and check transport both ways.",
     "verified": "2026-12-25",
     "ticketCny": "Peak / off season. Changling ¥45 / ¥30, Zhaoling ¥30 / ¥20, Sacred Way ¥20 / ¥15. Dingling ¥60 in peak season. Check its off-season fare.",
     "hours": "Peak 08:30–17:30, off season 08:30–16:30. Confirm which season applies.",
     "bestTime": "Choose the open sites before leaving. Check the closing time for the last one.",
     "bookingTip": "The city guide says no reservation is required. Only Dingling, Changling, Zhaoling and the Sacred Way are listed as open.",
     "insiderTip": "Pick a tomb and the Sacred Way first. Check the route between them before adding another tomb.",
-    "outing": {}
+    "outing": {
+      "pointName": ["Sacred Way · Ming Tombs", "明十三陵神路"]
+    }
   },
   {
     "id": "badaling",

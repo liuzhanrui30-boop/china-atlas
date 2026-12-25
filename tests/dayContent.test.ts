@@ -1,3 +1,4 @@
+import {attractionPoints} from './attractionPoints';
 import {displayedMinutes} from './display-duration';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -312,6 +313,7 @@ test('all existing WGS84 points remain plausible and unsurveyed outings stay unp
   assert.deepEqual(Object.keys(points).sort(),[...cityIds].sort());
   const distinct=new Set<string>();
   const excursions:Record<string,number>={
+    'chimelong-ocean-kingdom':120, // A separate stay in Zhuhai, listed under Guangzhou.
     'dali-old-town':140,erhai:140,'yumen-pass':80,'jd-wuyuan':100,'gy-huangguoshu':130,
     'gy-xijiang':155,'yj-changbai':145,'xn-lake':125,'ls-yamdrok':80,'kg-karakul':150,
   };
@@ -338,11 +340,11 @@ test('all existing WGS84 points remain plausible and unsurveyed outings stay unp
     for(const sight of places.filter(s=>s.city===city)){
       const point=p.sights[sight.id]!;
       if(sight.outing){
-        assert.equal(point,undefined,sight.id);
+        assert.deepEqual(point,attractionPoints[sight.id],sight.id);
         const reviewed=guide[sight.id]??(await loadSightGuides(city))[sight.id];
         assert.ok(reviewed,sight.id);
-        assert.equal(reviewed.wgs84,undefined,sight.id);
-        continue;
+        assert.deepEqual(reviewed.wgs84,guide[sight.id]?attractionPoints[sight.id]:undefined,sight.id);
+        if(!point)continue;
       }
       near(point,excursions[sight.id]??70,sight.id);
       if(guide[sight.id])assert.deepEqual(point,guide[sight.id].wgs84);
@@ -353,8 +355,8 @@ test('all existing WGS84 points remain plausible and unsurveyed outings stay unp
     assert.deepEqual(Object.keys(dishKinds[city]).sort(),menu.map(v=>v.chinese).sort());
     for(const kind of Object.values(dishKinds[city]))assert.ok(['breakfast','main','light','snack','dessert'].includes(kind));
   }
-  assert.equal(distinct.size,264);
-  assert.equal(distinct.size+places.filter(p=>p.outing).length,places.length);
+  assert.equal(distinct.size,272);
+  assert.equal(distinct.size+places.filter(p=>p.outing&&!attractionPoints[p.id]).length,places.length);
 });
 
 test('taxi allowances follow road distance, public alternatives lead and unknown endpoints have no quote',()=>{

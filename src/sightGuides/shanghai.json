@@ -123,6 +123,7 @@
     "children": ["A quick look at the golden roofs from the street works well for restless children.","孩子坐不住，就在街边一起看看金色的屋顶。"],
     "access": ["Several flights rise around the courtyard. The street view avoids the hall stairs.","院子周围有几段楼梯，从街上看寺院就不用登殿前的台阶。"]},
   {"id": "shanghai-disneyland",
+    "wgs84": [121.657,31.144],
     "why": ["Give the park a day of its own. Pick a few priorities together before looking at the day’s programme.","为乐园单留一天。先和同行人各选几项想体验的内容，再看当天安排。"],
     "entry": ["Disney Resort station, then follow signs to the entrance.","从迪士尼站出发，按指示步行前往入口。"],
     "steps": [{"name":["Enter with original IDs and check the programme","凭证件原件入园，核对当日安排"],"minutes":30},{"name":["Start with the first choice on your park map","先去地图上最想体验的项目"],"minutes":145},{"name":["Stop for lunch and check waiting times","午餐休息，查看等候时间"],"minutes":50},{"name":["Pick nearby activities to reduce backtracking","顺路体验附近项目，少走回头路"],"minutes":140},{"name":["Meet up and head to the exit","集合后前往出口"],"minutes":25}],

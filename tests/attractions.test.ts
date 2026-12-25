@@ -18,7 +18,11 @@ import {calendarFile} from '../src/tripFiles';
 import {taskHeading} from '../src/preparation';
 import {estimateTrip,visitBand} from '../src/estimate';
 import {hotelKey,hotelStays,staysAt} from '../src/overnights';
-import {sideTrip,travelLabel} from '../src/outingPlan';
+import {attractionPoints} from './attractionPoints';
+import {outingPins} from '../src/outingMap';
+import {projectRegion} from '../src/regionMapLayout';
+import {pairing} from '../src/services';
+import {needsOwnDay,sideTrip,travelLabel} from '../src/outingPlan';
 import {isTrip} from '../src/tripsStore';
 import {noticesFor} from '../src/notices';
 import {incomingLink} from '../src/guideLinks';
@@ -52,7 +56,8 @@ test('each requested outing has a dated bilingual record, steps, official source
     assert.equal(searchAtlas(toChinese(p.name),places).places[0]?.id,p.id);
     assert.ok(sightAliases(p.id).includes(toChinese(p.name)),p.id);
     const g=(await loadSightGuides(p.city))[p.id]!;
-    assert.equal(g.wgs84,undefined,p.id);
+    // Only Beijing, Xi’an and Shanghai repeat dayPoints in the guide file.
+    assert.deepEqual(g.wgs84,['beijing','shanghai'].includes(p.city)?attractionPoints[p.id]:undefined,p.id);
     assert.ok(g.steps.length>=3);
     assert.equal(g.steps.reduce((n,s)=>n+s.minutes,0),p.minutes);
     for(const pair of [g.why,g.entry,g.avoid,g.photo,g.children,g.access,...g.steps.map(s=>s.name)]){
@@ -97,19 +102,32 @@ test('the review tracks every missing entrance and keeps pending credits outside
   }
 });
 
-test('an outing never inherits a gateway pin, travel estimate, extra city visit or meal detour',async()=>{
+test('only surveyed attractions have pins and stand-alone visits never inherit city journeys, extra stops or meal detours',async()=>{
   for(const p of catalogue){
     const trip=plan(p),i=trip.days.findIndex(d=>d.stops.includes(p.id));
-    assert.ok(i>0,p.id);
-    assert.deepEqual(trip.days[i]!.stops,[p.id]);
+    const standalone=p.id!=='tiananmen-square';
+    assert.equal(needsOwnDay(p),standalone,p.id);
+    assert.ok(i>=0,p.id);
+    if(standalone){
+      assert.ok(i>0,p.id);
+      assert.deepEqual(trip.days[i]!.stops,[p.id]);
+      assert.deepEqual(pairing(p,places),[]);
+    }
     assert.ok(isTrip(JSON.parse(JSON.stringify(trip))));
     const guides=await loadSightGuides(p.city);
     for(const lang of ['en','zh'] as const){
       const view=dayTimeline({trip,catalog:places},i,lang,guides);
       assert.deepEqual(view.conflicts,[],p.id);
-      assert.deepEqual(view.items.map(r=>r.id),['visit:'+p.id],p.id);
-      const visit=view.items[0]!;
-      assert.equal(visit.stop?.point,undefined);
+      if(standalone)assert.deepEqual(view.items.map(r=>r.id),['visit:'+p.id],p.id);
+      const visit=view.items.find(r=>r.id==='visit:'+p.id)!;
+      assert.deepEqual(visit.stop?.point,attractionPoints[p.id],p.id);
+      const pins=outingPins([p],lang==='zh'),point=attractionPoints[p.id];
+      if(point){
+        const {x,y}=projectRegion({lon:point[0],lat:point[1]});
+        const name=p.id==='ming-tombs'?(lang==='zh'?'明十三陵神路':'Sacred Way · Ming Tombs'):visit.title;
+        assert.deepEqual(pins,[{id:'visit-'+p.id,name,rank:1,point:[x,y]}]);
+        assert.notDeepEqual(visit.stop?.point,view.day.point);
+      }else assert.deepEqual(pins,[],p.id);
       assert.equal(visit.km,undefined);
       assert.equal(visit.mode,undefined);
       assert.equal(visit.pin,p.address);
@@ -121,6 +139,64 @@ test('an outing never inherits a gateway pin, travel estimate, extra city visit 
     assert.ok(!alternative.days.some(d=>d.stops.includes(p.id)),p.id);
     assert.ok(!buildTrip(trip.preferences).days.flatMap(d=>d.stops).some(id=>ids.includes(id)));
   }
+});
+
+test('the square shares a central Beijing day under normal timing and booking rules',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:beforeTrip});
+  const square=lookup('tiananmen-square'),museum=places.find(p=>p.id==='palace')!;
+  const guides=await loadSightGuides('beijing');
+  assert.ok(pairing(square,places).includes(museum));
+  assert.ok(pairing(museum,places).includes(square));
+  const pins=[museum.id,square.id];
+  const base=defaultPreferences(1,['beijing'],start);
+  for(const pace of ['Balanced','Relaxed','Full'] as const){
+    const pref={...base,pace};
+    const trip=buildTrip(pref,places,pins);
+    assert.deepEqual(resolvePins(pref,pins,places).missing,[]);
+    assert.deepEqual(trip.days[0]!.stops.slice(0,2),pins);
+    assert.deepEqual(makePlan(tripSpec(trip)).days[0]!.stops,trip.days[0]!.stops);
+    assert.equal(tripTasks(trip,places).find(t=>t.id==='book-'+square.id)?.target,'2027-01-06');
+    const snapshot=JSON.stringify(trip);
+    for(const lang of ['en','zh'] as const){
+      const zh=lang==='zh';
+      for(const records of [{},guides]){
+        const v=dayTimeline({trip,catalog:places},0,lang,records);
+        assert.deepEqual(v.conflicts,[]);
+        const row=(id:string)=>v.items.find(r=>r.id===id)!;
+        const stop=row('visit:'+square.id),from=row('visit:palace'),leg=row('move:'+square.id);
+        assert.equal(stop.end-stop.start,90);
+        assert.equal(from.end-from.start,180);
+        assert.ok(from.end<=leg.start&&leg.end<=stop.start&&stop.end<=22*60);
+        assert.ok(leg.km!>1.24&&leg.km!<1.26);
+        if(pace==='Balanced')assert.equal(leg.end-leg.start,15);
+        assert.ok(v.walking>0);
+        assert.match(totals(v,lang),zh?/预计步行/:/km on foot/);
+        assert.match(JSON.stringify(v.book),zh?/1 至 7 天.*中午/:/1–7 days.*noon/);
+        assert.match(JSON.stringify(v.book),/天安门广场预约参观服务平台/);
+        assert.match(JSON.stringify(stop.details),/天安门广场预约参观服务平台/);
+        assert.match(JSON.stringify(stop.details),zh?/免约广场/:/Recheck this exception/);
+        assert.match(JSON.stringify(stop.details),zh?/实名预约/:/real-name/);
+        assert.equal(stop.pin,'天安门广场');
+      }
+      const mapped=outingPins([museum,square],zh);
+      assert.deepEqual(mapped.map(p=>p.name),zh?['故宫','天安门广场']:['Forbidden City','Tiananmen Square']);
+      assert.deepEqual(mapped.map(p=>p.rank),[1,2]);
+    }
+    assert.equal(JSON.stringify(trip),snapshot);
+  }
+  const monday=buildTrip({...base,start:'2027-01-18'},places,pins);
+  assert.ok(monday.days[0]!.stops.includes(square.id));
+  assert.ok(!monday.days[0]!.stops.includes(museum.id));
+  assert.ok(!buildTrip({...base,excluded:[square.id]},places,pins).days[0]!.stops.includes(square.id));
+  const empty=buildTrip(base,places,[],[0]);
+  const first=addStopToDay(empty,0,museum.id);
+  assert.deepEqual(addStopToDay(first,0,square.id).days[0]!.stops,pins);
+  const reverse=addStopToDay(empty,0,square.id);
+  assert.deepEqual(addStopToDay(reverse,0,museum.id).days[0]!.stops,[...pins].reverse());
+  assert.deepEqual(first.days[0]!.stops,[museum.id]);
+  assert.equal(addStopToDay(first,0,'universal-beijing'),first);
+  assert.equal(addStopToDay(first,0,'ming-tombs'),first);
+  assert.deepEqual(outingPins([museum,lookup('badaling')],false),[]);
 });
 
 test('separate stays protect both travel dates, luggage, hotel addresses and the original itinerary on reload',t=>{

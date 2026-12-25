@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {z} from 'zod';
+import {attractionPoints} from './attractionPoints';
 import {places} from '../src/catalog';
 import {loadSightGuides} from '../src/sightGuides';
 import {regionalGuide} from '../src/regionPlan';
@@ -20,7 +21,7 @@ test('every Beijing, Xi’an and Shanghai city and regional sight has one biling
     const unplotted=record.omit({wgs84:true});
     const rows=z.array(z.unknown()).parse(JSON.parse(readFileSync('src/sightGuides/'+city+'.json','utf8'))).map(raw=>{
       const {id}=z.object({id:z.string()}).parse(raw);
-      return places.some(p=>p.id===id&&p.outing)?unplotted.parse(raw):record.parse(raw);
+      return places.some(p=>p.id===id&&p.outing)&&!attractionPoints[id]?unplotted.parse(raw):record.parse(raw);
     });
     const loaded=await loadSightGuides(city);
     const cityPlaces=places.filter(p=>p.city===city);
