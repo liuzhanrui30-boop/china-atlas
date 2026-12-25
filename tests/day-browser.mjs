@@ -6,6 +6,7 @@ import {readFileSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
 import {chromium} from 'playwright';
 import notices from '../src/notices.json' with {type:'json'};
+import xian from '../src/sightGuides/xian.json' with {type:'json'};
 import settings from '../src/publicConfig.json' with {type:'json'};
 import {cityDays,closeHotelCard,dayStore,openDayTrip} from './day-fixture.mjs';
 
@@ -100,9 +101,9 @@ try{
       await open(3);
       const pits=item('visit:army'),palace=item('visit:huaqing');
       await item('move:army').click();
-      assert.match(await details.innerText(),/65 (min|分钟)/);
+      assert.match(await details.innerText(),t(/Estimate · 1 hr 5 min\b/,/估算 · 1 小时 5 分钟/));
       assert.match(await details.innerText(),/Taxi|出租车/);
-      assert.match(await pits.getAttribute('aria-label'),/^10:05–13:35 .*210 (min|分钟)/);
+      assert.match(await pits.getAttribute('aria-label'),t(/^10:05–13:35 .* · 3 hr 30 min$/,/^10:05–13:35 .* · 3 小时 30 分钟$/));
       assert.equal(await item('resume:army').count(),0);
       const ids=await p.getByTestId('day-timeline').locator('[data-testid^="day-item-"]').evaluateAll(rows=>rows.map(r=>r.dataset.testid));
       const required=['visit:army','lunch','rest','move:huaqing','visit:huaqing','return'];
@@ -110,8 +111,13 @@ try{
       await pits.click();
       assert.match(await details.innerText(),/Walking order|游览顺序/);
       const walk=await details.getByText(/^1 · (North entrance|北门)/).innerText();
-      assert.deepEqual([...walk.matchAll(/ · (\d+) (?:min|分钟)/g)].map(m=>Number(m[1])),[30,65,30,50,35]);
-      assert.match(await palace.getAttribute('aria-label'),/^15:15–17:55 .*160 (min|分钟)/);
+      const durations=t(
+        ['30 min','1 hr 5 min','30 min','50 min','35 min'],
+        ['30 分钟','1 小时 5 分钟','30 分钟','50 分钟','35 分钟']);
+      const steps=xian.find(guide=>guide.id==='army').steps;
+      assert.equal(steps.length,durations.length);
+      assert.deepEqual(walk.split(/\r?\n/),steps.map(({name},i)=>(i+1)+' · '+name[+z]+' · '+durations[i]));
+      assert.match(await palace.getAttribute('aria-label'),t(/^15:15–17:55 .* · 2 hr 40 min$/,/^15:15–17:55 .* · 2 小时 40 分钟$/));
       await palace.click();
       assert.match(await details.innerText(),/华清路38号/);
     },false,{data:lintong});
@@ -142,13 +148,15 @@ try{
     };
     await scenario('Changbai train connections and the overnight suggestion',async({p,open,item,details,click})=>{
       await open(1);
-      for(const [id,parts] of [['move:yj-changbai',[35,30,80,50]],['return',[50,30,80,35]]]){
-        assert.match(await item(id).getAttribute('aria-label'),/195 (min|分钟)/);
+      for(const [id,first,last] of [['move:yj-changbai',35,50],['return',50,35]]){
+        assert.match(await item(id).getAttribute('aria-label'),t(/ · 3 hr 15 min · est\.$/,/ · 3 小时 15 分钟 · 估算$/));
         await item(id).click();
         const body=await details.innerText();
         assert.match(body,/Yanji West|延吉西站/);
         assert.match(body,/Changbaishan station|长白山站/);
-        assert.match(body,new RegExp(parts.join('.*?'),'s'));
+        assert.ok(body.includes(t(
+          'To station '+first+' min · At station 30 min · Train 1 hr 20 min · Onward '+last+' min',
+          '前往车站 '+first+' 分钟 · 进站候车 30 分钟 · 火车 1 小时 20 分钟 · 出站接驳 '+last+' 分钟')),body);
         await item(id).click();
       }
       await click('Before you go','出门前');
