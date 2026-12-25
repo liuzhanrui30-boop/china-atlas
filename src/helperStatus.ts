@@ -2,7 +2,7 @@ import {playHeaders} from './providerAccess';
 import {updateProviders,useProviders} from './providerChoice';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState,Platform} from 'react-native';
-import {forgetSync,myKey,plannerAccess,syncAction,useAccount} from './account';
+import {forgetSync,myKey,plannerAccess,retryAccount,useAccount} from './account';
 import {store,type Pass} from './billing';
 import {planURL} from './endpoints';
 import {questionLimit} from './terms';
@@ -54,7 +54,7 @@ export function useHelperStatus(){
     const controller=new AbortController();
     flight.current=controller;
     if(offline&&myKey()){
-      try{await syncAction('read','',undefined,remembered)}catch(e){
+      try{await retryAccount()}catch(e){
         if(flight.current===controller){
           if(!(e instanceof Error&&e.message==='401'))lose(true);
           wait(false);

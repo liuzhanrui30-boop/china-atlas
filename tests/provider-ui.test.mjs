@@ -69,6 +69,81 @@ test('web discovery reads the full status, preserves authorization and ignores a
   assert.deepEqual(state.providers(),dual);
 });
 
+for(const outcome of ['online','foreground','rejected on retry','rejected','guest']){
+  test('web discovery during account restoration · '+outcome,async t=>{
+    // Run the app's discovery effect without mounting Helper or loading the backup chunk.
+    const app=readFileSync('App.tsx','utf8');
+    const start=app.lastIndexOf('  const {',app.indexOf('=useAccount();'));
+    const end=app.indexOf('  const [appearance,',start);
+    assert.ok(start>=0&&end>start);
+    const effect=compileFunction(app.slice(start,end),
+      ['useAccount','useEffect','browser','AppState','window','chunk','planURL','plannerAccess','retryAccount']);
+    const syncURL='/api/sync',plan='/api/plan',key='a'.repeat(64),calls=[];
+    const read=['read',key],guest=[plan+'/status',{Accept:'application/vnd.atlas.status+json'}];
+    const signed=[plan+'/status',{...guest[1],Authorization:'Bearer '+key}];
+    let saved=outcome==='guest'?undefined:JSON.stringify({api:syncURL,key,temporary:true});
+    let down=outcome!=='guest'&&outcome!=='rejected';
+    const fetch=async(url,init)=>{
+      if(url===syncURL){
+        const {action,token}=JSON.parse(init.body);
+        calls.push([action,token]);
+        if(down)throw TypeError('offline');
+        if(outcome.startsWith('rejected'))return Response.json({},{status:401});
+        return Response.json({room:'fixture',revision:0,owner:true,temporary:true});
+      }
+      // Status stays reachable even while sync fails. A guest answer closes questions.
+      calls.push([url,init.headers]);
+      const verified=!!init.headers.Authorization;
+      return Response.json({providers:dual,enabled:true,signInPaused:true,signedIn:verified,identityVerified:verified});
+    };
+    const routes=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
+    routes.updateProviders({helper:[b],text:[b],photo:[]},37);
+    const previous=routes.providers();
+    const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing:null},
+      './providerChoice':routes,'./terms':{questionLimit}},fetch);
+    let unsubscribe,cleanup,dependencies,foreground;
+    const account=source('account.ts',{
+      react:{useSyncExternalStore:(subscribe,read)=>{unsubscribe??=subscribe(render);return read()}},
+      './keyStore':{automaticSignIn:false,readKey:async()=>saved,storeKey:async value=>{saved=value}},
+      './endpoints':{syncURL},'./consentStore':{consent:()=>true},'../modules/atlas-google-sign-in':{clear:async()=>{}}
+    },fetch);
+    const window=new EventTarget(),AppState={addEventListener:(_,fn)=>{foreground=fn;return {remove(){foreground=undefined}}}};
+    function useEffect(setup,next){
+      if(dependencies&&next.every((v,i)=>v===dependencies[i]))return;
+      cleanup?.();dependencies=next;cleanup=setup();
+    }
+    function render(){effect(account.useAccount,useEffect,true,AppState,window,async()=>client,plan,account.plannerAccess,account.retryAccount)}
+    t.after(()=>{unsubscribe();cleanup()});
+    render();
+    await account.restoreAccount();
+    await new Promise(setImmediate);
+    if(down){
+      assert.deepEqual(calls,[read]);
+      assert.equal(account.useAccount().offline,true);
+      assert.equal(account.plannerAccess(plan),'');
+      foreground('background');
+      assert.deepEqual(calls,[read]);
+      window.dispatchEvent(new Event('online'));
+      foreground('active');
+      await new Promise(setImmediate);
+      assert.deepEqual(calls,[read,read]);
+      assert.equal(routes.providers(),previous);
+      assert.equal(routes.useDailyQuestionLimit(),37);
+      down=false;
+      if(outcome==='foreground')foreground('active');
+      else window.dispatchEvent(new Event('online'));
+      await new Promise(setImmediate);
+      assert.deepEqual(calls,[read,read,read,outcome==='rejected on retry'?guest:signed]);
+    }else assert.deepEqual(calls,outcome==='guest'?[guest]:[read,guest]);
+    const verified=outcome==='online'||outcome==='foreground';
+    assert.equal(account.useAccount().offline,false);
+    assert.equal(account.plannerAccess(plan),verified?key:'');
+    assert.equal(!!saved,verified);
+    assert.equal(routes.useHiddenHelper(),!verified);
+    assert.deepEqual(routes.providers().text,dual.text);
+  });
+}
+
 test('the public terms follow changes to the limit even if the listed providers stay the same',async()=>{
   const state=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
   let dailyQuestionLimit;

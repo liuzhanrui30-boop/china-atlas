@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {AppState,Platform,Pressable,View} from 'react-native';
-import {forgetSync,myKey,syncAction} from './account';
+import {forgetSync,myKey,retryAccount} from './account';
 import {syncURL} from './endpoints';
 import {useLanguage} from './language';
 import {membershipBusy,watchMembership} from './membershipActivity';
@@ -169,7 +169,7 @@ export function BackupHost({account,refresh}:{account?:string;refresh:()=>void})
     if(!account){
       // A saved login may have opened offline. Let the account code check the
       // credential before starting any backup work.
-      const retry=scheduler(async()=>{try{await syncAction('read');return true}catch{return !myKey()}});
+      const retry=scheduler(async()=>{try{await retryAccount();return true}catch{return !myKey()}});
       const online=()=>void retry.flush();
       const life=AppState.addEventListener('change',phase=>{if(phase==='active')online()});
       if(Platform.OS==='web')window.addEventListener('online',online);

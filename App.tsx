@@ -38,7 +38,7 @@ import type { EntryStay } from './src/EntryChecker';
 import { passportKey } from './src/passportKey';
 import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
-import {forgetSync,plannerAccess,restoreAccount,useAccount} from './src/account';
+import {forgetSync,plannerAccess,restoreAccount,retryAccount,useAccount} from './src/account';
 import { ClearNotice, SheetNotice } from './src/ui';
 import { missingStops, tripMoment } from './src/journey';
 import { webPreview, publicLink } from './src/sharing';
@@ -173,15 +173,21 @@ function Atlas() {
     try { write('language', next); } catch { setMessage('Language changed for this session.'); }
   }
   const {epoch,snapshot,expired,offline:accountOffline,restoring}=useAccount();
-  const waitForAccount=browser&&restoring;
+  // A saved key with a failed read is still pending. A read or a rejection
+  // clears the wait and runs discovery with the resulting account.
+  const waitForAccount=browser&&(restoring||accountOffline);
   useEffect(()=>{
-    if(waitForAccount)return;
-    const check=()=>void chunk(()=>import('./src/providerAccess')).then(m=>
-      m.discoverProviders(planURL,browser?()=>plannerAccess(planURL):undefined)).catch(()=>{});
-    check();
+    let active=true;
+    const check=()=>{
+      if(waitForAccount){void retryAccount()?.catch(()=>{});return}
+      void chunk(()=>import('./src/providerAccess')).then(m=>{
+        if(active)return m.discoverProviders(planURL,browser?()=>plannerAccess(planURL):undefined);
+      }).catch(()=>{});
+    };
+    if(!waitForAccount)check();
     const listener=AppState.addEventListener('change',state=>{if(state==='active')check()});
     if(browser)window.addEventListener('online',check);
-    return ()=>{listener.remove();if(browser)window.removeEventListener('online',check)};
+    return ()=>{active=false;listener.remove();if(browser)window.removeEventListener('online',check)};
   },[waitForAccount]);
   const [appearance, showAppearance] = useState(savedAppearance);
   const [nativeDark]=useState(()=>isDark(appearance));

@@ -9,7 +9,7 @@ try{
   for(const zh of [false,true])for(const signedIn of [false,true]){
     const p=await browser.newPage({serviceWorkers:'block',reducedMotion:'reduce',viewport:{width:320,height:720},isMobile:true,hasTouch:true});
     try{
-      let failed=true,attempts=0;
+      let failed=!signedIn,attempts=0,readDown=signedIn,reads=0;
       const errors=[],headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS',
         'Access-Control-Allow-Headers':'Content-Type, Authorization, Accept-Language, X-Atlas-Device'};
       p.on('pageerror',error=>errors.push(error.message));
@@ -18,9 +18,14 @@ try{
         if(path&&req.method()==='GET')return route.fulfill({path});
         if(url.origin===config.cloud){
           if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
-          if(url.pathname==='/api/sync'&&signedIn&&req.postDataJSON().action==='read')
+          if(url.pathname==='/api/sync'&&signedIn&&req.postDataJSON().action==='read'){
+            assert.equal(req.postDataJSON().token,'a'.repeat(64));
+            reads++;
+            if(readDown)return route.abort();
             return route.fulfill({headers,json:{room:'fixture',revision:0,owner:true}});
+          }
           if(url.pathname==='/api/plan/status'){
+            assert.equal(req.headers().authorization,signedIn?'Bearer '+'a'.repeat(64):undefined);
             attempts++;
             return failed?route.abort():route.fulfill({headers,json:{enabled:false,signedIn,signIn:{email:true}}});
           }
@@ -34,7 +39,20 @@ try{
       await p.goto(root.href);
       const button=(en,cn)=>p.getByRole('button',{name:zh?cn:en,exact:true});
       await button('Account and settings','账号与设置').click();
-      if(signedIn)await button('Settings','设置').click();
+      if(signedIn){
+        await p.getByText(zh?'暂无网络，登录信息仍在本机。':'No connection. Your sign-in is still on this device.',{exact:true}).waitFor();
+        assert.ok(reads>0);
+        assert.equal(attempts,0);
+        // Home must retry the read and discover signed routes before Settings opens.
+        readDown=false;failed=true;
+        await Promise.all([
+          p.waitForEvent('requestfailed',r=>r.method()==='GET'&&r.url()===config.cloud+'/api/plan/status'),
+          p.evaluate(()=>window.dispatchEvent(new Event('online')))
+        ]);
+        assert.equal(attempts,1);
+        assert.ok(await p.evaluate(()=>sessionStorage.getItem('china-atlas.signin.tab.v1')));
+        await button('Settings','设置').click();
+      }
       const message=p.getByText(zh?'无法连接账号服务。':'Couldn’t reach the account service.',{exact:true});
       const retry=button('Try again','重试');
       await message.waitFor();
