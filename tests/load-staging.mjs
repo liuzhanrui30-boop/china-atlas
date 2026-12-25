@@ -3,8 +3,16 @@ import {resolve} from 'node:path';
 import {bundle} from '../deploy/bundle.mjs';
 import {fixtureSecret,workspace,seed,references} from './load-database.mjs';
 import {play,reconcile} from './load-traffic.mjs';
-import {stagingOrigin} from './load.mjs';
+import {hostingFor} from '../src/hosting.js';
 import {count} from './load-model.mjs';
+
+export function stagingOrigin(host=hostingFor('staging'),live=hostingFor('production')){
+  const url=new URL(host.cloud);
+  const protectedHosts=[live.cloud,live.web,host.oldCloud,host.oldWeb].map(s=>new URL(s).hostname);
+  if(host.target!=='staging'||url.origin!==host.cloud||url.protocol!=='https:'||url.hostname.endsWith('.invalid')||
+    protectedHosts.includes(url.hostname)||url.port||url.hostname.endsWith('.'))throw Error('A separate configured staging origin is required.');
+  return url.origin;
+}
 
 // No release entry point, production credentials or real provider bindings.
 // Import the real Worker routing, with only its upstream transport replaced.

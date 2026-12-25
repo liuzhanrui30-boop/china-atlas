@@ -8,7 +8,7 @@ export function monitor(db){
   const context=new AsyncLocalStorage(),native=db.prepare.bind(db),cache=new Map(),violations=new Set();
   db.prepare=function(sql){
     const sample=context.getStore();
-    if(!sample)return native(sql);
+    if(!sample||sql.startsWith('EXPLAIN QUERY PLAN '))return native(sql);
     const verification=sql.startsWith('/* independent check */');
     const key=(sample.export?'export':'request')+sql;
     let entry=cache.get(key);
@@ -49,6 +49,14 @@ export function monitor(db){
       const value=await context.run(sample,fn);
       if(violations.size)throw Error([...violations].join('\n'));
       return {value,...sample};
+    },
+    worst(){
+      const longest=entries=>{
+        const row=entries.sort((a,b)=>b.worst-a.worst)[0];
+        return row?{statement:row.sql,ms:round(row.worst)}:null;
+      };
+      const all=[...cache.values()];
+      return {traffic:longest(all.filter(q=>!q.export)),copy:longest(all.filter(q=>q.export))};
     },
     summary(){
       const queries=[...cache.values()].filter(q=>!q.export);

@@ -1,4 +1,4 @@
-// node node_modules/tsx/dist/cli.mjs tests/load.mjs [--short [--worker|--node]] [--in-process|--loopback|--staging]
+// node node_modules/tsx/dist/cli.mjs tests/load.mjs [--nightly|--short [--worker|--node]] [--in-process|--loopback|--staging]
 import {pathToFileURL} from 'node:url';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -11,23 +11,18 @@ import {races} from './load-checks.mjs';
 import {localDatabase} from '../server/local-db.mjs';
 import {scheduledCopy} from '../deploy/nightly-copy.mjs';
 import {schema} from '../deploy/atlas-data.mjs';
-import {hostingFor} from '../src/hosting.js';
+import {stagingOrigin} from './load-staging.mjs';
+export {stagingOrigin};
 
 export function options(args){
   const flags=new Set(args),modes=['--in-process','--loopback','--staging','--prepare-staging'].filter(m=>flags.has(m));
   const only=['--worker','--node'].filter(m=>flags.has(m)),short=flags.has('--short');
-  const mode=modes[0]??'--in-process';
-  if(flags.size!==args.length||modes.length>1||only.length>1||flags.size!==modes.length+only.length+Number(short)||
+  const mode=modes[0]??'--in-process',nightly=flags.has('--nightly');
+  if(flags.size!==args.length||modes.length>1||only.length>1||flags.size!==modes.length+only.length+Number(short)+Number(nightly)||
+    (nightly&&(short||mode.includes('staging')))||
     (only.length&&(!short||mode.includes('staging')))||(short&&mode==='--prepare-staging'))
     throw Error('Use a named test mode. Only local --short accepts --worker or --node. Addresses are forbidden.');
-  return {seconds:short?60:600,mode,backends:only.length?[only[0]==='--worker'?'worker':'local']:['worker','local']};
-}
-export function stagingOrigin(host=hostingFor('staging'),live=hostingFor('production')){
-  const url=new URL(host.cloud);
-  const protectedHosts=[live.cloud,live.web,host.oldCloud,host.oldWeb].map(s=>new URL(s).hostname);
-  if(host.target!=='staging'||url.origin!==host.cloud||url.protocol!=='https:'||url.hostname.endsWith('.invalid')||
-    protectedHosts.includes(url.hostname)||url.port||url.hostname.endsWith('.'))throw Error('A separate configured staging origin is required.');
-  return url.origin;
+  return {seconds:short?60:600,mode,nightly,backends:only.length?[only[0]==='--worker'?'worker':'local']:['worker','local']};
 }
 export function loadService(db,kind){
   if(kind==='local')localDatabase(db);
@@ -40,7 +35,7 @@ export async function simulate(api,metrics,task,index){
     {headers:task.headers,ip,provider:simulatedAI}));
   return {status:value.status,body:await value.json(),reads,statements};
 }
-async function loopback(send){
+export async function loopback(send){
   const {createServer}=await import('node:http');
   const {visit}=await import('./load-model.mjs');
   const server=createServer(async(req,res)=>{
@@ -113,13 +108,14 @@ export async function localRun(db,kind,seconds,mode,withExport=true){
 }
 
 export async function main(args){
-  const {seconds,mode,backends}=options(args);
+  const {seconds,mode,backends,nightly}=options(args);
   if(mode==='--prepare-staging'||mode==='--staging'){
     const origin=stagingOrigin();
     return (await import('./load-staging.mjs')).stage(mode,origin,seconds);
   }
   const seed=seedDatabase();
   console.log('Synthetic seed',JSON.stringify({bytes:seed.bytes,reused:seed.reused,elapsedMs:seed.elapsedMs}));
+  if(nightly)return (await import('./load-nightly.mjs')).nightlyRun(seed,mode,{loadService,loopback,simulate});
   let missed=false;
   for(const kind of backends){
     if(Date.now()%day>day-(seconds+60)*1000)throw Error('Start outside the UTC day boundary.');

@@ -1,4 +1,5 @@
 // Scheduled Worker and Node task. Never exposed by an HTTP handler.
+import {copyMeter} from './nightly-meter.mjs';
 import {sweepBackup} from '../server/backup.mjs';
 import {day,statement} from '../server/access.mjs';
 import {maintain,midnight} from '../server/operations.mjs';
@@ -40,7 +41,8 @@ async function expire(bucket,today,complete){
 }
 
 export async function scheduledCopy(env,spec,now=Date.now()){
-  const {DB:db,ARCHIVES:bucket,ATLAS_IDENTITY_SECRET:secret}=env;
+  const {ARCHIVES:bucket,ATLAS_IDENTITY_SECRET:secret}=env;
+  const {db,stats}=copyMeter(env.DB);
   const today=midnight(now),id=idFor(now),base=copyPath(id);
   await clearInterrupted(db,now);
   const secure=await protection(env);
@@ -49,7 +51,7 @@ export async function scheduledCopy(env,spec,now=Date.now()){
   const complete=base+'complete';
   const exists=await bucket.get(complete);
   if(!exists){
-    try{await checkSpace(env)}
+    try{await checkSpace({...env,DB:db})}
     catch{
       // A full database cannot be relied on to store its own alert.
       await secure.put(base+'space',encoder.encode(id));
@@ -94,5 +96,7 @@ export async function scheduledCopy(env,spec,now=Date.now()){
     return {id,parts,report};
   },copy=>secure.put(complete,encoder.encode(JSON.stringify(copy))));
   await expire(bucket,today,manifest);
+  const usage=stats();
+  if(usage.rowsRead!==null)console.info('Atlas nightly copy',{...usage,snapshotRows:manifest.rowsWritten});
   return manifest;
 }
