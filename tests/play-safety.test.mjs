@@ -72,7 +72,7 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     assert.ok(privacy.includes(lang?'购买凭证的哈希值':'a hash of the purchase token'));
     assert.ok(privacy.includes(lang?'不含页面路径或查询参数':'without the page path or query'));
     assert.ok(privacy.includes(lang?'一次性旅行通行证和自动续订会员':'one-time trip passes and renewing subscriptions'));
-    assert.ok(privacy.includes(lang?'网页和 iPhone 不提供购买':'Purchases are unavailable on the web and iPhone'));
+    assert.ok(privacy.includes(lang?'网页不提供购买。iPhone 上的通行证和订阅由 App Store 处理':'Purchases are unavailable on the web. On iPhone, the App Store handles trip passes and subscriptions'));
     assert.doesNotMatch(privacy,/no advertising tracker or in-app checkout|未集成广告追踪或应用内收款/);
     for(const page of [privacy,html])assert.ok(page.includes(lang?'日期、时长和结算状态':'dates, duration and settlement status'));
     assert.match(html,/<div id="subscription" hidden>/);

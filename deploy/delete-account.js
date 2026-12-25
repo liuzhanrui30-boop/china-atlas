@@ -107,6 +107,8 @@
     methods.hidden = google.hidden = true;
     warning.hidden = !info.playMember;
     pass.hidden = info.playPass !== true;
+    byId('apple-subscription').hidden = info.appleSubscription !== true;
+    byId('apple-pass').hidden = info.applePass !== true;
     confirm.hidden = false;
     show('');
     byId('review').focus();

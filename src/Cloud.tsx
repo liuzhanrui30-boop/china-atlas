@@ -24,7 +24,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
  const [keep,setKeep]=useState(Platform.OS!=='web'),[created,isNew]=useState(false);
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
- const [billing,setBilling]=useState({subscription:false,pass:false});
+ const [billing,setBilling]=useState<Awaited<ReturnType<typeof reviewDeletion>>>({subscription:false,pass:false});
  const [removeApple,showApple]=useState(false);
  const [signInDetails,setSignInDetails]=useState(false),[signOutFailed,setSignOutFailed]=useState(false);
  const localAfterSignOut=t('Trips, bookings, notes and unsynced changes stay on this device.','行程、预订、备注和未同步的更改会保留在本机。');
@@ -163,7 +163,9 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
          {sessions}
          {confirm==='delete'&&<View accessibilityLiveRegion="polite" style={{gap:8}}>
            <T raw>{t('Deletion removes your account, personal backups and the shared trip you own, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除个人备份、你拥有的共享行程和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
-           {billing.pass&&<T raw>{Platform.OS==='ios'?t('Remaining pass days keep their original start date.','通行证剩余天数的生效日期不变。'):t('Restore your remaining pass days with the same Google account. Your start date stays the same.','使用同一 Google 账号可恢复通行证的剩余天数，生效日期不变。')}</T>}
+           {billing.applePass&&<T raw>{t('Deleting this account ends access to its App Store pass.','删除账号后，将无法使用此账号的 App Store 通行证。')}</T>}
+         {billing.appleSubscription&&<T raw>{t('Deleting your account won’t cancel your subscription. Cancel it in your Apple Account settings to stop future charges.','删除账号不会取消订阅。请在 Apple 账户设置中取消，以免继续扣费。')}</T>}
+         {billing.pass&&<T raw>{Platform.OS==='ios'?t('Remaining pass days keep their original start date.','通行证剩余天数的生效日期不变。'):t('Restore your remaining pass days with the same Google account. Your start date stays the same.','使用同一 Google 账号可恢复通行证的剩余天数，生效日期不变。')}</T>}
            {billing.subscription&&(Platform.OS==='ios'?
              <T raw>{t('Deleting your account won’t cancel your subscription. Cancel it where you subscribed to stop future charges.','删除账号不会取消订阅。请在原订阅处取消，以免继续扣费。')}</T>:<>
              <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>

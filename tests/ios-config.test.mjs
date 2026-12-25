@@ -15,7 +15,7 @@ test('version one targets iPhone and has separate simulator and signed productio
   assert.equal(build.production.ios.simulator,false);
   assert.equal(build.production.autoIncrement,true);
   assert.equal(expo.userInterfaceStyle,'automatic');
-  for(const [folder,name] of [['backup','AtlasBackup'],['store-review','AtlasStoreReview']]){
+  for(const [folder,name] of [['backup','AtlasBackup'],['store-review','AtlasStoreReview'],['store-kit','AtlasStoreKit']]){
     const path='modules/atlas-'+folder+'/';
     const {platforms,apple}=JSON.parse(read(path+'expo-module.config.json'));
     assert.deepEqual(platforms,['apple']);
@@ -48,7 +48,7 @@ test('Expo merges the app disclosure for optional content, accounts, service use
   assert.equal(privacy.NSPrivacyTracking,false);
   assert.deepEqual(privacy.NSPrivacyTrackingDomains,[]);
   const data=privacy.NSPrivacyCollectedDataTypes;
-  const types=['EmailAddress','UserID','DeviceID','OtherUserContent','EmailsOrTextMessages','PhotosorVideos',
+  const types=['PurchaseHistory','EmailAddress','UserID','DeviceID','OtherUserContent','EmailsOrTextMessages','PhotosorVideos',
     'Health','OtherFinancialInfo','OtherDataTypes','CustomerSupport','SearchHistory','CoarseLocation',
     'ProductInteraction','CrashData','OtherDiagnosticData','PerformanceData'];
   assert.deepEqual(data.map(d=>d.NSPrivacyCollectedDataType).sort(),types.map(k=>'NSPrivacyCollectedDataType'+k).sort());
@@ -63,7 +63,7 @@ test('Expo merges the app disclosure for optional content, accounts, service use
   }
   // Inspect our own modules independently of the SDKs' bundled declarations.
   assert.deepEqual(privacy.NSPrivacyAccessedAPITypes,[]);
-  for(const path of ['atlas-backup/apple/AtlasBackupModule','atlas-store-review/apple/AtlasStoreReviewModule'])
+  for(const path of ['atlas-backup/apple/AtlasBackupModule','atlas-store-review/apple/AtlasStoreReviewModule','atlas-store-kit/apple/AtlasStoreKitModule'])
     assert.doesNotMatch(read('modules/'+path+'.swift'),/UserDefaults|systemUptime|mach_absolute_time|volumeAvailableCapacity|contentModificationDate|creationDate|attributesOfItem|activeInputModes/);
   const policy=read('deploy/store-pages.mjs');
   for(const heading of ['Diagnostics','Trip backup','Accounts and shared trips','Online features are optional',
