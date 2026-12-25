@@ -1320,6 +1320,86 @@ for(const kind of ['local','worker']){
   });
 }
 
+
+for(const kind of ['local','worker']){
+  test(kind+' Helper retries one lost reply across a restart, including the last free answer',async t=>{
+    const web=browserStorage(t),{api,login,client}=sessionClients(t,kind);
+    api.env.DEEPSEEK_API_KEY='fixture';
+    const original=await login(web,true),token=original.myKey();
+    api.db.exec('UPDATE atlas_travelers SET free_used=4');
+    const question='Which tea is mild?',ids=[];
+    let calls=0,chat={lines:[]};
+    const provider=()=>{
+      calls++;
+      return Response.json({choices:[{finish_reason:'stop',message:{content:'Green tea.'}}]});
+    };
+    async function run(app,close){
+      const status=await (await api.status(app.myKey())).json();
+      assert.equal(status.freeQuestionsLeft,close?1:0);
+      const result=Promise.withResolvers();
+      const {mount,AIPlanner}=plannerScreen(t,status,app.myKey(),async(_,init)=>{
+        const body=JSON.parse(init.body);
+        ids.push(body.requestId);
+        const reply=await api.send('/api/plan',body,{provider});
+        assert.equal(reply.status,200);
+        if(close){
+          // The original screen and its transport disappear before delivery.
+          result.resolve();
+          throw Error('App closed');
+        }
+        return reply;
+      });
+      const render=mount(AIPlanner);
+      const elements=all(render({initialText:question,onText:()=>{},session:chat,device:{row:{key:'city/demo'}},
+        update:value=>{chat=value;result.resolve()}}));
+      elements.find(e=>e.props.accessibilityLabel==='Send').props.onPress();
+      await result.promise;
+      await new Promise(setImmediate);
+    }
+    await run(original,true);
+    assert.equal(chat.lines.length,0);
+    const stored=localStorage.getItem('china-atlas:pending-metered-v1');
+    assert.ok(stored&&!stored.includes(question)&&!stored.includes(token));
+    sessionStorage.clear();
+    const reopened=client(web);
+    await reopened.restoreAccount();
+    assert.equal(reopened.myKey(),token);
+    await run(reopened,false);
+    assert.equal(chat.lines.at(-1).content,'Green tea.');
+    assert.match(ids[0],/^\d{13}\.[0-9a-f]{32}$/);
+    assert.deepEqual(ids,[ids[0],ids[0]]);
+    assert.equal(calls,1);
+    assert.equal(localStorage.getItem('china-atlas:pending-metered-v1'),null);
+    assert.deepEqual({...api.db.prepare('SELECT free_used,answered_today FROM atlas_travelers').get()},
+      {free_used:5,answered_today:1});
+    assert.equal(api.db.prepare('SELECT questions FROM atlas_daily').get().questions,1);
+  });
+
+  test(kind+' a dropped translation reply retries once with one ID, then a new send gets a new ID',async t=>{
+    const web=browserStorage(t),{api,login,syncURL}=sessionClients(t,kind);
+    api.env.DEEPSEEK_API_KEY='fixture';
+    const app=await login(web,true),ids=[];
+    const permission=createRequire(import.meta.url)('../src/consentStore.ts');
+    permission.consent(true);t.after(()=>permission.consent(false));
+    let calls=0;
+    const {requestTranslation}=load('translationRequest.ts',{'./account':app,'./endpoints':{syncURL}},async(_,init)=>{
+      const body=JSON.parse(init.body);
+      ids.push(body.requestId);
+      const response=await api.send('/api/language',body,{headers:Object.fromEntries(new Headers(init.headers)),
+        provider:()=>{calls++;return Response.json({choices:[{finish_reason:'stop',message:{content:'请给我一杯茶。'}}]})}});
+      if(ids.length===1)throw new TypeError('Reply lost');
+      return response;
+    });
+    const submit=()=>requestTranslation('https://atlas.example/api/language',false,
+      {text:'A cup of tea, please.',language:'en',reverse:false},new AbortController().signal);
+    assert.equal((await submit()).data.translation,'请给我一杯茶。');
+    assert.equal(ids.length,2);assert.equal(ids[0],ids[1]);assert.equal(calls,1);
+    assert.equal(api.db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots').get().n,1);
+    assert.equal((await submit()).data.translation,'请给我一杯茶。');
+    assert.notEqual(ids[2],ids[1]);assert.equal(calls,2);
+  });
+}
+
 function plannerScreen(t,status,token,request,zh=false,account){
   const {mount,bindings}=host();
   // Run the screen effects, leaving layout to the browser tests.
@@ -1329,6 +1409,7 @@ function plannerScreen(t,status,token,request,zh=false,account){
   const Membership=()=>null,AssistantTools=()=>null;
   const {AIPlanner}=load('AIPlanner.tsx',{
     ...bindings,'./language':{...bindings['./language'],useLanguage:()=>zh?'zh':'en'},
+    './meteredRequest':load('meteredRequest.ts',{}),
     './account':account??{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
     './helperStatus':{useHelperStatus:()=>({status:{...status},refresh:async()=>({...status})})},
     './AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},'./Membership':{Membership},

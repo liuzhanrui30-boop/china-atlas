@@ -11,6 +11,7 @@ import {changeRecord,proposalState,revision} from './helperApply';
 import {ProposalCard} from './ProposalCard';
 import {HelperConsent} from './HelperConsent';
 import {agreed} from './consentStore';
+import {hasPendingRequest,meteredRequest} from './meteredRequest';
 import {diagnosticHint} from './diagnostics';
 import {useHelperStatus} from './helperStatus';
 import {Membership} from './Membership';
@@ -195,7 +196,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     if(!open)return;
     const token=plannerAccess(endpoint);
     if(!verified||!token){if(canLogin)setSheet('login');return}
-    if(wall){setSheet('membership');return}
+    if(wall&&!hasPendingRequest()){setSheet('membership');return}
     if(!approved&&!agreed()){setPendingText(raw);setSheet('permission');return}
     if(privateQuestion(q)||lines.slice(-10).some(line=>privateQuestion(line.content))){
       setSheet(undefined);setText(raw);
@@ -217,11 +218,15 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         setText(raw);setError(copy('The saved trip changed. Start a new chat to use it.','已保存的行程有变化，请开启新对话。'));return;
       }
       const payload=context?{trip:context.trip}:{draft:route,regionalSupport:true,regional};
-      const response=await fetch(endpoint,{referrerPolicy:'no-referrer',method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({language,messages,...payload,token})});
+      const sent=await meteredRequest(fetch,endpoint,token,{language,messages,...payload,token},
+        {referrerPolicy:'no-referrer',method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
+          headers:{'Content-Type':'application/json'}},
+        ()=>pending.current===controller&&token===plannerAccess(endpoint)&&agreed(),wall);
+      if(!sent){if(wall){setText(raw);setSheet('membership')}return}
+      const {response}=sent;
       if(pending.current!==controller||token!==plannerAccess(endpoint))return;
       if(response.status===401){setText(raw);await forgetSync(true);return}
-      if(response.status===429||response.status===403){
+      if(response.status===429||response.status===403||response.status===409){
         const reason=await response.json().catch(()=>null);
         if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
         if(pending.current===controller){
@@ -237,7 +242,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         return;
       }
       if(!response.ok)throw Error('network');
-      const answer=replySchema.parse(await response.json());
+      const answer=replySchema.parse(sent.data);
       if(answer.proposal&&answer.proposal.trip.kind!==context?.trip.kind||context&&(answer.draft||answer.regional))throw Error('Unexpected proposal');
       if((answer.draft&&regional)||(answer.regional&&(draft||regional&&answer.regional.id!==regional.id)))throw Error('Unexpected route type');
       if(controller.signal.aborted||token!==plannerAccess(endpoint))return;

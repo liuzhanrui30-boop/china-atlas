@@ -2,6 +2,7 @@ import {forgetSync,installationId,myKey,restoreAccount} from './account';
 import {agreed} from './consentStore';
 import {syncURL} from './endpoints';
 import {limitResponse} from './planLimits';
+import {meteredRequest} from './meteredRequest';
 
 const atlas=(endpoint:string)=>syncURL.endsWith('/sync')&&
   ['/language','/sign'].some(path=>endpoint===syncURL.slice(0,-5)+path);
@@ -19,7 +20,7 @@ export async function translationHeaders(endpoint:string,zh:boolean) {
 
 export async function translationLimit(response:Response,zh:boolean) {
   const reason=await response.json().catch(()=>null);
-  const code=['text_limit','photo_limit','service_limit','monthly_limit'].includes(reason?.code)?reason.code:'busy';
+  const code=['text_limit','photo_limit','service_limit','monthly_limit','in_progress'].includes(reason?.code)?reason.code:'busy';
   return limitResponse(code,zh?'zh':'en').error;
 }
 
@@ -37,17 +38,22 @@ export async function requestTranslation(endpoint:string,zh:boolean,body:object,
   if(initial&&initial!==key||!agreed())return changed();
   const headers=await translationHeaders(endpoint,zh);
   if(key!==myKey()||!agreed())return changed();
-  const response=await fetch(endpoint,{referrerPolicy:'no-referrer',method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-    headers,body:JSON.stringify(body),signal});
+  const init:RequestInit={referrerPolicy:'no-referrer',method:'POST',credentials:'omit',redirect:'error',cache:'no-store',headers,signal};
+  const owner=key||headers['X-Atlas-Device'];
+  if(matched&&!owner)return changed();
+  const sent=matched&&owner?await meteredRequest(fetch,endpoint,owner,body,init,
+    ()=>key===myKey()&&agreed()):undefined;
+  if(matched&&!sent)return changed();
+  const response=sent?.response??await fetch(endpoint,{...init,referrerPolicy:'no-referrer',body:JSON.stringify(body)});
   if(response.status===401&&headers.Authorization){
     // A delayed refusal from the old account must not clear a newer sign-in.
     if(key===myKey())await forgetSync(true);
     return changed();
   }
   if(key!==myKey()||!agreed())return changed();
-  if(response.status===429)return {error:await translationLimit(response,zh)};
+  if(response.status===429||response.status===409)return {error:await translationLimit(response,zh)};
   if(!response.ok)throw Error(String(response.status));
-  const data=await response.json();
+  const data=sent?sent.data:await response.json();
   if(key!==myKey()||!agreed())return changed();
   return {data};
 }
