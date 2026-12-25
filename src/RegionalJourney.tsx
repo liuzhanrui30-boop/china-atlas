@@ -1,3 +1,4 @@
+import {useHiddenHelper} from './providerChoice';
 import {recordTrip} from './diagnostics';
 import {DepartureReminder} from './DepartureReminder';
 import {regionSchedule} from './savedSchedule';
@@ -51,6 +52,7 @@ type Props={onRename:(source:TripSource,name:string)=>TripSource|undefined;id:Re
 
 export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onDraft,initialOptions,initialTab,openToday,openDate,openStop,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
   openUrl,onShow,onCopy,onHelp,notify,modalOpen}:Props) {
+  const hidden=useHiddenHelper();
   const translate=useTranslate();
   const lang=useLanguage(),zh=lang==='zh';
   const {width}=useWindowDimensions(),wide=width>=900;
@@ -279,7 +281,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
           {tab==='Stays'&&<RegionalHotels {...props} areas={same?saved?.helper?.areas:undefined} done={done} toggle={toggle} firstStay={focusStay} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
             onSettings={()=>open('settings')}/>}
           {tab==='Prepare'&&<>
-            {today<plan.start&&<DepartureReminder/>}
+            {!hidden&&today<plan.start&&<DepartureReminder/>}
             <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={date=>{focusHotel(date);switchTo('Stays',true)}}
               onDay={detail} download={exportTrip}/>
             <GroupedList>
@@ -318,7 +320,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
       onClose={dismissSheet} onOffline={()=>open('offline')}/>}
     {sheet==='offline'&&<OfflineGuide region={{id,name:localTitle}} onClose={dismissSheet}/>}
     {sheet==='travel'&&<Sheet title="Transport" onClose={dismissSheet}><TravelNotes {...props}/></Sheet>}
-    {day!==undefined&&<DayPage onAsk={value=>onAsk(value,plan,same)} source={{plan,times,addresses:props.addresses,...regionSchedule(same?saved:undefined)}} index={day} onSelect={detail} onClose={()=>detail()}
+    {day!==undefined&&<DayPage onAsk={hidden?undefined:value=>onAsk(value,plan,same)} source={{plan,times,addresses:props.addresses,...regionSchedule(same?saved:undefined)}} index={day} onSelect={detail} onClose={()=>detail()}
       {...{reservations,openUrl}} done={same&&saved.visits?[...done,...saved.visits]:done} onApply={apply}
       onChange={next=>{
         if(!('plan' in next))return false;
@@ -349,13 +351,13 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
         <ListRow icon="train" title="Getting around" onPress={()=>open('travel')}/>
         {reservations&&<ListRow icon="wallet" title={zh?'旅行支出':'Spending'} onPress={()=>open('spending')}/>}
         {reservations&&<ListRow icon="ticket" title={zh?'预订时间表':'Reservations'} onPress={()=>open('reservations')}/>}
-        <ListRow icon="message" title={zh?'调整我的行程':'Change my trip'} onPress={()=>{dismissSheet();onAsk(zh?'帮我调整行程，':'Change my trip, ',plan,same)}}/>
+        {!hidden&&<><ListRow icon="message" title={zh?'调整我的行程':'Change my trip'} onPress={()=>{dismissSheet();onAsk(zh?'帮我调整行程，':'Change my trip, ',plan,same)}}/>
         <ListRow icon="message" title="Ask about this trip" onPress={()=>{
           const context=title+' · '+tripRange(plan.start,end,lang)+' · '+groupLabel(plan.people,zh)+'\n'+
             days.map((d,i)=>(zh?'第'+(i+1)+'天':'Day '+(i+1))+' · '+dayLabel(guide,d,lang)).join('\n');
           dismissSheet();
           onAsk(context+'\n'+(zh?'请帮我审查换乘、行李和预约安排，列出最先要确认的三件事。':'Review these transfers, luggage and reservations. What are the first three things I should check?'),plan,same);
-        }}/>
+        }}/></>}
         <ListRow icon="people" title="Team sync" onPress={()=>{dismissSheet();onTeam()}}/>
         <ListRow icon="share" title="Share itinerary" onPress={()=>open('share')}/>
         <ListRow icon="globe" title="Share guide without dates" onPress={()=>open('guideLink')}/>

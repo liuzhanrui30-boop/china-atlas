@@ -1,3 +1,4 @@
+import {useHiddenHelper} from './providerChoice';
 import {AirportTransfer} from './AirportTransfer';
 import {DepartureReminder} from './DepartureReminder';
 import {TripNotices,VisitNotices} from './VisitNotices';
@@ -192,6 +193,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
   const [selected, setSelected] = useState<number|undefined>(initialDay);
   const language = useLanguage();
   const [renaming,rename]=useState(false);
+  const hidden=useHiddenHelper();
   const [menu, setMenu] = useState(!!initialOptions);
   useEffect(() => { if (initialOptions) setMenu(true); }, [initialOptions]);
   const [budget,openBudget]=useState(false);
@@ -293,7 +295,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
     {wallet}
     {spend}
     {budget&&<TripBudget spending={spending} catalog={catalog} trip={trip} onSave={updateBudget} onClose={()=>openBudget(false)}/>}
-    {activeDay!==undefined&&<DayPage onAsk={onAsk} source={{trip,catalog}} index={activeDay} onSelect={showDay} onClose={()=>showDay()}
+    {activeDay!==undefined&&<DayPage onAsk={hidden?undefined:onAsk} source={{trip,catalog}} index={activeDay} onSelect={showDay} onClose={()=>showDay()}
       onChange={source=>'trip' in source&&saveDay(source.trip)} {...{reservations,openUrl}}/>}
     {exporting && <TripExport initial={activeDay??index} source={{trip,catalog}} onOffline={()=>{setExport(false);onOffline()}} onClose={()=>setExport(false)} onCopy={()=>onCopy(tripSummary(trip,catalog,language))}/>}
     {renaming&&<RenameTrip title={route} onSave={onRename} onClose={()=>rename(false)}/>}
@@ -302,7 +304,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       { label: 'Trip map', icon: 'map', onPress: () => onTab('map') },
       { label: 'Prepare', icon: 'checklist', onPress: () => onTab('checklist') },
       { label: 'Take your trip offline', icon: 'download', onPress: () => setExport(true) },
-      { label:zh?'调整我的行程':'Change my trip',icon:'message',onPress:()=>onAsk(zh?'帮我调整行程，':'Change my trip, ') },
+      ...hidden?[]:[{label:zh?'调整我的行程':'Change my trip',icon:'message' as const,onPress:()=>onAsk(zh?'帮我调整行程，':'Change my trip, ')}],
       { label:zh?'重命名':'Rename',icon:'file',onPress:()=>rename(true) },
       { label: 'Edit trip preferences', icon: 'calendar', onPress: onEdit },
       { label:zh?'预订时间表':'Reservations', icon:'ticket',onPress:()=>setSchedule('') },
@@ -378,7 +380,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
         </View>
       </View>
       <T raw kind="small">{zh?'按照建议日期依次核对。正式放票日期和可订状态请看官方渠道。':'Use these dates as reminders. Confirm release dates and availability with each provider.'}</T>
-      {phase==='before'&&<DepartureReminder/>}
+      {!hidden&&phase==='before'&&<DepartureReminder/>}
       <TripNotices {...{trip,catalog,openUrl}}/>
       {stages.map(([key, title]) => {
         const group = tasks.filter(task => task.stage === key);

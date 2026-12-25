@@ -14,8 +14,8 @@ import {TravelDates} from './TravelDates';
 type Channel='atlas-web-membership'|'atlas-device-membership'|Store;
 type Catalogue={check:Check;offers:StoreOffer[];today?:string;latestDate?:string;passes?:Pass[];cleared?:boolean};
 
-export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':Platform.OS==='android'?store:'atlas-device-membership'}:{
-  member:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
+export function Membership({member,passes,manageOnly=false,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':Platform.OS==='android'?store:'atlas-device-membership'}:{
+  member:boolean;manageOnly?:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
 }){
   const lang=useLanguage(),zh=lang==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const policy=bookingPolicy(zh,Platform.OS);
@@ -49,7 +49,7 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
     return ()=>{alive=false};
   },[bridge,member,lang,passes?.length,passes?.[0]?.state]);
   const owned=(passes??catalogue?.passes??[]).filter(p=>p.state!=='ended'||!catalogue?.cleared);
-  const offers=owned.length?[]:catalogue?.offers??[],offer=offers[selected];
+  const offers=manageOnly||owned.length?[]:catalogue?.offers??[],offer=offers[selected];
   const changing=editing?.state==='scheduled'?editing:undefined;
   const today=changing?.today??catalogue?.today,latest=changing?.latestDate??catalogue?.latestDate;
   const inRange=(day:string)=>validDate(day,today,latest);
@@ -112,7 +112,7 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
       </>:<Button mode="plain" style={link} disabled={busy} onPress={()=>{edit(pass);enter(chinaDay(pass.startsAt))}}>{t('Change start date','更改生效日期')}</Button>)}
     </View>)}
     {!owned.length&&member&&<T raw kind="card">{t('You’re a member.','你已是会员。')}</T>}
-    {web?<T raw>{t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。')}</T>:
+    {manageOnly?null:web?<T raw>{t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。')}</T>:
       !member&&!owned.length&&!offers.length&&!message?<T raw>{loading?t('Loading plans…','正在加载方案…'):t('Membership isn’t available yet. No payment is needed.','会员服务暂未开放，无需付款。')}</T>:null}
     {!!offers.length&&<>
       {member&&<T raw kind="small">{t('Overlapping days count only once.','重叠的日期只计算一次。')}</T>}

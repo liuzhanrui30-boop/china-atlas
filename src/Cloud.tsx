@@ -2,7 +2,7 @@ import {displayDate} from './dateText';
 import {readRegionalCode} from './teamRoute';
 import {regionFragment} from './regionStore';
 import {regionalGuide,regionalDays,type RegionalPreferences} from './regionPlan';
-import {ConsentSetting} from './HelperConsent';
+import {OfflineConsentSetting} from './HelperConsent';
 import {AssistantAccess,KeepSignedIn,signInPause,signInRetry} from './AssistantAccess';
 import {useState,useEffect} from 'react';
 import {SharedReview,SharedTitle,TimeChoice} from './SharedReview';
@@ -115,7 +115,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
      {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
      {restoring?<T raw>{t('Restoring your account…','正在恢复登录…')}</T>:offline?<>
        <T raw>{t('No connection. Your sign-in is still on this device.','暂无网络，登录信息仍在本机。')}</T>
-       {action('read',t('Try again','重试'))}<ConsentSetting/>{sessions}
+       {action('read',t('Try again','重试'))}<OfflineConsentSetting/>{sessions}
      </>:!state?<>
        {expired&&<T raw kind="small">{t('Sign in again. Your trips are saved on this device.','请重新登录。行程仍保存在本机。')}</T>}
        <View style={[common.row,{gap:12}]}>

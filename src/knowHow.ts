@@ -302,7 +302,7 @@ export const knowHow: Record<KnowId, Article> = {
       ['Ask at the station service desk for a wheelchair or boarding help, best a day ahead through 12306.', '可在车站服务台借轮椅或申请协助进站，最好提前一天通过 12306 预约。'],
       ['Choose hotels with a lift near a metro station with a lift. Ask for a photo of the bathroom.', '选择有电梯且靠近有电梯地铁站的酒店，并请酒店发浴室照片确认。'],
       ['Mother and baby rooms, 母婴室, are in airports, stations and malls.', '机场、车站和商场设有母婴室。'],
-      ['Tell Helper “with my parents, not too tiring” to get a slower plan.', '可以告诉小助手“带父母，不要太累”，会排出更轻松的行程。'],
+      ['Choose a relaxed pace for shorter days with your family.', '与家人出行时，可选择轻松的节奏，缩短每天的游览时间。'],
     ],
     say: [['Is there a lift?', '请问有电梯吗？', 'Qǐngwèn yǒu diàntī ma?'], ['Please lend me a wheelchair.', '请借我一辆轮椅。', 'Qǐng jiè wǒ yí liàng lúnyǐ.']],
   },

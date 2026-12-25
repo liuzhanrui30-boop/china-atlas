@@ -1,3 +1,4 @@
+import {useHiddenHelper} from './providerChoice';
 import {Image,Pressable,View} from 'react-native';
 import {cityPhotos} from './cityPhotos';
 import {tripRange} from './dates';
@@ -74,7 +75,7 @@ export function TripPicker({items,selected,onClose,onSelect,onNew}:{
   items:HubTrip[];selected?:string;onClose:()=>void;onSelect:(row:HubTrip)=>void;onNew:()=>void;
 }){
   const zh = useLanguage() === 'zh';
-  return <Sheet title="My trips" detail={zh?'地图和小助手会切换到所选行程。':'The map and Helper use the trip you choose.'} onClose={onClose}>
+  return <Sheet title="My trips" detail={useHiddenHelper()?undefined:zh?'地图和小助手会切换到所选行程。':'The map and Helper use the trip you choose.'} onClose={onClose}>
     <TripList {...{items, selected, onSelect}}/>
     <Button mode="soft" icon="plus" onPress={onNew}>New trip</Button>
   </Sheet>;

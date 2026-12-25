@@ -85,7 +85,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
       </GroupedList>
       {tools&&missing&&<Button mode="soft" icon="route" onPress={closeAnd('route')}>{say('Help me choose a route','帮我选路线')}</Button>}
       {tools&&device.switchable&&<Button mode="soft" icon="trip" onPress={closeAnd('choose')}>{say('Switch trip','切换行程')}</Button>}
-      <T raw kind="small">{say('Your saved addresses, tickets and expense records stay out of the chat. Maps and online tools open only when you choose them.','保存的地址、预订和支出不进入聊天记录。地图和在线工具仅在你选择时打开。')}</T>
+      <T raw kind="small">{say('These tools look up your saved addresses, tickets and spending on this device. Maps and online tools open only when you choose them.','在本机查询保存的地址、预订和支出。地图和在线工具仅在你选择时打开。')}</T>
     </Sheet>;
   }
   const today=day?.date===clock.date;

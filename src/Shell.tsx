@@ -1,3 +1,4 @@
+import {useHiddenHelper} from './providerChoice';
 import {useState, type ReactNode} from 'react';
 import {Image, Platform, Pressable, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -14,15 +15,20 @@ const tabs: {page: PrimaryRoute; title: string; icon: IconName}[] = [
   {page: 'assistant', title: 'Helper', icon: 'message'},
   {page: 'toolkit', title: 'Toolkit', icon: 'kit'},
 ];
+function useTabs(){
+  const hidden=useHiddenHelper(),zh=useLanguage()==='zh';
+  return hidden?tabs.map(tab=>tab.page==='assistant'?{...tab,title:zh?'本机查询':'Local answers',icon:'book' as const}:tab):tabs;
+}
 type TabProps = {current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};
 
 /** Full-width bar at the bottom of phones and tablets. The page scrolls underneath it. */
 export function TabBar({current, onTab}: TabProps) {
+  const items=useTabs();
   const {bottom} = useSafeAreaInsets();
   const t=useTranslate(), {fontScale}=useWindowDimensions();
   const large=Platform.OS==='android'&&fontScale>1.4;
   return <View {...mark('tabbar')} accessibilityRole="tablist" style={[styles.tabBar, {height: tabHeight(fontScale) + bottom, paddingBottom: bottom}]}>
-    {tabs.map(({page, title, icon}) => {
+    {items.map(({page, title, icon}) => {
       const selected = current === page;
       const color = selected ? palette.accent : palette.muted;
       return <Pressable key={page} accessibilityRole="tab" accessibilityLabel={t(title)} aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={styles.tab}>
@@ -35,6 +41,7 @@ export function TabBar({current, onTab}: TabProps) {
 
 /** Wide screens keep the brand and sections in one bar at the top. */
 export function TopBar({current, onTab, children}: TabProps & {children: ReactNode}) {
+  const items=useTabs();
   const [frames, setFrames] = useState<Partial<Record<PrimaryRoute, {x: number; width: number}>>>({});
   const frame = current && frames[current];
   const zh = useLanguage() === 'zh';
@@ -46,7 +53,7 @@ export function TopBar({current, onTab, children}: TabProps & {children: ReactNo
       </Pressable>
       <View accessibilityRole="tablist" style={styles.topTabs}>
         {frame && <Thumb x={frame.x} y={4} width={frame.width} height={44} style={{backgroundColor: palette.thumb, borderRadius: radius.round, boxShadow: `0 2px 8px ${palette.shadeFar}`}}/>}
-        {tabs.map(({page, title, icon}) => {
+        {items.map(({page, title, icon}) => {
           const selected = current === page;
           return <Pressable key={page} accessibilityRole="tab" aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={styles.topTab}
             onLayout={({nativeEvent: {layout: {x, width}}}) => setFrames(all => all[page]?.x === x && all[page]?.width === width ? all : {...all, [page]: {x, width}})}>
