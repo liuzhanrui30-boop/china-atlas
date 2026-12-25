@@ -32,6 +32,7 @@ import { cityCurrency } from './src/catalogTypes';
 import { mainlandStays } from './src/mainland';
 import type { EntryStay } from './src/EntryChecker';
 import { passportKey } from './src/passportKey';
+import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
 import {forgetSync,restoreAccount,useAccount} from './src/account';
 import { SheetNotice } from './src/ui';
@@ -894,6 +895,7 @@ function Atlas() {
         }} />
       </View>
       <Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
+      <UnsentDrafts />
       <GroupedList>
         <ListRow title="Recently viewed" icon="time" onPress={()=>open({type:'recent'})}/>
         <ListRow title="Favorites" icon="heart" onPress={()=>open({type:'favorites'})}/>
