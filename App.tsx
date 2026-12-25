@@ -912,12 +912,15 @@ function Atlas() {
           if (!browser) setMessage(zh ? '下次打开应用时生效。' : 'Applies the next time you open the app.');
         }} />
       </View>
+      {!snapshot&&<GroupedList>
+        <ListRow title="Transfer itinerary" icon="switch" subtitle={zh?'用迁移码与旅伴分享，无需登录。':'Share a trip code without signing in.'} onPress={()=>open({type:'transfer'})}/>
+      </GroupedList>}
       <Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
       <UnsentDrafts />
       <GroupedList>
         <ListRow title="Recently viewed" icon="time" onPress={()=>open({type:'recent'})}/>
         <ListRow title="Favourites" icon="heart" onPress={()=>open({type:'favorites'})}/>
-        <ListRow title="Transfer itinerary" icon="switch" onPress={()=>open({type:'transfer'})}/>
+        {snapshot&&<ListRow title="Transfer itinerary" icon="switch" onPress={()=>open({type:'transfer'})}/>}
         <ListRow title="Offline access" icon="offline" onPress={()=>open({type:'offline'})}/>
         <ListRow title="Help and feedback" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}/>
         <ListRow title="Privacy and credits" icon="privacy" onPress={()=>open({type:'credits'})}/>
@@ -972,7 +975,7 @@ function Atlas() {
       </View>
     </Sheet>}
     {opened?.type === 'credits' && <Credits onClose={close} openUrl={openUrl} onClear={() => open({ type: 'clear' })} />}
-    {opened?.type === 'transfer' && <TransferSheet regional={deviceRegion} onRegional={importRegion} showAccount={page==='assistant'} {...{ trip, catalog, onCopy }} onClose={close} onImport={next => {
+    {opened?.type === 'transfer' && <TransferSheet regional={deviceRegion} onRegional={importRegion} showAccount={!!snapshot&&page==='assistant'} {...{ trip, catalog, onCopy }} onClose={close} onImport={next => {
       setDialogs([]); openItinerary(next);
     }} />}
     {opened?.type === 'rescue' && <Rescue onClose={close} onCopy={onCopy} hotel={opened.hotel}

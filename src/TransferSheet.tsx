@@ -23,7 +23,6 @@ export function TransferSheet({ showAccount, regional,onRegional,trip, catalog, 
   const restored = code ? readSharedTrip(code, catalog) : undefined;
   return <Sheet title="Transfer itinerary" onClose={onClose}>
     <T>Move a route between devices without an account. Codes contain dates, preferences and sights. Share only with people you trust.</T>
-    <Cloud expanded={showAccount} {...{trip,catalog,onImport,onCopy,regional,onRegional}}/>
     {(regional||trip) && <>
       <T kind="small">Addresses, checklist progress and personal notes are not included.</T>
       {!regional&&<TimeChoice trip={trip} checked={timing} onChange={setTiming}/>}
@@ -42,5 +41,6 @@ export function TransferSheet({ showAccount, regional,onRegional,trip, catalog, 
       <SharedReview key={code} incoming={restored} device={regional??trip} catalog={catalog}/>
       <Button onPress={() => onImport(restored)}>Save as new trip</Button>
     </Panel>}
+    <Cloud expanded={showAccount} {...{trip,catalog,onImport,onCopy,regional,onRegional}}/>
   </Sheet>;
 }
