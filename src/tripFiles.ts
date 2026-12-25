@@ -36,10 +36,10 @@ export function calendarFile(trip:Trip, catalog:Place[], lang:Language, now=new 
   trip.days.forEach((day,i)=>{
     const places=day.stops.map(id=>byId.get(id)).filter(p=>!!p);
     const leg=day.rail;
-    const name=(leg?tr(cities[leg.from].name,lang)+' → ':'')+tr(cities[day.city].name,lang);
+    const name=(leg?tr(cities[leg.from].name,lang)+(leg.sameDayReturn?' ↔ ':' → '):'')+tr(cities[day.city].name,lang);
     const summary=(lang==='zh'?'第'+(i+1)+'天':'Day '+(i+1))+' · '+name;
     const description=[
-      ...(leg?[tr(leg.estimate,lang),(lang==='zh'?'查票参考 · ':'Station examples · ')+leg.leaving+' → '+leg.arriving]:[]),
+      ...(leg?[(leg.sameDayReturn?(lang==='zh'?'当天往返 · 单程 ':'Same-day return · Each way '):'')+tr(leg.estimate,lang),(lang==='zh'?'查票参考 · ':'Station examples · ')+leg.leaving+' → '+leg.arriving]:[]),
       ...places.map(p=>{
         const closure=noticesFor(p.id,day.date).find(n=>n.closed);
         return tr(p.name,lang)+' · '+(closure?.text[lang==='zh'?1:0]??gateOptions(p.id,lang==='zh')??destination(p.id,p.address));
@@ -102,7 +102,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
   const data=timeline??trip.days.map((day,i)=>{
     const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);
     const rail=day.rail;
-    const transfer=rail?'<p class="train">'+t(cities[rail.from].name)+' → '+t(cities[rail.to].name)+' · '+t(rail.estimate)
+    const transfer=rail?'<p class="train">'+t(cities[rail.from].name)+(rail.sameDayReturn?' ↔ ':' → ')+t(cities[rail.to].name)+(rail.sameDayReturn?(zh?' · 单程 ':' · Each way '):' · ')+t(rail.estimate)
       +'<br>'+(zh?'查票参考 · ':'Examples · ')+escapeText(rail.leaving)+' → '+escapeText(rail.arriving)
       +'<br>'+(zh?'以车票所列车站为准。':'Use the stations on your ticket.')+'</p>':'';
     const content=times.map(({place:p,when})=>{

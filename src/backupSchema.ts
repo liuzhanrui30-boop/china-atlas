@@ -61,13 +61,13 @@ const addressBook=z.record(text.regex(/^\d+\/\d{4}-\d\d-\d\d\/\d{4}-\d\d-\d\d$/)
 const flag=bool.optional();
 function cityFields(notes:boolean){
   const preferences=z.object({start:date,days:int,cities:z.array(city),arrival:city,departure:city,budget:z.enum(budgets),
-    pace:z.enum(paces),interests:z.array(z.enum(interests)),people:int.optional(),allocation:z.array(int).optional(),
+    pace:z.enum(paces),interests:z.array(z.enum(interests)),people:int.optional(),allocation:z.array(int).optional(),dayTrip:flag,
     excluded:z.array(sight).optional(),...answers,startTime:text.optional(),arrivalTime:text.optional(),departureTime:text.optional(),
     hotel:z.enum(budgets).optional(),flexible:flag,month:text.optional(),
     defaults:z.array(z.enum(['party','pace','budget','arrival','departure'])).optional(),
     ...(notes?{arrivalPoint:text.optional(),departurePoint:text.optional()}:{})});
   const days=z.array(z.object({date,city,stops:z.array(sight),kind:z.enum(['explore','arrival','departure','rail']),
-    rail:z.object({from:city,to:city,leaving:text.max(180),arriving:text.max(180),estimate:text.max(180),long:flag,compareFlights:flag,ferry:flag}).optional(),
+    rail:z.object({from:city,to:city,leaving:text.max(180),arriving:text.max(180),estimate:text.max(180),long:flag,compareFlights:flag,ferry:flag,sameDayReturn:flag}).optional(),
     timing:timing.optional(),editedStops:flag,agent:z.object({hour:int.min(0).max(23),original:z.array(sight),
       startTime:text.optional(),...(notes?{note:text.optional()}:{})}).optional(),
     ...(notes?{custom:z.array(z.object({id:code,title:text,note:text.optional()})).optional()}:{})})).max(30);

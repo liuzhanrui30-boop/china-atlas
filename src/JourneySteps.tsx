@@ -37,7 +37,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
   const [more,expand]=useState(!compact);
   const price=rideBand(leg);
   const crossing=ownBorder(leg.to)||ownBorder(leg.from),air=flightOnly(leg),rail=!air&&!leg.ferry;
-  const route=t(cities[leg.from].name)+' → '+t(cities[leg.to].name);
+  const route=t(cities[leg.from].name)+(leg.sameDayReturn?' ↔ ':' → ')+t(cities[leg.to].name);
   return <Panel style={{gap:12}}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} aria-expanded={more} onPress={()=>expand(!more)} style={{gap:4}}>
       <View style={common.row}>
@@ -46,6 +46,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
         <Icon name={more?'up':'down'} size={17}/>
       </View>
       <T raw kind="card">{route}</T>
+      {leg.sameDayReturn&&<T raw kind="small">{zh?'当天往返，请确认返程班次。以下为单程估算。':'Return the same day. Check both tickets. Estimates below are each way.'}</T>}
       <T raw style={{fontSize:15,lineHeight:22}}>{rail?(zh?'铁路约耗时 · ':'By rail · '):''}{t(railDuration(leg.estimate,zh))}</T>
       {price&&<T raw kind="small">{rangeCny(price,zh)}{zh?' / 人 · 规划预留':' per person · planning allowance'}</T>}
     </Pressable>

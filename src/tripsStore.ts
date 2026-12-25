@@ -23,6 +23,8 @@ export function isTrip(value: unknown): value is Trip {
   if (!value || typeof value !== 'object') return false;
   const trip = value as Trip;
   const pref = trip.preferences;
+  const outing=pref?.dayTrip&&Array.isArray(trip.days)?trip.days.findIndex(d=>d?.rail?.sameDayReturn):-1;
+  if(pref?.dayTrip&&(outing<1||outing>=pref.days-1))return false;
   if (!pref || !Array.isArray(pref.cities) || typeof pref.start !== 'string' ||
     !paces.includes(pref.pace) || !budgets.includes(pref.budget) || !Array.isArray(pref.interests) ||
     !pref.interests.every(item => interests.includes(item)) || preferencesError(pref)) return false;
@@ -39,6 +41,9 @@ export function isTrip(value: unknown): value is Trip {
     (!trip.stays || typeof trip.stays === 'object' && Object.values(trip.stays).every(value => typeof value === 'string')) &&
     trip.days.every((day, index) => day && pref.cities.includes(day.city) && day.date === nextDate(pref.start, index) &&
       ['explore', 'rail', 'arrival', 'departure'].includes(day.kind) &&
+      (day.rail?.sameDayReturn===undefined||day.rail.sameDayReturn===true) &&
+      !!day.rail?.sameDayReturn===(!!pref.dayTrip&&index===outing) &&
+      (!pref.dayTrip||(index===outing?day.city!==pref.arrival&&day.rail?.from===pref.arrival:day.city===pref.arrival&&!day.rail)) &&
       strings(day.stops) && day.stops.every(id => stopCities.get(id) === day.city) &&
       (day.agent === undefined || day.agent && Number.isInteger(day.agent.hour) && strings(day.agent.original) &&
         (day.agent.note === undefined || typeof day.agent.note === 'string') &&

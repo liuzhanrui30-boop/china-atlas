@@ -10,8 +10,13 @@ export function cityBookingDays(trip:Trip,catalog:Place[],lang:Language):Booking
   function name(key:Trip['days'][number]['city']){return lang==='zh'?cities[key].chinese:cities[key].name}
   return trip.days.map(d=>{
     const ideas:Ideas=[];
-    const title=d.rail?name(d.rail.from)+' → '+name(d.city):name(d.city);
-    if(d.rail)ideas.push({kind:'train',title});
+    const title=d.rail?name(d.rail.from)+(d.rail.sameDayReturn?' ↔ ':' → ')+name(d.city):name(d.city);
+    if(d.rail){
+      const kind=d.rail.ferry?'other':'train';
+      if(d.rail.sameDayReturn)ideas.push({kind,title:name(d.rail.from)+' → '+name(d.city)},
+        {kind,title:name(d.city)+' → '+name(d.rail.from)});
+      else ideas.push({kind,title});
+    }
     for(const id of d.stops){
       const place=catalog.find(p=>p.id===id);
       if(place)ideas.push({kind:'entry',title:place.name,address:destination(id,place.address)});
