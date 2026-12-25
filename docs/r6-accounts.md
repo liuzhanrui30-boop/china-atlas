@@ -1,13 +1,13 @@
 # R6 account and question service
 
-This contract covers the local Node server and the cloud worker. The changes have not been deployed. Apply migrations in order through `0014_identity_guard.sql`, including `0008_accounts.sql`. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
+This contract covers the local Node server and the cloud worker. The changes have not been deployed. Apply migrations in order through `0015_operations.sql`, including `0008_accounts.sql` and `0014_identity_guard.sql`. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
 
 ## Release order for the owner
 
 **Turn on verified sign-in before opening the helper to the public.** Existing private keys still open trips and allow sharing, even when all new settings are empty. A private key alone gives no free questions.
 
 1. Keep the public helper off. Have the operator back up the database and check the account migration on a copy first.
-2. **Before moving a service, recover and verify the original `ATLAS_IDENTITY_SECRET`.** Keep exactly the same value on every instance. Only a new installation should generate a strong permanent secret. Keep it in the owner’s secret manager, out of the app, source files and messages. Follow the [first registration and recovery steps](hosting.md#先确认原身份密钥) before opening an existing database. A verified email alone cannot recover a previous account after a real loss.
+2. **The live 0.9.0 service has no identity secret.** Its private keys use plain SHA-256 digests. Keep the old database read-only. Generate `ATLAS_IDENTITY_SECRET` once for the new production service, store it in the owner’s password manager and use it on every production instance. The first identity check after import registers it automatically. No enrollment override is needed. Only a service already running the accounts release must recover and verify its original value before moving. Follow the [migration instructions](hosting.md#选择身份密钥). After loss of an enrolled secret, a verified email alone cannot recover the original account.
 3. Create your own Google sign-in clients for the app and web domains you control. Give the operator their client IDs. For email codes, choose a delivery service, verify your sending address and have the operator connect and test the mail adapter before turning on email. Apple stays off until you set up its client.
 4. Enable at least one verified method. Check it in the app with the sign-in and linking screens available. Link a private-key account, confirm its trip is intact, ask a question, then sign in again and check the balance. Verify that a key-only account can still sync but sees “Sign in to ask.”
 5. Check daily caps and account deletion. Only then enable the public helper. Keep it off if no verified sign-in method works.
@@ -28,7 +28,7 @@ Each new method needs the identity secret. If no method is available, `create` s
 
 ## Email delivery (S2)
 
-Set `ATLAS_MAIL_PROVIDER` to `cloudflare` or `resend` and set `ATLAS_MAIL_FROM` to a verified, bare email address. There is no default sender or delivery service. Keep `ATLAS_EMAIL_SIGN_IN` off until the delivery test succeeds. The existing identity secret is required for sign-in. The optional `ATLAS_BUDGET_EMAIL` is a separate recipient for [usage alerts](s4-usage.md). Leave it unset to disable alerts. Alerts work independently of the sign-in switch.
+Set `ATLAS_MAIL_PROVIDER` to `cloudflare` or `resend` and set `ATLAS_MAIL_FROM` to a verified, bare email address. There is no default sender or delivery service. Keep `ATLAS_EMAIL_SIGN_IN` off until the delivery test succeeds. Sign-in uses the identity secret registered for that database. A temporary guard failure returns HTTP 503 with `sign_in_retry`. A mismatch or missing migration pauses sign-in until corrected. The optional `ATLAS_BUDGET_EMAIL` is a separate recipient for [usage alerts](s4-usage.md). Leave it unset to disable alerts. Alerts work independently of the sign-in switch.
 
 The operator checked these contracts against the providers’ documentation on **2026-12-25**. Local and Worker tests use recorded replies. Follow the [owner steps in Chinese](google-play.md#邮箱验证码s2) for the delivery test.
 

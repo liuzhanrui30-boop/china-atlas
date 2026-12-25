@@ -82,7 +82,7 @@ export async function scheduledCopy(env,spec,now=Date.now()){
   await maintain(db,now);
   const secure=await protection(env);
   if(!bucket||bucket===env.BUCKET||typeof secret!=='string'||secret.trim().length<32)
-    throw Error('A private archive binding and the original identity secret are required.');
+    throw Error('A private archive binding and the identity secret registered for this database are required.');
   const guard=await statement(db,'SELECT verifier FROM atlas_identity_guard WHERE id=1').first();
   if(!guard||guard.verifier!==await verifier(secret))throw Error('Check the enrolled identity secret before export.');
   const complete=base+'complete';
