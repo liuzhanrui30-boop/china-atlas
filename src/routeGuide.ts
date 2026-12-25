@@ -185,6 +185,8 @@ const locationNotes:Record<CityId,Localized<string>>={
 export function areaTip(city:CityId,zh:boolean){return locationNotes[city][zh?'zh':'en'];}
 export function connectionCaution(trip:Trip,zh:boolean){
   const last=trip.days.at(-1);
+  if(last?.rail&&last.stops.length&&!trip.preferences.departureTime)return zh?'按晚上 21:30 离开预留时间。请核对班次和行李寄存，早走可填写离开时间。':'This plan assumes a 9:30 pm departure. Check tickets and bag storage, or enter an earlier departure time.';
+  if(last?.rail&&trip.preferences.arrival!==trip.preferences.departure)return zh?'换城和离开在同一天，请核对接驳时间。':'You change cities on departure day. Check the connection before booking.';
   if(last?.rail)return zh?'返程换城和离境在同一天。建议在出发城市多住一晚。':'Your return train and onward travel share a day. Consider a night before flying out.';
   if(last&&trip.days.length>2&&!trip.days.some(d=>d.city===last.city&&d.kind==='explore'))
     return zh?cities[last.city].chinese+'没有完整的游玩日。若要赶早班机，建议多住一晚。':'No full day in '+cities[last.city].name+'. Add a night if you fly out early.';
