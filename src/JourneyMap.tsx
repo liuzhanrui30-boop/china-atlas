@@ -1,3 +1,4 @@
+import {travelLabel} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {useRef,useState,type ComponentRef} from 'react';
 import {Pressable,ScrollView,useWindowDimensions,View} from 'react-native';
@@ -25,6 +26,7 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
   const [direction,navigate]=useState<{address:string;from?:string}>();
   const day=trip.days[index]!;
   const {city}=day;
+  const journey=travelLabel(trip.days,index,zh);
   const strip=useRef<ComponentRef<typeof ScrollView>>(null);
   const bases=hotelStays(trip);
   const block=bases.findIndex(b=>b.first<=index&&b.last>=index);
@@ -55,21 +57,21 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
       onLayout={()=>strip.current?.scrollTo({x:Math.max(0,78*index-Math.min(400,width*.38)),animated:false})}
       contentContainerStyle={{gap:8}}>
       {trip.days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" aria-pressed={index===i}
-        accessibilityLabel={formatDayTitle(i,d.date,lang)+' · '+t(cities[d.city].name)}
+        accessibilityLabel={formatDayTitle(i,d.date,lang)+' · '+(travelLabel(trip.days,i,zh)??t(cities[d.city].name))}
         style={{width:72,paddingVertical:8,minHeight:59,borderRadius:16,gap:3,alignItems:'center',justifyContent:'center',
           backgroundColor:index===i?palette.accentFill:palette.paper}} onPress={()=>move(i)}>
         <View style={[common.row,{gap:4}]}>
           {d.rail&&<Icon name="train" size={13} color={index===i?palette.onPhoto:palette.accent}/>}
           <T raw kind="label" style={{color:index===i?palette.onPhoto:palette.accent,fontSize:13}}>{zh?'第 '+(i+1)+' 天':'Day '+(i+1)}</T>
         </View>
-        <T kind="small" numberOfLines={1} style={{fontWeight:'500',color:index===i?palette.onPhoto:palette.ink,fontSize:12}}>{cities[d.city].name}</T>
+        <T kind="small" numberOfLines={1} style={{fontWeight:'500',color:index===i?palette.onPhoto:palette.ink,fontSize:12}}>{travelLabel(trip.days,i,zh)??cities[d.city].name}</T>
       </Pressable>)}
     </ScrollView>
     <Panel style={{gap:12}}>
       <Pressable accessibilityRole="button" onPress={()=>onCity(city)} style={common.row}>
         <View style={{flex:1,gap:3}}>
           <T raw kind="label">{formatDayTitle(index,day.date,lang)} · {nightLabel(base.nights,zh)}</T>
-          <T kind="heading">{cities[city].name}</T>
+          <T kind="heading">{journey??cities[city].name}</T>
         </View>
         <T raw kind="label">{zh?'城市指南':'City guide'}</T><Icon name="chevron" size={17}/>
       </Pressable>
@@ -90,7 +92,8 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
           </View>
         </View>;
       })}
-      {!visits.length&&<T raw>{day.rail?(zh?'换城当天给交通和入住留出时间。':'Leave room for the journey and check-in.'):(zh?'今天没有固定景点，可从城市指南里挑选。':'No fixed visits today. Open the city guide for ideas.')}</T>}
+      {(journey||visits.some(p=>p.outing))&&<T raw>{zh?'地图仅显示行程基地，尚无核实的景点坐标。请按中文名查找并确认交通。':'The map shows the planning base. Search by the Chinese name and confirm transport. The entrance has no verified pin yet.'}</T>}
+      {!visits.length&&<T raw>{journey||day.rail?(zh?'换城当天给交通和入住留出时间。':'Leave room for the journey and check-in.'):(zh?'今天没有固定景点，可从城市指南里挑选。':'No fixed visits today. Open the city guide for ideas.')}</T>}
       <View style={common.wrap}>
         <Button mode="soft" icon="calendar" onPress={()=>onDay(index)}>{zh?'查看当天':'Open day'}</Button>
         {visits[0]&&<Button icon="message" mode="plain" onPress={()=>onShow(visits[0]!.name,'请带我去 '+destination(visits[0]!.id,visits[0]!.address)+'，谢谢！')}>Show to driver</Button>}

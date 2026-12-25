@@ -73,7 +73,7 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
 
 export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(url:string)=>void}){
  const c=useCopy(),dates=stayDates(city.id,trip);
- const blocks=trip?hotelStays(trip).filter(b=>b.city===city.id&&b.nights>0&&b.checkOut>chinaDate()):[];
+ const blocks=trip?hotelStays(trip).filter(b=>!b.away&&b.city===city.id&&b.nights>0&&b.checkOut>chinaDate()):[];
  const first=blocks[0]?.checkIn??dates[0];
  const initialStart=first<chinaDate()?chinaDate():first;
  const [start,setStart]=useState(initialStart);

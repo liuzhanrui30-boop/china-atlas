@@ -1,3 +1,4 @@
+import {travelLabel} from './outingPlan';
 import {useHiddenHelper} from './providerChoice';
 import {finishedVisits} from './tripCompletion';
 import {useTripReview} from './tripReview';
@@ -81,6 +82,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
   const [direction, setDirection] = useState<{address:string; from?:string}>();
   const lang = useLanguage();
   const day = trip.days[index];
+  const journey=travelLabel(trip.days,index,lang==='zh');
   if (!day) return null;
   const note = dayNote(day);
   const suggested = schedule(day, catalog, day.agent?.hour ?? (trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);
@@ -96,7 +98,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
       {day.kind==='departure'&&<T raw style={{color:palette.warning}}>{connectionCaution(trip,lang==='zh')}</T>}
       <TransferCard leg={day.rail} date={day.date} {...{openUrl,onCopy}} compact={!!day.stops.length}/>
     </>}
-    {!!note && <T kind="small">{note}</T>}
+    {!journey&&!!note && <T kind="small">{note}</T>}
     {index === 0 && (arrivalPoint || arrivalTime) && <T raw kind="card">
       {[lang==='zh'?'抵达':'Arrival',arrivalPoint,arrivalTime].filter(Boolean).join(' · ')}
     </T>}
@@ -125,8 +127,9 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
         <IconButton name="switch" round label={compact?'Swap':'Swap stop'} onPress={()=>onSwap(index,place.id)}/>
       </View>,
     )}
-    {day.stops.length === 0 && <T kind="small">{day.rail ? 'Keep arrival flexible after the train.' : 'Leave this day flexible for rest, meals and neighbourhood walks.'}</T>}
-    {!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:16,padding:12}}>
+    {journey&&!day.stops.length&&<T raw>{lang==='zh'?'全天留给交通，请带上行李并确认住宿。':'Keep the day for travel. Take your bags and confirm your stay.'}</T>}
+    {!journey&&day.stops.length === 0 && <T kind="small">{day.rail ? 'Keep arrival flexible after the train.' : 'Leave this day flexible for rest, meals and neighbourhood walks.'}</T>}
+    {!journey&&!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:16,padding:12}}>
       <View style={common.row}><Icon name="food" size={17}/><T kind="label">Local dish to try</T></View>
       <T raw kind="card" selectable>{lang==='zh'?dish.chinese:dish.name+' · '+dish.chinese}</T><T kind="small">{dish.description}</T>
       {!needs.length && <Dining key={day.city+dish.chinese} city={day.city} daily={dish} {...{openUrl,onCopy}}/>}
@@ -140,7 +143,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
       <IconButton name="close" label="Remove note" onPress={() => onRemoveNote(index, item.id)} />
     </View>)}
     <View style={common.wrap}>
-      <Button mode="soft" icon="plus" onPress={() => onAddStop(index)}>Add stop</Button>
+      {!journey&&!day.stops.some(id=>catalog.find(p=>p.id===id)?.outing)&&<Button mode="soft" icon="plus" onPress={() => onAddStop(index)}>Add stop</Button>}
       <Button mode="outline" icon="plus" onPress={() => onAddNote(index)}>Add note</Button>
     </View>
     {day.stops.length > 0 && <T kind="small">Suggested timing only. Check opening hours and your tickets.</T>}
@@ -245,7 +248,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       alert:warn,hint:warn?translate('Check your reservation before leaving.'):undefined})):[];
   const tonight=stay&&index<trip.days.length-1?stay:undefined;
   if(!todayTargets.length&&tonight)todayTargets.push({
-    title:zh?'今晚的酒店':'Tonight’s hotel',label:translate(cities[day.city].name),icon:'bed',address:tonight,
+    title:zh?'今晚的酒店':'Tonight’s hotel',label:travelLabel(trip.days,index,zh)??translate(cities[day.city].name),icon:'bed',address:tonight,
   });
   const detail = (trip.preferences.flexible ? zh?'暂定 · ':'Tentative · ' : '') + tripRange(trip.preferences.start,trip.days.at(-1)!.date,language);
   const leg = day.rail;
@@ -256,7 +259,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
   const next = plannedTarget(remainingCitySlots(trip, currentDay, catalog), currentDay.date, clock).next;
   const {booking, priority} = dayFocus(reservations, currentDay.date, clock, next?.minutes);
   const action = priority && booking ? booking.item.title : next ? translate(sightTitle(next.place.name)) :
-    currentDay.rail ? translate('Check the station on your ticket') : translate(cities[currentDay.city].name);
+    currentDay.rail ? translate('Check the station on your ticket') : travelLabel(trip.days,current,zh)??translate(cities[currentDay.city].name);
   const closeDays = !allDays && trip.days.length > 10;
   const firstDay = closeDays ? Math.min(current, trip.days.length - 7) : 0;
   const dailyLabel=language==='zh'?'第 '+(current+1)+' 天 · 共 '+trip.days.length+' 天':'Day '+(current+1)+' of '+trip.days.length;
@@ -351,8 +354,9 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
           const stops=item.stops.map(id=>catalog.find(place=>place.id===id)).filter((p):p is Place=>!!p);
           const first=stops[0];
           const explore=item.kind==='explore'&&!item.rail;
-          const cityName=translate(cities[item.city].name);
-          const dayHeader=explore?(first?translate(sightTitle(first.name)):item.custom?.[0]?.title||translate('Flexible time')):
+          const journey=travelLabel(trip.days,position,zh);
+          const cityName=journey??translate(cities[item.city].name);
+          const dayHeader=explore?(first?translate(sightTitle(first.name)):item.custom?.[0]?.title||(journey?(zh?'全天留给交通':'Full day for travel'):translate('Flexible time'))):
             (item.rail?translate(cities[item.rail.from].name)+(item.rail.sameDayReturn?' ↔ ':' → '):'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
           const open=position===activeDay,today=item.date===date;
           const closed = stops.some(p => !openOn(p, item.date));
@@ -452,7 +456,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       })}
     </View>}
     {tab === 'today' && <View key={day.date} style={common.stack}>
-      <DayCompass {...dayActions} day={day.date} index={index} title={translate(cities[day.city].name)} targets={todayTargets} tonight={tonight}
+      <DayCompass {...dayActions} day={day.date} index={index} title={travelLabel(trip.days,index,zh)??translate(cities[day.city].name)} targets={todayTargets} tonight={tonight}
         context={reservations} hotel={index>0&&!day.rail?staysAt(trip,index-1):undefined} count={trip.days.length} onSelect={setSelected}/>
       <Tiles items={[
         ...(spending?[{icon:'wallet' as const,title:zh?'旅行支出':'Spending',onPress:()=>seeCosts(true)}]:[]),
@@ -480,7 +484,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
           <AirportTransfer city={cities[day.city]} date={day.date} openUrl={openUrl}/>
         </>}
       </Panel>}
-      <Forecast key={day.date} {...{trip,index,catalog}} bookings={reservations?.items} apply={applyWeather}/>
+      {!travelLabel(trip.days,index,zh)&&<Forecast key={day.date} {...{trip,index,catalog}} bookings={reservations?.items} apply={applyWeather}/>}
       {!!currentBase.nights&&<Panel><StayCard key={stayId} value={stay} save={value=>onStay(stayId,value)} show={onShowAddress}/></Panel>}
       <DayCard hideRail {...{ trip, index, catalog, onPlace, onSwap, openUrl, compact, onCopy }} {...dayEdit} />
     </View>}
