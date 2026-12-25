@@ -31,7 +31,7 @@ async function prepareDelete(env,data,request) {
   }else fail(400);
   // The same nonce, code and token checks as sign-in, with no registration
   // or login session. A deletion proof is never a general-purpose credential.
-  const identity=await verifyIdentity(env,data,null,request);
+  const {identity}=await verifyIdentity(env,data,null,request);
   const deletionToken=randomKey();
   const row=await statement(db,`INSERT INTO atlas_challenges(digest,provider,link_home,expires)
     SELECT ?,'delete',home,? FROM atlas_identities WHERE identity=? AND provider=?
@@ -61,7 +61,7 @@ export async function accountLifecycle(env,data,request) {
       const row=await statement(db,`DELETE FROM atlas_challenges WHERE provider='delete'
         AND digest=? AND expires>? RETURNING link_home AS home`,await digest(deletionToken),Date.now()).first();
       if(!row)fail(401);
-      return deleteAccount(db,row.home,env);
+      return deleteAccount(db,row.home,env,request);
     }
   }
 }

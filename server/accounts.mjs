@@ -2,6 +2,7 @@ import {rememberDeletion} from './archive-protection.mjs';
 import {authenticate,day,digest,fail,limitSignup,randomKey,statement,validDevice} from './access.mjs';
 import {challenge,signInMethods,verifyIdentity} from './identity.mjs';
 import {requireIdentity} from './identity-guard.mjs';
+import {appleGrant,startAppleRevoke} from './apple.mjs';
 
 const sessionLifetime=30*day;
 
@@ -65,13 +66,16 @@ export async function accountAction(env,data,client,request) {
   }
   if(action==='signIn'&&(data.token!==undefined||!validDevice(device)))fail(400);
   const target=action==='link'?(await authenticate(db,data.token)).home:null;
-  const identity=await verifyIdentity(env,data,target,request);
+  const verified=await verifyIdentity(env,data,target,request);
+  const {identity}=verified;
   if(target){
+    const grant=await appleGrant(env,verified,target,data.authorizationCode,request,true);
     const [linked]=await db.batch([
       sql(`INSERT INTO atlas_identities(identity,home,provider)
         SELECT ?,home,? FROM atlas_travelers WHERE home=? AND NOT EXISTS
         (SELECT 1 FROM atlas_question_holds WHERE home=? AND period>=0 AND expires>?)
         ON CONFLICT DO NOTHING`,identity,provider,target,target,Date.now()),
+      ...grant,
       ...restore(sql,identity,target)
     ]);
     if(!linked.meta.changes)fail(409);
@@ -93,10 +97,13 @@ export async function accountAction(env,data,client,request) {
       signup(),...restore(sql,identity,home)
     );
   }
+  const grant=await appleGrant(env,verified,home,data.authorizationCode,request);
   try{
-    const result=await db.batch([...create,
+    const result=await db.batch([...create,...grant,
       sql(`INSERT INTO atlas_sessions(digest,home,expires)
-        SELECT ?,home,? FROM atlas_identities WHERE identity=? AND home=?`,session,Date.now()+sessionLifetime,identity,home)
+        SELECT ?,home,? FROM atlas_identities WHERE identity=? AND home=?`,session,Date.now()+sessionLifetime,identity,home),
+      ...verified.apple?[sql(`INSERT INTO atlas_apple_sessions(digest,identity)
+        SELECT digest,? FROM atlas_sessions WHERE digest=? AND home=?`,identity,session,home)]:[]
     ]);
     if(!result.at(-1).meta.changes)fail(401);
   }catch(error){
@@ -132,8 +139,9 @@ export function deletionStatements(home,sql) {
   ];
 }
 
-export async function deleteAccount(db,home,env){
+export async function deleteAccount(db,home,env,request){
   await rememberDeletion(env,{kind:'account',home});
+  const apple=await startAppleRevoke(env,home,request);
   await db.batch(deletionStatements(home,(query,...args)=>statement(db,query,...args)));
-  return {deleted:true};
+  return apple&&!apple.confirmed?{deleted:true,removeAppleAccess:true}:{deleted:true};
 }

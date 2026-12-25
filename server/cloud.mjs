@@ -4,6 +4,7 @@ import {withMailer} from './mailer.mjs';
 import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,statement,valid} from './access.mjs';
 import {accountAction,deleteAccount} from './accounts.mjs';
 import {identityPaused} from './identity-guard.mjs';
+import {iosGoogle} from './identity.mjs';
 import {answer,limitResponse,planStatus} from './questions.mjs';
 import {dailyQuestionLimit} from './ai-core.mjs';
 import {translate} from './translations.mjs';
@@ -56,7 +57,7 @@ export async function sync(env,data,client,provider) {
     case 'leave':
       await sql('UPDATE atlas_travelers SET room=home WHERE home=?',home).run();
       break;
-    case 'delete':return deleteAccount(db,home,env);
+    case 'delete':return deleteAccount(db,home,env,provider);
     case 'revoke':
       if(home!==room)fail(403);
       await db.batch([
@@ -143,6 +144,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
       const status=await planStatus(active,request.headers.get('Authorization'),detailed);
       if(!routes.helper.length)status.enabled=false;
       if(detailed)Object.assign(status,publicInfo());
+      if(detailed&&status.signIn?.apple&&status.signIn.google&&iosGoogle(env))status.googleIOS=true;
       return json(status);
     }
     catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}

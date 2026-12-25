@@ -33,6 +33,10 @@ async function fixture(t){
     INSERT INTO atlas_rates VALUES('rate',char(97,10,98),1.25,9007199254740993);
     INSERT INTO atlas_forecast_limit VALUES('met',1,2);
     INSERT INTO atlas_identities SELECT 'hash',home,'google' FROM atlas_travelers;
+    INSERT INTO atlas_identities SELECT 'apple-hash',home,'apple' FROM atlas_travelers;
+    INSERT INTO atlas_apple_sessions SELECT digest,'apple-hash' FROM atlas_sessions;
+    INSERT INTO atlas_apple_events VALUES('event-hash','apple-hash','receipt');
+    INSERT INTO atlas_apple_tokens VALUES('apple-hash','app.example','sealed-private-grant');
     INSERT INTO atlas_free_history VALUES('forgotten',2);
     INSERT INTO atlas_challenges VALUES('digest','email',NULL,NULL,NULL,0,1);
     INSERT INTO atlas_entitlements SELECT 'play','p','pass',home,'active',3,4 FROM atlas_travelers;
@@ -60,6 +64,7 @@ async function save(source){
   assert.deepEqual(Object.keys(report),tables);
   assert.equal(report.inbox.count,1031);
   assert.ok(!archive.includes(secret));
+  assert.doesNotMatch(archive,/atlas_apple_tokens|sealed-private-grant/);
   assert.ok(!JSON.stringify(report).includes('private example'));
   for(const stats of Object.values(report)){
     assert.ok(stats.count>0);
@@ -171,6 +176,22 @@ test('private source refuses owner spoofing, browsers, unknown SQL and secret mi
   await assert.rejects(archivePath('file.atlas-data'));
   await assert.rejects(archivePath(resolve('tests/../private.atlas-data')),/repository/);
   assert.match(readFileSync('.gitignore','utf8'),/^\*\.atlas-data$/m);
+});
+
+test('0015-format archives from before 0018 keep both credentials and restore with no Apple grant',async t=>{
+  const {db,room,token,session}=await fixture(t);
+  db.exec('DROP TABLE atlas_apple_sessions; DROP TABLE atlas_apple_events; DROP TABLE atlas_apple_tokens');
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
+  assert.equal(Object.keys(report).length,29);
+  assert.equal(JSON.parse(archive.split('\n')[0]).format,'china-atlas/0015/1');
+  const target=service(t,'worker',{ATLAS_IDENTITY_SECRET:secret});
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target.db),identitySecret:secret,lines:linesOf(archive)}),report);
+  for(const key of [token,session])
+    assert.equal((await (await target.sync('read',{token:key})).json()).room,room);
+  for(const name of ['atlas_apple_tokens','atlas_apple_sessions','atlas_apple_events'])
+    assert.equal(target.db.prepare('SELECT COUNT(*) n FROM '+name).get().n,0);
+  assert.deepEqual(await (await target.sync('delete',{token})).json(),{deleted:true,removeAppleAccess:true});
 });
 
 test('0013 archives restore into a migrated empty target without silently enrolling an existing identity',async t=>{
