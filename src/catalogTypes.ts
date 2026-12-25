@@ -29,7 +29,17 @@ export type City = {
   airport: string; transport: string; food: string; source: string; hotels: Hotel[];
   bestSeason?: string; vibe?: string[]; insiderTips?: string[]; dishes?: Dish[];
 };
+// Optional visits take their own day unless local connections are usable.
+// A map point alone says nothing about how to get there.
+export type Outing = {
+  cityVisit?: boolean;
+  pointName?: [string,string]; // When only one part of a site has a verified point.
+  stay?: 'aba' | 'emei' | 'zhangye' | 'zhuhai';
+  band?: [number,number]; park?: boolean;
+  links?: {name:[string,string];url:string}[];
+};
 export type Place = {
+  outing?: Outing;
   id: string; city: CityId; name: string; address: string; zone: string; interest: Interest;
   minutes: number; price: string; free: boolean; closure?: number; reservation?: string; url: string;
   note: string; verified: string;

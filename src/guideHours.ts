@@ -8,6 +8,22 @@ export const clock=(m:number)=>String(Math.floor(m/60)).padStart(2,'0')+':'+Stri
 // without a known selector are left to the visitor and the official link.
 export function guideHours(place:Place,date:string){
   const text=place.hours??'';
+  // A cable-car cutoff, boat timetable or historic example is not a park closing time.
+  if(place.outing){
+    const md=date.slice(5);
+    if(place.id==='jiuzhaigou'){
+      if(md>'03-31'&&md<'11-16')return;
+      return {open:510,entry:840,close:1080,label:'08:30 – 18:00'};
+    }
+    if(place.id==='dujiangyan'){
+      if(md==='02-29')return;
+      return md<'03-01'?{open:480,close:1020,entry:undefined,label:'08:00 – 17:00'}:
+        {open:480,close:1080,entry:1050,label:'08:00 – 18:00'};
+    }
+    if(place.id==='chimelong-safari'&&date.startsWith('2026-12-'))return {open:570,close:1080,entry:undefined,label:'09:30 – 18:00'};
+    if(place.id==='chimelong-ocean-kingdom'&&date==='2026-12-26')return {open:600,close:1200,entry:undefined,label:'10:00 – 20:00'};
+    if(!['badaling','tiananmen-square','zhouzhuang'].includes(place.id))return;
+  }
   if(/entry \d\d:\d\d.* or /.test(text))return;
   const ranges=[...text.matchAll(/\b(\d\d:\d\d)\s*[–-]\s*(\d\d:\d\d)\b/g)];
   if(!ranges.length)return;

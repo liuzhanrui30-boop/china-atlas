@@ -1,3 +1,4 @@
+import {travelLabel} from '../src/outingPlan.ts';
 import {createRequire} from 'node:module';
 import {cities, places} from '../src/catalog.ts';
 import {resolveCity} from '../src/cityLookup.ts';
@@ -30,6 +31,7 @@ export function guidePlans(records = notices) {
       const {message, action} = gapText(gap, zh, zh ? toChinese : name => name);
       return zh ? message+action+'。' : message+' '+action+'.';
     }),
+    place: p => buildTrip(defaultPreferences(p.outing.stay ? 5 : 1, [p.city], guideStart), places, p.id, [], [], isOpen),
     city: ({id, stay}) => trip(defaultPreferences(parseInt(stay, 10), [id], guideStart)),
     route: template => trip(templatePreferences(template, guideStart)),
     region: id => defaultRegionPlan(id, guideStart, undefined, (key, date) => regionalClosure(key, date, closed)),
@@ -203,6 +205,38 @@ export function publicGuides(media = guideMedia()) {
       app:'city/' + encodeURIComponent(name), area:zh ? region.chinese : region.name,
       facts:regionalFacts(region, zh), days:[[visitName(stop, zh ? 'zh' : 'en'), zh ? stop.zh : stop.en]],
     }), {point:[stop.location.lat, stop.location.lon]});
+  }
+  // Use the app's pinned itinerary for illustrated guides. Omit arrival
+  // and departure days in the planning base of a separate stay.
+  const load = createRequire(import.meta.url);
+  for (const p of places.filter(p => p.outing)) {
+    const trip = plans.place(p), path = 'place/' + p.id;
+    const walk = load('../src/sightGuides/' + p.city + '.json').find(w => w.id === p.id);
+    const content = zh => {
+      const tr = zh ? toChinese : value => value, i = Number(zh);
+      const title = zh ? tr(p.name) : p.id === 'mount-qingcheng' ? 'Mount Qingcheng (front)' : p.name;
+      const days = trip.days.flatMap((d, j) => {
+        const travel = travelLabel(trip.days, j, zh);
+        if (d.stops.includes(p.id)) return [[title,walk.steps.map(s => s.name[i]).join(' · ')]];
+        if (travel) return [[travel,zh ? '全天留给交通。确认班次、行李和住宿。' : 'Keep the day for travel. Confirm connections, luggage and lodging.']];
+        return [];
+      });
+      if (!days.length) days.push([title,zh ? '此行程日期无法安排。请先核实开放日期。' : 'Unavailable on the sample dates. Check reopening before planning.']);
+      const base = cities[p.city];
+      const advice = [tr(p.bestTime),tr(p.insiderTip)];
+      if (p.id==='tiananmen-square'&&trip.days.some(d=>d.stops.includes(p.id)&&d.stops.includes('palace'))) {
+        advice.unshift(zh ? '预约时段合适时，可同日游览故宫。请为安检留出时间。'
+          : 'You can visit the Forbidden City on the same day if your time slots fit. Allow time for security.');
+      }
+      if (p.outing.stay) advice.unshift(zh ? '以'+base.chinese+'为行程基地，另订当地住宿，往返交通各留一天。'
+        : 'Plan from '+base.name+'. Book a separate stay and keep a day for travel each way.');
+      return {title, app:path, days, advice, description:walk.why[i],
+        alt:zh ? title+' · 旅行插画' : title+' · travel illustration',
+        facts:[[zh?'门票':'Admission',tr(p.ticketCny)],[zh?'开放时间':'Hours',tr(p.hours)],[zh?'预约与入场':'Booking and entry',tr(p.bookingTip)]],
+        tips:[tr(p.note),walk.entry[i],walk.avoid[i],walk.children[i],walk.access[i],walk.photo[i]],
+        sources:[{url:p.url,label:zh?'官方信息':'Official information'},...(p.outing.links??[]).map(s=>({url:s.url,label:s.name[i]}))]};
+    };
+    guides.push({path, baseCity:p.city, illustration:p.outing.park?'park':'landscape', verified:p.verified, en:content(false), zh:content(true)});
   }
   return connectGuides(guides);
 }

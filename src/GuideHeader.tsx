@@ -32,7 +32,7 @@ export type GuideHeaderProps = ComponentProps<typeof HeroHeader> & {
 };
 
 export function GuideHeader({children, ...props}: GuideHeaderProps & {children: React.ReactNode}) {
-  const enabled = hasGallery(props.city);
+  const enabled = !props.place?.outing && hasGallery(props.city);
   const {gallery} = useGallery(enabled);
   // Keep back, save and share usable while the optional metadata arrives.
   // Mount the rows below the header with the caption, before the JPEG loads,
@@ -52,7 +52,8 @@ export function GuideHeader({children, ...props}: GuideHeaderProps & {children: 
 export function SightCredit({place, openUrl, children}: {
   place: Place; openUrl: GuideHeaderProps['openUrl']; children: React.ReactNode;
 }) {
-  const {gallery} = useGallery(true);
+  const {gallery} = useGallery(!place.outing);
+  if (place.outing) return children;
   if (gallery === undefined) return <Skeleton height={44}/>;
   return gallery ? <gallery.SightCredit place={place} openUrl={openUrl}>{children}</gallery.SightCredit> : children;
 }

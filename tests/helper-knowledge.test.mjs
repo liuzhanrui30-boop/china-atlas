@@ -9,6 +9,22 @@ import {helperTrip} from '../src/helperTrip.ts';
 import {noticesFor} from '../src/notices.ts';
 import {assistant,citySource,regionSource,start} from './helper-fixture.mjs';
 
+test('Helper separates mapped outings from local visits and keeps the square booking advice',async()=>{
+  for(const lang of ['en','zh']){
+    for(const p of places.filter(p=>p.outing)){
+      const [s]=(await guide({topic:p.city,sight:p.id,date:'2027-01-13'},lang)).sights;
+      assert.equal(s.standalone,p.id!=='tiananmen-square',p.id);
+      assert.equal(s.travelDays,p.outing.stay?2:0,p.id);
+      if(p.id==='tiananmen-square'){
+        assert.equal(s.area,places.find(q=>q.id==='palace').zone);
+        assert.match(s.reservation,/1–7 days ahead.*noon/);
+        assert.match(s.tip,/Palace Museum.*Recheck/);
+      }
+      if(p.id==='ming-tombs')assert.match(s.transport,/Sacred Way only/);
+    }
+  }
+});
+
 test('every city and practical article is grounded in the app, with date-specific notices and guide steps',async()=>{
   assert.equal(cityIds.length,41);
   for(const topic of cityIds){

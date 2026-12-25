@@ -36,7 +36,7 @@ function device(...responses){
   });
   const self={location:{origin},skipWaiting:async()=>{},addEventListener:(name,fn)=>{handlers[name]=fn}};
   runInNewContext(code,{
-    self,atlas:{root,version:'test',prefix:'atlas-',languages:bilingual?dictionaries:[],core:[help,fallback],optional:[gallery],photos:[photo,guidePhoto]},
+    self,atlas:{root,version:'test',prefix:'atlas-',placeGuides:['jiuzhaigou'],languages:bilingual?dictionaries:[],core:[help,fallback],optional:[gallery],photos:[photo,guidePhoto]},
     Request:class{constructor(url){this.url=url}},
     caches:{keys:async()=>[...previous.keys(),'atlas-test','atlas-photos'],
       open:async name=>cache(previous.get(name)??(name==='atlas-photos'?media:core))},
@@ -66,6 +66,18 @@ function device(...responses){
   }
   return {read,media,core,report,install,installed,previous,calls:()=>calls};
 }
+
+test('only known public place guides link to their offline app entry, in either language',async()=>{
+  for(const zh of [false,true]){
+    const url=root+'guides/place/jiuzhaigou/'+(zh?'zh/':'')+'?campaign=PRIVATE';
+    const html=await (await device().read(url,'navigate')).text();
+    assert.ok(html.includes('href="'+root+'place/jiuzhaigou/"'));
+    assert.ok(html.includes(zh?'离线时可在应用中查看这个景点。':'Open this place in the app to read it offline.'));
+    assert.doesNotMatch(html,/PRIVATE|<script|MAP/);
+    const unknown=await (await device().read(url.replace('jiuzhaigou','unknown'),'navigate')).text();
+    assert.ok(!unknown.includes('place/unknown'));
+  }
+});
 
 test('public guides explain an offline or temporary failure in the URL language, without navigating home',async()=>{
   for(const path of ['guides/','guides/city/beijing/','guides/route/classic-china/','guides/journey/yn/']){

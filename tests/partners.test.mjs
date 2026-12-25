@@ -44,7 +44,11 @@ test('untracked booking and source URLs are byte-identical to 76f2cf9',()=>{
     if(rail)urls.push(rail);
     for(const base of data.bases)urls.push(stayUrl(base.en+', '+region.name,start,end,3,2));
   }
-  urls.push(...places.map(p=>p.url));
+  urls.push(...places.filter(p=>!p.outing).map(p=>p.url));
+  const official=places.filter(p=>p.outing).flatMap(p=>[p.url,...(p.outing.links??[]).map(s=>s.url)]);
+  assert.equal(official.length,40);
+  assert.equal(createHash('sha256').update(JSON.stringify(official)).digest('hex'),
+    'f963c3ea1de53f0b569c9d15f31c4b9cde1e969d3ee955017c61ba83717c895a');
   assert.equal(urls.length,1054);
   assert.equal(createHash('sha256').update(JSON.stringify(urls)).digest('hex'),
     '13e5d01c1aeaa9ac88c84f1d4030e9d344d3bab980b718b7a1314f8059466aaa');

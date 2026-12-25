@@ -1,3 +1,4 @@
+import {attractionPoints} from './attractionPoints';
 import {displayedMinutes} from './display-duration';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -307,11 +308,12 @@ test('Guilin sails to the new base, keeps explicit hotels and leaves legacy book
   assert.equal(JSON.stringify(saved),before);
 });
 
-test('every city, hotel area, dining point and sight has a plausible WGS84 point',async()=>{
+test('all existing WGS84 points remain plausible and unsurveyed outings stay unplotted',async()=>{
   const guide=await guides();
   assert.deepEqual(Object.keys(points).sort(),[...cityIds].sort());
   const distinct=new Set<string>();
   const excursions:Record<string,number>={
+    'chimelong-ocean-kingdom':120, // A separate stay in Zhuhai, listed under Guangzhou.
     'dali-old-town':140,erhai:140,'yumen-pass':80,'jd-wuyuan':100,'gy-huangguoshu':130,
     'gy-xijiang':155,'yj-changbai':145,'xn-lake':125,'ls-yamdrok':80,'kg-karakul':150,
   };
@@ -337,6 +339,13 @@ test('every city, hotel area, dining point and sight has a plausible WGS84 point
     assert.ok(nightGuide[city].length>=3&&nightGuide[city].length<=6);
     for(const sight of places.filter(s=>s.city===city)){
       const point=p.sights[sight.id]!;
+      if(sight.outing){
+        assert.deepEqual(point,attractionPoints[sight.id],sight.id);
+        const reviewed=guide[sight.id]??(await loadSightGuides(city))[sight.id];
+        assert.ok(reviewed,sight.id);
+        assert.deepEqual(reviewed.wgs84,guide[sight.id]?attractionPoints[sight.id]:undefined,sight.id);
+        if(!point)continue;
+      }
       near(point,excursions[sight.id]??70,sight.id);
       if(guide[sight.id])assert.deepEqual(point,guide[sight.id].wgs84);
       assert.ok(!distinct.has(point.join()),sight.id);
@@ -346,7 +355,8 @@ test('every city, hotel area, dining point and sight has a plausible WGS84 point
     assert.deepEqual(Object.keys(dishKinds[city]).sort(),menu.map(v=>v.chinese).sort());
     for(const kind of Object.values(dishKinds[city]))assert.ok(['breakfast','main','light','snack','dessert'].includes(kind));
   }
-  assert.equal(distinct.size,places.length);
+  assert.equal(distinct.size,272);
+  assert.equal(distinct.size+places.filter(p=>p.outing&&!attractionPoints[p.id]).length,places.length);
 });
 
 test('taxi allowances follow road distance, public alternatives lead and unknown endpoints have no quote',()=>{

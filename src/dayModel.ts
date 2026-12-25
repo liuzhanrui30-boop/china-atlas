@@ -1,3 +1,4 @@
+import {needsOwnDay,sideTrip,travelLabel} from './outingPlan';
 import type {Activity} from './dayActivities';
 import {coveredPlace,eveningOnly,indoors,localStops,nearby} from './dayLocal';
 import {distance,points,ride,taxiCost,type Location} from './dayTravel';
@@ -109,7 +110,7 @@ export function stayDistrict(trip:Trip,index:number,areas?:Record<string,string>
 // Keep the selected order for edited days and saved plans.
 function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>){
   const pref=trip.preferences,day=trip.days[index]!,city=day.city;
-  const local=catalog.filter(p=>p.city===city&&!pref.excluded?.includes(p.id)&&suitableStop(p,pref)&&
+  const local=catalog.filter(p=>!needsOwnDay(p)&&p.city===city&&!pref.excluded?.includes(p.id)&&suitableStop(p,pref)&&
     !(pref.cities.includes('dali')&&['erhai','dali-old-town'].includes(p.id)));
   const stops=day.stops.flatMap(id=>{
     const p=catalog.find(place=>place.id===id);
@@ -117,6 +118,11 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
   });
   const district=stayDistrict(trip,index,areas);
   const point=points[city].hotels[district];
+  if(stops.some(s=>needsOwnDay(s.place))||sideTrip(trip.days,index)){
+    const plannedStart=day.agent?.startTime??pref.startTime??(day.agent?String(day.agent.hour).padStart(2,'0')+':00':undefined);
+    return {stops,options:[],walks:[],indoor:[],point:undefined,district,auto:false,all:stops,
+      nightSight:undefined,plannedStart};
+  }
   const walks=localStops(city,lang);
   // Save the last described walk for a short, otherwise solitary visit.
   // It can still be chosen by hand in an earlier gap.
@@ -164,7 +170,8 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
     const earliest=at?Number(at.slice(0,2))*60+Number(at.slice(3)):540;
     const described=walks.filter(s=>s.note&&!s.night&&!used.has(s.id));
     const moving=!!index&&trip.days[index-1]?.city===city&&stayDistrict(trip,index-1,areas)!==district;
-    const extra=nearby(anchor,[...options,...described],profile,35)
+    // Keep optional, timed visits in the day editor, never auto-book one.
+    const extra=nearby(anchor,[...options,...described].filter(s=>!s.place?.outing),profile,35)
       .filter(({s,trip})=>trip.minutes<=30||s.id==='shenzhen-museum')
       .filter(({trip})=>!moving||trip.mode==='walk')
       .filter(({s})=>(s.note||s.guide)&&!eveningOnly(s)&&(!trip.firstVisit||!isNightSight(s.id)))
@@ -282,6 +289,7 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
 function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>):DayModel{
   const {trip}=source,p=trip.preferences,day=trip.days[index]!;
   const {date,city,rail}=day,base=cities[city],z=lang==='zh';
+  const away=travelLabel(trip.days,index,z);
   const {stops,options,walks,indoor,point,district,auto,all,nightSight,plannedStart}=cityStops(source,index,lang,guides,used);
   const arrive=day.kind==='arrival'||index===0&&!!p.arrivalTime;
   const depart=day.kind==='departure'||index===trip.days.length-1&&!!p.departureTime;
@@ -307,10 +315,10 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
   const palace=auto&&kind==='full'&&stops[0]?.id==='army'?all.find(s=>s.id==='huaqing'):undefined;
   // Helper's general sightseeing hour is not a train appointment.
   const start=leg?.shortHop?day.agent?.startTime??p.startTime:stops[0]?.id==='yj-market'?'06:30':plannedStart??(trip.firstVisit&&stops[0]?.id==='tp-jiufen'?'09:30':undefined);
-  return {date,kind,index,count:trip.days.length,base:z?base.chinese:base.name,point,walks,indoor,auto,keepMorning,all,
+  return {date,kind,index,count:trip.days.length,base:away??(z?base.chinese:base.name),point,walks,indoor,auto,keepMorning,all,
     firstVisit:trip.firstVisit,change,nightSight,
     lintong:palace&&{...palace,reserve:used.has(palace.id)},
-    area:tr(district,lang),areaPin:toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:rail?.sameDayReturn?undefined:staysAt(trip,index),city,currency:'CNY',
+    area:away??tr(district,lang),areaPin:away?'':toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:away||rail?.sameDayReturn?undefined:staysAt(trip,index),city,currency:'CNY',
     // Only use metro estimates in cities with in-town routes in the guide.
     preferMetro:source.valuePlan&&['beijing','shanghai','chengdu','guangzhou','chongqing','nanjing','suzhou','hangzhou'].includes(city),
     stops,options,leg,answers:p,pace:p.pace,slow:shortDays(p)||!!p.childAges?.length,

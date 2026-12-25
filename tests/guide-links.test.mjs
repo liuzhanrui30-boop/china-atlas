@@ -1,3 +1,4 @@
+import {publicPlaces} from '../src/publicPlaces.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
@@ -57,7 +58,7 @@ test('system share subjects use only public titles, and both generations of past
 });
 
 test('every generated guide maps to its real app destination, and explicit intents cannot choose an arbitrary URL',()=>{
-  const {publicLink}=load('src/sharing.ts',{'react-native':{Platform:{OS:'android'}},'./cityLookup':{resolveCity},
+  const {publicLink}=load('src/sharing.ts',{'./publicPlaces':{publicPlaces},'react-native':{Platform:{OS:'android'}},'./cityLookup':{resolveCity},
     './hosting':{config},'./router':{encodeRoute}});
   for (const guide of publicGuides()) {
     for (const lang of ['','zh/']) {

@@ -11,7 +11,7 @@ export type SightGap={place:Place;plan?:Preferences;from?:CityId;extra?:number;o
 export function signatureAdvice(trip:Trip,catalog=places,isOpen=openOn):SightGap[]{
   const p=trip.preferences,route=tripRoute(p);
   const scheduled=new Set(trip.days.flatMap(d=>d.stops));
-  const goals=signatureIds(p);
+  const goals=signatureIds(p,trip.mustSee);
   const keep=[...trip.mustSee??[],...goals.filter(id=>scheduled.has(id))];
   const counts=cityBlocks(trip.days);
   const gaps:SightGap[]=[];

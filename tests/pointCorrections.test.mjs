@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {inventory} from '../tools/point-inventory.mjs';
+import {attractionPoints} from './attractionPoints.ts';
 import {localStops} from '../src/dayLocal.ts';
 import {terminal} from '../src/dayTravel.ts';
 import {distance,report,shift} from '../tools/wikidata-points.mjs';
@@ -49,10 +50,55 @@ test('the 45 approved single places use the unshifted Wikidata reference and an 
   // The automatic scan is the pre-review inventory. Check every field,
   // including base areas, regional records, weather and duplicate names.
   assert.equal(original.length,1299);
-  assert.equal(points.size,original.length);
+  // The unchanged scan predates eight new points and four guide copies.
+  assert.equal(points.size,original.length+12);
   for(const [,,source,stored,,reference] of original){
     assert.deepEqual(points.get(source),coords(sources.has(source)?reference:stored),source);
   }
+});
+
+test('all new inventory keys are the eight approved Wikidata points or matching walk copies',()=>{
+  const added=new Set(points.keys());
+  for(const row of original)assert.ok(added.delete(row[2]));
+  const approved=table('L3 mapped places');
+  assert.equal(approved.length,8);
+  const ids=new Set(Object.keys(attractionPoints));
+  const checks={
+    'shanghai-disneyland':['Q865312',260],
+    'universal-beijing':['Q18233530',189],
+    'tiananmen-square':['Q164055',205],
+    'ming-tombs':['Q41135',273],
+    'hong-kong-disneyland':['Q605959',243],
+    'chimelong-paradise':['Q2963655',268],
+    'chimelong-safari':['Q10566319',32],
+    'chimelong-ocean-kingdom':['Q16258099',44],
+  };
+  for(const [record,name,value,link,metres,offset] of approved){
+    const source=record.slice(1,-1);
+    const [city,id]=source.split('#')[1].split('.sights.');
+    assert.ok(ids.delete(id));
+    const [q,m]=checks[id];
+    assert.equal(link,'['+q+'](https://www.wikidata.org/wiki/'+q+')');
+    assert.equal(Number(metres),m);
+    assert.ok(m<=300);
+    assert.deepEqual(coords(value),attractionPoints[id]);
+    const sources=[source];
+    if(city==='beijing'||city==='shanghai')sources.push('src/sightGuides/'+city+'.json#'+id);
+    for(const key of sources){
+      assert.ok(added.delete(key),key);
+      const row=records.find(r=>r.source===key);
+      assert.equal(row.seed,q);
+      assert.deepEqual(row.stored,attractionPoints[id]);
+      assert.equal(row.mainland,city!=='hongkong');
+      assert.equal(offset,row.mainland?String(Math.round(distance(row.stored,shift(row.stored)))):'–');
+      assert.equal(row.names.join(' · '),name);
+      if(id==='ming-tombs')assert.deepEqual(row.names,['Sacred Way · Ming Tombs','明十三陵神路']);
+      if(id==='chimelong-ocean-kingdom')assert.equal(row.cityName,'Zhuhai');
+    }
+  }
+  assert.equal(ids.size,0);
+  assert.deepEqual([...added],[]);
+  assert.ok(!review.includes('Q1493369'));
 });
 
 test('terminal lookups and evening walks use the corrected point in either language',()=>{

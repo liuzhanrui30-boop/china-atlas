@@ -2,6 +2,10 @@
 
 The day planner uses the bundled place, access, dining, transport and budget records. These are open questions for a future content review. No live checks were made.
 
+## New places without coordinates
+
+[The L3 review](attractions-review.md) lists 19 additional destinations without a surveyed entrance, the missing official facts and the photo backlog. They are separate from the earlier inventory of stored coordinates. 新增 19 个景点均待补入口坐标，未计入原有坐标清单。
+
 ## Beijing, Xi’an and Shanghai
 
 - Which venues require the original foreign passport specifically, accept another document, or require no ID? Confirm Jingshan, Beihai, Mutianyu, Temple of Heaven, both Summer Palaces, the Drum Tower, 798 galleries, Xi’an City Wall, both Xi’an towers, Giant Wild Goose Pagoda, Huaqing, Xi’an Museum, Mount Hua, Yuyuan, Fuxing Park, Shanghai Tower and Jing’an Temple. For Shanghai Museum, verify branch and exhibition requirements. Public-walk guidance covers only the outdoor route. The Capital Museum registration note is date-specific.

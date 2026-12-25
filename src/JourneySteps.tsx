@@ -111,6 +111,11 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
     ??info.hotels.find(h=>h.area===selected)??main;
   const choices=[...new Set(info.hotels.map(h=>h.area))];
   if(!nights)return null;
+  if(base.away)return <Panel>
+    <T raw kind="card">{t(main.area)+' · '+nightLabel(nights,zh)}</T>
+    <T raw>{tripRange(checkIn,checkOut,lang)}</T>
+    <T>{main.detail}</T>
+  </Panel>;
   const heading=t(info.name)+' · '+nightLabel(nights,zh);
   return <Panel style={{gap:12}}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded}} aria-expanded={expanded} onPress={()=>expand(!expanded)} style={[common.row,{minHeight:52}]}>

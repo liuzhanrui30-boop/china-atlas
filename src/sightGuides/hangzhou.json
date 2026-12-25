@@ -46,5 +46,13 @@
     "photo": ["From the bank just south of the bridge, wait for a bow to emerge under an arch.","走到桥南边的岸上，等船头从桥洞里露出来。"],
     "avoid": ["A map pin in the middle of the bridge is awkward for a pickup. Agree on one bank before calling a car.","定位落在桥心不好上车，叫车前先和同伴说好在哪一岸。"],
     "children": ["Counting boats from the bank is easier with toddlers than stopping on the bridge steps.","带幼儿在岸边数船，比站在桥上台阶处停留轻松。"],
-    "access": ["Stone steps rise on both sides of the arch. Stay on a single bank for a lower walk.","石拱桥两头都得走台阶，不便登桥可以沿同一侧河岸散步。"]}
+    "access": ["Stone steps rise on both sides of the arch. Stay on a single bank for a lower walk.","石拱桥两头都得走台阶，不便登桥可以沿同一侧河岸散步。"]},
+  {"id": "wuzhen",
+    "why": ["The ticket choice shapes the day. Pick East, West or both before deciding whether to add a boat ride.","先选东栅、西栅或联票，再决定是否坐船，按票种安排一天。"],
+    "entry": ["Start at the entrance for the area on your ticket.","从门票对应的东栅或西栅入口出发。"],
+    "steps": [{"name":["Confirm your ticket area and exit rules","确认票种对应区域与出入规则"],"minutes":20},{"name":["Walk the waterways in the area you chose","沿所选区域的水道漫步"],"minutes":130},{"name":["Rest and check the remaining opening time","休息并核对剩余开放时间"],"minutes":45},{"name":["Choose a boat ride or explore a second area with the combined ticket","选乘游船，或持联票游览另一区域"],"minutes":115},{"name":["Allow time to reach your exit","留出前往出口的时间"],"minutes":20}],
+    "photo": ["Compare the view along the water on foot with the view from a boat if you take one.","步行时沿水面取景，若坐船可比较船上与岸上的视角。"],
+    "avoid": ["A shared boat fare is per person. Compare the whole-boat rate for your group.","拼船按人计价，同行人多时可对照包船价。"],
+    "children": ["Ask staff to confirm the free or reduced category for a child aged six.","孩子满六岁时，请工作人员确认适用免票还是优惠票。"],
+    "access": ["In West, confirm the minibus stops and whether you can board with your mobility aid.","在西栅请核实游览车停靠点及助行设备能否上车。"]}
 ]

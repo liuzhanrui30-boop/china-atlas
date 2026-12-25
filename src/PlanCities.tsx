@@ -44,8 +44,10 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
       </Pressable>)}</View>}
     {source && !selected.includes(source.city) && <Button mode="soft" icon="plus" onPress={()=>{
       const next=chooseCities(a,[...selected,source.city],catalog);
-      change({...next,pins:[...next.pins,source.id]});
+      change({...next,...(source.outing?.stay&&next.days===undefined?{days:5}:{}),pins:[...next.pins,source.id]});
     }} disabled={selected.length>=maxCities}>{name(source.city)+' · '+t(sightTitle(source.name))}</Button>}
+    {source?.outing?.stay&&<T raw>{zh?'选择'+name(source.city)+'作为行程基地。往返各留一天，另订当地住宿。':
+      'Choose '+name(source.city)+' as the planning base. Book a separate stay and leave a full day each way.'}</T>}
     {browsing ? <>
       <View style={[common.row,{justifyContent:'space-between'}]}>
         <T raw kind="card" style={{flex:1}}>{query.trim()?zh?'搜索结果':'Results':group?.[zh?1:0] ?? (zh?'全部城市':'All cities')}</T>

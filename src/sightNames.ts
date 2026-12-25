@@ -4,6 +4,25 @@ export const normalize = (value: string) => value.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f’'\s_.-]/g, '');
 
 const names: Record<string, string[]> = {
+  "shanghai-disneyland": ["上海迪士尼乐园","Shanghai Disney","Disneyland Shanghai","上海迪士尼","上海迪士尼度假区","Shanghai Disneyland Park"],
+  "universal-beijing": ["北京环球度假区","Universal Beijing","Beijing Universal Studios","Universal Studios Beijing","北京环球影城","环球度假区"],
+  "hong-kong-disneyland": ["香港迪士尼乐园","Hong Kong Disney","HK Disneyland","Disneyland Hong Kong","香港迪士尼","港迪","Hongkong Disneyland"],
+  "ocean-park": ["香港海洋公园","Ocean Park Hong Kong","海洋公园","港岛海洋公园"],
+  "chimelong-safari": ["广州长隆野生动物世界","Guangzhou Chimelong Safari Park","长隆野生动物世界"],
+  "chimelong-paradise": ["广州长隆欢乐世界","Guangzhou Chimelong Paradise","长隆欢乐世界"],
+  "chimelong-ocean-kingdom": ["珠海长隆海洋王国","Chimelong Zhuhai","Zhuhai Chimelong","Zhuhai","珠海长隆","长隆海洋王国"],
+  "tiananmen-square": ["天安门广场","Tiananmen","Tian’anmen Square","天安门","天安门广场预约参观服务平台","Tiananmen Square Beijing"],
+  "ming-tombs": ["明十三陵","Ming Dynasty Tombs","Thirteen Ming Tombs","Dingling","Changling","Zhaoling","Sacred Way","十三陵","定陵","长陵","昭陵","神路"],
+  "badaling": ["八达岭长城","Great Wall Badaling","八达岭"],
+  "jiuzhaigou": ["九寨沟","Jiuzhai Valley","Jiuzhai","九寨沟风景区","九寨","Jiuzhaigou National Park"],
+  "huanglong": ["黄龙风景名胜区","Huanglong Valley","黄龙景区","黄龙","Huanglong"],
+  "dujiangyan": ["都江堰","都江堰水利工程"],
+  "mount-qingcheng": ["青城山前山","Qingcheng Mountain","Qingchengshan","Mount Qingcheng","青城山","青城前山"],
+  "mount-emei": ["峨眉山","Emeishan","Emei Shan","Golden Summit","峨眉","金顶","雷洞坪"],
+  "zhangye-danxia": ["张掖七彩丹霞旅游景区","Zhangye National Geopark","Rainbow Mountains","Zhangye","七彩丹霞","张掖"],
+  "wuzhen": ["乌镇","Wuzhen Water Town","乌镇西栅","乌镇东栅"],
+  "zhouzhuang": ["周庄古镇","Zhouzhuang Water Town","周庄"],
+  "zhujiajiao": ["朱家角古镇","Zhujiajiao Water Town","朱家角"],
   'panda-base': ['panda', 'pandas', 'panda base', 'giant pandas', '熊猫', '大熊猫基地'],
   'great-wall': ['great wall', 'great wall of china', 'the great wall of china', 'mutianyu', '长城', '慕田峪'],
   palace: ['forbidden city', 'Forbidden City · Palace Museum', '故宫博物院', 'the forbidden city', 'gugong', '故宫', '紫禁城'],
@@ -58,6 +77,8 @@ export function sightsInText(text: string, catalog: Place[]) {
   const query = normalize(text);
   if (!query) return [];
   return catalog.filter(place => [place.name, ...sightAliases(place.id)].some(name => {
+    // A request for the Badaling section does not imply a second Wall day.
+    if(place.id==='great-wall'&&/badaling|八达岭/.test(query)&&!/mutianyu|慕田峪/.test(query))return false;
     // Short names such as "bund" should not match inside another word.
     if (/^[a-z]+$/i.test(name)) return new RegExp('\\b' + name + '\\b', 'i').test(text);
     return query.includes(normalize(name));

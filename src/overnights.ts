@@ -1,3 +1,4 @@
+import {sideTrip} from './outingPlan';
 import type { CityId } from './catalogTypes';
 import { cities } from './catalog';
 import type { Trip, Preferences } from './planner';
@@ -21,7 +22,7 @@ export function preservedAddresses(original:Trip,days:Trip['days']):NonNullable<
   return Object.fromEntries(Object.entries(original.stays??{}).filter(([key])=>valid.has(key as StayKey)));
 }
 
-export type BaseStay = {area?:string;city:CityId; first:number; last:number; checkIn:string; checkOut:string; nights:number};
+export type BaseStay = {away?:boolean;area?:string;city:CityId; first:number; last:number; checkIn:string; checkOut:string; nights:number};
 
 // A day belongs to the destination reached that day. The final departure never adds a night.
 export function staysFor(days:Trip['days']):BaseStay[] {
@@ -52,6 +53,25 @@ export function hotelStays(trip:Trip):BaseStay[]{
     const key=stayKey(trip.days,first);
     const address=trip.stays?.[key];
     const district=(value?:string)=>cities[city].hotels.find(h=>h.area===value||h.example===value)?.area;
+    // Use a separate booking for each change of base. The return day
+    // belongs to the original city, even if there is no further night.
+    const areas=trip.days.slice(first,last+1).map((_,i)=>{
+      const away=sideTrip(trip.days,first+i);
+      return away&&away.stage!=='back'?away.place.zone:undefined;
+    });
+    if(areas.some(Boolean)){
+      const stays:BaseStay[]=[];
+      for(let i=0;i<areas.length;){
+        const area=areas[i];
+        let j=i+1;
+        while(j<areas.length&&areas[j]===area)j++;
+        const end=Math.min(first+j,first+nights);
+        stays.push({city,first:first+i,last:first+j-1,checkIn:trip.days[first+i]!.date,
+          checkOut:trip.days[end]!.date,nights:end-first-i,area,away:!!area});
+        i=j;
+      }
+      return stays;
+    }
     if(!trip.firstVisit||!nights||trip.preferences.dayTrip)return [b];
     if(address)return [{...b,area:district(address)}];
     const block=trip.days.slice(first,last+1);
@@ -94,11 +114,15 @@ export function hotelStays(trip:Trip):BaseStay[]{
 }
 export function hotelKey(trip:Trip,index:number):StayKey{
   const key=stayKey(trip.days,index) as CityStay;
+  const away=sideTrip(trip.days,index);
+  if(away&&away.stage!=='back')return away.place.outing?.stay==='emei'?`${key}-2`:`${key}-1`;
   if(!trip.firstVisit||trip.stays?.[key])return key;
   const blocks=hotelStays(trip).filter(b=>stayKey(trip.days,b.first)===key);
+  if(blocks.some(b=>b.away))return key;
   return blocks.length>1?(index<blocks[1]!.first?`${key}-1`:`${key}-2`):key;
 }
 export function hotelFor(trip:Trip,stay:BaseStay){
+  if(stay.away)return {area:stay.area!,detail:'Confirm your lodging and onward transport separately.',example:'',url:'',tier:undefined};
   const tier=trip.preferences.hotel??trip.preferences.budget;
   const hotels=cities[stay.city].hotels;
   const area=trip.helper?.areas[stay.checkIn]??stay.area;

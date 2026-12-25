@@ -74,7 +74,8 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
     [6,'heart',zh?'必去景点':'Must-see places',pins.length?pins.map(byName).join(' · '):zh?'自动安排景点':'Choose sights automatically'],
   ];
   const apply=(p:Preferences)=>change({...a,days:p.days,start:p.start,flexible:p.flexible,month:p.month,allocation:p.allocation,dayTrip:p.dayTrip});
-  const outing=!route&&valid&&dayTripOption(f,!!a.departure);
+  const stays=catalog.filter(p=>p.outing?.stay&&pins.includes(p.id));
+  const outing=!stays.length&&!route&&valid&&dayTripOption(f,!!a.departure);
   return <View style={{gap:8}}>
     <Panel style={{gap:0,paddingVertical:0}}>
       {rows.filter(([step])=>!route || step===2 || step===3).map(([step,icon,title,detail],index)=>
@@ -86,6 +87,7 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
           <T raw kind="label">{zh?'编辑':'Edit'}</T>
         </Pressable>)}
     </Panel>
+    {!!stays.length&&<T raw>{stays.map(p=>byName(p.id)).join(' · ')}{zh?'需另订当地住宿，往返各留一天。':' · Book a separate stay and keep a full day each way for travel.'}</T>}
     <DateWarnings form={f} {...{today,editing}} change={apply}/>
     {!!fit.missing.length && <View style={common.stack} accessibilityLiveRegion="polite">
       <T raw style={{color:palette.warning}}>{zh?'无法安排以下景点，请调整日期或取消选择。':'Change dates or remove these stops.'} {fit.missing.map(byName).join(', ')}</T>

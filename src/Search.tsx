@@ -78,7 +78,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
         else onLink(target.tool === 'journals' ? {route: {name: 'journals'}} : target);
       }}/>)}</GroupedList>}
     {!!places.length && <><T kind="heading">Places</T><GroupedList>{places.map(place =>
-      <ListRow key={place.id} title={sightTitle(place.name)} subtitle={cities[place.city].name} leading={<SightArt place={place} />} onPress={() => onPlace(place)} />)}</GroupedList></>}
+      <ListRow key={place.id} title={sightTitle(place.name)} subtitle={place.outing?.stay?place.zone:cities[place.city].name} leading={<SightArt place={place} />} onPress={() => onPlace(place)} />)}</GroupedList></>}
     {!!food.length && <><T kind="heading">Food</T><GroupedList>{food.map(({ city, dish }) =>
       <ListRow key={city + dish.chinese} title={language==='zh'?dish.chinese:dish.name} subtitle={cities[city].name} icon="food"
         onPress={() => onShow(dish.name, dish.chinese, dish.pinyin)} />)}</GroupedList></>}
@@ -106,7 +106,7 @@ export function SavedList({ favorites, catalog, onCity, onPlace }: {
     <T kind="heading">Favourites</T>
     <GroupedList>
       {favorites.cities.map(key => <ListRow key={key} icon="heart" title={Object.values(cities).find(city => city.id === key)?.name ?? key} onPress={() => onCity(key)} />)}
-      {saved.map(place => <ListRow key={place.id} leading={<SightArt place={place} />} title={sightTitle(place.name)} subtitle={cities[place.city].name} onPress={() => onPlace(place)} />)}
+      {saved.map(place => <ListRow key={place.id} leading={<SightArt place={place} />} title={sightTitle(place.name)} subtitle={place.outing?.stay?place.zone:cities[place.city].name} onPress={() => onPlace(place)} />)}
     </GroupedList>
   </View>;
 }

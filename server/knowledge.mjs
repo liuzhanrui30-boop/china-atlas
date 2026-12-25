@@ -7,6 +7,7 @@ import {findKnowHow} from '../src/knowHowIndex.ts';
 import {knowHow,knowVerified} from '../src/knowHow.ts';
 import {toChinese} from '../src/language.ts';
 import {noticesFor,regionalNoticeId} from '../src/notices.ts';
+import {needsOwnDay} from '../src/outingPlan.ts';
 import {chinaDate,nextDate,openOn} from '../src/planner.ts';
 import {possibleClosure} from '../src/regionAccess.ts';
 import {regionalDays,regionalGuide} from '../src/regionPlan.ts';
@@ -55,6 +56,8 @@ export async function guide(args,lang){
     sights:places.filter(p=>p.city===topic&&(!sight||sight===p.id)).map(p=>({
       id:p.id,name:p.name,area:p.zone,minutes:p.minutes,closureSundayZero:p.closure,availableInPlan:openOn(p,date),
       hours:p.hours,reservation:p.reservation,verified:p.verified,url:p.url,notices:notices(p.id,date,lang),
+      ...(p.outing?{standalone:needsOwnDay(p),separateStay:!!p.outing.stay,travelDays:p.outing.stay?2:0,
+        transport:p.note,admission:p.ticketCny,sources:p.outing.links?.map(link=>link.url)}:{}),
       ...(sight?{booking:p.bookingTip,tip:p.insiderTip,bestTime:p.bestTime}:{}),
       ...(detail?{why:detail.why[i],entry:detail.entry[i],children:detail.children[i],access:detail.access[i],
         avoid:detail.avoid[i],steps:detail.steps.map(s=>[s.name[i],s.minutes])}:{})

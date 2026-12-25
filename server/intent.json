@@ -5,7 +5,8 @@
     "lion-grove": "Lion Grove Garden",
     "lingering": "Lingering Garden",
     "shantang": "Shantang Street",
-    "jinji": "Jinji Lake"
+    "jinji": "Jinji Lake",
+    "zhouzhuang": "Zhouzhuang"
   },
   "hangzhou": {
     "west-lake": "West Lake at Hubin",
@@ -13,7 +14,8 @@
     "hefang": "Hefang Street",
     "imperial-street": "Southern Song Imperial Street",
     "longjing": "Longjing tea village",
-    "gongchen": "Gongchen Bridge"
+    "gongchen": "Gongchen Bridge",
+    "wuzhen": "Wuzhen"
   },
   "beijing": {
     "798": "798 Art District",
@@ -27,7 +29,11 @@
     "old-summer-palace": "Yuanmingyuan",
     "shichahai": "Shichahai lake and hutongs",
     "drum-tower": "Drum and Bell Towers",
-    "olympic": "Olympic Green"
+    "olympic": "Olympic Green",
+    "universal-beijing": "Universal Beijing Resort",
+    "tiananmen-square": "Tiananmen Square",
+    "ming-tombs": "Ming Tombs",
+    "badaling": "Badaling Great Wall"
   },
   "xian": {
     "army": "Terracotta Army",
@@ -55,7 +61,9 @@
     "lujiazui": "Lujiazui riverfront",
     "tower": "Shanghai Tower",
     "postal": "Waibaidu Bridge and Suzhou Creek",
-    "jingan": "Jing’an Temple"
+    "jingan": "Jing’an Temple",
+    "shanghai-disneyland": "Shanghai Disneyland",
+    "zhujiajiao": "Zhujiajiao"
   },
   "chengdu": {
     "panda-base": "Chengdu Panda Base",
@@ -63,7 +71,12 @@
     "wuhou": "Wuhou Shrine",
     "jinli": "Jinli old street",
     "dufu": "Du Fu Thatched Cottage",
-    "chengdu-museum": "Chengdu Museum"
+    "chengdu-museum": "Chengdu Museum",
+    "jiuzhaigou": "Jiuzhaigou",
+    "huanglong": "Huanglong Scenic Area",
+    "dujiangyan": "Dujiangyan Irrigation System",
+    "mount-qingcheng": "Mount Qingcheng · Front Mountain",
+    "mount-emei": "Mount Emei"
   },
   "chongqing": {
     "hongyadong": "Hongyadong",
@@ -103,7 +116,10 @@
     "canton-tower": "Canton Tower",
     "yongqing": "Yongqing Fang and Enning Road",
     "yuexiu": "Yuexiu Park and Five Rams",
-    "guangdong-museum": "Guangdong Museum"
+    "guangdong-museum": "Guangdong Museum",
+    "chimelong-safari": "Chimelong Safari Park",
+    "chimelong-paradise": "Chimelong Paradise",
+    "chimelong-ocean-kingdom": "Chimelong Ocean Kingdom"
   },
   "shenzhen": {
     "shenzhen-bay": "Shenzhen Bay Park",
@@ -119,7 +135,9 @@
     "ngong-ping": "Ngong Ping and Big Buddha",
     "central-market": "Central Market and escalators",
     "m-plus": "M+ Museum",
-    "dragon-back": "Dragon’s Back trail"
+    "dragon-back": "Dragon’s Back trail",
+    "hong-kong-disneyland": "Hong Kong Disneyland",
+    "ocean-park": "Hong Kong Ocean Park"
   },
   "nanjing": {
     "sun-yat-sen": "Sun Yat-sen Mausoleum",
@@ -151,7 +169,8 @@
     "dunhuang-museum": "Dunhuang Museum",
     "shazhou-market": "Shazhou Night Market",
     "yumen-pass": "Yumen Pass",
-    "yangguan": "Yangguan Pass"
+    "yangguan": "Yangguan Pass",
+    "zhangye-danxia": "Zhangye Danxia"
   },
   "urumqi": {
     "grand-bazaar": "Xinjiang International Grand Bazaar",

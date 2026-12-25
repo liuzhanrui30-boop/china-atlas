@@ -1,3 +1,4 @@
+import {attractionPoints} from './attractionPoints';
 import {displayedMinutes} from './display-duration';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
@@ -192,6 +193,9 @@ function checkDestination(stop:Stop){
   if(stop.id==='nm3'||stop.id==='hh-museum'){
     assert.deepEqual(stop.point,[111.75807222222222,40.84008055555555],stop.id);
     assert.equal(stop.pin,'内蒙古自治区呼和浩特市赛罕区新华东街76号 内蒙古博物院(新馆)');
+  }else if(stop.place?.outing){
+    assert.deepEqual(stop.point,attractionPoints[stop.id],stop.id);
+    assert.equal(stop.pin,stop.place.address);
   }else assert.ok(stop.point,stop.id);
 }
 

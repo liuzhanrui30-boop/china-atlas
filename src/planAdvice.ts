@@ -47,7 +47,7 @@ export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Lang
   if(topic==='stay'){
     return hotelStays(trip).filter(b=>b.nights).map(b=>{
       const area=hotelFor(trip,b);
-      return city(b.city)+' · '+tripRange(b.checkIn,b.checkOut,zh?'zh':'en')+' · '+t(area.area)+'\n'+t(area.detail);
+      return (b.away?'':city(b.city)+' · ')+tripRange(b.checkIn,b.checkOut,zh?'zh':'en')+' · '+t(area.area)+'\n'+t(area.detail);
     }).join('\n\n')||(zh?'当天离开，无需安排过夜。':'No overnight stays in this plan.');
   }
   const legs=trip.days.flatMap(d=>{

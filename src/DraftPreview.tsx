@@ -1,3 +1,4 @@
+import {travelLabel} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {durationText,railDuration} from './durationText';
 import {TripNotices,VisitNotices} from './VisitNotices';
@@ -67,7 +68,7 @@ function DayPhoto({trip,index,chooseDay,onSelect}:{trip:Trip;index:number;choose
       })}
     </View>
     <View style={{gap:3,paddingHorizontal:4,paddingBottom:3}}>
-      <T kind="heading" style={{fontSize:small?28:28,lineHeight:small?32:37,letterSpacing:-.7,color:palette.onPhoto}}>{cities[day.city].name}</T>
+      <T kind="heading" style={{fontSize:small?28:28,lineHeight:small?32:37,letterSpacing:-.7,color:palette.onPhoto}}>{travelLabel(trip.days,index,zh)??cities[day.city].name}</T>
       <T raw style={{fontWeight:'500',color:palette.onPhoto,fontSize:15,lineHeight:20}}>{formatDate(day.date,true,lang)} · {names[day.kind]}</T>
     </View>
   </View>;
@@ -78,10 +79,11 @@ function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelec
   return <Panel style={{gap:0,padding:8}}>
     {trip.days.map((day,i)=>{
       const stops=day.stops.map(id=>t(sightTitle(catalog.find(c=>c.id===id)?.name??id)));
-      const city=t(cities[day.city].name);
+      const journey=travelLabel(trip.days,i,zh);
+      const city=journey??t(cities[day.city].name);
       const title=(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+city;
       const detail=day.rail?t(cities[day.rail.from].name)+' → '+city:stops.join(' · ')||
-        (day.kind==='departure'?(zh?'离开':'Departure'):(zh?'自由活动':'Flexible time'));
+        (journey?(zh?'全天留给交通':'Full day for travel'):day.kind==='departure'?(zh?'离开':'Departure'):(zh?'自由活动':'Flexible time'));
       return <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{selected:i===index}} aria-pressed={i===index}
         onPress={()=>onSelect(i)} style={({pressed})=>[common.row,styles.dayRow,(pressed||index===i)&&{backgroundColor:palette.tint}]}>
         <DiscoverPhoto cover={{city:day.city}} style={styles.thumb}/>
@@ -156,7 +158,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
       <T raw kind="small" style={{flex:1}}>{arrival?(zh?'抵达后先寄放行李，预留办理入住的时间。':'Leave time for bags and hotel check-in.'):
         (zh?'预留退房、取行李和前往车站或机场的时间。':'Leave time for checkout, bags and your onward journey.')}</T>
     </View>}
-    {!rows.length&&!leg&&<T raw kind="card">{zh?'自由活动':'Flexible time'}</T>}
+    {!rows.length&&!leg&&<T raw kind="card">{travelLabel(trip.days,index,zh)?(zh?'全天留给交通，请带上行李并确认住宿。':'Keep the day for travel. Take your bags and confirm your stay.'):(zh?'自由活动':'Flexible time')}</T>}
     <VisitNotices visits={cityVisits([day],catalog)} openUrl={openUrl}/>
     {rows.map(({place,when},i)=><View key={place.id} style={leg||arrival||departure||i?styles.divider:undefined}>
       <AgendaStop {...{place,when,openUrl,onCopy}}/>
@@ -193,6 +195,11 @@ function StayCards({trip,catalog,draft,onChange,openUrl,index}:PlanProps&Pick<Li
     <T raw kind="small">{groupLabel(e.people,zh)} · {nightLabel(e.nights,zh)} · {e.rooms}{zh?' 间房':e.rooms===1?' room':' rooms'}</T>
     {options.map(({s,i})=>{
       const hotel=hotelFor(trip,s);
+      if(s.away)return <Panel key={s.checkIn}>
+        <T raw kind="card">{t(hotel.area)+' · '+nightLabel(s.nights,zh)}</T>
+        <T raw>{tripRange(s.checkIn,s.checkOut,lang)}</T>
+        <T>{hotel.detail}</T>
+      </Panel>;
       const name=t(cities[s.city].name);
       return <Panel key={s.checkIn} style={[{gap:12},i===selected?{borderWidth:1,borderColor:palette.accentLine}:{}]}>
         <View style={common.row}>

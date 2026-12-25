@@ -46,5 +46,13 @@
     "photo": ["Move along the east bank until the sun sits beside the towers. Keep a little water below the reflection.","在东岸顺着湖走，等太阳落到楼群旁边，在倒影下方留一点水面。"],
     "avoid": ["The lakeside pin can place you on the opposite shore. Show your driver the east bank on a map.","只搜金鸡湖可能到对岸，给司机在地图上指出要去的东岸。"],
     "children": ["Children can watch for windows lighting up across the lake. Bring a layer for the breeze after dark.","和孩子隔湖看哪幢楼先亮灯，入夜湖风凉，带件外套。"],
-    "access": ["The paved lakeside stretches are fairly level. Stay above the terraces that step down towards the lake.","铺好的湖边步道地势较平，沿上面走，避开逐级临水的平台。"]}
+    "access": ["The paved lakeside stretches are fairly level. Stay above the terraces that step down towards the lake.","铺好的湖边步道地势较平，沿上面走，避开逐级临水的平台。"]},
+  {"id": "zhouzhuang",
+    "why": ["Make a town walk the main visit. Photo registration matters if you plan to return on a different day.","以古镇步行为主，计划跨日再来时请留意拍照登记。"],
+    "entry": ["Check the transfer from bus 133 to 261 before leaving Kunshan South.","离开昆山南站前先核实 133 路换乘 261 路的位置。"],
+    "steps": [{"name":["Confirm admission and photo registration","确认入园和照片登记方式"],"minutes":20},{"name":["Walk through the town without rushing","在古镇内慢行"],"minutes":135},{"name":["Pause for a meal and check the bus connections","用餐休息并核对公交换乘"],"minutes":45},{"name":["Take a different path back to the entrance","换一条路走回入口"],"minutes":100}],
+    "photo": ["Choose a spot beside the water where you can pause without blocking a crossing.","在水边找一处能停留又不挡路的位置取景。"],
+    "avoid": ["An individual ticket alone may not cover a return visit. Ask about registration first.","不要仅凭散客票就安排跨日重游，先确认登记要求。"],
+    "children": ["Keep a note of the two bus numbers with the child’s meeting point.","记下两段公交的线路号和孩子的集合点。"],
+    "access": ["Ask where the easiest walking route starts and whether the bus transfer is step-free.","请询问较平缓路线的起点和公交换乘是否有无台阶通道。"]}
 ]

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,mkdtempSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
+import {attractionPoints} from './attractionPoints.ts';
 import {inventory} from '../tools/point-inventory.mjs';
 import {check,client,distance,match,report,shift} from '../tools/wikidata-points.mjs';
 
@@ -37,8 +38,19 @@ test('inventory includes every physical record and both languages',()=>{
   for(const name of Object.keys(read('dayStations')))assert.ok(keys.has('src/dayStations.json#'+name));
   for(const id of Object.keys(read('regionLocations')))assert.ok(keys.has('src/regionLocations.json#'+id));
   for(const [region,route] of Object.entries(read('regionRoutes')))route.bases.forEach((_,i)=>assert.ok(keys.has('src/regionRoutes.json#'+region+'.bases.'+i)));
-  for(const city of ['beijing','xian','shanghai'])for(const g of read('sightGuides/'+city))
-    assert.ok(keys.has('src/sightGuides/'+city+'.json#'+g.id));
+  const pending=new Set();
+  for(const {id,city} of read('attractions')){
+    const source='src/dayPoints.json#'+city+'.sights.'+id;
+    assert.deepEqual(points[city].sights[id],attractionPoints[id],source);
+    assert.equal(keys.has(source),!!attractionPoints[id],source);
+    if(!attractionPoints[id])pending.add(id);
+  }
+  assert.equal(pending.size,11);
+  for(const city of ['beijing','xian','shanghai'])for(const g of read('sightGuides/'+city)){
+    const listed=keys.has('src/sightGuides/'+city+'.json#'+g.id);
+    if(pending.has(g.id))assert.deepEqual([listed,g.wgs84],[false,undefined],g.id);
+    else assert.ok(listed,g.id);
+  }
 });
 
 test('only a unique matching place qualifies, and mainland shifts need review',()=>{

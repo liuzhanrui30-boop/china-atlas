@@ -1,3 +1,4 @@
+import {guideHours} from './guideHours';
 import {isNightSight} from './signatures';
 import { z } from 'zod';
 import { cities, cityIds, places, type Place } from './catalog';
@@ -56,6 +57,7 @@ export function schedule(day: Trip['days'][number], catalog: Place[], hour: numb
       if (time >= 11 * 60 + 30 && time < 14 * 60) time += 60;
     }
     if(firstVisit&&isNightSight(place.id)&&day.kind!=='departure')time=Math.max(time,19*60);
+    if(place.outing&&!day.agent?.startTime)time=Math.max(time,guideHours(place,day.date)?.open??0);
     const start = time;
     time += place.minutes;
     return { place, when: day.rail && !day.agent?.startTime ? 'After arrival' : clock(start) + ' – ' + clock(time), end: time };
@@ -87,7 +89,11 @@ export function makePlan(input: unknown, catalog = places): Trip {
   const fixed = spec.details.flatMap(rule => rule.stops ?? []);
   if (new Set(fixed).size !== fixed.length) throw Error('Do not schedule the same place twice.');
   // Reserve explicit days and stops before filling the remaining days automatically.
-  let trip = buildTrip(p, catalog, spec.mustSee, spec.details.filter(r => r.stops).map(r => r.day - 1), fixed);
+  const held=spec.details.filter(r=>r.stops).flatMap(r=>{
+    const index=r.day-1;
+    return r.stops?.some(id=>known.get(id)?.outing?.stay)?[index-1,index,index+1]:[index];
+  });
+  let trip = buildTrip(p, catalog, spec.mustSee, held, fixed);
   if(spec.children||spec.seniors)trip.costs={intercity:0,tickets:0,other:0,children:spec.children,seniors:spec.seniors};
   for (const rule of spec.details) {
     const index = rule.day - 1;
@@ -102,7 +108,13 @@ export function makePlan(input: unknown, catalog = places): Trip {
   trip.days.forEach((day,index) => {
     const detail = spec.details.find(rule => rule.day === index + 1);
     day.agent = { hour: spec.startHour, note: detail?.note, startTime: detail?.startTime, original: [...day.stops] };
-    if (schedule(day,catalog,spec.startHour).some(row => row.end >= 24*60)) throw Error('Activities run past midnight. Choose an earlier start or fewer stops.');
+    const planned=schedule(day,catalog,spec.startHour);
+    for(const {place,end} of planned)if(place.outing){
+      const hours=guideHours(place,day.date),begin=end-place.minutes;
+      if(hours&&(begin<hours.open||begin>(hours.entry??1440)||end>hours.close))
+        throw Error('Day '+(index+1)+': '+place.id+' does not fit. Check the city, opening day, pace and transfer time.');
+    }
+    if (planned.some(row => row.end >= 24*60)) throw Error('Activities run past midnight. Choose an earlier start or fewer stops.');
   });
   return trip;
 }

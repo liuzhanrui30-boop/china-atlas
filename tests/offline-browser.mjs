@@ -230,6 +230,11 @@ try{
       await guideTab.getByRole('link',{name:zh?'重试':'Try again'}).click();
       assert.equal(guideTab.url(),url);
     }
+    await guideTab.goto(base+'guides/place/jiuzhaigou/');
+    await guideTab.getByRole('link',{name:'Open China Atlas'}).click();
+    await guideTab.getByTestId('atlas-ready').waitFor();
+    await guideTab.getByTestId('illustration-jiuzhaigou').first().waitFor();
+    await guideTab.getByText('Jiuzhaigou',{exact:true}).first().waitFor();
   }finally{await guideTab.close()}
   // Start with a fresh document and the exact Home Screen URL, without a tab's in-memory bundle.
   const installed=JSON.parse(readFileSync(resolve(dir,'manifest.webmanifest'),'utf8'));

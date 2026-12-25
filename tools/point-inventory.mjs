@@ -6,6 +6,19 @@ const require=createRequire(import.meta.url);
 const read=name=>JSON.parse(readFileSync(new URL('../src/'+name+'.json',import.meta.url),'utf8'));
 const pair=({lon,lat})=>[lon,lat];
 
+// Operator review of 26 December 2026 (docs/point-review.md). Seed
+// searches from the cited items without bypassing name, type or datum checks.
+const reviewed = {
+  'shanghai-disneyland':'Q865312',
+  'universal-beijing':'Q18233530',
+  'tiananmen-square':'Q164055',
+  'ming-tombs':'Q41135',
+  'hong-kong-disneyland':'Q605959',
+  'chimelong-paradise':'Q2963655',
+  'chimelong-safari':'Q10566319',
+  'chimelong-ocean-kingdom':'Q16258099',
+};
+
 // The data adapter is the only part that needs the repository's TypeScript loader.
 // Keep the source address of every physical record, including duplicate guide pins.
 export function inventory(){
@@ -24,6 +37,12 @@ export function inventory(){
     rows.push({source:'src/'+source,kind,city,cityName:name,zhCity:chinese,names,stored,
       center:coords[city].center,mainland:!['hongkong','macao','taipei'].includes(city),...extra});
   }
+  function addSight(file,city,sight,point){
+    const seed=reviewed[sight.id];
+    const names=sight.outing?.pointName??[sight.name,sight.chinese??toChinese(sight.name)];
+    const area=sight.outing?.stay==='zhuhai'?{cityName:'Zhuhai',zhCity:'珠海'}:{};
+    add(file,'sight',city,names,point,{...area,...(seed?{seed}:{})});
+  }
   const closest=point=>cityIds.slice().sort((a,b)=>distance(point,coords[a].center)-distance(point,coords[b].center))[0];
   for(const c of cityIds){
     const data=coords[c],place=cities[c],key='dayPoints.json#'+c+'.',names=[place.name,place.chinese];
@@ -32,7 +51,7 @@ export function inventory(){
     for(const [id,point] of Object.entries(data.sights)){
       const sight=byId.get(id);
       if(!sight||sight.city!==c)throw Error('Unlabelled sight '+id);
-      add(key+'sights.'+id,'sight',c,[sight.name,toChinese(sight.name)],point);
+      addSight(key+'sights.'+id,c,sight,point);
     }
     for(const [area,point] of Object.entries(data.hotels)){
       add(key+'hotels.'+area,'base',c,[area,toChinese(area)],point);
@@ -61,7 +80,14 @@ export function inventory(){
   for(const c of ['beijing','xian','shanghai']){
     for(const g of read('sightGuides/'+c)){
       const p=byId.get(g.id)??regionalGuide(g.id.slice(0,-1)).stops[Number(g.id.at(-1))];
-      add('sightGuides/'+c+'.json#'+g.id,'sight',c,[p.name,p.chinese??toChinese(p.name)],g.wgs84);
+      // These three files also store the point alongside the walk.
+      // Missing and inconsistent copies of surveyed points must fail.
+      if(p.outing){
+        const stored=coords[c].sights[g.id];
+        if(!stored&&!g.wgs84&&!reviewed[g.id])continue;
+        if(!stored||!g.wgs84||distance(stored,g.wgs84)!==0)throw Error('Mismatched guide point '+g.id);
+      }
+      addSight('sightGuides/'+c+'.json#'+g.id,c,p,g.wgs84);
     }
   }
   for(const [region,route] of Object.entries(routes)){
@@ -77,6 +103,10 @@ export function inventory(){
     add('regionLocations.json#'+id,'sight',city,[stop.name,stop.chinese],point,
       {cityName:base.en,zhCity:base.zh,center:pair(base),regional:true,
         seed:/^Q[1-9]\d*$/.test(record.source)?record.source:undefined});
+  }
+  for(const id of Object.keys(reviewed)){
+    const sight=byId.get(id);
+    if(!sight?.outing||!coords[sight.city].sights[id])throw Error('Missing reviewed attraction '+id);
   }
   if(new Set(rows.map(r=>r.source)).size!==rows.length)throw Error('Duplicate point key');
   return rows;

@@ -77,7 +77,7 @@ export function VisitHours({place,date,onChange}:{place:Place;date:string;onChan
         <T raw kind="small">{today?t('Local time ','当地时间 ')+clock.time:t('Guide hours','攻略时段')}</T>
       </View>
       <HoursStrip range={range} now={now}/>
-      {range.entry!==undefined&&<T raw kind="label">{(place.id==='tp-palace'?t('Last tickets · ','停止售票 · '):t('Last entry · ','最晚入场 · '))+hours(range.entry)}</T>}
+      {range.entry!==undefined&&<T raw kind="label">{(place.id==='tp-palace'||place.id==='dujiangyan'?t('Last tickets · ','停止售票 · '):t('Last entry · ','最晚入场 · '))+hours(range.entry)}</T>}
     </>}
     <T>{place.hours??'Check with the venue'}</T>
     {!!place.bestTime&&<T kind="small">Best time to visit · {place.bestTime}</T>}

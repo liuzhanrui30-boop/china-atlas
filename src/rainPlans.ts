@@ -1,3 +1,4 @@
+import {sideTrip} from './outingPlan';
 import {places} from './catalog';
 import indoor from './indoorPlaces.json';
 import {accessFor,possibleClosure,regionalClosure} from './regionAccess';
@@ -11,7 +12,7 @@ export function reservedDate(date:string,bookings?:Booking[]){
 }
 export function protectedCityDay(trip:Trip,index:number,bookings?:Booking[]){
   const day=trip.days[index];
-  return !day||!!day.rail||reservedDate(day.date,bookings)||!!day.custom?.length||
+  return !day||!!day.rail||!!sideTrip(trip.days,index)||reservedDate(day.date,bookings)||!!day.custom?.length||
     day.stops.some(id=>trip.visited?.includes(id)||trip.mustSee?.includes(id)||trip.checked.includes('book-'+id));
 }
 

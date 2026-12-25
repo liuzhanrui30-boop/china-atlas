@@ -23,7 +23,7 @@ export function taskDate(task:Task,zh:boolean,today=chinaDate()){
 export function taskHeading(trip:Trip,task:Task,zh:boolean,translate:(value:string)=>string){
   if(!zh)return task.label;
   const {base,leg,sight}=taskFor(trip,task);
-  if(base)return '预订'+cities[base.city].chinese+'住宿';
+  if(base)return '预订'+(base.away?translate(base.area!):cities[base.city].chinese)+'住宿';
   if(leg)return (leg.ferry?'预订船票或大桥巴士 · ':flightOnly(leg)?'预订航班 · ':leg.compareFlights?'比较航班和火车 · ':'查票 · ')+cities[leg.to].chinese;
   if(sight)return '核对入场要求 · '+translate(task.label.replace('Check entry for ',''));
   if(task.id.startsWith('airport-'))return '抵达'+cities[trip.preferences.arrival].chinese;

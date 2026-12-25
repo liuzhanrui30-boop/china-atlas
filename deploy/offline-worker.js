@@ -113,12 +113,14 @@ async function fetchImage(request,path,cache){
 // shell at its URL or copy a shared trip fragment into the fallback.
 function offlineGuide(page){
   const zh=page.endsWith('/zh/');
-  const message=zh?'请联网后再打开这篇攻略。':'Connect to the internet to open this guide.';
+  const id=page.slice(root.length).match(/^guides\/place\/([a-z0-9-]+)\/(?:zh\/)?$/)?.[1];
+  const place=id&&atlas.placeGuides?.includes(id)?id:undefined;
+  const message=place?(zh?'离线时可在应用中查看这个景点。':'Open this place in the app to read it offline.'):zh?'请联网后再打开这篇攻略。':'Connect to the internet to open this guide.';
   const html=`<!doctype html><html lang="${zh?'zh-CN':'en'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,follow"><title>China Atlas</title><link rel="stylesheet" href="${root}help.css"></head>
 <body><main><p class="lead">${message}</p><nav><a href="">${zh?'重试':'Try again'}</a>
-<a href="${root}">${zh?'打开 China Atlas':'Open China Atlas'}</a></nav></main></body></html>`;
+<a href="${root}${place?'place/'+place+'/':''}">${zh?'打开 China Atlas':'Open China Atlas'}</a></nav></main></body></html>`;
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
     'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'self'; base-uri 'none'"}});
 }

@@ -160,13 +160,14 @@ export function MustSee({answers:a,change,form,catalog,favorites}:Props & {form:
       {options.map((place,i)=>{
         const selected=a.pins.includes(place.id);
         const title=t(sightTitle(place.name));
-        return <Pressable accessibilityRole="button" accessibilityLabel={title} aria-pressed={selected}
+        const stay=place.outing?.stay?(zh?' · 需另订住宿，往返各留一天':' · Separate stay and a travel day each way'):'';
+        return <Pressable accessibilityRole="button" accessibilityLabel={title+stay} aria-pressed={selected}
           accessibilityState={{selected}} onPress={()=>pin(place.id)} key={place.id}
           style={({pressed})=>[common.row,s.sight,!!i&&s.rule,pressed&&{opacity:.65}]}>
           <SightArt place={place}/>
           <View style={{flex:1,gap:2}}>
             <T raw kind="card">{title}</T>
-            <T raw kind="small">{favorites.includes(place.id)?'♥ · ':''}{durationText(place.minutes,zh)}{place.reservation?(zh?' · 需提前预约':' · Book ahead'):''}</T>
+            <T raw kind="small">{favorites.includes(place.id)?'♥ · ':''}{durationText(place.minutes,zh)}{place.reservation?(zh?' · 需提前预约':' · Book ahead'):''}{stay}</T>
           </View>
           <Icon name={selected?'done':'plus'}/>
         </Pressable>;

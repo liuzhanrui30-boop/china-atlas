@@ -1,4 +1,5 @@
 import {cities} from './catalog';
+import {publicPlaces} from './publicPlaces';
 import {resolveCity} from './cityLookup';
 import {config} from './hosting';
 import {toChinese} from './language';
@@ -27,7 +28,7 @@ export function guideLink(url: URL): IncomingLink | undefined {
   const page = url.origin + url.pathname;
   const web = [config.web, config.oldWeb].find(base => page.startsWith(base + '/guides/'));
   if (!web) return;
-  const match = /^\/(city|route|journey)\/([a-z0-9-]+)(?:\/zh)?\/?$/.exec(page.slice(web.length + '/guides'.length));
+  const match = /^\/(city|route|journey|place)\/([a-z0-9-]+)(?:\/zh)?\/?$/.exec(page.slice(web.length + '/guides'.length));
   if (!match) return;
   const [, kind, id] = match, hash = url.hash;
   if (!id) return;
@@ -36,6 +37,7 @@ export function guideLink(url: URL): IncomingLink | undefined {
     return {route:{name:'journey', id}, hash};
   }
   if (hash && (!hash.startsWith('#trip=') || hash.length > 9000)) return;
+  if (kind === 'place') return publicPlaces.has(id) ? {route:{name:'place', id}, hash} : undefined;
   if (kind === 'route') return findRoute(id) ? {route:{name:'route', id}, hash} : undefined;
   const city = resolveCity(id);
   const key = city?.city?.id ?? city?.name;

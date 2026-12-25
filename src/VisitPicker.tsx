@@ -53,7 +53,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
   const dayTitle=(i:number)=>formatDayTitle(i,item!.trip.days[i]!.date,lang);
   const view=(i:number)=>t('View day '+(i+1),'查看第 '+(i+1)+' 天');
   const plan=<Button mode={item||regional>=0?'plain':'primary'} icon="plus" style={{alignSelf:'stretch'}} onPress={onPlan}>
-    {t('Plan '+cities[place.city].name+' trip','规划'+cities[place.city].chinese+'行程')}
+    {place.outing?.stay?t('Plan a separate stay','安排单独住宿'):t('Plan '+cities[place.city].name+' trip','规划'+cities[place.city].chinese+'行程')}
   </Button>;
   const regionLink=regional>=0&&id&&<Button mode="soft" icon="route" onPress={()=>onRegional(id,stop)}>
     {tr(regionalGuide(id).region.name)+' · '+view(regional)}
@@ -107,9 +107,11 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
       <SightArt place={place}/>
       <View style={{flex:1,gap:4}}>
         <T kind="card">{sightTitle(place.name)}</T>
-        <T raw kind="small">{tr(cities[place.city].name)} · {durationText(place.minutes,zh)} · {tr(place.price)}</T>
+        <T raw kind="small">{tr(place.outing?.stay?place.zone:cities[place.city].name)} · {durationText(place.minutes,zh)} · {tr(place.price)}</T>
       </View>
     </View>
+    {place.outing?.stay&&<T raw>{t('Keep a full day for each journey, plus a day per visit. Book a separate stay.',
+      '往返交通各留一天，每个景点单独留一天，另订当地住宿。')}</T>}
     {item&&<>
       <View style={[common.wrap,{justifyContent:'space-between'}]}>
         <View style={{flex:1,minWidth:148}}><T kind="label">{item.name}</T><T raw kind="small">{displayDate(item.trip.preferences.start,lang)}</T></View>

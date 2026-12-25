@@ -1,3 +1,4 @@
+import {tokens} from './themeTokens';
 import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { Place } from './catalog';
@@ -5,6 +6,11 @@ import { sightPhoto } from './sightPhotos';
 import {DiscoverPhoto} from './DiscoverPhoto';
 
 function Motif({ place }: { place: Place }) {
+  if(place.outing?.park)return <G stroke={tokens.deep[0]} strokeWidth={4} fill="none">
+    <Circle cx={160} cy={76} r={54}/>
+    <Path d="M130 148L160 76L190 148M106 76H214M160 22V130M122 38L198 114M122 114L198 38"/>
+    {[0,45,90,135,180,225,270,315].map(deg=><Circle key={deg} transform={'rotate('+deg+' 160 76)'} cx={160} cy={22} r={7} fill={tokens.orangePale[0]}/>)}
+  </G>;
   if (place.interest === 'Food' || place.id.includes('market')) return <G>
     <Path d="M133 92L201 32M144 93L216 42" stroke="#783F30" strokeWidth="4" />
     <Path d="M100 87Q160 62 220 87Q206 136 160 136Q114 136 100 87" fill="#B94229" />

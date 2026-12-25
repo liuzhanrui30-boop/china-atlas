@@ -11,6 +11,7 @@ import {chromium} from 'playwright';
 import {hostingFor} from '../src/hosting.js';
 import settings from '../deploy/play-links.json' with {type:'json'};
 import ids from '../src/routeIds.json' with {type:'json'};
+import attractions from '../src/attractions.json' with {type:'json'};
 import gallery from '../src/guidePhotos.json' with {type:'json'};
 
 const wall=browserClock();
@@ -54,6 +55,7 @@ if(hosted)assert.equal(readFileSync(local(web+'/robots.txt'),'utf8'),'User-agent
 const directories=[web+'/guides/',web+'/guides/zh/'];
 assert.equal(new Set(urls).size,urls.length);
 assert.ok(urls.length>=2*(52+Object.keys(ids).length+34+1));
+for(const p of attractions)for(const lang of ['','zh/'])assert.ok(urls.includes(web+'/guides/place/'+p.id+'/'+lang));
 for (const dir of directories) assert.ok(urls.includes(dir));
 for(const id of Object.values(ids))assert.ok(urls.includes(web+'/guides/route/'+id+'/'));
 const sizes=urls.map(url=>{
@@ -145,7 +147,7 @@ try {
     }
     assert.ok(result.description&&result.heading);
     if(zh||isIndex)assert.ok(result.title.includes(result.heading));
-    else if(url.includes('/city/'))assert.equal(result.title,result.heading+' '+result.days+'-day itinerary and travel tips');
+    else if(url.includes('/city/')||url.includes('/place/'))assert.equal(result.title,result.heading+' '+result.days+'-day itinerary and travel tips');
     else if(url.includes('/journey/')){
       const idea=url.endsWith('/fj/')?'Xiamen and the Maritime Silk Road':url.endsWith('/nm/')?'Temples and grasslands':result.heading;
       assert.ok(result.title.endsWith(' '+result.days+'-day itinerary: '+idea),url);
@@ -168,6 +170,15 @@ try {
     assert.equal(result.hero,web+'/guides/photos/'+card+'.jpg');
     const city=isIndex?'beijing':url.match(/\/guides\/city\/([^/]+)\//)?.[1];
     const first=Object.entries(gallery).find(([,photo])=>photo.city===city);
+    const place=attractions.find(p=>url===web+'/guides/place/'+p.id+'/'+(zh?'zh/':''));
+    const sources=place?[place.url,...(place.outing.links??[]).map(s=>s.url)].map(s=>new URL(s).href):[];
+    if(place){
+      assert.ok(result.image.startsWith(web+'/assets/illustrations/'));
+      assert.equal(result.days,place.outing.stay?3:1);
+      assert.deepEqual(result.footer,[web+'/terms/'+(zh?'zh/':'')]);
+      assert.ok(result.credits.includes(zh?'旅行插画':'Travel illustration'));
+      for(const source of sources)assert.ok(result.links.some(a=>a.url===source),source);
+    }
     if(first){
       const [id,photo]=first;
       assert.ok(result.image.includes('/assets/guides/'+id+'.'),url);
@@ -182,7 +193,7 @@ try {
     assert.equal(result.primary,1);
     assert.equal(result.brand,'China Atlas');
     if(isIndex){
-      assert.deepEqual(result.groups,[true,true,true]);
+      assert.deepEqual(result.groups,[true,true,true,true]);
       assert.deepEqual(result.schema,[]);
       assert.equal(result.days,0);
     }else{
@@ -198,6 +209,12 @@ try {
     for (const link of result.links) {
       assert.ok(link.w>=44&&link.h>=44&&link.name,JSON.stringify(link));
       const href=new URL(link.url);
+      if(sources.includes(link.url)){
+        if(href.protocol==='http:')assert.ok(['www.songpan.gov.cn','www.wuzhen.com.cn'].includes(href.hostname));
+        else assert.equal(href.protocol,'https:');
+        assert.equal(href.hash,'');
+        continue;
+      }
       assert.equal(href.protocol,'https:');
       if (href.origin===root.origin) local(link.url);
       else assert.ok(['commons.wikimedia.org','creativecommons.org','unsplash.com','play.google.com'].includes(href.hostname),link.url);

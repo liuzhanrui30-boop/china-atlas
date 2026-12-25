@@ -236,7 +236,7 @@ function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange
             <T raw kind="card">{title} · {print.summary}</T><T raw kind="small">{totals(print,lang)}</T>
             <Lines lines={print.notes}/>
             {print.items.map(row=><View key={row.id} style={{gap:8,paddingVertical:12,borderTopWidth:1,borderTopColor:palette.separator}}>
-              <T raw kind="card">{clock(row.start)}–{clock(row.end)} · {row.title}</T>
+              <T raw kind="card">{row.untimed?'':clock(row.start)+'–'+clock(row.end)+' · '}{row.title}</T>
               <T raw kind="small">{row.context}</T><Lines lines={row.details}/>
             </View>)}
           </View>
@@ -279,14 +279,14 @@ function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange
           const visual=s?.regionKey??s?.place;
           const gates=gateKey(s?.id??(row.id.startsWith('move:')?row.id.slice(5):''));
           const regionIndex=s?.regionKey?Number(s.regionKey.slice(-1)):undefined;
-          const when=clock(row.start)+'–'+clock(row.end);
+          const when=row.untimed?(z?'全天':'All day'):clock(row.start)+'–'+clock(row.end);
           return <View key={row.id} style={{borderTopWidth:1,borderTopColor:palette.separator}}>
             <Pressable testID={'day-item-'+row.id} accessibilityRole="button" accessibilityLabel={when+' · '+row.title+' · '+row.context}
               accessibilityState={{expanded:open}} aria-expanded={open} onPress={()=>expand(open?undefined:row.id)}
               style={({pressed})=>[common.row,{minHeight:68,paddingVertical:10,gap:8},stackTime&&{flexWrap:'wrap'},pressed&&{backgroundColor:palette.pale}]}>
               <View style={[{minWidth:48,gap:3},stackTime&&{width:'100%',flexDirection:'row',gap:12}]}>
-                <T raw kind="label" style={{color:palette.ink,fontVariant:['tabular-nums'],fontSize:size.note}}>{clock(row.start)}</T>
-                <T raw kind="small" style={{fontVariant:['tabular-nums']}}>{clock(row.end)}</T>
+                <T raw kind="label" style={{color:palette.ink,fontVariant:['tabular-nums'],fontSize:size.note}}>{row.untimed?when:clock(row.start)}</T>
+                <T raw kind="small" style={{fontVariant:['tabular-nums']}}>{row.untimed?'':clock(row.end)}</T>
               </View>
               {visual?<StopArt stop={visual} style={{width:44,height:48,borderRadius:radius.small}}/>:
                 <View style={{width:44,height:44,borderRadius:radius.image,backgroundColor:palette.tint,alignItems:'center',justifyContent:'center'}}>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {z} from 'zod';
+import {attractionPoints} from './attractionPoints';
 import {places} from '../src/catalog';
 import {loadSightGuides} from '../src/sightGuides';
 import {regionalGuide} from '../src/regionPlan';
@@ -17,7 +18,11 @@ const record=z.strictObject({
 test('every Beijing, Xi’an and Shanghai city and regional sight has one bilingual walking guide',async()=>{
   const prose=new Set<string>();
   for(const [city,region] of [['beijing','bj'],['xian','sn'],['shanghai','sh']] as const){
-    const rows=z.array(record).parse(JSON.parse(readFileSync('src/sightGuides/'+city+'.json','utf8')));
+    const unplotted=record.omit({wgs84:true});
+    const rows=z.array(z.unknown()).parse(JSON.parse(readFileSync('src/sightGuides/'+city+'.json','utf8'))).map(raw=>{
+      const {id}=z.object({id:z.string()}).parse(raw);
+      return places.some(p=>p.id===id&&p.outing)&&!attractionPoints[id]?unplotted.parse(raw):record.parse(raw);
+    });
     const loaded=await loadSightGuides(city);
     const cityPlaces=places.filter(p=>p.city===city);
     const ids=cityPlaces.map(p=>p.id);
@@ -46,10 +51,11 @@ test('every Beijing, Xi’an and Shanghai city and regional sight has one biling
         assert.ok(p.address&&p.hours&&p.ticketCny&&p.bookingTip,p.id);
         assert.equal(row.steps.reduce((n,s)=>n+s.minutes,0),p.minutes,p.id);
       }
-      if(row.ahead)assert.equal(row.id,'shaanxi-museum');
+      if(row.id==='tiananmen-square')assert.equal(row.ahead,7);
+      else if(row.ahead)assert.equal(row.id,'shaanxi-museum');
     }
   }
-  assert.equal(Object.keys(await loadSightGuides('chengdu')).length,6);
+  assert.equal(Object.keys(await loadSightGuides('chengdu')).length,11);
   assert.equal(Object.keys(await loadSightGuides('shenzhen')).length,6);
   assert.equal(Object.keys(await loadSightGuides('urumqi')).length,6);
 });

@@ -1,7 +1,7 @@
 import {amountRange} from './numberText';
 import { cities, type CityId, type Place } from './catalog';
 import { ownBorder } from './catalogTypes';
-import { staysFor } from './overnights';
+import { hotelStays, staysFor } from './overnights';
 import { type Trip, type Rail, type Preferences } from './planner';
 import { corridorHours, flightOnly } from './rail';
 
@@ -56,6 +56,8 @@ export function rideBand(leg:Rail):Band|undefined{
 
 // The catalog remains authoritative for admission notes. No currency conversion by guessing.
 export function visitBand(place:Place):Band|undefined {
+  // Keep child fares, upgrades and promotional starting prices out of adult estimates.
+  if(place.outing)return place.outing.band;
   const entry=place.ticketCny?.trim()??'';
   if(place.id==='golden-whip')return zero;
   if(place.id==='tianchi')return [95,155];
@@ -91,7 +93,10 @@ export function estimateTrip(trip:Trip,catalog:Place[],opts:{
   const costs=opts.costs??trip.costs;
   const rooms=Math.max(Math.ceil(people/2),Math.min(people,opts.rooms??costs?.rooms??Math.ceil(people/2)));
   const bases=staysFor(trip.days).filter(s=>s.nights>0);
-  const lodging=sum(...bases.map(s=>times(roomRate(s.city,trip.preferences.hotel ?? budget),s.nights*rooms)));
+  const stays=hotelStays(trip).filter(s=>s.nights>0);
+  const away=stays.filter(s=>s.away);
+  const priced=away.length?stays.filter(s=>!s.away):bases;
+  const lodging=sum(...priced.map(s=>times(roomRate(s.city,trip.preferences.hotel ?? budget),s.nights*rooms)));
   const {adults,children,seniors}=partyBreakdown(people,costs);
   // The floor assumes individual street meals. Only shared sit-down meals get cheaper.
   const saving=Math.min(12,(people-1)*4);
@@ -144,6 +149,10 @@ export function estimateTrip(trip:Trip,catalog:Place[],opts:{
   const shared=sum(hotel,taxi),personal=sum(food,transit,intercity,tickets);
   const total=sum(shared,personal,[other,other]);
   const unpriced=[
+    ...away.flatMap(s=>[
+      ...(fixed('intercity')?[]:[cities[s.city].name+' ↔ '+s.area]),
+      ...(fixed('lodging')?[]:[s.area+' · Separate lodging']),
+    ]),
     ...(fixed('intercity')?[]:missingRides.map(r=>cities[r.from].name+' → '+cities[r.to].name)),
     ...(fixed('tickets')?[]:missingSights.map(p=>p.name)),
   ];

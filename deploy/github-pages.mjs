@@ -115,7 +115,7 @@ function tagGuidePhotos(){
   }
   for(const city of Object.keys(cities))associate(cityPhotos[city],'city/'+city);
   // Sights in the newer cities may show drawn art until a licensed photo is added.
-  for(const place of places)if(sightPhoto(place)||!addedCityIds.includes(place.city))associate(sightPhoto(place),'place/'+place.id);
+  for(const place of places)if(!place.outing&&(sightPhoto(place)||!addedCityIds.includes(place.city)))associate(sightPhoto(place),'place/'+place.id);
   for(const region of regions){
     const required=new Set(regionPhotoKeys(region.id));
     for(let i=0;i<4;i++){
@@ -154,7 +154,8 @@ for(const item of ['support/','support/zh/','privacy/','privacy/zh/','terms/','t
   digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
 }
 const version=digest.digest('hex').slice(0,16);
-const worker='const atlas = '+JSON.stringify({root,prefix,version,core,languages,optional,photos:photos.map(item=>item.path)})+';\n'+impl;
+const placeGuides=places.filter(p=>p.outing).map(p=>p.id);
+const worker='const atlas = '+JSON.stringify({root,prefix,version,placeGuides,core,languages,optional,photos:photos.map(item=>item.path)})+';\n'+impl;
 console.log('Offline shell:',core.length,'files. Optional photos:',photos.length,photos.reduce((n,p)=>n+p.bytes,0),'bytes');
 await Promise.all([
   writeFile(resolve(output,'manifest.webmanifest'),JSON.stringify(manifest)),
