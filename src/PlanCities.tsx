@@ -1,9 +1,9 @@
 import {sightTitle} from './sightTitle';
 import {useState} from 'react';
-import {Image, Pressable, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
+import {Pressable, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
 import {cities, cityIds, type CityId, type Place} from './catalog';
 import {matchCities} from './cityGroups';
-import {cityPhotos} from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {useLanguage, useTranslate} from './language';
 import {chooseCities, questions, suggestions, themes, toggle, type Answers, type Quiz} from './planFlow';
 import {maxCities} from './planner';
@@ -56,7 +56,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
         return <Pressable key={id} accessibilityRole="button" accessibilityLabel={name(id)} aria-pressed={picked}
           accessibilityState={{selected:picked,disabled}} disabled={disabled} onPress={()=>add(id)}
           style={({pressed})=>[s.card,{width:cardWidth},(disabled||pressed)&&s.dim]}>
-          <Image source={cityPhotos[id]} accessible={false} style={s.photo}/>
+          <DiscoverPhoto cover={{city:id}} style={s.photo}/>
           <PhotoShade id={'choose-'+id} strong/>
           {picked && <View style={s.check}><Icon name="check" size={18}/></View>}
           <T raw kind="card" style={s.caption}>{name(id)}</T>
@@ -72,7 +72,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
       <View style={s.grid}>{themes.map(([en,cn,ids],i)=>
         <Pressable key={en} accessibilityRole="button" accessibilityLabel={zh?cn:en} onPress={()=>choose(i)}
           style={({pressed})=>[s.card,{width:cardWidth},pressed&&s.dim]}>
-          <Image source={cityPhotos[ids[0]]} accessible={false} style={s.photo}/>
+          <DiscoverPhoto cover={{city:ids[0]}} style={s.photo}/>
           <PhotoShade id={'theme-'+i} strong/>
           <T raw kind="card" style={s.caption}>{zh?cn:en}</T>
         </Pressable>)}</View>
@@ -96,7 +96,7 @@ export function CityQuiz({quiz,change,pick}: {quiz: Quiz; change:(q:Quiz)=>void;
       const label=ids.map(id=>zh?cities[id].chinese:cities[id].name).join(' → ');
       return <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={()=>pick(ids)}
         style={({pressed})=>[s.card,{minHeight:158},pressed&&s.dim]}>
-        <Image source={cityPhotos[ids[0]!]} accessible={false} style={s.photo}/>
+        <DiscoverPhoto cover={{city:ids[0]!}} style={s.photo}/>
         <PhotoShade id={'suggest-'+ids[0]} strong/>
         <T raw kind="card" style={s.caption}>{label}</T>
       </Pressable>;

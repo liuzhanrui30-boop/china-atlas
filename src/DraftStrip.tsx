@@ -1,7 +1,8 @@
 import {useId,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,useWindowDimensions,View,type ImageSourcePropType} from 'react-native';
 import Svg,{Defs,LinearGradient,Rect,Stop} from 'react-native-svg';
-import {cityPhotos} from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
+import type {CityId} from './catalogTypes';
 import {images} from './regionMedia';
 import {StopArt} from './StopArt';
 import {AtlasSky} from './AtlasSky';
@@ -11,11 +12,12 @@ import {useLanguage} from './language';
 import {common,depth,Icon,palette,T} from './ui';
 import type {DraftStop} from './draftStops';
 
-export function DraftPhoto({source,stop}:{source?:ImageSourcePropType;stop?:string}){
+export function DraftPhoto({source,stop,city}:{source?:ImageSourcePropType;stop?:string;city?:CityId}){
   const id='shade'+useId().replace(/[^a-z0-9]/gi,'');
   const [missing,setMissing]=useState<ImageSourcePropType>();
   return <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill,{backgroundColor:palette.night}]}>
-    {!source&&stop?<StopArt stop={stop}/>:<AtlasSky/>}
+    {!city&&!source&&stop?<StopArt stop={stop}/>:<AtlasSky/>}
+    {city&&<DiscoverPhoto cover={{city}}/>}
     {!!source&&source!==missing&&<Image source={source} resizeMode="cover" accessible={false}
       style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} onError={()=>setMissing(source)}/>}
     <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -44,7 +46,7 @@ export function DraftStrip({stops,onView,disabled}:{
   const range=(s:DraftStop)=>(zh?'第 ':'Day ')+(s.first+1)+(s.last===s.first?'':'–'+(s.last+1))+(zh?' 天':'');
   const date=tripRange(current.inDate,current.outDate,lang);
   const nights=nightLabel(current.nights,zh);
-  const source=current.city?cityPhotos[current.city]:current.photo?images[current.photo]?.source:undefined;
+  const source=!current.city&&current.photo?images[current.photo]?.source:undefined;
   const min=Math.max(75,...stops.map(s=>s.name.length*(zh?15:7.4)+24))*Math.max(1,fontScale);
   const scroll=stops.length*min>Math.min(width-32,768);
   const stations=stops.map((s,i)=>{
@@ -64,7 +66,7 @@ export function DraftStrip({stops,onView,disabled}:{
       accessibilityLabel={(zh?'打开行程':'Open itinerary')+' · '+current.name+' · '+range(current)}
       onPress={()=>onView(current.first)}
       style={({pressed})=>({opacity:pressed?.89:1,minHeight:wide?245:small?138:176,justifyContent:'space-between',gap:wide?68:small?20:32,padding:pad})}>
-      <DraftPhoto source={source} stop={current.photo}/>
+      <DraftPhoto city={current.city} source={source} stop={current.photo}/>
       <View style={[common.row,{alignItems:'flex-start',justifyContent:'space-between',gap:8}]}>
         <View style={[common.row,{borderRadius:999,paddingHorizontal:12,paddingVertical:8,gap:8,backgroundColor:palette.glassSolid,flexShrink:1}]}>
           <Icon size={14} color={palette.deep} name="calendar"/>

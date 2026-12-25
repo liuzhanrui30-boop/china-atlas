@@ -1,8 +1,8 @@
 import {sightTitle} from './sightTitle';
 import {useLayoutEffect, useMemo, useRef, useState, type RefObject} from 'react';
-import {Image, Platform, StyleSheet, View} from 'react-native';
+import {Platform, StyleSheet, View} from 'react-native';
 import {cities, type Place} from './catalog';
-import {cityPhotos} from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {useLanguage,useTranslate} from './language';
 import {advance, backStep, begin, canAdvance, chooseCities, editLine, preferences, questions, remember,
   resume, scope, type Answers, type Entry, type Flow} from './planFlow';
@@ -123,7 +123,7 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
     </> : quiz ? <CityQuiz quiz={quiz} change={next=>go({...flow,quiz:next})}
       pick={ids=>go({...flow,quiz:undefined,answers:chooseCities(a,ids,catalog)})}/> : <>
       {route && <View style={common.row}>
-        <Image accessible={false} source={cityPhotos[a.cities[0]!]} style={{width:64,height:64,borderRadius:radius.image}}/>
+        <DiscoverPhoto cover={{city:a.cities[0]!}} style={{width:64,height:64,borderRadius:radius.image}}/>
         <View style={{flex:1,gap:2}}>
           <T raw kind="card">{(form?tripRoute(form):a.cities).map(id=>t(cities[id].name)).join(' → ')}</T>
           <T raw kind="small">{a.days}{zh?' 天 · 按这条路线规划':' days · Plan with this route'}</T>

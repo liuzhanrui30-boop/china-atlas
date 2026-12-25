@@ -12,7 +12,7 @@ import { cities, type Place } from './catalog';
 import { SightArt } from './SightArt';
 import { sightAttribution } from './sightPhotos';
 import { Button, common, Icon, IconButton, Panel, palette, T, ListRow, GroupedList } from './ui';
-import {GuideHeader} from './GuideHeader';
+import {GuideHeader, SightCredit} from './GuideHeader';
 
 import {chineseReady, loadChinese} from './dictionary';
 import {toChinese} from './language';
@@ -82,12 +82,12 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
   const driver = () => onShow(place.name, '请带我去 ' + address + '，谢谢！');
   const otherName = zh ? place.name : ready ? toChinese(place.name) : place.address;
   return <View style={common.stack}>
-    {selected ? <><GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/>{notice}{nearby}</> : <>
+    {selected ? <><GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/>{notice}{nearby}</> :
     <GuideHeader city={place.city} place={place} openUrl={openUrl} title={title} eyebrow={area} rawSubtitle subtitle={otherName} artwork={<SightArt place={place} hero/>}
       onBack={onBack} actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite?'Remove favourite':'Save favourite'} onPress={onFavorite}/>
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare}/>}
-      </>}/>
+      </>}>
       {notice}
       {closed?nearby:<Panel style={{gap: 8}}>
         <T raw kind="card" style={{color: status === 'open' ? palette.ink : palette.warning}}>
@@ -100,7 +100,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
       <GroupedList>{sectionRows(placeSections).map(({key, title, icon}) =>
         <ListRow key={key} title={title} icon={icon} subtitle={key === 'Tickets' && !closed && place.reservation ? 'Reserve ahead' : undefined}
           onPress={() => key === 'Driver' ? driver() : onSection(key)}/>)}</GroupedList>
-    </>}
+    </GuideHeader>}
     {selected === 'Directions' && <>
       <Panel style={{gap:12}}>
         <View style={common.row}>
@@ -151,10 +151,12 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
       </Panel>
       <Gallery key={place.id} photo={key} tag={place.id} query={place.name+' '+city.name}/>
     {place.id==='longmenhao'&&<T raw kind="small">{zh?'封面实景 · 从南滨路上方眺望东水门大桥，2025 年 5 月':'Cover · Night view over Nanbin Road towards Dongshuimen Bridge, May 2025'}</T>}
+    <SightCredit place={place} openUrl={openUrl}>
     {credit ? <View style={common.wrap}>
       <Button mode="plain" icon="photo" onPress={()=>openUrl(credit.original)}>{t('Photo · ','摄影 · ')+credit.author}</Button>
       <Button mode="plain" onPress={()=>openUrl(credit.terms)}>{credit.license==='Public domain'?t('Public domain','公有领域'):credit.license}</Button>
     </View>:<T kind="small">Travel illustration · not a site photo</T>}
+    </SightCredit>
     </>}
     {selected === 'Tickets' && <>
       <VisitHours place={place} date={date} onChange={chooseDate}/>

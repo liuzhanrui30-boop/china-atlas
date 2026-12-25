@@ -1,5 +1,5 @@
-import {Image,Pressable,View} from 'react-native';
-import {cityPhotos} from './cityPhotos';
+import {Pressable,View} from 'react-native';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {tripRange} from './dates';
 import {useLanguage,useTranslate} from './language';
 import {StopArt} from './StopArt';
@@ -10,7 +10,7 @@ import {Button,common,Icon,palette,Panel,radius,Sheet,T,TabHeading} from './ui';
 function art(row:HubTrip){
   const style={height:53,width:53,borderRadius:radius.image};
   if(row.kind==='region')return <StopArt stop={row.item.plan.id+row.item.plan.order[0]} style={style}/>;
-  return <Image accessible={false} source={cityPhotos[row.item.trip.days[0]!.city]} style={style}/>;
+  return <DiscoverPhoto cover={{city:row.item.trip.days[0]!.city}} style={style}/>;
 }
 
 type TripListProps = {items: HubTrip[]; selected?: string; onSelect: (row: HubTrip) => void};
@@ -59,7 +59,7 @@ export function TripsHome({items, onSelect, onNew, onRoutes, drafts}: TripListPr
       {(items.length > 0 || !!drafts) && <Button icon="plus" onPress={onNew}>New trip</Button>}
     </TabHeading>
     {!items.length && !drafts ? <View style={{gap: 16, alignItems: 'center'}}>
-      <Image accessible={false} source={cityPhotos.guilin} style={{width: '100%', height: 248, borderRadius: radius.card}}/>
+      <DiscoverPhoto cover={{city:'guilin'}} style={{width: '100%', height: 248, borderRadius: radius.card}}/>
       <T raw style={{textAlign: 'center'}}>{zh ? '选好城市和日期，就能安排每天的行程。' : 'Choose cities and dates to plan each day.'}</T>
       <Button icon="calendar" style={{alignSelf: 'stretch'}} onPress={onNew}>Plan a trip</Button>
       <Button mode="plain" onPress={onRoutes}>Featured routes</Button>

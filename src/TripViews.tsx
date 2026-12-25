@@ -8,7 +8,7 @@ import { ReadinessRing, ToolGlyph } from './TravelArt';
 import { StopArt } from './StopArt';
 import { TripExport } from './TripExport';
 import { Navigate } from './Navigate';
-import { cityPhotos } from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import { SightArt } from './SightArt';
 import {Dining} from './Dining';
 import {suitableDishes, type FoodNeed} from './travelPreferences';
@@ -33,7 +33,7 @@ import { useContext, useEffect, useState } from 'react';
 import { daySlots, nextStop, tripMoment, tripSummary } from './journey';
 import {ProgressDial} from './Postcard';
 import { ActionSheet, Bleed, CheckMark, depth, OnPhoto, Rolling, radius, size, PhotoShade, SegmentedControl } from './ui';
-import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { cities, type Place } from './catalog';
 import {useChinaDate} from './useChinaDate';
 import type {KnowId} from './knowHowIndex';
@@ -251,7 +251,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       <OnPhoto.Provider value><View {...mark('hero','parallax')} style={[styles.cover,{minHeight:(compact?270:300)+above},
           full?{marginHorizontal:-x,marginTop:-above,paddingTop:Math.max(4,above-48),paddingHorizontal:x,paddingBottom:56}:{borderRadius:radius.card,padding:20}]}>
         <View {...mark('photo')} style={StyleSheet.absoluteFill}>
-          <Image source={cityPhotos[trip.days[current]!.city]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+          <DiscoverPhoto cover={{city:trip.days[current]!.city}} full/>
         </View>
         <PhotoShade id="tripCover" strong/>
         <Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}

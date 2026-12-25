@@ -14,15 +14,15 @@ import {type MoneyCode,quote,dailyText,dailyRange} from './money';
 import {rateAge} from './rates';
 import {StopArt} from './StopArt';
 import {baseName,regionalDays,regionalGuide,routeBases,visitName} from './regionPlan';
-import {routeCover} from './routeCover';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {findRoutes,type FinderInput,type RouteMatch} from './routeFinder';
 import {Button,common,Icon,palette,Panel,PhotoShade,SegmentedControl,Sheet,T} from './ui';
 
 const themes=[
-  ['Classic','First visit','初次来华',require('../assets/sights/great-wall.jpg')],
-  ['Nature','Nature','山水自然',require('../assets/cities/guilin.jpg')],
-  ['Food & City','Food & city','美食与都市',require('../assets/cities/chongqing.jpg')],
-  ['Culture','Culture','历史人文',require('../assets/cities/suzhou.jpg')],
+  ['Classic','First visit','初次来华',undefined],
+  ['Nature','Nature','山水自然','guilin'],
+  ['Food & City','Food & city','美食与都市','chongqing'],
+  ['Culture','Culture','历史人文','suzhou'],
 ] as const;
 
 function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOpen:()=>void}){
@@ -43,7 +43,7 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
     <Pressable accessibilityRole="button" accessibilityLabel={(zh?'打开方案 · ':'See plan · ')+name}
       onPress={onOpen} style={({pressed})=>pressed&&{opacity:.78}}>
       <View style={{minHeight:148,padding:16,paddingTop:57,gap:4,justifyContent:'flex-end',backgroundColor:palette.night}}>
-        {choice.kind==='featured'?<Image style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} source={routeCover(choice.template,choice.cover)}/>:
+        {choice.kind==='featured'?<DiscoverPhoto cover={{route:choice.template,scheduled:choice.cover}}/>:
           <StopArt stop={choice.plan.id+choice.highlight}/>}
         <PhotoShade strong id={'finder-'+(template?.cover??p!.id)}/>
         <T raw kind="label" style={{color:palette.onPhoto}}>{caption}</T>
@@ -118,13 +118,14 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
       <View style={{gap:12}}>
         <T raw kind="card">{zh?'这次想体验什么？':'What draws you to China?'}</T>
         <View style={[common.wrap,{alignItems:'stretch',gap:12}]}>
-          {themes.map(([key,en,cn,image])=>{
+          {themes.map(([key,en,cn,city])=>{
             const checked=input.theme===key;
             return <Pressable key={key} accessibilityRole="button" aria-pressed={checked} accessibilityState={{selected:checked}}
               accessibilityLabel={zh?cn:en} onPress={()=>modify({theme:key})}
               style={({pressed})=>[{flexBasis:'45%',minWidth:100,flexGrow:1,borderRadius:22,overflow:'hidden',
                 minHeight:small?89:107,backgroundColor:palette.night,padding:12,justifyContent:'space-between',gap:16},pressed&&{opacity:.8}]}>
-              <Image source={image} accessible={false} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+              {city?<DiscoverPhoto cover={{city}}/>:<Image source={require('../assets/sights/great-wall.jpg')} accessible={false}
+                style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>}
               <PhotoShade strong id={'find-theme-'+key.slice(0,2)}/>
               <View style={{alignSelf:'flex-end',width:23,height:23,borderRadius:16,alignItems:'center',justifyContent:'center',
                 borderColor:palette.onPhoto,borderWidth:1.5,backgroundColor:checked?palette.accentFill:palette.photoGlass}}>

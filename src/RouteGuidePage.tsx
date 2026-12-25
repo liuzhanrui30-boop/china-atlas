@@ -13,7 +13,7 @@ import {budgets,type RouteTemplate} from './planner';
 import {PreparePreview} from './PreparePreview';
 import {guideCopy,previewRoute,seasonalWarning} from './routeGuide';
 import {guideTabs as tabs,type GuideState} from './guideState';
-import {routeCover} from './routeCover';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {TravelDates} from './TravelDates';
 import {Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,palette,Panel,SegmentedControl,Sheet,T} from './ui';
 
@@ -55,7 +55,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
     <SegmentedControl options={budgets} value={budget} onChange={value=>onChange({...state,budget:value})}/>
   </>;
   return <View style={{gap:16}}>
-    <HeroHeader title={template.name} image={routeCover(template,cover)} onBack={onBack}
+    <HeroHeader title={template.name} artwork={<DiscoverPhoto cover={{route:template,scheduled:cover}} full/>} onBack={onBack}
       subtitle={bases.map(b=>t(cities[b.city].name)).join(' → ')}
       eyebrow={days+(zh?' 天 · ':' days · ')+nightLabel(days-1,zh)+' · '+railCount} rawSubtitle
       actions={<>
