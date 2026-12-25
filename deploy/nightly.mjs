@@ -98,11 +98,14 @@ export async function restoreNightly({env,id,query,now=Date.now()}){
   const manifest=decode(await secure.get(base+'complete'));
   if(manifest.id!==id||!Number.isSafeInteger(manifest.parts)||manifest.parts<1||!manifest.report)
     throw Error('Incomplete archive.');
+  if(manifest.run!==undefined&&!/^[a-f0-9-]{36}$/.test(manifest.run))throw Error('Invalid copy generation.');
+  // Older S5 copies put parts immediately below the date.
+  const parts=manifest.run?base+manifest.run+'/':base;
   async function* lines(){
     const decoder=new TextDecoder('utf-8',{fatal:true});
     let tail='';
     for(let i=0;i<manifest.parts;i++){
-      const chunk=decoder.decode(await secure.get(base+part(i)),{stream:true});
+      const chunk=decoder.decode(await secure.get(parts+part(i)),{stream:true});
       const rows=(tail+chunk).split('\n');
       tail=rows.pop();
       if(tail.length>13000000)throw Error('Archive line too long.');
@@ -159,19 +162,21 @@ export async function runNightly([action,target,id,...extra],env=process.env,ope
       connection.exec('PRAGMA busy_timeout=3000');
       options.DB=localDatabase(connection);
     }
-    if(action==='export')return scheduledCopy(options,await schema());
+    if(action==='export')return await scheduledCopy(options,await schema());
     const query=target==='local'?sqliteQuery(connection):cloudQuery(target,env);
-    return restoreNightly({env:options,id,query});
+    return await restoreNightly({env:options,id,query});
   }finally{if(connection?.isOpen)connection.close()}
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   try{
-    const {report,applied,counts}=await runNightly(process.argv.slice(2));
+    const {report,applied,counts,rowsWritten}=await runNightly(process.argv.slice(2));
     for(const [table,stat] of Object.entries(report))console.log(table,stat.count,stat.sha256,counts?.[table]??stat.count);
     if(applied!==undefined)console.log('Deletion records applied',applied);
-  }catch{
-    console.error('Recovery job failed. Keep maintenance enabled for a restore. Check the private store, keys, complete copy, deletion log and empty migrated target.');
+    if(rowsWritten!==undefined)console.log('Snapshot rows written / 快照写入行数',rowsWritten);
+  }catch(error){
+    if(error.code==='archive_space')console.error('Nightly copy stopped. Check database free space and capacity. / 夜间副本已停止，请检查数据库剩余空间和容量上限。');
+    else console.error('Recovery job failed. Keep maintenance enabled for a restore. Check the private store, keys, complete copy, deletion log and empty migrated target.');
     process.exitCode=1;
   }
 }

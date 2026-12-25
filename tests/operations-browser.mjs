@@ -48,6 +48,9 @@ export async function checkOperations(browser){
       const fire=()=>page.evaluate(value=>queueMicrotask(()=>{throw new TypeError(value)}),privateText);
       await page.goto(web);
       await page.getByTestId('atlas-ready').waitFor();
+      const sharing=page.getByRole('switch',{name:t('Share diagnostics','允许发送诊断'),exact:true});
+      assert.equal(await sharing.count(),0);
+      assert.equal(await page.getByText(t('You can share diagnostics in Settings.','你可以在设置中选择发送诊断。')).count(),0);
       await fire();
       await click(t('Account and settings','账户和设置'));
       const privacy=page.getByRole('button',{name:t('Read privacy notice','阅读隐私说明'),exact:true});
@@ -55,13 +58,18 @@ export async function checkOperations(browser){
       assert.deepEqual(captured,[]);
       const reported=event=>page.waitForResponse(r=>r.url()===api+'/api/diagnostics'&&r.request().method()==='POST'&&
         r.request().postDataJSON().event===event&&r.status()===200);
-      await Promise.all([reported('active'),click(t('Share diagnostics','允许发送诊断'))]);
+      assert.equal(await sharing.isChecked(),false);
+      const box=await sharing.boundingBox();
+      assert.ok(box&&box.width>=44&&box.height>=44);
+      await Promise.all([reported('active'),sharing.click()]);
+      assert.equal(await sharing.isChecked(),true);
       await Promise.all([reported('error'),fire()]);
       assert.ok(captured.some(item=>item.kind==='TypeError'));
       assert.ok(!JSON.stringify(captured).includes(privateText));
       const reportRows=db.prepare('SELECT * FROM atlas_faults').all();
       assert.ok(reportRows.length>0&&!JSON.stringify(reportRows).includes(privateText));
-      await click(t('Stop sharing diagnostics','停止发送诊断'));
+      await sharing.click();
+      assert.equal(await sharing.isChecked(),false);
       const sent=captured.length;
       await fire();await page.reload();await page.getByTestId('atlas-ready').waitFor();
       assert.equal(captured.length,sent);
@@ -72,6 +80,7 @@ export async function checkOperations(browser){
       assert.match(await page.locator('#launch').innerText(),zh?/暂勿上线/:/Do not launch/);
       assert.equal(await page.locator('#dailyDate option').count(),30);
       assert.match(await page.locator('#totals').innerText(),zh?/活跃安装/:/Active installations/);
+      assert.match(await page.locator('#coverage').innerText(),zh?/仅统计已同意发送诊断的设备/:/consenting installations only/);
       await page.locator('#reportsTitle').click();
       assert.match(await page.locator('#reports').innerText(),/TypeError/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

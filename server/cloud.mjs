@@ -1,4 +1,4 @@
-import {recoveryStatus} from './archive-protection.mjs';
+import {recoverySummary} from './archive-protection.mjs';
 import {health,operations} from './operations.mjs';
 import {withMailer} from './mailer.mjs';
 import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,statement,valid} from './access.mjs';
@@ -91,7 +91,7 @@ export async function overview(env,local=false,provider=fetch) {
   const usage=await usageOverview(env,now);
   // An inconclusive check cannot establish a mismatch. This is display-only.
   const paused=await identityPaused(env).catch(()=>undefined);
-  return {...counts,...usage,recovery:await recoveryStatus(env,now),operations:await operations(db,now).catch(()=>null),...(paused?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
+  return {...counts,...usage,...await recoverySummary(env,now),operations:await operations(db,now).catch(()=>null),...(paused?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
 }
 export async function checkLoginRate(db,request,env={}){
   const key=await addressBucket(env,request);

@@ -2,12 +2,10 @@
 import {day,statement} from '../server/access.mjs';
 import {maintain,midnight} from '../server/operations.mjs';
 import {protection} from '../server/archive-protection.mjs';
-import {tables,tableNames,readPage,d1Query,columnsFor} from '../server/export-source.mjs';
-import {checkNames,writeArchive,same,verifier} from './atlas-archive.mjs';
+import {checkSpace,clearInterrupted,withSnapshot} from './nightly-snapshot.mjs';
+import {writeArchive,verifier} from './atlas-archive.mjs';
 
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
-const prefix='atlas_night_',meta=prefix+'state';
-const shadow=t=>prefix+t;
 export const partBytes=1024*1024;
 const idFor=date=>new Date(date).toISOString().slice(0,10);
 export const copyPath=id=>'copies/'+id+'/';
@@ -23,53 +21,17 @@ export async function* keys(bucket,prefix){
   }while(true);
 }
 
-async function drop(db){
-  await db.batch([...tables.map(shadow),meta].map(t=>statement(db,'DROP TABLE IF EXISTS '+t)));
-}
-
-// D1 batches are transactional. Materialize a consistent, rowid-preserving
-// snapshot in ordinary tables. No transaction stays open during bucket IO.
-// A killed run leaves a frozen source, never a partially committed snapshot.
-async function snapshot(db,spec,today){
-  const query=d1Query(db);
-  let names=await tableNames(query);
-  if(names.includes(meta)){
-    const [record]=await query('SELECT day FROM '+meta);
-    if(record?.day===today)return;
-    await drop(db);
-    names=await tableNames(query);
-  }
-  checkNames(names);
-  const create=['CREATE TABLE '+meta+' (day INTEGER NOT NULL)'];
-  const statements=['INSERT INTO '+meta+' VALUES ('+today+')'];
-  for(const table of tables){
-    const columns=await columnsFor(query,table);
-    if(!same(spec[table],columns))throw Error('Unexpected source schema.');
-    const dest=shadow(table);
-    create.push('CREATE TABLE '+dest+' AS SELECT * FROM '+table+' WHERE 0');
-    // Never extend the lifetime of reports or daily pseudonyms via recovery.
-    if(table==='atlas_events'||table==='atlas_faults')continue;
-    statements.push('INSERT INTO '+dest+'(rowid,'+columns.map(c=>'"'+c+'"').join(',')+
-      ') SELECT rowid,* FROM '+table);
-  }
-  await db.batch(create.map(sql=>statement(db,sql)));
-  await db.batch(statements.map(sql=>statement(db,sql)));
-}
-function frozen(db,spec){
-  const select=d1Query(db);
-  return {names:async()=>tables,page:request=>readPage((sql,params)=>{
-    const t=request.table;
-    if(sql==='PRAGMA table_info('+t+')')return spec[t].map(name=>({name}));
-    return select(sql.replace(' FROM '+t+' ',' FROM '+shadow(t)+' '),params);
-  },request)};
-}
-
-async function expire(bucket,today){
+async function expire(bucket,today,complete){
+  const base=copyPath(complete.id);
   let group=[];
   for(const prefix of ['copies/','erased/']){
     for await(const key of keys(bucket,prefix)){
       const date=prefix==='copies/'?Date.parse(key.split('/')[1]):Number(key.slice(7,20));
-      if(Number.isFinite(date)&&date<today-29*day)group.push(key);
+      // Only a verified completion can retire an earlier attempt's parts.
+      const tail=key.startsWith(base)?key.slice(base.length):'';
+      const partName=tail.match(/^(?:([a-f0-9-]{36})\/)?\d{8}$/);
+      if((Number.isFinite(date)&&date<today-29*day)||tail==='space'||(partName&&partName[1]!==complete.run))
+        group.push(key);
       if(group.length===100){await bucket.delete(group);group=[]}
     }
   }
@@ -79,41 +41,53 @@ async function expire(bucket,today){
 export async function scheduledCopy(env,spec,now=Date.now()){
   const {DB:db,ARCHIVES:bucket,ATLAS_IDENTITY_SECRET:secret}=env;
   const today=midnight(now),id=idFor(now),base=copyPath(id);
-  await maintain(db,now);
+  await clearInterrupted(db,now);
   const secure=await protection(env);
   if(!bucket||bucket===env.BUCKET||typeof secret!=='string'||secret.trim().length<32)
     throw Error('A private archive binding and the identity secret registered for this database are required.');
+  const complete=base+'complete';
+  const exists=await bucket.get(complete);
+  if(!exists){
+    try{await checkSpace(env)}
+    catch{
+      // A full database cannot be relied on to store its own alert.
+      await secure.put(base+'space',encoder.encode(id));
+      throw Object.assign(Error('Nightly copy stopped. Check database free space and capacity.'),{code:'archive_space'});
+    }
+  }
+  await maintain(db,now);
   const guard=await statement(db,'SELECT verifier FROM atlas_identity_guard WHERE id=1').first();
   if(!guard||guard.verifier!==await verifier(secret))throw Error('Check the enrolled identity secret before export.');
-  const complete=base+'complete';
-  if(await bucket.get(complete)){
+  if(exists){
     const saved=JSON.parse(decoder.decode(await secure.get(complete)));
     if(saved.id!==id)throw Error('Invalid archive marker.');
-    if((await tableNames(d1Query(db))).includes(meta))await drop(db);
-    await expire(bucket,today);
+    await expire(bucket,today,saved);
     return saved;
   }
-  await snapshot(db,spec,today);
-  const buffer=new Uint8Array(partBytes);
-  let offset=0,parts=0;
-  const flush=async()=>{
-    await secure.put(base+part(parts),buffer.subarray(0,offset));
-    parts++;offset=0;
-  };
-  const emit=async text=>{
-    const bytes=encoder.encode(text);
-    for(let i=0;i<bytes.length;){
-      const count=Math.min(bytes.length-i,buffer.length-offset);
-      buffer.set(bytes.subarray(i,i+count),offset);
-      offset+=count;i+=count;
-      if(offset===buffer.length)await flush();
-    }
-  };
-  const report=await writeArchive(spec,{source:frozen(db,spec),identitySecret:secret,emit,pageSize:128,nightly:true});
-  if(offset)await flush();
-  const manifest={id,parts,report};
-  await secure.put(complete,encoder.encode(JSON.stringify(manifest)));
-  await drop(db);
-  await expire(bucket,today);
+  const manifest=await withSnapshot(db,spec,now,async(source,run,current)=>{
+    // Another invocation could have finished between our first read and
+    // acquiring the database lease. Never replace its completed generation.
+    if(await bucket.get(complete))throw Error('Nightly copy already complete.');
+    const buffer=new Uint8Array(partBytes);
+    let offset=0,parts=0;
+    const flush=async()=>{
+      await current();
+      await secure.put(base+run+'/'+part(parts),buffer.subarray(0,offset));
+      parts++;offset=0;
+    };
+    const emit=async text=>{
+      const bytes=encoder.encode(text);
+      for(let i=0;i<bytes.length;){
+        const count=Math.min(bytes.length-i,buffer.length-offset);
+        buffer.set(bytes.subarray(i,i+count),offset);
+        offset+=count;i+=count;
+        if(offset===buffer.length)await flush();
+      }
+    };
+    const report=await writeArchive(spec,{source,identitySecret:secret,emit,pageSize:1024,nightly:true});
+    if(offset)await flush();
+    return {id,parts,report};
+  },copy=>secure.put(complete,encoder.encode(JSON.stringify(copy))));
+  await expire(bucket,today,manifest);
   return manifest;
 }

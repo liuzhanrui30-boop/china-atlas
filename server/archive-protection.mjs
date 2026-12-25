@@ -36,14 +36,24 @@ export async function rememberDeletion(env,record){
   }catch{throw Object.assign(Error('Deletion journal unavailable.'),{status:503})}
 }
 
-export async function recoveryStatus(env,now){
-  if(!env?.ARCHIVES)return 'off';
+export async function recoverySummary(env,now){
+  if(!env?.ARCHIVES)return {recovery:'off'};
   try{
     const secure=await protection(env);
     const date=new Date(now).toISOString().slice(0,10);
-    const bytes=await secure.get('copies/'+date+'/complete');
-    const copy=JSON.parse(new TextDecoder().decode(bytes));
-    if(copy.id===date&&Number.isSafeInteger(copy.parts)&&copy.parts>0)return 'ready';
+    const base='copies/'+date+'/';
+    const decoder=new TextDecoder();
+    const bytes=await secure.get(base+'complete').catch(()=>null);
+    if(bytes){
+      const copy=JSON.parse(decoder.decode(bytes));
+      if(copy.id===date&&Number.isSafeInteger(copy.parts)&&copy.parts>0)
+        return {recovery:'ready',...(Number.isSafeInteger(copy.rowsWritten)&&copy.rowsWritten>=0?
+          {snapshotRowsWritten:copy.rowsWritten}:{})};
+    }else if(decoder.decode(await secure.get(base+'space'))===date)return {recovery:'space'};
   }catch{/* never expose a storage error, bucket, key or archive contents */}
-  return 'missing';
+  return {recovery:'missing'};
+}
+
+export async function recoveryStatus(env,now){
+  return (await recoverySummary(env,now)).recovery;
 }

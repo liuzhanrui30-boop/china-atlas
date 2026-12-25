@@ -121,7 +121,7 @@ for(const kind of ['local','worker']){
     const [today]=days;
     assert.deepEqual([today.active,today.accounts,today.trips,today.members,today.questions,today.limits,today.failures],
       [2,1,1,1,1,1,1]);
-    assert.deepEqual(today.latency.find(row=>row.route==='weather'),{route:'weather',p95:19,calls:20});
+    assert.deepEqual(today.latency.find(row=>row.route==='weather'),{route:'weather',p95:19,calls:20,failures:1});
     assert.ok(!JSON.stringify(days).includes(privateText));
     t.mock.timers.setTime(start+day);
     assert.equal((await event('active')).status,400);
@@ -131,6 +131,101 @@ for(const kind of ['local','worker']){
     assert.equal(next.operations.days[1].active,2);
     const seen=api.db.prepare('SELECT digest FROM atlas_events').all();
     assert.equal(seen.length,1);assert.ok(!digests.includes(seen[0].digest));
+  });
+
+  test(kind+' server totals and route failures include requests without diagnostics consent',async t=>{
+    t.mock.timers.enable({apis:['Date'],now:start});
+    const api=service(t,kind,{ATLAS_ADMIN_KEY:secret(),ATLAS_IDENTITY_SECRET:secret(),
+      DEEPSEEK_API_KEY:'fixture',ATLAS_DAILY_REQUEST_LIMIT:'1',ATLAS_INPUT_USD_PER_MILLION:'1',
+      ATLAS_CACHED_INPUT_USD_PER_MILLION:'1',ATLAS_OUTPUT_USD_PER_MILLION:'1'});
+    const {token,room}=await (await api.sync('create')).json();
+    api.db.prepare("INSERT INTO atlas_identities VALUES(?,?,'google')").run(secret(),room);
+    api.db.prepare("INSERT INTO atlas_entitlements VALUES('play',?,'subscription',?,'active',?,?)")
+      .run(secret(),room,start+2*day,start);
+    const ask={language:'en',messages:[{role:'user',content:'Which tea is mild?'}],token};
+    const provider=async()=>Response.json({usage:{prompt_tokens:12,prompt_cache_hit_tokens:0,completion_tokens:4,total_tokens:16},
+      choices:[{finish_reason:'stop',message:{content:'Try green tea.'}}]});
+    assert.equal((await api.send('/api/plan',ask,{provider})).status,200);
+    assert.equal((await api.send('/api/plan',ask,{provider})).status,429);
+    assert.equal((await api.sync('challenge',{provider:'email'})).status,503);
+    const {operations:{days,reports},daily}=await api.admin(),[today]=days;
+    assert.deepEqual([today.active,today.trips,today.errors,reports.length],[0,0,0,0]);
+    // Both pass account admission. The second hits the provider cap before spending.
+    assert.deepEqual([today.accounts,today.members,today.questions,today.limits,today.failures],[1,1,2,1,1]);
+    assert.deepEqual(today.latency,[{route:'plan',p95:0,calls:2,failures:0},{route:'sync',p95:0,calls:2,failures:1}]);
+    assert.equal(daily.find(row=>row.feature==='helper').costNano,16000);
+    for(const table of ['atlas_events','atlas_faults'])assert.equal(api.db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
+    for(const table of ['atlas_daily','atlas_latency','atlas_usage']){
+      const data=JSON.stringify(api.db.prepare('SELECT * FROM '+table).all());
+      for(const value of [token,room,ask.messages[0].content,'192.0.2.1'])assert.ok(!data.includes(value));
+    }
+  });
+
+  test(kind+' diagnostics switch follows the privacy notice and error hints never opt anyone in',async t=>{
+    const api=service(t,kind,{ATLAS_ADMIN_KEY:secret()});
+    const values=new Map(),sent=[],pending=[];
+    const storage={read:key=>values.get(key)??null,write:(key,value)=>values.set(key,value),
+      removeKeys:keys=>keys.forEach(key=>values.delete(key))};
+    const install=(screen,allowed)=>{
+      const reporter=queue({allowed,screen,storage,platform:'web',version:'0.9.0',send:payload=>{
+        sent.push(payload.event);
+        const promise=api.send(endpoint,payload);
+        pending.push(promise);
+        return promise;
+      }});
+      reporter.active();
+      return reporter;
+    };
+    const runtime=(file,deps)=>{
+      const exports={};
+      const source=ts.transpileModule(readFileSync('src/'+file,'utf8'),{fileName:file,compilerOptions:{
+        target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX
+      }}).outputText;
+      compileFunction(source,['exports','require'])(exports,name=>deps[name]);
+      return exports;
+    };
+    const client=runtime('diagnostics.ts',{'./storage':storage,'./chunks':{chunk:async()=>({install})}});
+    const jsx=(type,props)=>({type,props});
+    let language='en';
+    const ui=runtime('HelperConsent.tsx',{'./diagnostics':client,'./language':{useLanguage:()=>language},
+      './ui':{common:{},radius:{},palette:{}},'./consentStore':{agreed:()=>false},'react-native':{Pressable:'pressable'},
+      react:{useState:init=>[typeof init==='function'?init():init,()=>{}]},'react/jsx-runtime':{jsx,jsxs:jsx}});
+    function control(checked){
+      const zh=language==='zh',children=ui.ConsentSetting().props.children;
+      const index=children.findIndex(child=>child?.props?.accessibilityRole==='switch');
+      assert.ok(index>0);
+      assert.equal(children[index-1].props.children,zh?'阅读隐私说明':'Read privacy notice');
+      const {props}=children[index];
+      assert.equal(props.accessibilityRole,'switch');
+      assert.equal(props.accessibilityLabel,zh?'允许发送诊断':'Share diagnostics');
+      assert.equal(props['aria-checked'],checked);
+      assert.ok(props.style[1].minHeight>=44);
+      return props.onPress;
+    }
+    client.startDiagnostics();
+    client.recordCrash(new Error(privateText));
+    assert.equal(client.diagnosticHint(false),'You can share diagnostics in Settings.');
+    assert.equal(client.diagnosticHint(true),'你可以在设置中选择发送诊断。');
+    await new Promise(setImmediate);
+    assert.equal(values.size,0);
+    assert.deepEqual(sent,[]);
+    control(false)();
+    await new Promise(setImmediate);
+    await Promise.all(pending);
+    assert.deepEqual(sent,['active']);
+    assert.equal(client.diagnosticHint(false),'');
+    client.recordCrash(new TypeError(privateText));
+    await Promise.all(pending);
+    assert.deepEqual(sent,['active','error']);
+    const [today]=(await api.admin()).operations.days;
+    assert.deepEqual([today.active,today.errors],[1,1]);
+    language='zh';
+    control(true)();
+    control(false);
+    client.recordCrash(new Error(privateText));
+    assert.equal(client.diagnosticHint(true),'');
+    assert.equal(values.size,0);
+    assert.deepEqual(sent,['active','error']);
   });
 
   test(kind+' health checks storage and database with a fixed public response and a separate quota',async t=>{
@@ -221,9 +316,17 @@ test('the English and Chinese 30-day panels render a missing ceiling and update 
     const nodes={},get=id=>nodes[id]??=new Element();
     const render=compileFunction(panel+'\nreturn showOperations',['navigator','document','$','Option'])(
       {language},{createElement:()=>new Element()},get,class {constructor(text,value){Object.assign(this,{text,value})}});
-    const days=Array.from({length:30},(_,i)=>({day:midnight(start)-i*day,active:30-i,latency:[{route:'plan',calls:2,p95:i+80}]}));
-    const data={monthly:{ceilingNano:null},operations:{days,reports:[{day:start,hits:1,kind:'TypeError',frames:'[]'}]},recovery:'ready'};
+    const days=Array.from({length:30},(_,i)=>({day:midnight(start)-i*day,active:30-i,latency:[{route:'plan',calls:2,p95:i+80,failures:1}]}));
+    const data={monthly:{ceilingNano:null},operations:{days,reports:[{day:start,hits:1,kind:'TypeError',frames:'[]'}]},recovery:'ready',snapshotRowsWritten:123};
     render(data);
+    assert.match(get('copyStatus').textContent,/123/);
+    const label=language==='en-US'?/consenting installations only/:/仅限已同意的设备/;
+    assert.deepEqual(get('totals').children.map(el=>label.test(el.children[0].textContent)),
+      [true,false,true,false,false,false,true,false]);
+    assert.match(get('latency').children[0].textContent,/5xx .* 1$/);
+    data.recovery='space';render(data);
+    assert.equal(get('copyStatus').role,'alert');
+    assert.match(get('copyStatus').textContent,language==='en-US'?/free space/:/剩余空间/);
     assert.equal(get('launch').hidden,false);
     assert.match(get('launch').textContent,language==='en-US'?/Do not launch/:/暂勿上线/);
     assert.equal(get('dailyDate').children.length,30);

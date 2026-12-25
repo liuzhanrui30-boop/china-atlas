@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,statfsSync} from 'node:fs';
+import {dirname} from 'node:path';
 
 const databases=new WeakMap();
 const migration=name=>readFileSync(new URL('../sites/china-atlas-cloud/drizzle/'+name+'.sql',import.meta.url),'utf8');
@@ -65,6 +66,15 @@ export function localDatabase(db) {
   if(databases.has(db))return databases.get(db);
   transaction(db,()=>upgrade(db));
   const adapter={
+    snapshotSpace(){
+      const number=name=>db.prepare('PRAGMA '+name).get()[name];
+      const page=number('page_size'),pages=number('page_count'),free=number('freelist_count');
+      const main=db.prepare('PRAGMA database_list').all().find(row=>row.name==='main');
+      const limit=(number('max_page_count')-pages)*page;
+      const disk=main.file?statfsSync(dirname(main.file)):null;
+      const growth=disk?Math.min(limit,disk.bavail*disk.bsize):limit;
+      return {used:(pages-free)*page,available:growth+free*page};
+    },
     prepare(sql){
       const query=db.prepare(sql);
       const bind=(...params)=>({

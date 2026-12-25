@@ -28,7 +28,11 @@ export async function measure(db,path,status,started,now=Date.now()){
       ON CONFLICT(day,route,ms) DO UPDATE SET hits=hits+1`,today,route,Math.max(0,Math.round(now-started))),
     sql(`INSERT INTO atlas_daily(day,limits,failures) VALUES(?,?,?)
       ON CONFLICT(day) DO UPDATE SET limits=limits+excluded.limits,failures=failures+excluded.failures
-      RETURNING members`,today,Number(status===429),Number(status>=500))
+      RETURNING members`,today,Number(status===429),Number(status>=500)),
+    // Durations are nonnegative. Keep one separate 5xx counter per route in
+    // the existing daily histogram, excluded from call counts and percentiles.
+    ...(status>=500?[sql(`INSERT INTO atlas_latency(day,route,ms) VALUES(?,?,-1)
+      ON CONFLICT(day,route,ms) DO UPDATE SET hits=hits+1`,today,route)]:[])
   ]);
   // Local batch adapters only expose change counts, so use a portable read.
   if(!result[1]?.results?.length){
@@ -91,15 +95,16 @@ export async function operations(db,now=Date.now()){
   // Exact nearest-rank percentile over aggregated millisecond counts.
   const latency=await rows(`WITH ranked AS (
     SELECT day,route,ms,SUM(hits) OVER (PARTITION BY day,route ORDER BY ms) AS cumulative,
-      SUM(hits) OVER (PARTITION BY day,route) AS total FROM atlas_latency WHERE day BETWEEN ? AND ?
-    ) SELECT day,route,MIN(ms) AS p95,MAX(total) AS calls FROM ranked
-    WHERE cumulative*100>=total*95 GROUP BY day,route ORDER BY route`);
+      SUM(hits) OVER (PARTITION BY day,route) AS total FROM atlas_latency WHERE day BETWEEN ? AND ? AND ms>=0
+    ) SELECT r.day,r.route,MIN(r.ms) AS p95,MAX(r.total) AS calls,COALESCE(MAX(f.hits),0) AS failures
+    FROM ranked r LEFT JOIN atlas_latency f ON f.day=r.day AND f.route=r.route AND f.ms=-1
+    WHERE r.cumulative*100>=r.total*95 GROUP BY r.day,r.route ORDER BY r.route`);
   const reports=await rows(`SELECT day,version,platform,screen,kind,route,frames,hits FROM atlas_faults
     WHERE day BETWEEN ? AND ? ORDER BY day DESC,hits DESC LIMIT 50`);
   const days=Array.from({length:30},(_,i)=>{
     const dayKey=today-i*day;
     return {day:dayKey,...daily.find(d=>d.day===dayKey),
-      latency:latency.filter(r=>r.day===dayKey).map(({route,p95,calls})=>({route,p95,calls}))};
+      latency:latency.filter(r=>r.day===dayKey).map(({route,p95,calls,failures})=>({route,p95,calls,failures}))};
   });
   return {days,reports};
 }

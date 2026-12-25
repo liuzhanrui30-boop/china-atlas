@@ -39,7 +39,9 @@ export function workerDB(db) {
       const query=db.prepare(sql);
       const bind=(...params)=>({
         run:async()=>({meta:query.run(...params)}),first:async()=>query.get(...params),
-        all:async()=>({results:query.all(...params)}),execute:()=>({meta:query.run(...params)})
+        all:async()=>({results:query.all(...params),...(sql==='SELECT 1 AS archive_probe'?{
+          meta:{size_after:db.prepare('PRAGMA page_count').get().page_count*db.prepare('PRAGMA page_size').get().page_size}
+        }:{})}),execute:()=>({meta:query.run(...params)})
       });
       return {...bind(),bind};
     },
