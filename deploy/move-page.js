@@ -15,6 +15,7 @@ const {oldWeb,web}=document.body.dataset;
 const old=new URL(oldWeb).origin,next=new URL(web).origin;
 const sender=location.origin===old;
 const action=document.querySelector('button'),link=document.querySelector('a');
+const guide=sender&&link.href?.startsWith(web+'/guides/');
 const status=document.querySelector('[role=status]');
 let zh=navigator.language.startsWith('zh');
 try{
@@ -29,8 +30,8 @@ const fail=()=>show(t('Could not copy all trips. Check browser storage and try a
 const finish=(added,kept)=>{
   action.hidden=true;
   show(t(`Copied ${added}. Kept ${kept} existing plans.`,`已复制 ${added} 项。保留了 ${kept} 项已有计划。`));
-  link.href=web+'/trips/';
-  link.textContent=t('Open trips','查看行程');
+  if(!guide)link.href=web+'/trips/';
+  link.textContent=guide?t('Open guide','打开攻略'):t('Open trips','查看行程');
 };
 function setup(){
   if(top!==self||old===next||![old,next].includes(location.origin))return;
@@ -43,8 +44,7 @@ function setup(){
       '已有行程不会被覆盖。如已开启行程备份，备份设置也适用于复制的行程。');
   document.querySelector('strong').textContent=web;
   action.textContent=sender?t('Copy my trips','复制我的行程'):t('Save trips here','在这里保存行程');
-  link.textContent=t('Continue without copying','不复制，直接进入');
-  link.href=web+'/';
+  link.textContent=guide?t('Open guide without copying','不复制，直接打开攻略'):t('Continue without copying','不复制，直接进入');
   action.hidden=false;
   if(sender){
     let child,waiting=false;

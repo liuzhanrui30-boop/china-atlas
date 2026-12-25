@@ -21,7 +21,7 @@ const dist=resolve('dist/github-pages'),read=name=>readFileSync(resolve(dist,nam
 const first=read('index.html').toString().match(/id="atlas-shell" src="([^"]+)"/)?.[1];
 assert.ok(first?.startsWith(base+'/_expo/'));
 const bytes=gzipSync(read(first.slice(base.length+1))).length;
-assert.ok(bytes<=505000);
+assert.ok(bytes<505000);
 console.log('First script gzip bytes',bytes);
 const inventory=checkExport(dist);
 assert.ok(inventory.count>0&&inventory.largest>0);
@@ -93,11 +93,14 @@ try{
     const t=(en,cn)=>zh?cn:en;
     const context=await browser.newContext({locale:t('en-US','zh-CN'),viewport:{width:320,height:720},isMobile:true,
       hasTouch:true,reducedMotion:'reduce',colorScheme:zh?'dark':'light',serviceWorkers:'block'});
+    const guide='guides/city/beijing'+(zh?'/zh':'');
     const seen=[],errors=[];
     context.on('page',p=>p.on('pageerror',err=>errors.push(err.name)));
     await context.route('**/*',route=>{
       const request=route.request(),url=request.url();
       seen.push([url,request.method()]);
+      if(url===oldWeb+'/'+guide+'/')return route.fulfill({contentType:'text/html; charset=utf-8',
+        body:moveHTML({oldWeb,web},true,guide)});
       if(url===oldWeb+'/'||url===web+'/move/')return route.fulfill({contentType:'text/html; charset=utf-8',
         body:moveHTML({oldWeb,web},url===oldWeb+'/')});
       for(const file of ['atlas-move.js','trips.js'])if([oldWeb,web].some(site=>url===site+'/move/'+file))
@@ -106,6 +109,10 @@ try{
     });
     try{
       const old=await context.newPage(),dest=await context.newPage();
+      await old.goto(oldWeb+'/'+guide+'/');
+      await old.getByRole('button',{name:t('Copy my trips','复制我的行程')}).waitFor();
+      assert.equal(await old.locator('link[rel=canonical]').getAttribute('href'),web+'/'+guide+'/');
+      assert.equal(await old.getByRole('link').getAttribute('href'),web+'/'+guide+'/');
       await old.goto(oldWeb+'/');
       const original={activeId:'copy',items:[{...item('copy'),name:'My private itinerary'},item('collision')]};
       const localNote=t('Passport: ABC123','护照号 ABC123');
@@ -117,8 +124,10 @@ try{
       assert.equal((await readStore(dest)).cities,null,'localStorage does not cross origins');
       const existing={activeId:'collision',items:[{...item('collision'),name:'Do not replace'}]};
       await seed(dest,{[trips]:existing,[regions]:{yn:{...record('yn'),name:'Keep'}}});
-      for(let attempt=0;attempt<2;attempt++){
-        if(attempt)await old.reload();
+      for(let attempt=0;attempt<3;attempt++){
+        const fromGuide=attempt===2;
+        if(fromGuide)await old.goto(oldWeb+'/'+guide+'/');
+        else if(attempt)await old.reload();
         const previous=await readStore(dest);
         await old.bringToFront();
         const copy=old.getByRole('button',{name:t('Copy my trips','复制我的行程')});
@@ -143,7 +152,9 @@ try{
         assert.deepEqual(await readStore(page),previous);
         await save.click();
         await page.getByRole('link',{name:t('Open trips','查看行程')}).waitFor();
-        await old.getByRole('link',{name:t('Open trips','查看行程')}).waitFor();
+        const onward=old.getByRole('link',{name:fromGuide?t('Open guide','打开攻略'):t('Open trips','查看行程'),exact:true});
+        await onward.waitFor();
+        assert.equal(await onward.getAttribute('href'),web+'/'+(fromGuide?guide:'trips')+'/');
         const result=await readStore(page);
         assert.equal(result.cities.activeId,'collision');
         assert.deepEqual(result.cities.items.map(row=>row.name),['Do not replace','My private itinerary']);
