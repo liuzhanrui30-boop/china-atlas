@@ -6,6 +6,7 @@ export type Offer={
 };
 export type PurchaseEvent={status:'purchased'|'pending'|'cancelled'|'unavailable'|'failed';alreadyOwned?:boolean};
 export type PlayBilling={
+  country?:()=>Promise<string|null>;
   isAvailable:()=>boolean;
   products:(ids:string[])=>Promise<Offer[]>;
   buy:(product:string,offerToken:string,account:string)=>Promise<PurchaseEvent&{purchaseToken?:string}>;

@@ -23,6 +23,17 @@ class AtlasPlayBillingModule : Module() {
       } catch (_: Exception) { false }
     }
 
+    AsyncFunction("country") { promise: Promise ->
+      connect { api ->
+        if (api == null) promise.resolve(null)
+        else try {
+          api.getBillingConfigAsync(GetBillingConfigParams.newBuilder().build()) { result, config ->
+            promise.resolve(if (result.responseCode == Code.OK) config?.countryCode else null)
+          }
+        } catch (_: Exception) { promise.resolve(null) }
+      }
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("products") { ids: List<String>, promise: Promise ->
       connect { api ->
         if (api == null || ids.isEmpty()) promise.resolve(emptyList<Any>())
