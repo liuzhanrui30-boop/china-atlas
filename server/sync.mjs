@@ -40,9 +40,12 @@ export async function localRequest(req,res,db,json,env=process.env,provider=fetc
   res.once('close',()=>cancel.abort());
   if(res.destroyed)cancel.abort();
   const headers=new Headers({'CF-Connecting-IP':req.socket?.remoteAddress||'shared'});
-  for(const name of ['origin','content-type','authorization','x-atlas-device','accept-language']){
+  for(const name of ['origin','content-type','authorization','x-atlas-device','accept-language','accept','x-atlas-providers','x-atlas-play-country']){
     if(req.headers[name])headers.set(name,req.headers[name]);
   }
+  // Only enable behind a proxy that removes and overwrites the incoming header.
+  if(env.ATLAS_TRUST_PROXY_COUNTRY==='1'&&req.headers['cf-ipcountry'])
+    headers.set('CF-IPCountry',req.headers['cf-ipcountry']);
   // Dropped HTTP headers must not turn a private request into a public one.
   if(Object.keys(req.headers).some(name=>/cookie|auth|token|key|account|session|identity|^x-(?!forwarded-)/i.test(name)))
     headers.set('X-Atlas-Private','1');

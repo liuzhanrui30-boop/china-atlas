@@ -1,3 +1,5 @@
+import {completion,defaultModel,outputCaps,providerSettings} from './providers.mjs';
+export {defaultModel,providerSettings};
 import {helperCallLimit} from './usage.mjs';
 import { z } from 'zod';
 import inventory from './intent.json' with { type: 'json' };
@@ -20,7 +22,6 @@ import {actionNotices} from './action-notices.mjs';
 import {weekReferences} from './weekdays.mjs';
 import { chinaDate, nextDate } from '../src/planner.ts';
 
-export const defaultModel = 'deepseek-flash';
 export const input = z.strictObject({
   language: z.enum(['en','zh']),
   messages: z.array(z.strictObject({ role: z.enum(['user','assistant']), content: z.string().trim().min(1).max(4800) })).min(1).max(11),
@@ -57,7 +58,6 @@ const tripTools=[...facts,...savedTools(tool)];
 const readable=new Set(['read_region','inspect_trip','lookup_guide','lookup_entry','read_trip','read_day']);
 const callSchema = z.object({ id:z.string().min(1).max(256), type:z.literal('function'),
   function:z.object({name:z.string().max(80), arguments:z.string().max(24000)}) });
-const endpoint = 'https://api.deepseek.com/chat/completions';
 export async function runAgent(data, {key, model=defaultModel, request=fetch, signal=AbortSignal.timeout(55000), consume=()=>true, onUnresolved=()=>{}}) {
   const {messages:history, language:preferred, draft, regionalSupport, regional,trip} = input.parse(data);
   const latest=history.at(-1).content;
@@ -108,12 +108,8 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
   for (let round=0;round<5;round++) {
     signal.throwIfAborted();
     if (!await consume()) throw Error('LIMIT');
-    const response = await request(endpoint,{method:'POST',signal,redirect:'manual',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-      body:JSON.stringify({model, messages, thinking:{type:'disabled'},stream:false,max_tokens:4800,
-        ...(round<4 ? {tools:available} : {})})});
-    if (!response.ok) throw Error(response.status===429?'LIMIT':'PROVIDER');
-    const choice = (await response.json()).choices?.[0];
+    const choice=await completion({key,model,request},{messages,max_tokens:outputCaps.helper,
+      ...(round<4?{tools:available}:{})},signal);
     if (!choice || !['stop','tool_calls'].includes(choice.finish_reason)) throw Error('INCOMPLETE');
     const answer = choice.message;
     if (!answer.tool_calls?.length) {
@@ -200,12 +196,6 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
     }
   }
   throw Error('INCOMPLETE');
-}
-
-export function providerSettings(env) {
-  const key=env.DEEPSEEK_API_KEY?.trim();
-  const model=env.ATLAS_PLANNER_MODEL?.trim() || defaultModel;
-  return {key,model,enabled:!!key&&['deepseek-flash','deepseek-v4-pro'].includes(model)};
 }
 
 export function agentSettings(env=process.env) {

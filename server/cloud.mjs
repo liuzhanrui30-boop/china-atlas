@@ -16,7 +16,7 @@ import {feedback} from './support.mjs';
 import {configuredAgency} from './agency.mjs';
 import {cutoffs,liveFeedback} from './support-retention.mjs';
 export {manageFeedback} from './support.mjs';
-import {providerSettings} from './ai-core.mjs';
+import {providerSettings,providerRoutes,publicProviders,regionalProvider,withConsent} from './providers.mjs';
 import {canonicalTeamCode} from '../src/teamRoute.ts';
 import {places} from '../src/catalog.ts';
 import {config,allowedOrigin} from '../src/hosting.js';
@@ -85,7 +85,8 @@ export async function sync(env,data,client,provider) {
 export async function overview(env,local=false,provider=fetch) {
   env=withMailer(env,provider);
   const db=env.DB,now=Date.now();
-  const {enabled,model}=providerSettings(env);
+  const first=providerSettings(env);
+  const {enabled,model}=first.enabled?first:regionalProvider(env)??first;
   const pending=(local?'inbox_count+':'')+'(SELECT count(*) FROM atlas_feedback WHERE answered IS NULL AND '+liveFeedback+')';
   const counts=await statement(db,`SELECT accounts,routes,companions,${pending} AS pending
     FROM atlas_overview WHERE id=1`,...cutoffs(now)).first();
@@ -108,7 +109,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
   if(!allowedOrigin(origin,url,env))return json({},403);
   if(origin)headers['Access-Control-Allow-Origin']=origin;
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
-    'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, Accept-Language','Access-Control-Max-Age':'600'}});
+    'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, X-Atlas-Play-Country, X-Atlas-Providers, Accept, Accept-Language','Access-Control-Max-Age':'600'}});
   const ui=request.headers.get('Accept-Language')?.toLowerCase().startsWith('zh')?'zh':'en';
   const backup=url.pathname==='/api/backup';
   let client;
@@ -131,7 +132,17 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
   if(url.pathname==='/api/plan/status'){
     if(request.method!=='GET')return json({},405);
     if(url.search)return json({},400);
-    try{return json(await planStatus(env,request.headers.get('Authorization')))}
+    try{
+      const routes=await providerRoutes(env,request.headers);
+      if(request.headers.get('Accept')==='application/vnd.atlas.providers+json')
+        return json({providers:publicProviders(routes)});
+      const active=routes.helper.length?Object.assign(Object.create(env),{aiRoute:routes.helper}):env;
+      const status=await planStatus(active,request.headers.get('Authorization'));
+      if(!routes.helper.length)status.enabled=false;
+      if(request.headers.get('Accept')==='application/vnd.atlas.status+json')
+        status.providers=publicProviders(routes);
+      return json(status);
+    }
     catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}
   }
   if(['/api/guide','/api/rates','/api/weather'].includes(url.pathname)){
@@ -169,6 +180,10 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
       if(url.search)fail(400);
       return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail,env}));
     }
+    if(plan||photo||url.pathname==='/api/language'){
+      const routes=await providerRoutes(env,request.headers);
+      env=withConsent(env,routes[plan?'helper':photo?'photo':'text'],request.headers);
+    }
     if(photo||url.pathname==='/api/language')
       return json(await translate(env,photo?'photo':'text',request,client,data,provider,providerSettings(env)));
     if(url.pathname==='/api/sync')return json(await sync(env,data,client,provider));
@@ -181,6 +196,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
       return json(limitResponse(e.code,data?.language),e.status);
     if((url.pathname==='/api/language'||url.pathname==='/api/sign')&&e.status===429)
       return json(limitResponse(e.code,ui),429);
+    if(e.code==='provider_changed')return json({code:e.code},403);
     return json({error:'Request refused'},[400,401,403,404,408,409,413,429,502,503].includes(e.status)?e.status:500);
   }
 }

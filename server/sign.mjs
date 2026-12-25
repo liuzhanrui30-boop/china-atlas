@@ -1,3 +1,4 @@
+import {completion,outputCaps} from './providers.mjs';
 import {z} from 'zod';
 import {languages} from '../src/quickTranslate.ts';
 import {looksPrivate} from '../src/privacy.ts';
@@ -41,18 +42,12 @@ export async function readSign({language,jpeg},{key,model,request}){
     '{"items":[{"original":"visible Chinese text","translated":"translation"}]}. Up to ten legible short lines, in reading order. '+
     'Preserve numbers, prices, times and negations. Omit URLs, personal information and illegible text. '+
     'Return {"items":[]} for personal documents, payment codes, faces, private records, or no readable Chinese.';
-  const response=await request('https://api.deepseek.com/chat/completions',{
-    method:'POST',redirect:'manual',signal:AbortSignal.timeout(23000),
-    headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-    body:JSON.stringify({model,thinking:{type:'disabled'},response_format:{type:'json_object'},
-      stream:false,max_tokens:1200,temperature:0,messages:[
+  const choice=await completion({key,model,request},{response_format:{type:'json_object'},
+    max_tokens:outputCaps.photo,temperature:0,messages:[
         {role:'system',content:prompt},
         {role:'user',content:[{type:'text',text:'Translate the visible Chinese into '+languages[language]+'. Return JSON.'},
           {type:'image_url',image_url:{url:'data:image/jpeg;base64,'+jpeg}}]}
-      ]})
-  });
-  if(!response.ok)throw Error(response.status===429?'LIMIT':'PROVIDER');
-  const choice=(await response.json()).choices?.[0];
+      ]},AbortSignal.timeout(23000));
   if(choice?.finish_reason!=='stop'||typeof choice.message?.content!=='string'||choice.message.content.length>9000)throw Error('INCOMPLETE');
   const {items}=result.parse(JSON.parse(choice.message.content));
   return {items:items.filter(row=>/[\u3400-\u9fff]/.test(row.original))};

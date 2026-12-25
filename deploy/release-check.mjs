@@ -1,3 +1,4 @@
+import {providerProblems} from '../server/providers.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 
@@ -13,7 +14,7 @@ env.EXPO_PUBLIC_SUPPORT_URL ||= config.support;
 env.EXPO_PUBLIC_SYNC_URL ||= config.cloud+'/api/sync';
 env.EXPO_PUBLIC_PLANNER_URL ||= config.cloud+'/api/plan';
 env.EXPO_PUBLIC_MEDIA_URL ||= config.cloud;
-const errors = [];
+const errors = providerProblems(env);
 const urls = [];
 const check = (condition, message) => { if (!condition) errors.push(message); };
 

@@ -14,7 +14,7 @@ export function legacyService({cloud,web},send=fetch){
     if(!paths.has(pathname)&&!/^\/public\/media(?:\/[a-f0-9-]{36})?$/.test(pathname))return new Response(null,{status:404});
     if(search&&pathname!=='/api/weather'&&pathname!=='/public/media')return new Response(null,{status:400});
     const headers=new Headers();
-    for(const name of ['Accept-Language','Content-Type','Origin','Authorization','X-Atlas-Device','Range',
+    for(const name of ['Accept','Accept-Language','X-Atlas-Providers','X-Atlas-Play-Country','Content-Type','Origin','Authorization','X-Atlas-Device','Range',
       'Access-Control-Request-Method','Access-Control-Request-Headers']){
       if(request.headers.has(name))headers.set(name,request.headers.get(name));
     }

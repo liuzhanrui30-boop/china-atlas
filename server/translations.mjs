@@ -45,9 +45,9 @@ async function reserve(env,feature,request,client,requestId,body) {
   return {id,member,today,session,operation};
 }
 
-export async function translate(env,feature,request,client,data,provider,{key,model,enabled}) {
+export async function translate(env,feature,request,client,data,provider,{key,model,enabled,images}) {
   const photo=feature==='photo';
-  if(!enabled||photo&&model!=='deepseek-flash')fail(503);
+  if(!enabled||photo&&!images)fail(503);
   const {requestId,...body}=data;
   const parsed=(photo?photoInput:translationInput).safeParse(body);
   if(!parsed.success)fail(400);

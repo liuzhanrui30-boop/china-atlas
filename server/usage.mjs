@@ -1,3 +1,4 @@
+import {outputCaps,pricesFor,primaryInputCap,regionalProvider,reported,routedChat,spendingLimits} from './providers.mjs';
 import {day,fail,positive,statement} from './access.mjs';
 
 const features=['helper','text','photo'];
@@ -15,41 +16,13 @@ function monthOf(now) {
   return {name:d.toISOString().slice(0,7),start:Date.UTC(year,month),end:Date.UTC(year,month+1)};
 }
 
-// Parse decimal text directly. USD per million with three fractional digits
-// is exactly an integer number of nanodollars per token.
-function decimal(value,digits) {
-  if(value==null||value==='')return null;
-  const match=/^(\d+)(?:\.(\d+))?$/.exec(String(value).trim());
-  if(!match||(match[2]?.length??0)>digits)return null;
-  const n=Number(match[1]+(match[2]??'').padEnd(digits,'0'));
-  return Number.isSafeInteger(n)?n:null;
-}
 function policy(env) {
-  const input=decimal(env.ATLAS_INPUT_USD_PER_MILLION,3);
-  const output=decimal(env.ATLAS_OUTPUT_USD_PER_MILLION,3);
-  const cached=env.ATLAS_CACHED_INPUT_USD_PER_MILLION==null||env.ATLAS_CACHED_INPUT_USD_PER_MILLION===''
-    ?input:decimal(env.ATLAS_CACHED_INPUT_USD_PER_MILLION,3);
-  const prices=input!==null&&output!==null&&cached!==null?{input,output,cached}:null;
-  const raw=env.ATLAS_MONTHLY_USD;
-  const ceiling=decimal(raw,9);
-  const free=Number(env.ATLAS_FREE_STOP_PERCENT??80),all=Number(env.ATLAS_ALL_STOP_PERCENT??100);
-  const configured=raw!=null&&raw!=='';
-  const invalid=configured&&(ceiling===null||!Number.isInteger(free)||!Number.isInteger(all)||free<1||free>=all||all>100);
-  return {prices,ceiling,configured,invalid,free,all};
+  const prices=pricesFor(env);
+  const priced=!!prices||!!regionalProvider(env);
+  return {prices,priced,...spendingLimits(env)};
 }
 const share=(amount,percent)=>Number(BigInt(amount)*BigInt(percent)/100n);
 const token=n=>Number.isSafeInteger(n)&&n>=0;
-
-function reported(usage) {
-  const prompt=usage?.prompt_tokens,completion=usage?.completion_tokens;
-  const miss=usage?.prompt_cache_miss_tokens;
-  const cached=usage?.prompt_cache_hit_tokens??usage?.prompt_tokens_details?.cached_tokens??(token(miss)?prompt-miss:0);
-  if(!token(prompt)||!token(completion)||!token(cached)||cached>prompt||
-    (usage.total_tokens!==undefined&&usage.total_tokens!==prompt+completion)||
-    (miss!==undefined&&(!token(miss)||miss!==prompt-cached)))return null;
-  // Reasoning tokens are included in completion_tokens.
-  return {prompt,cached,completion};
-}
 
 function charge(prices,usage) {
   if(!prices||!usage)return null;
@@ -63,10 +36,11 @@ function charge(prices,usage) {
 // token per UTF-8 byte, plus a small allowance for the provider's framing.
 // Image tokens have no such relation to the size of a JPEG.
 const utf8=new TextEncoder(),frameTokens=64;
-function maximum(env,prices,feature,options) {
+function maximum(profile,prices,feature,options) {
   if(!prices)return null;
-  const cap=positive(env.ATLAS_PROVIDER_MAX_INPUT_TOKENS,1048576);
-  const input=feature==='photo'?cap:Math.min(cap,utf8.encode(options.body).byteLength+frameTokens);
+  const cap=positive(profile.inputCap);
+  // The second service may use a different tokenizer and framing.
+  const input=feature==='photo'||profile.id!=='primary'?cap:Math.min(cap,utf8.encode(options.body).byteLength+frameTokens);
   const output=JSON.parse(options.body).max_tokens;
   const amount=input*Math.max(prices.input,prices.cached)+output*prices.output;
   if(!token(amount))fail(503);
@@ -75,10 +49,9 @@ function maximum(env,prices,feature,options) {
 
 // An unpriced call has no stored dollar reserve or retained request body.
 // Use the full input cap and the output cap of the original function.
-const outputCaps={helper:4800,text:768,photo:1200};
 function fallback(env,prices,feature) {
   if(!prices)return null;
-  const input=positive(env.ATLAS_PROVIDER_MAX_INPUT_TOKENS,1048576);
+  const input=positive(primaryInputCap(env));
   const amount=input*Math.max(prices.input,prices.cached)+outputCaps[feature]*prices.output;
   return token(amount)&&amount>0?amount:null;
 }
@@ -119,16 +92,16 @@ const monthly=`${valued}, exposure AS (
     SUM(estimate) AS estimate,COALESCE(SUM(unreported),0) AS unreported,
     COALESCE(SUM(pending),0) AS pending,COALESCE(SUM(held),0) AS reserved,
     COALESCE(SUM(missing*maximum),0) AS fallback,
-    COALESCE(SUM(missing>0 AND maximum IS NULL),0) AS unknown
+    COALESCE(SUM(estimate IS NULL OR (missing>0 AND maximum IS NULL)),0) AS unknown
     FROM amounts`;
 const monthArgs=(env,prices,{start,end})=>[...rateArgs(prices),start,end,start,end,
   ...features.map(feature=>fallback(env,prices,feature))];
 
-async function reserve(env,feature,member,options) {
+async function reserve(env,feature,member,profile,options) {
   const db=env.DB,now=Date.now(),today=period(now),month=monthOf(now);
-  const rules=policy(env),{ceiling,prices}=rules;
+  const rules=policy(env),{ceiling}=rules,{prices}=profile;
   if(rules.invalid||(rules.configured&&!prices))fail(429,'monthly_limit');
-  const amount=maximum(env,prices,feature,options);
+  const amount=maximum(profile,prices,feature,options);
   const limit=ceiling===null?null:share(ceiling,member?rules.all:rules.free);
   const id=crypto.randomUUID(),key=bucket[feature],cap=dailyCalls(env,feature);
   const sql=(query,...args)=>statement(db,query,...args);
@@ -140,7 +113,7 @@ async function reserve(env,feature,member,options) {
         AND (period>? OR (period=? AND used>=?)))
       AND (? IS NULL OR EXISTS(SELECT 1 FROM (${monthly})
         WHERE unknown=0 AND cost+reserved+fallback<? AND cost+reserved+fallback+?<=?))`,
-      id,today,feature,amount,key,today,today,cap,limit,...monthArgs(env,prices,month),limit,amount,limit),
+      id,today,profile.id==='primary'?feature:feature+':second',amount,key,today,today,cap,limit,...monthArgs(env,rules.prices,month),limit,amount,limit),
     sql(`INSERT INTO atlas_limits(bucket,period,used)
       SELECT ?,period,1 FROM atlas_spend_holds WHERE id=?
       ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,
@@ -150,13 +123,13 @@ async function reserve(env,feature,member,options) {
     const full=await sql('SELECT 1 FROM atlas_limits WHERE bucket=? AND period=? AND used>=?',key,today,cap).first();
     fail(429,full||limit===null?'service_limit':'monthly_limit');
   }
-  return {id,month,rules,amount};
+  return {id,month,rules,amount,prices};
 }
 
 async function settle(env,hold,usage) {
-  const {id,month,rules,amount}=hold;
-  const measured=reported(usage),cost=charge(rules.prices,measured);
-  const unpriced=Number(!rules.prices||!!measured&&cost===null);
+  const {id,month,rules,amount,prices}=hold;
+  const measured=reported(usage),cost=charge(prices,measured);
+  const unpriced=Number(!prices||!!measured&&cost===null);
   const sql=(query,...args)=>statement(env.DB,query,...args);
   // An incomplete answer can still be billable. Never replace an unknown
   // charge with zero or return it to the available monthly budget.
@@ -181,24 +154,11 @@ async function settle(env,hold,usage) {
     await monthlyStatus(env,month,rules).catch(()=>{}); // Retry on the next settlement or admin read.
 }
 
-// The existing model clients consume only ok, status and json(). Read once,
-// before answer validation, even on HTTP errors. Never persist the body.
+// Per-call spend is reserved and settled inside the one personal hold.
 export function meteredProvider(env,feature,member,request,clientSignal) {
-  return async(url,options)=>{
-    if(clientSignal)options={...options,signal:AbortSignal.any([options.signal,clientSignal])};
-    options.signal.throwIfAborted();
-    const hold=await reserve(env,feature,member,options);
-    let body,dispatched=false;
-    try{
-      options.signal.throwIfAborted();
-      dispatched=true;
-      const response=await request(url,options);
-      try{body=await response.json()}catch(error){if(response.ok)throw error}
-      return {ok:response.ok,status:response.status,json:async()=>body};
-    }finally{
-      await settle(env,hold,dispatched?body?.usage:{prompt_tokens:0,completion_tokens:0});
-    }
-  };
+  return routedChat(env.aiRoute,feature,request,clientSignal,
+    (profile,options)=>reserve(env,feature,member,profile,options),
+    (hold,usage)=>settle(env,hold,usage));
 }
 
 // A binding without idempotency must own the month/level permanently before
@@ -233,15 +193,15 @@ async function notify(env,month,level) {
 
 async function monthlyStatus(env,month,rules) {
   const totals=await statement(env.DB,monthly,...monthArgs(env,rules.prices,month)).first();
-  const {prices,ceiling,invalid}=rules;
+  const {prices,priced,ceiling,invalid}=rules;
   const warnings=[50,80,100].filter(level=>ceiling>0&&BigInt(totals.cost)*100n>=BigInt(ceiling)*BigInt(level));
   for(const level of warnings)await notify(env,month.name,level);
-  const unknown=!prices||totals.unreported>0||totals.pending>0||!token(totals.cost);
+  const unknown=!priced||totals.unknown>0||totals.unreported>0||totals.pending>0||!token(totals.cost);
   return {month:month.name,ceilingNano:ceiling,costNano:unknown?null:totals.cost,
     estimatedNano:prices&&totals.estimate>0?totals.estimate:null,
     pending:totals.pending,reservedNano:totals.unknown?null:totals.reserved+totals.fallback,
     estimatedReserveNano:totals.fallback||null,
-    unreported:totals.unreported,blocked:invalid||ceiling===0||rules.configured&&(!prices||totals.unknown>0),
+    unreported:totals.unreported,blocked:invalid||ceiling===0||rules.configured&&(!priced||totals.unknown>0),
     warnings};
 }
 
@@ -251,7 +211,7 @@ export async function usageOverview(env,now=Date.now()) {
   const {results}=await statement(env.DB,`${valued}
     SELECT service AS feature,SUM(calls) AS calls,SUM(prompt) AS prompt,SUM(cached) AS cached,
       SUM(completion) AS completion,SUM(cost_nano+estimate) AS cost_nano,SUM(estimate) AS estimate,
-      SUM(unreported) AS unreported FROM valued GROUP BY service`,
+      SUM(unreported) AS unreported,SUM(estimate IS NULL) AS unknown FROM valued GROUP BY service`,
     ...rateArgs(rules.prices),today,today+day).all();
   const counts=await statement(env.DB,`SELECT bucket,used FROM atlas_limits WHERE period=?
     AND bucket IN ('provider','provider:text','provider:photo')`,today).all();
@@ -260,7 +220,7 @@ export async function usageOverview(env,now=Date.now()) {
     const calls=counts.results.find(item=>item.bucket===bucket[feature])?.used??0;
     return {feature,calls,limit:dailyCalls(env,feature),prompt:row?.prompt??0,cached:row?.cached??0,
       completion:row?.completion??0,estimatedNano:rules.prices&&row?.estimate>0?row.estimate:null,
-      costNano:rules.prices&&calls===(row?.calls??0)&&!row?.unreported?row?.cost_nano??0:null};
+      costNano:rules.priced&&!row?.unknown&&calls===(row?.calls??0)&&!row?.unreported?row?.cost_nano??0:null};
   });
   return {daily,monthly:await monthlyStatus(env,monthOf(now),rules)};
 }
