@@ -48,8 +48,8 @@ test('city, place and region rows have bilingual labels and matching search dest
 });
 
 test('search works from section titles, aliases, translated facts and updated venue copy', () => {
-  for (const q of ['Beijing food', '北京美食']) assert.deepEqual(first(q), {route: {name: 'city', key: 'beijing'}, citySection: 'Food'});
-  for (const q of ['Forbidden City tickets', '故宫门票']) assert.deepEqual(first(q), {route: {name: 'place', id: 'palace'}, placeSection: 'Tickets'});
+  for (const q of ['Beijing food', '北京美食', 'Travel to Bejing food']) assert.deepEqual(first(q), {route: {name: 'city', key: 'beijing'}, citySection: 'Food'});
+  for (const q of ['Forbidden City tickets', '故宫门票', 'Forbidden City ticktes']) assert.deepEqual(first(q), {route: {name: 'place', id: 'palace'}, placeSection: 'Tickets'});
   assert.deepEqual(first('Yunnan Local tips'), {route: {name: 'region', id: 'yn'}, regionSection: 'Tips'});
   assert.deepEqual(first('Beijing photos'), {route: {name: 'journals', city: 'Beijing'}});
   for (const q of ['Trip map', 'budget', '预订时间表', '旅行支出']) assert.deepEqual(first(q), {tripOptions: true});

@@ -12,6 +12,7 @@ import {budgets,chinaDate,nextDate,openOn,seasonFits} from './planner';
 import {lastArrival} from './dates';
 import {visit} from './visit';
 import type {Language} from './language';
+import {searchText,searchWords} from './searchWords';
 import {normalize} from './sightNames';
 
 export type RegionId = keyof typeof blueprints;
@@ -99,11 +100,14 @@ export function placeNames(s:RegionGuide['stops'][number]){
 }
 
 export function matchesRegion(id:RegionId,search:string) {
+  return regionScore(id,search)>0;
+}
+
+export function regionScore(id:RegionId,search:string) {
   const {region,data,stops}=regionalGuide(id);
-  const q=normalize(search);
-  return !q||[region.name,region.chinese,...region.cities,data.title,data.titleZh,aliases[id]??'',
-    ...data.bases.flatMap(b=>[b.en,b.zh,b.area,b.areaZh]),...stops.flatMap(placeNames)]
-    .some(name=>normalize(name).includes(q));
+  const {key,score}=searchWords(search);
+  return !key?1:score([region.name,region.chinese,...region.cities,data.title,data.titleZh,aliases[id]??'',
+    ...data.bases.flatMap(b=>[b.en,b.zh,b.area,b.areaZh]),...stops.flatMap(placeNames)]);
 }
 
 export function validOrder(value:unknown):value is number[]{
@@ -251,7 +255,7 @@ export function recommendedPlan(id:RegionId,order?:number[]) {
 // Preserve the recommended sequence, placing a new stop before leaving its
 // base. In Guangxi this means visiting Longji before boarding the river boat.
 export function planForSearch(id:RegionId,search:string){
-  const q=normalize(search);
+  const q=normalize(searchText(search));
   const rec=recommendedPlan(id);
   const {data,stops,region}=regionalGuide(id);
   const normal={plan:rec,focus:undefined};

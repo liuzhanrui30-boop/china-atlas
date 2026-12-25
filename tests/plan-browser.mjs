@@ -110,6 +110,11 @@ for(const lang of ['en','zh'])scenario('localised search suggestions',lang,true,
     await page.setViewportSize({width,height:844});await go('');
     await press('Search cities, sights or food','搜索城市、景点或美食');
     const field=page.getByLabel(zh?'搜索目的地':'Destination search',{exact:true});
+    await field.fill('travel to bejing');
+    await text('Open city guide','打开城市攻略');
+    await field.fill('terracota');
+    await text('Terracotta Army','秦始皇帝陵博物院（兵马俑）');
+    await press('Clear search','清空搜索');
     for(const [en,cn,title,local] of [
       ['Alipay','支付宝','Set up Alipay and WeChat Pay','开通支付宝和微信支付'],
       ['Toilet','厕所','Find and use a toilet','找厕所与用厕所'],
