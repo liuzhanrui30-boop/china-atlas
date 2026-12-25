@@ -1,3 +1,4 @@
+import {rememberDeletion} from './archive-protection.mjs';
 import {authenticate,day,digest,fail,statement} from './access.mjs';
 import {itemKey,kinds,project,validId,withoutNotes} from '../src/backupSchema.ts';
 import {completedFor} from '../src/regionTasks.ts';
@@ -117,6 +118,11 @@ export async function backup({env,data,json}){
   const changed=edits(data,current,now);
   const enabled=action==='start'||current.enabled&&!['stop','erase'].includes(action);
   const notes=action==='include'||current.notes&&!['exclude','erase'].includes(action);
+  // Keep only deletion instructions, never the deleted payload. Version
+  // bounds prevent an old instruction from erasing a subsequent recreation.
+  const removed=changed.filter(row=>row.deleted).map(({kind,id})=>[kind,id]);
+  if(action==='erase'||action==='exclude'||removed.length)
+    await rememberDeletion(env,{kind:'backup',home,version,action,removed});
   const writer=crypto.randomUUID();
   // Only the winner can write any items. The snapshot whose totals were
   // checked above is protected by the account version, even for different IDs.

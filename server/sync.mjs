@@ -1,9 +1,12 @@
+import {archiveFolder} from '../deploy/archive-folder.mjs';
 import {require as load} from 'tsx/cjs/api';
+import {stat,access} from 'node:fs/promises';
 import {localDatabase} from './local-db.mjs';
 const {gateway,sync,overview}=load('./api.mjs',import.meta.url);
 
-export function localOverview(db,env=process.env,provider=fetch) {
-  return overview(Object.assign(Object.create(env),{DB:localDatabase(db)}),true,provider);
+export async function localOverview(db,env=process.env,provider=fetch) {
+  const ARCHIVES=env.ARCHIVES??(env.ATLAS_ARCHIVE_DIR?await archiveFolder(env.ATLAS_ARCHIVE_DIR).catch(()=>({})):undefined);
+  return overview(Object.assign(Object.create(env),{DB:localDatabase(db),ARCHIVES}),true,provider);
 }
 
 export function handleSync(db,body) {
@@ -32,7 +35,15 @@ export async function localRequest(req,res,db,json,env=process.env,provider=fetc
     }
     return Buffer.concat(parts);
   };
-  const result=await gateway(request,Object.assign(Object.create(env),{DB:localDatabase(db)}),readBody,provider);
+  const storage=async()=>{
+    const directory=env.ATLAS_MEDIA_DIR||'.atlas-media';
+    await access(directory);
+    return (await stat(directory)).isDirectory();
+  };
+  const ARCHIVES=env.ARCHIVES??(env.ATLAS_ARCHIVE_DIR?{
+    put:async(key,data)=>(await archiveFolder(env.ATLAS_ARCHIVE_DIR)).put(key,data)
+  }:undefined);
+  const result=await gateway(request,Object.assign(Object.create(env),{DB:localDatabase(db),storage,ARCHIVES}),readBody,provider);
   if(res.destroyed)return;
   for(const [name,value] of result.headers)res.setHeader(name,value);
   if(result.status===204){res.writeHead(204);return res.end()}

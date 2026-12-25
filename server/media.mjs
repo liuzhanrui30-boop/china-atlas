@@ -1,3 +1,5 @@
+import {archiveFolder} from '../deploy/archive-folder.mjs';
+import {rememberDeletion} from './archive-protection.mjs';
 import http from 'node:http';
 import {allowedOrigin} from '../src/hosting.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -17,7 +19,7 @@ db.exec('CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, city TEXT, author
 preparePreview(db);
 const select = db.prepare('SELECT id, city, author, title, kind, created FROM media ORDER BY rowid DESC');
 const lookup = db.prepare('SELECT mime FROM media WHERE id=?');
-const insert = db.prepare('INSERT INTO media VALUES (?,?,?,?,?,?,?)');
+const insert = db.prepare('INSERT INTO media(id,city,author,title,kind,mime,created) VALUES (?,?,?,?,?,?,?)');
 const adminPort = Number(process.env.ATLAS_ADMIN_PORT || 8788);
 const publicPort = Number(process.env.ATLAS_MEDIA_PORT || 8787);
 function json(res, status, obj) {
@@ -65,6 +67,10 @@ async function upload(req,res,url) {
     json(res,201,{id});
   } finally { await unlink(temp).catch(()=>{}); }
 }
+async function journal(kind,id){
+  if(process.env.ATLAS_ARCHIVE_DIR)await rememberDeletion({ARCHIVES:await archiveFolder(process.env.ATLAS_ARCHIVE_DIR),
+    ATLAS_ARCHIVE_KEY:process.env.ATLAS_ARCHIVE_KEY,ATLAS_IDENTITY_SECRET:process.env.ATLAS_IDENTITY_SECRET},{kind,id});
+}
 const adminPage = readFileSync(new URL('./admin.html',import.meta.url));
 function handler(admin) {
   return async (req,res) => {
@@ -75,10 +81,10 @@ function handler(admin) {
       const push=url.pathname==='/api/membership/play/notifications';
       if(!admin && previewEnabled && !push && !previewAccess(req,res,url))return json(res,404,{error:'Open your China Atlas invitation link.'});
       const accountRoute=url.pathname==='/api/sync'||url.pathname==='/api/backup'||url.pathname==='/api/membership/play'||push;
-      if(!admin && ((accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
+      if(!admin && (['/api/health','/api/diagnostics'].includes(url.pathname) || (accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
         (planner && ['/api/plan','/api/plan/status','/api/language','/api/sign'].includes(url.pathname)))){
         const {localRequest}=await import('./sync.mjs');
-        return await localRequest(req,res,db,json);
+        return await localRequest(req,res,db,json,Object.assign(Object.create(process.env),{ATLAS_MEDIA_DIR:data}));
       }
       if(!admin && previewEnabled) {
         if (req.method==='POST' && url.pathname==='/api/preview-inbox') return await submitPreview(req,res,db,json);
@@ -104,11 +110,12 @@ function handler(admin) {
           if(url.pathname==='/api/media') return await upload(req,res,url);
           const messageId=/^\/inbox\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
           if(messageId) {
+            await journal('inbox',messageId);
             db.prepare('DELETE FROM inbox WHERE id=?').run(messageId);
             return json(res,200,{removed:true});
           }
           const id=/^\/unpublish\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
-          if(id && lookup.get(id)) {db.prepare('DELETE FROM media WHERE id=?').run(id);await unlink(path.join(data,id));return json(res,200,{removed:true});}
+          if(id && lookup.get(id)) {await journal('media',id);db.prepare('DELETE FROM media WHERE id=?').run(id);await unlink(path.join(data,id));return json(res,200,{removed:true});}
         }
       }
       if(req.method==='GET'||req.method==='HEAD') return await publicRead(req,res,url);

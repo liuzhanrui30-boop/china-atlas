@@ -1,6 +1,8 @@
+export {rememberDeletion} from './archive-protection.mjs';
 import {gateway as dispatch,sync as trips} from './cloud.mjs';
 import {accountLifecycle} from './account-lifecycle.mjs';
 import {membership} from './membership.mjs';
+import {diagnostics,measure} from './operations.mjs';
 import {backup} from './backup.mjs';
 import {cityIds} from '../src/catalog.ts';
 export {adminSession,adminCookie,loginHTML} from './admin-login.mjs';
@@ -14,12 +16,16 @@ export async function sync(env,data,client,provider) {
 }
 
 const routes=new Map([
+  ['/api/diagnostics',diagnostics],
   ['/api/backup',backup],
   ['/api/sync',async({env,data,client,provider,json})=>json(await sync(env,data,client,provider))],
   ['/api/membership/play',membership],
   ['/api/membership/play/notifications',membership]
 ]);
 
-export function gateway(request,env,readBody,provider=fetch) {
-  return dispatch(request,env,readBody,provider,routes);
+export async function gateway(request,env,readBody,provider=fetch) {
+  const start=Date.now();
+  const response=await dispatch(request,env,readBody,provider,routes);
+  if(request.method!=='OPTIONS')await measure(env.DB,new URL(request.url).pathname,response.status,start).catch(()=>{});
+  return response;
 }

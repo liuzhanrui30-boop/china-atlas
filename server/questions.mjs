@@ -107,6 +107,9 @@ export async function answer(env,data,request,clientSignal) {
   const hold=await reserve(db,home,fairUse);
   let completed=false,unresolved=false;
   try {
+    // Count an admitted question once, even when tools require several calls.
+    await statement(db,'INSERT INTO atlas_daily(day,questions) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET questions=questions+1',
+      hold.today).run();
     const upstream=meteredProvider(env,'helper',hold.member,request);
     const output=await runAgent(parsed,{key,model,request:upstream,signal,onUnresolved:()=>{unresolved=true}});
     signal.throwIfAborted();
