@@ -78,7 +78,7 @@ function handler(admin) {
       const url=new URL(req.url,'http://localhost');
       res.setHeader('X-Content-Type-Options','nosniff');
       const planner=previewEnabled||process.env.ATLAS_ENABLE_PLANNER==='1';
-      const push=url.pathname==='/api/membership/play/notifications';
+      const push=url.pathname==='/api/membership/play/notifications'||url.pathname==='/api/apple/notifications';
       if(!admin && previewEnabled && !push && !previewAccess(req,res,url))return json(res,404,{error:'Open your China Atlas invitation link.'});
       const accountRoute=url.pathname==='/api/sync'||url.pathname==='/api/backup'||url.pathname==='/api/membership/play'||push;
       const reference=planner&&(['/api/weather','/api/rates'].includes(url.pathname)||

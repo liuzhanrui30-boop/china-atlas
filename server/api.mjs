@@ -1,6 +1,7 @@
 export {rememberDeletion} from './archive-protection.mjs';
 import {gateway as dispatch,sync as trips} from './cloud.mjs';
 import {accountLifecycle} from './account-lifecycle.mjs';
+import {appleNotifications} from './apple.mjs';
 import {membership} from './membership.mjs';
 import {diagnostics,measure} from './operations.mjs';
 import {backup,occasionalSweep} from './backup.mjs';
@@ -16,6 +17,7 @@ export async function sync(env,data,client,provider) {
 }
 
 const routes=new Map([
+  ['/api/apple/notifications',appleNotifications],
   ['/api/diagnostics',diagnostics],
   ['/api/backup',backup],
   ['/api/sync',async({env,data,client,provider,json})=>json(await sync(env,data,client,provider))],

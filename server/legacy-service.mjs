@@ -3,7 +3,7 @@ import {privateHeader} from './public-cache.mjs';
 // Optional post-cutover Sites entry. Old installed clients cannot change their
 // service URL. Only these public API requests go to the new, fixed deployment.
 const paths=new Set(['/api/sync','/api/backup','/api/plan','/api/plan/status','/api/diagnostics','/api/health','/api/membership/play',
-  '/api/membership/play/notifications','/api/support','/api/support/agency','/api/rates','/api/weather','/api/language','/api/sign','/api/guide']);
+  '/api/membership/play/notifications','/api/apple/notifications','/api/support','/api/support/agency','/api/rates','/api/weather','/api/language','/api/sign','/api/guide']);
 
 export function legacyService({cloud,web},send=fetch){
   if(!cloud.startsWith('https://')||new URL(cloud).origin!==cloud||new URL(cloud).hostname.endsWith('.invalid'))
