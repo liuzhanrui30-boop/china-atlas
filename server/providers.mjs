@@ -189,26 +189,51 @@ async function within(signal,start){
   finally{signal.removeEventListener('abort',stop)}
 }
 
+// A transport can return a complete response in the same turn as a client
+// disconnect. Account for an already queued reply, never wait for more bytes.
+async function bufferedUsage(response){
+  const reader=response.body?.getReader?.();
+  if(!reader)return;
+  try{
+    const chunk=await Promise.race([reader.read(),undefined]);
+    if(chunk?.value&&(await Promise.race([reader.read(),undefined]))?.done)
+      return JSON.parse(new TextDecoder().decode(chunk.value)).usage;
+  }catch{}finally{
+    void reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
+}
+
+const bom=[0xef,0xbb,0xbf];
 async function readAnswer(response,accept,signal){
   if(!response.body?.getReader)return response.json();
   const reader=response.body.getReader(),decoder=new TextDecoder();
   const stop=()=>{void reader.cancel().catch(()=>{})};
   signal.addEventListener('abort',stop,{once:true});
-  let text='';
+  let text='',prefix=0,started=false;
   try{
     for(;;){
       const {done,value}=await reader.read();
       signal.throwIfAborted();
       if(done)break;
-      if(value.byteLength)accept();
+      // Inspect bytes independently of UTF-8 decoding. A split BOM is optional
+      // only at offset zero. Only JSON's four whitespace bytes are keep-alives.
+      if(!started)for(const byte of value){
+        if(byte===bom[prefix]){prefix++;continue}
+        if(!prefix)prefix=bom.length;
+        if(prefix===bom.length&&(byte===32||byte===9||byte===13||byte===10))continue;
+        started=true;
+        accept();
+        break;
+      }
       text+=decoder.decode(value,{stream:true});
     }
     return JSON.parse(text+decoder.decode());
   }finally{signal.removeEventListener('abort',stop);reader.releaseLock()}
 }
 
-// One instance per reservation. Once any answer bytes (including a tool
-// request) arrive, every later round remains pinned to that same recipient.
+// One instance per reservation. The first answer byte (including a tool
+// request) pins this and every later round to the same recipient.
 export function routedChat(route,feature,send,clientSignal,reserve,settle){
   let index=0,accepted=false;
   async function complete(payload,deadline){
@@ -217,29 +242,38 @@ export function routedChat(route,feature,send,clientSignal,reserve,settle){
       outer.throwIfAborted();
       const profile=route[index],canSwitch=!index&&!accepted&&route.length===2;
       const timer=canSwitch?AbortSignal.timeout(firstAttemptMs[feature]):undefined;
-      // Forward disconnects to fetch. If it still returns a billable response
-      // immediately, collect its usage within the same service deadline.
-      const bound=timer?AbortSignal.any([deadline,timer]):deadline;
-      const signal=clientSignal?AbortSignal.any([bound,clientSignal]):bound;
+      // A signal passed to fetch cannot be replaced mid-body. Relay only the
+      // first-byte timeout through a listener that can be detached on acceptance.
+      const split=timer&&new AbortController();
+      const expire=()=>split.abort(timer.reason);
+      const disarm=()=>timer?.removeEventListener('abort',expire);
+      const signal=split?AbortSignal.any([outer,split.signal]):outer;
       const options=optionsFor(profile,payload,signal);
       const hold=await reserve(profile,options);
       let dispatched=false,response,body,retry=false;
       try{
+        timer?.throwIfAborted();
+        timer?.addEventListener('abort',expire,{once:true});
         signal.throwIfAborted();
         dispatched=true;
-        response=await within(bound,()=>send(profile.url,options));
+        response=await within(signal,()=>send(profile.url,options));
+        if(clientSignal?.aborted){
+          body={usage:await bufferedUsage(response)};
+          throw clientSignal.reason;
+        }
         if(response.ok){
-          body=await within(bound,()=>readAnswer(response,()=>{accepted=true},bound));
+          body=await within(signal,()=>readAnswer(response,()=>{accepted=true;disarm()},signal));
           accepted=true;
           signal.throwIfAborted();
         }else{
-          try{body=await within(bound,()=>response.json())}catch{}
+          try{body=await within(signal,()=>response.json())}catch{}
           retry=response.status>=500&&response.status<600;
         }
       }catch(error){
         if(!dispatched||accepted||outer.aborted||!(timer?.aborted||error?.name==='TimeoutError'))throw error;
         retry=true;
       }finally{
+        disarm();
         await settle(hold,dispatched?body?.usage:{prompt_tokens:0,completion_tokens:0});
       }
       outer.throwIfAborted();

@@ -41,12 +41,169 @@ const setup=async(t,kind,changes={})=>{
   const {token,room}=await (await sync('create',{device:crypto.randomUUID()})).json();
   db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),room,'google');
   const routes=await choices(api);
-  const ask=(provider,headers=grants(routes.helper),requestId=id())=>send('/api/plan',
-    {language:'en',messages:[{role:'user',content:'How do I find the north gate?'}],token,requestId},{headers,provider});
+  const ask=(provider,headers=grants(routes.helper),requestId=id(),signal)=>send('/api/plan',
+    {language:'en',messages:[{role:'user',content:'How do I find the north gate?'}],token,requestId},{headers,provider,signal});
   return {...api,routes,ask,token};
 };
 
+// Every pull advances the service clock before delivering that chunk. No
+// prefetch: the adapter must have consumed the previous chunk before we tick.
+function timedBodies(t){
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2032,3,10,12)});
+  const timers=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    const clock=new AbortController();
+    timers.push({clock,at:Date.now()+ms});
+    return clock.signal;
+  });
+  return (frames,onCancel=()=>{})=>{
+    let cancelled=false;
+    return new Response(new ReadableStream({
+      pull(controller){
+        if(!frames.length)return controller.close();
+        const [ms,bytes]=frames.shift();
+        t.mock.timers.tick(ms);
+        for(const {clock,at} of timers)if(at<=Date.now()&&!clock.signal.aborted)
+          clock.abort(new DOMException('recorded deadline','TimeoutError'));
+        if(!cancelled)controller.enqueue(Buffer.from(bytes));
+      },
+      cancel(){cancelled=true;onCancel()}
+    },{highWaterMark:0}));
+  };
+}
+
 for(const kind of ['local','worker']){
+  test(kind+' one provider can answer after ten seconds of keep-alives with split BOM and UTF-8',async t=>{
+    const stream=timedBodies(t);
+    const {send,token,admin}=await setup(t,kind,{ATLAS_AI_FALLBACK:'0'});
+    const json=Buffer.from(await recorded(stop('你好')).arrayBuffer());
+    const cut=json.indexOf('你')+1,calls=[];
+    const start=Date.now();
+    const response=await send('/api/language',text,{headers:{authorization:'Bearer '+token},provider:url=>{
+      calls.push(url);
+      return stream([[0,[0xef]],[0,[0xbb,0xbf]],...Array(19).fill([500,'\n']),
+        [500,json.subarray(0,cut)],[0,json.subarray(cut)]]);
+    }});
+    assert.equal(response.status,200);
+    assert.deepEqual(await response.json(),{translation:'你好'});
+    assert.equal(Date.now()-start,10000);
+    assert.deepEqual(calls,[first]);
+    assert.equal((await admin()).monthly.costNano,primaryCost);
+  });
+
+  test(kind+' whitespace past the split cancels once and retains both spends under one question',async t=>{
+    const stream=timedBodies(t);
+    const {ask,db,admin}=await setup(t,kind);
+    const calls=[],ticket=id();
+    let cancelled=0,bound,firstSignal;
+    const provider=(url,options)=>{
+      calls.push(url);
+      if(url===first){
+        firstSignal=options.signal;
+        bound=(Buffer.byteLength(options.body)+64)*3+4800*5;
+        return stream([[0,[0xef,0xbb]],[1,[0xbf]],[29998,' \t\r\n'],[1,'\n']],()=>cancelled++);
+      }
+      assert.equal(cancelled,1);
+      assert.equal(firstSignal.aborted,true);
+      assert.equal(db.prepare('SELECT uncertain_nano FROM atlas_usage').get().uncertain_nano,bound);
+      return ok();
+    };
+    for(let i=0;i<2;i++){
+      const response=await ask(provider,undefined,ticket);
+      assert.equal(response.status,200);
+      assert.equal((await response.json()).content,'Check the station signs.');
+    }
+    assert.deepEqual(calls,[first,next]);
+    assert.equal(cancelled,1);
+    assert.deepEqual({...db.prepare('SELECT free_used,answered_today FROM atlas_travelers').get()},{free_used:1,answered_today:1});
+    assert.equal(db.prepare('SELECT questions FROM atlas_daily').get().questions,1);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_question_holds WHERE period<0').get().n,1);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_spend_holds').get().n,0);
+    assert.equal(db.prepare('SELECT cost_nano FROM atlas_usage WHERE feature=?').get('helper:second').cost_nano,secondCost);
+    const {monthly}=await admin();
+    assert.equal(monthly.reservedNano,bound);
+    assert.equal(monthly.unreported,1);
+  });
+
+  test(kind+' half-second keep-alives cannot extend the text or photo split',async t=>{
+    const stream=timedBodies(t),api=await setup(t,kind,{ATLAS_SECOND_IMAGES:'1'});
+    for(const [feature,split] of [['text',8000],['photo',13000]]){
+      const calls=[],start=Date.now();
+      let cancelled=0;
+      const provider=url=>{
+        calls.push(url);
+        if(url===first)return stream(Array(20 + split/500).fill([500,'\n']),()=>cancelled++);
+        assert.equal(cancelled,1);
+        assert.equal(Date.now()-start,split);
+        return recorded(stop(feature==='text'?'你好':JSON.stringify({items:[{original:'北门',translated:'North gate'}]})),true);
+      };
+      const headers={authorization:'Bearer '+api.token,...grants(api.routes[feature])};
+      const result=await api.send(feature==='text'?'/api/language':'/api/sign',feature==='text'?text:photo,{headers,provider});
+      assert.equal(result.status,200,feature);
+      assert.deepEqual(calls,[first,next]);
+      assert.equal(api.db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots WHERE feature=? AND period<-1').get(feature).n,1);
+      assert.ok(api.db.prepare('SELECT uncertain_nano FROM atlas_usage WHERE feature=?').get(feature).uncertain_nano>0);
+      assert.equal(api.db.prepare('SELECT cost_nano FROM atlas_usage WHERE feature=?').get(feature+':second').cost_nano,secondCost);
+    }
+  });
+
+  test(kind+' the first JSON byte releases only the short timer for questions, text and photos',async t=>{
+    const stream=timedBodies(t);
+    const api=await setup(t,kind,{ATLAS_SECOND_IMAGES:'1'});
+    for(const [feature,split,total] of [['helper',30000,55000],['text',8000,14000],['photo',13000,23000]]){
+      const calls=[],content=feature==='photo'?JSON.stringify({items:[{original:'北门',translated:'North gate'}]}):'North gate';
+      const json=await recorded(stop(content)).text();
+      let signal;
+      const provider=(url,options)=>{
+        calls.push(url);signal=options.signal;
+        return stream([[1,'\r\n'],[split-2,json[0]],[total-split,json.slice(1)]]);
+      };
+      const headers={authorization:'Bearer '+api.token,...grants(api.routes[feature])};
+      const response=feature==='helper'?await api.ask(provider):await api.send(feature==='text'?'/api/language':'/api/sign',
+        feature==='text'?text:photo,{headers,provider});
+      assert.equal(response.status,200,feature);
+      assert.equal(signal.aborted,false,feature);
+      assert.deepEqual(calls,[first]);
+    }
+    assert.equal((await api.admin()).monthly.costNano,3*primaryCost);
+  });
+
+  test(kind+' a normal whitespace-only end or a non-JSON space never triggers fallback',async t=>{
+    const stream=timedBodies(t),{ask,db}=await setup(t,kind);
+    for(const frames of [[[0,'\ufeff \t\r\n'],[500,'\n']],[[1,[0xc2]],[30000,[0xa0]]]]){
+      const calls=[];
+      const result=await ask(url=>{calls.push(url);return stream(frames)});
+      assert.equal(result.status,502);
+      assert.deepEqual(calls,[first]);
+    }
+    assert.equal(db.prepare('SELECT free_used FROM atlas_travelers').get().free_used,0);
+  });
+
+  test(kind+' disconnect during whitespace and outer timeout after pinning cancel without switching',async t=>{
+    const stream=timedBodies(t),api=await setup(t,kind,{ATLAS_SECOND_IMAGES:'1'});
+    for(const feature of ['helper','text','photo']){
+      const signal=AbortSignal.timeout(500),calls=[];
+      let cancelled=0;
+      const provider=url=>{calls.push(url);return stream([[0,'\r\n'],[500,' ']],()=>cancelled++)};
+      const headers={authorization:'Bearer '+api.token,...grants(api.routes[feature])};
+      const result=feature==='helper'?await api.ask(provider,undefined,id(),signal):
+        await api.send(feature==='text'?'/api/language':'/api/sign',feature==='text'?text:photo,{headers,provider,signal});
+      if(kind==='local')assert.equal(result,undefined);
+      else assert.equal(result.status,408);
+      assert.deepEqual(calls,[first]);
+      assert.equal(cancelled,1);
+    }
+    let cancelled=0;
+    const calls=[];
+    const result=await api.ask(url=>{calls.push(url);return stream([[1,'{'],[54999,'}']],()=>cancelled++)});
+    assert.equal(result.status,408);
+    assert.equal(cancelled,1);
+    assert.deepEqual(calls,[first]);
+    assert.equal(api.db.prepare('SELECT free_used FROM atlas_travelers').get().free_used,0);
+    assert.equal(api.db.prepare('SELECT COUNT(*) n FROM atlas_translation_slots WHERE period<>-1').get().n,0);
+    assert.equal(api.db.prepare('SELECT COUNT(*) n FROM atlas_spend_holds').get().n,0);
+  });
+
   for(const [label,initial] of [['timeout',timeout],['5xx',failure]]){
     test(kind+' '+label+' settles two calls, one charge and one recoverable receipt',async t=>{
       const {ask,routes,db,admin,token}=await setup(t,kind);
