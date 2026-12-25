@@ -84,7 +84,9 @@ function dayPlan(trip, zh) {
       const name = sightTitle(sights.get(id).name);
       return zh ? toChinese(name) : name;
     });
-    if (!stops.length || day.kind !== 'explore') stops.unshift(stages[day.kind]);
+    // Rail days start with travel to day.city. All their sights are there.
+    if (day.kind === 'departure') stops.push(stages.departure);
+    else if (!stops.length || day.kind !== 'explore') stops.unshift(stages[day.kind]);
     const from = day.rail ? city(day.rail.from) + ' → ' : '';
     return [from + city(day.city), stops.join(' · ')];
   });
