@@ -53,10 +53,15 @@ node tests/upgrade-browser.mjs
 node tests/account-retry-browser.mjs
 node node_modules/tsx/dist/cli.mjs tests/agency-browser.mjs
 node tests/guides-browser.mjs
+node tests/home-speed-browser.mjs
 node tests/smooth-browser.mjs
 ~~~
 
-The first script must be below 505,000 bytes gzip. Pinch zoom must reach a median of at least 50 fps and a minimum of 40 fps. See the [review measurements](docs/r9b-gestures.md#10-review-results--10-复核结果). Browser checks use test services. Verify signing, purchases, device permissions and backups separately on real devices.
+Measure a cold home page in installed Chrome with `node tests/home-speed-browser.mjs`. To compare an earlier export, run `node tests/home-speed-browser.mjs --build dist/earlier-pages --report-only` with the same browser and web base. The test serves only that export on loopback. It uses gzip, a fresh 390 × 844 context per run, a 1.6 Mbit/s connection, 150 ms latency and 4× CPU slowdown. Service workers are blocked for this measurement. The offline suite tests installation separately.
+
+Use the median of three runs. LCP must be at most 4 s, CLS at most 0.05 and time to the live map, search and shortcuts at most 3 s. The first visible route photo is timed from navigation too. Report mode still fails if a measurement is missing.
+
+The [first script limit](deploy/home-budget.mjs) is 298,175 bytes gzip, 2% above the measured 292,329 bytes and capped at 420,000 bytes. Pinch zoom must reach a median of at least 50 fps and a minimum of 40 fps. See the [review measurements](docs/r9b-gestures.md#10-review-results--10-复核结果). Browser checks use test services. Verify signing, purchases, device permissions and backups separately on real devices.
 
 See [owner-managed hosting](docs/hosting.md) for addresses, private data transfer and rollback. Keep secrets server-side. The defaults in [publicConfig.json](src/publicConfig.json) still use the earlier sites. The operator must supply the staging and production addresses before switching hosts.
 

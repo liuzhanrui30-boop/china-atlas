@@ -1,5 +1,6 @@
 // Operator only. node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs [--webkit]
 // The three viewports exercise different real service configurations. No live calls.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
@@ -19,7 +20,7 @@ function fileFor(url){
 }
 const entry=fileFor(new URL(html.match(/id="atlas-shell" src="([^"]+)"/)[1],home));
 const size=gzipSync(readFileSync(entry)).length;
-assert.ok(size<505000,size+' bytes gzip');
+assert.ok(size <= firstScriptLimit,size+' bytes gzip');
 const manifest=JSON.parse(readFileSync(resolve(dir,'manifest.webmanifest'),'utf8'));
 assert.equal(manifest.name,'China Atlas');
 assert.equal(manifest.short_name,manifest.name);
@@ -63,7 +64,97 @@ async function audit(page,tabs=false){
   },tabs),[],page.url());
 }
 
+// Freeze only the entry response. The HTML and both covers must stand on
+// their own, with identical geometry on the first interactive frame.
+async function takeover(page,home,entry,lang,fileFor){
+  const release=Promise.withResolvers(),requests=[];
+  const intercept=async route=>{
+    const path=new URL(route.request().url()).pathname;
+    requests.push(path);
+    if(route.request().resourceType()==='script'&&fileFor(new URL(route.request().url()))===entry)await release.promise;
+    return route.fallback();
+  };
+  const boxes=live=>page.evaluate(live=>{
+    const row=document.querySelector(live?'[data-shortcuts]':'#overview .starts');
+    const nodes=[document.querySelector(live?'[data-search]':'#overview form'),row.previousElementSibling,row,
+      ...Array.from(document.querySelectorAll(live?'[data-snap] [data-photo-card]':'#overview article')).slice(0,2),
+      document.querySelector(live?'[data-map-layer]':'#overview .map-window')];
+    return nodes.map(el=>{const {x,y,width,height}=el.getBoundingClientRect();return {x,y,width,height}});
+  },live);
+  const heading=lang==='zh'?'探索中国':'Explore China';
+  const opposite=lang==='zh'?'Explore China':'探索中国';
+  await page.route('**/*',intercept);
+  try{
+    await page.goto(home.href,{waitUntil:'commit'});
+    await page.locator('#overview h1').waitFor();
+    await page.waitForFunction(()=>document.querySelectorAll('[data-home-cover]').length===2 &&
+      [...document.querySelectorAll('[data-home-cover]')].every(img=>img.complete&&img.naturalWidth>0));
+    assert.equal(await page.locator('#overview h1').innerText(),heading);
+    assert.equal(await page.locator('#overview input').getAttribute('placeholder'),lang==='zh'?'搜索中国':'Search China');
+    assert.equal(await page.locator('#overview article button').first().getAttribute('aria-label'),
+      lang==='zh'?'规划 · 初见中国':'Plan · Classic China');
+    await audit(page);
+    const before=await boxes(false);
+    assert.equal(before.length,6);
+    assert.ok(before[3].height>=164&&before[3].width>=319);
+    assert.equal(requests.filter(p=>/\/(?:water|mapDetail|__common|zh|venueZh)-/.test(p)).length,0);
+    release.resolve();
+    await page.getByTestId('atlas-ready').waitFor();
+    await page.locator('#boot').waitFor({state:'detached'});
+    assert.equal(await page.getByText(opposite,{exact:true}).count(),0);
+    await page.getByText(heading,{exact:true}).waitFor();
+    const after=await boxes(true);
+    assert.equal(after.length,before.length);
+    for(const [i,rect] of before.entries())for(const key of Object.keys(rect)){
+      assert.ok(Math.abs(after[i][key]-rect[key])<=1,'Discover box '+i+' '+key+' '+rect[key]+' → '+after[i][key]);
+    }
+    const sources=await page.locator('[data-snap] [data-photo-card] img').evaluateAll(list=>list.slice(0,2).map(img=>img.src));
+    assert.equal(sources.length,2);
+    assert.match(sources[0],/great-wall\.[a-f0-9]+\.webp$/);
+    assert.match(sources[1],/suzhou-09\.[a-f0-9]+\.jpg$/);
+    await page.waitForLoadState('load');
+    assert.equal(new Set(requests.filter(p=>/\/(?:zh|venueZh)-/.test(p))).size,lang==='zh'?2:0);
+  }finally{
+    release.resolve();
+    await page.unroute('**/*',intercept);
+  }
+}
+
+// Hold the second cover beyond React's commit. In particular, an idle
+// callback or a map effect must not race the photos on the English route.
+async function coldSearch() {
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const photo=Promise.withResolvers(),script=Promise.withResolvers(),requests=[];
+  const dictionaries=()=>new Set(requests.filter(path=>/\/(?:zh|venueZh)-/.test(path))).size;
+  try{
+    await page.route('**/*',async route=>{
+      const url=new URL(route.request().url()),file=fileFor(url);
+      requests.push(url.pathname);
+      if(file===entry)await script.promise;
+      if(url.pathname.includes('/home/suzhou-09.'))await photo.promise;
+      return file?route.fulfill({path:file}):route.abort();
+    });
+    await page.goto(home.href,{waitUntil:'commit'});
+    await page.getByRole('searchbox').fill('Shanghai');
+    script.resolve();
+    await page.getByTestId('atlas-ready').waitFor();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert.deepEqual(requests.filter(path=>/\/(?:water|mapDetail|App|__common|zh|venueZh)-/.test(path)),[]);
+    photo.resolve();
+    const field=page.getByRole('textbox',{name:'Destination search'});
+    await field.waitFor();
+    assert.equal(await field.inputValue(),'Shanghai');
+    assert.equal(dictionaries(),0);
+    const loaded=Promise.all(['zh','venueZh'].map(name=>page.waitForResponse(r=>new URL(r.url()).pathname.includes('/'+name+'-'))));
+    await field.fill('故宫');
+    await loaded;
+    assert.equal(dictionaries(),2);
+    await page.getByText('Forbidden City',{exact:false}).first().waitFor();
+  }finally{script.resolve();photo.resolve();await page.close()}
+}
+
 try{
+  await coldSearch();
   for(const [width,height] of [[375,812],[390,844],[430,932]])for(const lang of ['en','zh']){
     const zh=lang==='zh',t=(en,cn)=>zh?cn:en;
     const google=width===430,mail=width===390,ai=width!==375;
@@ -102,7 +193,7 @@ try{
           await audit(page,true);
         }
       };
-      await go('');
+      await takeover(page,home,entry,lang,fileFor);
       const tabs=page.locator('[data-tabbar]').getByRole('tab');
       await tabs.first().waitFor();
       await resize();
