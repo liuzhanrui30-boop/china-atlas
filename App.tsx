@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 import type { Entry as PlanEntry } from './src/planFlow';
 import type { PlanNavigation } from './src/planHistory';
 import type { TripTab } from './src/TripViews';
-import { cities, type CityId, type Place } from './src/catalog';
+import type { Place } from './src/catalog';
 import { fullyClosed } from './src/notices';
 import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripTasks, type Preferences, type Trip } from './src/planner';
 import {AppFrame} from './src/AppFrame';
@@ -428,10 +428,10 @@ function Atlas() {
   function updateTrips(next: TripsStore, notice = '', requireSave=false) {
     const pending = { ...next, damaged: trips.damaged || next.damaged };
     try {
-      persistTrips(pending,committedTrips.current);
+      const saved=persistTrips(pending,committedTrips.current);
       if(next.items.some(item=>!committedTrips.current.items.some(old=>old.id===item.id)))recordTrip();
-      committedTrips.current={...next,damaged:false};
-      setTrips({ ...next, damaged: false });
+      committedTrips.current=saved;
+      setTrips(saved);
       setVolatile(false);
       if (notice) setMessage(notice);
       return true;
@@ -769,7 +769,7 @@ function Atlas() {
       contentContainerStyle={[styles.content, { paddingTop: headTop, paddingBottom: footBottom + 32 }, compact && { paddingHorizontal: 16 }, page !== 'journals' && { maxWidth: page === 'routes' || page==='route' || page === 'trips' ? 1136 : 896 }]}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
       {(volatile || trips.damaged) && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 10, backgroundColor: palette.warningPale }}>
-        <T kind="small" style={{ color: palette.warning }}>{volatile ? 'Not saved. Copy your itinerary before closing this page.' : 'Some saved trips could not be read. Only valid trips are shown.'}</T>
+        <T kind="small" style={{ color: palette.warning }}>{volatile ? 'Not saved. Copy your itinerary before closing this page.' : 'Some trips couldn’t open. Keep your data on this device and try again after updating the app.'}</T>
         {volatile && <Button mode="plain" onPress={() => updateTrips(trips, 'Itinerary saved on this device.')}>Retry saving</Button>}
       </View>}
       {page === 'plan' && <View style={common.section}>
@@ -827,7 +827,7 @@ function Atlas() {
           onRescue={() => open({ type: 'rescue', hotel: tonight??(!regionalRecords.length&&trip&&tripMoment(trip).phase==='before'?staysAt(trip,0):undefined) })}
           onTool={tool => open({ type: 'survival', tool })} onAbout={() => open({ type: 'credits' })}
           onRefresh={refresh} available={!!contentUrl} />
-        {webPreview && screen.directory && <Button mode="plain" onPress={() => open({ type: 'feedback' })}>Send beta feedback</Button>}
+        {webPreview && screen.directory && <Button mode="plain" onPress={() => open({ type: 'feedback' })}>Send feedback</Button>}
       </View>}
       {destination && <CityPage onPlanRegion={id => {if (isRegionId(id)) onJourney(id); else onRegion(id);}} onRegion={(id,focus)=>goto({name:'region',id},undefined,false,undefined,focus)} trip={trip} key={destination.name} {...{ destination, catalog, openUrl, onShow, onCopy, onPlace }}
         onRoutes={city => goto({ name: 'routes', city })}

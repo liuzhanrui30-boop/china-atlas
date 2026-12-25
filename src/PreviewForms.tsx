@@ -47,7 +47,7 @@ export function PreviewForm({ onClose }: { onClose: () => void }) {
 
   const bodyLabel = 'What worked or got in your way?';
   const emailLabel = 'Email for a reply (optional)';
-  return <Sheet title="Send beta feedback" onClose={onClose}>
+  return <Sheet title="Send feedback" onClose={onClose}>
     {receipt ? <>
       <T kind="card">Feedback received</T>
       <T raw selectable kind="small">{receipt}</T>

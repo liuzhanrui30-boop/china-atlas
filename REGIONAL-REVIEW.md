@@ -1,5 +1,5 @@
 # China Atlas 海外游客体验与分区任务单
-0.7.0 · 2026-12-22 · [公开预览](https://liuzhanrui30-boop.github.io/china-atlas/) · [路线比较](https://liuzhanrui30-boop.github.io/china-atlas/routes/)
+0.7.0 · 2026-12-22 · [网页版](https://liuzhanrui30-boop.github.io/china-atlas/) · [路线比较](https://liuzhanrui30-boop.github.io/china-atlas/routes/)
 
 ## 本轮验收
 

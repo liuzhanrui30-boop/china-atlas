@@ -23,7 +23,6 @@ button{font-weight:620;background:var(--fill);color:white;cursor:pointer;border:
 button.secondary{background:var(--tint);color:var(--blue)}
 button:disabled{opacity:.55;cursor:wait}button.remove{background:var(--danger-pale);color:var(--danger)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-.eyebrow{font-size:13px;color:var(--blue);font-weight:650;letter-spacing:.08em;text-transform:uppercase}
 .hint,small,footer,.agree{color:var(--grey);font-weight:400;font-size:.94rem}
 #receipt{letter-spacing:.02em}
 #ticket p{white-space:pre-wrap;overflow-wrap:anywhere}
