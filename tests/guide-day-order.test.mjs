@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {guideHtml} from '../deploy/guide-pages.mjs';
+import {signatureAdvice} from '../src/signatureAdvice.ts';
 import {guidePlans,guideStart,publicGuides} from '../deploy/guide-data.mjs';
 import {cities,places} from '../src/catalog.ts';
 import {holidayOn} from '../src/holidays.ts';
@@ -29,6 +31,35 @@ test('public guides put sights after arrival or an incoming transfer and before 
 });
 
 const stops=trip=>trip.days.flatMap(day=>day.stops);
+test('the short stays and Classic China explain the missing visit in both published languages',()=>{
+  const guides=publicGuides(),plans=guidePlans();
+  const expected=[
+    ['city/xian','army','Terracotta Army','兵马俑'],
+    ['city/chengde','cd-resort','Chengde Mountain Resort','承德避暑山庄'],
+    ['city/datong','dt-yungang','Yungang Grottoes','云冈石窟'],
+    ['city/luoyang','ly-longmen','Longmen Grottoes','龙门石窟'],
+    ['city/kunming','km-stone-forest','Stone Forest','石林'],
+    ['route/classic-china','bund','The Bund','外滩'],
+    ['route/ancient-capitals','great-wall','Mutianyu Great Wall','慕田峪长城'],
+  ];
+  for(const [path,id,en,zh] of expected){
+    const guide=guides.find(g=>g.path===path);
+    const trip=path.startsWith('city/')?plans.city(cities[path.split('/')[1]]):
+      plans.route(templates.find(t=>t.name===(id==='bund'?'Classic China':'Two ancient capitals')));
+    const gap=signatureAdvice(trip).find(g=>g.place.id===id);
+    assert.ok(gap,path);
+    assert.equal(gap.extra,1,path);
+    assert.ok(stops(buildTrip(gap.plan)).includes(id),path);
+    for(const lang of ['en','zh']){
+      const text=guide[lang].advice.find(line=>line.includes(lang==='zh'?zh:en));
+      assert.match(text,lang==='zh'?/排不下。增加一天。/:/n’t fit\. Add a day\./);
+      const html=guideHtml(guide,lang,'https://example.org/atlas','/photo.jpg','/card.jpg');
+      assert.ok(html.includes('<p>'+text+'</p>'),path+' '+lang);
+      assert.ok(!html.includes(guideStart));
+    }
+  }
+});
+
 test('weekly closures cost no city or route its first feasible signature sight',()=>{
   const plans=guidePlans();
   assert.ok([2,3,4].includes(new Date(guideStart).getUTCDay()));

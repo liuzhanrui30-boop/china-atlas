@@ -84,7 +84,7 @@ function breadcrumbs(index, canonical, title) {
 }
 
 export function guideHtml(guide, lang, web, image, card, store = '', staging = false) {
-  const zh = lang === 'zh', {title, description, alt, app, area, days, facts, sections, meta} = guide[lang];
+  const zh = lang === 'zh', {title, description, alt, app, area, days, advice, facts, sections, meta} = guide[lang];
   const base = web + guidePath(guide.path, 'en'), canonical = web + guidePath(guide.path, lang);
   const index = guidePath('', lang), directory = !guide.path;
   const root = new URL(web).pathname;
@@ -139,6 +139,7 @@ ${directory ? `<nav aria-label="${text('Guide sections', '攻略分类')}">${sec
   : `<h2>${escape(head)}</h2>
 <dl>${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('\n')}</dl>
 <h2>${text('Day by day','每日安排')}</h2>
+${(advice??[]).map(note => `<p>${escape(note)}</p>`).join('\n')}
 <ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops) + '</span>' : ''}</div></li>`).join('\n')}</ol>`}
 ${sectionLinks(sections, root, lang)}
 </main>
