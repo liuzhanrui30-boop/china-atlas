@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { daysBetween, displayDate, tripRange, lastArrival, monthGrid, shiftMonth } from './dates';
 import { chinaDate, nextDate } from './planner';
 import { useLanguage, useTranslate } from './language';
@@ -26,6 +26,7 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   const selected = departure ? end : start;
   const stay = type==='stay';
   const {width,fontScale}=useWindowDimensions();
+  const list=Platform.OS==='ios'&&fontScale>1.4;
   const compactStay=stay&&width/fontScale<410;
   const labelOf = (field:string) => {
     if(passWindow) return lang==='zh'?'通行证生效日期':'Pass start date';
@@ -43,36 +44,36 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   };
   const field = (label:'Arrival date'|'Departure date', value:string)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(labelOf(label))} accessibilityHint={displayDate(value,lang)} disabled={disabled} onPress={()=>open(label)}
-      style={({pressed})=>[styles.field,pressed && {backgroundColor:palette.tint}]}>
+      style={({pressed})=>[styles.field,list&&{flex:0,alignSelf:'stretch'},pressed && {backgroundColor:palette.tint}]}>
       <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?size.note:size.body,fontVariant:['tabular-nums']}}>{displayDate(value,lang)}</T>
     </Pressable>;
-  return <View style={common.row}>
-    {!compactStay&&<Icon name="calendar" size={22}/>}{field('Arrival date',start)}
-    {onDays && <><Icon name="right" size={16} color={palette.muted}/>{field('Departure date',end)}</>}
+  return <View style={list?common.stack:common.row}>
+    {!list&&!compactStay&&<Icon name="calendar" size={22}/>}{field('Arrival date',start)}
+    {onDays && <>{!list&&<Icon name="right" size={16} color={palette.muted}/>}{field('Departure date',end)}</>}
     {!onDays && <Button mode="soft" disabled={disabled} onPress={()=>open('Arrival date')}>Change</Button>}
     {mode && <Sheet title={labelOf(mode)} compact onClose={()=>choose(undefined)}>
       <View style={[common.row,{justifyContent:'space-between'}]}>
         <IconButton label="Previous month" name="back" round onPress={()=>setMonth(shiftMonth(month,-1))}
           disabled={shiftMonth(month,0)<=shiftMonth(first,0)}/>
-        <T raw kind="card">{displayDate(month,lang,true)}</T>
+        <T raw kind="card" style={list&&{flex:1,textAlign:'center'}}>{displayDate(month,lang,true)}</T>
         <IconButton label="Next month" name="chevron" round onPress={()=>setMonth(shiftMonth(month,1))}
           disabled={shiftMonth(month,0)>=shiftMonth(last,0)}/>
       </View>
       {/* Let seven 44-point day buttons fit within a 320-point sheet. */}
       <View style={[styles.grid,width<350&&{marginHorizontal:-12}]}>
-        {(lang==='zh'?['日','一','二','三','四','五','六']:['Su','Mo','Tu','We','Th','Fr','Sa']).map(day=>
+        {!list&&(lang==='zh'?['日','一','二','三','四','五','六']:['Su','Mo','Tu','We','Th','Fr','Sa']).map(day=>
           <View key={day} style={[styles.cell,{minHeight:26}]}><T raw kind="small">{day}</T></View>)}
         {monthGrid(month).map(value=>{
           const unavailable = disabled || value < first || value > last;
           const sameMonth = value.slice(0,7)===month.slice(0,7);
-          if(!sameMonth) return <View key={value} style={styles.cell}/>;
+          if(!sameMonth) return list?null:<View key={value} style={styles.cell}/>;
           const picked = selected===value;
           const inRange = days>1 && value>=start && value<=end;
           return <Pressable accessibilityRole="button" accessibilityLabel={displayDate(value,lang)} aria-pressed={picked} key={value}
             disabled={unavailable} accessibilityState={{selected:picked,disabled:unavailable}} onPress={()=>submit(value)}
-            style={({pressed})=>[styles.cell,inRange && {backgroundColor:palette.tint},pressed && {opacity:.58}]}>
-            <View style={[styles.day,value===today && {borderWidth:1,borderColor:palette.accent},picked && {backgroundColor:palette.accentFill}]}>
-              <T raw style={{fontWeight:picked?'700':'500',color:picked?palette.onPhoto:unavailable?palette.control:palette.ink}}>{Number(value.slice(8))}</T>
+            style={({pressed})=>[styles.cell,list&&{width:'100%',alignItems:'stretch'},inRange && {backgroundColor:palette.tint},pressed && {opacity:.58}]}>
+            <View style={[styles.day,list&&{width:'100%',maxWidth:'100%',padding:8},value===today && {borderWidth:1,borderColor:palette.accent},picked && {backgroundColor:palette.accentFill}]}>
+              <T raw style={{fontWeight:picked?'700':'500',color:picked?palette.onPhoto:unavailable?palette.control:palette.ink}}>{list?displayDate(value,lang):Number(value.slice(8))}</T>
             </View>
           </Pressable>;
         })}

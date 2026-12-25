@@ -140,7 +140,7 @@ function EmergencyTool({ onClose, openUrl, onCopy }: Links & Copy & { onClose: (
     <T kind="card">Mainland China</T>
     <View style={common.wrap}>{emergencyNumbers.map(([number, label]) => <Panel key={number} style={{ flexGrow: 1, flexBasis: '28%', minWidth: 96, gap: 4 }}>
       <T raw kind="heading" style={{ color: palette.accent }}>{number}</T><T kind="label">{label}</T>
-      <Button mode="plain" onPress={() => openUrl('tel:' + number)}>{Platform.OS==='android'?t('Call')+' '+number:'Call'}</Button>
+      <Button mode="plain" onPress={() => openUrl('tel:' + number)}>{Platform.OS!=='web'?t('Call')+' '+number:'Call'}</Button>
     </Panel>)}</View>
     <T kind="card">Hong Kong and Macao</T>
     <Button icon="phone" mode="outline" onPress={() => openUrl('tel:999')}>Emergency services · 999</Button>
