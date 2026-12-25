@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {compileFunction} from 'node:vm';
 import React from 'react';
 import ts from 'typescript';
+import {displayDate} from '../src/dates.ts';
 import {places} from '../src/catalog.ts';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {activityBack} from '../src/backOrder.ts';
@@ -765,7 +766,7 @@ test('Android membership renders a localized offer only for an identified accoun
       calls.push(action);
       return action==='account'?{obfuscatedAccountId:scenario==='missing ID'?'':'server ID',supportedProducts:[{product:'member',type:'subscription'}]}:{member:receipt==='recorded'};
     };
-    const {Membership}=load('Membership.tsx',{...bindings,'./billing':{...billing,store},
+    const {Membership}=load('Membership.tsx',{...bindings,'./TravelDates':load('TravelDates.tsx',bindings),'./billing':{...billing,store},
       './membershipClient':{checkFor},'./externalLink':{},'./endpoints':{}});
     const render=mount(Membership),view=()=>render({member:false,onRefresh:()=>calls.push('refresh')});
     view();await new Promise(setImmediate);
@@ -793,7 +794,7 @@ for(const lang of ['en','zh'])test(lang+' pass start suggestion, editing, access
   bindings['./language'].useLanguage=()=>lang;
   bindings['react-native'].useWindowDimensions=()=>({width:320,height:640,fontScale:1.6});
   const offer=storeOffers(zh)[1],product=offer.product;
-  const today='2030-05-01',tripStart='2030-05-08',latestDate='2030-05-20';
+  const today='2030-05-03',tripStart='2030-05-08',latestDate='2030-05-20';
   const startsAt=Date.parse(tripStart+'T00:00:00+08:00'),endsAt=Date.parse('2030-05-19T00:00:00+08:00');
   const scheduled={product,today,latestDate,startsAt,endsAt,state:'scheduled'};
   const store={available:true,products:async()=>[offer],buy:async()=> 'recorded',owned:async()=>[]};
@@ -803,7 +804,8 @@ for(const lang of ['en','zh'])test(lang+' pass start suggestion, editing, access
     return {passes:[scheduled],state:'scheduled'};
   };
   const billing=load('billing.ts',{});
-  const {Membership}=load('Membership.tsx',{...bindings,'./billing':{...billing,store},
+  const {TravelDates}=load('TravelDates.tsx',bindings);
+  const {Membership}=load('Membership.tsx',{...bindings,'./TravelDates':{TravelDates},'./billing':{...billing,store},
     './membershipClient':{checkFor},'./externalLink':{},'./endpoints':{}});
   const render=mount(Membership);
   const view=pass=>render({tripStart,member:pass?.state==='active',passes:pass?[pass]:undefined,onRefresh:async()=>({passes:[scheduled]})});
@@ -811,23 +813,54 @@ for(const lang of ['en','zh'])test(lang+' pass start suggestion, editing, access
   const change=t('Change start date','更改生效日期');
   const captions=pass=>all(view(pass)).map(e=>e.props.children);
   view();await new Promise(setImmediate);
-  press(view(),t('Use trip start · ','按行程开始日 · ')+tripStart);
+  for(const start of [undefined,'2030-05-02','2030-05-21',today,latestDate]){
+    const fresh=mount(Membership),loadOffer=()=>fresh({tripStart:start,member:false,onRefresh:async()=>({})});
+    loadOffer();await new Promise(setImmediate);
+    const elements=all(loadOffer());
+    assert.equal(elements.find(e=>e.type===TravelDates).props.start,start===latestDate?latestDate:today);
+    assert.equal(elements.some(e=>e.props.children===t('Use trip start','按行程开始日')),start===today||start===latestDate);
+    if(start===latestDate){
+      press(loadOffer(),t('Start today','今天生效'));
+      press(loadOffer(),buy);await new Promise(setImmediate);
+      assert.deepEqual(calls.pop(),{action:'verify',receipt:'recorded',fields:{type:'pass',startDate:undefined}});
+    }
+  }
+  const picker=pass=>all(view(pass)).find(e=>e.type===TravelDates).props;
+  assert.equal(picker().start,tripStart);
+  assert.deepEqual(picker().passWindow,{today,latestDate});
+  for(const caption of [t('Start today','今天生效'),t('Use trip start','按行程开始日')]){
+    const button=all(view()).find(e=>e.props.children===caption);
+    assert.equal(button.props.mode,'soft');
+  }
+  press(view(),t('Start today','今天生效'));assert.equal(picker().start,today);
+  press(view(),t('Use trip start','按行程开始日'));assert.equal(picker().start,tripStart);
   press(view(),buy);await new Promise(setImmediate);
   assert.deepEqual(calls.pop(),{action:'verify',receipt:'recorded',fields:{type:'pass',startDate:tripStart}});
   assert.ok(!captions(scheduled).includes(buy));
   press(view(scheduled),change);
-  const input=all(view(scheduled)).find(e=>e.props.onChangeText);
-  assert.equal(input.props.value,tripStart);assert.ok(input.props.accessibilityLabel);
-  input.props.onChangeText('2030-05-21');
+  assert.equal(picker(scheduled).start,tripStart);
+  assert.ok(!all(view(scheduled)).some(e=>e.props.onChangeText));
+  const dates=mount(TravelDates),calendar=()=>dates(picker(scheduled));
+  press(calendar(),'Change');
+  const day=value=>all(calendar()).find(e=>e.props.accessibilityLabel===displayDate(value,lang));
+  assert.equal(day(tripStart).props.accessibilityState.selected,true);
+  for(const bound of [today,latestDate])assert.equal(day(bound).props.disabled,false);
   const save=t('Save start date','保存生效日期');
-  assert.ok(all(view(scheduled)).find(e=>e.props.children===save).props.disabled);
-  input.props.onChangeText('20300512');
+  for(const invalid of ['2030-05-02','2030-05-21']){
+    assert.equal(day(invalid).props.disabled,true);
+    day(invalid).props.onPress();
+    assert.equal(picker(scheduled).start,tripStart);
+    assert.ok(all(view(scheduled)).find(e=>e.props.children===save).props.disabled);
+  }
+  day('2030-05-12').props.onPress();
+  assert.equal(picker(scheduled).start,'2030-05-12');
   press(view(scheduled),save);await new Promise(setImmediate);
   assert.deepEqual(calls.pop(),{action:'schedule',receipt:undefined,fields:{product,startsAt,startDate:'2030-05-12'}});
   for(const state of ['active','pending','ended']){
     const texts=captions({...scheduled,state});
     assert.ok(!texts.includes(change)&&!texts.includes(buy));
-    assert.ok(texts.some(s=>typeof s==='string'&&s.includes(state==='active'?'2030-05-19':'Google Play')));
+    assert.ok(texts.some(s=>typeof s==='string'&&s.includes(state==='active'?t('Last day: May 18, 2030','最后可用日：2030年5月18日'):'Google Play')));
+    assert.equal(all(view({...scheduled,state})).find(e=>e.props.children===t('Restore purchases','恢复购买')).props.mode,'plain');
   }
   const Cloud=deletionScreen(bindings,{useAccount:()=>({snapshot:{room:'home',owner:true,revision:0}}),
     reviewDeletion:async()=>({pass:true,subscription:false})},async()=>assert.fail());
@@ -839,6 +872,23 @@ for(const lang of ['en','zh'])test(lang+' pass start suggestion, editing, access
   assert.doesNotMatch(lines,/keep charging|继续扣费|Manage Google Play|管理 Google Play/);
 });
 
+for(const lang of ['en','zh'])test(lang+' pre-trip reminder uses the held pass instead of asking the traveller to buy again',()=>{
+  const {mount,bindings}=host(),memory=new Map();
+  bindings['./language'].useLanguage=()=>lang;
+  const pass={state:'active',startsAt:Date.parse('2032-04-01T00:00:00+08:00'),endsAt:Date.parse('2032-04-10T00:00:00+08:00')};
+  const {DepartureReminder}=load('DepartureReminder.tsx',{...bindings,
+    './account':{useAccount:()=>({snapshot:{}})},'./helperStatus':{useHelperStatus:()=>({status:{passes:[pass]}})},
+    './storage':{read:k=>memory.get(k),write:(k,v)=>memory.set(k,v)}});
+  const first=mount(DepartureReminder)({});
+  assert.equal(memory.size,0);
+  const reminder=mount(first.type);
+  assert.equal(reminder(first.props).props.children,lang==='zh'?'最后可用日：2032年4月9日':'Last day: Apr 9, 2032');
+  pass.endsAt+=12*3600000;
+  assert.equal(reminder(first.props).props.children,lang==='zh'?'通行证有效期至 2032年4月10日 12:00（中国时间）':'Ends Apr 10, 2032 at 12:00 China time');
+  assert.equal(mount(DepartureReminder)({}),null);
+  assert.deepEqual([...memory.entries()],[['departure-reminder-v1','yes']]);
+});
+
 test('the two pre-trip checklists share one local reminder and iPhone has no Play prompt',()=>{
   const memory=new Map();
   for(const os of ['ios','web','android']){
@@ -848,6 +898,7 @@ test('the two pre-trip checklists share one local reminder and iPhone has no Pla
       bindings['./language'].useLanguage=()=>lang;
       memory.clear();
       const loadReminder=()=>load('DepartureReminder.tsx',{...bindings,
+        './account':{useAccount:()=>({})},'./helperStatus':{},
         './storage':{read:k=>memory.get(k),write:(k,v)=>memory.set(k,v)}}).DepartureReminder;
       const Component=loadReminder(),first=mount(Component)({});
       if(os==='ios'){assert.equal(first,null);assert.equal(memory.size,0);continue}
@@ -928,10 +979,11 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists priced, sup
     calls.push(action);
     return action==='account'?{obfuscatedAccountId:'server ID',supportedProducts:capabilities(supported)}:{member:receipt==='fixture'};
   };
-  const {Membership}=load('Membership.tsx',{...bindings,'./billing':{...billing,store},
+  const {Membership}=load('Membership.tsx',{...bindings,'./TravelDates':load('TravelDates.tsx',bindings),'./billing':{...billing,store},
     './membershipClient':{checkFor},'./externalLink':{},'./endpoints':{}});
   for(const [catalogue,expected,allowed=expected,revoked=false] of [
     [[],[]],[[sub],[sub]],[[pass],[pass]],[[sub,pass],[pass,sub]],[[long,sub,pass],[long,pass,sub]],
+    [[{...pass,product:'missing-days',duration:'Store duration'}],[],[{...pass,product:'missing-days'}]],
     [[{...sub,price:undefined},{...pass,price:'  '}],[],[sub,pass]],
     [[{...long,price:''},sub],[sub],[long,sub]],
     [[pass,sub],[sub],[sub]],[[pass],[],[sub]],[[pass],[pass],[pass],true],
@@ -953,7 +1005,12 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists priced, sup
     for(const item of [sub,pass,long])assert.equal(texts.includes(item.name),expected.includes(item));
     for(const [index,item] of expected.entries()){
       const radio=radios()[index],parts=all(radio);
-      const detail=item.type==='pass'?item.duration:item.renewal;
+      const days=capabilities([item])[0].days;
+      const detail=item.type==='pass'?days+(zh?' 天':' days'):item.renewal;
+      if(item.type==='pass'){
+        assert.ok(radio.props.accessibilityLabel.indexOf(detail)<radio.props.accessibilityLabel.indexOf(item.price));
+        assert.ok(parts.findIndex(el=>el.props.children===detail)<parts.findIndex(el=>el.props.children===item.price));
+      }
       for(const text of [item.name,item.price,detail,item.type==='pass'?ends:renew].filter(Boolean)){
         assert.ok(radio.props.accessibilityLabel.includes(text));
         assert.ok(parts.some(el=>el.props.children===text&&el.props.numberOfLines===undefined));
@@ -966,7 +1023,9 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists priced, sup
     const item=expected.at(-1);
     if(revoked)supported=[sub];
     press(view(),item.type==='pass'?buy:join);await new Promise(setImmediate);
-    assert.deepEqual(calls.slice(2),revoked?['account']:['account',['buy',item,'server ID'],'verify','refresh']);
+    const days=capabilities([item])[0].days;
+    const listed=item.type==='pass'?{...item,days,duration:days+(zh?' 天':' days')}:item;
+    assert.deepEqual(calls.slice(2),revoked?['account']:['account',['buy',listed,'server ID'],'verify','refresh']);
     assert.ok(!all(view()).some(el=>[join,buy].includes(el.props.children)));
   }
 });

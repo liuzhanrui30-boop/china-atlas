@@ -72,7 +72,11 @@ test('checkout needs fresh server support for the exact ID and kind, including f
   for(const supportedProducts of [undefined,[],[null],[{product:'trip',type:'subscription'}],[{product:'other',type:'pass'}]]){
     await assert.rejects(purchase(bridge,pass,async()=>({...account,supportedProducts,supportsPasses:true})),/unavailable/);
   }
-  const check=async(action,token)=>action==='account'?{...account,supportedProducts:[{type:'pass',product:'trip'}]}:
+  for(const days of [undefined,0,-1,'2',1.5,Number.MAX_SAFE_INTEGER+1]){
+    const supportedProducts=[{type:'pass',product:'trip',days}];
+    await assert.rejects(purchase(bridge,{...pass,duration:'Store text'},async()=>({...account,supportedProducts})),/unavailable/);
+  }
+  const check=async(action,token)=>action==='account'?{...account,supportedProducts:[{type:'pass',product:'trip',days:3}]}:
     {member:action==='verify'&&token==='receipt'};
   for(const invalid of [{price:undefined},{price:'  '},{name:''},{duration:123},{type:'other'}])
     await assert.rejects(purchase(bridge,{...pass,...invalid},check),/unavailable/);

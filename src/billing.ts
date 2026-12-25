@@ -1,8 +1,8 @@
 import {billing} from '../modules/atlas-play-billing';
 import type {PlayBilling,Receipt} from '../modules/atlas-play-billing/types';
 
-// Display text comes from the store. The server authorizes each ID and
-// product type separately. A device receipt by itself never changes access.
+// Play supplies names, prices and renewal terms. The server authorizes
+// each ID and product type and supplies the length of each trip pass.
 type ProductType='subscription'|'pass';
 type Product={product:string;type:ProductType;days?:number};
 export type Pass={product:string} & ({state:'pending'}|{
@@ -32,6 +32,11 @@ function periodLabel(value:string|undefined,zh:boolean){
   return zh?'每 '+n+' '+['天','周','个月','年'][i]:'Every '+(n===1?unit:n+' '+unit+'s');
 }
 
+function passOffer(offer:StoreOffer,days:number|undefined,zh:boolean):StoreOffer|undefined{
+  if(!days||!Number.isSafeInteger(days)||days<1||offer.days!==undefined&&offer.days!==days)return;
+  return {...offer,type:'pass',days,duration:zh?days+' 天':days+(days===1?' day':' days')};
+}
+
 export function playStore(api:PlayBilling|null):Store{
   return {
     get available(){try{return api?.isAvailable()===true}catch{return false}},
@@ -51,8 +56,9 @@ export function playStore(api:PlayBilling|null):Store{
           });
           if(intro.every(present))offers.push({...item,type:'subscription',renewal:intro.length?
             intro.join(' · ')+(zh?'，之后按上方价格续订，':' · Then renews at the price above · ')+renewal:renewal});
-        }else if(match.days&&Number.isSafeInteger(match.days)&&match.days>0){
-          offers.push({...item,type:'pass',days:match.days,duration:zh?match.days+' 天':match.days+(match.days===1?' day':' days')});
+        }else{
+          const pass=passOffer({...item,type:'pass'},match.days,zh);
+          if(pass)offers.push(pass);
         }
       }
       return offers;
@@ -75,10 +81,11 @@ function complete(offer:StoreOffer){
   return present(offer?.product)&&present(offer.name)&&present(offer.price)&&
     (offer.type==='pass'&&(offer.duration===undefined||present(offer.duration))||offer.type==='subscription'&&present(offer.renewal));
 }
-export function canSell(offer:StoreOffer,account:Result){
-  return complete(offer)&&present(account?.obfuscatedAccountId)&&Array.isArray(account.supportedProducts)&&
-    account.supportedProducts.some(p=>p?.product===offer.product&&p.type===offer.type&&
-      (offer.days===undefined||offer.days===p.days));
+export function listedOffer(offer:StoreOffer,account:Result,zh:boolean){
+  if(!complete(offer)||!present(account?.obfuscatedAccountId)||!Array.isArray(account.supportedProducts))return;
+  const product=account.supportedProducts.find(p=>p?.product===offer.product&&p.type===offer.type);
+  if(!product)return;
+  return offer.type==='pass'?passOffer(offer,product.days,zh):offer;
 }
 export function playCheck(url:string,token:string,language:string,current:()=>string,onExpired?:()=>Promise<void>):Check{
   return async(action,purchaseToken,selection)=>{
@@ -104,7 +111,6 @@ export function validDate(value:string,today?:string,latest?:string){
   const ms=Date.parse(value+'T00:00:00Z');
   return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value;
 }
-export function chinaDay(ms:number){return new Date(ms+8*3600000).toISOString().slice(0,10)}
 
 let checkingOut=false;
 export function listenForPurchases(recheck:()=>void){
@@ -135,7 +141,7 @@ export async function purchase(bridge:Store,offer:StoreOffer,check:Check,startDa
   try{
     // The sheet may have been left open across a settings or account change.
     const account=await check('account');
-    if(!canSell(offer,account))throw Error('membership_unavailable');
+    if(!listedOffer(offer,account,false))throw Error('membership_unavailable');
     const pass=offer.type==='pass';
     if(pass&&await waitingForPlay(bridge,account.passes??[]))return 'owned';
     if(startDate&&(!pass||!validDate(startDate,account.today,account.latestDate)))throw Error('invalid_start');

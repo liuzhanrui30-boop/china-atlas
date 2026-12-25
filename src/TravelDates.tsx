@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { daysBetween, displayDate, lastArrival, monthGrid, shiftMonth } from './dates';
 import { chinaDate, nextDate } from './planner';
 import { useLanguage, useTranslate } from './language';
-import { Button, common, Icon, IconButton, palette, Sheet, T } from './ui';
+import { Button, common, Icon, IconButton, palette, radius, Sheet, size, T } from './ui';
 
 type Props = {
   start: string;
@@ -12,9 +12,11 @@ type Props = {
   onDays?: (n:number) => void;
   past?: boolean;
   type?: 'trip' | 'stay' | 'visit';
+  passWindow?: {today:string; latestDate:string};
+  disabled?: boolean;
 };
-export function TravelDates({start, days=1, onChange, onDays, past=false,type='trip'}: Props) {
-  const today = chinaDate();
+export function TravelDates({start, days=1, onChange, onDays, past=false,type='trip',passWindow,disabled=false}: Props) {
+  const today = passWindow?.today ?? chinaDate();
   const lang = useLanguage();
   const t = useTranslate();
   const [mode, choose] = useState<'Arrival date'|'Departure date'>();
@@ -25,25 +27,29 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   const stay = type==='stay';
   const {width,fontScale}=useWindowDimensions();
   const compactStay=stay&&width/fontScale<410;
-  const labelOf = (field:string) => stay ? field==='Arrival date'?'Check-in':'Check-out' : type==='visit'?'Visit date':field;
-  const first = departure ? nextDate(start,stay?1:0) : past ? '2000-01-01' : today;
-  const last = departure ? nextDate(start,stay?30:29) : lastArrival;
+  const labelOf = (field:string) => {
+    if(passWindow) return lang==='zh'?'通行证生效日期':'Pass start date';
+    if(stay) return field==='Arrival date'?'Check-in':'Check-out';
+    return type==='visit'?'Visit date':field;
+  };
+  const first = passWindow?.today ?? (departure ? nextDate(start,stay?1:0) : past ? '2000-01-01' : today);
+  const last = passWindow?.latestDate ?? (departure ? nextDate(start,stay?30:29) : lastArrival);
   const open = (value:'Arrival date'|'Departure date') => { setMonth(value==='Arrival date'?start:end);choose(value); };
   const submit = (day:string) => {
-    if (day<first || day>last) return;
+    if (disabled || day<first || day>last) return;
     if(departure) onDays?.(daysBetween(start,day)+1);
     else onChange(day);
     choose(undefined);
   };
   const field = (label:'Arrival date'|'Departure date', value:string)=>
-    <Pressable accessibilityRole="button" accessibilityLabel={t(labelOf(label))} accessibilityHint={displayDate(value,lang)} onPress={()=>open(label)}
+    <Pressable accessibilityRole="button" accessibilityLabel={t(labelOf(label))} accessibilityHint={displayDate(value,lang)} disabled={disabled} onPress={()=>open(label)}
       style={({pressed})=>[styles.field,pressed && {backgroundColor:palette.tint}]}>
-      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?15:16,fontVariant:['tabular-nums']}}>{compactStay?value:displayDate(value,lang)}</T>
+      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?size.note:size.body,fontVariant:['tabular-nums']}}>{compactStay?value:displayDate(value,lang)}</T>
     </Pressable>;
   return <View style={common.row}>
     {!compactStay&&<Icon name="calendar" size={22}/>}{field('Arrival date',start)}
     {onDays && <><Icon name="right" size={16} color={palette.muted}/>{field('Departure date',end)}</>}
-    {!onDays && <Button mode="soft" onPress={()=>open('Arrival date')}>Change</Button>}
+    {!onDays && <Button mode="soft" disabled={disabled} onPress={()=>open('Arrival date')}>Change</Button>}
     {mode && <Sheet title={labelOf(mode)} compact onClose={()=>choose(undefined)}>
       <View style={[common.row,{justifyContent:'space-between'}]}>
         <IconButton label="Previous month" name="back" round onPress={()=>setMonth(shiftMonth(month,-1))}
@@ -52,25 +58,27 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
         <IconButton label="Next month" name="chevron" round onPress={()=>setMonth(shiftMonth(month,1))}
           disabled={shiftMonth(month,0)>=shiftMonth(last,0)}/>
       </View>
-      <View style={styles.grid}>
+      {/* Let seven 44-point day buttons fit within a 320-point sheet. */}
+      <View style={[styles.grid,width<350&&{marginHorizontal:-12}]}>
         {(lang==='zh'?['日','一','二','三','四','五','六']:['Su','Mo','Tu','We','Th','Fr','Sa']).map(day=>
           <View key={day} style={[styles.cell,{minHeight:26}]}><T raw kind="small">{day}</T></View>)}
         {monthGrid(month).map(value=>{
-          const disabled = value < first || value > last;
+          const unavailable = disabled || value < first || value > last;
           const sameMonth = value.slice(0,7)===month.slice(0,7);
           if(!sameMonth) return <View key={value} style={styles.cell}/>;
           const picked = selected===value;
           const inRange = days>1 && value>=start && value<=end;
-          return <Pressable accessibilityRole="button" accessibilityLabel={value} aria-pressed={picked} key={value}
-            disabled={disabled} accessibilityState={{selected:picked, disabled}} onPress={()=>submit(value)}
+          return <Pressable accessibilityRole="button" accessibilityLabel={passWindow?displayDate(value,lang):value} aria-pressed={picked} key={value}
+            disabled={unavailable} accessibilityState={{selected:picked,disabled:unavailable}} onPress={()=>submit(value)}
             style={({pressed})=>[styles.cell,inRange && {backgroundColor:palette.tint},pressed && {opacity:.58}]}>
             <View style={[styles.day,value===today && {borderWidth:1,borderColor:palette.accent},picked && {backgroundColor:palette.accentFill}]}>
-              <T raw style={{fontWeight:picked?'700':'500',color:picked?palette.onPhoto:disabled?palette.control:palette.ink}}>{Number(value.slice(8))}</T>
+              <T raw style={{fontWeight:picked?'700':'500',color:picked?palette.onPhoto:unavailable?palette.control:palette.ink}}>{Number(value.slice(8))}</T>
             </View>
           </Pressable>;
         })}
       </View>
-      {departure?<T kind="small">{stay?'Select between 1 and 30 nights.':'Up to 30 days, including arrival and departure.'}</T>:<>
+      {passWindow?<T raw kind="small">{(lang==='zh'?'中国时间':'China time')+' · '+displayDate(first,lang)+' – '+displayDate(last,lang)}</T>
+        :departure?<T kind="small">{stay?'Select between 1 and 30 nights.':'Up to 30 days, including arrival and departure.'}</T>:<>
         <View style={common.wrap}>
           <Button mode="soft" onPress={()=>submit(today)}>Today</Button>
           <Button mode="soft" onPress={()=>submit(nextDate(today,1))}>Tomorrow</Button>
@@ -82,8 +90,8 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   </View>;
 }
 const styles = StyleSheet.create({
-  field: {flex:1, minHeight:52, justifyContent:'center', borderRadius:10, paddingVertical:4, gap:2},
-  grid:{backgroundColor:palette.paper,borderRadius:16,flexDirection:'row',flexWrap:'wrap',paddingVertical:8},
+  field: {flex:1, minHeight:52, justifyContent:'center', borderRadius:radius.small, paddingVertical:4, gap:2},
+  grid:{backgroundColor:palette.paper,borderRadius:radius.image,flexDirection:'row',flexWrap:'wrap',paddingVertical:8},
   cell:{width:'14.2857%',minHeight:44,alignItems:'center',justifyContent:'center'},
-  day:{borderRadius:22,width:'95%',maxWidth:39,minHeight:38,alignItems:'center',justifyContent:'center'},
+  day:{borderRadius:radius.card,width:'95%',maxWidth:39,minHeight:38,alignItems:'center',justifyContent:'center'},
 });

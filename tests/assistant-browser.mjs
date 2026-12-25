@@ -1,4 +1,4 @@
-import {signedHelper,exerciseHelper,exerciseSignIn,checkHelperCopy} from './helper-browser-fixture.mjs';
+import {signedHelper,exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -234,7 +234,9 @@ try{
      limitCode=undefined;
      await p.evaluate(()=>localStorage.setItem('china-atlas:language','en'));
      action='sign-in, consent, five questions, apply and undo, membership, settings';
-     await exerciseHelper(p,{shot:async(name,ready)=>{await ready.waitFor();await save(name)}});
+     const captures=new Set();
+     await exerciseHelper(p,{shot:async(name,ready)=>{await ready.waitFor();await save(name);captures.add(name)}});
+     for(const name of passShots)assert.ok(captures.has('M1-'+name),'Missing pass check '+name);
      action='S2 email, slow Google, expiry, reauthentication and private-key linking';
      for(const zh of [false,true])await exerciseSignIn(p,{zh,shot:async(name,ready)=>{
        await ready.waitFor();await save(name+(zh?'-zh':'-en'));

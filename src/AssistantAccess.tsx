@@ -5,7 +5,8 @@ import {useLanguage} from './language';
 import {challenge,googleWebClient,useAccount} from './account';
 import {useHelperStatus,type Status} from './helperStatus';
 import {googleScript,nativeApple,nativeGoogle} from './identityBridge';
-import {Membership,passLine} from './Membership';
+import {Membership} from './Membership';
+import {passLine} from './passDates';
 import {ConsentSetting} from './HelperConsent';
 
 export const signInPause=(zh:boolean)=>zh?'登录已暂停。本机上的行程是安全的。':'Sign-in is paused. Your trips on this device are safe.';
