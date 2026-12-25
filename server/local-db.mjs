@@ -79,7 +79,11 @@ export function localDatabase(db) {
     prepare(sql){
       const query=db.prepare(sql);
       const bind=(...params)=>({
-        run:()=>({meta:query.run(...params)}),
+        run:()=>{
+          if(!query.columns().length)return {meta:query.run(...params)};
+          const results=query.all(...params);
+          return {results,meta:{changes:results.length}};
+        },
         first:()=>query.get(...params),
         all:()=>({results:query.all(...params)})
       });

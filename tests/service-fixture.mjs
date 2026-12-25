@@ -40,8 +40,9 @@ export function workerDB(db) {
   const total=db.prepare('SELECT total_changes() AS n');
   function execute(query,params){
     const before=total.get().n;
-    const meta=query.run(...params);
-    return {meta:{...meta,changes:total.get().n-before}};
+    const results=query.columns().length?query.all(...params):undefined;
+    const meta=results?{}:query.run(...params);
+    return {results,meta:{...meta,changes:total.get().n-before}};
   }
   return {
     prepare(sql){

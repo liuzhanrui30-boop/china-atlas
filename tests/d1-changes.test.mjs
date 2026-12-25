@@ -6,6 +6,8 @@ import {schema} from '../deploy/atlas-data.mjs';
 import {withSnapshot} from '../deploy/nightly-snapshot.mjs';
 import {day,quota} from '../server/access.mjs';
 import {service} from './service-fixture.mjs';
+import {localDatabase} from '../server/local-db.mjs';
+import {sweepBackup} from '../server/backup.mjs';
 
 test('worker counts triggers and cascades per statement, separately from nightly rows',async t=>{
   const now=Date.now();
@@ -29,11 +31,37 @@ test('worker counts triggers and cascades per statement, separately from nightly
       // The BEFORE INSERT trigger can save a collision even if the insert is ignored.
       DB.prepare("INSERT OR IGNORE INTO atlas_challenges(digest,provider,identity,expires) VALUES('new','email','same',2)")
     ]);
-    assert.deepEqual([insert,...batch].map(r=>r.meta.changes),[2,4,0,1,1]);
+    // 0016 adds one atlas_overview write to each successful inbox insert
+    // (row + snapshot + counter) and parent delete (parent, session, two
+    // snapshots + counter). Neither counter runs on the repeated delete.
+    assert.deepEqual([insert,...batch].map(r=>r.meta.changes),[3,5,0,1,1]);
+    const counts=db.prepare('SELECT accounts,inbox_count FROM atlas_overview WHERE id=1');
+    assert.deepEqual({...counts.get()},{accounts:0,inbox_count:1});
+    const ignored=await DB.batch([
+      DB.prepare("INSERT OR IGNORE INTO inbox VALUES('id','feedback','ignored','','','now')"),
+      DB.prepare("INSERT INTO inbox VALUES('id','feedback','upsert','','','now') ON CONFLICT(id) DO UPDATE SET details=excluded.details WHERE 0")
+    ]);
+    assert.deepEqual(ignored.map(r=>r.meta.changes),[0,0]);
+    assert.equal(db.prepare('SELECT details FROM inbox').get().details,'second');
+    assert.deepEqual({...counts.get()},{accounts:0,inbox_count:1});
     assert.equal(db.prepare('SELECT digest FROM atlas_challenges').get().digest,'old');
   },()=>{});
   // Lease, two buckets, inbox, traveller, session and challenge.
   assert.equal(copy.rowsWritten,7);
+});
+
+for(const kind of ['local','worker'])test(kind+' counts expired backup items, excluding snapshot writes',async t=>{
+  const {db,env}=service(t,kind);
+  const DB=env.DB??localDatabase(db);
+  db.exec(`INSERT INTO atlas_travelers(digest,home,room) VALUES('key','h','h');
+    INSERT INTO atlas_backup_state(account,enabled) VALUES('h',1);
+    INSERT INTO atlas_backup_items VALUES('h','city','old',1,1,1,NULL);`);
+  const copy=await withSnapshot(DB,await schema(),Date.now(),async()=>{
+    assert.equal(await sweepBackup(DB),1);
+    assert.equal(await sweepBackup(DB),0);
+    assert.equal(db.prepare('SELECT version FROM atlas_backup_state').get().version,1);
+  },()=>{});
+  assert.equal(copy.rowsWritten,3);
 });
 
 test('server, deploy and Worker never rely on exact SQLite change counts',()=>{

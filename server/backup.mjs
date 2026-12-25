@@ -91,9 +91,10 @@ export async function sweepBackup(db,now=Date.now(),account){
   const args=account?[cutoff,account]:[cutoff];
   const [,removed]=await db.batch([
     statement(db,'UPDATE atlas_backup_state SET version=version+1,receipt=NULL WHERE account IN (SELECT account'+from+')',...args),
-    statement(db,'DELETE FROM atlas_backup_items WHERE rowid IN (SELECT rowid'+from+')',...args)
+    statement(db,'DELETE FROM atlas_backup_items WHERE rowid IN (SELECT rowid'+from+') RETURNING rowid',...args)
   ]);
-  return removed.meta.changes;
+  // Count only source rows. D1 also charges the snapshot trigger writes.
+  return removed.results.length;
 }
 const nextSweep=new WeakMap();
 export async function occasionalSweep(env,now=Date.now()){
