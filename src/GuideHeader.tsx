@@ -1,7 +1,8 @@
 import {useEffect, useState, type ComponentProps} from 'react';
+import {StyleSheet, View} from 'react-native';
 import {chunk} from './chunks';
 import {cityIds, type CityId, type Place} from './catalogTypes';
-import {HeroHeader, Skeleton, Button} from './ui';
+import {HeroHeader, Skeleton, Button, palette} from './ui';
 import {useLanguage} from './language';
 
 // CityPage, PlacePage and TravelKit are preloaded at idle. Only a mounted
@@ -38,7 +39,8 @@ export function GuideHeader({children, ...props}: GuideHeaderProps & {children: 
   // Mount the rows below the header with the caption, before the JPEG loads,
   // so a wrapped caption cannot push an already visible action down the page.
   if (enabled && gallery === undefined) return <>
-    <HeroHeader {...props} image={undefined} artwork={<Skeleton height={340}/>}/>
+    <HeroHeader {...props} image={undefined} artwork={<View testID="pending-guide-photo"
+      style={[StyleSheet.absoluteFill, {backgroundColor: palette.photoLoading}]}/>}/>
     <Skeleton height={44}/>
     <Skeleton height={90}/>
   </>;

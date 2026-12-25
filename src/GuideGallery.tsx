@@ -10,7 +10,7 @@ import {galleryFor, photoFrame} from './galleryModel';
 import {originalFirst} from './guideCovers';
 import {sightAttribution, sightPhoto} from './sightPhotos';
 import {tokens} from './themeTokens';
-import {Button, common, HeroHeader, Icon, IconButton, radius, Sheet, spacing, T} from './ui';
+import {Button, common, HeroHeader, Icon, IconButton, palette, radius, Sheet, spacing, T} from './ui';
 export {galleryAssets, galleryFor} from './galleryModel';
 
 type Credit = Pick<GuidePhoto, 'author' | 'license' | 'terms' | 'original' | 'creditEn' | 'creditZh'>;
@@ -67,11 +67,18 @@ function Cover({id, photo, caption, source, open, fail}: {
 }) {
   const [box, setBox] = useState({width: 0, height: 0});
   const frame = photo && box.width && box.height ? photoFrame(photo, box.width, box.height) : undefined;
+  const src = imageSource(source);
   return <Pressable testID={'guide-photo-' + id} accessibilityRole="button" accessibilityLabel={caption}
-    style={[StyleSheet.absoluteFill, {overflow: 'hidden', backgroundColor: mat}]} onPress={open}
+    style={[StyleSheet.absoluteFill, {overflow: 'hidden', backgroundColor: palette.photoLoading}]} onPress={open}
     onLayout={({nativeEvent: {layout}}) => setBox({width: layout.width, height: layout.height})}>
-    {(!photo || frame) && <Image key={id} source={imageSource(source)} accessible accessibilityLabel={caption} onError={fail}
-      resizeMode="cover" fadeDuration={0} style={frame ? {position: 'absolute', ...frame} : {width: '100%', height: '100%'}}/>}
+    {/* Start the web request before the layout callback. Reveal only the measured crop. */}
+    {Platform.OS === 'web' && typeof src !== 'number' ?
+      <View style={frame ? {position: 'absolute', ...frame} : StyleSheet.absoluteFill}>
+        <img key={id} alt={caption} src={src.uri} fetchPriority="high" draggable={false} onError={fail}
+          style={{width: '100%', height: '100%', objectFit: 'cover', visibility: photo && !frame ? 'hidden' : 'visible'}}/>
+      </View> :
+      (!photo || frame) && <Image key={id} source={src} accessible accessibilityLabel={caption} onError={fail}
+        resizeMode="cover" fadeDuration={0} style={frame ? {position: 'absolute', ...frame} : {width: '100%', height: '100%'}}/>}
   </Pressable>;
 }
 

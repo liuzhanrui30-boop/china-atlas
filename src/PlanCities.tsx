@@ -122,7 +122,7 @@ export function CityQuiz({quiz,change,pick}: {quiz: Quiz; change:(q:Quiz)=>void;
 
 const s=StyleSheet.create({
   grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10},
-  card:{minHeight:104,backgroundColor:palette.night,padding:12,justifyContent:'flex-end',borderRadius:radius.image,overflow:'hidden'},
+  card:{minHeight:104,backgroundColor:palette.photoLoading,padding:12,justifyContent:'flex-end',borderRadius:radius.image,overflow:'hidden'},
   photo:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},
   caption:{color:palette.onPhoto},
   check:{position:'absolute',top:8,right:8,padding:4,borderRadius:radius.round,backgroundColor:palette.paper},

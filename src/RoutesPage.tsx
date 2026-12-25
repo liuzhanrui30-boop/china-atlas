@@ -254,7 +254,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
             selected!==-1&&{borderColor:routeColors[selected===1?1:0]}]}>
           <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={event=>{pickPhoto(event);onGuide(template,chosenDate)}}
             style={({pressed})=>[{gap:12},pressed&&{opacity:.79}]}>
-            <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:12,gap:20,overflow:'hidden',backgroundColor:palette.night}}>
+            <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:12,gap:20,overflow:'hidden',backgroundColor:palette.photoLoading}}>
               <DiscoverPhoto cover={{route:template,scheduled:cover}}/>
               <PhotoShade strong id={'routeShot'+templates.indexOf(template)}/>
               <View style={[common.row,{justifyContent:'space-between'}]}>

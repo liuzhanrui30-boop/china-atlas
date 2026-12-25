@@ -55,7 +55,17 @@ test('visible cards use reviewed previews and retain the exact city, sight and r
       return Response.json({'city/chengdu': preview, 'place/panda-base': preview});
     });
     assert.deepEqual(await cardPhoto({region:'yn', photo:2}, base), {source:images.yn2!.source});
-    assert.equal(reads, 0);
+    const {places} = loader('../src/catalog') as typeof import('../src/catalog');
+    const {localOnly, originalFirst} = loader('../src/guideCovers') as typeof import('../src/guideCovers');
+    const credits = loader('../src/guidePhotos.json') as typeof import('../src/guidePhotos.json');
+    const reviewed = new Set(Object.values(credits).map(p => 'sightId' in p ? p.sightId : undefined));
+    assert.deepEqual(localOnly, new Set(places.filter(p => !reviewed.has(p.id)).map(p => p.id)));
+    for (const id of [...localOnly, ...originalFirst]) {
+      const cover = {route: templates[0]!, scheduled:id};
+      assert.deepEqual(await cardPhoto(cover, base), {source: routeCover(templates[0]!,id)}, id);
+      assert.deepEqual(await cardPhoto(cover), {source: routeCover(templates[0]!,id)}, id);
+    }
+    assert.equal(reads, 0, 'packaged route images need neither the preview index nor the full gallery');
     const route = templates.find(t => t.cover === 'panda-base')!;
     assert.deepEqual(await cardPhoto({city:'chengdu'}, base), preview);
     assert.deepEqual(await cardPhoto({route}, base), preview);
@@ -64,6 +74,8 @@ test('visible cards use reviewed previews and retain the exact city, sight and r
     assert.equal(reads, 1);
 
     // Drive observer and clock callbacks directly, including leaving the viewport mid-scroll.
+    let now = 1000;
+    t.mock.method(performance, 'now', () => now);
     let enter: (visible: boolean) => void, count = 0;
     const pending = new Map<number, () => void>(), host = new EventTarget();
     let id = 0;
@@ -88,12 +100,30 @@ test('visible cards use reviewed previews and retain the exact city, sight and r
         else Reflect.deleteProperty(globalThis, name);
       });
     }
+    let immediate = 0;
+    const finish = whenVisible({} as HTMLElement, async () => { immediate++; return 'wall'; },
+      value => { assert.equal(value, 'wall'); immediate++; });
+    enter!(true);
+    assert.equal(immediate, 1, 'read on the first visible frame');
+    assert.equal(pending.size, 0, 'no settle timer on opening a page');
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(immediate, 2);
+    finish();
+    const stopLater = whenVisible({} as HTMLElement, async () => 'resized', () => {});
+    enter!(false);
+    host.dispatchEvent(new Event('scroll'));
+    now += 500;
+    enter!(true);
+    assert.equal(pending.size, 0, 'a resize at rest does not incur a scroll delay');
+    stopLater();
     const response = Promise.withResolvers<string>();
     let requests = 0;
     const stop = whenVisible({} as HTMLElement, () => { requests++; return response.promise; },
       value => { assert.equal(value, 'ready'); count++; });
     enter!(false);
     assert.equal(pending.size, 0);
+    host.dispatchEvent(new Event('scroll'));
     enter!(true);
     const first = id;
     host.dispatchEvent(new Event('scroll'));

@@ -7,6 +7,7 @@ export const tokens = {
   accent: ['#005FD6', '#66AEFF'], accentFill: ['#0063DF', '#1768E0'], accentLine: ['#A6CAFB', '#2F5C99'],
   deep: ['#103263', '#D6E5FF'], tint: ['#E6F0FF', '#142A49'], pale: ['#F0F3F8', '#20262F'],
   track: ['#E4E8EF', '#222832'], thumb: ['#FFFFFF', '#414A59'], skeleton: ['#E6EBF2', '#232A34'],
+  photoLoading: ['#617976', '#455856'],
   orange: ['#B14316', '#FFAB82'], orangePale: ['#FFF0E6', '#38221A'],
   success: ['#08744D', '#5BD6A7'], successPale: ['#E2F6ED', '#11301F'], successFill: ['#08744D', '#0C7A53'],
   warning: ['#9B4018', '#FFB988'], warningPale: ['#FFF0E2', '#382417'],
