@@ -1,10 +1,10 @@
 import { memo, startTransition, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import {rulerFor} from './mapMeasure';
 import {MapDetail,detailAt,loadDetail} from './MapDetail';
 import {MapWater} from './MapWater';
 import Svg, { G, Path } from 'react-native-svg';
-import geography from '../assets/map.json';
+import geography from './discoverGeography';
 import {classicCities, tripRoute} from './homeRoutes';
 import type {CityId} from './catalogTypes';
 import { useLanguage, useTranslate } from './language';
@@ -17,7 +17,7 @@ import {Terrain} from './Terrain';
 import { markerNames, detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
 import type {Trip} from './planner';
 import { nearbyRegions, regionBox } from './regionShapes';
-import { mark } from './motion';
+import {mark, nativeMotion} from './motion';
 import { regionCaption, regions } from './regions';
 import { Button, common, depth, GroupedList, Icon, ListRow, palette, radius, Sheet, T, type IconName } from './ui';
 
@@ -130,8 +130,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const restored=memory?.mapRoute===mapRoute ? memory.view : undefined;
   const openPin=(name:string,rank:number)=>stops?.length&&rank&&onStop?onStop(rank):onCity(name);
   const highlight=(rank:number)=>!!rank&&highlightCity!==undefined&&route[rank-1]===highlightCity;
-  // A full web map has a known viewport before the asynchronous onLayout.
-  // Measure the inset plane again in the same commit for safe areas and fractional widths.
+  // A full web map already has the viewport and safe-area offsets. Let
+  // onLayout reconcile fractional sizes without forcing layout during mount.
   const [size, setSize] = useState(() => web && full
     ? {width: screenWidth - left - insetRight, height: screenHeight - top - bottom}
     : {width: 0, height: 0});
@@ -156,10 +156,10 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const surface = useRef<HTMLDivElement>(null), plane = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (!web || !plane.current) return;
+    if (!web || full || !plane.current) return;
     const {width, height} = plane.current.getBoundingClientRect();
     if (width && height) setSize(old => old.width === width && old.height === height ? old : {width, height});
-  }, [web, screenWidth, screenHeight, left, insetRight, top, bottom]);
+  }, [web, !!full, screenWidth, screenHeight, left, insetRight, top, bottom]);
   const nativePlane = useRef<ComponentRef<typeof View>>(null);
   const suppressClick = useRef(false);
   const phoneTrip=useMemo(()=>mobile && savedRoute ? fitPhoneTrip(points,size.width,size.height) : undefined,
@@ -174,8 +174,10 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   // the window listeners that still own the two pointers.
   const panTouch = zoomed || !!full;
   const targetLabel = useRef<string | undefined>(undefined);
-  const native = useMemo(() => web ? undefined : {
-    x: new Animated.Value(0), y: new Animated.Value(0), scale: new Animated.Value(1),
+  const native = useMemo(() => {
+    if (!nativeMotion) return;
+    const {Animated} = nativeMotion;
+    return {View: Animated.View, x: new Animated.Value(0), y: new Animated.Value(0), scale: new Animated.Value(1)};
   }, [web]);
   const motion = useMemo(() => mapMotion(size.width, size.height, (x, y, k) => {
     if (native) {
@@ -211,12 +213,12 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   }, [memory, motion]);
 
   const nativePan = useMemo(() => {
-    if (web) return;
+    if (!nativeMotion) return;
     let left = 0, top = 0, active = false;
     let latest: Point[] = [];
     const points = (event: GestureResponderEvent) => event.nativeEvent.touches.map(touch =>
       ({x: touch.pageX - left, y: touch.pageY - top}));
-    return PanResponder.create({
+    return nativeMotion.PanResponder.create({
       onMoveShouldSetPanResponderCapture: (event, gesture) => event.nativeEvent.touches.length > 1 ||
         (zoomed || !!full) && Math.hypot(gesture.dx, gesture.dy) > 7,
       onPanResponderGrant: event => {
@@ -378,7 +380,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const lastDetail = useRef<Box | undefined>(undefined);
   const detail = scale >= detailAt ? detailCoverage(art, lastDetail.current) : undefined;
   useLayoutEffect(() => { lastDetail.current = detail; }, [detail]);
-  const ordered = useMemo(() => zh ? regions : [...regions].sort((a,b) => a.name.localeCompare(b.name)), [zh]);
+  const ordered = useMemo(() => !showRegions || zh ? regions :
+    [...regions].sort((a,b) => a.name.localeCompare(b.name)), [showRegions, zh]);
   // On Discover the camera already animates between previews. Reuse the
   // stroke even on the first swipe away from a saved trip. Its entrance
   // animation would repaint the SVG for half a second after focus.
@@ -444,9 +447,9 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const measure = <View ref={nativePlane} style={{position:'absolute',top,bottom,left,right:insetRight}} onLayout={event=>{
     const {width,height} = event.nativeEvent.layout;
     setSize(prev=>prev.width===width && prev.height===height ? prev : {width,height});
-  }}>{native ? <Animated.View style={[StyleSheet.absoluteFill, {transformOrigin: 'left top', transform: [
+  }}>{native ? <native.View style={[StyleSheet.absoluteFill, {transformOrigin: 'left top', transform: [
     {translateX: native.x}, {translateY: native.y}, {scale: native.scale},
-  ]}]}>{map}</Animated.View> : <div ref={plane} style={{position:'absolute',inset:0}}>
+  ]}]}>{map}</native.View> : <div ref={plane} style={{position:'absolute',inset:0}}>
     <div ref={layer} data-map-layer="" style={{position:'absolute',inset:0,transformOrigin:'0 0',willChange:'transform'}}>
       {/* Bound the relief to the SVG's overscan. At high zoom the image alone
           can extend tens of thousands of pixels outside the moving layer. */}

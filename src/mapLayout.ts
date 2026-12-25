@@ -1,4 +1,4 @@
-import geography from '../assets/map.json';
+import geography from './discoverGeography';
 import { cityIds, type CityId } from './catalogTypes';
 import { markerKey } from './mapCities';
 
