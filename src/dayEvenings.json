@@ -104,7 +104,7 @@
     {"name":["Shazhou Square at dusk","沙州广场暮色"],"area":["Central Dunhuang","敦煌市区"],"idea":["Take a seat beside the square and watch the street lights come on along the avenues.","坐在广场边，看周围街道的路灯依次亮起。"],"wgs84":[94.663,40.141]}
   ],
   "urumqi": [
-    {"name":["People’s Square","人民广场"],"area":["Tianshan","天山"],"idea":["Walk along the plaza edge to see the illuminated buildings.","沿广场边缘看亮灯的建筑。"],"wgs84":[87.609,43.8]},
+    {"name":["People’s Square","人民广场"],"area":["Tianshan","天山"],"idea":["Walk along the plaza edge to see the illuminated buildings.","沿广场边缘看亮灯的建筑。"],"wgs84":[87.6213,43.7939]},
     {"name":["Riverside Road bridges","河滩路桥景"],"area":["Saybag","沙依巴克"],"idea":["Look along the stream of headlights from a pedestrian bridge.","从人行天桥上看连成线的车灯。"],"wgs84":[87.596,43.806]},
     {"name":["Friendship department store","友好商场"],"area":["Saybag","沙依巴克"],"idea":["Browse the indoor counters for dried fruit and gifts.","在室内柜台看看干果和伴手礼。"],"wgs84":[87.589,43.825],"kind":"indoor"}
   ],
@@ -195,7 +195,7 @@
   ],
   "yanji": [
     {"name":["Gongyuan Road signs","公园路招牌"],"area":["Yanji","延吉"],"idea":["Compare the two scripts on the neon signs above the cafés.","看看咖啡馆上方霓虹灯牌上的两种文字。"],"wgs84":[129.487,42.905]},
-    {"name":["TianChi Bridge","天池大桥"],"area":["Yanji","延吉"],"idea":["Stop on the riverbank for a view of the bridge lights.","在河岸停下看桥上灯光。"],"wgs84":[129.507,42.899]},
+    {"name":["TianChi Bridge","天池大桥"],"area":["Yanji","延吉"],"idea":["Stop on the riverbank for a view of the bridge lights.","在河岸停下看桥上灯光。"],"wgs84":[129.46972222,42.89638889]},
     {"name":["Yanji department store","延吉百货大楼"],"area":["Yanji","延吉"],"idea":["Look around the indoor counters for local packaged snacks.","在室内柜台找找本地包装小吃。"],"wgs84":[129.507,42.907],"kind":"indoor"}
   ],
   "yinchuan": [

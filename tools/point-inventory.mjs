@@ -53,7 +53,10 @@ export function inventory(){
     const rail=transport.find(t=>t[0]==='rail'&&t[1]===name);
     const en=port?(name.startsWith('香港')?'Hong Kong Macau Ferry Terminal':'Outer Harbour Ferry Terminal'):
       rail?rail[2]+' railway station':toChinese(name)===name?cities[city].name+' railway station':name;
-    add('dayStations.json#'+name,port?'pier':'station',city,[en,name],point);
+    // Zhuhai station serves Macao trips across the border. The nearest
+    // catalogue city must not suppress the mainland datum check.
+    const zhuhai=name==='珠海站'?{cityName:'Zhuhai',zhCity:'珠海',mainland:true}:{};
+    add('dayStations.json#'+name,port?'pier':'station',city,[en,name],point,zhuhai);
   }
   for(const c of ['beijing','xian','shanghai']){
     for(const g of read('sightGuides/'+c)){
