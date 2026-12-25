@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {service,nodeRequest} from './service-fixture.mjs';
-import {agency,fields,settings,submission,planningRanges,privateDetails} from './agency-fixture.mjs';
+import {agency,fields,settings,submission,planningRanges,privateDetails,travelNotes} from './agency-fixture.mjs';
+import {fieldIssue} from '../src/agency.ts';
 import {day,digest} from '../server/access.mjs';
 import {adminCookie} from '../server/api.mjs';
 import {localSupport} from '../server/sync.mjs';
@@ -36,16 +37,42 @@ function fixture(t,kind,extra={}){
   return {...api,post,manage,count};
 }
 
+test('agency client recognises dates and times in any planning field without masking adjacent private details',()=>{
+  for(const key of ['dates','group','priorities','budget']){
+    for(const value of travelNotes)assert.equal(fieldIssue(key,value),undefined,value);
+    for(const value of privateDetails)assert.equal(fieldIssue(key,value),'private',value);
+  }
+  for(const {dates,budget} of planningRanges){
+    assert.equal(fieldIssue('dates',dates),undefined,dates);
+    assert.equal(fieldIssue('budget',budget),undefined,budget);
+  }
+});
+
 for(const kind of ['worker','local']){
+  test(kind+' agency keeps flight notes and rejects private details next to dates',async t=>{
+    const {post,manage,count,send}=fixture(t,kind);
+    for(const key of ['group','priorities'])for(const value of privateDetails)
+      await json(post(submission({[key]:value})),400);
+    assert.equal(count(),0);
+    for(const [i,note] of travelNotes.entries())await json(send(path,
+      submission({priorities:note,group:note,dates:note,budget:note}),{ip:'192.0.2.'+(i+1)}));
+    const {rows}=await json(manage({action:'list'}));
+    assert.deepEqual(rows.map(row=>row.request.priorities).sort(),[...travelNotes].sort());
+  });
   test(kind+' agency recognises only complete date and budget ranges in the appropriate fields',async t=>{
-    const {post,manage,count}=fixture(t,kind);
+    const {post,manage,count,send}=fixture(t,kind);
     for(const key of ['dates','budget'])for(const value of privateDetails)
       await json(post(submission({[key]:value})),400);
     for(const invalid of [{dates:'20270229-20270320'},{dates:'15000000-20000000 IDR'},
       {budget:'20270310-20270320'},{group:'20270310-20270320'},{priorities:'15000000-20000000 IDR'}])
       await json(post(submission(invalid)),400);
     assert.equal(count(),0);
-    for(const range of planningRanges)await json(post(submission(range)));
+    // Keep the four original requests together. The extra examples use a
+    // second traveller so the submission limit remains in force.
+    for(const [i,range] of planningRanges.entries()){
+      const body=submission(range);
+      await json(i<4?post(body):send(path,body,{ip:'192.0.2.11'}));
+    }
     const {rows}=await json(manage({action:'list'}));
     assert.equal(rows.length,planningRanges.length);
     for(const {dates,budget} of planningRanges)

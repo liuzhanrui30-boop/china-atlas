@@ -7,7 +7,7 @@ import {gzipSync} from 'node:zlib';
 import {chromium,webkit} from 'playwright';
 import {pagesBuild,root} from './gesture-input.mjs';
 import {migrate,workerDB} from './service-fixture.mjs';
-import {agency,settings,fields} from './agency-fixture.mjs';
+import {agency,settings,fields,planningRanges,travelNotes,privateDetails} from './agency-fixture.mjs';
 import {workerBytes} from '../deploy/cloudflare.mjs';
 import {adminCookie} from '../server/api.mjs';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
@@ -139,6 +139,21 @@ try{
       await consent.click();
       assert.equal(await consent.isChecked(),true);
       assert.equal(await attach.isChecked(),true);
+      for(const {dates,budget} of planningRanges){
+        await inputs[0].fill(dates);
+        await inputs[3].fill(budget);
+        assert.ok(await control(submit).isEnabled(),dates+' / '+budget);
+      }
+      for(const text of travelNotes){
+        await inputs[2].fill(text);
+        assert.ok(await control(submit).isEnabled(),text);
+      }
+      for(const text of privateDetails){
+        await inputs[2].fill(text);
+        assert.ok(await control(submit).isDisabled(),text);
+      }
+      for(const i of [0,2,3])await inputs[i].fill(Object.values(fields)[i]);
+      assert.deepEqual(sends,[]);
       for(const failure of ['offline','throttle','lost']){
         mode=failure;
         await click(failure==='offline'?submit:retry);
