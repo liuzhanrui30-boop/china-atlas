@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {require as load} from 'tsx/cjs/api';
 import {createCityTrip, planUntilPace} from './plan-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
@@ -193,8 +194,15 @@ export async function checkQuietPages(p, go) {
   for (const name of ['Day by day', 'Getting around', 'Where to stay', 'Prepare']) {
     check('Classic China / ' + name, 'route/classic-china/', () => openSheet(name, 'Customise in planner'));
   }
-  check('Classic China / booking', 'route/classic-china/', () =>
-    openSheet('Before you book', 'For a first visit with a late flight out of Shanghai.'));
+  check('Classic China / booking', 'route/classic-china/', () => {
+    // Load the guide only for this check. Both browser and plan run under plain Node.
+    const {findRoute, guideCopy} = load('../src/routeGuide.ts', import.meta.url);
+    const route = findRoute('classic-china');
+    assert.equal(route?.name, 'Classic China');
+    const {forWhom} = guideCopy(route, false);
+    assert.ok(forWhom.trim());
+    return openSheet('Before you book', forWhom);
+  });
 
   check('Toolkit stages', 'toolkit/', async () => {
     await has('All tools');
