@@ -185,6 +185,15 @@ for(const lang of ['en','zh']) for(const touch of [false,true]) {
     assert.ok(review.includes(zh?'高端酒店 · 经济预算\n16:00 抵达北京 PEK · 12:00 离开北京':
       'Premium hotel · Value budget\nArrive Beijing PEK 16:00 · Leave Beijing 12:00'),review);
     assert.doesNotMatch(review,/0 trips? between cities|0 次换城/);
+    const omission=zh?'因步行受限，未安排慕田峪长城。':'Mutianyu Great Wall is left out because of limited walking.';
+    const checkReason=async()=>{
+      const warnings=page.getByTestId('sight-warnings');
+      await warnings.waitFor();
+      assert.equal(await warnings.getByText(omission,{exact:true}).count(),1);
+      assert.equal(await warnings.getByRole('button').count(),0);
+      assert.equal(await warnings.getByRole('link').count(),0);
+    };
+    await checkReason();
     const trip=await create(), p=trip.preferences;
     assert.deepEqual(p.cities,['beijing']);assert.equal(p.days,7);assert.equal(p.start,'2030-05-08');
     assert.equal(p.people,2);assert.deepEqual(p.childAges,[4]);assert.equal(p.mobility,'limited');
@@ -192,7 +201,9 @@ for(const lang of ['en','zh']) for(const touch of [false,true]) {
     assert.deepEqual([p.hotel,p.budget,p.arrivalPoint,p.arrivalTime,p.departureTime],['Premium','Value','PEK','16:00','12:00']);
     assert.deepEqual(trip.mustSee,['palace']);assert.ok(trip.days.some(d=>d.stops.includes('palace')));
     assert.equal(trip.days[1].agent.startTime,'10:00');
+    assert.equal(await page.getByTestId('sight-warnings').count(),0);
     await press('Trip options','行程选项');await press('Edit trip preferences','编辑旅行偏好');await step(7);
+    await checkReason();
     await press('Edit travellers','编辑同行人员');await step(3);await press('Back','返回');await step(7);
   });
   scenario('flexible dates and all skips',lang,touch,async({go,press,next,skip,empty,step,create,page,zh})=>{
@@ -414,6 +425,26 @@ for(const lang of ['en','zh']){
       assert.ok(fixed.days.some(d=>d.stops.includes('palace')));
       await button(...wall).waitFor({state:'hidden'});
     });
+
+  scenario('adjacent sight warnings have distinct rows and tap areas',lang,true,async({go,page,press,next,step,skip,zh})=>{
+    await page.setViewportSize({width:320,height:844});
+    await go('plan/');await press('First visit','初次来华');await press('Beijing','北京');await next();
+    await press('May 8, 2030','2030年5月8日');await press('May 9, 2030','2030年5月9日');await next();
+    await step(3);await skip();await step(4);await skip();await step(5);
+    await press('Arrival 16:00','抵达 16:00');await press('Departure 12:00','离开 12:00');await next();
+    await step(6);await skip();await step(7);
+    const warnings=page.getByTestId('sight-warnings');
+    await warnings.waitFor();
+    const rows=await warnings.getByRole('button').evaluateAll(items=>items.map(el=>{
+      const {top,bottom,width,height}=el.getBoundingClientRect();
+      return {top,bottom,width,height,name:el.getAttribute('aria-label')};
+    }));
+    assert.equal(rows.length,2);
+    assert.match(rows[0].name,zh?/故宫排不下/:/Forbidden City doesn’t fit/);
+    assert.match(rows[1].name,zh?/慕田峪长城排不下/:/Mutianyu Great Wall doesn’t fit/);
+    assert.ok(rows.every(r=>r.width>=44&&r.height>=44));
+    assert.ok(rows[1].top-rows[0].bottom>=11.99,JSON.stringify(rows));
+  });
 
   scenario('surveyed visit pins and an unplotted day',lang,true,async({go,page,press,button,zh,store})=>{
     await go('trips/');
