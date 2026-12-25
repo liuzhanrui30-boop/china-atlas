@@ -1,6 +1,6 @@
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
-import {writeFileSync,renameSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {inventory} from './point-inventory.mjs';
 import {client,check,report} from './wikidata-points.mjs';
 
@@ -16,7 +16,8 @@ try{
     results=rows;
     if(rows.length%50===0)console.log(rows.length+' / '+points.length+' points');
   });
-  writeFileSync(draft,report(results));
+  const previous=existsSync(output)?readFileSync(output,'utf8'):'';
+  writeFileSync(draft,report(results,previous));
   if(results.some(r=>r.decision==='pending'))console.log('Offline draft saved in '+draft);
   else{
     renameSync(draft,output);
