@@ -33,7 +33,7 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
       (p.state==='pending'||['scheduled','active','ended'].includes(p.state)&&Number.isSafeInteger(p.startsAt)&&
         Number.isSafeInteger(p.endsAt)&&p.startsAt>0&&p.endsAt>p.startsAt&&p.endsAt<8640000000000000)):undefined,
     ...(r.signInPaused===true?{signInPaused:true}:{}),
-    signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true,apple:r.signIn?.apple===true}};
+    signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true&&(Platform.OS!=='ios'||r.googleIOS===true),apple:r.signIn?.apple===true}};
 }
 const afterVerification=new Set<()=>void>();
 export function verifiedPurchases(){

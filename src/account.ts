@@ -1,4 +1,5 @@
 import {clear as clearGoogle} from '../modules/atlas-google-sign-in';
+import type {AppleProof} from '../modules/atlas-apple-sign-in';
 import { useSyncExternalStore } from 'react';
 import { automaticSignIn, readDevice, readKey, storeDevice, storeKey } from './keyStore';
 import { consent } from './consentStore';
@@ -9,6 +10,7 @@ type State={snapshot?:Snapshot;expired?:boolean;temporary?:boolean;remembered:bo
 const initial:State={remembered:false,restoring:true,offline:false,epoch:0};
 const sessionLifetime=30*86400000;
 let expiresAt:number|undefined;
+let appleUser:string|undefined;
 let state=initial, key='', sequence=0;
 const listeners=new Set<()=>void>();
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return ()=>{listeners.delete(fn)}};
@@ -60,7 +62,8 @@ function snapshot(data:Snapshot):Snapshot{
 }
 let persisting=Promise.resolve();
 export function remember(wanted:boolean){
-  const saved=wanted&&key?JSON.stringify({api:syncURL,key,temporary:!!state.temporary,expiresAt:state.temporary?expiresAt:undefined}):undefined;
+  const saved=wanted&&key?JSON.stringify({api:syncURL,key,temporary:!!state.temporary,expiresAt:state.temporary?expiresAt:undefined,
+    ...(process.env.EXPO_OS==='ios'&&state.temporary&&appleUser?{appleUser}:{})}):undefined;
   const operation=sequence;
   persisting=persisting.then(async()=>{
     try{
@@ -76,7 +79,7 @@ export async function withdrawConsent(){
   return removed&&(automaticSignIn||!state.storageError);
 }
 export function forgetSync(expired=false){
-  sequence++;key='';expiresAt=undefined;
+  sequence++;key='';expiresAt=undefined;appleUser=undefined;
   consent(false);
   void clearGoogle();
   update({...initial,expired,temporary:undefined,restoring:false,epoch:state.epoch+1,snapshot:undefined,storageError:false});
@@ -111,15 +114,18 @@ export async function googleWebClient(){
 export async function challenge(provider:Method,language:string,email?:string){
   const id=sequence,token=key;
   const device=await installationId();
-  const proof={provider,device,email,token:token||undefined};
+  const proof={provider,device,email,token:token||undefined,
+    ...(process.env.EXPO_OS==='ios'&&provider==='google'?{platform:'ios'}:{})};
   if(sequence!==id)throw Error('cancelled');
   const {nonce}=await request({action:'challenge',language,...proof});
   if(sequence!==id||typeof nonce!=='string'||!nonce)throw Error('invalid');
-  const finish=async(value:string,persist=false)=>{
+  const finish=async(value:string|AppleProof,persist=false)=>{
     if(sequence!==id||token!==key)throw Error('cancelled');
+    const apple=provider==='apple'&&typeof value==='object'?value:undefined;
+    if((provider==='apple')!==!!apple)throw Error('invalid');
     const issued=Date.now();
     const response=await request({action:token?'link':'signIn',...proof,nonce,
-      ...(provider==='email'?{code:value}:{idToken:value})});
+      ...(apple?{idToken:apple.idToken,authorizationCode:apple.authorizationCode}:provider==='email'?{code:value}:{idToken:value})});
     if(sequence!==id)throw Error('cancelled');
     if(token){
       if(response?.linked!==true)throw Error('invalid');
@@ -132,6 +138,7 @@ export async function challenge(provider:Method,language:string,email?:string){
     const room=snapshot(data);
     sequence++;
     key=response.token;expiresAt=issued+sessionLifetime;
+    appleUser=apple?.user;
     update({snapshot:room,temporary:true,offline:false,restoring:false,expired:false});
     await remember(automaticSignIn||persist);
   };
@@ -158,9 +165,17 @@ async function restoreSavedAccount(){
     expiresAt=saved.temporary===true?saved.expiresAt:undefined;
     if(expiresAt!==undefined&&expiresAt<=Date.now())return await forgetSync(true);
     key=saved.key;
+    if(process.env.EXPO_OS==='ios'&&saved.temporary===true&&typeof saved.appleUser==='string'&&saved.appleUser)
+      appleUser=saved.appleUser;
     update({remembered:true,temporary:saved.temporary===true});
     try{
       const data=await request({action:'read',token:key});
+      // Check only a reachable, restored Apple session. A linked Apple login
+      // does not turn an email, Google or private-key session into one.
+      if(process.env.EXPO_OS==='ios'&&id===sequence&&appleUser){
+        const {nativeApple}=require('./identityBridge') as typeof import('./identityBridge');
+        if(await nativeApple?.revoked(appleUser)&&id===sequence)return await signOut();
+      }
       if(id===sequence){
         const temporary=data.temporary===true||saved.temporary===true;
         if(temporary)expiresAt??=Date.now()+sessionLifetime;
@@ -185,7 +200,7 @@ export async function syncAction(action:string,typed='',code?:string,persist=fal
   if(id!==sequence)throw Error('cancelled');
   if(action==='delete'){
     if(data?.deleted!==true)throw Error('invalid');
-    await forgetSync();return;
+    await forgetSync();return data.removeAppleAccess===true?'removeAppleAccess':undefined;
   }
   if(action==='invite'){
     if(typeof data.invite!=='string'||!validKey(data.invite))throw Error('invalid');

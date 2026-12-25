@@ -25,6 +25,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
  const [section,pick]=useState<'main'|'key'|'login'|'team'|'settings'>('main');
  const [invitation,invite]=useState(''),[busy,wait]=useState(false),[message,say]=useState(''),[confirm,ask]=useState('');
  const [billing,setBilling]=useState({subscription:false,pass:false});
+ const [removeApple,showApple]=useState(false);
  const [signInDetails,setSignInDetails]=useState(false),[signOutFailed,setSignOutFailed]=useState(false);
  const localAfterSignOut=t('Trips, bookings, notes and unsynced changes stay on this device.','行程、预订、备注和未同步的更改会保留在本机。');
  const remote=state?.code?readSharedTrip(state.code,catalog):undefined;
@@ -47,7 +48,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
    }
    if(['push','revoke','join','leave'].includes(action)&&confirm!==action){ask(action);return}
    const review=action==='delete'&&confirm!=='delete';
-   ask('');say('');setSignOutFailed(false);setSignInDetails(false);wait(true);
+   ask('');say('');showApple(false);setSignOutFailed(false);setSignInDetails(false);wait(true);
    try{
      if(action==='out'){
        reset();say(t('Signed out. ','已退出登录。')+localAfterSignOut);
@@ -62,7 +63,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
      }
      if(review){setBilling(await reviewDeletion());ask('delete');return}
      const result=await syncAction(action,typed.trim(),action==='push'?local:undefined,keep||remembered);
-     if(action==='delete'){reset();say(t('Account and shared trip deleted. Local trips remain.','已删除账号和你创建的共享行程。本机行程仍保留。'));return}
+     if(action==='delete'){reset();showApple(result==='removeAppleAccess');say(t('Account and shared trip deleted. Local trips remain.','已删除账号和你创建的共享行程。本机行程仍保留。'));return}
      if(action==='invite'){invite(result||'');return}
      input('');invite('');reveal(false);
      if(action==='create'){isNew(true);pick('key');return}
@@ -120,17 +121,23 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
    {!expanded&&<Button mode="plain" icon="people" onPress={()=>expand(!show)}>{t('Team sync','旅伴同步')}</Button>}
    {show&&<>
      {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
+     {removeApple&&!state&&<>
+       <T raw>{t('In Apple Account settings, open Sign in with Apple. If China Atlas is listed, remove it.','在 Apple 账户设置中打开“通过 Apple 登录”。如果列表中有 China Atlas，请将其移除。')}</T>
+       <Button mode="row" icon="external" onPress={()=>void openLink('https://support.apple.com/en-us/102571')
+         .catch(()=>say(t('Open Apple Account settings to remove access.','请打开 Apple 账户设置移除授权。')))}>
+         {t('How to remove Apple access','如何移除 Apple 授权')}</Button>
+     </>}
      {restoring?<T raw>{t('Restoring your account…','正在恢复登录…')}</T>:offline?<>
        <T raw>{t('No connection. Your sign-in is still on this device.','暂无网络，登录信息仍在本机。')}</T>
        {action('read',t('Try again','重试'))}<OfflineConsentSetting/>{sessions}
      </>:!state?<>
        {expired&&<T raw kind="small">{t('Sign in again. Your trips are saved on this device.','请重新登录。行程仍保存在本机。')}</T>}
-       <View style={[common.row,{gap:12}]}>
+       {Platform.OS!=='ios'&&<View style={[common.row,{gap:12}]}>
          <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:16}}/>
          <View style={{flex:1,gap:3}}>
            <T raw kind="small">{t('China Atlas account','China Atlas 账号')}</T>
          </View>
-       </View>
+       </View>}
        {section==='login'?<>
          <T raw kind="small">{t('Paste the 64-character key saved when you created your account.','请粘贴创建账号时保存的 64 位密钥。')}</T>
          {privateKey(false)}{rememberControl}
@@ -148,8 +155,9 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
          <Button mode="plain" disabled={busy} icon="settings" onPress={()=>{reset();if(section!=='settings')pick('settings')}}>{section==='settings'?t('Done','完成'):t('Settings','设置')}</Button>
        </View>
        {section==='settings'?<>
-         {backup}
+         {Platform.OS!=='ios'&&backup}
          <AssistantAccess settings manageSubscription={confirm==='delete'?null:manage} tripStart={regional?.start??trip?.preferences.start}/>
+         {Platform.OS==='ios'&&backup}
          {!temporary&&<Button mode="soft" icon="lock" onPress={()=>pick('key')}>{t('Back up sign-in key','备份登录密钥')}</Button>}
          {rememberControl}
          {sessions}

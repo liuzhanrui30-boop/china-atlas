@@ -180,6 +180,7 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
   return <Sheet title="Privacy and credits" onClose={onClose}>
     <LegalDetails openUrl={openUrl}/>
     <T kind="card">Privacy</T>
+    {Platform.OS==='ios'&&<T raw>{zh?'通过 Apple 登录时，我们不索取姓名或邮箱。我们保存加密令牌，用于在删除账号时撤销授权。':'When you sign in with Apple, we don’t ask for your name or email. We keep an encrypted token to revoke access when you delete your account.'}</T>}
     {Platform.OS==='ios'?<T raw>{zh?'iCloud 或电脑备份可包含已保存的行程和当前选择，包括酒店地址、备注、预订和支出。设置、对话和客服回执不在其中。登录密钥保存在本机钥匙串。清除本机数据不会删除账号或旧备份。':
       'iCloud or computer backups can include your saved trips and selection, including hotel addresses, notes, bookings and expenses. They exclude settings, chats and support receipts. Sign-in keys stay in this device’s Keychain. Clearing this device leaves your account and earlier backups intact.'}</T>:
     Platform.OS==='android'?<T raw>{zh?'安卓系统可按设备设置备份或迁移已保存的行程，包括酒店地址、笔记、预订和支出。登录凭据、对话和客服回执不参与备份。恢复后请重新登录。清除本机记录不会删除云端账号或旧备份。':'Android may back up or transfer saved trips, including addresses, notes, reservations and expenses. Sign-in credentials, chats and support receipts are excluded. Sign in again after a restore. Clearing this device leaves your account and earlier backups intact.'}</T>:

@@ -713,6 +713,7 @@ function Atlas() {
     <IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />
     <IconButton tone={toolTone} name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
   </>;
+  const accountPanel=opened?.type==='account'&&<Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />;
   const photoBar=Platform.OS!=='web'
     ? compact&&!past&&(toolTone==='photo'||Platform.OS==='ios'&&!!journey||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
     : page==='city'||page==='place'||page==='region';
@@ -907,6 +908,7 @@ function Atlas() {
       goto({name:'route',id});
     }}/>}
     {opened?.type === 'account' && <Sheet title="Account and settings" onClose={close}>
+      {Platform.OS==='ios'&&accountPanel}
       <View style={{ gap: 8 }}>
         <T raw kind="card">Language · 语言</T>
         <SegmentedControl options={['English', '中文']} value={zh ? '中文' : 'English'} onChange={value => chooseLanguage(value === '中文' ? 'zh' : 'en')} />
@@ -921,7 +923,7 @@ function Atlas() {
       {!snapshot&&<GroupedList>
         <ListRow title="Transfer itinerary" icon="switch" subtitle={zh?'用迁移码与旅伴分享，无需登录。':'Share a trip code without signing in.'} onPress={()=>open({type:'transfer'})}/>
       </GroupedList>}
-      <Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
+      {Platform.OS!=='ios'&&accountPanel}
       <UnsentDrafts />
       <GroupedList>
         <ListRow title="Recently viewed" icon="time" onPress={()=>open({type:'recent'})}/>
