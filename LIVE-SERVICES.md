@@ -2,6 +2,12 @@
 
 **0.9.0 公开体验版** · 2026 年 12 月 23 日。免费公开网页由 [GitHub Pages](https://liuzhanrui30-boop.github.io/china-atlas/) 提供。账号、行程、客服、天气和助手经 [云端服务](https://china-atlas-trip.liuzhanrui30.chatgpt.site) 运行。云端根路径继续保留邀请限制。游客从公开网页进入。运营人员使用独立的 [管理后台](https://china-atlas-trip.liuzhanrui30.chatgpt.site/manage)。
 
+## 上线门槛
+
+- 依次应用迁移至 `0015_operations.sql`。确认原身份密钥、独立恢复密钥、私有存储和 30 天清除策略。先成功演练一次空库恢复，确认已删除账号不会重新出现。
+- **未设置 `ATLAS_MONTHLY_USD` 禁止上线。** 核实输入、缓存和输出费率。登录实际模型的提供商控制台，打开当前模型的限制说明，将其真实输入上限填入 `ATLAS_PROVIDER_MAX_INPUT_TOKENS`。上下文窗口和输出上限不能直接代替输入上限。
+- 按[运营手册](docs/operations.md)核对健康检查、每日统计、诊断同意、预算告警和备份时间。ChatGPT Sites 没有定时任务。
+
 ## 现场使用
 
 | 游客想做的事 | 从哪里进入 | 当前边界 |
