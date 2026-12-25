@@ -1,0 +1,70 @@
+name: iPhone simulator
+
+on:
+  push:
+    branches: ['codex/**']
+    paths:
+      - 'modules/**'
+      - 'app.json'
+      - 'app.config.js'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'assets/**'
+      - '.github/workflows/ios.yml'
+      - 'tools/ios-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Build unsigned arm64 Release for the simulator
+        timeout-minutes: 55
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/ios-build.sh
+      - name: Start four fresh guests and check the first screen
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/ios-smoke.sh
+      - name: Summarize local Swift diagnostics and collect logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/ios-ci.mjs report
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-simulator
+          path: ${{ runner.temp }}/atlas-results/
+          retention-days: 7
