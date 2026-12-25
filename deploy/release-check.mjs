@@ -3,6 +3,7 @@ import {playReleaseProblems} from '../tools/play-release.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 
+const apple = process.argv.includes('--apple');
 if (!process.argv.includes('--no-env-file'))
   for (const file of ['.env.local', '.env']) if (existsSync(file)) process.loadEnvFile(file);
 const { expo } = JSON.parse(readFileSync('app.json', 'utf8'));
@@ -34,7 +35,11 @@ function publicUrl(name, required) {
 
 for (const name of ['EXPO_PUBLIC_PRIVACY_URL', 'EXPO_PUBLIC_SUPPORT_URL']) publicUrl(name, true);
 for (const name of ['EXPO_PUBLIC_CONTENT_URL', 'EXPO_PUBLIC_SYNC_URL','EXPO_PUBLIC_WEATHER_URL', 'EXPO_PUBLIC_MEDIA_URL', 'EXPO_PUBLIC_PLANNER_URL']) publicUrl(name, false);
-errors.push(...playReleaseProblems(env, expo));
+if (apple) {
+  const {appleReleaseProblems} = await import('../tools/apple-release.mjs');
+  const {screenProblems} = await import('../tools/apple-screens.mjs');
+  errors.push(...appleReleaseProblems(env, expo, config.web), ...screenProblems());
+} else errors.push(...playReleaseProblems(env, expo));
 check(env.EXPO_PUBLIC_PREVIEW !== '1' && !env.EXPO_PUBLIC_PAGES_BASE, 'Disable preview and static web overrides for the store.');
 check(!Object.keys(env).some(key => /^EXPO_PUBLIC_.*(SECRET|API_KEY|PASSWORD|PRIVATE_KEY)/i.test(key)), 'Remove secrets from public Expo variables.');
 check(!!expo.ios?.bundleIdentifier && !!expo.version, 'Set iOS bundle ID and version.');
@@ -45,12 +50,17 @@ if (process.argv.includes('--online')) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(9000), redirect: 'error' });
       check(response.ok && response.headers.get('content-type')?.includes('text/html'), name + ' must return a public HTML page.');
-      await response.body?.cancel();
+      if (apple && name==='EXPO_PUBLIC_SUPPORT_URL') {
+        const page = await response.text();
+        check(!!env.EXPO_PUBLIC_SUPPORT_EMAIL && page.includes('mailto:'+env.EXPO_PUBLIC_SUPPORT_EMAIL.trim()+'"'),
+          'The support page must show the published support email.');
+      } else await response.body?.cancel();
     } catch { errors.push(name + ' unreachable or redirected. Check the final public URL.'); }
   }
 }
 console.log('iOS candidate:', expo.ios?.bundleIdentifier, expo.version);
-console.log('Google Play candidate:', expo.android?.package, expo.version);
+if (!apple) console.log('Google Play candidate:', expo.android?.package, expo.version);
+else console.log('Compare the screenshots with the iPhone build and verify both languages on the public support and privacy pages.');
 for (const message of errors) console.error('BLOCKED:', message);
 if (errors.length) process.exitCode = 1;
 else console.log('Configuration checks passed. Signing, privacy, content and physical device review are still required.');
