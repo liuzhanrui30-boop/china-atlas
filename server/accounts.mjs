@@ -2,7 +2,7 @@ import {rememberDeletion} from './archive-protection.mjs';
 import {authenticate,day,digest,fail,limitSignup,randomKey,statement,validDevice} from './access.mjs';
 import {challenge,signInMethods,verifyIdentity} from './identity.mjs';
 import {requireIdentity} from './identity-guard.mjs';
-import {appleGrant,startAppleRevoke} from './apple.mjs';
+import {appleGrant,confirmAppleRevoke} from './apple.mjs';
 
 const sessionLifetime=30*day;
 
@@ -141,7 +141,12 @@ export function deletionStatements(home,sql) {
 
 export async function deleteAccount(db,home,env,request){
   await rememberDeletion(env,{kind:'account',home});
-  const apple=await startAppleRevoke(env,home,request);
-  await db.batch(deletionStatements(home,(query,...args)=>statement(db,query,...args)));
-  return apple&&!apple.confirmed?{deleted:true,removeAppleAccess:true}:{deleted:true};
+  const sql=(query,...args)=>statement(db,query,...args);
+  const [grant]=await db.batch([
+    sql(`SELECT i.identity,t.client,t.sealed FROM atlas_identities i
+      LEFT JOIN atlas_apple_tokens t ON t.identity=i.identity WHERE i.home=? AND i.provider='apple'`,home),
+    ...deletionStatements(home,sql)
+  ]);
+  const apple=grant.results?.[0];
+  return apple&&!await confirmAppleRevoke(env,home,apple,request)?{deleted:true,removeAppleAccess:true}:{deleted:true};
 }

@@ -66,25 +66,23 @@ export async function appleGrant(env,verified,home,code,request,link=false){
     ON CONFLICT(identity) DO UPDATE SET client=excluded.client,sealed=excluded.sealed`,client,sealed,identity,home)];
 }
 
-// Prepare and dispatch before deleting the row. Only local work is awaited.
-// If the response is still outstanding, offer the same instructions as for
-// failure. A Worker can finish the request after returning the deletion result.
-export async function startAppleRevoke(env,home,request){
-  const row=await statement(env.DB,`SELECT i.identity,t.client,t.sealed FROM atlas_identities i
-    LEFT JOIN atlas_apple_tokens t ON t.identity=i.identity WHERE i.home=? AND i.provider='apple'`,home).first();
-  if(!row)return;
-  const progress={confirmed:false};
-  if(!row.sealed)return progress;
-  try{
+// Called only after the account and grant are gone. Keep a late request
+// alive on the Worker, but bound the wait for confirmation in the response.
+export async function confirmAppleRevoke(env,home,row,request){
+  if(!row.sealed)return false;
+  const job=(async()=>{
     const [iv,ciphertext]=row.sealed.split('.');
     const opened=await crypto.subtle.decrypt(cipher(decode(iv),row.identity,home,row.client),await grantKey(env),decode(ciphertext));
     const secret=await clientSecret(env,row.client);
-    const job=Promise.resolve(post(request,'revoke',{client_id:row.client,client_secret:secret,
-      token:new TextDecoder('utf-8',{fatal:true}).decode(opened),token_type_hint:'refresh_token'}))
-      .then(response=>{progress.confirmed=response.status===200}).catch(()=>{});
-    env.defer?.(job);
-  }catch{ /* A missing key, authentication failure or provider outage cannot block deletion. */ }
-  return progress;
+    const response=await post(request,'revoke',{client_id:row.client,client_secret:secret,
+      token:new TextDecoder('utf-8',{fatal:true}).decode(opened),token_type_hint:'refresh_token'});
+    return response.status===200;
+  })().catch(()=>false);
+  env.defer?.(job);
+  let timer;
+  try{
+    return await Promise.race([job,new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2000)})]);
+  }finally{clearTimeout(timer)}
 }
 
 export async function appleNotifications({env,data,provider,json,url}){

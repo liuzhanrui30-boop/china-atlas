@@ -100,7 +100,18 @@ for(const kind of ['local','worker']){
     assert.equal((await ok(await api.sync('delete',retry))).removeAppleAccess,true);
   });
 
-  test(kind+' a failed, delayed or unauthenticatable revocation never delays the delete response',async t=>{
+  test(kind+' deletes before requesting revocation and suppresses instructions on delayed confirmation',async t=>{
+    const api=appleFixture(t,kind),session=await signIn(api);
+    const started=Promise.withResolvers(),response=Promise.withResolvers();
+    api.replies.revoke=()=>{started.resolve();return response.promise};
+    const removing=api.sync('delete',session);
+    await started.promise;
+    await assertGone(api,session);
+    response.resolve(new Response(null,{status:200}));
+    assert.deepEqual(await ok(await removing),{deleted:true});
+  });
+
+  test(kind+' a failed, delayed or unauthenticatable revocation gives manual instructions after deletion',async t=>{
     for(const issue of ['down',503,'hang','changed-key','tampered','missing-row']){
       const api=appleFixture(t,kind),session=await signIn(api);
       if(issue==='tampered')api.db.exec("UPDATE atlas_apple_tokens SET sealed='x'||sealed");

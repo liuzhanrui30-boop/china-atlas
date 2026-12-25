@@ -41,7 +41,12 @@ public final class AtlasAppleSignInModule: Module {
         guard error == nil else { promise.resolve("unknown"); return }
         switch state {
         case .revoked: promise.resolve("revoked")
-        case .notFound: promise.resolve("notFound")
+        case .notFound:
+          #if targetEnvironment(simulator)
+          promise.resolve("unknown")
+          #else
+          promise.resolve("notFound")
+          #endif
         case .authorized: promise.resolve("authorized")
         default: promise.resolve("unknown")
         }

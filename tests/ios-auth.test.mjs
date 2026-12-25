@@ -67,6 +67,7 @@ test('the Swift bridge uses the system control, an unchanged nonce and a browser
   assert.match(apple,/request\.requestedScopes = \[\]\s+request\.nonce = nonce/);
   for(const marker of ['ASAuthorizationController(','apple.identityToken','apple.authorizationCode','apple.user',
     'getCredentialState(forUserID: user)','guard error == nil','case .revoked','case .notFound'])assert.ok(apple.includes(marker));
+  assert.match(apple,/case \.notFound:\s+#if targetEnvironment\(simulator\)\s+promise.resolve\("unknown"\)\s+#else\s+promise.resolve\("notFound"\)\s+#endif/);
   for(const marker of ['ASWebAuthenticationSession(url:', 'https://accounts.google.com/o/oauth2/v2/auth',
     'https://oauth2.googleapis.com/token','SecRandomCopyBytes(kSecRandomDefault, 32','let verifier = random(), let state = random()',
     '"code_challenge_method": "S256"','SHA256.hash(data: Data(verifier.utf8))','"code_verifier": verifier',

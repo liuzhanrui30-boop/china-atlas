@@ -69,6 +69,7 @@ export function appleFixture(t,kind){
       if(kind==='revoke'){
         assert.deepEqual(Object.keys(fields).sort(),['client_id','client_secret','token','token_type_hint']);
         assert.equal(fields.token_type_hint,'refresh_token');
+        if(typeof replies.revoke==='function')return replies.revoke();
         if(replies.revoke==='hang')return new Promise(()=>{});
         if(replies.revoke==='down')throw new TypeError('offline');
         return new Response(null,{status:replies.revoke});
