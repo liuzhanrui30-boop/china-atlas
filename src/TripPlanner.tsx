@@ -112,7 +112,7 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
     </View>
     {failed && <T raw style={{color:palette.warning}}>{zh?'无法在本机保存进度。':'Couldn’t save your progress on this device.'}</T>}
     {pending ? <>
-      <T raw>{zh?'本机上有一份未完成的规划。':'There’s an unfinished plan on this device.'}</T>
+      <T raw>{zh?'本机有一份行程草稿。':'You have a trip draft on this device.'}</T>
       <Button style={s.main} onPress={()=>{key.current=pending.key;go(pending.flow)}}>
         {zh?'继续规划':'Continue your plan'}
       </Button>

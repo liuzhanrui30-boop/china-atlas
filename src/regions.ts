@@ -77,6 +77,10 @@ export const regions = ([
   return { id, name, chinese, cities: cities.split('|'), description, stay, bestSeason, highlights, signatureFood, travelTip };
 });
 
+export function regionCaption(region:typeof regions[number],zh:boolean){
+  return zh?region.chinese:region.name+' · '+region.chinese;
+}
+
 export const browseCities: Record<string, string> = {
   Chengdu: 'Set aside a morning for pandas and an afternoon for tea in People’s Park. Finish with a Sichuan meal.',
   Chongqing: 'Take a riverfront walk at dusk, explore the steep lanes and order a mild hotpot if you’re new to the spice.',

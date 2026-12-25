@@ -61,13 +61,13 @@ export function RegionalOutlook({plan,day,index,done,bookings,onApply,openUrl,on
         <T raw>{visitName(spot,lang)} → {fallback.title}</T>
         {option.swapDate&&<><T raw kind="label" style={{color:palette.soft}}>{formatDate(option.swapDate,true,lang)}</T>
           <T raw>{fallback.title} → {visitName(spot,lang)}</T></>}
-        <T raw kind="card">{money(estimate.currency,estimate.total)}</T>
+        <T raw kind="card">{money(estimate.currency,estimate.total,zh)}</T>
         <Converted total={estimate.total} currency={estimate.currency}/>
-        <T raw kind="small">{zh?'以上为改动后全组预算。住宿和换城不变。请先核实门票与开放时间，再保存草案。':
+        <T raw kind="small">{zh?'以上为改动后全组预算。住宿和换城不变。请先核实门票与开放时间，再保存草稿。':
           'Revised group estimate. Stays and transfers stay fixed. Confirm admission and opening hours before saving.'}</T>
       </>}
       <Button icon={review?'check':'switch'} onPress={()=>review?onApply(option.next!):show(true)}>
-        {review?(zh?'应用到草案':'Apply to draft'):(zh?'预览调整':'Preview change')}
+        {review?(zh?'应用到草稿':'Apply to draft'):(zh?'预览调整':'Preview change')}
       </Button>
       {review&&<Button mode="plain" onPress={()=>show(false)}>{zh?'保留原安排':'Keep original'}</Button>}
     </>}

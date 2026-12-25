@@ -105,3 +105,20 @@ test('saving an edited route updates generated names and keeps personal names',(
     assert.equal(hubTitle({kind:'city',item:edited},true,toChinese),copy.name);
   }
 });
+
+test('Chinese city chips shorten only an exact unmarked bilingual title without editing the saved trip',()=>{
+  const trip=buildTrip({...defaultPreferences(),start:now,cities:['beijing'],arrival:'beijing',departure:'beijing',days:3});
+  const name='Beijing · 北京';
+  const item={...one.items[0]!,trip,name};
+  const row={kind:'city' as const,item};
+  assert.equal(hubTitle(row,true,toChinese),'北京');
+  assert.equal(personalTitle(row,true),'北京');
+  assert.equal(hubTitle(row,false,toChinese),name);
+  assert.equal(item.name,name);
+  for(const literal of [name,name+' 2026','Beijing · 家人']){
+    const renamed=renameTrip(row,literal).next;
+    assert.equal(hubTitle(renamed,true,toChinese),literal);
+    assert.equal(personalTitle(renamed,true),literal);
+  }
+  assert.equal(hubTitle({kind:'city',item:{...item,name:'Beijing · 家人'}},true,toChinese),'Beijing · 家人');
+});

@@ -159,7 +159,7 @@ try {
       await go('place/sh-museum/');
       await shot('06-museum-notice',label(...notices.find(n=>n.id==='sh-museum').text));
       await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
-      await go('routes/'); await shot('07-routes', label('Curated routes'), true);
+      await go('routes/'); await shot('07-routes', label('Featured routes'), true);
       await go('route/' + ids.palace + '/'); await shot('08-route', label('Plan this route'));
       await go('journey/yn/'); await shot('09-regional-plan', label('Edit stops'));
       await go('toolkit/'); await shot('10-toolkit', label('Entry requirements'));
@@ -214,7 +214,7 @@ try {
       await plan('cities-answered', 1); await next(); await plan('dates-empty', 2);
       await press("I don't know yet", '日期还没定'); await plan('flexible-empty', 2);
       await press('7 days', '7 天'); await plan('flexible-answered', 2);
-      await press('Pick dates', '选择日期'); await press('2030-05-08'); await press('2030-05-14');
+      await press('Pick dates', '选择日期'); await press('May 8, 2030','2030年5月8日'); await press('May 14, 2030','2030年5月14日');
       await plan('dates-answered', 2); await next(); await plan('travellers-empty', 3);
       await press('+ Adults', '+ 成人'); await press('+ Children', '+ 儿童');
       await page.getByLabel(t('Age of child 1', '儿童 1 年龄')).fill('4');
@@ -267,7 +267,7 @@ try {
       for (let i = 0; i < 4; i++) await press('Skip', '跳过');
       await plan('summary-defaults', 7);
       await go('route/' + ids.palace + '/'); await press('Plan this route');
-      await plan('route-dates-empty', 2); await press('2030-05-08'); await plan('route-dates-answered', 2);
+      await plan('route-dates-empty', 2); await press('May 8, 2030','2030年5月8日'); await plan('route-dates-answered', 2);
       await next(); await plan('route-travellers-empty', 3); await press('+ Older travellers', '+ 年长旅客');
       await plan('route-travellers-answered', 3);
       await press('Skip', '跳过'); await plan('route-summary', 7);

@@ -94,7 +94,8 @@ export async function checkQuietPages(p, go) {
     await has('Plan a trip');
     assert.equal(await button('Trip options').count(), 0);
     assert.equal(await p.getByText('Classic China', {exact: true}).count(), 0);
-    await click('Featured routes'); await has('Curated routes');
+    await click('Featured routes'); await has('Featured routes');
+    await p.getByRole('heading',{name:'Featured routes',exact:true,level:1}).waitFor();
   });
 
   for (const [name, text] of [

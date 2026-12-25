@@ -1,3 +1,4 @@
+import {numberText} from './numberText';
 import {mark,pickPhoto} from './motion';
 import {OnPhoto} from './ui';
 import {Converted,MoneyDisplay} from './MoneyDisplay';
@@ -109,9 +110,9 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
       <View style={[common.row,{justifyContent:'space-between',alignItems:'flex-start'}]}>
         {pair.map((item,i)=><View key={item.name} style={{flex:1,alignItems:i?'flex-end':'flex-start'}}>
           <T raw kind="label" style={{color:routeColors[i?1:0]}}>{i?'B':'A'}{prices[i]!.preliminary?(zh?' · 小计':' · subtotal'):''}</T>
-          <T raw kind="card" style={{fontSize:15}}>{rangeCny(prices[i]!.total)}</T>
+          <T raw kind="card" style={{fontSize:15}}>{rangeCny(prices[i]!.total,zh)}</T>
           <Converted total={prices[i]!.total}/>
-          {people>1&&<T raw kind="small">{rangeCny(prices[i]!.perPerson)}{zh?' / 人':' each'}</T>}
+          {people>1&&<T raw kind="small">{rangeCny(prices[i]!.perPerson,zh)}{zh?' / 人':' each'}</T>}
         </View>)}
       </View>
       <MoneyDisplay compact/>
@@ -119,8 +120,8 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
       <T raw kind="small">{zh?'含食宿、市内与城际交通及已知门票，不含国际航班、购物与未标价项目。':'Includes rooms, meals, local travel, intercity legs and known admission. Excludes international flights, shopping and unpriced items.'}</T>
       {costs&&prices.map((price,i)=><View key={i} style={{gap:3}}>
         <T raw kind="label" style={{color:routeColors[i?1:0]}}>{i?'B':'A'}</T>
-        <T raw kind="small">{zh?'住宿 ':'Lodging '}{rangeCny(price.hotel)} · {zh?'城际 ':'Intercity '}{rangeCny(price.intercity)}</T>
-        <T raw kind="small">{zh?'门票 ':'Tickets '}{rangeCny(price.tickets)} · {zh?'餐饮 ':'Meals '}{rangeCny(price.food)} · {zh?'市内 ':'Local '}{rangeCny(price.local)}</T>
+        <T raw kind="small">{zh?'住宿 ':'Lodging '}{rangeCny(price.hotel,zh)} · {zh?'城际 ':'Intercity '}{rangeCny(price.intercity,zh)}</T>
+        <T raw kind="small">{zh?'门票 ':'Tickets '}{rangeCny(price.tickets,zh)} · {zh?'餐饮 ':'Meals '}{rangeCny(price.food,zh)} · {zh?'市内 ':'Local '}{rangeCny(price.local,zh)}</T>
         {!!price.unpriced.length&&<T raw kind="small" style={{color:palette.warning}}>{zh?'未计入 ':'Missing '}{price.unpriced.map(t).join(', ')}</T>}
       </View>)}
     </Panel>
@@ -187,7 +188,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
   return <View style={{gap:16}}>
     <View style={common.row}>
       <IconButton round name="back" label="Back" onPress={onBack}/>
-      <T kind="title" style={{flex:1,fontSize:width<370?22:28,lineHeight:34}}>Curated routes</T>
+      <T kind="title" style={{flex:1,fontSize:width<370?22:28,lineHeight:34}}>Featured routes</T>
       <IconButton round name="filters" label="Filter routes" selected={hasFilter} onPress={()=>toggleFilters(true)}/>
     </View>
     <SegmentedControl options={['Featured','By region']} value="Featured" onChange={v=>{if(v==='By region')byRegion()}}/>
@@ -215,7 +216,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
       </View>
       <T raw kind="card">{zh?'每人全程预算上限':'Budget per person'}</T>
       <View style={common.wrap}>{[0,5000,8000,12000,18000].map(value=>
-        <Chip key={value} label={value?'≤ ¥'+value.toLocaleString('en-US'):'All'} selected={limit===value} onPress={()=>change({limit:value})}/>)}</View>
+        <Chip key={value} label={value?'≤ ¥'+numberText(value,zh):'All'} selected={limit===value} onPress={()=>change({limit:value})}/>)}</View>
       <T raw kind="small">{zh?'按舒适档单人独住的估算上限筛选。设定上限时排除有缺项的路线。':'Uses the upper estimate for a solo Comfort trip. A cap hides routes with missing prices.'}</T>
       <T kind="card">Include a city</T>
       <CityChoices ids={routeCities} isSelected={id=>city===id} onToggle={id=>change({city:city===id?undefined:id})}/>
@@ -270,7 +271,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
           <Pressable accessibilityRole="button" onPress={()=>onGuide(template,chosenDate)}
             style={[common.row,{marginHorizontal:16,minHeight:44,gap:4}]}>
             <View style={{flex:1,gap:2,paddingVertical:8}}>
-              <T raw kind="label" style={{fontSize:15}}>{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 预估':' est.')}</T>
+              <T raw kind="label" style={{fontSize:15}}>{rangeCny(estimate.total,zh)}{estimate.preliminary?(zh?' 小计':' subtotal'):(zh?' 预估':' est.')}</T>
               <Converted total={estimate.total}/>
             </View>
             <T raw kind="small">{!legs.length?(zh?'一座城市':'One city'):legs.length+(zh?' 次换城':legs.length===1?' transfer':' transfers')}</T>

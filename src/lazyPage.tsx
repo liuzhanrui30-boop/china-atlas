@@ -8,7 +8,7 @@ type Loader<P> = () => Promise<ComponentType<P>>;
 type Lazy<P> = ComponentType<P> & {preload: () => Promise<unknown>};
 
 function Placeholder() {
-  return <View accessibilityLabel="Loading" accessibilityRole="progressbar" style={{gap: 16, paddingVertical: 8}}>
+  return <View accessibilityLabel={useLanguage()==='zh'?'正在加载…':'Loading…'} accessibilityRole="progressbar" style={{gap: 16, paddingVertical: 8}}>
     <Skeleton height={34} width="56%"/>
     <Skeleton height={210} round={22}/>
     <Skeleton height={20} width="82%"/>
@@ -34,7 +34,7 @@ export function lazyPage<P extends object>(load: Loader<P>, sheet = false): Lazy
     }, [attempt]);
     if (Screen) return <Screen {...props}/>;
     if (!failed) return sheet ? null : <Placeholder/>;
-    const problem = <EmptyState icon="disconnected" title={zh ? '这一页没有载入' : 'This page didn’t load'}
+    const problem = <EmptyState icon="disconnected" title={zh ? '页面未能加载' : 'Couldn’t load this page'}
       detail={zh ? '请检查网络后重试。已保存的行程不受影响。' : 'Check your connection and try again. Your saved trips are safe.'}
       action={{label: zh ? '重试' : 'Try again', onPress: () => { fail(false); retry(n => n + 1); }}}/>;
     const close = (props as {onClose?: () => void}).onClose;
