@@ -117,8 +117,8 @@ export function deletionStatements(home,sql) {
       WHERE t.home=? AND t.free_used>0
       ON CONFLICT(identity) DO UPDATE SET used=MAX(used,excluded.used)`,home),
     sql('UPDATE atlas_travelers SET room=home WHERE room=?',home),
-    sql(`DELETE FROM atlas_limits WHERE bucket=? OR bucket IN
-      (SELECT 'mail:'||identity FROM atlas_identities WHERE home=?)`,'ai:'+home,home),
+    sql(`DELETE FROM atlas_limits WHERE bucket IN (?,?) OR bucket IN
+      (SELECT 'mail:'||identity FROM atlas_identities WHERE home=?)`,'ai:'+home,'lost-answer:'+home,home),
     sql(`DELETE FROM atlas_challenges WHERE link_home=? OR identity IN
       (SELECT identity FROM atlas_identities WHERE home=?)`,home,home),
     sql('DELETE FROM atlas_question_holds WHERE home=?',home),

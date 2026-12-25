@@ -1,4 +1,4 @@
-import {attempt,purge,release,replay,rememberReply} from './metered-retry.mjs';
+import {attempt,purge,release,replay,prepareReply} from './metered-retry.mjs';
 import {authenticate,day,deviceBucket,digest,fail,positive,statement} from './access.mjs';
 import {activeEntitlement} from './questions.mjs';
 import {meteredProvider} from './usage.mjs';
@@ -26,15 +26,15 @@ async function reserve(env,feature,request,client,requestId,body) {
   const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,now,now,now).first();
   const [setting,fallback]=limits[feature][member?'member':home?'account':'guest'];
   const limit=positive(env[setting],fallback);
-  // Each live slot represents one successful translation or an unfinished
-  // request. A failed request releases only its own slot, even across midnight.
+  // Index both the live admission day and the settled negative day. A failed
+  // call has period -1 and never consumes quota. Older positive slots count too.
   const [,held]=await db.batch([
     purge(db,'atlas_translation_slots',now),
     sql(`INSERT INTO atlas_translation_slots(id,subject,feature,period,expires)
       SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM atlas_translation_slots
-        WHERE subject=? AND feature=? AND period=? AND expires>?)<?
+        WHERE subject=? AND feature=? AND period IN (?,?) AND expires>?)<?
         AND (? IS NULL OR EXISTS(SELECT 1 FROM atlas_travelers WHERE home=?)) ON CONFLICT(id) DO NOTHING`,
-      id,subject,feature,today,now+75000,subject,feature,today,now,limit,home,home)
+      id,subject,feature,today,now+75000,subject,feature,today,-(today+day),now,limit,home,home)
   ]);
   if(!held.meta.changes){
     const previous=await replay(env,operation,'atlas_translation_slots',body);
@@ -59,19 +59,20 @@ export async function translate(env,feature,request,client,data,provider,{key,mo
   try{
     const upstream=meteredProvider(env,feature,member,provider,request.signal);
     const result=await (photo?readSign:translateOne)(parsed.data,{key,model,request:upstream});
+    const publish=await prepareReply(env,operation,body,result);
     if(request.signal.aborted)fail(408);
     // A session may have ended while the provider was working. Confirm the
     // same session in the write that charges the personal slot. The provider
     // call has already settled independently, even if the session is gone.
     const now=Date.now();
-    const saved=await statement(env.DB,`UPDATE atlas_translation_slots SET expires=?
+    const saved=await statement(env.DB,`UPDATE atlas_translation_slots SET expires=?,period=?
       WHERE id=? AND expires>? AND (? IS NULL OR EXISTS(
         SELECT 1 FROM atlas_sessions s WHERE s.digest=? AND s.expires>?
         AND 'account:'||s.home=atlas_translation_slots.subject))`,
-      Math.max(today+day,operation.expires??0),id,now,session,session,now).run();
+      Math.max(today+day,operation.expires??0),-(today+day),id,now,session,session,now).run();
     if(!saved.meta.changes)fail(401);
     complete=true;
-    await rememberReply(env,operation,body,result);
+    publish();
     return result;
   }catch(error){
     if(request.signal.aborted)fail(408);

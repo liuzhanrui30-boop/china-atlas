@@ -86,7 +86,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const verified=!!status?.signedIn&&status.identityVerified;
   const open=!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
   // A refusal can arrive before a status read sees the fifth answer from
-  // another device. The lifetime balance cannot increase in this account.
+  // another device. A lost-answer credit requires a fresh balance.
   const [freeUsed,markUsed]=useState(false);
   const wall=open&&verified&&!status.member&&(freeUsed||status.freeQuestionsLeft===0);
   const [busy,setBusy]=useState(false);
@@ -235,7 +235,11 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           if(code==='free_limit'){
             markUsed(true);
             setSheet('membership');
-          }else setError(limitResponse(code,language).error);
+          }else setError(limitResponse(code,language,response.status===409?'question':undefined).error);
+          if(code==='reply_lost'&&!status.member){
+            markUsed(false);
+            await refresh();
+          }
           // A rate-limited status request must not turn "busy" into "no connection".
           if(code==='sign_in_required')void refresh();
         }

@@ -1366,7 +1366,7 @@ for(const kind of ['local','worker']){
     assert.equal(reopened.myKey(),token);
     await run(reopened,false);
     assert.equal(chat.lines.at(-1).content,'Green tea.');
-    assert.match(ids[0],/^\d{13}\.[0-9a-f]{32}$/);
+    assert.match(ids[0],/^[0-9a-f]{32}$/);
     assert.deepEqual(ids,[ids[0],ids[0]]);
     assert.equal(calls,1);
     assert.equal(localStorage.getItem('china-atlas:pending-metered-v1'),null);
@@ -1400,7 +1400,7 @@ for(const kind of ['local','worker']){
   });
 }
 
-function plannerScreen(t,status,token,request,zh=false,account){
+function plannerScreen(t,status,token,request,zh=false,account,refresh=async()=>({...status})){
   const {mount,bindings}=host();
   // Run the screen effects, leaving layout to the browser tests.
   const original=Object.getOwnPropertyDescriptor(globalThis,'requestAnimationFrame');
@@ -1411,7 +1411,7 @@ function plannerScreen(t,status,token,request,zh=false,account){
     ...bindings,'./language':{...bindings['./language'],useLanguage:()=>zh?'zh':'en'},
     './meteredRequest':load('meteredRequest.ts',{}),
     './account':account??{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
-    './helperStatus':{useHelperStatus:()=>({status:{...status},refresh:async()=>({...status})})},
+    './helperStatus':{useHelperStatus:()=>({status:{...status},refresh})},
     './AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},'./Membership':{Membership},
     './AssistantTools':{AssistantTools},'./motion':{mark:()=>({}),order:()=>({})},'./DraftStrip':{},
     './DraftPreview':{},'./ProposalCard':{},'./HelperConsent':{},'./Report':{Report:()=>null},
@@ -1423,6 +1423,63 @@ function plannerScreen(t,status,token,request,zh=false,account){
 }
 
 for(const kind of ['local','worker']){
+  for(const zh of [false,true])test(kind+' lost fifth answer preserves the draft and refreshes the balance · '+(zh?'zh':'en'),async t=>{
+    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    const {login,api}=sessionClients(t,kind),web=browserStorage(t);
+    api.env.DEEPSEEK_API_KEY='fixture';
+    const token=(await login(web,true)).myKey();
+    api.db.exec('UPDATE atlas_travelers SET free_used=4');
+    const read=async()=>await (await api.status(token)).json();
+    const status=await read(),ids=[];
+    const question=zh?'  哪种茶比较清淡？  ':'  Which tea is mild?  ';
+    let draft=question,chat={lines:[]},done=Promise.withResolvers();
+    const refresh=async()=>{
+      Object.assign(status,await read());
+      done.resolve();
+      return status;
+    };
+    const {mount,AIPlanner}=plannerScreen(t,status,token,async(path,init)=>{
+      const body=JSON.parse(init.body);
+      ids.push(body.requestId);
+      const response=await api.send(path,body,{provider:()=>Response.json({choices:[
+        {finish_reason:'stop',message:{content:zh?'绿茶。':'Green tea.'}}]})});
+      if(ids.length===1){
+        done.resolve(response.status);
+        throw Error('App closed');
+      }
+      return response;
+    },zh,undefined,refresh);
+    let screen=mount(AIPlanner);
+    const elements=()=>all(screen({initialText:draft,onText:value=>{draft=value},device:{row:{key:'city/demo'}},
+      session:chat,update:value=>{chat=value}}));
+    const submit=async()=>{
+      done=Promise.withResolvers();
+      elements().find(e=>e.props.accessibilityLabel===(zh?'发送':'Send')).props.onPress();
+      const result=await done.promise;
+      await new Promise(setImmediate);
+      return result;
+    };
+    assert.equal(await submit(),200);
+    t.mock.timers.tick(180000);
+    Object.assign(status,await read());
+    assert.equal(status.freeQuestionsLeft,0);
+    screen=mount(AIPlanner);
+    await submit();
+    assert.equal(status.freeQuestionsLeft,1);
+    assert.equal(draft,question);
+    assert.equal(elements().find(e=>e.type==='TextInput').props.value,question);
+    assert.ok(elements().some(e=>e.props.children===(zh?'回答没有送达。再发一次即可重新提问。':
+      'The answer didn’t reach you. Send it again to ask once more.')));
+    assert.deepEqual(ids,[ids[0],ids[0]]);
+    assert.equal(localStorage.getItem('china-atlas:pending-metered-v1'),null);
+    assert.equal(chat.lines.length,0);
+    await submit();
+    assert.equal(ids.length,3);assert.notEqual(ids[2],ids[1]);
+    assert.equal(chat.lines.length,2);
+    assert.equal(status.freeQuestionsLeft,0);
+    assert.equal(api.db.prepare('SELECT answered_today FROM atlas_travelers').get().answered_today,2);
+  });
+
   test(kind+' expiry during a question preserves just the draft and waits for a fresh send',async t=>{
     const {login,api}=sessionClients(t,kind),web=browserStorage(t);
     api.env.DEEPSEEK_API_KEY='fixture';

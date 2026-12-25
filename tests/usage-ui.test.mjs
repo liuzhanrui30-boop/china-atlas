@@ -41,6 +41,14 @@ test('translation limits use local English or Chinese copy and ignore server tex
     const reasons=await Promise.all(['text_limit','photo_limit','service_limit','monthly_limit'].map(read));
     assert.equal(new Set(reasons).size,4);
     for(const message of reasons)assert.match(message,zh?/翻译|服务/:/translation|service|monthly/);
+    const retry=code=>translationLimit(Response.json({code,error:'Untrusted content'},{status:409}),zh);
+    assert.equal(await retry('reply_lost'),zh?'翻译结果没有送达，请重试。':'The translation didn’t reach you. Try again.');
+    assert.equal(await retry('in_progress'),zh?'翻译仍在进行中，请过一分钟再试。':'Your translation is still in progress. Try again in a minute.');
+    const language=zh?'zh':'en';
+    assert.equal(limitResponse('in_progress',language,'question').error,zh?'这个问题还在回答中，请过一分钟再试。':
+      'Your question is still being answered. Try again in a minute.');
+    assert.equal(limitResponse('in_progress',language).error,zh?'请等其他问题回答完毕后重试。':
+      'Wait for your other questions to finish, then try again.');
     assert.equal(await read('free_limit'),await read('busy'));
     assert.equal(await translationLimit(new Response('broken'),zh),await read('busy'));
   }

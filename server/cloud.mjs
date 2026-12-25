@@ -166,7 +166,10 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     if(plan)return json(await answer(env,data,provider,request.signal));
     fail(404);
   }catch(e){
-    if(e.status===409&&e.code==='in_progress')return json(limitResponse(e.code,url.pathname==='/api/plan'?data?.language:ui),409);
+    if(e.status===409&&(e.code==='in_progress'||e.code==='reply_lost')){
+      const question=url.pathname==='/api/plan';
+      return json(limitResponse(e.code,question?data?.language:ui,question?'question':'translation'),409);
+    }
     if(e.code==='sign_in_paused'||e.code==='sign_in_retry')return json({code:e.code},503);
     if(url.pathname==='/api/plan'&&(e.status===429||e.code==='sign_in_required'))
       return json(limitResponse(e.code,data?.language),e.status);
