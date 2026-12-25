@@ -9,6 +9,10 @@
     "backgroundColor": "#f4f6fa",
     "ios": {
       "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.applesignin": ["Default"]
+      },
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyTrackingDomains": [],
