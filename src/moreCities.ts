@@ -1,3 +1,4 @@
+import {bookingSearch} from './partnerLinks';
 import data from './moreCities.json';
 import type { AddedCityId, City, Interest, Place } from './catalogTypes';
 
@@ -11,7 +12,9 @@ type Row = {
 };
 const checked = '2026-12-23';
 
-export const addedCities = data.cities as unknown as Table<City>;
+export const addedCities = Object.fromEntries(Object.entries(data.cities).map(([id,city])=>[id,{
+  ...city,hotels:city.hotels.map(hotel=>({...hotel,url:bookingSearch(hotel.example)})),
+}])) as Table<City>;
 export const addedCenters = data.centers as unknown as Table<[number, number]>;
 // The hosted weather service already answers for these regional points.
 export const addedForecasts = data.forecast as Table<string>;

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import {bookingPolicy} from '../src/partnerPolicy.js';
 import {config as defaults} from '../src/hosting.js';
 const file = name => new URL(name,import.meta.url);
 const esc = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -21,6 +22,7 @@ export function buildHelp(output,config=defaults){
    const support=link('support'),privacy=link('privacy'),deletion=link('delete-account');
    const contact=(operator?'<strong>'+esc(operator)+'</strong> · ':'')+
     (email&&/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)?'<a href="mailto:'+esc(email)+'">'+esc(email)+'</a>':'');
+   const policy=bookingPolicy(zh);
    const faq=(en,cn,answer,reply)=>'<details><summary>'+f(en,cn)+'</summary><p>'+f(answer,reply)+'</p></details>';
    function page(name,title,intro,body){
      const folder=resolve(output,name,lang);
@@ -120,6 +122,7 @@ ${contact?'<p>'+contact+'</p>':''}</body></html>`);
     info(f('Delete your account','删除账号'),'<a href="'+deletion+'">'+f('Delete your China Atlas account online','在线删除 China Atlas 账号')+'</a>')+
     info(f('Translating a menu or sign','菜单与路牌翻译'),f('You choose one picture. Selection and preview take place on your device. Only after you confirm, a resized copy and your chosen language go through our server to DeepSeek. We do not put the picture or its translation in our database, gallery, or shared trips. Our service counts requests to enforce usage limits. The provider processes input under its own policies. Send only public text. Crop out faces, tickets, payment codes, account and personal details before selecting a picture.','由你选取一张图片，选择和预览均在本机完成。只有在你确认后，压缩副本和目标语言才会通过我们的服务器发送至 DeepSeek。我们不会把这张图或译文写入应用数据库、相册或共享行程。服务会统计请求次数用于限流，提供商依据自身政策处理输入。只发送公共标识或菜单文字，选图前请裁去人脸、票据、支付码、账号和私人信息。'))+
     info(f('Travel tools and partners','旅行工具与外部服务'),f('Weather checks send a city or attraction identifier. Our service requests MET Norway forecasts using fixed coordinates for these places. We do not need GPS for the map. Loading community photos sends a destination identifier to our service. Hotel, transport and mapping links may pass search areas, trip dates, party size, destinations or a starting address you select to the external site you open. Those sites handle their own location requests, bookings and payments. We do not use advertising trackers.','查询天气时发送城市或景点标识。我们的服务以这些地点的固定坐标向 MET Norway 查询预报。地图无需定位。加载社区照片会向我们的服务发送目的地标识。打开住宿、交通和地图链接时，可能向外部平台传递区域、日期、人数、目的地或你选择的起点地址。定位申请、预订和付款由相应平台处理。我们不使用广告追踪工具。'))+
+    (policy?info(f('Booking links','预订链接'),esc(policy.privacy)):'')+
     info(f('Support and security','反馈和安全'),f('When you opt in to support, your topic, message, reply, timestamps and a receipt hash are saved for support and product improvement. Delete them with your receipt or let access expire after 30 days. Expired records are removed in batches on subsequent support requests. The separate invitation preview can collect an email and route if you submit a planning form. Use support to request removal. Hosting providers receive normal connection information including an IP address. Our service uses short-lived request counters and daily IP hashes to limit abuse. Infrastructure logs follow provider policies.','征得同意后，客服系统保存主题、留言、回复、时间及回执摘要，用于回复或改进产品。可凭回执删除，或等待 30 天到期。到期后不可再查，后续客服请求将分批清除过期记录。独立邀请体验版的定制表单如经提交，还会收集邮箱和路线，可联系支持请求移除。托管方会接收包括 IP 在内的常规连接信息。服务使用短期计数及按天计算的 IP 摘要防止滥用。基础设施日志按提供方政策保留。'))+
     info(f('Contact and choices','联系我们'),f('Ask for access, corrections or deletion through the private support form. Keep your receipt to check our reply. Never send your account key.','请通过私密留言提出访问、更正或删除请求。保留回执以查询回复。请勿发送账号密钥。')+' <a href="'+support+'?topic=privacy#request">'+f('Contact support','联系支持')+'</a>'));
  }

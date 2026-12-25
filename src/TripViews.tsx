@@ -1,3 +1,4 @@
+import {AirportTransfer} from './AirportTransfer';
 import {DepartureReminder} from './DepartureReminder';
 import {TripNotices,VisitNotices} from './VisitNotices';
 import {cityVisits,fullyClosed} from './notices';
@@ -460,6 +461,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
           <T>2 · Check your payment method and a backup before leaving.</T>
           <T>3 · Confirm your pickup point and show your hotel address.</T>
           <T kind="small">{cities[day.city].airport}</T>
+          <AirportTransfer city={cities[day.city]} date={day.date} openUrl={openUrl}/>
         </>}
       </Panel>}
       <Forecast key={day.date} {...{trip,index,catalog}} bookings={reservations?.items} apply={applyWeather}/>

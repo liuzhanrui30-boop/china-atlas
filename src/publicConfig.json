@@ -2,6 +2,25 @@
   "web": "https://liuzhanrui30-boop.github.io/china-atlas",
   "cloud": "https://china-atlas-trip.liuzhanrui30.chatgpt.site",
   "allowedOrigins": [],
+  "partners": {
+    "booking": {
+      "webId": "",
+      "iosId": "",
+      "androidId": "",
+      "samePriceConfirmed": false,
+      "hotelTemplate": ""
+    },
+    "trip": {
+      "webId": "",
+      "iosId": "",
+      "androidId": "",
+      "samePriceConfirmed": false,
+      "hotelTemplate": "",
+      "trainTemplate": "",
+      "transferTemplate": "",
+      "ticketTemplates": {}
+    }
+  },
   "staging": {
     "web": "https://replace-staging.invalid/china-atlas",
     "cloud": "https://replace-staging.invalid",

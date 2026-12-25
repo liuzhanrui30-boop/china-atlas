@@ -1,4 +1,4 @@
-// node tests/gesture-trace.mjs --label r9b5-after
+// node tests/gesture-trace.mjs --label r9b7-after
 // Use the same local Pages export (with external maps) as smooth-browser.mjs.
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -45,10 +45,22 @@ async function run(folder, label) {
       await session.send('Profiler.enable');
       await session.send('Profiler.setSamplingInterval', {interval: 1000});
       const layers = await watchLayers(session);
+      let leadIn;
       await replay(scene, check, profiledMeasure(scene, check, async (name, send) => {
+        // Start at rail release. Capture the focus, route stroke and detail
+        // load without waiting for any of them or inserting page probes.
+        if (name === 'route rail') {
+          await send();
+          const deadline = performance.now() + releaseWindowMs;
+          leadIn = await startCapture(session,'pinch');
+          leadIn.layerData = await layers('pinch');
+          await page.waitForTimeout(Math.max(0,deadline-performance.now()));
+          return;
+        }
         const report = reports.get(name);
         if (!report) return settle(page, send);
-        const run = await profileInput(scene, name, send, sources, layers, check);
+        const run = await profileInput(scene, name, send, sources, layers, check, leadIn);
+        leadIn = undefined;
         if (!run) return;
         report.runs.push({repeat, ...run});
         console.log('Run', repeat, name, run.frames.length, 'intervals,', run.fps, 'fps with profiler');
@@ -121,22 +133,39 @@ async function settle(page, send) {
   await page.waitForTimeout(releaseWindowMs);
 }
 
-async function nodeNames(session) {
+async function nodeNames(session, artwork) {
   // No page-side observation or DOM writes. Retain only structural labels.
   const {documents, strings} = await session.send('DOMSnapshot.captureSnapshot', {computedStyles: []});
   const names = new Map();
   for (const {nodes} of documents) {
-    const markers = new Set();
+    const markers = new Set(), strokes = new Set(), details = new Set(), map = new Set();
+    // Identify the existing regional detail group by its sea rectangle.
+    nodes.backendNodeId.forEach((_, i) => {
+      if (strings[nodes.nodeName[i]].toLowerCase() === 'rect') details.add(nodes.parentIndex[nodes.parentIndex[i]]);
+    });
     nodes.backendNodeId.forEach((id, i) => {
       const attrs = nodes.attributes[i] ?? [];
       const keys = attrs.filter((_, j) => j % 2 === 0).map(k => strings[k])
         .filter(k => /^data-(?:rail|snap|photo-card|detents|map-layer|map-frame|marker|live|spacer|line)$/.test(k));
       const root = attrs.some((k, j) => j % 2 === 0 && strings[k] === 'id' && strings[attrs[j+1]] === 'root');
+      const tag = strings[nodes.nodeName[i]].toLowerCase();
+      if (keys.includes('data-map-layer') || map.has(nodes.parentIndex[i])) map.add(i);
+      if (artwork && map.has(i)) {
+        if (tag==='path') artwork.paths++;
+        if (tag==='rect') artwork.detail = true;
+        if (tag==='svg') {
+          const key = attrs.findIndex((v,j)=>!(j%2) && strings[v].toLowerCase()==='viewbox');
+          if (key>=0) artwork.viewBox = strings[attrs[key+1]];
+        }
+      }
       // A label's text or halo can own a layer independently of its button.
       const inMarker = markers.has(nodes.parentIndex[i]);
       if (inMarker || keys.includes('data-marker')) markers.add(i);
-      names.set(id, strings[nodes.nodeName[i]].toLowerCase() + (root ? '#root' : '') +
-        keys.map(k => '[' + k + ']').join('') + (inMarker ? ' in [data-marker]' : ''));
+      if (strokes.has(nodes.parentIndex[i]) || keys.includes('data-line')) strokes.add(i);
+      if (details.has(nodes.parentIndex[i])) details.add(i);
+      names.set(id, tag + (root ? '#root' : '') +
+        keys.map(k => '[' + k + ']').join('') + (inMarker ? ' in [data-marker]' :
+          strokes.has(i) ? ' in route' : map.has(i) && details.has(i) ? ' in detail' : ''));
     });
   }
   return names;
@@ -167,7 +196,10 @@ async function watchLayers(session) {
     if (before.size) record(changed);
     before = after;
   });
-  session.on('LayerTree.layerPainted', ({layerId}) => record([layerId]));
+  session.on('LayerTree.layerPainted', ({layerId,clip}) => {
+    record([layerId]);
+    if (clip && trees) changes.at(-1).clip = clip;
+  });
   await session.send('LayerTree.enable');
   return async name => {
     const start = performance.now();
@@ -181,18 +213,29 @@ async function watchLayers(session) {
   };
 }
 
-async function profileInput({page, session}, name, send, sources, layers, check) {
-  const nodes = await nodeNames(session);
-  const layerData = await layers(name);
+async function startCapture(session, name) {
   const events = [];
   const collect = ({value}) => { for (const event of value) events.push(event); };
   session.on('Tracing.dataCollected', collect);
   await session.send('Tracing.start', {
-    categories: ['benchmark', 'cc', 'viz', ...(name === 'pinch' ? ['gpu'] : []), 'toplevel', 'devtools.timeline', 'disabled-by-default-devtools.timeline',
+    categories: ['benchmark', 'cc', 'viz', ...(name === 'pinch' ? ['gpu'] : []),
+      ...(['pinch','map drag'].includes(name) ? ['v8','blink.animations'] : []),
+      'toplevel', 'devtools.timeline', 'disabled-by-default-devtools.timeline',
       'disabled-by-default-devtools.timeline.frame', 'disabled-by-default-devtools.timeline.stack',
       'disabled-by-default-devtools.timeline.invalidationTracking'].join(','),
     transferMode: 'ReportEvents',
   });
+  return {events, collect};
+}
+
+async function profileInput({page, session}, name, send, sources, layers, check, leadIn) {
+  // Include preparation and the full task containing first contact. Frame
+  // accounting still starts at the first dispatch, never at trace start.
+  if (name === 'map drag') leadIn = await startCapture(session, name);
+  const artwork = name==='pinch' ? {paths:0,detail:false} : undefined;
+  const nodes = await nodeNames(session,artwork);
+  const layerData = leadIn?.layerData ?? await layers(name);
+  const {events, collect} = leadIn ?? await startCapture(session, name);
   await session.send('Profiler.start');
   const sent = await send();
   await page.waitForTimeout(releaseWindowMs);
@@ -205,7 +248,7 @@ async function profileInput({page, session}, name, send, sources, layers, check)
   for (const [id, label] of await nodeNames(session)) nodes.set(id, label);
   try {
     const {sentMoves, ...input} = sent;
-    return {sent: sentMoves, ...input, ...analyze({name, events, profile, sources, nodes, ...layerData})};
+    return {sent: sentMoves, ...input, artwork, ...analyze({name, events, profile, sources, nodes, ...layerData})};
   } catch (error) {
     // This trace is closed. Keep profiling the other gestures and repeats.
     check(false, name + ' | ' + error.message);

@@ -12,6 +12,8 @@ import {formatDate,formatDayTitle,type Rail,type Trip} from './planner';
 import {corridorHours,flightOnly} from './rail';
 import {ownBorder} from './catalogTypes';
 import {areaTip} from './routeGuide';
+import {AirportTransfer} from './AirportTransfer';
+import {TrainPartner} from './PartnerButton';
 import {StaySearch} from './StaySearch';
 import {Button,common,Icon,palette,Panel,T} from './ui';
 
@@ -69,6 +71,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
         <Button mode="plain" icon="search" onPress={()=>lookup(true)}>{zh?'核对站名':'Check station name'}</Button>
         <Button icon="copy" mode="plain" onPress={()=>onCopy(leg.leaving+' → '+leg.arriving)}>{zh?'复制站名':'Copy stations'}</Button>
       </View>
+      {rail&&<TrainPartner {...{leg,date,openUrl}}/>}
     </>}
     {find&&<TransportFinder onClose={()=>lookup(false)} openUrl={openUrl}
       preferred={[leg.leaving,leg.arriving].map(s=>s.split(' · ').at(-1)!)}/>}
@@ -76,7 +79,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
   </Panel>;
 }
 
-export function CityTransit({city,openUrl}: {city:CityId;openUrl:ActionProps['openUrl']}){
+export function CityTransit({city,date,openUrl}: {city:CityId;date:string;openUrl:ActionProps['openUrl']}){
   const zh=useLanguage()==='zh';
   const info=cities[city];
   return <Panel style={{gap:8}}>
@@ -86,6 +89,7 @@ export function CityTransit({city,openUrl}: {city:CityId;openUrl:ActionProps['op
     <View style={common.row}><Icon name="navigate"/><T raw kind="card">{zh?'市内出行':'Getting around'}</T></View>
     <T>{info.transport}</T>
     <Button mode="plain" icon="external" onPress={()=>openUrl(info.source)}>City visitor information</Button>
+    <AirportTransfer city={info} {...{date,openUrl}}/>
   </Panel>;
 }
 

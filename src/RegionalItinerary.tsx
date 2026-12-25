@@ -1,10 +1,11 @@
+import {cities} from './catalog';
 import {VisitNotices} from './VisitNotices';
 import {regionalVisits} from './notices';
 import {GovernmentNote} from './GovernmentNote';
 import {useState} from 'react';
 import {Platform,Pressable,View} from 'react-native';
 import {formatDate,formatDayTitle,chinaDate} from './planner';
-import {tripRange} from './dates';
+import {displayDate,tripRange} from './dates';
 import {toChinese,useLanguage,useTranslate} from './language';
 import {nightLabel,groupLabel} from './CostSummary';
 import {areaName,baseName,dayLabel,regionalDays,regionalGuide,regionalStays,trainsFor,
@@ -19,8 +20,9 @@ import {StopArt} from './StopArt';
 import {StayCard} from './StayCard';
 import {addressKey,type LocalAddresses} from './regionStore';
 import {Navigate} from './Navigate';
-import {stayUrl} from './services';
-import {common,Button,GroupedList,Icon,IconButton,ListRow,Panel,palette,radius,T,PhotoShade,type IconName} from './ui';
+import {stayUrl,railLinks} from './partnerLinks';
+import {PartnerButton,partners} from './PartnerButton';
+import {common,Button,Chip,GroupedList,Icon,IconButton,ListRow,Panel,palette,radius,T,PhotoShade,type IconName} from './ui';
 
 type ActionProps={
   plan:RegionalPreferences;
@@ -41,6 +43,15 @@ export function TravelNotes({plan,openUrl,onCopy,day}:Pick<ActionProps,'plan'|'o
   const hubs=routeHubs(plan,day);
   const rail=hubs.length?trainsFor(plan.id):undefined;
   const changes=day?[]:transferList(plan,lang);
+  const [travelDate,selectDate]=useState<string>();
+  const bases=regionalGuide(plan.id).data.bases;
+  const trains=partners.hasTrains&&rail===railLinks.train?(day?[day]:regionalDays(plan)).flatMap(d=>{
+    if(d.kind!=='transfer'||transferMode(plan.id,d.base,d.end)!=='rail')return [];
+    const from=bases[d.base]!,to=bases[d.end]!;
+    const link=partners.train(from.en,to.en,d.date);
+    return link?[{date:d.date,link,route:baseName(from,lang)+' → '+baseName(to,lang)}]:[];
+  }):[];
+  const selected=trains.find(item=>item.date===travelDate)??trains[0];
   return <Panel style={{gap:12}}>
     <T kind="card">{day?.kind==='transfer'?'On arrival':'Getting around'}</T>
     {changes.map(s=><T key={s} raw kind="label">{s}</T>)}
@@ -55,6 +66,13 @@ export function TravelNotes({plan,openUrl,onCopy,day}:Pick<ActionProps,'plan'|'o
       </View>;
     })}
     {rail&&<Button mode="soft" icon="train" onPress={()=>openUrl(rail)}>{plan.id==='tw'?'Taiwan Railway':'Trains on 12306'}</Button>}
+    {trains.length>1&&<View style={common.wrap}>{trains.map(item=>
+      <Chip key={item.date} label={displayDate(item.date,lang)} selected={selected===item} onPress={()=>selectDate(item.date)}/>
+    )}</View>}
+    {selected&&<>
+      <T raw kind="small">{selected.route+' · '+displayDate(selected.date,lang)}</T>
+      <PartnerButton link={selected.link} openUrl={openUrl}/>
+    </>}
     {target&&<Navigate openUrl={openUrl} onClose={()=>directions(undefined)} address={target}/>}
   </Panel>;
 }
@@ -199,6 +217,12 @@ export function RegionalHotels({plan,done,toggle,firstStay,areas,addresses,onAdd
       const chinese=custom?toChinese(custom):base.areaZh;
       const link=stayUrl(base.en+', '+region.name,s.checkIn,s.checkOut,plan.people,rooms);
       const id=bookingId(plan,s),checked=done.includes(id);
+      // Resolve Helper's choice back to a public area. A saved address or
+      // unknown string must never become part of the outgoing search.
+      const city=Object.values(cities).find(c=>c.chinese===base.zh);
+      const district=custom?city?.hotels.find(h=>h.area===custom)?.area:base.area;
+      const offer=district&&!requiresQuote&&!checked&&link?
+        partners.hotel([...new Set([district,base.en,region.name])].join(', '),s.checkIn,s.checkOut,plan.people,rooms,city?.id):undefined;
       const total=s.nights*rooms;
       const heading=baseName(base,lang)+' · '+nightLabel(s.nights,zh);
       return <Panel key={s.checkIn} style={{gap:0,padding:0,overflow:'hidden'}}>
@@ -221,8 +245,10 @@ export function RegionalHotels({plan,done,toggle,firstStay,areas,addresses,onAdd
             <T raw kind="card">{money(currency,[nightly[0]*total,nightly[1]*total],zh)}{zh?' 预估合计':' est. total'}</T>
             {total>1&&<T raw kind="small">{money(currency,nightly,zh)}{zh?' / 间夜':' / room per night'}</T>}
           </View>}
-          {!requiresQuote&&!checked&&(link?<Button style={{alignSelf:'stretch'}} icon="external" onPress={()=>openUrl(link)}>Search on Booking.com</Button>:
+          {offer&&<T raw kind="small">{zh?'也可以直接向酒店预订。':'You can also book directly with the hotel.'}</T>}
+          {!requiresQuote&&!checked&&offer?.provider!=='booking'&&(link?<Button style={{alignSelf:'stretch'}} icon="external" onPress={()=>openUrl(link)}>Search on Booking.com</Button>:
             <Button mode="soft" icon="calendar" onPress={onSettings}>Update travel dates</Button>)}
+          {offer&&<PartnerButton link={offer} openUrl={openUrl}/>}
           <Pressable accessibilityRole="checkbox" accessibilityState={{checked}} aria-checked={checked}
             accessibilityLabel={(zh?'确认住宿 · ':'Confirm stay · ')+heading} onPress={()=>toggle(id)}
             style={({pressed})=>[common.row,{minHeight:44,gap:8},pressed&&{opacity:.7}]}>

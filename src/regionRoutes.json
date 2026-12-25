@@ -321,7 +321,7 @@
     "reference": {
       "en": "China Railway · Hainan trains",
       "zh": "铁路 12306 · 海南列车",
-      "url": "https://www.12306.cn/en/"
+      "source": "train"
     }
   },
   "he": {

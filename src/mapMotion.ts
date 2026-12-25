@@ -6,6 +6,9 @@ type Paint = (x: number, y: number, scale: number) => void;
 // A web release can prepare new artwork in interruptible React work.
 // Until sync() installs it, the camera owns the cancellation callback.
 type Commit = (box: Box, release: boolean) => void | (() => void);
+// Give a second contact twelve frames at 60 Hz to take over the existing
+// artwork. A 230 ms coast or a 560 ms focus already spans this interval.
+const quietMs = 200;
 
 function same(a: Box, b: Box) {
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
@@ -31,6 +34,7 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: C
   let destination: Box | undefined;
   let cancelInstall: (() => void) | undefined;
   const waiting = new Set<() => void>();
+  let detailTimer: ReturnType<typeof setTimeout> | undefined, detailAfter = 0;
   let drag: {from: Box; start: Sample; last: Sample; time: number; vx: number; vy: number} | undefined;
   let fingers: Point[] | undefined;
   let wheel: {at: number; from: Box; target: Box; reduced: boolean} | undefined;
@@ -53,6 +57,9 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: C
     // Arm the next frame before the next input batch. A move delivered
     // after callback selection is still visible to this frame's reader.
     frame = drag && (pinched || web) ? requestAnimationFrame(drawDrag) : undefined;
+    // A lift can have a newer sample than the last picture. A second
+    // press inherits that position but must not write it on contact.
+    if (!moved) return;
     if (fingers) current();
     if (live !== shown && !same(live, shown)) present(live);
   }
@@ -81,6 +88,8 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: C
     cancelInstall = undefined;
     if (frame !== undefined) cancelAnimationFrame(frame);
     if (idle !== undefined) clearTimeout(idle);
+    if (detailTimer !== undefined) clearTimeout(detailTimer);
+    detailTimer = undefined;
     frame = undefined;
     destination = undefined;
     idle = undefined;
@@ -91,13 +100,21 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: C
   }
   function busy() { return !!drag || frame !== undefined || idle !== undefined || !!cancelInstall; }
   function whenStill(ready: () => void) {
-    if (busy()) waiting.add(ready);
-    else ready();
+    waiting.add(ready);
+    notify();
     return () => { waiting.delete(ready); };
   }
   function notify() {
-    for (const ready of waiting) ready();
-    waiting.clear();
+    if (!waiting.size || busy() || detailTimer !== undefined) return;
+    const remaining = web ? detailAfter - performance.now() : 0;
+    if (remaining > 0) {
+      detailTimer = setTimeout(() => { detailTimer = undefined; notify(); }, remaining);
+      return;
+    }
+    for (const ready of waiting) {
+      waiting.delete(ready);
+      ready();
+    }
   }
   function finish(target: Box, cause: 'lift' | 'coast' | 'control' = 'control') {
     stop();
@@ -112,12 +129,22 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: C
       if (cancel) cancelInstall = cancel;
       else notify();
     };
-    // Keep the handoff out of pointerup, but cancellable until installation.
-    // A new press or Reset owns the camera from the moment it arrives.
-    if (web && cause === 'lift') frame = requestAnimationFrame(install);
-    else install();
+    // While the last transform is visible, a fresh press cancels the timer,
+    // the selected frame or the concurrent render. Do not poll each frame.
+    if (web && cause === 'lift') {
+      idle = setTimeout(() => {
+        idle = undefined;
+        frame = requestAnimationFrame(install);
+      }, quietMs);
+    } else {
+      // A late chunk should not cause another SVG paint directly after
+      // the camera has installed the new view.
+      if (web) detailAfter = performance.now() + quietMs;
+      install();
+    }
   }
   function glide(target: Box, duration: number, coast = false) {
+    if (web && drag && !coast) return;
     if (duration && destination && same(destination, target)) return;
     const from = wheel ? shown : current(), to = fit(target, width, height);
     stop();
@@ -187,6 +214,7 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: C
   }
   function end(reduced: boolean) {
     if (!drag) return;
+    if (web) detailAfter = performance.now() + quietMs;
     if (!moved) {
       if (interrupted) finish(current(), 'lift');
       else { stop(); notify(); }
@@ -201,24 +229,25 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: C
   }
   // One outstanding deadline per burst. Don't cancel and create a timer on
   // every high-frequency trackpad sample.
+  const wheelPause = web ? quietMs : 150;
   function settleWheel(delay: number) {
     const observed = wheel!.at;
     idle = setTimeout(() => {
       if (!wheel) return;
-      const remaining = wheel.at + 150 - performance.now();
+      const remaining = wheel.at + wheelPause - performance.now();
       if (wheel.at !== observed && remaining > 0) settleWheel(remaining);
       else finish(wheel.target);
     }, delay);
   }
   function zoom(scale: number, anchor = {x: width / 2, y: height / 2}, fromWheel = false, reduced = false) {
     if (!width || !height || drag) return;
-    if (idle === undefined) stop();
+    if (!wheel) stop();
     const next = anchored(live, scale, anchor, anchor);
     const target = next[2] === largest && scale > 1 ? national : next;
     if (!fromWheel) return finish(target);
     wheel = {at: performance.now(), from: shown, target, reduced};
     queue(fit(target, width, height), drawWheel);
-    if (idle === undefined) settleWheel(150);
+    if (idle === undefined) settleWheel(wheelPause);
   }
   return {begin, move, end, zoom, glide, stop, busy, whenStill,
     dragging: () => !!drag,

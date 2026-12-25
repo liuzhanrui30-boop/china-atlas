@@ -1,4 +1,5 @@
-import { bookingSearch, type AddedCityId, type City, type CityId, type Dish, type Hotel } from './catalogTypes';
+import type {AddedCityId,City,CityId,Dish,Hotel} from './catalogTypes';
+import {bookingSearch} from './partnerLinks';
 
 type DishRow = [Dish['name'], Dish['chinese'], Dish['pinyin'], Dish['description'], Dish['spice']];
 type HotelRow = [Hotel['area'], Hotel['example'], Hotel['detail']];

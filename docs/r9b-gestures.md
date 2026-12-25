@@ -2,7 +2,9 @@
 
 ## Capture on the review PC · 本地测量
 
-Use an idle machine. Run each command separately from the repository root in PowerShell. **Capture the previous export before replacing it.** The R9b5 export used `index-b6536dc79e50af88cf7331bc6edfd6e8.js`, 481,208 bytes gzip. Keep the diagnostic source maps local and use a fresh normal export for release.
+For a stronger CPU comparison, run `node tests/smooth-browser.mjs --build dist/github-pages --report-only --slowdown 6`. The app and references use 6× and write `dist/checks/smooth/report-6x.json` (also `before-6x.json` with `--before`). Completed comparisons exit 0 even when checks fail. The regular gate stays at 4×. / 加重 CPU 限速时，`--slowdown` 必须配合 `--report-only` 使用。示例中应用和对照组均为 6 倍限速，结果单独保存。比较完成后即使未达标也返回 0，运行出错除外。正式检查仍为 4 倍限速。
+
+Use an idle machine. Run each command separately from the repository root in PowerShell. **Capture the previous export before replacing it.** Use the updated test scripts for both builds. **`gesture-trace.mjs` requires `expo export --source-maps external`**, with the matching maps alongside the scripts. The gate and the layer comparison can use ordinary exports. Keep diagnostic maps local and use a fresh normal export for release.
 
 ```powershell
 $env:EXPO_NO_DOTENV = '1'
@@ -10,10 +12,11 @@ $env:EXPO_OFFLINE = '1'
 $env:EXPO_NO_TELEMETRY = '1'
 $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
 $env:ATLAS_BROWSER = 'chrome'
-if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/before-r9b6.json)) {
-  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/before-r9b6.json
+if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/before-r9b7.json)) {
+  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/before-r9b7.json
 }
-node tests/gesture-layers.mjs --build dist/github-pages --label r9b5-before
+node tests/gesture-layers.mjs --build dist/github-pages --label r9b7-before
+node tests/gesture-trace.mjs --build dist/github-pages --label r9b7-before
 node node_modules/tsx/dist/cli.mjs --test tests/carry.test.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Check the standalone bundle before replacing the working export.' }
 node node_modules/expo/bin/cli export --platform web --output-dir dist/github-pages --source-maps external
@@ -21,19 +24,41 @@ if ($LASTEXITCODE -ne 0) { throw 'Export failed.' }
 node node_modules/tsx/dist/cli.mjs deploy/github-pages.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Pages preparation failed.' }
 node tests/smooth-browser.mjs --build dist/github-pages
-node tests/gesture-trace.mjs --build dist/github-pages --label r9b6-after
-node tests/gesture-layers.mjs --build dist/github-pages --label r9b6-after --compare r9b5-before
+node tests/gesture-trace.mjs --build dist/github-pages --label r9b7-after
+node tests/gesture-layers.mjs --build dist/github-pages --label r9b7-after --compare r9b7-before
 ```
 
-The carry test exercises the standalone bundler used by Pages. Resolve any dependency location error before replacing the last working export. If the baseline is in another checkout, pass the absolute path to that export as the first `--build` value. Keep both measurement commands in the same working folder.
+The carry test exercises the standalone bundler used by Pages. Use a checkout with local dependencies for export. If the baseline is in another checkout, pass the absolute path to that export to both `--build` commands for the previous version. Keep the diagnostic scripts and results in one working folder. To check the older R9b5 export independently, run `node tests/gesture-layers.mjs --build dist/github-pages --label r9b5-recheck` while that build is in place.
 
-Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer drag baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. Run both diagnostics even if the gate fails. The profiler writes six JSON files and six Markdown tables under `dist/review/gestures/r9b6-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
+Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer drag baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. Run both diagnostics even if the gate fails. The profiler writes six JSON files and six Markdown tables under `dist/review/gestures/r9b7-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
 
-先对现有的第五轮导出运行图层检查。若行程迁移测试提示依赖位置有误，先保留现有导出。测试通过后再生成第六轮本地导出。只在本地使用带源码映射的导出，不要发布。帧率以电脑空闲时单独运行的流畅度测试为准，基准过低时重测。即使帧率未达标，也要继续运行两项分析。
+用同一套新脚本先测旧版，再测新版。运行 `gesture-trace.mjs` 前必须用 `expo export --source-maps external` 导出，保留脚本旁的源码映射，只在本地使用。若迁移测试提示依赖位置有误，先保留现有导出，在依赖位于项目内的目录重新导出。帧率以电脑空闲时单独运行的流畅度测试为准，基准过低时重测。即使帧率未达标，也要继续运行两项分析。
+
+## R9b7 · First contact / 首次触碰
+
+In the saved R9i profiles, times below are milliseconds from the first browser dispatch. The SVG and raster columns give the enclosing frame intervals, rounded from the compact report. The ACK is a separate sender-side duration. GPU main measures time on Chrome's GPU process thread. It cannot identify hardware completion.
+
+| Profile | SVG node | Raster interval | Tasks / distinct IDs | Map paint count | First move | Gap | GPU main in gap | Press ACK |
+|---|---|---|---|---|---|---|---|---|
+| 1 | none | none | 0 / none observed | 34 → 34 | 36.29 | no early stall | — | 70.08 |
+| 2 | 38–42 | 47–51 | 24 / 24 | 24 → 25 | 56.25 | 51.09–223.69 | 172.44 | 402.43 |
+| 3 | 20–25 | 33–41 | 24 / 24 | 24 → 25 | 214.61 | 40.06–231.97 | 191.78 | 494.93 |
+
+All three held 15 layers, a 1030 × 1484 map and zero layouts during input. In the two stalled profiles the SVG paint and tile work precede the first camera transform. The earlier R9b5 profile 1 also had a single extra map paint, 24 tasks, 24 tile IDs and 168.45 ms of GPU main work. The replay goes from the route rail to the pinch. Reset occurs only in the gate's later interface check. A traveller can swipe a route and pinch as it comes into focus.
+
+These files kept node sets but discarded the raw invalidation reasons and pre-contact work. They establish ordering. They cannot distinguish the last route stroke from a late detail installation or a previously queued paint. In the three ordinary gate logs, **all nine** pinches recorded zero Paint and zero RasterTask during input, including the 33.4 fps sample. Do not attribute every low frame rate to the 24 tiles.
+
+The old preview restarted a 1,100 ms SVG stroke on a route change. Focus took 560 ms and only then requested regional detail. Discover now keeps its stroke nodes across preview changes and requests the same detailed paths during focus. A ready chunk joins the first settled view. A late chunk waits for the camera. On web, the last lift or wheel sample allows 200 ms for a follow-up touch, about 12 frames at 60 Hz. A 230 ms coast or 560 ms animated focus already covers the interval since input. A press cancels a pending handoff. The camera keeps the previous image and all its labels until the replacement is complete.
+
+For the new captures compare **Invalidation at contact** in `pinch.md` and `map-drag.md`. The pinch trace starts at route rail release. The frame counter still starts at contact. Each JSON run's `tasks.onset` separates preparation, contact before the first move, and movement. Check the last SVG invalidation, its source when Chrome supplies one, Paint, the raster layer owner and the first transform. Check `artwork` for the pre-press viewBox and regional detail. CDP damage rectangles have approximate receipt times. Compare a run with tiles to one without on the same build. If none stall, keep that result and avoid inferring the missing reason.
+
+Profile 1's later gap at 421.26–505.09 ms contains 82.76 ms of renderer tasks and 82.68 ms of overlapping GPU process work. The task at 457.96–535.55 ms has 47.13 ms sampled in garbage collection in that gap and another 30.10 ms in the next. There was no raster work. The first gate log's 84 and 85 ms drag strikes spanned −60.3 to +23.7 ms and −36.1 to +48.9 ms. The logs lack their stacks. See `tasks.contact` for the full enclosing renderer task in a new profile. The profiled drag release tasks are separate.
+
+旧记录中，第 2、3 次在首次移动之前各有一次 SVG 重绘和 24 个栅格任务。第 1 次没有，后半段的长间隔有垃圾回收。普通流畅度测试的九次缩放都没有记录到移动期间的栅格任务。旧文件没有保留触碰前的失效原因。用新脚本对比有、无栅格任务的记录，查看触碰前、按下后至首次移动、移动中这三个阶段。网页松手后留出 200 毫秒让下一次触碰接手，期间保留原图和标签。图层对照单独等待路线和细节就绪，不改变流畅度测试。
 
 ## Layer counts and release work · 图层与松手后的开销
 
-`dist/review/layers/r9b6-after/layers.md` compares the two exports. Its separate structural replay uses the same gesture sequence, CPU brake, pre-pinch SVG and contact path as the gate. It records the app, the isolated artwork and the plain layer. The before and after columns come from actual browser runs. Do not reuse the old label on a new export.
+`dist/review/layers/r9b7-after/layers.md` compares the two exports. Its separate structural replay uses the same gesture sequence, CPU brake and contact path as the gate. Only this untimed audit waits for the new route, detailed SVG and stroke to settle. It copies the fixed plane's bounds and checks the camera against them before capturing the app, isolated artwork and plain layer. Recreate both sides of the comparison. The older captures measured the moving layer mid-focus.
 
 - Check **total** and **drawing** for the live layer ranges. Peak owners come from the largest observed CDP tree. Chrome can leave some layers unassigned. Check the **Computed** rows for the resting transition names, sheet and control transforms, persistent entrance effects, input clip, rail scroll containers and unloaded card effects. These rows count CSS properties. A reduction of one does not imply one fewer compositor layer.
 - Native paint chunks appear only when the renderer supplies an explicit count or list. The JSON records the field names. A dash means no usable counter. Distinct DOM paint orders, layout nodes, Paint events, raster tiles and layers cannot supply that count.
@@ -41,7 +66,7 @@ Use a new label after a change. Save the previous gate report before running aga
 - Both captures check the same resting map and the settled zoom. The comparison checks path counts, visible marker names, hit order, 44 px minimum size and bounds to 1/64 CSS pixel. Hidden city buttons stay in the markup. Only buttons with a rendered box count for this comparison.
 - If the idle gate is still below 50 fps, use **Pinch frame budget** in `pinch.md`. It lists each profile's milliseconds per presented frame, options and traveller costs. Unclassified renderer work and time outside renderer tasks stay separate when task spans are complete. Compositor, raster and GPU process times overlap. These options require review before changing gesture behaviour or the picture.
 
-图层对照表在 `dist/review/layers/r9b6-after/layers.md`。图层、绘制块和 DOM 绘制顺序分别统计，缺少原始数据时用横线标记。检查手指按下期间各区域的写入次数，以及松手后移除的按钮数和样式变化。空闲时仍低于每秒 50 帧时，请看 `pinch.md` 的每帧开销表。合成、栅格化和 GPU 进程的时间会重叠。
+图层对照表在 `dist/review/layers/r9b7-after/layers.md`。图层、绘制块和 DOM 绘制顺序分别统计，缺少原始数据时用横线标记。检查手指按下期间各区域的写入次数，以及松手后移除的按钮数和样式变化。空闲时仍低于每秒 50 帧时，请看 `pinch.md` 的每帧开销表。合成、栅格化和 GPU 进程的时间会重叠。
 
 ### R9b5 evidence · 第五轮实测
 
@@ -194,6 +219,6 @@ The source references in this table describe the original build. The first pass 
 - `dispatches[type]` stores consecutive groups of `[eventCount, callbackIndices]`. Each index refers to `callbacks`. Count the indices for listeners per dispatch. `dispatchFrames[type]` gives one zero-based frame index per event. These are outer browser-to-JS entries. React may call more functions inside one listener.
 - A separate page observes direct and delegated addEventListener sites in the entry script through debugger breakpoints. The CDP listener inventory includes window listeners during a map press and during a native panel swipe. Sites and possible owners are grouped by type. An owner in the inventory alone does not prove it ran. A missing site is reported explicitly when the compiled registration cannot be matched.
 - `selfMs` estimates sampled leaf time per run. `calls` counts V8 function entries in a separate untimed replay because precise coverage disables optimization. `forced` gives frame, phase, duration and the synchronous layout or style stack's first location. An `in` prefix identifies only the enclosing callback when Chrome omits the exact line. Locations are one-based. An unmapped script retains its generated coordinates.
-- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b6-after/pinch.json`.
+- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b7-after/pinch.json`.
 
 每帧耗时单位为毫秒。事件列包含监听器里的脚本，脚本列是其余脚本。并行线程的耗时不能直接相加。图层通知时间是估计值。函数调用次数在另一次回放中统计，以免影响计时。大文件只缩短表格附录，完整帧数据保留在 JSON 中。

@@ -76,6 +76,33 @@ export function describeLayers(snapshot, trees) {
     byOwner, layoutNodes, paintOrders:order.size || null};
 }
 
+// Browser-side checks for the untimed audit. The route rail snaps before
+// its camera finishes focusing. On both exports the detailed regional SVG
+// has a sea rectangle, absent from the temporary water-only picture.
+export function routeReady(before) {
+  const layer = document.querySelector('[data-map-layer]');
+  const svg = layer?.querySelector('svg:has(path[role=button])');
+  const box = svg?.getAttribute('viewBox');
+  return !!box && box !== before && !layer.style.transform && !!svg.querySelector('rect') &&
+    !svg.getAnimations({subtree:true}).some(a => a.pending || a.playState === 'running');
+}
+
+export function copyArtwork() {
+  const layer = document.querySelector('[data-map-layer]');
+  // The parent is the fixed plane. A transformed layer's bounding box
+  // already includes the zoom and cannot be used as its CSS width again.
+  const {x,y,width,height} = layer.parentElement.getBoundingClientRect();
+  const rect = layer.getBoundingClientRect();
+  if (layer.style.transform || rect.x !== x || rect.y !== y || rect.width !== width || rect.height !== height)
+    throw Error('Map camera moved before the reference capture');
+  const root = document.documentElement;
+  return {bounds:{x,y,width,height},artwork:{
+    html:layer.outerHTML,transform:layer.style.transform,theme:root.dataset.theme,lang:root.lang,
+    className:root.className,style:root.style.cssText,base:document.baseURI,
+    rules:Array.from(document.styleSheets,s=>Array.from(s.cssRules,r=>r.cssText).join('\n')).join('\n'),
+  }};
+}
+
 // Read computed styles once before input. No style reads in a move handler.
 export function surfaces() {
   const all = selector => Array.from(document.querySelectorAll(selector));
@@ -182,6 +209,7 @@ export function layerTable(now, before) {
   rows.push('| Measurement / 指标 | '+(before?.label ?? 'Before')+' | '+now.label+' |','|---|---:|---:|');
   const row = (label,get) => rows.push('| '+label+' | '+show(before && get(before))+' | '+show(get(now))+' |');
   const union = get => new Set([...(before ? get(before) : []),...get(now)]);
+  row('Reused route stroke after rail swipe',r=>r.reusedStroke);
   for (const name of ['app','map','plain']) {
     const cols = r=>r[name];
     for (const key of ['total','drawing','layoutNodes','paintOrders']) row(name+' · '+key,r=>cols(r)?.tree[key]);

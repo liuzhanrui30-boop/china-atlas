@@ -1,10 +1,41 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {compareGeometry,describeLayers,layerTable,paintChunks,rendererWork,watchWrites} from './layer-analysis.mjs';
+import {compareGeometry,copyArtwork,describeLayers,layerTable,paintChunks,rendererWork,routeReady,watchWrites} from './layer-analysis.mjs';
 
 const event = (name,ts,args={},extra={})=>({name,ts,pid:1,tid:5,ph:'X',args,...extra});
 const input = (type,ts)=>event('EventDispatch',ts,{data:{type}});
+test('both reference documents use the stationary plane only after route focus, detail and stroke finish',t=>{
+  const bounds = {x:0,y:68,width:390,height:304};
+  let box = 'national', detail = false, animations = [], rect = bounds;
+  const svg = {getAttribute:()=>box, querySelector:()=>detail, getAnimations:()=>animations};
+  const layer = {parentElement:{getBoundingClientRect:()=>bounds},getBoundingClientRect:()=>rect,
+    querySelector:()=>svg,style:{transform:''},outerHTML:'<div></div>'};
+  const original = Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{querySelector:()=>layer,
+    documentElement:{dataset:{},style:{}},styleSheets:[]}});
+  t.after(()=>{if(original)Object.defineProperty(globalThis,'document',original);else Reflect.deleteProperty(globalThis,'document');});
+  assert.equal(routeReady('national'),false);
+  for (const width of [3939.387451171875,2645.833984375]) {
+    rect = {...bounds,width};
+    layer.style.transform = 'scale('+width/390+')';
+    box = 'regional';
+    assert.equal(routeReady('national'),false);
+    assert.throws(copyArtwork,/camera moved/);
+  }
+  layer.style.transform = '';
+  assert.throws(copyArtwork,/camera moved/);
+  rect = bounds;
+  assert.equal(routeReady('national'),false);
+  detail = true;
+  animations = [{playState:'running'}];
+  assert.equal(routeReady('national'),false);
+  animations = [{playState:'finished'}];
+  assert.equal(routeReady('national'),true);
+  assert.deepEqual(copyArtwork().bounds,bounds);
+  assert.equal(routeReady('regional'),false);
+});
+
 const windowEvents = [
   event('Layerize',0),input('pointerdown',1),event('FireAnimationFrame',2),event('Layerize',3),
   event('PaintArtifactCompositor::Update',4,{num_paint_chunks:105}),
@@ -42,8 +73,9 @@ test('a peak tree counts nested owners once and keeps unowned layers and DOM pai
     byOwner:{detents:1,rail:1,unattributed:1}});
   assert.throws(()=>describeLayers(snapshot,[]),/No compositor/);
   const capture = {tree,styles:{inputClips:1},...rendererWork(windowEvents)};
-  const before = {app:capture,label:'before'}, now = {label:'after',errors:[],app:{...capture,styles:{inputClips:0}}};
+  const before = {app:capture,label:'before',reusedStroke:false}, now = {label:'after',errors:[],reusedStroke:true,app:{...capture,styles:{inputClips:0}}};
   const table = layerTable(now,before);
+  assert.match(table,/Reused route stroke after rail swipe \| false \| true/);
   assert.match(table,/Computed · inputClips \| 1 \| 0/);
   assert.match(table,/map · native paint chunks \| — \| —/);
   assert.match(table,/app · paintOrders \| 3 \| 3/);

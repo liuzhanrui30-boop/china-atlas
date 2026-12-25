@@ -1,6 +1,56 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {comparisonRate, runBuilds, smoothOptions} from './smooth-browser.mjs';
 import {frameGate, installCommitProbe, panelPaint, panPixels, repeatedLongTasks, smoothExitCode, summarizeTrace, taskWindow} from './smooth-trace.mjs';
+
+test('a slowdown requires report-only and one finite CPU multiplier of at least one', () => {
+  assert.throws(() => smoothOptions(['--slowdown','6']), /requires --report-only/);
+  assert.throws(() => smoothOptions(['--report-only','--slowdown']), /slowdown/);
+  for (const rate of ['', '0', '-2', '0.5', 'NaN', 'Infinity', '1e999', '6x', '6/old']) {
+    assert.throws(() => smoothOptions(['--report-only','--slowdown='+rate]), /slowdown/);
+  }
+  assert.throws(() => smoothOptions(['--report-only','--slowdown','5','--slowdown','6']), /slowdown/);
+  assert.equal(smoothOptions(['--','--slowdown=1','--report-only']).slowdown, 1);
+});
+
+test('comparison labels separate both exports, announce the rate first and preserve execution errors', async () => {
+  const options = smoothOptions(['--report-only','--slowdown','6.5','--before','old','--build','new']);
+  for (const result of [0,1,2]) {
+    const output = [];
+    const code = await runBuilds(options, async (...args) => { output.push(args); return result; }, s=>output.push(s));
+    assert.equal(code,0);
+    assert.match(output[0], /^comparison, not the gate .*6\.5×/);
+    assert.deepEqual(output.slice(1), [['old','before-6.5x',true,6.5],['new','report-6.5x',true,6.5]]);
+  }
+  await assert.rejects(runBuilds(options, async () => { throw Error('Chrome disconnected'); }, ()=>{}), /disconnected/);
+});
+
+test('without slowdown the gate, before and regular reports retain their names and exit decisions', async () => {
+  for (const result of [0,1,2]) {
+    const runs = [];
+    const measure = async (...args) => { runs.push(args); return result; };
+    assert.equal(await runBuilds(smoothOptions(['--before','old']),measure,assert.fail),result);
+    assert.equal(await runBuilds(smoothOptions(['--report-only']),measure,assert.fail),0);
+    assert.deepEqual(runs,[['old','before',true,undefined],['dist/github-pages','after',false,undefined],
+      ['dist/github-pages','report',true,undefined]]);
+  }
+});
+
+test('the comparison rate survives each reference navigation without changing inputs or the gate session', async () => {
+  const calls = [];
+  const session = {send(method, params) { assert.equal(this,session); calls.push([method,params]); return 'ack'; }};
+  const original = session.send;
+  comparisonRate(session, smoothOptions([]).slowdown);
+  assert.equal(session.send,original);
+  comparisonRate(session, smoothOptions(['--report-only','--slowdown','8']).slowdown);
+  const command = 'Emulation.setCPUThrottlingRate', gate = Object.freeze({rate:4});
+  for (let i=0;i<4;i++) assert.equal(await session.send(command,gate),'ack');
+  const input = {type:'touchStart',touchPoints:[]};
+  await session.send('Input.dispatchTouchEvent',input);
+  assert.deepEqual(calls.slice(0,4),Array.from({length:4},()=>[command,{rate:8}]));
+  assert.equal(calls[4][1],input);
+  assert.equal(gate.rate,4);
+});
 
 const start = {name: 'atlas:start', ts: 1000}, end = {name: 'atlas:end', ts: 1501000};
 const frame = (frame_sequence, state) => ({name: 'PipelineReporter', ts: 2000, args: {chrome_frame_reporter: {frame_sequence, state}}});
