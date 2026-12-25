@@ -53,7 +53,7 @@ const shell = protectApp(mobileShell(index,root).replace(runtimeTag[0],()=>'<scr
 <script>try{if(localStorage.getItem('china-atlas:language')==='zh'){document.documentElement.lang='zh-CN';document.title='China Atlas · 中国自由行'}const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
 </head>`)
   .replace('<div id="root"></div>',()=>launch)
-  .replace('<script src="'+root+'_expo/','<script id="atlas-shell" src="'+root+'_expo/')
+  .replace('<script src="'+root+'_expo/','<script fetchpriority="high" id="atlas-shell" src="'+root+'_expo/')
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>'));
 if(!shell.includes('id="atlas-shell"')||!shell.includes('id="boot-help"'))throw Error('Offline startup and retry controls missing');
 if((shell.match(/offline-register\.js/g)||[]).length!==1 || (shell.match(/rel="manifest"/g)||[]).length!==1)throw new Error('Expected a single registration script and web manifest.');

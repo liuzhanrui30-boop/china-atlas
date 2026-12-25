@@ -26,7 +26,7 @@ export async function writeHomeAssets(output, root) {
   if (templates[0].cover !== 'palace' || second !== 'suzhou-09') throw Error('Check Discover cover order.');
   // great-wall.webp is the 400 × 208 centre crop of assets/sights/great-wall.jpg.
   const wall = await asset('great-wall', await readFile('deploy/great-wall.webp'), 'webp');
-  const canal = await asset(second, await preview('assets/guides/' + second + '.jpg', 480, 55));
-  const relief = await asset('terrain', await preview('assets/terrain.jpg', 1040, 50));
+  const canal = await asset(second, await preview('assets/guides/' + second + '.jpg', 400, 45));
+  const relief = await asset('terrain', await preview('assets/terrain.jpg', 832, 43));
   return {wall, canal, relief, credit};
 }

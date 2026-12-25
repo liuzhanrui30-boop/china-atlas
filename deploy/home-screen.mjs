@@ -118,7 +118,7 @@ export function firstScreen(root, {wall, canal, relief, credit}) {
   const tabs = [['discover','Discover'],['trips','Trips'],['assistant','Helper'],['toolkit','Toolkit']];
   const cards = templates.slice(0,2).map((route,i) => `<article>
 <img data-home-cover src="${i ? canal : wall}" alt="" ${i
-    ? `width="480" height="214" data-en="${escape(credit.captionEn)}" data-zh="${escape(credit.captionZh)}" data-focus="${credit.focus}" style="object-position:${credit.focus.join('% ')}%"`
+    ? `width="400" height="178" fetchpriority="low" data-en="${escape(credit.captionEn)}" data-zh="${escape(credit.captionZh)}" data-focus="${credit.focus}" style="object-position:${credit.focus.join('% ')}%"`
     : 'width="400" height="208" fetchpriority="high"'}>
 <a data-start="route${i}" href="${guide}route/${routeId(route)}/"><span class="title">${words(route.name)}</span>
 <span class="note">${words(route.days+' days · '+route.cities.length+' cities',route.days+' 天 · '+route.cities.length+' 座城市')}</span></a>

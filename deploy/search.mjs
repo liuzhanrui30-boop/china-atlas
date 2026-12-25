@@ -9,10 +9,13 @@ const hidden='<meta name="robots" content="noindex,nofollow">';
 export function homePage(shell,host,cover,media,root=new URL(host.web+'/').pathname){
   const home=host.web+'/',base=new URL(home).pathname;
   const screen = firstScreen(root,media);
+  const entry=shell.match(/id="atlas-shell" src="([^"]+\.js)"/)?.[1];
+  if(!entry?.startsWith(root+'_expo/'))throw Error('Missing the Discover entry script.');
   // The hashed startup script keeps the HTML visible while SafeAreaProvider
   // measures its insets. React mounts in the adjacent, empty root.
   const page=shell.replace(/<noscript>\s*You need to enable JavaScript to run this app\.\s*<\/noscript>/,'')
     .replace('</head>', '<link rel="preload" as="image" fetchpriority="high" href="'+media.wall+'">'+
+      '<link rel="preload" as="script" fetchpriority="high" href="'+entry+'">'+
       '<meta name="atlas-relief" content="'+media.relief+'"></head>')
     .replace('<div id="root">','<div id="root"></div><div id="first-page">')
     .replace(/<div id="boot">[\s\S]*?(?=<p role="status" id="boot-status">)/,
