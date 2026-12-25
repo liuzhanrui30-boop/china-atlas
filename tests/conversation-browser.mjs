@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {watchRequestIds} from './request-id-browser-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -6,13 +7,14 @@ import assert from 'node:assert/strict';
 import settings from '../src/publicConfig.json' with {type:'json'};
 
 
+const wall=browserClock();
 const safari=process.argv.includes('--webkit');
 const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/conversation'+(safari?'-webkit':''));
 mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const width of [320,390,1366]){
-    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+    const p=await wall.page(b,{viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
@@ -132,7 +134,7 @@ try{
  // The protected overview is served separately from the public Pages export.
  // Keep it on an isolated fixture origin and intercept every request.
  for(const locale of ['en-US','zh-CN']){
-   const page=await b.newPage({locale,serviceWorkers:'block',viewport:{width:390,height:844}});
+   const page=await wall.page(b,{locale,serviceWorkers:'block',viewport:{width:390,height:844}});
    page.setDefaultTimeout(8000);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));

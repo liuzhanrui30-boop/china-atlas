@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Operator only. Run with the installed tsx CLI against dist/github-pages.
 // Exercise the same proposal and local save paths as the app, with recorded
 // model calls and a temporary browser-only account.
@@ -20,6 +21,7 @@ import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {checkProposalPosition,signedHelper} from './helper-browser-fixture.mjs';
 import {openDayTrip} from './day-fixture.mjs';
 
+const wall=browserClock();
 const dir=resolve('dist/github-pages'),base=new URL(config.web+'/');
 assert.ok(existsSync(resolve(dir,'index.html')),'Missing dist/github-pages export');
 const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
@@ -33,7 +35,7 @@ try{
       const proposal=await savedTool(helperTrip(row),'replan_trip',args,lang);
       const {trip}=changeRecord(row,row,proposal).after.item;
       assert.ok(indices.every(i=>trip.days[i].stops.length));
-      const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+      const page=await wall.page(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,
         timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -81,7 +83,7 @@ async function repairedVisits(page,lang){
   for(const [j,[q,original,name,args]] of repairRequests().entries()){
     const ids=[...new Set(original.days.map(d=>d.city))];
     const source=citySource(ids[0]);
-    source.item.trip=buildTrip({...defaultPreferences(original.days.length,ids),start:original.plan.start,people:2});
+    source.item.trip=buildTrip({...defaultPreferences(original.days.length,ids,original.plan.start),people:2});
     const row={...source,key:'city/'+source.item.id,updated:revision(source)};
     const proposal=await savedTool(helperTrip(row),name,args,lang);
     const {trip}=changeRecord(row,row,proposal).after.item;

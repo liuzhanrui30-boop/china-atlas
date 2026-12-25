@@ -1,3 +1,4 @@
+import {browserClock,passStart} from './browser-clock.mjs';
 import {signedHelper,exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
@@ -7,6 +8,7 @@ import assert from 'node:assert/strict';
 import settings from '../src/publicConfig.json' with {type:'json'};
 
 
+const wall=browserClock();
 const safari=process.argv.includes('--webkit');
 const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/assistant'+(safari?'-webkit':''));
 checkHelperCopy(dir);
@@ -14,7 +16,7 @@ mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const width of [320,390,430,1366]){
-    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+    const p=await wall.page(b,{viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
@@ -101,7 +103,7 @@ try{
      const trip=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
      await go('assistant');await has('Try asking');await save('planned');
      await ask('weather');await has('Trip weather');await save('weather');await click('Close');
-     const fixed=async(date,time)=>{await p.clock.setFixedTime(new Date(date+'T'+time+':00+08:00'));await p.reload();await has('Try asking')};
+     const fixed=async(date,time)=>{await wall.set(date+'T'+time+':00+08:00');await p.reload();await has('Try asking')};
      await fixed(trip.days[1].date,'09:32');await click('Travel tools');await has('My hotel');await save('tools');await click('Close');
      await ask("What's my next stop?");await has('Open today');await save('brief');await click('Open today');await has('Add reservation');
      await click('Add hotel address');await input('Hotel name and address in Chinese','测试酒店九号');await click('Save hotel address');
@@ -252,6 +254,7 @@ try{
      await p.evaluate(()=>localStorage.setItem('china-atlas:language','en'));
      action='sign-in, consent, five questions, apply and undo, membership, settings';
      const captures=new Set();
+     await wall.set(passStart);
      await exerciseHelper(p,{shot:async(name,ready)=>{await ready.waitFor();await save(name);captures.add(name)}});
      for(const name of passShots)assert.ok(captures.has('M1-'+name),'Missing pass check '+name);
      if(width===390){

@@ -1,13 +1,15 @@
+import {browserClock} from './browser-clock.mjs';
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
 import {pagesBuild,root} from './gesture-input.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
+const wall=browserClock();
 const {fileFor}=pagesBuild('dist/github-pages');
 const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const zh of [false,true])for(const signedIn of [false,true]){
-    const p=await browser.newPage({serviceWorkers:'block',reducedMotion:'reduce',viewport:{width:320,height:720},isMobile:true,hasTouch:true});
+    const p=await wall.page(browser,{serviceWorkers:'block',reducedMotion:'reduce',viewport:{width:320,height:720},isMobile:true,hasTouch:true});
     try{
       let failed=!signedIn,attempts=0,readDown=signedIn,reads=0;
       const errors=[],headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS',

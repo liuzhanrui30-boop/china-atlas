@@ -1,3 +1,4 @@
+import {browserClock,reviewStart,passStart} from './browser-clock.mjs';
 import {storeOffers} from './store-fixture.mjs';
 import {exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
 // node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5b/after --check
@@ -18,6 +19,7 @@ import ids from '../src/routeIds.json' with {type: 'json'};
 
 // The backup suite exercises the in-memory Worker and the same TypeScript
 // planner as the app. Keep this script runnable with plain Node.
+const wall=browserClock(reviewStart);
 await import('tsx');
 const {exerciseBackup,backupShots}=await import('./backup-browser-fixture.mjs');
 
@@ -55,12 +57,11 @@ const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'ch
 try {
   for (const width of widths) for (const language of ['en', 'zh']) for (const theme of ['light', 'dark']) {
     const prefix = [width, language, theme].join('-');
-    const page = await browser.newPage({viewport: {width, height: 844}, deviceScaleFactor: 1, isMobile: true,
+    const page = await wall.page(browser,{viewport: {width, height: 844}, deviceScaleFactor: 1, isMobile: true,
       hasTouch: true, timezoneId: 'Asia/Shanghai', serviceWorkers: 'block', reducedMotion: 'reduce', colorScheme: theme});
     page.setDefaultTimeout(12000);
     page.on('pageerror', error => failures.push(prefix + ' ' + error.message));
     try {
-      await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
       await page.addInitScript(({theme, language}) => {
         localStorage.setItem('china-atlas:appearance', theme);
         localStorage.setItem('china-atlas:language', language);
@@ -169,10 +170,10 @@ try {
       await go('place/tianmen/');
       await guidePhoto(page,'zhangjiajie-29',zh);
       await shot('06-mountain-notice',label(...notices.find(n=>n.id==='tianmen').text));
-      await page.clock.setFixedTime(new Date('2026-12-24T02:14:00Z'));
+      await wall.set('2026-12-24T02:14:00Z');
       await go('place/sh-museum/');
       await shot('06-museum-notice',label(...notices.find(n=>n.id==='sh-museum').text));
-      await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
+      await wall.set(reviewStart);
       await go('routes/'); await shot('07-routes', label('Featured routes'), true);
       await go('route/' + ids.palace + '/'); await shot('08-route', label('Plan this route'));
       await go('journey/yn/'); await shot('09-regional-plan', label('Edit stops'));
@@ -310,6 +311,7 @@ try {
       await shot('21-entry',label('China Atlas is not a government app','China Atlas 不是政府应用。'),true);
       await press('Macao');await shot('22-border',label('Macao Public Security Police'),true);
       const [subscription,,longPass]=storeOffers(zh);
+      await wall.set(passStart);
       await exerciseHelper(page,{zh,build,shot,products:[subscription,longPass],onChat:async question=>{
         const reset=page.getByRole('button',{name:zh?'新对话':'New chat',exact:true});
         const headerBottom=await reset.evaluate(el=>{
@@ -328,6 +330,7 @@ try {
       for(const name of [...passShots,'before-departure'])if(!shots.some(s=>s.file==='M1-'+name+'-'+prefix+'.png'))
         failures.push('Missing pass capture '+name+' '+prefix);
       await exerciseSignIn(page,{zh,shot});
+      await wall.set(reviewStart);
       await go('journals/');await click('Shanghai · 外滩');
       await label('Free to use (CC0)','可自由使用（CC0）').first().waitFor();
       await shot('25-media',label('Block this contributor','屏蔽这位发布者'),true);

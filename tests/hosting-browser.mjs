@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Operator only. Use the existing Pages export and two distinct, intercepted
 // HTTPS origins. Never send real user data or connect to either host.
 import {chromium} from 'playwright';
@@ -16,6 +17,7 @@ import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {saveTrip} from '../src/tripsStore.ts';
 import {defaultRegionPlan} from '../src/regionPlan.ts';
 
+const wall=browserClock();
 const oldWeb=config.oldWeb,base=new URL(oldWeb).pathname,web='https://new-atlas.example'+base;
 const dist=resolve('dist/github-pages'),read=name=>readFileSync(resolve(dist,name));
 const first=read('index.html').toString().match(/id="atlas-shell" src="([^"]+)"/)?.[1];
@@ -45,7 +47,7 @@ const seed=(page,data)=>page.evaluate(entries=>{
 async function checkAdminForm(browser){
   const origin='https://service.atlas.example',key=crypto.randomUUID();
   const db=new DatabaseSync(':memory:');
-  const context=await browser.newContext({serviceWorkers:'block'});
+  const context=await wall.context(browser,{serviceWorkers:'block'});
   try{
     migrate(db);
     const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(await workerBytes('staging')).toString('base64'));
@@ -88,10 +90,10 @@ async function checkAdminForm(browser){
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||'chrome'});
 try{
   await checkAdminForm(browser);
-  await checkOperations(browser);
+  await checkOperations(browser,wall);
   for(const zh of [false,true]){
     const t=(en,cn)=>zh?cn:en;
-    const context=await browser.newContext({locale:t('en-US','zh-CN'),viewport:{width:320,height:720},isMobile:true,
+    const context=await wall.context(browser,{locale:t('en-US','zh-CN'),viewport:{width:320,height:720},isMobile:true,
       hasTouch:true,reducedMotion:'reduce',colorScheme:zh?'dark':'light',serviceWorkers:'block'});
     const guide='guides/city/beijing'+(zh?'/zh':'');
     const seen=[],errors=[];

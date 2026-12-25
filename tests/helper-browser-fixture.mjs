@@ -1,4 +1,5 @@
 import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
+import {fixtureNow} from './browser-clock.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -226,7 +227,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   const numbered=t('Up to 37 Helper questions a day','每天最多可向小助手提问 37 次');
   const fallback=t('More Helper questions. Daily limits apply.','可向小助手提问更多次，每日有上限。');
   let dailyQuestionLimit=checkAllowance?recordedLimit:undefined;
-  const receipt=randomBytes(32).toString('hex'),today='2032-04-03',latestDate='2032-05-01';
+  const receipt=randomBytes(32).toString('hex'),today=new Date(fixtureNow()+8*3600000).toISOString().slice(0,10),latestDate='2032-05-01';
+  assert.equal(today,'2032-04-03');
   const product=products.find(item=>item.type==='pass').product;
   const days=capabilities(products).find(item=>item.product===product).days;
   // The store also returns a valid-looking option with no length on the server.

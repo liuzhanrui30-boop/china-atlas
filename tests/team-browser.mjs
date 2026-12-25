@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 import {signedHelper} from './helper-browser-fixture.mjs';
 // Two isolated browser contexts and the real cloud gateway on disposable SQLite.
 // No public endpoints, account keys, invitations or model messages leave this test.
@@ -11,6 +12,7 @@ import {gateway} from '../server/api.mjs';
 import {path as playPath,playFixture} from './play-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
+const wall=browserClock();
 const db=new DatabaseSync(':memory:');
 const migrations=resolve('sites/china-atlas-cloud/drizzle');
 for(const file of readdirSync(migrations).filter(x=>x.endsWith('.sql')).sort())db.exec(readFileSync(resolve(migrations,file),'utf8'));
@@ -70,7 +72,7 @@ async function checkMembership(p){
 }
 
 async function device(width,zone){
-  const p=await browser.newPage({viewport:{width,height:808},hasTouch:true,serviceWorkers:'block',timezoneId:zone});
+  const p=await wall.page(browser,{viewport:{width,height:808},hasTouch:true,serviceWorkers:'block',timezoneId:zone});
   p.setDefaultTimeout(6500);
   p.on('pageerror',e=>errors.push(e.name));
   await p.route('**/*',async r=>{
@@ -272,7 +274,7 @@ try{
 
   // This phone is still on New York time. China has already begun the next day.
   const {p,click,has,role}=await device(390,'America/New_York');
-  await p.clock.setFixedTime(new Date('2031-01-03T17:00:00Z'));
+  await wall.set('2031-01-03T17:00:00Z');
   await p.goto(root);
   assert.equal(await p.evaluate(()=>new Date().getDate()),3);
   const gx={plan:{id:'gx',start:'2031-01-04',order:[0,1],people:1,budget:'Comfort',edges:'smart',relaxed:false,extra:[]},
@@ -284,10 +286,10 @@ try{
   const card='Show tonight’s hotel address';
   await taxi();assert.doesNotMatch(await p.locator('body').innerText(),/测试酒店/);
   await click(card);await has(/桂林测试酒店 619/);
-  await p.clock.setFixedTime(new Date('2031-01-04T17:00:00Z'));
+  await wall.set('2031-01-04T17:00:00Z');
   await taxi();await click(card);await has(/阳朔测试酒店 907/);
   assert.doesNotMatch(await p.locator('body').innerText(),/桂林测试酒店/);
-  await p.clock.setFixedTime(new Date('2031-01-06T17:00:00Z'));
+  await wall.set('2031-01-06T17:00:00Z');
   await taxi();assert.equal(await role('button',card).count(),0);
   assert.equal(db.prepare('SELECT count(*) n FROM atlas_travelers').get().n,0);
   assert.deepEqual(errors,[]);
