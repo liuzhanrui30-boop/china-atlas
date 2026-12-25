@@ -29,7 +29,7 @@ test('every notice names a real sight, two languages and a unique dated source',
   for(const id of [undefined,'','huashan','sh3','sn3','not-a-place']) {
     assert.equal(schema.safeParse({...records[0],id}).success,false);
   }
-  for(const id of ['sn2','tianmen','sh-museum'])assert.equal(noticesFor(id,'2026-12-24')[0]?.checked,'2026-12-23');
+  for(const id of ['sn2','tianmen','sh-museum'])assert.equal(noticesFor(id,'2026-12-25')[0]?.checked,'2026-12-25');
 });
 
 test('each source is a distinct public page and every dated notice expires on the next local day',()=>{
@@ -83,6 +83,19 @@ test('preparation keeps repeated dates, coalesces duplicate day rows and follows
   }
 });
 
+test('the People’s Square exhibition explains free entry and the Monday exception in both languages',()=>{
+  const museum=noticesFor('sh-museum','2026-12-25')[0]!;
+  assert.match(museum.text[0]!,/who gets in free before buying a ticket/);
+  assert.match(museum.text[1]!,/购票前.*免票条件/);
+  const [en,zh]=museum.detail!;
+  assert.match(en!,/Children aged 6 or under enter free \(up to two per adult\)/);
+  assert.match(en!,/Visitors with disabilities enter free with ID/);
+  assert.match(en!,/Closed on Mondays except public holidays/);
+  assert.match(zh!,/6 岁及以下儿童免票，每位成人最多可带两名/);
+  assert.match(zh!,/残障人士凭有效证件免票/);
+  assert.match(zh!,/周一闭馆，法定节假日除外/);
+});
+
 test('ticketed dates suppress the regular admission line in sight and day details',async()=>{
   const museum=places.find(p=>p.id==='sh-museum')!;
   const guides=await loadSightGuides('shanghai');
@@ -90,7 +103,7 @@ test('ticketed dates suppress the regular admission line in sight and day detail
   trip.days[1]!.stops=[museum.id];
   for(const lang of ['en','zh'] as const){
     const value=admissionText(museum,trip.days[1]!.date,lang==='zh');
-    assert.equal(value,lang==='zh'?'所有观众均须凭票入场':'Every visitor needs a ticket');
+    assert.equal(value,lang==='zh'?'需购票，符合条件者免票':'Paid entry unless exempt');
     const visit=dayTimeline({trip,catalog:places},1,lang,guides).items.find(v=>v.id==='visit:sh-museum')!;
     assert.ok(visit.details.some(row=>row.value===value));
     assert.equal(admissionText(museum,'2027-11-15',lang==='zh'),museum.ticketCny);
@@ -133,14 +146,33 @@ test('partial notices preserve access, both Beitou records and both pier sources
   assert.match(pier.detail?.[1]??'',/^栈桥尽头的回澜阁/);
   assert.equal(pier.source,'https://www.sohu.com/a/1111244911_120646855');
   assert.deepEqual(pier.additionalSources,['https://weibo.com/2/detail/5353869539279904']);
-  assert.equal(noticesFor('qd-zhanqiao','2027-01-01').length,0);
+  assert.deepEqual(noticesFor('qd-zhanqiao','2027-01-01'),[pier]);
   assert.equal(noticesFor('tp-101','2027-01-17').length,1);
-  assert.equal(noticesFor('tp-101','2027-01-18').length,0);
+  assert.equal(noticesFor('tp-101','2027-01-18').length,1);
   for(const n of records){
-    if(!['sn2','tianmen','sh-museum'].includes(n.id))assert.equal(n.checked,date);
+    const beitouMuseum=n.id==='tp-beitou'&&n.from==='2026-11-09';
+    assert.equal(n.checked,beitouMuseum?'2026-12-24':'2026-12-25',n.id+' '+n.from);
     assert.equal(!!n.closed,n.id==='ly-museum'||n.id==='qd-beer'&&n.from==='2026-12-01');
     assert.ok(n.text.every(line=>line.split(/[.。!?！？]/).filter(s=>s.trim()).length===1),n.id);
   }
+});
+
+test('the pier and Taipei 101 give plans, not confirmed dates, through the last day of January',()=>{
+  const pier=noticesFor('qd-zhanqiao','2026-12-25')[0]!;
+  const tower=noticesFor('tp-101','2026-12-25')[0]!;
+  for(const n of [pier,tower]){
+    assert.equal(n.until,'2027-01-31');
+    assert.deepEqual(noticesFor(n.id,'2027-01-31'),[n]);
+    assert.deepEqual(noticesFor(n.id,'2027-02-01'),[]);
+  }
+  assert.match(pier.text[0]!,/Huilan Pavilion’s latest notice or ask on site before walking/);
+  assert.match(pier.text[1]!,/栈桥尽头前.*回澜阁的开放公告或在现场询问/);
+  assert.match(pier.detail![0]!,/reopening.*was planned for late December 2026/);
+  assert.match(pier.detail![1]!,/原计划于 2026 年 12 月下旬重新开放/);
+  assert.match(tower.text[0]!,/Before buying a ticket, check the price and whether .*91 is open/);
+  assert.match(tower.text[1]!,/购票前.*核对票价.*91 层户外观景台是否开放/);
+  assert.match(tower.detail![0]!,/planned for mid-January 2027, with a ticket price increase at the same time/);
+  assert.match(tower.detail![1]!,/原定于 2027 年 1 月中旬重开，票价预计从重开当天起上调/);
 });
 
 test('Tianmen directions stay behind the summary in two sentences and both languages',()=>{

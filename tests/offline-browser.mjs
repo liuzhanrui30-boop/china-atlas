@@ -146,7 +146,7 @@ try{
     await has('Since Oct 13, 2026, no end date announced');
     await click(/^Details · Since Oct 13, 2026/);
     await has(notices.find(n=>n.id==='tianmen').detail[0]);
-    await has('Checked Dec 23, 2026');
+    await has('Checked Dec 25, 2026');
     await role('link',/^View source · /).waitFor();
     await click('What to see');
     await has('3 · Summit paths and a cliff walk if open · 1 hr 35 min');

@@ -62,7 +62,7 @@ export function regionalVisits(days:RegionalDay[], stops:readonly RegionalStop[]
 
 export function admissionText(place:Place, date:string|undefined, zh:boolean) {
   return date && noticesFor(place.id,date).some(n=>n.ticketRequired)
-    ? (zh?'所有观众均须凭票入场':'Every visitor needs a ticket')
+    ? (zh?'需购票，符合条件者免票':'Paid entry unless exempt')
     : place.ticketCny??place.price;
 }
 

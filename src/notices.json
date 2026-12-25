@@ -3,7 +3,7 @@
     "id": "tianmen",
     "from": "2026-10-13",
     "until": null,
-    "checked": "2026-12-23",
+    "checked": "2026-12-25",
     "source": "https://i.ifeng.com/c/8x6fWllxyWX",
     "text": [
       "Use Route C while the city cableway is closed for upgrades.",
@@ -22,23 +22,23 @@
     "id": "sh-museum",
     "from": "2026-07-09",
     "until": "2027-11-14",
-    "checked": "2026-12-23",
+    "checked": "2026-12-25",
     "source": "https://m.thepaper.cn/newsDetail_forward_33655993",
     "ticketRequired": true,
     "text": [
-      "Buy a ticket for the Ancient Americas exhibition at People’s Square.",
-      "参观人民广场馆的古代美洲展，请先购票。"
+      "Check who gets in free before buying a ticket for the Ancient Americas exhibition at People’s Square.",
+      "参观人民广场馆的古代美洲展，购票前请先查看免票条件。"
     ],
     "detail": [
-      "This is the only exhibition in the building and everyone needs a ticket. The permanent collection is at the East Museum in Pudong.",
-      "人民广场馆只开放这一展览，所有观众都要凭票入场。常设展在浦东的东馆。"
+      "Children aged 6 or under enter free (up to two per adult). Visitors with disabilities enter free with ID. Closed on Mondays except public holidays. This is the only exhibition here. The permanent collection is at the East Museum in Pudong.",
+      "6 岁及以下儿童免票，每位成人最多可带两名。残障人士凭有效证件免票。周一闭馆，法定节假日除外。人民广场馆只开放这一展览，常设展在浦东的东馆。"
     ]
   },
   {
     "id": "sn2",
     "from": "2026-09-15",
     "until": null,
-    "checked": "2026-12-23",
+    "checked": "2026-12-25",
     "source": "https://m.gmw.cn/2026-09/16/content_1304564402.htm",
     "text": [
       "Skip Changkong Plank Road and Yaozi Fanshen while safety work is underway.",
@@ -53,7 +53,7 @@
     "id": "ly-museum",
     "from": "2026-10-19",
     "until": null,
-    "checked": "2026-12-24",
+    "checked": "2026-12-25",
     "source": "https://www.lymuseum.cn/tzgg/13541.html",
     "closed": true,
     "text": [
@@ -69,7 +69,7 @@
     "id": "qd-beer",
     "from": "2026-12-01",
     "until": "2027-02-20",
-    "checked": "2026-12-24",
+    "checked": "2026-12-25",
     "source": "https://qd.ifeng.com/c/8y5ynoTKKGC",
     "closed": true,
     "text": [
@@ -85,7 +85,7 @@
     "id": "qd-beer",
     "from": "2027-02-21",
     "until": "2027-06-30",
-    "checked": "2026-12-24",
+    "checked": "2026-12-25",
     "source": "https://qd.ifeng.com/c/8y5ynoTKKGC",
     "text": [
       "Check which galleries the beer museum has reopened before you go.",
@@ -99,19 +99,19 @@
   {
     "id": "qd-zhanqiao",
     "from": "2026-10-13",
-    "until": "2026-12-31",
-    "checked": "2026-12-24",
+    "until": "2027-01-31",
+    "checked": "2026-12-25",
     "source": "https://www.sohu.com/a/1111244911_120646855",
     "additionalSources": [
       "https://weibo.com/2/detail/5353869539279904"
     ],
     "text": [
-      "Walk the open front section of the pier and turn back before Huilan Pavilion.",
-      "栈桥前段仍可通行，走到回澜阁前请折返。"
+      "Check Huilan Pavilion’s latest notice or ask on site before walking to the end of the pier.",
+      "走到栈桥尽头前，请先查看回澜阁的开放公告或在现场询问。"
     ],
     "detail": [
-      "The pavilion at the end of the pier is closed for restoration. Its planned reopening moved to late December 2026.",
-      "栈桥尽头的回澜阁封闭修缮，预计恢复开放时间推迟到 2026 年 12 月下旬。"
+      "The pavilion’s reopening after restoration was planned for late December 2026.",
+      "栈桥尽头的回澜阁原计划于 2026 年 12 月下旬重新开放。"
     ]
   },
   {
@@ -133,7 +133,7 @@
     "id": "tp-beitou",
     "from": "2025-01-24",
     "until": null,
-    "checked": "2026-12-24",
+    "checked": "2026-12-25",
     "source": "https://www.taiwanobsessed.com/closed-attractions/",
     "text": [
       "Use a private or hotel bath while the public outdoor bath is closed.",
@@ -147,16 +147,16 @@
   {
     "id": "tp-101",
     "from": "2026-12-01",
-    "until": "2027-01-17",
-    "checked": "2026-12-24",
+    "until": "2027-01-31",
+    "checked": "2026-12-25",
     "source": "https://www.cna.com.tw/news/afe/202612080180.aspx",
     "text": [
-      "Use the indoor decks on floors 88 and 89 while the outdoor deck on 91 is closed.",
-      "91 层户外观景台整修期间，请到 88、89 层室内观景台。"
+      "Before buying a ticket, check the price and whether the outdoor deck on floor 91 is open.",
+      "购票前，请核对票价并确认 91 层户外观景台是否开放。"
     ],
     "detail": [
-      "Ticket prices are due to rise when the outdoor deck reopens in mid-January 2027. Check the new price before buying.",
-      "户外观景台计划于 2027 年 1 月中旬重新开放，届时票价将上调，购票前请核对。"
+      "Reopening was planned for mid-January 2027, with a ticket price increase at the same time. The indoor decks are on floors 88 and 89.",
+      "户外观景台原定于 2027 年 1 月中旬重开，票价预计从重开当天起上调。88、89 层设有室内观景台。"
     ]
   }
 ]

@@ -571,7 +571,7 @@ test('a bundled notice shows its checked date and opens its source only on reque
     const details=show('tianmen','2026-12-24');
     assert.ok(details.some(e=>e.props.children===record.detail[index]));
     assert.ok(details.some(e=>e.props.children===record.caution[index]));
-    assert.ok(details.some(e=>e.props.children===(index?'核实于 2026年12月23日':'Checked Dec 23, 2026')));
+    assert.ok(details.some(e=>e.props.children===(index?'核实于 2026年12月25日':'Checked Dec 25, 2026')));
     const source=details.find(e=>e.props.accessibilityRole==='link');
     assert.equal(source.props.accessibilityLabel,(index?'查看来源':'View source')+' · '+period);
     assert.deepEqual(opened,[]);

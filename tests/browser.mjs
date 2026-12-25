@@ -342,7 +342,9 @@ async function checkWidth(width,height){
         await has('Temporary change');await has(period);
         assert.equal(await notice.getByRole('link').count(),0);
         await notice.getByRole('button',{name:'Details · '+period}).click();
-        await has('Checked Dec 23, 2026');
+        await has('Checked Dec 25, 2026');
+        await notice.getByText(record('sh-museum').detail[0],{exact:true}).waitFor();
+        await has(/Paid entry unless exempt/);
         const link=notice.getByRole('link',{name:'View source · '+period});
         assert.equal(await link.getAttribute('href'),record('sh-museum').source);
         const bounds=await link.boundingBox();
@@ -355,7 +357,7 @@ async function checkWidth(width,height){
       await has(record('tianmen').text[0]);await has('Since Oct 13, 2026, no end date announced');
       const mountain=p.getByTestId('notice-tianmen-2027-11-15');
       await mountain.getByRole('button').click();
-      await has(record('tianmen').detail[0]);await has(record('tianmen').caution[0]);await has('Checked Dec 23, 2026');
+      await has(record('tianmen').detail[0]);await has(record('tianmen').caution[0]);await has('Checked Dec 25, 2026');
       await mountain.getByRole('button').click();
       assert.equal(await mountain.getByRole('link').count(),0);
       await click('What to see');
@@ -378,6 +380,9 @@ async function checkWidth(width,height){
       assert.equal(await changes.count(),2);
       await changes.first().getByRole('button').click();
       assert.equal(await changes.nth(1).getByRole('link').count(),0);
+      await changes.first().getByText('Checked Dec 24, 2026',{exact:true}).waitFor();
+      await changes.nth(1).getByRole('button').click();
+      await changes.nth(1).getByText('Checked Dec 25, 2026',{exact:true}).waitFor();
       await go('place/ly-museum/');
       await has('Closed for now');await control('What to see').waitFor();
       assert.equal(await control('Add to trip').count(),0);
@@ -385,6 +390,18 @@ async function checkWidth(width,height){
       await p.waitForURL(/\/place\/ly-yingtian(?:\/|$|\?)/);
       await control('What to see').waitFor();
       await control('Add to trip').waitFor();
+      for(const id of ['qd-zhanqiao','tp-101']){
+        await p.clock.setFixedTime(new Date('2027-01-31T15:59:00Z'));
+        await go('place/'+id+'/');
+        const notice=p.getByTestId('notice-'+id+'-2027-01-31');
+        await notice.getByText(record(id).text[0],{exact:true}).waitFor();
+        await notice.getByRole('button').click();
+        await notice.getByText(record(id).detail[0],{exact:true}).waitFor();
+        await p.clock.setFixedTime(new Date('2027-01-31T16:00:00Z'));
+        await go('place/'+id+'/');
+        await control('What to see').waitFor();
+        assert.equal(await p.locator('[data-testid^="notice-'+id+'-"]').count(),0);
+      }
     }
     await go('');await has('Classic China');await shot('map');
     await checkBars(p, width >= 945);
