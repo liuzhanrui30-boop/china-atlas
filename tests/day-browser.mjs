@@ -1,3 +1,4 @@
+import {assertWorkerDate,browserClock,reviewStart} from './browser-clock.mjs';
 // Operator-only, against the unmodified Pages export. Real service worker for
 // offline reload, independent browser contexts for every scenario.
 import assert from 'node:assert/strict';
@@ -10,6 +11,7 @@ import xian from '../src/sightGuides/xian.json' with {type:'json'};
 import settings from '../src/publicConfig.json' with {type:'json'};
 import {cityDays,closeHotelCard,dayStore,openDayTrip} from './day-fixture.mjs';
 
+const wall=browserClock(reviewStart);
 const dir=resolve('dist/github-pages'),base=new URL(settings.web).pathname+'/';
 const mime={'.webmanifest':'application/manifest+json','.js':'application/javascript','.css':'text/css',
   '.html':'text/html; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png',
@@ -20,7 +22,9 @@ const server=createServer((req,res)=>{
     let file=resolve(dir,decodeURIComponent(path.slice(base.length)));
     if(!path.startsWith(base)||file!==dir&&!file.startsWith(dir+sep))throw Error('outside export');
     if(statSync(file).isDirectory())file=resolve(file,'index.html');
-    const content=readFileSync(file);
+    const bytes=readFileSync(file);
+    const content=path===base+'offline-worker.js'?wall.worker(bytes):bytes;
+    res.setHeader('Date',new Date().toUTCString());
     res.writeHead(200,{'Content-Type':mime[extname(file)]??'application/octet-stream','Content-Length':content.length});
     res.end(content);
   }catch{res.writeHead(404);res.end()}
@@ -36,16 +40,19 @@ try{
       let p;
       const failures=[];
       try{
-        p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',
+        p=await wall.page(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',
           timezoneId:'Asia/Shanghai',serviceWorkers:offline?'allow':'block'});
         p.on('pageerror',error=>failures.push(error.message));
         p.setDefaultTimeout(12000);
         await p.context().route('https://**/*',r=>r.abort());
         await p.addInitScript(lang=>localStorage.setItem('china-atlas:language',lang),lang);
-        await p.clock.setFixedTime(new Date(fixture?.now??'2030-05-06T02:14:00Z'));
+        if(fixture?.now)await wall.set(fixture.now);
         await p.goto(root);
         await p.getByTestId('atlas-ready').waitFor();
-        if(offline)await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',undefined,{timeout:45000});
+        if(offline){
+          await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',undefined,{timeout:45000});
+          await assertWorkerDate(p);
+        }
         await openDayTrip(p,root,fixture?.data,fixture?.name);
         const page=i=>p.getByTestId('day-page-'+i),item=id=>p.getByTestId('day-item-'+id);
         const open=async(i=1)=>{await p.getByTestId('open-day-'+i).click();await page(i).waitFor()};
