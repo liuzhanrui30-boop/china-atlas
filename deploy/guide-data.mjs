@@ -206,8 +206,8 @@ export function publicGuides(media = guideMedia()) {
       facts:regionalFacts(region, zh), days:[[visitName(stop, zh ? 'zh' : 'en'), zh ? stop.zh : stop.en]],
     }), {point:[stop.location.lat, stop.location.lon]});
   }
-  // These illustrated guides have no surveyed point. Use the very same
-  // pinned itinerary as the app, excluding arrival/departure in the base.
+  // Use the app's pinned itinerary for illustrated guides. Omit arrival
+  // and departure days in the planning base of a separate stay.
   const load = createRequire(import.meta.url);
   for (const p of places.filter(p => p.outing)) {
     const trip = plans.place(p), path = 'place/' + p.id;
@@ -224,6 +224,10 @@ export function publicGuides(media = guideMedia()) {
       if (!days.length) days.push([title,zh ? '此行程日期无法安排。请先核实开放日期。' : 'Unavailable on the sample dates. Check reopening before planning.']);
       const base = cities[p.city];
       const advice = [tr(p.bestTime),tr(p.insiderTip)];
+      if (p.id==='tiananmen-square'&&trip.days.some(d=>d.stops.includes(p.id)&&d.stops.includes('palace'))) {
+        advice.unshift(zh ? '预约时段合适时，可同日游览故宫。请为安检留出时间。'
+          : 'You can visit the Forbidden City on the same day if your time slots fit. Allow time for security.');
+      }
       if (p.outing.stay) advice.unshift(zh ? '以'+base.chinese+'为行程基地，另订当地住宿，往返交通各留一天。'
         : 'Plan from '+base.name+'. Book a separate stay and keep a day for travel each way.');
       return {title, app:path, days, advice, description:walk.why[i],

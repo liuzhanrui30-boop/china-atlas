@@ -69,6 +69,12 @@ test('sitemap covers both indexes and every Discover city, featured route and re
         for(const s of data.sources)assert.ok(html.includes('href="'+s.url+'"'),s.url);
         assert.equal(data.days.length,outing.outing.stay?3:1);
         assert.ok(data.days.some(([name])=>name===data.title));
+        if(outing.id==='tiananmen-square'){
+          assert.match(html,lang==='zh'?/同日游览故宫/:/Forbidden City on the same day/);
+          assert.match(html,lang==='zh'?/提前 1 至 7 天.*中午/:/1–7 days ahead.*noon/);
+          assert.match(html,lang==='zh'?/免约广场/:/Recheck this exception/);
+        }
+        if(outing.id==='ming-tombs')assert.match(html,lang==='zh'?/仅标出神路/:/pin marks the Sacred Way only/);
       }else assert.ok(html.includes(credit.license==='Public domain'&&lang==='zh'?'公有领域':credit.license));
       assert.doesNotMatch(html.replace(breadcrumb,''),/play\.google\.com|_expo|offline-register|<script src|<script type|localStorage|document\.cookie|\bfetch\(|backdrop-filter|noindex|undefined|[A-Z]:\\/);
       for (const value of [data.title,data.alt,data.description,...data.facts.flat(),...data.days.flat()]) {

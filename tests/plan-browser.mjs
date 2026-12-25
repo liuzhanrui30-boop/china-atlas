@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 import config from '../src/publicConfig.json' with {type:'json'};
 import credits from '../src/guidePhotos.json' with {type:'json'};
 import {runChecks} from './quiet-browser.mjs';
+import {openDayTrip} from './day-fixture.mjs';
 
 const dir=resolve('dist/github-pages'), root=new URL(config.web+'/');
 assert.ok(existsSync(resolve(dir,'index.html')),'Missing dist/github-pages export');
@@ -218,6 +219,10 @@ for(const lang of ['en','zh'])scenario('illustrated places, reservations and sep
   await page.getByTestId('illustration-tiananmen-square').first().waitFor();
   await page.getByText(zh?'门票与预约':'Tickets and booking',{exact:true}).first().click();
   await page.getByText(/天安门广场预约参观服务平台/).first().waitFor();
+  await go('place/tiananmen-square/');
+  await page.getByText(zh?'实用信息':'Good to know',{exact:true}).first().click();
+  await text('Pair this visit','顺路游览');
+  await text('Forbidden City','故宫');
   await go('place/jiuzhaigou/');
   await press('Add to trip','加入行程');
   await press('Plan a separate stay','安排单独住宿');
@@ -397,6 +402,33 @@ for(const lang of ['en','zh']){
       assert.ok(fixed.days.some(d=>d.stops.includes('palace')));
       await button(...wall).waitFor({state:'hidden'});
     });
+
+  scenario('surveyed visit pins and an unplotted day',lang,true,async({go,page,press,button,zh,store})=>{
+    await go('trips/');
+    const stops=[[],['palace','tiananmen-square'],['ming-tombs'],['badaling'],[]];
+    const trip={preferences:{start:'2030-05-20',days:5,cities:['beijing'],arrival:'beijing',departure:'beijing',
+      budget:'Comfort',pace:'Balanced',interests:['History']},checked:[],
+      days:stops.map((ids,i)=>({city:'beijing',date:'2030-05-'+(20+i),kind:i===0?'arrival':i===4?'departure':'explore',stops:ids}))};
+    const item={trip,id:'trip-central',name:'Beijing',updatedAt:'2030-05-01T00:00:00.000Z'};
+    await openDayTrip(page,root,{activeId:item.id,items:[item]},/^(Beijing|北京) · /);
+    await press('Trip options','行程选项');await press('Trip map','行程地图');
+    const day=n=>page.getByRole('button',{name:new RegExp(zh?'^第 '+n+' 天 · ':'^Day '+n+' · ')}).click();
+    await day(2);
+    const square=button('Stop 2 Tiananmen Square','行程站点 · 2 天安门广场');
+    await square.waitFor();
+    await button('Stop 1 Forbidden City','行程站点 · 1 故宫').waitFor();
+    await press('City order','查看城市路线');await square.waitFor({state:'hidden'});
+    await press('Show visits','查看当天景点');await square.waitFor();
+    await day(3);
+    const way=button('Stop 1 Sacred Way · Ming Tombs','行程站点 · 1 明十三陵神路');
+    await way.waitFor();
+    await page.getByText(zh?/仅标出神路/:/pin marks the Sacred Way only/).waitFor();
+    await day(4);await way.waitFor({state:'hidden'});
+    await page.getByText(zh?/尚无核实的景点坐标/:/no verified pin/).waitFor();
+    assert.deepEqual((await store()).items[0].trip,trip);
+    await day(2);await square.click();
+    await page.getByTestId('illustration-tiananmen-square').first().waitFor();
+  });
 
   scenario('Short rail outing keeps the base hotel',lang,true,async({go,press,next,step,skip,create,text})=>{
     await go('plan/');await press('Food','美食');await press('Chengdu','成都');await press('Chongqing','重庆');await next();
