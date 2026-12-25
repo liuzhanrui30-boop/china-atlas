@@ -29,16 +29,16 @@ export function regionalReview(p:RegionalPreferences,lang:Language,display=false
     stops:p.order.map(i=>g.stops[i]!.key),
     freeAfter:p.extra.map(i=>g.stops[i]!.key),
     schedule:days.map((d,i)=>({
-      day:i+1,date:d.date,kind:d.kind,plan:dayLabel(g,d,lang),
+      day:i+1,date:d.date,kind:d.kind,plan:dayLabel(g,d,lang,!display),
       ...(i<days.length-1?{night:baseName(g.data.bases[d.end]!,lang)}:{}),
     })),
     hotels:regionalStays(days).map(s=>[display?tripRange(s.checkIn,s.checkOut,lang):s.checkIn+' · '+s.checkOut,baseName(g.data.bases[s.base]!,lang),areaName(g.data.bases[s.base]!,lang)].join(' · ')),
-    estimatedGroup:cost.requiresQuote?'Request a tour quote before booking':money(cost.currency,cost.total,lang==='zh'),
+    estimatedGroup:cost.requiresQuote?'Request a tour quote before booking':money(cost.currency,cost.total,zh,!display),
     excludes:'Transport into and out of the region, visas, insurance, shopping. Verify all estimates.',
     transfers:transferList(p,lang,display),stationSuggestions:routeHubs(p),transport:rideNote(p,lang),
     caution:zh?g.data.tipZh:g.data.tip,source:g.data.reference.url,
-    possibleClosures:visitIssues(p,days).map(w=>date(w.date)+' · '+visitName(g.stops[w.index]!,lang)),
-    suggestedChecks:regionalTasks(p,lang).map(task=>date(task.due)+' · '+task.name),
+    possibleClosures:visitIssues(p,days).map(w=>date(w.date)+' · '+visitName(g.stops[w.index]!,lang,!display)),
+    suggestedChecks:regionalTasks(p,lang,!display).map(task=>date(task.due)+' · '+task.name),
   };
 }
 
@@ -61,7 +61,7 @@ export function regionalComparison(q:string,p:RegionalPreferences,lang:Language)
   const group=travelParty(q),extra=extraNightRequest(q),party=group.party?.people;
   if(group.ambiguous)return t(partyQuestion,toChinese(partyQuestion));
   if(!extra&&(party===undefined||party===p.people&&!group.party?.children&&!group.party?.seniors))return;
-  if(party!==undefined&&(party<1||party>20))return t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。');
+  if(party!==undefined&&(party<1||party>20))return t('Choose between 1 and 20 travellers.','请选择 1 至 20 位游客。');
   const data=regionalGuide(p.id).data;
   const current=regionEstimate(p);
   if(current.requiresQuote)return t(data.tip,data.tipZh);
@@ -78,7 +78,7 @@ export function regionalComparison(q:string,p:RegionalPreferences,lang:Language)
   const estimate=regionEstimate(preview);
   return [
     t('Current group estimate','当前全组预估')+' · '+money(current.currency,current.total,lang==='zh'),
-    t('For '+preview.people+' traveler'+(preview.people===1?'':'s'),preview.people+' 人')+
+    t('For '+preview.people+' traveller'+(preview.people===1?'':'s'),preview.people+' 人')+
       (extra?t(', one more night in '+where,'，在'+where+'多住一晚'):'')+' · '+money(estimate.currency,estimate.total,lang==='zh'),
     ...(group.party?.children||group.party?.seniors?[t(regionalPartyNote,toChinese(regionalPartyNote))]:[]),
     t('Comparison only. Your trip has not changed. Travel here and back is extra.',
@@ -92,7 +92,7 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
   const r=regionalReview(p,lang,true);
   const changed=(next?:RegionalPreferences)=>{
     if(!next||!validRegionPreferences(next)||next.start<chinaDate()){
-      return {content:t('Use a future date, 1–20 travelers, or a visit day within the 30-day limit. Your plan is unchanged.',
+      return {content:t('Use a future date, 1–20 travellers, or a visit day within the 30-day limit. Your plan is unchanged.',
         '请选择有效的未来日期、1 至 20 位游客，或未超出 30 天上限的游览日。行程保持原样。')};
     }
     if(visitIssues(next).some(i=>i.season)&&(next.start!==p.start||!visitIssues(p).some(i=>i.season)))return {content:t(
@@ -100,7 +100,7 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
       '所选日期与季节性景点冲突，请核实开放时间。原草稿未变。')};
     const update=regionalReview(next,lang,true),n=update.schedule.length;
     const warning=update.possibleClosures.length?t(' Check possible closures at ',' 请核对可能闭馆的景点 ')+update.possibleClosures.join(' · '):'';
-    return {regional:next,content:t('Updated draft · '+n+(n===1?' day':' days')+' · '+next.people+(next.people===1?' traveler':' travelers')+'. Review dates before saving.',
+    return {regional:next,content:t('Updated draft · '+n+(n===1?' day':' days')+' · '+next.people+(next.people===1?' traveller':' travellers')+'. Review dates before saving.',
       '已更新草稿 · '+n+' 天 · '+next.people+' 人。保存前请核对日期。')+warning};
   };
   // Only unambiguous edit requests can change a draft while offline.

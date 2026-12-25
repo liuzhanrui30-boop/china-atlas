@@ -68,7 +68,7 @@ test('route changes explain affected bookings, and a comparison avoids unsupport
   const a=defaultRegionPlan('yn',request.start);
   const revised={...a,people:3};
   assert.deepEqual(changeSummary(a,a,false),[]);
-  assert.match(changeSummary(a,revised,false).join(' '),/1 → 3 travelers.*Recheck/);
+  assert.match(changeSummary(a,revised,false).join(' '),/1 to 3 travellers.*Recheck/);
   assert.match(changeSummary(a,revised,true).join(' '),/住宿需复核/);
   for(const id of ['hk','tw','mo','xz','yn'] as const){
     const b=defaultRegionPlan(id,request.start);

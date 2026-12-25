@@ -40,7 +40,7 @@ function shortVisits(before:Timeline|undefined,after:Timeline,zh:boolean){
       after.day.pace==='Relaxed'?(zh?'缩短游览时间，留出休息时间。':'A shorter visit leaves time to rest.'):
       r.end===1050?(zh?'在天黑前游览完。':'Finish the visit before dusk.'):
       (zh?'为当天的其他安排留出时间。':'Leave time for the rest of the day.');
-    hints.push(r.title+' · '+old+' → '+min(r.visitMinutes,zh)+' · '+reason);
+    hints.push(r.title+' · '+min(old,zh)+(zh?' 改为 ':' to ')+min(r.visitMinutes,zh)+' · '+reason);
   }
   return hints;
 }

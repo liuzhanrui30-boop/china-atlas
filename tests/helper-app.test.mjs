@@ -181,7 +181,7 @@ test('day-by-day proposal shows both versions and carries timing into the next q
     const rows=changeRows(before,proposal.trip,zh);
     assert.deepEqual(rows.map(r=>r.day),[2]);
     assert.notEqual(rows[0].before,rows[0].after);
-    assert.match(rows[0].after,/65/);
+    assert.match(rows[0].after,zh?/1 小时 5 分钟/:/1 hr 5 min/);
   }
 });
 
@@ -215,7 +215,7 @@ test('every suggestion shown without a connection opens an on-device tool in bot
   for(const [kind,en,zh] of [
     ['hotel','Where is my hotel?','我的酒店在哪里？'],['bookings','When is my next train?','我的下一班火车'],
     ['spending','How much have I spent?','我花了多少钱？'],['stations','Station finder','车站查询'],
-    ['currency','Currency converter','货币换算'],['translate','Translator','翻译器']
+    ['currency','Currency converter','货币换算'],['translate','Translate','翻译'],['translate','Translator','翻译器']
   ])for(const text of [en,zh])assert.equal(quickRequest(text,true)?.kind,kind,text);
 });
 
@@ -231,7 +231,7 @@ test('proposal dates appear once in the heading, with one stop per line and name
     const day=preview[0];
     assert.equal(day.title,zh?'第 2 天 · 4月11日 周日':'Day 2 · Sun, Apr 11');
     assert.equal(day.before,zh?'慕田峪长城\n北海公园（已移除）':'Mutianyu Great Wall\nBeihai Park (removed)');
-    assert.equal(day.after,zh?'慕田峪长城 90 分钟':'Mutianyu Great Wall 90 min');
+    assert.equal(day.after,zh?'慕田峪长城 1 小时 30 分钟':'Mutianyu Great Wall 1 hr 30 min');
     assert.ok(!day.cityChanged);
     const moved=wire(trip);
     moved.days[2].stops=['beihai'];
@@ -261,7 +261,7 @@ test('a less-walking removal keeps both sides compact when Beihai is open',async
     const cards=await previewDays(row,{trip:next,changes:['Day 2']},zh);
     assert.deepEqual(cards.map(c=>[c.day,c.before,c.after]),[
       [2,zh?'慕田峪长城\n北海公园（已移除）':'Mutianyu Great Wall\nBeihai Park (removed)',
-        zh?'慕田峪长城 90 分钟':'Mutianyu Great Wall 90 min']
+        zh?'慕田峪长城 1 小时 30 分钟':'Mutianyu Great Wall 1 hr 30 min']
     ]);
     assert.match(cards[0].reasons.join(' '),zh?/缆车/:/cable car/);
 
@@ -278,7 +278,7 @@ test('changing dates keeps old and new dates in the title for city and regional 
     const before=helperTrip(source),trip=wire(before);
     trip.plan.start='2032-04-11';
     const preview=changeRows(before,trip,zh);
-    assert.equal(preview[0].title,zh?'第 1 天 · 4月10日 周六 → 4月11日 周日':'Day 1 · Sat, Apr 10 → Sun, Apr 11');
+    assert.equal(preview[0].title,zh?'第 1 天 · 4月10日 周六 改为 4月11日 周日':'Day 1 · Sat, Apr 10 to Sun, Apr 11');
     for(const day of preview)assert.doesNotMatch(day.before+day.after,/2032-|Apr \d+|4月/);
     const changes=[(zh?'出发日期':'Start')+' · 2032-04-10 → 2032-04-11','Check opening hours'];
     assert.deepEqual(cardNotes({trip,changes},preview,''),['Check opening hours']);

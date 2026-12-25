@@ -79,7 +79,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
       <GroupedList>
         <ListRow title={say('Stations & airports','车站与机场')} leading={<ToolGlyph icon="train"/>} onPress={()=>onPick('stations')}/>
         {!row&&<ListRow title={say('Weather','天气')} leading={<ToolGlyph icon="weather"/>} onPress={()=>onPick('weather')}/>}
-        <ListRow title="Translation" leading={<ToolGlyph icon="translate"/>} onPress={()=>onPick('translate')}/>
+        <ListRow title="Translate" leading={<ToolGlyph icon="translate"/>} onPress={()=>onPick('translate')}/>
         <ListRow title="Currency converter" leading={<ToolGlyph icon="wallet"/>} onPress={()=>onPick('currency')}/>
         <ListRow title="Travel help" leading={<ToolGlyph icon="help"/>} onPress={()=>onPick('help')}/>
       </GroupedList>
