@@ -137,7 +137,8 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
   const panelWidth = compact ? width : Math.min(420, Math.max(phone ? 300 : 360, width * (phone ? .42 : .3)));
   const tabs = phone ? tabHeight(fontScale) + bottom : 0;
   const peek = 116, half = Math.round(Math.max(300, Math.min(440, height * .5)) * Math.min(1.25, Math.max(1, fontScale)));
-  const visible = Math.min(half, height - tabs - 190);
+  // Keep the minimum space for Search and the map below the safe area.
+  const visible = Math.min(half, height - tabs - top - 190);
   const spacer = height - tabs - peek;
   const stops = {half: visible - peek, full: spacer - top - 72};
   const sheet = useRef<ComponentRef<typeof ScrollView>>(null);

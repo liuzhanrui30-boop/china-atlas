@@ -50,9 +50,9 @@ const styles = `
 #boot.home:not(.delayed){background:var(--map-sea);color:var(--ink);text-align:left;overflow:hidden;z-index:10}
 #boot.home:not(.delayed) #boot-status,#boot.home.delayed #overview{display:none}
 #overview,#overview *{box-sizing:border-box}
-#overview{position:absolute;inset:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);--vh:100vh;--top:env(safe-area-inset-top);--tabs:calc(58px + env(safe-area-inset-bottom));--visible:min(clamp(300px,calc(var(--vh)*.5),440px),calc(var(--vh) - var(--tabs) - 190px));--panel:min(100%,640px);--width:min(420px,calc(100vw - 56px));--height:clamp(164px,calc(var(--visible) - 250px),184px);--lift:0 1px 3px var(--shade-near),0 12px 34px var(--shade-lift);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+#overview{position:absolute;inset:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);--vh:100vh;--top:env(safe-area-inset-top);--tabs:calc(58px + env(safe-area-inset-bottom));--sheet-limit:calc(var(--vh) - var(--tabs) - var(--top) - 190px);--visible:min(clamp(300px,calc(var(--vh)*.5),440px),var(--sheet-limit));--panel:min(100%,640px);--width:min(420px,calc(100vw - 56px));--height:clamp(164px,calc(var(--visible) - 250px),184px);--lift:0 1px 3px var(--shade-near),0 12px 34px var(--shade-lift);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 @supports(height:100dvh){#overview{--vh:100dvh}}
-@supports(height:round(nearest,1px,1px)){#overview{--visible:min(round(nearest,clamp(300px,calc(var(--vh)*.5),440px),1px),calc(var(--vh) - var(--tabs) - 190px))}}
+@supports(height:round(nearest,1px,1px)){#overview{--visible:min(round(nearest,clamp(300px,calc(var(--vh)*.5),440px),1px),var(--sheet-limit))}}
 #overview [lang=zh-CN],html[lang=zh-CN] #overview span[lang=en],#overview .wide{display:none}
 html[lang=zh-CN] #overview span[lang=zh-CN]{display:inline}
 #overview button,#overview a{background:none;display:flex;align-items:center;justify-content:center;width:auto;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;font:inherit;line-height:inherit;color:inherit;text-decoration:none;cursor:pointer}
