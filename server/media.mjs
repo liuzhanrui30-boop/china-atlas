@@ -83,7 +83,7 @@ function handler(admin) {
       const accountRoute=url.pathname==='/api/sync'||url.pathname==='/api/backup'||url.pathname==='/api/membership/play'||push;
       const reference=planner&&(['/api/weather','/api/rates'].includes(url.pathname)||
         (url.pathname==='/api/guide'&&!(previewEnabled&&process.env.ATLAS_CONTENT_FILE)));
-      if(!admin && (reference || ['/api/health','/api/diagnostics'].includes(url.pathname) || (accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
+      if(!admin && (reference || ['/api/health','/api/diagnostics','/api/support','/api/support/agency'].includes(url.pathname) || (accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
         (planner && ['/api/plan','/api/plan/status','/api/language','/api/sign'].includes(url.pathname)))){
         const {localRequest}=await import('./sync.mjs');
         return await localRequest(req,res,db,json,Object.assign(Object.create(process.env),{ATLAS_MEDIA_DIR:data}));
@@ -109,6 +109,10 @@ function handler(admin) {
         if(req.method==='GET' && url.pathname==='/api/inbox') return json(res,200,db.prepare('SELECT * FROM inbox ORDER BY rowid DESC LIMIT 500').all());
         if(req.method==='POST') {
           if(req.headers.origin!=='http://'+req.headers.host || req.headers['x-atlas-admin']!=='1') return json(res,403,{error:'Invalid origin'});
+          if(url.pathname==='/manage/support'){
+            const {localSupport}=await import('./sync.mjs');
+            return await localSupport(req,res,db,json);
+          }
           if(url.pathname==='/api/media') return await upload(req,res,url);
           const messageId=/^\/inbox\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
           if(messageId) {

@@ -2,7 +2,7 @@ import {archiveFolder} from '../deploy/archive-folder.mjs';
 import {require as load} from 'tsx/cjs/api';
 import {stat,access} from 'node:fs/promises';
 import {localDatabase} from './local-db.mjs';
-const {gateway,sync,overview}=load('./api.mjs',import.meta.url);
+const {gateway,sync,overview,manageFeedback}=load('./api.mjs',import.meta.url);
 
 export async function localOverview(db,env=process.env,provider=fetch) {
   const ARCHIVES=env.ARCHIVES??(env.ATLAS_ARCHIVE_DIR?await archiveFolder(env.ATLAS_ARCHIVE_DIR).catch(()=>({})):undefined);
@@ -11,6 +11,28 @@ export async function localOverview(db,env=process.env,provider=fetch) {
 
 export function handleSync(db,body) {
   return sync({DB:localDatabase(db)},body,'local');
+}
+
+async function readBytes(req,limit){
+  const parts=[];
+  let bytes=0;
+  for await(const part of req.iterator({destroyOnReturn:false})){
+    if((bytes+=part.length)>limit){req.resume();return null}
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
+}
+
+// media.mjs has checked the loopback admin port, Host, Origin and owner header.
+export async function localSupport(req,res,db,json,env=process.env){
+  if(req.headers['content-type']?.split(';')[0]!=='application/json')return json(res,415,{});
+  const body=await readBytes(req,8000);
+  if(!body)return json(res,413,{});
+  let data;
+  try{data=JSON.parse(body.toString('utf8'))}catch{return json(res,400,{})}
+  const ARCHIVES=env.ARCHIVES??(env.ATLAS_ARCHIVE_DIR?await archiveFolder(env.ATLAS_ARCHIVE_DIR):undefined);
+  const result=await manageFeedback(localDatabase(db),data,Object.assign(Object.create(env),{ARCHIVES}));
+  return json(res,result?200:400,result??{});
 }
 
 export async function localRequest(req,res,db,json,env=process.env,provider=fetch) {
@@ -29,15 +51,7 @@ export async function localRequest(req,res,db,json,env=process.env,provider=fetc
   const url=new URL(req.url,base);
   if(url.origin!==base)return json(res,403,{});
   const request=new Request(url,{method:req.method,headers,signal:cancel.signal});
-  const readBody=async(_request,limit)=>{
-    const parts=[];
-    let bytes=0;
-    for await(const part of req.iterator({destroyOnReturn:false})){
-      if((bytes+=part.length)>limit){req.resume();return null}
-      parts.push(part);
-    }
-    return Buffer.concat(parts);
-  };
+  const readBody=(_request,limit)=>readBytes(req,limit);
   const storage=async()=>{
     const directory=env.ATLAS_MEDIA_DIR||'.atlas-media';
     await access(directory);

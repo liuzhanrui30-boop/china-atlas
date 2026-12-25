@@ -13,6 +13,8 @@ export {manageGuide} from './guide.mjs';
 import {referenceRates} from './rates.mjs';
 import {weather} from './weather.mjs';
 import {feedback} from './support.mjs';
+import {configuredAgency} from './agency.mjs';
+import {cutoffs,liveFeedback} from './support-retention.mjs';
 export {manageFeedback} from './support.mjs';
 import {providerSettings} from './ai-core.mjs';
 import {canonicalTeamCode} from '../src/teamRoute.ts';
@@ -84,9 +86,9 @@ export async function overview(env,local=false,provider=fetch) {
   env=withMailer(env,provider);
   const db=env.DB,now=Date.now();
   const {enabled,model}=providerSettings(env);
-  const pending=local?'inbox_count':'(SELECT count(*) FROM atlas_feedback WHERE answered IS NULL AND created>?)';
+  const pending=(local?'inbox_count+':'')+'(SELECT count(*) FROM atlas_feedback WHERE answered IS NULL AND '+liveFeedback+')';
   const counts=await statement(db,`SELECT accounts,routes,companions,${pending} AS pending
-    FROM atlas_overview WHERE id=1`,...(local?[]:[now-30*day])).first();
+    FROM atlas_overview WHERE id=1`,...cutoffs(now)).first();
   const usage=await usageOverview(env,now);
   // An inconclusive check cannot establish a mismatch. This is display-only.
   const paused=await identityPaused(env).catch(()=>undefined);
@@ -121,6 +123,10 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
         positive(env.ATLAS_BACKUP_PER_ADDRESS_MINUTE,120):positive(env.ATLAS_REQUESTS_PER_ADDRESS_MINUTE,600)))
         return json(limitResponse('busy',ui),429);
     }catch{return json({},503)}
+  }
+  if(url.pathname==='/api/support/agency'){
+    if(request.method!=='GET'||url.search)return json({},request.method==='GET'?400:405);
+    return json({agency:env.DB?configuredAgency(env)??null:null});
   }
   if(url.pathname==='/api/plan/status'){
     if(request.method!=='GET')return json({},405);
@@ -159,7 +165,10 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);
     const handler=extraRoutes?.get(url.pathname);
     if(handler)return await handler({env,data,client,request,provider,json,url});
-    if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail,env}));
+    if(url.pathname==='/api/support'){
+      if(url.search)fail(400);
+      return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail,env}));
+    }
     if(photo||url.pathname==='/api/language')
       return json(await translate(env,photo?'photo':'text',request,client,data,provider,providerSettings(env)));
     if(url.pathname==='/api/sync')return json(await sync(env,data,client,provider));
