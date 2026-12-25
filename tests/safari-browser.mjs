@@ -8,6 +8,7 @@ import {gzipSync} from 'node:zlib';
 import {chromium,webkit} from 'playwright';
 import {hostingFor} from '../src/hosting.js';
 import {service} from './service-fixture.mjs';
+import geography from '../assets/map.json' with {type:'json'};
 
 const dir=resolve('dist/github-pages'),html=readFileSync(resolve(dir,'index.html'),'utf8');
 const host=hostingFor(html.match(/name="atlas-host" content="(sites|staging|production)"/)[1]);
@@ -89,6 +90,10 @@ async function takeover(page,home,entry,lang,fileFor){
     await page.locator('#overview h1').waitFor();
     await page.waitForFunction(()=>document.querySelectorAll('[data-home-cover]').length===2 &&
       [...document.querySelectorAll('[data-home-cover]')].every(img=>img.complete&&img.naturalWidth>0));
+    const relief=await page.locator('#overview image').getAttribute('href');
+    assert.ok(relief && requests.includes(relief));
+    assert.equal(await page.locator('link[rel="preload"][as="script"][fetchpriority="high"]').getAttribute('href'),
+      await page.locator('#atlas-shell').getAttribute('src'));
     assert.equal(await page.locator('#overview h1').innerText(),heading);
     assert.equal(await page.locator('#overview input').getAttribute('placeholder'),lang==='zh'?'搜索中国':'Search China');
     assert.equal(await page.locator('#overview article button').first().getAttribute('aria-label'),
@@ -112,6 +117,15 @@ async function takeover(page,home,entry,lang,fileFor){
     assert.equal(sources.length,2);
     assert.match(sources[0],/great-wall\.[a-f0-9]+\.webp$/);
     assert.match(sources[1],/suzhou-09\.[a-f0-9]+\.jpg$/);
+    assert.equal(await page.locator('[data-map-layer] img').first().getAttribute('src'),relief);
+    const paths=await page.locator('[data-map-layer] [data-region]').evaluateAll(nodes=>
+      Object.fromEntries(nodes.map(el=>[el.getAttribute('data-region'),el.getAttribute('d')])));
+    assert.deepEqual(paths,geography.regions);
+    // All city cards, including those outside the initial preload band,
+    // must expose both their open and favorite buttons without a swipe.
+    const cities=page.locator('[data-rail]:not([data-snap]) [data-photo-card]');
+    await cities.nth(11).getByRole('button').last().waitFor({state:'attached'});
+    assert.equal(await cities.getByRole('button').count(),24);
     await page.waitForLoadState('load');
     assert.equal(new Set(requests.filter(p=>/\/(?:zh|venueZh)-/.test(p))).size,lang==='zh'?2:0);
   }finally{
@@ -194,6 +208,12 @@ try{
         }
       };
       await takeover(page,home,entry,lang,fileFor);
+      // The first sheet initializes its animation and drag handlers on demand.
+      await page.locator('[data-map-controls]').getByRole('button').first().click();
+      const regions=page.locator('[data-sheet]');
+      await regions.getByText(zh?'安徽':'Anhui',{exact:true}).first().waitFor();
+      await regions.locator('[data-sheet-header]').getByRole('button').click();
+      await regions.waitFor({state:'detached'});
       const tabs=page.locator('[data-tabbar]').getByRole('tab');
       await tabs.first().waitFor();
       await resize();
