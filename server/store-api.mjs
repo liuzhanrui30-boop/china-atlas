@@ -44,7 +44,7 @@ async function authorization({issuer,kid,pem,bundle}){
 function validate(tx,settings,environment){
   if(tx?.bundleId!==settings.bundle||tx.environment!==environment||!transactionId(tx.transactionId)||
     !transactionId(tx.originalTransactionId)||tx.quantity!==1||tx.inAppOwnershipType!=='PURCHASED'||
-    typeof tx.appAccountToken!=='string'||!instant(tx.purchaseDate)||
+    typeof tx.appAccountToken!=='string'||!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(tx.appAccountToken)||!instant(tx.purchaseDate)||
     !instant(tx.signedDate)||tx.revocationDate!=null&&!instant(tx.revocationDate)||
     tx.isUpgraded!==undefined&&typeof tx.isUpgraded!=='boolean')invalid();
   // A larger difference is inconclusive. Keep the transaction unfinished.
@@ -54,9 +54,20 @@ function validate(tx,settings,environment){
     tx.subscriptionGroupIdentifier!==undefined&&tx.subscriptionGroupIdentifier!==settings.group)invalid();
 }
 
-// Only an authenticated response can supply membership fields. A stale
-// transaction in a renewal chain identifies the chain, never its current state.
-export async function readStore(settings,id,request){
+// StoreKit may return a previously finished transaction. Its signedDate is
+// not a session clock. Require signed evidence on each claim, then match it
+// to the exact transaction fetched now, before following any renewal/upgrade.
+export async function phoneTransaction(value,id,settings){
+  let proof;
+  try{proof=await verifyStoreJWS(value)}catch{invalid()}
+  if(proof?.transactionId!==id||!transactionId(proof.originalTransactionId)||
+    proof.bundleId!==settings.bundle||!product(proof.productId)||!instant(proof.signedDate)||
+    !['Production','Sandbox'].includes(proof.environment))invalid();
+  return proof;
+}
+
+// Only an authenticated response can supply membership fields.
+export async function readStore(settings,id,request,proof){
   const auth=await authorization(settings),signal=AbortSignal.timeout(15000);
   let environment='Production';
   async function get(kind){
@@ -76,6 +87,8 @@ export async function readStore(settings,id,request){
   const first=await verifyStoreJWS((await get('transactions')).signedTransactionInfo);
   validate(first,settings,environment);
   if(first.transactionId!==id)invalid();
+  if(proof&&['transactionId','originalTransactionId','productId','bundleId','environment']
+    .some(key=>proof[key]!==first[key]))invalid();
   const original=first.originalTransactionId,account=first.appAccountToken.toLowerCase();
   let tx=first,state='active',until=0,signed=tx.signedDate;
   if(first.type===subscription){

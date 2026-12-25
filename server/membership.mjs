@@ -220,6 +220,9 @@ export async function membership(context) {
   }catch(error){
     if(error.status&&!Object.hasOwn(messages,error.code))throw error;
     const code=Object.hasOwn(messages,error.code)?error.code:'store_retry';
-    return json({code,error:messages[code][data.language==='zh'?1:0]},error.status||503);
+    const text=code==='purchase_conflict'&&url.pathname==='/api/membership/apple'?
+      ['This purchase belongs to another China Atlas account. Sign in to that account with Apple, Google or email, or delete it first.',
+       '这笔购买属于另一个 China Atlas 账号。请用购买时的 Apple、Google 或邮箱登录该账号，或先删除该账号。']:messages[code];
+    return json({code,error:text[data.language==='zh'?1:0]},error.status||503);
   }
 }

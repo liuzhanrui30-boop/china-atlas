@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync,verify} from 'node:crypto';
 import {encode,signed,trustTestRoot} from './store-certificates.mjs';
 import {playFixture,ok} from './play-fixture.mjs';
+import {digest} from '../server/access.mjs';
 
 const signing=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
 const bundle='app.chinaatlas.travel',day=86400000,path='/api/membership/apple',prod='https://api.storekit.apple.com';
@@ -50,7 +51,8 @@ async function fixture(t,kind){
     }catch(e){errors.push(e);throw e}
   };
   t.after(()=>assert.deepEqual(errors,[]));
-  const send=(patch={},options={})=>api.send(path,{action:'verify',token,transactionId:'12345',...patch},{provider,...options});
+  const send=(patch={},options={})=>api.send(path,{action:'verify',token,transactionId:'12345',
+    ...patch.action==='schedule'?{}:{signedTransactionInfo:signed(tx)},...patch},{provider,...options});
   const notify=(override={},type='REFUND')=>api.send(path+'/notifications',{signedPayload:unsigned({notificationType:type,
     data:type==='TEST'?{}:{signedTransactionInfo:unsigned({...tx,revocationDate:now,expiresDate:1,...override})}})},{provider});
   const info=async()=>ok(await api.send('/api/plan/status',undefined,{headers:{accept:statusAccept,authorization:'Bearer '+token}}));
@@ -97,7 +99,7 @@ for(const kind of ['local','worker']){
     }
   });
 
-  test(kind+' Apple verification takes only an ID, checks signed store fields and never accepts client evidence',async t=>{
+  test(kind+' Apple verification requires a signed phone transaction and independent signed store fields',async t=>{
     const {send,who,tx,record,calls,row,info,api}=await fixture(t,kind);
     assert.match(who.appAccountToken,/^[0-9a-f-]{36}$/);
     assert.deepEqual(who.supportedProducts[0],{product:'trip',type:'pass',days:9});
@@ -106,10 +108,13 @@ for(const kind of ['local','worker']){
       {appAccountToken:who.appAccountToken},{purchaseToken:'12345'},{startDate:undefined,price:'1'}])
       assert.equal((await send(patch)).status,400);
     assert.equal(calls.length,0);
+    const goodProof=signed(tx);
     for(const [key,value] of Object.entries({bundleId:'wrong',environment:'Sandbox',quantity:2,type:'Consumable',
       inAppOwnershipType:'FAMILY_SHARED',productId:'unlisted',transactionId:'234',appAccountToken:undefined,subscriptionGroupIdentifier:'456'})){
       const old=tx[key];tx[key]=value;
-      assert.equal((await send()).status,400,key);tx[key]=old;
+      const before=calls.length;
+      assert.equal((await send({signedTransactionInfo:goodProof})).status,400,key);tx[key]=old;
+      assert.equal(calls.length,before+1,key);
     }
     tx.inAppOwnershipType='ASSIGNED';assert.equal((await send()).status,400);tx.inAppOwnershipType='PURCHASED';
     for(const name of ['bad','badLatest']){
@@ -167,11 +172,18 @@ for(const kind of ['local','worker']){
     assert.equal(api.db.prepare('SELECT count(*) n FROM atlas_storekit').get().n,1);
   });
 
-  test(kind+' account binding survives second-account restore attempts, deletion and a concurrent lookup',async t=>{
+  test(kind+' living account owns even undelivered purchases, deletion frees only a new claim',async t=>{
     const {api,token,send,account,row,metadata,notify,calls,record}=await fixture(t,kind);
     const other=await api.accountFor('second@example.org');
     await account(other.token);
-    assert.equal((await send({token:other.token})).status,409);
+    for(const language of ['en','zh']){
+      const r=await send({token:other.token,language});
+      assert.equal(r.status,409);
+      const body=await r.json();
+      assert.equal(body.code,'purchase_conflict');
+      assert.match(body.error,language==='zh'?/另一个 China Atlas 账号.*Apple.*Google.*邮箱.*删除/:/another China Atlas account.*Apple.*Google.*email.*delete/);
+      assert.doesNotMatch(body.error,/@|one\.example/);
+    }
     await ok(await send());
     assert.equal((await send({action:'restore',token:other.token})).status,409);
     const start=Promise.withResolvers(),resume=Promise.withResolvers();
@@ -183,8 +195,177 @@ for(const kind of ['local','worker']){
     assert.equal(row(),undefined);assert.equal(metadata(),undefined);
     const before=calls.length;await ok(await notify());assert.equal(calls.length,before);
     const again=await api.accountFor('one@example.org');await account(again.token);
-    assert.equal((await send({action:'restore',token:again.token})).status,409);
+    assert.equal((await ok(await send({action:'restore',token:again.token}))).member,true);
+    assert.equal(row().home,again.room);
+    assert.equal((await send({token:other.token})).status,409);
+  });
+
+  test(kind+' signed phone evidence is mandatory, bounded, and matched before following renewals',async t=>{
+    const {send,row,tx,calls,record,now}=await fixture(t,kind);
+    for(const action of ['verify','restore']){
+      for(const value of [undefined,'','bad',signed(tx,'wrong root'),signed(tx,'changed payload'),
+        signed({...tx,transactionId:'982'}),signed({...tx,bundleId:'other.bundle'})]){
+        const response=await send({action,signedTransactionInfo:value});
+        assert.equal(response.status,400);
+        assert.equal((await response.json()).code,'invalid_purchase');
+      }
+    }
+    assert.equal((await send({signedTransactionInfo:'x'.repeat(36000)})).status,413);
+    assert.equal(calls.length,0);
+    for(const patch of [{originalTransactionId:'987'},{productId:'upgrade'},{environment:'Sandbox'}]){
+      const before=calls.length;
+      assert.equal((await send({signedTransactionInfo:signed({...tx,...patch})})).status,400);
+      assert.equal(calls.length,before+1);
+      assert.equal(row(),undefined);
+    }
+    // The old device JWS neither expires on a local schedule nor decides access.
+    const cached=signed({...tx,signedDate:now-390*day,purchaseDate:now-400*day,expiresDate:now-day});
+    record.latest={...tx,transactionId:'222',productId:'upgrade',purchaseDate:now,signedDate:now+1,expiresDate:now+5*day};
+    assert.equal((await ok(await send({action:'restore',signedTransactionInfo:cached}))).member,true);
+    assert.equal(row().product_id,'upgrade');
+    assert.equal(row().member_until,now+5*day);
+    record.latest.signedDate++;record.status=5;
+    assert.equal((await ok(await send({signedTransactionInfo:signed({...tx,expiresDate:now+50*day})}))).member,false);
+    assert.equal(row().state,'revoked');
+  });
+
+  test(kind+' an unindexed 0019 buyer still owns an undelivered purchase',async t=>{
+    const {api,room,token,who,send,row,notify,calls}=await fixture(t,kind);
+    const other=await api.accountFor('elsewhere@example.org');
+    api.db.prepare('UPDATE atlas_travelers SET apple_token_hash=NULL WHERE home=?').run(room);
+    await ok(await notify());assert.equal(calls.length,0);
+    assert.equal((await send({action:'restore',token:other.token})).status,409);
     assert.equal(row(),undefined);
+    const trace=api.db.prepare('SELECT apple_token_hash FROM atlas_travelers WHERE home=?').get(room);
+    assert.equal(trace.apple_token_hash,await digest('apple-account\0'+who.appAccountToken));
+    await ok(await api.sync('delete',{token}));
+    assert.equal((await ok(await send({token:other.token}))).member,true);
+    assert.equal(row().home,other.room);
+  });
+
+  test(kind+' an old token with no trace can be claimed only after pending handles have been checked',async t=>{
+    const {api,send,tx,row}=await fixture(t,kind);
+    tx.appAccountToken=crypto.randomUUID();
+    const add=api.db.prepare('INSERT INTO atlas_travelers(digest,home,room,store_ref) VALUES(?,?,?,?)');
+    for(let i=0;i<33;i++)add.run('test-'+i,'home-'+i,'home-'+i,'legacy-'+i);
+    const first=await send({action:'restore'});
+    assert.equal(first.status,503);
+    assert.equal((await first.json()).code,'store_retry');
+    assert.equal(row(),undefined);
+    assert.equal(api.db.prepare('SELECT COUNT(*) n FROM atlas_travelers WHERE apple_token_hash IS NULL').get().n,1);
+    assert.equal((await ok(await send({action:'restore'}))).member,true);
+  });
+
+  test(kind+' a failed rebind rolls back all writes and keeps the rescheduled pass intact',async t=>{
+    const {api,pass,send,token,now,metadata,row}=await fixture(t,kind);
+    const date=n=>new Date(now+n*day+8*3600000).toISOString().slice(0,10);
+    pass();
+    await ok(await send({startDate:date(6)}));
+    await ok(await send({action:'schedule',transactionId:undefined,startsAt:metadata().starts_at,startDate:date(3),product:'trip'}));
+    const dates=metadata(),until=row().member_until;
+    await ok(await api.sync('delete',{token}));
+    const kept=()=>api.db.prepare('SELECT * FROM atlas_apple_passes').get(),original=kept();
+    const next=await api.accountFor('fresh@example.org');
+    const claim=()=>send({token:next.token,action:'restore',startDate:date(20)});
+    api.db.exec("CREATE TRIGGER fail_delivery BEFORE INSERT ON atlas_storekit BEGIN SELECT RAISE(ABORT,'test'); END");
+    assert.equal((await claim()).status,503);
+    assert.equal(row(),undefined);assert.equal(metadata(),undefined);assert.deepEqual(kept(),original);
+    api.db.exec('DROP TRIGGER fail_delivery');
+    const result=await ok(await claim());
+    assert.equal(result.state,'scheduled');assert.equal(result.member,false);
+    assert.equal(row().home,next.room);assert.equal(row().member_until,until);
+    assert.equal(metadata().starts_at,dates.starts_at);assert.equal(metadata().latest_start,dates.latest_start);
+    assert.equal(kept(),undefined);
+  });
+
+  for(const type of ['subscription','pass'])for(const state of ['active','expired','refunded'])
+    test(kind+' deletion drops every account link and restores '+state+' '+type,async t=>{
+      t.mock.timers.enable({apis:['Date'],now:Date.now()});
+      const {api,pass,token,room,who,tx,now,send,row,metadata,notify,calls,record,account}=await fixture(t,kind);
+      const db=api.db;
+      if(type==='pass')pass();
+      tx.purchaseDate=now-(state==='expired'?12:3)*day;
+      if(state==='expired'){record.status=2;tx.expiresDate=now-day}
+      if(state==='refunded')tx.revocationDate=now;
+      const original=await ok(await send());
+      assert.equal(original.state,state);
+      const first=metadata(),until=row().member_until;
+      const {store_ref,apple_token_hash}=db.prepare('SELECT store_ref,apple_token_hash FROM atlas_travelers WHERE home=?').get(room);
+      assert.ok(store_ref&&apple_token_hash);
+      const proof=signed(tx);
+      await ok(await api.sync('delete',{token}));
+      assert.equal(row(),undefined);assert.equal(metadata(),undefined);
+      const gone=[room,token,await digest(token),store_ref,who.appAccountToken,apple_token_hash,proof];
+      for(const {name} of db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()){
+        const data=JSON.stringify(db.prepare('SELECT * FROM "'+name+'"').all()).toLowerCase();
+        for(const secret of gone)assert.ok(!data.includes(secret.toLowerCase()),name+' retained account material');
+      }
+      const orphan=db.prepare('SELECT * FROM atlas_apple_passes').all();
+      if(type==='subscription')assert.deepEqual(orphan,[]);
+      else{
+        assert.equal(orphan.length,1);
+        assert.deepEqual({...orphan[0]},{purchase_id:first.purchase_id,starts_at:first.starts_at,duration_ms:9*day,
+          latest_start:first.latest_start,settlement:state==='expired'?'consumed':state==='refunded'?'refunded':'owned'});
+      }
+      const before=calls.length;await ok(await notify());assert.equal(calls.length,before);
+      const next=await api.accountFor('new@example.org');
+      assert.notEqual(next.room,room);
+      api.env.ATLAS_APPLE_PASS_DAYS='{"trip":28}';
+      if(type==='pass')delete tx.revocationDate; // A stale "owned" answer cannot reset a terminal pass.
+      tx.signedDate++;
+      const result=await ok(await send({token:next.token,action:'restore',signedTransactionInfo:proof,
+        ...type==='pass'?{startDate:new Date(now+4*day).toISOString().slice(0,10)}:{}}));
+      assert.equal(row().home,next.room);assert.equal(result.state,state);
+      assert.equal(result.member,state==='active');
+      const refund=await account(next.token);
+      assert.notEqual(refund.appAccountToken,who.appAccountToken);
+      assert.deepEqual(refund.refundHashes,state==='active'?[await digest('apple\0'+tx.transactionId)]:[]);
+      if(type==='pass'){
+        assert.equal(metadata().starts_at,first.starts_at);
+        assert.equal(metadata().duration_ms,first.duration_ms);
+        assert.equal(metadata().latest_start,first.latest_start);
+        assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_apple_passes').get().n,0);
+        if(state==='active'){
+          assert.equal(result.memberUntil,until);
+          assert.equal(result.memberUntil-now,6*day);
+          t.mock.timers.tick(7*day);
+          const fresh=await api.accountFor('new@example.org');
+          await ok(await api.sync('delete',{token:fresh.token}));
+          const again=await api.accountFor('another@example.org');
+          assert.equal((await ok(await send({token:again.token,action:'restore'}))).state,'expired');
+        }
+      }
+      if(state==='active'&&type==='subscription'){
+        record.latest={...tx,transactionId:'12346',purchaseDate:now,expiresDate:now+8*day,signedDate:now+5};
+        await ok(await notify({},'DID_RENEW'));
+        assert.equal(row().member_until,now+8*day);assert.equal(row().home,next.room);
+        record.latest.revocationDate=now;record.latest.signedDate++;
+        await ok(await notify());
+        assert.equal(row().home,next.room);assert.equal(row().state,'refunded');
+      }
+    });
+
+  for(const type of ['pass','subscription'])test(kind+' ten different '+type+' claimants get one owner and nine conflicts',async t=>{
+    const {api,pass,send,token,metadata,row,tx,notify}=await fixture(t,kind);
+    if(type==='pass')pass();
+    await ok(await send());
+    const original=metadata();
+    await ok(await api.sync('delete',{token}));
+    const users=await Promise.all(Array.from({length:10},async()=>{
+      const token=crypto.randomUUID().replaceAll('-','').repeat(2),home=crypto.randomUUID();
+      api.db.prepare('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)').run(await digest(token),home,home);
+      api.db.prepare("INSERT INTO atlas_identities(identity,home,provider) VALUES(?,?,'email')").run(crypto.randomUUID(),home);
+      return {token,home};
+    }));
+    const responses=await Promise.all(users.map(({token},i)=>send({token,action:i%2?'verify':'restore'})));
+    assert.deepEqual(responses.map(r=>r.status).sort(),[200,...Array(9).fill(409)]);
+    for(const r of responses)if(r.status===409)assert.equal((await r.json()).code,'purchase_conflict');
+    const winner=users[responses.findIndex(r=>r.status===200)];
+    assert.equal(row().home,winner.home);assert.equal(metadata().starts_at,original.starts_at);
+    for(const [table,n] of [['atlas_entitlements',1],['atlas_storekit',1],['atlas_apple_passes',0]])
+      assert.equal(api.db.prepare('SELECT COUNT(*) n FROM '+table).get().n,n);
+    tx.revocationDate=Date.now();tx.signedDate++;
+    await ok(await notify());assert.equal(row().state,'refunded');assert.equal(row().home,winner.home);
   });
 
   test(kind+' server pass dates use the original purchase, freeze duration, reschedule and refund',async t=>{
