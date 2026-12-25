@@ -162,7 +162,67 @@ function taskDetails(main, start, end, diagnosis, timeline, listeners, profile, 
     });
   const through = end + releaseWindowMs * 1000;
   const release = ranked(end,through).slice(0,2).map(task => describe(task,end,through));
-  return {gaps, release};
+  const contact = tasks.find(t=>t.ts <= start && t.ts+t.dur > start);
+  return {gaps, release, contact:contact && describe(contact,contact.ts,contact.ts+contact.dur)};
+}
+
+// Keep instant invalidation records too. They don't have a duration and
+// disappear from the span and frame tables, especially before pointerdown.
+function onset(events, spans, {pid,tid,start,end}, nodes, owners, changes, locate) {
+  const move = spans.find(e=>e.pid===pid && e.tid===tid && e.ts>=start && e.ts<end &&
+    e.name==='EventDispatch' && type(e)==='pointermove')?.ts ?? end;
+  const phases = {before:new Map(),press:new Map(),moving:new Map()};
+  const nodeName = id => id ? nodes.get(Number(id)) ?? '#'+id : '';
+  const add = (e,kind,target='',reason='',site='') => {
+    const phase = e.ts<start ? phases.before : e.ts<move ? phases.press : phases.moving;
+    const key = JSON.stringify([kind,target,reason,site]);
+    const at = ms(e.ts-start);
+    if (!phase.has(key)) phase.set(key,{kind,target,reason,site,first:at,count:0});
+    const row = phase.get(key);
+    row.last = at;
+    row.count++;
+    if (e.name==='RasterTask') {
+      const d = e.args?.tileData ?? data(e), id = d.tileId ?? d.tile_id;
+      if (id != null) (row.tiles ??= new Set()).add(JSON.stringify(id));
+    }
+  };
+  for (const e of events) {
+    if (e.pid!==pid || e.tid!==tid || e.ts>=end || e.ph==='E') continue;
+    const d = data(e);
+    const target = nodeName(d.nodeId ?? d.backendNodeId ?? d.node_id ?? e.args?.endData?.rootNode);
+    if (/InvalidationTracking$/.test(e.name)) {
+      const stack = d.stackTrace, frame = stack?.[0] ?? stack?.callFrames?.[0];
+      const reason = [d.reason,d.property,d.changedAttribute,d.changedPseudo].filter(v=>typeof v==='string').join(' ');
+      add(e,e.name.replace(/Tracking$/,''),target,reason,frame ? locate(frame) : '');
+    } else if (e.name==='Paint' || e.name==='Layout') add(e,e.name,target);
+    else if (e.name==='Animation' && /line-draw/.test(d.name ?? d.displayName)) add(e,'line-draw',target,e.ph);
+  }
+  for (const e of spans) {
+    if (e.pid!==pid || e.ts>=end) continue;
+    if (e.name==='RasterTask') {
+      const d = e.args?.tileData ?? data(e), id = d.layerId ?? d.layer_id;
+      add(e,'RasterTask',id==null ? '' : (id+' '+nodeName(owners.get(String(id)))).trim());
+    } else if (e.tid===tid && /^(MajorGC|MinorGC|V8\.GC_.*)$/.test(e.name) && e.dur>=5000) {
+      add(e,e.name,'',ms(e.dur)+' ms');
+    }
+  }
+  const result = {firstMoveMs:move===end ? null : ms(move-start)};
+  // CDP paint rectangles identify which surface was damaged even when
+  // Chrome omits the tile owner. Their *receipt* times are approximate.
+  const damage = changes.filter(c=>c.clip && c.ts<end &&
+    nodeName(owners.get(c.ids[0])).includes('[data-map-layer]'));
+  result.mapPaints = [...damage.filter(c=>c.ts<start).slice(-3), ...damage.filter(c=>c.ts>=start).slice(0,3)]
+    .map(({ts,ids,clip:{x,y,width,height}})=>({receivedMs:ms(ts-start),layer:ids[0],rect:[x,y,width,height]}));
+  for (const [phase,rows] of Object.entries(phases)) {
+    // Bound high-cardinality pre-rolls, preferring the last causes ahead
+    // of contact. Keep the tile and SVG evidence even with many labels.
+    const ordered = [...rows.values()].sort((a,b)=>b.last-a.last);
+    const important = r=>/RasterTask|GC|line-draw/.test(r.kind) || /svg|path|route|map-layer/.test(r.target);
+    const subset = [...ordered.filter(important), ...ordered.filter(r=>!important(r))].slice(0,24);
+    result[phase] = {omitted:rows.size-subset.length,rows:subset.sort((a,b)=>a.first-b.first)
+      .map(({tiles,...r})=>tiles ? {...r,tiles:tiles.size} : r)};
+  }
+  return result;
 }
 
 function changed(e, frame) {
@@ -279,6 +339,7 @@ export function analyze({name, events, profile, sources, nodes = new Map(), laye
   const tasks = (pinch || name === 'map drag') ? taskDetails(
     spans.filter(e => e.pid === pid && e.tid === tid), start, end, diagnosis, timeline,
     new Map(dispatched.map(d => [d.event,d.calls.map(id => callbacks.values[id])])), profile, sources) : undefined;
+  if (tasks) tasks.onset = onset(events,spans,window,nodes,layerOwners,layerChanges,locate);
   return {ms: ms(end - start), fps: +stats.fps.toFixed(2), presented: stats.presented, dropped: stats.dropped,
     diagnosis, tasks,
     clock, totals, pinch, frames: rows, nodeSets: nodeSets.values, layerSets: layerSets.values, nodeNames, layerNames,

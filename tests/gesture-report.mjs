@@ -113,8 +113,22 @@ function markdown({name, browser, cpuRate, runs, calls = [], listeners = {}, fai
   }
   if ((name === 'pinch' || name === 'map drag') && runs.some(r => r.tasks)) {
     const taskRows = [];
+    const onsetRows = [];
     for (const [i,r] of runs.entries()) {
       if (!r.tasks) continue;
+      const onset = r.tasks.onset;
+      if (onset) for (const phase of ['before','press','moving']) {
+        const {rows,omitted} = onset[phase];
+        const byKind = (test) => rows.filter(test).map(v=>[
+          v.kind, v.target, v.reason, v.site, '×'+v.count, v.tiles ? v.tiles+' tiles' : '',
+          '@'+v.first+(v.first===v.last?'':'…'+v.last),
+        ].filter(Boolean).join(' '));
+        const direct = v=>/^(Paint|Layout|RasterTask|line-draw|.*GC.*)$/.test(v.kind);
+        const changes = byKind(v=>!direct(v));
+        const facts = byKind(direct);
+        onsetRows.push([r.repeat ?? i+1,phase,onset.firstMoveMs ?? '—',
+          changes.slice(-3).join(', ') || '—',facts.slice(-5).join(', ') || '—',omitted]);
+      }
       const addTask = (scope, task) => {
         const phases = Object.entries(task.phases).map(([k,v]) => k + ' ' + v).join(', ');
         const events = [...new Set(task.dispatch.map(([type,,sites]) => [type,...sites].join(' → ')))];
@@ -122,11 +136,21 @@ function markdown({name, browser, cpuRate, runs, calls = [], listeners = {}, fai
         taskRows.push([r.repeat ?? i+1,scope,task.name,task.atMs,task.durationMs,task.overlapMs,phases || '—',
           [...events,...sampled].join(', ') || '—']);
       };
+      if (r.tasks.contact) addTask('first contact',r.tasks.contact);
       for (const gap of r.tasks.gaps) {
         if (gap.largest.length) addTask(gap.fromMs + '–' + gap.toMs + ' (' + gap.count + ' tasks)', gap.largest[0]);
       }
       for (const task of r.tasks.release) addTask('release',task);
     }
+    if (onsetRows.length) output.push('## Invalidation at contact · 按下前后的重绘',
+      'Times relative to first dispatch in ms. Before includes setup. Press ends at first pointer move. Last three invalidation groups and five rendering groups per phase. JSON keeps more and reports omitted groups. Tile IDs are distinct within a group. A dash means no record.',
+      table(['Run','Phase','First move','Invalidations','Rendering and GC','Omitted in JSON'],onsetRows));
+    if (runs.some(r=>r.artwork)) output.push(
+      'Artwork snapshot before contact. Map paint rectangles use approximate CDP receipt times, up to three on either side of contact.',
+      table(['Run','Paths','Regional detail','SVG viewBox','Map layer · x y w h @ ms'],runs.map((r,i)=>[
+        r.repeat ?? i+1,r.artwork?.paths,r.artwork?.detail,r.artwork?.viewBox,
+        r.tasks?.onset?.mapPaints.map(p=>p.layer+' · '+p.rect.join(' ')+' @'+p.receivedMs).join(', ') || '—',
+      ])));
     output.push('## Main thread tasks · 主线程任务',
       'Largest task in each busy gap and two largest through 700 ms after release. All times in ms. JSON includes nested input dispatches. The gap total can cover several tasks.',
       taskRows.length ? table(['Run','Window','Task','Start','Full','In window','Phases','Input listener or sampled self time'],taskRows)

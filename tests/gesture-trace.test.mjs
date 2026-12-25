@@ -130,6 +130,39 @@ test('pinch timing preserves uneven individual dispatches and callback times wit
   assert.equal(analyze({...fixture(), name:'map drag'}).pinch, undefined);
 });
 
+test('first contact retains pre-press invalidations and tile owners without charging preparation to input',()=>{
+  for (const name of ['pinch','map drag']) {
+    const data = {...fixture(),name};
+    data.layerChanges.push({ids:['17'],ts:700,clip:{x:5,y:7,width:390,height:304}},
+      {ids:['99'],ts:900,clip:{x:1,y:2,width:10,height:20}});
+    const tracking = (ts,nodeId,reason)=>({...event('PaintInvalidationTracking',ts,0,
+      {nodeId,reason,stackTrace:[{functionName:'install',lineNumber:4}]}),ph:'I'});
+    data.events.push(event('RunTask',100,6900),tracking(200,12,'geometry'),event('Paint',600,100,{nodeId:12}),
+      tracking(3000,12,'style'), tracking(16000,23,'transform'), tracking(23000,23,'after'),
+      {...tracking(3000,12,'wrong renderer'),pid:6}, event('MajorGC',14500,5500));
+    for (let i=0;i<24;i++) data.events.push({...event('RasterTask',12000+i,10,{},3),
+      args:{tileData:{tileId:i,layerId:17}}});
+    const {tasks,totals} = analyze(data);
+    assert.equal(totals.Paint,1);
+    assert.equal(tasks.contact.atMs,-.9);
+    assert.equal(tasks.contact.durationMs,6.9);
+    const {before,press,moving,firstMoveMs} = tasks.onset;
+    assert.deepEqual(tasks.onset.mapPaints,[{receivedMs:-.3,layer:'17',rect:[5,7,390,304]}]);
+    assert.equal(firstMoveMs,15);
+    assert.deepEqual(before.rows.map(r=>[r.kind,r.first]),[['PaintInvalidation',-.8],['Paint',-.4]]);
+    assert.deepEqual(press.rows.filter(r=>r.kind==='PaintInvalidation').map(r=>[r.target,r.reason,r.site]),
+      [['svg','style','install:4']]);
+    assert.deepEqual(press.rows.find(r=>r.tiles),{kind:'RasterTask',target:'17 div[data-map-layer]',site:'',
+      first:11,last:11.02,count:24,tiles:24,reason:''});
+    assert.equal(press.rows.find(r=>r.kind==='MajorGC').reason,'5.5 ms');
+    assert.deepEqual(moving.rows.map(r=>r.reason),['transform']);
+    const clean = fixture();
+    clean.events = clean.events.filter(e=>!['Paint','RasterTask'].includes(e.name));
+    const onset = analyze({...clean,name}).tasks.onset;
+    assert.equal(onset.press.rows.some(r=>/Raster|Paint/.test(r.kind)),false);
+  }
+});
+
 test('pinch gaps use the gate counter, distinguish GPU and compositor work, and retain the lift and post-lift layouts', () => {
   const data = fixture();
   const gpu = (e) => ({...e,pid:31,tid:7});
@@ -248,6 +281,7 @@ test('six reports retain all three runs and all frames below 200 KB including th
     assert.match(files.get('city-scroll.md'), /mapInput\.ts:71/);
     assert.match(files.get('pinch.md'), /Work per presented frame/);
     assert.match(files.get('pinch.md'), /Presentation gaps/);
+    assert.match(files.get('pinch.md'), /Invalidation at contact/);
     assert.match(files.get('pinch.md'), /\| 1 \| 2 \| 2 \| 0 \| 0 \| 0 \| 1 \| 1 \|/);
     const report = unpack(JSON.parse(files.get('map-drag.json')));
     assert.equal(report.runs.length, 3);
