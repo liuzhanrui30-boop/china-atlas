@@ -1,3 +1,5 @@
+import {numberText} from './numberText';
+import {displayDate} from './dateText';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,TextInput,useWindowDimensions,View} from 'react-native';
 import {cities,type Place} from './catalog';
@@ -33,7 +35,7 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
     visitName(regionalGuide(p!.id).stops[p!.order[0]!]!,zh?'zh':'en'):zh?data!.titleZh:data!.title;
   const route=template?tripRoute(templatePreferences(template)).map(id=>t(cities[id].name)).join(' → '):
     routeBases(regionalDays(p!)).map(i=>baseName(data!.bases[i]!,zh?'zh':'en')).join(' → ');
-  const daily=dailyText(useMoney(),currency,total,days,people)??money(currency,dailyRange(total,days,people));
+  const daily=dailyText(useMoney(),currency,total,days,people,zh)??money(currency,dailyRange(total,days,people),zh);
   const unpriced=choice.kind==='featured'?choice.unpriced.map(name=>t(name)).join(zh?'、':', '):'';
   const caption=zh?days+' 天 · '+(moves?'换 '+moves+' 次酒店':'不换酒店'):
     days+' days · '+(moves?moves+(moves===1?' hotel change':' hotel changes'):'One hotel base');
@@ -50,7 +52,7 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
       <View style={[common.row,{paddingHorizontal:16,paddingVertical:12}]}>
         <View style={{flex:1,gap:4}}>
           <T raw kind="card">{route}</T>
-          <T raw kind="label">{money(currency,total)}{preliminary?(zh?' · 部分小计':' · subtotal'):(zh?' · 预估合计':' · est. total')}</T>
+          <T raw kind="label">{money(currency,total,zh)}{preliminary?(zh?' · 部分小计':' · subtotal'):(zh?' · 预估合计':' · est. total')}</T>
           <Converted currency={currency} total={total}/>
           {unpriced?<T raw kind="small" style={{color:palette.warning}}>{zh?'未含 '+unpriced:'Not priced · '+unpriced}</T>:
             <T raw kind="small">{zh?daily+' / 人 / 天':daily+' per person/day'}</T>}
@@ -94,18 +96,18 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
       <View style={{flex:1,gap:4}}>
         <T raw kind="card">{theme[zh?2:1]} · {zh?'最多 '+input.days+' 天':'Up to '+input.days+' days'}</T>
         <T raw kind="small">{input.start} · {group} · {t(input.budget)}</T>
-        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ '+capCode+' '+input.limit.toLocaleString('en-US'):'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
+        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ '+capCode+' '+numberText(input.limit,zh):'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
       </View>
       <Button mode="soft" icon="filters" onPress={()=>show(false)}>{zh?'更改':'Edit'}</Button>
     </View>
     {!!input.limit&&<T raw kind="small" style={oldRate?{color:palette.warning}:undefined}>
       {zh?'按全组估价上限筛选，已略过缺价或无汇率的路线。':'The group maximum uses the high estimate. Missing prices or rates are excluded.'}
       {references.has('manual')&&(zh?' · 自定汇率':' · Custom rate')}
-      {references.has('ecb')&&' · ECB '+rates.table.date}
+      {references.has('ecb')&&' · ECB '+displayDate(rates.table.date,zh?'zh':'en')}
     </T>}
     {matches.length===0?<Panel>
       <T raw kind="heading">{zh?'没有完全符合的路线':'No exact match'}</T>
-      <T raw>{zh?'可以多留一天、允许换酒店，或调整预算。也可以问小助手。':'Try one more day, allow a hotel change or adjust your budget. Helper can also build a custom trip.'}</T>
+      <T raw>{zh?'试试多留一天、换酒店或调整预算。':'Try an extra day, a hotel change or a different budget.'}</T>
       <Button onPress={()=>show(false)}>{zh?'调整条件':'Adjust preferences'}</Button>
     </Panel>:<>
       <T raw kind="small">{zh?'全组当地费用预估，不含抵达和离开路线的大交通。':'Estimates cover your group on the route. Travel to and from it is extra.'}</T>

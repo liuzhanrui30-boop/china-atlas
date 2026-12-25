@@ -22,7 +22,7 @@ export function PricePreview({form,catalog,pins}:Props) {
   const stops=trip.days.flatMap(d=>d.stops).length, legs=trip.days.filter(d=>d.rail).length;
   const stats=zh ? stops+' 处景点 · '+legs+' 次换城' :
     stops+(stops===1?' sight':' sights')+' · '+legs+(legs===1?' intercity leg':' intercity legs');
-  const price=rangeCny(estimate.total)+(estimate.preliminary ? zh?' 小计':' subtotal' : zh?' 预估':' est.');
+  const price=rangeCny(estimate.total,zh)+(estimate.preliminary ? zh?' 小计':' subtotal' : zh?' 预估':' est.');
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={stats+' · '+price}
       style={[common.wrap,{minHeight:52,justifyContent:'space-between'}]} onPress={()=>show(true)}>

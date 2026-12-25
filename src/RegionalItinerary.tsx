@@ -218,8 +218,8 @@ export function RegionalHotels({plan,done,toggle,firstStay,areas,addresses,onAdd
           </View>
           <View style={common.rule}/>
           {!requiresQuote&&<View style={{gap:1}}>
-            <T raw kind="card">{money(currency,[nightly[0]*total,nightly[1]*total])}{zh?' 预估合计':' est. total'}</T>
-            {total>1&&<T raw kind="small">{money(currency,nightly)}{zh?' / 间夜':' / room per night'}</T>}
+            <T raw kind="card">{money(currency,[nightly[0]*total,nightly[1]*total],zh)}{zh?' 预估合计':' est. total'}</T>
+            {total>1&&<T raw kind="small">{money(currency,nightly,zh)}{zh?' / 间夜':' / room per night'}</T>}
           </View>}
           {!requiresQuote&&!checked&&(link?<Button style={{alignSelf:'stretch'}} icon="external" onPress={()=>openUrl(link)}>Search on Booking.com</Button>:
             <Button mode="soft" icon="calendar" onPress={onSettings}>Update travel dates</Button>)}
