@@ -174,7 +174,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
     const photo=url.pathname==='/api/sign';
-    const bytes=await readBody(request,url.pathname==='/api/diagnostics'?2048:backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
+    const bytes=await readBody(request,url.pathname==='/api/membership/apple/notifications'?96000:url.pathname==='/api/diagnostics'?2048:backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
     if(!bytes)fail(413);
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);

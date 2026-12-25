@@ -1,6 +1,7 @@
 // The collector reconstructs this same closed schema. No free-form strings,
 // original URLs, exception messages, function names or arbitrary frame data.
 export const paths=['sync','backup','plan','plan/status','membership/play','membership/play/notifications',
+  'membership/apple','membership/apple/notifications',
   'support','rates','weather','language','sign','guide'] as const;
 export function routeLabel(path:string){
   return paths.find(name=>path==='/api/'+name);

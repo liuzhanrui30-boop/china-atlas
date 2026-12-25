@@ -90,7 +90,7 @@ register('/atlas-worker.js', '(' + offlineWorker.toString() + ')(' +
   [version, core, assets].map(item => JSON.stringify(item)).join(',') + ')');
 export const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
-  if(['/api/health','/api/diagnostics','/api/sync','/api/plan','/api/plan/status','/api/apple/notifications','/api/membership/play','/api/membership/play/notifications'].includes(path)) return chat(req,res,path).catch(()=>{
+  if(['/api/health','/api/diagnostics','/api/sync','/api/plan','/api/plan/status','/api/apple/notifications','/api/membership/apple','/api/membership/apple/notifications','/api/membership/play','/api/membership/play/notifications'].includes(path)) return chat(req,res,path).catch(()=>{
     if(!res.headersSent)res.writeHead(503);
     res.end();
   });

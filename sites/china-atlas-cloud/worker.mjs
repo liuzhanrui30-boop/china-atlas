@@ -172,7 +172,7 @@ export default {
       const pathname = url.pathname;
       if (/^\/(?:copies|erased)(?:\/|$)/.test(pathname)) return invalid(404);
       const method = request.method;
-      if (['/api/health','/api/diagnostics','/api/sync','/api/backup','/api/plan','/api/plan/status','/api/apple/notifications','/api/membership/play','/api/membership/play/notifications',
+      if (['/api/health','/api/diagnostics','/api/sync','/api/backup','/api/plan','/api/plan/status','/api/apple/notifications','/api/membership/apple','/api/membership/apple/notifications','/api/membership/play','/api/membership/play/notifications',
            '/api/support','/api/support/agency','/api/rates','/api/weather','/api/language','/api/sign','/api/guide'].includes(pathname)) {
         const bindings=context?.waitUntil?Object.assign(Object.create(env),{defer:job=>context.waitUntil(job)}):env;
         return await AtlasGateway.gateway(request,bindings,body);

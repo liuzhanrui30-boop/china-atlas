@@ -2,6 +2,7 @@ import {authenticate,digest,fail,keyed,quota,randomKey,statement,valid} from './
 import {verifyPush} from './identity.mjs';
 import {grantsAccess,playSettings,readPlay,validPurchase} from './play.mjs';
 import {changeStart,passStatus,savePass,timePass,windowFor} from './passes.mjs';
+import {appleMembership} from './store-membership.mjs';
 import {planStatus} from './questions.mjs';
 
 const store='play';
@@ -206,10 +207,12 @@ async function purchase(env,settings,data,client,request) {
   return {state,member,memberUntil,freeQuestionsLeft,passes};
 }
 
-export async function membership({env,data,client,request,provider,json,url}) {
+export async function membership(context) {
+  const {env,data,client,request,provider,json,url}=context;
   const push=url.pathname==='/api/membership/play/notifications';
   if(url.search)fail(400);
   try{
+    if(url.pathname.startsWith('/api/membership/apple'))return json(await appleMembership(context,planStatus));
     const settings=playSettings(env,push);
     const result=push?await notification(env,settings,data,request.headers,provider)
       :await purchase(env,settings,data,client,provider);

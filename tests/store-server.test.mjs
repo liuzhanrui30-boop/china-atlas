@@ -1,0 +1,235 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,verify} from 'node:crypto';
+import {encode,signed,trustTestRoot} from './store-certificates.mjs';
+import {playFixture,ok} from './play-fixture.mjs';
+
+const signing=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const bundle='app.chinaatlas.travel',day=86400000,path='/api/membership/apple',prod='https://api.storekit.apple.com';
+const sand='https://api.storekit-sandbox.apple.com';
+const parse=b=>JSON.parse(Buffer.from(b,'base64url'));
+const unsigned=data=>'untrusted.'+encode(data)+'.hint';
+const statusAccept='application/vnd.atlas.status+json';
+
+async function fixture(t,kind){
+  trustTestRoot(t);
+  const api=playFixture(t,kind),{env,db}=api;
+  Object.assign(env,{ATLAS_APPLE_BUNDLE_ID:bundle,ATLAS_APPLE_ISSUER_ID:'test-issuer',ATLAS_APPLE_STORE_KEY_ID:'test-kid',
+    ATLAS_APPLE_STORE_PRIVATE_KEY:signing.privateKey.export({type:'pkcs8',format:'pem'}).toString(),
+    ATLAS_APPLE_PRODUCT_IDS:'member,upgrade',ATLAS_APPLE_SUBSCRIPTION_GROUP:'1234',
+    ATLAS_APPLE_PASS_DAYS:'{"trip":9}',ATLAS_APPLE_MAX_START_DAYS:'30',ATLAS_DAILY_QUESTION_LIMIT:'3'});
+  const {token,room}=await api.accountFor('one@example.org');
+  const account=async key=>ok(await api.send(path,{action:'account',token:key??token}));
+  const who=await account();
+  const now=Date.now(),tx={transactionId:'12345',originalTransactionId:'12345',bundleId:bundle,quantity:1,
+    type:'Auto-Renewable Subscription',productId:'member',inAppOwnershipType:'PURCHASED',environment:'Production',
+    purchaseDate:now-1000,signedDate:now,expiresDate:now+day,appAccountToken:who.appAccountToken.toUpperCase(),
+    subscriptionGroupIdentifier:'1234',storefront:'USA',unknown:'tolerated'};
+  const record={tx,status:1},calls=[],errors=[];
+  const provider=async(url,options)=>{
+    try{
+      calls.push(url);
+      const base=url.startsWith(sand)?sand:prod;
+      const route=url.slice(base.length);
+      assert.ok(['/inApps/v1/transactions/12345','/inApps/v1/subscriptions/12345'].includes(route));
+      assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+      assert.equal(options.credentials,'omit');assert.ok(options.signal instanceof AbortSignal);
+      const [h,p,s]=options.headers.Authorization.replace(/^Bearer /,'').split('.');
+      assert.deepEqual(parse(h),{alg:'ES256',kid:'test-kid',typ:'JWT'});
+      const {iat,exp,...claims}=parse(p);
+      assert.deepEqual(claims,{iss:'test-issuer',aud:'appstoreconnect-v1',bid:bundle});
+      assert.ok(iat<=Date.now()/1000&&exp>iat&&exp-iat<=3600);
+      assert.ok(verify('sha256',Buffer.from(h+'.'+p),{key:signing.publicKey,dsaEncoding:'ieee-p1363'},Buffer.from(s,'base64url')));
+      if(record.wait)await record.wait();
+      if(record.error&&base===prod)return Response.json({errorCode:record.error},{status:Math.floor(record.error/10000)});
+      if(route.includes('/transactions/'))return Response.json({signedTransactionInfo:signed(tx,record.bad)});
+      return Response.json({bundleId:bundle,environment:tx.environment,appAppleId:98765,data:[{subscriptionGroupIdentifier:'1234',
+        lastTransactions:[{originalTransactionId:'12345',status:record.status,
+          signedTransactionInfo:signed(record.latest??tx,record.badLatest),
+          signedRenewalInfo:record.renewal?signed(record.renewal,record.badRenewal):undefined}]}]});
+    }catch(e){errors.push(e);throw e}
+  };
+  t.after(()=>assert.deepEqual(errors,[]));
+  const send=(patch={},options={})=>api.send(path,{action:'verify',token,transactionId:'12345',...patch},{provider,...options});
+  const notify=(override={},type='REFUND')=>api.send(path+'/notifications',{signedPayload:unsigned({notificationType:type,
+    data:type==='TEST'?{}:{signedTransactionInfo:unsigned({...tx,revocationDate:now,expiresDate:1,...override})}})},{provider});
+  const info=async()=>ok(await api.send('/api/plan/status',undefined,{headers:{accept:statusAccept,authorization:'Bearer '+token}}));
+  const row=()=>db.prepare("SELECT * FROM atlas_entitlements WHERE store='apple'").get();
+  const metadata=()=>db.prepare('SELECT * FROM atlas_storekit').get();
+  const pass=()=>Object.assign(tx,{type:'Non-Renewing Subscription',productId:'trip',expiresDate:undefined,subscriptionGroupIdentifier:undefined});
+  return {api,token,room,who,account,record,tx,now,calls,send,notify,info,row,metadata,pass};
+}
+
+for(const kind of ['local','worker']){
+  test(kind+' Apple verification takes only an ID, checks signed store fields and never accepts client evidence',async t=>{
+    const {send,who,tx,record,calls,row,info,api}=await fixture(t,kind);
+    assert.match(who.appAccountToken,/^[0-9a-f-]{36}$/);
+    assert.deepEqual(who.supportedProducts[0],{product:'trip',type:'pass',days:9});
+    assert.deepEqual((await info()).billingStores,['play','apple']);
+    for(const patch of [{transactionId:123},{transactionId:'../x'},{signedTransactionInfo:'bad'},{product:'trip'},{type:'pass'},
+      {appAccountToken:who.appAccountToken},{purchaseToken:'12345'},{startDate:undefined,price:'1'}])
+      assert.equal((await send(patch)).status,400);
+    assert.equal(calls.length,0);
+    for(const [key,value] of Object.entries({bundleId:'wrong',environment:'Sandbox',quantity:2,type:'Consumable',
+      inAppOwnershipType:'FAMILY_SHARED',productId:'unlisted',transactionId:'234',appAccountToken:undefined,subscriptionGroupIdentifier:'456'})){
+      const old=tx[key];tx[key]=value;
+      assert.equal((await send()).status,400,key);tx[key]=old;
+    }
+    tx.inAppOwnershipType='ASSIGNED';assert.equal((await send()).status,400);tx.inAppOwnershipType='PURCHASED';
+    for(const name of ['bad','badLatest']){
+      record[name]='changed payload';assert.equal((await send()).status,503);delete record[name];
+    }
+    assert.equal(row(),undefined);
+    const result=await ok(await send());
+    assert.equal(result.stored,true);assert.ok(result.member);
+    assert.deepEqual((await info()).subscriptionStores,['apple']);
+    assert.equal((await info()).playSubscription,false);
+    assert.deepEqual(await ok(await api.sync('prepareDelete',{token: (await api.accountFor('one@example.org')).token})),
+      {playMember:false,appleSubscription:true});
+    assert.ok(!JSON.stringify(row()).includes(who.appAccountToken));
+    assert.equal(row().purchase_id.length,64);
+    assert.ok((await ok(await api.status((await api.accountFor('other@example.org')).token))).member===false);
+  });
+
+  for(const [name,status,patch,expected,member] of [
+    ['active',1,{},'active',true],['expired',2,{},'expired',false],['past end',1,{expiresDate:1},'expired',false],
+    ['billing retry',3,{},'billing_retry',false],['grace',4,{expiresDate:1},'grace',true],
+    ['revoked',5,{},'revoked',false],['refunded',1,{revocationDate:1},'refunded',false],
+    ['already upgraded',1,{isUpgraded:true},'replaced',false]
+  ])test(kind+' subscription '+name,async t=>{
+    const {tx,now,record,send,info,row}=await fixture(t,kind);
+    Object.assign(tx,patch);record.status=status;
+    if(status===4){
+      assert.equal((await send()).status,503);
+      record.renewal={environment:'Production',signedDate:now,originalTransactionId:'12345',gracePeriodExpiresDate:now+3*day};
+      record.badRenewal='wrong root';assert.equal((await send()).status,503);delete record.badRenewal;
+    }
+    const result=await ok(await send());
+    assert.equal(result.state,expected);assert.equal(result.member,member);assert.equal(result.stored,true);
+    assert.equal((await info()).member,member);
+    if(status===4)assert.equal(row().member_until,now+3*day);
+  });
+
+  test(kind+' ten simultaneous deliveries, upgrade, late status and duplicate notifications keep one original',async t=>{
+    const {api,tx,now,record,notify,send,calls,row,info}=await fixture(t,kind);
+    await ok(await notify({},'TEST'));await ok(await notify());assert.equal(calls.length,0);
+    const results=await Promise.all(Array.from({length:10},()=>send()));
+    for(const r of results)assert.equal((await ok(r)).stored,true);
+    assert.equal(api.db.prepare('SELECT count(*) n FROM atlas_entitlements').get().n,1);
+    const initial=row();
+    const notifications=await Promise.all(Array.from({length:10},()=>notify()));
+    for(const res of notifications)await ok(res);
+    assert.deepEqual(row(),initial);
+    record.latest={...tx,transactionId:'12346',productId:'upgrade',purchaseDate:now,signedDate:now+2,expiresDate:now+5*day};
+    await ok(await notify());
+    const updated=row();assert.equal(updated.product_id,'upgrade');assert.equal(updated.member_until,now+5*day);
+    record.latest=undefined;record.status=5;
+    await ok(await notify());assert.deepEqual(row(),updated);
+    record.latest={...tx,transactionId:'12346',productId:'upgrade',purchaseDate:now,signedDate:now+3};
+    await ok(await notify());assert.equal((await info()).member,false);
+    record.status=1;await ok(await notify());assert.equal(row().state,'revoked');
+    assert.equal(api.db.prepare('SELECT count(*) n FROM atlas_storekit').get().n,1);
+  });
+
+  test(kind+' account binding survives second-account restore attempts, deletion and a concurrent lookup',async t=>{
+    const {api,token,send,account,row,metadata,notify,calls,record}=await fixture(t,kind);
+    const other=await api.accountFor('second@example.org');
+    await account(other.token);
+    assert.equal((await send({token:other.token})).status,409);
+    await ok(await send());
+    assert.equal((await send({action:'restore',token:other.token})).status,409);
+    const start=Promise.withResolvers(),resume=Promise.withResolvers();
+    record.wait=()=>{start.resolve();return resume.promise};
+    const inFlight=send();
+    await start.promise;
+    await ok(await api.sync('delete',{token}));
+    resume.resolve();assert.equal((await inFlight).status,409);
+    assert.equal(row(),undefined);assert.equal(metadata(),undefined);
+    const before=calls.length;await ok(await notify());assert.equal(calls.length,before);
+    const again=await api.accountFor('one@example.org');await account(again.token);
+    assert.equal((await send({action:'restore',token:again.token})).status,409);
+    assert.equal(row(),undefined);
+  });
+
+  test(kind+' server pass dates use the original purchase, freeze duration, reschedule and refund',async t=>{
+    const {api,now,pass,send,notify,info,row,metadata}=await fixture(t,kind);
+    const tx=pass(),dayAt=n=>new Date(now+n*day+8*3600000).toISOString().slice(0,10);
+    assert.equal((await send({startDate:dayAt(40)})).status,400);
+    const result=await ok(await send({startDate:dayAt(3)}));
+    assert.equal(result.state,'scheduled');assert.ok(!result.member);assert.equal(result.passes[0].store,'apple');
+    const first=metadata();
+    assert.equal((await ok(await api.sync('prepareDelete',await api.accountFor('one@example.org')))).applePass,true);
+    assert.equal(row().member_until,first.starts_at+9*day);
+    api.env.ATLAS_APPLE_PASS_DAYS='{"trip":17}';
+    tx.signedDate++;await ok(await send({action:'restore'}));
+    assert.equal(metadata().duration_ms,9*day);
+    const data={action:'schedule',transactionId:undefined,product:'trip',startsAt:first.starts_at,startDate:dayAt(1)};
+    await ok(await send(data));
+    assert.equal((await send(data)).status,400);
+    assert.equal(row().member_until,metadata().starts_at+9*day);
+    await ok(await send({...data,startsAt:metadata().starts_at,startDate:dayAt(0)}));
+    assert.equal((await info()).member,true);
+    tx.revocationDate=now;tx.signedDate++;await ok(await notify());
+    assert.equal((await info()).member,false);
+    delete tx.revocationDate;tx.signedDate++;await ok(await send());assert.equal(row().state,'refunded');
+  });
+
+  test(kind+' an ended non-renewing pass cannot restart on restore',async t=>{
+    const {pass,now,send}=await fixture(t,kind);
+    pass().purchaseDate=now-11*day;
+    const result=await ok(await send({action:'restore'}));
+    assert.equal(result.state,'expired');assert.equal(result.member,false);
+  });
+
+  test(kind+' sandbox requires the exact flag and 4040010, counts separately and keeps the daily cap',async t=>{
+    const {api,token,room,tx,record,send,calls,info,metadata}=await fixture(t,kind);
+    tx.environment='Sandbox';record.error=4040010;
+    for(const value of [undefined,'0','true',1]){
+      api.env.ATLAS_APPLE_ALLOW_SANDBOX=value;
+      assert.equal((await send()).status,503);
+    }
+    assert.ok(calls.every(url=>url.startsWith(prod)));
+    api.env.ATLAS_APPLE_ALLOW_SANDBOX='1';
+    assert.ok((await ok(await send())).member);
+    assert.deepEqual(calls.slice(-3),[prod+'/inApps/v1/transactions/12345',sand+'/inApps/v1/transactions/12345',sand+'/inApps/v1/subscriptions/12345']);
+    assert.equal(metadata().sandbox,1);
+    api.env.ATLAS_ADMIN_KEY='testing-only-'.repeat(4);
+    const metrics=(await api.admin()).operations;
+    assert.equal(metrics.sandboxPurchases,1);assert.equal(metrics.sandboxMembers,1);assert.equal(metrics.days[0].members,0);
+    api.db.prepare('UPDATE atlas_travelers SET answered_today=3,question_day=? WHERE home=?').run(Math.floor(Date.now()/day)*day,room);
+    const limit=await api.ask(token);assert.equal(limit.status,429);assert.equal((await limit.json()).code,'fair_use');
+    api.env.ATLAS_APPLE_ALLOW_SANDBOX='0';assert.equal((await info()).member,false);
+  });
+
+  test(kind+' Apple outage, redirects and non-transaction errors preserve access with retryable notification errors',async t=>{
+    const {api,record,calls,send,notify,row}=await fixture(t,kind);
+    await ok(await send());const saved=row();
+    record.error=4040010;assert.equal((await notify()).status,503);
+    api.env.ATLAS_APPLE_ALLOW_SANDBOX='1';
+    for(const code of [4040001,4290000,5000000,5000001,4010000,3020000]){
+      record.error=code;assert.equal((await notify()).status,503);
+    }
+    record.error=4000006;assert.equal((await send()).status,400);
+    assert.equal((await send({},{provider:async()=>{throw Error('offline')}})).status,503);
+    assert.deepEqual(row(),saved);assert.ok(calls.every(url=>url.startsWith(prod)));
+    let res;
+    for(let i=0;i<61;i++)res=await notify({},'TEST');
+    assert.equal(res.status,429);
+  });
+
+  test(kind+' one membership across stores and the web address is optional and App Store only',async t=>{
+    const {api,token,info,send,tx,notify}=await fixture(t,kind);
+    assert.equal((await info()).appStoreURL,undefined);
+    api.env.ATLAS_APP_STORE_URL='https://apps.apple.com.example/app/id123';
+    assert.equal((await info()).appStoreURL,undefined);
+    api.env.ATLAS_APP_STORE_URL='https://apps.apple.com/app/id123';
+    assert.equal((await info()).appStoreURL,api.env.ATLAS_APP_STORE_URL);
+    await ok(await api.purchase(token));await ok(await send());
+    const both=await info();
+    assert.ok(both.member&&both.playSubscription&&both.playBilling);
+    assert.deepEqual(both.subscriptionStores,['play','apple']);
+    tx.revocationDate=Date.now();tx.signedDate++;await ok(await notify());
+    assert.equal((await info()).member,true);
+    assert.deepEqual((await info()).subscriptionStores,['play']);
+  });
+}

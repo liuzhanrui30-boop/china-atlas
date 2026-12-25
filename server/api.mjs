@@ -21,6 +21,8 @@ const routes=new Map([
   ['/api/diagnostics',diagnostics],
   ['/api/backup',backup],
   ['/api/sync',async({env,data,client,provider,json})=>json(await sync(env,data,client,provider))],
+  ['/api/membership/apple',membership],
+  ['/api/membership/apple/notifications',membership],
   ['/api/membership/play',membership],
   ['/api/membership/play/notifications',membership]
 ]);
