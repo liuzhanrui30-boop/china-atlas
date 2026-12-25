@@ -7,6 +7,7 @@ import {bindMapDrag} from '../src/mapInput';
 
 function viewport(t: TestContext, height = 300, web = false, install?: Parameters<typeof mapMotion>[3]) {
   let id = 0, now = 0, cancelled = 0;
+  if (web) t.mock.timers.enable({apis:['setTimeout']});
   const frames = new Map<number, (time: number) => void>();
   const paints: number[][] = [], commits: Box[] = [];
   const clockReads = t.mock.method(performance, 'now', () => now);
@@ -32,6 +33,7 @@ function viewport(t: TestContext, height = 300, web = false, install?: Parameter
   // made by the input delivered after this snapshot waits for the next one.
   function tick(ms: number, afterSnapshot?: () => void) {
     now += ms;
+    if (web) t.mock.timers.tick(ms);
     const queued = [...frames.keys()];
     afterSnapshot?.();
     for (const key of queued) {
@@ -218,10 +220,12 @@ test('the preselected frame takes the newest pair once, including moves after ca
   send('pointerup', {pointerId: 4});
   send('pointerup', {pointerId: 9});
   assert.equal(commits.length, 0);
-  // The only outstanding callback installs the view. It never paints a
-  // transient transform, even if another move was pending at lift.
-  assert.deepEqual(calls(), {scheduled:8, cancelled:1, pending:1});
-  tick(16);
+  // There is no per-frame polling during the quiet interval. Only the
+  // final handoff frame can install the new view.
+  assert.deepEqual(calls(), {scheduled:7, cancelled:1, pending:0});
+  tick(199);
+  assert.equal(commits.length, 0);
+  tick(1);
   assert.equal(commits.length, 1);
   assert.deepEqual(calls(), {scheduled:8, cancelled:1, pending:0});
   tick(300);
@@ -246,7 +250,7 @@ test('a stationary finger never stalls a pinch and a late unpaired move survives
   right(290);
   send('pointerup', {pointerId: 2});
   send('pointerup');
-  tick(32);
+  tick(200);
   assert.equal(paints.length, 2);
   assert.equal(commits.length, 1);
   assert.ok(Math.abs(commits[0]![2] / fit(national, 390, 300)[2] - 90 / 150) < 1e-6);
@@ -350,7 +354,7 @@ test('only map pointer positions reach the camera, once, with passive contact-sp
   assert.equal(paints.length, 1);
   send('pointerup',{pointerId:2,clientX:276});
   send('pointerup');
-  tick(16);
+  tick(200);
   assert.equal(moves.mock.callCount(), 52);
   assert.equal(paints.length, 1);
   assert.equal(commits.length, 1);
@@ -502,7 +506,7 @@ test('a concurrent release keeps the old view until layout and loses to a newer 
     motion.move([{x:160,y:140}]);
     tick(16);
     motion.end(true);
-    tick(16);
+    tick(200);
   };
   pan();
   const first = tasks[0]!;
@@ -521,7 +525,7 @@ test('a concurrent release keeps the old view until layout and loses to a newer 
   motion.move([{x:130,y:100},{x:260,y:100}]);
   tick(16);
   motion.end(false);
-  tick(16);
+  tick(200);
   const second = tasks[1]!;
   assert.equal(detail, 0);
   assert.equal(paints.length, 2);
@@ -548,7 +552,7 @@ test('a second pinch takes over a queued web settle and late detail waits for th
   motion.move([{x:130,y:100}, {x:260,y:100}]);
   motion.end(false);
   // A new pointer can arrive after the browser selected the release callback.
-  tick(16, () => motion.begin(fingers));
+  tick(200, () => motion.begin(fingers));
   assert.equal(commits.length, 0);
   const first = motion.current();
   let installed = 0;
@@ -566,6 +570,110 @@ test('a second pinch takes over a queued web settle and late detail waits for th
   assert.equal(installed, 1);
   assert.equal(commits.length, 1);
   assert.ok(Math.abs(commits[0]![2] / first[2] - 90 / 150) < 1e-6);
+});
+
+test('a second contact holds the exact camera and late artwork through a pause, a tap and a renewed pinch', t => {
+  const {motion, tick, commits, paints} = viewport(t, 304, true);
+  const pair = [{x:150,y:100},{x:240,y:100}];
+  motion.begin(pair);
+  motion.move([{x:130,y:100},{x:260,y:100}]);
+  tick(16);
+  const first = motion.current();
+  motion.end(false);
+  const installed: string[] = [];
+  tick(140);
+  motion.whenStill(()=>installed.push('water'));
+  motion.begin([pair[0]!]);
+  tick(900);
+  assert.deepEqual(motion.current(),first);
+  assert.equal(paints.length,1);
+  motion.end(false);
+  tick(199);
+  assert.deepEqual(commits,[]);
+  motion.begin(pair);
+  motion.whenStill(()=>installed.push('detail'));
+  tick(350);
+  assert.equal(paints.length,1);
+  assert.deepEqual(installed,[]);
+  motion.move([{x:140,y:100},{x:250,y:100}]);
+  tick(16);
+  const last = motion.current();
+  motion.end(false);
+  tick(199);
+  assert.deepEqual(commits,[]);
+  tick(1);
+  assert.deepEqual(commits,[last]);
+  assert.deepEqual(installed,['water','detail']);
+  assert.equal(paints.length,2);
+  tick(500);
+  assert.equal(commits.length,1);
+});
+
+test('pressing again before the last sample is installed never writes a transform or starts a late focus',t=>{
+  const {motion,tick,commits,paints} = viewport(t,304,true);
+  const pair = [{x:150,y:100},{x:240,y:100}];
+  motion.begin(pair);
+  motion.move([{x:130,y:100},{x:260,y:100}]);
+  motion.end(false);
+  const last = motion.current();
+  tick(120);
+  motion.begin(pair);
+  motion.glide(national,560);
+  tick(800);
+  assert.equal(motion.dragging(),true);
+  assert.deepEqual(paints,[]);
+  assert.deepEqual(commits,[]);
+  motion.end(false);
+  tick(200);
+  assert.deepEqual(commits,[last]);
+  assert.deepEqual(paints,[]);
+});
+
+test('a late detail load after focus or an unmoved tap waits for quiet and can be disposed', t => {
+  const {motion, tick, commits, paints} = viewport(t,304,true);
+  const route: Box = [260,120,105,90];
+  motion.glide(route,560);
+  tick(560);
+  assert.deepEqual(commits,[route]);
+  motion.sync(fit(route,390,304));
+  const count = paints.length;
+  let detail = 0;
+  motion.whenStill(()=>detail++);
+  tick(170);
+  motion.begin([{x:130,y:90}]);
+  tick(900);
+  assert.equal(detail,0);
+  assert.equal(paints.length,count);
+  motion.end(false);
+  const cancel = motion.whenStill(()=>assert.fail('unmounted artwork'));
+  tick(199);
+  cancel();
+  assert.equal(detail,0);
+  tick(1);
+  assert.equal(detail,1);
+  assert.deepEqual(commits,[route]);
+  assert.equal(paints.length,count);
+});
+
+test('web wheel bursts wait for the final sample, and a press or disposal cancels the queued redraw', t => {
+  const {motion,tick,commits} = viewport(t,304,true);
+  motion.zoom(.9,undefined,true);
+  tick(110);
+  motion.zoom(.9,undefined,true);
+  tick(199);
+  assert.deepEqual(commits,[]);
+  tick(1);
+  assert.equal(commits.length,1);
+  motion.zoom(.9,undefined,true);
+  tick(180);
+  motion.begin([{x:100,y:100}]);
+  tick(500);
+  assert.equal(commits.length,1);
+  motion.end(false);
+  tick(100);
+  motion.stop();
+  tick(500);
+  assert.equal(commits.length,1);
 });
 
 test('Reset owns its deadline even across a queued release, a repeated tap and a late frame', t => {
@@ -589,7 +697,6 @@ test('Reset owns its deadline even across a queued release, a repeated tap and a
 });
 
 test('one Reset after wheel publishes the national view and hides Reset before another input can start', t => {
-  t.mock.timers.enable({apis: ['setTimeout']});
   const old: Box = [260, 120, 105, 105 * 304 / 390];
   const view = mapSnapshot(old), away = mapSnapshot(true);
   const {motion, tick, commits, paints} = viewport(t, 304, true, view.publish);
@@ -602,11 +709,9 @@ test('one Reset after wheel publishes the national view and hides Reset before a
   motion.sync(old);
   motion.zoom(1.2, undefined, true);
   tick(64);
-  t.mock.timers.tick(64);
   motion.glide(national, 560);
   // The earlier wheel deadline falls in the middle of Reset.
   tick(300);
-  t.mock.timers.tick(300);
   assert.deepEqual(commits, []);
   tick(265);
   assert.deepEqual(view.read(), national);
@@ -614,7 +719,6 @@ test('one Reset after wheel publishes the national view and hides Reset before a
   assert.deepEqual(paints.at(-1), [0,0,1]);
   motion.begin([{x:150,y:100}, {x:240,y:100}]);
   tick(900);
-  t.mock.timers.tick(900);
   assert.equal(motion.dragging(), true);
   assert.deepEqual(motion.current(), fit(national, 390, 304));
   assert.deepEqual(commits, [national]);
@@ -634,7 +738,7 @@ test('a late route focus cannot settle over a pinch and disposed detail never in
   assert.equal(commits.length, 0);
   cancel();
   motion.end(false);
-  tick(16);
+  tick(200);
   assert.equal(commits.length, 1);
   assert.deepEqual(commits[0], motion.current());
 });

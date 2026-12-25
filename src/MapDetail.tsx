@@ -9,19 +9,24 @@ export const detailAt=2.85;
 
 type Detail=typeof import('../assets/mapDetail.json');
 let atlas:Detail|undefined;
+// A regional focus gives the local chunk the duration of the glide to
+// arrive. Loading alone never changes the picture under a finger.
+export async function loadDetail() {
+  atlas??=(await import('../assets/mapDetail.json')).default;
+}
 // On web, the first screen only needs the overview. The worker downloads
 // this chunk with the rest of the offline shell. Native bundles it locally.
 type WhenStill = ReturnType<typeof mapMotion>['whenStill'];
-function useDetail(near:boolean,whenStill?:WhenStill){
+function useDetail(whenStill?:WhenStill){
   const [loaded]=useState(()=>mapSnapshot(atlas));
   const data=useSyncExternalStore(loaded.subscribe,loaded.read,loaded.read);
   useEffect(()=>{
-    if(!near||data)return;
+    if(data)return;
     let alive=true,retry:ReturnType<typeof setTimeout>|undefined;
     let attempt=0, cancel:(()=>void)|undefined;
     async function load(){
       try{
-        atlas??=(await import('../assets/mapDetail.json')).default;
+        await loadDetail();
         // Fetch immediately. If a gesture has begun, keep its existing
         // artwork until the camera can install the new paths in one pass.
         if(alive){
@@ -39,7 +44,7 @@ function useDetail(near:boolean,whenStill?:WhenStill){
       alive=false;cancel?.();clearTimeout(retry);
       if(typeof window!=='undefined')window.removeEventListener?.('online',recover);
     };
-  },[near,data,loaded,whenStill]);
+  },[data,loaded,whenStill]);
   return data;
 }
 
@@ -52,14 +57,13 @@ function visible(tiles:Tile[],[x,y,w,h]:Box){
 // The background is orientation only. The itinerary overlay and all taps
 // still use the same projected points. Never request street tiles or location.
 export const MapDetail=memo(function MapDetail({scale,box,whenStill}:{scale:number;box:Box;whenStill?:WhenStill}){
-  const detail=useDetail(scale>=detailAt,whenStill);
-  const paths=useMemo(()=>detail && scale>=detailAt ? {
+  const detail=useDetail(whenStill);
+  const paths=useMemo(()=>detail ? {
     land:visible(detail.land,box), urban:visible(detail.urban,box),
     lakes:visible(detail.lakes,box), rivers:visible(detail.river,box),
-  } : undefined,[detail,box,scale>=detailAt]);
+  } : undefined,[detail,box]);
   const roads=useMemo(()=>detail && scale>=4 ? visible(detail.roads,box) : '',[detail,box,scale>=4]);
-  if(scale<detailAt)return null;
-  if(!paths)return <MapWater scale={scale}/>;
+  if(!paths)return <MapWater scale={scale} whenStill={whenStill}/>;
   const opacity=Math.min(1,.30+(scale-detailAt)*.14);
   const unit=100/scale;
   const {land,urban,lakes,rivers}=paths;

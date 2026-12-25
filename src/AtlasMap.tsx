@@ -1,7 +1,7 @@
 import { memo, startTransition, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import {rulerFor} from './mapMeasure';
-import {MapDetail,detailAt} from './MapDetail';
+import {MapDetail,detailAt,loadDetail} from './MapDetail';
 import {MapWater} from './MapWater';
 import Svg, { G, Path } from 'react-native-svg';
 import geography from '../assets/map.json';
@@ -311,7 +311,13 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     setHovered(undefined);
     setNear(undefined);
     targetLabel.current = target.label;
-    motion.glide(target.label==='Route' && phoneTrip ? phoneTrip : target.box, reduce ? 0 : 560);
+    const destination = target.label==='Route' && phoneTrip ? phoneTrip : target.box;
+    if (web && !reduce && size.width / fit(destination, size.width, size.height)[2] >= detailAt) {
+      // Mount the complete regional picture at focus if possible. A failed
+      // preload still has the ordinary on-demand retry path in MapDetail.
+      void loadDetail().catch(() => {});
+    }
+    motion.glide(destination, reduce ? 0 : 560);
   }
 
   const small = size.width < 550;
@@ -363,6 +369,10 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const detail = scale >= detailAt ? detailCoverage(art, lastDetail.current) : undefined;
   useLayoutEffect(() => { lastDetail.current = detail; }, [detail]);
   const ordered = useMemo(() => zh ? regions : [...regions].sort((a,b) => a.name.localeCompare(b.name)), [zh]);
+  // On Discover the camera already animates between previews. Reuse the
+  // stroke even on the first swipe away from a saved trip. Its entrance
+  // animation would repaint the SVG for half a second after focus.
+  const strokeKey = preview ? 'preview' : routeKey;
   // A pan changes the SVG viewport. The borders, hit targets and route
   // still use exactly the same map coordinates and stroke widths.
   const regionPaths = useMemo(() => outlines.map(({id, shape, label}) => {
@@ -379,17 +389,17 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       <G stroke={palette.mapEdge} strokeWidth={(scale<1?1.07:1.52)/scale} strokeLinejoin="round">
         {regionPaths}
       </G>
-      {scale<detailAt&&<MapWater scale={scale}/>}
+      {scale<detailAt&&<MapWater scale={scale} whenStill={motion.whenStill}/>}
       {!!picked && <Path d={geography.regions[picked as keyof typeof geography.regions]} pointerEvents="none" fill={palette.mapPick} stroke={palette.accent} strokeWidth={2.4/scale} strokeLinejoin="round"/>}
-      {points.length > 1 && !picked && (web ? <g key={routeKey} {...{'data-line':'draw'}} pointerEvents="none" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {points.length > 1 && !picked && (web ? <g key={strokeKey} {...{'data-line':'draw'}} pointerEvents="none" fill="none" strokeLinecap="round" strokeLinejoin="round">
         {[paper,accent].map((stroke,i)=><path key={stroke} d={activePath} pathLength={1} stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale}/>)}
       </g> : [paper,accent].map((stroke,i)=><Path key={stroke} d={activePath} pointerEvents="none"
         fill="none" stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale} strokeLinecap="round" strokeLinejoin="round"/>))}
-  </>, [scale, web, regionPaths, picked, points, activePath, routeKey]);
+  </>, [scale, web, regionPaths, picked, points, activePath, strokeKey, motion]);
   const map = <>
     {factor > 0 && <Terrain scale={scale} x={originX} y={originY}/>}
     <Svg style={{position:'absolute',top:-top-pad,left:-left-pad}} width={Math.max(1,size.width+left+insetRight+pad*2)} height={Math.max(1,size.height+top+bottom+pad*2)} viewBox={art.join(' ')} preserveAspectRatio="none">
-      <MapDetail scale={scale} box={detail ?? art} whenStill={motion.whenStill}/>
+      {detail && <MapDetail scale={scale} box={detail} whenStill={motion.whenStill}/>}
       {geographyLayer}
     </Svg>
     {!picked && labels.map(p=>{
