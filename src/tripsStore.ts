@@ -4,6 +4,7 @@ import { budgets, interests, nextDate, paces, preferencesError, type Trip } from
 import {readBook,checkedBook,type SpendBook} from './spending';
 import {readBookings,validatedBookings,type Booking} from './bookings';
 import { read, write } from './storage';
+import {retain,storedObject} from './localFields';
 
 export type SavedTrip = { id: string; name: string; customName?:boolean; updatedAt: string; trip: Trip; bookings?: Booking[]; spending?: SpendBook };
 export type TripsStore = { activeId: string; items: SavedTrip[]; damaged?: boolean };
@@ -49,17 +50,18 @@ export function isTrip(value: unknown): value is Trip {
         typeof day.rail.arriving === 'string' && typeof day.rail.estimate === 'string'));
 }
 
+function visibleTrips(data:Partial<TripsStore>):TripsStore{
+  const items = Array.isArray(data.items) ? data.items.filter(item => item && typeof item.id === 'string' &&
+    typeof item.name === 'string' && typeof item.updatedAt === 'string' && isTrip(item.trip)).map(localRecord) : [];
+  const damaged = !Array.isArray(data.items) || items.length !== data.items.length;
+  return { items, activeId: items.find(item => item.id === data.activeId)?.id ?? items[0]?.id ?? '', ...(damaged ? { damaged } : {}) };
+}
+
 export function loadTrips(): TripsStore {
   const empty = { activeId: '', items: [] };
   try {
     const saved = read(key);
-    if (saved !== null) {
-      const data = JSON.parse(saved) as TripsStore | null;
-      const items = Array.isArray(data?.items) ? data.items.filter(item => item && typeof item.id === 'string' &&
-        typeof item.name === 'string' && typeof item.updatedAt === 'string' && isTrip(item.trip)).map(localRecord) : [];
-      const damaged = !Array.isArray(data?.items) || items.length !== data.items.length;
-      return { items, activeId: items.find(item => item.id === data?.activeId)?.id ?? items[0]?.id ?? '', ...(damaged ? { damaged } : {}) };
-    }
+    if (saved !== null) return visibleTrips(storedObject(saved));
     const legacy: unknown = JSON.parse(read('trip-v1') ?? 'null');
     if (isTrip(legacy)) {
       const migrated = saveTrip(empty, legacy);
@@ -72,22 +74,20 @@ export function loadTrips(): TripsStore {
   return empty;
 }
 
-export function persistTrips(store: TripsStore, expected?:TripsStore): void {
+export function persistTrips(store: TripsStore, expected?:TripsStore): TripsStore {
   // A tab opened before the user edited or deleted a reservation must not
   // silently replace those changes. The active selection is independent.
-  if(expected&&!expected.damaged){
-    const raw=read(key);
+  const raw=read(key),data=storedObject(raw),current=visibleTrips(data);
+  if(expected){
     if(!raw&&expected.items.length)throw new TripsChanged();
-    if(raw){
-      const current=loadTrips();
-      if(current.damaged||JSON.stringify(current.items)!==JSON.stringify(expected.items.map(localRecord)))throw new TripsChanged();
-    }
+    if(raw&&(current.damaged&&!expected.damaged||JSON.stringify(current.items)!==JSON.stringify(expected.items.map(localRecord))))throw new TripsChanged();
   }
-  if (store.damaged) {
-    const raw = read(key);
-    if (raw && !read('trips-recovery')) write('trips-recovery', raw);
-  }
-  write(key, JSON.stringify({ items: store.items.map(localRecord), activeId: store.activeId }));
+  if(raw&&current.damaged&&!read('trips-recovery'))write('trips-recovery',raw);
+  const next=retain({items:store.items.map(localRecord),activeId:store.activeId},data,current,true) as TripsStore;
+  write(key,JSON.stringify(next));
+  // Show only readable trips. Keep the warning and the next tab comparison
+  // in sync with any unreadable records that stayed on disk.
+  return {...store,damaged:next.items.length>store.items.length};
 }
 
 export function saveTrip(store: TripsStore, trip: Trip, id?: string): TripsStore {

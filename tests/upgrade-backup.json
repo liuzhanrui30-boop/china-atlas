@@ -1,0 +1,240 @@
+{
+  "base": {
+    "generation": 0,
+    "version": 3,
+    "notes": true,
+    "rows": [
+      {
+        "kind": "city",
+        "id": "trip-my2v1kf7-ksf0p5y2b0l",
+        "revision": 3,
+        "payload": {
+          "name": "Beijing",
+          "trip": {
+            "preferences": {
+              "start": "2030-05-20",
+              "days": 3,
+              "cities": [
+                "beijing"
+              ],
+              "arrival": "beijing",
+              "departure": "beijing",
+              "budget": "Comfort",
+              "pace": "Balanced",
+              "interests": [
+                "History",
+                "Food"
+              ]
+            },
+            "days": [
+              {
+                "date": "2030-05-20",
+                "city": "beijing",
+                "stops": [
+                  "qianmen"
+                ],
+                "kind": "arrival"
+              },
+              {
+                "date": "2030-05-21",
+                "city": "beijing",
+                "stops": [
+                  "palace",
+                  "jingshan"
+                ],
+                "kind": "explore",
+                "custom": [
+                  {
+                    "id": "note-my2v1kf6-0n6370b4bhy",
+                    "title": "Tea with Lin",
+                    "note": "带上照片"
+                  }
+                ]
+              },
+              {
+                "date": "2030-05-22",
+                "city": "beijing",
+                "stops": [
+                  "drum-tower"
+                ],
+                "kind": "departure"
+              }
+            ],
+            "mustSee": [
+              "palace"
+            ],
+            "visited": [
+              "qianmen"
+            ],
+            "stays": {
+              "beijing": "我的酒店"
+            }
+          },
+          "bookings": [
+            {
+              "id": "b-tea",
+              "kind": "meal",
+              "date": "2030-05-21",
+              "time": "12:30",
+              "title": "Lunch",
+              "address": "老街",
+              "dayKey": "city/beijing/explore//palace/jingshan",
+              "done": true
+            }
+          ]
+        }
+      },
+      {
+        "kind": "checklist",
+        "id": "city/trip-my2v1kf7-ksf0p5y2b0l",
+        "revision": 3,
+        "payload": {
+          "checked": [
+            "entry"
+          ]
+        }
+      },
+      {
+        "kind": "spending",
+        "id": "city/trip-my2v1kf7-ksf0p5y2b0l",
+        "revision": 3,
+        "payload": {
+          "currency": "CNY",
+          "limit": 50000,
+          "entries": [
+            {
+              "id": "e-food",
+              "date": "2030-05-20",
+              "category": "food",
+              "payer": 1,
+              "members": [
+                1
+              ],
+              "amount": 2300,
+              "title": "午餐"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "region",
+        "id": "bj",
+        "revision": 3,
+        "payload": {
+          "plan": {
+            "id": "bj",
+            "start": "2030-05-20",
+            "order": [
+              0,
+              1,
+              2
+            ],
+            "people": 1,
+            "budget": "Comfort",
+            "edges": "smart",
+            "relaxed": false,
+            "extra": []
+          },
+          "visits": [
+            "2030-05-21/0"
+          ],
+          "bookings": [
+            {
+              "id": "b-tea",
+              "kind": "meal",
+              "date": "2030-05-21",
+              "time": "12:30",
+              "title": "Lunch",
+              "address": "老街",
+              "dayKey": "region/bj/0/0/visit/0",
+              "done": true
+            }
+          ],
+          "addresses": {
+            "0/2030-05-20/2030-05-24": "故宫附近"
+          }
+        }
+      },
+      {
+        "kind": "checklist",
+        "id": "region/bj",
+        "revision": 3,
+        "payload": {
+          "checked": [
+            "entry-2030-05-202030-05-241",
+            "rooms-bj-0-2030-05-20-2030-05-24-1",
+            "rides-2030-05-20-2030-05-24-012-1-smart--0"
+          ]
+        }
+      },
+      {
+        "kind": "spending",
+        "id": "region/bj",
+        "revision": 3,
+        "payload": {
+          "currency": "CNY",
+          "limit": 50000,
+          "entries": [
+            {
+              "id": "e-food",
+              "date": "2030-05-20",
+              "category": "food",
+              "payer": 1,
+              "members": [
+                1
+              ],
+              "amount": 2300,
+              "title": "午餐"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "region",
+        "id": "picks-fj",
+        "revision": 3,
+        "payload": {
+          "picks": [
+            0,
+            2,
+            3
+          ]
+        }
+      },
+      {
+        "kind": "favourites",
+        "id": "main",
+        "revision": 3,
+        "payload": {
+          "cities": [
+            "beijing"
+          ],
+          "places": [
+            "palace"
+          ],
+          "routes": [
+            "classic-china"
+          ]
+        }
+      },
+      {
+        "kind": "settings",
+        "id": "main",
+        "revision": 3,
+        "payload": {
+          "language": "zh",
+          "appearance": "dark"
+        }
+      }
+    ],
+    "settings": {
+      "language": "zh",
+      "appearance": "dark"
+    }
+  },
+  "owner": "test-account",
+  "choices": {
+    "test-account": true
+  },
+  "archives": {}
+}

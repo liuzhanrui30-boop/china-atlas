@@ -1,0 +1,523 @@
+[
+  {
+    "ref": "c9abaed",
+    "version": "0.5.0",
+    "api": "https://china-atlas-trip.liuzhanrui30.chatgpt.site/api/sync",
+    "data": {
+      "trips-v2": {
+        "items": [
+          {
+            "id": "trip-my2v1fzy-ah9vhssk55b",
+            "name": "Beijing",
+            "updatedAt": "2026-12-25T10:41:17.375Z",
+            "trip": {
+              "preferences": {
+                "start": "2030-05-20",
+                "days": 3,
+                "cities": [
+                  "beijing"
+                ],
+                "arrival": "beijing",
+                "departure": "beijing",
+                "budget": "Comfort",
+                "pace": "Balanced",
+                "interests": [
+                  "History",
+                  "Food"
+                ]
+              },
+              "days": [
+                {
+                  "date": "2030-05-20",
+                  "city": "beijing",
+                  "stops": [
+                    "qianmen"
+                  ],
+                  "kind": "arrival"
+                },
+                {
+                  "date": "2030-05-21",
+                  "city": "beijing",
+                  "stops": [
+                    "palace",
+                    "jingshan"
+                  ],
+                  "kind": "explore",
+                  "custom": [
+                    {
+                      "id": "note-my2v1fzx-x2ashxtjia",
+                      "title": "Tea with Lin",
+                      "note": "带上照片"
+                    }
+                  ]
+                },
+                {
+                  "date": "2030-05-22",
+                  "city": "beijing",
+                  "stops": [
+                    "drum-tower"
+                  ],
+                  "kind": "departure"
+                }
+              ],
+              "checked": [
+                "entry"
+              ],
+              "mustSee": [
+                "palace"
+              ],
+              "visited": [
+                "qianmen"
+              ],
+              "stays": {
+                "beijing": "我的酒店"
+              }
+            }
+          }
+        ],
+        "activeId": "trip-my2v1fzy-ah9vhssk55b"
+      },
+      "region-plans-v1": {
+        "bj": {
+          "plan": {
+            "id": "bj",
+            "start": "2030-05-20",
+            "order": [
+              0,
+              1,
+              2
+            ],
+            "people": 1,
+            "budget": "Comfort",
+            "edges": "smart",
+            "relaxed": false,
+            "extra": []
+          },
+          "done": [
+            "entry-2030-05-202030-05-241",
+            "rooms-2030-05-20-2030-05-24-012-1-smart--0Comfort",
+            "rides-2030-05-20-2030-05-24-012-1-smart--0"
+          ],
+          "addresses": {
+            "0/2030-05-20/2030-05-24": "故宫附近"
+          },
+          "updated": 1798195277377
+        }
+      },
+      "favorites-v1": {
+        "cities": [
+          "beijing"
+        ],
+        "places": [
+          "palace"
+        ]
+      },
+      "travel-library-v1": {
+        "enabled": true,
+        "saved": [
+          "classic-china"
+        ],
+        "recent": [
+          "/place/palace"
+        ]
+      },
+      "language": "zh",
+      "regional-days-v1": {
+        "fj": [
+          0,
+          2,
+          3
+        ]
+      }
+    },
+    "city": "#trip=%7B%22v%22%3A1%2C%22preferences%22%3A%7B%22start%22%3A%222030-05-20%22%2C%22days%22%3A3%2C%22cities%22%3A%5B%22beijing%22%5D%2C%22arrival%22%3A%22beijing%22%2C%22departure%22%3A%22beijing%22%2C%22budget%22%3A%22Comfort%22%2C%22pace%22%3A%22Balanced%22%2C%22interests%22%3A%5B%22History%22%2C%22Food%22%5D%7D%2C%22stops%22%3A%5B%5B%22qianmen%22%5D%2C%5B%22palace%22%2C%22jingshan%22%5D%2C%5B%22drum-tower%22%5D%5D%2C%22mustSee%22%3A%5B%22palace%22%5D%7D",
+    "region": "#journey=1.bj.2030-05-20.012.1.Comfort.smart.0."
+  },
+  {
+    "ref": "22f2dc7",
+    "version": "0.7.0",
+    "api": "https://china-atlas-trip.liuzhanrui30.chatgpt.site/api/sync",
+    "data": {
+      "trips-v2": {
+        "items": [
+          {
+            "id": "trip-my2v1i07-0ikvy0a50kn8",
+            "name": "Beijing",
+            "updatedAt": "2026-12-25T10:41:20.032Z",
+            "trip": {
+              "preferences": {
+                "start": "2030-05-20",
+                "days": 3,
+                "cities": [
+                  "beijing"
+                ],
+                "arrival": "beijing",
+                "departure": "beijing",
+                "budget": "Comfort",
+                "pace": "Balanced",
+                "interests": [
+                  "History",
+                  "Food"
+                ]
+              },
+              "days": [
+                {
+                  "date": "2030-05-20",
+                  "city": "beijing",
+                  "stops": [
+                    "qianmen"
+                  ],
+                  "kind": "arrival"
+                },
+                {
+                  "date": "2030-05-21",
+                  "city": "beijing",
+                  "stops": [
+                    "palace",
+                    "jingshan"
+                  ],
+                  "kind": "explore",
+                  "custom": [
+                    {
+                      "id": "note-my2v1i06-n3smv35di5i",
+                      "title": "Tea with Lin",
+                      "note": "带上照片"
+                    }
+                  ]
+                },
+                {
+                  "date": "2030-05-22",
+                  "city": "beijing",
+                  "stops": [
+                    "drum-tower"
+                  ],
+                  "kind": "departure"
+                }
+              ],
+              "checked": [
+                "entry"
+              ],
+              "mustSee": [
+                "palace"
+              ],
+              "visited": [
+                "qianmen"
+              ],
+              "stays": {
+                "beijing": "我的酒店"
+              }
+            },
+            "spending": {
+              "entries": [
+                {
+                  "id": "e-food",
+                  "date": "2030-05-20",
+                  "category": "food",
+                  "payer": 1,
+                  "members": [
+                    1
+                  ],
+                  "amount": 2300,
+                  "title": "午餐"
+                }
+              ],
+              "limit": 50000
+            },
+            "bookings": [
+              {
+                "id": "b-tea",
+                "kind": "meal",
+                "date": "2030-05-21",
+                "time": "12:30",
+                "title": "Lunch",
+                "dayKey": "city/beijing/explore//palace/jingshan",
+                "address": "老街",
+                "done": true
+              }
+            ]
+          }
+        ],
+        "activeId": "trip-my2v1i07-0ikvy0a50kn8"
+      },
+      "region-plans-v1": {
+        "bj": {
+          "spending": {
+            "entries": [
+              {
+                "id": "e-food",
+                "date": "2030-05-20",
+                "category": "food",
+                "payer": 1,
+                "members": [
+                  1
+                ],
+                "amount": 2300,
+                "title": "午餐"
+              }
+            ],
+            "limit": 50000
+          },
+          "visits": [
+            "2030-05-21/0"
+          ],
+          "bookings": [
+            {
+              "id": "b-tea",
+              "kind": "meal",
+              "date": "2030-05-21",
+              "time": "12:30",
+              "title": "Lunch",
+              "dayKey": "region/bj/0/0/visit/0",
+              "address": "老街",
+              "done": true
+            }
+          ],
+          "plan": {
+            "id": "bj",
+            "start": "2030-05-20",
+            "order": [
+              0,
+              1,
+              2
+            ],
+            "people": 1,
+            "budget": "Comfort",
+            "edges": "smart",
+            "relaxed": false,
+            "extra": []
+          },
+          "done": [
+            "entry-2030-05-202030-05-241",
+            "rooms-bj-0-2030-05-20-2030-05-24-1",
+            "rides-2030-05-20-2030-05-24-012-1-smart--0"
+          ],
+          "addresses": {
+            "0/2030-05-20/2030-05-24": "故宫附近"
+          },
+          "updated": 1798195280034
+        }
+      },
+      "favorites-v1": {
+        "cities": [
+          "beijing"
+        ],
+        "places": [
+          "palace"
+        ]
+      },
+      "travel-library-v1": {
+        "enabled": true,
+        "saved": [
+          "classic-china"
+        ],
+        "recent": [
+          "/place/palace"
+        ]
+      },
+      "language": "zh",
+      "regional-days-v1": {
+        "fj": [
+          0,
+          2,
+          3
+        ]
+      }
+    },
+    "city": "#trip=%7B%22v%22%3A1%2C%22preferences%22%3A%7B%22start%22%3A%222030-05-20%22%2C%22days%22%3A3%2C%22cities%22%3A%5B%22beijing%22%5D%2C%22arrival%22%3A%22beijing%22%2C%22departure%22%3A%22beijing%22%2C%22budget%22%3A%22Comfort%22%2C%22pace%22%3A%22Balanced%22%2C%22interests%22%3A%5B%22History%22%2C%22Food%22%5D%7D%2C%22stops%22%3A%5B%5B%22qianmen%22%5D%2C%5B%22palace%22%2C%22jingshan%22%5D%2C%5B%22drum-tower%22%5D%5D%2C%22mustSee%22%3A%5B%22palace%22%5D%7D",
+    "region": "#journey=1.bj.2030-05-20.012.1.Comfort.smart.0."
+  },
+  {
+    "ref": "a779e3b",
+    "version": "0.9.0",
+    "api": "https://china-atlas-trip.liuzhanrui30.chatgpt.site/api/sync",
+    "data": {
+      "trips-v2": {
+        "items": [
+          {
+            "id": "trip-my2v1kf7-ksf0p5y2b0l",
+            "name": "Beijing",
+            "updatedAt": "2026-12-25T10:41:23.159Z",
+            "trip": {
+              "preferences": {
+                "start": "2030-05-20",
+                "days": 3,
+                "cities": [
+                  "beijing"
+                ],
+                "arrival": "beijing",
+                "departure": "beijing",
+                "budget": "Comfort",
+                "pace": "Balanced",
+                "interests": [
+                  "History",
+                  "Food"
+                ]
+              },
+              "days": [
+                {
+                  "date": "2030-05-20",
+                  "city": "beijing",
+                  "stops": [
+                    "qianmen"
+                  ],
+                  "kind": "arrival"
+                },
+                {
+                  "date": "2030-05-21",
+                  "city": "beijing",
+                  "stops": [
+                    "palace",
+                    "jingshan"
+                  ],
+                  "kind": "explore",
+                  "custom": [
+                    {
+                      "id": "note-my2v1kf6-0n6370b4bhy",
+                      "title": "Tea with Lin",
+                      "note": "带上照片"
+                    }
+                  ]
+                },
+                {
+                  "date": "2030-05-22",
+                  "city": "beijing",
+                  "stops": [
+                    "drum-tower"
+                  ],
+                  "kind": "departure"
+                }
+              ],
+              "checked": [
+                "entry"
+              ],
+              "mustSee": [
+                "palace"
+              ],
+              "visited": [
+                "qianmen"
+              ],
+              "stays": {
+                "beijing": "我的酒店"
+              }
+            },
+            "spending": {
+              "entries": [
+                {
+                  "id": "e-food",
+                  "date": "2030-05-20",
+                  "category": "food",
+                  "payer": 1,
+                  "members": [
+                    1
+                  ],
+                  "amount": 2300,
+                  "title": "午餐"
+                }
+              ],
+              "limit": 50000
+            },
+            "bookings": [
+              {
+                "id": "b-tea",
+                "kind": "meal",
+                "date": "2030-05-21",
+                "time": "12:30",
+                "title": "Lunch",
+                "dayKey": "city/beijing/explore//palace/jingshan",
+                "address": "老街",
+                "done": true
+              }
+            ]
+          }
+        ],
+        "activeId": "trip-my2v1kf7-ksf0p5y2b0l"
+      },
+      "region-plans-v1": {
+        "bj": {
+          "spending": {
+            "entries": [
+              {
+                "id": "e-food",
+                "date": "2030-05-20",
+                "category": "food",
+                "payer": 1,
+                "members": [
+                  1
+                ],
+                "amount": 2300,
+                "title": "午餐"
+              }
+            ],
+            "limit": 50000
+          },
+          "visits": [
+            "2030-05-21/0"
+          ],
+          "bookings": [
+            {
+              "id": "b-tea",
+              "kind": "meal",
+              "date": "2030-05-21",
+              "time": "12:30",
+              "title": "Lunch",
+              "dayKey": "region/bj/0/0/visit/0",
+              "address": "老街",
+              "done": true
+            }
+          ],
+          "plan": {
+            "id": "bj",
+            "start": "2030-05-20",
+            "order": [
+              0,
+              1,
+              2
+            ],
+            "people": 1,
+            "budget": "Comfort",
+            "edges": "smart",
+            "relaxed": false,
+            "extra": []
+          },
+          "done": [
+            "entry-2030-05-202030-05-241",
+            "rooms-bj-0-2030-05-20-2030-05-24-1",
+            "rides-2030-05-20-2030-05-24-012-1-smart--0"
+          ],
+          "addresses": {
+            "0/2030-05-20/2030-05-24": "故宫附近"
+          },
+          "updated": 1798195283160
+        }
+      },
+      "favorites-v1": {
+        "cities": [
+          "beijing"
+        ],
+        "places": [
+          "palace"
+        ]
+      },
+      "travel-library-v1": {
+        "enabled": true,
+        "saved": [
+          "classic-china"
+        ],
+        "recent": [
+          "/place/palace"
+        ]
+      },
+      "language": "zh",
+      "appearance": "dark",
+      "regional-days-v1": {
+        "fj": [
+          0,
+          2,
+          3
+        ]
+      }
+    },
+    "city": "#trip=%7B%22v%22%3A1%2C%22preferences%22%3A%7B%22start%22%3A%222030-05-20%22%2C%22days%22%3A3%2C%22cities%22%3A%5B%22beijing%22%5D%2C%22arrival%22%3A%22beijing%22%2C%22departure%22%3A%22beijing%22%2C%22budget%22%3A%22Comfort%22%2C%22pace%22%3A%22Balanced%22%2C%22interests%22%3A%5B%22History%22%2C%22Food%22%5D%7D%2C%22stops%22%3A%5B%5B%22qianmen%22%5D%2C%5B%22palace%22%2C%22jingshan%22%5D%2C%5B%22drum-tower%22%5D%5D%2C%22mustSee%22%3A%5B%22palace%22%5D%7D",
+    "region": "#journey=1.bj.2030-05-20.012.1.Comfort.smart.0."
+  }
+]

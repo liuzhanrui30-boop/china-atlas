@@ -5,6 +5,7 @@ import {isRegionId} from './regionPlan';
 import {findRoute} from './routeLookup';
 import {decodeRoute,encodeRoute} from './router';
 import {read,write} from './storage';
+import {storedObject} from './localFields';
 
 export type TravelLibrary={saved:string[];recent:string[];enabled:boolean};
 export const libraryKey='travel-library-v1';
@@ -38,7 +39,12 @@ export function loadLibrary():TravelLibrary{
     saved:Array.isArray(raw?.saved)?[...new Set(raw.saved.filter(s=>typeof s==='string'&&known(s)))]:[],
     recent:enabled&&Array.isArray(raw?.recent)?[...new Set(raw.recent.filter(lookupPage))].slice(0,20):[]};
 }
-export function saveLibrary(value:TravelLibrary){write(libraryKey,JSON.stringify(value));}
+export function saveLibrary(value:TravelLibrary){
+  const raw=storedObject(read(libraryKey));
+  // A visit updates recent pages even when a newer saved route is unknown.
+  const unseen=Array.isArray(raw.saved)?raw.saved.filter(s=>typeof s==='string'&&!known(s)):[];
+  write(libraryKey,JSON.stringify({...raw,...value,saved:[...new Set([...value.saved,...unseen])]}));
+}
 export function rememberPage(state:TravelLibrary,path:string):TravelLibrary{
   if(!state.enabled||state.recent[0]===path||!lookupPage(path))return state;
   return {...state,recent:[path,...state.recent.filter(s=>s!==path)].slice(0,20)};

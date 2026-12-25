@@ -1,4 +1,5 @@
 import { read, write } from './storage';
+import {storedObject} from './localFields';
 
 export type Favorites = { cities: string[]; places: string[] };
 const storageKey = 'favorites-v1';
@@ -19,7 +20,7 @@ function toggle(group: keyof Favorites, id: string, current: Favorites): Favorit
   const favorites = { ...current, [group]: current[group].includes(id)
     ? current[group].filter(value => value !== id)
     : [...current[group], id] };
-  write(storageKey, JSON.stringify(favorites));
+  write(storageKey, JSON.stringify({...storedObject(read(storageKey)),...favorites}));
   return favorites;
 }
 

@@ -1,3 +1,4 @@
+import {record,retain} from './localFields';
 import {stable,type Item} from './backupSchema';
 import {maxExpenses,type SpendBook} from './spending';
 
@@ -5,26 +6,6 @@ type Fields=Item['payload'];
 type Value=Fields|null;
 export const equal=(a:unknown,b:unknown)=>stable(a??null)===stable(b??null);
 const keys=(...values:Value[])=>new Set(values.flatMap(value=>Object.keys(value??{})));
-const record=(v:unknown):v is Fields=>!!v&&typeof v==='object'&&!Array.isArray(v);
-
-// Carry only the difference between the raw local record and its allowlisted
-// projection. A field deliberately removed from the projection by a remote
-// edit must stay removed. Never attach private data by array position.
-function retain(incoming:unknown,raw:unknown,visible:unknown):unknown{
-  if(Array.isArray(incoming)&&Array.isArray(raw)&&Array.isArray(visible)){
-    const key=(v:Fields)=>v.id??(v.date&&v.city?v.date+'/'+v.city:undefined);
-    const originals=new Map(raw.filter(record).map(v=>[key(v),v]));
-    const projections=new Map(visible.filter(record).map(v=>[key(v),v]));
-    return incoming.map(v=>record(v)&&key(v)!==undefined?retain(v,originals.get(key(v)),projections.get(key(v))):v);
-  }
-  if(!record(incoming)||!record(raw)||!record(visible))return incoming;
-  const next={...incoming};
-  for(const k of Object.keys(raw)){
-    if(!Object.hasOwn(visible,k)&&!Object.hasOwn(next,k))Object.defineProperty(next,k,{value:raw[k],enumerable:true});
-    else if(Object.hasOwn(next,k))next[k]=retain(next[k],raw[k],visible[k]);
-  }
-  return next;
-}
 export function withLocal(incoming:Item,old:Item|undefined,visible:Value){
   return old?{...incoming,payload:retain(incoming.payload,old.payload,visible) as Fields}:incoming;
 }

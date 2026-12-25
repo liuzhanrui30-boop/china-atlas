@@ -4,6 +4,7 @@ import {readBookings,validatedBookings,type Booking} from './bookings';
 import type {DayTimes} from './dayTiming';
 import {completedFor} from './regionTasks';
 import {read,write} from './storage';
+import {retain} from './localFields';
 
 export type LocalAddresses=Record<string,string>;
 export type RegionRecord={name?:string;customName?:boolean;helper?:import('./savedSchedule').SavedSchedule;retainedAddresses?:LocalAddresses;plan:RegionalPreferences;done:string[];updated:number;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:unknown};
@@ -38,7 +39,7 @@ export class RegionalConflict extends Error{}
 export type RegionPlans=Partial<Record<RegionId,RegionRecord>>;
 export const regionPlanKey='region-plans-v1';
 export function readRegionPlans():RegionPlans{
-  return loadPlans(true);
+  return loadPlans(true).plans;
 }
 function localName(record?:RegionRecord){
   return typeof record?.name==='string'&&record.name.trim()?
@@ -46,8 +47,9 @@ function localName(record?:RegionRecord){
 }
 function loadPlans(tolerateFailure:boolean){
   const out:RegionPlans={};
+  let raw:RegionPlans={};
   try{
-    const raw=JSON.parse(read(regionPlanKey)??'{}');
+    raw=JSON.parse(read(regionPlanKey)??'{}');
     if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid trip data');
     for(const [id,r] of Object.entries(raw) as [string,RegionRecord][]){
       if(!isRegionId(id)||!validRegionPreferences(r?.plan)||r.plan.id!==id)continue;
@@ -61,12 +63,23 @@ function loadPlans(tolerateFailure:boolean){
       out[id]={...localName(r),...(r.helper?{helper:r.helper}:{}),...(r.retainedAddresses?{retainedAddresses:r.retainedAddresses}:{}),...(times?{times}:{}),...(book.limit||book.entries.length?{spending:book}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan:r.plan,done,addresses:matchingAddresses(r.plan,r.addresses),updated:Number.isSafeInteger(r.updated)?r.updated:0};
     }
   }catch(err){if(!tolerateFailure)throw err;}
-  return out;
+  return {plans:out,raw};
+}
+// Rewrite only the selected region. Keep newer sibling routes and fields
+// on disk, but never carry an address over to a different stay.
+function writeRegion({plans,raw}:ReturnType<typeof loadPlans>,id:RegionId,next?:RegionRecord){
+  const prior=plans[id];
+  if(Object.hasOwn(raw,id)&&!prior)throw new RegionalConflict();
+  if(next){
+    const old=raw[id];
+    raw[id]=old?retain(next,{...old,addresses:prior?.addresses},prior,true) as RegionRecord:next;
+  }else delete raw[id];
+  write(regionPlanKey,JSON.stringify(raw));
 }
 export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{expected:number|null;addresses?:LocalAddresses;bookings?:Booking[];visits?:string[];spending?:SpendBook;times?:DayTimes}){
   if(!validRegionPreferences(plan))throw new Error('Invalid regional route');
-  const plans=loadPlans(false);
-  const prior=plans[plan.id];
+  const store=loadPlans(false);
+  const prior=store.plans[plan.id];
   if(options&&(prior?.updated??null)!==options.expected)throw new RegionalConflict();
   const addresses=matchingAddresses(plan,options?.addresses??prior?.addresses);
   const bookings=validatedBookings(options?.bookings??prior?.bookings??[]);
@@ -77,23 +90,20 @@ export function saveRegionPlan(plan:RegionalPreferences,done:string[],options?:{
     : (prior?.times&&regionFragment(prior.plan)===regionFragment(plan)?prior.times:undefined);
   const helper=prior?.helper&&regionFragment(prior.plan)===regionFragment(plan)?prior.helper:undefined;
   const next={...localName(prior),...(helper?{helper}:{}),...(prior?.retainedAddresses?{retainedAddresses:prior.retainedAddresses}:{}),...(times?{times}:{}),...(spending?{spending}:{}),...(visits.length?{visits}:{}),...(bookings.length?{bookings}:{}),plan,done:completedFor(plan,done),addresses,updated:Math.max(Date.now(),(prior?.updated??0)+1)};
-  plans[plan.id]=next;
-  write(regionPlanKey,JSON.stringify(plans));
+  writeRegion(store,plan.id,next);
   return next;
 }
 // Apply and Undo replace exactly one checked record, leaving all other
 // routes alone. Undo also restores the original revision and private fields.
 export function replaceRegionRecord(item:RegionRecord,expected:number){
-  const plans=loadPlans(false),id=item.plan.id;
-  if(!validRegionPreferences(item.plan)||plans[id]?.updated!==expected)throw new RegionalConflict();
-  plans[id]=item;
-  write(regionPlanKey,JSON.stringify(plans));
+  const store=loadPlans(false),id=item.plan.id;
+  if(!validRegionPreferences(item.plan)||store.plans[id]?.updated!==expected)throw new RegionalConflict();
+  writeRegion(store,id,item);
 }
 export function removeRegionPlan(id:RegionId,expected?:number){
-  const plans=loadPlans(false);
-  if(expected!==undefined&&plans[id]?.updated!==expected)throw new RegionalConflict();
-  delete plans[id];
-  write(regionPlanKey,JSON.stringify(plans));
+  const store=loadPlans(false);
+  if(expected!==undefined&&store.plans[id]?.updated!==expected)throw new RegionalConflict();
+  writeRegion(store,id);
 }
 
 // An allowlisted, bounded fragment. Excludes done flags, account details,

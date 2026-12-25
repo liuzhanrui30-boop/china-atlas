@@ -1,6 +1,7 @@
 import {regions} from './regions';
 import {normalize} from './sightNames';
 import {read,write} from './storage';
+import {storedObject} from './localFields';
 
 const data: Record<string,string[]> = {
   ah: ["黄山风景区 黄山市","宏村 黟县","徽州古城 歙县","Huizhou Culture Museum 中国徽州文化博物馆","Stay near Tangkou for mountain access. Move village visits to separate days.","爬山住汤口，村落另排一天。"],
@@ -63,5 +64,5 @@ export function savedDays():Record<string,number[]>{
   }catch{return {}}
 }
 export function saveDays(id:string,days:number[]){
-  write(listKey,JSON.stringify({...savedDays(),[id]:days}));
+  write(listKey,JSON.stringify({...storedObject(read(listKey)),[id]:days}));
 }
