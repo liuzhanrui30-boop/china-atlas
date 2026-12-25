@@ -165,7 +165,7 @@ async function translate(data, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     try {
       if (env.ATLAS_MAINTENANCE === '1') return invalid(503);
       const url = new URL(request.url);
@@ -174,7 +174,8 @@ export default {
       const method = request.method;
       if (['/api/health','/api/diagnostics','/api/sync','/api/backup','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
            '/api/support','/api/rates','/api/weather','/api/language','/api/sign','/api/guide'].includes(pathname)) {
-        return await AtlasGateway.gateway(request,env,body);
+        const bindings=context?.waitUntil?Object.assign(Object.create(env),{defer:job=>context.waitUntil(job)}):env;
+        return await AtlasGateway.gateway(request,bindings,body);
       }
       // The public static site must never fall through to the preview file map.
       if (env.ASSETS && !/^\/(?:manage|api|public|media|inbox|visibility|unpublish)(?:\/|$)/.test(pathname)) {
@@ -202,7 +203,7 @@ export default {
         if(!['GET','HEAD'].includes(method))return invalid(405);
         if(pathname==='/public/media'){
           const tag=url.searchParams.get('tag');
-          const q='SELECT id,city,author,title,kind,created,public_tag AS tag FROM media WHERE public_tag IS NOT NULL';
+          const q="SELECT id,city,author,title,kind,created,public_tag AS tag FROM media WHERE public_tag>''";
           const query=tag?env.DB.prepare(q+' AND public_tag=? ORDER BY created DESC LIMIT 60').bind(tag):env.DB.prepare(q+' ORDER BY created DESC LIMIT 500');
           return Response.json((await query.all()).results,{headers:{...headers,...cors}});
         }
@@ -234,7 +235,7 @@ export default {
             if(!bytes)return invalid(413);
             let data;
             try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return invalid()}
-            const result=pathname==='/manage/guides'?await AtlasGateway.manageGuide(env.DB,data):await AtlasGateway.manageFeedback(env.DB,data,env);
+            const result=pathname==='/manage/guides'?await AtlasGateway.manageGuide(env.DB,data,url.origin,env.referenceCache):await AtlasGateway.manageFeedback(env.DB,data,env);
             if(result?.conflict)return invalid(409);
             return result ? json(result) : invalid();
           }

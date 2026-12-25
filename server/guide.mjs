@@ -1,3 +1,4 @@
+import {invalidateGuide} from './public-cache.mjs';
 import { z } from 'zod';
 import { places,cities } from '../src/catalog.ts';
 import { bundledVersion,decodePackage } from '../src/guideSchema.ts';
@@ -16,7 +17,7 @@ export async function publicGuide(db){
   if(!saved || saved.version<=bundledVersion)return {schema:1,version:bundledVersion,places:{}};
   return decodePackage(JSON.parse(saved.payload));
 }
-export async function manageGuide(db,data){
+export async function manageGuide(db,data,origin,cache){
   const current=await publicGuide(db);
   if(data?.action==='list')return {guide:current,inventory};
   if(!data||!['publish','remove'].includes(data.action)||!inventory.some(p=>p.id===data.id))return;
@@ -40,5 +41,6 @@ export async function manageGuide(db,data){
   const result=await db.prepare(`INSERT INTO atlas_guides(id,version,payload) VALUES(1,?,?)
     ON CONFLICT(id) DO UPDATE SET version=excluded.version,payload=excluded.payload WHERE atlas_guides.version<=?`)
     .bind(version,payload,current.version).run();
+  if(result.meta.changes)await invalidateGuide(db,origin,cache);
   return result.meta.changes?{version}:{conflict:true};
 }

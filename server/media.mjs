@@ -17,13 +17,13 @@ const db = new DatabaseSync(path.join(data, 'media.sqlite'));
 db.exec('PRAGMA busy_timeout=3000');
 db.exec('CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, city TEXT, author TEXT, title TEXT, kind TEXT, mime TEXT, created TEXT)');
 preparePreview(db);
-const select = db.prepare('SELECT id, city, author, title, kind, created FROM media ORDER BY rowid DESC');
+const select = db.prepare('SELECT id, city, author, title, kind, created FROM media ORDER BY rowid DESC LIMIT 1000');
 const lookup = db.prepare('SELECT mime FROM media WHERE id=?');
 const insert = db.prepare('INSERT INTO media(id,city,author,title,kind,mime,created) VALUES (?,?,?,?,?,?,?)');
 const adminPort = Number(process.env.ATLAS_ADMIN_PORT || 8788);
 const publicPort = Number(process.env.ATLAS_MEDIA_PORT || 8787);
 function json(res, status, obj) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control':'no-store' });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control':res.getHeader?.('Cache-Control')??'no-store' });
   res.end(JSON.stringify(obj));
 }
 async function publicRead(req,res,url) {
@@ -81,7 +81,9 @@ function handler(admin) {
       const push=url.pathname==='/api/membership/play/notifications';
       if(!admin && previewEnabled && !push && !previewAccess(req,res,url))return json(res,404,{error:'Open your China Atlas invitation link.'});
       const accountRoute=url.pathname==='/api/sync'||url.pathname==='/api/backup'||url.pathname==='/api/membership/play'||push;
-      if(!admin && (['/api/health','/api/diagnostics'].includes(url.pathname) || (accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
+      const reference=planner&&(['/api/weather','/api/rates'].includes(url.pathname)||
+        (url.pathname==='/api/guide'&&!(previewEnabled&&process.env.ATLAS_CONTENT_FILE)));
+      if(!admin && (reference || ['/api/health','/api/diagnostics'].includes(url.pathname) || (accountRoute && (planner||process.env.ATLAS_ENABLE_SYNC==='1')) ||
         (planner && ['/api/plan','/api/plan/status','/api/language','/api/sign'].includes(url.pathname)))){
         const {localRequest}=await import('./sync.mjs');
         return await localRequest(req,res,db,json,Object.assign(Object.create(process.env),{ATLAS_MEDIA_DIR:data}));

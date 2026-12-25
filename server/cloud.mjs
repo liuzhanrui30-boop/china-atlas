@@ -7,6 +7,7 @@ import {identityPaused} from './identity-guard.mjs';
 import {answer,limitResponse,planStatus} from './questions.mjs';
 import {translate} from './translations.mjs';
 import {usageOverview} from './usage.mjs';
+import {publicAnswer} from './public-cache.mjs';
 import {publicGuide} from './guide.mjs';
 export {manageGuide} from './guide.mjs';
 import {referenceRates} from './rates.mjs';
@@ -83,11 +84,9 @@ export async function overview(env,local=false,provider=fetch) {
   env=withMailer(env,provider);
   const db=env.DB,now=Date.now();
   const {enabled,model}=providerSettings(env);
-  const pending=local?'(SELECT count(*) FROM inbox)':'(SELECT count(*) FROM atlas_feedback WHERE answered IS NULL AND created>?)';
-  const counts=await statement(db,`SELECT (SELECT count(*) FROM atlas_travelers) AS accounts,
-    (SELECT count(*) FROM atlas_travelers WHERE code IS NOT NULL) AS routes,
-    (SELECT count(*) FROM atlas_travelers WHERE room<>home) AS companions,
-    ${pending} AS pending`,...(local?[]:[now-30*day])).first();
+  const pending=local?'inbox_count':'(SELECT count(*) FROM atlas_feedback WHERE answered IS NULL AND created>?)';
+  const counts=await statement(db,`SELECT accounts,routes,companions,${pending} AS pending
+    FROM atlas_overview WHERE id=1`,...(local?[]:[now-30*day])).first();
   const usage=await usageOverview(env,now);
   // An inconclusive check cannot establish a mismatch. This is display-only.
   const paused=await identityPaused(env).catch(()=>undefined);
@@ -129,26 +128,21 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     try{return json(await planStatus(env,request.headers.get('Authorization')))}
     catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}
   }
-  if(url.pathname==='/api/guide'){
-    if(request.method!=='GET')return json({},405);
-    try{return json(await publicGuide(env.DB))}catch{return json({},503)}
-  }
-  if(url.pathname==='/api/rates'){
-    if(request.method!=='GET')return json({},405);
-    if(url.search)return json({},400);
-    try{
-      const table=await referenceRates(env.DB,provider);
-      if(!table)return json({},503);
-      return Response.json(table,{headers:{...headers,'Cache-Control':'public, max-age='+(table.stale?180:3600)}});
-    }catch{return json({},503)}
-  }
-  if(url.pathname==='/api/weather'){
+  if(['/api/guide','/api/rates','/api/weather'].includes(url.pathname)){
     if(request.method!=='GET')return json({},405);
     try{
-      if([...url.searchParams.keys()].join()!=='city')return json({},400);
-      const result=await weather(env.DB,url.searchParams.get('city'),provider);
-      if(!result)return json({},result===null?503:400);
-      return Response.json(result,{headers:{...headers,'Cache-Control':'public, max-age=300'}});
+      return await publicAnswer(request,env,headers,async()=>{
+        const send=(data,seconds)=>Response.json(data,{headers:{...headers,'Cache-Control':'public, max-age='+seconds}});
+        if(url.pathname==='/api/guide')return send(await publicGuide(env.DB),60);
+        if(url.pathname==='/api/rates'){
+          if(url.search)return json({},400);
+          const table=await referenceRates(env.DB,provider);
+          return table?send(table,table.stale?180:3600):json({},503);
+        }
+        if([...url.searchParams.keys()].join()!=='city')return json({},400);
+        const result=await weather(env.DB,url.searchParams.get('city'),provider);
+        return result?send(result,300):json({},result===null?503:400);
+      });
     }catch{return json({},503)}
   }
   if(url.pathname.startsWith('/manage/'))return json({},404);

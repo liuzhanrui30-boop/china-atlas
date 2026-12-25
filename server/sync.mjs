@@ -21,6 +21,9 @@ export async function localRequest(req,res,db,json,env=process.env,provider=fetc
   for(const name of ['origin','content-type','authorization','x-atlas-device','accept-language']){
     if(req.headers[name])headers.set(name,req.headers[name]);
   }
+  // Dropped HTTP headers must not turn a private request into a public one.
+  if(Object.keys(req.headers).some(name=>/cookie|auth|token|key|account|session|identity|^x-(?!forwarded-)/i.test(name)))
+    headers.set('X-Atlas-Private','1');
   const scheme=req.headers['x-forwarded-proto']==='https'?'https':'http';
   const base=new URL(scheme+'://'+(req.headers.host||'localhost')).origin;
   const url=new URL(req.url,base);
