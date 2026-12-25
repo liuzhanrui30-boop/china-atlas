@@ -224,7 +224,7 @@ function Atlas() {
     return ()=>{active=false;if(browser)window.removeEventListener('online',load)};
   },[backupAccount,accountOffline]);
   useEffect(()=>{
-    if(!snapshot||Platform.OS!=='android')return;
+    if(Platform.OS!=='ios'&&(!snapshot||Platform.OS!=='android'))return;
     const verify=()=>{void chunk(()=>import('./src/membershipClient')).then(m=>m.checkOnOpen()).catch(()=>{})};
     verify();
     const listener=AppState.addEventListener('change',s=>{if(s==='active')verify()});
