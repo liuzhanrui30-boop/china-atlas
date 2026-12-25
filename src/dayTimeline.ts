@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {regionalDays} from './regionPlan';
 import {daylightEnd} from './guideHours';
 import {scheduleSources} from './savedSchedule';
@@ -31,7 +32,7 @@ type PointOfInterest=Location&{place?:Stop['place'];guide?:Stop['guide']};
 export type Idea={stop:Stop;mode:Mode;minutes:number;returnMinutes:number;duration:number;key:string};
 const bookedDate=(date:string,z:boolean)=>{
   const d=new Date(date+'T00:00Z');
-  return z?d.getUTCFullYear()+' 年 '+(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日起查票':
+  return z?displayDate(date,'zh')+'起查票':
     'Check tickets from '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+', '+formatDate(date);
 };
 type Stay={used:Set<string>;rain:Map<string,number>;previousRain?:string;meals:MealLog};
@@ -240,7 +241,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     put('journey','journey',leg.minutes,journey,modes[leg.mode][+z]+' · '+n(leg.minutes)+' · '+t('est.','估算'),{
       mode:leg.mode,cost,dishes:onboard?.dishes,waiter:onboard?.waiter,order:onboard?.order,details:[...line(t('Travel estimate','交通估算'),leg.note??n(leg.minutes)),
         ...line(t('Station examples · check your ticket','车站示例 · 请对照车票'),[leg.leaving,leg.arriving].filter(Boolean).join(' → ')),
-        ...line(t('Travel budget','交通预算'),leg.cost&&money(day.currency,leg.cost)),
+        ...line(t('Travel budget','交通预算'),leg.cost&&money(day.currency,leg.cost,z)),
         ...line(t('Packed lunch','自备午餐'),onboard&&leg.from),...onboard?.details??[]]});
     book.push(...line(t('Check transport','核对交通'),bookedDate(nextDate(date,'trip' in source?-15:-14),z)+' · '+journey));
     const destHub=terminal(day.city,leg.arriving,air);

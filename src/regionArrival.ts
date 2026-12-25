@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import tips from './regionArrivals.json';
 import {baseName,regionalDays,regionalGuide,routeBases,transferMode,type RegionalDay,type RegionalPreferences,type RegionId} from './regionPlan';
 import type {Language} from './language';
@@ -52,11 +53,11 @@ export function rideNote(p:RegionalPreferences,lang:Language,day?:RegionalDay){
   return t(g.data.travel,g.data.travelZh);
 }
 
-export function transferList(p:RegionalPreferences,lang:Language){
+export function transferList(p:RegionalPreferences,lang:Language,display=true){
   const days=regionalDays(p);
   const g=regionalGuide(p.id);
   return days.filter(d=>d.base!==d.end).map(d=>{
     const start=baseName(g.data.bases[d.base]!,lang),end=baseName(g.data.bases[d.end]!,lang);
-    return d.date+' · '+start+' → '+end+(d.kind==='visit'?(lang==='zh'?' · 顺流游船':' · River cruise'):'');
+    return (display?displayDate(d.date,lang):d.date)+' · '+start+' → '+end+(d.kind==='visit'?(lang==='zh'?' · 顺流游船':' · River cruise'):'');
   });
 }

@@ -59,9 +59,9 @@ export function passLayout(p:PassPage){
   return {rows,height:size+128};
 }
 
-export function PassArt({value:p,inner,scale}:{value:PassPage;inner:RefObject<Svg|null>;scale:number}){
+export function PassArt({value:p,inner,scale,zh}:{value:PassPage;zh:boolean;inner:RefObject<Svg|null>;scale:number}){
   const {rows,height}=passLayout(p);
-  const date=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+  const date=new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{weekday:'short',month:zh?'long':'short',day:'numeric',year:'numeric',timeZone:'UTC'})
     .format(new Date(p.date+'T12:00:00Z'));
   const phrase=questions[p.phrase],accent=p.scene==='hill'?'#066864':p.scene==='city'?'#6049B8':blue;
   const title=wrapPassText(p.title,12.8);
@@ -70,8 +70,8 @@ export function PassArt({value:p,inner,scale}:{value:PassPage;inner:RefObject<Sv
     <Viewpoint scene={p.scene}/>
     <G fontFamily="Arial, sans-serif">
       <Rect x={21} y={17} rx={12} width={96} height={25} fill="white" fillOpacity=".92"/>
-      <Text x={69} y={34} fill={ink} fontSize={13} fontWeight="bold" textAnchor="middle">DAY {p.day} / {p.total}</Text>
-      {p.pages>1&&<Text x={128} y={34} fontWeight="bold" fontSize={13} fill="white">{'Part '+p.page+' of '+p.pages}</Text>}
+      <Text x={69} y={34} fill={ink} fontSize={13} fontWeight="bold" textAnchor="middle">{zh?'第 '+p.day+' / '+p.total+' 天':'DAY '+p.day+' / '+p.total}</Text>
+      {p.pages>1&&<Text x={128} y={34} fontWeight="bold" fontSize={13} fill="white">{zh?'第 '+p.page+' / '+p.pages+' 张':'Part '+p.page+' of '+p.pages}</Text>}
       {title.map((line,i)=><Text key={i} x={20} y={title.length===1?84:67+23*i} fontWeight="bold" fontSize={title.length===1?Math.min(36,325/p.title.length):23} fill="white">{line}</Text>)}
       <Text x={22} y={114} fill="white" fontSize={18} fontWeight="bold">{p.local}</Text>
       <Text x={22} y={148} fontSize={16} fontWeight="bold" fill="#FFFFFF">{date}</Text>
@@ -89,7 +89,7 @@ export function PassArt({value:p,inner,scale}:{value:PassPage;inner:RefObject<Sv
         <Text x={34} y={34} fontSize={15.5} fill={accent} fontWeight="bold">{phrase[0]}</Text>
         <Text x={34} y={63} fontSize={21} fill={ink} fontWeight="bold">{phrase[1]}</Text>
         <Text x={20} y={109} fontSize={14} fontWeight="bold" fill={ink}>China Atlas</Text>
-        <Text x={370} y={109} fontSize={12.5} textAnchor="end" fill="#465E79">Plan only · Check gates and times</Text>
+        <Text x={370} y={109} fontSize={12.5} textAnchor="end" fill="#465E79">{zh?'仅供参考 · 请核对入口和时间':'Plan only · Check gates and times'}</Text>
       </G>
     </G>
   </Svg>;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {places} from '../src/catalog';
 import {regions} from '../src/regions';
 import {buildTrip,defaultPreferences} from '../src/planner';
-import {passDays,passPages,ticketPage,wrapPassText} from '../src/dayPass';
+import {localizeCard,passDays,passPages,ticketPage,wrapPassText} from '../src/dayPass';
 import {regionCalendar,regionReminders,regionTravelCard} from '../src/regionFiles';
 import {defaultRegionPlan,regionalGuide,type RegionId} from '../src/regionPlan';
 import {regionalTasks} from '../src/regionTasks';
@@ -61,6 +61,12 @@ test('gate choices are optional, ticket specific and cannot introduce arbitrary 
     const page=passPages(passDays({plan,done:[]})).find(p=>p.rows.some(r=>r.gate===key))!;
     const unresolved=ticketPage(page,{[key]:'PRIVATE'});
     assert.equal(unresolved.phrase,'match');
+    const zh=localizeCard(unresolved,word=>'接驳 · '+word);
+    const index=unresolved.rows.findIndex(r=>r.gate===key);
+    const original=unresolved.rows[index]!;
+    assert.match(zh.rows[index]!.hint,/^请(?:核对(?:船票上的码头|票面信息)|确认当天是否开放)$/);
+    assert.match(original.hint,/^(?:Match the pier on your ticket|Match your ticket|Check for closure)$/);
+    assert.deepEqual(zh.rows[index],{...original,hint:zh.rows[index]!.hint});
     assert.doesNotMatch(JSON.stringify(unresolved),/PRIVATE/);
     const html=regionTravelCard(plan,'en'),cal=regionCalendar(plan,'en');
     for(const gate of group.list){

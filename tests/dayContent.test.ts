@@ -424,7 +424,7 @@ test('ticket review dates use the app date style across a year boundary',async()
   const records=await guides(),src={trip,catalog:places};
   const i=trip.days.findIndex(d=>d.stops.includes('great-wall'));
   assert.equal(dayTimeline(src,i,'en',records).book[0]!.value,'Check tickets from Thu, Dec 31');
-  assert.equal(dayTimeline(src,i,'zh',records).book[0]!.value,'2026 年 12 月 31 日起查票');
+  assert.equal(dayTimeline(src,i,'zh',records).book[0]!.value,'2026年12月31日起查票');
 });
 
 test('21 sample routes and 40 generated trips keep every day usable across all 41 cities',async()=>{

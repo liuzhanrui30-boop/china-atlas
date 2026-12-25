@@ -57,6 +57,11 @@ test('next stop skips visited or closed places and updated content replaces stal
 test('trip transfer and summary exclude personal details; invalid and cross-city codes are rejected', () => {
   const personal = { ...trip, checked: ['private'], stays: { beijing: 'private' }, visited: ['private'],
     days: trip.days.map(day => ({ ...day, custom: [{ id: 'id', title: 'private' }] })) };
+  for(const lang of ['en','zh'] as const){
+    const summary=tripSummary(personal,places,lang);
+    assert.match(summary,lang==='zh'?/\d{4}年\d+月\d+日 · /:/[A-Z][a-z]{2} \d+, \d{4} · /);
+    assert.ok(!summary.includes(trip.days[0]!.date));
+  }
   const code = tripCode(personal);
   assert.ok(!code.includes('private') && !tripSummary(personal, places, 'en').includes('private'));
   const copy = readSharedTrip(code, places)!;

@@ -3,8 +3,9 @@ import {Platform,Pressable,View} from 'react-native';
 import type Svg from 'react-native-svg';
 import {PassArt,passLayout} from './PassArt';
 import {ticketGates} from './wayfinding';
-import {passDays,passPages,ticketPage,questions,type ExportSource} from './dayPass';
-import {useLanguage} from './language';
+import {passDays,passPages,ticketPage,localizeCard,questions,type ExportSource} from './dayPass';
+import {toChinese,useLanguage} from './language';
+import {displayDate} from './dateText';
 import {formatDate} from './planner';
 import {savePassImage} from './sendFile';
 import {common,depth,palette,Button,Icon,IconButton,Sheet,T} from './ui';
@@ -33,7 +34,8 @@ export function PassSheet({source,initial,onClose,onBack}:{
   const svg=useRef<Svg>(null);
   const [choices,update]=useState<Record<string,string>>({});
   const [gate,selectGate]=useState<string>();
-  const item=ticketPage(items[pos]??items[0]!,choices);
+  const page=ticketPage(items[pos]??items[0]!,choices);
+  const item=zh?localizeCard(page,toChinese):page;
   const group=gate?ticketGates[gate]:undefined;
   const useGate=(pin:string)=>{if(gate)update(v=>({...v,[gate]:pin}));notice('');selectGate(undefined)};
   const {height}=passLayout(item);
@@ -84,9 +86,9 @@ export function PassSheet({source,initial,onClose,onBack}:{
     <View style={[depth.card,{borderRadius:22,backgroundColor:palette.paper}]}
       onLayout={e=>setSize(Math.floor(e.nativeEvent.layout.width))}>
       <View accessible accessibilityRole="image"
-        accessibilityLabel={[item.date,item.title,item.local,...item.rows.flatMap(r=>[r.hint,r.name,r.pin]),...questions[item.phrase]].join(' · ')}
+        accessibilityLabel={[displayDate(item.date,lang),item.title,item.local,...item.rows.flatMap(r=>[r.hint,r.name,r.pin]),...questions[item.phrase]].join(' · ')}
         style={{borderRadius:22,overflow:'hidden'}}>
-        {size>0&&<PassArt key={item.date+'-'+item.page+item.rows.map(r=>r.pin).join('|')} value={item} inner={svg} scale={size/390}/>}
+        {size>0&&<PassArt key={item.date+'-'+item.page+item.rows.map(r=>r.pin).join('|')} value={item} zh={zh} inner={svg} scale={size/390}/>}
       </View>
     </View>
     <T kind="small" raw>{zh?'图片含日期、公共地点和建议安排。私人预订、酒店地址和备注不在图内。请核对票面时间与入口。':'The image shows dates and public stops. Bookings, hotel addresses and notes stay private. Check gates and times on your ticket.'}</T>

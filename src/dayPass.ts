@@ -21,6 +21,25 @@ export const questions:Record<Phrase,[string,string]>={
   ticket:['Can you check where I board?','请帮我看看在哪里乘车。'],
   local:['Where can I find a local map?','请问哪里有本地地图？']
 };
+const cardHints:Record<string,string>={
+  'Use the stops on your ticket':'以票面站点为准',
+  'Arrival · confirm your pickup':'抵达 · 确认接车安排',
+  'Departure · check your ticket':'出发 · 核对票面信息',
+  'Open day · no public stops':'自由活动 · 未安排景点',
+  'Check for closure':'请确认当天是否开放',
+  'Recheck visit time':'请核对参观时间',
+  'Check your onward ride':'请确认下一程交通',
+  'Confirm branch and hours':'请核对场馆和开放时间',
+  'Match the pier on your ticket':'请核对船票上的码头',
+  'Match your ticket':'请核对票面信息',
+};
+
+// The card has two place names for showing to a driver. Its prompts and
+// screen-reader text follow the app language, including regional transfers.
+export function localizeCard(page:PassPage,translate:(s:string)=>string):PassPage{
+  return {...page,rows:page.rows.map(row=>({...row,hint:cardHints[row.hint]??translate(row.hint)}))};
+}
+
 const scene=(n:string):PassDay['scene']=>/Shanghai|Hong Kong|Tianjin|Chongqing|Shenzhen|Guangzhou|Mac(?:au|ao)|Harbin|Taipei|Wuhan|Nanjing/i.test(n)?'city':
   /Beijing|Xi.?an|Suzhou|Hangzhou|Guilin|Xiamen|Fuzhou|Qingdao|Sanya/i.test(n)?'lake':'hill';
 function transit(name:string,pin:string,hint='Use the stops on your ticket'):PassRow{
