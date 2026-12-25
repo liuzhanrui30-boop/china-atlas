@@ -35,6 +35,7 @@ try{
           const body=req.postDataJSON();
           assert.deepEqual(Object.keys(body).sort(),['language','requestId','reverse','text']);
           const {requestId,...message}=body;
+          assert.notEqual(requestId,devices.at(-1),'The operation ID must be independent of the installation');
           await checkNewId(requestId);
           messages.push(message);
           if(limitCode)return route.fulfill({headers,status:429,json:{code:limitCode}});

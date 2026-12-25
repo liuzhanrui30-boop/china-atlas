@@ -31,7 +31,7 @@ async function checkWidth(width,height){
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
     const checkNewId=await watchRequestIds(p);
-    let signRequests=0,signLimit,firstPhoto;
+    let signRequests=0,signLimit,firstPhoto,firstId;
     const reports=[],deletions=[];
     let webSignIn=false;
     let resumeStatus,failPhoto=true;
@@ -78,10 +78,12 @@ async function checkWidth(width,height){
         assert.equal(photo.language,'en');
         signRequests++;
         if(signRequests===2){
+          assert.equal(requestId,firstId);
           assert.ok(request.postData()===firstPhoto,'A lost reply must retry the identical photo and request ID');
         }else{
           await checkNewId(requestId);
           if(signRequests===1){
+            firstId=requestId;
             firstPhoto=request.postData();
             return route.abort('failed'); // Lose the reply after observing the entire request.
           }
