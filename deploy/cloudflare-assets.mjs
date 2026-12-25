@@ -1,4 +1,4 @@
-import {cpSync,readdirSync,statSync,writeFileSync} from 'node:fs';
+import {cpSync,existsSync,readdirSync,statSync,writeFileSync} from 'node:fs';
 import {join,relative,sep} from 'node:path';
 
 // Exempt only public build artifacts. Pages (including /move/), service
@@ -51,6 +51,14 @@ export function prepareAssets(source,directory,base){
   const stats=checkExport(source);
   cpSync(source,join(directory,base.slice(1)),{recursive:true});
   // Cloudflare parses _headers at the root of assets.directory.
-  writeFileSync(join(directory,'_headers'),assetHeaders(base));
+  let headers=assetHeaders(base);
+  // App verification always uses the origin root, even for a subpath app.
+  for(const name of ['assetlinks.json','apple-app-site-association']){
+    const path='.well-known/'+name;
+    if(!existsSync(join(source,path)))continue;
+    cpSync(join(source,path),join(directory,path));
+    headers+='\n/'+path+'\n  Content-Type: application/json\n';
+  }
+  writeFileSync(join(directory,'_headers'),headers);
   return stats;
 }

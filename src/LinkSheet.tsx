@@ -1,15 +1,32 @@
-import {TimeChoice,SharedTitle} from './SharedReview';
+import {TimeChoice,SharedTitle,SharedReview} from './SharedReview';
 import type {Trip} from './planner';
-import {tripLink} from './preview';
-import {useState} from 'react';
+import type {Place} from './catalog';
+import type {ReviewRoute} from './sharedDays';
+import {readSharedTrip,tripLink} from './preview';
+import {tripGuide} from './guideLinks';
+import {useMemo,useState} from 'react';
 import {Platform,Share} from 'react-native';
 import {useLanguage} from './language';
 import {Button,palette,Sheet,T} from './ui';
 
-export function LinkSheet({url:baseLink,trip,title,route=false,invite=false,onClose,onCopy}:{
-  url?:string;trip?:Trip;title:string;route?:boolean;invite?:boolean;onClose:()=>void;onCopy:(url:string)=>void;
+export function SharedTrip({hash,catalog,device,onClose,onSave}:{
+  hash:string;catalog:Place[];device?:ReviewRoute;onClose:()=>void;onSave:(trip:Trip)=>void;
+}){
+  const trip=useMemo(()=>readSharedTrip(hash,catalog),[hash,catalog]);
+  return <Sheet title="Shared trip" onClose={onClose}>
+    {trip ? <>
+      <SharedTitle plan={trip}/>
+      <SharedReview incoming={trip} device={device} catalog={catalog}/>
+      <Button onPress={()=>{onClose();onSave(trip)}}>Save as new trip</Button>
+    </> : <T>This itinerary link is incomplete or no longer supported.</T>}
+  </Sheet>;
+}
+
+export function LinkSheet({url:baseLink,trip,title:guideTitle,route=false,invite=false,onClose,onCopy}:{
+  url?:string;trip?:Trip;title?:string;route?:boolean;invite?:boolean;onClose:()=>void;onCopy:(url:string)=>void;
 }){
   const zh=useLanguage()==='zh';
+  const title=trip?tripGuide(trip,zh).title:guideTitle!;
   const [timing,setTiming]=useState(false);
   const [visible,reveal]=useState(false);
   const url=trip&&(timing||!baseLink)?tripLink(trip,timing):baseLink??'';

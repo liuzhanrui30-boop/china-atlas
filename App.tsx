@@ -9,8 +9,9 @@ import type { PlanNavigation } from './src/planHistory';
 import type { TripTab } from './src/TripViews';
 import { cities, type CityId, type Place } from './src/catalog';
 import { fullyClosed } from './src/notices';
-import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripRoute, tripTasks, type Preferences, type Trip } from './src/planner';
+import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripTasks, type Preferences, type Trip } from './src/planner';
 import {AppFrame} from './src/AppFrame';
+import {useAppLink} from './src/appLinks';
 import {activityBack} from './src/backOrder';
 import {openLink} from './src/externalLink';
 import { infoLink, planURL, supportURL } from './src/endpoints';
@@ -97,8 +98,7 @@ const Rescue = lazyPage(() => import('./src/Rescue').then(file => file.Rescue), 
 const Cloud = lazyPage(() => import('./src/Cloud').then(file => file.Cloud), true);
 const TransferSheet = lazyPage(() => import('./src/TransferSheet').then(file => file.TransferSheet), true);
 const PreviewForm = lazyPage(() => import('./src/PreviewForms').then(file => file.PreviewForm), true);
-const SharedReview = lazyPage(() => import('./src/SharedReview').then(file => file.SharedReview), true);
-const SharedTitle = lazyPage(() => import('./src/SharedReview').then(file => file.SharedTitle), true);
+const SharedTrip = lazyPage(() => import('./src/LinkSheet').then(file => file.SharedTrip), true);
 const VisitPicker = lazyPage(() => import('./src/VisitPicker').then(file => file.VisitPicker), true);
 const RegionalShelf = lazyPage(() => import('./src/RegionalShelf').then(file => file.RegionalShelf), true);
 const TripsHome = lazyPage(() => import('./src/TripPicker').then(file => file.TripsHome));
@@ -116,7 +116,7 @@ type Detail = {
   directory?: boolean; tool?: ToolId;
   options?: boolean; tripView?: TripTab; tripId?: string;
 };
-type Screen = Detail & { route: AppRoute; journey?:{options?:boolean;tab?:RegionTab;today?:boolean;date?:string;stop?:number;preview?:RegionalPreferences;shared?:boolean}; offset?:number; restoreSearch?:boolean; regionPick?:number; compareTo?:number; depth: number; plan?: PlanEntry };
+type Screen = Detail & { route: AppRoute; journey?:{options?:boolean;tab?:RegionTab;today?:boolean;date?:string;stop?:number;preview?:RegionalPreferences;shared?:boolean;hash?:string}; offset?:number; restoreSearch?:boolean; regionPick?:number; compareTo?:number; depth: number; plan?: PlanEntry };
 const browser = Platform.OS === 'web' && typeof window !== 'undefined';
 const base = process.env.EXPO_PUBLIC_PAGES_BASE ?? '';
 function screenFromLocation(): Screen {
@@ -285,30 +285,37 @@ function Atlas() {
     }
   }
   const opened = dialogs.at(-1);
-  const [shared, setShared] = useState<{ trip: Trip | undefined }>();
+  const [shared, setShared] = useState('');
+  const link = useAppLink();
+  useEffect(() => {
+    if (!link) return;
+    const {route,hash} = link;
+    if (hash.startsWith('#trip=')) {
+      setDialogs([]);
+      setShared(hash);
+    } else {
+      setShared('');
+      goto(route,undefined,false,undefined,undefined,hash?{hash}:undefined);
+    }
+  }, [link]);
   async function savedContent() {
     try {
       const saved = read(contentKey);
       return saved ? (await chunk(() => import('./src/updates'))).decodePackage(JSON.parse(saved)) : undefined;
     } catch { return undefined; }
   }
-  // Reading a shared link needs the validation code, so it is fetched only for such a link.
-  async function openShared() {
-    const { hash } = location;
-    if (!hash.startsWith('#trip=')) { setShared(undefined); return; }
-    try {
-      const [{ readSharedTrip }, latest] = await Promise.all([chunk(() => import('./src/preview')), savedContent()]);
-      if (location.hash === hash) setShared({ trip: readSharedTrip(hash, applyContent(latest)) });
-    } catch { setMessage(language==='zh'?'行程加载失败，请检查网络后重新打开链接。':'Couldn’t load this trip. Check your connection and reopen the link.'); }
+  function openShared() {
+    setShared(location.hash.startsWith('#trip=') ? location.hash : '');
   }
   useEffect(() => {
     void savedContent().then(latest => { if (latest) setContent(latest); });
-    if (browser) void openShared();
+    if (browser) openShared();
   }, []);
   const modalOpen = !!opened || !!shared;
+  const reviewBlocked = modalOpen || !!message || volatile || !!accountOffline || updating;
   function closeShared() {
-    history.replaceState(history.state, '', location.pathname + location.search);
-    setShared(undefined);
+    if (browser) history.replaceState(history.state, '', location.pathname + location.search);
+    setShared('');
   }
   useEffect(() => {
     if (!message) return;
@@ -328,7 +335,7 @@ function Atlas() {
       if((event as PopStateEvent&{hasUAVisualTransition?:boolean}).hasUAVisualTransition)apply();
       else moveTo(previous.depth<shownDepth.current?'pop':'push',apply);
       setDialogs(previous.restoreSearch && searchText.current ? [{type:'search'}]:[]);
-      void openShared();
+      openShared();
     }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -476,7 +483,7 @@ function Atlas() {
     return next;
   }
   function save(next: Trip, notice = '') {
-    updateTrips(saveTrip(trips, next, activeTrip?.id), notice);
+    return updateTrips(saveTrip(trips, next, activeTrip?.id), notice);
   }
   function openItinerary(next: Trip, replaceId?: string) {
     const saved=saveTrip(trips,next,replaceId);
@@ -719,12 +726,12 @@ function Atlas() {
           if(saved)chooseTrip('region/'+regional.id);
           setRegionalChat(saved?emptyChat:{lines:[],regional});setQuestion(value);goto({name:'assistant'});
         }}
-        onDraft={value=>{journeyDrafts.current.set(screen.depth,value)}} hash={browser?location.hash:''} initialOptions={screen.journey?.options} initialTab={screen.journey?.tab} openToday={screen.journey?.today} openDate={screen.journey?.date} openStop={screen.journey?.stop} preview={screen.journey?.preview}
+        onDraft={value=>{journeyDrafts.current.set(screen.depth,value)}} hash={browser?location.hash:screen.journey?.hash??''} initialOptions={screen.journey?.options} initialTab={screen.journey?.tab} openToday={screen.journey?.today} openDate={screen.journey?.date} openStop={screen.journey?.stop} preview={screen.journey?.preview}
         favorite={library.saved.includes(regionalSlug(journey))} onFavorite={()=>bookmark(regionalSlug(journey))}
         onBack={back} onTrips={()=>{chooseTrip('region/'+journey);goto({name:'trips'})}} onRegion={()=>onRegion(journey)} onToolkit={()=>goto({name:'toolkit'})}
         onHelp={topic=>topic==='visa'?open({type:'survival',tool:topic}):open({type:'guide',topic:topicGuide[topic]})}
         onSaved={clearJourneyPreview}
-        {...{onCopy,onShow,openUrl,modalOpen}} notify={setMessage}/>
+        {...{onCopy,onShow,openUrl,modalOpen,reviewBlocked}} notify={setMessage}/>
     </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight(fontScale)+insets.bottom:0}} aria-hidden={modalOpen}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start',marginHorizontal:16}} onPress={back}>Back to itinerary</Button>}
       <AIPlanner onReplace={replaceSaved} device={{row:focused,bookings:reservations,spending,switchable:hub.list.length>1,launch:kind=>{
@@ -793,11 +800,7 @@ function Atlas() {
         {...{ onCity, onRegion, onShow, onCopy }} onFavorites={() => open({ type: 'favorites' })}
         onTransfer={() => open({ type: 'transfer' })}
         onRescue={hotel => open({ type: 'rescue', hotel })}
-        onVisit={id => {
-          if (!trip) return;
-          const visited = trip.visited ?? [];
-          save({ ...trip, visited: visited.includes(id) ? visited.filter(item => item !== id) : [...visited, id] });
-        }}
+        saveVisit={save} reviewBlocked={reviewBlocked}
         onPickTrip={()=>openTab('trips')}
         onDeleteTrip={() => open({ type: 'deleteTrip' })}
         onAddStop={day => open({ type: 'addStop', day })} onAddNote={day => open({ type: 'addNote', day })}
@@ -1010,21 +1013,12 @@ function Atlas() {
       <Button mode="plain" onPress={close}>Cancel</Button>
     </Sheet>}
     {webPreview && opened?.type === 'feedback' && <PreviewForm onClose={close} />}
-    {opened?.type==='share'&&trip&&<LinkSheet trip={trip} title={tripRoute(trip.preferences).map(city=>language==='zh'?cities[city].chinese:cities[city].name).join(' → ')}
+    {opened?.type==='share'&&trip&&<LinkSheet trip={trip}
       onClose={close} onCopy={onCopy} invite={webPreview}/>}
     {opened?.type==='routeShare'&&guide&&<LinkSheet route url={publicLink(route)} title={language==='zh'?toChinese(guide.name):guide.name}
       onClose={close} onCopy={onCopy}/>}
-    {shared && <Sheet title="Shared trip" onClose={closeShared}>
-      {shared.trip ? <>
-        <SharedTitle plan={shared.trip}/>
-        <SharedReview key={historyRevision} incoming={shared.trip} device={deviceRegion??trip} catalog={catalog}/>
-        <Button onPress={() => {
-          if (!shared.trip) return;
-          closeShared();
-          openItinerary(shared.trip);
-        }}>Save as new trip</Button>
-      </> : <T>This itinerary link is incomplete or no longer supported.</T>}
-    </Sheet>}
+    {!!shared && <SharedTrip key={historyRevision} hash={shared} device={deviceRegion??trip} catalog={catalog}
+      onClose={closeShared} onSave={openItinerary}/>}
     </SheetNotice.Provider>
     {backup&&(backupAccount||accountOffline)&&<backup.BackupHost key={backupAccount??'offline'} account={backupAccount} refresh={refreshBackup}/>}
   </AppFrame></ClearNotice.Provider></LanguageContext.Provider>;

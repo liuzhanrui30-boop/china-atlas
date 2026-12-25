@@ -1,5 +1,6 @@
 import type {Place} from './catalog';
 import {config} from './hosting';
+import {guideLink} from './guideLinks';
 import {isRegionId} from './regionPlan';
 import {readRegionFragment,regionFragment} from './regionStore';
 import {readSharedTrip,tripCode} from './transfer';
@@ -29,6 +30,8 @@ export function pastedCode(input:string) {
     const url=new URL(s);
     if(url.username||url.password||url.search)return '';
     const journey=readRegionalCode(url.hash);
+    const guide=guideLink(url);
+    if(guide && (guide.route.name!=='journey'||journey))return guide.hash;
     const path=journey?'/journey/'+journey.id:'/trips';
     const page=url.origin+url.pathname.replace(/\/$/,'');
     if(page===config.web+path||page===config.oldWeb+path)return url.hash;
