@@ -1,9 +1,9 @@
 import {useHiddenHelper} from './providerChoice';
 import {sightTitle} from './sightTitle';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { cities, type Place } from './catalog';
-import {chineseReady, loadChinese} from './dictionary';
+import {useChineseSearch} from './useChineseSearch';
 import {findSections, guideIndex, type GuideLink, type LibraryLink} from './guideSearch';
 import { corrections, normalize, searchAtlas, suggestedTools, type Shortcut } from './discovery';
 import type { Favorites } from './favorites';
@@ -32,10 +32,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
   const change=(value:string)=>{setQuery(value);onQuery(value);more(8)};
   const results=searchAtlas(query,catalog),{city}=results;
   const guides=findKnowHow(query,3);
-  const [ready, setReady] = useState(chineseReady);
-  useEffect(() => {
-    if (!ready) void loadChinese().then(() => setReady(true), () => {});
-  }, [ready]);
+  const ready = useChineseSearch(query);
   const searching = !!query.trim();
   const index = useMemo(() => searching ? guideIndex(catalog) : [], [catalog, ready, searching]);
   const sections = findSections(index, query).filter(({target}) =>

@@ -2,6 +2,9 @@ export const automaticSignIn=false;
 const session='china-atlas.signin.session.v1';
 const tab='china-atlas.signin.tab.v1';
 const installation='china-atlas:signup-device';
+export function hasSession() {
+  return !!(sessionStorage.getItem(tab) || localStorage.getItem(session));
+}
 export async function readDevice(){return localStorage.getItem(installation)}
 export async function storeDevice(id:string){localStorage.setItem(installation,id)}
 export async function readKey():Promise<string|null>{

@@ -1,6 +1,7 @@
 import {browserClock} from './browser-clock.mjs';
 // Operator only. Intercept the real Pages origin and serve the local export.
 // Optional --before=<directory> compares the previous export's first script.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync, statSync} from 'node:fs';
@@ -33,7 +34,7 @@ function firstBytes(folder) {
   return gzipSync(readFileSync(resolve(folder,src.slice(root.pathname.length)))).length;
 }
 const bytes=firstBytes(output), previous=process.argv.find(arg=>arg.startsWith('--before='))?.slice(9);
-assert.ok(bytes<505000,bytes+' bytes gzip');
+assert.ok(bytes <= firstScriptLimit,bytes+' bytes gzip');
 if(previous)assert.ok(bytes<=firstBytes(previous),'First script grew since the previous export');
 console.log('First script gzip bytes',bytes,previous?'compared with '+firstBytes(previous):'previous export not supplied');
 const worker=readFileSync(local(web+'/offline-worker.js'),'utf8');
@@ -239,11 +240,17 @@ try {
   await page.locator('main a[href*="/route/classic-china/"]').click();
   assert.equal(page.url(),web+'/guides/route/classic-china/?campaign=film-1');
   const plain=await mobile(390,false);
-  if(config.target==='production'){
+  {
     const home=await wall.page(browser,{viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block'});
     await home.route('**/*',route=>route.fulfill({path:local(route.request().url())}));
     await home.goto(web+'/');
-    assert.equal(await home.title(),'China Atlas: plan your China trip, map and itineraries');
+    if(config.target==='production')assert.equal(await home.title(),'China Atlas: plan your China trip, map and itineraries');
+    else assert.equal(await home.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+    await home.getByRole('heading',{name:'Explore China',exact:true}).waitFor();
+    await home.locator('#overview .overview image').waitFor({state:'attached'});
+    assert.equal(await home.getByRole('searchbox').count(),1);
+    assert.equal(await home.locator('#overview article').count(),2);
+    assert.ok(await home.locator('[data-home-cover]').first().evaluate(el=>el.naturalWidth>0 && el.getAttribute('fetchpriority')==='high'));
     const links=home.locator('#boot nav a');
     assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.href)),directories);
     await links.first().click();

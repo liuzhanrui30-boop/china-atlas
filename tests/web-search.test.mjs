@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join,relative} from 'node:path';
+import {writeHomeAssets} from '../deploy/home-assets.mjs';
 import {homePage,homeTitle,robots} from '../deploy/search.mjs';
 import {writeGuidePages} from '../deploy/guide-pages.mjs';
 import {publicGuides} from '../deploy/guide-data.mjs';
@@ -15,15 +16,27 @@ const sites={...addresses,
   staging:{web:'https://preview.example.org/rehearsal',cloud:'https://preview.example.org',allowedOrigins:[]},
   production:{web:'https://visit.example.org/travel',cloud:'https://api.example.org',allowedOrigins:[]}};
 const productionWeb=sites.production.web;
+const entry='/travel/_expo/static/js/web/index-abcdef123456.js';
 const shell='<head><title>China Atlas</title><meta name="robots" content="noindex,nofollow">'+
-  '<meta name="description" content="old"></head>'+read('deploy/startup.html');
+  '<meta name="description" content="old"></head>'+read('deploy/startup.html')+
+  '<script fetchpriority="high" id="atlas-shell" src="'+entry+'" defer></script>';
+const media={wall:'/travel/assets/home/great-wall.webp',canal:'/travel/assets/home/canal.jpg',
+  relief:'/travel/assets/home/terrain.jpg',credit:{focus:[42,47],captionEn:'Canal',captionZh:'运河'}};
 const sample=publicGuides().filter(g=>g.path==='city/beijing');
 
-test('only a production home replaces the private shell, including ordinary English and Chinese guide links',()=>{
-  for(const target of ['sites','staging'])assert.equal(homePage(shell,hostingFor(target,sites)),shell);
+test('only the production home is indexable, every root keeps ordinary English and Chinese guide links',()=>{
+  for(const target of ['sites','staging']){
+    const host=hostingFor(target,sites),base=new URL(host.web).pathname;
+    const page=homePage(shell.replace('/travel/_expo/',base+'/_expo/'),host,undefined,media);
+    assert.match(page,/name="robots" content="noindex,nofollow"/);
+    assert.doesNotMatch(page,/rel="canonical"|property="og:/);
+    assert.ok(page.includes('href="'+new URL(host.web).pathname+'/guides/"'));
+    assert.equal(page.split('</head>')[0].replace(/<link rel="preload".*$/s,''),shell.split('</head>')[0]);
+  }
   const host=hostingFor('production',sites);
-  assert.throws(()=>homePage(shell,host,'/other/cover.jpg'));
-  const html=homePage(shell,host,'/travel/guides/photos/card.jpg');
+  assert.throws(()=>homePage(shell,host,'/other/cover.jpg',media));
+  assert.throws(()=>homePage(shell.replace(entry,'/other/bundle.js'),host,'/travel/guides/photos/card.jpg',media),/entry script/);
+  const html=homePage(shell,host,'/travel/guides/photos/card.jpg',media);
   assert.equal(homeTitle,'China Atlas: plan your China trip, map and itineraries');
   assert.ok(homeTitle.length<=60);
   assert.equal(html.match(/<title>([^<]+)<\/title>/)[1],homeTitle);
@@ -69,4 +82,42 @@ for(const target of ['staging','production'])test(target+' publishes production-
   assert.equal(read(join(assets,base,'sitemap.xml')),xml);
   const headers=read(join(assets,'_headers'));
   assert.ok(headers.includes('\n'+(target==='staging'?'':host.cloud)+'/*\n  X-Robots-Tag: noindex, follow'));
+});
+
+test('all destinations share two early route cards, the projected map, bilingual search and private recovery',async t=>{
+  const dir=mkdtempSync('home-test-');
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const root='/travel/',assets=await writeHomeAssets(dir,root);
+  const bytes=path=>readFileSync(join(dir,path.slice(root.length)));
+  const wall=bytes(assets.wall);
+  assert.ok(wall.length<40000);
+  assert.equal(wall.toString('ascii',0,4),'RIFF');
+  assert.equal(wall.toString('ascii',8,16),'WEBPVP8L');
+  assert.equal(wall.readUInt32LE(21)&0x3fff,399);
+  assert.equal(wall.readUInt32LE(21)>>>14&0x3fff,207);
+  for(const file of [assets.canal,assets.relief])assert.ok(bytes(file).length>2000&&bytes(file).length<50000);
+  const pages=['sites','staging','production'].map(target=>homePage(shell,
+    {...hostingFor(target,sites),web:productionWeb},'/travel/guides/photos/card.jpg',assets));
+  for(const page of pages){
+    assert.equal(page.split('</head>')[1],pages[0].split('</head>')[1]);
+    const html=page.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
+    assert.match(html,/<svg class="overview" viewBox="100 5 490 400"/);
+    assert.ok(html.includes('<image href="'+assets.relief+'"'));
+    assert.ok(html.includes('fetchpriority="high" href="'+assets.wall+'"'));
+    assert.equal((html.match(/<article>/g)??[]).length,2);
+    assert.equal((html.match(/<img data-home-cover/g)??[]).length,2);
+    assert.match(html,/<img data-home-cover [^>]+great-wall\.[a-f0-9]+\.webp"[^>]+fetchpriority="high"/);
+    assert.ok(html.includes(assets.canal));
+    const preload='<link rel="preload" as="script" fetchpriority="high" href="'+entry+'">';
+    assert.equal(html.split(preload).length,2);
+    assert.ok(html.indexOf(assets.wall)<html.indexOf(preload) && html.indexOf(preload)<html.indexOf('</head>'));
+    assert.match(html,/<img data-home-cover [^>]+suzhou-09\.[a-f0-9]+\.jpg"[^>]+fetchpriority="low"/);
+    assert.ok(bytes(assets.canal).length<20000 && bytes(assets.relief).length<25000);
+    for(const term of ['Explore China','探索中国','Search China','搜索中国','type="search"','Classic China','初见中国',
+      'Gardens of Jiangnan','江南园林与水乡','id="boot-help"','id="boot-retry"','/guides/route/classic-china/',
+      '/guides/route/jiangnan-gardens/','href="/travel/guides/"','href="/travel/guides/zh/"'])assert.ok(html.includes(term),term);
+    assert.doesNotMatch(html,/assets\/guides\/|class="horizon"|backdrop-filter/);
+  }
+  assert.doesNotMatch(shell,/id="overview"|data-home-cover src=/);
+  assert.match(shell,/id="boot-retry"/);
 });

@@ -1,9 +1,12 @@
 import {config,hostingFor} from '../src/hosting.js';
 import {mobileShell,webManifest} from './mobile-web.mjs';
+import {writeHomeAssets} from './home-assets.mjs';
 import {homePage,robots} from './search.mjs';
 import {buildCarry} from './carry.mjs';
 import {protectApp} from './sign-in-policy.mjs';
 import { createHash } from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+import {firstScriptLimit} from './home-budget.mjs';
 import { buildHelp } from './store-pages.mjs';
 import { guideAssets, writeGuideCards } from './guide-assets.mjs';
 import { guideMedia } from './guide-data.mjs';
@@ -22,7 +25,10 @@ const base = process.env.EXPO_PUBLIC_PAGES_BASE;
 if (!base || !/^\/[a-zA-Z0-9._-]+$/.test(base)) throw new Error('Set EXPO_PUBLIC_PAGES_BASE to /your-repository.');
 if(config.target!=='sites'&&(new URL(config.web).pathname!==base||[config.web,config.cloud].some(address=>new URL(address).hostname.endsWith('.invalid'))))
   throw Error('Replace the hosting placeholders and use the web base from src/publicConfig.json.');
-const output = resolve('dist/github-pages');
+// Isolated local builds use the same postprocessing as the release export.
+const directory = process.env.ATLAS_PAGES_DIRECTORY ?? 'github-pages';
+if (!/^[a-zA-Z0-9_-]+$/.test(directory)) throw Error('Use a directory name under dist.');
+const output = resolve('dist',directory);
 const title = resolve(output, 'index.html');
 const index = await readFile(title, 'utf8');
 if(index.includes('offline-register.js'))throw new Error('Pages was already processed. Run pnpm export:pages to rebuild from a clean Expo export.');
@@ -44,13 +50,18 @@ const shell = protectApp(mobileShell(index,root).replace(runtimeTag[0],()=>'<scr
 <meta name="theme-color" content="${themeColor.light}">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
 <style id="atlas-theme">${themeCss}</style>
-<script>try{const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
+<script>try{if(localStorage.getItem('china-atlas:language')==='zh'){document.documentElement.lang='zh-CN';document.title='China Atlas · 中国自由行'}const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
 </head>`)
   .replace('<div id="root"></div>',()=>launch)
-  .replace('<script src="'+root+'_expo/','<script id="atlas-shell" src="'+root+'_expo/')
+  .replace('<script src="'+root+'_expo/','<script fetchpriority="high" id="atlas-shell" src="'+root+'_expo/')
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>'));
 if(!shell.includes('id="atlas-shell"')||!shell.includes('id="boot-help"'))throw Error('Offline startup and retry controls missing');
 if((shell.match(/offline-register\.js/g)||[]).length!==1 || (shell.match(/rel="manifest"/g)||[]).length!==1)throw new Error('Expected a single registration script and web manifest.');
+const entry=shell.match(/id="atlas-shell" src="([^"]+\.js)"/)?.[1];
+if(!entry?.startsWith(root+'_expo/'))throw Error('Missing first script.');
+const bytes=gzipSync(await readFile(resolve(output,entry.slice(root.length)))).length;
+console.log('First script gzip bytes',bytes,'limit',firstScriptLimit);
+if(bytes>firstScriptLimit)throw Error('First script exceeds '+firstScriptLimit+' gzip bytes');
 const regionCities = [...Object.keys(browseCities), ...regions.flatMap(region => region.cities)];
 const routeIds=JSON.parse(await readFile(resolve('src/routeIds.json'),'utf8'));
 const routes = [
@@ -79,7 +90,7 @@ for(const {src} of manifest.icons){
 }
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
-const core=['manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
+const core=['trips/','manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
 const photos=[];
 for (const p of paths){
  if(!p.isFile()||!/(?:jpg|png|jpeg|webp)$/i.test(p.name))continue;
@@ -128,17 +139,22 @@ await writeGuideCards(output,root,photos);
 const web = new URL(config.web).origin + base;
 const productionWeb=hostingFor('production').web;
 const cover=await writeGuidePages(output,web,photos,undefined,undefined,{target:config.target,productionWeb});
-const home=homePage(shell,config,cover);
+const media=await writeHomeAssets(output,root);
+core.push(media.wall,media.canal,media.relief);
+const home=homePage(shell,config,cover,media,root);
 if(config.target!=='sites')await writeFile(resolve(output,'robots.txt'),robots(productionWeb));
 if(shell.includes(optional[0]))throw Error('Unexpected gallery preload');
-core.push(...scripts);
+const languages=scripts.filter(url=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(url));
+if(languages.length!==2)throw Error('Expected two separate Chinese dictionaries.');
+core.push(...scripts.filter(url=>!languages.includes(url)));
+const registration=await readFile('deploy/offline-register.js','utf8');
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
-const digest=createHash('sha256').update(home+shell+JSON.stringify({core,optional,photos,manifest})+impl);
+const digest=createHash('sha256').update(home+shell+JSON.stringify({core,languages,optional,photos,manifest})+impl+registration);
 for(const item of ['support/','support/zh/','privacy/','privacy/zh/','delete-account/','delete-account/zh/','delete-account.js','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
   digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
 }
 const version=digest.digest('hex').slice(0,16);
-const worker='const atlas = '+JSON.stringify({root,prefix,version,core,optional,photos:photos.map(item=>item.path)})+';\n'+impl;
+const worker='const atlas = '+JSON.stringify({root,prefix,version,core,languages,optional,photos:photos.map(item=>item.path)})+';\n'+impl;
 console.log('Offline shell:',core.length,'files. Optional photos:',photos.length,photos.reduce((n,p)=>n+p.bytes,0),'bytes');
 await Promise.all([
   writeFile(resolve(output,'manifest.webmanifest'),JSON.stringify(manifest)),
@@ -148,8 +164,7 @@ await Promise.all([
   writeFile(resolve(output, '404.html'), shell),
   writeFile(resolve(output, '.nojekyll'), ''),
   writeFile(resolve(output, 'offline-worker.js'), worker),
-  writeFile(resolve(output, 'offline-register.js'),
-    "if ('serviceWorker' in navigator) navigator.serviceWorker.register(" + JSON.stringify(base + '/offline-worker.js') + ",{updateViaCache:'none'}).catch(() => {});"),
+  writeFile(resolve(output, 'offline-register.js'),registration),
 ]);
 await Promise.all([...pageDirectories.values()].map(async directory => {
   await mkdir(directory, { recursive: true });

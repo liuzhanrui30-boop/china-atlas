@@ -1,29 +1,31 @@
-import {memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type ReactNode, type Ref} from 'react';
+import {memo, useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type ReactNode, type Ref} from 'react';
 import {Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AtlasMap, type MapCamera} from './AtlasMap';
-import {cities, cityIds, type CityId} from './catalog';
+import type {CityId} from './catalogTypes';
+import {markerKey} from './mapCities';
 import {DiscoverPhoto} from './DiscoverPhoto';
 import {bindDiscoverScroll} from './discoverScroll';
 import type {Cover} from './discoverMedia';
-import {tripRange} from './dates';
+import {tripRange} from './dateText';
 import type {Favorites} from './favorites';
-import {tripMoment} from './journey';
+import type {tripMoment} from './journey';
 import {useLanguage, useTranslate} from './language';
-import {phoneControls, type Box} from './mapLayout';
+import {markerNames, phoneControls, type Box} from './mapLayout';
 import {mapSnapshot} from './mapMotion';
 import {calm, mark, pickPhoto, usePast} from './motion';
-import {templatePreferences, templates, tripRoute, type RouteTemplate, type Trip} from './planner';
-import type {RegionalPreferences} from './regionPlan';
+import {homeCities, previewCities, templates, tripRoute, type RouteTemplate} from './homeRoutes';
+import type {Trip} from './planner';
 import {regions} from './regions';
 import {tabHeight} from './Shell';
 import {cardShade} from './themeTokens';
-import {regionalFeature} from './tripHub';
+import type {regionalFeature} from './tripHub';
 import {Button, common, depth, GroupedList, ListRow, Icon, IconButton, OnPhoto, palette, PhotoShade, radius, size, T, type IconName} from './ui';
-import {useChinaDate} from './useChinaDate';
+import {takeHomeIntent} from './homeLaunch';
+import type {PrimaryRoute} from './router';
 
-const highlights: CityId[] = ['beijing', 'shanghai', 'zhangjiajie', 'chengdu', 'guilin', 'xian', 'lijiang', 'chongqing'];
-const showcase = [...new Set([...highlights, ...cityIds])].slice(0, 12);
+const showcase = Object.keys(homeCities) as (keyof typeof homeCities)[];
+const cityName = (id: CityId) => markerNames[markerKey(id)];
 const web = Platform.OS === 'web';
 
 export type HomeMemory = {selection: number; previewing?: boolean; card: number; view?: Box; offset?: number; picked?: string};
@@ -53,7 +55,7 @@ function PreviewMap({choice, count, map}: {
 }) {
   const selection = useSyncExternalStore(choice.subscribe, choice.read, choice.read);
   const template = templates[Math.min(selection, count - 1)]!;
-  const preview = useMemo(() => tripRoute(templatePreferences(template)), [template]);
+  const preview = useMemo(() => previewCities(template), [template]);
   return <AtlasMap {...map} preview={preview}/>;
 }
 
@@ -109,22 +111,25 @@ function RegionCard({id, onOpen, onClose}: {id: string; onOpen: () => void; onCl
   </View>;
 }
 
-export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
-  trip, savedRegion, tripName, onStop, onResume, favorites, onFavorite, onSaved, onCities, onPlan, onAccount, top}: {
-  memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onCities: () => void; onPlan: () => void;
-  compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; savedRegion?: RegionalPreferences; tripName?: string; onStop: (index: number) => void;
-  onSearch: () => void; onTemplate: (template: RouteTemplate) => void; onGuide: (template: RouteTemplate) => void; onRoutes: (index?: number) => void;
+export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
+  trip, today, regional, tripName, onStop, onResume, favorites, onFavorite, onSaved, onCities, onPlan, onAccount, top}: {
+  onTab: (page: PrimaryRoute) => void; memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onCities: () => void; onPlan: () => void;
+  compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; today?: ReturnType<typeof tripMoment>; regional?: ReturnType<typeof regionalFeature>; tripName?: string; onStop: (index: number) => void;
+  onSearch: (initial?: string) => void; onTemplate: (template: RouteTemplate) => void; onGuide: (template: RouteTemplate) => void; onRoutes: (index?: number) => void;
   onVisa: () => void; onPayments: () => void; onTranslate: () => void; onAccount: () => void; top: number;
 }) {
   const t = useTranslate(), lang = useLanguage(), zh = lang === 'zh';
   const {bottom, left} = useSafeAreaInsets();
   const {width, height, fontScale} = useWindowDimensions();
-  const day = useChinaDate();
   const choice = useMemo(() => routeChoice(memory), [memory]);
   const [picked, pick] = useState(memory.picked);
   const [regionsWidth, setRegionsWidth] = useState(150);
   const [away] = useState(() => mapSnapshot(false));
   const camera = useRef<MapCamera>(null);
+  useEffect(() => {
+    if (web) takeHomeIntent({onSearch, onGuide, onTemplate, onRoutes, onVisa, onPayments,
+      onTranslate, onPlan, onAccount, onTab, onRegions: () => camera.current?.browse()});
+  }, []);
 
   // A sheet over the map on phones and small tablets. A side panel on wide screens and on a phone held sideways.
   const compact = phone && !(width >= 600 && height < 520);
@@ -145,9 +150,9 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     reportHeight.current?.(y);
   }, [memory]);
 
-  const today = trip && tripMoment(trip, day);
-  const regional = savedRegion && regionalFeature(savedRegion, lang, day);
-  const withTrip = !!(trip && today?.phase !== 'past' || regional && regional.end >= day);
+  // App's trip hub already filters previous regional trips using its China
+  // clock. A new visitor needs neither a second clock nor a date formatter.
+  const withTrip = !!(trip && today?.phase !== 'past' || regional);
   const traveling = !!trip && today?.phase === 'travel';
   const live = traveling || !!regional && regional.active >= 0;
   const cards = useMemo<Card[]>(() => {
@@ -164,7 +169,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const upcoming = withTrip && (regional ? {
     image: {region: regional.id, photo: regional.photoIndex}, title: regional.title, dates: tripRange(regional.start, regional.end, lang),
   } : trip && city && {
-    image: {city}, title: traveling ? t(cities[city].name) : tripRoute(trip.preferences).map(id => t(cities[id].name)).join(' → '),
+    image: {city}, title: traveling ? t(cityName(city)) : tripRoute(trip.preferences).map(id => t(cityName(id))).join(' → '),
     dates: (trip.preferences.flexible ? zh?'暂定 · ':'Tentative · ' : '') +
       tripRange(trip.preferences.start, trip.days.at(-1)!.date, lang),
   });
@@ -212,7 +217,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     const near = web || Math.abs(i - nativeSelection) <= 2;
     const route = templates[i]!;
     return <View key={card.key} {...mark('card', 'photo-card')} style={[styles.route, {width: cardWidth, height: cardHeight}]}>
-      <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near}/>
+      <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near} homeIndex={i}/>
       <RailShade id={'route-light-' + i} strong/>
       <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
         onPress={event => { pickPhoto(event); onGuide(route); }} style={[styles.routePress,large&&{paddingBottom:72}]}>
@@ -271,7 +276,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   </View>;
 
   const search = <View {...mark('search')} style={styles.search}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t('Search cities, sights or food')} onPress={onSearch} style={styles.searchPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('Search cities, sights or food')} onPress={() => onSearch()} style={styles.searchPress}>
       <Icon name="search" color={palette.muted} size={20}/>
       <T numberOfLines={1} style={{flex: 1, color: palette.muted}}>{phone ? 'Search China' : 'Search cities, sights or food'}</T>
     </Pressable>
@@ -346,6 +351,9 @@ const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorit
 }) {
   const t = useTranslate(), zh = useLanguage() === 'zh';
   const [first, setFirst] = useState(memory.card);
+  // Reserve the whole strip immediately. React can fill cards beyond the
+  // preload band at lower priority. Always restore a scrolled rail in full.
+  const count = useDeferredValue(showcase.length, web && !memory.card ? 5 : showcase.length);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const stride = cityWidth + 12, height = Math.round(cityWidth * 1.24);
   useLayoutEffect(() => { if (memory.card) strip.current?.scrollTo({x: memory.card * stride, animated: false}); }, []);
@@ -361,7 +369,8 @@ const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorit
   return <ScrollView ref={strip} {...mark('rail')} style={{height, flexGrow: 0, flexShrink: 0}} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 16, gap: 12}} scrollEventThrottle={100}
     onScroll={({nativeEvent: {contentOffset: {x}}}) => rememberCity(x)}>
     {showcase.map((id, i) => {
-      const city = cities[id], marked = favorites.cities.includes(id);
+      if (i >= count) return <View key={id} {...mark('card', 'photo-card')} style={[styles.city, {width: cityWidth, height}]}/>;
+      const city = {name: cityName(id), chinese: homeCities[id]}, marked = favorites.cities.includes(id);
       return <View key={id} {...mark('card', 'photo-card')} style={[styles.city, {width: cityWidth, height}]}>
         <DiscoverPhoto cover={{city: id}} width={cityWidth} height={height} near={i >= first - 2 && i <= first + 4}/>
         <RailShade id={'light-' + id}/>

@@ -1,4 +1,5 @@
 // Build locally. No Wrangler, account credentials, network access or deployment here.
+import {firstScriptLimit} from './home-budget.mjs';
 import {bundle} from './bundle.mjs';
 import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -84,7 +85,7 @@ function assemble(target,worker,open) {
   const entry=html.match(/id="atlas-shell" src="([^"]+\.js)"/)?.[1];
   if(!entry?.startsWith(base+'/_expo/'))throw Error('Missing first script.');
   const size=gzipSync(readFileSync(resolve(source,entry.slice(base.length+1)))).length;
-  if(size>=505000)throw Error('First script must be below 505000 gzip bytes.');
+  if(size > firstScriptLimit)throw Error('First script exceeds '+firstScriptLimit+' gzip bytes');
   console.log('First script gzip bytes',size);
   const dir=resolve('dist/cloudflare',target);
   mkdirSync(dir,{recursive:true});

@@ -11,12 +11,12 @@ body{margin:0}#boot{position:fixed;inset:0;isolation:isolate;overflow:auto;text-
 #boot #boot-help{margin:18px auto max(20px,env(safe-area-inset-bottom));max-width:min(310px,90%);padding:20px 14px 10px;background:#fffffff5;box-sizing:border-box;border:1px solid #fff;border-radius:24px;box-shadow:0 16px 62px #235b8c20}
 #boot #boot-help strong{font-size:21px;line-height:1.4;font-weight:650}
 #boot #boot-help p{margin:8px 0 14px}
-#boot button,#boot a{line-height:46px;font-size:16px;display:block;border:0;border-radius:25px;cursor:pointer;color:#075bbe;text-decoration:none;font-weight:590;min-height:46px;font-family:inherit}
-#boot button{background:#0064de;color:white;width:100%}
+#boot-help button,#boot-help a{line-height:46px;font-size:16px;display:block;border:0;border-radius:25px;cursor:pointer;color:#075bbe;text-decoration:none;font-weight:590;min-height:46px;font-family:inherit}
+#boot-help button{background:#0064de;color:white;width:100%}
 #boot.delayed .wordmark{padding-top:max(6vh,env(safe-area-inset-top))}
 #boot.delayed .meter{display:none}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root:not([data-theme=light]) #boot .horizon{filter:brightness(.42) saturate(.85)}:root:not([data-theme=light]) #boot p{color:#a9bbd0}:root:not([data-theme=light]) #boot .meter{background:#24364e}:root:not([data-theme=light]) #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root:not([data-theme=light]) #boot button{background:#1768e0}:root:not([data-theme=light]) #boot a{color:#66aeff}}
-:root[data-theme=dark] #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root[data-theme=dark] #boot .horizon{filter:brightness(.42) saturate(.85)}:root[data-theme=dark] #boot p{color:#a9bbd0}:root[data-theme=dark] #boot .meter{background:#24364e}:root[data-theme=dark] #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root[data-theme=dark] #boot button{background:#1768e0}:root[data-theme=dark] #boot a{color:#66aeff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root:not([data-theme=light]) #boot .horizon{filter:brightness(.42) saturate(.85)}:root:not([data-theme=light]) #boot p{color:#a9bbd0}:root:not([data-theme=light]) #boot .meter{background:#24364e}:root:not([data-theme=light]) #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root:not([data-theme=light]) #boot-help button{background:#1768e0}:root:not([data-theme=light]) #boot-help a{color:#66aeff}}
+:root[data-theme=dark] #boot{color:#e9f1fb;background:linear-gradient(#081322,#0d1c30 40%,#1b2536 68%,#0f2436)}:root[data-theme=dark] #boot .horizon{filter:brightness(.42) saturate(.85)}:root[data-theme=dark] #boot p{color:#a9bbd0}:root[data-theme=dark] #boot .meter{background:#24364e}:root[data-theme=dark] #boot #boot-help{background:#161a21f5;border-color:#2a313c}:root[data-theme=dark] #boot-help button{background:#1768e0}:root[data-theme=dark] #boot-help a{color:#66aeff}
 @media(max-height:600px){#boot .wordmark,#boot.delayed .wordmark{padding-top:max(20px,env(safe-area-inset-top));font-size:24px}#boot img{width:50px;height:50px;margin-bottom:10px}}
 </style>
 <div id="root">
@@ -73,6 +73,45 @@ body{margin:0}#boot{position:fixed;inset:0;isolation:isolate;overflow:auto;text-
     retry.textContent='重新载入';
     link.textContent='打开帮助';
     link.href+='zh/';
+  }
+  const overview=document.getElementById('overview');
+  if(overview){
+    const images=[...overview.querySelectorAll('[data-home-cover]')];
+    // Retain the two requests across the DOM swap. A stalled image must not
+    // trap a saved trip behind the loading screen indefinitely.
+    window.atlasPhotos=Promise.all(images.map(image=>new Promise(done=>{
+      if(image.complete)return done();
+      const limit=setTimeout(done,6000);
+      const finish=()=>{clearTimeout(limit);done()};
+      image.addEventListener('load',finish,{once:true});
+      image.addEventListener('error',finish,{once:true});
+    }))).then(()=>{});
+    const form=overview.querySelector('form'),input=form.querySelector('input');
+    if(zh){
+      input.placeholder=input.dataset.zh;
+      input.setAttribute('aria-label',input.dataset.wideZh);
+      for(const button of overview.querySelectorAll('button[data-zh]'))button.setAttribute('aria-label',button.dataset.zh);
+      for(const a of overview.querySelectorAll('a[data-start]'))a.href+='zh/';
+    }
+    if(innerWidth>=945)input.placeholder=zh?input.dataset.wideZh:input.dataset.wide;
+    const record=name=>{window.atlasIntent={name,query:input.value}};
+    form.onsubmit=event=>{event.preventDefault();record('search')};
+    input.onfocus=input.oninput=()=>record('search');
+    overview.addEventListener('click',event=>{
+      const target=event.target.closest('[data-start]');
+      if(!target||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      record(target.dataset.start);
+    });
+    const root=document.getElementById('root');
+    const ready=new MutationObserver(()=>{
+      if(!root.querySelector('[data-testid="atlas-ready"],[role="heading"]'))return;
+      ready.disconnect();
+      document.getElementById('first-page').remove();
+      clearTimeout(timer);
+      window.removeEventListener('error',failed,true);
+    });
+    ready.observe(root,{childList:true,subtree:true});
   }
   retry.onclick=()=>location.reload();
   function delayed(failed){

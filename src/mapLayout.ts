@@ -1,5 +1,5 @@
-import geography from '../assets/map.json';
-import { cityIds, type CityId } from './catalog';
+import geography from './discoverGeography';
+import { cityIds, type CityId } from './catalogTypes';
 import { markerKey } from './mapCities';
 
 export type Box = [originX: number, originY: number, viewWidth: number, viewHeight: number];

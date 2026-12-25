@@ -212,6 +212,11 @@ test('the entry and Discover import graphs cannot load the guide gallery or its 
     }
   }
   visit(resolve('index.ts'));
+  assert.ok(seen.has(resolve('src/initialApp.web.tsx')) && seen.has(resolve('src/DiscoverPhoto.tsx')));
+  for (const deferred of ['App.tsx','src/planner.ts','src/catalog.ts','src/regionPlan.ts','src/regionStore.ts'])
+    assert.ok(!seen.has(resolve(deferred)), deferred + ' belongs to the full app');
+  // The native entry and the deferred app must still exclude the gallery.
+  visit(resolve('src/initialApp.tsx'));
   visit(resolve('src/discoverMedia.ts'));
   assert.ok(seen.has(resolve('App.tsx')) && seen.has(resolve('src/DiscoverPhoto.tsx')));
   assert.match(readFileSync('src/GuideHeader.tsx', 'utf8'), /chunk\(\(\) => import\('\.\/GuideGallery'\)\)/);

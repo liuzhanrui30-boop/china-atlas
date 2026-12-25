@@ -14,7 +14,7 @@ import {AppFrame} from './src/AppFrame';
 import {useAppLink} from './src/appLinks';
 import {activityBack} from './src/backOrder';
 import {openLink} from './src/externalLink';
-import { infoLink, planURL, supportURL } from './src/endpoints';
+import { infoLink, supportURL } from './src/endpoints';
 import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
 import { chineseReady, loadChinese } from './src/dictionary';
@@ -38,7 +38,9 @@ import type { EntryStay } from './src/EntryChecker';
 import { passportKey } from './src/passportKey';
 import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
-import {forgetSync,plannerAccess,restoreAccount,retryAccount,useAccount} from './src/account';
+import {forgetSync} from './src/account';
+import {useDiscovery} from './src/useDiscovery';
+import type {HomeActions, HomeLaunch} from './src/homeLaunch';
 import { ClearNotice, SheetNotice } from './src/ui';
 import { missingStops, tripMoment } from './src/journey';
 import { webPreview, publicLink } from './src/sharing';
@@ -58,7 +60,7 @@ import {phraseKey} from './src/phraseKey';
 import type {JourneyDraft,RegionTab} from './src/RegionalJourney';
 import {isRegionId,validRegionPreferences,type RegionalPreferences,type RegionId} from './src/regionPlan';
 import {renameTrip} from './src/tripNames';
-import {hubTitle,personalTitle,focusKey,loadFocus,plannedVisit,tripHub,type HubTrip,type TripSource} from './src/tripHub';
+import {regionalFeature,hubTitle,personalTitle,focusKey,loadFocus,plannedVisit,tripHub,type HubTrip,type TripSource} from './src/tripHub';
 import {useChinaDate} from './src/useChinaDate';
 import {readRegionPlans,regionPlanKey,hotelTonight} from './src/regionStore';
 import {regionalSlug} from './src/travelLibrary';
@@ -73,7 +75,7 @@ import { regions } from './src/regions';
 import { decodeRoute, encodeRoute, routeUrl, type AppRoute, type PrimaryRoute } from './src/router';
 import { loadFavorites, toggleFavoriteCity, toggleFavoritePlace } from './src/favorites';
 
-// The map opens first. Every other screen arrives with its own file, fetched right after.
+// The map opens first. Other screens load when opened.
 const TripViews = lazyPage(() => import('./src/TripViews').then(file => file.TripViews));
 const Planner = lazyPage(() => import('./src/TripPlanner').then(file => file.Planner));
 const TravelKit = lazyPage(() => import('./src/TravelKit').then(file => file.TravelKit));
@@ -156,7 +158,7 @@ type Dialog =
 const primary: PrimaryRoute[] = ['discover', 'trips', 'assistant', 'toolkit'];
 const contentKey = 'catalog-v1';
 
-function Atlas() {
+function Atlas({launch}: {launch?: HomeLaunch}) {
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 945 || width/fontScale < 930;
   const insets = useSafeAreaInsets();
@@ -172,37 +174,13 @@ function Atlas() {
     setLanguage(next);
     try { write('language', next); } catch { setMessage('Language changed for this session.'); }
   }
-  const {epoch,snapshot,expired,offline:accountOffline,restoring}=useAccount();
-  // A saved key with a failed read is still pending. A read or a rejection
-  // clears the wait and runs discovery with the resulting account.
-  const waitForAccount=browser&&(restoring||accountOffline);
-  useEffect(()=>{
-    let active=true;
-    const check=()=>{
-      if(waitForAccount){void retryAccount()?.catch(()=>{});return}
-      void chunk(()=>import('./src/providerAccess')).then(m=>{
-        if(active)return m.discoverProviders(planURL,browser?()=>plannerAccess(planURL):undefined);
-      }).catch(()=>{});
-    };
-    if(!waitForAccount)check();
-    const listener=AppState.addEventListener('change',state=>{if(state==='active')check()});
-    if(browser)window.addEventListener('online',check);
-    return ()=>{active=false;listener.remove();if(browser)window.removeEventListener('online',check)};
-  },[waitForAccount]);
+  const {epoch,snapshot,expired,offline:accountOffline}=useDiscovery(!!launch);
   const [appearance, showAppearance] = useState(savedAppearance);
   const [nativeDark]=useState(()=>isDark(appearance));
-  const [, chineseArrived] = useState(chineseReady);
   useEffect(() => {
-    // Fetch the remaining screens and the Chinese text once the map is usable.
-    let open = true;
+    if (browser) return;
     const wait = globalThis.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 600));
-    wait(() => {
-      // Switching languages already waits for the dictionary. Only a cold
-      // Chinese start can have visible text to refresh when it arrives.
-      void loadChinese().then(() => { if (open && language === 'zh') chineseArrived(true); }).catch(() => {});
-      void early.reduce((before, next) => before.then(() => next.preload()).then(() => {}, () => {}), Promise.resolve());
-    });
-    return () => { open = false; };
+    wait(() => void early.reduce((before, next) => before.then(() => next.preload()).then(() => {}, () => {}), Promise.resolve()));
   }, []);
   const [screen, setScreen] = useState<Screen>(() => browser ? screenFromLocation() : { route: { name: 'discover' }, depth: 0 });
   const stack = useRef<Screen[]>([]);
@@ -241,7 +219,6 @@ function Atlas() {
     const listener=AppState.addEventListener('change',s=>{if(s==='active')verify()});
     return ()=>listener.remove();
   },[snapshot?.room]);
-  useEffect(()=>{void restoreAccount()},[]);
   useEffect(()=>{if(epoch){setQuestion(expired?question.current.value:'');setChat(emptyChat);setRegionalChat(emptyChat)}},[epoch]);
   const [volatile, setVolatile] = useState(false);
   const localDate=useChinaDate();
@@ -266,7 +243,7 @@ function Atlas() {
   const [guideOptions,setGuideOptions]=useState<Record<string,GuideState>>({});
   const searchText=useRef('');
   const offset=useRef(0);
-  const home=useRef<HomeMemory>({selection:0,card:0});
+  const home=useRef<HomeMemory>(launch?.memory ?? {selection:0,card:0});
   const shownDepth=useRef(screen.depth);
   useLayoutEffect(()=>{shownDepth.current=screen.depth},[screen.depth]);
   const tabOffsets=useRef<Partial<Record<PrimaryRoute,number>>>({});
@@ -732,6 +709,31 @@ function Atlas() {
     <IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />
     <IconButton tone={toolTone} name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
   </>;
+  const actions: HomeActions = {
+    onCity, onRegion, onTab: openTab, toggleLanguage, onTranslate: onPhrases,
+    onAccount: () => open({type:'account'}),
+    onSearch: (initial = '') => {searchText.current=initial;open({type:'search'})},
+    onTemplate: template => start({routeId:routeId(template)}),
+    onGuide: item => goto({name:'route',id:routeId(item)}),
+    onRoutes: index => goto({name:'routes'},undefined,false,index),
+    onCities: () => open({type:'cities'}), onSaved: () => open({type:'favorites'}),
+    onFavorite: id => favorite('city',id), onPlan: () => start(),
+    onVisa: () => open({type:'survival',tool:'visa'}),
+    onPayments: () => open({type:'guide',topic:'pay-setup'}),
+  };
+  useEffect(() => {
+    if (!launch?.action) return;
+    const action = launch.action;
+    launch.action = undefined;
+    queueMicrotask(() => {
+      // Sheet focus should return to the same trigger after the handoff.
+      if (browser && launch.trigger) {
+        const buttons = document.querySelectorAll<HTMLElement>('[aria-label]');
+        Array.from(buttons).find(el => el.getAttribute('aria-label') === launch.trigger)?.focus({preventScroll:true});
+      }
+      action(actions);
+    });
+  }, [launch]);
   const photoBar=Platform.OS==='android'
     ? compact&&!past&&(toolTone==='photo'||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
     : page==='city'||page==='place'||page==='region';
@@ -768,22 +770,18 @@ function Atlas() {
       }}} onFind={()=>open({type:'finder'})} initialText={question.current.epoch===epoch||expired?question.current.value:''} onText={setQuestion} key={epoch} onAccount={()=>open({type:'account'})} {...{catalog,onCity,openUrl,onCopy}} session={canResume?regionalChat:chat} update={canResume?setRegionalChat:setChat} onRegional={(plan,date)=>onJourney(plan.id,plan,undefined,date)} onSave={openItinerary}
         onGuide={topic => open({type:'guide',topic})} />
     </View> : page === 'discover' ? <View style={{ flex: 1 }} aria-hidden={modalOpen}>
-      <Explore memory={home.current} {...{ compact, onCity, onRegion }} top={compact ? insets.top : desktopHeight} onAccount={() => open({ type: 'account' })}
+      <Explore memory={home.current} compact={compact} top={compact ? insets.top : desktopHeight} {...actions} favorites={favorites}
         trip={upcoming?.kind === 'city' ? upcoming.item.trip : undefined}
         tripName={upcoming&&personalTitle(upcoming,zh)}
-        savedRegion={upcoming?.kind === 'region' ? upcoming.item.plan : undefined}
+        today={upcoming?.kind === 'city' ? tripMoment(upcoming.item.trip, localDate) : undefined}
+        regional={upcoming?.kind === 'region' ? regionalFeature(upcoming.item.plan, language, localDate) : undefined}
         onStop={stop=>{if(upcoming?.kind==='region')goto({name:'journey',id:upcoming.item.plan.id},undefined,false,undefined,undefined,{stop})}}
         onResume={() => {
           if (!upcoming) return;
           chooseTrip(upcoming.key);
           if (upcoming.kind === 'region') resumeJourney(upcoming.item.plan.id, false, upcoming.phase === 'now');
           else showTrip(upcoming.item.id, upcoming.phase === 'now' ? 'today' : 'itinerary');
-        }}
-        onSearch={() => {searchText.current='';open({ type: 'search' })}} onTemplate={template => start({routeId:routeId(template)})}
-        onGuide={item=>goto({name:'route',id:routeId(item)})}
-        onRoutes={index => goto({ name: 'routes' },undefined,false,index)} onCities={() => open({type:'cities'})} onSaved={() => open({type:'favorites'})}
-        onFavorite={id => favorite('city',id)} favorites={favorites} onPlan={()=>start()} onVisa={() => open({ type: 'survival', tool: 'visa' })}
-        onPayments={() => open({ type: 'guide', topic: 'pay-setup' })} onTranslate={onPhrases} />
+        }} />
     </View> : <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, { paddingTop: headTop, paddingBottom: footBottom + 32 }, compact && { paddingHorizontal: 16 }, page !== 'journals' && { maxWidth: page === 'routes' || page==='route' || page === 'trips' ? 1136 : 896 }]}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
@@ -1049,12 +1047,12 @@ function savedLanguage(): Language {
 
 // Remount from the saved itinerary without clearing device storage or exposing
 // the failing URL, a screenshot, or any trip details in a support request.
-class AtlasBoundary extends Component {
+class AtlasBoundary extends Component<{launch?: HomeLaunch}> {
   state={failed:false,helpUnavailable:false};
   static getDerivedStateFromError(){return {failed:true}}
   componentDidCatch(error:Error){recordCrash(error)}
   render(){
-    if(!this.state.failed)return <Atlas/>;
+    if(!this.state.failed)return <Atlas launch={this.props.launch}/>;
     const language=savedLanguage(),zh=language==='zh',hint=diagnosticHint(zh);
     return <SafeAreaView style={styles.root}>
       <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,alignItems:'center',gap:12}}>
@@ -1080,8 +1078,8 @@ class AtlasBoundary extends Component {
 }
 
 startDiagnostics();
-export default function App() {
-  return <SafeAreaProvider><AtlasBoundary /></SafeAreaProvider>;
+export default function App({launch}: {launch?: HomeLaunch} = {}) {
+  return <SafeAreaProvider><AtlasBoundary launch={launch} /></SafeAreaProvider>;
 }
 
 const styles = StyleSheet.create({

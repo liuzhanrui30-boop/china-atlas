@@ -152,7 +152,7 @@ const classicPlaces: Place[] = Object.entries(rows).flatMap(([city, entries]) =>
     verified: '2026-12-10',
   })),
 );
-export const classicCities = ['beijing', 'xian', 'shanghai'] as const;
+export {classicCities} from './homeRoutes';
 
 // The tiered guide replaces the older hotel list. Keep the property's own
 // website available when the named example is the same hotel.

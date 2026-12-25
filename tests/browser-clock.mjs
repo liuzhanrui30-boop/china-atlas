@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {AsyncLocalStorage} from 'node:async_hooks';
+import {pathToFileURL} from 'node:url';
 
 // Friday in China. The default trip and its Yunnan follow-up both start
 // from this calendar, regardless of the operator's date or time zone.
@@ -49,7 +50,10 @@ function offsetFor(when) {
   return stamp - systemNow();
 }
 
-export function browserClock(start = browserStart) {
+export function browserClock(start = browserStart, entryUrl) {
+  // Some suites also export helpers. Only their command-line entry point
+  // should install a clock, never a unit test or another suite importing them.
+  if (entryUrl && (!process.argv[1] || pathToFileURL(process.argv[1]).href!==entryUrl)) return;
   // Devices within one scenario share all date changes. Independent runs
   // (e.g. parallel region widths) need their own Node date and context list.
   const runs = new AsyncLocalStorage();

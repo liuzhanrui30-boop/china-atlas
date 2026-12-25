@@ -7,13 +7,13 @@ import {providers,updateProviders} from '../src/providerChoice.ts';
 import {questionLimit} from '../src/terms.ts';
 import {secondary} from './provider-fixture.mjs';
 
-function source(file,deps,fetch){
+function source(file,deps,fetch,window){
   const text=readFileSync('src/'+file,'utf8');
   const {outputText}=ts.transpileModule(text,{fileName:file,compilerOptions:{
     target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX
   }});
   const exports={};
-  compileFunction(outputText,['exports','require','fetch'])(exports,key=>deps[key],fetch);
+  compileFunction(outputText,['exports','require','fetch','window'])(exports,key=>deps[key],fetch,window);
   return exports;
 }
 
@@ -69,15 +69,36 @@ test('web discovery reads the full status, preserves authorization and ignores a
   assert.deepEqual(state.providers(),dual);
 });
 
+// Run the same discovery and restoration effects as the first map and App,
+// without mounting Helper or loading the backup chunk.
+test('the initial map and full app both run the shared discovery hook',()=>{
+  assert.match(readFileSync('src/initialApp.web.tsx','utf8'),/\buseDiscovery\(\);/);
+  assert.match(readFileSync('App.tsx','utf8'),/=\s*useDiscovery\(!!launch\);/);
+});
+
+function discoveryPage(account,chunk,planURL){
+  const window=new EventTarget(),effects=[];
+  let foreground,cursor;
+  const AppState={addEventListener:(_,fn)=>{foreground=fn;return {remove(){foreground=undefined}}}};
+  function useEffect(setup,deps){
+    const index=cursor++,previous=effects[index];
+    if(previous&&deps.length===previous.deps.length&&deps.every((v,i)=>v===previous.deps[i]))return;
+    previous?.cleanup?.();
+    effects[index]={deps,cleanup:setup()};
+  }
+  const {useDiscovery}=source('useDiscovery.ts',{
+    react:{useEffect},'react-native':{AppState,Platform:{OS:'web'}},
+    './account':account,'./chunks':{chunk},'./endpoints':{planURL},
+  },undefined,window);
+  return {
+    window,foreground:state=>foreground(state),
+    render(handoff=false){cursor=0;return useDiscovery(handoff)},
+    unmount(){for(const effect of effects.splice(0))effect.cleanup?.()},
+  };
+}
+
 for(const outcome of ['online','foreground','rejected on retry','rejected','guest']){
   test('web discovery during account restoration · '+outcome,async t=>{
-    // Run the app's discovery effect without mounting Helper or loading the backup chunk.
-    const app=readFileSync('App.tsx','utf8');
-    const start=app.lastIndexOf('  const {',app.indexOf('=useAccount();'));
-    const end=app.indexOf('  const [appearance,',start);
-    assert.ok(start>=0&&end>start);
-    const effect=compileFunction(app.slice(start,end),
-      ['useAccount','useEffect','browser','AppState','window','chunk','planURL','plannerAccess','retryAccount']);
     const syncURL='/api/sync',plan='/api/plan',key='a'.repeat(64),calls=[];
     const read=['read',key],guest=[plan+'/status',{Accept:'application/vnd.atlas.status+json'}];
     const signed=[plan+'/status',{...guest[1],Authorization:'Bearer '+key}];
@@ -101,19 +122,14 @@ for(const outcome of ['online','foreground','rejected on retry','rejected','gues
     const previous=routes.providers();
     const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing:null},
       './providerChoice':routes,'./terms':{questionLimit}},fetch);
-    let unsubscribe,cleanup,dependencies,foreground;
+    let unsubscribe;
     const account=source('account.ts',{
       react:{useSyncExternalStore:(subscribe,read)=>{unsubscribe??=subscribe(render);return read()}},
       './keyStore':{automaticSignIn:false,readKey:async()=>saved,storeKey:async value=>{saved=value}},
       './endpoints':{syncURL},'./consentStore':{consent:()=>true},'../modules/atlas-google-sign-in':{clear:async()=>{}}
     },fetch);
-    const window=new EventTarget(),AppState={addEventListener:(_,fn)=>{foreground=fn;return {remove(){foreground=undefined}}}};
-    function useEffect(setup,next){
-      if(dependencies&&next.every((v,i)=>v===dependencies[i]))return;
-      cleanup?.();dependencies=next;cleanup=setup();
-    }
-    function render(){effect(account.useAccount,useEffect,true,AppState,window,async()=>client,plan,account.plannerAccess,account.retryAccount)}
-    t.after(()=>{unsubscribe();cleanup()});
+    const {window,foreground,render,unmount}=discoveryPage(account,async()=>client,plan);
+    t.after(()=>{unsubscribe();unmount()});
     render();
     await account.restoreAccount();
     await new Promise(setImmediate);
@@ -141,6 +157,30 @@ for(const outcome of ['online','foreground','rejected on retry','rejected','gues
     assert.equal(!!saved,verified);
     assert.equal(routes.useHiddenHelper(),!verified);
     assert.deepEqual(routes.providers().text,dual.text);
+  });
+}
+
+for(const delayed of [false,true]){
+  test('Discover handoff checks status once with the provider chunk '+(delayed?'pending':'ready'),async t=>{
+    const first=Promise.withResolvers(),calls=[],plan='/api/plan';
+    let loads=0;
+    const client={discoverProviders:(url,access)=>calls.push([url,access()])};
+    const account={useAccount:()=>({restoring:false,offline:false}),restoreAccount:async()=>{},plannerAccess:()=>''};
+    const page=discoveryPage(account,async()=>++loads===1?first.promise:client,plan);
+    t.after(page.unmount);
+    page.render();
+    if(!delayed)first.resolve(client);
+    await new Promise(setImmediate);
+    assert.equal(calls.length,delayed?0:1);
+    page.unmount();
+    page.render(true);
+    first.resolve(client);
+    await new Promise(setImmediate);
+    assert.equal(loads,delayed?2:1);
+    assert.deepEqual(calls,[[plan,'']]);
+    page.window.dispatchEvent(new Event('online'));
+    await new Promise(setImmediate);
+    assert.deepEqual(calls,[[plan,''],[plan,'']]);
   });
 }
 
