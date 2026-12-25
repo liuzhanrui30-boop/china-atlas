@@ -4,9 +4,12 @@ import {protectApp} from './sign-in-policy.mjs';
 import { createHash } from 'node:crypto';
 import { buildHelp } from './store-pages.mjs';
 import { guideAssets, writeGuideCards } from './guide-assets.mjs';
+import { guideMedia } from './guide-data.mjs';
+import { writeGuidePages } from './guide-pages.mjs';
+import { writeAppLinks } from './app-links.cjs';
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve,relative } from 'node:path';
-import {createRequire} from 'node:module';
+import { regionPhotoKeys } from '../src/offlinePack.ts';
 import { cities, places } from '../src/catalog.ts';
 import { addedCityIds } from '../src/catalogTypes.ts';
 import { browseCities, regions } from '../src/regions.ts';
@@ -92,43 +95,32 @@ const impl=await readFile('deploy/offline-worker.js','utf8');
 // Resolve the same media registry used by the UI, including photos shared
 // with the city guides. No build paths leave this function.
 function tagGuidePhotos(){
-  const loader=createRequire(import.meta.url);
-  const exts=['.jpg','.png','.mp4'];
-  const before=exts.map(ext=>loader.extensions[ext]);
   const byFile=new Map(photos.map(row=>[row.path.replace(/\.[a-f0-9]{20,}(?=\.)/,''),row]));
-  try{
-    for(const ext of exts)loader.extensions[ext]=(m,file)=>{m.exports=file};
-    const {images,illustrations}=loader('../src/regionMedia');
-    const {regionPhotoKeys}=loader('../src/offlinePack');
-    const {cityPhotos}=loader('../src/cityPhotos');
-    const {sightPhoto}=loader('../src/sightPhotos');
-    function associate(source,id){
-      if(!source)throw Error('Missing offline image for '+id);
-      const file=relative(process.cwd(),source).replaceAll('\\','/');
-      const item=byFile.get(root+'assets/'+file);
-      if(!item)throw Error('Missing exported photograph for '+id);
-      (item.guides??=[]).push(id);
-    }
-    for(const city of Object.keys(cities))associate(cityPhotos[city],'city/'+city);
-    // Sights in the newer cities may show drawn art until a licensed photo is added.
-    for(const place of places)if(sightPhoto(place)||!addedCityIds.includes(place.city))associate(sightPhoto(place),'place/'+place.id);
-    for(const region of regions){
-      const required=new Set(regionPhotoKeys(region.id));
-      for(let i=0;i<4;i++){
-        const key=region.id+i,src=images[key]?.source;
-        if(!required.has(key)){
-          if(!illustrations[key]||src)throw Error('Expected regional illustration for '+key);
-          continue;
-        }
-        if(!src)throw Error('Missing offline photograph for '+key);
-        const file=relative(process.cwd(),src).replaceAll('\\','/');
-        const photo=byFile.get(root+'assets/'+file);
-        if(!photo||photo.stop)throw Error('No unique offline photograph for '+key);
-        photo.stop=key;
+  const {images,illustrations,cityPhotos,sightPhoto}=guideMedia();
+  function associate(source,id){
+    if(!source)throw Error('Missing offline image for '+id);
+    const file=relative(process.cwd(),source).replaceAll('\\','/');
+    const item=byFile.get(root+'assets/'+file);
+    if(!item)throw Error('Missing exported photograph for '+id);
+    (item.guides??=[]).push(id);
+  }
+  for(const city of Object.keys(cities))associate(cityPhotos[city],'city/'+city);
+  // Sights in the newer cities may show drawn art until a licensed photo is added.
+  for(const place of places)if(sightPhoto(place)||!addedCityIds.includes(place.city))associate(sightPhoto(place),'place/'+place.id);
+  for(const region of regions){
+    const required=new Set(regionPhotoKeys(region.id));
+    for(let i=0;i<4;i++){
+      const key=region.id+i,src=images[key]?.source;
+      if(!required.has(key)){
+        if(!illustrations[key]||src)throw Error('Expected regional illustration for '+key);
+        continue;
       }
+      if(!src)throw Error('Missing offline photograph for '+key);
+      const file=relative(process.cwd(),src).replaceAll('\\','/');
+      const photo=byFile.get(root+'assets/'+file);
+      if(!photo||photo.stop)throw Error('No unique offline photograph for '+key);
+      photo.stop=key;
     }
-  }finally{
-    exts.forEach((ext,i)=>{if(before[i])loader.extensions[ext]=before[i];else delete loader.extensions[ext]});
   }
 }
 tagGuidePhotos();
@@ -162,3 +154,6 @@ await Promise.all([...pageDirectories.values()].map(async directory => {
 }));
 
 await buildCarry(output,config);
+const web = new URL(config.web).origin + base;
+await writeGuidePages(output, web, photos);
+writeAppLinks(output, web);
