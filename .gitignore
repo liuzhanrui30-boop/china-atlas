@@ -9,6 +9,7 @@ ios/
 android/
 !modules/atlas-google-sign-in/android/
 !modules/atlas-play-billing/android/
+!modules/atlas-play-review/android/
 
 .atlas-media/
 .wrangler/

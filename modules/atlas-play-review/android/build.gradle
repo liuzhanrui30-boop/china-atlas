@@ -1,0 +1,18 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.chinaatlas.review'
+version = '1.0.0'
+
+android {
+  namespace "app.chinaatlas.review"
+  defaultConfig { minSdk 23 }
+}
+
+dependencies {
+  implementation('com.google.android.play:review:2.0.2') {
+    version { strictly '2.0.2' }
+  }
+}

@@ -2,6 +2,8 @@ import {useEffect, useRef, useState, type ComponentRef} from 'react';
 import {Appearance, Keyboard, View, useWindowDimensions, type ViewProps} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {savedAppearance} from './theme';
+import {read,write} from './storage';
+import {firstOpen} from './tripCompletion';
 
 // adjustResize handles non-overlaid keyboards. Under edge-to-edge the system
 // may leave the window full height. Reserve only the intersecting part.
@@ -18,6 +20,7 @@ export function AppFrame({style,...props}:ViewProps){
     });
   }
   useEffect(()=>{
+    firstOpen({read,write},Date.now());
     const choice=savedAppearance();
     if(choice!=='system')Appearance.setColorScheme(choice);
     const show=Keyboard.addListener('keyboardDidShow',measure);
