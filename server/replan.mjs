@@ -1,3 +1,4 @@
+import {sideTrip} from '../src/outingPlan.ts';
 import {cities,places} from '../src/catalog.ts';
 import {toChinese} from '../src/language.ts';
 import {availableStopsForDay,openOn} from '../src/planner.ts';
@@ -35,6 +36,8 @@ export function savedPriorities(selected,n){
 // Whole-trip preferences edit the saved plan in place. A replacement has
 // to earn its own slot. A shortage of matches never clears the other days.
 async function planInterests(t,indices,selected,lang,notes,gaps,interests){
+  // A general interest is not a request for a separate, unpriced
+  // journey. Keep named outings and their travel days for explicit edits.
   const n=t.needs,zh=lang==='zh',pref=sourceFor(t).trip.preferences,short=shortDay(t);
   const {anchors,retain}=savedPriorities(selected,n);
   const initial=await schedule(t,lang);
@@ -47,7 +50,7 @@ async function planInterests(t,indices,selected,lang,notes,gaps,interests){
     const movable=i=>!t.times[selected[i].date]&&t.days[i].hour===undefined;
     const usable=slots.filter(movable);
     const effort=n.lessWalking||n.wheelchair?await walkingOptions(city):undefined;
-    const matching=places.filter(p=>p.city===city&&matches(p,n)&&!pref.excluded.includes(p.id)&&
+    const matching=places.filter(p=>!p.outing&&p.city===city&&matches(p,n)&&!pref.excluded.includes(p.id)&&
       !(n.rain&&rainSight.get(p.id)==='view')&&
       !(pref.cities.includes('dali')&&['dali-old-town','erhai'].includes(p.id))&&
       (!effort||!effort(p).hard&&!isNightSight(p.id))&&
@@ -150,6 +153,7 @@ async function planInterests(t,indices,selected,lang,notes,gaps,interests){
 export async function planCityDays(t,indices,lang,notes,short,{single=false,extension=false,interests=[],gaps=[]}={}){
   const zh=lang==='zh',n=t.needs,light=n.lessWalking||n.wheelchair;
   const selected=daysOf(t),wanted=new Set(t.mustSee);
+  indices=indices.filter(i=>!sideTrip(selected,i)&&!selected[i].stops.some(id=>byId.get(id)?.outing));
   if(!single&&!extension){
     await planInterests(t,indices,selected,lang,notes,gaps,interests);
     if(light||n.children)await keepShortVisits(t,indices,short,lang);
@@ -172,7 +176,7 @@ export async function planCityDays(t,indices,lang,notes,short,{single=false,exte
     const effort=light?await walkingOptions(city):undefined;
     const options=new Map(),shortRoutes=new Set();
     if(light&&!n.wheelchair)for(const p of places)if(p.city===city&&effort(p).alternate)shortRoutes.add(p.id);
-    const pool=places.filter(p=>p.city===city&&!pref.excluded.includes(p.id)&&
+    const pool=places.filter(p=>!p.outing&&p.city===city&&!pref.excluded.includes(p.id)&&
       !(pref.cities.includes('dali')&&['dali-old-town','erhai'].includes(p.id))&&
       slots.some(i=>openOn(p,selected[i].date))&&
       (!light||!isNightSight(p.id)&&!effort(p).hard)&&(suitableStop(p,pref)||shortRoutes.has(p.id)));

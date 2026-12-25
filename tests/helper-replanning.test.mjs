@@ -24,7 +24,7 @@ for(const kind of ['local','worker']){
       const trip=city(id),dates=daysOf(trip).map(d=>d.date),saved=trip.days.flatMap(d=>d.stops);
       const requests=new Set();
       for(const interest of interests){
-        const available=places.filter(p=>p.city===id&&hasInterest(p,interest)&&dates.some(d=>openOn(p,d)));
+        const available=places.filter(p=>!p.outing&&p.city===id&&hasInterest(p,interest)&&dates.some(d=>openOn(p,d)));
         const {result}=await ask({q:'Replan my trip for '+interest+'.',trip,calls:[['replan_trip',{interests:[interest]}]],reply:'Review the new stops.'});
         const plan=result.proposal?.trip;
         if(!plan){failures.push([id,interest,result.content]);continue}
@@ -36,6 +36,7 @@ for(const kind of ['local','worker']){
         // needs its own new match on that date, even in a mixed pair.
         const wanted=k=>hasInterest(byId.get(k),interest);
         const all=route.flat();
+        assert.deepEqual(all.filter(k=>byId.get(k)?.outing&&!saved.includes(k)),[],id+' unexpected stand-alone trip');
         assert.deepEqual(all.filter(k=>!saved.includes(k)&&!wanted(k)),[],id+' '+interest+' unrelated addition');
         for(const [i,day] of trip.days.entries()){
           const gone=day.stops.filter(k=>!all.includes(k));
