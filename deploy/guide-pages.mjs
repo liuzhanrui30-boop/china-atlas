@@ -1,0 +1,141 @@
+import {readFileSync} from 'node:fs';
+import {mkdir, writeFile} from 'node:fs/promises';
+import {relative, resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {radius, size, themeCss} from '../src/themeTokens.ts';
+import app from '../app.json' with {type:'json'};
+import settings from './play-links.json' with {type:'json'};
+import {guidePreview} from './guide-assets.mjs';
+import {publicGuides} from './guide-data.mjs';
+
+const links = readFileSync(new URL('guide-links.js', import.meta.url), 'utf8');
+const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const style = themeCss + `
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:${size.body}px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+header,main,footer{width:min(100% - 40px,760px);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{min-height:64px;font-weight:650}
+a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--accent);text-underline-offset:3px}
+a[hidden]{display:none}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:${radius.image}px;background:var(--pale)}
+h1,h2,p,dl,dd,ol{margin:0}
+h1{margin-top:20px;font-size:${size.title}px;line-height:1.15;letter-spacing:-.025em}
+p{margin:10px 0 18px;font-size:${size.card}px;color:var(--soft)}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.primary{min-height:48px;padding:10px 24px;background:var(--accent-fill);color:var(--thumb);border-radius:${radius.round}px;text-decoration:none;font-weight:650}
+h2{margin:30px 0 8px;font-size:${size.heading}px}
+dl>div,li{display:grid;grid-template-columns:minmax(94px,22%) 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--separator)}
+dt,li>span{font-size:${size.note}px;color:var(--soft)}
+dt,strong{font-weight:600}
+ol{padding:0;list-style:none}
+li div span{display:block;color:var(--soft)}
+footer{border-top:1px solid var(--separator);padding:12px 0 24px;margin-top:26px;justify-content:flex-start;font-size:${size.small}px;color:var(--muted)}
+footer a{max-width:100%}
+@media(max-width:480px){dl>div{display:block}dt{margin-bottom:4px}li{grid-template-columns:60px 1fr}.primary{width:100%}}
+`;
+
+export function storeUrl(store) {
+  if (!store) return '';
+  if (store !== 'https://play.google.com/store/apps/details?id=' + app.expo.android.package)
+    throw Error('Use the China Atlas Google Play listing URL without tracking parameters.');
+  return store;
+}
+
+export function guideHtml(guide, lang, web, image, card, store = '') {
+  const zh = lang === 'zh', {title, description, alt, app, area, days, facts} = guide[lang];
+  const base = web + '/guides/' + guide.path + '/', canonical = base + (zh ? 'zh/' : '');
+  const root = new URL(web).pathname;
+  const {author, original, license, terms} = guide.credit;
+  const region = guide.path.startsWith('journey/') ? guide.path.split('/')[1] : '';
+  const pageTitle = escape(title) + ' · China Atlas', play = storeUrl(store);
+  const text = (en, cn) => zh ? cn : en;
+  const language = text('zh-Hans', 'en');
+  const head = area ? text('Travel tips for ', '出行提示 · ') + area : text('Before you go', '出行提示');
+  return `<!doctype html>
+<html lang="${text('en','zh-Hans')}"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>${pageTitle}</title>
+<meta name="description" content="${escape(description)}">
+<link rel="canonical" href="${canonical}">
+<link rel="sitemap" type="application/xml" href="${root}/sitemap.xml">
+<link rel="alternate" hreflang="en" href="${base}">
+<link rel="alternate" hreflang="zh-Hans" href="${base}zh/">
+<link rel="alternate" hreflang="x-default" href="${base}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="China Atlas">
+<meta property="og:locale" content="${text('en_GB','zh_CN')}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:title" content="${pageTitle}">
+<meta property="og:description" content="${escape(description)}">
+<meta property="og:image" content="${escape(image)}">
+<meta property="og:image:alt" content="${escape(alt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${escape(image)}">
+<link rel="icon" href="${root}/favicon.ico">
+<style>${style}</style></head>
+<body>
+<header><span lang="en">China Atlas</span>
+<a id="language" lang="${language}" hreflang="${language}" href="${new URL(base).pathname}${zh ? '' : 'zh/'}">${text('简体中文','English')}</a></header>
+<main>
+<img fetchpriority="high" width="640" height="360" src="${escape(card)}" alt="${escape(alt)}">
+<h1>${escape(title)}</h1>
+<p>${escape(description)}</p>
+<div class="actions">
+<a id="action" class="primary"${play ? ' data-play="1"' : ''} href="${escape(play || root + '/' + app + '/')}">${play ? text('Get it on Google Play','在 Google Play 下载') : text('Open China Atlas','打开 China Atlas')}</a>
+<a id="shared"${play ? '' : ' class="primary"'} data-region="${region}" href="${root}/${region ? app : 'trips'}/" hidden>${text('Open shared trip','打开共享行程')}</a>
+</div>
+<h2>${escape(head)}</h2>
+<dl>${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('\n')}</dl>
+<h2>${text('Day by day','每日安排')}</h2>
+<ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops) + '</span>' : ''}</div></li>`).join('\n')}</ol>
+</main>
+<footer><span>${text('Photo by','摄影')}</span><a rel="noreferrer" href="${escape(original)}">${escape(author)}</a>
+<a rel="noreferrer" href="${escape(terms)}">${escape(license === 'Public domain' ? text(license,'公有领域') : license)}</a>
+<span>${text('Resized for this page','已调整图片尺寸')}</span></footer>
+<script>${links}</script></body></html>\n`;
+}
+
+export function sitemap(guides, web) {
+  const urls = guides.flatMap(({path}) => {
+    const en = web + '/guides/' + path + '/', zh = en + 'zh/';
+    return [en, zh].map(url => `<url><loc>${url}</loc>
+<xhtml:link rel="alternate" hreflang="en" href="${en}"/>
+<xhtml:link rel="alternate" hreflang="zh-Hans" href="${zh}"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="${en}"/></url>`);
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join('\n')}
+</urlset>\n`;
+}
+
+// Run after the pack is indexed. Only existing, fingerprinted originals
+// enter social cards. Small derivatives belong to these pages alone.
+export async function writeGuidePages(output, web, photos, guides = publicGuides(), store = settings.store) {
+  const {origin, pathname} = new URL(web);
+  const exported = new Map(photos.map(({path}) => [path.replace(/\.[a-f0-9]{20,}(?=\.)/, ''), path]));
+  const cards = new Map(), directory = resolve(output, 'guides');
+  await mkdir(resolve(directory, 'photos'), {recursive:true});
+  for (const guide of guides) {
+    const file = relative(process.cwd(), guide.file).replaceAll('\\', '/');
+    const path = exported.get(pathname + '/assets/' + file);
+    if (!path) throw Error('Missing public guide photograph for ' + guide.path);
+    if (!cards.has(path)) {
+      const name = createHash('sha256').update(path).digest('hex').slice(0, 20) + '.jpg';
+      await writeFile(resolve(directory, 'photos', name), await guidePreview(guide.file));
+      cards.set(path, pathname + '/guides/photos/' + name);
+    }
+    const folder = resolve(directory, guide.path);
+    await mkdir(resolve(folder, 'zh'), {recursive:true});
+    for (const lang of ['en','zh']) {
+      const html = guideHtml(guide, lang, web, origin + path, cards.get(path), store);
+      await writeFile(resolve(folder, lang === 'zh' ? 'zh/index.html' : 'index.html'), html);
+    }
+  }
+  await writeFile(resolve(output, 'sitemap.xml'), sitemap(guides, web));
+}
