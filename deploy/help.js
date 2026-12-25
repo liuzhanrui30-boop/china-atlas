@@ -40,14 +40,14 @@
         receipt.value=result.receipt; form.reset();
       }
       byId('question').textContent=create?payload.message:result.message;
-      byId('answer').textContent=result.reply || text('Waiting for a reply. Return here with your receipt to check.','等待回复。稍后可凭回执回到这里查询。');
+      byId('answer').textContent=result.reply || text('No reply yet. Check again with your receipt.','暂无回复，稍后可凭回执查询。');
       byId('expires').textContent=text('Expires ','到期时间 ')+expireAt(result.expires);
       thread.hidden=false;
-      report(create?text('Sent. Save the receipt below in a safe place. We cannot recover it.','已提交。请妥善保存下方回执，丢失后无法找回。'):text('Request retrieved.','已查到此留言。'));
+      report(create?text('Sent. Save the receipt below in a safe place. We cannot recover it.','已提交。请妥善保存下方回执，丢失后无法找回。'):text('Message found.','已找到留言。'));
       lookup.scrollIntoView({block:'center'});
     }catch(err){
-      const errors={'429':text('Too many requests. Please try again later.','请求过多，请稍后再试。'),'400':text('Check the length and remove any account keys or payment details.','请检查字数，移除账号密钥和支付信息。'),'404':text('No active request found. Check the receipt or its expiry.','未找到有效留言，请检查回执或有效期。')};
-      report(errors[err.message]||text('Could not confirm the result. Check your connection before retrying.','未能确认操作结果，请检查网络后重试。'),true);
+      const errors={'429':text('Too many requests. Try again later.','请求过多，请稍后再试。'),'400':text('Check the length and remove any account keys or payment details.','请检查字数，移除登录密钥和支付信息。'),'404':text('No active request found. Check the receipt or its expiry.','未找到有效留言，请检查回执或有效期。')};
+      report(errors[err.message]||text('Couldn’t confirm the result. Check your connection and try again.','未能确认操作结果，请检查网络后重试。'),true);
     }finally{
       busy=false;clearTimeout(timeout);
       document.querySelectorAll('input,textarea,button,select').forEach(el=>el.disabled=false);

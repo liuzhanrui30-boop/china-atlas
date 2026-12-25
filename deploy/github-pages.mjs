@@ -75,7 +75,7 @@ for(const size of [192,512]){
   icons.push({src:root+file,sizes:size+'x'+size,type:'image/png',purpose:'any'});
 }
 const manifest={name:'China Atlas',short_name:'China Atlas',id:root,scope:root,start_url:root,lang:'en',display:'standalone',background_color:themeColor.light,theme_color:themeColor.light,icons,
-  shortcuts:[{name:'Trips',url:root+'trips/'},{name:'Travel toolkit',url:root+'toolkit/'}]};
+  shortcuts:[{name:'Trips',url:root+'trips/'},{name:'Toolkit',url:root+'toolkit/'}]};
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
 const core=['manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);

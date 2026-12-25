@@ -237,19 +237,19 @@ China Atlas
 
 **Short description**
 
-Plan trips in China, explore maps and keep your daily itinerary offline.
+Plan a trip in China, explore the map and check each day’s plan offline.
 
 **Full description**
 
-Plan a trip to China in English or Simplified Chinese. Pick cities on the map, choose your dates and set a pace for the people travelling with you. You can also start with a suggested route and change the stops.
+Choose English or Simplified Chinese. Pick cities on the map, set your dates and choose a pace for your group. Or start with a suggested route and edit the stops.
 
-Open a day to see visits, meals and travel time in order. Tap a stop for details. Change its start time or length, move it earlier or later, or replace it with another sight. Add a note for a stop you have planned yourself.
+Open a day to see when to visit each sight, eat and travel. Tap a stop to change its start time or length, move it or swap it for another sight. Add notes for your own stops.
 
-Keep your hotel address, reservation times and expenses with the trip. Review what is coming up and how much each person has spent. You can save a day as a PDF or share a calendar file for trip preparation.
+Keep hotel addresses, reservation times and expenses with your trip. Check what’s next and how much each person has spent. Save a day as a PDF or share a calendar of reminders.
 
 Find a railway station or airport by name, pinyin or airport code. Check the name against your ticket and show a taxi driver the destination in large Chinese text. For a meal, use a Chinese card to explain vegetarian or halal food needs or ask staff to check ingredients for an allergy.
 
-Saved itineraries, destination cards and built-in phrases work offline. Star a phrase to find it again. For a menu or sign, choose one photo and review it before sending. Online translation and the optional online trip assistant use DeepSeek with your permission. You can report a reply in the app.
+Saved trips, destination cards and built-in phrases work offline. Star phrases to find them again. To translate a menu or sign, choose one photo and review it before sending. Helper and online translation use DeepSeek with your permission. You can report an answer in the app.
 
 China Atlas is not a government app. Confirm entry requirements with the authorities before booking.
 
@@ -267,19 +267,19 @@ China Atlas 中国旅行地图
 
 **简短说明**
 
-用地图选城市，按天规划中国行程，离线查看路线、中文地址卡和常用语。
+在地图上选城市，按天排行程。路线、中文地址卡和常用语都能离线查看。
 
 **完整说明**
 
-用英语或简体中文规划中国行程。在地图上选城市，填入日期和同行人数，安排适合自己的旅行节奏。也可以从已有路线出发，按需要增减景点。
+可选英语或简体中文。在地图上选城市，填好日期和同行人数，再选旅行节奏。也可以从推荐路线开始，按需增减景点。
 
-打开某一天，按时间查看游览、用餐和路上要花的时间。点开景点可以查看详情，调整开始时间和停留时长，前后移动或更换景点。临时想去的地方也可以自己添加备注。
+点开一天，查看景点、用餐安排和路程用时。点按景点可查看详情、调整开始时间和停留时长，也可更换景点或调整顺序。自己的安排可以写进备注。
 
-把酒店地址、预订时间和支出记在行程里。出发前核对下一项安排，和旅伴一起查看费用与分摊。可以把当天安排保存为 PDF，也可以导出行前准备日历。
+把酒店地址、预订时间和支出记在行程里，随时查看下一项安排和费用分摊。当天的行程可存为 PDF，行前提醒可导出到日历。
 
 用站名、拼音或机场三字码查找火车站和机场。对照车票或机票核对目的地，再把大字中文地址卡出示给出租车司机。点餐时，可用中文卡片说明素食、清真等饮食需求，或请店员核对食材和过敏原。
 
-没有网络时，仍能查看已保存的行程、目的地卡片和内置常用语。常用的句子可以收藏。需要翻译菜单或路牌时，先选择一张照片，预览后再决定是否发送。在线翻译和联网旅行助手经你同意后使用 DeepSeek。可以在应用内举报回答。
+离线也能查看已保存的行程、目的地卡片和内置常用语。常用的句子可以收藏。翻译菜单或路牌时，先选一张照片，预览后再决定是否发送。经你同意，小助手和在线翻译会使用 DeepSeek。可在应用内举报回答。
 
 China Atlas 不是政府应用。订票前请向主管部门核实入境要求。
 

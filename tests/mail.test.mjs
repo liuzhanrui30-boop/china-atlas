@@ -90,7 +90,7 @@ for(const kind of ['local','worker']){
         const {nonce}=answer;
         const {recipient,sender,subject,text,id}=calls.at(-1);
         assert.equal(recipient,email);assert.equal(sender,from);
-        assert.equal(subject,'China Atlas sign-in code');
+        assert.equal(subject,'China Atlas sign-in code · 登录验证码');
         if(adapter==='resend')assert.match(id,/^atlas-code-[a-f0-9]{64}$/);
         else assert.equal(id,undefined);
         assert.match(text,/10 minutes/);assert.match(text,/10 分钟/);
@@ -145,7 +145,7 @@ for(const kind of ['local','worker']){
           const sent=calls.filter(c=>c.text.includes(month)&&c.text.includes(level+'%'));
           assert.equal(sent.length,1);
           if(adapter==='resend')assert.equal(sent[0].id,'atlas-budget-'+month+'-'+level);
-          assert.equal(sent[0].subject,'China Atlas usage warning');
+          assert.equal(sent[0].subject,'China Atlas budget alert · 预算提醒');
           assert.equal(sent[0].sender,from);
           assert.equal(sent[0].recipient,owner);
           assert.ok(sent[0].text.includes(level+'%')&&sent[0].text.includes(month));
