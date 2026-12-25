@@ -1,6 +1,20 @@
 // Lead with a wide view of the landmark before the gallery's detail shots.
 export const originalFirst = new Set(['temple-heaven', 'wall', 'wulingyuan', 'nanjing-road', 'army', 'chen-clan']);
 
+// These subjects represent a theme, independent of city gallery order.
+export const themePhotos = {
+  'First visit': 'beijing-52',
+  Food: 'chengdu-91',
+  Nature: 'guilin-47',
+  History: 'xian-53',
+  Beaches: 'sanya-01',
+  Winter: 'harbin-08',
+  'Food & City': 'chongqing-09',
+  Culture: 'suzhou-09',
+  Trips: 'guilin-16',
+} as const;
+export type PhotoTheme = keyof typeof themePhotos;
+
 // Catalogue IDs with only a bundled photo or an illustration. They can be
 // resolved locally even if the preview index is slow or unavailable. The
 // gallery test checks the complete partition against the reviewed records.

@@ -4,6 +4,7 @@ import {createCityTrip} from './plan-fixture.mjs';
 import {closeHotelCard} from './day-fixture.mjs';
 import {guidePhoto,openCredit} from './guide-gallery-browser.mjs';
 import credits from '../src/guidePhotos.json' with {type:'json'};
+import {themePhotos} from '../src/guideCovers.ts';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
@@ -45,7 +46,12 @@ assert.equal(gallery.reduce((n,item)=>n+item.bytes,0),30190308);
 assert.ok(!core.includes(root+'guide-cards.json'));
 assert.ok(![...core,...photos].some(path=>path.includes('/guide-cards/')));
 const cards=readFileSync(resolve(dir,'guide-cards.json'));
-assert.equal(Object.keys(JSON.parse(cards)).length,163);
+const previews=JSON.parse(cards);
+assert.equal(Object.keys(previews).length,163+Object.keys(themePhotos).length);
+for(const [theme,id] of Object.entries(themePhotos)){
+  const path=previews['theme/'+theme].source;
+  assert.ok(path.startsWith(root+'assets/guide-cards/'+id+'.')&&existsSync(resolve(dir,path.slice(root.length))),theme);
+}
 console.log('Web photo parts gzip',gzipSync(readFileSync(resolve(dir,optional[0].slice(root.length)))).length,
   'gallery bytes,',gzipSync(cards).length,'card index bytes. All optional photos',packBytes,'bytes');
 const onDemand=new Set([...optional,...galleryPaths]);

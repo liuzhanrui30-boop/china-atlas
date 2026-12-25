@@ -4,6 +4,7 @@ import {readdirSync,readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {guideAssets,guideCardIndex,guidePreview} from '../deploy/guide-assets.mjs';
 import credits from '../src/guidePhotos.json' with {type:'json'};
+import {themePhotos} from '../src/guideCovers.ts';
 
 const code=readFileSync('deploy/offline-worker.js','utf8');
 const origin='https://preview.example',root='/china-atlas/',photo=root+'hill.jpg';
@@ -73,6 +74,11 @@ test('web card previews reuse the reviewed city and sight leads without download
   const index=guideCardIndex(root,paths);
   assert.equal(Object.keys(index).filter(k=>k.startsWith('city/')).length,41);
   assert.equal(Object.keys(index).filter(k=>k.startsWith('place/')).length,122);
+  assert.equal(Object.keys(index).filter(k=>k.startsWith('theme/')).length,9);
+  for(const [theme,id] of Object.entries(themePhotos)){
+    const {captionEn,captionZh,focus}=credits[id];
+    assert.deepEqual(index['theme/'+theme],{source:root+'assets/guide-cards/'+id+'.1234.jpg',captionEn,captionZh,focus},theme);
+  }
   const seen=new Set();
   for(const [id,p] of Object.entries(credits)){
     for(const key of ['city/'+p.city,...(p.sightId?['place/'+p.sightId]:[])]){

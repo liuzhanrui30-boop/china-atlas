@@ -1,9 +1,14 @@
 import {guidePhotos, type GuidePhoto} from './guidePhotoAssets';
+import {themePhotos, type PhotoTheme} from './guideCovers';
 import {imageSource} from './imageSource';
 import type {Asset} from './offlinePack';
 
 export function galleryFor(city: string, sightId?: string) {
   return guidePhotos.filter(p => p.city === city && (!sightId || p.sightId === sightId));
+}
+
+export function themePhoto(theme: PhotoTheme) {
+  return guidePhotos.find(photo => photo.id === themePhotos[theme]);
 }
 
 // Expo Web exports local URI descriptors. Reading them for an explicit

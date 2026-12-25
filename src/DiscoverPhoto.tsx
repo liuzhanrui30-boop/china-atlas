@@ -19,9 +19,11 @@ function registry() {
 async function readCard(cover: Cover, full: boolean, wall: boolean): Promise<CardPhoto | undefined> {
   if (wall) return {source: classic};
   const base = web && !full ? process.env.EXPO_PUBLIC_PAGES_BASE : undefined;
-  if (base && 'city' in cover) {
-    const card = await cardPreview(base, 'city/' + cover.city);
+  if (base && ('city' in cover || 'theme' in cover)) {
+    const card = await cardPreview(base, 'city' in cover ? 'city/' + cover.city : 'theme/' + cover.theme);
     if (card) return card;
+    // Retry online instead of substituting an unrelated city cover.
+    if ('theme' in cover) throw Error('Theme preview unavailable');
     const source = (await registry()).coverSource(cover);
     return source == null ? undefined : {source};
   }
@@ -37,7 +39,8 @@ export function DiscoverPhoto({cover, width, height, near = true, style, childre
     cover.route.cover === 'palace' && cover.scheduled === undefined);
   // The first Discover card and the open route header are already in view.
   const first = wall && (full || !!width);
-  const key = 'city' in cover ? 'city-' + cover.city : 'place' in cover ? 'place-' + cover.place.id :
+  const key = 'theme' in cover ? 'theme-' + cover.theme :
+    'city' in cover ? 'city-' + cover.city : 'place' in cover ? 'place-' + cover.place.id :
     'route' in cover ? 'route-' + cover.route.cover + '-' + (cover.scheduled === undefined ? 'default' : cover.scheduled ?? 'city') :
       'region-' + cover.region + '-' + (cover.photo ?? 'first');
   const [loaded, set] = useState<{key: string; photo?: CardPhoto; failed?: boolean}>();
