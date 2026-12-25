@@ -12,6 +12,9 @@ export function membershipTerms(zh:boolean,value?:number){
   const limit=questionLimit(value);
   const allowance=limit?membershipBenefit(zh,limit)+(zh?'。每日 UTC 零点重置。':'. The limit resets at midnight UTC.'):
     zh?'每日提问有上限。':'Daily question limits apply.';
+  // Expo replaces EXPO_OS at bundle time. This module also runs without React Native.
+  if(process.env.EXPO_OS==='ios')return zh?'会员仅限一个账号使用。'+allowance+'通行证按中国时间计算，生效前可更改日期。删除账号不会取消订阅。':
+    'Membership is for one account. '+allowance+' Pass dates use China time. You can change a future start until the pass begins. Deleting your account does not cancel a subscription.';
   return zh?(limit?'会员仅限一个账号使用。':'会员仅限一个账号使用，')+allowance+'通行证按中国时间计算，生效前可更改日期。请在续订前到 Google Play 取消订阅，删除账号不会取消订阅。':
     'Membership is for one account. '+allowance+' Pass dates use China time. You can change a future start until the pass begins. Cancel subscriptions in Google Play before renewal. Deleting your account does not cancel a subscription.';
 }

@@ -2,7 +2,7 @@ import {Platform,View} from 'react-native';
 import {useLanguage} from './language';
 import {Button,T,common} from './ui';
 import notices from './softwareNotices.json';
-import review from './playReviewNotice.json';
+const review=Platform.OS==='android'?require('./playReviewNotice.json'):undefined;
 
 export function Licences({openUrl}:{openUrl:(url:string)=>void}){
   const zh=useLanguage()==='zh';

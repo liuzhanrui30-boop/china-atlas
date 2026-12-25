@@ -85,7 +85,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
    <KeepSignedIn checked={remembered} disabled={busy} onChange={()=>void remember(!remembered)}/>:
    <Chip label={t('Remember in this tab','在此标签页记住登录')} selected={state?remembered:keep} disabled={busy}
      onPress={()=>state?void remember(!remembered):setKeep(!keep)} />);
- const manage=<Button mode="row" icon="external" onPress={()=>void openLink('https://play.google.com/store/account/subscriptions')
+ const manage=Platform.OS==='ios'?null:<Button mode="row" icon="external" onPress={()=>void openLink('https://play.google.com/store/account/subscriptions')
    .catch(()=>say(t('Open Subscriptions in Google Play to manage or cancel.','请到 Google Play 的“订阅”中管理或取消订阅。')))}>
    {t('Manage Google Play subscriptions','管理 Google Play 订阅')}</Button>;
  const sessions=<>
@@ -155,11 +155,12 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
          {sessions}
          {confirm==='delete'&&<View accessibilityLiveRegion="polite" style={{gap:8}}>
            <T raw>{t('Deletion removes your account, personal backups and the shared trip you own, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除个人备份、你拥有的共享行程和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
-           {billing.pass&&<T raw>{t('Restore your remaining pass days with the same Google account. Your start date stays the same.','使用同一 Google 账号可恢复通行证的剩余天数，生效日期不变。')}</T>}
-           {billing.subscription&&<>
+           {billing.pass&&<T raw>{Platform.OS==='ios'?t('Remaining pass days keep their original start date.','通行证剩余天数的生效日期不变。'):t('Restore your remaining pass days with the same Google account. Your start date stays the same.','使用同一 Google 账号可恢复通行证的剩余天数，生效日期不变。')}</T>}
+           {billing.subscription&&(Platform.OS==='ios'?
+             <T raw>{t('Deleting your account won’t cancel your subscription. Cancel it where you subscribed to stop future charges.','删除账号不会取消订阅。请在原订阅处取消，以免继续扣费。')}</T>:<>
              <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
              {manage}
-           </>}
+           </>)}
          </View>}
          {action('delete',t('Delete account','删除账号'),'row')}
          {confirm==='delete'&&<Button mode="plain" onPress={()=>ask('')}>Cancel</Button>}

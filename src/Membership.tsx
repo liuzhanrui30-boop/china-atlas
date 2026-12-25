@@ -8,7 +8,7 @@ import {useLanguage} from './language';
 import {listedOffer,purchase,restorePurchases,store,validDate,waitingForPlay,type Check,type Pass,type Store,type StoreOffer} from './billing';
 import {checkFor} from './membershipClient';
 import {holdMembership} from './membershipActivity';
-import {chinaDay,passLine} from './passDates';
+import {chinaDay,passLine,pendingPass} from './passDates';
 import {TravelDates} from './TravelDates';
 import {membershipBenefit,membershipTerms} from './terms';
 
@@ -20,8 +20,8 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
 }){
   const lang=useLanguage(),zh=lang==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const policy=bookingPolicy(zh,Platform.OS);
-  const web=channel==='atlas-web-membership';
-  const bridge=configured&&typeof channel==='object'&&channel.available?channel:undefined;
+  const web=Platform.OS!=='ios'&&channel==='atlas-web-membership';
+  const bridge=Platform.OS!=='ios'&&configured&&typeof channel==='object'&&channel.available?channel:undefined;
   const [catalogue,set]=useState<Catalogue>(),[loading,load]=useState(!!bridge),[selected,choose]=useState(-1);
   const [terms,show]=useState(false),[busy,wait]=useState(false),[message,say]=useState('');
   const [choice,enter]=useState<string>(),[editing,edit]=useState<Pass>();
@@ -91,7 +91,7 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
       const refreshed=await onRefresh() as {passes?:Pass[]}|undefined;
       if(refreshed?.passes?.length)return;
       say(result==='active'?t('Membership confirmed.','会员资格已确认。'):result==='pending'?
-        t('Waiting for Google Play to confirm.','等待 Google Play 确认。'):result==='released'?
+        pendingPass(zh):result==='released'?
         t('Your previous pass ended. You can buy again.','上一张通行证已到期，可以重新购买。'):result==='missing'?
         t('No active purchase found.','没有找到有效购买记录。'):t('Pass confirmed.','通行证已确认。'));
     }catch(e){
@@ -114,7 +114,7 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
       </>:<Button mode="plain" style={link} disabled={busy} onPress={()=>{edit(pass);enter(chinaDay(pass.startsAt))}}>{t('Change start date','更改生效日期')}</Button>)}
     </View>)}
     {!owned.length&&member&&<T raw kind="card">{t('You’re a member.','你已是会员。')}</T>}
-    {manageOnly?null:web?<T raw>{playPasses?t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。'):
+    {manageOnly?null:Platform.OS!=='ios'&&web?<T raw>{playPasses?t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。'):
       t('Membership is available in the Android app.','可在安卓应用中开通会员。')}</T>:
       !member&&!owned.length&&!offers.length&&!message?<T raw>{loading?t('Loading plans…','正在加载方案…'):t('Membership isn’t available yet. No payment is needed.','会员服务暂未开放，无需付款。')}</T>:null}
     {!!offers.length&&<>
@@ -125,7 +125,7 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
           const duration=item.type==='pass'?item.duration:undefined;
           const period=item.type==='subscription'?item.renewal:undefined;
           const renewal=item.type==='pass'?t('Ends by itself. No renewal.','到期自动结束，不会续订。'):
-            t('Renews automatically until you cancel in Google Play.','订阅将自动续订，可随时在 Google Play 取消。');
+            Platform.OS==='ios'?'':t('Renews automatically until you cancel in Google Play.','订阅将自动续订，可随时在 Google Play 取消。');
           const checked=selected===index;
           return <Pressable key={item.type+':'+item.product+':'+index} accessibilityRole="radio"
             accessibilityLabel={[item.name,duration,item.price,period,includes,renewal].filter(Boolean).join(' · ')}
