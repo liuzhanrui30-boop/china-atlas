@@ -51,13 +51,13 @@ function recordings(now) {
   };
 }
 
-export function playFixture(t,kind) {
+export function playFixture(t,kind,attach=service) {
   const apiKey=generateKeyPairSync('rsa',{modulusLength:2048});
   const pushKey=generateKeyPairSync('rsa',{modulusLength:2048});
   const kid=random(),access=random();
   const account={client_email:publisher,private_key_id:random(),private_key:apiKey.privateKey.export({type:'pkcs8',format:'pem'})};
   const now=Date.now(),records=recordings(now);
-  const api=service(t,kind,{
+  const api=attach(t,kind,{
     ATLAS_IDENTITY_SECRET:random(),DEEPSEEK_API_KEY:'recorded-model',
     ATLAS_PLAY_PACKAGE_NAME:packageName,ATLAS_PLAY_PRODUCT_IDS:'other.allowed, '+productId,
     ATLAS_PLAY_SERVICE_ACCOUNT:JSON.stringify(account),ATLAS_PLAY_PUSH_EMAIL:subscriber,
