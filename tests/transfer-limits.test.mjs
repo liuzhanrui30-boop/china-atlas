@@ -5,7 +5,7 @@ import fs,{open,realpath,lstat,unlink} from 'node:fs/promises';
 import {syncBuiltinESMExports} from 'node:module';
 import {resolve} from 'node:path';
 import {workerDB} from './service-fixture.mjs';
-import bridge,{marker} from '../server/export-source.mjs';
+import bridge from '../server/export-source.mjs';
 import {checkStatement,pageBytes,RowSizeError} from '../server/transfer-limits.mjs';
 import {exportAtlas,importAtlas,remoteSource,schemaDatabase,sourceFromQuery,sqliteQuery} from '../deploy/atlas-data.mjs';
 import {cloudQuery,exportFile,transfer} from '../deploy/transfer-data.mjs';
@@ -40,11 +40,11 @@ test('owner can verify a recovered identity value without sending it or asking f
   assert.notEqual(requests[0].nonce,requests[1].nonce);
 });
 
-test('both transfer directions stay within D1 byte and binding limits, including hex expansion and escaped JSON',async t=>{
+test('both transfer directions stay within D1 byte and binding limits, including large UTF-8 values and escaped JSON',async t=>{
   const from=fresh(t),to=fresh(t);
   const add=from.prepare('INSERT INTO atlas_weather(city,payload) VALUES(?,?)');
   const values=['start','雪'.repeat(110000),'水'.repeat(110000),'\ufeff'+ '山'.repeat(650000),null,
-    Buffer.concat([Buffer.from([0,255,1,254]),Buffer.alloc(1_999_900,135)]),'a\0'+'海'.repeat(510000),
+    'x'.repeat(1_999_904),'a\n'+'海'.repeat(510000),
     '\u0001'.repeat(105000),'end'];
   values.forEach((value,i)=>add.run('city'+i,value));
   const fill=from.prepare('INSERT INTO inbox VALUES(?,?,?,?,?,?)');
@@ -54,7 +54,7 @@ test('both transfer directions stay within D1 byte and binding limits, including
     return cloudQuery('production',env,async(_,init)=>{
       const {sql,params}=JSON.parse(init.body);
       assert.ok(init.signal instanceof AbortSignal);
-      assert.doesNotMatch(sql,/\b(?:TEMP(?:ORARY)?|BEGIN|COMMIT|SAVEPOINT)\b/i);
+      assert.doesNotMatch(sql,/\b(?:TEMP(?:ORARY)?|BEGIN|COMMIT|SAVEPOINT|unhex)\b/i);
       assert.ok(params.every(p=>typeof p==='string'));
       stats.maxSQL=Math.max(stats.maxSQL,Buffer.byteLength(sql));
       stats.maxParams=Math.max(stats.maxParams,params.length);
@@ -116,18 +116,29 @@ test('oversize text, BLOBs and combined rows fail before value reads or import w
   }
 });
 
-test('a binary archive requires working unhex before creating even the restore marker',async t=>{
-  const db=fresh(t),to=fresh(t);
-  db.exec("INSERT INTO atlas_weather(city,payload) VALUES('a',X'00FF')");
-  const {text}=await save(sourceFromQuery(sqliteQuery(db)));
-  for(const broken of [()=>{throw Error('private provider detail')},()=>[{probe:null}]]){
-    const query=(sql,params)=>{
-      assert.match(sql,/^(SELECT|PRAGMA)/);
-      return sql.includes('unhex')?broken():sqliteQuery(to)(sql,params);
-    };
-    await assert.rejects(restore(query,text),/^Error: D1 unhex is unavailable.*No data written\.$/);
-    assert.equal(to.prepare('SELECT name FROM sqlite_master WHERE name=?').get(marker),undefined);
+test('BLOBs and non-text bytes in any archive stop before the first destination query',async t=>{
+  const db=fresh(t);
+  db.exec("INSERT INTO inbox VALUES('first','kind','detail','','','now')");
+  const add=db.prepare("INSERT INTO atlas_weather(city,payload) VALUES('private',?)");
+  for(const value of [Buffer.from([0,0,254,255]),Buffer.alloc(0),Buffer.alloc(1_999_900,135),
+    'a\0b','a\0'+'海'.repeat(510000)]){
+    db.exec('DELETE FROM atlas_weather');
+    add.run(value);
+    const {text}=await save(sourceFromQuery(sqliteQuery(db)));
+    let calls=0;
+    await assert.rejects(restore(()=>{calls++},text),{
+      message:'Unsupported binary or non-text value in atlas_weather.payload. No data written.'
+    });
+    assert.equal(calls,0);
   }
+  db.exec(`DELETE FROM atlas_weather;
+    INSERT INTO atlas_play_passes VALUES(CAST(X'FEFF' AS TEXT),1,2,3,'owned')`);
+  const {text}=await save(sourceFromQuery(sqliteQuery(db)));
+  let calls=0;
+  await assert.rejects(restore(()=>{calls++},text),{
+    message:'Unsupported binary or non-text value in atlas_play_passes.purchase_id. No data written.'
+  });
+  assert.equal(calls,0);
 });
 
 test('429, 5xx, lost responses and broken JSON back off on both hosts without replaying a committed write',async t=>{

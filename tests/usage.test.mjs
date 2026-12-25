@@ -36,7 +36,8 @@ async function reason(response,code) {
 
 function setup(t,kind,settings={}) {
   t.mock.timers.enable({apis:['Date'],now:start});
-  const api=service(t,kind,{DEEPSEEK_API_KEY:'fixture',ATLAS_ADMIN_KEY:crypto.randomUUID(),...settings});
+  const api=service(t,kind,{DEEPSEEK_API_KEY:'fixture',ATLAS_ADMIN_KEY:crypto.randomUUID(),
+    ATLAS_IDENTITY_SECRET:randomBytes(32).toString('hex'),...settings});
   const {send,sync,db}=api;
   async function create(paid=false,ip) {
     const resp=await sync('create',{device:crypto.randomUUID()},{ip});

@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>China Atlas · 运营管理</title><style>
 *{box-sizing:border-box}body{font:16px/1.6 system-ui;color:#182337;background:#f4f6fa;max-width:780px;margin:auto;padding:28px 16px}form,article{background:white;border:1px solid #dce1e9;border-radius:20px;padding:24px;margin:14px 0}label{display:block;margin:12px 0}input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #adb9ca;border-radius:8px;font:inherit}button{border:0;background:#2055bf;color:white;font:inherit;padding:10px 18px;border-radius:22px;cursor:pointer}button:disabled{opacity:.6}img,video{width:100%;max-height:240px;object-fit:contain;background:#eef2f6;border-radius:12px}small{color:#526173}textarea{width:100%;min-height:100px;border:1px solid #adb9ca;font:inherit;border-radius:12px;padding:12px;display:block;margin:12px 0}article p{overflow-wrap:anywhere;white-space:pre-wrap}button{margin:0 8px 8px 0}.danger{background:#fff1f0;color:#b22013}nav{display:flex;gap:20px;flex-wrap:wrap}a{color:#065abc}section{scroll-margin-top:32px}</style>
 <h1>China Atlas 管理后台</h1><nav><a href="#support">游客服务</a><a href="#guides">攻略维护</a><a href="#media">相册管理</a><a href="#messages">邀请体验反馈</a></nav>
-<section><h2>运行概览</h2><div id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:10px"></div><p id="statNote"></p><p id="budget" role="status"></p><div id="usage"></div>
+<section><h2>运行概览</h2><p id="identityWarning" role="alert" hidden></p><div id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:10px"></div><p id="statNote"></p><p id="budget" role="status"></p><div id="usage"></div>
 <small>云端账号总数与路线数为当前记录数。模型调用按 UTC 0 点重置，包含翻译及多轮工具请求，失败尝试也可能占用额度。实际费用请以供应商账单为准。</small>
 <p><button id="statRefresh">刷新概览</button></p></section>
 <section id="support"><h2>游客服务</h2><p>回复仅对持有回执的游客可见，提交 30 天后到期。不要索取身份、付款信息或登录码。下方统计为有效留言数，包含已回复内容，不能代表独立用户数或购买量。</p>
@@ -124,6 +124,11 @@ async function overview(){
  try{
   const response=await fetch('/manage/overview');if(!response.ok)throw Error();
   const data=await response.json();
+  const warning=$('identityWarning');
+  warning.hidden=data.signInPaused!==true;
+  warning.textContent=warning.hidden?'':budgetLabel(
+    'Sign-in and registration are paused. Check migration 0014 and restore the original ATLAS_IDENTITY_SECRET. Support must review email deletion requests.',
+    '登录和注册已暂停。请检查迁移 0014 并恢复原 ATLAS_IDENTITY_SECRET。通过邮箱申请删除账号的请求由客服处理。');
   $('stats').replaceChildren();
   for(const [title,value] of [['云端账号',data.accounts],['已存路线',data.routes],['团队旅伴',data.companions],['待回复',data.pending]]){
     const article=document.createElement('div'),label=document.createElement('small'),n=document.createElement('strong');

@@ -1,6 +1,7 @@
 import {withMailer} from './mailer.mjs';
 import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,statement,valid} from './access.mjs';
 import {accountAction,deleteAccount} from './accounts.mjs';
+import {identityPaused} from './identity-guard.mjs';
 import {answer,limitResponse,planStatus} from './questions.mjs';
 import {translate} from './translations.mjs';
 import {usageOverview} from './usage.mjs';
@@ -86,7 +87,7 @@ export async function overview(env,local=false,provider=fetch) {
     (SELECT count(*) FROM atlas_travelers WHERE room<>home) AS companions,
     ${pending} AS pending`,...(local?[]:[now-30*day])).first();
   const usage=await usageOverview(env,now);
-  return {...counts,...usage,period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
+  return {...counts,...usage,...(await identityPaused(env)?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
 }
 export async function checkLoginRate(db,request,env={}){
   const key=await addressBucket(env,request);
@@ -163,6 +164,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     if(plan)return json(await answer(env,data,provider,request.signal));
     fail(404);
   }catch(e){
+    if(e.code==='sign_in_paused')return json({code:'sign_in_paused'},503);
     if(url.pathname==='/api/plan'&&(e.status===429||e.code==='sign_in_required'))
       return json(limitResponse(e.code,data?.language),e.status);
     if((url.pathname==='/api/language'||url.pathname==='/api/sign')&&e.status===429)

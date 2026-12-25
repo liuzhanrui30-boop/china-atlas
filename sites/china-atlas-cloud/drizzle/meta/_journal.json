@@ -15,6 +15,7 @@
     { "idx": 10, "version": "6", "when": 1798070600000, "tag": "0010_store_accounts", "breakpoints": true },
     { "idx": 11, "version": "6", "when": 1798156800000, "tag": "0011_usage", "breakpoints": true },
     { "idx": 12, "version": "6", "when": 1798243200000, "tag": "0012_backup", "breakpoints": true },
-    { "idx": 13, "version": "6", "when": 1798329600000, "tag": "0013_trip_passes", "breakpoints": true }
+    { "idx": 13, "version": "6", "when": 1798329600000, "tag": "0013_trip_passes", "breakpoints": true },
+    { "idx": 14, "version": "6", "when": 1798416000000, "tag": "0014_identity_guard", "breakpoints": true }
   ]
 }

@@ -22,15 +22,15 @@ async function fixture(t){
   assert.equal((await server.sync('push',{token,room,revision:0,code})).status,200);
   const session=random(),db=server.db;
   db.prepare('INSERT INTO atlas_sessions VALUES(?,?,?)').run(await digest(session),room,Date.now()+86400000);
-  // Non-empty examples for every migration. Exercise SQLite storage classes
+  // Non-empty examples for every migration. Exercise supported storage classes
   // independently of their declared affinities, including large integers.
   db.exec(`
     INSERT INTO media VALUES ('m','西安','摄影','title','photo','image/jpeg','2020',NULL);
     INSERT INTO translation_limit VALUES ('period',1);
     INSERT INTO atlas_feedback VALUES ('f','receipt','media','private example',NULL,1,NULL);
-    INSERT INTO atlas_weather(city,payload) VALUES('bj',X'0000FEFF'),('sh',X''),('gz',NULL);
+    INSERT INTO atlas_weather(city,payload) VALUES('bj','{"temp":1}'),('sh',''),('gz',NULL);
     INSERT INTO atlas_guides VALUES(1,'123','{}');
-    INSERT INTO atlas_rates VALUES('rate',char(97,0,98),1.25,9007199254740993);
+    INSERT INTO atlas_rates VALUES('rate',char(97,10,98),1.25,9007199254740993);
     INSERT INTO atlas_forecast_limit VALUES('met',1,2);
     INSERT INTO atlas_identities SELECT 'hash',home,'google' FROM atlas_travelers;
     INSERT INTO atlas_free_history VALUES('forgotten',2);
@@ -105,6 +105,11 @@ test('Sites maintenance build to D1, all migrations, pages, exact SQLite values 
     assert.equal(snapshot.code,code);
     assert.equal(!!snapshot.temporary,key===session);
   }
+  target.env.ATLAS_IDENTITY_SECRET=random();
+  assert.equal((await target.sync('create')).status,503);
+  assert.equal((await (await target.sync('read',{token:session})).json()).room,room);
+  target.env.ATLAS_IDENTITY_SECRET=secret;
+  assert.equal((await (await target.status()).json()).signInPaused,undefined);
   t.diagnostic(tables.length+' tables, '+Object.values(report).reduce((n,r)=>n+r.count,0)+' rows, '+cursors.length+' inbox pages');
 });
 
@@ -164,4 +169,28 @@ test('private source refuses owner spoofing, browsers, unknown SQL and secret mi
   await assert.rejects(archivePath('file.atlas-data'));
   await assert.rejects(archivePath(resolve('tests/../private.atlas-data')),/repository/);
   assert.match(readFileSync('.gitignore','utf8'),/^\*\.atlas-data$/m);
+});
+
+test('0013 archives restore into a migrated empty target without silently enrolling an existing identity',async t=>{
+  const {db,token,room}=await fixture(t);
+  db.exec('DROP TABLE atlas_identity_guard');
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
+  assert.equal(Object.keys(report).length,24);
+  const target=service(t,'worker',{ATLAS_IDENTITY_SECRET:secret});
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target.db),identitySecret:secret,lines:linesOf(archive)}),report);
+  assert.equal((await (await target.sync('read',{token})).json()).room,room);
+  assert.equal((await target.sync('create')).status,503);
+  assert.equal(target.db.prepare('SELECT * FROM atlas_identity_guard').get(),undefined);
+});
+
+test('an incorrect source secret cannot sign a fresh export of a guarded database',async t=>{
+  const {db,env}=await fixture(t),wrong=random();
+  await assert.rejects(exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:wrong,emit:()=>{}}),
+    /identity secret does not match/);
+  const response=await bridge.fetch(new Request('https://old.example/atlas-export',{
+    method:'POST',headers:{Authorization:'Bearer '+env.ATLAS_EXPORT_KEY},body:JSON.stringify({nonce:random()})
+  }),{...env,ATLAS_IDENTITY_SECRET:wrong});
+  assert.equal(response.status,409);
+  assert.equal(await response.text(),'');
 });

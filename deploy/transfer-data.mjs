@@ -5,7 +5,7 @@ import {createInterface} from 'node:readline';
 import {basename,dirname,isAbsolute,relative,resolve,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {databaseId} from './cloudflare.mjs';
-import {exportAtlas,importAtlas,remoteSource,sourceFromQuery,hexUnavailable} from './atlas-data.mjs';
+import {exportAtlas,importAtlas,remoteSource,sourceFromQuery,UnsupportedCell} from './atlas-data.mjs';
 import addresses from '../src/publicConfig.json' with {type:'json'};
 
 const repo=fileURLToPath(new URL('../',import.meta.url));
@@ -78,11 +78,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
     const report=await transfer(process.argv.slice(2));
     for(const [table,{count,sha256}] of Object.entries(report))console.log(table,count,sha256);
   }catch(error){
-    const reason=[hexUnavailable,'Target is not empty.','Different interrupted import.','Target differs from archive prefix.',
+    const reason=['Target is not empty.','Different interrupted import.','Target differs from archive prefix.',
       'The source identity secret does not match.','Archive integrity or ATLAS_IDENTITY_SECRET mismatch.',
-      'ATLAS_IDENTITY_SECRET is required.','Missing Cloudflare credentials.','Expected exactly the Atlas tables through 0013.',
+      'ATLAS_IDENTITY_SECRET is required.','Missing Cloudflare credentials.','Unexpected Atlas schema. Apply migration 0014 to the target.',
       'Name an absolute .atlas-data file outside the repository.','Archives cannot be stored in the repository.'];
-    console.error(error instanceof RowSizeError||error instanceof TransferUnavailable||reason.includes(error?.message)?error.message:'Transfer stopped. Check the archive, settings, schema and access.');
+    console.error(error instanceof UnsupportedCell||error instanceof RowSizeError||error instanceof TransferUnavailable||reason.includes(error?.message)?error.message:'Transfer stopped. Check the archive, settings, schema and access.');
     process.exitCode=1;
   }
 }

@@ -38,7 +38,7 @@ export function network(address) {
 
 export async function addressBucket(env,request) {
   const parts=['network',Math.floor(Date.now()/day),network(request.headers.get('CF-Connecting-IP'))];
-  return env.ATLAS_IDENTITY_SECRET?.trim().length>=32?keyed(env,...parts):digest(JSON.stringify(parts));
+  return typeof env.ATLAS_IDENTITY_SECRET==='string'&&env.ATLAS_IDENTITY_SECRET.trim().length>=32?keyed(env,...parts):digest(JSON.stringify(parts));
 }
 
 export async function quota(db,bucket,size,limit) {

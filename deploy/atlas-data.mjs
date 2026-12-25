@@ -3,11 +3,19 @@
 import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import {tables,marker,columnsFor,readPage,tableNames} from '../server/export-source.mjs';
+import {identityVerifier} from '../server/identity-guard.mjs';
+import {tables,marker,guardTable,columnsFor,readPage,tableNames} from '../server/export-source.mjs';
 import {checkRecord,checkStatement,byteLength,pageBytes} from '../server/transfer-limits.mjs';
 import {postJSON,TransferUnavailable} from './transfer-request.mjs';
 
-const format='china-atlas/0013/1';
+const format='china-atlas/0014/1',legacyFormat='china-atlas/0013/1';
+const legacyTables=tables.filter(name=>name!==guardTable);
+const verifier=secret=>identityVerifier({ATLAS_IDENTITY_SECRET:secret});
+export class UnsupportedCell extends Error {
+  constructor(table,column){
+    super('Unsupported binary or non-text value in '+table+'.'+column+'. No data written.');
+  }
+}
 const sha=()=>createHash('sha256');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const line=value=>JSON.stringify(value)+'\n';
@@ -29,8 +37,8 @@ async function schema(){
     return columns;
   }finally{db.close()}
 }
-function checkNames(names){
-  if(!same([...names].sort(),[...tables].sort()))fail('Expected exactly the Atlas tables through 0013.');
+function checkNames(names,inventory=tables){
+  if(!same([...names].sort(),[...inventory].sort()))fail('Unexpected Atlas schema. Apply migration 0014 to the target.');
 }
 function seal(secret){
   if(typeof secret!=='string'||secret.trim().length<32)fail('ATLAS_IDENTITY_SECRET is required.');
@@ -83,14 +91,17 @@ async function* pages(source,table,columns,limit){
 // emit accepts one UTF-8 line at a time and can apply back pressure.
 export async function exportAtlas({source,identitySecret,emit,pageSize=32}){
   const mac=seal(identitySecret),spec=await schema(),report={};
-  checkNames(await source.names());
+  const names=await source.names(),inventory=names.includes(guardTable)?tables:legacyTables;
+  checkNames(names,inventory);
   const put=async text=>{mac.update(text);await emit(text)};
-  await put(line({format}));
-  for(const table of tables){
+  await put(line({format:inventory===tables?format:legacyFormat}));
+  for(const table of inventory){
     const hash=sha();
     let count=0;
     await put(line({table,columns:spec[table]}));
     for await(const row of pages(source,table,spec[table],pageSize)){
+      if(table===guardTable&&!same(row,['1','i1','t'+await verifier(identitySecret)]))
+        fail('The source identity secret does not match.');
       const text=line(row);
       hash.update(text);count++;
       await put(text);
@@ -104,7 +115,6 @@ export async function exportAtlas({source,identitySecret,emit,pageSize=32}){
 
 async function scan(lines,identitySecret,spec,visit){
   const mac=seal(identitySecret),report={};
-  let needsHex=false;
   const iterator=lines()[Symbol.asyncIterator]();
   async function read(signed=true){
     const {value,done}=await iterator.next();
@@ -116,8 +126,10 @@ async function scan(lines,identitySecret,spec,visit){
     return obj;
   }
   try{
-    if(!same(await read(),{format}))fail('Unsupported archive.');
-    for(const table of tables){
+    const header=await read();
+    const inventory=same(header,{format:legacyFormat})?legacyTables:tables;
+    if(inventory===tables&&!same(header,{format}))fail('Unsupported archive.');
+    for(const table of inventory){
       if(!same(await read(),{table,columns:spec[table]}))fail('Wrong table or schema.');
       const hash=sha();
       let count=0,previous=null;
@@ -131,7 +143,15 @@ async function scan(lines,identitySecret,spec,visit){
           break;
         }
         validateRow(table,row,spec[table].length,previous);
-        needsHex||=row.slice(1).some(value=>value?.[0]==='b'||value?.[0]==='x');
+        // The archive may contain raw SQLite storage classes from older
+        // exports. Reject unsupported cells during the complete preflight.
+        for(let i=1;i<row.length;i++){
+          const value=row[i];
+          if(value!==null&&(/^[bx]/.test(value)||value.includes('\0')||!value.isWellFormed()))
+            throw new UnsupportedCell(table,spec[table][i-1]);
+        }
+        if(table===guardTable&&!same(row,['1','i1','t'+await verifier(identitySecret)]))
+          fail('Archive integrity or ATLAS_IDENTITY_SECRET mismatch.');
         previous=row[0];
         hash.update(line(row));
         await visit?.(table,row,count);
@@ -141,13 +161,13 @@ async function scan(lines,identitySecret,spec,visit){
     const id=mac.digest('hex');
     if(!same(await read(false),{seal:id})||!(await iterator.next()).done)
       fail('Archive integrity or ATLAS_IDENTITY_SECRET mismatch.');
-    return {report,id,needsHex};
+    return {report,id,inventory};
   }finally{await iterator.return?.()}
 }
 
-async function databaseStats(query,spec){
+async function databaseStats(query,spec,inventory=tables){
   const result={},source=sourceFromQuery(query);
-  for(const table of tables){
+  for(const table of inventory){
     const hash=sha();
     let count=0;
     for await(const row of pages(source,table,spec[table],32)){
@@ -157,25 +177,13 @@ async function databaseStats(query,spec){
   }
   return result;
 }
-// Split the hex representation as well as the read. Otherwise a single valid
-// BLOB can exceed the D1 string limit. Restore the original affinity after ||.
+// Only scalar strings, numbers and SQL NULL reach the writer.
 function encodeRow(row){
   const params=[row[0]],expr=['CAST(? AS INTEGER)'];
   for(const value of row.slice(1)){
     if(value===null){expr.push('NULL');continue}
-    const type=value[0],raw=value.slice(1);
-    if(type==='b'||type==='x'){
-      const parts=[];
-      // Empty blobs also need one bound empty string.
-      for(let i=0;i<Math.max(1,raw.length);i+=2*pageBytes){
-        params.push(raw.slice(i,i+2*pageBytes));
-        parts.push('unhex(?)');
-      }
-      expr.push('CAST('+parts.join('||')+' AS '+(type==='b'?'BLOB':'TEXT')+')');
-    }else{
-      params.push(raw);
-      expr.push(({i:'CAST(? AS INTEGER)',r:'CAST(? AS REAL)',t:'?'})[type]);
-    }
+    params.push(value.slice(1));
+    expr.push(({i:'CAST(? AS INTEGER)',r:'CAST(? AS REAL)',t:'?'})[value[0]]);
   }
   return {expr:'('+expr.join(',')+')',params};
 }
@@ -190,17 +198,6 @@ function statement(table,columns,rows,id){
   return {sql,params};
 }
 
-export const hexUnavailable='D1 unhex is unavailable. This archive needs binary decoding. No data written.';
-async function checkHex(query){
-  try{
-    const [result]=await query('SELECT hex(CAST(unhex(?)||unhex(?) AS BLOB)) AS probe',['00AB','FF']);
-    if(result?.probe==='00ABFF')return;
-  }catch(error){
-    if(error instanceof TransferUnavailable)throw error;
-  }
-  fail(hexUnavailable);
-}
-
 // Reopen the same archive for verification and insertion. Only an exact
 // prefix of this authenticated archive with a matching marker may resume.
 // Every batch is a single INSERT. No REPLACE, conflict ignore, or truncation.
@@ -210,8 +207,7 @@ export async function importAtlas({query:execute,identitySecret,lines}){
     return execute(sql,params);
   };
   const spec=await schema();
-  const {report,id,needsHex}=await scan(lines,identitySecret,spec);
-  if(needsHex)await checkHex(query);
+  const {report,id,inventory}=await scan(lines,identitySecret,spec);
   const names=await tableNames(query);
   checkNames(names.filter(name=>name!==marker));
   const progress=names.includes(marker)?await query('SELECT archive FROM '+marker):[];
@@ -220,7 +216,9 @@ export async function importAtlas({query:execute,identitySecret,lines}){
     if(!same(await columnsFor(query,table),spec[table]))fail('Target schema mismatch.');
     if(!progress.length&&(await query('SELECT 1 FROM '+table+' LIMIT 1')).length)fail('Target is not empty.');
   }
-  const existing=progress.length?await databaseStats(query,spec):{};
+  if(inventory===legacyTables&&progress.length&&(await query('SELECT 1 FROM '+guardTable+' LIMIT 1')).length)
+    fail('Target differs from archive prefix.');
+  const existing=progress.length?await databaseStats(query,spec,inventory):{};
   if(progress.length){
     let incomplete=false,hash=sha();
     await scan(lines,identitySecret,spec,(table,row,index)=>{
@@ -254,7 +252,7 @@ export async function importAtlas({query:execute,identitySecret,lines}){
     }
     batch.push(next);
   });
-  if(pass.id!==id||!same(await databaseStats(query,spec),report)||(await query('PRAGMA foreign_key_check')).length)
+  if(pass.id!==id||!same(await databaseStats(query,spec,inventory),report)||(await query('PRAGMA foreign_key_check')).length)
     fail('Restored data verification failed.');
   try{
     await query('DROP TABLE IF EXISTS '+marker);

@@ -317,12 +317,16 @@ test('guide desk checks fields, version, review flag and rollback without modify
  assert.deepEqual((await read()).places,{});
 });
 
-test('public planner status exposes readiness, configured methods and signed-out allowances only',async()=>{
+test('public planner status exposes readiness, configured methods and signed-out allowances only',async t=>{
  const req=new Request('https://atlas.example/api/plan/status');
+ const {env}=fixture(t);
  for(const enabled of [true,false]){
-   const response=await gateway(req,{DEEPSEEK_API_KEY:enabled?'mock':'',ATLAS_DAILY_REQUEST_LIMIT:57});
-   assert.deepEqual(await response.json(),{enabled,accountRequired:true,signIn:{google:false,apple:false,email:false},
-     signedIn:false,identityVerified:false,freeQuestionsLeft:0,member:false,memberUntil:null});
+   const settings={DEEPSEEK_API_KEY:enabled?'mock':'',ATLAS_DAILY_REQUEST_LIMIT:57};
+   const expected={enabled,accountRequired:true,signIn:{google:false,apple:false,email:false},
+     signedIn:false,identityVerified:false,freeQuestionsLeft:0,member:false,memberUntil:null};
+   assert.deepEqual(await (await gateway(req,{...env,...settings})).json(),expected);
+   // Without the database binding the guard cannot authorize new credentials.
+   assert.deepEqual(await (await gateway(req,settings)).json(),{...expected,signInPaused:true});
  }
 });
 

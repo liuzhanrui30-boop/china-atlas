@@ -1,5 +1,6 @@
 import {authenticate,day,digest,fail,limitSignup,randomKey,statement,validDevice} from './access.mjs';
 import {challenge,signInMethods,verifyIdentity} from './identity.mjs';
+import {requireIdentity} from './identity-guard.mjs';
 
 const sessionLifetime=30*day;
 
@@ -43,6 +44,7 @@ async function unlink(db,token,provider) {
 export async function accountAction(env,data,client,request) {
   const db=env.DB,sql=(query,...args)=>statement(db,query,...args);
   const {action,provider,device}=data;
+  if(action!=='unlink')await requireIdentity(env);
   const methods=signInMethods(env);
   if(action==='create'){
     if(Object.values(methods).some(Boolean))fail(403);

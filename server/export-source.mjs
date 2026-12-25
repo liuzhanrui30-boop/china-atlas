@@ -1,14 +1,16 @@
 // Separate maintenance entry point. Never imported by the application Worker.
 // Parent tables precede children. No SQL, identifier or filename comes from a visitor.
 import {keyed,valid} from './access.mjs';
+import {identityVerifier} from './identity-guard.mjs';
 import {checkStatement,checkRecord,pageBytes,RowSizeError} from './transfer-limits.mjs';
 
+export const guardTable='atlas_identity_guard';
 export const tables=[
   'inbox','media','translation_limit','atlas_travelers','atlas_limits','atlas_feedback',
   'atlas_weather','atlas_guides','atlas_rates','atlas_forecast_limit','atlas_sessions',
   'atlas_identities','atlas_free_history','atlas_challenges','atlas_entitlements',
   'atlas_question_holds','atlas_store_checks','atlas_translation_slots','atlas_spend_holds',
-  'atlas_usage','atlas_budget_alerts','atlas_backup_state','atlas_backup_items','atlas_play_passes',
+  'atlas_usage','atlas_budget_alerts','atlas_backup_state','atlas_backup_items','atlas_play_passes',guardTable,
 ];
 export const marker='atlas_restore_in_progress';
 class SourceReadError extends Error {}
@@ -39,7 +41,18 @@ function cell(name){
   const ref='"'+name+'"';
   return `CASE typeof(${ref}) WHEN 'integer' THEN 'i'||${ref}
     WHEN 'real' THEN 'r'||printf('%!.17g',${ref}) WHEN 'blob' THEN 'b'||hex(${ref})
-    WHEN 'text' THEN CASE WHEN instr(${ref},char(0)) THEN 'x'||hex(${ref}) ELSE 't'||${ref} END END AS ${ref}`;
+    WHEN 'text' THEN 'x'||hex(${ref}) END AS ${ref}`;
+}
+// Decode bytes ourselves. A driver decoding malformed TEXT with replacement
+// characters would make a lossy migration look successful.
+const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+function textCell(hex){
+  const bytes=new Uint8Array(hex.length/2);
+  for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(hex.slice(2*i,2*i+2),16);
+  if(!bytes.includes(0)){
+    try{return 't'+utf8.decode(bytes)}catch{/* retain the original bytes */}
+  }
+  return 'x'+hex;
 }
 // First read sizes, never hex() a whole large value inside D1. A legal 2 MB
 // BLOB could otherwise create a 4 MB string before the client sees it.
@@ -63,9 +76,7 @@ async function largeRow(query,table,columns,info){
       hex+=part.chunk;
     }
     if(type==='b'){row.push('b'+hex);continue}
-    const bytes=new Uint8Array(length);
-    for(let i=0;i<length;i++)bytes[i]=parseInt(hex.slice(2*i,2*i+2),16);
-    row.push(bytes.includes(0)?'x'+hex:'t'+new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes));
+    row.push(textCell(hex));
   }
   return row;
 }
@@ -89,7 +100,10 @@ export async function readPage(query,{table,after=null,limit=32}){
   }
   const rows=count?await select(cell,count):[];
   if(rows.length!==count||rows.some((row,i)=>row.cursor!==info[i].cursor))throw Error('Source changed during transfer.');
-  return {columns,rows:rows.map(row=>[row.cursor,...columns.map(name=>row[name])]),more:count<info.length};
+  return {columns,rows:rows.map(row=>[row.cursor,...columns.map(name=>{
+    const value=row[name];
+    return value?.[0]==='x'?textCell(value.slice(1)):value;
+  })]),more:count<info.length};
 }
 
 function authorized(request,env){
@@ -111,9 +125,14 @@ export default {
     try{
       const query=d1Query(env.DB);
       const data=await request.json();
-      if(valid(data.nonce))return Response.json({
-        names:await tableNames(query),proof:await keyed(env,'atlas-transfer-v1',data.nonce),
-      },{headers});
+      if(valid(data.nonce)){
+        const names=await tableNames(query);
+        if(names.includes(guardTable)){
+          const [guard]=await query('SELECT verifier FROM '+guardTable+' WHERE id=1');
+          if(guard&&guard.verifier!==await identityVerifier(env))return stop(409);
+        }
+        return Response.json({names,proof:await keyed(env,'atlas-transfer-v1',data.nonce)},{headers});
+      }
       return Response.json(await readPage(query,data),{headers});
     }catch(error){
       if(error instanceof RowSizeError)return Response.json({table:error.table,bytes:error.bytes},{status:413,headers});
