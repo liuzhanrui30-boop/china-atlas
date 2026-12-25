@@ -16,7 +16,7 @@ function privateRequest(init){
   assert.equal(new Headers(init.headers).has('authorization'),false);
 }
 
-test('settings and privacy never render a partial or unavailable recipient',async()=>{
+test('the app verifies agency details and the public policy makes no live agency lookup',async()=>{
   for(const value of [null,{}, {agency:{legalName:agency.legalName}},{agency:{...agency,legalName:' '}},{agency}]){
     const visible=value?.agency===agency;
     const reply=async(url,init)=>{
@@ -27,17 +27,17 @@ test('settings and privacy never render a partial or unavailable recipient',asyn
     };
     assert.deepEqual(await readAgency(endpoint,signal(),reply),visible?agency:undefined);
     for(const lang of ['en','zh-CN']){
-      const label={},section={querySelector:()=>label};
-      let shown;
-      const policy={content:{cloneNode:()=>section},replaceWith:node=>{shown=node}};
-      const document={body:{dataset:{api:endpoint}},documentElement:{lang},getElementById:()=>policy};
-      runInNewContext(readFileSync('deploy/help.js','utf8'),{document,fetch:reply,AbortController,setTimeout,clearTimeout});
+      const calls=[],recipients={textContent:'fallback'};
+      const document={body:{dataset:{api:endpoint}},documentElement:{lang},
+        getElementById:id=>id==='ai-recipients'?recipients:null};
+      const fetch=async(url,init)=>{
+        calls.push(url);
+        return url===endpoint+'/agency'?reply(url,init):Response.json(value);
+      };
+      runInNewContext(readFileSync('deploy/help.js','utf8'),{document,fetch,AbortController,setTimeout,clearTimeout});
       await new Promise(setImmediate);
-      assert.equal(shown,visible?section:undefined);
-      if(visible){
-        assert.ok(label.textContent.includes(agency.legalName)&&label.textContent.includes(agency.licence));
-        assert.ok(label.textContent.includes(lang==='en'?'Licence number':'许可证号'));
-      }
+      assert.deepEqual(calls,['https://atlas.example/api/plan/status']);
+      assert.equal(recipients.textContent,'fallback');
     }
   }
   assert.equal(await readAgency(endpoint,signal(),async()=>Response.json({agency},{status:503})),undefined);

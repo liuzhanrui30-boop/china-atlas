@@ -88,7 +88,7 @@ for(const zh of [false,true]){
     for(const dailyQuestionLimit of [37,1,undefined,null,'37',0,-1,1.5,Number.MAX_SAFE_INTEGER+1]){
       const allowance={textContent:'fallback'},fields={category:{options:[]},'helper-faq':{},'helper-allowance':allowance};
       const document={body:{dataset:{api:'https://atlas.invalid/api/support'}},documentElement:{lang:zh?'zh-CN':'en'},
-        querySelectorAll:()=>[],getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={}};
+        querySelectorAll:()=>[],getElementById:id=>id==='ai-recipients'?null:fields[id]??={}};
       handler(document,async(url,init)=>{
         assert.equal(init.headers.Accept,'application/vnd.atlas.status+json');
         assert.equal(init.headers.Authorization,undefined);
@@ -165,7 +165,7 @@ for(const zh of [false,true]){
       let removed=false;
       fields['helper-faq']={remove(){removed=true}};
       const document={body:{dataset:{api:endpoint}},documentElement:{lang:zh?'zh-CN':'en'},
-        getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={},
+        getElementById:id=>id==='ai-recipients'?null:fields[id]??={},
         querySelectorAll:selector=>selector==='[data-helper]'?[fields['helper-faq']]:[]};
       handler(document,async(url,init)=>{
         calls.push([url,init]);
@@ -189,24 +189,24 @@ for(const zh of [false,true]){
     }
   });
 
-  test((zh?'Chinese':'English')+' web privacy policy replaces the default with the actual regional services',async()=>{
-    const recipients={textContent:a.name},calls=[],removed=[];
-    const helperCopy=['device','diagnostics','questions'].map(id=>({remove:()=>removed.push(id)}));
+  test((zh?'Chinese':'English')+' web privacy changes only the list of regional AI recipients',async()=>{
+    const recipients={textContent:a.name},calls=[],selectors=[];
     const document={documentElement:{lang:zh?'zh-CN':'en'},body:{dataset:{api:'https://atlas.invalid/api/support'}},
-      querySelectorAll:selector=>selector==='[data-helper]'?helperCopy:[],
-      getElementById:key=>key==='ai-recipients'?recipients:key==='agency-policy'?{content:{}}:undefined};
+      querySelectorAll:selector=>{selectors.push(selector);return []},
+      getElementById:key=>key==='ai-recipients'?recipients:null};
     const handler=compileFunction(readFileSync('deploy/help.js','utf8'),['document','fetch']);
     handler(document,async(url,init)=>{
       calls.push([url,init]);
-      return Response.json(url.endsWith('/agency')?{agency:null}:{providers:{helper:[],text:[b],photo:[]}});
+      return Response.json({providers:{helper:[],text:[b],photo:[]}});
     });
     await new Promise(setImmediate);
+    assert.equal(calls.length,1);
     assert.equal(calls[0][0],'https://atlas.invalid/api/plan/status');
     assert.equal(calls[0][1].headers.Accept,'application/vnd.atlas.status+json');
     assert.equal(calls[0][1].credentials,'omit');
     assert.equal(calls[0][1].referrerPolicy,'no-referrer');
     assert.ok(recipients.textContent.includes(b.name));
-    assert.deepEqual(removed,['device','diagnostics','questions']);
+    assert.deepEqual(selectors,[]);
     assert.doesNotMatch(recipients.textContent,/Helper|小助手|DeepSeek|照片|Photo/);
   });
 }
