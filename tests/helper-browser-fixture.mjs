@@ -757,7 +757,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await go();
     const retry=label('Couldn’t sign in. Try again.','登录未完成，请重试。');
     await retry.waitFor();
-    const hint=label('To share diagnostics, open Settings.','可在设置中开启诊断。');
+    const hint=label('To share diagnostics, open Settings.','可在设置中开启“诊断”。');
     await hint.waitFor();
     assert.equal(await notice.count(),0);
     assert.equal(await start.count(),0);

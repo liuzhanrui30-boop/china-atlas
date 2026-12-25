@@ -231,7 +231,7 @@ for(const kind of ['local','worker']){
     client.startDiagnostics();
     client.recordCrash(new Error(privateText));
     assert.equal(client.diagnosticHint(false),'To share diagnostics, open Settings.');
-    assert.equal(client.diagnosticHint(true),'可在设置中开启诊断。');
+    assert.equal(client.diagnosticHint(true),'可在设置中开启“诊断”。');
     await new Promise(setImmediate);
     assert.equal(values.size,0);
     assert.deepEqual(sent,[]);

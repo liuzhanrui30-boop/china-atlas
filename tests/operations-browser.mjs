@@ -52,7 +52,7 @@ export async function checkOperations(browser){
       await page.getByTestId('atlas-ready').waitFor();
       const sharing=page.getByRole('switch',{name:t('Share diagnostics','允许发送诊断'),exact:true});
       assert.equal(await sharing.count(),0);
-      assert.equal(await page.getByText(t('To share diagnostics, open Settings.','可在设置中开启诊断。')).count(),0);
+      assert.equal(await page.getByText(t('To share diagnostics, open Settings.','可在设置中开启“诊断”。')).count(),0);
       await fire();
       await click(t('Account and settings','账号与设置'));
       const privacy=page.getByRole('button',{name:t('Read privacy policy','阅读隐私政策'),exact:true});

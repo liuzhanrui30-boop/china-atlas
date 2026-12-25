@@ -11,7 +11,7 @@ export function diagnosticsAllowed(){
 // Only render this beside an error the traveller can already see.
 export function diagnosticHint(zh:boolean){
   if(suspended||diagnosticsAllowed())return '';
-  return zh?'可在设置中开启诊断。':'To share diagnostics, open Settings.';
+  return zh?'可在设置中开启“诊断”。':'To share diagnostics, open Settings.';
 }
 export function startDiagnostics(){
   if(!diagnosticsAllowed()||reporter||loading)return;
