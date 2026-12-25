@@ -43,6 +43,9 @@ export function terminalFrom(query:string){
   return input.match(/(?:^|[\s,.-]|^[A-Z]{3})(?:T|TERMINAL\s*)([1-9][A-E]?)(?:\s*航站[楼樓])?$/)?.[1]??
     input.match(/([1-9][A-E]?)号?航站[楼樓]$/)?.[1];
 }
+export function airportLabel(hub:Hub,zh:boolean){
+  return zh?hub.zh+'（'+hub.code+'）':hub.en+' ('+hub.code+')';
+}
 export function hubLabel(hub:Hub,terminal?:string){
   return hub.zh+(hub.kind==='air'&&terminal&&/^[1-9][A-E]?$/.test(terminal)?' T'+terminal+'航站楼':'');
 }

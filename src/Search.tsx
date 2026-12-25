@@ -80,7 +80,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
     {!!places.length && <><T kind="heading">Places</T><GroupedList>{places.map(place =>
       <ListRow key={place.id} title={sightTitle(place.name)} subtitle={cities[place.city].name} leading={<SightArt place={place} />} onPress={() => onPlace(place)} />)}</GroupedList></>}
     {!!food.length && <><T kind="heading">Food</T><GroupedList>{food.map(({ city, dish }) =>
-      <ListRow key={city + dish.chinese} title={dish.name} subtitle={cities[city].name} icon="food"
+      <ListRow key={city + dish.chinese} title={language==='zh'?dish.chinese:dish.name} subtitle={cities[city].name} icon="food"
         onPress={() => onShow(dish.name, dish.chinese, dish.pinyin)} />)}</GroupedList></>}
     {!!phrases.length && <><T kind="heading">Travel phrases</T><GroupedList>{phrases.map(({ group, card }) =>
       <ListRow key={group + card[0]} title={card[language === 'zh' ? 1 : 0]} subtitle={group} onPress={() => onShow(...card)} />)}</GroupedList></>}
