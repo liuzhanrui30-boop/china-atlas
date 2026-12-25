@@ -1,4 +1,4 @@
-import {travelLabel} from './outingPlan';
+import {needsOwnDay,travelLabel} from './outingPlan';
 import {useHiddenHelper} from './providerChoice';
 import {finishedVisits} from './tripCompletion';
 import {useTripReview} from './tripReview';
@@ -143,7 +143,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
       <IconButton name="close" label="Remove note" onPress={() => onRemoveNote(index, item.id)} />
     </View>)}
     <View style={common.wrap}>
-      {!journey&&!day.stops.some(id=>catalog.find(p=>p.id===id)?.outing)&&<Button mode="soft" icon="plus" onPress={() => onAddStop(index)}>Add stop</Button>}
+      {!journey&&!day.stops.some(id=>needsOwnDay(catalog.find(p=>p.id===id)))&&<Button mode="soft" icon="plus" onPress={() => onAddStop(index)}>Add stop</Button>}
       <Button mode="outline" icon="plus" onPress={() => onAddNote(index)}>Add note</Button>
     </View>
     {day.stops.length > 0 && <T kind="small">Suggested timing only. Check opening hours and your tickets.</T>}

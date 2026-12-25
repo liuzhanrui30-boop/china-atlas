@@ -1,4 +1,4 @@
-import {sideTrip,travelLabel} from './outingPlan';
+import {needsOwnDay,sideTrip,travelLabel} from './outingPlan';
 import type {Activity} from './dayActivities';
 import {coveredPlace,eveningOnly,indoors,localStops,nearby} from './dayLocal';
 import {distance,points,ride,taxiCost,type Location} from './dayTravel';
@@ -110,7 +110,7 @@ export function stayDistrict(trip:Trip,index:number,areas?:Record<string,string>
 // Keep the selected order for edited days and saved plans.
 function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:Language,guides:Guides,used:Set<string>){
   const pref=trip.preferences,day=trip.days[index]!,city=day.city;
-  const local=catalog.filter(p=>!p.outing&&p.city===city&&!pref.excluded?.includes(p.id)&&suitableStop(p,pref)&&
+  const local=catalog.filter(p=>!needsOwnDay(p)&&p.city===city&&!pref.excluded?.includes(p.id)&&suitableStop(p,pref)&&
     !(pref.cities.includes('dali')&&['erhai','dali-old-town'].includes(p.id)));
   const stops=day.stops.flatMap(id=>{
     const p=catalog.find(place=>place.id===id);
@@ -118,7 +118,7 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
   });
   const district=stayDistrict(trip,index,areas);
   const point=points[city].hotels[district];
-  if(stops.some(s=>s.place?.outing)||sideTrip(trip.days,index)){
+  if(stops.some(s=>needsOwnDay(s.place))||sideTrip(trip.days,index)){
     const plannedStart=day.agent?.startTime??pref.startTime??(day.agent?String(day.agent.hour).padStart(2,'0')+':00':undefined);
     return {stops,options:[],walks:[],indoor:[],point:undefined,district,auto:false,all:stops,
       nightSight:undefined,plannedStart};
@@ -170,7 +170,8 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
     const earliest=at?Number(at.slice(0,2))*60+Number(at.slice(3)):540;
     const described=walks.filter(s=>s.note&&!s.night&&!used.has(s.id));
     const moving=!!index&&trip.days[index-1]?.city===city&&stayDistrict(trip,index-1,areas)!==district;
-    const extra=nearby(anchor,[...options,...described],profile,35)
+    // Keep optional, timed visits in the day editor, never auto-book one.
+    const extra=nearby(anchor,[...options,...described].filter(s=>!s.place?.outing),profile,35)
       .filter(({s,trip})=>trip.minutes<=30||s.id==='shenzhen-museum')
       .filter(({trip})=>!moving||trip.mode==='walk')
       .filter(({s})=>(s.note||s.guide)&&!eveningOnly(s)&&(!trip.firstVisit||!isNightSight(s.id)))

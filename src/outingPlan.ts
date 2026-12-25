@@ -6,6 +6,10 @@ import type {Day,Trip} from './planner';
 // travel days from the saved visit IDs. No extra IDs or migration on load.
 const outings = new Map((records as Place[]).map(p=>[p.id,p]));
 export const outingFor = (id:string) => outings.get(id);
+
+// A confirmed location is independent of a usable connection. Even
+// mapped parks need a clear day until a local itinerary is supported.
+export const needsOwnDay = (place?:Place) => !!place?.outing&&!place.outing.cityVisit;
 export const overnightVisit = (day?:Day) => {
   const place=day?.stops.length===1?outingFor(day.stops[0]!):undefined;
   return place?.outing?.stay?place:undefined;

@@ -51,7 +51,7 @@ export function calendarFile(trip:Trip, catalog:Place[], lang:Language, now=new 
     lines.push('BEGIN:VEVENT','UID:'+signature+'@chinaatlas.travel','DTSTAMP:'+stamp,
       'DTSTART;VALUE=DATE:'+shortDate(day.date),'DTEND;VALUE=DATE:'+shortDate(nextDate(day.date,1)),
       'SUMMARY:'+escapeCalendar(summary),'DESCRIPTION:'+escapeCalendar(description),
-      'LOCATION:'+escapeCalendar(places[0]?.outing?places[0].address:travelLabel(trip.days,i,true)??cities[day.city].chinese),
+      'LOCATION:'+escapeCalendar(places.length===1&&places[0]?.outing?places[0].address:travelLabel(trip.days,i,true)??cities[day.city].chinese),
       'TRANSP:TRANSPARENT','STATUS:TENTATIVE','END:VEVENT');
   });
   return lines.concat('END:VCALENDAR','').map(foldCalendar).join('\r\n');

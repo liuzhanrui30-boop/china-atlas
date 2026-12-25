@@ -1,6 +1,7 @@
 import type {AddedCityId,Hotel} from './catalogTypes';
 import {plainStayLinks} from './partnerLinks';
 export {stayUrl} from './partnerLinks';
+import {needsOwnDay} from './outingPlan';
 import {hotelStays} from './overnights';
 import {cities,type CityId,type Place} from './catalog';
 import {availableStopsForDay,chinaDate,nextDate,openOn,type Trip} from './planner';
@@ -43,6 +44,8 @@ export function visitCheck(place:Place,date:string){
  return openOn(place,date)?'verify':'closed';
 }
 export function pairing(place:Place,catalog:Place[]){
- return catalog.filter(p=>!place.outing&&!p.outing&&p.city===place.city&&p.zone===place.zone&&p.id!==place.id&&p.minutes+place.minutes+25<=425)
-   .sort((a,b)=>a.minutes-b.minutes).slice(0,2);
+ if(needsOwnDay(place))return [];
+ const priority=(p:Place)=>place.id==='tiananmen-square'&&p.id==='palace'?0:p.minutes;
+ return catalog.filter(p=>!needsOwnDay(p)&&p.city===place.city&&p.zone===place.zone&&p.id!==place.id&&p.minutes+place.minutes+25<=425)
+   .sort((a,b)=>priority(a)-priority(b)).slice(0,2);
 }

@@ -1,5 +1,5 @@
 ﻿import { cities, classicCities, cityIds, places, sources, type CityId, type Interest, type Place } from './catalog';
-import {clearTravelDays, outingFor, sideTrip} from './outingPlan';
+import {clearTravelDays, needsOwnDay, outingFor, sideTrip} from './outingPlan';
 import { hotelStays,hotelFor,hotelKey,type StayKey } from './overnights';
 import {isNightSight,rank,signatures} from './signatures';
 import { placesFor } from './sightNames';
@@ -162,7 +162,7 @@ function dayCapacity(day: Day, pref: Preferences): number {
 
 function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): boolean {
   // Until a route is verified, never assume the usual 25-minute hop.
-  if(previous.some(p=>p.outing)||place.outing&&(previous.length||place.outing.stay&&pref.dayTrip||day.rail||day.kind!=='explore'||
+  if(previous.some(needsOwnDay)||needsOwnDay(place)&&(previous.length||place.outing?.stay&&pref.dayTrip||day.rail||day.kind!=='explore'||
     pref.days===1&&(pref.arrivalTime||pref.departureTime)))return false;
   const capacity = dayCapacity(day,pref);
   if(!day.rail&&(pref.startTime||day.date===pref.start&&pref.arrivalTime)){
@@ -424,7 +424,7 @@ function fillDays(pref:Preferences,days:Day[],catalog:Place[],requested:Set<stri
     }
   }
   const automatic = days.filter((_, index) => !held.has(index));
-  const eveningSlot=(day:Day)=>!day.stops.some(id=>outingFor(id))&&!(day.rail&&day.stops.includes('army'))&&!day.rail?.sameDayReturn&&day.kind!=='departure'&&!day.rail?.long&&!day.stops.some(isNightSight)&&
+  const eveningSlot=(day:Day)=>!day.stops.some(id=>needsOwnDay(outingFor(id)))&&!(day.rail&&day.stops.includes('army'))&&!day.rail?.sameDayReturn&&day.kind!=='departure'&&!day.rail?.long&&!day.stops.some(isNightSight)&&
     !(pref.days===1&&pref.departureTime)&&!(day.date===pref.start&&pref.arrivalTime&&pref.arrivalTime>'17:00')&&
     !(pref.startTime&&pref.startTime>'18:00');
   const pinned = allowed.filter(place => !place.outing?.stay&&requested.has(place.id)&&!isNightSight(place.id)).map(place => ({
@@ -559,7 +559,7 @@ export function resolvePins(pref:Preferences,pins:string[],catalog:Place[]):{
 }
 
 function fitsDay(trip:Trip,day:Day,place:Place,previous:Place[]){
-  if(previous.some(p=>p.outing)||place.outing&&previous.length)return false;
+  if(previous.some(needsOwnDay)||needsOwnDay(place)&&previous.length)return false;
   if(trip.firstVisit&&isNightSight(place.id))return !(day.rail&&previous.some(p=>p.id==='army'))&&!day.rail?.sameDayReturn&&!(trip.preferences.days===1&&trip.preferences.departureTime)&&day.kind!=='departure'&&!day.rail?.long&&
     !previous.some(p=>isNightSight(p.id))&&!(day.date===trip.preferences.start&&trip.preferences.arrivalTime&&trip.preferences.arrivalTime>'17:00');
   const daytime=trip.firstVisit?previous.filter(p=>!isNightSight(p.id)):previous;

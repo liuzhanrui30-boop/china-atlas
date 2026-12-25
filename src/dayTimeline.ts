@@ -1,4 +1,4 @@
-import {sideTrip} from './outingPlan';
+import {needsOwnDay,sideTrip} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {railDuration} from './durationText';
 import {displayDate} from './dateText';
@@ -75,10 +75,10 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   const items:TimelineItem[]=[],conflicts:Conflict[]=[],book:Info[]=[];
   const n=(m:number)=>min(m,z,printing);
   const preferred=day.start?minute(day.start):pace==='Relaxed'?600:pace==='Full'?480:540;
-  // A named destination without a verified entrance cannot use the routing
-  // fallback. Reserve the day, but never turn the spare time into a ride.
+  // A venue point is not a verified connection. Reserve the day without
+  // routing from the planning base or inventing transfer times.
   const away='trip' in source&&sideTrip(source.trip.days,index);
-  const visit=day.stops.find(s=>s.place?.outing);
+  const visit=day.stops.find(s=>needsOwnDay(s.place));
   if(away||visit){
     const check=t('Check opening times and arrange transport separately.','请核对开放时间，另行安排交通。');
     const notes:Info[]=line(t('Before you go','出发前'),check);
@@ -398,6 +398,11 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     if(stored?.at!==undefined&&stored.at<begin)conflict(id,t(stop.name+' can start at '+clock(begin)+' after travel and opening time.',stop.name+'考虑交通与开放时间，最早从 '+clock(begin)+' 开始。'),stop);
     const first=long?Math.min(length-15,Math.max(90,750-begin)):length;
     const details=visitDetails(stop,lang,length,date,printing);
+    if(stop.place?.outing?.cityVisit&&stop.guide){
+      const tip=stop.place.insiderTip;
+      details.push(...line(t('Travel tip','出行提示'),stop.note),
+        ...line(t('Booking exceptions','免约条件'),tip&&z?toChinese(tip):tip));
+    }
     if(long)details.splice(1,0,...line(t('Total visit time','游览总时长'),n(length)));
     const subtitle=[stop.suggested?t('Suggested','建议'):undefined,stop.name===stop.area?undefined:stop.area,n(first)].filter(Boolean).join(' · ');
     const rainKey='extra:rain:'+stop.id;
@@ -447,9 +452,13 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
       const ready=lunch?cursor+pause:Math.max(cursor+pause,675)+mealtime;
       insertMuseum(day,used,stops,position+1,here,cursor,ready-cursor);
     }
-    const reviewDays=stop.guide?.ahead??(stop.place?.id==='palace'?7:14);
-    if(stop.place?.reservation||stop.access||stop.guide?.ahead)book.push(...line(stop.name,bookedDate(nextDate(date,-reviewDays),z)+
-      (stop.guide?.ahead?t(' · up to '+stop.guide.ahead+' days ahead',' · 最多提前 '+stop.guide.ahead+' 天'):'')));
+    const reviewDays=stop.guide?.ahead??(stop.place?.id==='palace'||stop.id==='tiananmen-square'?7:14);
+    if(stop.place?.reservation||stop.access||stop.guide?.ahead){
+      const rule=stop.place?.outing?.cityVisit&&stop.place.reservation;
+      const reminder=rule?' · '+(z?toChinese(rule):rule):
+        stop.guide?.ahead?t(' · up to '+stop.guide.ahead+' days ahead',' · 最多提前 '+stop.guide.ahead+' 天'):'';
+      book.push(...line(stop.name,bookedDate(nextDate(date,-reviewDays),z)+reminder));
+    }
   }
   if(leg?.sameDayReturn&&destinationHub&&originHotel){
     if(!lunch)meal('lunch',here.area??here.name,Math.max(cursor,690));
@@ -526,7 +535,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const longReturn=home&&!stayUntilDusk&&!nightSight&&
       (home.minutes>=300||home.rail&&cursor>=990&&cursor+home.minutes>1200);
     const far=!longReturn&&!quarter&&here!==hotel&&!closeToEvening&&(ride(here,hotel,day,visited.at(-1)?.mode).minutes>30||
-      cursor<=1005&&nearby(here,[...day.options,...walks].filter(s=>!used.has(s.id)),day)
+      cursor<=1005&&nearby(here,[...day.options,...walks].filter(s=>!s.place?.outing&&!used.has(s.id)),day)
         .filter(o=>o.trip.minutes*(day.auto&&items.at(-1)?.stop?.suggested?1:2)+15<=1050-cursor).length<3);
     // Check the district before taking a long ride home. One nearby
     // activity can share the return journey, with no second round trip.

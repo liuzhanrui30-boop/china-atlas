@@ -1,3 +1,4 @@
+import {needsOwnDay} from './outingPlan';
 import {clock,type Info} from './dayDetails';
 import {cityForDay,type DaySource} from './dayModel';
 import {dayTimeline,type Timeline} from './dayTimeline';
@@ -13,7 +14,7 @@ import {gateOptions} from './wayfinding';
 
 export function totals(view:Timeline,lang:Language){
   const zh=lang==='zh';
-  if(view.items.some(r=>r.untimed)||view.day.stops.some(s=>s.place?.outing)){
+  if(view.items.some(r=>r.untimed)||view.day.stops.some(s=>needsOwnDay(s.place))){
     return zh?'请另行核对交通和步行距离。':'Check transport and walking distances separately.';
   }
   return [zh?'预计步行 '+view.walking+' 公里':'Est. '+view.walking+' km on foot',

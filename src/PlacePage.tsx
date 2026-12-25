@@ -27,6 +27,7 @@ import {destination,regionalKey} from './visit';
 
 import {VisitHours} from './VisitHours';
 import {pairing} from './services';
+import {needsOwnDay} from './outingPlan';
 import {openOn,formatDate} from './planner';
 import {GatePicker} from './GatePicker';
 import {wayfinding} from './wayfinding';
@@ -169,6 +170,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <View style={common.row}><Icon name="ticket"/><T kind="heading">{place.reservation?'How to book':place.free?'Visitor tips':'Admission'}</T></View>
         <T>{admission}</T>
         <T>{place.bookingTip??place.reservation??'Check ticket and reservation details with the venue before visiting.'}</T>
+        {place.id==='tiananmen-square'&&<T kind="small">{place.insiderTip}</T>}
         {official}
         {place.outing?.links?.map(link=><Button key={link.url} mode="outline" onPress={()=>openUrl(link.url)}>{link.name[zh?1:0]}</Button>)}
         {!place.outing&&status!=='closed'&&status!=='ended'&&<PartnerButton link={partners.ticket(place,date)} openUrl={openUrl}/>}
@@ -182,7 +184,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
     {selected === 'Notes' && <>
       {gateInfo && <T raw>{gateInfo.tip}</T>}
       {planned && <Button mode="outline" icon="calendar" onPress={onAdd}>{t('View or change trip', '查看或更换行程')}</Button>}
-      {place.outing?<T raw>{t('Keep this visit on its own day. Confirm the journey separately.','此景点请单独安排一天，另行核对交通。')}</T>:<>
+      {needsOwnDay(place)?<T raw>{t('Keep this visit on its own day. Confirm the journey separately.','此景点请单独安排一天，另行核对交通。')}</T>:<>
       <T raw kind="heading">{t('Pair this visit','顺路游览')}</T>
       <T raw>{pair.length?t('Same area. The combined visit time includes a 25-minute transfer estimate. Check the actual route.','下列景点在同一区域。合计时长按转场 25 分钟估算，请核对实际路线。'):
         t('No nearby stop fits. Allow time for the return trip.','附近没有适合顺路游览的景点。请留出返程时间。')}</T>
