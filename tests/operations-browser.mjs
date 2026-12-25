@@ -22,6 +22,7 @@ export async function checkOperations(browser,wall){
       isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
     const db=new DatabaseSync(':memory:');
     try{
+      wall.snapshotClock(db);
       migrate(db);
       const env={DB:workerDB(db),ATLAS_ADMIN_KEY:randomBytes(32).toString('hex')};
       const captured=[],privateText='Private booking 9ABC · No. 42 River Lane · traveler@example.org';
