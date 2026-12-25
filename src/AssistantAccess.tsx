@@ -168,10 +168,12 @@ export function AssistantAccess({onDone,create,settings=false,tripStart,manageSu
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const hidden=providers?.helper.length===0;
   const paused=status?.signInPaused===true;
-  const notice=retrySignIn?<T raw>{signInRetry(zh)}</T>:paused&&<T raw>{signInPause(zh)}</T>;
+  const notice=retrySignIn||lost?<View accessibilityLiveRegion="polite">
+    <T raw>{retrySignIn?signInRetry(zh):t('Couldn’t reach the account service.','无法连接账号服务。')}</T>
+    <Button mode="plain" onPress={()=>void refresh()}>{t('Try again','重试')}</Button>
+  </View>:paused&&<T raw>{signInPause(zh)}</T>;
   if(settings)return <>
     {notice}
-    {retrySignIn&&<Button mode="plain" onPress={()=>void refresh()}>{t('Try again','重试')}</Button>}
     <ConsentSetting hidden={hidden}/>
     {status?.playSubscription&&manageSubscription}
     {status?.identityVerified&&(!hidden&&status.enabled&&status.playBilling||status.member||!!status.passes?.length)&&<>
@@ -186,7 +188,6 @@ export function AssistantAccess({onDone,create,settings=false,tripStart,manageSu
     {notice}
     {!paused&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>onDone?.()}/>}
     {status&&!paused&&!Object.values(status.signIn).some(Boolean)&&create}
-    {lost&&<Button mode="plain" onPress={()=>void refresh()}>{t('Try again','重试')}</Button>}
     <ConsentSetting hidden={hidden}/>
   </>;
 }

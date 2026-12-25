@@ -1766,6 +1766,27 @@ test('only web offers a switch for staying signed in, initially off',()=>{
 });
 
 for(const zh of [false,true]){
+  test('account and settings explain an unreachable service until a successful retry · '+(zh?'zh':'en'),()=>{
+    for(const settings of [false,true]){
+      const {mount,bindings}=host();
+      bindings['./language'].useLanguage=()=>zh?'zh':'en';
+      const state={lost:true,retrySignIn:false,refresh:()=>{state.lost=false}};
+      const {AssistantAccess}=load('AssistantAccess.tsx',{...bindings,'./account':{},'./identityBridge':{},
+        './helperStatus':{useHelperStatus:()=>state},'./HelperConsent':{},'./Membership':{}});
+      const render=mount(AssistantAccess),view=()=>render({settings});
+      const retry=zh?'重试':'Try again',reason=zh?'无法连接账号服务。':'Couldn’t reach the account service.';
+      const captions=()=>all(view()).map(el=>el.props.children);
+      assert.ok(captions().indexOf(reason)>=0&&captions().indexOf(reason)<captions().indexOf(retry));
+      assert.equal(captions().filter(text=>text===retry).length,1);
+      press(view(),retry);
+      assert.ok(!captions().includes(reason)&&!captions().includes(retry));
+      state.lost=state.retrySignIn=true;
+      assert.ok(captions().includes(zh?'登录未完成，请重试。':'Couldn’t sign in. Try again.'));
+      assert.ok(!captions().includes(reason));
+      assert.equal(captions().filter(text=>text===retry).length,1);
+    }
+  });
+
   test('account settings keep Play management separate from new sales and pass ownership · '+(zh?'zh':'en'),async()=>{
     const {mount,bindings}=host(),urls=[];
     bindings['./language'].useLanguage=()=>zh?'zh':'en';
