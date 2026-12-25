@@ -355,25 +355,6 @@ export function ActionSheet({ title, actions, onClose }: {
   </View>)}</Sheet>;
 }
 
-export function ExpandableText({ children }: { children: string }) {
-  const t = useTranslate();
-  const [expanded, setExpanded] = useState(false);
-  const [long, setLong] = useState(false);
-  return <View style={{ gap: spacing.xs }}>
-    <Text style={textStyles.body} numberOfLines={expanded ? undefined : 3} onLayout={event => {
-      if (Platform.OS === 'web' && !expanded && 'target' in event.nativeEvent) {
-        const node = event.nativeEvent.target;
-        if (node instanceof HTMLElement) setLong(node.scrollHeight > node.clientHeight + 1);
-      }
-    }}>{t(children)}</Text>
-    {Platform.OS !== 'web' && <Text aria-hidden pointerEvents="none" style={[textStyles.body, product.measure]}
-      onTextLayout={event => setLong(event.nativeEvent.lines.length > 3)}>{t(children)}</Text>}
-    {(long || expanded) && <Pressable accessibilityRole="button" aria-expanded={expanded} onPress={() => setExpanded(!expanded)} style={{ alignSelf: 'flex-start', paddingVertical: 8 }}>
-      <T kind="label">{expanded ? 'Show less' : 'Show more'}</T>
-    </Pressable>}
-  </View>;
-}
-
 export function EmptyState({ icon = 'explore', title, detail, action }: {
   icon?: IconName; title: string; detail?: string; action?: { label: string; onPress: () => void };
 }) {
@@ -399,7 +380,6 @@ const product = StyleSheet.create({
   fact: { flexShrink: 0, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, gap: 4, alignItems: 'flex-start' },
   callout: { flexDirection: 'row', borderRadius: radius.image, gap: spacing.sm, padding: spacing.md },
   bottomBar: { backgroundColor: palette.bar, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline },
-  measure: { position: 'absolute', opacity: 0, left: 0, right: 0 },
   empty: { alignItems: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.huge, gap: spacing.sm },
 });
 

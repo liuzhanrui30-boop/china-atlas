@@ -1,5 +1,5 @@
 import names from './countries.json';
-import {ownBorder,type CityId} from './catalogTypes';
+import {ownBorder} from './catalogTypes';
 
 // Rules for ordinary passports entering mainland China as a visitor. Each list
 // follows the notice named beside it. Border control always decides on arrival.

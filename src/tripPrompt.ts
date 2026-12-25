@@ -1,4 +1,4 @@
-import { cities, cityIds, places, type CityId } from './catalog';
+import { cities, cityIds, type CityId } from './catalog';
 import {findRoute,routeAliases} from './routeLookup';
 import { normalize, placesFor, sightsInText, splitRequests } from './sightNames';
 import {partyNote,partyQuestion,travelParty,type Party} from './requestRules';

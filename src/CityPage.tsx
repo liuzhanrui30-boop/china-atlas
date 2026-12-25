@@ -6,7 +6,7 @@ import {useEffect, useState} from 'react';
 import {hasReading, loadCityReading, topicKeys, topics, type CityReading} from './cityReading';
 import {CityReadingSheet} from './CityReadingSheet';
 import { Pressable, View } from 'react-native';
-import { cities, sources, type CityId, type Place } from './catalog';
+import { sources, type CityId, type Place } from './catalog';
 import { cityPhotos } from './cityPhotos';
 import {isRegionId, regionalGuide} from './regionPlan';
 import {LocalMedia} from './LocalMedia';

@@ -84,7 +84,7 @@ function assemble(target,worker,open) {
   const entry=html.match(/id="atlas-shell" src="([^"]+\.js)"/)?.[1];
   if(!entry?.startsWith(base+'/_expo/'))throw Error('Missing first script.');
   const size=gzipSync(readFileSync(resolve(source,entry.slice(base.length+1)))).length;
-  if(size>505000)throw Error('First script exceeds 505000 gzip bytes.');
+  if(size>=505000)throw Error('First script must be below 505000 gzip bytes.');
   console.log('First script gzip bytes',size);
   const dir=resolve('dist/cloudflare',target);
   mkdirSync(dir,{recursive:true});

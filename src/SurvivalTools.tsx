@@ -3,7 +3,6 @@ import {entrySources} from './entryCheck';
 import {useLanguage} from './language';
 import {entryRules} from './entryRules';
 import { useState } from 'react';
-import { sources } from './catalog';
 import { Platform, View } from 'react-native';
 import { useTranslate } from './language';
 import { canSpeakMandarin, speakMandarin } from './speech';

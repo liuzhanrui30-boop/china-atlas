@@ -6,7 +6,7 @@ import {depth,IconButton} from './ui';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Chip, common, Icon, palette, radius, Sheet, T } from './ui';
+import { Button, Chip, common, palette, radius, Sheet, T } from './ui';
 import { imageSource, type PhotoSource } from './imageSource';
 import { toChinese, useLanguage, useTranslate } from './language';
 import { webPreview } from './preview';

@@ -32,7 +32,7 @@ type ActionProps={
   onShow:(en:string,zh:string)=>void;
 };
 type Wayfinding={index:number;from?:string};
-export function StopNavigator({plan,index,openUrl,onCopy,onClose,from}:Pick<ActionProps,'plan'|'onCopy'|'openUrl'>&Wayfinding&{onClose:()=>void}){
+export function StopNavigator({plan,index,openUrl,onClose,from}:Pick<ActionProps,'plan'|'openUrl'>&Wayfinding&{onClose:()=>void}){
   const {stops}=regionalGuide(plan.id);
   return <Navigate address={stops[index]!.pin} {...{openUrl,onClose,from}}/>;
 }
@@ -160,7 +160,7 @@ export function RegionalMapView({plan,openUrl,onCopy,onShow,active,onPick,onDay}
         </View>} onPress={()=>onPick(index,true)}/>)}
     </GroupedList>
     <TravelNotes {...{plan,openUrl,onCopy}}/>
-    {nav&&<StopNavigator {...{plan,index:active,openUrl,onCopy}} from={prior===undefined?undefined:stops[prior]!.pin} onClose={()=>navigate(false)}/>}
+    {nav&&<StopNavigator {...{plan,index:active,openUrl}} from={prior===undefined?undefined:stops[prior]!.pin} onClose={()=>navigate(false)}/>}
   </>;
 }
 

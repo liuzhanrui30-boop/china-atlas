@@ -17,7 +17,7 @@ import {hasPendingRequest,meteredRequest} from './meteredRequest';
 import {diagnosticHint} from './diagnostics';
 import {useHelperStatus} from './helperStatus';
 import {Membership} from './Membership';
-import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
+import {validRegionPreferences,regionalDays,type RegionalPreferences} from './regionPlan';
 import {VerifiedMethods,useMethods,canSignIn,signInPause,signInRetry} from './AssistantAccess';
 import {images} from './regionMedia';
 import { ToolGlyph } from './TravelArt';
@@ -72,7 +72,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   session: ChatSession; update: (next:ChatSession)=>void;
   onCity:(name:string)=>void; onGuide:(key:KnowId)=>void;
 }) {
-  const {width,height,fontScale}=useWindowDimensions();
+  const {width,fontScale}=useWindowDimensions();
   const narrow=width<365||fontScale>1.19;
   const wide=width>=720;
   const language=useLanguage();
@@ -123,7 +123,6 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const pending=useRef<AbortController|null>(null);
   const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
   const {lines,draft,regional}=session;
-  const region=regional?regionalGuide(regional.id).region:undefined;
   const regionDays=regional?regionalDays(regional):[];
   const changes=regional&&session.previousRegion?changeSummary(session.previousRegion,regional,zh):
     draft&&session.undo?draftChanges(session.undo,draft,language):[];

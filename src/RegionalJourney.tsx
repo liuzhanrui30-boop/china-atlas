@@ -324,7 +324,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
           dismissSheet();
           if (date) detail(days.findIndex(day => day.date === date));
         }}} selected={selectedDay} onSelect={setSelectedDay} context={reservations}
-        {...{onShow, onCopy, openUrl}} onReservations={() => open('reservations')}/>
+        {...{onShow, openUrl}} onReservations={() => open('reservations')}/>
     </Sheet>}
     {sheet==='spending'&&reservations&&<SpendingSheet onClose={dismissSheet} context={{
       book:saved?.spending??{entries:[]},days:reservations.days,currency:cost.currency,people:plan.people,

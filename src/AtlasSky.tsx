@@ -1,6 +1,6 @@
 import {useId} from 'react';
 import {StyleSheet,View} from 'react-native';
-import Svg,{Circle,Defs,G,LinearGradient,Path,RadialGradient,Rect,Stop} from 'react-native-svg';
+import Svg,{Circle,Defs,LinearGradient,Path,RadialGradient,Rect,Stop} from 'react-native-svg';
 
 // A quiet panoramic lake. The horizon is anchored to the bottom of the panel;
 // the sun and boat retain their proportions from compact phones to landscape.

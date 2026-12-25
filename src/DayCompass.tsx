@@ -17,7 +17,7 @@ export type DayTarget={
   hint?:string;alert?:boolean;minutes?:number;untilMinute?:number;open?:()=>void;visit?:()=>void;
 };
 export type DayActions={
-  onCopy:(s:string)=>void;openUrl:(url:string)=>void;onShow:(title:string,address:string)=>void;
+  openUrl:(url:string)=>void;onShow:(title:string,address:string)=>void;
   onReservations:(date?:string)=>void;
 };
 type Props=DayActions&{
@@ -42,7 +42,7 @@ export function useChinaClock(){
   return now;
 }
 
-export function DayCompass({day,index,title,count,context,onReservations,targets,hotel,tonight,onCopy,openUrl,onShow,onSelect}:Props){
+export function DayCompass({day,index,title,count,context,onReservations,targets,hotel,tonight,openUrl,onShow,onSelect}:Props){
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const now=useChinaClock(),clock=chinaClock(now);
   const [pick,showDays]=useState(false);

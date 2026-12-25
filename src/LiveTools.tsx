@@ -20,12 +20,12 @@ import {estimateTrip} from './estimate';
 import { mediaURL as publicMedia } from './endpoints';
 type Upload={id:string;kind:string;title:string;author:string;tag:string};
 import {useState} from 'react';
-import {TextInput,View} from 'react-native';
-import {Button,Chip,common,IconButton,SegmentedControl,Panel,T,Sheet} from './ui';
+import {View} from 'react-native';
+import {Button,Chip,common,SegmentedControl,Panel,T,Sheet} from './ui';
 import {cities,type City,type Place} from './catalog';
 import {budgets,chinaDate,formatDate,nextDate,type Trip} from './planner';
 import {useLanguage} from './language';
-import {rainyPlan,directions,stayDates} from './services';
+import {rainyPlan,stayDates} from './services';
 const open=(url:string)=>void openLink(url).catch(()=>{});
 function useCopy(){
  const zh=useLanguage()==='zh';

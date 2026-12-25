@@ -99,7 +99,7 @@ export function CityTransit({city,date,openUrl}: {city:CityId;date:string;openUr
 export function StayBlock({base,trip,openUrl,rooms,short=false}:{
   base:BaseStay;trip:Trip;openUrl:ActionProps['openUrl'];rooms:number;short?:boolean;
 }){
-  const {city,first,last,checkIn,checkOut,nights}=base;
+  const {city,checkIn,checkOut,nights}=base;
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const info=cities[city];
   const tier=trip.preferences.hotel ?? trip.preferences.budget;

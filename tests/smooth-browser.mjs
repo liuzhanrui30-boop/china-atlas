@@ -238,7 +238,7 @@ async function run(browser, folder, label, reportOnly, slowdown) {
   const bytes = gzipSync(first).length;
   check(!first.includes('assets/guides/') && !first.includes('Painted eaves in the Forbidden City'), 'Gallery in first script');
   console.log(label + ' | ' + dir + ' | first script gzip ' + bytes + ' bytes | ' + browser.version());
-  check(bytes <= 505000, 'First script exceeds 505 KB gzip');
+  check(bytes < 505000, 'First script must be below 505000 bytes gzip');
   const runs = [];
   for (let repeat = 1; repeat <= repeatCount; repeat++) {
     runs.push(await measure({browser, slowdown, label, repeat, output, fileFor, check: (ok, message) => check(ok, 'run ' + repeat + ' | ' + message)}));

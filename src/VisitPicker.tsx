@@ -2,7 +2,7 @@ import {sightTitle} from './sightTitle';
 import {durationText} from './durationText';
 import {displayDate} from './dateText';
 import {useMemo,useState} from 'react';
-import {Image,Pressable,View} from 'react-native';
+import {Pressable,View} from 'react-native';
 import {cities,type Place} from './catalog';
 import {useLanguage,useTranslate} from './language';
 import {formatDayTitle,formatDate,type Trip} from './planner';

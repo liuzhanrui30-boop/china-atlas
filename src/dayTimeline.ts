@@ -5,7 +5,7 @@ import {regionalDays} from './regionPlan';
 import {daylightEnd} from './guideHours';
 import {scheduleSources} from './savedSchedule';
 import {clock,dishInfo,estimateText,line,mealDetails,min,minute,modes,shortRideNote,visitDetails,type Info,type Meal} from './dayDetails';
-import {dayModel,stayDistrict,rideBudget,type DayModel,type DaySource,type Mode,type Stop} from './dayModel';
+import {dayModel,stayDistrict,rideBudget,type DaySource,type Mode,type Stop} from './dayModel';
 import {isNightSight,rank} from './signatures';
 import {formatDate,nextDate} from './planner';
 import {distance,points,ride,taxiCost,terminal,type Location} from './dayTravel';
