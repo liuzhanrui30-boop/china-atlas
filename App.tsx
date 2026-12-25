@@ -804,7 +804,7 @@ function Atlas() {
         <Journals onBack={back} key={route.city ?? ''} initialCity={route.city && (resolveCity(route.city)?.name ?? route.city)} />
       </View>}
       {page === 'toolkit' && <View style={common.section}>
-        <TravelKit live={hub.list.some(item => item.phase === 'now')} directory={screen.directory} initial={screen.tool}
+        <TravelKit currentTrip={focused} live={hub.list.some(item => item.phase === 'now')} directory={screen.directory} initial={screen.tool}
           onDirectory={() => openDetail(route, {directory: true})} onBack={back} onSearch={()=>{searchText.current='';open({type:'search'})}} onShow={onShow} hotel={tonight} regionalShelf={activeRegion?<RegionalShelf record={activeRegion} onOpen={resumeJourney} kit/>:undefined}
           onGallery={()=>onGallery()} onOffline={()=>open({type:'offline'})} onGuide={topic => open({ type: 'guide', topic })} {...{ onPhrases, openUrl, updating, version }}
           onRescue={() => open({ type: 'rescue', hotel: tonight??(!regionalRecords.length&&trip&&tripMoment(trip).phase==='before'?staysAt(trip,0):undefined) })}
@@ -974,7 +974,7 @@ function Atlas() {
       <Button mode="outline" onPress={() => {
         try {
           if(diagnosticsAllowed())diagnosticsChoice(false);
-          removeKeys(['backup-state-v1','backup-copies-v1','helper-consent-v1','departure-reminder-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys(['pending-agency-v1','backup-state-v1','backup-copies-v1','helper-consent-v1','departure-reminder-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
           searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};

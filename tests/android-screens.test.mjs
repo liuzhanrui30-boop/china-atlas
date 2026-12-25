@@ -972,6 +972,61 @@ test('no specialist form is reachable, and old local drafts are removed only by 
   }
 });
 
+test('agency forms on both phones keep failed entries, require consent, and show only a confirmed receipt',async()=>{
+  const {agency,fields}=await import('./agency-fixture.mjs');
+  for(const platform of ['android','ios'])for(const zh of [false,true]){
+    const {bindings,mount,ui}=host(),t=(en,cn)=>zh?cn:en;
+    bindings['react-native'].Platform.OS=platform;
+    bindings['./language'].useLanguage=()=>zh?'zh':'en';
+    const requests=[],code='a'.repeat(64),trip=[{date:'2032-04-10',destination:'Beijing',stops:[]}];
+    const {AgencyForm}=load('AgencyForm.tsx',{...bindings,'./endpoints':{agencyURL:'/api/support'},
+      './agencyTrip':{agencyTrip:()=>trip},'./agencyClient':{
+        async submitAgency(url,body){
+          assert.equal(url,'/api/support');requests.push(body);
+          if(requests.length===1)throw Error('429');
+          if(requests.length===2)throw Error('offline');
+          return code;
+        },
+        async deleteAgency(url,receipt){assert.equal(receipt,code)}
+      }});
+    const render=mount(AgencyForm),view=()=>render({agency,currentTrip:{},onClose(){},openUrl(){}});
+    const inputs=()=>all(view()).filter(x=>x.type==='TextInput');
+    const options=()=>all(view()).filter(x=>typeof x.props.checked==='boolean');
+    const caption=t('Send request','发送请求'),retry=t('Try again','重试');
+    assert.deepEqual(options().map(x=>x.props.checked),[false,false]);
+    assert.equal(inputs().length,5);
+    for(const [i,el] of inputs().entries()){
+      assert.ok(el.props.accessibilityLabel);
+      assert.equal(el.props.value,'');
+      el.props.onChangeText(Object.values(fields)[i]);
+    }
+    const send=()=>all(view()).find(x=>x.type===ui.Button&&x.props.children===caption);
+    assert.ok(send().props.disabled);
+    options()[1].props.change(true);
+    assert.equal(send().props.disabled,false);
+    options()[0].props.change(true);
+    assert.ok(send().props.disabled);
+    assert.ok(all(view()).some(x=>x.props.children===t('Trip preview','行程预览')));
+    options()[1].props.change(true);
+    for(const [i,label] of [caption,retry].entries()){
+      press(view(),label);
+      await new Promise(setImmediate);
+      assert.deepEqual(inputs().map(x=>x.props.value),Object.values(fields));
+      assert.equal(requests.length,i+1);
+      assert.ok(!all(view()).some(x=>x.props.children===code));
+      assert.deepEqual(requests[i],{agency,...fields,trip});
+    }
+    press(view(),retry);
+    await new Promise(setImmediate);
+    assert.ok(all(view()).some(x=>x.props.children===code));
+    assert.equal(inputs().length,0);
+    press(view(),t('Delete request','删除请求'));
+    press(view(),t('Confirm deletion','确认删除'));
+    await new Promise(setImmediate);
+    assert.ok(!all(view()).some(x=>x.props.children===code));
+  }
+});
+
 test('preview feedback never invents a receipt when offline or sent to the wrong page',async()=>{
   const {bindings,mount}=host();
   bindings['react-native'].Platform.OS='web';

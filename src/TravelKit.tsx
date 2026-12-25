@@ -19,6 +19,8 @@ import { Button, common, Icon, palette, Sheet, T, TabHeading } from './ui';
 import {mark} from './motion';
 import {stageTools, toolGroups, tools, type ToolId} from './toolDirectory';
 import {GuideHeading} from './GuideHeading';
+import type {TripSource} from './tripHub';
+import {AgencyEntry,AgencyPrivacy} from './AgencyEntry';
 
 function ChinaTime(){
   const clock=()=>new Date(Date.now()+8*3600000).toISOString().slice(11,16);
@@ -34,7 +36,8 @@ function ChinaTime(){
   </View>;
 }
 
-export function TravelKit({ onSearch,onShow,live,directory,onDirectory,onBack,initial,hotel,regionalShelf,onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
+export function TravelKit({ currentTrip,onSearch,onShow,live,directory,onDirectory,onBack,initial,hotel,regionalShelf,onGallery, onOffline, openUrl, onPhrases, onAbout, onRefresh, version, updating, available, onGuide, onTool, onRescue }: {
+  currentTrip?:TripSource;
   live: boolean; directory?: boolean; onDirectory: () => void; onBack: () => void; initial?: ToolId;
   onShow:(en:string,cn:string,pinyin?:string)=>void; hotel?:string;regionalShelf?:ReactNode;
   onSearch:()=>void;onRescue: () => void; onGallery:()=>void; onOffline:()=>void;
@@ -70,6 +73,7 @@ export function TravelKit({ onSearch,onShow,live,directory,onDirectory,onBack,in
       {toolGroups.map(([title, ids]) => <View key={title} style={{gap: 8}}>
         <T kind="card">{title}</T>
         <GroupedList>{ids.map(row)}</GroupedList>
+        {title === 'Before you go' && <AgencyEntry currentTrip={currentTrip} openUrl={openUrl}/>}
         {title === 'Before you go' && regionalShelf}
       </View>)}
     <View style={[common.wrap,{justifyContent:'space-between'}]}>
@@ -143,6 +147,7 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
     <T raw>{zh?'购买信息不进入行程备份。我们向 Google Play 核实购买，删除账号后仅保留不关联账号的通行证凭证哈希值、日期、时长和结算状态，以恢复剩余天数并防止重复使用。':'We verify purchases with Google Play and exclude them from trip backup. After account deletion we keep the pass hash, dates, duration and settlement status without an account link to restore remaining days and prevent reuse.'}</T>
     <T raw>{zh?'文字和照片翻译按账号分别计次，未登录时使用随机安装标识的哈希值。我们使用网络地址摘要防止滥用。每日用量和费用汇总不含账号或内容。':'We count text and photo translations by account or, when signed out, by a hash of a random installation ID. We use a network address hash to limit abuse. Daily usage and cost totals exclude accounts and content.'}</T>
     {policy&&<T raw>{policy.privacy}</T>}
+    <AgencyPrivacy/>
     {!!support && <Button mode="plain" icon="help" onPress={() => openUrl('mailto:' + support)}>Contact support</Button>}
     <View style={common.wrap}>
       <Button mode="soft" icon="external" onPress={()=>openUrl(infoLink(privacyURL,language))}>Privacy policy</Button>

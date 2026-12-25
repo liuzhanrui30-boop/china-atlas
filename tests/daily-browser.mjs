@@ -24,6 +24,11 @@ try{
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
       if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
+      if(url.href===settings.cloud+'/api/support/agency'){
+        assert.equal(req.headers().referer,undefined);
+        assert.equal(req.headers().authorization,undefined);
+        return route.fulfill({json:{agency:null},headers:{'Access-Control-Allow-Origin':'*'}});
+      }
       if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:{enabled:true,accountRequired:true},
         headers:{'Access-Control-Allow-Origin':'*'}});
       if(intercept&&url.origin===new URL(settings.cloud).origin&&await intercept(route,req,url))return;

@@ -13,6 +13,7 @@ export const previousNativeSyncURL = Platform.OS!=='web' && config.target==='pro
   !config.cloud.endsWith('.invalid') ? config.oldCloud+'/api/sync' : undefined;
 export const diagnosticsURL=(local?'':config.cloud)+'/api/diagnostics';
 export const reportURL = config.cloud + '/api/support';
+export const agencyURL = (local ? '' : config.cloud) + '/api/support';
 export const planURL = https(process.env.EXPO_PUBLIC_PLANNER_URL, (local ? '' : config.cloud) + '/api/plan');
 export const translateURL = https(process.env.EXPO_PUBLIC_TRANSLATE_URL, (local ? '' : config.cloud) + '/api/language');
 export const signURL=https(process.env.EXPO_PUBLIC_SIGN_URL, (local ? '' : config.cloud)+'/api/sign');
