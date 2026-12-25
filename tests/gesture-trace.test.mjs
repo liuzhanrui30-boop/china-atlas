@@ -130,6 +130,50 @@ test('pinch timing preserves uneven individual dispatches and callback times wit
   assert.equal(analyze({...fixture(), name:'map drag'}).pinch, undefined);
 });
 
+test('pinch gaps use the gate counter, distinguish GPU and compositor work, and retain the lift and post-lift layouts', () => {
+  const data = fixture();
+  const gpu = (e) => ({...e,pid:31,tid:7});
+  data.events.push(
+    event('DrawFrame', 2000), event('DroppedFrame', 5600), {...event('DrawFrame', 6000),pid:99},
+    event('RunTask', 500, 4500), event('Nested::RunTask', 3000, 1000),
+    event('RunTask', 11000, 2000), input('pointerup', 19100, 100),
+    gpu({...event('thread_name', 0), ph:'M', args:{name:'CrGpuMain'}}),
+    gpu(event('RunTask', 5000, 2500)), gpu(event('DirectRenderer::DrawFrame', 5500, 500)),
+    {...event('RasterTask', 7000, 2000, {}, 4),args:{tileData:{tileId:1,layerId:17}}},
+    {...event('RasterTask', 8000, 2000, {}, 4),args:{tileData:{tileId:1,layerId:17}}});
+  const map = {backendNodeId:23, width:390, height:304, paintCount:2};
+  data.nodes.set(30, 'button[data-marker]');
+  data.profile = {...profile, endTime:24000};
+  data.trees = [{ts:0,layers:[map]}, {ts:9000,layers:[
+    {...map,transform:[0,1.75,0,0]}, {backendNodeId:30,transform:[.7,0,0,0]}]},
+    {ts:22000,layers:[]}];
+  const {diagnosis:d, presented, dropped} = analyze(data);
+  assert.equal(presented, 2);
+  assert.equal(dropped, 1);
+  assert.deepEqual(d.gaps, [[1,11,1,4,4,6.5,4,1,2.5,.5,1.75]]);
+  assert.deepEqual(d.layerCount, [1,2]);
+  assert.deepEqual(d.mapScale, [1,1.75]);
+  assert.deepEqual(d.markerLayerCount, [0,1]);
+  assert.deepEqual(d.markerScale, [.7,.7]);
+  assert.deepEqual(d.mapSizes, ['390x304']);
+  assert.deepEqual(d.mapPaintCounts, [2,2]);
+  assert.equal(d.firstLiftMs, 18.1);
+  assert.deepEqual(d.layouts, [[2,1],[21,1]]);
+  assert.equal(d.afterRelease.Layout.count, 1);
+  assert.equal(d.afterRelease.Paint.count, 1);
+  assert.deepEqual(d.afterReleaseSelfMs, [[3, 'zoom:11']]);
+  assert.equal(d.tileIds, 1);
+});
+
+test('missing thread, scale and tile metadata are unknown, never evidence of idle hardware', () => {
+  const {diagnosis:d} = analyze(fixture());
+  assert.deepEqual(d.gaps, [[1,11,0,null,4,3.5,2,null,null,null,null]]);
+  assert.equal(d.gpuMainMs, null);
+  assert.equal(d.tileIds, null);
+  assert.equal(d.layerCount, null);
+  assert.equal(d.firstLiftMs, null);
+});
+
 test('Chrome frame clocks fall back to renderer draws or unique pipeline reports', () => {
   const data = fixture();
   const events = data.events.filter(e => e.name !== 'BeginFrame');
@@ -140,6 +184,8 @@ test('Chrome frame clocks fall back to renderer draws or unique pipeline reports
   }
   const run = analyze({...data, events:pipeline});
   assert.equal(run.clock, 'PipelineReporter');
+  assert.equal(run.diagnosis.source, 'PipelineReporter');
+  assert.deepEqual(run.diagnosis.gaps[0].slice(0,3), [0,10.1,0]);
   assert.equal(run.presented, 2);
   assert.equal(run.frames.length, 2);
 });
@@ -165,6 +211,7 @@ test('six reports retain all three runs and all frames below 200 KB including th
     assert.equal(bytes, [...files.values()].reduce((n, item) => n + Buffer.byteLength(item), 0));
     assert.match(files.get('city-scroll.md'), /mapInput\.ts:71/);
     assert.match(files.get('pinch.md'), /Work per presented frame/);
+    assert.match(files.get('pinch.md'), /Presentation gaps/);
     assert.match(files.get('pinch.md'), /\| 1 \| 2 \| 2 \| 0 \| 0 \| 0 \| 1 \| 1 \|/);
     const report = unpack(JSON.parse(files.get('map-drag.json')));
     assert.equal(report.runs.length, 3);

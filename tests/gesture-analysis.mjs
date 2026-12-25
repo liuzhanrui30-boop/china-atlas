@@ -1,5 +1,6 @@
 import {inputType, topSelf} from './gesture-sources.mjs';
-import {summarizeTrace} from './smooth-trace.mjs';
+import {releaseWindowMs, summarizeTrace} from './smooth-trace.mjs';
+import {pinchDiagnostics} from './pinch-diagnostics.mjs';
 
 export const costs = ['event', 'script', 'style', 'layout', 'layerize', 'paint', 'raster', 'commit', 'compositor'];
 const groups = {
@@ -129,7 +130,7 @@ function changed(e, frame) {
   }
 }
 
-export function analyze({name, events, profile, sources, nodes = new Map(), layerChanges = [], layerOwners = new Map()}) {
+export function analyze({name, events, profile, sources, nodes = new Map(), layerChanges = [], layerOwners = new Map(), trees = []}) {
   events.sort((a, b) => a.ts - b.ts);
   const spans = spansOf(events);
   const window = inputWindow(spans, name === 'wheel');
@@ -215,9 +216,16 @@ export function analyze({name, events, profile, sources, nodes = new Map(), laye
       nodeSets.id([...ids].sort((a,b) => a-b)), layerSets.id([...layers].sort())];
   });
   // Use the gate's presentation counter without inserting marks in the page.
-  const stats = summarizeTrace([{name: 'atlas:start', pid, tid, ts: start}, ...events, {name: 'atlas:end', pid, tid, ts: end}]);
+  const timeline = pinch ? [] : undefined;
+  const stats = summarizeTrace([{name: 'atlas:start', pid, tid, ts: start}, ...events, {name: 'atlas:end', pid, tid, ts: end}], undefined, timeline);
   if (!stats.presented) throw Error('No frames presented for ' + name);
+  const diagnosis = pinch && pinchDiagnostics({window, events, spans, timeline, source:stats.frameSource, trees, nodes, compositor});
+  if (diagnosis) {
+    diagnosis.afterRelease = stats.afterRelease;
+    diagnosis.afterReleaseSelfMs = profile.endTime > end ? topSelf(profile, end, end + releaseWindowMs * 1000, sources, 5) : [];
+  }
   return {ms: ms(end - start), fps: +stats.fps.toFixed(2), presented: stats.presented, dropped: stats.dropped,
+    diagnosis,
     clock, totals, pinch, frames: rows, nodeSets: nodeSets.values, layerSets: layerSets.values, nodeNames, layerNames,
     callbacks: callbacks.values, dispatches, dispatchFrames, forced, selfMs: topSelf(profile, start, end, sources)};
 }

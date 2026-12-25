@@ -1,4 +1,4 @@
-// node tests/gesture-trace.mjs --label r9b3-after
+// node tests/gesture-trace.mjs --label r9b4-after
 // Use the same local Pages export (with external maps) as smooth-browser.mjs.
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -126,12 +126,17 @@ async function nodeNames(session) {
   const {documents, strings} = await session.send('DOMSnapshot.captureSnapshot', {computedStyles: []});
   const names = new Map();
   for (const {nodes} of documents) {
+    const markers = new Set();
     nodes.backendNodeId.forEach((id, i) => {
       const attrs = nodes.attributes[i] ?? [];
       const keys = attrs.filter((_, j) => j % 2 === 0).map(k => strings[k])
-        .filter(k => /^data-(?:rail|snap|photo-card|detents|map-layer|map-frame|live|spacer|line)$/.test(k));
+        .filter(k => /^data-(?:rail|snap|photo-card|detents|map-layer|map-frame|marker|live|spacer|line)$/.test(k));
       const root = attrs.some((k, j) => j % 2 === 0 && strings[k] === 'id' && strings[attrs[j+1]] === 'root');
-      names.set(id, strings[nodes.nodeName[i]].toLowerCase() + (root ? '#root' : '') + keys.map(k => '[' + k + ']').join(''));
+      // A label's text or halo can own a layer independently of its button.
+      const inMarker = markers.has(nodes.parentIndex[i]);
+      if (inMarker || keys.includes('data-marker')) markers.add(i);
+      names.set(id, strings[nodes.nodeName[i]].toLowerCase() + (root ? '#root' : '') +
+        keys.map(k => '[' + k + ']').join('') + (inMarker ? ' in [data-marker]' : ''));
     });
   }
   return names;
@@ -143,12 +148,14 @@ async function watchLayers(session) {
   // from the trace. Tree diffs additionally catch transform-only updates.
   await session.send('Performance.enable');
   const owners = new Map();
-  let before = new Map(), offset = 0, changes = [];
+  let before = new Map(), offset = 0, changes = [], latest, trees;
   const record = ids => {
     if (ids.length) changes.push({ts: performance.now() * 1000 + offset, ids});
   };
   session.on('LayerTree.layerTreeDidChange', ({layers}) => {
     if (!layers) return;
+    latest = layers;
+    trees?.push({ts: performance.now() * 1000 + offset, layers});
     const after = new Map(), changed = [];
     for (const layer of layers) {
       const id = layer.layerId, state = JSON.stringify(layer);
@@ -162,25 +169,26 @@ async function watchLayers(session) {
   });
   session.on('LayerTree.layerPainted', ({layerId}) => record([layerId]));
   await session.send('LayerTree.enable');
-  return async () => {
+  return async name => {
     const start = performance.now();
     const {metrics} = await session.send('Performance.getMetrics');
     const stamp = metrics.find(m => m.name === 'Timestamp')?.value;
     if (!Number.isFinite(stamp)) throw Error('No Chrome monotonic clock for layer changes');
     offset = stamp * 1e6 - (performance.now() + start) * 500;
     changes = [];
-    return {layerChanges: changes, layerOwners: owners};
+    trees = name === 'pinch' ? (latest ? [{ts:-Infinity, layers:latest}] : []) : undefined;
+    return {layerChanges: changes, layerOwners: owners, trees};
   };
 }
 
 async function profileInput({page, session}, name, send, sources, layers, check) {
   const nodes = await nodeNames(session);
-  const layerData = await layers();
+  const layerData = await layers(name);
   const events = [];
   const collect = ({value}) => { for (const event of value) events.push(event); };
   session.on('Tracing.dataCollected', collect);
   await session.send('Tracing.start', {
-    categories: ['benchmark', 'cc', 'viz', 'toplevel', 'devtools.timeline', 'disabled-by-default-devtools.timeline',
+    categories: ['benchmark', 'cc', 'viz', ...(name === 'pinch' ? ['gpu'] : []), 'toplevel', 'devtools.timeline', 'disabled-by-default-devtools.timeline',
       'disabled-by-default-devtools.timeline.frame', 'disabled-by-default-devtools.timeline.stack',
       'disabled-by-default-devtools.timeline.invalidationTracking'].join(','),
     transferMode: 'ReportEvents',

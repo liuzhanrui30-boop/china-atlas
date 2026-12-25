@@ -50,6 +50,29 @@ function markdown({name, browser, cpuRate, runs, calls = [], listeners = {}, fai
         runs.map((r,i) => [r.repeat ?? i + 1, r.startAckMs ?? '—', r.pairTimesMs?.length ?? '—',
           maxGap(r.pairTimesMs), r.pinch?.moveMs[0] ?? '—', maxGap(r.pinch?.moveMs), r.pinch?.callbackMs[0] ?? '—'])));
   }
+  if (name === 'pinch' && runs.some(r => r.diagnosis)) {
+    const measured = runs.filter(r => r.diagnosis);
+    const show = x => Array.isArray(x) ? x.join('–') : x ?? '—';
+    output.push('## Presentation gaps · 显示帧间隔',
+      'Times in ms from first input. Layer counts and scales use CDP receipt times. Layouts include the 700 ms release window. A dash means unavailable.',
+      table(['Run','Shown','Dropped','First lift','Layouts (start + ms)','Layers','Map scale','Marker layers','Marker scale','Raster tasks','Tile IDs','GPU main ms'],
+        measured.map(({repeat, presented, dropped, diagnosis:d}, i) => [repeat ?? i+1,presented,dropped,d.firstLiftMs,
+          d.layouts.map(pair => pair.join(' + ')).join(', ') || 'none',d.layerCount,d.mapScale,d.markerLayerCount,d.markerScale,
+          d.rasterTasks,d.tileIds,d.gpuMainMs].map(show))),
+      'Longest gaps and the gap with most time outside main tasks / 最长间隔及主线程任务外时间最长的间隔. JSON includes every gap. GPU main is process thread time. Frame markers cannot measure hardware completion.',
+      table(['Run', ...measured[0].diagnosis.gapColumns], measured.flatMap(({repeat, diagnosis:d}, i) => {
+        const duration = row => row[1]-row[0];
+        const outside = row => duration(row) - row[3];
+        const longest = d.gaps.toSorted((a,b) => duration(b)-duration(a)).slice(0,3);
+        const quiet = d.gaps.filter(row => row[3] != null).sort((a,b) => outside(b)-outside(a))[0];
+        if (quiet && !longest.includes(quiet)) longest.push(quiet);
+        return longest.map(row => [repeat ?? i+1, ...row.map(show)]);
+      })),
+      'After final release / 双指离开后 · renderer counts and sampled self time (ms)',
+      table(['Run','Layouts','Paints','Commits','Top functions'], measured.map(({repeat,diagnosis:d}, i) =>
+        [repeat ?? i+1, d.afterRelease.Layout.count, d.afterRelease.Paint.count, d.afterRelease.Commit.count,
+          d.afterReleaseSelfMs.map(([ms,site]) => ms + ' ' + site).join(', ') || '—'])));
+  }
   const self = new Map(), forced = new Map();
   for (const run of runs) {
     for (const [time, site] of run.selfMs) add(self, site, time);

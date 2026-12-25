@@ -10,18 +10,62 @@ $env:EXPO_OFFLINE = '1'
 $env:EXPO_NO_TELEMETRY = '1'
 $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
 $env:ATLAS_BROWSER = 'chrome'
-if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/r9b2.json)) {
-  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/r9b2.json
+if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/r9b3.json)) {
+  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/r9b3.json
 }
 node node_modules/expo/bin/cli export --platform web --output-dir dist/github-pages --source-maps external
 node node_modules/tsx/dist/cli.mjs deploy/github-pages.mjs
 node tests/smooth-browser.mjs --build dist/github-pages
-node tests/gesture-trace.mjs --build dist/github-pages --label r9b3-after
+node tests/gesture-trace.mjs --build dist/github-pages --label r9b4-after
 ```
 
-Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. The diagnostic writes six JSON files and six Markdown tables under `dist/review/gestures/r9b3-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
+Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer drag baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. The diagnostic writes six JSON files and six Markdown tables under `dist/review/gestures/r9b4-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
 
 在电脑空闲时按顺序运行。只在本地使用带源码映射的导出，不要发布。帧率以单独运行的流畅度测试为准，基准过低时重测。分析结果在上述目录中，每个手势一份 JSON 和一份表格。
+
+## Three pinch measurements · 三种双指缩放测量
+
+Read `pinches` in the gate JSON for all three rates, median and minimum. Look at `runs[].pinchReferences.plain`, `runs[].pinchReferences.map` and `runs[].gestures.pinch` for delivery counts, scale, frames, raster work and draw time. Each uses the same target, viewport, 3× pixel ratio, 4× slowdown, 50 pairs over 500 ms and presentation counter. Both references run after the app and the ordinary drag calibration. Their order alternates. The gate still requires 50 fps median and 40 minimum on the app pinch. Only the original plain drag affects the 57 fps machine check.
+
+The controls use separate empty local documents. The first scales a solid rectangle at the map's position and size. The second scales the layer serialized just before the real pinch, with the relief image, SVG overscan, paths, leader lines, labels and export styles. The route line is at rest. Neither document loads the app bundle. A small touch listener updates only the transform from the two positions. No animation fills gaps. Check `initialTransform`, final `scale` (expected 200/90), `updates`, `dispatched`, image and marker counts before comparing. A partial sample is flagged and excluded from the three-run summary. The live app also has the surrounding interface, pointer handling and camera constraints, so differences are diagnostic and cannot be subtracted as exact CPU costs.
+
+| Observation on repeated idle runs | Next check | Cost to the traveller if a change is needed |
+| --- | --- | --- |
+| Even the plain pinch is slow | Check delivery gaps, plain drag, display cadence and host load | Changing only the measurement setup costs the traveller nothing |
+| Plain is fast, isolated map is slow | Compare raster work, new tile IDs, layer scale and draw times | Keeping extra full-resolution tiles ready would use more memory and could delay opening the map |
+| Both controls are fast, the app is slow | Compare event handling, layer updates, other surfaces and camera handoff | Deferring more work can delay fresh map detail after release |
+
+The isolated map measures this content on this device. A result below 50 there would show a constraint for this configuration. It would take repeated idle measurements to distinguish that from a loaded machine. No reduction in quality or gate threshold follows automatically.
+
+在流畅度报告中查看 `pinches`。纯色图层和只保留地图内容的图层都在独立的本地页面中缩放，使用相同的双指坐标。两项只记录，不参与判定。先核对缩放倍数、输入次数和图片是否完整。纯色层也慢时先查电脑负载和输入间隔。只有地图内容慢时查栅格化和图层大小，提前准备更多高清图块会占用内存。两项都快时再查应用的事件和界面更新。应用仍须达到中位数 50 帧，最低 40 帧。
+
+### What the saved R9b3 profiles show · 上轮实测
+
+Source files are `dist/review/gestures/r9b3-after/pinch.json` and the six `dist/review/ab3/*.log` files. These Chrome 159 measurements include other work on the PC. The three profiles also include profiler overhead. Times below are totals in ms during input. Raster workers and the compositor can overlap the main thread.
+
+| Profile | Input ms | Shown / dropped | Moves | Layerize | Commit | Compositor | Raster | Layout | Paint count |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 581.26 | 29 / 83 | 65 | 95.75 | 59.83 | 46.45 | 0 | 0 | 0 |
+| 2 | 599.94 | 23 / 79 | 54 | 105.47 | 58.33 | 45.70 | 0 | 0 | 0 |
+| 3 | 705.69 | 4 / 109 | 14 | 25.20 | 22.43 | 27.10 | 1.77 | 22.69 | 7 |
+
+The first two profiles have 41 and 30 layerize/commit pairs. Their paint column includes 20.07 and 19.82 ms of PrePaint only. Just 3, 2 and 1 BeginFrame intervals have no charged main-thread work, totalling 12.57, 8.44 and 4.17 ms. These intervals contain 0.50, 0.34 and 0 ms of compositor work and zero raster work. Uncharged time need not be idle. The compact reports do not retain timestamps of individual presentations, GPU completion, tile IDs or the full layer tree. They cannot prove which work delayed a particular frame.
+
+All three profiles show 12 distinct changed layer IDs, including one identified map layer (15). Only that layer has `will-change: transform`. Terrain, paths and text share it. There is no evidence here for a second independently scaled label surface or a stream of new tiles during ordinary pinches. In all 18 unprofiled pinches, AtlasMap committed zero times before lift and once through settle. There was one viewBox change and one layout after lift. Median `DirectRenderer::DrawFrame` times ranged from 0.163 to 0.210 ms. These are CPU spans for drawing and do not establish GPU completion time.
+
+Profile 3 spent 305.66 ms in script outside events over 156 intervals (1.96 ms each on average). Both lifts are in the last interval, around 680 ms. The first six moves used the map capture listeners. After a 329.53 ms gap the next eight went through React and the responder system. Sampled self time includes 74.11 ms removing children, 49.97 appending them and 28.66 setting attributes. Two layouts around 322–337 and 627–636 ms preceded lift. The DOM changes are consistent with the previous route's camera update followed by the lazy detail paths. The recording cannot identify the exact state update that scheduled each render.
+
+The old code could hand a finished glide to a pending React transition. A new gesture could cancel the animation but could no longer cancel that transition. Crossing the zoom threshold detached the active listeners on the full map. The detail import could also replace paths while fingers were down. The corrected handoff keeps a web release cancellable until installation, publishes the settled view and label together, and waits for stillness to install newly loaded paths. A lift of just one finger rebases the gesture.
+
+The two Reset failures were in AB3.4 and AB3.5. The preceding wheel layouts began 320 and 319 ms after wheel input, within the normal 700 ms window. No Reset trace was captured. The old final animation tick queued a view update without drawing its exact endpoint, then a separate passive effect updated the Reset control. A second tap could restart the 560 ms glide. The clock tests cover these timing boundaries. The 850 ms check now records which control, view or transform remained on failure.
+
+上轮前两次分析没有出现布局或栅格化。第三次在两根手指抬起前就出现了两次布局，前六次移动由地图接收，后八次进入了 React。旧报告没有保留逐帧显示时间和 GPU 完成时间，无法据此判断地图内容的帧率上限。两次复位失败也没有单独的跟踪记录。新测试保留原有的复位时限，并在失败时记录按钮、视图和变换。
+
+### Reading the new profile · 新报告读法
+
+In `pinch.md` inspect the longest gaps and the one with most time outside main tasks. Each JSON run's `diagnosis` retains every consecutive frame-marker gap with `gapColumns`, layer ranges, scale, the first lift and layout times through release. A null field means unavailable. Main task spans are merged to avoid double counting. GPU main is traced work on Chrome's GPU process thread. The frame clock is the same DevTools draw or pipeline marker used by the gate. Neither measures physical scanout. New tile IDs are first observations within the input window. A scale change alongside new IDs is a lead to investigate, not proof of why the tiles were created.
+
+查看 `pinch.md` 的帧间隔表和 JSON 的 `diagnosis`。空值表示采集不到。GPU 主线程耗时指浏览器进程中的工作，不能当作显卡实际完成时间。图块编号首次出现也不能单独证明缩放触发了新图块。
 
 ## Checking pinch and wheel · 核对双指缩放和滚轮
 
@@ -80,6 +124,6 @@ The source references in this table describe the original build. The first pass 
 - `dispatches[type]` stores consecutive groups of `[eventCount, callbackIndices]`. Each index refers to `callbacks`. Count the indices for listeners per dispatch. `dispatchFrames[type]` gives one zero-based frame index per event. These are outer browser-to-JS entries. React may call more functions inside one listener.
 - A separate page observes direct and delegated addEventListener sites in the entry script through debugger breakpoints. The CDP listener inventory includes window listeners during a map press and during a native panel swipe. Sites and possible owners are grouped by type. An owner in the inventory alone does not prove it ran. A missing site is reported explicitly when the compiled registration cannot be matched.
 - `selfMs` estimates sampled leaf time per run. `calls` counts V8 function entries in a separate untimed replay because precise coverage disables optimization. `forced` gives frame, phase, duration and the synchronous layout or style stack's first location. An `in` prefix identifies only the enclosing callback when Chrome omits the exact line. Locations are one-based. An unmapped script retains its generated coordinates.
-- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b3-after/pinch.json`.
+- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b4-after/pinch.json`.
 
 每帧耗时单位为毫秒。事件列包含监听器里的脚本，脚本列是其余脚本。并行线程的耗时不能直接相加。图层通知时间是估计值。函数调用次数在另一次回放中统计，以免影响计时。大文件只缩短表格附录，完整帧数据保留在 JSON 中。
