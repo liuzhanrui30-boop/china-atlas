@@ -61,7 +61,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
           <T raw kind="card" style={s.caption}>{name(id)}</T>
         </Pressable>;
       })}</View>
-      {!results.length && <T raw>{zh?'没有找到，请换个写法。':'No matches. Try another spelling.'}</T>}
+      {!results.length && <T raw>{zh?'没找到城市，请换个写法。':'No cities found. Try another spelling.'}</T>}
       {results.length>8 && <View style={[common.row,{justifyContent:'center'}]}>
         <Button mode="plain" disabled={!page} onPress={()=>show(page-1)}>{zh?'上一页':'Previous'}</Button>
         <T raw kind="small">{page+1} / {Math.ceil(results.length/8)}</T>
@@ -90,7 +90,7 @@ export function CityQuiz({quiz,change,pick}: {quiz: Quiz; change:(q:Quiz)=>void;
   const {question,choices}=quiz;
   const row=questions[question as 0|1|2];
   if (!row) return <View style={common.stack}>
-    <T raw kind="small">{zh?'选择一组城市，之后还可以调整。':'Choose a set. You can still add or remove cities.'}</T>
+    <T raw kind="small">{zh?'先选一条路线，之后还可增减城市。':'Choose a route. You can change the cities later.'}</T>
     {suggestions(choices).map(ids=>{
       const label=ids.map(id=>zh?cities[id].chinese:cities[id].name).join(' → ');
       return <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={()=>pick(ids)}

@@ -44,7 +44,7 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
   const field = (label:'Arrival date'|'Departure date', value:string)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(labelOf(label))} accessibilityHint={displayDate(value,lang)} disabled={disabled} onPress={()=>open(label)}
       style={({pressed})=>[styles.field,pressed && {backgroundColor:palette.tint}]}>
-      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?size.note:size.body,fontVariant:['tabular-nums']}}>{compactStay?value:displayDate(value,lang)}</T>
+      <T kind="small">{labelOf(label)}</T><T raw kind="card" style={{fontSize:compactStay?size.note:size.body,fontVariant:['tabular-nums']}}>{displayDate(value,lang)}</T>
     </Pressable>;
   return <View style={common.row}>
     {!compactStay&&<Icon name="calendar" size={22}/>}{field('Arrival date',start)}
@@ -68,7 +68,7 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
           if(!sameMonth) return <View key={value} style={styles.cell}/>;
           const picked = selected===value;
           const inRange = days>1 && value>=start && value<=end;
-          return <Pressable accessibilityRole="button" accessibilityLabel={passWindow?displayDate(value,lang):value} aria-pressed={picked} key={value}
+          return <Pressable accessibilityRole="button" accessibilityLabel={displayDate(value,lang)} aria-pressed={picked} key={value}
             disabled={unavailable} accessibilityState={{selected:picked,disabled:unavailable}} onPress={()=>submit(value)}
             style={({pressed})=>[styles.cell,inRange && {backgroundColor:palette.tint},pressed && {opacity:.58}]}>
             <View style={[styles.day,value===today && {borderWidth:1,borderColor:palette.accent},picked && {backgroundColor:palette.accentFill}]}>

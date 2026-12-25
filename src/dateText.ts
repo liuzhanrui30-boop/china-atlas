@@ -1,0 +1,29 @@
+import type {Language} from './language';
+
+// Calendar days have no device time zone. Some Intl implementations use
+// numeric slashes for Chinese short months or for a range of dates.
+const english = new Intl.DateTimeFormat('en-US', {
+  timeZone:'UTC', year:'numeric', month:'short', day:'numeric',
+});
+const day = (value:string) => new Date(value+'T00:00:00Z');
+
+export function displayDate(value:string,lang:Language,monthOnly=false) {
+  if(lang==='zh'){
+    const [year,month,date]=value.split('-');
+    return year+'年'+Number(month)+'月'+(monthOnly?'':Number(date)+'日');
+  }
+  if(!monthOnly)return english.format(day(value));
+  return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',year:'numeric',month:'long'}).format(day(value));
+}
+
+export function tripRange(first:string,last:string,lang:Language){
+  const start=displayDate(first,lang);
+  if(first===last)return start;
+  if(lang==='zh'){
+    const end=displayDate(last,lang);
+    const common=first.slice(0,7)===last.slice(0,7)?'月':first.slice(0,4)===last.slice(0,4)?'年':'';
+    return start+'至'+(common?end.slice(end.indexOf(common)+1):end);
+  }
+  return typeof english.formatRange==='function'?english.formatRange(day(first),day(last)):
+    start+' – '+displayDate(last,lang);
+}

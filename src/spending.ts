@@ -1,3 +1,4 @@
+import {numberText} from './numberText';
 import {isCurrency,type MoneyCode,type LocalCurrency} from './money';
 import {realBookingDate} from './bookings';
 import {looksPrivate} from './privacy';
@@ -33,8 +34,8 @@ export function minorUnits(input:string){
 export function inputAmount(n:number){
   return String(Math.trunc(n/100))+(n%100?'.'+String(n%100).padStart(2,'0'):'');
 }
-export function spendText(n:number){
-  return (n<0?'−':'')+Math.floor(Math.abs(n)/100).toLocaleString('en-US')+
+export function spendText(n:number,zh=false){
+  return (n<0?'−':'')+numberText(Math.floor(Math.abs(n)/100),zh)+
     (n%100?'.'+String(Math.abs(n)%100).padStart(2,'0'):'');
 }
 export function expenseTitle(value:string){

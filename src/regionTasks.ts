@@ -1,3 +1,4 @@
+import {displayDate,tripRange} from './dateText';
 import {accessFor,regionalClosure} from './regionAccess';
 import {sources} from './catalog';
 import {nextDate} from './planner';
@@ -52,7 +53,7 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
     tasks.push({
       id:bookingId(p,stay),due:nextDate(stay.checkIn,-21),checkIn:stay.checkIn,
       name:(p.id==='xz'?t('Confirm hotel with operator','向旅行社确认酒店'):t('Book a stay','预订住宿'))+' · '+name,
-      detail:stay.checkIn+' → '+stay.checkOut+' · '+stay.nights+t(stay.nights===1?' night':' nights',' 晚')+
+      detail:tripRange(stay.checkIn,stay.checkOut,lang)+' · '+stay.nights+t(stay.nights===1?' night':' nights',' 晚')+
         t('. Ask for the address and drop-off point in Chinese.','。请住宿方提供中文地址与下车点。'),
     });
   }
@@ -77,7 +78,7 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
         stop.type==='m'?t('Check the gate, shuttle, lifts and last descent.','确认入口、摆渡、索道及末班下山时间。'):
         t('Check the visit date and passport option with the venue. Save the booking offline.','向场馆确认日期、证件类型与可用时段，离线保存订单。');
       tasks.push({id:'stop-'+i+'-'+day.date+'-'+p.people,due:nextDate(day.date,-14),pick:i,
-        name:what+' · '+visitName(stop,lang),detail:day.date+' · '+detail,
+        name:what+' · '+visitName(stop,lang),detail:displayDate(day.date,lang)+' · '+detail,
         url:access?.url??stop.location.url,label:access?t('Visitor information','参观须知'):t('Local guide','当地资料')});
     }
   }

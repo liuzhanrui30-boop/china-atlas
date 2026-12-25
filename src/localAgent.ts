@@ -1,3 +1,4 @@
+import {tripRange} from './dateText';
 import {looseTiming,requestedArrival,tripTiming,windowMessages} from './dateRequest';
 import {regionalPrompt} from './regionPrompt';
 import {adviceOnly,extraNightRequest,groupEdit,priceRequest,travelParty,setParty,partyNote} from './requestRules';
@@ -42,8 +43,8 @@ function entryAnswer(q:string,draft:PlanSpec|undefined,catalog:Place[],zh:boolea
     zh?'规则会变化，订机票前请打开“签证入境”核对官方页面。':'Rules change. Open Entry requirements and check the official page before you book flights.',
   ].join('\n')};
 }
-const offlineHelp=(zh:boolean)=>zh?'离线时我能回答签证、支付、上网、交通、点餐、看病和退税等问题，也可以帮你排行程。比如“北京西安 7 天”或“地铁怎么坐”。':
-  'Offline I can help with visas, payments, internet, transport, food, health, tax refunds and trip planning. Try “7 days in Beijing and Xi’an” or “How do I ride the metro?”';
+const offlineHelp=(zh:boolean)=>zh?'离线可查签证、支付、上网、交通、点餐、就医和退税，也能排行程。试试“北京西安 7 天”或“地铁怎么坐”。':
+  'Offline topics include visas, payments, internet, transport, food, health, tax refunds and trip planning. Try “7 days in Beijing and Xi’an” or “How do I ride the metro?”';
 const question=/[?？]|^(?:how|what|which|can|could|do|does|is|are|should|where|when|why|will|need)\b|\b(?:how (?:do|to|can)|do i need|can i|is it|what if|what about)\b|怎么|如何|吗|能不能|可以|需要|怎样|哪里|多少|什么/iu;
 function practicalAnswer(q:string,zh:boolean):AgentReply|undefined{
   const best=findKnowHow(q,1)[0];
@@ -87,8 +88,8 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
       const shifted={...draft,start:arrival.start};
       try{
         const trip=makePlan(shifted,catalog);
-        const dates=shifted.start+' → '+trip.days.at(-1)!.date;
-        return {draft:shifted,content:[dates,zh?'已按新日期排程，请核对车票和酒店。':'I moved the draft. Check train tickets and hotel dates.',arrival.inferred?t(windowMessages.inferred):''].filter(Boolean).join('\n')};
+        const dates=tripRange(shifted.start,trip.days.at(-1)!.date,lang);
+        return {draft:shifted,content:[dates,zh?'日期已更新，请核对车票和酒店日期。':'Dates updated. Check train tickets and hotel dates.',arrival.inferred?t(windowMessages.inferred):''].filter(Boolean).join('\n')};
       }catch{return {content:t(windowMessages.closed)}}
     }
   }
@@ -98,7 +99,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
       if(party<1||party>20)return {content:t('Choose between 1 and 20 travelers.')};
       const next=setParty(draft,travelParty(q).party!);
       makePlan(next,catalog);
-      const message=zh?'已更新人数，日期和景点不变。':'I updated the group size and kept your dates and stops.';
+      const message=zh?'已更新人数，日期和景点不变。':'Group size updated. Dates and stops are unchanged.';
       return {content:message+(next.children||next.seniors?'\n'+t(partyNote):''),draft:next};
     }
     const comparison=cityComparison(q,draft,catalog,lang);
@@ -113,7 +114,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
       if(night){
         const stay=requestedStay(trip,q);
         if(stay===undefined)return {content:zh?'想在哪一站多住一晚？如果是往返路线，请在规划页选择对应的那一站。':'Which city should get the extra night? For a repeated city, pick the stay in Nights by city.'};
-        return {content:zh?'多留了一晚，请核对新的返程时间。':'I added a night and shifted the later dates. Check your new departure.',draft:addNight(draft,stay,catalog)};
+        return {content:zh?'已多留一晚，后续日期顺延。请核对返程时间。':'Night added. Later dates have shifted. Check your new departure.',draft:addNight(draft,stay,catalog)};
       }
       if(advice)return {content:planAdvice(trip,catalog,advice,lang)};
     }
@@ -136,11 +137,11 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
     const clock = q.match(/\b(\d{1,2}):(\d\d)\b/);
     if (!readOnly && day && clock) {
       const startTime = clock[1]!.padStart(2,'0')+':'+clock[2];
-      return {content:zh?'已修改当天的建议开始时间，请核对开放时段。':'I adjusted the start time for that day. Check opening hours.',draft:reviseDay(draft,{day:Number(day[1]),startTime},catalog)};
+      return {content:zh?'当天的出发时间已调整，请核对开放时间。':'Start time updated. Check opening hours.',draft:reviseDay(draft,{day:Number(day[1]),startTime},catalog)};
     }
     if (!readOnly && day && /free|rest day|rest on|clear|休息|留空|放空|不安排景点/i.test(q)) {
       const updated = reviseDay(draft,{day:Number(day[1]),stops:[],note:zh?'自由活动，安排午休。':'Free time for rest and meals.'},catalog);
-      return {content:zh?'已留出这一天，其他日期不变。':'I left that day free and kept the other days intact.',draft:updated};
+      return {content:zh?'已留出这一天，其他日期不变。':'Day left free. Other days are unchanged.',draft:updated};
     }
     if (day && /show|what|看|安排了|有什么/i.test(q)) {
       const selected = makePlan(draft,catalog).days[Number(day[1])-1];
@@ -148,9 +149,9 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
     }
     if (!readOnly && day && /change|replace|instead|visit|改|换|去/i.test(q)) {
       const stops = requestedSights(q,catalog);
-      if (stops.length) return {content:zh?'仅修改了所选日期。':'I changed only the selected day.',draft:reviseDay(draft,{day:Number(day[1]),stops},catalog)};
+      if (stops.length) return {content:zh?'只调整了这一天。':'Only the selected day changed.',draft:reviseDay(draft,{day:Number(day[1]),stops},catalog)};
     }
-    if (day) return {content:zh?'可以告诉我“第 3 天 10:30 开始”或“第 3 天留空”。':'Try “Day 3 start at 10:30” or “Keep day 3 free”.'};
+    if (day) return {content:zh?'试试“第 3 天 10:30 开始”或“第 3 天留空”。':'Try “Day 3 start at 10:30” or “Keep day 3 free”.'};
     if (!readOnly && (delta || duration || (!planning && (relaxed || budget || round || skip.length)))) {
       const updated:PlanSpec = {...draft,
         days:duration ? Number(duration[1]) : draft.days+Number(delta?.[1]??0),
@@ -162,7 +163,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
       else if(updated.allocation&&updated.days!==draft.days)
         updated.allocation=withDuration(makePlan(draft,catalog).preferences,updated.days).allocation;
       makePlan(updated,catalog);
-      return {content:zh?'已按要求重新排程，请核对日期和景点。':'I rebuilt the draft. Check the dates and stops before saving.',draft:updated};
+      return {content:zh?'草稿已更新，保存前请核对日期和景点。':'Draft updated. Check dates and stops before saving.',draft:updated};
     }
     if (!planning && /eat|food|hotel|stay|吃|住|酒店/i.test(q)) {
       const food=/eat|food|吃/i.test(q);
@@ -185,7 +186,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
     if (city) return {content:t(/hotel|stay|住/.test(q.toLowerCase())?city.hotels.map(h=>h.area+' · '+h.detail).join('\n'):city.summary),topics:[city.id]};
   }
   if(readOnly&&!draft)return {content:offlineHelp(zh)};
-  if(readOnly)return {content:zh?'我没有改动行程。离线时可以查预算、住宿、交通和行前准备。':'I kept your plan unchanged. Offline I can check costs, stays, transport and preparation.'};
+  if(readOnly)return {content:zh?'行程未变。离线可查预算、住宿、交通和行前准备。':'Trip unchanged. Check costs, stays, transport and trip preparation offline.'};
   const parsed=parseTripPrompt(q);
   if(parsed.issue) {
     const phrase=searchAtlas(q,catalog).phrases[0];
@@ -205,5 +206,5 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
   const people=prefs.people?(zh?' · '+prefs.people+' 人':' · '+prefs.people+(prefs.people===1?' traveler':' travelers')):'';
   const route=staysFor(planned.days).map(stay=>t(cities[stay.city].name)).join(' → ')+' · '+planned.days.length+(zh?' 天':planned.days.length===1?' day':' days')+people;
   const holidays=holidayWarnings(prefs.start,planned.days.at(-1)!.date,zh).slice(0,1).map(item=>item.title+'\n'+item.detail);
-  return {content:[route,...parsed.notes.map(t),...holidays,zh?'已排好逐日草案。可以继续说「第二天留空」或「再加 2 天」。':'Your day-by-day draft is ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};
+  return {content:[route,...parsed.notes.map(t),...holidays,zh?'草稿已生成。可继续调整，如“第二天留空”或“再加 2 天”。':'Draft ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};
 }

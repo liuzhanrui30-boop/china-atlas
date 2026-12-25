@@ -163,7 +163,7 @@ function Atlas() {
   }
   function chooseLanguage(next: Language) {
     if (next === 'zh' && !chineseReady()) {
-      loadChinese().then(() => chooseLanguage(next), () => setMessage('Chinese could not load. Check your connection and try again.'));
+      loadChinese().then(() => chooseLanguage(next), () => setMessage(language==='zh'?'中文加载失败，请检查网络后重试。':'Couldn’t load Chinese. Check your connection and try again.'));
       return;
     }
     setLanguage(next);
@@ -291,7 +291,7 @@ function Atlas() {
     try {
       const [{ readSharedTrip }, latest] = await Promise.all([chunk(() => import('./src/preview')), savedContent()]);
       if (location.hash === hash) setShared({ trip: readSharedTrip(hash, applyContent(latest)) });
-    } catch { setMessage('This itinerary could not load. Check your connection and open the link again.'); }
+    } catch { setMessage(language==='zh'?'行程加载失败，请检查网络后重新打开链接。':'Couldn’t load this trip. Check your connection and reopen the link.'); }
   }
   useEffect(() => {
     void savedContent().then(latest => { if (latest) setContent(latest); });
@@ -596,7 +596,7 @@ function Atlas() {
       if(error instanceof RegionalConflict){
         refreshRecord(v=>v+1);reloadPlans(v=>v+1);
         setMessage(language==='zh'?'行程已在其他窗口更改，请核对后重试。':'Trip changed in another window. Review the refreshed trip and try again.');
-      }else setMessage(language==='zh'?'无法存储，请检查设备空间。':'Could not save. Check device storage.');
+      }else setMessage(language==='zh'?'无法保存，请检查本机存储空间。':'Couldn’t save. Check device storage.');
       return false;
     }
   }
@@ -730,7 +730,7 @@ function Atlas() {
     </View> : page === 'discover' ? <View style={{ flex: 1 }} aria-hidden={modalOpen}>
       <Explore memory={home.current} {...{ compact, onCity, onRegion }} top={compact ? insets.top : desktopHeight} onAccount={() => open({ type: 'account' })}
         trip={upcoming?.kind === 'city' ? upcoming.item.trip : undefined}
-        tripName={upcoming&&personalTitle(upcoming)}
+        tripName={upcoming&&personalTitle(upcoming,zh)}
         savedRegion={upcoming?.kind === 'region' ? upcoming.item.plan : undefined}
         onStop={stop=>{if(upcoming?.kind==='region')goto({name:'journey',id:upcoming.item.plan.id},undefined,false,undefined,undefined,{stop})}}
         onResume={() => {
@@ -913,7 +913,7 @@ function Atlas() {
     {opened?.type==='recent'&&<RecentPages {...{library,goto}} change={changeLibrary} onClose={close}/>}
     {opened?.type === 'favorites' && <Sheet title="Favorites" onClose={close}>
       {!library.saved.length&&!favorites.cities.length&&!favorites.places.length&&
-        <T raw>{language==='zh'?'轻点城市、景点或路线上的爱心即可收藏。':'Tap the heart on a city, sight or route to keep it here.'}</T>}
+        <T raw>{language==='zh'?'点按城市、景点或路线上的爱心即可收藏。':'Tap the heart to save a city, sight or route.'}</T>}
       <SavedRoutes ids={library.saved} goto={goto} remove={bookmark}/>
       <SavedList {...{ favorites, catalog, onCity, onPlace }} />
     </Sheet>}

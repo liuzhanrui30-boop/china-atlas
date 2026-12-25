@@ -9,7 +9,7 @@ import {useSheetFocus} from './useSheetFocus';
 import { useTranslate } from './language';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Sparkle, Clock3, HandCoins, Ellipsis, RefreshCw, WandSparkles, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from './icons';
+import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Clock3, HandCoins, Ellipsis, RefreshCw, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from './icons';
 import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from './icons';
 
 export {palette, spacing, radius, size} from './theme';
@@ -23,8 +23,8 @@ const icons = {
   navigate: Navigation, locate: LocateFixed, route: Route, layers: Layers3, tour: MapPinned, weather: CloudSun,
   account: CircleUserRound, reset: RotateCcw, expand: Maximize2, shrink: Minimize2, rescue: LifeBuoy, settings: Settings2,
   phone: Smartphone, message: MessageCircle, switch: ArrowLeftRight, done: CircleCheck, qr: QrCode,
-  submit: ArrowUp, send: Send, addCalendar: CalendarPlus, ticket: Ticket, bookmark: Bookmark, shine: Sparkle, time: Clock3,
-  cash: HandCoins, more: Ellipsis, reload: RefreshCw, magic: WandSparkles, down: ChevronDown, up: ChevronUp,
+  submit: ArrowUp, send: Send, addCalendar: CalendarPlus, ticket: Ticket, bookmark: Bookmark, time: Clock3,
+  cash: HandCoins, more: Ellipsis, reload: RefreshCw, down: ChevronDown, up: ChevronUp,
   trash: Trash2, download: Download, print: Printer, file: FileText, flag: Flag, lock: LockKeyhole,
   disconnected: WifiOff, people: Users, privacy: Shield,
   photo: Camera, map: Map, pin: MapPin, explore: Compass, trip: Briefcase, help: CircleHelp, kit: ShieldCheck, checklist: List,
@@ -55,16 +55,18 @@ export function T({ children, kind = 'body', style, selectable, raw, numberOfLin
   return <Text accessibilityRole={kind === 'title' || kind === 'heading' ? 'header' : undefined} aria-level={kind === 'title' ? 1 : kind === 'heading' ? 2 : undefined} selectable={selectable} numberOfLines={numberOfLines} style={[textStyles[kind], style]}>{Children.map(children, child => !raw && typeof child === 'string' ? translate(child) : child)}</Text>;
 }
 export function Button({ children, icon, onPress, mode = 'primary', style, disabled }: {
-  children: string; icon?: IconName; onPress: () => void; mode?: 'primary' | 'outline' | 'soft' | 'plain'; style?: StyleProp<ViewStyle>; disabled?: boolean;
+  children: string; icon?: IconName; onPress: () => void; mode?: 'primary' | 'outline' | 'soft' | 'plain' | 'row'; style?: StyleProp<ViewStyle>; disabled?: boolean;
 }) {
   const primary = mode === 'primary';
-  const color = primary ? palette.onAccent : palette.accent;
+  const row = mode === 'row';
+  const color = primary ? palette.onAccent : row ? palette.ink : palette.accent;
   return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
     style={({ pressed }) => [styles.button, primary && styles.primary, mode === 'outline' && styles.outline,
-      mode === 'soft' && styles.soft, mode === 'plain' && styles.plain,
+      mode === 'soft' && styles.soft, (mode === 'plain' || row) && styles.plain, row && styles.actionRow,
       pressed && { opacity: .82 }, disabled && { opacity: .45 }, style]}>
-    {icon && <Icon name={icon} color={color} size={18} />}
-    <T kind="label" style={{ color, fontSize: type.note, letterSpacing: -.15, flexShrink: 1, textAlign: 'center', lineHeight: 20 }}>{children}</T>
+    {icon && !row && <Icon name={icon} color={color} size={18} />}
+    <T kind="label" style={{ color, fontSize: type.note, letterSpacing: -.15, flexShrink: 1, textAlign: row ? 'left' : 'center', lineHeight: 20 }}>{children}</T>
+    {row && icon && <Icon name={icon} size={16} />}
   </Pressable>;
 }
 /** Buttons placed over a photograph use a dark translucent fill. */
@@ -413,6 +415,7 @@ const styles = StyleSheet.create({
   outline: { backgroundColor: palette.track },
   soft: { backgroundColor: palette.tint },
   plain: { paddingHorizontal: 0, minHeight: 44 },
+  actionRow: { alignSelf: 'stretch', justifyContent: 'space-between' },
   chip: { minWidth: 44, minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: radius.round, borderColor: palette.line, backgroundColor: palette.paper },
   iconButton: { width: 44, height: 44, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.track },
   photoButton: { backgroundColor: palette.photoGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.photoLine },

@@ -68,11 +68,11 @@ export async function exerciseBackup(p,{lang,theme,shot:capture}){
     },{lang,theme,trip});
     const login=async acct=>{
       await press('Sign in with key','用密钥登录');
-      await p.getByLabel(t('Private account key','私人账号密钥'),{exact:true}).first().fill(acct.token);
+      await p.getByLabel(t('Sign-in key','登录密钥'),{exact:true}).first().fill(acct.token);
       await press('Sign in','登录');
     };
     await p.goto(root);
-    await press('Account and settings','账户和设置');
+    await press('Account and settings','账号与设置');
     await login(one);
     await shot('consent',button('Back up','备份'));
     assert.deepEqual(calls,[]);assert.equal(stored().length,0);

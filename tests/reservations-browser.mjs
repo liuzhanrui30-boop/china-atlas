@@ -40,7 +40,7 @@ try{
     let action='start';
     try{
       await go('plan');await createCityTrip(p);await has('Day by day');await save('start');
-      await click('Trip options');await click('Reservations');await has('Right on time');await save('empty');action='add';
+      await click('Trip options');await click('Reservations');await has('No reservations yet');await save('empty');action='add';
       await click('Add reservation');await has('Start time');await save('new');
       await input('Reservation title','G121 · Beijing to Xi’an');await input('Start time','930');await input('End (optional)','1:40 pm');
       await input('Place or meeting point','北京西站 · 北广场');
@@ -57,7 +57,7 @@ try{
       await p.reload();await has('Day by day');await click('Trip options');await click('Reservations');await has('Up next');
       await click(entry);await click('Mark as done');await has(/Past & done/);await save('done');
       await click(entry);await click('Remove reservation');await click('Remove from device');await has('Up next');await click('Close');
-      action='region';await go('journey/yn');await click('Save to Trips');await has('View trips');await click('Trip options');await click('Reservations');await has('Right on time');
+      action='region';await go('journey/yn');await click('Save to Trips');await has('View trips');await click('Trip options');await click('Reservations');await has('No reservations yet');
       await click('Add reservation');await click('Flight');await input('Reservation title','Kunming · Flight');await input('Start time','2310');await input('End (optional)','140');
       await click('Save reservation');await has(/Confirm the next day/);await p.getByRole('checkbox',{name:/Ends the next day/}).click();await click('Save reservation');
       await has('Up next');await save('region');await click('Close');await click('View trips');await has('New trip');await save('hub');await click(/^Yunnan ·/);

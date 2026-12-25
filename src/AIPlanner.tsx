@@ -138,7 +138,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     copy('Station finder','车站查询'),copy('Currency converter','货币换算'),copy('Translator','翻译器')
   ]):row?[
     copy('What’s on my first day?','第一天怎么安排？'),
-    copy('Make it more relaxed','行程太累了'),
+    copy('Make it more relaxed','安排轻松一点'),
     copy('How can I pay in China?','在中国旅行怎么支付？')
   ]:[
     copy('6 days in Yunnan for two adults','两个人去云南玩六天'),
@@ -290,7 +290,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const undo=()=>{
     const trimmed=lines.slice(-38);
     update({...session,draft:session.undo,regional:session.previousRegion,undo:undefined,previousRegion:undefined,saved:false,
-      previewAt:trimmed.length,lines:[...trimmed,{role:'assistant',content:copy('Restored your previous draft.','已恢复上一版行程。')}]});
+      previewAt:trimmed.length,lines:[...trimmed,{role:'assistant',content:copy('Previous draft restored.','已恢复上一版草稿。')}]});
     setLinks([]);setError('');
   };
   // Let long text and the keyboard share the scrollable area. Only the composer
@@ -359,10 +359,10 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
               </Pressable>)}
           </Panel>
         </View>}
-        {lost?null:status?.signInPaused&&!verified?<T raw>{signInPause(zh)}</T>:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。')}</T>:
+        {lost?null:status?.signInPaused&&!verified?<T raw>{signInPause(zh)}</T>:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides are available offline.','提问暂未开放，行程和攻略仍可使用。')}</T>:
           status&&!verified&&canLogin?<View style={{gap:8}}>
             <Button style={{alignSelf:wide?'center':'stretch'}} onPress={()=>setSheet('login')}>{copy('Sign in to ask','登录后提问')}</Button>
-            <T raw kind="small" style={{textAlign:'center'}}>{expired?copy('Sign in again. Your trips are still here.','请重新登录。你的行程都还在。'):copy('5 free questions, then membership','免费提问 5 次，之后需开通会员')}</T>
+            <T raw kind="small" style={{textAlign:'center'}}>{expired?copy('Sign in again. Your trips are saved on this device.','请重新登录。行程仍保存在本机。'):copy('5 free questions, then membership','免费提问 5 次，之后需开通会员')}</T>
           </View>:null}
         {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:4}}
           onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:
@@ -395,13 +395,13 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           <Button key={link} mode="soft" icon="book" onPress={()=>onGuide(link)}>{knowIndex.find(row=>row[0]===link)![zh?4:3]}</Button>:
           <Button key={link} mode="soft" icon="map" onPress={()=>onCity(link)}>{t(cityIds.find(id=>id===link)?cities[link as keyof typeof cities].name:link)}</Button>)}</View>}
         {busy && <><View style={styles.user}><T raw style={{color:palette.onPhoto}}>{pendingText}</T></View>
-          <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><View {...mark('typing')} style={[common.row,{gap:4}]}>{[0,1,2].map(n=><View key={n} style={[{width:8,height:8,borderRadius:999,backgroundColor:palette.accent},order(n)]}/>)}</View><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
+          <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><View {...mark('typing')} style={[common.row,{gap:4}]}>{[0,1,2].map(n=><View key={n} style={[{width:8,height:8,borderRadius:999,backgroundColor:palette.accent},order(n)]}/>)}</View><T raw kind="small">{copy('Checking…','正在核对…')}</T></View></>}
         {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
           {!!hint&&!retrySignIn&&<T raw kind="small">{hint}</T>}
         </View>}
-        {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
+        {!!draft && !itinerary && <T raw>{copy('Dates or guide details changed. Review the draft.','日期或攻略有更新，请检查行程草稿。')}</T>}
         {lost&&<View accessibilityLiveRegion="polite">
-          <T raw>{retrySignIn?signInRetry(zh):copy('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。')}</T>
+          <T raw>{retrySignIn?signInRetry(zh):copy('No connection. Your trip and guides are available offline.','暂无网络，行程和攻略仍可使用。')}</T>
           {!!hint&&retrySignIn&&<T raw kind="small">{hint}</T>}
           <Button mode="plain" disabled={checking} onPress={()=>void refresh()}>{retrySignIn?copy('Try again','重试'):copy('Check connection','重新检查连接')}</Button>
         </View>}
@@ -420,7 +420,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           style={({pressed})=>[styles.avatar,{backgroundColor:pressed?palette.line:palette.canvas,opacity:busy?.55:1}]}>
           <Icon name="plus" size={23} color={palette.accent}/>
         </Pressable>
-        <TextInput editable={!busy} accessibilityLabel={copy('Your trip preferences','你的旅行需求')} multiline numberOfLines={1} value={text} onChangeText={setText}
+        <TextInput editable={!busy} accessibilityLabel={copy('Your trip or question','行程或问题')} multiline numberOfLines={1} value={text} onChangeText={setText}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
           maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy(narrow?'Edit or ask…':'Edit your trip or ask…','调整行程或提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
           style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:12}}/>
@@ -430,18 +430,18 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           <Icon name={busy?'close':'submit'} color={busy||canSubmit?palette.onPhoto:palette.muted} size={23}/>
         </Pressable>
       </View>
-      {verified&&<T raw kind="small" style={{marginTop:8,textAlign:'center'}}>{copy('Answers are generated by AI and can be wrong. Check tickets and opening hours.','回答由人工智能生成，可能有误。请核对门票和开放时间。')}</T>}
+      {verified&&<T raw kind="small" style={{marginTop:8,textAlign:'center'}}>{copy('AI-generated answers can be wrong. Check tickets and opening hours.','回答由 AI 生成，可能有误。请核对门票和开放时间。')}</T>}
     </View>
     {!!quick&&<AssistantTools key={(device.row?.key??'')+'-'+quick.kind} request={quick} device={device} catalog={catalog}
       onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
     {sheet==='permission'&&<HelperConsent onClose={()=>setSheet(undefined)} onAgree={()=>{setSheet(undefined);void send(pendingText,true)}}/>}
     {sheet==='login'&&<Sheet title={copy('Sign in to ask','登录后提问')} onClose={()=>setSheet(undefined)}>
       <VerifiedMethods methods={methods} onDone={()=>{setSheet(undefined);setError('');void refresh()}}/>
-      {!account&&<Button mode="plain" onPress={()=>{setSheet(undefined);onAccount()}}>{copy('I have a private key','我有私人密钥')}</Button>}
+      {!account&&<Button mode="plain" onPress={()=>{setSheet(undefined);onAccount()}}>{copy('I have a sign-in key','我有登录密钥')}</Button>}
     </Sheet>}
     {sheet==='membership'&&<Membership member={!!status?.member} passes={status?.passes} tripStart={row?.start??draft?.start??regional?.start} onRefresh={refresh} onClose={()=>setSheet(undefined)}/>}
     {sheet==='reset' && <Sheet title={copy('Start a new chat?','开启新对话？')} onClose={()=>setSheet(undefined)}>
-      <T raw>{copy('Clear these messages and the draft? Saved trips will remain.','清除对话和当前草案？已保存的行程会保留。')}</T>
+      <T raw>{copy('Clear these messages and the draft? Saved trips will remain.','清除对话和当前草稿？已保存的行程不受影响。')}</T>
       <Button onPress={()=>{update(emptyChat);setSheet(undefined);setLinks([]);setError('');setText('');setPendingText('');}}>{copy('New chat','新对话')}</Button>
       <Button mode="plain" onPress={()=>setSheet(undefined)}>Cancel</Button>
     </Sheet>}

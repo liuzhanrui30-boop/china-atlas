@@ -53,9 +53,9 @@ export function checkHelperCopy(build){
     assert.doesNotMatch(source,/Request human travel specialist|Request tailored help|预约人工定制师|申请定制协助|Request saved on this device/i,file);
     for(const {index} of source.matchAll(/deepseek/gi)){
       const before=source.slice(Math.max(index-70,0),index),after=source.slice(index,index+60);
-      if(/(?:question and this trip to |发送给外部人工智能服务 )$/.test(before))permission=true;
+      if(/(?:question, this trip and up to 10 recent messages to |最近最多 10 条消息发给第三方 AI 服务 )$/.test(before))permission=true;
       else if(/(?:chosen language to |trip you ask about to |目标语言至 |行程发送给 )$/.test(before)||
-        /^DeepSeek (?:is an external AI service|是外部人工智能服务)/.test(after))privacy=true;
+        /^DeepSeek (?:is an external AI service|是第三方 AI 服务)/.test(after))privacy=true;
       else assert.fail('Unexpected service name in '+file+' …'+before+after);
     }
   }
@@ -134,7 +134,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   const label=(...names)=>page.getByText(t(...names),{exact:true}).first();
   const tap=(...names)=>button(...names).click();
   const close=()=>page.getByRole('button',{name:t('Close','关闭'),exact:true}).last().click();
-  const input=page.getByRole('textbox',{name:t('Your trip preferences','你的旅行需求')});
+  const input=page.getByRole('textbox',{name:t('Your trip or question','行程或问题')});
   const report=page.getByRole('button',{name:t('Report this answer','举报此回答'),exact:true});
   const send=()=>tap('Send','发送');
   const ask=async(...names)=>{await input.fill(t(...names));await send()};
@@ -268,11 +268,11 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
   };
   async function checkPlay(){
-    const settings=async()=>{await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置')};
+    const settings=async()=>{await go('');await tap('Account and settings','账号与设置');await tap('Settings','设置')};
     android=true;await go();
     if(playOnly)await declineBackup();
     await quiet();await membership.click();
-    await shot('R7-membership-android',label('Membership is coming soon. No payment is needed.','会员服务即将开放，暂不收款。'),true);
+    await shot('R7-membership-android',label('Membership isn’t available yet. No payment is needed.','会员服务暂未开放，无需付款。'),true);
     assert.equal(await button('Join','开通会员').count(),0);
     if(playOnly){
       // Wait for the lazy backup controller on the next load before checking absence.
@@ -321,7 +321,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await shot('R7-membership-products',pass,true);
     // Simulate larger text on the *rendered* offer sheet. Keep the actual
     // Android font-scale check in the release checklist.
-    const scaleText=large=>options.first().evaluate((row,large)=>{
+    const scaleText=(large,anchor=options.first())=>anchor.evaluate((row,large)=>{
       const sheet=row.closest('[data-sheet],[data-dialog]');
       if(!sheet)throw Error('Missing membership sheet');
       for(const el of sheet.querySelectorAll('*')){
@@ -372,9 +372,34 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await pass.click();
     const change=button('Change start date','更改生效日期');
     await label('Your pass starts on Apr 10, 2032','通行证将于 2032年4月10日 生效').waitFor();
+    const aligned=async control=>{
+      const links=[control,button('Restore purchases','恢复购买'),button('Terms','条款')];
+      const edges=[];
+      for(const link of links){
+        const [box]=await settledBoxes(link);
+        assert.ok(box.width>=44&&box.height>=44);
+        edges.push(await link.evaluate(node=>{
+          const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+          const range=document.createRange();
+          range.selectNodeContents(walker.nextNode());
+          const text=range.getBoundingClientRect(),target=node.getBoundingClientRect();
+          if(text.left<target.left-1||text.right>target.right+1||target.left<0||target.right>innerWidth+1)
+            throw Error('Membership link text or target is clipped');
+          return text.left;
+        }));
+      }
+      assert.ok(Math.max(...edges)-Math.min(...edges)<=1,'Text button left edges: '+edges);
+    };
+    await aligned(change);
+    await scaleText(true,change);
+    try{await aligned(change)}finally{await scaleText(false,change)}
     await shot('M1-scheduled',change,true);
     assert.equal(await pass.count(),0);assert.equal(await options.count(),0);
     await change.click();await selected(...tripDate);
+    const cancel=button('Cancel','取消');
+    await aligned(cancel);
+    await scaleText(true,cancel);
+    try{await aligned(cancel)}finally{await scaleText(false,cancel)}
     const saveStart=button('Save start date','保存生效日期');
     assert.ok(await saveStart.isDisabled());
     await field.click();await button('Apr 14, 2032','2032年4月14日').click();
@@ -421,7 +446,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await tap('Cancel','取消');
     await page.evaluate(()=>localStorage.removeItem('china-atlas:departure-reminder-v1'));
     await go('trips/');
-    await page.getByRole('button',{name:/^Beijing · 北京/}).first().click();
+    await page.getByRole('button',{name:zh?/^北京 · 2032年4月10日至12日 · 3 天$/:/^Beijing · 北京/}).first().click();
     await tap('Trip options','行程选项');await tap('Prepare','行前准备');
     const reminder=page.getByText(timed,{exact:true});
     await reminder.scrollIntoViewIfNeeded();await shot('M1-reminder',reminder,true);
@@ -444,12 +469,16 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await go();
     const start=button('Sign in to ask','登录后提问');
     await label('5 free questions, then membership','免费提问 5 次，之后需开通会员').waitFor();
-    await button('Remove trip','移除行程').getByText(initial.items[0].name,{exact:true}).waitFor();
+    await button('Remove trip','移除行程').getByText(zh?'北京':initial.items[0].name,{exact:true}).waitFor();
+    assert.equal((await data()).items[0].name,'Beijing · 北京');
     await fullWidthOnPhone(start);
     await shot('R7-signed-out',start);
+    await tap('Make it more relaxed','安排轻松一点');
+    assert.equal(await input.inputValue(),t('Make it more relaxed','安排轻松一点'));
+    await input.fill('');
     await tap('Remove trip','移除行程');await tap('Attach trip','附上行程');
     const question=t('How can I pay in China?','在中国旅行怎么支付？');
-    const warning=label('Answers are generated by AI and can be wrong. Check tickets and opening hours.','回答由人工智能生成，可能有误。请核对门票和开放时间。');
+    const warning=label('AI-generated answers can be wrong. Check tickets and opening hours.','回答由 AI 生成，可能有误。请核对门票和开放时间。');
     const deviceSession=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),remembered);
     async function signIn(picture){
       await start.click();
@@ -493,7 +522,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       await onChat(question);
     }
     await report.first().click();await shot('24-report',label('Send report','提交举报'),true);await close();
-    await ask('Make it more relaxed','行程太累了');
+    await ask('Make it more relaxed','安排轻松一点');
     const apply=button('Apply','应用');
     await apply.waitFor();
     const card=page.getByTestId('helper-proposal');
@@ -569,17 +598,18 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(messages.length,6);
     assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
     offline=true;await go();
-    await shot('R7-no-connection',label('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。'));
+    await shot('R7-no-connection',label('No connection. Your trip and guides are available offline.','暂无网络，行程和攻略仍可使用。'));
     await input.fill(t('Which bus?','坐哪趟车？'));assert.ok(await button('Send','发送').isDisabled());assert.equal(messages.length,6);
     offline=false;await tap('Check connection','重新检查连接');await warning.waitFor();
     assert.equal(await input.inputValue(),t('Which bus?','坐哪趟车？'));
-    await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置');
-    const all=button('Sign out all sessions','退出所有会话');
+    await go('');await tap('Account and settings','账号与设置');await tap('Settings','设置');
+    const all=button('Sign out on all devices','在所有设备上退出登录');
     await button('Your membership','我的会员').waitFor();
+    await label('Member through Apr 10, 2034','会员有效期至 2034年4月10日').waitFor();
     const remove=button('Delete account and owned route','删除账号和本人创建的路线');
     const details=button('Sign-in details','登录说明');
     const duration=label('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。');
-    const sessionWarning=label('Sessions may stay active for up to 30 days. Sign out all sessions when connected.','服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。');
+    const sessionWarning=label('You may stay signed in for up to 30 days. Sign out on all devices when online.','登录可能仍然有效，最长 30 天。联网后请在所有设备上退出登录。');
     const deletion=page.getByText(zh?/操作不可撤销。/:/Other people’s saved copies and local trips remain/);
     const manage=button('Manage Google Play subscriptions','管理 Google Play 订阅');
     const backup=button('Trip backup · Off','行程备份 · 已关闭');
@@ -609,16 +639,16 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await close();signed=false;await go();await signIn(false);
     await ask('What should I pack?','需要带什么？');await tap('Not now','暂不');
     assert.equal(messages.length,6);
-    await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置');
+    await go('');await tap('Account and settings','账号与设置');await tap('Settings','设置');
     await all.click();
-    await label('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。').waitFor();
+    await label('Couldn’t sign out on all devices. Check your connection and try again.','未能在所有设备上退出登录，请联网后重试。').waitFor();
     await sessionWarning.waitFor();
-    await all.click();await label('All sessions signed out. Trips, bookings, notes and unsynced changes stay on this device.','已退出所有会话。行程、预订、备注和未同步的更改会保留在本机。').waitFor();
+    await all.click();await label('Signed out on all devices. Trips, bookings, notes and unsynced changes stay on this device.','已在所有设备上退出登录。行程、预订、备注和未同步的更改会保留在本机。').waitFor();
     assert.equal(await sessionWarning.count(),0);
     assert.equal(await page.evaluate(tab=>sessionStorage.getItem(tab),tab),null);
     assert.equal(await deviceSession(),null);
     configured=false;await go();
-    await label('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。').waitFor();
+    await label('Questions aren’t open yet. Your trip and guides are available offline.','提问暂未开放，行程和攻略仍可使用。').waitFor();
     assert.equal(await start.count(),0);
   }finally{
     await page.unroute(api,intercept);
@@ -633,13 +663,13 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   const button=(en,cn)=>page.getByRole('button',{name:t(en,cn),exact:true});
   const label=(en,cn)=>page.getByText(t(en,cn),{exact:true});
   const question=t('Which of these days is best for the Great Wall?','这几天哪天适合去长城？');
-  const input=page.getByRole('textbox',{name:t('Your trip preferences','你的旅行需求'),exact:true});
+  const input=page.getByRole('textbox',{name:t('Your trip or question','行程或问题'),exact:true});
   const start=button('Sign in to ask','登录后提问');
   const google=button('Continue with Google','使用 Google 登录');
   const sendCode=button('Send email code','发送邮箱验证码');
   const email=page.getByLabel(t('Email address','电子邮箱'),{exact:true});
   const code=page.getByLabel(t('Six-digit code','六位验证码'),{exact:true});
-  const signedIn=label('Answers are generated by AI and can be wrong. Check tickets and opening hours.','回答由人工智能生成，可能有误。请核对门票和开放时间。');
+  const signedIn=label('AI-generated answers can be wrong. Check tickets and opening hours.','回答由 AI 生成，可能有误。请核对门票和开放时间。');
   const original=savedTrip();
   const trips=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')));
   const go=async()=>{
@@ -727,7 +757,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await go();
     const retry=label('Couldn’t sign in. Try again.','登录未完成，请重试。');
     await retry.waitFor();
-    const hint=label('You can share diagnostics in Settings.','你可以在设置中选择发送诊断。');
+    const hint=label('To share diagnostics, open Settings.','可在设置中开启“诊断”。');
     await hint.waitFor();
     assert.equal(await notice.count(),0);
     assert.equal(await start.count(),0);
@@ -766,7 +796,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await signedIn.waitFor();assert.equal(issued,2);
     assert.equal(await input.inputValue(),question);
     await button('Send','发送').click();await button('Agree','同意').click();
-    const expired=label('Sign in again. Your trips are still here.','请重新登录。你的行程都还在。');
+    const expired=label('Sign in again. Your trips are saved on this device.','请重新登录。行程仍保存在本机。');
     await expired.waitFor();await start.waitFor();
     assert.equal(await input.inputValue(),question);
     assert.deepEqual(await trips(),original);
@@ -804,7 +834,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     assert.equal(await page.evaluate(tab=>JSON.parse(sessionStorage.getItem(tab)).key,tab),key);
     assert.deepEqual(await trips(),original);
     offline=true;await go();
-    await label('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。').waitFor();
+    await label('No connection. Your trip and guides are available offline.','暂无网络，行程和攻略仍可使用。').waitFor();
     await input.fill(question);
     assert.ok(await button('Send','发送').isDisabled());
     assert.equal(await start.count(),0);assert.equal(attempts,1);

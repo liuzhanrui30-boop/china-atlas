@@ -177,7 +177,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
     if(synced&&!conflict){onTrips();return;}
     if(end<today){open('settings');return;}
     if(saved&&(!same||conflict)){open('replace');return;}
-    if(persist(done))notify(zh?'已保存到行程，可离线查看。':'Saved in Trips on this device.');
+    if(persist(done))notify(zh?'已保存到“行程”，可离线查看。':'Saved in Trips on this device.');
   }
   const exportTrip=()=>open('export');
   const delta=saved?changeSummary(saved.plan,plan,zh):[];
@@ -189,10 +189,10 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
           <Icon name="calendar" size={16}/><T raw kind="label" style={{flex:1}}>{tripRange(plan.start,end,lang)} · {groupLabel(plan.people,zh)}</T>
         </View>
         <T raw kind="card" style={{fontSize:width<365?16:17,lineHeight:24}}>
-          {cost.requiresQuote?(zh?'请先向旅行社询价':'Tour quote needed'):money(cost.currency,cost.total)+(zh?' 预估合计':' est. total')}
+          {cost.requiresQuote?(zh?'请先向旅行社询价':'Tour quote needed'):money(cost.currency,cost.total,zh)+(zh?' 预估合计':' est. total')}
         </T>
         {!cost.requiresQuote&&<Converted total={cost.total} currency={cost.currency}/>}
-        {plan.people>1&&!cost.requiresQuote&&<T raw kind="small">{money(cost.currency,cost.perPerson)}{zh?' / 人':' per person'}</T>}
+        {plan.people>1&&!cost.requiresQuote&&<T raw kind="small">{money(cost.currency,cost.perPerson,zh)}{zh?' / 人':' per person'}</T>}
         {sample&&<T kind="small">Suggested dates · tap to change</T>}
       </View>
       <View style={{width:44,height:44,backgroundColor:palette.tint,borderRadius:22,alignItems:'center',justifyContent:'center'}}><Icon name="filters"/></View>
@@ -285,7 +285,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
             <GroupedList>
               <ListRow icon="download" title="Download route" onPress={exportTrip}/>
               {Platform.OS==='web'&&!!process.env.EXPO_PUBLIC_PAGES_BASE&&<ListRow icon="offline" title="Offline photos" subtitle={title} onPress={()=>open('offline')}/>}
-              <ListRow icon="kit" title="Traveler toolkit" onPress={onToolkit}/>
+              <ListRow icon="kit" title="Toolkit" onPress={onToolkit}/>
             </GroupedList>
           </>}
           {tab!=='Days'&&<Button mode="plain" onPress={()=>open('stops')}>Edit stops</Button>}
@@ -327,7 +327,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
         setTimes(next.times);
         if(!sameRoute){
           setPlan(next.plan);setDone(completedFor(next.plan,done));pick(next.plan.order[0]!);
-          notify(zh?'路线草案已更新，请在行程页保存。':'Route draft updated. Save it on the trip page.');
+          notify(zh?'路线草稿已更新，请在“行程”页保存。':'Route draft updated. Save it on the trip page.');
         }
         return true;
       }}
@@ -374,7 +374,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
       <T raw kind="card">{title} · {saved.plan.start}</T>
       {sheet==='replace'&&delta.length>0&&<Panel style={{gap:8}}>
         {delta.map(value=><View key={value} style={common.row}><Icon name="switch" size={16}/><T raw style={{flex:1}}>{value}</T></View>)}
-        {!cost.requiresQuote&&<T raw kind="label">{(zh?'新预算合计约 ':'New estimate · ')+money(cost.currency,cost.total)}</T>}
+        {!cost.requiresQuote&&<T raw kind="label">{(zh?'新预算合计约 ':'New estimate · ')+money(cost.currency,cost.total,zh)}</T>}
       </Panel>}
       <T raw>{sheet==='delete'?(zh?'移除此行程和勾选记录。开启备份时，其他设备也会同步删除。外部订单不受影响。':'This removes the route and checklist, including synced copies when backup is on. It does not cancel reservations.'):
         (zh?'每个地区在本机保留一条行程。本次更新会替换原行程，变更日期与安排的待办需重新确认。':'This device keeps one plan per region. Updating replaces the previous plan. Recheck tasks affected by your changes.')}</T>
@@ -389,7 +389,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
         <T raw style={{color:palette.warning}}>{zh?'更新后未匹配的酒店地址将从本机移除，请提前留存。':'This update removes saved hotel addresses for replaced stays. Keep a copy first.'}</T>}
       <Button icon={sheet==='delete'?'trash':'check'} onPress={()=>{
         if(sheet==='replace'){if(persist(done))notify(zh?'行程已更新。':'Trip updated.');return;}
-        try{removeRegionPlan(id,saved.updated);setSaved(undefined);setDone([]);onSaved();dismissSheet();notify(zh?'已从行程移除。':'Removed from Trips.');}
+        try{removeRegionPlan(id,saved.updated);setSaved(undefined);setDone([]);onSaved();dismissSheet();notify(zh?'已从“行程”移除。':'Removed from Trips.');}
         catch(err){if(err instanceof RegionalConflict){setSaved(readRegionPlans()[id]);changed(true);}dismissSheet();notify(zh?'操作失败，请检查本机存储。':'Could not remove. Check device storage.');}
       }}>{sheet==='delete'?'Remove from Trips':'Replace saved trip'}</Button>
       <Button mode="plain" onPress={dismissSheet}>Cancel</Button>

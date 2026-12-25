@@ -21,7 +21,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
   return <Sheet title={zh?'每站住几晚':'Nights by city'} onClose={onClose}>
     <View accessibilityLiveRegion="polite" style={{gap:4}}>
       <T raw kind="heading">{form.days}{zh?' 天 · ':' days · '}{nightLabel(form.days-1,zh)}</T>
-      <T raw style={{fontWeight:'500',color:palette.ink}}>{formatDate(form.start,false,lang)} → {formatDate(draft.days.at(-1)!.date,false,lang)} · {rangeCny(estimate.total)}{estimate.preliminary?(zh?' 小计':' subtotal'):''}</T>
+      <T raw style={{fontWeight:'500',color:palette.ink}}>{formatDate(form.start,false,lang)} → {formatDate(draft.days.at(-1)!.date,false,lang)} · {rangeCny(estimate.total,zh)}{estimate.preliminary?(zh?' 小计':' subtotal'):''}</T>
       <T raw kind="small">{zh?'加减一晚会改变离开日期。想保持总天数，可先在一城加一晚，再从另一城减一晚。':'Adding a night moves your departure. To keep the same dates, add a night here and remove one elsewhere.'}</T>
     </View>
     {warning&&<T raw style={{color:palette.warning}}>{warning}</T>}

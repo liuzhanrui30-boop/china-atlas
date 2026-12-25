@@ -26,13 +26,13 @@ export function RegionCost({plan}:{plan:RegionalPreferences}){
       <T kind="card">{requiresQuote?'Daily costs only':'Estimated total'}</T>
       <T kind="small" raw>{groupLabel(plan.people,zh)} · {rooms}{zh?' 间房':rooms===1?' room':' rooms'}</T>
     </View>
-    <T raw kind="heading">{money(currency,total)}</T>
-    {plan.people>1&&<T raw kind="small">{money(currency,perPerson)}{zh?' / 人':' per traveler'}</T>}
+    <T raw kind="heading">{money(currency,total,zh)}</T>
+    {plan.people>1&&<T raw kind="small">{money(currency,perPerson,zh)}{zh?' / 人':' per traveler'}</T>}
     <MoneyDisplay currency={currency} total={total} days={requiresQuote?undefined:regionalDays(plan).length} people={plan.people}/>
     <View style={common.rule}/>
     {breakdown.map(row=><View key={row.name} style={[common.wrap,{justifyContent:'space-between',gap:4}]}>
       <T kind="small">{row.name}</T>
-      <T raw style={{fontSize:15,lineHeight:19,fontWeight:'600',fontVariant:['tabular-nums']}}>{money(currency,row.band)}</T>
+      <T raw style={{fontSize:15,lineHeight:19,fontWeight:'600',fontVariant:['tabular-nums']}}>{money(currency,row.band,zh)}</T>
     </View>)}
     <T raw kind="small">{zh?'按每房最多两名成人估算。含食宿、游玩和区内交通，不含抵达、离开该地区的交通、签证、保险和购物。节假日请另查价格。':
       'Assumes up to two adults per room. Includes stays, meals, visits and travel within the region. Excludes travel here and back, visas, insurance and shopping. Check holiday prices.'}</T>

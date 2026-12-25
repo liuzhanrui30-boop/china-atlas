@@ -74,11 +74,11 @@ export function withMailer(env,request){
     budgetRetryWindowMs:env.ATLAS_MAIL_PROVIDER==='cloudflare'?0:24*60*60*1000,
     send({to,code,idempotencyKey}){
       if(!mailbox(to)||!/^\d{6}$/.test(code)||!/^atlas-code-[a-f0-9]{64}$/.test(idempotencyKey))refused();
-      return send({to,id:idempotencyKey,subject:'China Atlas sign-in code',
+      return send({to,id:idempotencyKey,subject:'China Atlas sign-in code · 登录验证码',
         text:'China Atlas\n\n'+code+'\n\nYour sign-in code is valid for 10 minutes. Do not share it.\n登录验证码 10 分钟内有效，请勿转发。'});
     },
     sendBudgetWarning:mailbox(recipient)?({month,level,idempotencyKey})=>
-      send({to:recipient,id:idempotencyKey,subject:'China Atlas usage warning',
+      send({to:recipient,id:idempotencyKey,subject:'China Atlas budget alert · 预算提醒',
         text:'China Atlas · '+month+'\n\nMonthly spending reached '+level+'% of the limit.\n本月费用已达预算的 '+level+'%。'}):undefined
   };
   return Object.assign(Object.create(env),{ATLAS_MAILER:mailer});

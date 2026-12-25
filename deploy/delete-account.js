@@ -23,8 +23,8 @@
     methods.hidden = !!window.google;
     google.hidden = !window.google;
     byId('google-button').hidden = start.hidden = emailForm.hidden = true;
-    show(say('Sign-in is paused. Contact support to request deletion. Support will handle your request. You can still use your private key.',
-      '登录已暂停。请联系支持申请删除账号，客服会处理你的请求。你仍可使用私人密钥。'), true);
+    show(say('Sign-in is paused. Contact support to request deletion. Support will handle your request. You can still use your sign-in key.',
+      '登录已暂停。请联系支持申请删除账号，客服会处理你的请求。仍可使用登录密钥。'), true);
   }
   function clear() {
     proof = challenge = undefined;
@@ -125,7 +125,7 @@
     if (!/^[a-f0-9]{64}$/.test(nonce)) throw Error();
     challenge = {provider:'email',email:address,nonce};
     codeForm.hidden = false;
-    show(say('Check your email. The code expires in ten minutes.','请查看邮箱，验证码十分钟内有效。'));
+    show(say('Check your email. The code lasts 10 minutes.','请查看邮箱，验证码 10 分钟内有效。'));
   });
   email.addEventListener('input', () => {
     challenge = undefined;
@@ -143,7 +143,7 @@
     const result = await post({action:'delete',...proof});
     if (result?.deleted !== true) throw Error();
     clear();
-    show(say('Account and owned route deleted. Local trips remain.','已删除账号及本人拥有的云路线。本机行程保留。'));
+    show(say('Account and owned route deleted. Local trips remain.','已删除账号和你创建的云端路线。本机行程仍保留。'));
   }, true);
 
   // Clear and hide both private inputs before loading the third-party library.

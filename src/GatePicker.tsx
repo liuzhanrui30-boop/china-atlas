@@ -33,6 +33,6 @@ export function GatePicker({address,onPick,onClose}:{
     {match?.source&&<Button mode="plain" icon="external" onPress={()=>{
       openLink(match.source!).catch(()=>error(true));
     }}>{zh?'查看官方指引':'Official visitor guide'}</Button>}
-    {failed&&<T raw kind="small">{zh?'无法打开，请稍后再试。':'Could not open the guide. Try again later.'}</T>}
+    {failed&&<T raw kind="small">{zh?'无法打开，请稍后再试。':'Couldn’t open the guide. Try again later.'}</T>}
   </Sheet>;
 }

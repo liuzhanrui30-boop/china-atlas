@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {useRef,useState} from 'react';
 import {Platform,Pressable,TextInput,View} from 'react-native';
 import {wayfinding} from './wayfinding';
@@ -107,7 +108,7 @@ export function BookingEditor({context,initial,date,close,onSave}:{
       <IconButton name="right" label="Next day" disabled={index===days.length-1} onPress={()=>changeDate(index+1)}/>
     </View>
     {!!initial&&initial.dayKey!==days.find(d=>d.date===initial.date)?.key&&<T raw kind="small" style={{color:palette.warning}}>
-      {zh?'原定于 '+initial.date+'。请按实际订单核对日期和地点。':'Originally '+initial.date+'. Check the date and place against your confirmation.'}
+      {zh?'原定于 '+displayDate(initial.date,lang)+'。请按实际订单核对日期和地点。':'Originally '+displayDate(initial.date,lang)+'. Check the date and place against your confirmation.'}
     </T>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
       {bookingKinds.map(k=>{

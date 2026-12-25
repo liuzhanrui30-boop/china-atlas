@@ -128,5 +128,5 @@ export const asksWhere=(query:string)=>/\b(?:where (?:should|can|could|do|would|
 export function themeReply(theme:Theme,zh:boolean){
   const pick=theme.picks[0]!,i=zh?1:0,label=(id:CityId)=>zh?cities[id].chinese:cities[id].name;
   return [theme.title[i],...theme.picks.map(item=>label(item.city)+' · '+item.why[i]),
-    zh?'告诉我天数就能排行程，例如“'+label(pick.city)+' 5 天，轻松一点”。':'Tell me how long you have and I’ll plan it. For example, “5 relaxed days in '+label(pick.city)+'”.'].join('\n');
+    zh?'加上天数，例如“'+label(pick.city)+' 5 天，轻松一点”。':'Include the trip length, for example “5 relaxed days in '+label(pick.city)+'”.'].join('\n');
 }

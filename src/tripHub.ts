@@ -52,13 +52,27 @@ function suffixFor(row:TripSource){
   return automaticSuffix(row.item,region.name,region.chinese);
 }
 
-export function personalTitle(row:TripSource){
-  if(row.item.name&&suffixFor(row)===undefined)return row.item.name;
+// A single-city title can contain both spellings in an older library. Only
+// shorten that exact label for display. Explicit edits and stored names survive.
+function displayTitle(row:TripSource,zh:boolean){
+  const {name,customName}=row.item;
+  if(zh&&row.kind==='city'&&!customName){
+    const {cities:stops}=row.item.trip.preferences;
+    if(stops.length===1){
+      const city=cities[stops[0]!];
+      if(name===city.name+' · '+city.chinese)return city.chinese;
+    }
+  }
+  return name;
+}
+
+export function personalTitle(row:TripSource,zh=false){
+  if(row.item.name&&suffixFor(row)===undefined)return displayTitle(row,zh);
 }
 
 export function hubTitle(row:TripSource,zh:boolean,translate:(v:string)=>string){
   const suffix=suffixFor(row);
-  if(suffix===undefined)return row.item.name!;
+  if(suffix===undefined)return displayTitle(row,zh)!;
   if(row.kind==='region'){
     const region=regionalGuide(row.item.plan.id).region;
     return (zh?region.chinese:region.name)+suffix;

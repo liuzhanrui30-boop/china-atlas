@@ -55,7 +55,7 @@ export function draftChanges(a:PlanSpec,b:PlanSpec,lang:Language){
       return before?JSON.stringify(before)!==JSON.stringify(r):r.startTime||r.note||r.stops?.length===0;
     });
     if(edited)changes.push(zh?'已调整第 '+edited.day+' 天':'Day '+edited.day+' updated');
-    else changes.push(zh?'已更新草案':'Draft updated');
+    else changes.push(zh?'已更新草稿':'Draft updated');
   }
   return changes;
 }

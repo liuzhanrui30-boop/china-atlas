@@ -103,7 +103,7 @@ export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(u
   <TravelDates type="stay" start={start} onChange={setStart} days={nights+1} onDays={v=>setNights(v-1)}/>
   <Stepper value={guests} onChange={value=>{setGuests(value);setRooms(prev=>prev?Math.min(value,prev):undefined)}}/>
   {guests>1&&<Stepper rooms value={roomCount} onChange={setRooms} min={minimum} max={guests}/>}
-  <T raw>{rangeCny(roomRate(city.id,tier))}{c(' per room per night',' / 间夜')} · {nights}{c(nights===1?' night':' nights',' 晚')}</T>
+  <T raw>{rangeCny(roomRate(city.id,tier),lang==='zh')}{c(' per room per night',' / 间夜')} · {nights}{c(nights===1?' night':' nights',' 晚')}</T>
   <Converted total={roomRate(city.id,tier)}/>
   <StaySearch key={tier} city={city.id} hotel={hotel} rooms={roomCount} {...{start,end,guests,openUrl}}/>
   <T raw kind="small">{c('Planning allowance only. Check price, room capacity, cancellation and passport check-in with the property.','费用仅为参考，请向酒店核实价格、房型容量、取消政策及护照登记。')}</T>
@@ -125,7 +125,7 @@ export function Forecast({trip,index,catalog,apply,bookings}:{
     <T raw kind="label">{c('Visit instead','改去')}</T>
     <T kind="heading">{proposal.alternative.name}</T>
     <T raw kind="small">{proposal.alternative.address}</T>
-    <T raw kind="card">{rangeCny(estimate.total)}{estimate.preliminary?c(' · subtotal',' · 小计'):c(' · revised estimate',' · 调整后预算')}</T>
+    <T raw kind="card">{rangeCny(estimate.total,lang==='zh')}{estimate.preliminary?c(' · subtotal',' · 小计'):c(' · revised estimate',' · 调整后预算')}</T>
     <Converted total={estimate.total}/>
     <T raw kind="small">{c('Only this day changes. Confirm admission and opening hours first.','只更新当天安排，请先确认门票和开放时间。')}</T>
     <View style={common.wrap}>

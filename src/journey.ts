@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import { cities, type Place } from './catalog';
 import { chinaDate, openOn, type Day, type Trip } from './planner';
 import { toChinese, type Language } from './language';
@@ -26,7 +27,7 @@ export function tripSummary(trip: Trip, catalog: Place[], language: Language) {
     const city = cities[day.city];
     const stops = day.stops.map(id => catalog.find(place => place.id === id)).filter(place => !!place)
       .map(place => label(place.name) + ' · ' + place.address);
-    return [day.date + ' · ' + label(city.name), ...stops].join('\n');
+    return [displayDate(day.date,language) + ' · ' + label(city.name), ...stops].join('\n');
   })].join('\n\n');
 }
 

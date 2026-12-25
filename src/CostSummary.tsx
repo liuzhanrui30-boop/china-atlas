@@ -51,8 +51,8 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
         <Icon name="wallet" size={17}/><T raw kind="label" style={{flex:1}}>{label} · CNY</T>
         <T raw kind="small">{show?(zh?'收起':'Hide'):(zh?'明细':'Details')}</T><Icon size={16} name={show?'up':'down'}/>
       </View>
-      <T raw kind="heading" style={{fontSize:22,lineHeight:31,fontVariant:['tabular-nums']}}>{rangeCny(e.total)}</T>
-      {e.people>1&&<T raw kind="card" style={{fontSize:15}}>{rangeCny(e.perPerson)}{zh?' / 人':' per person'}</T>}
+      <T raw kind="heading" style={{fontSize:22,lineHeight:31,fontVariant:['tabular-nums']}}>{rangeCny(e.total,zh)}</T>
+      {e.people>1&&<T raw kind="card" style={{fontSize:15}}>{rangeCny(e.perPerson,zh)}{zh?' / 人':' per person'}</T>}
       <T raw kind="small">{basis.join(' · ')}</T>
       <View accessible={false} style={{flexDirection:'row',height:8,gap:2,borderRadius:999,overflow:'hidden',marginTop:2}}>
         {rows.filter(([,cost])=>cost[1]>0).map(([label,cost,color])=>
@@ -64,13 +64,13 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
       {rows.map(([name,amount,color,key])=><View key={key} style={{gap:8}}>
         {(key==='lodging'||key==='food')&&<View style={[common.row,{flexWrap:'wrap'}]}>
           <T raw kind="card" style={{flexGrow:1}}>{key==='lodging'?(zh?'共享费用':'Shared'):(zh?'个人费用合计':'Personal costs · group')}</T>
-          <T raw kind="card">{rangeCny(key==='lodging'?e.shared:e.personal)}</T>
+          <T raw kind="card">{rangeCny(key==='lodging'?e.shared:e.personal,zh)}</T>
         </View>}
         {key==='other'&&<View style={common.rule}/>}
         <View style={[common.row,{gap:8,flexWrap:'wrap'}]}>
         <View style={{width:9,height:9,borderRadius:999,backgroundColor:color}}/>
         <T raw style={{flexGrow:1,fontSize:15}}>{name}{overrides.includes(key)?(zh?' · 自填':' · yours'):''}</T>
-        <T raw style={{color:palette.ink,fontSize:15,fontWeight:'600',fontVariant:['tabular-nums']}}>{rangeCny(amount)}</T>
+        <T raw style={{color:palette.ink,fontSize:15,fontWeight:'600',fontVariant:['tabular-nums']}}>{rangeCny(amount,zh)}</T>
       </View></View>)}
       <View style={common.rule}/>
       <T raw kind="small">{zh?

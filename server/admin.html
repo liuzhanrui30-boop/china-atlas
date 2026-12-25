@@ -7,7 +7,7 @@
 </style>
 <h1>China Atlas 管理后台</h1><nav><a href="#support">游客服务</a><a href="#guides">攻略维护</a><a href="#media">相册管理</a><a href="#messages">邀请体验反馈</a></nav>
 <section><h2>运行概览</h2><p id="copyStatus" role="status"></p><p id="launch" role="alert" hidden></p><p id="identityWarning" role="alert" hidden></p><div id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:10px"></div><p id="statNote"></p><p id="budget" role="status"></p><div id="usage"></div>
-<small>云端账号总数与路线数为当前记录数。模型调用按 UTC 0 点重置，包含翻译及多轮工具请求，失败尝试也可能占用额度。实际费用请以供应商账单为准。</small>
+<small>账号和路线显示当前总数。调用次数每天 UTC 0 点重置，包含翻译和多轮工具请求。失败也可能占用额度。费用以服务商账单为准。</small>
 <p><button id="statRefresh">刷新概览</button></p></section>
 <section id="operations" hidden>
 <h2 id="dailyHeading"></h2><p id="coverage"></p>
@@ -19,7 +19,7 @@
 <p id="counts"></p><label><input type="checkbox" id="pending" checked> 只看待回复</label><button id="refreshTickets">刷新留言</button>
 <p role="status" id="ticketStatus"></p><div id="queue"></div><button id="older" hidden>更多留言</button></section>
 <section id="guides"><h2>景点攻略维护</h2>
-<p>修改会进入公开攻略更新包。游客需要在景点页或工具箱主动检查更新。已有的个人行程不会自动重排。请使用简明英文，按所列来源逐项核对后再发布。</p>
+<p>请用简明英文填写，对照所列来源逐项核实后发布。游客可在景点页或“工具”中查看攻略更新，已保存的行程顺序不变。</p>
 <button type="button" id="guideFetch">加载景点目录</button><p id="guideStatus" role="status"></p>
 <form id="venueForm" hidden><label>选择景点<select id="venueSelect" style="display:block;max-width:100%;padding:12px;margin-top:8px;font:inherit"></select></label>
 <p><a id="venueSource" rel="noreferrer" target="_blank">打开当前参考页</a></p>
@@ -49,14 +49,14 @@ if(!chinese){
   "相册管理": "Media",
   "邀请体验反馈": "Preview inbox",
   "运行概览": "Service overview",
-  "云端账号总数与路线数为当前记录数。模型调用按 UTC 0 点重置，包含翻译及多轮工具请求，失败尝试也可能占用额度。实际费用请以供应商账单为准。": "Accounts and routes are current totals. Model calls reset at midnight UTC. Translation, tool calls and failed attempts can use the budget. Check the provider invoice for final charges.",
+  "账号和路线显示当前总数。调用次数每天 UTC 0 点重置，包含翻译和多轮工具请求。失败也可能占用额度。费用以服务商账单为准。": "Accounts and routes show current totals. Call counts reset at midnight UTC. Translations, tool calls and failed attempts can count toward the limit. See the provider’s invoice for final charges.",
   "刷新概览": "Refresh overview",
   "回复仅对持有回执的游客可见，提交 30 天后到期。不要索取身份、付款信息或登录码。下方统计为有效留言数，包含已回复内容，不能代表独立用户数或购买量。": "Only the visitor with a receipt can read a reply. Requests expire in 30 days. Never ask for identity, payment or login details. Counts include answered messages and do not measure individual users or purchases.",
   "只看待回复": "Awaiting reply only",
   "刷新留言": "Refresh requests",
   "更多留言": "More requests",
   "景点攻略维护": "Edit place guides",
-  "修改会进入公开攻略更新包。游客需要在景点页或工具箱主动检查更新。已有的个人行程不会自动重排。请使用简明英文，按所列来源逐项核对后再发布。": "Publish changes in English after checking each source. Visitors can check for updates from a place or the toolkit. Saved itineraries keep their order.",
+  "请用简明英文填写，对照所列来源逐项核实后发布。游客可在景点页或“工具”中查看攻略更新，已保存的行程顺序不变。": "Check each source before publishing in plain English. Visitors can check for updates on a place page or in Toolkit. Saved trips keep their order.",
   "加载景点目录": "Load places",
   "选择景点": "Place",
   "打开当前参考页": "Open current source",
@@ -103,11 +103,11 @@ if(!chinese){
 }
 const form=document.querySelector('#editor'), statusText=document.querySelector('#status'), works=document.querySelector('#works');
 async function refresh(){
- const response=await fetch('/api/media');if(!response.ok)throw Error(labelText("Could not load.",'读取失败'));const rows=await response.json();
+ const response=await fetch('/api/media');if(!response.ok)throw Error(labelText("Couldn’t load. Try again.",'读取失败'));const rows=await response.json();
  works.replaceChildren();if(!rows.length)works.textContent=labelText("No uploads yet.",'还没有后台上传的作品。');
  for(const item of rows){const card=document.createElement('article'), heading=document.createElement('h3'), by=document.createElement('p'), media=document.createElement(item.kind==='photo'?'img':'video'), remove=document.createElement('button');
  heading.textContent=item.title;by.textContent=item.city+' · '+item.author;media.src='/media/'+item.id;media.controls=true;media.preload='metadata';remove.textContent=labelText("Delete file",'删除文件');
- remove.onclick=async()=>{if(!confirm(labelText("Remove this item and delete the uploaded file?",'确定撤下这件作品并删除上传的文件？')))return;try{const r=await fetch('/unpublish/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});if(!r.ok)throw Error();await refresh()}catch{statusText.textContent=labelText("Could not remove. Try again.",'撤下失败，请重试。')}};
+ remove.onclick=async()=>{if(!confirm(labelText("Remove this item and delete the uploaded file?",'确定撤下这件作品并删除上传的文件？')))return;try{const r=await fetch('/unpublish/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});if(!r.ok)throw Error();await refresh()}catch{statusText.textContent=labelText("Couldn’t remove. Try again.",'撤下失败，请重试。')}};
  card.append(heading,by,media);
  if(tags){
    const picker=document.createElement('select'), desc=document.createElement('p'), toggle=document.createElement('button');
@@ -184,7 +184,7 @@ function spending({daily,monthly:m}){
     t('Missing usage ','缺少用量 ')+m.unreported,t('Reserved ','预留 ')+usd(m.reservedNano));
   if(m.estimatedReserveNano!=null)parts.push(t('Of the reserve, estimated maximum ','预留中按单次上限估算 ')+usd(m.estimatedReserveNano));
   $('budget').textContent=parts.join(' · ');
-  const labels={helper:t('Helper','助手'),text:t('Text','文字翻译'),photo:t('Photo','照片翻译')};
+  const labels={helper:t('Helper','小助手'),text:t('Text','文字翻译'),photo:t('Photo','照片翻译')};
   $('usage').replaceChildren(...daily.map(item=>{
     const p=document.createElement('p');
     const warning=item.calls*5>=item.limit*4?t(' (80% or more)','（已达 80%）'):'';
@@ -197,7 +197,7 @@ function spending({daily,monthly:m}){
 }
 function showOperations(data){
   const t=budgetLabel,panel=$('operations'),select=$('dailyDate');
-  const count=Number.isSafeInteger(data.snapshotRowsWritten)?' '+t('Snapshot rows written','快照写入行数')+' '+data.snapshotRowsWritten:'';
+  const count=Number.isSafeInteger(data.snapshotRowsWritten)?' '+t('Rows backed up','已备份行数')+' '+data.snapshotRowsWritten:'';
   $('copyStatus').role=data.recovery==='space'?'alert':'status';
   $('copyStatus').textContent=data.recovery==='ready'?t('Today’s encrypted copy is complete.','今天的加密副本已完成。')+count:
     data.recovery==='space'?t('Nightly copy stopped. Check database free space and capacity.','夜间副本已停止，请检查数据库剩余空间和容量上限。'):
@@ -251,7 +251,7 @@ async function overview(){
     article.style.cssText='background:white;padding:14px;border-radius:18px';label.textContent=title;n.textContent=value;n.style.cssText='font-size:24px;display:block';article.append(label,n);$('stats').append(article);
   }
   spending(data);showOperations(data);
-  $('statNote').textContent=data.enabled?labelText("Model ",'模型 ')+data.model:labelText("Online model off.",'在线模型未启用。');
+  $('statNote').textContent=data.enabled?labelText("Online service · ",'在线服务 · ')+data.model:labelText("Online service off.",'在线服务未开启。');
  }catch{$('statNote').textContent=labelText("Overview unavailable. Check your sign-in.",'概览不可用，请检查登录状态。')}
 }
 $('statRefresh').onclick=overview;overview();

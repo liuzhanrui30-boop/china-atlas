@@ -42,7 +42,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
       </View>
       <T raw kind="card">{route}</T>
       <T raw style={{fontSize:15,lineHeight:22}}>{rail?(zh?'铁路约耗时 · ':'By rail · '):''}{t(leg.estimate)}</T>
-      {price&&<T raw kind="small">{rangeCny(price)}{zh?' / 人 · 规划预留':' per person · planning allowance'}</T>}
+      {price&&<T raw kind="small">{rangeCny(price,zh)}{zh?' / 人 · 规划预留':' per person · planning allowance'}</T>}
     </Pressable>
     {more&&<>
       <View style={common.rule}/>
@@ -124,7 +124,7 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
       </View>
       <T raw>{areaTip(city,zh)}</T>
       <View style={common.rule}/>
-      <T raw kind="card">{rangeCny(roomRate(city,tier))}{zh?' / 间夜':' / room per night'}</T>
+      <T raw kind="card">{rangeCny(roomRate(city,tier),zh)}{zh?' / 间夜':' / room per night'}</T>
       <T raw kind="small">{t(tier)} · {people}{zh?' 人 · ':people===1?' guest · ':' guests · '}{rooms}{zh?' 间房':rooms===1?' room':' rooms'} · {zh?'规划预留，实际价格以平台为准。':'Planning allowance. Confirm price and terms on the booking site.'}</T>
       <StaySearch key={pick.area} city={city} hotel={{...pick,tier}} start={checkIn} end={checkOut} guests={people} {...{rooms,openUrl}}/>
     </>}

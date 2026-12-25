@@ -33,10 +33,10 @@ function compareView(p:RegionalPreferences,lang:'zh'|'en'){
   const checks=issues.map(x=>formatDate(x.date,true,lang)+' · '+visitName(stops[x.index]!,lang));
   return {dates:formatDate(days.at(-1)!.date,false,lang),checks:checks.length?checks.join(' · '):(zh?'仍需核实开放':'Verify opening times'),title:zh?region.chinese:region.name,
     bases:stays.map(s=>baseName(data.bases[s.base]!,lang)+(zh?' '+s.nights+' 晚':' × '+s.nights)).join(' → ')||(zh?'当天往返':'Day trip'),
-    perDay:cost.requiresQuote?'—':money(cost.currency,[perDay[0]!,perDay[1]!]),
+    perDay:cost.requiresQuote?'—':money(cost.currency,[perDay[0]!,perDay[1]!],zh),
     duration:regionalDuration(days.length,zh),transfers:days.filter(d=>d.kind==='transfer').length,
     sights:p.order.map(i=>visitName(stops[i]!,lang)).join(' · '),tip:zh?data.tipZh:data.tip,
-    season:region.bestSeason,price:cost.requiresQuote?(zh?'旅行社询价':'Tour quote needed'):money(cost.currency,cost.total),
+    season:region.bestSeason,price:cost.requiresQuote?(zh?'旅行社询价':'Tour quote needed'):money(cost.currency,cost.total,zh),
     currency:cost.currency,total:cost.requiresQuote?undefined:cost.total,plan:p};
 }
 
@@ -113,7 +113,7 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
   return <View style={{gap:16}}>
     <View style={common.row}>
       <IconButton round name="back" label="Back" onPress={onBack}/>
-      <T kind="title" style={{flex:1,fontSize:width<370?22:28,lineHeight:34}}>Curated routes</T>
+      <T kind="title" style={{flex:1,fontSize:width<370?22:28,lineHeight:34}}>Featured routes</T>
       <IconButton round name="filters" label="Filter routes" selected={filtered} onPress={()=>toggle(true)}/>
     </View>
     <SegmentedControl options={['Featured','By region']} value="By region" onChange={v=>{if(v==='Featured')featured()}}/>
@@ -179,7 +179,7 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
               <T kind="card" raw>{focus!==undefined?visitName(regionalGuide(id).stops[focus]!,lang):bases.length===1&&baseName(data.bases[bases[0]!]!,lang)===title?
                 plan.order.slice(0,2).map(i=>{const stop=regionalGuide(id).stops[i]!;return zh?stop.chinese:stop.location.label}).join(' · '):
                 bases.map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
-              <T raw kind="small">{regionalDuration(length,zh)} · {cost.requiresQuote?t('Tour quote needed'):money(cost.currency,cost.total)}</T>
+              <T raw kind="small">{regionalDuration(length,zh)} · {cost.requiresQuote?t('Tour quote needed'):money(cost.currency,cost.total,zh)}</T>
               {!cost.requiresQuote&&<Converted currency={cost.currency} total={cost.total}/>}
             </View>
           </Pressable>

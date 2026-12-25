@@ -37,9 +37,10 @@ export function TabBar({current, onTab}: TabProps) {
 export function TopBar({current, onTab, children}: TabProps & {children: ReactNode}) {
   const [frames, setFrames] = useState<Partial<Record<PrimaryRoute, {x: number; width: number}>>>({});
   const frame = current && frames[current];
+  const zh = useLanguage() === 'zh';
   return <View {...mark('topbar')} style={styles.topBar}>
     <View style={styles.topInner}>
-      <Pressable onPress={() => onTab('discover')} accessibilityRole="button" accessibilityLabel="China Atlas home" style={styles.brand}>
+      <Pressable onPress={() => onTab('discover')} accessibilityRole="button" accessibilityLabel={zh?'China Atlas 首页':'China Atlas home'} style={styles.brand}>
         <Image source={require('../assets/mark.png')} style={styles.mark}/>
         <T raw kind="card" style={{fontSize: 20, lineHeight: 26, letterSpacing: -.6, fontWeight: '700'}}>China Atlas</T>
       </Pressable>

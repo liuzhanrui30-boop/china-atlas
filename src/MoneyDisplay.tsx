@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {useState} from 'react';
 import {Pressable,View} from 'react-native';
 import {type Band} from './estimate';
@@ -12,7 +13,7 @@ import {common,Icon,palette,T} from './ui';
 export function Converted({currency='CNY',total}:{currency?:string;total:Band}){
   const state=useMoney();
   const zh=useLanguage()==='zh';
-  const amount=convertedText(state,currency,total);
+  const amount=convertedText(state,currency,total,zh);
   if(!amount||!state.currency||!isCurrency(currency))return null;
   const custom=quote(state,currency,state.currency)?.source==='manual';
   const old=!custom&&(state.stale||rateAge(state.table)>7);
@@ -27,11 +28,11 @@ export function MoneyDisplay({currency='CNY',total,days,people=1,compact=false}:
   const state=useMoney(),zh=useLanguage()==='zh';
   const [open,settings]=useState(false);
   const home=state.currency;
-  const amount=total&&home&&convertedText(state,currency,total);
+  const amount=total&&home&&convertedText(state,currency,total,zh);
   const source=home&&quote(state,currency,home)?.source;
   const manual=source==='manual',old=source==='ecb'&&(rateAge(state.table)>7||state.stale);
   const daily=total&&days?dailyRange(total,days,people):undefined;
-  const dailyAmount=daily&&total&&days&&(dailyText(state,currency,total,days,people)??money(currency,daily));
+  const dailyAmount=daily&&total&&days&&(dailyText(state,currency,total,days,people,zh)??money(currency,daily,zh));
   const action=zh?'显示其他币种':'Show in my currency';
   const label=home&&home!==currency&&!source?(zh?'填写 '+home+' 汇率':'Set a '+home+' rate'):
     home?(zh?'预算币种 · ':'Display currency · ')+home:action;
@@ -45,7 +46,7 @@ export function MoneyDisplay({currency='CNY',total,days,people=1,compact=false}:
         {!!dailyAmount&&<T raw kind="small">{dailyAmount}{zh?' / 人 / 天':' per person/day'}</T>}
         {home&&home!==currency&&source&&<T raw kind="small" style={old?{color:palette.warning}:undefined}>
           {manual?(zh?'自定汇率':'Custom rate'):
-            (old?(zh?'较早数据 · ':'Older rate · '):'')+'ECB · '+state.table.date}
+            (old?(zh?'较早数据 · ':'Older rate · '):'')+'ECB · '+displayDate(state.table.date,zh?'zh':'en')}
         </T>}
       </View>
       <Icon name="down" size={15}/>

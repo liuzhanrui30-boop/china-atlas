@@ -12,6 +12,6 @@ export function MediaSafety({item,close}:{item?:{id:string;author:string};close?
     <Button mode="plain" onPress={()=>{
       try{changeBlocks(item?.author);close?.()}catch{fail(true)}
     }}>{item?(zh?'屏蔽这位发布者':'Block this contributor'):(zh?'取消屏蔽所有发布者':'Unblock all contributors')}</Button>
-    {error&&<T raw>{zh?'无法在本机保存此设置。':'Could not save this setting on this device.'}</T>}
+    {error&&<T raw>{zh?'设置未保存，请检查设备存储。':'Couldn’t save this setting. Check device storage.'}</T>}
   </>;
 }

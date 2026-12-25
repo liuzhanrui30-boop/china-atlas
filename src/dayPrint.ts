@@ -14,7 +14,7 @@ import {gateOptions} from './wayfinding';
 export function totals(view:Timeline,lang:Language){
   const zh=lang==='zh';
   return [zh?'预计步行 '+view.walking+' 公里':'Est. '+view.walking+' km on foot',
-    view.cost&&money(view.day.currency,view.cost)+(zh?' / 人':' per person')].filter(Boolean).join(' · ');
+    view.cost&&money(view.day.currency,view.cost,zh)+(zh?' / 人':' per person')].filter(Boolean).join(' · ');
 }
 
 export function printedNotices(view:Timeline,lang:Language):Info[]{

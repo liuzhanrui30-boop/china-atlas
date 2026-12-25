@@ -126,7 +126,8 @@ for(const kind of ['local','worker']){
     const {ask}=await assistant(t,kind);
     const row={...citySource(),key:'city/test',updated:1};
     row.item.trip.days[3].stops=[];
-    for(const q of ['Can we skip the Great Wall?','Make it more relaxed','Move the Great Wall to Tuesday','把长城换到周二','帮我把节奏放慢一点','周三下雨怎么办','行程太累了']){
+    assert.equal(tripContext(row,{lines:[]},'成都四天，安排轻松一点'),undefined);
+    for(const q of ['Can we skip the Great Wall?','Make it more relaxed','Move the Great Wall to Tuesday','把长城换到周二','帮我把节奏放慢一点','周三下雨怎么办','行程太累了','安排轻松一点']){
       const context=tripContext(row,{lines:[]},q);
       assert.deepEqual(context?.trip,helperTrip(row),q);
       const move=/Tuesday|周二/.test(q);

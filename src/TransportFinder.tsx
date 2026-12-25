@@ -39,7 +39,7 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
   const choose=(h?:Hub)=>{
     Keyboard.dismiss();status('');select(h);chooseTerminal(h?.kind==='air'?terminalFrom(search)??'':'');
   };
-  const launch=openUrl??(url=>void openLink(url).catch(()=>status(zh?'链接暂不可用。':'Could not open this link.')));
+  const launch=openUrl??(url=>void openLink(url).catch(()=>status(zh?'链接暂不可用。':'Couldn’t open this link.')));
   const copy=(value:string)=>void setStringAsync(value).then(ok=>status(ok?(zh?'已复制':'Copied'):(zh?'请长按文字复制':'Select the text to copy it.')))
     .catch(()=>status(zh?'请长按文字复制':'Select the text to copy it.'));
   if(hub){

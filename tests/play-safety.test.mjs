@@ -46,6 +46,16 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     assert.ok(html.includes(lang?'仍会保留':'What remains'));
     for(const page of ['privacy','support'])assert.ok(read(page+'/'+lang+'index.html').includes('delete-account/'+lang+'"'));
     const privacy=read('privacy/'+lang+'index.html');
+    assert.ok(html.includes(lang?'确认后，在线服务会删除登录记录、当前登录信息':'Once you confirm, we delete your sign-in records, active sign-ins'));
+    assert.ok(privacy.includes(lang?'我们按功能保留 AI 用量和费用的每日合计，不含账号信息、消息或照片。':
+      'We keep daily totals of AI usage and cost by feature without account details, messages or photos.'));
+    if(lang){
+      const support=read('support/zh/index.html');
+      assert.ok(support.includes('在“行程”的离线选项中可保存双语每日路线卡。网页版还可在“工具”中检查离线文件、提前下载照片。'));
+      assert.ok(support.includes('打开“工具” → 车站与机场'));
+      assert.ok(privacy.includes('“诊断”默认关闭'));
+      assert.ok(privacy.includes('开启“诊断”后，我们统计活跃安装和新建行程次数。'));
+    }
     const backups=lang?'个人备份':'personal backups';
     assert.equal(html.split(backups).length-1,1);
     assert.ok(html.indexOf(backups)<html.indexOf('id="delete-account"'));

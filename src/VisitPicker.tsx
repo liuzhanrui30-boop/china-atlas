@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,View} from 'react-native';
 import {cities,type Place} from './catalog';
@@ -77,7 +78,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
   </Sheet>;
   if(other)return <Sheet title={t('Choose a trip','选择行程')} onClose={onClose}>
     <GroupedList>{matching.map(entry=><ListRow key={entry.id} title={entry.name}
-      subtitle={entry.trip.preferences.start+' · '+entry.trip.days.length+t(' days',' 天')}
+      subtitle={displayDate(entry.trip.preferences.start,zh?'zh':'en')+' · '+entry.trip.days.length+t(' days',' 天')}
       icon={item===entry?'done':'calendar'} onPress={()=>{
         choose(entry.id);pick(undefined);switchTrip(false);expand(false);showWhy(false);warn('');
       }}/>)}</GroupedList>
@@ -109,7 +110,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
     </View>
     {item&&<>
       <View style={[common.wrap,{justifyContent:'space-between'}]}>
-        <View style={{flex:1,minWidth:148}}><T kind="label">{item.name}</T><T raw kind="small">{item.trip.preferences.start}</T></View>
+        <View style={{flex:1,minWidth:148}}><T kind="label">{item.name}</T><T raw kind="small">{displayDate(item.trip.preferences.start,lang)}</T></View>
         {matching.length>1&&<Button mode="soft" icon="switch" onPress={()=>switchTrip(true)}>{t('Change','切换')}</Button>}
       </View>
       {existing>=0&&<Panel>

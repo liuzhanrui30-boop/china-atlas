@@ -1,3 +1,4 @@
+import {displayDate,tripRange} from './dateText';
 import {type Language,toChinese} from './language';
 import {requestedArrival,windowMessages} from './dateRequest';
 import {chinaDate} from './planner';
@@ -16,7 +17,9 @@ export function extendRegion(p:RegionalPreferences,afterDay?:number){
   return changeFreeDay(p,index,1);
 }
 
-export function regionalReview(p:RegionalPreferences,lang:Language){
+// Keep the service representation stable. Only local replies display dates here.
+export function regionalReview(p:RegionalPreferences,lang:Language,display=false){
+  const date=(value:string)=>display?displayDate(value,lang):value;
   const g=regionalGuide(p.id),days=regionalDays(p);
   const cost=regionEstimate(p,days);
   const zh=lang==='zh';
@@ -29,13 +32,13 @@ export function regionalReview(p:RegionalPreferences,lang:Language){
       day:i+1,date:d.date,kind:d.kind,plan:dayLabel(g,d,lang),
       ...(i<days.length-1?{night:baseName(g.data.bases[d.end]!,lang)}:{}),
     })),
-    hotels:regionalStays(days).map(s=>[s.checkIn,s.checkOut,baseName(g.data.bases[s.base]!,lang),areaName(g.data.bases[s.base]!,lang)].join(' · ')),
-    estimatedGroup:cost.requiresQuote?'Request a tour quote before booking':money(cost.currency,cost.total),
+    hotels:regionalStays(days).map(s=>[display?tripRange(s.checkIn,s.checkOut,lang):s.checkIn+' · '+s.checkOut,baseName(g.data.bases[s.base]!,lang),areaName(g.data.bases[s.base]!,lang)].join(' · ')),
+    estimatedGroup:cost.requiresQuote?'Request a tour quote before booking':money(cost.currency,cost.total,lang==='zh'),
     excludes:'Transport into and out of the region, visas, insurance, shopping. Verify all estimates.',
-    transfers:transferList(p,lang),stationSuggestions:routeHubs(p),transport:rideNote(p,lang),
+    transfers:transferList(p,lang,display),stationSuggestions:routeHubs(p),transport:rideNote(p,lang),
     caution:zh?g.data.tipZh:g.data.tip,source:g.data.reference.url,
-    possibleClosures:visitIssues(p,days).map(w=>w.date+' · '+visitName(g.stops[w.index]!,lang)),
-    suggestedChecks:regionalTasks(p,lang).map(task=>task.due+' · '+task.name),
+    possibleClosures:visitIssues(p,days).map(w=>date(w.date)+' · '+visitName(g.stops[w.index]!,lang)),
+    suggestedChecks:regionalTasks(p,lang).map(task=>date(task.due)+' · '+task.name),
   };
 }
 
@@ -74,9 +77,9 @@ export function regionalComparison(q:string,p:RegionalPreferences,lang:Language)
   }
   const estimate=regionEstimate(preview);
   return [
-    t('Current group estimate','当前全组预估')+' · '+money(current.currency,current.total),
+    t('Current group estimate','当前全组预估')+' · '+money(current.currency,current.total,lang==='zh'),
     t('For '+preview.people+' traveler'+(preview.people===1?'':'s'),preview.people+' 人')+
-      (extra?t(', one more night in '+where,'，在'+where+'多住一晚'):'')+' · '+money(estimate.currency,estimate.total),
+      (extra?t(', one more night in '+where,'，在'+where+'多住一晚'):'')+' · '+money(estimate.currency,estimate.total,lang==='zh'),
     ...(group.party?.children||group.party?.seniors?[t(regionalPartyNote,toChinese(regionalPartyNote))]:[]),
     t('Comparison only. Your trip has not changed. Travel here and back is extra.',
       '仅供比较，原行程不变。抵达和离开当地的大交通另计。'),
@@ -86,7 +89,7 @@ export function regionalComparison(q:string,p:RegionalPreferences,lang:Language)
 export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
   const zh=lang==='zh',q=text.trim().normalize('NFKC');
   const t=(en:string,cn:string)=>zh?cn:en;
-  const r=regionalReview(p,lang);
+  const r=regionalReview(p,lang,true);
   const changed=(next?:RegionalPreferences)=>{
     if(!next||!validRegionPreferences(next)||next.start<chinaDate()){
       return {content:t('Use a future date, 1–20 travelers, or a visit day within the 30-day limit. Your plan is unchanged.',
@@ -94,11 +97,11 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
     }
     if(visitIssues(next).some(i=>i.season)&&(next.start!==p.start||!visitIssues(p).some(i=>i.season)))return {content:t(
       'Your dates conflict with a seasonal stop. Check opening dates before changing this draft.',
-      '所选日期与季节性景点冲突，请核实开放时间。原草案未变。')};
-    const update=regionalReview(next,lang),n=update.schedule.length;
+      '所选日期与季节性景点冲突，请核实开放时间。原草稿未变。')};
+    const update=regionalReview(next,lang,true),n=update.schedule.length;
     const warning=update.possibleClosures.length?t(' Check possible closures at ',' 请核对可能闭馆的景点 ')+update.possibleClosures.join(' · '):'';
     return {regional:next,content:t('Updated draft · '+n+(n===1?' day':' days')+' · '+next.people+(next.people===1?' traveler':' travelers')+'. Review dates before saving.',
-      '已更新草案 · '+n+' 天 · '+next.people+' 人。保存前请核对日期。')+warning};
+      '已更新草稿 · '+n+' 天 · '+next.people+' 人。保存前请核对日期。')+warning};
   };
   // Only unambiguous edit requests can change a draft while offline.
   const people=groupEdit(q);
@@ -114,7 +117,7 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
     if(arrival.days!==undefined&&arrival.days!==r.schedule.length)return {content:t(windowMessages.length,toChinese(windowMessages.length))};
     if(arrival.start){
       const result=changed({...p,start:arrival.start});
-      if(result.regional)result.content=arrival.start+' · '+result.content+(arrival.inferred?'\n'+t(windowMessages.inferred,toChinese(windowMessages.inferred)):'');
+      if(result.regional)result.content=displayDate(arrival.start,lang)+' · '+result.content+(arrival.inferred?'\n'+t(windowMessages.inferred,toChinese(windowMessages.inferred)):'');
       return result;
     }
   }
@@ -126,7 +129,7 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
   }
   const more=q.match(/^(?:add (?:an? |one |1 )?(?:extra |free |more )?(?:day|night)(?: after day (\d{1,2}))?|(?:第(\d{1,2})天后)?(?:加一天|加一晚|多留一天|多住一晚|加一天自由活动))[.。！!]?$/i);
   if(more)return changed(extendRegion(p,more[1]||more[2]?Number(more[1]||more[2]):undefined));
-  if(/^(?:more relaxed|one per day|slow down|放慢节奏|每天一站)[.。！!]?$/i.test(q))return changed({...p,relaxed:true});
+  if(/^(?:(?:make it )?more relaxed|one per day|slow down|放慢节奏|安排轻松一点|每天一站)[.。！!]?$/i.test(q))return changed({...p,relaxed:true});
   if(/^(?:value|comfort|premium|经济|舒适|高端)$/i.test(q)){
     return changed({...p,budget:/value|经济/i.test(q)?'Value':/comfort|舒适/i.test(q)?'Comfort':'Premium'});
   }
@@ -137,7 +140,7 @@ export function regionalReply(text:string,p:RegionalPreferences,lang:Language){
     const comparison=regionalComparison(q,p,lang);
     if(comparison)return {content:comparison};
     const cost=regionEstimate(p);
-    return {content:cost.requiresQuote?r.caution:[r.estimatedGroup,...cost.breakdown.map(x=>(zh?toChinese(x.name):x.name)+' · '+money(cost.currency,x.band)),
+    return {content:cost.requiresQuote?r.caution:[r.estimatedGroup,...cost.breakdown.map(x=>(zh?toChinese(x.name):x.name)+' · '+money(cost.currency,x.band,lang==='zh')),
       t('Estimate only. Travel here and back, visas, insurance and shopping are extra.','仅供估算。不含抵达与离开当地、签证、保险及购物。')].join('\n')};
   }
   if(/where.*stay|hotel|overnight|accommodation|住哪|住宿|酒店/i.test(q))return {content:[...r.hotels,r.caution].join('\n')};

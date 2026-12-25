@@ -13,14 +13,14 @@ export function RecentPages({library,onClose,change,goto}:{
 }){
   const zh=useLanguage()==='zh',t=useTranslate();
   return <Sheet title={zh?'最近浏览':'Recently viewed'} onClose={onClose}>
-    <T raw>{zh?'仅在本机记录最近打开的 20 个地区、城市、景点或路线。不会记录搜索词或私人行程。':'Keeps the last 20 regions, cities, sights and route guides on this device. Search text and private plans are excluded.'}</T>
+    <T raw>{zh?'仅在本机记录最近打开的 20 个地区、城市、景点或路线。不会记录搜索词或私人行程。':'This device keeps the last 20 regions, cities, sights and routes you viewed. Searches and private trips stay out of history.'}</T>
     <View style={common.wrap}>
       <Button mode="soft" icon={library.enabled?'privacy':'time'} onPress={()=>change({...library,enabled:!library.enabled,recent:[]})}>
         {library.enabled?(zh?'关闭并清空':'Turn off & clear'):(zh?'开启浏览记录':'Enable history')}
       </Button>
       {!!library.recent.length&&<Button mode="plain" icon="trash" onPress={()=>change({...library,recent:[]})}>{zh?'清空记录':'Clear history'}</Button>}
     </View>
-    {!library.recent.length&&<T raw kind="small">{!library.enabled?(zh?'浏览记录已关闭。':'History is off.'):zh?'浏览过的目的地会显示在这里。':'Places you visit will appear here.'}</T>}
+    {!library.recent.length&&<T raw kind="small">{!library.enabled?(zh?'浏览记录已关闭。':'History is off.'):zh?'暂无浏览记录。':'No recently viewed places yet.'}</T>}
     <GroupedList>{library.recent.map(path=>{
       const entry=lookupPage(path);
       if(!entry)return null;

@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {useRef,useState} from 'react';
 import {Platform,Pressable,TextInput,View} from 'react-native';
 import {categories,expenseTitle,minorUnits,inputAmount,spendText,validateExpense,type Expense,type SpendingContext} from './spending';
@@ -45,7 +46,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   const person=(n:number)=>zh?'同行者 '+n:'Traveler '+n;
   const reset=()=>{markDirty(true);warn('')};
   const cancel=()=>dirty?open('discard'):close();
-  const failed=zh?'未能保存。请检查设备存储。':'Could not save. Check device storage.';
+  const failed=zh?'无法保存，请检查本机存储空间。':'Couldn’t save. Check device storage.';
   const alert=!!error&&<View accessibilityLiveRegion="polite"><T raw style={{fontSize:15,color:palette.warning}}>{error}</T></View>;
   const back=()=>{open(undefined);warn('')};
   function submit(){
@@ -62,7 +63,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   if(sheet==='discard'||sheet==='remove'){
     const remove=sheet==='remove';
     return <Sheet title={zh?(remove?'删除这笔支出？':'放弃更改？'):remove?'Delete this expense?':'Discard changes?'} compact onClose={back}>
-      {remove&&expense&&<T raw kind="card">{expense.title??expenseStyle[expense.category][lang]} · {currency} {spendText(expense.amount)}</T>}
+      {remove&&expense&&<T raw kind="card">{expense.title??expenseStyle[expense.category][lang]} · {currency} {spendText(expense.amount,zh)}</T>}
       {remove&&<T raw kind="small">{zh?'将重新计算总额和分摊。':'Your total and splits will be recalculated.'}</T>}
       {alert}
       <Button icon="trash" onPress={()=>{if(remove){if(!save())warn(failed)}else close()}}>{zh?(remove?'删除支出':'放弃'):remove?'Delete expense':'Discard'}</Button>
@@ -72,7 +73,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   if(sheet==='date'){
     const change=(v:string)=>{reset();pickDate(v);if(!expense&&!text)setUnit(days.find(d=>d.date===v)?.local??currency);back()};
     return <Sheet title={zh?'支出日期':'Expense date'} compact onClose={back}>
-      <Button mode="soft" icon="calendar" onPress={()=>change(today)}>{(zh?'今天 · ':'Today · ')+today}</Button>
+      <Button mode="soft" icon="calendar" onPress={()=>change(today)}>{(zh?'今天 · ':'Today · ')+displayDate(today,lang)}</Button>
       <View style={{gap:8}}>
         <T raw kind="label">{zh?'其他日期':'Another date'}</T>
         <View style={{...common.wrap,gap:8}}>
@@ -82,7 +83,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
         </View>
       </View>
       <GroupedList>{days.map((d,i)=><ListRow key={d.date} icon={d.date===date?'done':'calendar'} title={d.name}
-        subtitle={(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+d.date} onPress={()=>change(d.date)}/>)}</GroupedList>
+        subtitle={(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+displayDate(d.date,lang)} onPress={()=>change(d.date)}/>)}</GroupedList>
     </Sheet>;
   }
   if(sheet==='people'){
@@ -114,7 +115,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
       </View>
       {units.length>1&&<View style={common.wrap}>{units.map(u=><Chip key={u} label={u} selected={unit===u} onPress={()=>{if(u!==unit){reset();setUnit(u);setPaid('')}}}/>)}</View>}
       {different&&<>
-        <T raw kind="small">{auto?(zh?'折合约 ':'About ')+currency+' '+spendText(auto)+' · '+(unchanged?(zh?'原记录':'Saved value'):rate?.source==='manual'?(zh?'自定汇率':'Custom rate'):'ECB '+money.table.date):
+        <T raw kind="small">{auto?(zh?'折合约 ':'About ')+currency+' '+spendText(auto,zh)+' · '+(unchanged?(zh?'原记录':'Saved value'):rate?.source==='manual'?(zh?'自定汇率':'Custom rate'):'ECB '+displayDate(money.table.date,lang)):
           (zh?'按账单填写折合金额。':'Use the amount on your statement.')}</T>
         <TextInput value={paid} onChangeText={v=>{reset();setPaid(v)}} maxLength={13} inputMode="decimal" autoComplete="off"
           placeholderTextColor={palette.muted} accessibilityLabel={(zh?'折合金额 ':'Equivalent in ')+currency}

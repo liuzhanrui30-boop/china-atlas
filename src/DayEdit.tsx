@@ -32,7 +32,7 @@ function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSp
       set(undefined);fail(false);
     }catch{fail(true)}
   };
-  if(!ids.length&&!extras.length)return <T raw kind="small">{zh?'这一天没有其他合适的景点，建议为转场和休息留出时间。':
+  if(!ids.length&&!extras.length)return <T raw kind="small">{zh?'当天没有其他合适的景点。请留出交通和休息时间。':
     'No other stops fit this day. Keep some time for travel and rest.'}</T>;
   return <View style={{gap:8}}>
     <T raw kind="card">{zh?'调整景点':'Edit sights'}</T>
@@ -51,7 +51,7 @@ function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSp
           <Icon name={choose==='new'?'plus':'switch'} size={17}/>
         </Pressable>;
       })}
-      {!list.length&&<T raw kind="small">{zh?'没有其他能排进这一天的景点。':'No replacements fit the day.'}</T>}
+      {!list.length&&<T raw kind="small">{zh?'当天没有可替换的景点。':'No replacements fit the day.'}</T>}
       {choose!=='new'&&<Button mode="outline" icon="minus" onPress={()=>swap(choose)}>{zh?'移除这个景点':'Remove this sight'}</Button>}
       <Button mode="plain" onPress={()=>{set(undefined);fail(false)}}>Cancel</Button>
     </View>:<>
@@ -82,7 +82,7 @@ export function QuickEdit({trip,draft,index,catalog,onChange,onAsk}:PlanProps&{d
       const rule=startTime?{day,startTime}:{day,stops:[],note:zh?'自由活动。':'Free time.'};
       const next=reviseDay(draft,rule,catalog);
       onChange(next,startTime?(zh?'第 '+day+' 天改为 '+startTime+' 开始。':'Day '+day+' now starts at '+startTime+'.'):
-        (zh?'已留出第 '+day+' 天，不改变交通。':'I left day '+day+' free of sights. Transfers stay in place.'));
+        (zh?'第 '+day+' 天已留空，交通安排不变。':'Day '+day+' is free of sights. Transfers are unchanged.'));
       set(false);warn('');
     }catch{
       warn(zh?'这会影响必去景点或超过当天可用时间。请换个时间或单独调整景点。':'A required sight or time limit prevents this change. Try another start or edit individual sights.');

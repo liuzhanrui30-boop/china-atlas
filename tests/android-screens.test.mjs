@@ -116,8 +116,8 @@ test('account details open on demand and the session warning only appears offlin
     const view=()=>render({expanded:true,catalog:[]});
     const has=text=>all(view()).some(el=>el.props.children===text);
     const detail=temporary?(zh?'本次登录最长有效期为 30 天。':'This sign-in lasts up to 30 days.'):
-      (zh?'退出登录后，永久私人密钥仍然有效。请留好备份。':'Your permanent private key still works after you sign out. Keep a backup.');
-    const warning=zh?'服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。':'Sessions may stay active for up to 30 days. Sign out all sessions when connected.';
+      (zh?'登录密钥永久有效，退出登录后仍可使用。请妥善备份。':'Your sign-in key is permanent. Keep a copy even after you sign out.');
+    const warning=zh?'登录可能仍然有效，最长 30 天。联网后请在所有设备上退出登录。':'You may stay signed in for up to 30 days. Sign out on all devices when online.';
     const local=zh?'行程、预订、备注和未同步的更改会保留在本机。':'Trips, bookings, notes and unsynced changes stay on this device.';
     press(view(),zh?'设置':'Settings');
     assert.ok(has(zh?'退出登录':'Sign out'));
@@ -127,7 +127,7 @@ test('account details open on demand and the session warning only appears offlin
     assert.ok(has(detail)&&!has(warning)&&has(local));
     press(view(),zh?'收起登录说明':'Hide sign-in details');
     assert.ok(!has(detail)&&!has(local));
-    press(view(),zh?'退出所有会话':'Sign out all sessions');
+    press(view(),zh?'在所有设备上退出登录':'Sign out on all devices');
     await new Promise(setImmediate);
     assert.ok(has(warning));
     press(view(),zh?'完成':'Done');
@@ -522,7 +522,7 @@ test('a bundled notice shows its checked date and opens its source only on reque
     const items=show('tianmen','2026-12-24');
     const record=notices.find(n=>n.id==='tianmen');
     assert.ok(items.some(e=>e.props.children===record.text[index]));
-    const period=index?'2026 年 10 月 13 日起，恢复日期待定':'Since 13 October 2026, no end date announced';
+    const period=index?'2026年10月13日起，恢复日期待定':'Since Oct 13, 2026, no end date announced';
     assert.ok(items.some(e=>e.props.children===(index?'临时调整':'Temporary change')));
     assert.ok(items.some(e=>e.props.children===period));
     assert.ok(!items.some(e=>e.props.accessibilityRole==='link'||e.props.children===record.detail[index]));
@@ -532,7 +532,7 @@ test('a bundled notice shows its checked date and opens its source only on reque
     const details=show('tianmen','2026-12-24');
     assert.ok(details.some(e=>e.props.children===record.detail[index]));
     assert.ok(details.some(e=>e.props.children===record.caution[index]));
-    assert.ok(details.some(e=>e.props.children===(index?'核实于 2026 年 12 月 23 日':'Checked 23 December 2026')));
+    assert.ok(details.some(e=>e.props.children===(index?'核实于 2026年12月23日':'Checked Dec 23, 2026')));
     const source=details.find(e=>e.props.accessibilityRole==='link');
     assert.equal(source.props.accessibilityLabel,(index?'查看来源':'View source')+' · '+period);
     assert.deepEqual(opened,[]);
@@ -823,7 +823,7 @@ test('Android membership renders a localized offer only for an identified accoun
       press(view(),'Restore purchases');await new Promise(setImmediate);
       assert.deepEqual(calls,['account','products','account',['buy','member','server ID'],'verify','refresh','owned','restore','refresh']);
     }else{
-      assert.ok(captions.includes(scenario==='web'?'Trip passes are sold in the Android app.':'Membership is coming soon. No payment is needed.'));
+      assert.ok(captions.includes(scenario==='web'?'Trip passes are sold in the Android app.':'Membership isn’t available yet. No payment is needed.'));
       assert.deepEqual(calls,scenario==='missing ID'?['account']:[]);
     }
   }
@@ -1451,7 +1451,7 @@ for(const kind of ['local','worker']){
     assert.equal(draft,question);
     Object.assign(status,await (await api.status()).json());
     const signedOut=all(mount(AIPlanner)(props()));
-    assert.ok(signedOut.some(el=>el.props.children==='Sign in again. Your trips are still here.'));
+    assert.ok(signedOut.some(el=>el.props.children==='Sign in again. Your trips are saved on this device.'));
     assert.equal(signedOut.find(el=>el.type==='TextInput').props.value,question);
     await login(web,true,app);
     assert.equal(app.useAccount().expired,false);

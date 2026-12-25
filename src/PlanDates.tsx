@@ -28,7 +28,7 @@ export function DateWarnings({form,change,editing,today}: {
     {!!busy && <View style={s.alert}>
       <T raw kind="small" style={s.warning}>{zh?'预计拥挤 · ':'Crowds likely · '}{busy.name[zh?1:0]}</T>
       {!!later && <Button mode="plain" onPress={()=>change({...form,start:later,flexible:false,month:undefined})}>
-        {zh?'改为 '+later+' 出发':'Start '+later}
+        {zh?'改为'+displayDate(later,'zh')+'出发':'Start '+displayDate(later,'en')}
       </Button>}
     </View>}
   </>;
@@ -65,7 +65,7 @@ export function PlanDates({answers:a,change,route,editing,today}: {
       <T raw kind="card">{zh?'出行月份（可选）':'Month (optional)'}</T>
       <View style={common.wrap}>{Array.from({length:12},(_,i)=>{
         const date=shiftMonth(today,i), key=date.slice(0,7);
-        const label=new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00Z'));
+        const label=zh?displayDate(date,lang,true):new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00Z'));
         return <Chip key={key} label={label} selected={key===a.month}
           onPress={()=>change({...a,month:key===a.month?undefined:key,start:undefined})}/>;
       })}</View>
@@ -104,7 +104,7 @@ export function PlanDates({answers:a,change,route,editing,today}: {
             const disabled=date<first || date>last;
             const selected=date===a.start || date===end;
             const range=!!a.start && !!end && date>=a.start && date<=end;
-            return <Pressable key={date} accessibilityRole="button" accessibilityLabel={date} disabled={disabled}
+            return <Pressable key={date} accessibilityRole="button" accessibilityLabel={displayDate(date,lang)} disabled={disabled}
               accessibilityState={{selected,disabled}} aria-pressed={selected} onPress={()=>choose(date)}
               style={({pressed})=>[s.cell,range&&{backgroundColor:palette.tint},pressed&&{opacity:.6}]}>
               <View style={[s.day,date===today&&{borderColor:palette.accent,borderWidth:1},selected&&{backgroundColor:palette.accentFill}]}>

@@ -75,7 +75,7 @@ try{
       if(en==='Change my trip')await click('Trip options','行程选项');else await open(1);
       await click(en,cn);
       await p.getByRole('button',{name:t('Remove trip','移除行程'),exact:true}).waitFor();
-      assert.equal(await p.getByRole('textbox',{name:t('Your trip preferences','你的旅行需求')}).inputValue(),prefix);
+      assert.equal(await p.getByRole('textbox',{name:t('Your trip or question','行程或问题')}).inputValue(),prefix);
       assert.deepEqual(await trip(),original);
     });
     const cityNight=structuredClone(dayStore);

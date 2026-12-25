@@ -42,7 +42,7 @@ export function WeatherFinder({onClose,seed='',tomorrow=false}:{
     </View>
     <T raw kind="small">{zh?'选择离出行地最近的参考点。不同景区的天气可能相差很大。':
       'Choose the closest place to your visit. Conditions can differ across a region.'}</T>
-    {!matches.length?<T raw>{zh?'暂无匹配地点，请试试附近城市或地区名称。':'No match. Try a nearby city or a region.'}</T>:
+    {!matches.length?<T raw>{zh?'没找到地点，请试试附近的城市或地区。':'No places found. Try a nearby city or region.'}</T>:
       <View style={{borderRadius:22,paddingHorizontal:16,backgroundColor:palette.paper}}>
         {matches.slice(0,limit).map((p,i)=><Pressable key={p.id} accessibilityRole="button"
           accessibilityLabel={p[lang]+' · '+area(p)} onPress={()=>{Keyboard.dismiss();select(p)}}

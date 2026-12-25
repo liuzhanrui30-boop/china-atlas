@@ -1,3 +1,4 @@
+import {displayDate,tripRange} from './dateText';
 import { schedule } from './agent';
 import { cities, type Place } from './catalog';
 import { toChinese, type Language } from './language';
@@ -62,7 +63,7 @@ export function preparationCalendar(trip:Trip,catalog:Place[],lang:Language,now=
   const copy=(s:string)=>tr(s,lang);
   const entries=preparation(trip,catalog,lang).remaining.flatMap(task=>task.target?[{
     date:task.target,
-    text:taskHeading(trip,task,lang==='zh',copy)+(task.forDate?' · '+task.forDate:'')
+    text:taskHeading(trip,task,lang==='zh',copy)+(task.forDate?' · '+displayDate(task.forDate,lang):'')
   }]:[]);
   const ids=tripRoute(trip.preferences);
   return futureReminders([trip.preferences.start,...ids].join('-'),tr(cities[ids[0]!].name,lang),entries,lang,now);
@@ -96,7 +97,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
   const stays=hotelStays(trip).filter(b=>b.nights>0);
   const bases=stays.map(b=>{
     const area=hotelFor(trip,b).area;
-    return '<p><strong>'+t(cities[b.city].name)+'</strong> · '+b.checkIn+' → '+b.checkOut+' · '+t(area)+'</p>';
+    return '<p><strong>'+t(cities[b.city].name)+'</strong> · '+tripRange(b.checkIn,b.checkOut,lang)+' · '+t(area)+'</p>';
   }).join('');
   const data=timeline??trip.days.map((day,i)=>{
     const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);
@@ -116,7 +117,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
         (p.ticketCny?'<p><small>'+t(p.ticketCny)+'</small></p>':'')+
         point+'<small>'+t(p.hours??'Check with the venue')+'</small></article>';
     }).join('');
-    return '<section><h2>'+(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+day.date+' · '+t(cities[day.city].name)+
+    return '<section><h2>'+(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+displayDate(day.date,lang)+' · '+t(cities[day.city].name)+
       ' <span>'+escapeText(cities[day.city].chinese)+'</span></h2>'+transfer+
       (content||'<p>'+(zh?'预留自由活动时间。':'Leave time for rest and local walks.')+'</p>')+'</section>';
   }).join('');

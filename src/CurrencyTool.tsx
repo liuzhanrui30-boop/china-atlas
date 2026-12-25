@@ -1,3 +1,4 @@
+import {numberText} from './numberText';
 import {useState} from 'react';
 import {Pressable,TextInput,View} from 'react-native';
 import {useLanguage,useTranslate} from './language';
@@ -10,9 +11,9 @@ const prices:[string,number,number?][]=[
   ['Coffee',18,25],['Metro ride',4,7],['Bowl of noodles',25,35],['Taxi starting fare',14],
   ['Casual sit-down meal',60,100],['Beijing–Shanghai rail, second class',553],
 ];
-function print(value:number,unit:MoneyCode){
+function print(value:number,unit:MoneyCode,zh:boolean){
   const places=['JPY','KRW','VND','IDR'].includes(unit)?0:2;
-  return value>0&&value<.01?'<0.01':value.toLocaleString('en-US',{maximumFractionDigits:value<1?2:places});
+  return value>0&&value<.01?'<0.01':numberText(value,zh,{maximumFractionDigits:value<1?2:places});
 }
 
 export function CurrencyTool(){
@@ -81,7 +82,7 @@ export function CurrencyTool(){
         <View style={{maxWidth:'58%',alignItems:'flex-end',gap:3}}>
           <T raw kind="label" style={{fontSize:15}}>¥{lo}{hi?'–'+hi:''}</T>
           {daily&&home!=='CNY'&&<T raw kind="small" style={{textAlign:'right'}}>
-            ≈ {home} {print(lo*daily.factor,home)}{hi?'–'+print(hi*daily.factor,home):''}
+            ≈ {home} {print(lo*daily.factor,home,zh)}{hi?'–'+print(hi*daily.factor,home,zh):''}
           </T>}
         </View>
       </View>)}

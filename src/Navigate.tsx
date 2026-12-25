@@ -29,7 +29,7 @@ export function Navigate({address:initial,from,hotel,onClose,onGate,openUrl,priv
   if(hotel&&hotel!==from&&hotel!==address)origins.push({id:'stay',name:zh?'酒店':'Hotel',value:hotel});
   const current=origins.find(item=>item.id===start)??origins[0]!;
   const origin=current.value;
-  const launch=openUrl??(url=>void openLink(url).catch(()=>status(zh?'无法打开地图。':'Could not open this map.')));
+  const launch=openUrl??(url=>void openLink(url).catch(()=>status(zh?'无法打开地图。':'Couldn’t open this map.')));
   const fallback=zh?'请长按地址复制。':'Select the address to copy it.';
   const copy=()=>void setStringAsync(address)
     .then(ok=>status(ok?(zh?'地址已复制':'Address copied'):fallback)).catch(()=>status(fallback));

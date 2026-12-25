@@ -96,7 +96,7 @@ export function proposeEdit(source:DaySource,view:Timeline,edit:DayEdit,lang:Lan
       const old=regionalDays(source.plan),next=regionalDays(candidate.plan);
       if(old.length!==next.length||old.some((d,k)=>d.end!==next[k]?.end))
         return {candidate,message:z?'地区路线需要重新安排交通或住宿，共 '+next.length+' 天。':'The new route needs '+next.length+' days with revised transfers or stays.',
-          fix:candidate,label:z?'更新路线草案':'Update route draft'};
+          fix:candidate,label:z?'更新路线草稿':'Update route draft'};
     }
     return {candidate};
   }

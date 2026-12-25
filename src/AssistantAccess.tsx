@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {useEffect,useRef,useState} from 'react';
 import {Platform,Pressable,TextInput,View} from 'react-native';
 import {Button,common,palette,radius,T} from './ui';
@@ -6,7 +7,7 @@ import {challenge,googleWebClient,useAccount} from './account';
 import {useHelperStatus,type Status} from './helperStatus';
 import {googleScript,nativeApple,nativeGoogle} from './identityBridge';
 import {Membership} from './Membership';
-import {passLine} from './passDates';
+import {chinaDay,passLine} from './passDates';
 import {ConsentSetting} from './HelperConsent';
 
 export const signInPause=(zh:boolean)=>zh?'登录已暂停。本机上的行程是安全的。':'Sign-in is paused. Your trips on this device are safe.';
@@ -168,7 +169,7 @@ export function AssistantAccess({onDone,create,settings=false,tripStart}:{onDone
     <ConsentSetting/>
     {status?.identityVerified&&<>
       <Button mode="soft" onPress={()=>open(true)}>{status.member?t('Your membership','我的会员'):t('Membership','会员')}</Button>
-      {status.passes?.length?<T raw kind="small">{passLine(status.passes[0]!,zh)}</T>:status.member&&status.memberUntil!==null&&<T raw kind="small">{t('Member through ','会员有效期至 ')+new Date(status.memberUntil).toLocaleDateString(zh?'zh-CN':'en')}</T>}
+      {status.passes?.length?<T raw kind="small">{passLine(status.passes[0]!,zh)}</T>:status.member&&status.memberUntil!==null&&<T raw kind="small">{t('Member through ','会员有效期至 ')+displayDate(chinaDay(status.memberUntil),zh?'zh':'en')}</T>}
       {sheet&&<Membership member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
     </>}
     {done&&<T raw>{t('Sign-in linked.','登录方式已关联。')}</T>}

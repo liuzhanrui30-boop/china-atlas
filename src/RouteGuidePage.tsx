@@ -72,7 +72,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
           onPress={()=>edit(true)} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.69}]}>
           <View style={{flex:1,gap:3}}>
             <T raw kind="label">{zh?'预览 · ':'Preview · '}{dates} · {groupLabel(people,zh)}</T>
-            <T raw kind="card">{rangeCny(estimate.total)}{estimate.preliminary?(zh?' 暂估小计':' subtotal'):(zh?' 预估':' est.')}</T>
+            <T raw kind="card">{rangeCny(estimate.total,zh)}{estimate.preliminary?(zh?' 暂估小计':' subtotal'):(zh?' 预估':' est.')}</T>
             <Converted total={estimate.total}/>
           </View>
           <View style={{alignItems:'center',justifyContent:'center',borderRadius:22,backgroundColor:palette.tint,width:40,height:40}}><Icon name="filters"/></View>
@@ -103,7 +103,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
           {legs.length>0&&<T raw kind="small">{zh?'以上为列车时间参考，未含住宿地往返车站、安检和过关。':'Allow extra time to reach the station, clear security and cross borders where relevant.'}</T>}
         </>}
         {tab==='Stays'&&<>
-          <T raw kind="card">{nightLabel(estimate.nights,zh)} · {rangeCny(estimate.hotel)}{zh?' 住宿预留':' for lodging'}</T>
+          <T raw kind="card">{nightLabel(estimate.nights,zh)} · {rangeCny(estimate.hotel,zh)}{zh?' 住宿预留':' for lodging'}</T>
           {hotelStays(trip).map(base=><StayBlock key={base.first} {...{base,trip,openUrl}} rooms={estimate.rooms}/>)}
           {bases.at(-1)?.nights===0&&<T raw kind="small">{zh?'最后一天离开，不计住宿。':'The final day is a departure. No extra night is included.'}</T>}
         </>}

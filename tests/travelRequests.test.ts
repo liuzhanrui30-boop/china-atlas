@@ -71,6 +71,8 @@ test('quote-only prompts and explicit changes have different effects in both pla
   assert.deepEqual(changed,{...trip,people:5});
   assert.equal(JSON.stringify(trip),original);
   const p=defaultRegionPlan('yn','2032-04-10');
+  assert.match(regionalReply('Where should we stay?',p,'en').content,/Apr 10\s*–\s*\d+, 2032/);
+  assert.match(regionalReply('住哪？',p,'zh').content,/2032年4月10日至\d+日/);
   const price=regionalReply('How much for 3 adults?',p,'en');
   assert.equal(price.regional,undefined);
   assert.ok(price.content.includes(money('CNY',regionEstimate({...p,people:3}).total)));
@@ -78,5 +80,7 @@ test('quote-only prompts and explicit changes have different effects in both pla
   assert.match(regionalReply('How much for another night?',p,'en').content,/Which visit day/);
   assert.equal(regionalReply('Change to five travellers.',p,'en').regional?.people,5);
   assert.equal(regionalReply('请改成五个人',p,'zh').regional?.people,5);
+  assert.equal(regionalReply('安排轻松一点',p,'zh').regional?.relaxed,true);
+  assert.equal(regionalReply('Make it more relaxed',p,'en').regional?.relaxed,true);
   assert.deepEqual(p,defaultRegionPlan('yn','2032-04-10'));
 });

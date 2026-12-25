@@ -196,7 +196,7 @@ export function BackupHost({account,refresh}:{account?:string;refresh:()=>void})
     <Button mode="plain" onPress={dismiss}>{t('Cancel','取消')}</Button>
   </Sheet>;
   if(prompt==='conflict')return <Sheet compact title={t('Both versions saved','两个版本均已保留')} onClose={dismiss}>
-    <T raw>{t('Two devices changed the same item. Look for “from another device” in Trips or in backup settings.','两台设备修改了同一项。可在行程或备份设置中查看标有“来自另一台设备”的副本。')}</T>
+    <T raw>{t('Two devices changed the same item. Look for “from another device” in Trips or in backup settings.','两台设备修改了同一项。可在“行程”或备份设置中查看标有“来自另一台设备”的副本。')}</T>
     <Button onPress={dismiss}>{t('Done','完成')}</Button>
   </Sheet>;
   return <Sheet compact title={t('Back up your trips?','备份你的行程？')} onClose={decline}>
@@ -230,7 +230,7 @@ export function BackupSettings(){
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityLiveRegion="polite"
       accessibilityState={{expanded}} aria-expanded={expanded} onPress={()=>expand(!expanded)}
       style={[common.row,{minHeight:44}]}>
-      <T raw kind="label" style={{flex:1}}>{title}</T>
+      <T raw kind="label" style={{flex:1,color:palette.ink}}>{title}</T>
       <Icon name={expanded?'down':'chevron'} size={16}/>
     </Pressable>
     {expanded&&<>

@@ -53,7 +53,7 @@ export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,pac
   return {cost,waiter,order,dishes,packed,details:[
     ...line(z?'用餐区域':'Area',area),
     ...dishes.flatMap(d=>dishInfo(d,z)),
-    ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost)),
+    ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost,z)),
     {label:z?'饮食需求':'Food needs',value:note||(z?'做法各异，点餐前请确认配料与辣度':'Recipes vary · check ingredients and heat before ordering'),personal:!!needs.length},
   ]};
 }
@@ -134,5 +134,5 @@ export function shortRideNote(reason:'mobility'|'toddler'|undefined,z:boolean){
 }
 
 export function estimateText(minutes:number,band:Band|undefined,currency:string,z:boolean){
-  return [z?'估算':'Estimate',min(minutes,z),band&&money(currency,band)].filter(Boolean).join(' · ');
+  return [z?'估算':'Estimate',min(minutes,z),band&&money(currency,band,z)].filter(Boolean).join(' · ');
 }

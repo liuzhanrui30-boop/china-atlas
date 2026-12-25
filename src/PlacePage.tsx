@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {VisitNotices} from './VisitNotices';
 import {admissionText,fullyClosed} from './notices';
 import { sourceLabel } from './venueUpdates';
@@ -164,9 +165,9 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T>{place.bookingTip??place.reservation??'Check ticket and reservation details with the venue before visiting.'}</T>
         {official}
         {(!place.free||place.reservation)&&<T raw kind="small">{t('If the venue accepts passports, use the same one to book and enter. Save the confirmation offline.','若场馆支持护照购票，请使用同一证件预约和入场，并离线保存确认信息。')}</T>}
-        <Button mode="outline" icon="translate" onPress={()=>onShow(t('Entry on ','入场咨询 · ')+date,
-          '请问，'+date+' 开放吗？'+((!place.free||place.reservation)?'外国游客可以用护照预约吗？还有余票吗？':'需要提前预约吗？请问入口在哪里？'))}>Show at the ticket desk</Button>
-        <T raw kind="small">{t('Guide dated '+place.verified+'. Confirm current opening, reservations and costs with the venue.','指南日期 '+place.verified+'。开放时间、预约及费用以场馆最新公告为准。')}</T>
+        <Button mode="outline" icon="translate" onPress={()=>onShow(t('Entry on ','入场咨询 · ')+displayDate(date,lang),
+          '请问，'+displayDate(date,'zh')+'开放吗？'+((!place.free||place.reservation)?'外国游客可以用护照预约吗？还有余票吗？':'需要提前预约吗？请问入口在哪里？'))}>Show at the ticket desk</Button>
+        <T raw kind="small">{t('Guide dated '+displayDate(place.verified,'en')+'. Confirm current opening, reservations and costs with the venue.','攻略日期 '+displayDate(place.verified,'zh')+'。开放时间、预约及费用以场馆最新公告为准。')}</T>
         {onRefresh&&<Button icon="reload" mode="plain" onPress={onRefresh} disabled={updating}>{updating?'Checking…':'Check for guide updates'}</Button>}
       </Panel>}
     </>}
@@ -175,7 +176,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
       {planned && <Button mode="outline" icon="calendar" onPress={onAdd}>{t('View or change trip', '查看或更换行程')}</Button>}
       <T raw kind="heading">{t('Pair this visit','顺路游览')}</T>
       <T raw>{pair.length?t('Same area. The combined visit time includes a 25-minute transfer estimate. Check the actual route.','下列景点在同一区域。合计时长按转场 25 分钟估算，请核对实际路线。'):
-        t('No short pairing in this area. Leave room for the return journey.','附近暂无适合短途搭配的站点，建议给返程留出时间。')}</T>
+        t('No nearby stop fits. Allow time for the return trip.','附近没有适合顺路游览的景点。请留出返程时间。')}</T>
       {!!pair.length&&<GroupedList>{pair.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={p.name}
         subtitle={!openOn(p,date)?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):t('Together · ','合计 · ')+length(place.minutes+p.minutes+25)}
         tags={[p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>}

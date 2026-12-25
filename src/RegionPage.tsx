@@ -82,7 +82,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
     <GroupedList>{sectionRows(regionSections).map(({key, title, icon}) =>
       <ListRow key={key} icon={icon} title={title} onPress={() => onSection(key)}/>)}</GroupedList>
     </>}
-    {failed&&<T style={{color:palette.warning}}>{zh?'未能保存，请检查存储空间':'Could not save. Check device storage.'}</T>}
+    {failed&&<T style={{color:palette.warning}}>{zh?'无法保存，请检查本机存储空间。':'Couldn’t save. Check device storage.'}</T>}
     {selected === 'Picks' && <>
     <Panel>
       <T raw>{zh?cn:advice}</T>
@@ -133,7 +133,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
       </View>
       {map&&<Navigate address={info.pin} onClose={()=>maps(false)} openUrl={launch}
         from={days.indexOf(pick)>0?visit(region.id,days[days.indexOf(pick)-1]!,choices[days[days.indexOf(pick)-1]!]!.chinese).pin:undefined}/>}
-      {linkError&&<T raw>{zh?'无法打开，请复制上方地址。':'Could not open. Copy the address above.'}</T>}
+      {linkError&&<T raw>{zh?'无法打开，请复制上方地址。':'Couldn’t open the map. Copy the address above.'}</T>}
 
       {!closed&&pick===3&&!days.includes(3)&&days.map((n,i)=><Button key={n} mode="soft" onPress={()=>{change(days.map(v=>v===n?3:v));setPick(undefined)}}>{(zh?'替换':'Replace ')+label(i)+' · '+name(n)}</Button>)}
       <Button mode="soft" icon="translate" onPress={()=>{setPick(undefined);onShow(choices[pick]!.name,'请问去'+choices[pick]!.chinese+'怎么走？')}}>{zh?'出示中文问路卡':'Show directions card'}</Button>

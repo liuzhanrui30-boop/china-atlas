@@ -57,7 +57,7 @@ export function KnowHowSheet({initial, onClose, openUrl, onShow, onTool}: {
   return <Sheet title={zh ? '实用指南' : 'Practical guides'} onClose={onClose}>
     <TextInput style={common.input} value={query} onChangeText={setQuery} placeholder={label} accessibilityLabel={zh ? '搜索实用指南' : 'Search practical guides'} placeholderTextColor={palette.muted}/>
     {query.trim().length > 1 ? found.length ? <GroupedList>{found.map(f => item(f.id, f.title[side]))}</GroupedList>
-      : <T raw>{zh ? '没有找到，换个更短的词试试。' : 'No match. Try a shorter word.'}</T>
+      : <T raw>{zh ? '没找到结果，请缩短关键词。' : 'No results. Try a shorter search.'}</T>
       : <>{knowGroups.filter(([group]) => !only || group === only).map(([group, en, cn]) => <View key={group} style={{gap: 8}}>
         <T raw kind="heading">{zh ? cn : en}</T>
         <GroupedList>{knowIndex.filter(r => r[1] === group).map(r => item(r[0], zh ? r[4] : r[3]))}</GroupedList>

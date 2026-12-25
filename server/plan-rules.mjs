@@ -81,8 +81,8 @@ export function planRules(q,draft,regional,lang){
     if(error.message===partyQuestion)return translate(partyQuestion,lang);
     if(error.guidance)return translate(error.guidance,lang);
     if(shift)return translate(windowMessages.closed,lang);
-    return lang==='zh'?'没有更改行程。日期、景点或交通无法全部排下，请核对需求或减少一个景点。':
-      'Your trip is unchanged. I could not fit those dates, stops and transfers together. Check the dates or try one fewer stop.';
+    return lang==='zh'?'行程未变。所选日期排不下全部景点和交通，请核对日期或减少一个景点。':
+      'Your trip is unchanged. There isn’t time for all the stops and transfers. Check the dates or try one fewer stop.';
   }
   return {city,form,region,notes,fallback,hint};
 }

@@ -17,7 +17,7 @@ import { detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, 
 import { tripRoute, type Trip } from './planner';
 import { nearbyRegions, regionBox } from './regionShapes';
 import { mark } from './motion';
-import { regions } from './regions';
+import { regionCaption, regions } from './regions';
 import { Button, common, depth, GroupedList, Icon, ListRow, palette, radius, Sheet, T, type IconName } from './ui';
 
 const accent = palette.accentFill;
@@ -84,9 +84,10 @@ type ShowRegion = (id?: string) => void;
 function HoverLabel({report, right, bottom}: {report: Ref<ShowRegion>; right: number; bottom: number}) {
   const [id, show] = useState<string>();
   useImperativeHandle(report, () => show, []);
+  const zh = useLanguage() === 'zh';
   const region = id && regions.find(item => item.id === id);
   return region ? <View style={[styles.pill,{position:'absolute',alignSelf:'center',right,bottom}]} pointerEvents="none">
-    <T raw kind="label" style={{color:palette.ink}}>{region.name} · {region.chinese}</T>
+    <T raw kind="label" style={{color:palette.ink}}>{regionCaption(region,zh)}</T>
   </View> : null;
 }
 type Props = {
