@@ -60,7 +60,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
     return <Sheet title={tools?say('Travel tools','旅行工具'):say('No saved trip yet','暂无已保存行程')}
       rawDetail detail={tools?say('Private to this device','本机查询')+(name?' · '+name:''):undefined} compact onClose={onClose}>
       {!tools&&<>
-        <T raw>{say('Save a route to see your next stop, hotel, reservations and spending here. You can still look up a station or translate a phrase.','先保存一条路线，就能在这里查看下一站、酒店、预订和开销。查找车站、翻译短语无需保存行程。')}</T>
+        <T raw>{say('Save a trip to see your next stop, hotel, reservations and spending. Station search and translation work without a trip.','保存行程后可查看下一站、酒店、预订和支出。查车站和翻译无需保存行程。')}</T>
         <Button icon="route" onPress={closeAnd('route')}>{say('Help me choose a route','帮我选路线')}</Button>
       </>}
       {tools&&row&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
@@ -101,14 +101,14 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
         {pick.date>nextDate(clock.date,9)?<T raw kind="small">{zh?'可从 '+formatDate(nextDate(pick.date,-9),true,lang)+' 起查询。中远期预报可能不完整。':
           'Check from '+formatDate(nextDate(pick.date,-9),true,lang)+'. Forecasts may be partial at first.'}</T>:
           <DayOutlook id={pick.forecast} date={pick.date} place={pick.weatherPlace} point={row.kind==='region'}/>}
-      </View>:<T raw>{say('No stop is scheduled for that date in this trip. Check the itinerary for other days.','这趟行程在当天没有地点安排，可从行程表查看其他日期。')}</T>}
+      </View>:<T raw>{say('No stops planned for this date. Check another day.','当天没有安排景点，可查看其他日期。')}</T>}
       <Button mode="plain" icon="search" onPress={()=>search(true)}>{say('Check another place','查其他地点')}</Button>
       <Button icon="calendar" mode="soft" onPress={closeAnd('now')}>{say('Open itinerary','打开行程')}</Button>
       {switchTrip}
     </Sheet>;
   }
   if(!day)return <Sheet title={say('Trip complete','这趟行程已结束')} rawDetail detail={name} onClose={onClose} compact>
-    <T raw>{say('There are no more planned stops. Your saved tickets and spending are still available.','行程中没有接下来的站点，仍可查看预订和支出。')}</T>
+    <T raw>{say('No more stops planned. You can still check reservations and spending.','后续没有安排景点，仍可查看预订和支出。')}</T>
     <Button icon="calendar" onPress={closeAnd('now')}>{say('Review itinerary','回顾行程')}</Button>
     {switchTrip}
   </Sheet>;

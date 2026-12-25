@@ -38,7 +38,7 @@ export function Report({subject}:{subject:ReportSubject}) {
         {answer&&<T raw kind="small" selectable>{subject.answer}</T>}
         <View style={common.wrap}>{reasons.map(item=><Chip key={item} label={labels[item][zh?1:0]} selected={item===reason}
           disabled={state==='busy'} onPress={()=>select(item)}/>)}</View>
-        {state==='error'&&<View accessibilityLiveRegion="polite"><T raw>{zh?'未能确认提交。请检查网络和内容，稍后重试。':'Could not confirm delivery. Check the connection and content, then try again.'}</T></View>}
+        {state==='error'&&<View accessibilityLiveRegion="polite"><T raw>{zh?'无法确认是否已提交，请检查网络和举报内容后重试。':'Couldn’t confirm delivery. Check your connection and report, then try again.'}</T></View>}
         <Button disabled={!reason||state==='busy'} onPress={()=>void submit()}>{state==='busy'?(zh?'正在提交…':'Sending…'):(zh?'提交举报':'Send report')}</Button>
       </>}
     </Sheet>}
