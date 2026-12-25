@@ -26,6 +26,8 @@ Use these names in the app, on the web, in messages, store listings and photo ca
 | Diagnostics | 诊断 | Optional crash and usage reports | Telemetry, 埋点 |
 | Privacy policy | 隐私政策 | What is sent, to whom and for how long | Data statement, 隐私说明 |
 
+In Chinese sentences, use “ ” around a destination or setting name when it could be mistaken for an ordinary word. Use “工具”, “行程”, “发现”, “诊断” and “小助手” when directing someone there. For example, write 在“工具”中检查离线文件 and 已保存到“行程”. Leave buttons and titles unquoted. Also leave ordinary uses such as 保存一份行程, 诊断报告 and 小助手的回答 unquoted.
+
 Write the action on the button. Use **Cancel / 取消** to back out and **Try again / 重试** to retry. Name the affected item in a confirmation and state what remains. Give the reason and next step once, beside the decision. Keep consent, purchase terms, AI disclosure and urgent warnings visible where they apply.
 
 Use **Apr 10, 2032** or **2032年4月10日** for a full date. Group thousands, show the currency and keep the store’s price text intact. In Chinese city chips use the Chinese name alone. Preserve both names on cards meant to be shown to a driver.

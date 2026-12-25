@@ -2,6 +2,38 @@
 
 Compared with `f197200` on `codex/round-1.0`. The [name list](copy-names.md) applies to the app, public pages, store listing, future features and captions.
 
+## R9u reviewer corrections
+
+Compared with `418e129`. The four requests affect 17 source strings. The table shows the changed sentences only. The original R9 inventory and comparisons below it describe the earlier review.
+
+The deletion notice still uses 登录记录 in Chinese. The service limits cover daily AI usage and cost by feature and exclude account details, messages and photos. The offline-plan edit applies to the Chinese translation of “Pick your cities and dates. Get a day-by-day plan you can take offline.”
+
+Across 489 sources, 415 strings or fragments contained at least one of the five Chinese terms before R9u. The revised offline-plan translation adds one occurrence of 行程 as an ordinary noun, bringing the count to 416. Fourteen references to destinations or settings now use Chinese quotation marks. Titles, buttons and ordinary uses stay unquoted. See the [quotation rule](copy-names.md).
+
+| Source | Before | After |
+| --- | --- | --- |
+| `deploy/store-pages.mjs` | Once you confirm, we delete your sign-in history, active sign-ins, team membership, invitations, usage and membership records, personal backups and the route you own from the live service. | Once you confirm, we delete your sign-in records, active sign-ins, team membership, invitations, usage and membership records, personal backups and the route you own from the live service. |
+| `deploy/store-pages.mjs` | We keep daily totals of text units processed and their cost by feature without account details, messages or photos. | We keep daily totals of AI usage and cost by feature without account details, messages or photos. |
+| `deploy/store-pages.mjs` | 我们按日期和功能汇总并保留处理的文字单元数和费用，不含账号信息、消息或照片。 | 我们按功能保留 AI 用量和费用的每日合计，不含账号信息、消息或照片。 |
+| `deploy/store-pages.mjs` | 在行程的离线选项中可保存双语每日路线卡。网页版还可在工具检查离线文件、提前下载照片。 | 在“行程”的离线选项中可保存双语每日路线卡。网页版还可在“工具”中检查离线文件、提前下载照片。 |
+| `deploy/store-pages.mjs` | 打开工具 → 车站与机场，用机场代码、拼音或中文搜索。 | 打开“工具” → 车站与机场，用机场代码、拼音或中文搜索。 |
+| `deploy/store-pages.mjs` | 诊断默认关闭，与小助手、翻译和行程备份分别授权。 | “诊断”默认关闭，与小助手、翻译和行程备份分别授权。 |
+| `deploy/store-pages.mjs` | 开启诊断后，我们统计活跃安装和新建行程次数。 | 开启“诊断”后，我们统计活跃安装和新建行程次数。 |
+| `src/Backup.tsx` | 可在行程或备份设置中查看标有“来自另一台设备”的副本。 | 可在“行程”或备份设置中查看标有“来自另一台设备”的副本。 |
+| `src/OfflineGuide.tsx` | 个人行程请另存到行程页。 | 个人行程请另存到“行程”页。 |
+| `src/RegionalItinerary.tsx` | 将路线保存到行程后，可以添加酒店地址并离线出示给司机。 | 将路线保存到“行程”后，可以添加酒店地址并离线出示给司机。 |
+| `src/RegionalJourney.tsx` | 已保存到行程，可离线查看。 | 已保存到“行程”，可离线查看。 |
+| `src/RegionalJourney.tsx` | 路线草稿已更新，请在行程页保存。 | 路线草稿已更新，请在“行程”页保存。 |
+| `src/RegionalJourney.tsx` | 已从行程移除。 | 已从“行程”移除。 |
+| `src/Rescue.tsx` | 可在行程里点“替换”找备选景点。 | 可在“行程”里点“替换”找备选景点。 |
+| `src/diagnostics.ts` | 可在设置中开启诊断。 | 可在设置中开启“诊断”。 |
+| `src/AssistantTools.tsx` | 请在行程中填写订单上的中文地址。 | 请在“行程”中填写订单上的中文地址。 |
+| `src/zh.json` | 选好城市和日期，即可离线查看每日安排。 | 选好城市和日期，生成每日行程，离线也能看。 |
+
+The existing diagnostics hint expectations in `tests/operations.test.mjs`, `tests/operations-browser.mjs` and `tests/helper-browser-fixture.mjs` now match 可在设置中开启“诊断”。 The new checks in `tests/copy.test.mjs` and `tests/play-safety.test.mjs` cover the translated prompt, navigation references, unquoted labels and the deletion, privacy and support pages.
+
+R9u verification passed with exit code 0 for the type check, all 1,096 unit tests (none skipped), syntax checks on six modified JavaScript files and `git diff --check`. The Chinese dictionary retains 2,459 keys and changed from 69,527 to 69,534 bytes gzip. No Pages export or browser suite ran as part of these corrections.
+
 ## Inventory
 
 The initial source scan read **61,784 literal occurrences and fragments** (37,826 distinct values) in 487 sources. The final scan read 61,868 (37,820 distinct) in 489 sources. These are source counts. They include repeated labels, lookup keys, data and internal values. They cannot establish how many separate strings a traveller sees.
