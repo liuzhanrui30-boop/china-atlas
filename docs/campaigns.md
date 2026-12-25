@@ -1,5 +1,11 @@
 # China Atlas 推广链接与共享行程
 
+## 让 Google 找到公开攻略
+
+网站更新前无需操作。更新后，在 Google Search Console 添加并验证网站。
+在“站点地图”提交 `<site>/sitemap.xml`，将 `<site>` 换成包含站点目录的完整网址。
+搜索结果只面向公开攻略，应用内的操作页面有意不让搜索引擎收录。
+
 ## 给视频或帖子配链接
 
 从网站的 `/china-atlas/sitemap.xml` 选一条公开攻略。在网址末尾加 `?campaign=名称`。每条视频或帖子用一个不同的名称，只用英文字母、数字和短横线。不要写姓名、邮箱、订单号或行程。名称为空、含其他字符或重复出现时，页面忽略该参数。
@@ -43,6 +49,6 @@ Android 使用本地 Expo 扩展 `modules/atlas-play-review` 和 `com.google.and
 
 ## 导出后的检查
 
-在已有的 Pages 导出上运行 `node tests/guides-browser.mjs`。加上 `--before=上一版导出目录` 可比较同配置、同压缩方式的首脚本。必须不超过上一版且不超过 505,000 字节。另运行 `node tests/visit-browser.mjs`、`node tests/offline-browser.mjs` 和 `node tests/smooth-browser.mjs`。浏览器测试拦截请求并读取本地文件，不验证外部站点可用性。发布前另行核对原作、许可和商店地址。
+在已有的 Pages 导出上运行 `node tests/guides-browser.mjs`。加上 `--before=上一版导出目录` 可比较同配置、同压缩方式的首脚本。必须不超过上一版且小于 505,000 字节。另运行 `node tests/visit-browser.mjs`、`node tests/offline-browser.mjs` 和 `node tests/smooth-browser.mjs`。浏览器测试拦截请求并读取本地文件，不验证外部站点可用性。发布前另行核对原作、许可和商店地址。
 
 用 Chrome 无痕窗口打开带正确网站目录的测试站点，清除该站点的存储和旧 Service Worker。打开开发者工具里的 Lighthouse，选择导航模式、移动设备、性能和无障碍，运行分析。城市、精选路线和地区页各抽查中英文，包含最长路线和小屏。每页冷启动测三次，保存每次报告。性能和无障碍两项都要达到 95 分。检查网络面板中没有应用脚本、错误请求或外站跟踪请求。记录 Chrome 版本、页面、日期和实测分数。
