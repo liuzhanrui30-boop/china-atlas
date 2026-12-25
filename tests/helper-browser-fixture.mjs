@@ -506,7 +506,17 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.deepEqual(await data(),initial);
     await go('');
     await tap('Account and settings','账号与设置');
-    await tap('Privacy and credits','隐私与素材来源');
+    // AgencyPrivacy checks the public recipient when this sheet opens. Keep
+    // every other visit (including Helper itself) under the external URL check.
+    const agencyStatus=origin+'support/agency';
+    await page.route(agencyStatus,route=>route.request().method()==='GET'
+      ?success(route,{agency:null}):route.fallback(),{times:1});
+    const [agency]=await Promise.all([page.waitForResponse(agencyStatus),tap('Privacy and credits','隐私与素材来源')]);
+    assert.equal(agency.status(),200);
+    assert.equal(agency.request().method(),'GET');
+    const publicHeaders=await agency.request().allHeaders();
+    for(const name of ['authorization','cookie','referer'])assert.equal(publicHeaders[name],undefined);
+    assert.deepEqual(await agency.json(),{agency:null});
     for(const control of [button('Terms of use','使用条款'),button('Privacy policy','隐私政策'),
       button('Help and feedback','帮助与反馈'),button('Open-source licences','开源许可'),button('Photo credits','照片来源')]){
       const [box]=await settledBoxes(control);
