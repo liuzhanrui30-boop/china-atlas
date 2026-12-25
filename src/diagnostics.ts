@@ -8,6 +8,11 @@ let loading:Promise<void>|undefined;
 export function diagnosticsAllowed(){
   try{return !suspended&&read(choice)==='yes'}catch{return false}
 }
+// Only render this beside an error the traveller can already see.
+export function diagnosticHint(zh:boolean){
+  if(suspended||diagnosticsAllowed())return '';
+  return zh?'你可以在设置中选择发送诊断。':'You can share diagnostics in Settings.';
+}
 export function startDiagnostics(){
   if(!diagnosticsAllowed()||reporter||loading)return;
   loading=chunk(()=>import('./reporter')).then(m=>{

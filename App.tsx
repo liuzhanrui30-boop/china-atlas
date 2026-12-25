@@ -17,7 +17,8 @@ import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, List
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
 import { chineseReady, loadChinese } from './src/dictionary';
 import { Explore, type HomeMemory } from './src/Explore';
-import {diagnosticsAllowed,diagnosticsChoice,diagnosticScreen,recordCrash,recordTrip,startDiagnostics} from './src/diagnostics';
+import {size as themeSize} from './src/themeTokens';
+import {diagnosticHint,diagnosticsAllowed,diagnosticsChoice,diagnosticScreen,recordCrash,recordTrip,startDiagnostics} from './src/diagnostics';
 import { chunk } from './src/chunks';
 import { lazyPage } from './src/lazyPage';
 import { calm, mark, moveTo, usePast } from './src/motion';
@@ -1024,7 +1025,7 @@ class AtlasBoundary extends Component {
   componentDidCatch(error:Error){recordCrash(error)}
   render(){
     if(!this.state.failed)return <Atlas/>;
-    const language=savedLanguage(),zh=language==='zh';
+    const language=savedLanguage(),zh=language==='zh',hint=diagnosticHint(zh);
     return <SafeAreaView style={styles.root}>
       <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,alignItems:'center',gap:12}}>
         <Text accessibilityRole="header" style={{color:palette.ink,fontSize:28,fontWeight:'700',textAlign:'center'}}>
@@ -1033,6 +1034,7 @@ class AtlasBoundary extends Component {
         <Text style={{fontSize:16,color:palette.ink,textAlign:'center',maxWidth:355}}>
           {zh?'返回首页重试。不会清除已保存的行程。':'Return to the map to try again. Your saved trips won’t be cleared.'}
         </Text>
+        {!!hint&&<Text style={{fontSize:themeSize.small,color:palette.muted,textAlign:'center'}}>{hint}</Text>}
         <Pressable accessibilityRole="button" style={{minHeight:48,borderRadius:radius.round,paddingHorizontal:24,justifyContent:'center',backgroundColor:palette.accentFill}}
           onPress={()=>{
             if(browser)history.replaceState(null,'',routeUrl({name:'discover'}));

@@ -715,11 +715,14 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await go();
     const retry=label('Couldn’t sign in. Try again.','登录未完成，请重试。');
     await retry.waitFor();
+    const hint=label('You can share diagnostics in Settings.','你可以在设置中选择发送诊断。');
+    await hint.waitFor();
     assert.equal(await notice.count(),0);
     assert.equal(await start.count(),0);
     retrySignIn=false;
     await button('Try again','重试').click();
     await retry.waitFor({state:'detached'});
+    await hint.waitFor({state:'detached'});
     await start.waitFor();
     await go();await start.waitFor();
     assert.equal(await notice.count(),0);
