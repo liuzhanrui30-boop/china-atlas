@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {compileFunction} from 'node:vm';
+import {signed,syntheticVerifier} from './store-certificates.mjs';
+import {verifyStoreJWS} from '../server/store-jws.mjs';
+
+const require=createRequire(import.meta.url);
+const esbuild=require(require.resolve('esbuild',{paths:[require.resolve('tsx')]}));
+const bundle=esbuild.buildSync({stdin:{contents:syntheticVerifier},bundle:true,write:false,
+  platform:'browser',target:'es2022',globalName:'Store',format:'iife',minify:true}).outputFiles[0].text;
+const worker=compileFunction(bundle+'\nreturn Store.verifyStoreJWS',['crypto'])({subtle:crypto.subtle});
+const node=await import('data:text/javascript;base64,'+Buffer.from(syntheticVerifier).toString('base64'));
+const payload={transactionId:'123',bundleId:'app.chinaatlas.travel',environment:'Production'};
+test('real Apple G3 pin rejects even a correctly signed synthetic chain',async()=>{
+  await assert.rejects(verifyStoreJWS(signed(payload)));
+});
+for(const [kind,verify] of [['local',node.verifyStoreJWS],['worker bundle',worker]]){
+  test(kind+' verifies P-384 chain and ES256 leaf',async()=>assert.deepEqual(await verify(signed(payload)),payload));
+  for(const issue of ['wrong root','wrong issuer','wrong signature','wrong intermediate','missing extension','missing WWDR',
+    'expired','four entries','another algorithm','changed payload','broken DER']){
+    test(kind+' rejects '+issue,async()=>assert.rejects(verify(signed(payload,issue))));
+  }
+}
