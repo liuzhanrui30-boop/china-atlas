@@ -1,4 +1,6 @@
 import {useHiddenHelper} from './providerChoice';
+import {finishedVisits} from './tripCompletion';
+import {useTripReview} from './tripReview';
 import {AirportTransfer} from './AirportTransfer';
 import {sightTitle} from './sightTitle';
 import {durationText} from './durationText';
@@ -172,14 +174,14 @@ function MealRequest({needs}: {needs: FoodNeed[]}) {
   </View>;
 }
 
-export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onCity, onRegion, onFavorites, onVisit, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onCity, onRegion, onFavorites, saveVisit, reviewBlocked, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   tripKey:string;saveDay:(trip:Trip)=>boolean;
   initialOptions?:boolean;initialDay?:number;spending?:SpendingContext;reservations?:BookingContext;
   updateBudget:(trip:Trip)=>void;
   applyWeather:(trip:Trip)=>void;
   onTransfer: () => void;
   trip: Trip; catalog: Place[]; tab: TripTab; compact: boolean;
-  onVisit: (id: string) => void; onRescue: (hotel?: string) => void;
+  saveVisit: (next: Trip) => boolean; reviewBlocked:boolean; onRescue: (hotel?: string) => void;
   onShow: (english: string, chinese: string) => void; onCopy: (value: string) => void;
   onCity: (name: string) => void; onRegion: (id: string) => void; onFavorites: () => void;
   title:string;onRename:(name:string)=>boolean;
@@ -227,6 +229,13 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
   const zh=language==='zh';
   const stage = selectedStage === undefined ? pending?.stage ?? '30d' : selectedStage;
   const active = phase === 'travel' && index === current;
+  const review = useTripReview(reviewBlocked || !active || tab!=='today' || menu || renaming ||
+    budget || expenses || exporting || walletDate!==undefined || activeDay!==undefined);
+  function onVisit(id:string) {
+    const before = trip.visited ?? [];
+    const visited = before.includes(id) ? before.filter(item=>item!==id) : [...before,id];
+    review(saveVisit({...trip,visited}) && active && finishedVisits(trip.days,date,before,visited));
+  }
   const todayTargets:DayTarget[]=tab==='today'?remainingCitySlots(trip,day,catalog)
     .map(({place,warn,...slot})=>({...slot,title:translate(sightTitle(place.name)),icon:'pin',
       label:translate(active?'Next stop':'First planned stop')+' · '+durationText(place.minutes,zh),

@@ -1,4 +1,6 @@
 import {useHiddenHelper} from './providerChoice';
+import {finishedVisits} from './tripCompletion';
+import {useTripReview} from './tripReview';
 import {recordTrip} from './diagnostics';
 import {DepartureReminder} from './DepartureReminder';
 import {regionSchedule} from './savedSchedule';
@@ -16,7 +18,7 @@ import {RenameTrip} from './RenameTrip';
 import {OfflineGuide} from './OfflineGuide';
 import {LinkSheet} from './LinkSheet';
 import {chinaDate} from './planner';
-import {publicLink} from './preview';
+import {guidePage} from './preview';
 import {changeSummary} from './regionChoices';
 import {regionEstimate,money} from './regionBudget';
 import {TripExport} from './TripExport';
@@ -47,11 +49,11 @@ type Props={onRename:(source:TripSource,name:string)=>TripSource|undefined;id:Re
   resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialOptions?:boolean;initialTab?:RegionTab;openToday?:boolean;openDate?:string;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
   onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
   onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;onCopy:(value:string)=>void;onShow:(en:string,zh:string)=>void;openUrl:(url:string)=>void;
-  notify:(message:string)=>void;modalOpen:boolean;
+  notify:(message:string)=>void;modalOpen:boolean;reviewBlocked:boolean;
 };
 
 export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onDraft,initialOptions,initialTab,openToday,openDate,openStop,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
-  openUrl,onShow,onCopy,onHelp,notify,modalOpen}:Props) {
+  openUrl,onShow,onCopy,onHelp,notify,modalOpen,reviewBlocked}:Props) {
   const hidden=useHiddenHelper();
   const translate=useTranslate();
   const lang=useLanguage(),zh=lang==='zh';
@@ -97,6 +99,21 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
   const recommendation=defaultRegionPlan(id,plan.start);
   const custom=recommendation.order.join()!==plan.order.join();
   const same=!!saved&&regionFragment(saved.plan)===regionFragment(plan)&&!received;
+  // Today is a native modal. Wait for its dismissal and discard the event
+  // on undo, a changed plan, an error or another sheet taking its place.
+  const finished = useRef(false);
+  const unsafe = reviewBlocked || blocked || conflict || !same || day!==undefined;
+  const review = useTripReview(unsafe || !!sheet);
+  useEffect(()=>{
+    if (finished.current && !sheet && !unsafe) review();
+    if (sheet!=='today' || unsafe) finished.current=false;
+  },[sheet,unsafe]);
+  function markVisits(visits:string[]) {
+    finished.current=false;
+    if (!persist(done,undefined,undefined,undefined,visits) || unsafe) return;
+    const planned=days.map(d=>({date:d.date,stops:d.picks.map(i=>d.date+'/'+i)}));
+    finished.current=finishedVisits(planned,today,saved?.visits??[],visits);
+  }
   const localTitle=same&&saved.name?hubTitle({kind:'region',item:saved},zh,translate):title;
   const synced=same&&done.join()===saved.done.join();
   const today=chinaDate(),end=days.at(-1)!.date;
@@ -302,7 +319,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
     </View>}
     {sheet === 'advice' && advice}
     {sheet === 'today' && reservations && saved && todayIndex >= 0 && <Sheet title="Today" onClose={dismissSheet} expanded>
-      <RegionalNow live={{record: saved, index: todayIndex, mark: visits => persist(done, undefined, undefined, undefined, visits),
+      <RegionalNow live={{record: saved, index: todayIndex, mark: markVisits,
         openDay: date => {
           dismissSheet();
           if (date) detail(days.findIndex(day => day.date === date));
@@ -370,8 +387,8 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
         <ListRow icon="trash" title="Remove saved trip" onPress={()=>open('delete')}/>
       </GroupedList>}
     </Sheet>}
-    {(sheet==='share'||sheet==='guideLink')&&<LinkSheet route={sheet==='guideLink'} title={title+' · '+names} onCopy={onCopy} onClose={dismissSheet}
-      url={publicLink({name:'journey',id})+(sheet==='share'?regionFragment(plan):'')}/>}
+    {(sheet==='share'||sheet==='guideLink')&&<LinkSheet route={sheet==='guideLink'} title={zh?data.titleZh:data.title} onCopy={onCopy} onClose={dismissSheet}
+      url={guidePage('journey/'+id)+(sheet==='share'?regionFragment(plan):'')}/>}
     {saved&&(sheet==='delete'||sheet==='replace')&&<Sheet title={sheet==='delete'?'Remove saved trip?':'Update saved trip?'} onClose={dismissSheet} compact>
       <T raw kind="card">{title} · {saved.plan.start}</T>
       {sheet==='replace'&&delta.length>0&&<Panel style={{gap:8}}>
