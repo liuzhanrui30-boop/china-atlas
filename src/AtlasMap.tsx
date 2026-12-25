@@ -14,7 +14,7 @@ import {mapMotion, mapSnapshot, type Point} from './mapMotion';
 import {bindMapDrag} from './mapInput';
 import {citySlots, markerBounds, type CitySlot} from './mapMarkers';
 import {Terrain} from './Terrain';
-import { markerNames, detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
+import { markerNames, clearMapControls, desktopMapReservations, detailCoverage, fit, fitPhoneTrip, focusAreas, labelLeader, markerLayout, nearestStop, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
 import type {Trip} from './planner';
 import { nearbyRegions, regionBox } from './regionShapes';
 import {mark, nativeMotion} from './motion';
@@ -45,27 +45,33 @@ function Control({icon,label,action,disabled}: {icon: IconName; label: string; a
 
 // Pins enter and leave the viewport when the camera settles. On web a
 // button provides activation and keyboard support without a responder per pin.
-function Marker({x, y, w = 0, h = 0, label, onPress, children, hidden}: {
+function Marker({id, x, y, w = 0, h = 0, label, onPress, onTap, children, hidden}: {
+  id: string;
+  onTap?: (x:number,y:number)=>void;
   x: number; y: number; w?: number; h?: number; label: string; onPress: () => void; children: ReactNode; hidden?: boolean;
 }) {
   // A drag can start on a marker. Keep its dot and text halo at their
   // painted size instead of starting a separate press animation.
-  if (Platform.OS === 'web') return <button type="button" data-marker="" data-still="" aria-label={label} onClick={onPress}
+  if (Platform.OS === 'web') return <button type="button" data-marker={id} data-still="" aria-label={label} onClick={onPress}
     hidden={hidden} style={markerBounds(x, y, w, h)}>
     {children}
   </button>;
   const width = Math.max(44, w), height = Math.max(44, h);
   const bounds = {left: x - (width - w) / 2, top: y - (height - h) / 2, width, height};
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onTap ? e=>onTap(x+e.nativeEvent.locationX-width/2,y+e.nativeEvent.locationY-height/2) : onPress}
     style={({pressed}) => [styles.markerTarget, bounds, pressed && !!w && {opacity: .65}]}>{children}</Pressable>;
 }
 
 // A pan repositions the hit targets. The contents of a surviving target
 // normally stay identical, including the halo and the text metrics.
 type PinStyle = {rank: number; quiet: boolean; highlighted: boolean};
-const PinDot = memo(function PinDot({rank, quiet, highlighted}: PinStyle) {
-  return <View style={[styles.dot, !!rank && styles.activeDot, !!rank && quiet && styles.numberedDot,
-    highlighted && {backgroundColor: palette.successFill, width: 18, height: 18, borderRadius: radius.small}]}>
+const PinDot = memo(function PinDot({rank, quiet, highlighted, dx, dy, diameter}: PinStyle & {
+  dx:number; dy:number; diameter?:number;
+}) {
+  return <View pointerEvents="none" style={[styles.dot, !!rank && styles.activeDot, !!rank && quiet && styles.numberedDot,
+    highlighted && {backgroundColor: palette.successFill, width: 18, height: 18, borderRadius: radius.small},
+    !!diameter && {width:diameter,height:diameter,borderWidth:diameter<6?0:1},
+    (dx!==0||dy!==0) && {left:dx,top:dy}]}>
     {!!rank && quiet && <T raw kind="label" style={styles.pinNumber}>{rank}</T>}
   </View>;
 });
@@ -164,7 +170,17 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const suppressClick = useRef(false);
   const phoneTrip=useMemo(()=>mobile && savedRoute ? fitPhoneTrip(points,size.width,size.height) : undefined,
     [mobile,savedRoute,points,size]);
-  const box = useMemo(() => area==='Route' && phoneTrip ? phoneTrip : fit(view, size.width, size.height), [area,phoneTrip,view,size]);
+  const controls=useCallback((reset:boolean)=>mobile
+    ? phoneMapReservations(size.width,size.height,full.regionsWidth??0,reset)
+    : desktopMapReservations(size.width,size.height,bottom,!!full),
+  [size,mobile,full?.regionsWidth,bottom,!!full]);
+  const frameRoute=useCallback((view:Box,area?:string)=>{
+    if(area==='Route'&&phoneTrip)return phoneTrip;
+    const fitted=fit(view,size.width,size.height);
+    if(!full||area!=='Route'&&area!=='All China')return fitted;
+    return clearMapControls(fitted,points,size.width,size.height,controls(area==='Route'));
+  },[phoneTrip,!!full,points,size,controls]);
+  const box = useMemo(() => frameRoute(view,area), [area,view,frameRoute]);
   const [originX, originY, viewWidth] = box;
   const factor = size.width / viewWidth;
   const scale = factor || 1;
@@ -323,7 +339,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     setHovered(undefined);
     setNear(undefined);
     targetLabel.current = target.label;
-    const destination = target.label==='Route' && phoneTrip ? phoneTrip : target.box;
+    const destination = frameRoute(target.box,target.label);
     if (web && !reduce && size.width / fit(destination, size.width, size.height)[2] >= detailAt) {
       // Mount the complete regional picture at focus if possible. A failed
       // preload still has the ordinary on-demand retry path in MapDetail.
@@ -334,23 +350,20 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
 
   const small = size.width < 550;
   const compactActions=size.width/fontScale<276;
-  const controlRight = size.width - (mobile ? 59 : 62);
   // On a phone's home screen the map stays calm: numbers sit in the pins, names are plain text.
   const quiet = mobile && !stops?.length;
-  const panned = Math.abs(originX - baseBox[0]) + Math.abs(originY - baseBox[1]) > .01;
+  const panned = area!=='All China' && Math.abs(originX - baseBox[0]) + Math.abs(originY - baseBox[1]) > .01;
   const showReset = !trip && !stops?.length && (zoomed || panned || !area);
   const resetVisible = showReset || !!picked;
-  const labels = useMemo(() => markerLayout(box, size.width, size.height, route, t, mobile ? phoneMapReservations(size.width, size.height, full?.regionsWidth ?? 0, resetVisible) : [
-    {x: full ? size.width - 330 : 0, y: size.height - (full ? bottom + 31 : 55), w: 240, h: 65},
-    {x: controlRight, y: size.height - 108, w: 68, h: 150},
-    {x: controlRight, y: 0, w: 70, h: 62},
-  ], fontScale, stops, quiet), [box, size, route, t, mobile, !!full, full?.regionsWidth, resetVisible, bottom, controlRight, fontScale, stops, quiet]);
+  const labels = useMemo(() => markerLayout(box, size.width, size.height, route, t, controls(resetVisible),
+    fontScale, stops, quiet), [box, size, route, t, controls, resetVisible, fontScale, stops, quiet]);
   // A cancelled transition must not change the marker pool of the picture
   // still on screen. Saved stop IDs are unbounded and never enter this cache.
   const previous = useRef<CitySlot[]>([]);
   const slots = useMemo(() => web && quiet ? citySlots(previous.current, labels)
     : labels.map(pin => ({pin, label:pin, visible:true})), [labels, web, quiet]);
   useLayoutEffect(() => { previous.current = web && quiet ? slots : []; }, [slots, web, quiet]);
+  const crowded = labels.some(p=>p.rank&&(p.x!==p.target.x||p.y!==p.target.y));
   const activePath = useMemo(() => curve(points), [points]);
   const openRegion = useCallback((id: string) => { setShowRegions(false); setNear(undefined); onRegion(id); }, [onRegion]);
   // Hong Kong and Macao are a few pixels wide on a phone. A tap close to one of
@@ -415,34 +428,30 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       {detail && <MapDetail scale={scale} box={detail} whenStill={motion.whenStill}/>}
       {geographyLayer}
     </Svg>
-    {labels.map(p=>{
-      if(!p.anchor)return null;
-      const dx=p.anchor.x-p.x,dy=p.anchor.y-p.y,line=Math.hypot(dx,dy);
-      if(line<6)return null;
-      return <View key={'anchor-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,
-        left:p.x+(dx-line)/2,top:p.y+dy/2,backgroundColor:p.rank?accent:palette.mapInk,
-        transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
-    })}
     {!picked && labels.map(p=>{
-      const a = p.label;
-      if (!a || !p.rank) return null;
-      const dx = Math.max(a.x+8, Math.min(p.x, a.x+a.w-8))-p.x;
-      const dy = Math.max(a.y+5, Math.min(p.y, a.y+a.h-5))-p.y;
-      const line = Math.hypot(dx,dy);
-      if (line < (quiet ? 40 : 17)) return null;
+      const leader=labelLeader(p,quiet&&!p.diameter);
+      if(!leader)return null;
+      const {dx,dy,line}=leader;
       return <View key={'leader-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,left:p.x+(dx-line)/2,
         top:p.y+dy/2,backgroundColor:accent,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
     })}
-    {slots.map(({pin:p,visible}) => <Marker key={'pin-' + p.id} hidden={!visible} x={p.x} y={p.y} onPress={() => openPin(p.name, p.rank)} label={t('Explore') + ' ' + p.text + (quiet && p.rank ? ' · ' + p.rank : '')}>
-      <PinDot rank={p.rank} quiet={quiet} highlighted={highlight(p.rank)}/>
+    {slots.map(({pin:p,visible}) => <Marker key={'pin-' + p.id} id={p.id} hidden={!visible}
+      x={web?p.target.x:p.x} y={web?p.target.y:p.y}
+      onPress={() => openPin(p.name, p.rank)} label={t('Explore') + ' ' + p.text + (quiet && p.rank ? ' · ' + p.rank : '')}
+      onTap={!web&&crowded ? (x,y)=>{
+        const stop=nearestStop(labels,x,y)??p;
+        openPin(stop.name,stop.rank);
+      } : undefined}>
+      <PinDot rank={p.rank} quiet={quiet&&!p.diameter} highlighted={highlight(p.rank)}
+        dx={web?p.x-p.target.x:0} dy={web?p.y-p.target.y:0} diameter={p.diameter}/>
     </Marker>)}
     {slots.map(({pin, label, visible}) => {
       if (!label?.label) return null;
-      const {id, label:a, rank, name, text, fontSize} = label;
-      return <Marker key={id} {...a} hidden={!visible || !pin.label}
-        label={rank && !quiet ? (zh ? '行程站点 · ' : 'Stop ') + rank + ' ' + text : rank ? (zh ? '第 ' + rank + ' 站，' : 'Stop ' + rank + ', ') + text : text}
+      const {id, label:a, rank, name, text, caption, fontSize} = label;
+      return <Marker key={id} id={'label-'+id} {...a} hidden={!visible || !pin.label}
+        label={rank && (!quiet || !!pin.diameter) ? (zh ? '行程站点 · ' : 'Stop ') + rank + ' ' + text : rank ? (zh ? '第 ' + rank + ' 站，' : 'Stop ' + rank + ', ') + text : text}
         onPress={() => openPin(name, rank)}>
-        <PinLabel rank={rank} quiet={quiet} highlighted={highlight(rank)} w={a.w} h={a.h} fontSize={fontSize} text={text}/>
+        <PinLabel rank={rank} quiet={quiet} highlighted={highlight(rank)} w={a.w} h={a.h} fontSize={fontSize} text={caption}/>
       </Marker>;
     })}
   </>;
@@ -484,6 +493,21 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
           suppressClick.current = false;
           if (!event.detail) return;
           if (dragged) { event.stopPropagation(); event.preventDefault(); return; }
+          // In a cluster the closest painted stop wins, even when a larger
+          // transparent button or a map region received the physical tap.
+          // Keyboard activation above always uses the focused button.
+          if(crowded && layer.current){
+            const rect=layer.current.getBoundingClientRect();
+            const x=(event.clientX-rect.left)*size.width/rect.width;
+            const y=(event.clientY-rect.top)*size.height/rect.height;
+            const stop=nearestStop(labels,x,y);
+            if(stop){
+              event.stopPropagation();
+              event.preventDefault();
+              openPin(stop.name,stop.rank);
+              return;
+            }
+          }
           // A 44px city target can overlap Hong Kong or Macao. Keep the
           // nearby-region chooser reachable in the transparent margin.
           if (event.target instanceof HTMLElement && event.target.hasAttribute('data-marker')) {
