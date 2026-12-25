@@ -99,7 +99,7 @@ export function DayPage(props:Props){
       ()=>{if(alive)setData({city,guides:{},failed:true})});
     return ()=>{alive=false};
   },[city,attempt]);
-  if(!data||data.city!==city)return <Sheet fullScreen title={z?'加载行程':'Loading day'} onClose={onClose}><View accessibilityRole="progressbar"/></Sheet>;
+  if(!data||data.city!==city)return <Sheet fullScreen title={z?'正在加载当天行程…':'Loading day…'} onClose={onClose}><View accessibilityRole="progressbar" accessibilityLabel={z?'正在加载当天行程…':'Loading day…'}/></Sheet>;
   return <TimelinePage key={index} {...props} guides={data.guides} retry={data.failed?()=>retry(v=>v+1):undefined}/>;
 }
 
@@ -161,7 +161,7 @@ function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange
   }),[index,day.count,overlay,onSelect]);
   function clear(){setLayers([]);fail('')}
   function commit(value:DaySource,undo=false){
-    if(!onChange(value)){setLayers([]);fail(z?'未能保存，请重试。':'Could not save this change.');return}
+    if(!onChange(value)){setLayers([]);fail(z?'未能保存，请重试。':'Couldn’t save this change. Try again.');return}
     remember(list=>undo?list.slice(0,-1):[...list.slice(-19),source]);
     clear();expand(undefined);
   }

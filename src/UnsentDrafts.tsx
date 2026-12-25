@@ -26,7 +26,7 @@ export function UnsentDrafts() {
       ? zh ? '收起未发送的草稿' : 'Hide unsent drafts'
       : zh ? '未发送的草稿' : 'Unsent drafts'}</Button>
     {open && <>
-      <T raw kind="small">{zh ? '草稿只保存在本机，未发送给任何人。' : 'These drafts stayed on this device. No one received them.'}</T>
+      <T raw kind="small">{zh ? '草稿仅保存在本机，尚未发送。' : 'These drafts are on this device only. Nothing was sent.'}</T>
       {drafts.map((draft, index) => {
         if (!draft || typeof draft !== 'object' || !('details' in draft) || typeof draft.details !== 'string')
           return <T key={index} raw>{zh ? '无法读取这份未发送的草稿。' : 'Couldn’t read this unsent draft.'}</T>;

@@ -12,9 +12,9 @@ export function BookingPass({row,onPress}:{row?:BookingRow;onPress?:()=>void}){
   const b=row?.item;
   const kind=b?.kind??'train';
   const {icon}=bookingStyle[kind];
-  const label=b?bookingStyle[kind][lang]+'  ·  '+formatDate(b.date,false,lang):(zh?'旅途备忘':'On the go');
-  const when=b?bookingLabel(b,zh):(zh?'按时出发':'Right on time');
-  const title=b?.title??(zh?'车次、航班和门票时间，随时可查。':'Available offline.');
+  const label=b?bookingStyle[kind][lang]+'  ·  '+formatDate(b.date,false,lang):(zh?'离线可查':'Available offline');
+  const when=b?bookingLabel(b,zh):(zh?'暂无预订':'No reservations yet');
+  const title=b?.title??(zh?'记下车次、航班或门票时间。':'Add a train, flight or ticket time.');
   const card=<View style={{minHeight:165,padding:20,gap:12,justifyContent:'space-between',borderRadius:22,overflow:'hidden',backgroundColor:bookingStyle[kind].ink}}>
     <BookingArt kind={kind}/>
     <View style={[common.row,{gap:8,alignSelf:'flex-start',maxWidth:'88%'}]}>

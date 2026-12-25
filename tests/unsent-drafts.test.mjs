@@ -51,7 +51,7 @@ for (const lang of ['en', 'zh']) test(lang + ' legacy trip questions and feedbac
   assert.deepEqual(content(render()), hidden);
   render().props.children[0].props.onPress();
   assert.deepEqual(content(render()).slice(1), [
-    lang === 'en' ? 'These drafts stayed on this device. No one received them.' : '草稿只保存在本机，未发送给任何人。',
+    lang === 'en' ? 'These drafts are on this device only. Nothing was sent.' : '草稿仅保存在本机，尚未发送。',
     lang === 'en' ? 'Trip question' : '行程咨询', 'Beijing → Shanghai', 'Where to go?', 'a@example.org',
     lang === 'en' ? 'Feedback' : '反馈', 'Good map',
   ]);

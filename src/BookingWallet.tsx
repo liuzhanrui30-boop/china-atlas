@@ -86,9 +86,9 @@ export function BookingWallet({context,date,ticket,onClose}:{
   if(direct===null&&ticket){
     const review=needsReview.some(r=>r.item.kind===ticket);
     return <Sheet title={ticket==='train'?(zh?'我的火车':'My train'):(zh?'我的航班':'My flight')} detail={zone} onClose={onClose} compact>
-      <T raw>{review?(zh?'这类预订需要重新核对。请先按订单确认日期和地点。':'There is a reservation to review. Check the date and place against your confirmation first.'):
-        ticket==='train'?(zh?'这趟行程里没有保存接下来的火车车次。':'There’s no upcoming train saved for this trip.'):
-        (zh?'这趟行程里没有保存接下来的航班。':'There’s no upcoming flight saved for this trip.')}</T>
+      <T raw>{review?(zh?'请对照订单核对日期和地点。':'Check the date and place against your reservation.'):
+        ticket==='train'?(zh?'这趟行程暂无后续车次。':'No upcoming train saved for this trip.'):
+        (zh?'这趟行程暂无后续航班。':'No upcoming flight saved for this trip.')}</T>
       <Button icon="ticket" onPress={list}>{zh?'全部预订':'All reservations'}</Button>
     </Sheet>;
   }
@@ -146,7 +146,7 @@ export function BookingWallet({context,date,ticket,onClose}:{
       {zh?'有重叠时间，点开记录查看。':'Some times overlap. Open a reservation to check.'}
     </T>}
     {rows.length<maxBookings?<Button icon="plus" style={{alignSelf:'stretch',minHeight:49}} onPress={()=>change({mode:'edit'})}>{zh?'记下预订':'Add reservation'}</Button>:
-      <T raw>{zh?'已满，请先移除旧记录。':'Remove an old note to make room.'}</T>}
+      <T raw>{zh?'预订记录已满，请先移除旧记录。':'Remove an old reservation to make room.'}</T>}
     {!!needsReview.length&&<View style={{gap:8}}>
       <T raw kind="card" style={{color:palette.warning}}>{zh?'需要核对':'Needs review'}</T>
       <T raw kind="small">{zh?'行程有变，原预订时间保持不变。':'Your itinerary changed. These reservations still have their original dates.'}</T>
