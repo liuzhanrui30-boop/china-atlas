@@ -19,3 +19,18 @@ test('both listing drafts fit Play limits and cite the same official pages as th
       assert.ok(full.includes(feature),feature);
   }
 });
+
+test('1.0 Play guidance links the operator checks and keeps all production access answers empty',()=>{
+  const doc=readFileSync('docs/google-play.md','utf8');
+  const checklist=doc.slice(doc.indexOf('## 发布前核对表'),doc.indexOf('## 负责人填写的公开设置'));
+  for(const id of ['9900533','13327111','10787469','13985936','14094294','14151465'])
+    assert.ok(checklist.includes('https://support.google.com/googleplay/android-developer/answer/'+id));
+  for(const page of ['billing/release-notes','billing/deprecation-faq','requirements/target-sdk'])
+    assert.ok(checklist.includes('https://developer.android.com/google/play/'+page));
+  const answers=doc.slice(doc.indexOf('| 申请问题'),doc.indexOf('- [ ] 封闭测试发现'))
+    .trim().split('\n').slice(2);
+  assert.equal(answers.length,8);
+  for(const row of answers)assert.match(row,/^\| [^|]+ \|\s*\|$/);
+  for(const line of ['without signing in','one-time trip pass','renew until you cancel in Google Play',
+    '无需登录','一次性旅行通行证','自动续订，直至你在 Google Play 取消'])assert.ok(doc.includes(line),line);
+});
