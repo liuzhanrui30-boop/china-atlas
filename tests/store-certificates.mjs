@@ -19,7 +19,7 @@ function cert(subject,issuer,marker,options={}){
   if(marker)ext.push(seq(oid(marker),der(4,der(5))));
   const algorithm=seq(oid('2a8648ce3d040303'));
   const tbs=seq(der(160,int(2)),int(1),algorithm,name(options.issuer??issuer),
-    seq(utc('200101000000Z'),utc(options.expired?'210101000000Z':'390430000000Z')),name(subject),
+    seq(utc(options.from??'200101000000Z'),utc(options.expired?'210101000000Z':'390430000000Z')),name(subject),
     keys[subject].publicKey.export({type:'spki',format:'der'}),der(163,seq(...ext)));
   return seq(tbs,algorithm,der(3,bytes(0),sign('sha384',tbs,keys[issuer].privateKey)));
 }
@@ -50,6 +50,10 @@ export function signed(payload,issue){
   if(issue==='wrong intermediate')certs[1]=cert('wwdr','other',middle,{issuer:'root'});
   if(issue==='missing extension')certs[0]=cert('leaf','wwdr');
   if(issue==='missing WWDR')certs[1]=cert('wwdr','root');
+  if(issue==='ahead'||issue==='too early'){
+    const from=new Date(Date.now()+(issue==='ahead'?2:10)*60000).toISOString().replace(/[-:T]/g,'').slice(2,14)+'Z';
+    certs[0]=cert('leaf','wwdr',purpose,{from});
+  }
   if(issue==='expired')certs[0]=cert('leaf','wwdr',purpose,{expired:true});
   if(issue==='four entries')certs.push(root);
   if(issue==='broken DER')certs[0]=certs[0].subarray(0,-1);

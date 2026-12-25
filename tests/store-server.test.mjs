@@ -61,6 +61,42 @@ async function fixture(t,kind){
 }
 
 for(const kind of ['local','worker']){
+  test(kind+' accepts the exact five-minute boundary and retries beyond it',async t=>{
+    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    const {pass,tx,now,send,row,metadata}=await fixture(t,kind);
+    pass();
+    tx.purchaseDate=tx.signedDate=now+5*60000+1;
+    const response=await send();
+    assert.equal(response.status,503);
+    assert.equal((await response.json()).code,'store_retry');
+    assert.equal(row(),undefined);
+    t.mock.timers.tick(1);
+    assert.equal((await ok(await send())).state,'active');
+    assert.equal(metadata().starts_at,Date.now());
+  });
+
+  for(const type of ['pass','subscription'])test(kind+' '+type+' allows five minutes of clock skew, rejects ten and can retry',async t=>{
+    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    const {pass,tx,now,send,row,metadata}=await fixture(t,kind);
+    if(type==='pass')pass();
+    tx.purchaseDate=tx.signedDate=now+10*60000;
+    const refused=await send();
+    assert.equal(refused.status,503);
+    assert.equal((await refused.json()).code,'store_retry');
+    assert.equal(row(),undefined);
+    t.mock.timers.tick(8*60000);
+    const result=await ok(await send());
+    assert.equal(result.state,'active');assert.equal(result.member,true);
+    assert.equal(metadata().purchased_at,tx.purchaseDate);
+    if(type==='pass'){
+      assert.equal(metadata().starts_at,Date.now());
+      assert.equal(result.memberUntil,Date.now()+9*day);
+      t.mock.timers.tick(2*60000);
+      await ok(await send({action:'restore'}));
+      assert.equal(row().member_until,result.memberUntil);
+    }
+  });
+
   test(kind+' Apple verification takes only an ID, checks signed store fields and never accepts client evidence',async t=>{
     const {send,who,tx,record,calls,row,info,api}=await fixture(t,kind);
     assert.match(who.appAccountToken,/^[0-9a-f-]{36}$/);

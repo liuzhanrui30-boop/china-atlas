@@ -17,6 +17,10 @@ test('real Apple G3 pin rejects even a correctly signed synthetic chain',async()
 });
 for(const [kind,verify] of [['local',node.verifyStoreJWS],['worker bundle',worker]]){
   test(kind+' verifies P-384 chain and ES256 leaf',async()=>assert.deepEqual(await verify(signed(payload)),payload));
+  test(kind+' tolerates two minutes of Apple clock skew on notBefore, never ten',async()=>{
+    assert.deepEqual(await verify(signed(payload,'ahead')),payload);
+    await assert.rejects(verify(signed(payload,'too early')));
+  });
   for(const issue of ['wrong root','wrong issuer','wrong signature','wrong intermediate','missing extension','missing WWDR',
     'expired','four entries','another algorithm','changed payload','broken DER']){
     test(kind+' rejects '+issue,async()=>assert.rejects(verify(signed(payload,issue))));

@@ -5,6 +5,17 @@ import {store,playCheck,recheckPurchases,listenForPurchases} from './billing';
 import {readStatus,verifiedPurchases} from './helperStatus';
 
 export function checkFor(language:string){
+  if(process.env.EXPO_OS==='ios'&&store.apple){
+    const token=plannerAccess(planURL);
+    const check=playCheck(planURL.replace(/\/plan$/,'/membership/apple'),token,language,myKey,()=>forgetSync(true));
+    return async(...args:Parameters<typeof check>)=>{
+      try{return await check(...args)}
+      catch(error){
+        if(args[1]&&token===myKey()&&error instanceof Error&&error.message==='store_retry')retryOwned();
+        throw error;
+      }
+    };
+  }
   return playCheck(planURL.replace(/\/plan$/,store.apple?'/membership/apple':'/membership/play'),plannerAccess(planURL),language,myKey,()=>forgetSync(true));
 }
 let listener:ReturnType<typeof listenForPurchases>;

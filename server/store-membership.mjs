@@ -78,7 +78,11 @@ async function deliver(env,settings,receipt,claim,choice,hint){
          prior.transaction_hash===tx&&['refunded','revoked','replaced'].includes(prior.state)))return outcome(prior);
     }
     if(receipt.isPass){
-      timePass(receipt,settings,prior?{...prior,settlement:'owned'}:undefined,choice);
+      // Order deliveries by the signed purchase date, but a little clock
+      // skew must not turn an immediate pass into a scheduled one.
+      const pass={...receipt,completed:Math.min(receipt.completed,Date.now())};
+      timePass(pass,settings,prior?{...prior,settlement:'owned'}:undefined,choice);
+      Object.assign(receipt,{pass:pass.pass,until:pass.until,state:pass.state});
       if(receipt.state==='active'&&receipt.until<=Date.now())receipt.state='expired';
     }
     const p=receipt.pass,now=Date.now();

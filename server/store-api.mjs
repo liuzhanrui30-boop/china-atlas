@@ -1,5 +1,5 @@
 import {day,fail} from './access.mjs';
-import {verifyStoreJWS} from './store-jws.mjs';
+import {appleClockSkewMs,verifyStoreJWS} from './store-jws.mjs';
 
 const unavailable=()=>fail(503,'membership_unavailable');
 const retry=()=>fail(503,'store_retry');
@@ -44,9 +44,11 @@ async function authorization({issuer,kid,pem,bundle}){
 function validate(tx,settings,environment){
   if(tx?.bundleId!==settings.bundle||tx.environment!==environment||!transactionId(tx.transactionId)||
     !transactionId(tx.originalTransactionId)||tx.quantity!==1||tx.inAppOwnershipType!=='PURCHASED'||
-    typeof tx.appAccountToken!=='string'||!instant(tx.purchaseDate)||tx.purchaseDate>Date.now()||
+    typeof tx.appAccountToken!=='string'||!instant(tx.purchaseDate)||
     !instant(tx.signedDate)||tx.revocationDate!=null&&!instant(tx.revocationDate)||
     tx.isUpgraded!==undefined&&typeof tx.isUpgraded!=='boolean')invalid();
+  // A larger difference is inconclusive. Keep the transaction unfinished.
+  if(tx.purchaseDate>Date.now()+appleClockSkewMs)retry();
   if(tx.type===pass&&typeof tx.productId==='string'&&Object.hasOwn(settings.passes,tx.productId))return;
   if(tx.type!==subscription||!settings.products.includes(tx.productId)||
     tx.subscriptionGroupIdentifier!==undefined&&tx.subscriptionGroupIdentifier!==settings.group)invalid();

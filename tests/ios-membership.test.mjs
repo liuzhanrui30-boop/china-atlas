@@ -35,6 +35,7 @@ function fixture(zh=false,choices){
     const data=JSON.parse(init.body);calls.push(data);
     if(data.action==='account')return Response.json(account);
     if(state.receipt instanceof Error)throw state.receipt;
+    if(state.receipt instanceof Response)return state.receipt;
     return Response.json(state.receipt);
   });
   const client=load('membershipClient.ts',{'react-native':{AppState:{currentState:'active'}},'./billing':billing,
@@ -88,6 +89,19 @@ test('an approved pass recovers its chosen future China day after relaunch witho
   assert.equal(again.calls[1].startDate,'2032-03-05');
   assert.deepEqual(again.calls[2],['finish','124']);
   assert.equal(values.size,0);
+});
+
+test('an Apple clock retry leaves the purchase unfinished until a fresh read confirms storage',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {billing,check,state,calls}=fixture();
+  const [offer]=await billing.store.products('en',supportedProducts);
+  state.receipt=Response.json({code:'store_retry'},{status:503});
+  await assert.rejects(billing.purchase(billing.store,offer,check),/store_retry/);
+  assert.ok(!calls.some(c=>c[0]==='finish'));
+  state.owned=['123'];state.receipt=active;
+  t.mock.timers.tick(15000);await settle();
+  assert.deepEqual(calls.slice(-4),[['owned',false],{action:'verify',token:'key',language:'en',transactionId:'123'},['finish','123'],['refresh']]);
+  assert.equal(calls.filter(c=>c[0]==='buy').length,1);
 });
 
 test('launch and updates drain unfinished items even for a long membership, only explicit Restore syncs',async()=>{

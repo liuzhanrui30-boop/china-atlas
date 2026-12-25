@@ -16,6 +16,17 @@ const assertGone=async(api,session)=>{
 };
 
 for(const kind of ['local','worker']){
+  test(kind+' accepts a two-minute Apple iat lead but refuses ten minutes and expired tokens',async t=>{
+    const api=appleFixture(t,kind),now=Math.floor(Date.now()/1000);
+    const proof=await api.proof({claims:{iat:now+120}});
+    for(const claims of [{iat:now+600,exp:now+900},{iat:now-300,exp:now-1}]){
+      assert.equal((await api.sync('signIn',{...proof,idToken:api.token(proof.nonce,claims)})).status,401);
+    }
+    await ok(await api.sync('signIn',proof));
+    await ok(await api.notify(api.event('email-enabled',{claims:{iat:now+120}})));
+    assert.equal((await api.notify(api.event('email-enabled',{claims:{iat:now+600}}))).status,401);
+  });
+
   test(kind+' Apple verifies the original nonce and audience and consumes a challenge only once before exchange',async t=>{
     const api=appleFixture(t,kind),proof=await api.proof();
     for(const claims of [{nonce:'wrong'},{aud:'other.app'},{iss:'https://other.invalid'}]){

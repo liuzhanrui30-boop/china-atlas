@@ -1,5 +1,6 @@
 // Restricted X.509 reader for the App Store's three-certificate EC chain.
 // No Node imports, dynamic trust store, network lookups or caller-selected pins.
+export const appleClockSkewMs=5*60*1000;
 const appleG3='63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179';
 const utf8=new TextEncoder(),text=new TextDecoder('utf-8',{fatal:true});
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -97,7 +98,9 @@ async function certificate(bytes,now){
   const fields=reader(signed.body);
   check(hash&&hex(fields.get(160))==='020102'&&fields.get(2).length>0&&equal(fields.take(48).raw,alg.raw));
   const issuer=fields.get(48),dates=fields.sequence();
-  check(issuer.length&&date(dates)<=now&&date(dates)>=now);
+  const from=date(dates),until=date(dates);
+  // Apple may be ahead of this host. Never extend an expired certificate.
+  check(issuer.length&&from<=until&&from<=now+appleClockSkewMs&&until>=now);
   dates.end();
   const subject=fields.get(48),spki=fields.take(48),keyInfo=reader(spki.body),ec=keyInfo.sequence();
   check(subject.length&&hex(ec.get(6))==='2a8648ce3d0201');

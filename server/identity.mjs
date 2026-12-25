@@ -76,7 +76,7 @@ async function signedClaims(provider,idToken,request,notification=false) {
     if(!issuers[provider].names.includes(iss)||
        ((!notification||exp!==undefined)&&(!Number.isSafeInteger(exp)||exp<=now))||
        (nbf!==undefined&&(!Number.isSafeInteger(nbf)||nbf>now))||
-       (iat!==undefined&&(!Number.isSafeInteger(iat)||iat>now+60||iat>=exp))||
+       (iat!==undefined&&(!Number.isSafeInteger(iat)||iat>now+(provider==='apple'?300:60)||iat>=exp))||
        (!notification&&(typeof sub!=='string'||!sub.trim()||sub.length>255)))fail(401);
     return claims;
   }catch(error){fail(error.status===503?503:401)}
