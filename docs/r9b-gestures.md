@@ -10,16 +10,16 @@ $env:EXPO_OFFLINE = '1'
 $env:EXPO_NO_TELEMETRY = '1'
 $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
 $env:ATLAS_BROWSER = 'chrome'
-if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/r9b3.json)) {
-  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/r9b3.json
+if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/before-r9b5.json)) {
+  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/before-r9b5.json
 }
 node node_modules/expo/bin/cli export --platform web --output-dir dist/github-pages --source-maps external
 node node_modules/tsx/dist/cli.mjs deploy/github-pages.mjs
 node tests/smooth-browser.mjs --build dist/github-pages
-node tests/gesture-trace.mjs --build dist/github-pages --label r9b4-after
+node tests/gesture-trace.mjs --build dist/github-pages --label r9b5-after
 ```
 
-Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer drag baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. The diagnostic writes six JSON files and six Markdown tables under `dist/review/gestures/r9b4-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
+Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer drag baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. The diagnostic writes six JSON files and six Markdown tables under `dist/review/gestures/r9b5-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
 
 在电脑空闲时按顺序运行。只在本地使用带源码映射的导出，不要发布。帧率以单独运行的流畅度测试为准，基准过低时重测。分析结果在上述目录中，每个手势一份 JSON 和一份表格。
 
@@ -39,7 +39,29 @@ The isolated map measures this content on this device. A result below 50 there w
 
 在流畅度报告中查看 `pinches`。纯色图层和只保留地图内容的图层都在独立的本地页面中缩放，使用相同的双指坐标。两项只记录，不参与判定。先核对缩放倍数、输入次数和图片是否完整。纯色层也慢时先查电脑负载和输入间隔。只有地图内容慢时查栅格化和图层大小，提前准备更多高清图块会占用内存。两项都快时再查应用的事件和界面更新。应用仍须达到中位数 50 帧，最低 40 帧。
 
-### What the saved R9b3 profiles show · 上轮实测
+### What R9b4 measured · 第四轮实测
+
+The two Chrome 159 gate reports are `dist/checks/smooth/r9b4-1.json` and `r9b4-2.json`. At 4× CPU slowdown the plain pinch medians were 85.88 and 85.51 fps. The isolated map reached 80.92 and 81.43. The app reached 55.23 and 42.56. The isolated map can exceed 50 on this PC. All six app samples hit the camera's zoom limit at 1.584× while both controls continued to 2.222×. The fingers follow identical paths but the pictures stop changing scale at different times. The gate and zoom limits are unchanged.
+
+In `dist/review/gestures/r9b4-after/pinch.json`, each pointer move called the map's move handler once. Each compatibility touch move called only the propagation guard. React received zero pinch moves. Renderer commits count Chrome rendering work. There were zero AtlasMap commits during the six unprofiled pinches.
+
+| Profile | Presented | Pointer / touch moves | Event ms per presentation | Layerize / Commit | Style updates | Animation callbacks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 31 | 73 / 73 | 4.57 | 60 / 60 | 37 | 1 |
+| 2 | 32 | 76 / 76 | 4.95 | 43 / 43 | 38 | 0 |
+| 3 | 17 | 48 / 48 | 7.43 | 25 / 25 | 25 | 2 |
+
+The map layer was 1030 × 1484, with 20 layers in each tree and no separate marker layers. Sampled self time across the three profiles included 53.44 ms requesting animation callbacks and 53.01 ms cancelling them. A renderer commit count alone cannot tell how many distinct map pictures were lost.
+
+The first profile's 337.88–376.00 ms gap contains 37.77 ms of renderer main tasks. The complete frame intervals inside it account for about 10.39 ms of event dispatch, 4.98 ms of Layerize and 6.96 ms of Commit. Four pointer moves arrived. The second profile's 302.21–333.14 ms gap contains 30.14 ms of main tasks, six pointer moves and about 10.47 ms of dispatch in complete intervals. Neither gap includes layout or raster work. Profile 3 has a separate 197.01 ms opening gap with 196.90 ms on the GPU process main thread. The recording does not establish a hardware stall or its cause.
+
+These gap totals can include several tasks. The R9b4 compact files discarded individual RunTask names and boundaries. The new diagnostic keeps the three largest tasks in each of the three busiest pinch gaps and the two largest tasks through 700 ms after pinch and map drag. Check `tasks.gaps` and `tasks.release` for start, full and overlapping duration, phases, nested dispatches and sampled functions within each overlap. Nested listener time belongs to its enclosing event. The diagnostic runs after capture and does not alter the gate.
+
+After the first map drag, run B had 126, 106 and 129 ms long tasks starting 6.5, 13.8 and 1.0 ms after release. All three had 16 renderer paints in the release window. The 15 paints and React style, attribute and removal samples in the old pinch report belong to **pinch**. The new report measures the two releases separately.
+
+第四轮两次测试中，单独的地图内容均超过 80 帧。应用在 1.584 倍达到缩放上限，对照组继续到 2.222 倍。手指轨迹相同，画面继续缩放的时间不同。旧报告的主线程耗时是帧间隔内多个任务的合计。新报告分别列出任务名称、耗时、事件和监听器，并单独记录平移和双指缩放松手后的工作。
+
+### What the saved R9b3 profiles show · 第三轮实测
 
 Source files are `dist/review/gestures/r9b3-after/pinch.json` and the six `dist/review/ab3/*.log` files. These Chrome 159 measurements include other work on the PC. The three profiles also include profiler overhead. Times below are totals in ms during input. Raster workers and the compositor can overlap the main thread.
 
@@ -71,7 +93,13 @@ In `pinch.md` inspect the longest gaps and the one with most time outside main t
 
 The sender issues 50 two-contact moves at 10 ms intervals after the press acknowledgement. In the pinch JSON, `startAckMs` measures that initial wait. `pairTimesMs` starts at the sender's pacing clock after acknowledgement. Chrome's `pinch.moveMs` and `pinch.callbackMs` both start at the first press dispatch. Compare the gaps within each clock. Chrome can combine input or deliver individual fingers at different times. A null pointer ID means Chrome omitted it.
 
-Both the old and part 2 cameras requested a single animation callback from the event handler. A request made after callback selection can wait for the next frame. On the web, the second distinct moving pointer now updates the layer directly and cancels the pending callback. The callback still covers movement of just one finger. A simulation checks this timing boundary. Only a fresh gate run can establish the effect on displayed FPS.
+Part 2 requested a one-shot callback from a move. A request made after callback selection could wait for another frame. Parts 3 and 4 painted complete pairs immediately and cancelled the fallback. Part 5 schedules the reader at contact and rearms it from the frame callback. It consumes the newest coordinates once, even when input arrives after that frame's callback selection. A change of finger count or a lift consumes pending coordinates before rebasing. A final lift cancels the reader. Only an actual glide keeps animating.
+
+Only pointers originating on the map drive the camera. Chrome still sends touch events with `touch-action: none`. A temporary passive window capture filter is needed while those pointers are down because React's root captures events before the element can stop propagation. The parallel touch or mouse event never enters the camera. Moving that filter down to the map element would reintroduce React capture on every move. One-finger vertical scroll on inline maps is preserved.
+
+Web release prepares the new view in a React transition after lift or at the end of a glide. A new gesture cancels that pending snapshot, including work already started. The old map and its labels remain together until the accepted layout installs the new view. Reset and explicit focus keep their immediate handoff.
+
+第五轮在按下时就安排下一帧，每帧读取最新坐标一次。手指数改变或抬起时先保留最后的位置。只有地图上的指针能移动地图。浏览器仍会发送兼容的触摸事件，按下期间的临时捕获监听器会在 React 之前拦住它们。松手后准备新视图时，旧地图和文字一起保留。再次按下会取消尚未显示的更新。
 
 In the part 2 gate report, Chrome 159 delivered 60 CSS pixels from 180 wheel units in each repeat. Both runners now determine the conversion on a blank document before loading the app. At 3 units per CSS pixel, the sender uses 72 steps of 7.5 units to deliver 180 CSS pixels. The distance, tracking and duration checks stay in place. Check `wheelScale`, `deliveredPixels`, `tracking` and the overall exit code alongside FPS.
 
@@ -124,6 +152,6 @@ The source references in this table describe the original build. The first pass 
 - `dispatches[type]` stores consecutive groups of `[eventCount, callbackIndices]`. Each index refers to `callbacks`. Count the indices for listeners per dispatch. `dispatchFrames[type]` gives one zero-based frame index per event. These are outer browser-to-JS entries. React may call more functions inside one listener.
 - A separate page observes direct and delegated addEventListener sites in the entry script through debugger breakpoints. The CDP listener inventory includes window listeners during a map press and during a native panel swipe. Sites and possible owners are grouped by type. An owner in the inventory alone does not prove it ran. A missing site is reported explicitly when the compiled registration cannot be matched.
 - `selfMs` estimates sampled leaf time per run. `calls` counts V8 function entries in a separate untimed replay because precise coverage disables optimization. `forced` gives frame, phase, duration and the synchronous layout or style stack's first location. An `in` prefix identifies only the enclosing callback when Chrome omits the exact line. Locations are one-based. An unmapped script retains its generated coordinates.
-- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b4-after/pinch.json`.
+- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b5-after/pinch.json`.
 
 每帧耗时单位为毫秒。事件列包含监听器里的脚本，脚本列是其余脚本。并行线程的耗时不能直接相加。图层通知时间是估计值。函数调用次数在另一次回放中统计，以免影响计时。大文件只缩短表格附录，完整帧数据保留在 JSON 中。

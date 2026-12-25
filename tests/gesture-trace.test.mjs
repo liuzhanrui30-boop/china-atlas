@@ -165,6 +165,28 @@ test('pinch gaps use the gate counter, distinguish GPU and compositor work, and 
   assert.equal(d.tileIds, 1);
 });
 
+test('a busy pinch gap identifies individual main tasks, dispatch nesting and the separate release task', () => {
+  const data = fixture();
+  data.events.push(event('RunTask', 1000, 6000), event('Nested::RunTask',1300,5500),
+    {...event('ThreadControllerImpl::RunTask', 7000,6000), args:{src_func:'BeginMainFrame'}},
+    event('RunTask', 20500, 4000), event('FunctionCall', 21200,300, {functionName:'install',lineNumber:7}));
+  data.profile = {...profile,endTime:24000};
+  const {tasks} = analyze(data);
+  const gap = tasks.gaps[0];
+  assert.equal(gap.count, 2);
+  assert.equal(gap.totalMs, 10);
+  assert.equal(gap.largest[0].durationMs, 6);
+  assert.equal(gap.largest[0].overlapMs, 5);
+  assert.deepEqual(gap.largest[0].dispatch, [['pointerdown',5,['outer:1','second:3']]]);
+  assert.deepEqual(gap.largest[0].phases,{EventDispatch:5});
+  assert.deepEqual(gap.largest[0].selfMs, [[4,'zoom:11'],[1,'paint:12']]);
+  assert.equal(gap.largest[1].name, 'ThreadControllerImpl::RunTask BeginMainFrame');
+  assert.deepEqual(gap.largest[1].phases,{FireAnimationFrame:5});
+  assert.equal(tasks.release[0].overlapMs, 3.5);
+  assert.deepEqual(tasks.release[0].selfMs, [[3,'zoom:11']]);
+  assert.deepEqual(analyze({...data,name:'map drag'}).tasks.release, tasks.release);
+});
+
 test('missing thread, scale and tile metadata are unknown, never evidence of idle hardware', () => {
   const {diagnosis:d} = analyze(fixture());
   assert.deepEqual(d.gaps, [[1,11,0,null,4,3.5,2,null,null,null,null]]);

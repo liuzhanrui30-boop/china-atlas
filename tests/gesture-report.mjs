@@ -73,6 +73,27 @@ function markdown({name, browser, cpuRate, runs, calls = [], listeners = {}, fai
         [repeat ?? i+1, d.afterRelease.Layout.count, d.afterRelease.Paint.count, d.afterRelease.Commit.count,
           d.afterReleaseSelfMs.map(([ms,site]) => ms + ' ' + site).join(', ') || '—'])));
   }
+  if ((name === 'pinch' || name === 'map drag') && runs.some(r => r.tasks)) {
+    const taskRows = [];
+    for (const [i,r] of runs.entries()) {
+      if (!r.tasks) continue;
+      const addTask = (scope, task) => {
+        const phases = Object.entries(task.phases).map(([k,v]) => k + ' ' + v).join(', ');
+        const events = [...new Set(task.dispatch.map(([type,,sites]) => [type,...sites].join(' → ')))];
+        const sampled = task.selfMs?.slice(0,3).map(([n,s]) => n + ' ' + s) ?? [];
+        taskRows.push([r.repeat ?? i+1,scope,task.name,task.atMs,task.durationMs,task.overlapMs,phases || '—',
+          [...events,...sampled].join(', ') || '—']);
+      };
+      for (const gap of r.tasks.gaps) {
+        if (gap.largest.length) addTask(gap.fromMs + '–' + gap.toMs + ' (' + gap.count + ' tasks)', gap.largest[0]);
+      }
+      for (const task of r.tasks.release) addTask('release',task);
+    }
+    output.push('## Main thread tasks · 主线程任务',
+      'Largest task in each busy gap and two largest through 700 ms after release. All times in ms. JSON includes nested input dispatches. The gap total can cover several tasks.',
+      taskRows.length ? table(['Run','Window','Task','Start','Full','In window','Phases','Input listener or sampled self time'],taskRows)
+        : 'No matching task spans / 未记录到对应任务');
+  }
   const self = new Map(), forced = new Map();
   for (const run of runs) {
     for (const [time, site] of run.selfMs) add(self, site, time);

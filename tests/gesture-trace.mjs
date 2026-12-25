@@ -1,4 +1,4 @@
-// node tests/gesture-trace.mjs --label r9b4-after
+// node tests/gesture-trace.mjs --label r9b5-after
 // Use the same local Pages export (with external maps) as smooth-browser.mjs.
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';

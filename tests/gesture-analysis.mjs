@@ -113,6 +113,58 @@ function appendDispatch(series, callbackIds) {
   else series.push([1, callbackIds]);
 }
 
+// mainTaskMs in the gap table is a union of RunTask spans. Keep the
+// individual tasks and what ran inside them before discarding the raw trace.
+function taskDetails(main, start, end, diagnosis, timeline, listeners, profile, sources) {
+  const tasks = [];
+  for (const e of main) {
+    if (!e.dur || !/RunTask$/.test(e.name)) continue;
+    const parent = tasks.at(-1);
+    if (parent && e.ts + e.dur <= parent.ts + parent.dur) continue;
+    tasks.push(e);
+  }
+  const name = e => {
+    const args = e.args ?? {};
+    const site = args.src_func ?? args.task_queue_name ?? (typeof args.src_file === 'string' && args.src_file.split(/[\\/]/).at(-1));
+    return site ? e.name + ' ' + site : e.name;
+  };
+  function describe(task, from, to) {
+    const a = Math.max(from, task.ts), b = Math.min(to, task.ts + task.dur);
+    const phases = new Map(), dispatch = [];
+    let until = a;
+    for (const e of main) {
+      if (e.ts >= b) break;
+      if (e.ts + e.dur <= a || !e.dur || e.ts < task.ts || e.ts + e.dur > task.ts + task.dur) continue;
+      if (e.name === 'EventDispatch') {
+        dispatch.push([type(e), ms(Math.min(b,e.ts+e.dur) - Math.max(a,e.ts)), listeners.get(e) ?? []]);
+      }
+      if (!groups[e.name] || e.ts + e.dur <= until) continue;
+      // Charge an enclosing event once. Its listener, style and layout
+      // descendants cannot add the same time again.
+      const next = Math.min(b, e.ts + e.dur);
+      phases.set(e.name, (phases.get(e.name) ?? 0) + next - Math.max(e.ts, until));
+      until = next;
+    }
+    // Chrome can name every task simply RunTask. Keep the sampled leaf
+    // sites within this overlap separately from observed dispatch nesting.
+    return {name:name(task), atMs:ms(task.ts-start), durationMs:ms(task.dur), overlapMs:ms(b-a),
+      phases:Object.fromEntries([...phases].map(([k,v]) => [k,ms(v)])), dispatch,
+      selfMs:profile.endTime > a && profile.startTime < b ? topSelf(profile,a,b,sources,5) : []};
+  }
+  const ranked = (a,b) => tasks.filter(t => t.ts < b && t.ts+t.dur > a)
+    .sort((x,y) => Math.min(b,y.ts+y.dur) - Math.max(a,y.ts) - (Math.min(b,x.ts+x.dur) - Math.max(a,x.ts)));
+  const shown = timeline?.filter(f => f.ok) ?? [];
+  const gaps = (diagnosis?.gaps ?? []).map((row,i) => ({row,i})).filter(x => x.row[3] > 0)
+    .sort((a,b) => b.row[3] - a.row[3]).slice(0,3).map(({row,i}) => {
+      const a = shown[i].ts, b = shown[i+1].ts, matches = ranked(a,b);
+      return {fromMs:row[0], toMs:row[1], totalMs:row[3], count:matches.length,
+        largest:matches.slice(0,3).map(task => describe(task,a,b))};
+    });
+  const through = end + releaseWindowMs * 1000;
+  const release = ranked(end,through).slice(0,2).map(task => describe(task,end,through));
+  return {gaps, release};
+}
+
 function changed(e, frame) {
   // Only explicit backend node/layer ids, never the id of an unrelated
   // task, animation or frame. Chrome can omit attribution on some paints.
@@ -162,7 +214,7 @@ export function analyze({name, events, profile, sources, nodes = new Map(), laye
     if (e.tid === tid) {
       while (nesting.length && nesting.at(-1).until <= e.ts) nesting.pop();
       const parent = nesting.at(-1);
-      const dispatch = e.name === 'EventDispatch' ? {type: type(e), calls: []} : parent?.dispatch;
+      const dispatch = e.name === 'EventDispatch' ? {event:e, type: type(e), calls: []} : parent?.dispatch;
       const isCall = e.name === 'FunctionCall';
       const call = isCall ? e : parent?.call;
       if (inside(e)) {
@@ -224,8 +276,11 @@ export function analyze({name, events, profile, sources, nodes = new Map(), laye
     diagnosis.afterRelease = stats.afterRelease;
     diagnosis.afterReleaseSelfMs = profile.endTime > end ? topSelf(profile, end, end + releaseWindowMs * 1000, sources, 5) : [];
   }
+  const tasks = (pinch || name === 'map drag') ? taskDetails(
+    spans.filter(e => e.pid === pid && e.tid === tid), start, end, diagnosis, timeline,
+    new Map(dispatched.map(d => [d.event,d.calls.map(id => callbacks.values[id])])), profile, sources) : undefined;
   return {ms: ms(end - start), fps: +stats.fps.toFixed(2), presented: stats.presented, dropped: stats.dropped,
-    diagnosis,
+    diagnosis, tasks,
     clock, totals, pinch, frames: rows, nodeSets: nodeSets.values, layerSets: layerSets.values, nodeNames, layerNames,
     callbacks: callbacks.values, dispatches, dispatchFrames, forced, selfMs: topSelf(profile, start, end, sources)};
 }
