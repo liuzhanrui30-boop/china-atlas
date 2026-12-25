@@ -5,16 +5,17 @@ import {MapDetail,detailAt,loadDetail} from './MapDetail';
 import {MapWater} from './MapWater';
 import Svg, { G, Path } from 'react-native-svg';
 import geography from '../assets/map.json';
-import { classicCities, cities, type CityId } from './catalog';
+import {classicCities, tripRoute} from './homeRoutes';
+import type {CityId} from './catalogTypes';
 import { useLanguage, useTranslate } from './language';
-import { cityPoint } from './mapCities';
+import { cityPoint, markerKey } from './mapCities';
 import {useReducedMotion} from './useReducedMotion';
 import {mapMotion, mapSnapshot, type Point} from './mapMotion';
 import {bindMapDrag} from './mapInput';
 import {citySlots, markerBounds, type CitySlot} from './mapMarkers';
 import {Terrain} from './Terrain';
-import { detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
-import { tripRoute, type Trip } from './planner';
+import { markerNames, detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
+import type {Trip} from './planner';
 import { nearbyRegions, regionBox } from './regionShapes';
 import { mark } from './motion';
 import { regionCaption, regions } from './regions';
@@ -116,7 +117,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const reduce=useReducedMotion();
   const lastRoute=useRef<string>('');
   const web = Platform.OS === 'web';
-  const {height: screenHeight, fontScale} = useWindowDimensions();
+  const {width: screenWidth, height: screenHeight, fontScale} = useWindowDimensions();
   const mobile = compact && !!full;
   const top = full ? full.top : trip ? 8 : 12;
   const bottom = full ? full.bottom : trip ? 30 : 15;
@@ -129,7 +130,11 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const restored=memory?.mapRoute===mapRoute ? memory.view : undefined;
   const openPin=(name:string,rank:number)=>stops?.length&&rank&&onStop?onStop(rank):onCity(name);
   const highlight=(rank:number)=>!!rank&&highlightCity!==undefined&&route[rank-1]===highlightCity;
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  // A full web map has a known viewport before the asynchronous onLayout.
+  // Measure the inset plane again in the same commit for safe areas and fractional widths.
+  const [size, setSize] = useState(() => web && full
+    ? {width: screenWidth - left - insetRight, height: screenHeight - top - bottom}
+    : {width: 0, height: 0});
   const [settled] = useState(() => mapSnapshot<{view: Box; area?: string}>({
     view: restored ?? national, area: restored && memory?.fitted ? 'Route' : 'All China',
   }));
@@ -150,6 +155,11 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   }, []);
   const surface = useRef<HTMLDivElement>(null), plane = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!web || !plane.current) return;
+    const {width, height} = plane.current.getBoundingClientRect();
+    if (width && height) setSize(old => old.width === width && old.height === height ? old : {width, height});
+  }, [web, screenWidth, screenHeight, left, insetRight, top, bottom]);
   const nativePlane = useRef<ComponentRef<typeof View>>(null);
   const suppressClick = useRef(false);
   const phoneTrip=useMemo(()=>mobile && savedRoute ? fitPhoneTrip(points,size.width,size.height) : undefined,
@@ -271,7 +281,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     }else focus({label:'Route',box:routeBounds(points)});
   },[focusRequest,size.width]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = surface.current, rect = plane.current;
     if (!web || !node || !rect || !size.width) return;
     const detach = bindMapDrag(node, rect, motion, {
@@ -504,7 +514,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     {!full && !trip && <View style={{position:'absolute',top:12,left:12,right:75,alignItems:'flex-start'}}>
       <ScrollView horizontal contentContainerStyle={styles.routeBar} showsHorizontalScrollIndicator={false}>
         {route.map((id,index)=><Pressable key={id+index} accessibilityRole="button" onPress={()=>onCity(id)} style={[common.row, {minWidth:44,minHeight:44}]}>
-          {index>0 && <Icon name="chevron" size={14} color={palette.muted}/>}<T kind="label">{cities[id].name}</T>
+          {index>0 && <Icon name="chevron" size={14} color={palette.muted}/>}<T kind="label">{markerNames[markerKey(id)]}</T>
         </Pressable>)}
       </ScrollView>
     </View>}
