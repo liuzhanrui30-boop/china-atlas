@@ -11,6 +11,7 @@ import { cityPoint } from './mapCities';
 import {useReducedMotion} from './useReducedMotion';
 import {mapMotion, mapSnapshot, type Point} from './mapMotion';
 import {bindMapDrag} from './mapInput';
+import {citySlots, markerBounds, type CitySlot} from './mapMarkers';
 import {Terrain} from './Terrain';
 import { detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
 import { tripRoute, type Trip } from './planner';
@@ -43,17 +44,17 @@ function Control({icon,label,action,disabled}: {icon: IconName; label: string; a
 
 // Pins enter and leave the viewport when the camera settles. On web a
 // button provides activation and keyboard support without a responder per pin.
-function Marker({x, y, w = 0, h = 0, label, onPress, children}: {
-  x: number; y: number; w?: number; h?: number; label: string; onPress: () => void; children: ReactNode;
+function Marker({x, y, w = 0, h = 0, label, onPress, children, hidden}: {
+  x: number; y: number; w?: number; h?: number; label: string; onPress: () => void; children: ReactNode; hidden?: boolean;
 }) {
-  const width = Math.max(44, w), height = Math.max(44, h);
-  const bounds = {left: x - (width - w) / 2, top: y - (height - h) / 2, width, height};
   // A drag can start on a marker. Keep its dot and text halo at their
   // painted size instead of starting a separate press animation.
   if (Platform.OS === 'web') return <button type="button" data-marker="" data-still="" aria-label={label} onClick={onPress}
-    style={bounds}>
+    hidden={hidden} style={markerBounds(x, y, w, h)}>
     {children}
   </button>;
+  const width = Math.max(44, w), height = Math.max(44, h);
+  const bounds = {left: x - (width - w) / 2, top: y - (height - h) / 2, width, height};
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({pressed}) => [styles.markerTarget, bounds, pressed && !!w && {opacity: .65}]}>{children}</Pressable>;
 }
@@ -325,6 +326,12 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     {x: controlRight, y: size.height - 108, w: 68, h: 150},
     {x: controlRight, y: 0, w: 70, h: 62},
   ], fontScale, stops, quiet), [box, size, route, t, mobile, !!full, full?.regionsWidth, resetVisible, bottom, controlRight, fontScale, stops, quiet]);
+  // A cancelled transition must not change the marker pool of the picture
+  // still on screen. Saved stop IDs are unbounded and never enter this cache.
+  const previous = useRef<CitySlot[]>([]);
+  const slots = useMemo(() => web && quiet ? citySlots(previous.current, labels)
+    : labels.map(pin => ({pin, label:pin, visible:true})), [labels, web, quiet]);
+  useLayoutEffect(() => { previous.current = web && quiet ? slots : []; }, [slots, web, quiet]);
   const activePath = useMemo(() => curve(points), [points]);
   const openRegion = useCallback((id: string) => { setShowRegions(false); setNear(undefined); onRegion(id); }, [onRegion]);
   // Hong Kong and Macao are a few pixels wide on a phone. A tap close to one of
@@ -394,14 +401,18 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       return <View key={'leader-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,left:p.x+(dx-line)/2,
         top:p.y+dy/2,backgroundColor:accent,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
     })}
-    {labels.map(p => <Marker key={'pin-' + p.id} x={p.x} y={p.y} onPress={() => openPin(p.name, p.rank)} label={t('Explore') + ' ' + p.text}>
+    {slots.map(({pin:p,visible}) => <Marker key={'pin-' + p.id} hidden={!visible} x={p.x} y={p.y} onPress={() => openPin(p.name, p.rank)} label={t('Explore') + ' ' + p.text}>
       <PinDot rank={p.rank} quiet={quiet} highlighted={highlight(p.rank)}/>
     </Marker>)}
-    {labels.map(({id, label: a, rank, name, text, fontSize}) => a && <Marker key={id} {...a}
-      label={rank ? (zh ? '第 ' + rank + ' 站，' : 'Stop ' + rank + ', ') + text : text}
-      onPress={() => openPin(name, rank)}>
-      <PinLabel rank={rank} quiet={quiet} highlighted={highlight(rank)} w={a.w} h={a.h} fontSize={fontSize} text={text}/>
-    </Marker>)}
+    {slots.map(({pin, label, visible}) => {
+      if (!label?.label) return null;
+      const {id, label:a, rank, name, text, fontSize} = label;
+      return <Marker key={id} {...a} hidden={!visible || !pin.label}
+        label={rank ? (zh ? '第 ' + rank + ' 站，' : 'Stop ' + rank + ', ') + text : text}
+        onPress={() => openPin(name, rank)}>
+        <PinLabel rank={rank} quiet={quiet} highlighted={highlight(rank)} w={a.w} h={a.h} fontSize={fontSize} text={text}/>
+      </Marker>;
+    })}
   </>;
   const frame = height ?? (compact ? Math.min(435,Math.max(310,screenHeight * .44)) : 465);
   const canZoomIn=viewWidth>baseBox[2]/16+.02;
@@ -435,7 +446,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   </View>;
   return <View {...mark('map-frame')} style={[styles.frame,full?StyleSheet.absoluteFill:{height:frame,borderRadius:radius.card}]}>
     <View {...nativePan?.panHandlers} style={StyleSheet.absoluteFill}>
-      {web ? <div ref={surface} style={{position:'absolute',inset:0,contain:'strict',overflow:'clip',cursor:'grab',touchAction:panTouch?'none':'pan-y',userSelect:'none'}}
+      {web ? <div ref={surface} style={{position:'absolute',inset:0,cursor:'grab',touchAction:panTouch?'none':'pan-y',userSelect:'none'}}
         onClickCapture={event=>{
           const dragged = suppressClick.current;
           suppressClick.current = false;

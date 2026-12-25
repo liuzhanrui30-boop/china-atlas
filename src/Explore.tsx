@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   glassLabel: {width: 'auto', paddingHorizontal: 16, flexDirection: 'row', gap: 8},
   start: {...depth.card, flexDirection: 'row', marginHorizontal: 16, padding: 4, borderRadius: radius.card, backgroundColor: palette.paper},
   startItem: {flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.image},
-  controlRow: {width: '100%', maxWidth: phoneControls.maxWidth, height: 0, marginTop: 0, transform: [{translateY: -phoneControls.lift}], paddingHorizontal: phoneControls.side, flexDirection: 'row', pointerEvents: 'box-none', zIndex: 1},
+  controlRow: {width: '100%', maxWidth: phoneControls.maxWidth, height: 0, marginTop: 0, ...(web ? {top:-phoneControls.lift} : {transform: [{translateY: -phoneControls.lift}]}), paddingHorizontal: phoneControls.side, flexDirection: 'row', pointerEvents: 'box-none', zIndex: 1},
   sheet: {...depth.float, width: '100%', maxWidth: 640, backgroundColor: palette.canvas, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card},
   grabberArea: {height: 44, marginBottom: -20, paddingBottom: 20, zIndex: 1, alignItems: 'center', justifyContent: 'center', width: 132, alignSelf: 'center'},
   grabber: {width: 38, height: 5, borderRadius: radius.round, backgroundColor: palette.control, opacity: .6},
