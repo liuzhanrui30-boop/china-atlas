@@ -7,6 +7,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes} from 'node:crypto';
 import {migrate,workerDB} from './service-fixture.mjs';
 import {workerBytes} from '../deploy/cloudflare.mjs';
+import {schema} from '../deploy/atlas-data.mjs';
+import {withSnapshot} from '../deploy/nightly-snapshot.mjs';
 import {adminCookie} from '../server/api.mjs';
 import {config} from '../src/hosting.js';
 
@@ -73,6 +75,21 @@ export async function checkOperations(browser){
       const sent=captured.length;
       await fire();await page.reload();await page.getByTestId('atlas-ready').waitFor();
       assert.equal(captured.length,sent);
+      await page.goto(config.support+t('','zh/'));
+      const message=t('How can I save a trip?','怎样保存行程？');
+      await page.locator('#message').fill(message);
+      await page.locator('#agree').check();
+      await withSnapshot(env.DB,await schema(),Date.now(),async()=>{
+        const [response]=await Promise.all([
+          page.waitForResponse(r=>r.url()===api+'/api/support'&&r.request().method()==='POST'),
+          click(t('Send privately','提交留言'))
+        ]);
+        assert.equal(response.status(),200);
+        await page.locator('#ticket').waitFor();
+        assert.match(await page.locator('#receipt').inputValue(),/^[a-f0-9]{64}$/);
+        assert.equal(await page.locator('#question').textContent(),message);
+        assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_feedback').get().n,1);
+      },()=>{});
       const cookie=(await adminCookie(env.ATLAS_ADMIN_KEY,api)).split(';')[0];
       await context.addCookies([{name:'atlas_admin',value:cookie.slice(cookie.indexOf('=')+1),url:api,httpOnly:true,secure:true,sameSite:'Strict'}]);
       await page.goto(api+'/manage');
@@ -93,5 +110,5 @@ export async function checkOperations(browser){
       assert.deepEqual(errors,[]);
     }finally{db.close();await context.close()}
   }
-  console.log('PASS · optional sanitized crash reporting and 30-day admin overview · 390 px · EN / 中文');
+  console.log('PASS · optional sanitized crash reporting, support during snapshots and 30-day admin overview · 390 px · EN / 中文');
 }
