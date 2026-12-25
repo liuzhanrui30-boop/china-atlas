@@ -7,7 +7,9 @@ export const useLanguage = () => useContext(LanguageContext);
 let compiled: { words: object; pattern: RegExp } | undefined;
 function fragments(words: Record<string, string>) {
   if (compiled?.words !== words) {
-    const escaped = Object.keys(words).sort((a,b) => b.length - a.length).map(key => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    // Region labels such as North (华北) only make sense on their own.
+    const escaped = Object.keys(words).filter(key => !/^(华北|华东|华南|华中|西北|西南|东北)$/.test(words[key]!))
+      .sort((a,b) => b.length - a.length).map(key => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     // Before the Chinese text has loaded, nothing matches.
     compiled = { words, pattern: escaped.length ? new RegExp('(^|[^A-Za-z])(' + escaped.join('|') + ')(?![A-Za-z])', 'g') : /(?!)/g };
   }

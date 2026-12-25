@@ -4,6 +4,7 @@ import {existsSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import {chromium} from 'playwright';
 import config from '../src/publicConfig.json' with {type:'json'};
+import credits from '../src/guidePhotos.json' with {type:'json'};
 import {runChecks} from './quiet-browser.mjs';
 
 const dir=resolve('dist/github-pages'), root=new URL(config.web+'/');
@@ -125,6 +126,12 @@ for(const lang of ['en','zh']) for(const touch of [false,true]) {
   scenario('guided trip',lang,touch,async({page,go,press,step,text,empty,fill,button,next,skip,create,zh})=>{
     await go(touch?'':'trips/');
     await press('Plan a trip','规划行程');await empty();
+    const food=button('Food','美食');
+    await food.scrollIntoViewIfNeeded();
+    const image=food.locator('img');
+    await image.evaluate(img=>img.decode());
+    assert.match(await image.getAttribute('src'),/\/guide-cards\/chengdu-91\./);
+    assert.equal(await image.getAttribute('alt'),credits['chengdu-91'][zh?'captionZh':'captionEn']);
     await fill('Search cities','搜索城市',zh?'北京':'Beijing');
     await press('Beijing','北京');await text('1 / 6');await next();
     await step(2);await text('2 of 6','第 2 步，共 6 步');

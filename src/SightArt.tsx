@@ -29,9 +29,13 @@ function Motif({ place }: { place: Place }) {
 
 export function SightArt({ place, hero = false }: { place: Place; hero?: boolean }) {
   const photo = sightPhoto(place);
-  if (!hero) return <DiscoverPhoto cover={{place}} style={{width:62,height:68,borderRadius:10}}>
-    {!photo && <SightArt place={place} hero/>}
-  </DiscoverPhoto>;
+  // A row is named by its sight title. A late thumbnail caption must not rename it.
+  if (!hero) return <View aria-hidden importantForAccessibility="no-hide-descendants"
+    style={{width:62,height:68,borderRadius:10,overflow:'hidden'}}>
+    <DiscoverPhoto cover={{place}}>
+      {!photo && <SightArt place={place} hero/>}
+    </DiscoverPhoto>
+  </View>;
   const seed = [...place.id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 0);
   return <View pointerEvents="none" testID={photo?undefined:'illustration-'+place.id}
     style={StyleSheet.absoluteFill}>

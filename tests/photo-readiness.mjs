@@ -90,7 +90,7 @@ export function photosPainted({run, required}) {
 let sequence = 0;
 const expected = {
   '07-routes': 'card-photo-route-', '08-route': 'card-photo-route-',
-  '14-cities-empty': 'card-photo-city-', '17-saved-trips': 'card-photo-city-beijing',
+  '14-cities-empty': 'card-photo-theme-', '17-saved-trips': 'card-photo-city-beijing',
   '04-panda-base': 'guide-photo-chengdu-90', '05-shanghai': 'guide-photo-shanghai-11',
 };
 

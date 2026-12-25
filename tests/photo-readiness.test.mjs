@@ -93,6 +93,14 @@ test('a matching named drawing is ready, a placeholder or different sight is not
   await check();
 });
 
+test('the empty planner needs a decoded theme preview even if a city image has loaded', async () => {
+  const f = fixture('card-photo-city-chengdu');
+  f.images.push(f.img);
+  await assert.rejects(() => waitForPhotos(f.page, '14-cities-empty'), /card-photo-theme-.*missing visible slot/);
+  f.slot.dataset.testid = 'card-photo-theme-Food';
+  await waitForPhotos(f.page, '14-cities-empty');
+});
+
 test('an unrelated decoded image cannot supply the missing card on a route or planner screen', async () => {
   for (const name of ['07-routes', '14-cities-empty']) {
     const f = fixture('photo-slot-unrelated');

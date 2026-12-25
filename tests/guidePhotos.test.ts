@@ -6,7 +6,8 @@ import {basename, dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {cityIds, places} from '../src/catalog';
 import {guidePhotos} from '../src/guidePhotoAssets';
-import {galleryAssets, galleryFor, photoFrame} from '../src/galleryModel';
+import {galleryAssets, galleryFor, photoFrame, themePhoto} from '../src/galleryModel';
+import {themes} from '../src/planFlow';
 import {byteLabel, bytesOf, photoPack} from '../src/offlinePack';
 import manifestHashes from './guide-photo-hashes.json';
 
@@ -23,6 +24,20 @@ const licenses = new Map([
   ['CC BY-SA 3.0 DE', 'licenses/by-sa/3.0/de/'], ['CC BY-SA 4.0', 'licenses/by-sa/4.0/'],
   ['CC0', 'publicdomain/zero/1.0/'],
 ]);
+
+test('theme art follows the subject even when a city changes its lead photo', () => {
+  const pictures = Object.fromEntries(themes.map(([name]) => [name, themePhoto(name)?.id]));
+  assert.deepEqual(pictures, {
+    'First visit': 'beijing-52', Food: 'chengdu-91', Nature: 'guilin-47',
+    History: 'xian-53', Beaches: 'sanya-01', Winter: 'harbin-08',
+  });
+  assert.equal(themePhoto('Food & City')?.id, 'chongqing-09');
+  assert.equal(themePhoto('Culture')?.id, 'suzhou-09');
+  assert.equal(themePhoto('Trips')?.id, 'guilin-16');
+  assert.equal(themePhoto('Food')?.captionEn, 'A split hotpot with two broths in Chengdu');
+  assert.equal(themePhoto('Food')?.captionZh, '成都的鸳鸯火锅');
+  assert.equal(galleryFor('chengdu')[0]?.id, 'chengdu-90');
+});
 
 function dimensions(data: Buffer) {
   assert.equal(data.readUInt16BE(), 0xffd8);

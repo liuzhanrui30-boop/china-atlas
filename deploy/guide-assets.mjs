@@ -2,7 +2,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import credits from '../src/guidePhotos.json' with {type: 'json'};
-import {originalFirst} from '../src/guideCovers.ts';
+import {originalFirst, themePhotos} from '../src/guideCovers.ts';
 
 // Pages precaches the ordinary screen chunks and offline-photos.json.
 // The gallery carries its own index, loaded only on a guide or by request.
@@ -19,8 +19,7 @@ export function guideAssets(root, scripts, photos) {
   return {core, optional, shellPhotos};
 }
 
-// Reuse the gallery order and Metro fingerprints. Only the first view of a
-// city or sight gets a web preview. Several cards can share the same JPEG.
+// City and sight leads and the selected theme photos share preview JPEGs.
 export function guideCardIndex(root, photos) {
   const prefix = root + 'assets/assets/guides/';
   const paths = new Map(photos.filter(p => p.path.startsWith(prefix)).map(p => [p.path.slice(prefix.length).split('.')[0], p.path]));
@@ -30,6 +29,9 @@ export function guideCardIndex(root, photos) {
     if (!path) throw Error('Missing guide photograph ' + id);
     const source = path.replace(prefix, root + 'assets/guide-cards/');
     const card = {source, captionEn: p.captionEn, captionZh: p.captionZh, focus: p.focus};
+    for (const [theme, photoId] of Object.entries(themePhotos)) {
+      if (id === photoId) cards['theme/' + theme] = card;
+    }
     cards['city/' + p.city] ??= card;
     if (p.sightId && !originalFirst.has(p.sightId)) cards['place/' + p.sightId] ??= card;
   }

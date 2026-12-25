@@ -19,10 +19,10 @@ import {findRoutes,type FinderInput,type RouteMatch} from './routeFinder';
 import {Button,common,Icon,palette,Panel,PhotoShade,SegmentedControl,Sheet,T} from './ui';
 
 const themes=[
-  ['Classic','First visit','初次来华',undefined],
-  ['Nature','Nature','山水自然','guilin'],
-  ['Food & City','Food & city','美食与都市','chongqing'],
-  ['Culture','Culture','历史人文','suzhou'],
+  ['Classic','First visit','初次来华'],
+  ['Nature','Nature','山水自然'],
+  ['Food & City','Food & city','美食与都市'],
+  ['Culture','Culture','历史人文'],
 ] as const;
 
 function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOpen:()=>void}){
@@ -118,13 +118,13 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
       <View style={{gap:12}}>
         <T raw kind="card">{zh?'这次想体验什么？':'What draws you to China?'}</T>
         <View style={[common.wrap,{alignItems:'stretch',gap:12}]}>
-          {themes.map(([key,en,cn,city])=>{
+          {themes.map(([key,en,cn])=>{
             const checked=input.theme===key;
             return <Pressable key={key} accessibilityRole="button" aria-pressed={checked} accessibilityState={{selected:checked}}
               accessibilityLabel={zh?cn:en} onPress={()=>modify({theme:key})}
               style={({pressed})=>[{flexBasis:'45%',minWidth:100,flexGrow:1,borderRadius:22,overflow:'hidden',
                 minHeight:small?89:107,backgroundColor:palette.night,padding:12,justifyContent:'space-between',gap:16},pressed&&{opacity:.8}]}>
-              {city?<DiscoverPhoto cover={{city}}/>:<Image source={require('../assets/sights/great-wall.jpg')} accessible={false}
+              {key!=='Classic'?<DiscoverPhoto cover={{theme:key}}/>:<Image source={require('../assets/sights/great-wall.jpg')} accessible={false}
                 style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>}
               <PhotoShade strong id={'find-theme-'+key.slice(0,2)}/>
               <View style={{alignSelf:'flex-end',width:23,height:23,borderRadius:16,alignItems:'center',justifyContent:'center',

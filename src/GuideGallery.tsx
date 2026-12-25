@@ -11,7 +11,7 @@ import {originalFirst} from './guideCovers';
 import {sightAttribution, sightPhoto} from './sightPhotos';
 import {tokens} from './themeTokens';
 import {Button, common, HeroHeader, Icon, IconButton, palette, radius, Sheet, spacing, T} from './ui';
-export {galleryAssets, galleryFor} from './galleryModel';
+export {galleryAssets, galleryFor, themePhoto} from './galleryModel';
 
 type Credit = Pick<GuidePhoto, 'author' | 'license' | 'terms' | 'original' | 'creditEn' | 'creditZh'>;
 type Open = Pick<GuideHeaderProps, 'openUrl'>;

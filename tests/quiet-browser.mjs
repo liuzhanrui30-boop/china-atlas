@@ -120,7 +120,25 @@ export async function checkQuietPages(p, go) {
   check('Food link', 'city/beijing/?section=Food', () => has('Dianping'));
   check('Transit link', 'city/beijing/?section=transit', () => has('From the airport'));
   check('Return to sights', 'city/beijing/', async () => {
-    await click('Top sights'); await click(/^Forbidden City/);
+    // The first sight must be reachable both while the preview is pending and
+    // after its caption ("Painted eaves …") has entered the DOM.
+    const {promise, resolve} = Promise.withResolvers();
+    const hold = async route => { await promise; await route.fallback(); };
+    await p.route('**/guide-cards.json', hold);
+    const firstSight = p.getByRole('button', {name: /^Forbidden City/}).filter({hasText: 'Start here'});
+    const slot = firstSight.getByTestId('card-photo-place-palace');
+    try {
+      await click('Top sights');
+      await slot.scrollIntoViewIfNeeded();
+      assert.equal(await slot.locator('img').count(), 0);
+    } finally {
+      resolve();
+      await p.unroute('**/guide-cards.json', hold);
+    }
+    const image = slot.locator('img');
+    await image.evaluate(img => img.decode());
+    assert.match(await image.getAttribute('alt'), /Forbidden City/);
+    await click(/^Forbidden City/);
     await has('Forbidden City'); await click('Back'); await has('If you have one full day');
   });
   check('Yangshuo', '', async () => {

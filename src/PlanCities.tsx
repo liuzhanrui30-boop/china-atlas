@@ -69,10 +69,10 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
         <Button mode="plain" disabled={(page+1)*8>=results.length} onPress={()=>show(page+1)}>{zh?'更多城市':'More cities'}</Button>
       </View>}
     </> : <>
-      <View style={s.grid}>{themes.map(([en,cn,ids],i)=>
+      <View style={s.grid}>{themes.map(([en,cn],i)=>
         <Pressable key={en} accessibilityRole="button" accessibilityLabel={zh?cn:en} onPress={()=>choose(i)}
           style={({pressed})=>[s.card,{width:cardWidth},pressed&&s.dim]}>
-          <DiscoverPhoto cover={{city:ids[0]}} style={s.photo}/>
+          <DiscoverPhoto cover={{theme:en}} style={s.photo}/>
           <PhotoShade id={'theme-'+i} strong/>
           <T raw kind="card" style={s.caption}>{zh?cn:en}</T>
         </Pressable>)}</View>

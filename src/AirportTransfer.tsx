@@ -4,7 +4,7 @@ import type {City} from './catalog';
 import {chinaDate,displayDate,nextDate} from './dateText';
 import {useLanguage} from './language';
 import {PartnerButton,partners} from './PartnerButton';
-import {directory} from './transport';
+import {airportLabel,directory} from './transport';
 import {TravelDates} from './TravelDates';
 import {Chip,common,T} from './ui';
 
@@ -32,7 +32,7 @@ export function AirportTransfer({city,date,openUrl}:{
       {airports.map(h=><Chip key={h.code} label={h.code} selected={h===airport}
         style={{minHeight:44,minWidth:44}} onPress={()=>select(h.code)}/>)}
     </View>}
-    <T raw>{(zh?airport.zh:airport.en)+' ('+airport.code+')'+(zh?' 至 ':' to ')+(zh?city.chinese:city.name)}</T>
+    <T raw>{airportLabel(airport,zh)+(zh?' 至 '+city.chinese:' to '+city.name)}</T>
     {date?<T raw kind="small">{displayDate(day,lang)}</T>:<TravelDates start={day} onChange={choose}/>}
     <PartnerButton {...{link,openUrl}}/>
   </View>;

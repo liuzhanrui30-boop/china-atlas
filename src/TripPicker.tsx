@@ -60,7 +60,7 @@ export function TripsHome({items, onSelect, onNew, onRoutes, drafts}: TripListPr
       {(items.length > 0 || !!drafts) && <Button icon="plus" onPress={onNew}>New trip</Button>}
     </TabHeading>
     {!items.length && !drafts ? <View style={{gap: 16, alignItems: 'center'}}>
-      <DiscoverPhoto cover={{city:'guilin'}} style={{width: '100%', height: 248, borderRadius: radius.card}}/>
+      <DiscoverPhoto cover={{theme:'Trips'}} style={{width: '100%', height: 248, borderRadius: radius.card}}/>
       <T raw style={{textAlign: 'center'}}>{zh ? '选好城市和日期，就能安排每天的行程。' : 'Choose cities and dates to plan each day.'}</T>
       <Button icon="calendar" style={{alignSelf: 'stretch'}} onPress={onNew}>Plan a trip</Button>
       <Button mode="plain" onPress={onRoutes}>Featured routes</Button>
