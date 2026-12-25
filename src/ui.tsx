@@ -1,7 +1,7 @@
 import { Children, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Animated, KeyboardAvoidingView, PanResponder } from 'react-native';
-import { palette, radius, size as type, spacing } from './theme';
+import { AccessibilityInfo, Animated, Keyboard, KeyboardAvoidingView, PanResponder, StatusBar } from 'react-native';
+import { isDark, palette, radius, size as type, spacing } from './theme';
 import { calm, mark, Rise, Thumb } from './motion';
 import { useReducedMotion } from './useReducedMotion';
 import {handleBack} from './backOrder';
@@ -13,6 +13,9 @@ import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUse
 import { Camera, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronRight, CircleHelp, Compass, Copy, Globe2, Landmark, List, Map, MapPin, Minus, Plus, Search, ShieldCheck, Briefcase, Timer, TrainFront, Languages, Wallet, X, CalendarDays, Footprints, CloudDownload, Plane, CircleAlert } from './icons';
 
 export {palette, spacing, radius, size} from './theme';
+const iosEdgeBack=Platform.OS==='ios'?(require('./edgeBack') as typeof import('./edgeBack')).edgeBack:undefined;
+// Native colours, including the sheet's status bar, stay fixed until relaunch.
+const lightSheetText=Platform.OS==='ios'&&isDark();
 // Shadows stay soft and wide. Dark appearance separates layers by tone instead.
 export const depth = StyleSheet.create({
   card: { boxShadow: `0 1px 2px ${palette.shadeNear}, 0 8px 28px ${palette.shadeFar}` },
@@ -48,19 +51,20 @@ const textStyles = StyleSheet.create({
   small: { color: palette.muted, fontSize: type.small, lineHeight: 19 },
   label: { color: palette.accent, fontWeight: '600', fontSize: type.small, lineHeight: 18 },
 });
-export function T({ children, kind = 'body', style, selectable, raw, numberOfLines }: {
-  children?: ReactNode; kind?: keyof typeof textStyles; style?: StyleProp<TextStyle>; selectable?: boolean; raw?: boolean; numberOfLines?: number;
+export function T({ children, kind = 'body', style, selectable, raw, numberOfLines, textRef }: {
+  textRef?: React.Ref<React.ComponentRef<typeof Text>>; children?: ReactNode; kind?: keyof typeof textStyles; style?: StyleProp<TextStyle>; selectable?: boolean; raw?: boolean; numberOfLines?: number;
 }) {
   const translate = useTranslate();
-  return <Text accessibilityRole={kind === 'title' || kind === 'heading' ? 'header' : undefined} aria-level={kind === 'title' ? 1 : kind === 'heading' ? 2 : undefined} selectable={selectable} numberOfLines={numberOfLines} style={[textStyles[kind], style]}>{Children.map(children, child => !raw && typeof child === 'string' ? translate(child) : child)}</Text>;
+  return <Text ref={textRef} accessibilityRole={kind === 'title' || kind === 'heading' ? 'header' : undefined} aria-level={kind === 'title' ? 1 : kind === 'heading' ? 2 : undefined} selectable={selectable} numberOfLines={numberOfLines} style={[textStyles[kind], style]}>{Children.map(children, child => !raw && typeof child === 'string' ? translate(child) : child)}</Text>;
 }
 export function Button({ children, icon, onPress, mode = 'primary', style, disabled }: {
   children: string; icon?: IconName; onPress: () => void; mode?: 'primary' | 'outline' | 'soft' | 'plain' | 'row'; style?: StyleProp<ViewStyle>; disabled?: boolean;
 }) {
+  const t=useTranslate();
   const primary = mode === 'primary';
   const row = mode === 'row';
   const color = primary ? palette.onAccent : row ? palette.ink : palette.accent;
-  return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
+  return <Pressable accessibilityRole="button" accessibilityLabel={Platform.OS==='ios'?t(children):undefined} onPress={onPress} disabled={disabled}
     style={({ pressed }) => [styles.button, primary && styles.primary, mode === 'outline' && styles.outline,
       mode === 'soft' && styles.soft, (mode === 'plain' || row) && styles.plain, row && styles.actionRow,
       pressed && { opacity: .82 }, disabled && { opacity: .45 }, style]}>
@@ -84,8 +88,9 @@ export function IconButton({ name, label, onPress, disabled, selected, tone }: {
   </Pressable>;
 }
 export function Chip({ label, selected, onPress, disabled, style }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
-  return <Pressable accessibilityRole="button" aria-pressed={selected} accessibilityState={{ selected, disabled }} onPress={onPress} disabled={disabled}
-    style={({ pressed }) => [styles.chip, Platform.OS==='android'&&{maxWidth:'100%'}, selected && { borderColor: palette.accent, backgroundColor: palette.tint }, style, (pressed || disabled) && { opacity: disabled ? .45 : .7 }]}>
+  const t=useTranslate();
+  return <Pressable accessibilityRole="button" accessibilityLabel={Platform.OS==='ios'?t(label):undefined} aria-pressed={selected} accessibilityState={{ selected, disabled }} onPress={onPress} disabled={disabled}
+    style={({ pressed }) => [styles.chip, Platform.OS!=='web'&&{maxWidth:'100%'}, selected && { borderColor: palette.accent, backgroundColor: palette.tint }, style, (pressed || disabled) && { opacity: disabled ? .45 : .7 }]}>
     <T kind="label" style={{ color: selected ? palette.accent : palette.soft, flexShrink: 1 }}>{label}</T>
     {selected && <Icon name="check" size={13} />}
   </Pressable>;
@@ -99,8 +104,10 @@ export function Sheet({ title, detail, rawDetail, onClose, onBackDetail, childre
   const {width,height,fontScale}=useWindowDimensions();
   const mobile=width<620;
   const android=Platform.OS==='android';
-  const largeTitle=android&&fontScale>1.4;
-  const pin=!!footer&&height>=530&&fontScale<=1.4&&!(android&&form);
+  const ios=Platform.OS==='ios';
+  const heading=useRef<React.ComponentRef<typeof Text>>(null);
+  const largeTitle=(android||ios)&&fontScale>1.4;
+  const pin=!!footer&&height>=530&&fontScale<=1.4&&!((android||ios)&&form);
   const insets = useSafeAreaInsets();
   const notice = useContext(SheetNotice);
   const clear = useContext(ClearNotice);
@@ -136,18 +143,28 @@ export function Sheet({ title, detail, rawDetail, onClose, onBackDetail, childre
   };
   const exit=useRef(leave);
   exit.current=leave;
+  const handleBackRequest=()=>{
+    if(ios&&Keyboard.isVisible()){Keyboard.dismiss();return}
+    handleBack({detail:android||ios?onBackDetail:undefined,sheet:()=>leave()});
+  };
+  const currentBack=useRef(handleBackRequest);
+  currentBack.current=handleBackRequest;
+  const swipe=useMemo(()=>iosEdgeBack?PanResponder.create(iosEdgeBack(()=>currentBack.current())):undefined,[]);
   const pan=useMemo(()=>PanResponder.create({
     onMoveShouldSetPanResponder:(_,move)=>move.dy>5&&move.dy>Math.abs(move.dx)*1.2,
     onPanResponderMove:(_,move)=>offset.setValue(move.dy>0?move.dy:move.dy/9),
     onPanResponderRelease:(_,move)=>{
       if(move.dy>120||move.dy>30&&move.vy>.6)exit.current(move.vy);
+      else if(ios&&reduce)offset.setValue(0);
       else Animated.spring(offset,{toValue:0,damping:24,stiffness:300,useNativeDriver:!web}).start();
     },
     onPanResponderTerminate:()=>offset.setValue(0),
-  }),[offset,web]);
+  }),[offset,web,ios,reduce]);
   const fade=offset.interpolate({inputRange:[0,Math.max(1,height)],outputRange:[1,0],extrapolate:'clamp'});
-  return <Modal visible animationType="none" transparent statusBarTranslucent={android} navigationBarTranslucent={android} onRequestClose={()=>{handleBack({detail:android?onBackDetail:undefined,sheet:()=>leave()})}}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : android ? 'height' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }, android&&!fullScreen&&{paddingTop:insets.top,paddingLeft:insets.left,paddingRight:insets.right}]}>
+  return <Modal visible animationType="none" transparent statusBarTranslucent={android} navigationBarTranslucent={android} onRequestClose={handleBackRequest}
+    onShow={ios?()=>{if(heading.current)AccessibilityInfo.sendAccessibilityEvent(heading.current,'focus')}:undefined}>
+    {ios&&fullScreen&&<StatusBar barStyle={lightSheetText?'light-content':'dark-content'}/>}
+    <KeyboardAvoidingView {...swipe?.panHandlers} behavior={Platform.OS === 'ios' ? 'padding' : android ? 'height' : undefined} style={[styles.backdrop, slides && { justifyContent: 'flex-end', padding: 0 }, (android||ios)&&!fullScreen&&{paddingTop:insets.top,paddingLeft:insets.left,paddingRight:insets.right}]}>
       <Animated.View {...mark('scrim',away&&'leave=scrim')} style={[StyleSheet.absoluteFill,{backgroundColor:palette.scrim,opacity:fade}]}>
         <Pressable focusable={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={()=>leave()} />
       </Animated.View>
@@ -155,19 +172,19 @@ export function Sheet({ title, detail, rawDetail, onClose, onBackDetail, childre
         expanded && { height: mobile?'92%':'87%' },
         fullScreen && { height: '100%', maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: palette.paper, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
         {transform:[{translateY:offset}]}]}>
-      <View ref={sheetRef} accessibilityViewIsModal style={{flexShrink:1,minHeight:0,height:expanded||fullScreen?'100%':undefined}}>
+      <View ref={sheetRef} onAccessibilityEscape={ios?handleBackRequest:undefined} accessibilityViewIsModal style={{flexShrink:1,minHeight:0,height:expanded||fullScreen?'100%':undefined}}>
         <View {...mark('sheet-header')} {...(slides?pan.panHandlers:{})} style={[styles.sheetTop,{backgroundColor:fullScreen?palette.paper:palette.canvas},web&&slides&&({touchAction:'none',cursor:'grab'} as object)]}>
           {mobile && !fullScreen && <View style={styles.grabber} />}
           <View style={styles.sheetHead}>
             <View style={{ flex: 1, gap: 2 }}>
-              {!largeTitle&&<T kind="heading">{title}</T>}
+              {!largeTitle&&<T textRef={heading} kind="heading">{title}</T>}
               {!!detail && !largeTitle && <T raw={rawDetail} kind="small">{detail}</T>}
             </View>
             <IconButton name="close" label="Close" onPress={()=>leave()} />
           </View>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetBody,!pin&&slides&&{paddingBottom:Math.max(insets.bottom+16,28)}]}>
-          {largeTitle&&<T kind="heading">{title}</T>}
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={ios?'interactive':undefined} contentContainerStyle={[styles.sheetBody,!pin&&slides&&{paddingBottom:Math.max(insets.bottom+16,28)}]}>
+          {largeTitle&&<T textRef={heading} kind="heading">{title}</T>}
           {largeTitle&&!!detail&&<T raw={rawDetail} kind="small">{detail}</T>}
           {children}
           {!pin&&footer}
@@ -189,14 +206,17 @@ export function SegmentedControl<Value extends string>({ options, value, onChang
 }) {
   const [frames,setFrames]=useState<Record<string,{x:number;width:number}>>({});
   const frame=frames[value];
+  const t=useTranslate();
   // Large system text would run the labels into each other, so the row scrolls instead.
-  if (useWindowDimensions().fontScale > 1.3 && (Platform.OS==='android'||options.length > 2)) scrollable = true;
+  const {fontScale}=useWindowDimensions();
+  if (fontScale > 1.3 && (Platform.OS!=='web'||options.length > 2)) scrollable = true;
+  const segmentHeight=Platform.OS==='ios'?Math.max(44,Math.ceil(18*fontScale)+12):44;
   const segments = <>
-    {frame&&<Thumb x={frame.x} width={frame.width} height={44} style={product.thumb}/>}
-    {options.map(option => <Pressable key={option} accessibilityRole="tab" aria-selected={value === option}
+    {frame&&<Thumb x={frame.x} width={frame.width} height={segmentHeight} style={product.thumb}/>}
+    {options.map(option => <Pressable key={option} accessibilityRole="tab" accessibilityLabel={Platform.OS==='ios'?t(option):undefined} aria-selected={value === option}
       accessibilityState={{ selected: value === option }} onPress={() => onChange(option)}
       onLayout={({nativeEvent:{layout:{x,width}}})=>setFrames(all=>all[option]?.x===x&&all[option]?.width===width?all:{...all,[option]:{x,width}})}
-      style={[product.segment, !scrollable && { flex: 1 }]}>
+      style={[product.segment, segmentHeight>44&&{minHeight:segmentHeight}, !scrollable && { flex: 1 }]}>
       <T kind="label" style={{ color: value === option ? palette.ink : palette.soft, letterSpacing: -.1, textAlign: 'center' }}>{option}</T>
     </Pressable>)}
   </>;
@@ -306,7 +326,7 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
         <Rect width="100%" height="100%" fill="url(#hero-fade)" />
       </Svg>
     </View>
-    <OnPhoto.Provider value><View style={[product.heroActions,full&&{paddingTop:Math.max(8,top-(Platform.OS==='android'?4:16))}]}>
+    <OnPhoto.Provider value><View style={[product.heroActions,full&&{paddingTop:Math.max(8,top-(Platform.OS!=='web'?4:16))}]}>
       <IconButton name="back" label="Back" onPress={onBack} />
       <View style={[common.row,{gap:8}]}>{actions}</View>
     </View></OnPhoto.Provider>

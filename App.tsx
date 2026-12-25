@@ -259,7 +259,7 @@ function Atlas() {
   const shownDepth=useRef(screen.depth);
   useLayoutEffect(()=>{shownDepth.current=screen.depth},[screen.depth]);
   const tabOffsets=useRef<Partial<Record<PrimaryRoute,number>>>({});
-  const [past,reportScroll]=usePast(page==='trips'||page==='toolkit'?46:210);
+  const [past,reportScroll]=usePast(page==='trips'||page==='toolkit'?46:Platform.OS==='ios'&&page==='journey'?230:210);
   const [dialogs, setDialogs] = useState<Dialog[]>([]);
   const [message, setMessage] = useState('');
   const [updating, setUpdating] = useState(false);
@@ -700,7 +700,7 @@ function Atlas() {
   // A page with one main action shows that button in place of the tab bar.
   const actionPage = !!city || !!place || !!guide || !!journey;
   const headTop = compact ? insets.top + (rootTab ? barHeight : 12) : desktopHeight + 24;
-  const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
+  const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='ios'&&fontScale>1.3?Math.ceil(60*fontScale):Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
   const zh = language === 'zh';
   const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Helper' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
     : destination?.name ?? (place&&sightTitle(place.name)) ?? region?.name ?? guide?.name ?? '';
@@ -713,15 +713,16 @@ function Atlas() {
     <IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />
     <IconButton tone={toolTone} name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
   </>;
-  const photoBar=Platform.OS==='android'
-    ? compact&&!past&&(toolTone==='photo'||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
+  const photoBar=Platform.OS!=='web'
+    ? compact&&!past&&(toolTone==='photo'||Platform.OS==='ios'&&!!journey||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
     : page==='city'||page==='place'||page==='region';
-  return <LanguageContext.Provider value={language}><ClearNotice.Provider value={setMessage}><AppFrame style={styles.root} testID="atlas-ready">
-    <StatusBar style={(Platform.OS==='android'?nativeDark:isDark(appearance))||photoBar?'light':'dark'} />
+  return <LanguageContext.Provider value={language}><ClearNotice.Provider value={setMessage}><AppFrame style={styles.root} testID="atlas-ready"
+    onAccessibilityEscape={Platform.OS==='ios'&&!modalOpen&&page!=='discover'?()=>{(plannerNav.current?.back??back)()}:undefined}>
+    <StatusBar style={(Platform.OS!=='web'?nativeDark:isDark(appearance))||photoBar?'light':'dark'} />
     <Bleed.Provider value={{ x: compact ? 16 : 0, top: headTop }}>
     <View {...mark('page')} style={styles.page}>
     {journey?<SheetNotice.Provider value={message}>
-      <RegionalJourney onRename={rename} key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
+      <RegionalJourney onCoverScroll={Platform.OS==='ios'?reportScroll:undefined} onRename={rename} key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
         onTeam={()=>open({type:'account'})} onAsk={(value,regional,saved)=>{
           if(saved)chooseTrip('region/'+regional.id);
           setRegionalChat(saved?emptyChat:{lines:[],regional});setQuestion(value);goto({name:'assistant'});
@@ -765,7 +766,7 @@ function Atlas() {
         onRoutes={index => goto({ name: 'routes' },undefined,false,index)} onCities={() => open({type:'cities'})} onSaved={() => open({type:'favorites'})}
         onFavorite={id => favorite('city',id)} favorites={favorites} onPlan={()=>start()} onVisa={() => open({ type: 'survival', tool: 'visa' })}
         onPayments={() => open({ type: 'guide', topic: 'pay-setup' })} onTranslate={onPhrases} />
-    </View> : <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
+    </View> : <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets={Platform.OS==='ios'} keyboardDismissMode={Platform.OS==='ios'?'interactive':undefined} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, { paddingTop: headTop, paddingBottom: footBottom + 32 }, compact && { paddingHorizontal: 16 }, page !== 'journals' && { maxWidth: page === 'routes' || page==='route' || page === 'trips' ? 1136 : 896 }]}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
       {(volatile || trips.damaged) && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 10, backgroundColor: palette.warningPale }}>
@@ -874,6 +875,8 @@ function Atlas() {
       style={[styles.toast, { bottom: (compact || actionPage ? 78 + insets.bottom : 12) + 12 }]}>
       <T kind="small" style={{ color: palette.onPhoto, fontWeight: '600', textAlign: 'center' }}>{message}</T>
     </View>}
+    {Platform.OS==='ios'&&photoBar&&<View pointerEvents="none" accessibilityElementsHidden
+      style={{position:'absolute',top:0,left:0,right:0,height:insets.top,backgroundColor:palette.photoGlass}}/>}
     <SheetNotice.Provider value={message}>
     {opened?.type === 'guide' && <KnowHowSheet key={opened.topic??'all'} initial={opened.topic} onTool={tool=>open({type:'survival',tool})} onClose={close} {...{ openUrl, onShow }} />}
     {opened?.type === 'cities' && <CityDirectory onCity={onCity} onClose={close}/>}
