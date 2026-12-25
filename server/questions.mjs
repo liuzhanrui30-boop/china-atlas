@@ -1,4 +1,4 @@
-import {authenticate,day,fail,statement} from './access.mjs';
+import {authenticate,claimRequest,day,fail,statement} from './access.mjs';
 import {passStatus} from './passes.mjs';
 import {meteredProvider} from './usage.mjs';
 import {signInMethods} from './identity.mjs';
@@ -99,11 +99,12 @@ function question(body) {
 export async function answer(env,data,request,clientSignal) {
   const {enabled,key,model,fairUse}=agentSettings(env);
   if(!enabled)fail(503);
-  const {token,...body}=data,db=env.DB;
+  const {token,requestId,...body}=data,db=env.DB;
   const {home}=await authenticate(db,token);
   const parsed=question(body);
   const signal=AbortSignal.any([clientSignal,AbortSignal.timeout(55000)]);
   if(signal.aborted)fail(408);
+  await claimRequest(db,'helper',home,requestId);
   const hold=await reserve(db,home,fairUse);
   let completed=false,unresolved=false;
   try {

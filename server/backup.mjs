@@ -80,6 +80,28 @@ function edits(data,current,now){
   return [...changed.values()];
 }
 
+// A scheduled batch uses the partial expiry index. On unscheduled hosts run
+// one bounded batch per minute of activity. Competing isolates are harmless:
+// both statements choose the same ordered rows inside one transaction.
+export async function sweepBackup(db,now=Date.now(),account){
+  const cutoff=now-90*day;
+  const index=account?'atlas_backup_account_expiry':'atlas_backup_expiry';
+  const from=' FROM atlas_backup_items INDEXED BY '+index+' WHERE deleted=1 AND updated<=?'+(account?' AND account=?':'')+
+    ' ORDER BY updated,rowid LIMIT '+(account?200:128);
+  const args=account?[cutoff,account]:[cutoff];
+  const [,removed]=await db.batch([
+    statement(db,'UPDATE atlas_backup_state SET version=version+1,receipt=NULL WHERE account IN (SELECT account'+from+')',...args),
+    statement(db,'DELETE FROM atlas_backup_items WHERE rowid IN (SELECT rowid'+from+')',...args)
+  ]);
+  return removed.meta.changes;
+}
+const nextSweep=new WeakMap();
+export async function occasionalSweep(env,now=Date.now()){
+  if(env.ASSETS||!env.DB||now<(nextSweep.get(env.DB)??0))return;
+  nextSweep.set(env.DB,now+60000);
+  await sweepBackup(env.DB,now);
+}
+
 export async function backup({env,data,json}){
   const db=env.DB,sql=(q,...params)=>statement(db,q,...params);
   const {home}=await authenticate(db,data.token);
@@ -89,16 +111,14 @@ export async function backup({env,data,json}){
   if(!fields(data,['token','action',...action==='download'?[]:['version'],...action==='write'?['changes']:[]]))fail(400);
   if((!reading||version!==undefined)&&(!Number.isSafeInteger(version)||version<0))fail(400);
   const now=Date.now(),cutoff=now-90*day;
-  // Expiring a marker changes the snapshot too. Invalidate its version
-  // atomically so a cached revision can never resurrect an expired marker.
-  await db.batch([
-    sql('UPDATE atlas_backup_state SET version=version+1,receipt=NULL WHERE account IN (SELECT account FROM atlas_backup_items WHERE deleted=1 AND updated<=?)',cutoff),
-    sql('DELETE FROM atlas_backup_items WHERE deleted=1 AND updated<=?',cutoff)
-  ]);
   if(action==='read'&&version!==undefined){
-    const state=await sql('SELECT coalesce(s.version,0) AS version FROM atlas_travelers t LEFT JOIN atlas_backup_state s ON s.account=t.home WHERE t.home=?',home).first();
+    // A cached reader must notice its own expired markers even between jobs.
+    const state=await sql(`SELECT coalesce(s.version,0) AS version,
+      EXISTS(SELECT 1 FROM atlas_backup_items i WHERE i.account=t.home AND i.deleted=1 AND i.updated<=?) AS expired
+      FROM atlas_travelers t LEFT JOIN atlas_backup_state s ON s.account=t.home WHERE t.home=?`,cutoff,home).first();
     if(!state)fail(401);
-    if(version===state.version)return json({version,unchanged:true});
+    if(state.expired)await sweepBackup(db,now,home);
+    else if(version===state.version)return json({version,unchanged:true});
   }
   const {receipt,...current}=await read(sql,home,cutoff);
   if(reading){

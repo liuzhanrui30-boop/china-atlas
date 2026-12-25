@@ -1,4 +1,5 @@
 // Scheduled Worker and Node task. Never exposed by an HTTP handler.
+import {sweepBackup} from '../server/backup.mjs';
 import {day,statement} from '../server/access.mjs';
 import {maintain,midnight} from '../server/operations.mjs';
 import {protection} from '../server/archive-protection.mjs';
@@ -56,6 +57,10 @@ export async function scheduledCopy(env,spec,now=Date.now()){
     }
   }
   await maintain(db,now);
+  // Bound scheduled work even after a long outage. Continue next hour.
+  for(let page=0;page<32;page++){
+    if(await sweepBackup(db,now)<128)break;
+  }
   const guard=await statement(db,'SELECT verifier FROM atlas_identity_guard WHERE id=1').first();
   if(!guard||guard.verifier!==await verifier(secret))throw Error('Check the enrolled identity secret before export.');
   if(exists){

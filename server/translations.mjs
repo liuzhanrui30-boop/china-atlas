@@ -1,4 +1,4 @@
-import {authenticate,day,deviceBucket,digest,fail,positive,statement} from './access.mjs';
+import {authenticate,claimRequest,day,deviceBucket,digest,fail,positive,statement} from './access.mjs';
 import {activeEntitlement} from './questions.mjs';
 import {meteredProvider} from './usage.mjs';
 import {photoInput,readSign} from './sign.mjs';
@@ -9,7 +9,7 @@ const limits={
   photo:{guest:['ATLAS_DEVICE_PHOTO_DAILY',1],account:['ATLAS_ACCOUNT_PHOTO_DAILY',5],member:['ATLAS_MEMBER_PHOTO_DAILY',15]}
 };
 
-async function reserve(env,feature,request,client) {
+async function reserve(env,feature,request,client,requestId) {
   const db=env.DB,sql=(query,...args)=>statement(db,query,...args);
   const auth=request.headers.get('Authorization');
   const token=/^Bearer ([a-f0-9]{64})$/i.exec(auth)?.[1];
@@ -19,6 +19,7 @@ async function reserve(env,feature,request,client) {
   const subject=home?'account:'+home:'guest:'+await deviceBucket(request.headers.get('X-Atlas-Device')??undefined,client);
   const now=Date.now(),today=Math.floor(now/day)*day,id=crypto.randomUUID();
   const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,now,now,now).first();
+  await claimRequest(db,feature,subject,requestId);
   const [setting,fallback]=limits[feature][member?'member':home?'account':'guest'];
   const limit=positive(env[setting],fallback);
   // Each live slot represents one successful translation or an unfinished
@@ -41,10 +42,11 @@ async function reserve(env,feature,request,client) {
 export async function translate(env,feature,request,client,data,provider,{key,model,enabled}) {
   const photo=feature==='photo';
   if(!enabled||photo&&model!=='deepseek-flash')fail(503);
-  const parsed=(photo?photoInput:translationInput).safeParse(data);
+  const {requestId,...body}=data;
+  const parsed=(photo?photoInput:translationInput).safeParse(body);
   if(!parsed.success)fail(400);
   if(request.signal.aborted)fail(408);
-  const {id,member,today,session}=await reserve(env,feature,request,client);
+  const {id,member,today,session}=await reserve(env,feature,request,client,requestId);
   let complete=false;
   try{
     const upstream=meteredProvider(env,feature,member,provider,request.signal);

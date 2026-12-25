@@ -3,7 +3,7 @@ import {gateway as dispatch,sync as trips} from './cloud.mjs';
 import {accountLifecycle} from './account-lifecycle.mjs';
 import {membership} from './membership.mjs';
 import {diagnostics,measure} from './operations.mjs';
-import {backup} from './backup.mjs';
+import {backup,occasionalSweep} from './backup.mjs';
 import {cityIds} from '../src/catalog.ts';
 export {adminSession,adminCookie,loginHTML} from './admin-login.mjs';
 export {overview,checkLoginRate,manageFeedback,manageGuide,allowedOrigin,webAddress} from './cloud.mjs';
@@ -26,6 +26,10 @@ const routes=new Map([
 export async function gateway(request,env,readBody,provider=fetch) {
   const start=Date.now();
   const response=await dispatch(request,env,readBody,provider,routes);
-  if(request.method!=='OPTIONS')await measure(env.DB,new URL(request.url).pathname,response.status,start).catch(()=>{});
+  if(request.method!=='OPTIONS'){
+    const path=new URL(request.url).pathname;
+    await measure(env.DB,path,response.status,start).catch(()=>{});
+    if(path!=='/api/health')await occasionalSweep(env).catch(()=>{});
+  }
   return response;
 }
