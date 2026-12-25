@@ -5,7 +5,9 @@ async function tokenFor(sign,ref){
   const v=await sign('apple-account-v1',ref);
   return [v.slice(0,8),v.slice(8,12),'4'+v.slice(13,16),'8'+v.slice(17,20),v.slice(20,32)].join('-');
 }
-export const tokenHash=uuid=>digest('apple-account\0'+uuid);
+// A missing StoreKit token has no issuer to look up. Bind SQL NULL so it
+// cannot match anyone's digest, including an unindexed legacy account.
+export const tokenHash=uuid=>uuid===undefined?null:digest('apple-account\0'+uuid);
 const retry=()=>fail(503,'store_retry');
 
 // Both stores use the same random handle. Publish it and the Apple digest
@@ -56,6 +58,7 @@ async function indexLegacy(env){
 }
 
 export async function checkTokenOwner(env,home,hash){
+  if(hash===null)return;
   const owner=()=>statement(env.DB,'SELECT home FROM atlas_travelers WHERE apple_token_hash=?',hash).first();
   let found=await owner();
   if(!found){

@@ -233,7 +233,8 @@ for(const kind of ['local','worker']){
     api.db.prepare("UPDATE atlas_travelers SET store_ref='old-ref',apple_token_hash='issued-hash' WHERE home=?").run(room);
     api.db.prepare("INSERT INTO atlas_entitlements VALUES('apple','current-pass','trip',?,'active',12,4)").run(room);
     api.db.exec(`INSERT INTO atlas_storekit VALUES('current-pass','apple',0,4,1,'delivery-hash',3,9,8);
-      INSERT INTO atlas_apple_passes VALUES('previous-pass',1,2,3,'refunded')`);
+      INSERT INTO atlas_apple_passes VALUES('previous-pass',1,2,3,'refunded');
+      INSERT INTO atlas_apple_pass_updates VALUES('previous-pass',7)`);
     const payload=marker+'北'.repeat(480000);
     const add=api.db.prepare('INSERT INTO inbox VALUES(?,?,?,?,?,?)');
     add.run('first','feedback',payload,'','','now');
@@ -276,6 +277,7 @@ for(const kind of ['local','worker']){
     assert.equal(restored.prepare('SELECT details FROM inbox LIMIT 1').get().details===payload,true);
     assert.equal(restored.prepare('SELECT apple_token_hash FROM atlas_travelers WHERE home=?').get(room).apple_token_hash,'issued-hash');
     assert.equal(restored.prepare('SELECT settlement FROM atlas_apple_passes').get().settlement,'refunded');
+    assert.equal(restored.prepare('SELECT signed_at FROM atlas_apple_pass_updates').get().signed_at,7);
     await assert.rejects(restore(restored),/not empty/);
     const empty=target(t),failed=sqliteQuery(empty);
     await assert.rejects(restoreNightly({env:{...env,ATLAS_ARCHIVE_KEY:secret()},id,query:failed,now}));
@@ -291,6 +293,9 @@ for(const kind of ['local','worker']){
     for(const table of ['atlas_travelers','atlas_backup_state','atlas_backup_items'])assert.equal(applied.counts[table],0);
     assert.equal(applied.counts.atlas_entitlements,0);
     assert.equal(applied.counts.atlas_storekit,0);
+    assert.deepEqual(after.prepare('SELECT * FROM atlas_apple_pass_updates ORDER BY purchase_id').all().map(r=>({...r})),[
+      {purchase_id:'current-pass',signed_at:4},{purchase_id:'previous-pass',signed_at:7}
+    ]);
     assert.deepEqual(after.prepare('SELECT * FROM atlas_apple_passes ORDER BY purchase_id').all().map(r=>({...r})),[
       {purchase_id:'current-pass',starts_at:3,duration_ms:9,latest_start:8,settlement:'owned'},
       {purchase_id:'previous-pass',starts_at:1,duration_ms:2,latest_start:3,settlement:'refunded'}

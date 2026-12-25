@@ -55,6 +55,7 @@ async function fixture(t){
     INSERT INTO atlas_storekit VALUES('a','apple',1,4,1,'test-hash',1,2,3);
     UPDATE atlas_travelers SET apple_token_hash='account-digest';
     INSERT INTO atlas_apple_passes VALUES('orphan-hash',1,2,3,'refunded');
+    INSERT INTO atlas_apple_pass_updates VALUES('orphan-hash',5);
     INSERT INTO atlas_events VALUES(1,'synthetic');
     INSERT INTO atlas_faults VALUES(1,'0.9.0','web','plan','Error','','[]',1);
   `);
@@ -183,7 +184,22 @@ test('private source refuses owner spoofing, browsers, unknown SQL and secret mi
 });
 
 const beforeColumn='DROP INDEX atlas_apple_token_owner; DROP INDEX atlas_apple_unindexed; ALTER TABLE atlas_travelers DROP COLUMN apple_token_hash;';
-const beforeRestore=beforeColumn+'DROP TRIGGER atlas_keep_apple_pass; DROP TABLE atlas_apple_passes;';
+const beforeUpdates='DROP TRIGGER atlas_keep_pass_update; DROP TABLE atlas_apple_pass_updates;';
+const beforeRestore=beforeUpdates+beforeColumn+'DROP TRIGGER atlas_keep_apple_pass; DROP TABLE atlas_apple_passes;';
+test('0020 archives preserve orphan settlements without inventing an Apple signing time',async t=>{
+  const {db}=await fixture(t);
+  db.exec(beforeUpdates);
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
+  assert.deepEqual(Object.keys(report),tables.slice(0,tables.indexOf('atlas_apple_pass_updates')));
+  assert.equal(JSON.parse(archive.split('\n')[0]).format,'china-atlas/0020/1');
+  const target=fresh(t);
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target),identitySecret:secret,lines:linesOf(archive)}),report);
+  assert.deepEqual(target.prepare('SELECT * FROM atlas_apple_passes').get(),db.prepare('SELECT * FROM atlas_apple_passes').get());
+  assert.equal(target.prepare('SELECT count(*) n FROM atlas_apple_pass_updates').get().n,0);
+  target.exec("DELETE FROM atlas_entitlements WHERE store='apple'");
+  assert.deepEqual({...target.prepare('SELECT * FROM atlas_apple_pass_updates').get()},{purchase_id:'a',signed_at:4});
+});
 test('0019 archives keep bound Apple purchases through migration 0020',async t=>{
   const {db,room}=await fixture(t);
   db.exec(beforeRestore);

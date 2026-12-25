@@ -12,7 +12,7 @@ export const tables=[
   'atlas_question_holds','atlas_store_checks','atlas_translation_slots','atlas_spend_holds',
   'atlas_usage','atlas_budget_alerts','atlas_backup_state','atlas_backup_items','atlas_play_passes',guardTable,
   'atlas_daily','atlas_events','atlas_faults','atlas_latency',
-  'atlas_apple_sessions','atlas_apple_events','atlas_storekit','atlas_apple_passes',
+  'atlas_apple_sessions','atlas_apple_events','atlas_storekit','atlas_apple_passes','atlas_apple_pass_updates',
 ];
 // a779e3b (0.9.0) ends at 0007. Never use the export credential as a
 // substitute for a missing identity secret on an accounts database.

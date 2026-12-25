@@ -85,6 +85,20 @@ test('a missing native proof never reaches the server and never finishes the tra
   assert.equal(calls[1].action,'account');
 });
 
+test('an outside StoreKit purchase without a pass account still delivers its proof and finishes after storage',async()=>{
+  const {billing,check,state,calls}=fixture(false,{
+    unfinishedStart:()=>assert.fail('No account to match a scheduled date'),
+    chooseStart:()=>assert.fail('No in-app selection to clear')
+  });
+  state.owned=['124'];
+  state.unfinished=null;
+  for(const action of ['verify','restore']){
+    assert.equal(await billing.restorePurchases(billing.store,check,action),true);
+    assert.deepEqual(calls.splice(0),[['owned',action==='restore'],
+      {action,token:'key',language:'en',...proof('124')},['finish','124']]);
+  }
+});
+
 test('an approved pass recovers its chosen future China day after relaunch without a saved receipt',async()=>{
   const values=new Map(),preferences=load('storePassChoice.ts',{'./storage':{
     read:key=>values.get(key),write:(k,v)=>values.set(k,v),removeKeys:keys=>keys.forEach(k=>values.delete(k))
