@@ -86,7 +86,11 @@ try{
       const timed=await getLink();
       assert.doesNotMatch(decodeURIComponent(timed),/PRIVATE-EXAMPLE/);
       await click('Close');await reset(trip);await p.goto('about:blank');
-      await p.goto(timed);await has('1 day differs');await click('Compare plans');
+      await p.goto(timed);
+      await p.getByRole('heading',{name:'Beijing',exact:true}).waitFor();
+      assert.doesNotMatch(await p.locator('html').innerHTML(),/PRIVATE-EXAMPLE|10:30|2030-05-05|%2210%3A30/);
+      await p.getByRole('link',{name:'Open shared trip'}).click();
+      await has('1 day differs');await click('Compare plans');
       await has(/^10:30 · /);await has(/^This device · /);await save('compare-time');
       await tab('Full trip');await has('Day 6');await click('Close preview');await click('Close');
       assert.deepEqual(await read(),trip);
