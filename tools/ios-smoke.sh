@@ -100,6 +100,8 @@ capture() {
     echo "::error::$name failed ($problem)"
     failures="$failures $name"
     printf '%s\n' "$name" >> "$work/failed-screens"
+  else
+    printf '%s\n' "$name" >> "$work/passed-screens"
   fi
 }
 
