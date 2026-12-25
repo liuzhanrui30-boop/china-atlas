@@ -103,6 +103,63 @@ async function fullWidthOnPhone(locator){
   }),'The action should fill the content width on phones');
 }
 
+// Playwright serializes this function for the page. A wrapped space can hang
+// past the edge in Chrome. A Chinese run can span several lines without spaces.
+export function membershipTextFits(el){
+  const doc=el.ownerDocument,{innerWidth,NodeFilter}=doc.defaultView;
+  const rect=el.getBoundingClientRect();
+  if(!(innerWidth===390&&rect.left>=-1&&rect.right<=innerWidth+1&&
+    el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1))return false;
+  const walker=doc.createTreeWalker(el,NodeFilter.SHOW_TEXT),range=doc.createRange();
+  let measured=false;
+  for(let node; (node=walker.nextNode());){
+    for(const word of node.data.matchAll(/\S+/gu)){
+      range.setStart(node,word.index);
+      range.setEnd(node,word.index+word[0].length);
+      for(const r of range.getClientRects()){
+        if(!(r.left>=rect.left-1&&r.right<=rect.right+1))return false;
+        measured=true;
+      }
+    }
+  }
+  return measured;
+}
+
+// Run directly with node --test tests/helper-browser-fixture.mjs.
+if(import.meta.main){
+  const {test}=await import('node:test');
+  test('membership checks every word and wrapped Chinese fragment within one pixel',()=>{
+    const zh='可向小助手提问更多次，每日有上限。';
+    function fits({right=371.8,left=16,scrollWidth=358,scrollHeight=186}={}){
+      const nodes=[{data:'Daily limits apply. '},{data:'\n '},{data:zh}];
+      const seen=[];
+      let start,word;
+      const range={
+        setStart(node,i){start=i},
+        setEnd(node,i){word=node.data.slice(start,i)},
+        getClientRects(){
+          seen.push(word);
+          if(/\s/u.test(word))return [{left:371.8,right:376.95}];
+          if(word===zh)return [{left:16,right:374},{left,right:200}];
+          return [{left:16,right}];
+        },
+      };
+      const ownerDocument={defaultView:{innerWidth:390,NodeFilter:{SHOW_TEXT:4}},
+        createTreeWalker:()=>({nextNode:()=>nodes.shift()}),createRange:()=>range};
+      const ok=membershipTextFits({ownerDocument,getBoundingClientRect:()=>({left:16,right:374}),
+        scrollWidth,clientWidth:358,scrollHeight,clientHeight:186});
+      if(ok)assert.deepEqual(seen,['Daily','limits','apply.',zh]);
+      return ok;
+    }
+    assert.equal(fits(),true);
+    assert.equal(fits({right:375,left:15,scrollWidth:359,scrollHeight:187}),true);
+    assert.equal(fits({right:375.01}),false);
+    assert.equal(fits({left:14.99}),false);
+    assert.equal(fits({scrollWidth:360}),false);
+    assert.equal(fits({scrollHeight:188}),false);
+  });
+}
+
 // Check the app's own final scroll position. Moving focus or clicking Apply
 // before measuring would let the browser scroll the action into view for us.
 export async function checkProposalPosition(page){
@@ -347,13 +404,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
         for(const line of lines){
           await line.scrollIntoViewIfNeeded();
           await settledBoxes(line);
-          assert.ok(await line.evaluate(el=>{
-            const rect=el.getBoundingClientRect(),range=document.createRange();
-            range.selectNodeContents(el);
-            return innerWidth===390&&rect.left>=-1&&rect.right<=innerWidth+1&&
-              el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&
-              [...range.getClientRects()].every(r=>r.left>=rect.left-1&&r.right<=rect.right+1);
-          }),'Clipped membership text · '+benefit+' · '+(large?'140%':'100%'));
+          assert.ok(await line.evaluate(membershipTextFits),'Clipped membership text · '+benefit+' · '+(large?'140%':'100%'));
         }
       }
       await scaleText(false);
