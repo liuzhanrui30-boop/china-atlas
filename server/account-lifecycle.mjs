@@ -1,4 +1,5 @@
 import {authenticate,digest,fail,randomKey,statement,valid} from './access.mjs';
+import {storeStatus} from './store-membership.mjs';
 import {deleteAccount} from './accounts.mjs';
 import {deletionMethods,verifyIdentity} from './identity.mjs';
 import {identityPaused,requireIdentity} from './identity-guard.mjs';
@@ -14,12 +15,18 @@ export async function reviewPlay(db,home) {
   return {playMember:!!row.subscription,...row.pass?{playPass:true}:{}};
 }
 
+async function reviewStores(env,home){
+  const play=await reviewPlay(env.DB,home);
+  const apple=await storeStatus(env.DB,home,Date.now(),env.ATLAS_APPLE_ALLOW_SANDBOX==='1');
+  return {...play,...apple.subscription?{appleSubscription:true}:{},...apple.passes.length?{applePass:true}:{}};
+}
+
 async function prepareDelete(env,data,request) {
   const db=env.DB;
   if(data.token!==undefined){
     if(data.provider!==undefined)fail(400);
     const {home}=await authenticate(db,data.token);
-    return reviewPlay(db,home);
+    return reviewStores(env,home);
   }
 
   await requireIdentity(env);
@@ -37,7 +44,7 @@ async function prepareDelete(env,data,request) {
     SELECT ?,'delete',home,? FROM atlas_identities WHERE identity=? AND provider=?
     RETURNING link_home AS home`,await digest(deletionToken),Date.now()+600000,identity,data.provider).first();
   if(!row)fail(401);
-  return {...await reviewPlay(db,row.home),deletionToken};
+  return {...await reviewStores(env,row.home),deletionToken};
 }
 
 export async function accountLifecycle(env,data,request) {

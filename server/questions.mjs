@@ -1,6 +1,8 @@
 import {attempt,purge,release,replay,prepareReply} from './metered-retry.mjs';
 import {authenticate,day,fail,statement} from './access.mjs';
 import {reviewPlay} from './account-lifecycle.mjs';
+import {storeSettings} from './store-api.mjs';
+import {storeStatus} from './store-membership.mjs';
 import {playSettings} from './play.mjs';
 import {passStatus} from './passes.mjs';
 import {meteredProvider} from './usage.mjs';
@@ -18,6 +20,8 @@ const placeIds=new Set(places.map(p=>p.id));
 // A cancelled subscription remains paid through its verified end date.
 export const activeEntitlement=`e.state IN ('active','grace','cancelled') AND e.verified_at>0
     AND e.verified_at<=? AND e.member_until>?
+    AND (e.store<>'apple' OR EXISTS(SELECT 1 FROM atlas_storekit s WHERE s.purchase_id=e.purchase_id
+      AND s.starts_at<=? AND s.sandbox<=?))
     AND NOT EXISTS(SELECT 1 FROM atlas_play_passes p WHERE e.store='play'
       AND p.purchase_id=e.purchase_id AND (p.starts_at>? OR p.settlement<>'owned'))`;
 const balance=`SELECT t.home,t.free_used,
@@ -28,7 +32,8 @@ const balance=`SELECT t.home,t.free_used,
     AND ${activeEntitlement}) AS memberUntil
   FROM atlas_travelers t WHERE t.home=?`;
 const period=now=>Math.floor(now/day)*day;
-const balanceArgs=(home,now)=>[period(now),now,now,now,home];
+export const entitlementArgs=(env,now)=>[now,now,now,Number(env.ATLAS_APPLE_ALLOW_SANDBOX==='1'),now];
+const balanceArgs=(env,home,now)=>[period(now),...entitlementArgs(env,now),home];
 
 export async function planStatus(env,authorization,includePlay=false) {
   const paused=await identityPaused(env);
@@ -43,16 +48,29 @@ export async function planStatus(env,authorization,includePlay=false) {
       status.playBilling=true;
       status.playPasses=Object.keys(settings.passes).length>0;
     }catch{status.playBilling=false}
+    status.billingStores=status.playBilling?['play']:[];
+    try{storeSettings(env);status.billingStores.push('apple')}catch{}
+    const address=env.ATLAS_APP_STORE_URL;
+    if(typeof address==='string'&&/^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/(?:[\w%-]+\/)?id[1-9]\d*\/?$/.test(address))status.appStoreURL=address;
   }
   if(authorization===null)return status;
   const token=/^Bearer ([a-f0-9]{64})$/i.exec(authorization)?.[1];
   const {home}=await authenticate(env.DB,token);
   const now=Date.now();
-  const row=await statement(env.DB,balance,...balanceArgs(home,now)).first();
+  const row=await statement(env.DB,balance,...balanceArgs(env,home,now)).first();
   if(!row)fail(401);
   // Management must survive a catalogue outage, hold or pause.
-  if(includePlay)status.playSubscription=(await reviewPlay(env.DB,home)).playMember;
-  return {...status,...await passStatus(env.DB,home,now),signedIn:true,identityVerified:!!row.verified,freeQuestionsLeft:row.verified?freeQuestions-row.free_used:0,
+  const apple=await storeStatus(env.DB,home,now,env.ATLAS_APPLE_ALLOW_SANDBOX==='1');
+  if(includePlay){
+    status.playSubscription=(await reviewPlay(env.DB,home)).playMember;
+    status.subscriptionStores=[...status.playSubscription?['play']:[],...apple.subscription?['apple']:[]];
+  }
+  const passes=await passStatus(env.DB,home,now);
+  if(apple.passes.length){
+    passes.passes=[...passes.passes??[],...apple.passes];
+    passes.nextPassChange=Math.min(passes.nextPassChange??Infinity,apple.next);
+  }
+  return {...status,...passes,signedIn:true,identityVerified:!!row.verified,freeQuestionsLeft:row.verified?freeQuestions-row.free_used:0,
     member:row.memberUntil!==null,memberUntil:row.memberUntil};
 }
 
@@ -60,7 +78,8 @@ export async function planStatus(env,authorization,includePlay=false) {
 // consume that proof in one transaction, even across isolates and sessions.
 // Only this batch ever sees a claim with used=0. Quota, usage and spend for
 // the original call stay intact. Never carry a refused claim into tomorrow.
-async function lostAnswer(db,home,id,now){
+async function lostAnswer(env,home,id,now){
+  const db=env.DB;
   const sql=(query,...args)=>statement(db,query,...args);
   const bucket='lost-answer:'+home,today=period(now);
   await db.batch([
@@ -69,7 +88,7 @@ async function lostAnswer(db,home,id,now){
       WHERE h.id=? AND h.home=? AND h.period<0 AND h.free=1 AND h.expires>? AND t.free_used>0
         AND NOT EXISTS(SELECT 1 FROM atlas_entitlements e WHERE e.home=h.home AND ${activeEntitlement})
       ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,used=0 WHERE period<excluded.period`,
-      bucket,today,id,home,now,now,now,now),
+      bucket,today,id,home,now,...entitlementArgs(env,now)),
     sql(`UPDATE atlas_travelers SET free_used=free_used-1 WHERE home=? AND free_used>0
       AND EXISTS(SELECT 1 FROM atlas_limits WHERE bucket=? AND period=? AND used=0)`,home,bucket,today),
     sql('UPDATE atlas_limits SET used=1 WHERE bucket=? AND period=? AND used=0',bucket,today),
@@ -90,12 +109,12 @@ async function reserve(env,home,limit,operation,body) {
         (SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period>=0 AND free=1 AND expires>?)<?)
         AND b.today+(SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period=? AND expires>?)<?
       ON CONFLICT(id) DO NOTHING`,
-      id,today,now+75000,...balanceArgs(home,now),now,freeQuestions,today,now,limit)
+      id,today,now+75000,...balanceArgs(env,home,now),now,freeQuestions,today,now,limit)
   ]);
   if(!held.meta.changes){
-    const previous=await replay(env,operation,'atlas_question_holds',body,at=>lostAnswer(db,home,id,at));
+    const previous=await replay(env,operation,'atlas_question_holds',body,at=>lostAnswer(env,home,id,at));
     if(previous)return {previous};
-    const row=await sql(balance,...balanceArgs(home,now)).first();
+    const row=await sql(balance,...balanceArgs(env,home,now)).first();
     if(!row)fail(401);
     if(!row.verified)fail(403,'sign_in_required');
     if(!row.memberUntil&&row.free_used>=freeQuestions)fail(429,'free_limit');
