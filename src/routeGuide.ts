@@ -10,10 +10,10 @@ type Copy=readonly [audience:string,duration:string,pitfall:string];
 type Localized<T>={en:T;zh:T};
 const notes:Record<Cover,Localized<Copy>>={
   palace:{
-    en:['For a first visit with a late flight out of Shanghai.',
-      'Seven days gives Beijing two full days and Xi’an one. Add a night in Shanghai for a full day along the river.',
+    en:['For a first visit ending in Shanghai.',
+      'Eight days gives you two full days in Beijing, one in Xi’an and one in Shanghai, with an evening on the Bund.',
       'Check the Palace Museum calendar first. Keep the Great Wall on a separate day and leave the long train days free.'],
-    zh:['适合第一次来中国、从上海搭晚班机的游客。','7 天可在北京完整玩 2 天，在西安玩 1 天。想给上海留一个完整的白天，建议多住一晚。','先查故宫开放日，长城另留一天。长途换城当天不要预订限时入场的景点。']
+    zh:['适合第一次来中国、从上海离开的游客。','8 天可在北京完整玩 2 天，西安和上海各玩 1 天，晚上还能逛外滩。','先查故宫开放日，长城另留一天。长途换城当天不要预订限时入场的景点。']
   },
   shantang:{
     en:['For short rail hops, canal walks and classical gardens.',
@@ -35,9 +35,9 @@ const notes:Record<Cover,Localized<Copy>>={
   },
   bell:{
     en:['For a short history trip with one long train ride.',
-      'Five days means one full day in each city. Add a night in Beijing to see both the palace and the wall.',
+      'Six days leaves separate days for the Forbidden City and Great Wall, and a full day in Xi’an.',
       'The Terracotta Army is outside central Xi’an. Save the old town for the evening and avoid a tight train connection.'],
-    zh:['适合时间有限、能接受一段长途火车的历史爱好者。','5 天在两地各有一个完整白天。想兼顾故宫和长城，建议北京多住一晚。','兵马俑离西安市中心较远，古城留到傍晚，勿紧接着赶火车。']
+    zh:['适合时间有限、能接受一段长途火车的历史爱好者。','6 天可分两天游故宫和长城，在西安还有一个完整的游玩日。','兵马俑离西安市中心较远，古城留到傍晚，勿紧接着赶火车。']
   },
   'victoria-harbour':{
     en:['For dim sum, coastal paths and a harbour finale.',
@@ -191,9 +191,15 @@ export function connectionCaution(trip:Trip,zh:boolean){
   if(last&&trip.days.length>2&&!trip.days.some(d=>d.city===last.city&&d.kind==='explore'))
     return zh?cities[last.city].chinese+'没有完整的游玩日。若要赶早班机，建议多住一晚。':'No full day in '+cities[last.city].name+'. Add a night if you fly out early.';
 }
+// The Harbin guide gives a usual season, never a promised opening date.
+export function winterNote(zh:boolean){
+  return zh?'哈尔滨冰雪大世界是冬季景点，通常从 12 月底开放到次年 2 月。请先查看当季开放公告。':
+    'Harbin Ice and Snow World is a winter sight, usually open from late December to February. Check the seasonal opening notice.';
+}
+
 export function seasonalWarning(template:RouteTemplate,trip:Trip,zh:boolean){
   if(template.cover==='saint-sophia'&&!trip.days.some(d=>d.stops.includes('ice-snow-world')))
-    return zh?'本次日期未排入冰雪大世界。若专程看冰雪，请先查当季公告再选日期。':'The ice park is outside this plan. Check the seasonal opening notice before choosing dates for the ice displays.';
+    return winterNote(zh);
 }
 // A dated preview should never advertise an attraction that was left out.
 export function scheduledCover(template:RouteTemplate,trip:Trip){

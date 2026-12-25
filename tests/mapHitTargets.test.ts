@@ -31,7 +31,7 @@ function home(width: number, height: number, route: readonly CityId[], zh = fals
   }
   // AtlasMap paints the pins first, then the labels. Hidden city slots
   // have no box. All centred ::after squares share the higher z-index.
-  const buttons = [...pins.map(p => button(p.id, p.x, p.y)), ...pins.flatMap(p => {
+  const buttons = [...pins.map(p => button(p.id, p.target.x, p.target.y)), ...pins.flatMap(p => {
     const r = p.label;
     return r ? [button(p.id + ' label', r.x, r.y, r.w, r.h)] : [];
   })];

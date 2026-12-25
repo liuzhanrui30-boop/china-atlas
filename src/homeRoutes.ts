@@ -18,11 +18,11 @@ export type RouteTemplate = {
 };
 
 export const templates: readonly RouteTemplate[] = [
-  { days: 7, cover: 'palace', split: [3,2,2], name: 'Classic China', description: 'Imperial palaces, the Terracotta Army and the Bund.', icon: 'landmark', cities: classicCities, category: 'Classic' },
+  { days: 8, cover: 'palace', split: [3,2,3], name: 'Classic China', description: 'The Forbidden City, Great Wall, Terracotta Army and Bund.', icon: 'landmark', cities: classicCities, category: 'Classic' },
   { days: 6, cover: 'shantang', split: [1,2,2,1], name: 'Gardens of Jiangnan', description: 'Canal lanes, classical gardens and West Lake.', icon: 'walk', cities: ['shanghai', 'suzhou', 'hangzhou'], roundTrip: true, category: 'Culture' },
   { days: 6, cover: 'panda-base', split: [3,3], name: 'Pandas & 8D Chongqing', description: 'Panda mornings, riverside night views and Sichuan spice.', icon: 'pin', cities: ['chengdu', 'chongqing'], category: 'Food & City', interests: ['Nature', 'Food'] },
   { days: 7, cover: 'wulingyuan', split: [3,4], name: 'Avatar Peaks & Karst Rivers', description: 'Sandstone pillars, river bends and Yangshuo villages.', icon: 'walk', cities: ['zhangjiajie', 'guilin'], category: 'Nature', interests: ['Nature'] },
-  { days: 5, cover: 'bell', split: [2,3], name: 'Two ancient capitals', description: 'Palace courtyards, old walls and Xi’an food lanes.', icon: 'landmark', cities: ['beijing', 'xian'], category: 'Culture' },
+  { days: 6, cover: 'bell', split: [3,3], name: 'Two ancient capitals', description: 'The Forbidden City, Great Wall and Terracotta Army.', icon: 'landmark', cities: ['beijing', 'xian'], category: 'Culture' },
   { days: 6, cover: 'victoria-harbour', split: [2,2,2], name: 'Greater Bay Food & Skyline', description: 'Dim sum, coastal walks and the Victoria Harbour ferry.', icon: 'train', cities: ['guangzhou', 'shenzhen', 'hongkong'], category: 'Food & City', interests: ['Food', 'Modern city'] },
   { days: 7, cover: 'crescent-lake', split: [2,2,3], name: 'Ancient Silk Road', description: 'Imperial history, cave art and Xinjiang bazaars.', icon: 'landmark', cities: ['xian', 'dunhuang', 'urumqi'], category: 'Culture' },
   { days: 5, cover: 'jade-dragon', split: [5], name: 'Yunnan Slow Mountains', description: 'Lijiang old towns, snowy peaks and time for a slower walk.', icon: 'walk', cities: ['lijiang'], category: 'Nature', pace: 'Relaxed', interests: ['Nature', 'History'] },

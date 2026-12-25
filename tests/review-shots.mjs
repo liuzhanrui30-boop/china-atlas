@@ -18,6 +18,7 @@ import notices from '../src/notices.json' with {type:'json'};
 import beijing from '../src/cityGuides/beijing.json' with {type:'json'};
 import chinese from '../src/zh.json' with {type: 'json'};
 import ids from '../src/routeIds.json' with {type: 'json'};
+import geography from '../assets/map.json' with {type:'json'};
 
 // The backup suite exercises the in-memory Worker and the same TypeScript
 // planner as the app. Keep this script runnable with plain Node.
@@ -271,6 +272,27 @@ try {
       await rename(cityName,'city');
       await press('Trip options'); await press('Edit trip preferences'); await plan('edit', 7);
       await go(''); await shot('16-discover-saved', label('Classic China'));
+      const pinErrors=await page.evaluate(points=>{
+        const map=document.querySelector('[data-map-layer]');
+        const matrix=map?.querySelector('g[data-line]')?.getScreenCTM();
+        if(!matrix)return ['Missing saved route'];
+        const errors=[], dots=new Set();
+        const visible=[...map.querySelectorAll('button[data-marker]:not([hidden])')];
+        for(const button of visible){
+          const id=button.dataset.marker;
+          if(id.startsWith('label-'))continue;
+          dots.add(id);
+          const truePoint=new DOMPoint(...points[id]).matrixTransform(matrix);
+          const r=button.firstElementChild.getBoundingClientRect();
+          const delta=Math.hypot(r.left+r.width/2-truePoint.x,r.top+r.height/2-truePoint.y);
+          if(!r.width||!r.height||!(delta<=6))errors.push(id+' displaced by '+delta+'px');
+        }
+        for(const id of ['beijing','xian'])if(!dots.has(id))errors.push('Missing stop '+id);
+        for(const {dataset:{marker:id}} of visible)
+          if(id.startsWith('label-')&&!dots.has(id.slice(6)))errors.push('Orphan '+id);
+        return errors;
+      },geography.markers);
+      for(const issue of pinErrors)failures.push('16-discover-saved-'+prefix+' '+issue);
       await go('trips/'); await shot('17-saved-trips', label(directory ? 'New trip' : 'Day by day'), true);
       await go('journey/yn/'); await click('Save to Trips');
       await shot('18-regional-trip', label('View trips'));

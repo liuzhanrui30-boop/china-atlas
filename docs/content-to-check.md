@@ -196,6 +196,55 @@ The operator supplied these findings for the R5d guides. Temporary dates belong 
 
 - Inner Mongolia Museum, new building or an exhibit (`hh-museum`, `nm3`). For an exterior, verify the new site at 76 Xinhua East Street, Hohhot.
 
+## Rail estimates reviewed on 26 December 2026
+
+Operator review of the linked reports, with the date of travel still to be checked in China Railway 12306. Use the actual station names and train numbers on the tickets. The quoted fastest train is a reference point. The planner reserves the upper end of a range.
+
+- [Wuhan and Chongqing](https://m.gmw.cn/2026-10/10/content_1304573901.htm) use Hankou (汉口站) and Chongqing North. The 11 October 2026 change brought the fastest journey down to 3 h 53 min. Allow 4–6 hours. Slower services still run.
+- [Chengdu and Wuhan](https://m.gmw.cn/2026-10/17/content_1304576499.htm) use Chengdu East and Hankou. The fastest reported time is 5 h 15 min. Allow 5¼–7 hours. No verified coordinates were supplied for Hankou. Do not use the point for Wuhan station.
+- [Beijing and Chengde](https://m.gmw.cn/2025-06/19/content_1304063416.htm) retain the 1–1½ hour allowance despite the fastest reported 49 minutes between Beijing Chaoyang and Chengde South.
+- [Hong Kong and Zhangjiajie](https://www.chinanews.com.cn/dwq/2024/06-15/10234506.shtml) retain the 6½–8 hour allowance. The reported direct service took 6 h 22 min in 2024.
+
+### Still to verify from the full source
+
+The reviewer saw only search extracts for the following pairs. Keep the existing estimates until the operator can confirm the services and stations.
+
+- Xi’an to Shanghai, Nanjing and Dunhuang
+- Shanghai to Xiamen, Guilin and Qingdao
+- Nanjing to Xiamen
+- Chengdu to Guilin
+- Guilin to Zhangjiajie
+- Zhangjiajie to Guangzhou and Shenzhen
+- Beijing to Changsha
+- Luoyang to Shanghai
+- Xining to Dunhuang, including the unconfirmed claim of 5 h 12 min direct from 1 July 2026
+- Dunhuang to Ürümqi
+- Xining to Lhasa
+- Ürümqi to Kashgar, including the unconfirmed sleeper estimate of about 16 hours
+
+### Changed estimates within the planner’s city groups
+
+These are planning allowances for a connection in either direction. Check each leg before booking. Add 60 minutes at the same station or 120 minutes between stations, for at most two changes and at most eight hours in total. The table compares the previous default timeline with the new rail allowance. The old full-day warning used four hours in flight mode plus airport time. Those pairs still suggest comparing flights. The Macao estimate covers rail to or from Zhuhai, with border time extra.
+
+| Group | Pair | Previous | Rail estimate | Change |
+| --- | --- | --- | --- | --- |
+| North and northeast | Chengde – Tianjin | 3–8 h, planned 8 h | 4 h 12 min | Beijing |
+| North and northeast | Chengde – Datong | 3–8 h, planned 8 h | 6 h | Beijing |
+| North and northeast | Chengde – Pingyao | 3–8 h, planned 8 h | 8 h | Beijing |
+| North and northeast | Chengde – Hohhot | 3–8 h, planned 8 h | 6 h 30 min | Beijing |
+| North and northeast | Chengde – Shenyang | 3–8 h, planned 8 h | 6 h 30 min | Beijing |
+| North and northeast | Datong – Tianjin | 3–8 h, planned 8 h | 5 h 12 min | Beijing |
+| North and northeast | Pingyao – Tianjin | 3–8 h, planned 8 h | 7 h 12 min | Beijing |
+| North and northeast | Hohhot – Tianjin | 3–8 h, planned 8 h | 5 h 42 min | Beijing |
+| North and northeast | Hohhot – Pingyao | 3–8 h, planned 8 h | 6 h 30 min | Datong |
+| East | Jingdezhen – Suzhou | 3–8 h, planned 8 h | 6 h 30 min | Huangshan |
+| East | Jingdezhen – Nanjing | 3–8 h, planned 8 h | 6 h 30 min | Huangshan |
+| Central | Changsha – Luoyang | 3–8 h, planned 8 h | 8 h | Wuhan |
+| Southwest | Chongqing – Kunming | Full day, 4 h flight | 7 h | Guiyang |
+| Southwest | Guiyang – Lijiang | Full day, 4 h flight | 8 h | Kunming |
+| Southwest | Dali – Guiyang | Full day, 4 h flight | 6 h 30 min | Kunming |
+| South coast and islands | Macao – Shenzhen | 3–8 h, planned 8 h | 4 h 30 min | Guangzhou |
+
 ## Unchecked coordinates
 
 All **835 unmatched points** in the 25 December 2026 review remain **unchecked**. No coordinates changed in this group. These are the original record keys after the file’s # separator. The [point inventory](point-review.md#all-points) gives each bilingual name, stored point and rejected candidates.

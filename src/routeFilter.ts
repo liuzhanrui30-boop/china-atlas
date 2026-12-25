@@ -4,6 +4,7 @@ import {toChinese} from './language';
 import type {routeCategories} from './planner';
 import {routeId,type RoutePreview} from './routeGuide';
 import {searchText,spellingMatch} from './searchWords';
+import {missingCity} from './prefectures';
 import {normalize} from './sightNames';
 
 export type RouteFilter={
@@ -27,6 +28,7 @@ export function routeScore(preview:RoutePreview,filter:RouteFilter,bookmarks:rea
   if(filter.limit&&(estimate.preliminary||estimate.perPerson[1]>filter.limit))return 0;
   const query=searchText(filter.query);
   if(!query)return 1;
+  if(missingCity(normalize(query)))return 0;
   const words=[r.name,...routeAliases(r),r.description,routeId(r),...r.cities.flatMap(c=>[c,cities[c].name,cities[c].chinese])];
   const fields=[...words,...words.map(toChinese)];
   const keys=fields.map(normalize);

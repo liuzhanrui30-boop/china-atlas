@@ -104,6 +104,29 @@ export function phoneMapReservations(width: number, height: number, regionsWidth
   ];
 }
 
+export function desktopMapReservations(width:number,height:number,bottom:number,full:boolean):Rect[]{
+  return [
+    {x:full?width-330:0,y:height-(full?bottom+31:55),w:240,h:65},
+    {x:width-62,y:height-108,w:68,h:150},
+    {x:width-62,y:0,w:70,h:62},
+  ];
+}
+
+// Frame the whole map a little higher if a stop would land behind a control.
+export function clearMapControls(box:Box, points:[number,number][], width:number, height:number, blocks:Rect[]):Box {
+  if(!width||!height)return box;
+  const factor=width/box[2];
+  let lift=0, headroom=height;
+  for(const [u,v] of points){
+    const x=(u-box[0])*factor,y=(v-box[1])*factor;
+    headroom=Math.min(headroom,y-radius);
+    for(const r of blocks)if(r.y>0&&x+radius>r.x&&x-radius<r.x+r.w)lift=Math.max(lift,y+radius-r.y);
+  }
+  if(lift<.01)return box;
+  if(lift>headroom)return fitPhoneTrip(points,width,height);
+  return [box[0],box[1]+lift/factor,box[2],box[3]];
+}
+
 function intersects(a: Rect, b: Rect) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -121,30 +144,81 @@ function markerBlock(x: number, y: number, w = 0, h = 0): Rect {
 function freeCentre(blocks: Rect[], x: number, y: number) {
   return !blocks.some(r=>x>r.x-radius&&x<r.x+r.w+radius&&y>r.y-radius&&y<r.y+r.h+radius);
 }
-// Place the 24px centres of the touch targets when the camera settles. A
-// crowded pin moves only to the nearest free edge. Keep the projected point
-// for the route and a leader, so a displacement never changes the geography.
-function separatePins<T extends {x:number;y:number}>(pins:T[],width:number,height:number,blocks:Rect[]) {
-  return pins.map(pin=>{
-    const x=Math.max(radius,Math.min(width-radius,pin.x));
-    const y=Math.max(radius,Math.min(height-radius,pin.y));
-    let px=x,py=y;
-    if(!freeCentre(blocks,x,y)){
-      const xs=[x],ys=[y];
-      for(const r of blocks){
-        xs.push(r.x-radius,r.x+r.w+radius);
-        ys.push(r.y-radius,r.y+r.h+radius);
-      }
-      let best=Infinity;
-      for(const a of xs)for(const b of ys){
-        if(a<radius||b<radius||a>width-radius||b>height-radius)continue;
-        const d=(a-pin.x)**2+(b-pin.y)**2;
-        if(d<best&&freeCentre(blocks,a,b)){px=a;py=b;best=d;}
+type Centre = {x:number; y:number};
+const spacing = 2*radius + clearance;
+const maxShift = 6 - 2/64; // allow for rounding the two CSS insets
+
+// Hit squares, like labels, are laid out once when the camera settles.
+// The closest free point is either the projection, an edge or a corner.
+function nearestTarget(p:Centre, width:number, height:number, blocks:Rect[], limit=Infinity) {
+  const x=Math.max(radius,Math.min(width-radius,p.x));
+  const y=Math.max(radius,Math.min(height-radius,p.y));
+  if(freeCentre(blocks,x,y))return Math.hypot(x-p.x,y-p.y)<=limit ? {x,y} : undefined;
+  const xs=[x],ys=[y];
+  for(const r of blocks){
+    for(const a of [r.x-radius,r.x+r.w+radius])if(Math.abs(a-p.x)<=limit)xs.push(a);
+    for(const b of [r.y-radius,r.y+r.h+radius])if(Math.abs(b-p.y)<=limit)ys.push(b);
+  }
+  let best=limit*limit, target:Centre|undefined;
+  for(const a of xs)for(const b of ys){
+    if(a<radius||b<radius||a>width-radius||b>height-radius)continue;
+    const d=(a-p.x)**2+(b-p.y)**2;
+    if(d<=best&&freeCentre(blocks,a,b)){target={x:a,y:b};best=d}
+  }
+  return target;
+}
+
+// Share the clearance between neighbouring stops. If even two 6px shifts
+// cannot do it, only the transparent hit squares spread apart. The dots
+// stay at their projections and carry their numbers in the adjacent names.
+function stopTargets(stops:Centre[], width:number, height:number, blocks:Rect[]) {
+  const targets:Centre[]=[];
+  for(const [i,p] of stops.entries()){
+    if(targets[i])continue;
+    const next=stops.findIndex((q,j)=>j>i&&!targets[j]&&Math.max(Math.abs(q.x-p.x),Math.abs(q.y-p.y))<spacing);
+    if(next>=0){
+      const q=stops[next]!;
+      const axis=Math.abs(q.x-p.x)>=Math.abs(q.y-p.y)?'x':'y';
+      const shift=(spacing-Math.abs(q[axis]-p[axis]))/2*(q[axis]<p[axis]?-1:1);
+      const a={x:p.x,y:p.y},b={x:q.x,y:q.y};
+      a[axis]-=shift;
+      b[axis]+=shift;
+      if([a,b].every(({x,y})=>x>=radius&&x<=width-radius&&y>=radius&&y<=height-radius&&freeCentre(blocks,x,y))){
+        targets[i]=a;targets[next]=b;
+        blocks.push(markerBlock(a.x,a.y),markerBlock(b.x,b.y));
+        continue;
       }
     }
-    blocks.push(markerBlock(px,py));
-    return {...pin,x:px,y:py,anchor:pin.x===px&&pin.y===py?undefined:{x:pin.x,y:pin.y}};
+    const target=nearestTarget(p,width,height,blocks)??{x:p.x,y:p.y};
+    targets[i]=target;
+    blocks.push(markerBlock(target.x,target.y));
+  }
+  const dots=stops.map(({x,y},i)=>{
+    const target=targets[i]!;
+    return Math.hypot(target.x-x,target.y-y)<=maxShift ? {x:target.x,y:target.y} : {x,y};
   });
+  return dots.map(({x,y},i)=>{
+    const distance=Math.min(...dots.map((q,j)=>i===j?Infinity:Math.hypot(q.x-x,q.y-y)));
+    return {x,y,target:targets[i]!,diameter:distance<24?Math.max(1,Math.min(12,distance-1)):undefined};
+  });
+}
+
+export function nearestStop<T extends Centre & {rank:number}>(pins:readonly T[], x:number,y:number) {
+  let best=radius*radius, stop:T|undefined;
+  for(const p of pins)if(p.rank){
+    const d=(x-p.x)**2+(y-p.y)**2;
+    if(d<best||d===best&&p.rank<(stop?.rank??Infinity)){stop=p;best=d}
+  }
+  return stop;
+}
+
+export function labelLeader(p:Centre & {rank:number; label?:Rect}, quiet:boolean) {
+  const a=p.label;
+  if(!a||!p.rank)return;
+  const dx=Math.max(a.x+8,Math.min(p.x,a.x+a.w-8))-p.x;
+  const dy=Math.max(a.y+5,Math.min(p.y,a.y+a.h-5))-p.y;
+  const line=Math.hypot(dx,dy);
+  if(line>=(quiet?40:17))return {dx,dy,line};
 }
 
 export type MapStop={id:string;name:string;point:[number,number];rank:number};
@@ -165,25 +239,35 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
   const occupied = [...reserved];
   const targets = [...reserved];
   const active = points.filter(p=>p.rank);
-  // Quiet labels put the stop number in the pin and the name beside it, without a pill.
+  const stopsOnMap = stopTargets(active,width,height,targets);
   const pin = quiet ? 12 : 10;
-  const pins = active.map(p => ({x:p.x-pin,y:p.y-pin,w:pin*2,h:pin*2}));
-  const results = points.flatMap(p => {
-    const isStop = !!p.rank;
-    if (!isStop && zoom < 1.25 && p.priority >= (quiet ? 8 : mobile ? 11 : 18)) return [];
+  const pins = stopsOnMap.map(p => {
+    const size=p.diameter ? p.diameter/2+1 : pin;
+    return {x:p.x-size,y:p.y-size,w:size*2,h:size*2};
+  });
+  const results = points.flatMap((point,index) => {
+    const isStop = !!point.rank;
+    if (!isStop && zoom < 1.25 && point.priority >= (quiet ? 8 : mobile ? 11 : 18)) return [];
+    const stop=stopsOnMap[index];
+    const target=stop?.target ?? nearestTarget(point,width,height,targets,maxShift);
+    if(!target)return [];
+    const p={...point, x:stop?.x??target.x, y:stop?.y??target.y, target, diameter:stop?.diameter};
     const dot = { x: p.x-5, y: p.y-5, w: 10, h: 10 };
     if (!isStop && [...pins, ...occupied].some(r => intersects(r, dot))) return [];
+    if(!isStop)targets.push(markerBlock(p.x,p.y));
     const text = p.regional?p.name:t(p.name);
     const fontSize = Math.round((mobile ? (isStop ? 13 : 12) : (isStop ? 15 : 14)) * Math.min(1.4,scale));
-    const textWidth = [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 500 && ch !== '’' ? 1.04 :
+    const caption=quiet&&p.diameter?p.rank+' '+text:text;
+    const textWidth = [...caption].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 500 && ch !== '’' ? 1.04 :
       'ilIjt’'.includes(ch) ? .34 : 'mwMWHQ'.includes(ch) ? .86 : .6),0) * fontSize;
     const pill = isStop && !quiet;
     const h = pill ? fontSize + 15 : Math.max(22,fontSize + 9);
     const w = Math.max(22,Math.min(p.regional?Math.floor(width*.65):width,Math.ceil(textWidth) + (pill ? h + 10 : 6)));
-    const gap = isStop && quiet ? 13 : 8;
+    const gap = Math.max(isStop && quiet ? 13 : 8, spacing-w/2);
+    const offset = Math.max(spacing,h/2+(isStop && quiet ? 12 : 7));
     const left = Math.max(4,Math.min(width-w-4,p.x-w/2));
     const right = [p.x + gap, p.y-h/2], west = [p.x-w-gap, p.y-h/2];
-    const above = [left, p.y-h-gap+1], below = [left,p.y+gap-1];
+    const above = [left, p.y-h/2-offset], below = [left,p.y+offset-h/2];
     const preferWest = ['xian','chengdu','lhasa','chongqing','lijiang','urumqi','guilin'].includes(p.id);
     const sides = preferWest ? [west,right] : [right,west];
     const choices = pill ? [above,...sides,below] : [...sides,above,below];
@@ -194,7 +278,7 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
       r.x >= 3 && r.y >= 2 && r.x + r.w <= width - 3 && r.y + r.h <= height - 3 &&
       !occupied.some(other => intersects(other,r)) &&
       freeCentre(targets, r.x + r.w/2, r.y + r.h/2) &&
-      !pins.some((other,index) => (index !== active.indexOf(p)) && intersects(other,r));
+      !pins.some(other => intersects(other,r));
     let label=choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(fits);
     // A name can still sit beside a low dot if it slides up just enough
     // to clear the sheet. Keep the dot within the height of the name.
@@ -207,9 +291,11 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     if(!label&&isStop){
       // A short route can have four points almost on top of one another.
       // Try the edges of already occupied space, nearest to the anchor first.
-      const blocks=[...occupied,...pins];
+      const blocks=[...occupied,...pins,...targets];
       const spaces=(start:number,end:number,values:number[])=>[...new Set([start,end,...values.filter(v=>v>start&&v<end)])];
-      for(const span of p.regional ? new Set([w,Math.min(w,116),Math.min(w,88),h+11]) : [w]){
+      // On short screens first keep as much of the name as fits.
+      // The button always retains the complete accessible name.
+      for(const span of new Set([w,Math.min(w,116),Math.min(w,88),Math.min(w,64),Math.min(w,h+11)])){
         const xs=spaces(4,width-span-4,[p.x-span/2,...blocks.flatMap(b=>[b.x-span-3,b.x+b.w+3])]);
         const ys=spaces(3,height-h-3,[p.y-h/2,...blocks.flatMap(b=>[b.y-h-3,b.y+b.h+3])]);
         let score=Infinity;
@@ -221,13 +307,13 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
         if(label)break;
       }
     }
-    if (!isStop && !label && (zoom < 1.6 || !p.featured)) return [];
+    if (!isStop && !label && (zoom < 1.6 || !p.featured)) { targets.pop(); return []; }
     if (label) {
       occupied.push({x:label.x-2,y:label.y-2,w:label.w+4,h:h+4});
       targets.push(markerBlock(label.x + label.w/2, label.y + label.h/2, label.w, label.h));
     }
     occupied.push(dot);
-    return [{ ...p, text, label, fontSize }];
+    return [{ ...p, text, caption, label, fontSize }];
   });
-  return separatePins(results,width,height,targets).reverse();
+  return results.reverse();
 }

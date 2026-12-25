@@ -136,7 +136,7 @@ test('search and preview titles follow the displayed day count, with brief, uniq
   assert.equal(descriptions.size,pages.length*2);
   assert.equal(get('city/beijing').en.pageTitle,'Beijing 3-day itinerary and travel tips');
   assert.equal(get('city/beijing').zh.pageTitle,'北京 3 日行程和旅行提示 · China Atlas');
-  assert.equal(get('route/classic-china').en.pageTitle,'7-day China itinerary: Beijing, Xi’an and Shanghai');
+  assert.equal(get('route/classic-china').en.pageTitle,'8-day China itinerary: Beijing, Xi’an and Shanghai');
   const largest = sizes.sort((a,b)=>b.gzip-a.gzip)[0];
   assert.ok(largest.gzip < 8192, largest.path);
   t.diagnostic(sizes.length+' HTML fixtures, largest gzip '+largest.gzip+' bytes ('+largest.raw+' raw) at '+largest.path+', excluding images');

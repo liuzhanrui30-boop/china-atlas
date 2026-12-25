@@ -51,6 +51,27 @@ export function rank(city:CityId,id:string){
   return i<0?Infinity:i;
 }
 
+// Compare the number of second choices, then thirds and so on. When a
+// move exchanges two equal ranks, use the night for the longer visit.
+export function firstVisitCoverage(cities:readonly CityId[],scheduled:Set<string>,minutes:Map<string,number>){
+  const tiers:number[]=[];
+  let time=0;
+  for(const city of cities)signatures[city].forEach((id,i)=>{
+    if(i&&scheduled.has(id)){
+      tiers[i-1]=(tiers[i-1]??0)+1;
+      time+=minutes.get(id)??0;
+    }
+  });
+  return {tiers,time};
+}
+export function coversMore(a:ReturnType<typeof firstVisitCoverage>,b:ReturnType<typeof firstVisitCoverage>){
+  for(let i=0;i<Math.max(a.tiers.length,b.tiers.length);i++){
+    const delta=(a.tiers[i]??0)-(b.tiers[i]??0);
+    if(delta)return delta>0;
+  }
+  return a.time>b.time;
+}
+
 // The lighting, night market or river view is the point of these stops.
 // Daytime interiors with an evening exterior are deliberately separate.
 const afterDark=new Set([

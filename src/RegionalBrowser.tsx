@@ -11,6 +11,8 @@ import {money,regionEstimate} from './regionBudget';
 import {StopArt} from './StopArt';
 import {compareRegions} from './regionChoices';
 import {regionalDuration} from './RegionOptions';
+import {CitySearchHint} from './CitySearchHint';
+import {cityLookup} from './prefectures';
 import {ranked} from './searchWords';
 import {baseName,regionScore,planForSearch,regionalDays,regionalGuide,regionalIds,regionalStays,routeBases,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
 import {regionalSlug} from './travelLibrary';
@@ -160,6 +162,7 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
       </View>)}
       {pair.length===2&&<Button onPress={()=>show(true)}>Compare routes</Button>}
     </Panel>}
+    <CitySearchHint {...cityLookup(search)} choose={r=>onOpen(r.id)}/>
     {!options.length&&<Panel><T kind="card">No routes match these filters</T>
       <Button onPress={()=>modify({days:0,oneBase:false,starred:false,search:''})}>Clear filters</Button>
       <Button mode="plain" onPress={featured}>Featured routes</Button>

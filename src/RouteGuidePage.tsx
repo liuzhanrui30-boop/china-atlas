@@ -36,6 +36,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
   const {trip,bases,legs,estimate,cover}=previewRoute(template,catalog,{budget,start,people});
   const {forWhom,length,watch}=guideCopy(template,zh);
   const warning=seasonalWarning(template,trip,zh);
+  const notice=warning&&catalog.find(p=>p.id==='ice-snow-world')?.url;
   const {days}=template;
   const railCount=legs.length===0?(zh?'无需换城':'One base'):legs.length+(zh?' 次换城':legs.length===1?' transfer':' transfers');
   const dates=tripRange(start,trip.days.at(-1)!.date,lang);
@@ -47,6 +48,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
       <Icon name={warning?'weather':'flag'} size={17} color={palette.warning}/>
       <T raw style={{flex:1,fontSize:15,lineHeight:22,color:palette.soft}}>{warning??watch}</T>
     </View>
+    {!!notice&&<Button mode="plain" icon="external" onPress={()=>openUrl(notice)}>{zh?'冰雪大世界官方公告':'Official ice park notice'}</Button>}
   </Panel>;
   const settings=<>
     <T raw kind="small">{zh?'路线预览设置':'Route preview settings'}</T>
@@ -83,7 +85,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
       <View style={[wide&&{flex:1,minWidth:0},{gap:12}]}>
         <T raw>{forWhom}</T>
         {template.cities.includes('lhasa') && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
-        {warning && <T raw kind="label" style={{color: palette.warning}}>{zh ? '请核对冰雪季开放日期' : 'Check winter opening dates'}</T>}
+        {warning && <T raw kind="label" style={{color: palette.warning}}>{warning}</T>}
         <GroupedList>
           {tabs.map(key => <ListRow key={key} icon={rows[key][1]} title={rows[key][0]} onPress={() => onChange({...state, tab: key})}/>)}
           <ListRow title="Before you book" icon="flag" onPress={() => showAdvice(true)}/>

@@ -11,6 +11,8 @@ import {DiscoverPhoto} from './DiscoverPhoto';
 import { routeSummary } from './compare';
 import { useLanguage, useTranslate } from './language';
 import {rangeCny} from './estimate';
+import {CitySearchHint} from './CitySearchHint';
+import {cityLookup} from './prefectures';
 import {ranked} from './searchWords';
 import {clearFilter,routeScore,type RouteFilter} from './routeFilter';
 import {guideCopy,previewRoute,routeId} from './routeGuide';
@@ -180,6 +182,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
     setComparing(true);
   }
   const reset=()=>update(clearFilter);
+  const {guess,provinces}=cityLookup(query);
   const areaResults=query.trim()?regionOptions(query):[];
   const byRegion=()=>{
     const search=query.trim()||(city?cities[city].name:'');
@@ -239,10 +242,12 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
       <Button icon="route" mode="plain" onPress={onFind}>{zh?'帮我选路线':'Help me choose'}</Button>
     </View>}
     {comparing && <Comparison {...{pair,catalog,onSelect,start,dated}} setStart={date=>{setDated(true);setStart(date)}} onClose={()=>setComparing(false)}/>}
-    {areaResults.length>0&&<Button mode="soft" icon="map" onPress={byRegion}>
+    <CitySearchHint guess={guess&&options.some(item=>item.template.cities.includes(guess.id))?guess:undefined}
+      provinces={provinces} choose={r=>onOpenRegion(r.id)}/>
+    {!provinces&&areaResults.length>0&&<Button mode="soft" icon="map" onPress={byRegion}>
       {zh?'地区路线 · '+areaResults.length+' 项匹配':areaResults.length+' matching regional '+(areaResults.length===1?'route':'routes')}
     </Button>}
-    {!options.length && <Panel>
+    {!provinces&&!options.length && <Panel>
       <T kind="card">No routes match these filters</T>
       <Button onPress={reset}>Clear filters</Button>
     </Panel>}

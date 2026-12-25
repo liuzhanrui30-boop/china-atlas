@@ -29,6 +29,7 @@ export function guidePlans(records = notices) {
   return {
     advice: (plan, zh) => signatureAdvice(plan, places, isOpen).map(gap => {
       const {message, action} = gapText(gap, zh, zh ? toChinese : name => name);
+      if(!action)return message;
       return zh ? message+action+'。' : message+' '+action+'.';
     }),
     place: p => buildTrip(defaultPreferences(p.outing.stay ? 5 : 1, [p.city], guideStart), places, p.id, [], [], isOpen),

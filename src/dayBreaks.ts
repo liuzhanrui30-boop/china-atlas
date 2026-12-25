@@ -48,7 +48,8 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
   // stretch free when another visit would squeeze the next appointment.
   const atBags=gap.id==='free:pickup'&&items.some(r=>r.kind==='return');
   const dinnerHere=gap.id==='free:dinner'&&gap.anchor?.id==='muslim-quarter';
-  const auto=!dinnerHere&&!atBags&&day.auto&&day.pace!=='Relaxed'&&!Object.keys(day.timing).some(k=>k.startsWith('extra:'));
+  const bagsInHand=day.leg?.shortHop&&day.departure&&items.some(r=>r.id==='pickup');
+  const auto=!bagsInHand&&!day.leg?.sameDayReturn&&!dinnerHere&&!atBags&&day.auto&&day.pace!=='Relaxed'&&!Object.keys(day.timing).some(k=>k.startsWith('extra:'));
   let added=0;
   while(gap.end-gap.start>=45){
     const anchor=gap.anchor!;

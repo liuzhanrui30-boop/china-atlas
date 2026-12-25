@@ -31,7 +31,7 @@ test('public guides put sights after arrival or an incoming transfer and before 
 });
 
 const stops=trip=>trip.days.flatMap(day=>day.stops);
-test('the short stays and Classic China explain the missing visit in both published languages',()=>{
+test('the short stays explain the missing visit in both published languages',()=>{
   const guides=publicGuides(),plans=guidePlans();
   const expected=[
     ['city/xian','army','Terracotta Army','兵马俑'],
@@ -39,13 +39,10 @@ test('the short stays and Classic China explain the missing visit in both publis
     ['city/datong','dt-yungang','Yungang Grottoes','云冈石窟'],
     ['city/luoyang','ly-longmen','Longmen Grottoes','龙门石窟'],
     ['city/kunming','km-stone-forest','Stone Forest','石林'],
-    ['route/classic-china','bund','The Bund','外滩'],
-    ['route/ancient-capitals','great-wall','Mutianyu Great Wall','慕田峪长城'],
   ];
   for(const [path,id,en,zh] of expected){
     const guide=guides.find(g=>g.path===path);
-    const trip=path.startsWith('city/')?plans.city(cities[path.split('/')[1]]):
-      plans.route(templates.find(t=>t.name===(id==='bund'?'Classic China':'Two ancient capitals')));
+    const trip=plans.city(cities[path.split('/')[1]]);
     const gap=signatureAdvice(trip).find(g=>g.place.id===id);
     assert.ok(gap,path);
     assert.equal(gap.extra,1,path);
@@ -56,6 +53,23 @@ test('the short stays and Classic China explain the missing visit in both publis
       const html=guideHtml(guide,lang,'https://example.org/atlas','/photo.jpg','/card.jpg');
       assert.ok(html.includes('<p>'+text+'</p>'),path+' '+lang);
       assert.ok(!html.includes(guideStart));
+    }
+  }
+});
+
+test('the two extended routes include the promised visits in both published languages',()=>{
+  const guides=publicGuides(),plans=guidePlans();
+  for(const [path,index,length,id,en,zh] of [
+    ['route/classic-china',0,8,'bund','The Bund','外滩'],
+    ['route/ancient-capitals',4,6,'great-wall','Mutianyu Great Wall','慕田峪长城'],
+  ]){
+    const guide=guides.find(g=>g.path===path),trip=plans.route(templates[index]);
+    assert.ok(stops(trip).includes(id));
+    assert.deepEqual(signatureAdvice(trip),[]);
+    for(const [lang,name] of [['en',en],['zh',zh]]){
+      assert.equal(guide[lang].days.length,length);
+      assert.ok(guide[lang].days.some(([,plan])=>plan.includes(name)),path+' '+lang);
+      assert.ok(guideHtml(guide,lang,'https://example.org/atlas','/photo.jpg','/card.jpg').includes(name));
     }
   }
 });

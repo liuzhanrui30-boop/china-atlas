@@ -57,6 +57,8 @@ test('old and current sight and route names lead to the same stop and plan in se
     const request=parseTripPrompt(query);
     assert.equal(request.issue,undefined,query);
     assert.deepEqual(request.preferences.cities,classic.cities);
+    assert.equal(request.preferences.days,8);
+    assert.deepEqual(request.preferences.allocation,[3,2,3]);
   }
   const palace=places.find(p=>p.id==='palace'),stop=regionalGuide('bj').stops[0];
   assert.equal(palace.name,'Palace Museum');

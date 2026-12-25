@@ -1,7 +1,8 @@
 ﻿import { cities, classicCities, cityIds, places, sources, type CityId, type Interest, type Place } from './catalog';
 import {clearTravelDays, needsOwnDay, outingFor, sideTrip} from './outingPlan';
 import { hotelStays,hotelFor,hotelKey,type StayKey } from './overnights';
-import {isNightSight,rank,signatures} from './signatures';
+import {coversMore,firstVisitCoverage,isNightSight,rank,signatures} from './signatures';
+import {fitsDayTrip,outingStart,rideToStation} from './dayTripFit';
 import { placesFor } from './sightNames';
 import { ownBorder } from './catalogTypes';
 import { daylightEnd, guideHours, minutes as clockMinutes } from './guideHours';
@@ -137,14 +138,16 @@ export function openOn(place: Place, date: string, closed = fullyClosed) {
 function shortArrival(leg:Rail,pref:Preferences){
   const slow=shortDays(pref)||!!pref.childAges?.length;
   const prep=leg.sameDayReturn?10:slow?50:35;
-  const start=pref.startTime?clockMinutes(pref.startTime):420;
-  return start+(slow?45+35+90:35+35+75)+prep+
-    Math.round(corridorHours(leg.from,leg.to)!*60);
+  const minutes=Math.round(corridorHours(leg.from,leg.to)!*60);
+  const start=pref.startTime?clockMinutes(pref.startTime):leg.sameDayReturn?outingStart(minutes,pref):420;
+  const ride=leg.sameDayReturn?rideToStation(leg,pref,slow):35;
+  return start+(slow?45+90:35+75)+prep+ride+minutes;
 }
 
 function dayCapacity(day: Day, pref: Preferences): number {
   if(day.rail && isShortRail(day.rail.from,day.rail.to)){
     const slow=shortDays(pref)||!!pref.childAges?.length;
+    if(day.rail.sameDayReturn)return shortDays(pref)||pref.pace==='Relaxed'?180:290;
     const half=slow?135:pref.pace==='Relaxed'?180:240;
     if(day.kind!=='departure')return half;
     if(pref.arrival===pref.departure)return 0;
@@ -175,12 +178,15 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
   if(day.rail&&isShortRail(day.rail.from,day.rail.to)){
     const hours=guideHours(place,day.date);
     const arrival=shortArrival(day.rail,pref);
-    const ready=arrival+(day.rail.sameDayReturn?0:day.kind==='departure'?15:shortDays(pref)?70:60);
+    if(day.rail.sameDayReturn){
+      if(place.minutes>capacity||previous.some(p=>p.minutes>=300||p.id==='army')||previous.length&&place.id==='army')return false;
+      return fitsDayTrip(day.rail,day.date,arrival,[...previous,place],pref);
+    }
+    const ready=arrival+(day.kind==='departure'?15:shortDays(pref)?70:60);
     const meal=day.kind==='departure'||arrival>=780?0:shortDays(pref)||pref.pace==='Relaxed'?65:pref.pace==='Full'?40:50;
     const begin=Math.max((meal?Math.max(ready,690):ready)+meal+35,hours?.open??0);
     const end=begin+place.minutes;
     if(!capacity||begin>(hours?.entry??1440)||end>Math.min(hours?.close??1440,daylightEnd({place})??1440))return false;
-    if(day.rail.sameDayReturn&&end+Math.round(corridorHours(day.rail.from,day.rail.to)!*60)+210>1350)return false;
   }else if(day.rail&&capacity){
     // Mirror the rail morning and hotel check-in with the day page's
     // transfer allowances. The timeline checks the actual local rides.
@@ -211,6 +217,46 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
   return duration <= capacity && duration + 60 <= visitWindow(day,pref);
 }
 
+// A genuinely empty sightseeing day distinguishes a preference from a
+// shortage of nights. Use the same capacity and exceptions as the planner.
+export function visitLimit(place:Place,p:Preferences) {
+  if(!suitableStop(place,p))return p.mobility;
+  if(isNightSight(place.id)||(!shortDays(p)&&!p.startTime))return;
+  const day:Day={city:place.city,date:p.start,kind:'explore',stops:[]};
+  const free={...p,arrivalTime:undefined,departureTime:undefined,startTime:undefined};
+  if(shortDays(p)&&!canAdd(place,[],day,free)&&
+    canAdd(place,[],day,{...free,mobility:undefined,childAges:undefined,seniors:undefined})){
+    return p.mobility??(p.childAges?.some(age=>age!==null&&age<7)?'children':'seniors');
+  }
+  if(p.startTime&&canAdd(place,[],day,free)){
+    // A different date can have longer opening hours. Keep the ordinary
+    // review if any day in the repair window could work at this start time.
+    const timed={...free,startTime:p.startTime};
+    for(let i=0;i<Math.min(30,p.days+7);i++){
+      if(canAdd(place,[],{...day,date:nextDate(p.start,i)},timed))return;
+    }
+    return 'start';
+  }
+}
+
+// Keep a deliberate removal in the existing skip list so edits, copies,
+// sharing and a later rebuild all respect it. An undo restores the old trip.
+export function skipRemovedStop(trip:Trip,id:string):Trip {
+  if(trip.days.some(d=>d.stops.includes(id)))return trip;
+  const p=trip.preferences;
+  return {...trip,preferences:{...p,excluded:[...new Set([...p.excluded??[],id])]},
+    mustSee:trip.mustSee?.filter(s=>s!==id),visited:trip.visited?.filter(s=>s!==id),
+    checked:trip.checked.filter(key=>key!=='book-'+id)};
+}
+
+export function swapStop(trip:Trip,index:number,id:string,replacement?:string):Trip {
+  if(!trip.days[index]?.stops.includes(id)||id===replacement)return trip;
+  const days=trip.days.map((d,i)=>i===index?{...d,
+    stops:d.stops.flatMap(stop=>stop!==id?[stop]:replacement?[replacement]:[])}:d);
+  return skipRemovedStop({...trip,days,
+    checked:replacement?trip.checked.filter(key=>key!=='book-'+replacement):trip.checked},id);
+}
+
 export function moveStop(trip: Trip, dayIndex: number, stopId: string, offset: -1 | 1): Trip {
   const day = trip.days[dayIndex];
   if (!day) return trip;
@@ -222,6 +268,7 @@ export function moveStop(trip: Trip, dayIndex: number, stopId: string, offset: -
 }
 
 function stopLimit(day: Day, pace: Preferences['pace']) {
+  if(day.rail?.sameDayReturn&&pace!=='Relaxed')return 2;
   return day.kind === 'explore' ? (pace === 'Full' ? 3 : 2) : 1;
 }
 
@@ -345,13 +392,18 @@ function splitDays(pref:Preferences,catalog=places,isOpen=openOn,pins:readonly s
   let best=initialSplit(pref);
   if(validAllocation(pref)||route.length===1)return best;
   const targets=signatureIds(pref,pins);
+  const minutes=new Map(catalog.map(p=>[p.id,p.minutes]));
   // Test the actual appointments, including weekday closures, short
   // mornings and evening-only sights. Preserve every placed must-see.
   const evaluate=(counts:number[])=>{
     const days=fillDays(pref,makeDays(pref,counts),catalog,new Set(pins),[],[],isOpen).days;
     const ids=new Set(days.flatMap(d=>d.stops));
     const score=targets.reduce((n,id)=>n+(ids.has(id)?id==='great-wall'?1:2:0),0);
-    return {score,placed:pins.filter(id=>ids.has(id)),complete:targets.every(id=>ids.has(id))};
+    // A night is spare only when the city has a free day with at most
+    // a half-day visit. Don't take a full excursion away to win a rank.
+    const spare=days.filter(d=>d.kind==='explore'&&d.stops.reduce((n,id)=>n+(minutes.get(id)??0),0)<=135).map(d=>d.city);
+    return {score,spare,placed:pins.filter(id=>ids.has(id)),complete:targets.every(id=>ids.has(id)),
+      coverage:firstVisitCoverage(pref.cities,ids,minutes)};
   };
   let current=evaluate(best);
   if(pref.dayTrip){
@@ -366,20 +418,20 @@ function splitDays(pref:Preferences,catalog=places,isOpen=openOn,pins:readonly s
     }
     return best;
   }
-  if(current.complete)return best;
   // Each accepted move strictly improves coverage. A transfer to another
   // city also shifts the dates of the blocks in between.
   for(;;){
-    const before=best;
+    const before=best,baseline=current;
     for(let from=0;from<route.length;from++){
-      if(before[from]!<=minimumBlock(route,from))continue;
+      if(before[from]!<=minimumBlock(route,from)||baseline.complete&&!baseline.spare.includes(route[from]!))continue;
       for(let to=0;to<route.length;to++){
         if(from===to||route.length===2&&to===0&&before[1]===2)continue;
         const counts=before.map((n,i)=>n+Number(i===to)-Number(i===from));
         const next=evaluate(counts);
-        if(next.score>current.score&&current.placed.every(id=>next.placed.includes(id))){
+        const improved=next.score>current.score||current.complete&&next.complete&&
+          next.spare.length<baseline.spare.length&&coversMore(next.coverage,current.coverage);
+        if(improved&&current.placed.every(id=>next.placed.includes(id))){
           best=counts;current=next;
-          if(current.complete)return best;
         }
       }
     }
@@ -451,6 +503,21 @@ function fillDays(pref:Preferences,days:Day[],catalog:Place[],requested:Set<stri
   const fits=(day:Day,place:Place)=>day.city===place.city&&!used.has(place.id)&&localDay(day,place)&&
     isOpen(place,day.date)&&day.stops.length<stopLimit(day,pref.pace)&&
     canAdd(place,day.stops.map(id=>byId.get(id)!),day,pref);
+  // Try the pair together before committing a whole return day to one
+  // outlying sight. Preserve pins and fall back to a single visit when
+  // no pair can meet both admissions and the last return.
+  const outing=automatic.find(d=>d.rail?.sameDayReturn);
+  if(outing&&!outing.stops.length&&pref.pace!=='Relaxed'&&!shortDays(pref)){
+    const choices=allowed.filter(p=>!isNightSight(p.id)&&fits(outing,p))
+      .sort((a,b)=>orderOf(a)-orderOf(b)||Number(pref.interests.includes(b.interest))-Number(pref.interests.includes(a.interest)));
+    for(const first of choices){
+      const second=choices.find(p=>p!==first&&canAdd(p,[first],outing,pref));
+      if(!second)continue;
+      outing.stops.push(first.id,second.id);
+      used.add(first.id);used.add(second.id);
+      break;
+    }
+  }
   for(const place of preferred){
     const eligible=automatic.filter(day=>fits(day,place));
     // Keep longer visits off transfer days whenever a full day is available.

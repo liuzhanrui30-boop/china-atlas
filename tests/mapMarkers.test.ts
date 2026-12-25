@@ -86,11 +86,9 @@ test('each map dot and label has a clear 24px square even on dense short routes'
       const pins=markerLayout(box,w,h,route,name=>name,blocked,1,[],quiet);
       const targets:{x:number;y:number;name:string}[]=[];
       for(const p of pins){
-        targets.push({x:p.x,y:p.y,name:p.id});
-        if(p.anchor){
-          assert.equal(p.anchor.x,(p.point[0]!-box[0])*(w/box[2]));
-          assert.equal(p.anchor.y,(p.point[1]!-box[1])*(w/box[2]));
-        }
+        targets.push({...p.target,name:p.id});
+        assert.ok(Math.hypot(p.x-(p.point[0]!-box[0])*(w/box[2]),p.y-(p.point[1]!-box[1])*(w/box[2]))<=6,p.id);
+        if(!p.rank)assert.deepEqual(p.target,{x:p.x,y:p.y});
         const r=p.label;
         if(r)targets.push({x:r.x+r.w/2,y:r.y+r.h/2,name:p.id+' label'});
       }
