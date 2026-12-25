@@ -4,6 +4,10 @@ export type Point = {x: number; y: number};
 type Sample = Point & {span: number};
 type Paint = (x: number, y: number, scale: number) => void;
 
+function same(a: Box, b: Box) {
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+}
+
 /** The SVG and labels use the same top-left origin, even with asymmetric panel insets. */
 export function transformBetween(from: Box, to: Box, width: number) {
   const unit = width / to[2];
@@ -23,14 +27,15 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
   let frame: number | undefined, idle: ReturnType<typeof setTimeout> | undefined;
   let drag: {from: Box; start: Sample; last: Sample; time: number; vx: number; vy: number} | undefined;
   let fingers: Point[] | undefined;
+  let pendingPointer: number | undefined;
   let wheel: {at: number; from: Box; target: Box; reduced: boolean} | undefined;
   let moved = false, pinched = false, interrupted = false;
-  // Chrome delivers the two fingers separately, often several times before
-  // a draw. Resolve one pair at the frame boundary or before a finger lifts.
+  // Rebase, release and unmount can all precede a pending frame.
   function current() {
     if (fingers && drag) {
       const next = sample(fingers);
-      live = anchored(drag.from, drag.start.span / next.span, drag.start, next);
+      const box = anchored(drag.from, drag.start.span / next.span, drag.start, next);
+      live = same(box, shown) ? shown : box;
       fingers = undefined;
     }
     return live;
@@ -39,10 +44,15 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     shown = box;
     paint(...transformBetween(base, box, width));
   }
-  function draw(now: number) {
+  function drawDrag() {
     frame = undefined;
-    const target = current();
-    if (target.every((v, i) => v === shown[i])) return;
+    if (fingers) current();
+    if (live !== shown) present(live);
+  }
+  function drawWheel(now: number) {
+    frame = undefined;
+    const target = live;
+    if (same(target, shown)) return;
     if (wheel && !wheel.reduced && now < wheel.at + 64) {
       // Follow sparse wheel ticks between deliveries. Accumulate input on
       // the exact camera, never on the intermediate picture.
@@ -50,12 +60,12 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
       const remaining = 1 - Math.max(0, now - at) / 64;
       const fraction = 1 - .75 * remaining ** 2;
       present(target.map((v, i) => from[i]! + (v - from[i]!) * fraction) as Box);
-      frame = requestAnimationFrame(draw);
+      frame = requestAnimationFrame(drawWheel);
     } else present(target);
   }
-  function queue(next: Box) {
+  function queue(next: Box, draw: (now: number) => void) {
     // Further motion against an edge cannot reveal any new pixels.
-    if (next.every((v, i) => v === live[i])) return;
+    if (same(next, live)) return;
     live = next;
     if (frame === undefined) frame = requestAnimationFrame(draw);
   }
@@ -111,15 +121,24 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     pinched ||= !!start.span;
     drag = {from: current(), start, last: start, vx: 0, vy: 0, time: pinched ? 0 : performance.now()};
   }
-  function move(points: Point[]) {
+  function move(points: Point[], pointerId?: number) {
     if (!drag || !points.length) return false;
     const {from, start, last} = drag;
     if (!!points[1] !== !!start.span) { begin(points); return false; }
     if (start.span) {
       const first = !moved;
       moved = true;
+      // A completed web pair can update the layer now, even if the browser
+      // has already selected this frame's animation callbacks. A stationary
+      // finger or a native sample still gets the next frame without waiting
+      // for a partner. Never pair two moves from the same pointer.
+      const paired = fingers && pointerId !== undefined && pendingPointer !== undefined && pendingPointer !== pointerId;
       fingers = points;
-      frame ??= requestAnimationFrame(draw);
+      pendingPointer = pointerId;
+      if (paired) {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        drawDrag();
+      } else frame ??= requestAnimationFrame(drawDrag);
       return first;
     }
     const next = sample(points);
@@ -135,7 +154,7 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     }
     const first = !moved;
     moved = true;
-    queue(anchored(from, 1, start, next));
+    queue(anchored(from, 1, start, next), drawDrag);
     return first;
   }
   function end(reduced: boolean) {
@@ -170,7 +189,7 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     const target = next[2] === largest && scale > 1 ? national : next;
     if (!fromWheel) return finish(target);
     wheel = {at: performance.now(), from: shown, target, reduced};
-    queue(fit(target, width, height));
+    queue(fit(target, width, height), drawWheel);
     if (idle === undefined) settleWheel(150);
   }
   return {begin, move, end, zoom, glide, stop,

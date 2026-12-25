@@ -9,6 +9,9 @@ export function bindMapDrag(node: HTMLElement, plane: HTMLElement, camera: Camer
   {panTouch, reduced, direct, start, claim}: {panTouch: boolean; reduced: boolean; direct?: boolean; start: (multiple: boolean) => void; claim: () => void}) {
   const host = node.ownerDocument.defaultView!;
   const pointers = new Map<number, Point>();
+  // Rebuild the list only when fingers land or lift. An old pair stays intact
+  // until begin() consumes the last sample when a finger lifts.
+  let points: Point[] = [];
   const capture = {capture: true, passive: true};
   let bounds: DOMRect, claimed = false, mouse = false, pinch = false;
   const position = (event: PointerEvent) => ({x: event.clientX - bounds.left, y: event.clientY - bounds.top});
@@ -26,15 +29,18 @@ export function bindMapDrag(node: HTMLElement, plane: HTMLElement, camera: Camer
     pointers.set(event.pointerId, position(event));
     if (pointers.size === 2) pinch = true;
     start(pinch);
-    camera.begin([...pointers.values()]);
+    points = [...pointers.values()];
+    camera.begin(points);
     if (claimed) node.setPointerCapture(event.pointerId);
   }
   function move(event: PointerEvent) {
-    if (!pointers.has(event.pointerId)) return;
-    pointers.set(event.pointerId, position(event));
+    const point = pointers.get(event.pointerId);
+    if (!point) return;
+    point.x = event.clientX - bounds.left;
+    point.y = event.clientY - bounds.top;
     // A single touch on an unzoomed itinerary map scrolls the surrounding list.
     if (event.pointerType === 'touch' && !panTouch && !pinch) return;
-    if (camera.move([...pointers.values()])) {
+    if (camera.move(points, event.pointerId)) {
       claimed = true;
       for (const id of pointers.keys()) if (!node.hasPointerCapture(id)) node.setPointerCapture(id);
       claim();
@@ -62,7 +68,8 @@ export function bindMapDrag(node: HTMLElement, plane: HTMLElement, camera: Camer
     if (event.type === 'lostpointercapture' && event.target !== node) return;
     if (event.type === 'pointerleave' && (node.hasPointerCapture(event.pointerId) || event.pointerType === 'touch')) return;
     if (!pointers.delete(event.pointerId)) return;
-    if (pointers.size) camera.begin([...pointers.values()]);
+    points = [...pointers.values()];
+    if (points.length) camera.begin(points);
     else {
       detach();
       camera.end(reduced || event.type !== 'pointerup');

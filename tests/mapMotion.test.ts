@@ -23,11 +23,17 @@ function viewport(t: TestContext, height = 300) {
   t.after(motion.stop);
   motion.sync(fit(national, 390, height));
   paints.length = 0;
-  function tick(ms: number) {
+  // Browser callbacks for a frame are selected before they run. A request
+  // made by the input delivered after this snapshot waits for the next one.
+  function tick(ms: number, afterSnapshot?: () => void) {
     now += ms;
-    const queued = [...frames.values()];
-    frames.clear();
-    for (const callback of queued) callback(now);
+    const queued = [...frames.keys()];
+    afterSnapshot?.();
+    for (const key of queued) {
+      const callback = frames.get(key);
+      frames.delete(key);
+      callback?.(now);
+    }
   }
   return {motion, paints, commits, tick, clockReads: () => clockReads.mock.callCount()};
 }
@@ -124,7 +130,7 @@ function input(t: TestContext, panTouch = true, direct = false) {
     (type.endsWith('move') ? host : node).dispatchEvent(event);
     return stopped;
   }
-  return {node, send, detach, tick, claims, starts, paints, commits, captured};
+  return {node, send, detach, tick, claims, starts, paints, commits, captured, motion};
 }
 
 test('only claimed map moves bypass delegation, with one paint per frame and normal press and release events', t => {
@@ -164,6 +170,78 @@ test('an inline map lets one finger scroll the parent and takes a pinch through 
   assert.equal(commits.length, 0);
   send('pointerup');
   assert.equal(commits.length, 1);
+});
+
+test('a complete web pinch updates the layer even after the browser selected this frame’s callbacks', t => {
+  const {send, tick, paints, claims, commits} = input(t, true, true);
+  send('pointerdown', {pointerId: 9, clientX: 150});
+  send('pointerdown', {pointerId: 4, clientX: 240});
+  const move = (pointerId: number, clientX: number) => send('pointermove', {pointerId, clientX});
+  for (let i = 1; i <= 5; i++) {
+    tick(16, () => {
+      // Reverse which finger arrives first. A half-pair must not be shown here.
+      const left = () => move(9, 150 - i * 11), right = () => move(4, 240 + i * 11);
+      (i % 2 ? left : right)();
+      assert.equal(paints.length, i - 1);
+      (i % 2 ? right : left)();
+      assert.equal(paints.length, i);
+    });
+    const [x, , k] = paints.at(-1)!;
+    assert.ok(Math.abs(k! - (90 + i * 22) / 90) < 1e-6);
+    assert.ok(Math.abs(x! + k! * 195 - 195) < 1e-6);
+  }
+  tick(16);
+  assert.equal(paints.length, 5);
+  assert.equal(claims.length, 1);
+  assert.equal(commits.length, 0);
+  send('pointerup', {pointerId: 4});
+  send('pointerup', {pointerId: 9});
+  assert.equal(commits.length, 1);
+});
+
+test('a stationary finger never stalls a pinch and a late unpaired move survives rebasing and lift', t => {
+  const {send, tick, paints, commits} = input(t, true, true);
+  send('pointerdown', {clientX: 150});
+  send('pointerdown', {pointerId: 2, clientX: 240});
+  const right = (clientX: number) => send('pointermove', {pointerId: 2, clientX});
+  right(250);
+  right(260);
+  tick(16);
+  assert.equal(paints.length, 1);
+  assert.ok(Math.abs(paints[0]![2]! - 110 / 90) < 1e-6);
+  right(270);
+  send('pointermove', {clientX: 140});
+  assert.equal(paints.length, 2);
+  right(290);
+  send('pointerup', {pointerId: 2});
+  send('pointerup');
+  tick(32);
+  assert.equal(paints.length, 2);
+  assert.equal(commits.length, 1);
+  assert.ok(Math.abs(commits[0]![2] / fit(national, 390, 300)[2] - 90 / 150) < 1e-6);
+});
+
+test('zoomed drag reuses its pointer list, paints only the latest position and stays at the same scale', t => {
+  const {send, motion, tick, paints, commits} = input(t, true, true);
+  motion.zoom(.45);
+  motion.sync(commits[0]!);
+  paints.length = 0;
+  const moves = t.mock.method(motion, 'move');
+  send('pointerdown');
+  for (let i = 1; i <= 150; i++) {
+    send('pointermove', {clientX: 100 + i, clientY: 150 + i / 2});
+    if (i % 10 === 0) {
+      tick(16);
+      const [x, y, k] = paints.at(-1)!;
+      assert.ok(Math.abs(x! - i) < 1e-6 && Math.abs(y! - i / 2) < 1e-6);
+      assert.equal(k, 1);
+    }
+  }
+  assert.equal(new Set(moves.mock.calls.map(c => c.arguments[0])).size, 1);
+  assert.equal(paints.length, 15);
+  assert.equal(commits.length, 1);
+  send('pointerup');
+  assert.equal(commits.length, 2);
 });
 
 test('the full map keeps compatibility touches local without swallowing pointer release or click', t => {
