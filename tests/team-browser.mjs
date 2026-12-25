@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 import {signedHelper} from './helper-browser-fixture.mjs';
 // Two isolated browser contexts and the real cloud gateway on disposable SQLite.
@@ -79,9 +80,9 @@ async function device(width,zone){
     const req=r.request(),url=new URL(req.url());
     if(url.origin===config.cloud){
       if(url.pathname==='/api/plan/status'||url.pathname==='/api/plan'){
-        const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
+        const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, X-Atlas-Providers'};
         if(req.method()==='OPTIONS')return r.fulfill({headers,status:204});
-        if(url.pathname==='/api/plan/status')return r.fulfill({headers,json:{enabled:false,signIn:{}}});
+        if(url.pathname==='/api/plan/status')return r.fulfill({headers,json:planStatusFixture(req)});
         const body=req.postDataJSON();
         assert.deepEqual(body.messages,[{role:'user',content:'2 adults'}]);
         assert.equal(body.regional.id,'gx');

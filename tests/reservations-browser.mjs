@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
@@ -21,7 +22,7 @@ try{
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
       if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
-      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:{enabled:true,accountRequired:true},
+      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:planStatusFixture(req,{enabled:true,email:true}),
         headers:{'Access-Control-Allow-Origin':'*'}});
       if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}
       let file=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(base).pathname.length)));

@@ -83,7 +83,9 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const [text,showText]=useState(initialText);
   const composer=useRef<ComponentRef<typeof TextInput>>(null);
   const [inputHeight,resizeInput]=useState<number>();
-  const maxInputHeight=Math.ceil(4*22*fontScale)+22;
+  const [short,setShort]=useState(false);
+  const inputLines=Platform.OS==='ios'&&fontScale>1.3?(short?1:2):4;
+  const maxInputHeight=Math.ceil(inputLines*22*fontScale)+22;
   // Measure the full text after wrapping, restoring a draft or rotating.
   // A textarea must be allowed to shrink before reading its scroll height.
   useLayoutEffect(()=>{
@@ -98,11 +100,11 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const methods=useMethods(status);
   const canLogin=canSignIn(methods);
   const verified=!!status?.signedIn&&status.identityVerified;
-  const open=!hidden&&!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
+  const open=!hidden&&!providers?.questionsClosed&&!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
   // A refusal can arrive before a status read sees the fifth answer from
   // another device. A lost-answer credit requires a fresh balance.
   const [freeUsed,markUsed]=useState(false);
-  const showPlans=!!status?.playBilling&&open;
+  const showPlans=!!status&&(status.billing??status.playBilling)&&open;
   const wall=open&&verified&&!status.member&&(freeUsed||status.freeQuestionsLeft===0);
   const [busy,setBusy]=useState(false);
   const [initialDay,setInitialDay]=useState(0);
@@ -286,7 +288,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       onText('');
       const next=await refresh();
       if(pending.current===controller&&token===plannerAccess(endpoint)&&!status.member&&status.freeQuestionsLeft>0&&
-        next?.identityVerified&&next.playBilling&&!next.member&&next.freeQuestionsLeft===0)setSheet('membership');
+        next?.identityVerified&&(next.billing??next.playBilling)&&!next.member&&next.freeQuestionsLeft===0)setSheet('membership');
     } catch(e) {
       if(pending.current!==controller) return;
       setText(raw);
@@ -322,11 +324,11 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     setLinks([]);setError('');
   };
   // Let long text and the keyboard share the scrollable area. Only the composer
-  // stays pinned when the available Android window becomes short.
-  const [short,setShort]=useState(false);
-  const flexible=Platform.OS==='android'&&(short||fontScale>1.3);
+  // stays pinned when the available phone window becomes short.
+  const flexible=Platform.OS!=='web'&&(short||fontScale>1.3);
+  const scrollNotes=Platform.OS==='ios'&&flexible;
   if(hidden)return <View style={styles.main}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12,paddingVertical:16}}>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={Platform.OS==='ios'} contentContainerStyle={{gap:12,paddingVertical:16}}>
       <T raw kind="heading">{copy('Travel tools','旅行工具')}</T>
       <TextInput accessibilityLabel={copy('Search travel tools','查找旅行工具')} value={text} onChangeText={setText}
         style={common.input} placeholder={copy('Find a station or check your trip','查车站或行程')} placeholderTextColor={palette.muted}
@@ -374,10 +376,20 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           <Button mode="plain" disabled={busy} onPress={undo}>{copy('Undo change','撤销修改')}</Button>
         </View>}
       </View>;
+  const allowance=<>
+      {wall&&!lost&&<View style={[common.row,{justifyContent:'center',flexWrap:'wrap'}]}>
+        <T raw kind="small">{copy('Free questions used','免费提问次数已用完')}</T>
+        {showPlans&&<Button mode="plain" onPress={()=>setSheet('membership')}>{copy('Membership','会员')}</Button>}
+      </View>}
+      {open&&verified&&!status.member&&!wall&&status.freeQuestionsLeft>0&&status.freeQuestionsLeft<=2&&!lost&&<T raw kind="small" style={{textAlign:'center',marginBottom:4}}>
+        {zh?'还可免费提问 '+status.freeQuestionsLeft+' 次':status.freeQuestionsLeft+(status.freeQuestionsLeft===1?' free question left':' free questions left')}
+      </T>}
+  </>;
+  const reminder=open&&verified&&<T raw kind="small" style={{marginTop:8,textAlign:'center'}}>{copy('AI-generated answers can be wrong. Check tickets and opening hours.','回答由 AI 生成，可能有误。请核对门票和开放时间。')}</T>;
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
-    <View style={styles.main} onLayout={Platform.OS==='android'?e=>setShort(e.nativeEvent.layout.height<460):undefined}>
+    <View style={styles.main} onLayout={Platform.OS!=='web'?e=>setShort(e.nativeEvent.layout.height<460):undefined}>
       {!flexible&&header}
-      <ScrollView ref={scroll} testID="helper-conversation" onLayout={e=>{
+      <ScrollView ref={scroll} keyboardDismissMode={Platform.OS==='ios'?'interactive':undefined} testID="helper-conversation" onLayout={e=>{
         viewport.current=e.nativeEvent.layout.height;
         if(proposal)goBottom();
       }}
@@ -447,15 +459,10 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           <Button mode="plain" disabled={checking} onPress={()=>void refresh()}>{retrySignIn?copy('Try again','重试'):copy('Check connection','重新检查连接')}</Button>
         </View>}
         {flexible&&summary}
+        {scrollNotes&&<>{allowance}{reminder}</>}
       </ScrollView>
       {!flexible&&summary}
-      {wall&&!lost&&<View style={[common.row,{justifyContent:'center',flexWrap:'wrap'}]}>
-        <T raw kind="small">{copy('Free questions used','免费提问次数已用完')}</T>
-        {showPlans&&<Button mode="plain" onPress={()=>setSheet('membership')}>{copy('Membership','会员')}</Button>}
-      </View>}
-      {open&&verified&&!status.member&&!wall&&status.freeQuestionsLeft>0&&status.freeQuestionsLeft<=2&&!lost&&<T raw kind="small" style={{textAlign:'center',marginBottom:4}}>
-        {zh?'还可免费提问 '+status.freeQuestionsLeft+' 次':status.freeQuestionsLeft+(status.freeQuestionsLeft===1?' free question left':' free questions left')}
-      </T>}
+      {!scrollNotes&&allowance}
       <View testID="helper-composer" style={styles.composer}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy('Travel tools','旅行工具')} disabled={busy} onPress={()=>showLocal({kind:'tools'})}
           style={({pressed})=>[styles.avatar,{backgroundColor:pressed?palette.line:palette.canvas,opacity:busy?.55:1}]}>
@@ -472,7 +479,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           <Icon name={busy?'close':'submit'} color={busy||canSubmit?palette.onPhoto:palette.muted} size={23}/>
         </Pressable>
       </View>
-      {open&&verified&&<T raw kind="small" style={{marginTop:8,textAlign:'center'}}>{copy('AI-generated answers can be wrong. Check tickets and opening hours.','回答由 AI 生成，可能有误。请核对门票和开放时间。')}</T>}
+      {!scrollNotes&&reminder}
     </View>
     {!!quick&&<AssistantTools key={(device.row?.key??'')+'-'+quick.kind} request={quick} device={device} catalog={catalog}
       onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
@@ -481,7 +488,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       <VerifiedMethods methods={methods} onDone={()=>{setSheet(undefined);setError('');void refresh()}}/>
       {!account&&<Button mode="plain" onPress={()=>{setSheet(undefined);onAccount()}}>{copy('I have a sign-in key','我有登录密钥')}</Button>}
     </Sheet>}
-    {sheet==='membership'&&showPlans&&<Membership dailyQuestionLimit={status.dailyQuestionLimit} playPasses={status.playPasses} member={status.member} passes={status?.passes} tripStart={row?.start??draft?.start??regional?.start} onRefresh={refresh} onClose={()=>setSheet(undefined)}/>}
+    {sheet==='membership'&&showPlans&&<Membership appStoreURL={status.appStoreURL} appleSubscription={status.appleSubscription} dailyQuestionLimit={status.dailyQuestionLimit} playPasses={status.playPasses} member={status.member} passes={status?.passes} tripStart={row?.start??draft?.start??regional?.start} onRefresh={refresh} onClose={()=>setSheet(undefined)}/>}
     {sheet==='reset' && <Sheet title={copy('Start a new chat?','开启新对话？')} onClose={()=>setSheet(undefined)}>
       <T raw>{copy('Clear these messages and the draft? Saved trips will remain.','清除对话和当前草稿？已保存的行程不受影响。')}</T>
       <Button onPress={()=>{update(emptyChat);setSheet(undefined);setLinks([]);setError('');setText('');setPendingText('');}}>{copy('New chat','新对话')}</Button>

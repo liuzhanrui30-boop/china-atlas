@@ -33,6 +33,10 @@ async function fixture(t){
     INSERT INTO atlas_rates VALUES('rate',char(97,10,98),1.25,9007199254740993);
     INSERT INTO atlas_forecast_limit VALUES('met',1,2);
     INSERT INTO atlas_identities SELECT 'hash',home,'google' FROM atlas_travelers;
+    INSERT INTO atlas_identities SELECT 'apple-hash',home,'apple' FROM atlas_travelers;
+    INSERT INTO atlas_apple_sessions SELECT digest,'apple-hash' FROM atlas_sessions;
+    INSERT INTO atlas_apple_events VALUES('event-hash','apple-hash','receipt');
+    INSERT INTO atlas_apple_tokens VALUES('apple-hash','app.example','sealed-private-grant');
     INSERT INTO atlas_free_history VALUES('forgotten',2);
     INSERT INTO atlas_challenges VALUES('digest','email',NULL,NULL,NULL,0,1);
     INSERT INTO atlas_entitlements SELECT 'play','p','pass',home,'active',3,4 FROM atlas_travelers;
@@ -47,6 +51,10 @@ async function fixture(t){
     INSERT INTO atlas_backup_items SELECT home,'city','saved',1,2,0,'{"name":"北京"}' FROM atlas_travelers;
     INSERT INTO atlas_backup_items SELECT home,'region','yn',2,3,1,NULL FROM atlas_travelers;
     INSERT INTO atlas_play_passes VALUES('p',1,2,3,'owned');
+    INSERT INTO atlas_entitlements SELECT 'apple','a','pass',home,'active',3,4 FROM atlas_travelers;
+    INSERT INTO atlas_storekit VALUES('a','apple',1,4,1,'test-hash',1,2,3);
+    UPDATE atlas_travelers SET apple_token_hash='account-digest';
+    INSERT INTO atlas_apple_passes VALUES('orphan-hash',1,2,3,'refunded');
     INSERT INTO atlas_events VALUES(1,'synthetic');
     INSERT INTO atlas_faults VALUES(1,'0.9.0','web','plan','Error','','[]',1);
   `);
@@ -60,6 +68,7 @@ async function save(source){
   assert.deepEqual(Object.keys(report),tables);
   assert.equal(report.inbox.count,1031);
   assert.ok(!archive.includes(secret));
+  assert.doesNotMatch(archive,/atlas_apple_tokens|sealed-private-grant/);
   assert.ok(!JSON.stringify(report).includes('private example'));
   for(const stats of Object.values(report)){
     assert.ok(stats.count>0);
@@ -173,8 +182,56 @@ test('private source refuses owner spoofing, browsers, unknown SQL and secret mi
   assert.match(readFileSync('.gitignore','utf8'),/^\*\.atlas-data$/m);
 });
 
+const beforeColumn='DROP INDEX atlas_apple_token_owner; DROP INDEX atlas_apple_unindexed; ALTER TABLE atlas_travelers DROP COLUMN apple_token_hash;';
+const beforeRestore=beforeColumn+'DROP TRIGGER atlas_keep_apple_pass; DROP TABLE atlas_apple_passes;';
+test('0019 archives keep bound Apple purchases through migration 0020',async t=>{
+  const {db,room}=await fixture(t);
+  db.exec(beforeRestore);
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
+  assert.equal(JSON.parse(archive.split('\n')[0]).format,'china-atlas/0019/1');
+  const target=service(t,'worker',{ATLAS_IDENTITY_SECRET:secret});
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target.db),identitySecret:secret,lines:linesOf(archive)}),report);
+  assert.equal(target.db.prepare("SELECT home FROM atlas_entitlements WHERE store='apple'").get().home,room);
+  target.db.exec("DELETE FROM atlas_entitlements WHERE store='apple'");
+  assert.deepEqual({...target.db.prepare('SELECT * FROM atlas_apple_passes').get()},
+    {purchase_id:'a',starts_at:1,duration_ms:2,latest_start:3,settlement:'owned'});
+});
+
+test('0018 archives restore before the first StoreKit purchase',async t=>{
+  const {db,token,room}=await fixture(t);
+  db.exec(beforeRestore);
+  db.exec("DELETE FROM atlas_entitlements WHERE store='apple'; DROP TABLE atlas_storekit");
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
+  assert.equal(Object.keys(report).length,31);
+  assert.equal(JSON.parse(archive.split('\n')[0]).format,'china-atlas/0018/1');
+  const target=service(t,'worker',{ATLAS_IDENTITY_SECRET:secret});
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target.db),identitySecret:secret,lines:linesOf(archive)}),report);
+  assert.equal((await (await target.sync('read',{token})).json()).room,room);
+  assert.equal(target.db.prepare('SELECT count(*) n FROM atlas_storekit').get().n,0);
+});
+
+test('0015-format archives from before 0018 keep both credentials and restore with no Apple grant',async t=>{
+  const {db,room,token,session}=await fixture(t);
+  db.exec(beforeRestore);
+  db.exec('DROP TABLE atlas_storekit; DROP TABLE atlas_apple_sessions; DROP TABLE atlas_apple_events; DROP TABLE atlas_apple_tokens');
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
+  assert.equal(Object.keys(report).length,29);
+  assert.equal(JSON.parse(archive.split('\n')[0]).format,'china-atlas/0015/1');
+  const target=service(t,'worker',{ATLAS_IDENTITY_SECRET:secret});
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target.db),identitySecret:secret,lines:linesOf(archive)}),report);
+  for(const key of [token,session])
+    assert.equal((await (await target.sync('read',{token:key})).json()).room,room);
+  for(const name of ['atlas_apple_tokens','atlas_apple_sessions','atlas_apple_events'])
+    assert.equal(target.db.prepare('SELECT COUNT(*) n FROM '+name).get().n,0);
+  assert.deepEqual(await (await target.sync('delete',{token})).json(),{deleted:true,removeAppleAccess:true});
+});
+
 test('0013 archives restore into a migrated empty target without silently enrolling an existing identity',async t=>{
   const {db,token,room}=await fixture(t);
+  db.exec(beforeColumn);
   for(const table of tables.slice(tables.indexOf('atlas_identity_guard')))db.exec('DROP TABLE '+table);
   let archive='';
   const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
@@ -199,6 +256,7 @@ test('an incorrect source secret cannot sign a fresh export of a guarded databas
 
 test('the 0014 archive retains its enrolled guard when restoring into 0015',async t=>{
   const {db,room,token}=await fixture(t);
+  db.exec(beforeColumn);
   for(const name of tables.slice(tables.indexOf('atlas_identity_guard')+1))db.exec('DROP TABLE '+name);
   let archive='';
   const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:line=>{archive+=line}});

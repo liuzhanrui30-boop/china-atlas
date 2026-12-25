@@ -29,6 +29,11 @@ test('terms and support work in both languages without JavaScript', t => {
         'Membership and refunds','store where you paid','Acceptable use','Responsibility and liability','Governing law','Contact support'])
       assert.ok(html.includes(phrase),phrase);
     assert.ok(html.includes('A &amp; B') && html.includes('&lt;Law&gt; &quot;Test&quot;'));
+    for(const phrase of zh
+      ? ['旅行通行证到期自动结束','取消前会自动续订','不会取消订阅','原来的商店账号','恢复购买','剩余天数','生效日期不变']
+      : ['A trip pass ends on its own','renews until you cancel','does not cancel a subscription',
+        'same store account','Restore purchases','remaining days','original start date'])
+      assert.ok(html.includes(phrase),phrase);
     assert.ok(html.includes('href="'+root+'support/'+lang+'#request"'));
     assert.ok(html.includes('href="'+root+'delete-account/'+lang+'"'));
     assert.ok(html.includes('href="'+(zh?'../':'zh/')+'"'));

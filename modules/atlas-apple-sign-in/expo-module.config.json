@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["AtlasAppleSignInModule"],
+    "podspecPath": "apple/AtlasAppleSignIn.podspec"
+  }
+}

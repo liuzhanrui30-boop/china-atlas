@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 // Browser coverage for actual Pages deep links. No network mutations or live bookings.
 import {chromium} from 'playwright';
@@ -34,7 +35,7 @@ async function testRegion(width,lang,targets){
   await p.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
     if(req.method()!=='GET'){writes.push(url.pathname);return route.abort();}
-    if(url.href===config.cloud+'/api/plan/status')return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{enabled:true,accountRequired:true}});
+    if(url.href===config.cloud+'/api/plan/status')return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:planStatusFixture(req,{enabled:true,email:true})});
     if(!url.href.startsWith(root))return route.abort();
     let f=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(root).pathname.length)));
     if(f!==dir&&!f.startsWith(dir+sep)||!existsSync(f))return route.fulfill({status:404});

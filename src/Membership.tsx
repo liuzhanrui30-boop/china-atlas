@@ -5,23 +5,24 @@ import {infoLink,privacyURL,termsURL} from './endpoints';
 import {bookingPolicy} from './partnerPolicy';
 import {openLink} from './externalLink';
 import {useLanguage} from './language';
-import {listedOffer,purchase,restorePurchases,store,validDate,waitingForPlay,type Check,type Pass,type Store,type StoreOffer} from './billing';
+import {accountHandle,listedOffer,purchase,restorePurchases,store,validDate,waitingForPlay,type Check,type Pass,type Store,type StoreOffer} from './billing';
 import {checkFor} from './membershipClient';
 import {holdMembership} from './membershipActivity';
-import {chinaDay,passLine} from './passDates';
+import {chinaDay,passLine,pendingPass} from './passDates';
 import {TravelDates} from './TravelDates';
 import {membershipBenefit,membershipTerms} from './terms';
 
 type Channel='atlas-web-membership'|'atlas-device-membership'|Store;
-type Catalogue={check:Check;offers:StoreOffer[];today?:string;latestDate?:string;passes?:Pass[];cleared?:boolean};
+type Refund={id:string;account:string;pass:boolean};
+type Catalogue={check:Check;refunds?:Refund[];offers:StoreOffer[];today?:string;latestDate?:string;passes?:Pass[];cleared?:boolean};
 
-export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,configured=true,playPasses=false,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':Platform.OS==='android'?store:'atlas-device-membership'}:{
-  member:boolean;dailyQuestionLimit?:number;manageOnly?:boolean;configured?:boolean;playPasses?:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
+export function Membership({member,passes,appStoreURL,appleSubscription,dailyQuestionLimit,manageOnly=false,configured=true,playPasses=false,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':store}:{
+  member:boolean;appStoreURL?:string;appleSubscription?:boolean;dailyQuestionLimit?:number;manageOnly?:boolean;configured?:boolean;playPasses?:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
 }){
   const lang=useLanguage(),zh=lang==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const policy=bookingPolicy(zh,Platform.OS);
-  const web=channel==='atlas-web-membership';
-  const bridge=configured&&typeof channel==='object'&&channel.available?channel:undefined;
+  const web=Platform.OS!=='ios'&&channel==='atlas-web-membership';
+  const bridge=configured&&typeof channel==='object'&&channel.available&&(Platform.OS!=='ios'||channel.apple)?channel:undefined;
   const [catalogue,set]=useState<Catalogue>(),[loading,load]=useState(!!bridge),[selected,choose]=useState(-1);
   const [terms,show]=useState(false),[busy,wait]=useState(false),[message,say]=useState('');
   const [choice,enter]=useState<string>(),[editing,edit]=useState<Pass>();
@@ -33,23 +34,31 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
     if(bridge){
       const check=checkFor(lang);
       void check('account').then(async account=>{
-        if(!alive||typeof account.obfuscatedAccountId!=='string'||!account.obfuscatedAccountId.trim())return;
+        const handle=accountHandle(account);
+        if(!alive||typeof handle!=='string'||!handle.trim())return;
         const allowed=account.supportedProducts;
         if(!Array.isArray(allowed)||!allowed.length)return;
         const held=account.passes??passes??[];
         const waiting=await waitingForPlay(bridge,held).catch(()=>true);
-        const products=waiting||manageOnly?[]:await bridge.products(lang,allowed).catch(()=>[]);
+        const refunds:Refund[]=[];
+        if(bridge.apple&&account.appAccountToken){
+          for(const item of await bridge.apple.refunds(handle,account.refundHashes??[]).catch(()=>[])){
+            const product=allowed.find(p=>p.product===item.product);
+            if(product)refunds.push({id:item.transactionId,account:handle,pass:product.type==='pass'});
+          }
+        }
+        const products=waiting||manageOnly||bridge.apple&&(!dailyQuestionLimit||appleSubscription)?[]:await bridge.products(lang,allowed).catch(()=>[]);
         const offers=products.map(item=>listedOffer(item,account,zh))
           .filter((item):item is StoreOffer=>!!item&&(!member||item.type==='pass'))
           .sort((a,b)=>Number(a.type==='subscription')-Number(b.type==='subscription'));
         if(alive){
-          set({check,offers,today:account.today,latestDate:account.latestDate,passes:account.passes,cleared:!!held.length&&!waiting});
+          set({check,offers,refunds,today:account.today,latestDate:account.latestDate,passes:account.passes,cleared:!!held.length&&!waiting});
           choose(offers.length===1?0:-1);
         }
       }).catch(()=>{}).finally(()=>{if(alive)load(false)});
     }
     return ()=>{alive=false};
-  },[bridge,manageOnly,member,lang,passes?.length,passes?.[0]?.state]);
+  },[bridge,manageOnly,member,lang,dailyQuestionLimit,appleSubscription,passes?.length,passes?.[0]?.state]);
   const owned=(passes??catalogue?.passes??[]).filter(p=>p.state!=='ended'||!catalogue?.cleared);
   const offers=manageOnly||owned.length?[]:catalogue?.offers??[],offer=offers[selected];
   const changing=editing?.state==='scheduled'?editing:undefined;
@@ -69,11 +78,19 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
     </View>
   </View>;
 
-  async function run(action:'restore'|'schedule'|StoreOffer){
+  async function run(action:'restore'|'schedule'|StoreOffer|Refund){
     if(running.current)return;
     const release=holdMembership();
     running.current=true;say('');wait(true);
     try{
+      if(typeof action==='object'&&'account' in action){
+        if(!bridge?.apple||!catalogue)return;
+        const current=await catalogue.check('account');
+        if(current.appAccountToken!==action.account)throw Error('purchase_conflict');
+        if(await bridge.apple.refund(action.id,action.account,current.refundHashes??[])==='submitted')
+          say(t('Request sent. Apple may take up to 48 hours to decide.','已提交申请。Apple 可能需要最多 48 小时审核。'));
+        return;
+      }
       if(action==='schedule'){
         if(!changing||!valid||!date)return;
         const check=catalogue?.check??checkFor(lang);
@@ -91,14 +108,22 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
       const refreshed=await onRefresh() as {passes?:Pass[]}|undefined;
       if(refreshed?.passes?.length)return;
       say(result==='active'?t('Membership confirmed.','会员资格已确认。'):result==='pending'?
-        t('Waiting for Google Play to confirm.','等待 Google Play 确认。'):result==='released'?
+        bridge.apple?t('Waiting for purchase approval.','正在等待购买批准。'):pendingPass(zh):result==='released'?
+        bridge.apple?t('This purchase is no longer active.','这笔购买已失效。'):
         t('Your previous pass ended. You can buy again.','上一张通行证已到期，可以重新购买。'):result==='missing'?
         t('No active purchase found.','没有找到有效购买记录。'):t('Pass confirmed.','通行证已确认。'));
     }catch(e){
+      if(typeof action==='object'&&'account' in action){
+        say(t('Couldn’t request a refund. Try again later.','暂时无法申请退款，请稍后重试。'));
+        return;
+      }
       const code=e instanceof Error?e.message:'';
       if(code==='membership_unavailable')set(undefined);
-      if(code==='invalid_start'||code==='store_retry')await onRefresh();
-      say(code==='purchase_conflict'?t('This purchase belongs to another account.','这笔购买已关联其他账号。'):
+      if(code==='invalid_start'||code==='store_retry'||bridge?.apple&&code==='purchase_conflict')await onRefresh();
+      say(code==='purchase_conflict'&&bridge?.apple?t(
+        'This purchase belongs to another China Atlas account. Sign in to that account with Apple, Google or email, or delete it first.',
+        '这笔购买属于另一个 China Atlas 账号。请用购买时的 Apple、Google 或邮箱登录该账号，或先删除该账号。'):
+        code==='purchase_conflict'?t('This purchase belongs to another account.','这笔购买已关联其他账号。'):
         code==='invalid_start'?t('Check the start date and try again.','请核对生效日期后重试。'):
         code==='membership_unavailable'?t('This option is no longer available.','此选项已下架。'):
         t('Couldn’t confirm the purchase. Try restoring it later.','暂时无法确认购买，请稍后恢复购买。'));
@@ -106,15 +131,17 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
   }
 
   return <Sheet title={t('Membership','会员')} onClose={onClose} expanded={offers.length>1||!!editing}>
-    {owned.map(pass=><View key={pass.product} style={{gap:8}}>
+    {owned.map(pass=><View key={(pass.store??'')+pass.product+(pass.state==='pending'?'':pass.startsAt)} style={{gap:8}}>
       <T raw kind="card">{passLine(pass,zh)}</T>
-      {pass.state==='scheduled'&&(changing?.product===pass.product?<>{dateField}
+      {pass.state==='scheduled'&&(pass.store==='apple')===(Platform.OS==='ios')&&(changing?.product===pass.product?<>{dateField}
         <Button style={stretch} disabled={busy||!date||!valid||date===chinaDay(pass.startsAt)} onPress={()=>void run('schedule')}>{t('Save start date','保存生效日期')}</Button>
         <Button mode="plain" style={link} disabled={busy} onPress={()=>{edit(undefined);enter(undefined)}}>{t('Cancel','取消')}</Button>
       </>:<Button mode="plain" style={link} disabled={busy} onPress={()=>{edit(pass);enter(chinaDay(pass.startsAt))}}>{t('Change start date','更改生效日期')}</Button>)}
     </View>)}
     {!owned.length&&member&&<T raw kind="card">{t('You’re a member.','你已是会员。')}</T>}
-    {manageOnly?null:web?<T raw>{playPasses?t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。'):
+    {manageOnly?null:web&&appStoreURL?<Button mode="plain" style={link}
+      onPress={()=>void openLink(appStoreURL).catch(()=>say(t('Couldn’t open the App Store.','无法打开 App Store。')))}>
+      {t('Buy membership in the iPhone app.','可在 iPhone 应用中购买会员。')}</Button>:Platform.OS!=='ios'&&web?<T raw>{playPasses?t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。'):
       t('Membership is available in the Android app.','可在安卓应用中开通会员。')}</T>:
       !member&&!owned.length&&!offers.length&&!message?<T raw>{loading?t('Loading plans…','正在加载方案…'):t('Membership isn’t available yet. No payment is needed.','会员服务暂未开放，无需付款。')}</T>:null}
     {!!offers.length&&<>
@@ -125,7 +152,7 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
           const duration=item.type==='pass'?item.duration:undefined;
           const period=item.type==='subscription'?item.renewal:undefined;
           const renewal=item.type==='pass'?t('Ends by itself. No renewal.','到期自动结束，不会续订。'):
-            t('Renews automatically until you cancel in Google Play.','订阅将自动续订，可随时在 Google Play 取消。');
+            Platform.OS==='ios'?t('Renews automatically until you cancel.','订阅将自动续订，直至你取消。'):t('Renews automatically until you cancel in Google Play.','订阅将自动续订，可随时在 Google Play 取消。');
           const checked=selected===index;
           return <Pressable key={item.type+':'+item.product+':'+index} accessibilityRole="radio"
             accessibilityLabel={[item.name,duration,item.price,period,includes,renewal].filter(Boolean).join(' · ')}
@@ -148,13 +175,15 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
     </>}
     {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
     {catalogue&&<Button mode={owned.length?'plain':'soft'} style={owned.length?link:stretch} disabled={busy} onPress={()=>void run('restore')}>{t('Restore purchases','恢复购买')}</Button>}
+    {catalogue?.refunds?.map(item=><Button key={item.id} mode="plain" style={link} disabled={busy} onPress={()=>void run(item)}>
+      {item.pass?t('Request a pass refund','申请通行证退款'):t('Request a subscription refund','申请订阅退款')}</Button>)}
     <View testID={web?'atlas-web-membership':'atlas-device-membership'} style={common.wrap}>
       <Button mode="plain" style={link} onPress={()=>show(!terms)}>{t('Terms','条款')}</Button>
       <Button mode="plain" style={link} onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>
     </View>
-    {terms&&<T raw kind="small">{membershipTerms(zh,dailyQuestionLimit)}</T>}
+    {terms&&<T raw kind="small">{membershipTerms(zh,dailyQuestionLimit,!!appStoreURL||web&&!!(appleSubscription||passes?.some(p=>p.store==='apple')))}</T>}
     {terms&&policy&&<T raw kind="small">{policy.terms}</T>}
-    {terms&&<Button mode="plain" style={link} icon="external" onPress={()=>void openLink(infoLink(termsURL,lang))
+    {(Platform.OS==='ios'||terms)&&<Button mode="plain" style={link} icon="external" onPress={()=>void openLink(infoLink(termsURL,lang))
       .catch(()=>say(t('Couldn’t open the terms. Try again later.','无法打开使用条款，请稍后重试。')))}>
       {t('Read full terms','阅读完整使用条款')}</Button>}
   </Sheet>;

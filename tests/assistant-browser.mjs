@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock,passStart} from './browser-clock.mjs';
 import {signedHelper,exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
@@ -22,7 +23,7 @@ try{
     const errors=[],external=[];
     const messages=[],weather=[],reports=[];
     let limitCode,enabled=true;
-    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, X-Atlas-Providers'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
@@ -31,7 +32,7 @@ try{
       if(url.origin===new URL(settings.cloud).origin){
         if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
-          return route.fulfill({headers,json:{enabled:false,signIn:{}}});
+          return route.fulfill({headers,json:planStatusFixture(req)});
         if(url.pathname==='/api/support'&&req.method()==='POST'){
           reports.push(req.postDataJSON());
           assert.equal(req.headers().referer,undefined);

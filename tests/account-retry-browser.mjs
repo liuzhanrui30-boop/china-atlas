@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
@@ -29,7 +30,7 @@ try{
           if(url.pathname==='/api/plan/status'){
             assert.equal(req.headers().authorization,signedIn?'Bearer '+'a'.repeat(64):undefined);
             attempts++;
-            return failed?route.abort():route.fulfill({headers,json:{enabled:false,signedIn,signIn:{email:true}}});
+            return failed?route.abort():route.fulfill({headers,json:planStatusFixture(req,{email:true})});
           }
         }
         return route.abort();

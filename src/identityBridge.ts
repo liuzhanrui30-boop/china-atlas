@@ -1,7 +1,8 @@
 export * as nativeGoogle from '../modules/atlas-google-sign-in';
 
-export type IdentityBridge={available:boolean;signIn:(nonce:string)=>Promise<string>};
-export const nativeApple:IdentityBridge={available:false,signIn:async()=>{throw Error('unavailable')}};
+// A native view import must never run on the web or in the other mobile build.
+export const nativeApple=process.env.EXPO_OS==='ios'?
+  (require('../modules/atlas-apple-sign-in') as typeof import('../modules/atlas-apple-sign-in')).apple:undefined;
 
 type GoogleId={
   initialize:(data:{client_id:string;nonce:string;auto_select:false;ux_mode:'popup';callback:(r:{credential?:string})=>void})=>void;

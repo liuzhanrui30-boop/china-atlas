@@ -43,7 +43,11 @@
           else item.remove();
         }
       }
-      if(helper&&data.playBilling===true){
+      const stores=data.billingStores;
+      const play=Array.isArray(stores)?stores.includes('play'):data.playBilling===true;
+      const apple=Array.isArray(stores)&&stores.includes('apple')&&typeof data.appStoreURL==='string'&&
+        /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/(?:[\w%-]+\/)?id[1-9]\d*\/?$/.test(data.appStoreURL);
+      if(helper&&(play||apple)){
         const allowance=byId('helper-allowance'),n=data.dailyQuestionLimit;
         if(allowance&&Number.isSafeInteger(n)&&n>0)allowance.textContent=text(
           'With a pass or subscription, you can ask up to '+n+' Helper '+(n===1?'question':'questions')+' a day. The limit resets at midnight UTC.',

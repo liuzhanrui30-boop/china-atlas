@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock,reviewStart,passStart} from './browser-clock.mjs';
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {storeOffers} from './store-fixture.mjs';
@@ -71,7 +72,7 @@ try {
         const request = route.request(), url = new URL(request.url());
         if (request.method() !== 'GET') return route.abort();
         const headers = {'Access-Control-Allow-Origin': '*'};
-        if (url.href === config.cloud + '/api/plan/status') return route.fulfill({headers, json: {enabled:false,signIn:{}}});
+        if (url.href === config.cloud + '/api/plan/status') return route.fulfill({headers, json: planStatusFixture(request)});
         const gallery=config.cloud+'/public/media', id='11111111-1111-4111-8111-111111111111';
         if (url.href === gallery) return route.fulfill({headers, json: [{id,kind:'photo',city:'Shanghai',author:'CC0',title:'Shanghai · 外滩'}]});
         if (url.href === gallery+'/'+id) return route.fulfill({headers,path:resolve('assets/shanghai.jpg')});

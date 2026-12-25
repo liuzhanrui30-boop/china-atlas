@@ -1,6 +1,6 @@
 import {sightTitle} from './src/sightTitle';
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Text, AppState, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -212,13 +212,6 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     if(browser)window.addEventListener('online',load);
     return ()=>{active=false;if(browser)window.removeEventListener('online',load)};
   },[backupAccount,accountOffline]);
-  useEffect(()=>{
-    if(!snapshot||Platform.OS!=='android')return;
-    const verify=()=>{void chunk(()=>import('./src/membershipClient')).then(m=>m.checkOnOpen()).catch(()=>{})};
-    verify();
-    const listener=AppState.addEventListener('change',s=>{if(s==='active')verify()});
-    return ()=>listener.remove();
-  },[snapshot?.room]);
   useEffect(()=>{if(epoch){setQuestion(expired?question.current.value:'');setChat(emptyChat);setRegionalChat(emptyChat)}},[epoch]);
   const [volatile, setVolatile] = useState(false);
   const localDate=useChinaDate();
@@ -247,7 +240,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   const shownDepth=useRef(screen.depth);
   useLayoutEffect(()=>{shownDepth.current=screen.depth},[screen.depth]);
   const tabOffsets=useRef<Partial<Record<PrimaryRoute,number>>>({});
-  const [past,reportScroll]=usePast(page==='trips'||page==='toolkit'?46:210);
+  const [past,reportScroll]=usePast(page==='trips'||page==='toolkit'?46:Platform.OS==='ios'&&page==='journey'?230:210);
   const [dialogs, setDialogs] = useState<Dialog[]>([]);
   const [message, setMessage] = useState('');
   const [updating, setUpdating] = useState(false);
@@ -696,7 +689,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   // A page with one main action shows that button in place of the tab bar.
   const actionPage = !!city || !!place || !!guide || !!journey;
   const headTop = compact ? insets.top + (rootTab ? barHeight : 12) : desktopHeight + 24;
-  const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
+  const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='ios'&&fontScale>1.3?Math.ceil(60*fontScale):Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
   const zh = language === 'zh';
   const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Helper' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
     : destination?.name ?? (place&&sightTitle(place.name)) ?? region?.name ?? guide?.name ?? '';
@@ -734,15 +727,17 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       action(actions);
     });
   }, [launch]);
-  const photoBar=Platform.OS==='android'
-    ? compact&&!past&&(toolTone==='photo'||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
+  const accountPanel=opened?.type==='account'&&<Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />;
+  const photoBar=Platform.OS!=='web'
+    ? compact&&!past&&(toolTone==='photo'||Platform.OS==='ios'&&!!journey||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
     : page==='city'||page==='place'||page==='region';
-  return <LanguageContext.Provider value={language}><ClearNotice.Provider value={setMessage}><AppFrame style={styles.root} testID="atlas-ready">
-    <StatusBar style={(Platform.OS==='android'?nativeDark:isDark(appearance))||photoBar?'light':'dark'} />
+  return <LanguageContext.Provider value={language}><ClearNotice.Provider value={setMessage}><AppFrame style={styles.root} testID="atlas-ready"
+    onAccessibilityEscape={Platform.OS==='ios'&&!modalOpen&&page!=='discover'?()=>{(plannerNav.current?.back??back)()}:undefined}>
+    <StatusBar style={(Platform.OS!=='web'?nativeDark:isDark(appearance))||photoBar?'light':'dark'} />
     <Bleed.Provider value={{ x: compact ? 16 : 0, top: headTop }}>
     <View {...mark('page')} style={styles.page}>
     {journey?<SheetNotice.Provider value={message}>
-      <RegionalJourney onRename={rename} key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
+      <RegionalJourney onCoverScroll={Platform.OS==='ios'?reportScroll:undefined} onRename={rename} key={journey+'-'+screen.depth+'-'+historyRevision} resume={regionDraft} id={journey} shared={screen.journey?.shared}
         onTeam={()=>open({type:'account'})} onAsk={(value,regional,saved)=>{
           if(saved)chooseTrip('region/'+regional.id);
           setRegionalChat(saved?emptyChat:{lines:[],regional});setQuestion(value);goto({name:'assistant'});
@@ -782,7 +777,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
           if (upcoming.kind === 'region') resumeJourney(upcoming.item.plan.id, false, upcoming.phase === 'now');
           else showTrip(upcoming.item.id, upcoming.phase === 'now' ? 'today' : 'itinerary');
         }} />
-    </View> : <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
+    </View> : <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets={Platform.OS==='ios'} keyboardDismissMode={Platform.OS==='ios'?'interactive':undefined} scrollEventThrottle={32} onScroll={e=>{const {y}=e.nativeEvent.contentOffset;offset.current=y;reportScroll(y)}} aria-hidden={modalOpen} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
       contentContainerStyle={[styles.content, { paddingTop: headTop, paddingBottom: footBottom + 32 }, compact && { paddingHorizontal: 16 }, page !== 'journals' && { maxWidth: page === 'routes' || page==='route' || page === 'trips' ? 1136 : 896 }]}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start'}} onPress={back}>Back to itinerary</Button>}
       {(volatile || trips.damaged) && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 10, backgroundColor: palette.warningPale }}>
@@ -891,6 +886,8 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       style={[styles.toast, { bottom: (compact || actionPage ? 78 + insets.bottom : 12) + 12 }]}>
       <T kind="small" style={{ color: palette.onPhoto, fontWeight: '600', textAlign: 'center' }}>{message}</T>
     </View>}
+    {Platform.OS==='ios'&&photoBar&&<View pointerEvents="none" accessibilityElementsHidden
+      style={{position:'absolute',top:0,left:0,right:0,height:insets.top,backgroundColor:palette.photoGlass}}/>}
     <SheetNotice.Provider value={message}>
     {opened?.type === 'guide' && <KnowHowSheet key={opened.topic??'all'} initial={opened.topic} onTool={tool=>open({type:'survival',tool})} onClose={close} {...{ openUrl, onShow }} />}
     {opened?.type === 'cities' && <CityDirectory onCity={onCity} onClose={close}/>}
@@ -921,6 +918,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       goto({name:'route',id});
     }}/>}
     {opened?.type === 'account' && <Sheet title="Account and settings" onClose={close}>
+      {Platform.OS==='ios'&&accountPanel}
       <View style={{ gap: 8 }}>
         <T raw kind="card">Language · 语言</T>
         <SegmentedControl options={['English', '中文']} value={zh ? '中文' : 'English'} onChange={value => chooseLanguage(value === '中文' ? 'zh' : 'en')} />
@@ -935,7 +933,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       {!snapshot&&<GroupedList>
         <ListRow title="Transfer itinerary" icon="switch" subtitle={zh?'用迁移码与旅伴分享，无需登录。':'Share a trip code without signing in.'} onPress={()=>open({type:'transfer'})}/>
       </GroupedList>}
-      <Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
+      {Platform.OS!=='ios'&&accountPanel}
       <UnsentDrafts />
       <GroupedList>
         <ListRow title="Recently viewed" icon="time" onPress={()=>open({type:'recent'})}/>

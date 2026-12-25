@@ -5,6 +5,9 @@ import {createContext,runInContext} from 'node:vm';
 import ts from 'typescript';
 import {browserClock,browserStart,fixtureNow,passStart,reviewStart} from './browser-clock.mjs';
 import {playFixture} from './play-fixture.mjs';
+import {appleFixture,ok} from './apple-fixture.mjs';
+import {signed,trustTestRoot} from './store-certificates.mjs';
+import {verifyStoreJWS} from '../server/store-jws.mjs';
 import {workerDB} from './service-fixture.mjs';
 import {schema,schemaDatabase} from '../deploy/atlas-data.mjs';
 import {withSnapshot} from '../deploy/nightly-snapshot.mjs';
@@ -63,7 +66,8 @@ function clockErrors(file,source,files){
 }
 
 test('all browser suites and fixtures use the shared calendar before reading dates or opening pages',()=>{
-  const errors=[],files=new Set();
+  // The StoreKit signing fixture also creates time-dependent certificates.
+  const errors=[],files=new Set(['store-certificates.mjs']);
   for(const file of readdirSync('tests')){
     if(!file.endsWith('.mjs')||file.endsWith('.test.mjs'))continue;
     const source=readFileSync('tests/'+file,'utf8');
@@ -71,6 +75,8 @@ test('all browser suites and fixtures use the shared calendar before reading dat
   }
   for(const file of files)errors.push(...clockErrors(file,readFileSync('tests/'+file,'utf8'),files));
   assert.ok(files.has('helper-replan-cases.mjs'));
+  for(const file of ['ios-browser.mjs','apple-delete-browser.mjs','apple-shots.mjs','apple-fixture.mjs','plan-status-fixture.mjs'])
+    assert.ok(files.has(file),file);
   assert.deepEqual(errors,[]);
   for(const snippet of ['Date.now()','new Date()','Date()','globalThis.Date.now()','chinaDate()','defaultPreferences()',
     "import {browserClock} from './browser-clock.mjs'; const wall=browserClock(Date.now())",
@@ -146,6 +152,30 @@ test('the Node, page, frame, cold tab and worker dates agree while elapsed time 
 });
 
 for(const kind of ['local','worker']){
+  test(kind+' Apple proofs, notifications, signing certificates and session expiry follow the browser clock',async t=>{
+    const wall=testClock(t,passStart),api=appleFixture(t,kind);
+    trustTestRoot(t);
+    const payload=jwt=>JSON.parse(Buffer.from(jwt.split('.')[1],'base64url'));
+    const day=ms=>new Date(ms).toISOString().slice(0,10);
+    const proof=await api.proof(),claims=payload(proof.idToken);
+    assert.equal(day(claims.iat*1000),'2032-04-03');
+    assert.equal(claims.exp-claims.iat,300);
+    const session=await ok(await api.sync('signIn',proof));
+    await ok(await api.sync('read',session));
+    const tx=signed({transactionId:'12345',signedDate:fixtureNow()},'too early');
+    await assert.rejects(verifyStoreJWS(tx));
+    await wall.set('2032-05-05T04:00:00Z');
+    assert.equal(day((await verifyStoreJWS(tx)).signedDate),'2032-04-03');
+    await assert.rejects(verifyStoreJWS(tx,{phone:true}));
+    assert.equal((await api.sync('read',session)).status,401);
+    const next=await ok(await api.sync('signIn',await api.proof()));
+    const event=api.event('consent-revoked'),notice=payload(event);
+    assert.equal(day(notice.iat*1000),'2032-05-05');
+    assert.equal(day(notice.events.event_time),'2032-05-05');
+    await ok(await api.notify(event));
+    assert.equal((await api.sync('read',next)).status,401);
+  });
+
   test(kind+' sessions and signed Play fixture tokens follow the browser date',async t=>{
     const wall=testClock(t,passStart);
     const api=playFixture(t,kind);

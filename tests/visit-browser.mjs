@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {readFileSync,existsSync,mkdirSync,statSync} from 'node:fs';
@@ -21,7 +22,7 @@ try{
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
       if(url.origin===new URL(settings.cloud).origin&&url.pathname==='/api/plan/status')
-        return route.fulfill({json:{enabled:true,accountRequired:true},headers:{'Access-Control-Allow-Origin':'*'}});
+        return route.fulfill({json:planStatusFixture(req,{enabled:true,email:true}),headers:{'Access-Control-Allow-Origin':'*'}});
       if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
       if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}
       let file=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(base).pathname.length)));

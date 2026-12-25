@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 // node tests/partners-browser.mjs [--webkit] against the normal, unconfigured Pages export.
 import {chromium,webkit} from 'playwright';
@@ -28,7 +29,7 @@ try{
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url());
       if(url.href===config.cloud+'/api/plan/status')return route.fulfill({
-        headers:{'Access-Control-Allow-Origin':'*'},json:{enabled:false,signIn:{}},
+        headers:{'Access-Control-Allow-Origin':'*'},json:planStatusFixture(req),
       });
       const file=fileFor(url);
       if(file&&req.method()==='GET'){

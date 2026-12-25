@@ -31,6 +31,7 @@
     key.value = email.value = code.value = '';
     confirm.reset();
     codeForm.hidden = confirm.hidden = warning.hidden = pass.hidden = true;
+    byId('apple-subscription').hidden = byId('apple-pass').hidden = true;
   }
   window.addEventListener('pagehide', () => {
     inactive = true;
@@ -107,6 +108,8 @@
     methods.hidden = google.hidden = true;
     warning.hidden = !info.playMember;
     pass.hidden = info.playPass !== true;
+    byId('apple-subscription').hidden = info.appleSubscription !== true;
+    byId('apple-pass').hidden = info.applePass !== true;
     confirm.hidden = false;
     show('');
     byId('review').focus();
@@ -144,6 +147,14 @@
     if (result?.deleted !== true) throw Error();
     clear();
     show(say('Account and shared trip deleted. Local trips remain.','已删除账号和你创建的共享行程。本机行程仍保留。'));
+    if (result.removeAppleAccess === true) {
+      const guide = document.createElement('a');
+      guide.href = 'https://support.apple.com/en-us/102571';
+      guide.rel = 'noreferrer noopener';
+      guide.textContent = say('How to remove Apple access','如何移除 Apple 授权');
+      status.append(say(' In Apple Account settings, open Sign in with Apple. If China Atlas is listed, remove it.',
+        '在 Apple 账户设置中打开“通过 Apple 登录”。如果列表中有 China Atlas，请将其移除。'), document.createElement('br'), guide);
+    }
   }, true);
 
   // Clear and hide both private inputs before loading the third-party library.

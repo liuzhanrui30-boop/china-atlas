@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["AtlasBackupModule"],
+    "podspecPath": "apple/AtlasBackup.podspec"
+  }
+}

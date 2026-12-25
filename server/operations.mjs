@@ -1,11 +1,11 @@
 import {day,digest,fail,quota,statement} from './access.mjs';
 import {agencyLifetime} from './support-retention.mjs';
-import {activeEntitlement} from './questions.mjs';
+import {activeEntitlement,entitlementArgs} from './questions.mjs';
 import {cleanReport,routeLabel} from '../src/diagnosticFields.ts';
 
 export const midnight=now=>Math.floor(now/day)*day;
 const sqlFor=db=>(sql,...args)=>statement(db,sql,...args);
-const memberCount=`SELECT COUNT(DISTINCT e.home) FROM atlas_entitlements e INDEXED BY atlas_live_members WHERE ${activeEntitlement}`;
+const memberCount=`SELECT COUNT(DISTINCT e.home) AS n FROM atlas_entitlements e INDEXED BY atlas_live_members WHERE ${activeEntitlement}`;
 
 // Jobs and dashboard reads refresh the member snapshot. At a minimum, take
 // one reading on the first API call of each UTC day on unscheduled hosts.
@@ -19,7 +19,7 @@ export async function maintain(db,now=Date.now()){
     sql("DELETE FROM atlas_limits WHERE period<? AND (bucket LIKE 'health:%' OR bucket LIKE 'diagnostics:%')",today),
     ...['atlas_faults','atlas_latency','atlas_daily'].map(t=>sql('DELETE FROM '+t+' WHERE day<?',from)),
     sql(`INSERT INTO atlas_daily(day,members) VALUES(?,(${memberCount}))
-      ON CONFLICT(day) DO UPDATE SET members=excluded.members`,today,now,now,now)
+      ON CONFLICT(day) DO UPDATE SET members=excluded.members`,today,...entitlementArgs({},now))
   ]);
 }
 
@@ -110,5 +110,9 @@ export async function operations(db,now=Date.now()){
     return {day:dayKey,...daily.find(d=>d.day===dayKey),
       latency:latency.filter(r=>r.day===dayKey).map(({route,p95,calls,failures})=>({route,p95,calls,failures}))};
   });
-  return {days,reports};
+  // Test users are never rolled into the paid daily member count.
+  const {n}=await sql(memberCount+" AND e.store='apple' AND EXISTS(SELECT 1 FROM atlas_storekit s WHERE s.purchase_id=e.purchase_id AND s.sandbox=1)",
+    ...entitlementArgs({ATLAS_APPLE_ALLOW_SANDBOX:'1'},now)).first();
+  const purchases=await sql('SELECT COUNT(*) AS n FROM atlas_storekit WHERE sandbox=1').first();
+  return {days,reports,sandboxMembers:n,sandboxPurchases:purchases.n};
 }

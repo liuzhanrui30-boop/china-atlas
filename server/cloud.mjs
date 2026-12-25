@@ -4,6 +4,7 @@ import {withMailer} from './mailer.mjs';
 import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,statement,valid} from './access.mjs';
 import {accountAction,deleteAccount} from './accounts.mjs';
 import {identityPaused} from './identity-guard.mjs';
+import {deletionMethods,iosGoogle} from './identity.mjs';
 import {answer,limitResponse,planStatus} from './questions.mjs';
 import {dailyQuestionLimit} from './ai-core.mjs';
 import {translate} from './translations.mjs';
@@ -56,7 +57,7 @@ export async function sync(env,data,client,provider) {
     case 'leave':
       await sql('UPDATE atlas_travelers SET room=home WHERE home=?',home).run();
       break;
-    case 'delete':return deleteAccount(db,home,env);
+    case 'delete':return deleteAccount(db,home,env,provider);
     case 'revoke':
       if(home!==room)fail(403);
       await db.batch([
@@ -143,6 +144,9 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
       const status=await planStatus(active,request.headers.get('Authorization'),detailed);
       if(!routes.helper.length)status.enabled=false;
       if(detailed)Object.assign(status,publicInfo());
+      // A native Google audience alone cannot open Helper for web guests.
+      if(detailed&&status.signIn.google&&!deletionMethods(env).googleClientId)status.googleWeb=false;
+      if(detailed&&status.signIn?.apple&&status.signIn.google&&iosGoogle(env))status.googleIOS=true;
       return json(status);
     }
     catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}
@@ -172,7 +176,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
     const photo=url.pathname==='/api/sign';
-    const bytes=await readBody(request,url.pathname==='/api/diagnostics'?2048:backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
+    const bytes=await readBody(request,url.pathname==='/api/membership/apple/notifications'?96000:url.pathname==='/api/membership/apple'?36000:url.pathname==='/api/diagnostics'?2048:backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
     if(!bytes)fail(413);
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);

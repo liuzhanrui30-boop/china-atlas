@@ -1,12 +1,14 @@
 import {displayDate} from './dateText';
 import {useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Platform,Pressable,TextInput,View} from 'react-native';
+import {AccessibilityInfo,Platform,Pressable,TextInput,View,type LayoutChangeEvent} from 'react-native';
+import type {AppleProof} from '../modules/atlas-apple-sign-in';
 import {Button,common,palette,radius,T} from './ui';
 import {useLanguage} from './language';
 import {challenge,googleWebClient,useAccount} from './account';
 import {useHelperStatus,type Status} from './helperStatus';
 import {googleScript,nativeApple,nativeGoogle} from './identityBridge';
 import {Membership} from './Membership';
+import {store} from './billing';
 import {chinaDay,passLine} from './passDates';
 import {ConsentSetting} from './HelperConsent';
 
@@ -26,8 +28,11 @@ export function useMethods(status?:Status){
       void googleWebClient().then(id=>{if(live)set(id)}).catch(()=>{});
     return ()=>{live=false};
   },[google]);
-  return {email:!!status?.signIn.email,apple:!!status?.signIn.apple&&nativeApple.available,
-    google:google&&!!web,web,unavailable:()=>set(undefined)};
+  const apple=Platform.OS==='ios'&&!!status?.signIn.apple&&!!nativeApple?.available;
+  // Never offer Google on iPhone without its equal, private alternative.
+  const iosGoogle=apple&&google&&web!==''&&!!nativeApple?.googleAvailable();
+  return {email:!!status?.signIn.email,apple,
+    google:Platform.OS==='ios'?iosGoogle:google&&!!web,web,unavailable:()=>set(Platform.OS==='ios'?'':undefined)};
 }
 export const canSignIn=(methods:ReturnType<typeof useMethods>)=>methods.email||methods.google||methods.apple;
 
@@ -53,12 +58,15 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
   const current=useRef(0);
   const google=useRef<React.ComponentRef<typeof View>>(null);
   const opening=useRef(false),submitting=useRef(false);
+  const [buttonHeight,sizeButton]=useState(46);
+  const measure=({nativeEvent:{layout}}:LayoutChangeEvent)=>sizeButton(h=>Math.max(h,Math.ceil(layout.height)));
   const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const slow=methods.email?t('Google is taking a while. Try email instead.','Google 响应较慢，建议用邮箱登录。'):
     t('Google is taking a while. Try again later.','Google 响应较慢，请稍后再试。');
-  useEffect(()=>()=>{current.current++;clearTimeout(timer.current)},[]);
+  useEffect(()=>()=>{current.current++;clearTimeout(timer.current);if(opening.current)void nativeApple?.cancel?.()},[]);
   function reset(){
     current.current++;clearTimeout(timer.current);
+    if(opening.current)void nativeApple?.cancel?.();
     opening.current=submitting.current=false;
     pick(undefined);proof.current=undefined;setCode('');say('');wait(false);
   }
@@ -74,7 +82,7 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
       reason==='429'?t('Too many attempts. Try again later.','尝试次数过多，请稍后再试。'):
       signInRetry(zh));
   }
-  async function finish(value:string,id:number,provider:Method='email'){
+  async function finish(value:string|AppleProof,id:number,provider:Method='email'){
     if(id!==current.current||!proof.current||submitting.current)return;
     submitting.current=true;clearTimeout(timer.current);
     say('');wait(true);
@@ -103,19 +111,25 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
       if(id!==current.current)return;
       proof.current=complete;
       if(provider==='email')return;
-      if(provider==='apple'){await finish(await nativeApple.signIn(complete.nonce),id,provider);return}
-      if(!methods.web)throw Error('unavailable');
+      if(provider==='apple'){
+        if(!nativeApple?.available)throw Error('unavailable');
+        const credential=await nativeApple.signIn(complete.nonce);
+        if(id!==current.current)return;
+        if(!credential){reset();return}
+        await finish(credential,id,provider);return;
+      }
+      if(Platform.OS!=='ios'&&!methods.web)throw Error('unavailable');
       if(Platform.OS==='web'){
         const api=await googleScript();
         if(id!==current.current)return;
         if(!google.current)throw Error('unavailable');
-        api.initialize({client_id:methods.web,nonce:complete.nonce,auto_select:false,ux_mode:'popup',callback:r=>{
+        api.initialize({client_id:methods.web!,nonce:complete.nonce,auto_select:false,ux_mode:'popup',callback:r=>{
           if(typeof r.credential==='string'&&r.credential)void finish(r.credential,id,provider);
         }});
         api.renderButton(google.current as unknown as HTMLElement,{type:'standard',size:'large',locale:zh?'zh_CN':'en'});
         return;
       }
-      const result=await nativeGoogle.signIn(methods.web,complete.nonce);
+      const result=Platform.OS==='ios'?await nativeApple!.google(complete.nonce):await nativeGoogle.signIn(methods.web!,complete.nonce);
       if(id!==current.current)return;
       if(result.status==='token'){await finish(result.token,id,provider);return}
       reset();
@@ -133,19 +147,33 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
   }
   const choice={flex:1,alignSelf:'stretch' as const,paddingHorizontal:8};
   const address=t('Email address','电子邮箱'),pin=t('Six-digit code','六位验证码');
+  const AppleButton=methods.apple&&nativeApple?.Button;
+  const margin=Math.ceil(buttonHeight/10);
+  const emailField=methods.email&&<TextInput accessibilityLabel={address} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
+    autoCorrect={false} style={common.input} placeholder={address} value={email} onChangeText={setEmail} maxLength={254}/>;
+  const emailDisabled=busy||!/^\S+@\S+\.\S+$/.test(email.trim());
   return <View style={{gap:12}}>
-    {snapshot&&<T raw kind="small">{t('Link a sign-in to this account. Your trips stay here.','关联登录方式，保留当前账号和行程。')}</T>}
-    {!method&&<>
-      {methods.email&&<TextInput accessibilityLabel={address} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
-        autoCorrect={false} style={common.input} placeholder={address} value={email} onChangeText={setEmail} maxLength={254}/>}
+    {snapshot&&!AppleButton&&<T raw kind="small">{t('Link a sign-in to this account. Your trips stay here.','关联登录方式，保留当前账号和行程。')}</T>}
+    {!method&&(AppleButton?<View style={{padding:margin,gap:Math.max(12,margin)}}>
+      <AppleButton label={t('Continue with Apple','使用 Apple 登录')} enabled={!busy} onSignIn={()=>void start('apple')}
+        style={{height:buttonHeight,minWidth:140,alignSelf:'stretch'}}/>
+      {methods.google&&<View onLayout={measure}>
+        <Button mode="outline" style={{alignSelf:'stretch'}} disabled={busy} onPress={()=>void start('google')}>{t('Continue with Google','使用 Google 登录')}</Button>
+      </View>}
+      {snapshot&&<T raw kind="small">{t('Link a sign-in to this account. Your trips stay here.','关联登录方式，保留当前账号和行程。')}</T>}
+      {emailField}
+      {methods.email&&<View onLayout={measure}>
+        <Button mode="outline" style={{alignSelf:'stretch'}} disabled={emailDisabled} onPress={()=>void start('email')}>{t('Send email code','发送邮箱验证码')}</Button>
+      </View>}
+    </View>:<>
+      {emailField}
       <View style={[common.row,{alignItems:'stretch',gap:8}]}>
-        {methods.email&&<Button style={choice} disabled={busy||!/^\S+@\S+\.\S+$/.test(email.trim())}
+        {methods.email&&<Button style={choice} disabled={emailDisabled}
           onPress={()=>void start('email')}>{t('Send email code','发送邮箱验证码')}</Button>}
         {methods.google&&<Button style={choice} disabled={busy} mode={methods.email?'soft':'primary'}
           onPress={()=>void start('google')}>{t('Continue with Google','使用 Google 登录')}</Button>}
       </View>
-      {methods.apple&&<Button mode="soft" onPress={()=>void start('apple')}>{t('Continue with Apple','使用 Apple 登录')}</Button>}
-    </>}
+    </>)}
     {method==='google'&&Platform.OS==='web'&&<View ref={google} style={{minHeight:44,alignItems:'center'}}/>}
     {method==='email'&&proof.current&&<>
       <T raw kind="small">{t('Check your email. The code lasts 10 minutes.','请查看邮箱，验证码 10 分钟内有效。')}</T>
@@ -167,6 +195,8 @@ export function AssistantAccess({onDone,create,settings=false,tripStart,manageSu
   const [sheet,open]=useState(false),[done,linked]=useState(false);
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const hidden=providers?.helper.length===0;
+  const billing=status?.billing??status?.playBilling;
+  const [manageFailed,failed]=useState(false);
   const paused=status?.signInPaused===true;
   const noQuestions=hidden||providers?.questionsClosed===true||Platform.OS==='web'&&(!status?.enabled||!canSignIn(methods)&&!status.identityVerified);
   const consent=<ConsentSetting hidden={noQuestions} offline={noQuestions&&!providers?.text.length&&!providers?.photo.length}/>;
@@ -176,15 +206,21 @@ export function AssistantAccess({onDone,create,settings=false,tripStart,manageSu
   </View>:paused&&<T raw>{signInPause(zh)}</T>;
   if(settings)return <>
     {notice}
+    {methods.apple&&status&&!paused&&!status.identityVerified&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}
     {consent}
     {status?.playSubscription&&manageSubscription}
-    {status?.identityVerified&&(!noQuestions&&status.enabled&&status.playBilling||status.member||!!status.passes?.length)&&<>
+    {status?.appleSubscription&&(Platform.OS==='ios'&&store.apple?
+      <Button mode="row" onPress={()=>{failed(false);void store.apple!.manage().then(()=>refresh()).catch(()=>failed(true))}}>
+        {t('Manage App Store subscriptions','管理 App Store 订阅')}</Button>:
+      <T raw>{t('Manage this subscription in your Apple Account settings.','请在 Apple 账户设置中管理这项订阅。')}</T>)}
+    {manageFailed&&<T raw>{t('Open Subscriptions in your Apple Account settings.','请打开 Apple 账户设置中的“订阅”。')}</T>}
+    {status?.identityVerified&&(!noQuestions&&status.enabled&&billing||Platform.OS==='ios'&&billing||status.member||!!status.passes?.length)&&<>
       <Button mode="soft" onPress={()=>open(true)}>{status.member?t('Your membership','我的会员'):t('Membership','会员')}</Button>
       {status.passes?.length?<T raw kind="small">{passLine(status.passes[0]!,zh)}</T>:status.member&&status.memberUntil!==null&&<T raw kind="small">{t('Member through ','会员有效期至 ')+displayDate(chinaDay(status.memberUntil),zh?'zh':'en')}</T>}
-      {sheet&&<Membership dailyQuestionLimit={status.dailyQuestionLimit} configured={status.playBilling} playPasses={status.playPasses} manageOnly={noQuestions||!status.enabled||!status.playBilling} member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
+      {sheet&&<Membership appStoreURL={status.appStoreURL} appleSubscription={status.appleSubscription} dailyQuestionLimit={status.dailyQuestionLimit} configured={billing} playPasses={status.playPasses} manageOnly={noQuestions||!status.enabled||!billing} member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
     </>}
     {done&&<T raw>{t('Sign-in linked.','登录方式已关联。')}</T>}
-    {status&&!paused&&!status.identityVerified&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}
+    {!methods.apple&&status&&!paused&&!status.identityVerified&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}
   </>;
   return <>
     {notice}

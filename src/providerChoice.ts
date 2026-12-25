@@ -4,7 +4,7 @@ export type Recipient={id:string;name:string};
 export type Feature='helper'|'text'|'photo';
 export type Providers=Record<Feature,Recipient[]>&{questionsClosed?:boolean};
 type WebStatus={enabled:boolean;signIn?:{email?:boolean;google?:boolean;apple?:boolean};
-  identityVerified?:boolean;signedIn?:boolean;signInPaused?:boolean};
+  identityVerified?:boolean;signedIn?:boolean;signInPaused?:boolean;googleWeb?:boolean};
 const listeners=new Set<()=>void>();
 let active:Providers|undefined;
 let dailyLimit:number|undefined;
@@ -33,7 +33,7 @@ export function updateProviders(value:unknown,dailyQuestionLimit?:number,web?:We
   const methods=web?.signIn;
   const verified=web?.signedIn===true&&web.identityVerified===true;
   const open=web?.enabled===true&&(web.signInPaused?verified:
-    methods?.email===true||methods?.google===true||verified&&methods?.apple===true);
+    methods?.email===true||methods?.google===true&&(web.googleWeb!==false||verified)||verified&&methods?.apple===true);
   const next=web&&!open?{...routes,questionsClosed:true}:routes;
   if(dailyLimit===dailyQuestionLimit&&JSON.stringify(next)===JSON.stringify(active))return;
   active=next;

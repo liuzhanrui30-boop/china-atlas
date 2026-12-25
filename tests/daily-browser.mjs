@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
@@ -31,7 +32,7 @@ try{
         assert.equal(req.headers().authorization,undefined);
         return route.fulfill({json:{agency:null},headers:{'Access-Control-Allow-Origin':'*'}});
       }
-      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:{enabled:true,accountRequired:true},
+      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:planStatusFixture(req,{enabled:true,email:true}),
         headers:{'Access-Control-Allow-Origin':'*'}});
       if(intercept&&url.origin===new URL(settings.cloud).origin&&await intercept(route,req,url))return;
       if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}

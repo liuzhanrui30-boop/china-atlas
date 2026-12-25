@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
 import {signedHelper} from './helper-browser-fixture.mjs';
@@ -69,7 +70,7 @@ async function checkWidth(width,height){
         }
       }
       if(url.href===settings.cloud+'/api/sign'){
-        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, Accept-Language','Access-Control-Allow-Methods':'POST'};
+        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, Accept-Language, X-Atlas-Providers','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
         const body=request.postDataJSON();
         assert.equal(request.headers().authorization,'Bearer '+questions[0].token);
@@ -96,7 +97,7 @@ async function checkWidth(width,height){
         return route.fulfill({headers,json:{items:[{original:'地铁入口',translated:'Metro entrance'}]}});
       }
       if(recordedPlanner&&url.href===settings.cloud+'/api/plan'){
-        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
+        const headers={...cors,'Access-Control-Allow-Headers':'Content-Type, X-Atlas-Providers','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
         const question=request.postDataJSON();
         await checkNewId(question.requestId);
@@ -106,7 +107,7 @@ async function checkWidth(width,height){
       }
       if(request.method()!=='GET'){writes.push(url.pathname);return route.abort()}
       if(url.href===settings.cloud+'/api/plan/status'){await statusGate;return route.fulfill({
-        json:{enabled:true,accountRequired:true,playBilling:true,playPasses:true,signIn:{email:true}},headers:{'Access-Control-Allow-Origin':'*'}
+        json:planStatusFixture(request,{enabled:true,email:true,play:true,playPasses:true}),headers:{'Access-Control-Allow-Origin':'*'}
       })}
       if(url.href===gallery)return route.fulfill({headers:cors,json:[
         {id:photoId,kind:'photo',city:'Beijing',author:'Test author',title:'Remote test image'}

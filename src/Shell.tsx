@@ -31,9 +31,10 @@ export function TabBar({current, onTab}: TabProps) {
     {items.map(({page, title, icon}) => {
       const selected = current === page;
       const color = selected ? palette.accent : palette.muted;
-      return <Pressable key={page} accessibilityRole="tab" accessibilityLabel={t(title)} aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={styles.tab}>
+      return <Pressable key={page} accessibilityRole="tab" accessibilityLabel={t(title)}
+        accessibilityShowsLargeContentViewer={Platform.OS==='ios'} accessibilityLargeContentTitle={Platform.OS==='ios'?t(title):undefined} aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={styles.tab}>
         <View key={String(selected)} {...mark(selected && 'pop')}><Icon name={icon} size={25} color={color}/></View>
-        <T kind="label" numberOfLines={large?2:1} style={{color, fontSize: 12, lineHeight: 15, textAlign:'center'}}>{title}</T>
+        {!(Platform.OS==='ios'&&fontScale>1.4)&&<T kind="label" numberOfLines={large?2:1} style={{color, fontSize: 12, lineHeight: 15, textAlign:'center'}}>{title}</T>}
       </Pressable>;
     })}
   </View>;
@@ -71,13 +72,16 @@ export function TopBar({current, onTab, children}: TabProps & {children: ReactNo
 export function PageBar({title, shown, onBack, onTop, children, overPhoto}: {overPhoto?: boolean; title: string; shown: boolean; onBack?: () => void; onTop: () => void; children?: ReactNode}) {
   const {top} = useSafeAreaInsets();
   const zh = useLanguage() === 'zh';
-  const {width} = useWindowDimensions();
+  const {width,fontScale} = useWindowDimensions();
+  const large=Platform.OS==='ios'&&fontScale>1.4;
   // Pages with their own Back button bring this one in only after theirs has left the screen.
   if (onBack && !shown) return null;
   return <View {...mark('pagebar')} style={[styles.pageBar, {height: barHeight + top, paddingTop: top}, !onBack && !overPhoto && {backgroundColor: palette.bar}, shown && styles.pageBarShown]}>
     <View style={styles.side}>{onBack && <IconButton tone="bare" name="back" label={zh ? '返回上一页' : 'Back to previous page'} onPress={onBack}/>}</View>
-    {shown ? <Pressable {...mark('rise')} accessibilityRole="button" accessibilityLabel={(zh ? '回到顶部 · ' : 'Scroll to top · ') + title} onPress={onTop} style={{flexShrink: 1, minHeight: 44, justifyContent: 'center'}}>
-      <T numberOfLines={1} kind="card" style={{textAlign: 'center', maxWidth: width * .52}}>{title}</T>
+    {shown ? <Pressable {...mark('rise')} accessibilityRole="button" accessibilityLabel={(zh ? '回到顶部 · ' : 'Scroll to top · ') + title} onPress={onTop}
+      accessibilityShowsLargeContentViewer={large} accessibilityLargeContentTitle={large?title:undefined}
+      style={{flexShrink: 1, minHeight: 44, minWidth:Platform.OS==='ios'?44:undefined, justifyContent: 'center',alignItems:large?'center':undefined}}>
+      {large?<Icon name="up" size={24}/>:<T numberOfLines={1} kind="card" style={{textAlign: 'center', maxWidth: width * .52}}>{title}</T>}
     </Pressable> : <View/>}
     <View style={[styles.side, {justifyContent: 'flex-end'}]}>{children}</View>
   </View>;

@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["AtlasStoreReviewModule"],
+    "podspecPath": "apple/AtlasStoreReview.podspec"
+  }
+}

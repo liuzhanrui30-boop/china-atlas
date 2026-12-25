@@ -39,6 +39,15 @@ export function useDiscovery(handoff = false) {
     };
   }, [waitForAccount, handoff]);
 
+  // StoreKit listens from launch, even before an account has been restored.
+  // On Play, check owned purchases only for a signed-in traveller.
+  useEffect(()=>{
+    if(Platform.OS==='web'||Platform.OS==='android'&&!account.snapshot)return;
+    const verify=()=>{void chunk(()=>import('./membershipClient')).then(m=>m.checkOnOpen()).catch(()=>{})};
+    verify();
+    const listener=AppState.addEventListener('change',s=>{if(s==='active')verify()});
+    return ()=>listener.remove();
+  },[account.snapshot?.room]);
   useEffect(()=>{void restoreAccount()},[]);
   return account;
 }

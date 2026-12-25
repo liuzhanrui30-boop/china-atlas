@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {watchRequestIds} from './request-id-browser-fixture.mjs';
@@ -21,7 +22,7 @@ try{
     const checkNewId=await watchRequestIds(p);
     const messages=[],devices=[];
     let limitCode;
-    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, authorization, x-atlas-device, accept-language'};
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, authorization, x-atlas-device, accept-language, X-Atlas-Providers'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
@@ -30,7 +31,7 @@ try{
       if(url.origin===new URL(settings.cloud).origin){
         if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
-          return route.fulfill({headers,json:{enabled:true,accountRequired:false}});
+          return route.fulfill({headers,json:planStatusFixture(req,{enabled:true})});
         if(url.pathname==='/api/language'&&req.method()==='POST'){
           assert.equal(req.headers().authorization,undefined);
           devices.push(req.headers()['x-atlas-device']);

@@ -10,6 +10,7 @@ import {questionLimit} from './terms';
 export type Status={
   enabled:boolean; signedIn:boolean; identityVerified:boolean; freeQuestionsLeft:number;
   member:boolean; memberUntil:number|null; passes?:Pass[]; nextPassChange?:number;
+  billing?:boolean;appleSubscription?:boolean;appStoreURL?:string;
   playBilling:boolean; playPasses:boolean; playSubscription:boolean;
   signInPaused?:boolean;dailyQuestionLimit?:number;
   signIn:{email:boolean;google:boolean;apple:boolean};
@@ -23,7 +24,13 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
   const dailyQuestionLimit=questionLimit(r.dailyQuestionLimit);
   if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit,Platform.OS==='web'?r:undefined);
   const signedIn=!!token&&r.signedIn===true;
+  const apple=Array.isArray(r.billingStores)&&r.billingStores.includes('apple');
+  const play=Array.isArray(r.billingStores)?r.billingStores.includes('play'):r.playBilling===true;
+  const appStoreURL=Platform.OS==='web'&&apple&&typeof r.appStoreURL==='string'&&
+    /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/(?:[\w%-]+\/)?id[1-9]\d*\/?$/.test(r.appStoreURL)?r.appStoreURL:undefined;
+  const billing=Platform.OS==='ios'?apple&&!!store.apple:Platform.OS==='web'?!!appStoreURL||play:play&&store.available;
   return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,dailyQuestionLimit,
+    billing,appStoreURL,appleSubscription:signedIn&&Array.isArray(r.subscriptionStores)&&r.subscriptionStores.includes('apple'),
     playBilling:r.playBilling===true&&(Platform.OS==='web'||Platform.OS==='android'&&store.available),
     playPasses:r.playPasses===true,playSubscription:signedIn&&r.playSubscription===true,
     freeQuestionsLeft:signedIn&&Number.isInteger(r.freeQuestionsLeft)?Math.max(0,Math.min(5,r.freeQuestionsLeft)):0,
@@ -33,7 +40,7 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
       (p.state==='pending'||['scheduled','active','ended'].includes(p.state)&&Number.isSafeInteger(p.startsAt)&&
         Number.isSafeInteger(p.endsAt)&&p.startsAt>0&&p.endsAt>p.startsAt&&p.endsAt<8640000000000000)):undefined,
     ...(r.signInPaused===true?{signInPaused:true}:{}),
-    signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true,apple:r.signIn?.apple===true}};
+    signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true&&(Platform.OS!=='ios'||r.googleIOS===true),apple:r.signIn?.apple===true}};
 }
 const afterVerification=new Set<()=>void>();
 export function verifiedPurchases(){

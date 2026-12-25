@@ -115,7 +115,7 @@ async function chat(page,lang,store){
     localStorage.setItem('china-atlas:helper-consent-v1','yes');
   },{key,store});
   const release=await signedHelper(page);
-  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, X-Atlas-Providers','Access-Control-Allow-Methods':'POST, OPTIONS'};
   const url=config.cloud+'/api/plan';
   const script=[
     ['replan_trip',{budget:'Value'}],

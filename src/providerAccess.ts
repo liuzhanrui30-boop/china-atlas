@@ -5,12 +5,16 @@ import {questionLimit} from './terms';
 // BillingConfig is transient. Never put this hint in a URL, request body,
 // account, persistent store, matching digest or diagnostics.
 export async function playHeaders():Promise<Record<string,string>>{
-  if(!billing?.country)return {};
+  const apple=process.env.EXPO_OS==='ios'?
+    require('../modules/atlas-store-kit') as typeof import('../modules/atlas-store-kit'):undefined;
+  const source=apple?.kit??billing;
+  if(!source?.country)return {};
   let timer:ReturnType<typeof setTimeout>|undefined;
   try{
-    const code=await Promise.race([billing.country(),new Promise<undefined>(resolve=>{
+    const hint=await Promise.race([source.country(),new Promise<undefined>(resolve=>{
       timer=setTimeout(()=>resolve(undefined),2500);
     })]);
+    const code=apple?.kit&&typeof hint==='string'?apple.storeCountry(hint):hint;
     if(typeof code==='string'&&/^[a-z]{2}$/i.test(code))return {'X-Atlas-Play-Country':code.toUpperCase()};
   }catch{}finally{clearTimeout(timer)}
   return {};
