@@ -98,6 +98,21 @@ try {
     const zh=url.endsWith('/zh/');
     const directory=directories[Number(zh)], isIndex=url===directory;
     await page.goto(url+'?campaign=route-42&ignore=x');
+    if(isIndex){
+      for(const colorScheme of ['dark','light']){
+        await page.emulateMedia({colorScheme});
+        const ratio=await page.locator('#action').evaluate(el=>{
+          const style=getComputedStyle(el);
+          const light=rgb=>{
+            const [r,g,b]=rgb.match(/\d+/g).slice(0,3).map(Number).map(c=>c/255)
+              .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+            return .2126*r+.7152*g+.0722*b;
+          };
+          return (light(style.color)+.05)/(light(style.backgroundColor)+.05);
+        });
+        assert.ok(ratio>=4.5,colorScheme+' guide action '+ratio);
+      }
+    }
     const result=await page.evaluate(()=>{
       const attr=(selector,name='content')=>document.querySelector(selector)?.getAttribute(name);
       const shown=[...document.links].filter(a=>!a.hidden);
@@ -155,7 +170,7 @@ try {
       const [id,photo]=first;
       assert.ok(result.image.includes('/assets/guides/'+id+'.'),url);
       assert.equal(result.alt,zh?photo.captionZh:photo.captionEn);
-      assert.deepEqual(result.footer,[photo.original,photo.terms].map(value=>new URL(value).href));
+      assert.deepEqual(result.footer,[photo.original,photo.terms,web+'/terms/'+(zh?'zh/':'')].map(value=>new URL(value).href));
       assert.ok(result.credits.includes(photo.author)&&result.credits.includes(photo.license));
       if(photo.creditEn)assert.ok(result.credits.includes(zh?'已裁剪':'cropped'));
     }

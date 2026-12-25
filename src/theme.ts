@@ -29,7 +29,7 @@ const live = Object.fromEntries(Object.entries(tokens).map(([token, pair]) =>
 export const palette = {
   ...live,
   // These sit on photographs or on filled controls and stay the same in both appearances.
-  onPhoto: '#FFFFFF', onAccent: '#FFFFFF', night: '#0E2A52', photo: '#1B3557',
+  onPhoto: '#FFFFFF', night: '#0E2A52', photo: '#1B3557',
   photoGlass: 'rgba(8, 20, 42, .42)', photoLine: 'rgba(255, 255, 255, .34)', photoSoft: '#DCEBFF',
   mapHit: 'rgba(255, 255, 255, .002)', photoShadow: 'rgba(4, 14, 32, .38)', like: '#E23A55',
 };
