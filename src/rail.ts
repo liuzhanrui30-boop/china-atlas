@@ -1,4 +1,5 @@
-﻿import type { CityId } from './catalog';
+﻿import { cities,type CityId } from './catalog';
+import {durationText} from './durationText';
 import { cityPoint } from './mapCities';
 import {addedStations} from './moreCityGuides';
 
@@ -17,6 +18,7 @@ const guilinNorth = 'Guilin North · 桂林北站';
 const suzhouNorth = 'Suzhou North · 苏州北站';
 const futian = 'Futian · 福田站';
 const beijingChaoyang = 'Beijing Chaoyang · 北京朝阳站';
+const hankou = 'Hankou · 汉口站';
 const beijingNorth = 'Beijing North · 北京北站';
 type Corridor = [CityId, CityId, string, number, [string?, string?]?];
 const corridors: Corridor[] = [
@@ -89,7 +91,8 @@ const corridors: Corridor[] = [
   ['shanghai', 'qingdao', 'about 5–7 hours', 7],
   ['nanjing', 'wuhan', 'about 2½–4 hours', 4],
   ['wuhan', 'changsha', 'about 1½–2 hours', 2],
-  ['wuhan', 'chongqing', 'about 5–7 hours', 7, [undefined, 'Chongqing North · 重庆北站']],
+  ['wuhan', 'chongqing', 'about 4–6 hours', 6, [hankou, 'Chongqing North · 重庆北站']],
+  ['chengdu', 'wuhan', 'about 5¼–7 hours', 7, [undefined, hankou]],
   ['changsha', 'zhangjiajie', 'about 2½–3½ hours', 3.5],
   ['changsha', 'guangzhou', 'about 2½–3½ hours', 3.5],
   ['changsha', 'shenzhen', 'about 3–4 hours', 4],
@@ -117,6 +120,67 @@ const corridors: Corridor[] = [
 const routes = new Map(corridors.map(route => [route[0] + ':' + route[1], route]));
 const distant = new Set<CityId>(['urumqi', 'dunhuang', 'harbin', 'lijiang', 'sanya', 'lhasa', 'kashgar', 'taipei', 'yanji', 'xining', 'dali', 'kunming']);
 
+type Segment={to:CityId;leaving:string;arriving:string;minutes:number};
+type Connection={leaving:string;arriving:string;minutes:number;hubs:CityId[]};
+const railFrom=new Map<CityId,Segment[]>();
+const connections=new Map<string,Connection|null>();
+
+function station(city:CityId,other:CityId){
+  return city==='beijing'&&['nanjing','suzhou','shanghai','hangzhou','xiamen'].includes(other)?beijingSouth:stations[city];
+}
+
+// Only listed rail legs are edges. Never build another change on top of an
+// estimate, or treat the ferry, a border crossing or a flight as a rail hub.
+function buildNetwork(){
+  for(const [a,b,,hours,overrides] of corridors){
+    if(a==='hongkong'&&b==='macao')continue;
+    const start=overrides?.[0]??station(a,b),end=overrides?.[1]??station(b,a);
+    const minutes=Math.round(hours*60);
+    if(!railFrom.has(a))railFrom.set(a,[]);
+    if(!railFrom.has(b))railFrom.set(b,[]);
+    railFrom.get(a)!.push({to:b,leaving:start,arriving:end,minutes});
+    railFrom.get(b)!.push({to:a,leaving:end,arriving:start,minutes});
+  }
+}
+
+function via(from:CityId,to:CityId){
+  if(from===to||flightOnly({from,to}))return;
+  const key=from+':'+to;
+  if(connections.has(key))return connections.get(key);
+  if(!railFrom.size)buildNetwork();
+  const best=shortestConnection(railFrom,from,to);
+  connections.set(key,best);
+  return best;
+}
+
+// Kept independent of the cache so both limits can be checked on a small network.
+export function shortestConnection(network:ReadonlyMap<CityId,readonly Segment[]>,from:CityId,to:CityId):Connection|null{
+  let best:Connection|null=null;
+  function walk(city:CityId,path:CityId[],minutes:number,first?:string,last?:string){
+    for(const edge of network.get(city)??[]){
+      if(edge.to===from||path.includes(edge.to))continue;
+      const change=!last?0:last===edge.leaving?60:120;
+      const total=minutes+change+edge.minutes;
+      if(total>480||best&&total>best.minutes)continue;
+      if(edge.to===to){
+        if(!best||total<best.minutes||path.length<best.hubs.length)
+          best={leaving:first??edge.leaving,arriving:edge.arriving,minutes:total,hubs:path};
+      }else if(path.length<2&&edge.to!=='macao'){
+        walk(edge.to,[...path,edge.to],total,first??edge.leaving,edge.arriving);
+      }
+    }
+  }
+  walk(from,[],0);
+  return best;
+}
+
+function connectionText(route:Connection,border:boolean){
+  const hubs=route.hubs.map(id=>cities[id].name).join(' → ');
+  return 'Est. '+durationText(route.minutes,false)+' · via '+hubs+
+    (route.hubs.length===1?', one change':', two changes')+
+    (border?' · Allow extra time at the Macao border':'');
+}
+
 export function train(from: CityId, to: CityId): Rail {
   const onward = routes.get(from + ':' + to);
   const corridor = onward ?? routes.get(to + ':' + from);
@@ -127,14 +191,13 @@ export function train(from: CityId, to: CityId): Rail {
   const compareFlights = corridor ? corridor[3] >= 9 && !(from === 'guilin' && to === 'zhangjiajie' || from === 'zhangjiajie' && to === 'guilin') : far;
   const overrides = corridor?.[4];
   const ferry = from === 'hongkong' && to === 'macao' || from === 'macao' && to === 'hongkong';
-  const beijingStation = (city: CityId, other: CityId) =>
-    city === 'beijing' && ['nanjing', 'suzhou', 'shanghai', 'hangzhou', 'xiamen'].includes(other) ? beijingSouth : stations[city];
+  const connection=corridor?undefined:via(from,to);
   return {
     from, to,
-    leaving: overrides?.[onward ? 0 : 1] ?? beijingStation(from, to),
-    arriving: overrides?.[onward ? 1 : 0] ?? beijingStation(to, from),
-    estimate: flightOnly({ from, to }) ? 'about 1½–4 hours by air, plus airport time' : corridor?.[2] ?? (far ? 'allow a full travel day and check connections' : 'allow roughly 3–8 hours, including possible changes'),
-    long: corridor ? corridor[3] >= 6 : true,
+    leaving: overrides?.[onward ? 0 : 1] ?? connection?.leaving ?? station(from, to),
+    arriving: overrides?.[onward ? 1 : 0] ?? connection?.arriving ?? station(to, from),
+    estimate: flightOnly({ from, to }) ? 'about 1½–4 hours by air, plus airport time' : connection ? connectionText(connection,from==='macao'||to==='macao') : corridor?.[2] ?? (far ? 'allow a full travel day and check connections' : 'allow roughly 3–8 hours, including possible changes'),
+    long: corridor ? corridor[3] >= 6 : connection ? connection.minutes>=360 : true,
     ...(compareFlights ? { compareFlights } : {}),
     ...(ferry ? { ferry } : {}),
   };
@@ -142,15 +205,18 @@ export function train(from: CityId, to: CityId): Rail {
 
 // Rank alternatives without presenting these weights as journey times.
 export function connectionWeight(from: CityId, to: CityId) {
-  const corridor = routes.get(from + ':' + to) ?? routes.get(to + ':' + from);
-  if (corridor) return corridor[3];
+  const hours=corridorHours(from,to);
+  if (hours!==undefined) return hours;
   const [x,y] = cityPoint(from);
   const [u,v] = cityPoint(to);
   return 9 + Math.min(10, Math.hypot(x-u,y-v)/25);
 }
 
 export function corridorHours(from: CityId, to: CityId) {
-  return (routes.get(from + ':' + to) ?? routes.get(to + ':' + from))?.[3];
+  const direct=routes.get(from + ':' + to)??routes.get(to + ':' + from);
+  if(direct)return direct[3];
+  const connection=via(from,to);
+  return connection?connection.minutes/60:undefined;
 }
 
 // Taiwan has no rail link with the other guide cities.
