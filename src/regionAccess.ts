@@ -13,8 +13,8 @@ function guidance(key:string,date:string){
   return rule;
 }
 
-export function regionalClosure(key:string,date:string){
-  return fullyClosed(related[key]??regionalNoticeId({key}),date);
+export function regionalClosure(key:string,date:string,closed=fullyClosed){
+  return closed(related[key]??regionalNoticeId({key}),date);
 }
 
 export function possibleClosure(key:string,date:string){

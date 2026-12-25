@@ -3,13 +3,32 @@ import {cities, places} from '../src/catalog.ts';
 import {resolveCity} from '../src/cityLookup.ts';
 import {localOnly, originalFirst} from '../src/guideCovers.ts';
 import {toChinese} from '../src/language.ts';
-import {buildTrip, defaultPreferences, templates} from '../src/planner.ts';
-import {dayLabel, placeNames, recommendedPlan, regionalDays, regionalGuide, visitName} from '../src/regionPlan.ts';
+import notices from '../src/notices.json' with {type:'json'};
+import {buildTrip, defaultPreferences, nextDate, openOn, templatePreferences, templates} from '../src/planner.ts';
+import {regionalClosure} from '../src/regionAccess.ts';
+import {dayLabel, defaultRegionPlan, placeNames, regionalDays, regionalGuide, visitName} from '../src/regionPlan.ts';
 import {browseCities, regions} from '../src/regions.ts';
-import {guideCopy, previewRoute, routeId} from '../src/routeGuide.ts';
+import {guideCopy, scheduledCover, routeId} from '../src/routeGuide.ts';
 import {sightTitle} from '../src/sightTitle.ts';
 import {centers} from '../src/weatherCities.ts';
 import {connectGuides} from './guide-directory.mjs';
+
+// A Wednesday between New Year and Spring Festival keeps the winter stops
+// in season and avoids losing signature sights to weekly closures. Never print it.
+export const guideStart = '2027-01-13';
+
+export function guidePlans(records = notices) {
+  // Undated examples omit only whole-place closures lasting at least four
+  // weeks (inclusive) or with no end date, on the affected visit days.
+  const closures = records.filter(n => n.closed && (!n.until || n.until >= nextDate(n.from, 27)));
+  const closed = (id, date) => closures.some(n => n.id === id && n.from <= date && (!n.until || date <= n.until));
+  const trip = preferences => buildTrip(preferences, places, undefined, [], [], (place, date) => openOn(place, date, closed));
+  return {
+    city: ({id, stay}) => trip(defaultPreferences(parseInt(stay, 10), [id], guideStart)),
+    route: template => trip(templatePreferences(template, guideStart)),
+    region: id => defaultRegionPlan(id, guideStart, undefined, (key, date) => regionalClosure(key, date, closed)),
+  };
+}
 
 // Use the same asset identities for the offline index, original photos and credits.
 // Outside Metro, require returns the local filename instead of an asset number.
@@ -81,6 +100,8 @@ function dayPlan(trip, zh) {
     : {arrival:'Arrival', departure:'Departure', explore:'Free time', rail:'Transfer'};
   return trip.days.map(day => {
     const stops = day.stops.map(id => {
+      // Its English name starts with Sunday. A numbered day cannot promise that.
+      if (id === 'kg-livestock') return zh ? '牛羊巴扎（请先确认开市日）' : 'Livestock market (check market day)';
       const name = sightTitle(sights.get(id).name);
       return zh ? toChinese(name) : name;
     });
@@ -100,6 +121,7 @@ function regionalFacts(region, zh) {
 
 export function publicGuides(media = guideMedia()) {
   const guides = [];
+  const plans = guidePlans();
   function add(kind, id, file, credit, localise, details) {
     const path = kind + '/' + id;
     if (!/^[a-z0-9-]+$/.test(id) || !file || !credit?.author?.trim() ||
@@ -113,8 +135,8 @@ export function publicGuides(media = guideMedia()) {
     guides.push({path, file, credit, en:content(false), zh:content(true), ...details});
   }
   for (const city of Object.values(cities)) {
-    const {id, name, chinese, stay, bestSeason, transport, food, summary} = city;
-    const trip = buildTrip(defaultPreferences(parseInt(stay, 10), [id]), places);
+    const {id, name, chinese, bestSeason, transport, food, summary} = city;
+    const trip = plans.city(city);
     const photo = media.gallery.get('city/' + id);
     add('city', id, photo?.file, photo?.credit, zh => ({
       title:zh ? chinese : name, description:zh ? toChinese(summary) : summary,
@@ -124,7 +146,7 @@ export function publicGuides(media = guideMedia()) {
     }), {point:centers[id]});
   }
   for (const template of templates) {
-    const {trip, cover} = previewRoute(template, places);
+    const trip = plans.route(template), cover = scheduledCover(template, trip);
     const subject = media.routeSubject(template, cover);
     const hasPhoto = subject && media.sightPhoto(subject);
     const city = cities[template.cities[0]];
@@ -149,7 +171,7 @@ export function publicGuides(media = guideMedia()) {
   }
   for (const region of regions) {
     const {id} = region, guide = regionalGuide(id), {data, stops} = guide;
-    const plan = recommendedPlan(id), days = regionalDays(plan);
+    const plan = plans.region(id), days = regionalDays(plan);
     // Match the recommended itinerary header in RegionalJourney.
     const cover = id === 'bj' && plan.order.includes(2) ? 2 : plan.order.includes(0) ? 0 : plan.order[0];
     const photoStop = stops[cover];
