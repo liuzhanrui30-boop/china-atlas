@@ -13,7 +13,7 @@ export function StopArt({stop,style,label}:{stop:Place|string;style?:Frame;label
     {!sightPhoto(stop)&&<SightArt place={stop} hero/>}
   </DiscoverPhoto>;
   const source=images[stop]?.source;
-  if(source!==undefined)return <Image accessible={!!label} accessibilityLabel={label} source={source}
+  if(source!==undefined)return <Image testID={'photo-slot-'+stop} accessible={!!label} accessibilityLabel={label} source={source}
     style={style??[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>;
   const place=illustrations[stop];
   if(!place)return null;

@@ -28,7 +28,7 @@ export function LocalMedia({id,headline,caption}:{id:string;headline?:string;cap
  if(headline){
    const showFilm=film&&(zh?'观看实景短片':'Watch a short film');
    return <>
-     <Pressable accessibilityRole="button" accessibilityLabel={(zh?'景点影像 · ':'View media · ')+headline}
+     <Pressable testID={'photo-slot-'+id} accessibilityRole="button" accessibilityLabel={(zh?'景点影像 · ':'View media · ')+headline}
        onPress={()=>expand(true)} style={({pressed})=>[{minHeight:width>650?258:186,padding:16,justifyContent:'space-between',gap:40,
          backgroundColor:palette.night},pressed&&{opacity:.9}]}>
        {!missing&&<Image accessible={false} source={image.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} onError={()=>failed(true)}/>}

@@ -6,6 +6,7 @@ import {existsSync,mkdirSync,statSync,writeFileSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import {exerciseHelper,passShots} from './helper-browser-fixture.mjs';
 import {createCityTrip} from './plan-fixture.mjs';
+import {waitForPhotos} from './photo-readiness.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 import chinese from '../src/zh.json' with {type:'json'};
 
@@ -41,10 +42,10 @@ try{
       await ready.waitFor();
       await p.evaluate(async()=>{
         await document.fonts.ready;
-        await Promise.all(Array.from(document.images).filter(i=>i.src).map(i=>i.decode()));
         await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
         if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Horizontal overflow');
       });
+      await waitForPhotos(p,name);
       if(/^(03|04|05)-/.test(name)){
         // Use the actual photo on the day, sight and city pages. On the day
         // sheet the itinerary underneath must not supply the image.
