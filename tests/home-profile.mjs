@@ -22,7 +22,7 @@ const round = value => Number.isFinite(value) ? Math.round(value * 10) / 10 : nu
 
 // No style or layout reads. Record the script load event (after execution),
 // first React commit, the map commit and removal of the separate HTML screen.
-function milestones(detailed) {
+export function milestones(detailed) {
   const data = window.atlasProfile = {longTasks:[],storage:[]};
   const now = () => performance.now();
   if (detailed) {
@@ -43,12 +43,14 @@ function milestones(detailed) {
   new PerformanceObserver(list => {
     for (const event of list.getEntries()) data.longTasks.push([event.startTime,event.duration]);
   }).observe({type:'longtask',buffered:true});
-  window.addEventListener('load',event=>{
-    if (event.target?.id === 'atlas-shell') data.scriptLoad = now();
-  },true);
   document.addEventListener('readystatechange',()=>{
     if (document.readyState !== 'interactive') return;
     data.parsed = now();
+    // The parser has installed the deferred script but has not run it yet.
+    // A resource load event does not propagate to window in Chrome.
+    document.getElementById('atlas-shell').addEventListener('load',()=>{
+      data.scriptLoad = now();
+    },{once:true});
     const root = document.getElementById('root');
     const commits = new MutationObserver(()=>{
       if (root.firstElementChild) data.firstCommit ??= now();
