@@ -1,15 +1,15 @@
-// node tests/gesture-trace.mjs --label r9b-before
+// node tests/gesture-trace.mjs --label r9b3-after
 // Use the same local Pages export (with external maps) as smooth-browser.mjs.
-import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
-import {cpuRate, onCard, openScene, pagesBuild, replay} from './gesture-input.mjs';
+import {cpuRate, onCard, openScene, pagesBuild, profiledMeasure, replay} from './gesture-input.mjs';
 import {releaseWindowMs, repeatCount} from './smooth-trace.mjs';
 import {sourceIndex, registrationProbe, topCalls} from './gesture-sources.mjs';
 import {analyze} from './gesture-analysis.mjs';
-import {renderReports, unpack} from './gesture-report.mjs';
+import {unpack, writeReports} from './gesture-report.mjs';
 
 const names = ['city scroll', 'city rail', 'pinch', 'wheel', 'Discover scroll', 'map drag'];
 const {values} = parseArgs({options: {
@@ -26,50 +26,57 @@ async function run(folder, label) {
   const build = pagesBuild(folder), sources = sourceIndex(build.fileFor);
   if (!sources.script(build.entry.href)?.map) throw Error('Re-export Pages with --source-maps external. See docs/r9b-gestures.md');
   const firstScriptGzipBytes = gzipSync(build.first).length;
-  if (firstScriptGzipBytes > 505000) throw Error('First script exceeds 505 KB gzip');
   const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
   const errors = [];
-  function check(ok, message) { if (!ok) errors.push(message); }
+  let stage = 'Build';
+  function check(ok, message) {
+    if (!ok) errors.push(stage + ' | ' + message);
+  }
+  check(firstScriptGzipBytes <= 505000, 'First script exceeds 505 KB gzip');
   const reports = new Map(names.map(name => [name, {
     name, label, browser: browser.version(), cpuRate, entry: build.entry.pathname.split('/').at(-1), firstScriptGzipBytes, runs: [],
   }]));
   try {
     console.log(label, browser.version(), '4x CPU, first script gzip bytes', firstScriptGzipBytes);
     for (let repeat = 1; repeat <= repeatCount; repeat++) {
+      stage = 'Profile ' + repeat;
       const scene = await openScene(browser, build.fileFor, check);
       const {session, page} = scene;
       await session.send('Profiler.enable');
       await session.send('Profiler.setSamplingInterval', {interval: 1000});
       const layers = await watchLayers(session);
-      await replay(scene, check, async (name, send) => {
+      await replay(scene, check, profiledMeasure(scene, check, async (name, send) => {
         const report = reports.get(name);
         if (!report) return settle(page, send);
-        const run = await profileInput(scene, name, send, sources, layers);
-        report.runs.push(run);
+        const run = await profileInput(scene, name, send, sources, layers, check);
+        if (!run) return;
+        report.runs.push({repeat, ...run});
         console.log('Run', repeat, name, run.frames.length, 'intervals,', run.fps, 'fps with profiler');
-      });
+      }));
       await page.close();
     }
 
     console.log('Separate untimed replay for exact V8 call counts');
+    stage = 'Coverage';
     const scene = await openScene(browser, build.fileFor, check);
     const {session, page} = scene;
     await session.send('Profiler.enable');
     await session.send('Profiler.startPreciseCoverage', {callCount: true, detailed: false});
-    await replay(scene, check, async (name, send) => {
+    await replay(scene, check, profiledMeasure(scene, check, async (name, send) => {
       if (!reports.has(name)) return settle(page, send);
       await session.send('Profiler.takePreciseCoverage');
       await send();
       const {result} = await session.send('Profiler.takePreciseCoverage');
       const calls = topCalls(result, sources);
-      if (!calls.length) throw Error('Missing V8 call counts for ' + name);
+      check(calls.length, 'Missing V8 call counts for ' + name);
       reports.get(name).calls = calls;
       await page.waitForTimeout(releaseWindowMs);
-    });
+    }));
     await session.send('Profiler.stopPreciseCoverage');
     await page.close();
 
     console.log('Separate listener registration audit');
+    stage = 'Listener audit';
     let inventory;
     const audit = await openScene(browser, build.fileFor, check, async (auditPage, cdp) => {
       auditPage.setDefaultTimeout(60000);
@@ -99,15 +106,14 @@ async function run(folder, label) {
         if (!info.registeredAt.length) console.warn(report.name, type, 'No registration breakpoint hit. Check CDP handler owners.');
       }
     }
+  } catch (error) {
+    check(false, error.message);
   } finally {
-    await browser.close();
+    await browser.close().catch(error => check(false, error.message));
   }
-  if (errors.length) throw Error([...new Set(errors)].join('\n'));
   const dir = resolve('dist/review/gestures', label);
-  const {files, bytes} = renderReports([...reports.values()]);
-  mkdirSync(dir, {recursive: true});
-  for (const [file, body] of files) writeFileSync(resolve(dir, file), body);
-  console.log(dir, files.size, 'files,', bytes, 'bytes. Use smooth-browser.mjs for the gate.');
+  const {count, bytes} = writeReports(dir, [...reports.values()], errors);
+  console.log(dir, count, 'files,', bytes, 'bytes. Use smooth-browser.mjs for the gate.');
 }
 
 async function settle(page, send) {
@@ -167,7 +173,7 @@ async function watchLayers(session) {
   };
 }
 
-async function profileInput({page, session}, name, send, sources, layers) {
+async function profileInput({page, session}, name, send, sources, layers, check) {
   const nodes = await nodeNames(session);
   const layerData = await layers();
   const events = [];
@@ -187,8 +193,13 @@ async function profileInput({page, session}, name, send, sources, layers) {
   await session.send('Tracing.end');
   const {dataLossOccurred} = await complete;
   session.off('Tracing.dataCollected', collect);
-  if (dataLossOccurred) throw Error('Trace buffer overflow for ' + name);
+  if (dataLossOccurred) return check(false, 'Trace buffer overflow for ' + name);
   for (const [id, label] of await nodeNames(session)) nodes.set(id, label);
-  return {sent: sent.sentMoves, input: sent.input, intervalMs: sent.intervalMs, pixels: sent.pixels,
-    ...analyze({name, events, profile, sources, nodes, ...layerData})};
+  try {
+    const {sentMoves, ...input} = sent;
+    return {sent: sentMoves, ...input, ...analyze({name, events, profile, sources, nodes, ...layerData})};
+  } catch (error) {
+    // This trace is closed. Keep profiling the other gestures and repeats.
+    check(false, name + ' | ' + error.message);
+  }
 }

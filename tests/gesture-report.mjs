@@ -1,3 +1,5 @@
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {gunzipSync, gzipSync} from 'node:zlib';
 import {costs} from './gesture-analysis.mjs';
 import {repeatCount} from './smooth-trace.mjs';
@@ -16,23 +18,38 @@ function add(map, id, n = 1) {
 function summary(run, i) {
   const {frames, totals} = run;
   const means = costs.map((_, j) => (frames.reduce((n, row) => n + row[j+1], 0) / frames.length).toFixed(2));
-  return [i + 1, run.ms, run.fps, frames.length, ...means, totals.FunctionCall || 0, totals.Layerize || 0, totals.Commit || 0];
+  return [run.repeat ?? i + 1, run.ms, run.fps, frames.length, ...means, totals.FunctionCall || 0, totals.Layerize || 0, totals.Commit || 0];
 }
 
-function markdown({name, browser, cpuRate, runs, calls, listeners}, detail) {
+function maxGap(times) {
+  if (!times || times.length < 2) return '—';
+  return Math.max(...times.slice(1).map((v,i) => v - times[i])).toFixed(2);
+}
+
+function markdown({name, browser, cpuRate, runs, calls = [], listeners = {}, failures = []}, detail) {
   const output = [
     '# ' + name + ' · ' + browser + ' · ' + cpuRate + '× CPU',
-    ...(runs[0].input === 'trackpad' ? ['Trackpad / 触控板 · ' + runs[0].sent + ' samples spaced ' + runs[0].intervalMs.toFixed(2) +
-      ' ms apart · ' + runs[0].pixels + ' px total'] : []),
+    ...(failures.length ? ['## Failed checks across the replay · 回放中未通过的检查', failures.map(s => '- ' + s).join('\n')] : []),
+    ...(runs.length !== repeatCount ? ['**Incomplete / 数据不完整** · ' + runs.length + ' / ' + repeatCount] : []),
+    ...(runs[0]?.input === 'trackpad' ? ['Trackpad / 触控板 · ' + runs[0].sent + ' samples spaced ' + runs[0].intervalMs.toFixed(2) +
+      ' ms apart · ' + runs[0].pixels + ' CSS px total · ' + runs[0].wheelScale + ' input units per CSS px'] : []),
     'Mean ms per frame interval / 每帧平均毫秒数. E includes handler JS. Script excludes it. Raster workers run in parallel. FPS here includes profiling overhead.',
     table(['Run', 'ms', 'FPS', 'N', ...costs, 'JS entries', 'Layerizes', 'Commits'], runs.map(summary)),
     'N counts frame intervals, including those with no presentation. Work per presented frame / 每个已显示帧的耗时 (ms).',
     table(['Run', 'Presented', 'Pointer moves', 'Touch moves', 'Wheel', 'Scroll', 'rAF', 'Style updates', ...costs],
-      runs.map((r, i) => [i + 1, r.presented,
+      runs.map((r, i) => [r.repeat ?? i + 1, r.presented,
         ...['pointermove', 'touchmove', 'wheel', 'scroll'].map(type => r.dispatchFrames[type]?.length ?? 0),
         r.totals.FireAnimationFrame ?? 0, r.totals.UpdateLayoutTree ?? 0,
         ...costs.map((_, j) => (r.frames.reduce((n, row) => n + row[j+1], 0) / r.presented).toFixed(2))])),
   ];
+  if (!runs.length) return output.join('\n\n') + '\n';
+  if (name === 'pinch' && runs.some(r => r.pinch)) {
+    output.push('## Two-finger input · 双指输入',
+      'Times in ms. Sends are pairs. Deliveries are individual pointer moves. The JSON keeps their timestamps and any pointer IDs Chrome reported.',
+      table(['Run', 'Press ACK', 'Pairs sent', 'Max send gap', 'First move', 'Max move gap', 'First rAF'],
+        runs.map((r,i) => [r.repeat ?? i + 1, r.startAckMs ?? '—', r.pairTimesMs?.length ?? '—',
+          maxGap(r.pairTimesMs), r.pinch?.moveMs[0] ?? '—', maxGap(r.pinch?.moveMs), r.pinch?.callbackMs[0] ?? '—'])));
+  }
   const self = new Map(), forced = new Map();
   for (const run of runs) {
     for (const [time, site] of run.selfMs) add(self, site, time);
@@ -47,7 +64,7 @@ function markdown({name, browser, cpuRate, runs, calls, listeners}, detail) {
         return [total?.toFixed(2) ?? '', site ?? '', ...(calls[i] ?? ['', ''])];
       }).filter(row => row[0] || row[2])),
     '## Listeners · 事件监听',
-    'Entries per dispatch × events across three runs. Registration sites come from a separate audit. JSON lists actual callback sites in order and the inventory of targets.',
+    'Entries per dispatch × events across captured runs. Registration sites come from a separate audit. JSON lists actual callback sites in order and the inventory of targets.',
     table(['Type', 'Entries × events', 'Observed addEventListener sites'], Object.entries(listeners).map(([type, info]) => {
       const counts = new Map();
       for (const run of runs) for (const [n, ids] of run.dispatches[type] ?? []) add(counts, ids.length, n);
@@ -65,7 +82,7 @@ function markdown({name, browser, cpuRate, runs, calls, listeners}, detail) {
       for (const id of layerSets[row.at(-1)]) add(layers, id);
     }
     const list = (items, labels) => rank(items, 4).map(([id, n]) => (labels[id] ?? '#'+id) + ' ×' + n).join(', ') || '—';
-    output.push('Run ' + (i+1) + ' · ' + clock + ' · Nodes ' + list(nodes, nodeNames) + ' · Layers ' + list(layers, layerNames));
+    output.push('Run ' + (runs[i].repeat ?? i+1) + ' · ' + clock + ' · Nodes ' + list(nodes, nodeNames) + ' · Layers ' + list(layers, layerNames));
     const selected = frames.map((row, index) => [index, ...row]);
     if (!detail) selected.sort((a,b) => b[1] - a[1]).splice(5);
     const header = ['#', 'ms', 'E', 'JS', 'Sty', 'Lay', 'Lyr', 'Pnt', 'Ras', 'Cmt', 'Cmp', 'Fn', 'N', 'L'];
@@ -88,7 +105,7 @@ export function unpack(report) {
 
 export function renderReports(reports) {
   for (const report of reports) {
-    if (report.runs.length !== repeatCount || report.runs.some(run => !run.frames.length)) {
+    if ((report.runs.length !== repeatCount && !report.failures?.length) || report.runs.some(run => !run.frames.length)) {
       throw Error('Incomplete trace for ' + report.name);
     }
   }
@@ -105,4 +122,15 @@ export function renderReports(reports) {
     if (bytes < limit) return {files, bytes};
   }
   throw Error('Review exceeds 200 KB even with compressed frame rows');
+}
+
+// Retain the evidence on failure. All six reports describe the same replay,
+// including setup gestures such as zoomed drag without their own profile.
+export function writeReports(dir, reports, errors) {
+  const failures = [...new Set(errors)];
+  const {files, bytes} = renderReports(reports.map(report => ({...report, failures})));
+  mkdirSync(dir, {recursive: true});
+  for (const [file, body] of files) writeFileSync(join(dir, file), body);
+  if (failures.length) throw Error('Diagnostic files saved in ' + dir + '\n' + failures.join('\n'));
+  return {count: files.size, bytes};
 }

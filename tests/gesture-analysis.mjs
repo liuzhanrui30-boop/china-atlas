@@ -138,6 +138,9 @@ export function analyze({name, events, profile, sources, nodes = new Map(), laye
   const frames = cuts.slice(1).map(() => ({time: costs.map(() => 0), nodes: new Set(), layers: new Set(), calls: 0}));
   const callbacks = intern(), nodeSets = intern(), layerSets = intern();
   const dispatches = {}, dispatchFrames = {}, forced = [], threads = new Map(), compositor = new Set(), totals = {};
+  // Dispatch times can be uneven even when CDP sends both contacts together.
+  // Chrome does not always expose pointer IDs. Never infer pairs by index.
+  const pinch = name === 'pinch' ? {moveMs: [], pointerIds: [], callbackMs: []} : undefined;
   const inside = e => e.pid === pid && e.ts >= start && e.ts < end;
   const urls = new Map(profile.nodes.filter(n => n.callFrame.url).map(n => [String(n.callFrame.scriptId), n.callFrame.url]));
   const locate = d => sources.locate({...d, url: d.url || urls.get(String(d.scriptId))}, true);
@@ -166,7 +169,12 @@ export function analyze({name, events, profile, sources, nodes = new Map(), laye
         if (dispatch && e.name === 'EventDispatch' && inputType.test(dispatch.type)) {
           dispatched.push(dispatch);
           (dispatchFrames[dispatch.type] ??= []).push(index);
+          if (pinch && dispatch.type === 'pointermove') {
+            pinch.moveMs.push(ms(e.ts - start));
+            pinch.pointerIds.push(data(e).pointerId ?? null);
+          }
         }
+        if (pinch && e.name === 'FireAnimationFrame') pinch.callbackMs.push(ms(e.ts - start));
         if (isCall) {
           frames[index].calls++;
           // Count entry from the browser into each listener. Nested JS
@@ -210,6 +218,6 @@ export function analyze({name, events, profile, sources, nodes = new Map(), laye
   const stats = summarizeTrace([{name: 'atlas:start', pid, tid, ts: start}, ...events, {name: 'atlas:end', pid, tid, ts: end}]);
   if (!stats.presented) throw Error('No frames presented for ' + name);
   return {ms: ms(end - start), fps: +stats.fps.toFixed(2), presented: stats.presented, dropped: stats.dropped,
-    clock, totals, frames: rows, nodeSets: nodeSets.values, layerSets: layerSets.values, nodeNames, layerNames,
+    clock, totals, pinch, frames: rows, nodeSets: nodeSets.values, layerSets: layerSets.values, nodeNames, layerNames,
     callbacks: callbacks.values, dispatches, dispatchFrames, forced, selfMs: topSelf(profile, start, end, sources)};
 }

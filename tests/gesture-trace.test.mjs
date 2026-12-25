@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {mkdtempSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {analyze} from './gesture-analysis.mjs';
 import {registrationProbe, registrationSites, sourceIndex, topCalls, topSelf} from './gesture-sources.mjs';
-import {renderReports, unpack} from './gesture-report.mjs';
+import {renderReports, unpack, writeReports} from './gesture-report.mjs';
 
 test('Metro external source maps resolve both Blink and V8 positions and exact JS calls', t => {
   const dir = mkdtempSync(join(process.cwd(), 'trace-test-'));
@@ -122,6 +122,14 @@ test('listener counts preserve dispatch order, skip nested JS and show forced la
   assert.deepEqual(run.forced, [[0, 'UpdateLayoutTree', 1, 'in outer:1'], [0, 'Layout', 1, 'readBounds:7']]);
 });
 
+test('pinch timing preserves uneven individual dispatches and callback times without inventing pairs', () => {
+  const data = fixture();
+  data.events.push(event('EventDispatch', 19600, 100, {type:'pointermove', pointerId:9}));
+  const run = analyze(data);
+  assert.deepEqual(run.pinch, {moveMs: [15,17,18.6], pointerIds: [null,null,9], callbackMs: [6]});
+  assert.equal(analyze({...fixture(), name:'map drag'}).pinch, undefined);
+});
+
 test('Chrome frame clocks fall back to renderer draws or unique pipeline reports', () => {
   const data = fixture();
   const events = data.events.filter(e => e.name !== 'BeginFrame');
@@ -163,4 +171,36 @@ test('six reports retain all three runs and all frames below 200 KB including th
     assert.deepEqual(report.runs[2].frames, run.frames);
     assert.equal(report.columns.length, run.frames[0].length);
   }
+});
+
+test('profile and coverage failures are saved with all twelve files before returning failure', t => {
+  const dir = mkdtempSync(join(process.cwd(), 'trace-test-'));
+  t.after(() => {
+    for (const file of readdirSync(dir)) unlinkSync(join(dir, file));
+    rmdirSync(dir);
+  });
+  const run = {...analyze(fixture()), pairTimesMs:[10,20,45], startAckMs:40};
+  const reports = ['Discover scroll','map drag','city scroll','city rail','pinch','wheel']
+    .map(name => ({name, cpuRate:4, browser:'fixture', runs:[run,run,run]}));
+  const issues = ['Profile 3 | zoomed map drag lost the pointer or stopped short',
+    'Coverage | Wheel did not apply the full zoom distance'];
+  assert.throws(() => writeReports(dir, reports, issues), /Diagnostic files saved/);
+  assert.equal(readdirSync(dir).length, 12);
+  for (const file of readdirSync(dir)) {
+    const body = readFileSync(join(dir, file), 'utf8');
+    if (file.endsWith('.json')) {
+      const report = unpack(JSON.parse(body));
+      assert.deepEqual(report.failures, issues);
+      assert.deepEqual(report.runs[2].frames, run.frames);
+    } else {
+      for (const failure of issues) assert.ok(body.includes(failure));
+      if (file === 'pinch.md') assert.match(body, /\| 1 \| 40 \| 3 \| 25.00 \| 15 \| 2.00 \| 6 \|/);
+    }
+  }
+  reports[0].runs = [];
+  reports[1].runs = [{...run, repeat:3}];
+  assert.throws(() => writeReports(dir, reports, ['Profile 2 | Trace buffer overflow']), /Trace buffer overflow/);
+  assert.match(readFileSync(join(dir, 'discover-scroll.md'), 'utf8'), /Incomplete/);
+  assert.match(readFileSync(join(dir, 'map-drag.md'), 'utf8'), /Run 3 · BeginFrame/);
+  assert.throws(() => writeReports(dir, reports, []), /Incomplete trace/);
 });

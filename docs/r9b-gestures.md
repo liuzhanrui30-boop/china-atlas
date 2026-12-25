@@ -10,18 +10,30 @@ $env:EXPO_OFFLINE = '1'
 $env:EXPO_NO_TELEMETRY = '1'
 $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
 $env:ATLAS_BROWSER = 'chrome'
-if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/r9b-before.json)) {
-  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/r9b-before.json
+if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/r9b2.json)) {
+  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/r9b2.json
 }
 node node_modules/expo/bin/cli export --platform web --output-dir dist/github-pages --source-maps external
 node node_modules/tsx/dist/cli.mjs deploy/github-pages.mjs
 node tests/smooth-browser.mjs --build dist/github-pages
-node tests/gesture-trace.mjs --build dist/github-pages --label r9b-after
+node tests/gesture-trace.mjs --build dist/github-pages --label r9b3-after
 ```
 
-Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. The diagnostic writes six JSON files and six Markdown tables under `dist/review/gestures/r9b-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
+Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. The diagnostic writes six JSON files and six Markdown tables under `dist/review/gestures/r9b3-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
 
 在电脑空闲时按顺序运行。只在本地使用带源码映射的导出，不要发布。帧率以单独运行的流畅度测试为准，基准过低时重测。分析结果在上述目录中，每个手势一份 JSON 和一份表格。
+
+## Checking pinch and wheel · 核对双指缩放和滚轮
+
+The sender issues 50 two-contact moves at 10 ms intervals after the press acknowledgement. In the pinch JSON, `startAckMs` measures that initial wait. `pairTimesMs` starts at the sender's pacing clock after acknowledgement. Chrome's `pinch.moveMs` and `pinch.callbackMs` both start at the first press dispatch. Compare the gaps within each clock. Chrome can combine input or deliver individual fingers at different times. A null pointer ID means Chrome omitted it.
+
+Both the old and part 2 cameras requested a single animation callback from the event handler. A request made after callback selection can wait for the next frame. On the web, the second distinct moving pointer now updates the layer directly and cancels the pending callback. The callback still covers movement of just one finger. A simulation checks this timing boundary. Only a fresh gate run can establish the effect on displayed FPS.
+
+In the part 2 gate report, Chrome 159 delivered 60 CSS pixels from 180 wheel units in each repeat. Both runners now determine the conversion on a blank document before loading the app. At 3 units per CSS pixel, the sender uses 72 steps of 7.5 units to deliver 180 CSS pixels. The distance, tracking and duration checks stay in place. Check `wheelScale`, `deliveredPixels`, `tracking` and the overall exit code alongside FPS.
+
+Run the diagnostic even if the gate fails. After each profiled camera gesture, the diagnostic allows up to five extra seconds for a changed SVG view and a cleared transform. This wait falls outside the measured input. The gate keeps its original timing. Failed checks are listed in the JSON `failures` and in the tables before the diagnostic exits with an error. Partial captures keep their repeat numbers.
+
+双指缩放每 10 毫秒发送一对坐标。浏览器可能合并或分开发送两根手指的移动事件。先看发送间隔，再看浏览器实际收到的间隔。滚轮测试在打开应用前用空白页校准单位，目标仍为 180 个 CSS 像素。即使流畅度测试失败，也请运行分析命令。只有分析程序会额外等待地图停稳。检查失败时，先保存数据和失败原因，再返回错误。
 
 ## What the original recordings show · 首轮结果
 
@@ -36,7 +48,7 @@ The operator recorded Chrome 159 at 4× CPU slowdown while other work was runnin
 | Discover scroll | 165 | 6.68 | 0.05 | 1.91 |
 | Map drag | 253 | 2.94 | 3.96 | 2.44 |
 
-- Pinch delivered 67, 56 and 57 pointer moves and the same number of touch moves, with 30, 25 and 25 animation callbacks. A pair can arrive in one frame. The camera now calculates one pinch from the latest pair, flushing before a finger lifts. The full map keeps parallel touch events on its artwork. Watch for gaps before the first move as well as layer cost. The third trace took roughly 196 ms to reach its first pointer move.
+- Pinch delivered 67, 56 and 57 pointer moves and the same number of touch moves, with 30, 25 and 25 animation callbacks. A pair can arrive in one frame. The full map keeps parallel touch events on its artwork. Watch for gaps before the first move as well as layer cost. The third trace took roughly 196 ms to reach its first pointer move.
 - The unprofiled wheel runs delivered 36 ticks and presented 36 frames each. The profiles delivered 36 ticks with 35 presentations inside each dispatch window. The old input rate capped the opportunities to redraw. The camera now interpolates between sparse wheel samples, respects reduced motion and shares one outstanding settle timer. The wheel test also changed independently, so the FPS change alone cannot establish an app speedup.
 - All nine scroll and city rail profiles recorded zero layout and raster time, no forced layouts and no actual Paint calls. The small paint-column values are prepaint. There were four JS listener entries per touch move, usually four per panel scroll and five per city rail scroll. The new passive path begins only after pointer cancellation and the first native scroll. It preserves normal press termination, snap handling and position memory. Cover checks now wait for a preload boundary instead of waking on every horizontal scroll.
 
@@ -68,6 +80,6 @@ The source references in this table describe the original build. The first pass 
 - `dispatches[type]` stores consecutive groups of `[eventCount, callbackIndices]`. Each index refers to `callbacks`. Count the indices for listeners per dispatch. `dispatchFrames[type]` gives one zero-based frame index per event. These are outer browser-to-JS entries. React may call more functions inside one listener.
 - A separate page observes direct and delegated addEventListener sites in the entry script through debugger breakpoints. The CDP listener inventory includes window listeners during a map press and during a native panel swipe. Sites and possible owners are grouped by type. An owner in the inventory alone does not prove it ran. A missing site is reported explicitly when the compiled registration cannot be matched.
 - `selfMs` estimates sampled leaf time per run. `calls` counts V8 function entries in a separate untimed replay because precise coverage disables optimization. `forced` gives frame, phase, duration and the synchronous layout or style stack's first location. An `in` prefix identifies only the enclosing callback when Chrome omits the exact line. Locations are one-based. An unmapped script retains its generated coordinates.
-- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b-after/pinch.json`.
+- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b3-after/pinch.json`.
 
 每帧耗时单位为毫秒。事件列包含监听器里的脚本，脚本列是其余脚本。并行线程的耗时不能直接相加。图层通知时间是估计值。函数调用次数在另一次回放中统计，以免影响计时。大文件只缩短表格附录，完整帧数据保留在 JSON 中。
