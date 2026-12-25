@@ -1,0 +1,5 @@
+{
+  "module": "atlas-play-review",
+  "artifact": "com.google.android.play:review:2.0.2",
+  "terms": "https://developer.android.com/guide/playcore/license"
+}

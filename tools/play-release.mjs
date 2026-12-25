@@ -3,6 +3,7 @@ import {existsSync, readFileSync} from 'node:fs';
 const read = path => readFileSync(path, 'utf8');
 const catalogue = 'node_modules/react-native/gradle/libs.versions.toml';
 const billing = 'modules/atlas-play-billing/android/build.gradle';
+const review = 'modules/atlas-play-review';
 
 // The managed build inherits targetSdk from React Native via Expo's version
 // catalogue. A generated Gradle project may also carry a local override.
@@ -33,5 +34,13 @@ export function playReleaseProblems(env, expo, files = {read, exists: existsSync
   const module = files.read(billing);
   if (!module.includes("implementation('com.android.billingclient:billing:9.1.0')") || !module.includes("strictly '9.1.0'"))
     errors.push('Review the pinned Play Billing version against Google’s release and deprecation dates.');
+  const reviewGradle = review + '/android/build.gradle';
+  const gradleSource = files.exists(reviewGradle) ? files.read(reviewGradle) : '';
+  if (!/^\s*implementation\('com\.google\.android\.play:review:2\.0\.2'\)\s*\{\s*version\s*\{\s*strictly '2\.0\.2'\s*\}/m.test(gradleSource))
+    errors.push('Pin com.google.android.play:review:2.0.2 in ' + reviewGradle + ' and verify the SDK notice.');
+  const registration = review + '/expo-module.config.json';
+  const manifest = files.exists(registration) ? JSON.parse(files.read(registration)) : {};
+  if (!manifest.platforms?.includes('android') || !manifest.android?.modules?.includes('app.chinaatlas.review.AtlasPlayReviewModule'))
+    errors.push('Check the Android Expo module registration in ' + registration + '.');
   return errors;
 }

@@ -164,8 +164,8 @@ export function LegalDetails({openUrl}:{openUrl:(url:string)=>void}){
       {policy&&<T raw>{policy.terms}</T>}
     </>}
     <Button mode="row" icon={section==='licences'?'up':'down'} onPress={()=>show(section==='licences'?undefined:'licences')}>
-      {zh?'开源许可':'Open-source licences'}</Button>
-    {section==='licences'&&<Licences/>}
+      {Platform.OS==='android'?(zh?'软件许可':'Software licences'):(zh?'开源许可':'Open-source licences')}</Button>
+    {section==='licences'&&<Licences openUrl={openUrl}/>}
   </>;
 }
 

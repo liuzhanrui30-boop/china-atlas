@@ -16,5 +16,15 @@ export function notices(){
   }
   return [...groups].map(([text,packages])=>({packages,text}));
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
+// The Play Review SDK has its own terms, separate from the npm licences.
+export function playReviewNotice(){
+  const module='atlas-play-review';
+  const artifact=read('modules/'+module+'/android/build.gradle').match(/^\s*implementation\('(com\.google\.android\.play:review:[\d.]+)'\)/m)?.[1];
+  if(!artifact)throw new Error('Missing Play Review dependency in '+module);
+  return {module,artifact,terms:'https://developer.android.com/guide/playcore/license'};
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   writeFileSync('src/softwareNotices.json',JSON.stringify(notices(),null,2)+'\n');
+  writeFileSync('src/playReviewNotice.json',JSON.stringify(playReviewNotice(),null,2)+'\n');
+}

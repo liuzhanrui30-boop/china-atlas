@@ -13,7 +13,7 @@
 | [订阅](https://support.google.com/googleplay/android-developer/answer/9900533) | “会员”中每个方案直接列出权益、每日限制、完整价格、计费周期、优惠阶段及自动续订或不续订、取消方式。会籍可选，右上角可关闭。 | □ 中英文、窄屏及大字体核对。年付显示整年价格。未选择、关闭或未配置时不购买。 |
 | [管理和取消](https://support.google.com/googleplay/android-developer/answer/9900533) | “账号与设置 → 设置 → 管理 Google Play 订阅”直达[订阅中心](https://play.google.com/store/account/subscriptions)。 | □ 暂停、扣款失败和暂停销售时仍可管理已有订阅。只持通行证不显示续订警告。 |
 | [删除账号](https://support.google.com/googleplay/android-developer/answer/13327111) | “账号与设置 → 设置 → 删除账号 → 确认”，另有公开的 `/delete-account/`、`/delete-account/zh/`。 | □ 页面标明 China Atlas，无需重新安装。先显示后果，续费单独取消。核对删除范围、安全或法定留存及期限，在 Data safety 填删除链接。 |
-| [数据安全](https://support.google.com/googleplay/android-developer/answer/10787469) | “账号与设置 → 隐私与素材来源”中的运营方、服务地址、联系支持、使用条款、隐私政策、开源许可和照片来源。“设置”内可撤回同意、关闭诊断、停止或删除备份。 | □ 封闭、开放测试和正式版都填报。检查第三方库、实际收件方与下表。设备内操作单独列明。 |
+| [数据安全](https://support.google.com/googleplay/android-developer/answer/10787469) | “账号与设置 → 隐私与素材来源”中的运营方、服务地址、联系支持、使用条款、隐私政策、软件许可和照片来源。“设置”内可撤回同意、关闭诊断、停止或删除备份。 | □ 封闭、开放测试和正式版都填报。检查第三方库、实际收件方与下表。设备内操作单独列明。 |
 | [AI 内容政策](https://support.google.com/googleplay/android-developer/answer/13985936)和[说明](https://support.google.com/googleplay/android-developer/answer/14094294) | “小助手”和“翻译”的在线结果旁点旗标“举报此回答”，选原因后原地提交。影像详情另有举报和屏蔽。 | □ 主用及备用服务都执行安全指令，过滤或拒绝的输出不展示。用实际服务测试受限请求和正常求助。在“游客服务”查收、处置、记录修正并复测。 |
 | [封闭测试与正式发布权限](https://support.google.com/googleplay/android-developer/answer/14151465) | Play Console 的封闭测试、应用信息中心及正式发布权限申请。 | □ 检查账号适用条件、连续参与人数、真实反馈及下方申请记录。 |
 
@@ -165,7 +165,7 @@ node tests/review-shots.mjs --build dist/github-pages --output dist/review/R10 -
 node tests/play-shots.mjs
 ```
 
-预构建和原生核对仅在临时副本内执行。使用 `node node_modules/expo/bin/cli prebuild --platform android --no-install` 生成工程，再运行 `node node_modules/tsx/dist/cli.mjs --test tests/android-manifest.test.mjs` 及发布检查。生成目录不提交。通过 Play 测试轨道安装实际 AAB，再核实登录、结算、数据收集、第三方许可和以下设备行为。直接依赖的许可随应用提供，来源为各安装包的 `LICENSE`，依赖改变后用 `node tools/licences.mjs` 更新并核对原文。
+预构建和原生核对仅在临时副本内执行。使用 `node node_modules/expo/bin/cli prebuild --platform android --no-install` 生成工程，再运行 `node node_modules/tsx/dist/cli.mjs --test tests/android-manifest.test.mjs` 及发布检查。生成目录不提交。通过 Play 测试轨道安装实际 AAB，再核实登录、结算、数据收集、第三方许可和以下设备行为。直接 npm 依赖的许可原文来自各安装包的 `LICENSE`。安卓“软件许可”另列应用内评价模块及 [Google Play Core SDK 条款](https://developer.android.com/guide/playcore/license)。依赖改变后用 `node tools/licences.mjs` 更新并核对。发布检查验证评价模块的 Expo 注册和版本锁定，真机验收见[评价请求](campaigns.md#评价请求)。
 
 ### 原生证据和设备验收
 
@@ -238,6 +238,7 @@ Set-Location ..
 | `trip-focus-v1` | 私人行程选择和日期 | 是 | `App.tsx`、`src/tripHub.ts` |
 | `backup-state-v1`、`backup-copies-v1` | 本机备份选择、版本、待同步项、切换账号时保留的行程及冲突副本，可能含个人内容 | 否 | `src/backupDevice.ts` |
 | `departure-reminder-v1` | 首次查看出发前清单后的本机标记，不含行程或购买资料 | 否 | `src/DepartureReminder.tsx` |
+| `review-first-open`、`review-attempt` | 仅安卓，首次打开和最近一次尝试请求评价的时间。不记录是否显示或评分。 | 否 | `src/tripCompletion.ts`、`src/tripReview.android.ts` |
 | `helper-consent-v1` | 小助手和翻译的设备授权，与个人备份分开 | 否 | `src/consentStore.ts` |
 | `trips-recovery` | 异常存档的原始恢复副本，可能含私人行程 | 否 | `src/tripsStore.ts` |
 | `guided-plans-v1` | 问卷草稿、出行日期和偏好，可能涉及饮食或行动需求 | 否 | `src/planFlow.ts` |
@@ -283,7 +284,8 @@ Set-Location ..
 | 崩溃日志、诊断和其他应用性能数据 | 是 / 否（应用诊断） | 可选，持久 | 分析与排障。默认关。自有服务收版本、平台、页面类别、错误类别、接口标签及最多四组行列号。保留最多 30 天。不含账号、正文、行程或错误原文。关闭即停止并清队列。 |
 | 应用互动和设备或其他标识符（自愿统计） | 是 / 否 | 可选，持久 | 分析。随诊断授权发送每日随机码及新建行程事件。按 UTC 日换码去重，汇总保留最多 30 天。恢复副本不含诊断明细或每日去重摘要。 |
 | 设备或其他标识符、应用互动和服务性能（运行与安全） | 是 / 否（自有服务） | 联网必需，持久 | 功能、安全防滥用、分析服务可靠性。每日网络地址摘要、接口计数、延时及失败统计。注册和未登录翻译按随机安装标识摘要限流。关闭诊断不关闭安全计数。 |
-| 第三方库及服务 | 计入以上相关类型 | 依实际发行包核实 | 包含 Google 登录、AndroidX Credentials、Play services、Billing 9.1.0 及托管服务。逐项对照[Billing 数据披露](https://developer.android.com/google/play/billing/declare-data-use)与依赖树核实交易、设备标识、应用互动及诊断的必需性、共享和用途。不能用应用诊断开关推断 SDK 的行为。 |
+| Android 应用内评价（`modules/atlas-play-review`，`com.google.android.play:review:2.0.2`） | China Atlas 无额外收集或共享 | 评价可选，提示时间只存本机 | 应用仅请求打开 Google Play 评价窗口，不向 Google Play 传入行程、账号或其他应用数据。评分和评论由 Google Play 自行处理，应用不接收结果。联网检查只访问自有 `/api/health`，不附带行程或账号。 |
+| 第三方库及服务 | 计入以上相关类型 | 依实际发行包核实 | 包含 Google 登录、AndroidX Credentials、Play services、Billing 9.1.0、Play Review 2.0.2 及托管服务。逐项对照[Billing 数据披露](https://developer.android.com/google/play/billing/declare-data-use)与依赖树核实交易、设备标识、应用互动及诊断的必需性、共享和用途。不能用应用诊断开关推断 SDK 的行为。 |
 | 仅限本机及用户交给其他应用的内容 | 本机操作否 / 否 | 本机处理 | 本地搜索、护照所属国家、未同步行程、账本和备注、常用语及收藏、屏蔽名单和导出文件。系统备份由 Android 设置决定。无联系人、日历读取或广告 SDK。用户选择地图、预订或文件目标后，由相应应用处理。 |
 
 在“账号与设置 → 设置”可下载 JSON、停止备份并保留或删除云端副本。同步删除标记保留 90 天。删除账号清除身份、会话、个人备份和本人拥有的共享行程，撤销旅伴访问。其他人已另存的副本、本机记录和导出文件保留。为防止重复使用和恢复剩余天数，保留不关联账号的通行证凭证摘要、日期、时长及结算状态。私有加密恢复副本最长 30 天，恢复开放前重放删除指令。账号删除不会取消 Google Play 续订。上线前在公开隐私政策中写清实际安全或法定留存的类型、理由和期限，勿臆填期限。

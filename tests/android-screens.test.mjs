@@ -1509,8 +1509,8 @@ function plannerScreen(t,status,token,request,zh=false,account,refresh=async()=>
     ...bindings,'./language':{...bindings['./language'],useLanguage:()=>zh?'zh':'en'},
     './meteredRequest':load('meteredRequest.ts',{}),
     './account':account??{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
-    './helperStatus':{useHelperStatus:()=>({status:{...status},refresh})},
-    './AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},'./Membership':{Membership},
+    './helperStatus':{useHelperStatus:()=>({status:status&&{...status},lost:!status,refresh})},
+    './AssistantAccess':{useMethods:()=>status?.signIn,canSignIn:()=>!!status},'./Membership':{Membership},
     './AssistantTools':{AssistantTools},'./motion':{mark:()=>({}),order:()=>({})},'./DraftStrip':{},
     './DraftPreview':{},'./ProposalCard':{},'./HelperConsent':{},'./Report':{Report:()=>null},
     './CostSummary':{},'./regionMedia':{},'./TravelArt':{},'./consentStore':{agreed:()=>true},
@@ -1519,6 +1519,25 @@ function plannerScreen(t,status,token,request,zh=false,account,refresh=async()=>
   },request);
   return {mount,AIPlanner,Membership,AssistantTools};
 }
+
+for(const zh of [false,true])test('offline Helper labels the examples for the attached trip only · '+(zh?'zh':'en'),t=>{
+  const {mount,AIPlanner}=plannerScreen(t,undefined,'',()=>assert.fail('Offline suggestions must stay local'),zh);
+  const render=mount(AIPlanner);
+  const about=zh?'关于这趟行程':'About this trip',tools=zh?'旅行工具':'Travel tools';
+  for(const [row,detached] of [[{key:'city/demo'},false],[{key:'city/demo'},true],[undefined,false]]){
+    const attached=!!row&&!detached;
+    const elements=all(render({initialText:'',onText:()=>{},device:{row},session:{lines:[],detached}}));
+    const headings=elements.filter(item=>item.props.kind==='card').map(item=>item.props.children);
+    assert.deepEqual(headings.filter(title=>title===about||title===tools),[attached?about:tools]);
+    const buttons=elements.filter(item=>item.props.accessibilityRole==='button').map(item=>item.props.accessibilityLabel);
+    assert.ok(buttons.includes(tools));
+    const questions=zh?['我的酒店在哪里？','我的下一班火车','我花了多少钱？']:
+      ['Where is my hotel?','When is my next train?','How much have I spent?'];
+    const utilities=zh?['车站查询','货币换算','翻译']:['Station finder','Currency converter','Translate'];
+    for(const label of questions)assert.equal(buttons.includes(label),attached,label);
+    for(const label of utilities)assert.equal(buttons.includes(label),!attached,label);
+  }
+});
 
 for(const kind of ['local','worker']){
   for(const zh of [false,true])test(kind+' lost fifth answer preserves the draft and refreshes the balance · '+(zh?'zh':'en'),async t=>{
@@ -1797,9 +1816,25 @@ test('public contact details, links, terms and licences work in both languages w
     press(view(),zh?'使用条款':'Terms of use');
     const notice=zh?'删除账号不会取消订阅':'Deleting your account does not cancel a subscription';
     assert.ok(texts().some(item=>item.includes(notice)));
-    press(view(),zh?'开源许可':'Open-source licences');
-    assert.ok(all(view()).some(item=>item.type===Licences));
+    press(view(),zh?'软件许可':'Software licences');
+    const panel=all(view()).find(item=>item.type===Licences);
+    assert.ok(panel);
+    const {Licences:renderLicences}=load('Licences.tsx',bindings);
+    const licenceList=mount(renderLicences);
+    const sdk=zh?'Google Play Core SDK 条款':'Google Play Core SDK terms';
+    const android=licenceList(panel.props);
+    for(const value of ['atlas-play-review','com.google.android.play:review:2.0.2'])
+      assert.ok(all(android).some(item=>item.props.children===value));
+    press(android,sdk);
+    assert.equal(urls.at(-1),'https://developer.android.com/guide/playcore/license');
     assert.ok(!texts().some(item=>item.includes(notice)));
+    for(const platform of ['ios','web']){
+      bindings['react-native'].Platform.OS=platform;
+      assert.ok(texts().includes(zh?'开源许可':'Open-source licences'));
+      const portable=all(licenceList(panel.props)).map(item=>item.props.children);
+      assert.ok(!portable.includes(sdk)&&!portable.includes('com.google.android.play:review:2.0.2'));
+      assert.ok(portable.some(text=>typeof text==='string'&&text.includes('Copyright')));
+    }
   }
 });
 
