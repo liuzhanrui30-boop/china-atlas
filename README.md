@@ -56,7 +56,7 @@ node tests/guides-browser.mjs
 node tests/smooth-browser.mjs
 ~~~
 
-The first script must be below 505,000 bytes gzip. Browser checks use test services. Verify signing, purchases, device permissions and backups separately on real devices.
+The first script must be below 505,000 bytes gzip. Pinch zoom must reach a median of at least 50 fps and a minimum of 40 fps. See the [review measurements](docs/r9b-gestures.md#10-review-results--10-复核结果). Browser checks use test services. Verify signing, purchases, device permissions and backups separately on real devices.
 
 See [owner-managed hosting](docs/hosting.md) for addresses, private data transfer and rollback. Keep secrets server-side. The defaults in [publicConfig.json](src/publicConfig.json) still use the earlier sites. The operator must supply the staging and production addresses before switching hosts.
 

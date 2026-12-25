@@ -1,5 +1,11 @@
 # Discover gesture diagnosis · 首页手势分析
 
+## 1.0 review results · 1.0 复核结果
+
+The reviewer reported that all three runs on an idle computer passed the smoothness checks. The pinch thresholds remain 50 fps for the median and 40 fps for the minimum. Three paired comparisons at 8× CPU slowdown found no measurable difference in pinch frame rate between `76f2cf9` and the build under review.
+
+复核人员在电脑空闲时运行三次，流畅度检查均通过。双指缩放的帧率要求仍为中位数至少 50 帧/秒、最低至少 40 帧/秒。在 CPU 速度降至八分之一时，三组配对测试未测出 `76f2cf9` 与受测版本之间的双指缩放帧率差异。
+
 ## Capture on the review PC · 本地测量
 
 For a stronger CPU comparison, run `node tests/smooth-browser.mjs --build dist/github-pages --report-only --slowdown 6`. The app and references use 6× and write `dist/checks/smooth/report-6x.json` (also `before-6x.json` with `--before`). Completed comparisons exit 0 even when checks fail. The regular gate stays at 4×. / 加重 CPU 限速时，`--slowdown` 必须配合 `--report-only` 使用。示例中应用和对照组均为 6 倍限速，结果单独保存。比较完成后即使未达标也返回 0，运行出错除外。正式检查仍为 4 倍限速。
