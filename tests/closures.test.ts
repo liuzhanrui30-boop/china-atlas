@@ -75,7 +75,7 @@ test('Qingdao switches from full closure to a partial notice on 21 February, inc
   const id='qd-beer',guides=await loadSightGuides('qingdao');
   assert.equal(noticesFor(id,'2026-11-30').length,0);
   assert.equal(fullyClosed(id,'2026-12-01'),true);
-  assert.equal(noticePeriod(noticesFor(id,'2027-02-20')[0]!,false),'1 December 2026 to 20 February 2027');
+  assert.equal(noticePeriod(noticesFor(id,'2027-02-20')[0]!,false),'Dec 1, 2026 to Feb 20, 2027');
   for(const start of ['2027-02-20','2027-02-21']){
     const trip=buildTrip({...defaultPreferences(1,['qingdao']),start},places,id);
     const v=dayTimeline(source(trip),0,'en',guides);
@@ -88,7 +88,7 @@ test('Qingdao switches from full closure to a partial notice on 21 February, inc
       assert.ok(!fullyClosed(id,start));
       const print=await printableTimeline(source(trip),'en',0);
       assert.ok(print.includes(noticesFor(id,start)[0]!.text[0]!));
-      assert.ok(print.includes('21 February 2027 to 30 June 2027'));
+      assert.ok(print.includes('Feb 21, 2027 to Jun 30, 2027'));
     }
   }
   const trip=buildTrip({...defaultPreferences(3,['qingdao']),start:'2027-02-20'});

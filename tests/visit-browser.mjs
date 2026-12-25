@@ -53,14 +53,14 @@ try{
     try {
       await go('place/palace');await save('palace');await has(/Usually closed/);await click(/^Tickets and booking/);await has('Check for a closure');await save('closed');
       await click('Check Tuesday, May 7');await has('08:30 – 17:00');await save('time');
-      await click('Show at the ticket desk');await has(/2030-05-07 开放吗/);await click('Close');
+      await click('Show at the ticket desk');await has(/2030年5月7日开放吗/);await click('Close');
       await click('Back');await click('Good to know');await has('Jingshan Park');await save('near');
       await click('Back');await click('Add to trip');await has('You have no saved trip for this city.');await click('Close');
       await p.evaluate(trip=>localStorage.setItem('china-atlas:trips-v2',JSON.stringify({activeId:'trip-001',items:[{name:'Beijing',trip,updatedAt:'2029-01-02T11:00:00.000Z',id:'trip-001'}]})),trip);
       await go('place/jingshan');await click('Add to trip');await has('Best fit');await save('best');
       await click('Add to day 3');await has('Undo change');assert.deepEqual((await read()).days[2].stops,['palace','jingshan']);await save('done');
       await click('Undo change');await has('Best fit');assert.deepEqual(await read(),trip);await click('Close');
-      await click(/^Tickets and booking/);await click('Visit date');await click('2030-05-09');await click('Add to trip');
+      await click(/^Tickets and booking/);await click('Visit date');await click('May 9, 2030');await click('Add to trip');
       await has('Your date');await button('Add to day 5').waitFor();await save('your-date');
       await click(/All \d+ options/);await click(/Replace .*Wall/i);await save('swap');
       await click('Replace stop on day 4');await click('View day 4');await has(/Preview · Day 4/);await save('day');
@@ -119,7 +119,7 @@ try{
       await go('place/gulangyu');await click('How to get there');await click('Match your ticket');await click(/First Pier/);await has('厦门第一码头');
       await click('Show to driver');await has(/请带我去 厦门第一码头/);await click('Close');await click('Navigate');await has('厦门第一码头');await click('Close');
       await p.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
-      await p.goto(base+'place/palace/');await click(/^门票与预约/);await has('2030年5月7日');await click('参观日期');await click('2030-05-06');await has('可能闭馆或不在开放季');await save('zh-date');
+      await p.goto(base+'place/palace/');await click(/^门票与预约/);await has('2030年5月7日');await click('参观日期');await click('2030年5月6日');await has('可能闭馆或不在开放季');await save('zh-date');
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
       console.log(width,'passes · dates, local visit hours, alternative day, add, undo, swap, entrance, duplicate, day preview, private and timed links, day comparison, PNG day cards');
     }catch(error){await shot(out+'/fail');console.log((await p.locator('body').innerText()).slice(-420));throw error}

@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import records from './notices.json';
 import type {Place} from './catalog';
 import {chunk} from './chunks';
@@ -21,14 +22,12 @@ export function fullyClosed(id:string,date:string) {
 }
 
 export function noticeDate(date:string,zh:boolean) {
-  const [year,month,day]=date.split('-').map(Number);
-  return zh ? year+' 年 '+month+' 月 '+day+' 日' :
-    new Date(date+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  return displayDate(date,zh?'zh':'en');
 }
 
 export function noticePeriod({from,until}:Notice,zh:boolean) {
   const start=noticeDate(from,zh);
-  if(until)return start+(zh?' 至 ':' to ')+noticeDate(until,zh);
+  if(until)return start+(zh?'至':' to ')+noticeDate(until,zh);
   return zh?start+'起，恢复日期待定':'Since '+start+', no end date announced';
 }
 

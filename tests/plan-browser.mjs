@@ -112,14 +112,14 @@ for(const lang of ['en','zh']) for(const touch of [false,true]) {
     await press('Beijing','北京');await text('1 / 6');await next();
     await step(2);await text('2 of 6','第 2 步，共 6 步');
     assert.ok(await button('Next','下一步').isDisabled());
-    await press('2030-05-08');
+    await press('May 8, 2030','2030年5月8日');
     assert.ok(await button('Next','下一步').isDisabled());
-    await press('2030-05-14');await next();await step(3);
+    await press('May 14, 2030','2030年5月14日');await next();await step(3);
     await press('+ Adults','+ 成人');await press('+ Children','+ 儿童');
     await fill('Age of child 1','儿童 1 年龄','4');
     await press('Limited walking','步行受限');
     await press('Back','返回');await step(2);
-    for(const date of ['2030-05-08','2030-05-14'])assert.equal(await button(date).getAttribute('aria-pressed'),'true');
+    for(const date of [['May 8, 2030','2030年5月8日'],['May 14, 2030','2030年5月14日']])assert.equal(await button(...date).getAttribute('aria-pressed'),'true');
     await next();await step(3);
     await page.reload();await press('Continue your plan','继续规划');await step(3);
     assert.equal(await page.getByRole('textbox',{name:zh?'儿童 1 年龄':'Age of child 1'}).inputValue(),'4');
@@ -182,14 +182,14 @@ scenario('place entry requires an explicit city choice','en',true,async({go,pres
 });
 scenario('skipping route travellers waits for confirmation','en',false,async({go,press,next,skip,step,create})=>{
   await go('route/jiangnan-gardens/');await press('Plan this route');await step(2);
-  await press('2030-05-08');await next();await step(3);await skip();await step(7);
+  await press('May 8, 2030','2030年5月8日');await next();await step(3);await skip();await step(7);
   const trip=await create();
   assert.equal(trip.preferences.people,1);
   assert.equal(trip.days.length,6);
 });
 scenario('two-question route copy','en',true,async({go,press,text,next,create})=>{
   await go('route/jiangnan-gardens/');await press('Plan this route');await text('1 of 2');
-  await press('2030-05-08');await next();await text('2 of 2');await press('+ Adults');await press('+ Older travellers');
+  await press('May 8, 2030','2030年5月8日');await next();await text('2 of 2');await press('+ Adults');await press('+ Older travellers');
   const trip=await create();
   assert.deepEqual(trip.days.map(d=>d.city),['shanghai','suzhou','suzhou','hangzhou','hangzhou','shanghai']);
   assert.equal(trip.preferences.people,2);assert.equal(trip.preferences.seniors,1);
@@ -203,7 +203,7 @@ scenario('three questions and two suggested sets','en',false,async({go,press,emp
 scenario('holiday fix keeps duration','en',true,async({go,press,next,skip,create})=>{
   await go('plan/');await press('First visit');await press('Beijing');await next();
   for(let i=0;i<5;i++)await press('Next month');
-  await press('2030-10-01');await press('2030-10-05');await press('Start 2030-10-09');
+  await press('Oct 1, 2030','2030年10月1日');await press('Oct 5, 2030','2030年10月5日');await press('Start Oct 9, 2030','改为2030年10月9日出发');
   await next();for(let i=0;i<4;i++)await skip();
   const p=(await create()).preferences;
   assert.equal(p.start,'2030-10-09');assert.equal(p.days,5);
@@ -216,7 +216,7 @@ async function toDates({go,press,next,step},path='trips/') {
 }
 async function toTravellers(ctx,path) {
   await toDates(ctx,path);
-  await ctx.press('2030-05-08');await ctx.press('2030-05-14');await ctx.next();await ctx.step(3);
+  await ctx.press('May 8, 2030','2030年5月8日');await ctx.press('May 14, 2030','2030年5月14日');await ctx.next();await ctx.step(3);
 }
 async function toReview(ctx,path) {
   await toTravellers(ctx,path);
@@ -253,7 +253,7 @@ scenario('repeated browser Back and Forward after Continue','en',false,async ctx
   await button('Remove Chengdu').waitFor();
   for(const n of [2,3,4]){
     await page.goForward();await step(n);
-    if(n===2)assert.equal(await button('2030-05-14').getAttribute('aria-pressed'),'true');
+    if(n===2)assert.equal(await button('May 14, 2030','2030年5月14日').getAttribute('aria-pressed'),'true');
     if(n===3)assert.equal(await button('Limited walking').getAttribute('aria-pressed'),'true');
   }
 });
@@ -274,9 +274,9 @@ scenario('Back from the city suggestions and picking a set','en',true,async({pag
 });
 scenario('Back through route confirmation, travellers, dates and guide','en',true,async({go,press,next,skip,step,page,button})=>{
   await go('route/jiangnan-gardens/');await press('Plan this route');
-  await press('2030-05-08');await next();await step(3);await skip();await step(7);
+  await press('May 8, 2030','2030年5月8日');await next();await step(3);await skip();await step(7);
   await page.goBack();await step(3);await page.goBack();await step(2);
-  assert.equal(await button('2030-05-08').getAttribute('aria-pressed'),'true');
+  assert.equal(await button('May 8, 2030','2030年5月8日').getAttribute('aria-pressed'),'true');
   await page.goBack();await button('Plan this route').waitFor();
 });
 scenario('Back cancels a summary edit and Done keeps it','en',false,async ctx=>{
@@ -298,7 +298,7 @@ scenario('Back through a saved trip edit returns to the saved itinerary','en',tr
 });
 scenario('Back after copying a route returns to its guide','en',true,async({go,press,next,create,page,button})=>{
   await go('route/jiangnan-gardens/');await press('Plan this route');
-  await press('2030-05-08');await next();await create();
+  await press('May 8, 2030','2030年5月8日');await next();await create();
   await page.goBack();await button('Plan this route').waitFor();
   assert.equal(await page.locator('[data-testid^="plan-"]').count(),0);
 });
