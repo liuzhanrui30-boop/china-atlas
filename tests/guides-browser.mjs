@@ -6,12 +6,15 @@ import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
-import {config} from '../src/hosting.js';
+import {hostingFor} from '../src/hosting.js';
 import settings from '../deploy/play-links.json' with {type:'json'};
 import ids from '../src/routeIds.json' with {type:'json'};
 import gallery from '../src/guidePhotos.json' with {type:'json'};
 
-const output=resolve('dist/github-pages'), web=config.web, root=new URL(web+'/');
+const output=resolve('dist/github-pages');
+const appHome=readFileSync(resolve(output,'index.html'),'utf8');
+const config=hostingFor(appHome.match(/name="atlas-host" content="(sites|staging|production)"/)[1]);
+const web=config.web,root=new URL(web+'/');
 const files=new Set(readdirSync(output,{recursive:true}).map(name=>name.replaceAll('\\','/')));
 function local(url) {
   const {origin,pathname}=new URL(url);
@@ -34,7 +37,17 @@ console.log('First script gzip bytes',bytes,previous?'compared with '+firstBytes
 const worker=readFileSync(local(web+'/offline-worker.js'),'utf8');
 const index=JSON.parse(worker.match(/^const atlas = (.+);\n/)[1]);
 assert.ok(!index.core.some(path=>path.startsWith(root.pathname+'guides/')||path.endsWith('/sitemap.xml')));
-const urls=[...readFileSync(local(web+'/sitemap.xml'),'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+const listed=[...readFileSync(local(web+'/sitemap.xml'),'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+const hosted=config.target!=='sites',published=hosted?hostingFor('production').web:web;
+assert.equal(listed.filter(url=>url===published+'/').length,hosted?1:0);
+assert.ok(listed.every(url=>url===published+'/'||url.startsWith(published+'/guides/')));
+const urls=listed.filter(url=>url!==published+'/').map(url=>web+url.slice(published.length));
+if(config.target==='production'){
+  assert.ok(appHome.includes('<meta name="robots" content="index,follow">'));
+  assert.ok(appHome.includes('<link rel="canonical" href="'+web+'/">'));
+  local(appHome.match(/property="og:image" content="([^"]+)"/)[1]);
+}else assert.match(appHome,/name="robots" content="noindex,/);
+if(hosted)assert.equal(readFileSync(local(web+'/robots.txt'),'utf8'),'User-agent: *\nAllow: /\nSitemap: '+published+'/sitemap.xml\n');
 const directories=[web+'/guides/',web+'/guides/zh/'];
 assert.equal(new Set(urls).size,urls.length);
 assert.ok(urls.length>=2*(52+Object.keys(ids).length+34+1));
@@ -42,6 +55,7 @@ for (const dir of directories) assert.ok(urls.includes(dir));
 for(const id of Object.values(ids))assert.ok(urls.includes(web+'/guides/route/'+id+'/'));
 const sizes=urls.map(url=>{
   const html=readFileSync(local(url));
+  assert.equal(html.toString().includes('name="robots" content="noindex,follow"'),config.target==='staging',url);
   const src=html.toString().match(/<img [^>]*src="([^"]+)"/)?.[1];
   assert.ok(src?.startsWith(root.pathname+'guides/photos/'),url);
   const jpeg=statSync(local(new URL(src,url))).size, gzip=gzipSync(html).length;
@@ -52,7 +66,10 @@ console.log('Largest guide HTML by gzip',largest);
 console.log('Largest guide by gzip HTML plus JPEG',sizes.sort((a,b)=>b.htmlGzipPlusJpeg-a.htmlGzipPlusJpeg)[0]);
 assert.ok(largest.gzip<8192,largest.url);
 for(const path of ['city/beijing/','route/classic-china/','journey/gx/','trips/','404.html']){
-  assert.match(readFileSync(local(web+'/'+path),'utf8'),/id="atlas-shell"/);
+  const app=readFileSync(local(web+'/'+path),'utf8');
+  assert.match(app,/id="atlas-shell"/);
+  assert.match(app,/name="robots" content="noindex,/);
+  assert.doesNotMatch(app,/rel="canonical"|property="og:url"/);
 }
 
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
@@ -178,7 +195,12 @@ try {
         if(settings.store){
           assert.equal(href.hostname,'play.google.com');
           assert.equal(new URLSearchParams(href.searchParams.get('referrer')).get('utm_campaign'),'route-42');
-        } else assert.equal(href.origin,root.origin);
+        } else {
+          assert.equal(href.origin,root.origin);
+          assert.equal(link.name,zh?'打开 China Atlas':'Open China Atlas');
+          assert.doesNotMatch(href.pathname,/\/guides\//);
+          assert.ok(readFileSync(local(link.url),'utf8').includes('id="atlas-shell"'));
+        }
       }
     }
     assert.equal(new Set(neighbours).size,neighbours.length);
@@ -214,6 +236,17 @@ try {
   await page.locator('main a[href*="/route/classic-china/"]').click();
   assert.equal(page.url(),web+'/guides/route/classic-china/?campaign=film-1');
   const plain=await mobile(390,false);
+  if(config.target==='production'){
+    const home=await browser.newPage({viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block'});
+    await home.route('**/*',route=>route.fulfill({path:local(route.request().url())}));
+    await home.goto(web+'/');
+    assert.equal(await home.title(),'China Atlas: plan your China trip, map and itineraries');
+    const links=home.locator('#boot nav a');
+    assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.href)),directories);
+    await links.first().click();
+    assert.equal(home.url(),directories[0]);
+    await home.close();
+  }
   await plain.goto(web+'/guides/');
   await plain.getByRole('link',{name:'Beijing',exact:true}).click();
   await plain.getByRole('heading',{name:'Routes through Beijing'}).waitFor();

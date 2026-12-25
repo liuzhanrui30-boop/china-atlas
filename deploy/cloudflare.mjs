@@ -89,7 +89,7 @@ function assemble(target,worker,open) {
   const dir=resolve('dist/cloudflare',target);
   mkdirSync(dir,{recursive:true});
   const build=mkdtempSync(resolve(dir,'build-')),name=build.slice(dir.length+1);
-  const stats=prepareAssets(source,resolve(build,'assets'),base);
+  const stats=prepareAssets(source,resolve(build,'assets'),base,host);
   console.log('Asset files',stats.count,'largest bytes',stats.largest);
   writeFileSync(resolve(build,'worker.mjs'),worker);
   config.main='./'+name+'/worker.mjs';
