@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {useState} from 'react';
 import {Image, Platform, Pressable, StyleSheet, View} from 'react-native';
 import {cities, type CityId} from './catalog';
@@ -81,7 +82,7 @@ export function GalleryHeader({city, place, openUrl, ...header}: GuideHeaderProp
   const count = photos.length + (previous ? 1 : 0);
   const photo = photos[index - (previous && originalFirst.has(place.id) ? 1 : 0)];
   const current = photo ? {credit: photo, id: photo.id, source: photo.image(), caption: captionOf(photo, zh)}
-    : place && previous && {credit: previous, id: place.id, source: sightPhoto(place), caption: t(place.name)};
+    : place && previous && {credit: previous, id: place.id, source: sightPhoto(place), caption: t(sightTitle(place.name))};
   if (!current?.source) return <HeroHeader {...header}/>;
   const {credit, id, source, caption} = current;
   const fail = () => setFailed(id);

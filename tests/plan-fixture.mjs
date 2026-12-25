@@ -7,7 +7,7 @@ export async function planUntilPace(page) {
   await click('First visit');
   for(const name of ['Beijing','Xi’an','Shanghai']) await click(name);
   await click('Next');
-  await click("I don't know yet");
+  await click("I don’t know yet");
   await click('7 days');
   await click('Next');
   await click('Skip');

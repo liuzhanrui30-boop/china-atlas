@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { daysBetween, displayDate, lastArrival, monthGrid, shiftMonth } from './dates';
+import { daysBetween, displayDate, tripRange, lastArrival, monthGrid, shiftMonth } from './dates';
 import { chinaDate, nextDate } from './planner';
 import { useLanguage, useTranslate } from './language';
 import { Button, common, Icon, IconButton, palette, radius, Sheet, size, T } from './ui';
@@ -77,7 +77,7 @@ export function TravelDates({start, days=1, onChange, onDays, past=false,type='t
           </Pressable>;
         })}
       </View>
-      {passWindow?<T raw kind="small">{(lang==='zh'?'中国时间':'China time')+' · '+displayDate(first,lang)+' – '+displayDate(last,lang)}</T>
+      {passWindow?<T raw kind="small">{(lang==='zh'?'中国时间':'China time')+' · '+tripRange(first,last,lang)}</T>
         :departure?<T kind="small">{stay?'Select between 1 and 30 nights.':'Up to 30 days, including arrival and departure.'}</T>:<>
         <View style={common.wrap}>
           <Button mode="soft" onPress={()=>submit(today)}>Today</Button>

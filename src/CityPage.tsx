@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {durationText} from './durationText';
 import {introPreview} from './intro';
 import {useEffect, useState} from 'react';
 import {hasReading, loadCityReading, topicKeys, topics, type CityReading} from './cityReading';
@@ -75,7 +77,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
     <GuideHeader city={id} openUrl={openUrl} title={name} subtitle={city ? (language === 'en' ? city.chinese : city.name) : region?.name} rawSubtitle={!!city}
       image={city ? cityPhotos[city.id] : media?.source} imageLabel={t(name)} onBack={onBack}
       actions={<>
-        <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favorite' : 'Save favorite'} onPress={onFavorite} />
+        <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favourite' : 'Save favourite'} onPress={onFavorite} />
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare} />}
       </>} />
     <View style={{paddingHorizontal: spacing.hair}}>
@@ -156,23 +158,23 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
     {city && selected === 'Areas' && areas.map(area => <View key={area} style={common.stack}>
       <T kind="card">{area}</T>
       <GroupedList>{places.filter(place => place.zone === area).map(place =>
-        <ListRow key={place.id} leading={<SightArt place={place}/>} title={place.name} onPress={() => onPlace(place)}/>)}</GroupedList>
+        <ListRow key={place.id} leading={<SightArt place={place}/>} title={sightTitle(place.name)} onPress={() => onPlace(place)}/>)}</GroupedList>
     </View>)}
     {city && selected === 'Places' && <>
         <Callout title="If you have one full day">{fieldNotes[city.id][language]}</Callout>
         <GroupedList>{fieldNotes[city.id].ids.map((id, index) => {
           const stop = places.find(item => item.id === id);
-          return stop && <ListRow key={id} leading={<SightArt place={stop} />} title={stop.name}
-            subtitle={['Start here', 'If time allows', 'Instead'][index]} tags={[stop.minutes + ' min', ...(stop.reservation ? ['Reserve ahead'] : [])]}
+          return stop && <ListRow key={id} leading={<SightArt place={stop} />} title={sightTitle(stop.name)}
+            subtitle={['Start here', 'If time allows', 'Instead'][index]} tags={[durationText(stop.minutes,zh), ...(stop.reservation ? ['Reserve ahead'] : [])]}
             onPress={() => onPlace(stop)} />;
         })}</GroupedList>
       <View style={common.wrap}>{['All places', ...interests.filter(value => places.some(place => place.interest === value))]
         .map(value => <Chip key={value} label={value} selected={value === interest} onPress={() => setInterest(value)} />)}</View>
       {places.length ? <GroupedList>{places.filter(place => interest === 'All places' || place.interest === interest).map(place =>
         <ListRow key={place.id} leading={<SightArt place={place} />}
-          title={place.name} subtitle={place.zone} tags={[place.price, place.minutes + ' min']} onPress={() => onPlace(place)}
+          title={sightTitle(place.name)} subtitle={place.zone} tags={[place.price, durationText(place.minutes,zh)]} onPress={() => onPlace(place)}
           action={<IconButton name="heart" selected={favoritePlaces.includes(place.id)}
-            label={(favoritePlaces.includes(place.id) ? t('Remove favorite') : t('Save favorite')) + ' · ' + t(place.name)} onPress={() => onFavoritePlace(place.id)} />} />)}
+            label={(favoritePlaces.includes(place.id) ? t('Remove favourite') : t('Save favourite')) + ' · ' + t(sightTitle(place.name))} onPress={() => onFavoritePlace(place.id)} />} />)}
       </GroupedList> : <EmptyState title="No places available" icon="pin" />}
     </>}
     {city && selected === 'Food' && <>

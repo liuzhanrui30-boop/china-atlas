@@ -1,5 +1,5 @@
 import {cities,cityIds} from './catalog';
-import {placeNames,regionalGuide,regionalIds} from './regionPlan';
+import {placeNames,regionalGuide,regionalIds,visitName} from './regionPlan';
 import {normalize} from './sightNames';
 import {stopForecastId,type ForecastId} from './forecastPoints';
 
@@ -18,7 +18,7 @@ export function weatherPlaces():WeatherPlace[]{
     return stops.flatMap(stop=>{
       const id=stopForecastId(stop.key);
       const base=data.bases[stop.base]!;
-      return !id?[]:[{id,en:stop.name,zh:stop.chinese,area:{en:region.name,zh:region.chinese},
+      return !id?[]:[{id,en:visitName(stop,'en'),zh:visitName(stop,'zh'),area:{en:region.name,zh:region.chinese},
         keys:placeNames(stop).map(normalize),also:[region.name,region.chinese,base.en,base.zh].map(normalize)}];
     });
   });

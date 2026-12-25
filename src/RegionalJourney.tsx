@@ -182,7 +182,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
   const exportTrip=()=>open('export');
   const delta=saved?changeSummary(saved.plan,plan,zh):[];
   const settings=<Panel style={{gap:wide?12:8,paddingVertical:wide?16:12}}>
-    <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travelers and budget'}
+    <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travellers and budget'}
       onPress={()=>open('settings')} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.7}]}>
       <View style={{flex:1,gap:4}}>
         <View style={[common.row,{gap:8}]}>
@@ -217,9 +217,9 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
   </Sheet>;
   const notices=<>
     {(received||invalidLink)&&<Panel style={{gap:8}}>
-      <T kind="card">{received?'Shared itinerary':'Link unavailable'}</T>
+      <T kind="card">{received?'Shared trip':'Link unavailable'}</T>
       <T raw>{invalidLink?(zh?'未能读取分享参数，当前展示本地或推荐行程。':'This link could not be read. Showing your saved or suggested route.'):
-        (zh?'你正在预览分享行程，保存后才会写入这台设备。':'You are previewing a shared plan. It stays separate until you save it here.')}</T>
+        (zh?'你正在预览共享行程，保存后才会写入这台设备。':'You are previewing a shared trip. It stays separate until you save it here.')}</T>
       <Button mode="plain" onPress={()=>{
         setReceived(undefined);dismiss(false);onSaved();
         apply(saved?.plan??recommendedPlan(id));setDone(saved?.done??[]);setSample(!saved);

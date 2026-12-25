@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {logisticsText,reviewPair,tripStats} from './reviewText';
 import {useMemo, useState} from 'react';
 import {Pressable, View} from 'react-native';
 import {cities, type Place} from './catalog';
@@ -20,8 +22,7 @@ export function PricePreview({form,catalog,pins}:Props) {
   const trip=useMemo(()=>buildTrip(form,catalog,pins),[form,catalog,pins]);
   const estimate=estimateTrip(trip,catalog);
   const stops=trip.days.flatMap(d=>d.stops).length, legs=trip.days.filter(d=>d.rail).length;
-  const stats=zh ? stops+' 处景点 · '+legs+' 次换城' :
-    stops+(stops===1?' sight':' sights')+' · '+legs+(legs===1?' intercity leg':' intercity legs');
+  const stats=tripStats(stops,legs,zh);
   const price=rangeCny(estimate.total,zh)+(estimate.preliminary ? zh?' 小计':' subtotal' : zh?' 预估':' est.');
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={stats+' · '+price}
@@ -44,7 +45,7 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
   const valid=!preferencesError(f);
   const alternate=useMemo(()=>easierOrder(f),[f]);
   const name=(id:Preferences['arrival'])=>zh?cities[id].chinese:cities[id].name;
-  const byName=(id:string)=>t(catalog.find(p=>p.id===id)?.name??id);
+  const byName=(id:string)=>t(sightTitle(catalog.find(p=>p.id===id)?.name??id));
   const assumed=zh?'（默认）':' (default)';
   const people=f.people??1, children=f.childAges??[], seniors=f.seniors??0;
   const adults=people-children.length-seniors;
@@ -55,18 +56,10 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
     seniors && (zh?seniors+' 位年长旅客':seniors+(seniors===1?' older traveller':' older travellers')),
     f.mobility && mobilityLabel(f.mobility,zh),
   ].filter(Boolean).join(' · ');
-  const timing=f.startTime ?? ((f.pace==='Relaxed'?'10:00':'09:00')+assumed);
+  const timing=f.startTime ?? (f.pace==='Relaxed'?'10:00':'09:00');
   const tastes=[f.interests.length?f.interests.map(t).join(' · '):zh?'兴趣不限':'Any interests',
-    t(f.pace)+(a.pace?'':assumed),timing,...(f.foodNeeds??[]).map(n=>mealLabel(n,zh))].join(' · ');
-  const automatic=!a.arrival && !a.departure && !a.arrivalPoint && !a.departurePoint && !a.arrivalTime && !a.departureTime;
-  const endpoints=automatic ? (f.arrival===f.departure ? name(f.arrival) : name(f.arrival)+' → '+name(f.departure))+assumed : [
-    [name(f.arrival)+(a.arrival?'':assumed),f.arrivalPoint,f.arrivalTime].filter(Boolean).join(' '),
-    [name(f.departure)+(a.departure?'':assumed),f.departurePoint,f.departureTime].filter(Boolean).join(' '),
-  ].join(' → ');
-  const rates=!a.hotel && !a.budget ? (zh?'酒店与预算 ':'Hotel and budget · ')+t(f.budget)+assumed :
-    [(zh?'酒店 ':'Hotel ')+t(f.hotel??f.budget)+(a.hotel?'':assumed),
-      (zh?'预算 ':'Budget ')+t(f.budget)+(a.budget?'':assumed)].join(' · ');
-  const logistics=rates+' · '+endpoints;
+    reviewPair(t(f.pace),timing,!a.pace,!a.startTime,zh),...(f.foodNeeds??[]).map(n=>mealLabel(n,zh))].join(' · ');
+  const logistics=logisticsText(f,a,zh);
   const dates=(f.flexible?zh?'暂定 · ':'Tentative · ':'')+tripRange(f.start,nextDate(f.start,f.days-1),lang)+
     ' · '+f.days+(zh?' 天':f.days===1?' day':' days');
   const rows: [Step,IconName,string,string][]=[

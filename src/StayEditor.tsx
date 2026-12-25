@@ -1,10 +1,12 @@
+import {sightTitle} from './sightTitle';
+import {tripRange} from './dateText';
 import {Image,View} from 'react-native';
 import {cities,type Place} from './catalog';
 import {cityPhotos} from './cityPhotos';
 import {estimateTrip,rangeCny} from './estimate';
 import {useLanguage,useTranslate} from './language';
 import {staysFor} from './overnights';
-import {adjustStay,buildTrip,formatDate,type Preferences} from './planner';
+import {adjustStay,buildTrip,type Preferences} from './planner';
 import {connectionCaution} from './routeGuide';
 import {nightLabel} from './CostSummary';
 import {Button,common,IconButton,palette,Panel,Sheet,T} from './ui';
@@ -21,7 +23,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
   return <Sheet title={zh?'每站住几晚':'Nights by city'} onClose={onClose}>
     <View accessibilityLiveRegion="polite" style={{gap:4}}>
       <T raw kind="heading">{form.days}{zh?' 天 · ':' days · '}{nightLabel(form.days-1,zh)}</T>
-      <T raw style={{fontWeight:'500',color:palette.ink}}>{formatDate(form.start,false,lang)} → {formatDate(draft.days.at(-1)!.date,false,lang)} · {rangeCny(estimate.total,zh)}{estimate.preliminary?(zh?' 小计':' subtotal'):''}</T>
+      <T raw style={{fontWeight:'500',color:palette.ink}}>{tripRange(form.start,draft.days.at(-1)!.date,lang)} · {rangeCny(estimate.total,zh)}{estimate.preliminary?(zh?' 小计':' subtotal'):''}</T>
       <T raw kind="small">{zh?'加减一晚会改变离开日期。想保持总天数，可先在一城加一晚，再从另一城减一晚。':'Adding a night moves your departure. To keep the same dates, add a night here and remove one elsewhere.'}</T>
     </View>
     {warning&&<T raw style={{color:palette.warning}}>{warning}</T>}
@@ -35,7 +37,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
             <Image source={cityPhotos[city]} style={{width:44,height:44,borderRadius:10}}/>
             <View style={{flex:1,gap:1}}>
               <T raw kind="card">{name}</T>
-              <T raw kind="small">{formatDate(checkIn,false,lang)}{nights?' → '+formatDate(checkOut,false,lang):''}</T>
+              <T raw kind="small">{tripRange(checkIn,nights?checkOut:checkIn,lang)}</T>
             </View>
           </View>
           <View style={[common.row,{backgroundColor:palette.canvas,borderRadius:22,paddingHorizontal:2,minHeight:48}]}>
@@ -46,7 +48,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
         </View>;
       })}
     </Panel>
-    {!!missing.length&&<T raw style={{color:palette.warning}}>{zh?'以下必去景点未排入，试试在当地增加一晚。':'Try an extra night for '}{missing.map(id=>t(catalog.find(p=>p.id===id)?.name??id)).join(' · ')}</T>}
+    {!!missing.length&&<T raw style={{color:palette.warning}}>{zh?'以下必去景点未排入，试试在当地增加一晚。':'Try an extra night for '}{missing.map(id=>t(sightTitle(catalog.find(p=>p.id===id)?.name??id))).join(' · ')}</T>}
     <T raw kind="small">{zh?'已为抵达、换城和离境保留必要时间，达到最短停留时将无法继续减少。':'Minimum stays protect arrival, transfer and departure time. The minus button stops at that limit.'}</T>
     <Button style={{alignSelf:'stretch'}} onPress={onClose}>Done</Button>
   </Sheet>;

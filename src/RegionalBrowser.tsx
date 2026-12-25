@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {Converted,MoneyDisplay} from './MoneyDisplay';
 import {useMemo,useState} from 'react';
 import {Pressable,TextInput,useWindowDimensions,View} from 'react-native';
@@ -177,7 +178,7 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
             </View>
             <View style={{paddingHorizontal:16,paddingTop:12,gap:4}}>
               <T kind="card" raw>{focus!==undefined?visitName(regionalGuide(id).stops[focus]!,lang):bases.length===1&&baseName(data.bases[bases[0]!]!,lang)===title?
-                plan.order.slice(0,2).map(i=>{const stop=regionalGuide(id).stops[i]!;return zh?stop.chinese:stop.location.label}).join(' · '):
+                plan.order.slice(0,2).map(i=>{const stop=regionalGuide(id).stops[i]!;return sightTitle(zh?stop.chinese:stop.location.label)}).join(' · '):
                 bases.map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
               <T raw kind="small">{regionalDuration(length,zh)} · {cost.requiresQuote?t('Tour quote needed'):money(cost.currency,cost.total,zh)}</T>
               {!cost.requiresQuote&&<Converted currency={cost.currency} total={cost.total}/>}

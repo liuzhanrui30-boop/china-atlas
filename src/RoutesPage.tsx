@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {railDuration} from './durationText';
 import {numberText} from './numberText';
 import {mark,pickPhoto} from './motion';
 import {OnPhoto} from './ui';
@@ -54,7 +56,7 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
   const previews=useMemo(()=>pair.map(item=>previewRoute(item,catalog,{start,budget,people})),[pair,catalog,start,budget,people]);
   const prices=previews.map(p=>p.estimate);
   const rows = [
-    ['Trip length', 'days'], ['Travel pace', 'pace'], ['Intercity legs', 'transfers'],
+    ['Trip length', 'days'], ['Travel pace', 'pace'], ['Trips between cities', 'transfers'],
     ['Long or uncertain legs', 'longTransfers'], ['Full sightseeing days', 'fullDays'],
     ['Visits to reserve', 'reservations'], ['Sightseeing hours', 'hours'],
   ] as const;
@@ -101,10 +103,10 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
       {costs && <>
         <SegmentedControl options={budgets} value={budget} onChange={setBudget}/>
         <View style={common.row}>
-          <T style={{flex:1}}>Travelers</T>
-          <IconButton label="One fewer traveler" name="minus" round disabled={people===1} onPress={()=>setPeople(people-1)}/>
+          <T style={{flex:1}}>Travellers</T>
+          <IconButton label="One fewer traveller" name="minus" round disabled={people===1} onPress={()=>setPeople(people-1)}/>
           <T kind="card">{people}</T>
-          <IconButton label="One more traveler" name="plus" round disabled={people===20} onPress={()=>setPeople(people+1)}/>
+          <IconButton label="One more traveller" name="plus" round disabled={people===20} onPress={()=>setPeople(people+1)}/>
         </View>
       </>}
       <View style={[common.row,{justifyContent:'space-between',alignItems:'flex-start'}]}>
@@ -116,8 +118,8 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
         </View>)}
       </View>
       <MoneyDisplay compact/>
-      <T raw kind="small">{t(budget)} · {people} {zh?'人':people===1?'traveler':'travelers'} · {zh?'全程预估（人民币）':'Whole trip in CNY'}</T>
-      <T raw kind="small">{zh?'含食宿、市内与城际交通及已知门票，不含国际航班、购物与未标价项目。':'Includes rooms, meals, local travel, intercity legs and known admission. Excludes international flights, shopping and unpriced items.'}</T>
+      <T raw kind="small">{t(budget)} · {people} {zh?'人':people===1?'traveller':'travellers'} · {zh?'全程预估（人民币）':'Whole trip in ¥'}</T>
+      <T raw kind="small">{zh?'含食宿、市内与城际交通及已知门票，不含国际航班、购物与未标价项目。':'Includes rooms, meals, local travel, trips between cities and known admission. Excludes international flights, shopping and unpriced items.'}</T>
       {costs&&prices.map((price,i)=><View key={i} style={{gap:3}}>
         <T raw kind="label" style={{color:routeColors[i?1:0]}}>{i?'B':'A'}</T>
         <T raw kind="small">{zh?'住宿 ':'Lodging '}{rangeCny(price.hotel,zh)} · {zh?'城际 ':'Intercity '}{rangeCny(price.intercity,zh)}</T>
@@ -131,10 +133,10 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
         <T kind="card">{index?'B':'A'}</T>
         {legs.map((leg,position)=><View key={position}>
           <T kind="label">{cities[leg.from].name} → {cities[leg.to].name}</T>
-          <T kind="small">{leg.estimate}</T>
+          <T kind="small">{railDuration(leg.estimate,zh)}</T>
         </View>)}
         <T kind="card">Places</T>
-        {visits.map(place=><T key={place.id} kind="small">{place.name}</T>)}
+        {visits.map(place=><T key={place.id} kind="small">{sightTitle(place.name)}</T>)}
       </View>)}
     </View>}
     <T kind="small">Estimates only. Hours exclude transfers. Changing dates may affect visits and reservations.</T>
@@ -168,7 +170,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
   const choices=useMemo(()=>templates.map(item=>previewRoute(item,catalog,{start})),[catalog,start]);
   const options=choices.filter(item=>matchesRoute(item,filter,saved));
   const hasFilter=days>0||!!city||lowTransfer||relaxed||!!limit||filter.saved;
-  const filterLabel=[city&&t(cities[city].name),days?'≤ '+days+' '+t('days'):'',limit?'≤ ¥'+limit:'',
+  const filterLabel=[city&&t(cities[city].name),days?'≤ '+days+' '+t('days'):'',limit?'≤ ¥'+numberText(limit,zh):'',
     lowTransfer?t('At most one transfer'):'',relaxed?t('Relaxed'):'',filter.saved?t('Saved routes'):''].filter(Boolean).join(' · ');
   function toggle(item:RouteTemplate) {
     if(pair.includes(item)){setPair(pair.filter(p=>p!==item));return;}

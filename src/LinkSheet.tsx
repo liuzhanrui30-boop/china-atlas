@@ -26,7 +26,7 @@ export function LinkSheet({url:baseLink,trip,title,route=false,invite=false,onCl
   return <Sheet title={route?'Share route':'Share this itinerary'} onClose={onClose}>
     {trip?<SharedTitle plan={trip}/>:<T raw kind="card">{title}</T>}
     {invite&&<T raw>{zh?'接收者需要先通过邀请链接访问应用。':'Recipients must already have invitation access.'}</T>}
-    <T raw kind="small">{route?(zh?'仅分享公开攻略。日期、人数和预算设置不会包含在内。':'Shares the public guide only. Your dates, travelers and budget settings stay private.'):
+    <T raw kind="small">{route?(zh?'仅分享公开攻略。日期、人数和预算设置不会包含在内。':'Shares the public guide only. Your dates, travellers and budget settings stay private.'):
       zh?'包括日期、城市、景点、人数、行程偏好与预算档位。酒店地址、自填金额、私人备注、浏览记录和清单进度不会分享。':'Includes dates, stops, party size, preferences and budget tier. Hotel addresses, custom costs, private notes, history and checklist progress stay private.'}</T>
     <TimeChoice trip={trip} checked={timing} onChange={setTiming}/>
     {visible&&<T raw selectable kind="small">{url}</T>}
