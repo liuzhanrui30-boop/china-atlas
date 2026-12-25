@@ -1,6 +1,6 @@
 // Private maintenance entry point. Only the table readers are shared with the scheduled Worker.
 // Parent tables precede children. No SQL, identifier or filename comes from a visitor.
-import {keyed,valid} from './access.mjs';
+import {keyed,signParts,valid} from './access.mjs';
 import {identityVerifier} from './identity-guard.mjs';
 import {checkStatement,checkRecord,pageBytes,RowSizeError} from './transfer-limits.mjs';
 
@@ -13,6 +13,14 @@ export const tables=[
   'atlas_usage','atlas_budget_alerts','atlas_backup_state','atlas_backup_items','atlas_play_passes',guardTable,
   'atlas_daily','atlas_events','atlas_faults','atlas_latency',
 ];
+// a779e3b (0.9.0) ends at 0007. Never use the export credential as a
+// substitute for a missing identity secret on an accounts database.
+export const legacyFormat='china-atlas/0007/1';
+export const legacyTables=tables.slice(0,tables.indexOf('atlas_sessions'));
+export const legacySchema=names=>Array.isArray(names)&&names.length===legacyTables.length&&
+  legacyTables.every(table=>names.includes(table));
+export const validExportKey=value=>valid(value)&&!/^0+$/.test(value);
+export const legacyChallenge=nonce=>['atlas-export-proof-v1',legacyFormat,nonce];
 export const marker='atlas_restore_in_progress';
 class SourceReadError extends Error {}
 export const d1Query=db=>async(sql,params=[])=>{
@@ -109,7 +117,7 @@ export async function readPage(query,{table,after=null,limit=32}){
 
 function authorized(request,env){
   const key=env.ATLAS_EXPORT_KEY;
-  if(!valid(key)||typeof env.ATLAS_IDENTITY_SECRET!=='string'||env.ATLAS_IDENTITY_SECRET.trim().length<32)return false;
+  if(!validExportKey(key)||key===env.ATLAS_IDENTITY_SECRET)return false;
   const auth=request.headers.get('Authorization')??'';
   if(auth.length!==71||!auth.startsWith('Bearer '))return false;
   let diff=0;
@@ -126,8 +134,14 @@ export default {
     try{
       const query=d1Query(env.DB);
       const data=await request.json();
-      if(valid(data.nonce)){
-        const names=await tableNames(query);
+      const challenge=valid(data.nonce);
+      const configured=typeof env.ATLAS_IDENTITY_SECRET==='string'&&env.ATLAS_IDENTITY_SECRET.trim().length>=32;
+      const names=challenge||!configured?await tableNames(query):null;
+      const legacy=legacySchema(names);
+      if(!configured&&!legacy)return stop(503);
+      if(challenge){
+        if(legacy)return Response.json({names,format:legacyFormat,
+          proof:await signParts(env.ATLAS_EXPORT_KEY,...legacyChallenge(data.nonce))},{headers});
         if(names.includes(guardTable)){
           const [guard]=await query('SELECT verifier FROM '+guardTable+' WHERE id=1');
           if(guard&&guard.verifier!==await identityVerifier(env))return stop(409);

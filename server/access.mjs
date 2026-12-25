@@ -7,8 +7,9 @@ export const day = 86400000;
 export const fail = (status,code) => {throw Object.assign(new Error(code||'Request refused'),{status,code})};
 export const statement = (db,sql,...params)=>db.prepare(sql).bind(...params);
 
-export async function keyed(env,...parts) {
-  const key=await crypto.subtle.importKey('raw',encoder.encode(env.ATLAS_IDENTITY_SECRET),
+export const keyed=(env,...parts)=>signParts(env.ATLAS_IDENTITY_SECRET,...parts);
+export async function signParts(secret,...parts) {
+  const key=await crypto.subtle.importKey('raw',encoder.encode(secret),
     {name:'HMAC',hash:'SHA-256'},false,['sign']);
   return hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(JSON.stringify(parts)))));
 }

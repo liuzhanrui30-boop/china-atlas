@@ -2,10 +2,11 @@
 // Cloudflare entry. The latter receives the build's migration inventory.
 import {createHash,createHmac} from 'node:crypto';
 import {identityVerifier} from '../server/identity-guard.mjs';
-import {tables,guardTable} from '../server/export-source.mjs';
+import {tables,guardTable,legacyFormat,legacyTables,validExportKey} from '../server/export-source.mjs';
 import {checkRecord} from '../server/transfer-limits.mjs';
 
 export const inventories={
+  [legacyFormat]:legacyTables,
   'china-atlas/0013/1':tables.slice(0,tables.indexOf(guardTable)),
   'china-atlas/0014/1':tables.slice(0,tables.indexOf(guardTable)+1),
   'china-atlas/0015/1':tables
@@ -23,8 +24,19 @@ export const fail=message=>{throw Error(message)};
 export function checkNames(names,inventory=tables){
   if(!same([...names].sort(),[...inventory].sort()))fail('Unexpected Atlas schema. Apply migration 0015 to the target.');
 }
+// In 0007 only atlas_travelers had fewer columns. Use names for both the
+// INSERT projection and verification, leaving the new defaults to SQLite.
+const originalColumns=['digest','home','room','revision','code','invitation','expires'];
+export const archiveColumns=(spec,format)=>format===legacyFormat?
+  {...spec,atlas_travelers:originalColumns}:spec;
+export function archiveSeal(format,{identitySecret,exportKey}){
+  if(format!==legacyFormat)return seal(identitySecret);
+  if(!validExportKey(exportKey)||exportKey===identitySecret)
+    fail('A separate one-time ATLAS_EXPORT_KEY is required for 0007.');
+  return createHmac('sha256',exportKey).update('atlas-export-seal-0007-v1\n');
+}
 export function seal(secret){
-  if(typeof secret!=='string'||secret.trim().length<32)fail('ATLAS_IDENTITY_SECRET is required.');
+  if(typeof secret!=='string'||secret.trim().length<32)fail('Accounts archives require ATLAS_IDENTITY_SECRET.');
   return createHmac('sha256',secret).update('atlas-data-v1\n');
 }
 export function validateRow(table,row,width,previous){
@@ -55,12 +67,15 @@ export async function* pages(source,table,columns,limit){
 }
 
 // emit accepts one UTF-8 line at a time and can apply back pressure.
-export async function writeArchive(spec,{source,identitySecret,emit,pageSize=32,nightly=false}){
-  const mac=seal(identitySecret),report={};
+export async function writeArchive(current,{source,identitySecret,exportKey,emit,pageSize=32,nightly=false}){
+  const report={};
   const names=await source.names();
   const format=Object.keys(inventories).find(f=>inventories[f].length===names.length);
-  const inventory=inventories[format]??tables;
-  checkNames(names,inventory);
+  const inventory=inventories[format];
+  if(!inventory||!same([...names].sort(),[...inventory].sort()))
+    fail('Unsupported source schema. Keep the live database unchanged.');
+  const spec=archiveColumns(current,format);
+  const mac=archiveSeal(format,{identitySecret,exportKey});
   const put=async text=>{mac.update(text);await emit(text)};
   await put(line({format}));
   for(const table of inventory){
