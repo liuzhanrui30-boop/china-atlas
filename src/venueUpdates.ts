@@ -34,7 +34,7 @@ const edits:Record<string,Partial<Place>>={
   },
   "gulangyu": {
     "verified": "2026-12-18",
-    "bookingTip": "Check 屿见厦门 up to 15 days ahead. With verified Alipay, add a traveler under 其他证件 (other documents) and use a passport. Confirm your pier. Ask at a staffed counter if scanning fails."
+    "bookingTip": "Check 屿见厦门 up to 15 days ahead. With verified Alipay, add a traveller under 其他证件 (other documents) and use a passport. Confirm your pier. Ask at a staffed counter if scanning fails."
   },
   "mogao": {
     "verified": "2026-12-18",

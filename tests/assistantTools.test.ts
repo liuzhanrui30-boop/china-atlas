@@ -108,10 +108,11 @@ test('all regional travel days use the booked night and a published local weathe
       if(stop!==undefined){
         assert.ok(first.forecast);
         const spot=guide.stops[stop]!;
-        assert.equal(first.next?.title,spot.name);
+        const title=spot.key==='bj0'?'Forbidden City':spot.name;
+        assert.equal(first.next?.title,title);
         if(first.next?.hold)assert.equal(first.next.address,undefined);
         row.item.visits!.push(d.date+'/'+stop);
-        assert.notEqual(read().next?.title,spot.name);
+        assert.notEqual(read().next?.title,title);
       }
       checks++;
     }

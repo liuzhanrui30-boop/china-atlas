@@ -69,6 +69,71 @@ for(const kind of ['local','worker']){
     });
   }
 
+  test(kind+' one free hold covers a pending fallback, warm replay and one lost-answer refund',async t=>{
+    const now=Date.UTC(2032,3,10,12);
+    t.mock.timers.enable({apis:['Date'],now});
+    const {ask,routes,db,admin}=await setup(t,kind);
+    const started=Promise.withResolvers(),finish=Promise.withResolvers(),calls=[],ticket=id();
+    const provider=async url=>{
+      calls.push(url);
+      if(url===first)return timeout();
+      started.resolve();
+      await finish.promise;
+      return ok();
+    };
+    const again=()=>ask(provider,grants(routes.helper),ticket);
+    const balance=()=>({...db.prepare('SELECT free_used,answered_today FROM atlas_travelers').get()});
+    const receipts=()=>db.prepare('SELECT id,period,free FROM atlas_question_holds').all();
+    const original=again();
+    await started.promise;
+    const [pending]=receipts();
+    try{
+      assert.equal(receipts().length,1);
+      assert.ok(pending.period>=0&&pending.free===1);
+      const live=await again();
+      assert.equal(live.status,409);
+      assert.equal((await live.json()).code,'in_progress');
+      assert.deepEqual(balance(),{free_used:0,answered_today:0});
+    }finally{finish.resolve()}
+    const result=await original;
+    assert.equal(result.status,200);
+    const warm=await again();
+    assert.equal(warm.status,200);
+    assert.deepEqual(await warm.json(),await result.json());
+    assert.deepEqual(balance(),{free_used:1,answered_today:1});
+    assert.deepEqual(receipts().map(row=>[row.id,row.period,row.free]),[[pending.id,-1,1]]);
+    const spend=()=>db.prepare('SELECT * FROM atlas_usage ORDER BY feature').all();
+    const charges=spend(),monthly=(await admin()).monthly;
+    assert.equal(charges.length,2);
+    assert.ok(monthly.reservedNano>0);
+    assert.equal(monthly.unreported,1);
+    assert.equal(charges[1].cost_nano,secondCost);
+    t.mock.timers.tick(76000);
+    for(const cold of await Promise.all([again(),again(),again()])){
+      assert.equal(cold.status,409);
+      assert.equal((await cold.json()).code,'reply_lost');
+    }
+    assert.deepEqual(receipts().map(row=>[row.id,row.period,row.free]),[[pending.id,-1,0]]);
+    assert.deepEqual(balance(),{free_used:0,answered_today:1});
+    assert.equal(db.prepare("SELECT used FROM atlas_limits WHERE bucket LIKE 'lost-answer:%'").get().used,1);
+    assert.equal(db.prepare('SELECT questions FROM atlas_daily').get().questions,1);
+    assert.deepEqual(spend(),charges);
+    assert.deepEqual((await admin()).monthly,monthly);
+    assert.deepEqual(calls,[first,next]);
+  });
+
+  test(kind+' a reused wire ID cannot replay a response approved for different recipients or dispatch again',async t=>{
+    const {ask,routes,db}=await setup(t,kind);
+    const calls=[],ticket=id();
+    const provider=url=>{calls.push(url);return url===first?failure():ok()};
+    assert.equal((await ask(provider,grants(routes.helper),ticket)).status,200);
+    const different=await ask(provider,grants(routes.helper.slice(0,1)),ticket);
+    assert.equal(different.status,409);
+    assert.equal((await different.json()).code,'reply_lost');
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_question_holds').get().n,1);
+    assert.deepEqual(calls,[first,next]);
+  });
+
   test(kind+' the first deadline bounds a stalled fetch and the fallback uses only the remaining time',async t=>{
     const api=await setup(t,kind,{ATLAS_SECOND_IMAGES:'1'});
     const original=AbortSignal.timeout,clocks=new Map();

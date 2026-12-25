@@ -26,8 +26,8 @@ export function agreed(route?:Recipient[],feature?:Feature){
   return !ids[1]||ids[1]===grant.ids[1]||ids[1]===grant.declined;
 }
 
-// Never add consent to the metered body. A receipt still matches when a
-// region changes, and a retry can never select a newly added recipient.
+// Keep recipients out of the body. The retry ticket covers this header
+// separately so a changed grant can never reuse another recipient’s ticket.
 export function providerHeaders(route?:Recipient[]):Record<string,string>{
   if(!route)return {};
   const ids=saved()?.ids??[];

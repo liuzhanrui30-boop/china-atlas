@@ -1,4 +1,4 @@
-import {attempt,purge,release,replay,rememberReply} from './metered-retry.mjs';
+import {attempt,purge,release,replay,prepareReply} from './metered-retry.mjs';
 import {authenticate,day,fail,statement} from './access.mjs';
 import {passStatus} from './passes.mjs';
 import {meteredProvider} from './usage.mjs';
@@ -43,6 +43,27 @@ export async function planStatus(env,authorization) {
     member:row.memberUntil!==null,memberUntil:row.memberUntil};
 }
 
+// A settled free hold is the proof of charge. Claim today's allowance and
+// consume that proof in one transaction, even across isolates and sessions.
+// Only this batch ever sees a claim with used=0. Quota, usage and spend for
+// the original call stay intact. Never carry a refused claim into tomorrow.
+async function lostAnswer(db,home,id,now){
+  const sql=(query,...args)=>statement(db,query,...args);
+  const bucket='lost-answer:'+home,today=period(now);
+  await db.batch([
+    sql(`INSERT INTO atlas_limits(bucket,period,used)
+      SELECT ?,?,0 FROM atlas_question_holds h JOIN atlas_travelers t ON t.home=h.home
+      WHERE h.id=? AND h.home=? AND h.period<0 AND h.free=1 AND h.expires>? AND t.free_used>0
+        AND NOT EXISTS(SELECT 1 FROM atlas_entitlements e WHERE e.home=h.home AND ${activeEntitlement})
+      ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,used=0 WHERE period<excluded.period`,
+      bucket,today,id,home,now,now,now,now),
+    sql(`UPDATE atlas_travelers SET free_used=free_used-1 WHERE home=? AND free_used>0
+      AND EXISTS(SELECT 1 FROM atlas_limits WHERE bucket=? AND period=? AND used=0)`,home,bucket,today),
+    sql('UPDATE atlas_limits SET used=1 WHERE bucket=? AND period=? AND used=0',bucket,today),
+    sql('UPDATE atlas_question_holds SET free=0 WHERE id=? AND home=? AND period<0 AND free=1',id,home)
+  ]);
+}
+
 async function reserve(env,home,limit,operation,body) {
   const db=env.DB,{id}=operation,now=Date.now(),today=period(now);
   const sql=(query,...args)=>statement(db,query,...args);
@@ -53,13 +74,13 @@ async function reserve(env,home,limit,operation,body) {
     sql(`INSERT INTO atlas_question_holds(id,home,period,free,expires)
       SELECT ?,b.home,?,b.memberUntil IS NULL,? FROM (${balance}) b
       WHERE b.verified=1 AND (b.memberUntil IS NOT NULL OR b.free_used+
-        (SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND free=1 AND expires>?)<?)
+        (SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period>=0 AND free=1 AND expires>?)<?)
         AND b.today+(SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period=? AND expires>?)<?
       ON CONFLICT(id) DO NOTHING`,
       id,today,now+75000,...balanceArgs(home,now),now,freeQuestions,today,now,limit)
   ]);
   if(!held.meta.changes){
-    const previous=await replay(env,operation,'atlas_question_holds',body);
+    const previous=await replay(env,operation,'atlas_question_holds',body,at=>lostAnswer(db,home,id,at));
     if(previous)return {previous};
     const row=await sql(balance,...balanceArgs(home,now)).first();
     if(!row)fail(401);
@@ -74,15 +95,16 @@ async function reserve(env,home,limit,operation,body) {
 
 async function finish(db,{id,home,today,operation}) {
   const sql=(query,...args)=>statement(db,query,...args);
+  const now=Date.now();
   // Charge the admission day. A late answer cannot reset the new UTC day.
   const [result]=await db.batch([
     sql(`UPDATE atlas_travelers SET
       free_used=free_used+(SELECT free FROM atlas_question_holds WHERE id=?),
       answered_today=CASE WHEN question_day>? THEN answered_today WHEN question_day=? THEN answered_today+1 ELSE 1 END,
       question_day=MAX(question_day,?)
-      WHERE home=? AND EXISTS(SELECT 1 FROM atlas_question_holds WHERE id=? AND home=? AND expires>?)`,
-      id,today,today,today,home,id,home,Date.now()),
-    release(db,'atlas_question_holds',operation)
+      WHERE home=? AND EXISTS(SELECT 1 FROM atlas_question_holds WHERE id=? AND home=? AND period>=0 AND expires>?)`,
+      id,today,today,today,home,id,home,now),
+    release(db,'atlas_question_holds',operation,now)
   ]);
   if(!result.meta.changes)fail(401);
 }
@@ -118,12 +140,13 @@ export async function answer(env,data,request,clientSignal) {
       hold.today).run();
     const upstream=meteredProvider(env,'helper',hold.member,request);
     const output=await runAgent(parsed,{key,model,request:upstream,signal,onUnresolved:()=>{unresolved=true}});
+    const publish=await prepareReply(env,operation,body,output);
     signal.throwIfAborted();
     if(!unresolved){
       await finish(db,hold);
       completed=true;
     }
-    await rememberReply(env,operation,body,output);
+    publish();
     return output;
   }catch(error){
     if(signal.aborted)fail(408);

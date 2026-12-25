@@ -1,3 +1,4 @@
+import {currencySign} from './numberText';
 import {displayDate,tripRange} from './dateText';
 import {accessFor,regionalClosure} from './regionAccess';
 import {sources} from './catalog';
@@ -25,11 +26,12 @@ function taskScope(p:RegionalPreferences,end:string){
   return [p.start,end,p.order.join(''),p.people,p.edges,p.extra.join(''),p.relaxed?1:0].join('-');
 }
 
-export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
+export function regionalTasks(p:RegionalPreferences,lang:Language='en',keepCode=false){
   const t=(en:string,zh:string)=>lang==='zh'?zh:en;
   const days=regionalDays(p);
   const {data,stops}=regionalGuide(p.id);
   const currency=localCurrency(p.id);
+  const unit=keepCode?currency:currency==='CNY'?t('yuan','人民币'):currencySign(currency);
   const entry=travelRules(p.id);
   const tasks:RegionTask[]=[];
   const start=p.start;
@@ -42,7 +44,7 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
   });
   tasks.push({
     id:'entry-'+start+end+p.people,due:nextDate(start,-30),
-    name:t('Check entry for every traveler','逐人确认入境资格'),
+    name:t(keepCode?'Check entry for every traveler':'Check entry for every traveller','逐人确认入境资格'),
     detail:t(entry.visit,'按每个人的证件、国籍、停留时长和后续目的地核对入境要求。')+
       t(' Check every border crossing on the way back.','回程重复过境也要逐次确认。'),
     url:entry.entry,label:t(entry.authority,'查看官方入境要求'),
@@ -53,7 +55,7 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
     tasks.push({
       id:bookingId(p,stay),due:nextDate(stay.checkIn,-21),checkIn:stay.checkIn,
       name:(p.id==='xz'?t('Confirm hotel with operator','向旅行社确认酒店'):t('Book a stay','预订住宿'))+' · '+name,
-      detail:tripRange(stay.checkIn,stay.checkOut,lang)+' · '+stay.nights+t(stay.nights===1?' night':' nights',' 晚')+
+      detail:tripRange(stay.checkIn,stay.checkOut,lang,keepCode)+' · '+stay.nights+t(stay.nights===1?' night':' nights',' 晚')+
         t('. Ask for the address and drop-off point in Chinese.','。请住宿方提供中文地址与下车点。'),
     });
   }
@@ -78,7 +80,7 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
         stop.type==='m'?t('Check the gate, shuttle, lifts and last descent.','确认入口、摆渡、索道及末班下山时间。'):
         t('Check the visit date and passport option with the venue. Save the booking offline.','向场馆确认日期、证件类型与可用时段，离线保存订单。');
       tasks.push({id:'stop-'+i+'-'+day.date+'-'+p.people,due:nextDate(day.date,-14),pick:i,
-        name:what+' · '+visitName(stop,lang),detail:displayDate(day.date,lang)+' · '+detail,
+        name:what+' · '+visitName(stop,lang,keepCode),detail:displayDate(day.date,lang)+' · '+detail,
         url:access?.url??stop.location.url,label:access?t('Visitor information','参观须知'):t('Local guide','当地资料')});
     }
   }
@@ -91,8 +93,8 @@ export function regionalTasks(p:RegionalPreferences,lang:Language='en'){
     p.id==='tw'?trainsFor(p.id):sources.payment;
   tasks.push({
     id:'connect-'+start+p.people,due:nextDate(start,-7),name:t('Set up payments and mobile data','准备支付方式与手机网络'),
-    detail:pay+' '+t('Check roaming or a compatible SIM. Keep SMS access and a backup card. Carry some '+currency+' in cash.',
-      '确认漫游或手机卡兼容，保留接收短信的方式。带好备用卡和少量 '+currency+' 现金。'),
+    detail:pay+' '+t('Check roaming or a compatible SIM. Keep SMS access and a backup card. Carry some '+unit+' in cash.',
+      '确认漫游或手机卡兼容，保留接收短信的方式。带好备用卡和少量'+(unit==='人民币'?unit:' '+unit+' ')+'现金。'),
     url:payUrl,label:currency==='CNY'?t('Payment guide','支付指南'):t('Local transport','当地交通'),
   },{
     id:'offline-'+scope,due:nextDate(start,-1),name:t('Save a copy for the road','离线保存行程资料'),

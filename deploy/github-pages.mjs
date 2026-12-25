@@ -3,7 +3,7 @@ import {buildCarry} from './carry.mjs';
 import {protectApp} from './sign-in-policy.mjs';
 import { createHash } from 'node:crypto';
 import { buildHelp } from './store-pages.mjs';
-import { guideAssets } from './guide-assets.mjs';
+import { guideAssets, writeGuideCards } from './guide-assets.mjs';
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve,relative } from 'node:path';
 import {createRequire} from 'node:module';
@@ -133,6 +133,8 @@ function tagGuidePhotos(){
 }
 tagGuidePhotos();
 const {core:scripts,optional,shellPhotos}=guideAssets(root,await readdir(resolve(output,'_expo/static/js/web')),photos);
+// Web-only previews are derived after the optional full-size pack is indexed.
+await writeGuideCards(output,root,photos);
 if(shell.includes(optional[0]))throw Error('Unexpected gallery preload');
 core.push(...scripts);
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.

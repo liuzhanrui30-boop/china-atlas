@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {durationText} from './durationText';
 import {useState} from 'react';
 import {Pressable, StyleSheet, TextInput, View} from 'react-native';
 import {cities, type CityId, type Place} from './catalog';
@@ -136,7 +138,7 @@ export function Logistics({answers:a,change}: Props) {
     <Endpoint {...{answers:a,change}} arrival/>
     <Endpoint {...{answers:a,change}} arrival={false}/>
     {(a.arrivalTime || a.departureTime) && <T raw kind="small">
-      {zh?'抵达后留 90 分钟，离开前留 2 小时。请核对实际交通时间。':'Allow 90 minutes after arrival and 2 hours before departure. Check your connections.'}
+      {zh?'抵达后留 1 小时 30 分钟，离开前留 2 小时。请核对实际交通时间。':'Allow 1 hr 30 min after arrival and 2 hr before departure. Check your connections.'}
     </T>}
   </View>;
 }
@@ -153,18 +155,18 @@ export function MustSee({answers:a,change,form,catalog,favorites}:Props & {form:
     {a.cities.length>1 && <View style={common.wrap}>{a.cities.map(id=>
       <Chip key={id} label={cities[id].name} selected={focus===id} onPress={()=>select(id)}/>)}</View>}
     {!!a.pins.length && <View style={common.wrap}>{a.pins.map(id=>
-      <Button key={id} mode="soft" onPress={()=>pin(id)}>{t(catalog.find(p=>p.id===id)?.name??id)+' ×'}</Button>)}</View>}
+      <Button key={id} mode="soft" onPress={()=>pin(id)}>{t(sightTitle(catalog.find(p=>p.id===id)?.name??id))+' ×'}</Button>)}</View>}
     <Panel style={{gap:0,paddingVertical:4}}>
       {options.map((place,i)=>{
         const selected=a.pins.includes(place.id);
-        const title=place.id==='palace' && !zh ? 'Forbidden City · Palace Museum' : t(place.name);
+        const title=t(sightTitle(place.name));
         return <Pressable accessibilityRole="button" accessibilityLabel={title} aria-pressed={selected}
           accessibilityState={{selected}} onPress={()=>pin(place.id)} key={place.id}
           style={({pressed})=>[common.row,s.sight,!!i&&s.rule,pressed&&{opacity:.65}]}>
           <SightArt place={place}/>
           <View style={{flex:1,gap:2}}>
             <T raw kind="card">{title}</T>
-            <T raw kind="small">{favorites.includes(place.id)?'♥ · ':''}{place.minutes}{zh?' 分钟':' min'}{place.reservation?' · '+t('Reserve'):''}</T>
+            <T raw kind="small">{favorites.includes(place.id)?'♥ · ':''}{durationText(place.minutes,zh)}{place.reservation?(zh?' · 需提前预约':' · Book ahead'):''}</T>
           </View>
           <Icon name={selected?'done':'plus'}/>
         </Pressable>;

@@ -1,7 +1,10 @@
+import {sightTitle} from './sightTitle';
+import {durationText,railDuration} from './durationText';
+import {tripRange} from './dateText';
 import {useState} from 'react';
-import {Image,Pressable,View} from 'react-native';
+import {Pressable,View} from 'react-native';
 import {cities,sources,type CityId,type Place} from './catalog';
-import {cityPhotos} from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {nightLabel} from './CostSummary';
 import {rangeCny,rideBand,roomRate} from './estimate';
 import {useLanguage,useTranslate} from './language';
@@ -43,7 +46,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
         <Icon name={more?'up':'down'} size={17}/>
       </View>
       <T raw kind="card">{route}</T>
-      <T raw style={{fontSize:15,lineHeight:22}}>{rail?(zh?'铁路约耗时 · ':'By rail · '):''}{t(leg.estimate)}</T>
+      <T raw style={{fontSize:15,lineHeight:22}}>{rail?(zh?'铁路约耗时 · ':'By rail · '):''}{t(railDuration(leg.estimate,zh))}</T>
       {price&&<T raw kind="small">{rangeCny(price,zh)}{zh?' / 人 · 规划预留':' per person · planning allowance'}</T>}
     </Pressable>
     {more&&<>
@@ -110,10 +113,10 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
   const heading=t(info.name)+' · '+nightLabel(nights,zh);
   return <Panel style={{gap:12}}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>expand(!expanded)} style={[common.row,{minHeight:52}]}>
-      <Image source={cityPhotos[city]} style={{width:56,height:56,borderRadius:16}}/>
+      <DiscoverPhoto cover={{city}} style={{width:56,height:56,borderRadius:16}}/>
       <View style={{flex:1,gap:2}}>
         <T raw kind="card">{heading}</T>
-        <T raw kind="small">{formatDate(checkIn,false,lang)} → {formatDate(checkOut,false,lang)}</T>
+        <T raw kind="small">{tripRange(checkIn,checkOut,lang)}</T>
         {!expanded&&<T kind="label">{pick.area}</T>}
       </View>
       <Icon name={expanded?'up':'down'} size={17}/>
@@ -144,7 +147,7 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
   const entries=trip.days.slice(first,last+1);
   return <Panel style={{gap:8}}>
     <Pressable accessibilityRole="button" onPress={()=>onCity(city)} style={({pressed})=>[common.row,{gap:12,marginBottom:4,opacity:pressed?.7:1}]}>
-      <Image source={cityPhotos[city]} style={{width:60,height:60,borderRadius:16}}/>
+      <DiscoverPhoto cover={{city}} style={{width:60,height:60,borderRadius:16}}/>
       <View style={{flex:1,gap:3}}>
         <T kind="heading" style={{fontSize:20}}>{cities[city].name}</T>
         <T raw kind="label">{nightLabel(nights,zh)} · {zh?'城市指南':'City guide'}</T>
@@ -169,15 +172,15 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
             <T raw kind="label" style={{flex:1}}>{formatDayTitle(index,day.date,lang)}</T>
             {!!visits.length&&<Icon name={expanded?'up':'down'} size={16}/>}
           </View>
-          {day.rail&&<T kind="small">{cities[day.rail.from].name} → {cities[city].name} · {day.rail.estimate}</T>}
+          {day.rail&&<T kind="small">{cities[day.rail.from].name} → {cities[city].name} · {railDuration(day.rail.estimate,zh)}</T>}
           {!!hint&&!!visits.length&&<T raw kind="small">{hint}</T>}
-          {!visits.length?<T raw>{free}</T>:!expanded&&<T style={{color:palette.ink}}>{visits.map((p,i)=><T key={p.id} style={{color:palette.ink}}>{i?'  →  ':''}{p.name}</T>)}</T>}
+          {!visits.length?<T raw>{free}</T>:!expanded&&<T style={{color:palette.ink}}>{visits.map((p,i)=><T key={p.id} style={{color:palette.ink}}>{i?' · ':''}{sightTitle(p.name)}</T>)}</T>}
         </Pressable>
         {expanded&&visits.map(p=><Pressable key={p.id} accessibilityRole="button" onPress={()=>onPlace(p)}
           style={[common.row,{backgroundColor:palette.canvas,borderRadius:16,padding:12}]}>
           <View style={{flex:1,gap:3}}>
-            <T kind="card" style={{fontSize:16}}>{p.name}</T>
-            <T kind="small">{p.minutes}{zh?' 分钟':' min'} · {p.ticketCny||p.price}</T>
+            <T kind="card" style={{fontSize:16}}>{sightTitle(p.name)}</T>
+            <T kind="small">{durationText(p.minutes,zh)} · {p.ticketCny||p.price}</T>
             {!!p.reservation&&<T kind="label">{p.reservation}</T>}
           </View>
           <Icon name="chevron" size={16}/>

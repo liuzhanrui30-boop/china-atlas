@@ -22,8 +22,8 @@ export async function translationHeaders(endpoint:string,zh:boolean) {
 
 export async function translationLimit(response:Response,zh:boolean) {
   const reason=await response.json().catch(()=>null);
-  const code=['text_limit','photo_limit','service_limit','monthly_limit','in_progress'].includes(reason?.code)?reason.code:'busy';
-  return limitResponse(code,zh?'zh':'en').error;
+  const code=['text_limit','photo_limit','service_limit','monthly_limit','in_progress','reply_lost'].includes(reason?.code)?reason.code:'busy';
+  return limitResponse(code,zh?'zh':'en',response.status===409?'translation':undefined).error;
 }
 
 const sessionEnded=(zh:boolean)=>zh?'登录已失效。请重新登录，或重试并使用本设备的翻译次数。':

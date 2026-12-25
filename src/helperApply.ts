@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {durationText} from './durationText';
 import {cityPreferences,helperAnswers,helperTrip,proposalSchema,type HelperTrip,type TripProposal} from './helperTrip';
 import {chinaDate,formatDate,itineraryDays,type Trip} from './planner';
 import {regionalDays,regionalGuide,visitName} from './regionPlan';
@@ -117,19 +119,19 @@ export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean,include
       const d=route?.[i],city=t.kind==='city'?t.days[i]:undefined;
       const title=city?cities[city.city][zh?'chinese':'name']:region!.data.bases[d!.end]![zh?'zh':'en'];
       const visits=city?city.stops.map(id=>{
-        const name=places.find(p=>p.id===id)!.name;
+        const name=sightTitle(places.find(p=>p.id===id)!.name);
         return {id,name:zh?toChinese(name):name};
       }):d!.picks.map(j=>({id:region!.stops[j]!.key,name:visitName(region!.stops[j]!,lang)}));
       const timings=Object.entries(t.times[date]??{}).map(([key,row])=>{
         const id=key.split(':').at(-1),place=places.find(p=>p.id===id);
         const time=row.at===undefined?'':String(Math.floor(row.at/60)).padStart(2,'0')+':'+String(row.at%60).padStart(2,'0');
-        const detail=[time,row.minutes&&row.minutes+(zh?' 分钟':' min'),row.omitted&&(zh?'略过':'Omitted')].filter(Boolean).join(' ');
+        const detail=[time,row.minutes&&durationText(row.minutes,zh),row.omitted&&(zh?'略过':'Omitted')].filter(Boolean).join(' ');
         const visit=visits.find(v=>'visit:'+v.id===key);
         if(visit){
           if(detail)visit.name+=' '+detail;
           return '';
         }
-        return [place&&(zh?toChinese(place.name):place.name),detail].filter(Boolean).join(' ');
+        return [place&&(zh?toChinese(sightTitle(place.name)):sightTitle(place.name)),detail].filter(Boolean).join(' ');
       });
       const area=t.areas[date],protectedDay=before.lockedDates.includes(date)||date<today;
       const speed=paceChanged&&!protectedDay?pace(t):undefined;
@@ -159,7 +161,7 @@ export function changeRows(before:HelperTrip,after:HelperTrip,zh:boolean,include
         (zh?'未安排景点':'No stops planned');
     }
     const stamps=[...new Set([old?.date,next?.date])].filter(date=>date!==undefined);
-    const title=(zh?'第 '+day+' 天':'Day '+day)+' · '+stamps.map(date=>cardDate(date,zh)).join(' → ');
+    const title=(zh?'第 '+day+' 天':'Day '+day)+' · '+stamps.map(date=>cardDate(date,zh)).join(zh?' 改为 ':' to ');
     changes.push({day,title,before:lines(old),after:lines(next),cityChanged,departures});
   }
   return changes;
@@ -186,8 +188,16 @@ export function cardNotes(proposal:TripProposal,days:PreviewDay[],answer:string)
     if(!match)return true;
     const day=days.find(d=>d.day===Number(match[1]??match[2]));
     if(!day)return true;
-    return !note.includes(' → ')&&!match[3]!.split(' / ').every(s=>day.after.includes(s));
-  });
+    return !note.includes(' → ')&&!formatNote(match[3]!).split(' / ').every(s=>day.after.includes(s));
+  }).map(formatNote);
+}
+
+// Older proposals still contain the original minute counts in their change notes.
+function formatNote(note:string){
+  const change=note.replace(/(\d+) (min\b|分钟)/g,(_,value,unit)=>durationText(Number(value),unit==='分钟'))
+    .replaceAll(' → ',/^[\u3400-\u9fff]/.test(note)?' 改为 ':' to ');
+  return change.replace(/(^| · | \/ )(The Palace Museum’s central axis|Palace Museum|故宫博物院)(?= |$)/g,
+    (_,separator,title)=>separator+sightTitle(title));
 }
 
 export async function previewDays(row:HubTrip,proposal:TripProposal,zh:boolean):Promise<PreviewDay[]>{

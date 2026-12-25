@@ -1,21 +1,21 @@
+import {sightTitle} from './sightTitle';
 import {useState} from 'react';
 import {Image, Platform, Pressable, StyleSheet, View} from 'react-native';
-import {cities, type CityId} from './catalog';
+import {cities, type CityId, type Place} from './catalog';
 import type {GuideHeaderProps} from './GuideHeader';
 import {guidePhotos, type GuidePhoto} from './guidePhotoAssets';
 import {imageSource, type PhotoSource} from './imageSource';
 import {useLanguage, useTranslate} from './language';
 import {galleryFor, photoFrame} from './galleryModel';
+import {originalFirst} from './guideCovers';
 import {sightAttribution, sightPhoto} from './sightPhotos';
 import {tokens} from './themeTokens';
 import {Button, common, HeroHeader, Icon, IconButton, radius, Sheet, spacing, T} from './ui';
-export {galleryAssets} from './galleryModel';
+export {galleryAssets, galleryFor} from './galleryModel';
 
-type Credit = Pick<GuidePhoto, 'author' | 'license' | 'terms' | 'original'>;
+type Credit = Pick<GuidePhoto, 'author' | 'license' | 'terms' | 'original' | 'creditEn' | 'creditZh'>;
 type Open = Pick<GuideHeaderProps, 'openUrl'>;
 const captionOf = (photo: GuidePhoto, zh: boolean) => zh ? photo.captionZh : photo.captionEn;
-// Lead with the landmark or a wide establishing view before portrait details.
-const originalFirst = new Set(['temple-heaven', 'wall', 'wulingyuan', 'nanjing-road', 'army', 'chen-clan']);
 const mat = tokens.canvas[1];
 
 function Changes() {
@@ -30,7 +30,7 @@ function CreditLines({credit, caption, openUrl}: Open & {credit: Credit; caption
   const links = [[zh ? '查看原作' : 'View original', credit.original], [license, credit.terms]] as const;
   return <View style={{gap: spacing.hair}}>
     <T raw kind="card">{caption}</T>
-    <T raw selectable kind="small">{credit.author}</T>
+    <T raw selectable kind="small">{(zh ? credit.creditZh : credit.creditEn) ?? credit.author}</T>
     <View style={common.wrap}>
       {links.map(([label, url]) =>
         <Pressable key={label} accessibilityRole="link" accessibilityLabel={label + ' · ' + caption}
@@ -41,6 +41,13 @@ function CreditLines({credit, caption, openUrl}: Open & {credit: Credit; caption
         </Pressable>)}
     </View>
   </View>;
+}
+
+// Match the Visit section to the cover, including sights that used to have only a drawing.
+export function SightCredit({place, openUrl, children}: Open & {place: Place; children: React.ReactNode}) {
+  const zh = useLanguage() === 'zh';
+  const photo = !originalFirst.has(place.id) && galleryFor(place.city, place.id)[0];
+  return photo ? <CreditLines credit={photo} caption={captionOf(photo, zh)} openUrl={openUrl}/> : children;
 }
 
 export function GalleryCredits({openUrl}: Open) {
@@ -75,13 +82,12 @@ export function GalleryHeader({city, place, openUrl, ...header}: GuideHeaderProp
   const photos = city ? galleryFor(city, place?.id) : [];
   if (!photos.length) return <HeroHeader {...header}/>;
 
-  // Keep the original sight photograph in the rotation. Discover, route
-  // covers and regional thumbnails retain their own sources.
+  // Keep the original sight photograph in the rotation.
   const previous = place && sightAttribution(place);
   const count = photos.length + (previous ? 1 : 0);
   const photo = photos[index - (previous && originalFirst.has(place.id) ? 1 : 0)];
   const current = photo ? {credit: photo, id: photo.id, source: photo.image(), caption: captionOf(photo, zh)}
-    : place && previous && {credit: previous, id: place.id, source: sightPhoto(place), caption: t(place.name)};
+    : place && previous && {credit: previous, id: place.id, source: sightPhoto(place), caption: t(sightTitle(place.name))};
   if (!current?.source) return <HeroHeader {...header}/>;
   const {credit, id, source, caption} = current;
   const fail = () => setFailed(id);

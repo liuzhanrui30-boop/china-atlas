@@ -7,7 +7,7 @@
 </style>
 <h1>China Atlas 管理后台</h1><nav><a href="#support">游客服务</a><a href="#guides">攻略维护</a><a href="#media">相册管理</a><a href="#messages">邀请体验反馈</a></nav>
 <section><h2>运行概览</h2><p id="copyStatus" role="status"></p><p id="launch" role="alert" hidden></p><p id="identityWarning" role="alert" hidden></p><div id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:10px"></div><p id="statNote"></p><p id="budget" role="status"></p><div id="usage"></div>
-<small>账号和路线显示当前总数。调用次数每天 UTC 0 点重置，包含翻译和多轮工具请求。失败也可能占用额度。费用以服务商账单为准。</small>
+<small>账号和共享行程显示当前总数。调用次数每天 UTC 0 点重置，包含翻译和多轮工具请求。失败也可能占用额度。费用以服务商账单为准。</small>
 <p><button id="statRefresh">刷新概览</button></p></section>
 <section id="operations" hidden>
 <h2 id="dailyHeading"></h2><p id="coverage"></p>
@@ -40,6 +40,10 @@
 <script>
 const chinese=navigator.language.toLowerCase().startsWith('zh');
 const labelText=(en,zh)=>chinese?zh:en;
+const requestDate=(value,calendarDay=false)=>new Intl.DateTimeFormat(labelText('en-US','zh-CN'),{
+  year:'numeric',month:labelText('short','long'),day:'numeric',
+  ...(calendarDay?{timeZone:'UTC'}:{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
+}).format(new Date(calendarDay?value+'T00:00:00Z':value));
 if(!chinese){
   document.documentElement.lang='en';document.title='China Atlas admin';
   const labels={
@@ -49,7 +53,7 @@ if(!chinese){
   "相册管理": "Media",
   "邀请体验反馈": "Preview inbox",
   "运行概览": "Service overview",
-  "账号和路线显示当前总数。调用次数每天 UTC 0 点重置，包含翻译和多轮工具请求。失败也可能占用额度。费用以服务商账单为准。": "Accounts and routes show current totals. Call counts reset at midnight UTC. Translations, tool calls and failed attempts can count toward the limit. See the provider’s invoice for final charges.",
+  "账号和共享行程显示当前总数。调用次数每天 UTC 0 点重置，包含翻译和多轮工具请求。失败也可能占用额度。费用以服务商账单为准。": "Accounts and shared trips show current totals. Call counts reset at midnight UTC. Translations, tool calls and failed attempts can count toward the limit. See the provider’s invoice for final charges.",
   "刷新概览": "Refresh overview",
   "回复仅对持有回执的游客可见，提交 30 天后到期。不要索取身份、付款信息或登录码。下方统计为有效留言数，包含已回复内容，不能代表独立用户数或购买量。": "Only the visitor with a receipt can read a reply. Requests expire in 30 days. Never ask for identity, payment or login details. Counts include answered messages and do not measure individual users or purchases.",
   "只看待回复": "Awaiting reply only",
@@ -246,7 +250,7 @@ async function overview(){
     'Sign-in and registration are paused. Check migration 0014 and the identity secret registered for this database. A move from 0.9.0 uses the new production secret. Support must review email deletion requests.',
     '登录和注册已暂停。请检查迁移 0014 和本库登记的身份密钥。从 0.9.0 迁移时使用新正式站的密钥。通过邮箱申请删除账号的请求由客服处理。');
   $('stats').replaceChildren();
-  for(const [title,value] of [[labelText("Accounts",'云端账号'),data.accounts],[labelText("Saved routes",'已存路线'),data.routes],[labelText("Companions",'团队旅伴'),data.companions],[labelText("Awaiting reply",'待回复'),data.pending]]){
+  for(const [title,value] of [[labelText("Accounts",'云端账号'),data.accounts],[labelText("Shared trips",'共享行程'),data.routes],[labelText("Companions",'团队旅伴'),data.companions],[labelText("Awaiting reply",'待回复'),data.pending]]){
     const article=document.createElement('div'),label=document.createElement('small'),n=document.createElement('strong');
     article.style.cssText='background:white;padding:14px;border-radius:18px';label.textContent=title;n.textContent=value;n.style.cssText='font-size:24px;display:block';article.append(label,n);$('stats').append(article);
   }
@@ -270,8 +274,8 @@ function agencyCard(item,card,heading){
   body.textContent=[agency.legalName,t('Licence','许可证号')+' · '+agency.licence,t('Request ID','请求编号')+' · '+item.id,
     t('Dates','日期')+' · '+dates,t('Group','出行人数')+' · '+group,t('What matters','旅行需求')+' · '+priorities,
     t('Budget range','预算范围')+' · '+budget,t('Contact email','联系邮箱')+' · '+email,
-    ...(trip??[]).map(day=>[new Date(day.date+'T00:00:00Z').toLocaleDateString(t('en-US','zh-CN'),
-      {dateStyle:'medium',timeZone:'UTC'}),day.destination,...day.stops].join(' · '))].join('\n');
+    ...(trip??[]).map(day=>[requestDate(day.date,true),day.destination,
+      ...day.stops.map(name=>name==='Palace Museum'?'Forbidden City (Palace Museum)':name==='故宫博物院'?'故宫（故宫博物院）':name)].join(' · '))].join('\n');
   status.setAttribute('role','status');
   const controls=document.createElement('div');
   function button(action,label){
@@ -315,7 +319,7 @@ async function refreshTickets(more=false){
    if(!more)$('queue').replaceChildren();
    for(const item of data.rows){
      const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p'),answer=document.createElement('textarea'),send=document.createElement('button'),del=document.createElement('button'),status=document.createElement('p');
-     h.textContent=categories[item.category]+' · '+new Date(item.created).toLocaleString()+(item.answered?labelText(" · Answered",' · 已回复'):labelText(" · Pending",' · 待处理'));
+     h.textContent=categories[item.category]+' · '+requestDate(item.created)+(item.answered?labelText(" · Answered",' · 已回复'):labelText(" · Pending",' · 待处理'));
      cursor={before:item.created,afterId:item.id};
      if(item.category==='agency'){
        agencyCard(item,card,h);

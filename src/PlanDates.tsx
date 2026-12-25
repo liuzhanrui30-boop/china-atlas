@@ -57,7 +57,7 @@ export function PlanDates({answers:a,change,route,editing,today}: {
       <Chip label={zh?'选择日期':'Pick dates'} selected={!flexible} onPress={()=>{
         if (flexible) change({...a,flexible:false,month:undefined,start:undefined,days:route?a.days:undefined});
       }}/>
-      <Chip label={zh?'日期还没定':"I don't know yet"} selected={flexible} onPress={()=>{
+      <Chip label={zh?'日期还没定':"I don’t know yet"} selected={flexible} onPress={()=>{
         if (!flexible) change({...a,flexible:true,start:undefined});
       }}/>
     </View>
@@ -85,7 +85,7 @@ export function PlanDates({answers:a,change,route,editing,today}: {
     </> : <>
       <View accessibilityLiveRegion="polite" style={{gap:4}}>
         {a.start && (end ? <T raw kind="card">{tripRange(a.start,end,lang)} · {count(a.days!)}</T> :
-          <T raw kind="card">{displayDate(a.start,lang)} → …</T>)}
+          <T raw kind="card">{displayDate(a.start,lang)} – …</T>)}
         <T raw kind="small">{end ? zh?'点选新的抵达日期即可重选。':'Pick a new arrival to change dates.' : prompt}</T>
       </View>
       <View style={[s.calendar,width<342 && {marginHorizontal:-12}]}>

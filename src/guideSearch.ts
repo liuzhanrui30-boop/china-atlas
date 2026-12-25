@@ -1,3 +1,5 @@
+import {routeAliases} from './routeLookup';
+import {sightTitle} from './sightTitle';
 import {cities, cityIds, type Place} from './catalog';
 import {diningGuide} from './diningGuide';
 import {fieldNotes} from './fieldNotes';
@@ -58,7 +60,7 @@ export function guideIndex(catalog: Place[]) {
       Driver: [place.address, 'Taxi', 'Show to driver'], Notes: [place.zone, 'Nearby', 'Report outdated information'],
     };
     for (const {key, title, icon} of sectionRows(placeSections)) {
-      add(title, place.name, icon, {route: {name: 'place', id: place.id}, placeSection: key}, facts[key], sightAliases(place.id));
+      add(title, sightTitle(place.name), icon, {route: {name: 'place', id: place.id}, placeSection: key}, facts[key], [place.name,...sightAliases(place.id)]);
     }
   }
   for (const region of regions) {
@@ -73,7 +75,7 @@ export function guideIndex(catalog: Place[]) {
       add(title, region.name, icon, {route, regionSection: key}, facts[key], [region.chinese]);
     ideas.choices.forEach((choice, regionPick) => {
       const info = visit(region.id, regionPick, choice.chinese);
-      add(choice.name, region.name, 'pin', {route, regionPick}, [choice.chinese, info.pin, info.en, info.zh]);
+      add(sightTitle(choice.name), region.name, 'pin', {route, regionPick}, [choice.name, choice.chinese, info.pin, info.en, info.zh]);
     });
     if (data) add(data.title, region.name, 'route', {route: {name: 'journey', id: region.id}},
       [data.titleZh, data.tip, data.tipZh, data.idea, data.ideaZh, data.travel, data.travelZh, data.gateway], [region.chinese], data.titleZh);
@@ -89,11 +91,11 @@ export function guideIndex(catalog: Place[]) {
   }
   for (const template of templates) {
     add(template.name, 'Featured routes', 'route', {route: {name: 'route', id: routeId(template)}},
-      [template.cover === 'palace' ? 'Classic China' : '', template.description, ...template.cities.map(id => cities[id].name),
+      [...routeAliases(template), template.description, ...template.cities.map(id => cities[id].name),
         ...Object.values(guideCopy(template, false)), ...Object.values(guideCopy(template, true))]);
   }
   add('See all cities', 'Discover', 'map', {library: 'cities'}, ['Cities']);
-  add('Favorites', 'Account and settings', 'heart', {library: 'favorites'});
+  add('Favourites', 'Account and settings', 'heart', {library: 'favorites'}, ['Favorites']);
   add('Recently viewed', 'Account and settings', 'time', {library: 'recent'});
   add('Transfer itinerary', 'Account and settings', 'switch', {library: 'transfer'});
   add('Privacy and credits', 'Account and settings', 'privacy', {library: 'credits'}, ['Photo credits']);

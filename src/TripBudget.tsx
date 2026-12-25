@@ -31,7 +31,7 @@ export function TripBudget({trip,catalog,onClose,onSave,spending}:Props){
   const labels=zh?['估算','实际支出'] as const:['Estimate','Spending'] as const;
   const top=spending&&<><SegmentedControl options={labels} value={actual?labels[1]:labels[0]} onChange={label=>changeTab(label===labels[1])}/>
     {actual&&people!==spending.people&&<T raw kind="small" style={{color:palette.warning}}>
-      {zh?'当前按已保存的 '+spending.people+' 人分摊。请先保存新人数。':'Splits use the saved party of '+spending.people+'. Save the new traveler count under Estimate first.'}
+      {zh?'当前按已保存的 '+spending.people+' 人分摊。请先保存新人数。':'Splits use the saved party of '+spending.people+'. Save the new traveller count under Estimate first.'}
     </T>}</>;
   if(spending&&actual)return <SpendingSheet context={spending} onClose={onClose} top={top}/>;
   return <Sheet title="Trip budget" onClose={onClose} footer={<>
@@ -49,13 +49,13 @@ export function TripBudget({trip,catalog,onClose,onSave,spending}:Props){
       setRooms(r=>r?Math.min(n,r):undefined);
     }}/>
     <View style={common.wrap}>
-      <Chip label={zh?'同行人员与优惠':'Travelers & discounts'} selected={details} onPress={()=>show(!details)}/>
+      <Chip label={zh?'同行人员与优惠':'Travellers & discounts'} selected={details} onPress={()=>show(!details)}/>
     </View>
     {details&&<>
       <T raw kind="card">{zh?'成人 ':'Adults '}{estimate.adults}</T>
       <Stepper label={zh?'儿童':'Children'} min={0} max={people-seniors} value={children} onChange={setChildren}/>
       <Stepper label={zh?'老人':'Seniors'} min={0} max={people-children} value={seniors} onChange={setSeniors}/>
-      <T raw kind="small">{zh?'从总人数中划分。下限假设儿童和老人门票半价、儿童铁路半价。年龄、身高与证件要求以官方购票页为准。':'Included in the traveler count. Low estimate assumes half admission for both and half rail fares for children. Check official age, height and ID rules.'}</T>
+      <T raw kind="small">{zh?'从总人数中划分。下限假设儿童和老人门票半价、儿童铁路半价。年龄、身高与证件要求以官方购票页为准。':'Included in the traveller count. Low estimate assumes half admission for both and half rail fares for children. Check official age, height and ID rules.'}</T>
     </>}
     {people>1&&estimate.nights>0&&<Stepper rooms value={estimate.rooms} min={minRooms} max={people} onChange={setRooms}/>}
     <View style={common.rule}/>
@@ -69,8 +69,8 @@ export function TripBudget({trip,catalog,onClose,onSave,spending}:Props){
           accessibilityLabel={t(label)} value={draft[field]} maxLength={7}
           onChangeText={value=>{if(/^\d{0,7}$/.test(value))change({...draft,[field]:value})}}/>
       </View>)}
-    <T raw kind="small">{Platform.OS==='android'?(zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数可随行程备份，不随行程分享。':'Your amounts stay fixed when the group changes. Android may back up prices, room counts and discount counts. Shared itineraries exclude them.'):
-      zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数可随行程备份，不随行程分享。':'Your amounts stay fixed when the group changes. Prices, room counts and discount counts can be backed up. Shared itineraries exclude them.'}</T>
+    <T raw kind="small">{Platform.OS==='android'?(zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数可随行程备份，不随行程分享。':'Your amounts stay fixed when the group changes. Android may back up prices, room counts and discount counts. Shared trips exclude them.'):
+      zh?'自填金额按全组固定，调整人数后请核对。金额、房间数和优惠人数可随行程备份，不随行程分享。':'Your amounts stay fixed when the group changes. Prices, room counts and discount counts can be backed up. Shared trips exclude them.'}</T>
 
   </Sheet>
 }

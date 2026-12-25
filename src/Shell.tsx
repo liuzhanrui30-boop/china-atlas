@@ -17,7 +17,7 @@ const tabs: {page: PrimaryRoute; title: string; icon: IconName}[] = [
 ];
 function useTabs(){
   const hidden=useHiddenHelper(),zh=useLanguage()==='zh';
-  return hidden?tabs.map(tab=>tab.page==='assistant'?{...tab,title:zh?'本机查询':'Local answers',icon:'book' as const}:tab):tabs;
+  return hidden?tabs.map(tab=>tab.page==='assistant'?{...tab,title:zh?'旅行工具':'Travel tools',icon:'book' as const}:tab):tabs;
 }
 type TabProps = {current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};
 

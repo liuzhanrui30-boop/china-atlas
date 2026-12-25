@@ -3,6 +3,9 @@ const {root, prefix, core, photos, version} = atlas;
 const key = prefix + version;
 const photoKey = prefix + 'photos';
 const photoSet = new Set(photos);
+const cardIndex = root + 'guide-cards.json';
+const originalFor = path => path.startsWith(root+'assets/guide-cards/') ?
+  path.replace(root+'assets/guide-cards/',root+'assets/assets/guides/') : path;
 const coreSet = new Set(core);
 const optionalSet = new Set(atlas.optional);
 const temporary = new Set([500,502,503,504]);
@@ -19,7 +22,7 @@ self.addEventListener('activate', event => event.waitUntil((async()=>{
   }
   const cache=await caches.open(photoKey);
   for (const request of await cache.keys()){
-    if(!photoSet.has(new URL(request.url).pathname)) await cache.delete(request);
+    if(!photoSet.has(originalFor(new URL(request.url).pathname))) await cache.delete(request);
   }
   await self.clients.claim();
 })()));
@@ -101,15 +104,21 @@ self.addEventListener('fetch', event=>{
     })());
     return;
   }
-  if(url.search || request.headers.has('Range') || !(coreSet.has(path)||photoSet.has(path)||optionalSet.has(path)))return;
+  const original=originalFor(path),media=photoSet.has(original);
+  if(url.search || request.headers.has('Range') || !(coreSet.has(path)||media||optionalSet.has(path)||path===cardIndex))return;
   event.respondWith((async()=>{
-    const media=photoSet.has(path);
     const cache=await caches.open(media?photoKey:key);
     const cached=await cache.match(path);
     if(cached)return cached;
-    if(optionalSet.has(path)){
+    // A downloaded full-size pack also supplies previously unseen cards.
+    if(original!==path){
+      const full=await cache.match(original);
+      if(full)return full;
+    }
+    if(optionalSet.has(path)||path===cardIndex){
       const response=await fetch(request);
-      if(response.status===200&&!response.redirected&&/javascript/i.test(response.headers.get('Content-Type')||'')){
+      const type=path===cardIndex?/application\/json/i:/javascript/i;
+      if(response.status===200&&!response.redirected&&type.test(response.headers.get('Content-Type')||'')){
         await cache.put(path,response.clone()).catch(()=>{});
       }
       return response;
@@ -122,6 +131,6 @@ self.addEventListener('fetch', event=>{
     if(result)return result.clone();
     // A captioned gallery must not pass a generic landscape off as the
     // credited photograph. Its own retry control handles unavailable frames.
-    return path.startsWith(root+'assets/assets/guides/')?Response.error():localImage();
+    return original.startsWith(root+'assets/assets/guides/')?Response.error():localImage();
   })());
 });

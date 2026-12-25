@@ -115,7 +115,7 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
   const groups = Object.entries(phrases).map(([group, list]) => ({
     group, items: list.filter(pair => pair.some(text => normalized(text).includes(query))),
   })).filter(group => group.items.length);
-  return <Sheet title="Translation" onClose={onClose}>
+  return <Sheet title="Translate" onClose={onClose}>
     <Translator />
     <Button mode="soft" icon={browse?'up':'book'} onPress={()=>more(!browse)}>English–Chinese phrasebook</Button>
     {browse&&<>
@@ -143,15 +143,15 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
   return <Sheet title="Privacy and credits" onClose={onClose}>
     <T kind="card">Privacy</T>
     {Platform.OS==='android'?<T raw>{zh?'安卓系统可按设备设置备份或迁移已保存的行程，包括酒店地址、笔记、预订和支出。登录凭据、对话和客服回执不参与备份。恢复后请重新登录。清除本机记录不会删除云端账号或旧备份。':'Android may back up or transfer saved trips, including addresses, notes, reservations and expenses. Sign-in credentials, chats and support receipts are excluded. Sign in again after a restore. Clearing this device leaves your account and earlier backups intact.'}</T>:
-    <T raw>{zh?'行程默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。':'Trips are saved locally by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact.'}</T>}
-    <T raw>{zh?'同意后，个人备份会将行程名称、计划、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出和设置发送到你的账号。酒店地址、预订时间和地点、备注和支出说明默认不备份。关闭该选项后，联网时会从云端删除这些内容。请勿填写证件号。':'With your permission, China Atlas backs up trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favorites, checklists, spending and settings. Hotel addresses, booking times and places, notes and expense descriptions are off by default. Turning that option off removes those details from the cloud when connected. Leave out document numbers.'}</T>
+    <T raw>{zh?'行程默认保存在本机。仅在你主动发布时，团队成员才可查看和替换共享行程。清除本地数据不会删除云端账号。':'Trips are saved locally by default. Team members can read and replace a trip you share. Clearing device data leaves your cloud account intact.'}</T>}
+    <T raw>{zh?'同意后，个人备份会将行程名称、计划、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出和设置发送到你的账号。酒店地址、预订时间和地点、备注和支出说明默认不备份。关闭该选项后，联网时会从云端删除这些内容。请勿填写证件号。':'With your permission, China Atlas backs up trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favourites, checklists, spending and settings. Hotel addresses, booking times and places, notes and expense descriptions are off by default. Turning that option off removes those details from the cloud when connected. Leave out document numbers.'}</T>
     <T raw>{zh?'在账号设置中可下载 JSON、停止备份或删除云端副本。删除标记保留 90 天。删除账号会清除个人备份。退出登录或删除账号后，本机行程、预订、备注、未同步的更改及导出文件仍会保留。':'In account settings, download JSON, stop backup or delete cloud copies. Deletion markers last 90 days. Deleting your account removes personal backups. Signing out or deleting your account keeps trips, bookings, notes, unsynced changes and exports on this device.'}</T>
     {!hidden&&<T raw>{zh?'同意后，小助手会把问题、近期消息和你询问的行程发送给 '+recipient+'，包括饮食和行动需求等旅行偏好、儿童和老年人的人数以及需保留的日期，不含酒店地址、预订编号或备注。回答由 AI 生成，可能有误。':'With your permission, Helper sends your question, recent messages and the trip you ask about to '+recipient+'. We share travel preferences, including food and mobility needs, the numbers of children and seniors and dates to keep. We exclude hotel addresses, booking numbers and notes. AI-generated answers can be wrong.'}</T>}
     {routes?.text.length!==0&&<>
       <T raw>{zh?'在线翻译经你同意后，会将所选文字和语种发送给第三方 AI 服务 '+recipient+'。':'With your permission, online translation sends your text and languages to '+recipient+', an external AI service.'}</T>
       {backup&&<T raw>{zh?'若服务超时或出错，经你同意后，可能将同一请求发给 '+backup+'。':'If the service times out or has a server error, we may send the same request to '+backup+' with your permission.'}</T>}
       {!!photo&&<T raw>{zh?'确认后，压缩照片和目标语言会发给 '+photo+'。':'After you confirm, the resized photo and target language go to '+photo+'.'}</T>}
-      <T raw>{zh?'可在设置中撤回同意。举报只发送回答和原因。':'Withdraw consent in Settings. Reports send only the answer and reason to support.'}</T>
+      <T raw>{zh?'可在“账号与设置”中撤回同意。举报只发送回答和原因。':'Withdraw consent in Account and settings. Reports send only the answer and reason to support.'}</T>
     </>}
     <T raw>{zh?'服务按网络所在国家和已知的 Google Play 国家选择。我们不将国家存入账号或日志。天气、地图、照片搜索和酒店平台会读取查询所需的目的地、日期或人数。安卓应用使用系统选图器，不申请整个相册、麦克风或定位权限。':'We use the network country and Google Play country, if known, to choose a service. We keep neither in accounts or logs. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request. Android uses the system photo picker and requests no library, microphone or location access.'}</T>
     <T raw>{zh?'购买信息不进入行程备份。我们向 Google Play 核实购买，删除账号后仅保留不关联账号的通行证凭证哈希值、日期、时长和结算状态，以恢复剩余天数并防止重复使用。':'We verify purchases with Google Play and exclude them from trip backup. After account deletion we keep the pass hash, dates, duration and settlement status without an account link to restore remaining days and prevent reuse.'}</T>

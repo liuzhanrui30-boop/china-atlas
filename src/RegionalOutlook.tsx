@@ -32,7 +32,7 @@ export function RegionalOutlook({plan,day,index,done,bookings,onApply,openUrl,on
   const lang=useLanguage(),zh=lang==='zh';
   const today=useChinaDate(),[review,show]=useState(false);
   const {data,stops}=regionalGuide(plan.id);
-  const spot=stops[index]!,place=zh?spot.chinese:spot.location.label;
+  const spot=stops[index]!,place=zh?visitName(spot,lang):spot.location.label;
   const id=stopForecastId(spot.key);
   if(!id||day.date<today)return null;
   const fallback=indoorChoice(plan.id,day.base,day.date,lang);
@@ -58,9 +58,9 @@ export function RegionalOutlook({plan,day,index,done,bookings,onApply,openUrl,on
       {review&&estimate&&<>
         <View style={common.rule}/>
         <T raw kind="label" style={{color:palette.soft}}>{formatDate(day.date,true,lang)}</T>
-        <T raw>{visitName(spot,lang)} → {fallback.title}</T>
+        <T raw>{visitName(spot,lang)}{zh?' 改为 ':' to '}{fallback.title}</T>
         {option.swapDate&&<><T raw kind="label" style={{color:palette.soft}}>{formatDate(option.swapDate,true,lang)}</T>
-          <T raw>{fallback.title} → {visitName(spot,lang)}</T></>}
+          <T raw>{fallback.title}{zh?' 改为 ':' to '}{visitName(spot,lang)}</T></>}
         <T raw kind="card">{money(estimate.currency,estimate.total,zh)}</T>
         <Converted total={estimate.total} currency={estimate.currency}/>
         <T raw kind="small">{zh?'以上为改动后全组预算。住宿和换城不变。请先核实门票与开放时间，再保存草稿。':

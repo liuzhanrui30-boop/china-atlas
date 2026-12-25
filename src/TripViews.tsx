@@ -1,5 +1,7 @@
 import {useHiddenHelper} from './providerChoice';
 import {AirportTransfer} from './AirportTransfer';
+import {sightTitle} from './sightTitle';
+import {durationText} from './durationText';
 import {DepartureReminder} from './DepartureReminder';
 import {TripNotices,VisitNotices} from './VisitNotices';
 import {cityVisits,fullyClosed} from './notices';
@@ -8,7 +10,7 @@ import { ReadinessRing, ToolGlyph } from './TravelArt';
 import { StopArt } from './StopArt';
 import { TripExport } from './TripExport';
 import { Navigate } from './Navigate';
-import { cityPhotos } from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import { SightArt } from './SightArt';
 import {Dining} from './Dining';
 import {suitableDishes, type FoodNeed} from './travelPreferences';
@@ -33,7 +35,7 @@ import { useContext, useEffect, useState } from 'react';
 import { daySlots, nextStop, tripMoment, tripSummary } from './journey';
 import {ProgressDial} from './Postcard';
 import { ActionSheet, Bleed, CheckMark, depth, OnPhoto, Rolling, radius, size, PhotoShade, SegmentedControl } from './ui';
-import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { cities, type Place } from './catalog';
 import {useChinaDate} from './useChinaDate';
 import type {KnowId} from './knowHowIndex';
@@ -100,7 +102,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
     {!!day.agent?.note && day.agent.original.join() === day.stops.join() && <T raw selectable>{day.agent.note}</T>}
     {daySlots(day, catalog).map(({ place, slot, buffer }, i) =>
       <View key={place.id} style={[common.row, { alignItems: 'center', borderTopColor: palette.line, borderTopWidth: 1, paddingTop: 8 }]}>
-        {fullyClosed(place.id,day.date)?<SightArt place={place}/>:<Pressable accessibilityRole="button" accessibilityLabel={lang==='zh'?'导航至'+place.address:'Navigate to '+place.name}
+        {fullyClosed(place.id,day.date)?<SightArt place={place}/>:<Pressable accessibilityRole="button" accessibilityLabel={lang==='zh'?'导航至'+place.address:'Navigate to '+sightTitle(place.name)}
           onPress={()=>{
             const prev = suggested.slice(0,i).findLast(s=>!fullyClosed(s.place.id,day.date))?.place;
             setDirection({address:destination(place.id,place.address),from:prev?destination(prev.id,prev.address):undefined});
@@ -109,8 +111,8 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
           <View style={[common.row,{gap:3}]}><Icon name="navigate" size={13}/><T kind="label">Go</T></View>
         </Pressable>}<Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           {!!buffer && <T kind="small">Allow 25 min between stops · estimate</T>}
-          <T kind="label">{suggested[i]?.when ?? slot} · {place.minutes} min</T>
-          <T kind="card" style={{ fontSize: 15 }}>{place.name}</T><T kind="small">{place.zone} · {place.price}</T>
+          <T kind="label">{suggested[i]?.when ?? slot} · {durationText(place.minutes,lang==='zh')}</T>
+          <T kind="card" style={{ fontSize: 15 }}>{sightTitle(place.name)}</T><T kind="small">{place.zone} · {place.price}</T>
           {trip.mustSee?.includes(place.id) && <T kind="label">Must-see</T>}
           {!seasonFits(place, day.date) ? <T kind="small" style={{color: palette.warning}}>Outside the winter season. Choose another sight.</T> :
             warning(place) && <T kind="small" style={{ color: palette.orange }}>Usually closed on this weekday. Check opening hours before visiting.</T>}
@@ -226,8 +228,8 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
   const stage = selectedStage === undefined ? pending?.stage ?? '30d' : selectedStage;
   const active = phase === 'travel' && index === current;
   const todayTargets:DayTarget[]=tab==='today'?remainingCitySlots(trip,day,catalog)
-    .map(({place,warn,...slot})=>({...slot,title:translate(place.name),icon:'pin',
-      label:translate(active?'Next stop':'First planned stop')+' · '+place.minutes+(zh?' 分钟':' min'),
+    .map(({place,warn,...slot})=>({...slot,title:translate(sightTitle(place.name)),icon:'pin',
+      label:translate(active?'Next stop':'First planned stop')+' · '+durationText(place.minutes,zh),
       stop:place,open:()=>onPlace(place),visit:active?()=>onVisit(place.id):undefined,
       alert:warn,hint:warn?translate('Check your reservation before leaving.'):undefined})):[];
   const tonight=stay&&index<trip.days.length-1?stay:undefined;
@@ -242,7 +244,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
   const currentDay = trip.days[current]!;
   const next = plannedTarget(remainingCitySlots(trip, currentDay, catalog), currentDay.date, clock).next;
   const {booking, priority} = dayFocus(reservations, currentDay.date, clock, next?.minutes);
-  const action = priority && booking ? booking.item.title : next ? translate(next.place.name) :
+  const action = priority && booking ? booking.item.title : next ? translate(sightTitle(next.place.name)) :
     currentDay.rail ? translate('Check the station on your ticket') : translate(cities[currentDay.city].name);
   const closeDays = !allDays && trip.days.length > 10;
   const firstDay = closeDays ? Math.min(current, trip.days.length - 7) : 0;
@@ -252,7 +254,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       <OnPhoto.Provider value><View {...mark('hero','parallax')} style={[styles.cover,{minHeight:(compact?270:300)+above},
           full?{marginHorizontal:-x,marginTop:-above,paddingTop:Math.max(4,above-48),paddingHorizontal:x,paddingBottom:56}:{borderRadius:radius.card,padding:20}]}>
         <View {...mark('photo')} style={StyleSheet.absoluteFill}>
-          <Image source={cityPhotos[trip.days[current]!.city]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+          <DiscoverPhoto cover={{city:trip.days[current]!.city}} full/>
         </View>
         <PhotoShade id="tripCover" strong/>
         <Pressable accessibilityRole="button" accessibilityLabel={translate('My trips')} onPress={onPickTrip}
@@ -317,7 +319,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       { section:zh?'更多行程':'More trips', label: 'My trips', icon:'trip',onPress:onPickTrip },
       { section:zh?'更多行程':'More trips', label: 'Browse routes', icon:'route',onPress:onRoutes },
       { section:zh?'更多行程':'More trips', label: 'Search cities', icon:'search',onPress:onSearch },
-      { section:zh?'更多行程':'More trips', label: 'Favorites', icon:'heart',onPress:onFavorites },
+      { section:zh?'更多行程':'More trips', label: 'Favourites', icon:'heart',onPress:onFavorites },
       { section:zh?'更多行程':'More trips', label:'Recently viewed',icon:'time',onPress:onRecent },
       { section:zh?'其他':'Other', label: 'Delete trip', icon:'trash', onPress: onDeleteTrip },
     ]} />}
@@ -338,7 +340,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
           const first=stops[0];
           const explore=item.kind==='explore'&&!item.rail;
           const cityName=translate(cities[item.city].name);
-          const dayHeader=explore?(first?translate(first.name):item.custom?.[0]?.title||translate('Flexible time')):
+          const dayHeader=explore?(first?translate(sightTitle(first.name)):item.custom?.[0]?.title||translate('Flexible time')):
             (item.rail?translate(cities[item.rail.from].name)+' → ':'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
           const open=position===activeDay,today=item.date===date;
           const closed = stops.some(p => !openOn(p, item.date));
@@ -442,7 +444,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
         context={reservations} hotel={index>0&&!day.rail?staysAt(trip,index-1):undefined} count={trip.days.length} onSelect={setSelected}/>
       <Tiles items={[
         ...(spending?[{icon:'wallet' as const,title:zh?'旅行支出':'Spending',onPress:()=>seeCosts(true)}]:[]),
-        {icon:'translate',title:translate('Translation'),onPress:onPhrases},
+        {icon:'translate',title:translate('Translate'),onPress:onPhrases},
         {icon:'help',title:translate('Travel help'),onPress:()=>onRescue(stay)},
       ]}/>
       {!!leg&&<>
@@ -480,7 +482,7 @@ export function AddStopSheet({ trip, dayIndex, catalog, onClose, onAdd }: {
   return <Sheet title="Add stop" onClose={onClose}>
     {!options.length && <T>All available stops in this city are already in your trip.</T>}
     {options.map(place => <Panel key={place.id}>
-      <T kind="card">{place.name}</T>
+      <T kind="card">{sightTitle(place.name)}</T>
       <T kind="small">{place.zone} · {place.price}</T>
       {place.closed && <T kind="small" style={{ color: palette.orange }}>{seasonFits(place, trip.days[dayIndex]!.date) ? 'Usually closed on this weekday. Check opening hours before visiting.' : 'Outside the winter season. Choose another sight.'}</T>}
       {!place.closed && !place.fits && <T kind="small">Not enough time or outside this area. Try swapping a stop.</T>}
@@ -509,6 +511,7 @@ export function SwapSheet({ trip, dayIndex, stopId, catalog, onClose, onChange, 
   trip: Trip; dayIndex: number; stopId: string; catalog: Place[];
   onClose: () => void; onChange: (replacement?: string) => void; onMove: (offset: -1 | 1) => void;
 }) {
+  const zh=useLanguage()==='zh';
   const options = replacements(trip, dayIndex, stopId, catalog);
   const day = trip.days[dayIndex];
   const position = day?.stops.indexOf(stopId) ?? -1;
@@ -518,9 +521,9 @@ export function SwapSheet({ trip, dayIndex, stopId, catalog, onClose, onChange, 
       <Button mode="outline" disabled={position >= day.stops.length - 1} onPress={() => onMove(1)}>Move later</Button>
     </View>}
     {options.length === 0 && <T>No unused stops fit this day. You can leave time free or adjust your trip.</T>}
-    {options.map(place => <Panel key={place.id}><T kind="card">{place.name}</T>
-      <T kind="small">{place.zone} · {place.price} · {place.minutes} minutes</T>
-      <Button mode="soft" icon="check" onPress={() => onChange(place.id)}>{'Choose ' + place.name}</Button></Panel>)}
+    {options.map(place => <Panel key={place.id}><T kind="card">{sightTitle(place.name)}</T>
+      <T kind="small">{place.zone} · {place.price} · {durationText(place.minutes,zh)}</T>
+      <Button mode="soft" icon="check" onPress={() => onChange(place.id)}>{'Choose ' + sightTitle(place.name)}</Button></Panel>)}
     <Button mode="outline" onPress={() => onChange()}>Leave this time free</Button>
   </Sheet>;
 }

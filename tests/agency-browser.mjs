@@ -88,6 +88,8 @@ try{
       const directory=async()=>{
         await p.goto(new URL('toolkit/',root).href);
         await p.getByTestId('atlas-ready').waitFor();
+        await p.getByRole('tab',{name:t('Travel tools','旅行工具'),exact:true}).waitFor();
+        assert.equal(await p.getByRole('tab',{name:t('Helper','小助手'),exact:true}).count(),0);
         const [reply]=await Promise.all([p.waitForResponse(r=>r.url()===support+'/agency'),click(t('All tools','全部工具'))]);
         assert.equal(reply.status(),200);
         return reply.json();
@@ -99,6 +101,8 @@ try{
       assert.equal(await control(title).count(),0);
       Object.assign(env,settings);
       assert.deepEqual(await directory(),{agency});
+      for(const name of [t('Translate','翻译'),t('Travel journals','旅行相册'),t('Offline access','离线使用')])
+        await check(control(name).first());
       const attach=p.getByRole('checkbox',{name:t('Attach current trip','附上当前行程'),exact:true});
       const consent=p.getByRole('checkbox',{name:zh?/^我同意 China Atlas 客服/:/^I agree that China Atlas support/});
       const names=[t('Travel dates','出行日期'),t('Group size','出行人数'),t('What matters most','最看重什么'),
@@ -123,7 +127,10 @@ try{
       await fill();
       assert.deepEqual(sends,[]);
       await attach.click();
-      for(const d of days)await has([displayDate(d.date,lang),d.destination,...d.stops].join(' · '));
+      for(const d of days){
+        const names=d.stops.map(name=>name==='Palace Museum'?'Forbidden City (Palace Museum)':name==='故宫博物院'?'故宫（故宫博物院）':name);
+        await has([displayDate(d.date,lang),d.destination,...names].join(' · '));
+      }
       assert.doesNotMatch(await p.locator('body').innerText(),/PRIVATE/);
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await consent.click();

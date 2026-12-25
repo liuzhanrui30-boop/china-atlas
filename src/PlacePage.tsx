@@ -1,4 +1,6 @@
 import {PartnerButton,partners} from './PartnerButton';
+import {sightTitle} from './sightTitle';
+import {durationText} from './durationText';
 import {displayDate} from './dateText';
 import {VisitNotices} from './VisitNotices';
 import {admissionText,fullyClosed} from './notices';
@@ -11,7 +13,7 @@ import { cities, type Place } from './catalog';
 import { SightArt } from './SightArt';
 import { sightAttribution } from './sightPhotos';
 import { Button, common, Icon, IconButton, Panel, palette, T, ListRow, GroupedList } from './ui';
-import {GuideHeader} from './GuideHeader';
+import {GuideHeader, SightCredit} from './GuideHeader';
 
 import {chineseReady, loadChinese} from './dictionary';
 import {toChinese} from './language';
@@ -65,29 +67,28 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
   const base=destination(place.id,place.address),address=gate??base;
   const gateInfo=wayfinding(address,zh);
   const key=regionalKey(place.id);
-  const title=place.id==='palace'&&!zh?'Forbidden City':place.name;
-  const area=place.id==='palace'&&!zh?'Palace Museum · Beijing':tr(city.name)+' · '+tr(place.zone);
+  const title=sightTitle(place.name);
+  const area=place.id==='palace'?t('Palace Museum · Beijing','故宫博物院 · 北京'):tr(city.name)+' · '+tr(place.zone);
   const closed=fullyClosed(place.id,date);
   const local=catalog.filter(p=>p.city===place.city&&p.id!==place.id&&!fullyClosed(p.id,date));
   const pair=pairing(place,local);
   const elsewhere=local.filter(p=>!pair.includes(p));
   const alternative=closed&&(local.find(p=>p.id==='ly-yingtian'&&openOn(p,date))??
     [...pair,...elsewhere].find(p=>openOn(p,date)));
-  const nearby=alternative&&<GroupedList><ListRow icon="pin" title={alternative.name}
+  const nearby=alternative&&<GroupedList><ListRow icon="pin" title={sightTitle(alternative.name)}
     subtitle={t('Nearby alternative','附近可去')} onPress={()=>onPlace(alternative)}/></GroupedList>;
-  const length=(m:number)=>m>=60?Math.floor(m/60)+t(' hr',' 小时')+(m%60?' '+m%60+t(' min',' 分钟'):''):m+t(' min',' 分钟');
-  const duration=length(place.minutes);
+  const duration=durationText(place.minutes,zh);
   const official=<Button mode="soft" icon="external" style={{alignSelf:'stretch'}} onPress={()=>openUrl(place.url)}>{sourceLabel(place)}</Button>;
   const selected = section && Object.hasOwn(placeSections, section) ? section : undefined;
   const driver = () => onShow(place.name, '请带我去 ' + address + '，谢谢！');
   const otherName = zh ? place.name : ready ? toChinese(place.name) : place.address;
   return <View style={common.stack}>
-    {selected ? <><GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/>{notice}{nearby}</> : <>
+    {selected ? <><GuideHeading name={title} title={placeSections[selected][0]} onBack={onBack}/>{notice}{nearby}</> :
     <GuideHeader city={place.city} place={place} openUrl={openUrl} title={title} eyebrow={area} rawSubtitle subtitle={otherName} artwork={<SightArt place={place} hero/>}
       onBack={onBack} actions={<>
-        <IconButton name="heart" round selected={favorite} label={favorite?'Remove favorite':'Save favorite'} onPress={onFavorite}/>
+        <IconButton name="heart" round selected={favorite} label={favorite?'Remove favourite':'Save favourite'} onPress={onFavorite}/>
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare}/>}
-      </>}/>
+      </>}>
       {notice}
       {closed?nearby:<Panel style={{gap: 8}}>
         <T raw kind="card" style={{color: status === 'open' ? palette.ink : palette.warning}}>
@@ -95,12 +96,12 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         </T>
         <T raw>{duration + ' · ' + tr(admission)}</T>
         {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
-        {gateInfo?.choice && <T raw kind="label" style={{color: palette.warning}}>{t('Match the entrance to your ticket', '按票面核对入口或码头')}</T>}
+        {gateInfo?.choice && <T raw kind="label" style={{color: palette.warning}}>{gateInfo.choice.pier?t('Match the pier to your ticket','按票面核对码头'):t('Match the entrance to your ticket','按票面核对入口')}</T>}
       </Panel>}
       <GroupedList>{sectionRows(placeSections).map(({key, title, icon}) =>
         <ListRow key={key} title={title} icon={icon} subtitle={key === 'Tickets' && !closed && place.reservation ? 'Reserve ahead' : undefined}
           onPress={() => key === 'Driver' ? driver() : onSection(key)}/>)}</GroupedList>
-    </>}
+    </GuideHeader>}
     {selected === 'Directions' && <>
       <Panel style={{gap:12}}>
         <View style={common.row}>
@@ -129,7 +130,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T raw selectable>{guide.entry[i]}</T>
         <T raw kind="heading">{t('Walking order','游览顺序')}</T>
         {guide.steps.map(({name,minutes},index) =>
-          <T raw key={index}>{(index+1)+' · '+name[i]+' · '+minutes+t(' min',' 分钟')}</T>)}
+          <T raw key={index}>{(index+1)+' · '+name[i]+' · '+durationText(minutes,zh)}</T>)}
         <T raw kind="heading">{t('Photo spot','拍照位置')}</T>
         <T raw>{guide.photo[i]}</T>
         <T raw kind="heading">{t('Common mistake','容易出错的地方')}</T>
@@ -151,10 +152,12 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
       </Panel>
       <Gallery key={place.id} photo={key} tag={place.id} query={place.name+' '+city.name}/>
     {place.id==='longmenhao'&&<T raw kind="small">{zh?'封面实景 · 从南滨路上方眺望东水门大桥，2025 年 5 月':'Cover · Night view over Nanbin Road towards Dongshuimen Bridge, May 2025'}</T>}
+    <SightCredit place={place} openUrl={openUrl}>
     {credit ? <View style={common.wrap}>
       <Button mode="plain" icon="photo" onPress={()=>openUrl(credit.original)}>{t('Photo · ','摄影 · ')+credit.author}</Button>
       <Button mode="plain" onPress={()=>openUrl(credit.terms)}>{credit.license==='Public domain'?t('Public domain','公有领域'):credit.license}</Button>
     </View>:<T kind="small">Travel illustration · not a site photo</T>}
+    </SightCredit>
     </>}
     {selected === 'Tickets' && <>
       <VisitHours place={place} date={date} onChange={chooseDate}/>
@@ -179,13 +182,13 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
       <T raw kind="heading">{t('Pair this visit','顺路游览')}</T>
       <T raw>{pair.length?t('Same area. The combined visit time includes a 25-minute transfer estimate. Check the actual route.','下列景点在同一区域。合计时长按转场 25 分钟估算，请核对实际路线。'):
         t('No nearby stop fits. Allow time for the return trip.','附近没有适合顺路游览的景点。请留出返程时间。')}</T>
-      {!!pair.length&&<GroupedList>{pair.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={p.name}
-        subtitle={!openOn(p,date)?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):t('Together · ','合计 · ')+length(place.minutes+p.minutes+25)}
+      {!!pair.length&&<GroupedList>{pair.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)}
+        subtitle={!openOn(p,date)?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):t('Together · ','合计 · ')+durationText(place.minutes+p.minutes+25,zh)}
         tags={[p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>}
       {!!elsewhere.length&&<>
         <T raw kind="card">{t('Other ideas in ','也可以改天去 · ')+tr(city.name)}</T>
-        <GroupedList>{elsewhere.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={p.name}
-          subtitle={p.zone} tags={[p.minutes+' min',p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>
+        <GroupedList>{elsewhere.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)}
+          subtitle={p.zone} tags={[durationText(p.minutes,zh),p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>
       </>}
     <Button mode="plain" icon="flag" onPress={()=>openUrl(infoLink(supportURL,zh?'zh':'en')+'?topic=correction&place='+encodeURIComponent(place.id)+'#request')}>Report outdated information</Button>
     </>}

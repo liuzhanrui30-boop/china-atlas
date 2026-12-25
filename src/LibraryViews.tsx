@@ -1,6 +1,6 @@
 import {Image,View} from 'react-native';
 import {useLanguage,useTranslate} from './language';
-import {routeCover} from './routeCover';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {findRoute} from './routeGuide';
 import {type AppRoute} from './router';
 import {regionalGuide} from './regionPlan';
@@ -57,7 +57,7 @@ export function SavedRoutes({ids,goto,remove}:{
       const item=findRoute(id);
       return item&&<View key={id} style={[common.row,{paddingRight:8,gap:1}]}>
         <View style={{flex:1}}><ListRow title={item.name} subtitle={item.days+' '+t('days')}
-          leading={<Image source={routeCover(item)} style={{width:50,height:50,borderRadius:16}}/>}
+          leading={<DiscoverPhoto cover={{route:item}} style={{width:50,height:50,borderRadius:16}}/>}
           onPress={()=>goto({name:'route',id})}/></View>
         <IconButton round name="heart" selected label={t('Unsave route')+' · '+t(item.name)} onPress={()=>remove(id)}/>
       </View>;

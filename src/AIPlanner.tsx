@@ -1,7 +1,7 @@
 import {playHeaders} from './providerAccess';
 import {providers as currentProviders} from './providerChoice';
 import {mark,order} from './motion';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {DraftStrip} from './DraftStrip';
 import {areaStops,cityStops,draftChanges} from './draftStops';
 import {tripRange} from './dates';
@@ -81,6 +81,17 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const copy=(en:string,cn:string)=>zh?cn:en;
   // Keep an unsent question in memory across tab changes, including while a request is pending.
   const [text,showText]=useState(initialText);
+  const composer=useRef<ComponentRef<typeof TextInput>>(null);
+  const [inputHeight,resizeInput]=useState<number>();
+  const maxInputHeight=Math.ceil(4*22*fontScale)+22;
+  // Measure the full text after wrapping, restoring a draft or rotating.
+  // A textarea must be allowed to shrink before reading its scroll height.
+  useLayoutEffect(()=>{
+    if(Platform.OS!=='web'||!composer.current)return;
+    const field=composer.current as unknown as HTMLTextAreaElement;
+    field.style.height='auto';
+    field.style.height=field.scrollHeight+'px';
+  },[text,width,fontScale]);
   const setText=(value:string)=>{showText(value);onText(value)};
   const {status,lost,checking,refresh,retrySignIn,disconnected,providers}=useHelperStatus();
   const recipients=providers?.helper,hidden=recipients?.length===0;
@@ -89,7 +100,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const verified=!!status?.signedIn&&status.identityVerified;
   const open=!hidden&&!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
   // A refusal can arrive before a status read sees the fifth answer from
-  // another device. The lifetime balance cannot increase in this account.
+  // another device. A lost-answer credit requires a fresh balance.
   const [freeUsed,markUsed]=useState(false);
   const wall=open&&verified&&!status.member&&(freeUsed||status.freeQuestionsLeft===0);
   const [busy,setBusy]=useState(false);
@@ -138,7 +149,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     copy('When is my next train?','我的下一班火车'),
     copy('How much have I spent?','我花了多少钱？')
   ]:[
-    copy('Station finder','车站查询'),copy('Currency converter','货币换算'),copy('Translator','翻译器')
+    copy('Station finder','车站查询'),copy('Currency converter','货币换算'),copy('Translate','翻译')
   ]):row?[
     copy('What’s on my first day?','第一天怎么安排？'),
     copy('Make it more relaxed','安排轻松一点'),
@@ -244,7 +255,11 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           if(code==='free_limit'){
             markUsed(true);
             setSheet('membership');
-          }else setError(limitResponse(code,language).error);
+          }else setError(limitResponse(code,language,response.status===409?'question':undefined).error);
+          if(code==='reply_lost'&&!status.member){
+            markUsed(false);
+            await refresh();
+          }
           // A rate-limited status request must not turn "busy" into "no connection".
           if(code==='sign_in_required')void refresh();
         }
@@ -309,13 +324,13 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const flexible=Platform.OS==='android'&&(short||fontScale>1.3);
   if(hidden)return <View style={styles.main}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12,paddingVertical:16}}>
-      <T raw kind="heading">{copy('Local answers','本机查询')}</T>
+      <T raw kind="heading">{copy('Travel tools','旅行工具')}</T>
       <TextInput accessibilityLabel={copy('Search travel tools','查找旅行工具')} value={text} onChangeText={setText}
         style={common.input} placeholder={copy('Find a station or check your trip','查车站或行程')} placeholderTextColor={palette.muted}
         onSubmitEditing={()=>void send(text)}/>
       <Button disabled={!onDevice(text.trim())} onPress={()=>void send(text)}>{copy('Look up','查询')}</Button>
       {examples.map(item=><Button key={item} mode="row" onPress={()=>void send(item)}>{item}</Button>)}
-      <Button mode="soft" onPress={()=>showLocal({kind:'tools'})}>{copy('Travel tools','旅行工具')}</Button>
+      <Button mode="soft" onPress={()=>showLocal({kind:'tools'})}>{copy('More tools','更多工具')}</Button>
     </ScrollView>
     {!!quick&&<AssistantTools request={quick} device={device} catalog={catalog}
       onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
@@ -325,7 +340,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       <Icon name="message" size={24} color={palette.accent}/>
       <T raw kind={lines.length?'card':'heading'} style={{flexGrow:1}}>{copy('Helper','小助手')}</T>
       {lines.length?<Button disabled={busy} mode="plain" icon="plus" onPress={()=>setSheet('reset')}>{copy('New chat','新对话')}</Button>:
-        <Button mode="plain" onPress={onFind}>{copy('New route','新路线')}</Button>}
+        <Button mode="plain" onPress={onFind}>{copy('Browse routes','看精选路线')}</Button>}
     </View>
     {row&&<Pressable accessibilityRole="button" accessibilityLabel={copy('Remove trip','移除行程')} disabled={busy}
       onPress={()=>{update({lines:[],detached:true});setLinks([]);setError('')}} style={[common.row,{minHeight:44,
@@ -367,7 +382,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingVertical:16}}>
         {flexible&&header}
         {!lines.length&&!busy&&<View style={{gap:12}}>
-          <T raw kind="card">{regional&&!localOnly?copy('Ask about this trip','问问这趟行程'):copy('Try asking','可以这样问')}</T>
+          <T raw kind="card">{localOnly?copy('Travel tools','旅行工具'):regional?copy('Ask about this trip','问问这趟行程'):copy('Try asking','可以这样问')}</T>
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
             {(regional&&!localOnly?[copy('Where should we stay?','住哪里？'),copy('How much will it cost?','预算多少？'),copy('Add a free day','加一天自由活动')]:examples).map((item,i)=>
               <Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>setText(item)}
@@ -443,10 +458,11 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
           style={({pressed})=>[styles.avatar,{backgroundColor:pressed?palette.line:palette.canvas,opacity:busy?.55:1}]}>
           <Icon name="plus" size={23} color={palette.accent}/>
         </Pressable>
-        <TextInput editable={!busy} accessibilityLabel={copy('Your trip or question','行程或问题')} multiline numberOfLines={1} value={text} onChangeText={setText}
+        <TextInput ref={composer} editable={!busy} accessibilityLabel={copy('Your trip or question','行程或问题')} multiline scrollEnabled numberOfLines={Platform.OS==='web'?1:undefined} value={text} onChangeText={setText}
+          onContentSizeChange={Platform.OS==='web'?undefined:e=>resizeInput(Math.ceil(e.nativeEvent.contentSize.height))}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
           maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy(narrow?'Edit or ask…':'Edit your trip or ask…','调整行程或提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
-          style={{flex:1,color:palette.ink,fontSize:16,minHeight:44,maxHeight:104,paddingHorizontal:8,paddingVertical:12}}/>
+          style={{flex:1,color:palette.ink,fontSize:16,lineHeight:22,minHeight:44,height:inputHeight,maxHeight:maxInputHeight,paddingHorizontal:8,paddingVertical:11}}/>
         <Pressable accessibilityRole="button" accessibilityLabel={busy?copy('Stop','停止'):copy('Send','发送')}
           disabled={!busy&&!canSubmit} onPress={busy?cancel:()=>void send(text)}
           style={({pressed})=>[styles.avatar,{opacity:pressed ? .8 : 1,backgroundColor:busy||canSubmit?palette.accentFill:palette.track}]}>

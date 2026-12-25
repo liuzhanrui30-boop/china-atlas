@@ -30,16 +30,24 @@ assert.ok(first.length<4_000_000&&gzipSync(first).length<1_100_000,'Keep the ini
 const worker=readFileSync(resolve(dir,'offline-worker.js'),'utf8');
 const {core,optional,photos}=JSON.parse(worker.match(/^const atlas = (.+);\n/)[1]);
 const galleryPaths=photos.filter(path=>path.startsWith(root+'assets/assets/guides/'));
-assert.equal(galleryPaths.length,81);
+assert.equal(galleryPaths.length,217);
 assert.equal(optional.length,1);
 assert.match(optional[0],/\/GuideGallery-[\da-f]+\.js$/i);
 const gallery=Object.entries(credits).map(([id,p])=>{
   const path=galleryPaths.find(path=>path.includes('/'+id+'.'));
   assert.ok(path,id);
   assert.equal(statSync(resolve(dir,path.slice(root.length))).size,p.bytes);
-  return {path,guides:['city/'+p.city,...(p.sightId?['place/'+p.sightId]:[])]};
+  return {path,bytes:p.bytes,guides:['city/'+p.city,...(p.sightId?['place/'+p.sightId]:[])]};
 });
 const allPhotos=[...manifest.photos,...gallery];
+const packBytes=allPhotos.reduce((n,item)=>n+item.bytes,0);
+assert.equal(gallery.reduce((n,item)=>n+item.bytes,0),30190308);
+assert.ok(!core.includes(root+'guide-cards.json'));
+assert.ok(![...core,...photos].some(path=>path.includes('/guide-cards/')));
+const cards=readFileSync(resolve(dir,'guide-cards.json'));
+assert.equal(Object.keys(JSON.parse(cards)).length,163);
+console.log('Web photo parts gzip',gzipSync(readFileSync(resolve(dir,optional[0].slice(root.length)))).length,
+  'gallery bytes,',gzipSync(cards).length,'card index bytes. All optional photos',packBytes,'bytes');
 const onDemand=new Set([...optional,...galleryPaths]);
 assert.ok(!core.some(path=>onDemand.has(path)));
 assert.ok(!manifest.photos.some(p=>onDemand.has(p.path)));
@@ -47,7 +55,7 @@ assert.ok(!shell.includes('assets/guides/')&&!shell.includes(optional[0]));
 assert.ok(gzipSync(first).length<=505000);
 for(const path of core.filter(path=>path.endsWith('.js'))){
   const script=readFileSync(resolve(dir,path.slice(root.length)));
-  assert.ok(!script.includes('assets/guides/')&&!script.includes('Painted eaves in the Forbidden City'),path);
+  assert.ok(!script.includes('assets/guides/')&&!script.includes('Painted eaves in the Forbidden City')&&!script.includes('A giant panda eating bamboo at Chengdu Panda Base'),path);
 }
 assert.ok(!first.includes('GuideGallery-')&&!first.includes('assets/guides/'));
 console.log('First script gzip',gzipSync(first).length,'bytes, gallery files in precache: 0');
@@ -88,13 +96,17 @@ try{
   const has=t=>p.getByText(t,{exact:typeof t==='string'}).first().waitFor();
   const checkGallery=async()=>{
     await open('city/beijing/');
-    await guidePhoto(p,'beijing-07',false);
-    await click('Next photo');
     await guidePhoto(p,'beijing-52',false);
-    await openCredit(p,'beijing-52',false);
+    await click('Next photo');
+    await guidePhoto(p,'beijing-07',false);
+    await openCredit(p,'beijing-07',false);
     await open('place/palace/');
     await guidePhoto(p,'beijing-07',false);
     await openCredit(p,'beijing-07',false);
+    await open('city/qingdao/');await guidePhoto(p,'qingdao-91',false);
+    await open('place/qd-may-fourth/');await guidePhoto(p,'qingdao-91',false);
+    await open('place/tp-beitou/');await guidePhoto(p,'taipei-60',false);
+    await openCredit(p,'taipei-60',false);
   };
   // Reload guide routes in fresh documents to require the lazy data in the service worker cache.
   const checkGuides=async()=>{
@@ -131,7 +143,7 @@ try{
     await has('Checked Dec 23, 2026');
     await role('link',/^View source · /).waitFor();
     await click('What to see');
-    await has('3 · Summit paths and a cliff walk if open · 95 min');
+    await has('3 · Summit paths and a cliff walk if open · 1 hr 35 min');
   };
   const cached=()=>p.evaluate(async()=>{
     const name=(await caches.keys()).find(n=>n.endsWith('-photos'));
@@ -160,8 +172,8 @@ try{
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   assert.equal(galleryRequests.size,0,'Discover and worker install must leave the gallery alone');
   await checkGallery();
-  assert.equal(galleryRequests.size,3,'One deferred script and two viewed JPEGs');
-  assert.equal((await cached()).filter(path=>onDemand.has(path)).length,2);
+  assert.equal(galleryRequests.size,5,'One deferred script and four distinct viewed JPEGs');
+  assert.equal((await cached()).filter(path=>onDemand.has(path)).length,4);
   const parallel=await p.evaluate(async path=>Promise.all([1,2,3].map(async()=>{const res=await fetch(path);return (await res.blob()).size})),area('ah')[0].path);
   assert.ok(parallel.every(n=>n===area('ah')[0].bytes));assert.equal(requests,2);
   await checkGuides();
@@ -179,9 +191,9 @@ try{
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
   await checkGallery();
-  await open('city/beijing/');await guidePhoto(p,'beijing-07',false);
+  await open('city/beijing/');await guidePhoto(p,'beijing-52',false);
   await click('Previous photo');await role('button','Retry photo').waitFor();
-  await click('Next photo');await guidePhoto(p,'beijing-07',false);
+  await click('Next photo');await guidePhoto(p,'beijing-52',false);
   await checkGuides();
   await open('journey/yn/');await click('Trip options');await click('Prepare');await p.getByRole('checkbox',{checked:true}).waitFor();
   await tab('Map');await click('Fit stops');
@@ -237,6 +249,18 @@ try{
   const paths=await cached();
   for(const item of targets)assert.ok(paths.includes(item.path),item.path);
   await tab('All photos');await has(new RegExp('/ '+allPhotos.length+' · photos$'));
+  await has(new RegExp('/ '+(packBytes/1_000_000).toFixed(1).replace('.','\\.')+' MB$'));
+  await click('Choose a city');await click('Taipei');
+  const cityPack=allPhotos.filter(p=>p.guides?.includes('city/taipei'));
+  assert.equal(cityPack.filter(p=>onDemand.has(p.path)).length,5);
+  await has(new RegExp('/ '+cityPack.length+' · photos$'));
+  const cityBytes=cityPack.reduce((n,p)=>n+p.bytes,0);
+  const citySize=cityBytes<1_000_000?Math.ceil(cityBytes/1000)+' KB':(cityBytes/1_000_000).toFixed(1)+' MB';
+  await has(new RegExp('/ '+citySize.replace('.','\\.')+'$'));
+  await click(/^Save remaining/);await has('Photo pack complete.');
+  const withCity=await cached();
+  for(const item of cityPack)assert.ok(withCity.includes(item.path),item.path);
+  await click('Show all photos');await has(new RegExp('/ '+allPhotos.length+' · photos$'));
   await tab('This trip');await has('Photo pack complete.');
   await click('Close');
   await p.context().setOffline(true);

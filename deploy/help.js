@@ -2,7 +2,7 @@
   const byId = id => document.getElementById(id);
   const text = (en,zh) => document.documentElement.lang==='zh-CN' ? zh : en;
   const recipients=byId('ai-recipients');
-  if(recipients){
+  if(recipients||byId('helper-faq')){
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),8000);
     fetch(document.body.dataset.api.replace(/\/support$/,'/plan/status'),{
@@ -11,6 +11,10 @@
     }).then(r=>r.ok?r.json():null).then(data=>{
       const routes=data?.providers;
       if(!routes)return;
+      if(routes.helper?.length===0){
+        for(const item of document.querySelectorAll('[data-helper]'))item.remove();
+      }
+      if(!recipients)return;
       const lines=[];
       for(const [key,label] of [['helper',text('Helper','小助手')],['text',text('Text translation','文字翻译')],['photo',text('Photo translation','照片翻译')]]){
         const names=routes[key]?.map(p=>p.name);
@@ -46,7 +50,9 @@
   if([...byId('category').options].some(opt=>opt.value===category))byId('category').value=category;
   const place=new URLSearchParams(location.search).get('place');
   if(category==='correction'&&place&&/^[a-z0-9-]{1,60}$/.test(place))byId('message').value='['+place+'] ';
-  const expireAt = t => new Date(t).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'});
+  const expireAt = t => new Date(t).toLocaleString(text('en-US','zh-CN'),{
+    year:'numeric',month:text('short','long'),day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+  });
   async function send(action){
     if(busy)return;
     const key=receipt.value.trim().toLowerCase();

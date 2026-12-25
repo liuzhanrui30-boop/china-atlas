@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {durationText} from './durationText';
 import {displayDate} from './dateText';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,View} from 'react-native';
@@ -62,7 +64,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
       <View style={common.row}>
         <Icon name="done" color={palette.success} size={28}/>
         <View style={{flex:1,gap:3}}>
-          <T kind="card">{place.name}</T>
+          <T kind="card">{sightTitle(place.name)}</T>
           <T raw>{formatDayTitle(saved.slot.index,saved.slot.date,lang)}</T>
           <T kind="small">{saved.slot.when}</T>
         </View>
@@ -95,7 +97,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
   }
   const footer=slot&&<View style={{gap:8}}>
     {notice}
-    {(slot.booked||slot.removed)&&<T raw kind="small" style={{color:palette.warning,textAlign:'center'}}>{slot.removed?t('Replaces ','将替换 ')+tr(slot.removed.name):t('Recheck your saved reservations.','请核对已有预订。')}</T>}
+    {(slot.booked||slot.removed)&&<T raw kind="small" style={{color:palette.warning,textAlign:'center'}}>{slot.removed?t('Replaces ','将替换 ')+tr(sightTitle(slot.removed.name)):t('Recheck your saved reservations.','请核对已有预订。')}</T>}
     <Button style={{alignSelf:'stretch'}} icon={slot.removed?'switch':'plus'} onPress={submit}>
       {slot.removed?t('Replace stop on day '+(slot.index+1),'替换第 '+(slot.index+1)+' 天的景点'):t('Add to day '+(slot.index+1),'加入第 '+(slot.index+1)+' 天')}
     </Button>
@@ -104,8 +106,8 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
     <View style={[common.row,{gap:12}]}>
       <SightArt place={place}/>
       <View style={{flex:1,gap:4}}>
-        <T kind="card">{place.name}</T>
-        <T raw kind="small">{tr(cities[place.city].name)} · {place.minutes}{t(' min',' 分钟')} · {tr(place.price)}</T>
+        <T kind="card">{sightTitle(place.name)}</T>
+        <T raw kind="small">{tr(cities[place.city].name)} · {durationText(place.minutes,zh)} · {tr(place.price)}</T>
       </View>
     </View>
     {item&&<>
@@ -142,7 +144,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
         })}
         {slots.length>3&&<Button mode="plain" icon={all?'up':'down'} onPress={()=>{if(all)pick(undefined);expand(!all)}}>{all?t('Show less','收起'):t('All '+slots.length+' options','全部 '+slots.length+' 个选项')}</Button>}
         <View style={{gap:8}}>
-          {!!slot.removed&&<T raw style={{color:palette.warning}}>{t('Remove ','移除 ')+tr(slot.removed.name)+t(' from this itinerary. Check any separate bookings.','。请另行核对相关外部订单。')}</T>}
+          {!!slot.removed&&<T raw style={{color:palette.warning}}>{t('Remove ','移除 ')+tr(sightTitle(slot.removed.name))+t(' from this itinerary. Check any separate bookings.','。请另行核对相关外部订单。')}</T>}
           {slot.booked&&<T raw style={{color:palette.warning}}>{t('Bookings on this date will need review. No orders will change.','当天预订需要重新核对，外部订单不变。')}</T>}
           {slot.custom&&<T raw>{t('Check the timing of your personal notes.','请核对个人安排时间。')}</T>}
           {slot.link&&<T raw kind="small">{t('Includes an estimated 25 minutes between stops.','景点之间暂按 25 分钟预留。')}</T>}

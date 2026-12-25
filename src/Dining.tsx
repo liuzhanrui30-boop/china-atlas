@@ -1,3 +1,4 @@
+import {amountText,amountRange} from './numberText';
 import {useState} from 'react';
 import {View} from 'react-native';
 import {cities,type CityId,type Dish} from './catalog';
@@ -16,7 +17,7 @@ export function Dining({city,daily,openUrl,onCopy}:{city:CityId;daily?:Dish;open
  const name=zh?place.zh:place.name,search=diningSearch(city,query),nearby=nearbySearch(city,query);
  const content=<>
    <T raw kind="card">{name} · {zh?place.district:place.area}</T>
-   <T raw>{zh?place.chinese:place.dish} · {place.currency} {place.low}–{place.high}{zh?' / 人':' per person'}</T>
+   <T raw>{zh?place.chinese:place.dish} · {amountText(place.currency,amountRange([place.low,place.high],zh))}{zh?' / 人':' per person'}</T>
    <T raw selectable kind="small">{place.address}</T>
    <View style={common.wrap}>
      <Button icon="navigate" mode="soft" onPress={()=>openUrl(abroad?directions(place.address,'walking'):amap(place.address))}>Navigate</Button>

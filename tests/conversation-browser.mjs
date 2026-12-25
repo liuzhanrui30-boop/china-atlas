@@ -35,6 +35,7 @@ try{
           const body=req.postDataJSON();
           assert.deepEqual(Object.keys(body).sort(),['language','requestId','reverse','text']);
           const {requestId,...message}=body;
+          assert.notEqual(requestId,devices.at(-1),'The operation ID must be independent of the installation');
           await checkNewId(requestId);
           messages.push(message);
           if(limitCode)return route.fulfill({headers,status:429,json:{code:limitCode}});
@@ -71,7 +72,7 @@ try{
    const language=async name=>{await click('Choose language');await click(name)};
    let action='start';
    try{
-    await go('toolkit');await click(/^Translation/);await has('Quick phrases · offline');await save('home');
+    await go('toolkit');await click(/^Translate/);await has('Quick phrases · offline');await save('home');
     action='platform';await click('Transport');await click(/Which platform/);await has('填写站台');await save('platform');
     await click('Save phrase');await has('请点选回复');
     await click('填写站台');await input('站台','８a');await save('number');
@@ -79,12 +80,12 @@ try{
     await click(/Change reply/);await click('Reply in Chinese · 请打字回复');await has('Your question');
     await input('Text to translate','请去服务台');await has('Offline phrase');await save('answer');
     await click('Show large');await has('Please go to the service desk.');await save('reply2');
-    await close();await close();await go('toolkit');await click(/^Translation/);await click('Saved phrases');
+    await close();await close();await go('toolkit');await click(/^Translate/);await click('Saved phrases');
     await language('Español');await has('¿Qué andén?');await save('spanish');
     action='payment';await click('Pagos');await p.getByText('请问收到付款了吗？',{exact:true}).last().click();
     await click('还没收到付款。');await has('Aún no hemos recibido el pago.');await save('pay');
     await close();await click('Borrar');await language('العربية');await click('الأساسيات');await p.getByText('请问多少钱？',{exact:true}).last().click();
-    await click('填写金额');await click('HKD');await input('金额','١٢٫٥٠');await click('确认回复');await has('HKD 12.50');await save('ar');
+    await click('填写金额');await click('HK$');await input('金额','١٢٫٥٠');await click('确认回复');await has('HK$12.50');await save('ar');
     action='clear';await close();await click('مسح');await language('English');
     await input('Text to translate','dianti');await has('Where is the elevator?');await save('query');
     await click(/Where is the elevator/);await has('请点选回复');await save('where');await click('请左转。');await has('Turn left.');await save('left');
@@ -108,7 +109,7 @@ try{
     assert.match(installation,/^[-a-zA-Z0-9_]{16,128}$/);
     assert.deepEqual(devices,[installation,installation]);
     action='translation allowance';
-    await go('toolkit');await click(/^Translation/);
+    await go('toolkit');await click(/^Translate/);
     await input('Text to translate','Please leave the bag beside the door');
     for(const [code,message] of [
       ['text_limit','You’ve reached today’s text translation limit. Try again after midnight UTC.'],

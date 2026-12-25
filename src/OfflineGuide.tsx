@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {Platform,View} from 'react-native';
 import {useLanguage,useTranslate} from './language';
-import {Button,Icon,Panel,SegmentedControl,Sheet,T,common,palette} from './ui';
+import {Button,GroupedList,Icon,ListRow,Panel,SegmentedControl,Sheet,T,common,palette} from './ui';
+import {cities,cityIds,type CityId} from './catalog';
 import {byteLabel as label,bytesOf,photoPack,shellStatus,type Pack,type Asset,type ShellStatus} from './offlinePack';
 import {hubTitle,type TripSource} from './tripHub';
 import {hasGallery,loadGallery} from './GuideHeader';
@@ -62,10 +63,17 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const [state,show]=useState<State>(),[busy,wait]=useState(false),[notice,say]=useState(''),[again,load]=useState(0);
   const [removing,confirm]=useState(false),[all,setAll]=useState(false);
+  const [city,setCity]=useState<CityId>(),[picking,pick]=useState(false);
   const chosen=all?undefined:focused;
-  const scope:Pack|undefined=region?{region:region.id}:chosen?.kind==='city'?{days:chosen.item.trip.days}:
+  const cityName=(id:CityId)=>zh?cities[id].chinese:cities[id].name;
+  function selectCity(id?:CityId){
+    pick(false);
+    if(city===id)return;
+    show(undefined);confirm(false);say('');setCity(id);
+  }
+  const scope:Pack|undefined=region?{region:region.id}:city?{days:[{city,stops:[]}]}:chosen?.kind==='city'?{days:chosen.item.trip.days}:
     chosen?.kind==='region'?{region:chosen.item.plan.id}:undefined;
-  const title=region?.name??(chosen?hubTitle(chosen,zh,tr):undefined);
+  const title=region?.name??(city?cityName(city):chosen?hubTitle(chosen,zh,tr):undefined);
   const job=useRef<AbortController|null>(null);
   useEffect(()=>{
     if(!web||!base)return;
@@ -74,7 +82,7 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
     let mounted=true;
     inspect(ctl.signal,scope).then(s=>{if(mounted)show(s)}).catch(()=>{if(mounted)say(t('Connect once and reload the app. Check that private browsing or storage settings are not blocking downloads.','请联网刷新应用，确认未使用阻止下载的无痕模式或存储设置。'))}).finally(()=>clearTimeout(timer));
     return ()=>{mounted=false;clearTimeout(timer);ctl.abort();job.current?.abort();job.current=null};
-  },[again,region?.id,all,focused]);
+  },[again,region?.id,all,focused,city]);
   const missing=state?.items.filter(p=>!state.saved.has(p.path))??[];
   const total=state?.items.length??0;
   const n=total-missing.length;
@@ -83,6 +91,10 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
     wait(true);say('');confirm(false);
     const ctl=new AbortController();
     job.current=ctl;
+    // Cache the card captions alongside an explicit download, even on a direct visit.
+    if(!scope||'days' in scope)void fetch(base+'/guide-cards.json',{
+      credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal,
+    }).catch(()=>undefined);
     const todo=[...missing];
     const saved=new Set(state.saved);
     let errors=0;
@@ -119,7 +131,10 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
       if(scope){
         if(!state)return;
         const cache=await caches.open(cacheKey);
-        await Promise.all(state.items.map(item=>cache.delete(item.path)));
+        await Promise.all(state.items.map(async item=>{
+          await cache.delete(item.path);
+          if(item.path.includes('/guides/'))await cache.delete(base+'/assets/guide-cards/'+item.path.split('/').at(-1));
+        }));
       }else await caches.delete(cacheKey);
       show(undefined);load(i=>i+1);say(t('Saved photos removed.','已移除离线照片。'));
     }catch{say(t('Could not remove photos. Check your browser storage settings.','移除失败，请检查浏览器的存储设置。'))}
@@ -130,10 +145,17 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
     {web&&!!base&&<Panel>
       {!!focused&&!region&&<SegmentedControl options={['This trip','All photos'] as const} value={all?'All photos':'This trip'} onChange={option=>{
         if(busy||all===(option==='All photos'))return;
-        show(undefined);confirm(false);say('');setAll(option==='All photos');
+        show(undefined);confirm(false);say('');setCity(undefined);setAll(option==='All photos');
       }}/>}
       <T raw kind="card">{title||t('Offline photos','离线照片')}</T>
-      {scope&&<T raw kind="small">{'region' in scope?t('This region and its alternatives. Save the plan in Trips separately.','包含本地区及备选景点照片。个人行程请另存到“行程”页。'):t('Only cities and sights on your route. Shared photos count once.','只下载行程内的城市与景点照片，共用的照片只计一次。')}</T>}
+      {!chosen&&!region&&<View style={common.wrap}>
+        <Button mode="plain" icon="pin" disabled={busy} onPress={()=>pick(true)}>{t('Choose a city','选择城市')}</Button>
+        {city&&<Button mode="plain" disabled={busy} onPress={()=>selectCity()}>{t('Show all photos','显示全部照片')}</Button>}
+      </View>}
+      {picking&&<Sheet title={t('Choose a city','选择城市')} onClose={()=>pick(false)}>
+        <GroupedList>{cityIds.map(id=><ListRow rawTitle key={id} title={cityName(id)} onPress={()=>selectCity(id)}/>)}</GroupedList>
+      </Sheet>}
+      {scope&&!city&&<T raw kind="small">{'region' in scope?t('This region and its alternatives. Save the plan in Trips separately.','包含本地区及备选景点照片。个人行程请另存到“行程”页。'):t('Only cities and sights on your route. Shared photos count once.','只下载行程内的城市与景点照片，共用的照片只计一次。')}</T>}
       {state?<><View style={[common.wrap,{justifyContent:'space-between'}]}>
         <T raw>{n} / {total} · {t('photos','张照片')}</T>
         <T raw kind="small">{label(bytesOf(state.items)-bytesOf(missing))} / {label(bytesOf(state.items))}</T>
@@ -145,12 +167,12 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
         {busy&&job.current?<Button mode="soft" onPress={()=>job.current?.abort()}>Pause</Button>:!!missing.length&&<Button icon="download" disabled={busy} onPress={()=>void save()}>{t('Save remaining · ','下载剩余 · ')+label(bytesOf(missing))}</Button>}
         {!!n&&!busy&&<>
           {scope&&removing&&<T raw kind="small" style={{color:palette.warning}}>{t('Photos used by another trip will also be removed from this device. Your plans will stay.','其他行程共用的离线照片也会移除。行程内容保留。')}</T>}
-          <Button mode="plain" icon="trash" onPress={()=>void remove()}>{region?(removing?t('Confirm removal for this region','确认移除此地区照片'):t('Remove region photos','移除此地区照片')):scope?(removing?t('Confirm removal for this trip','确认移除此行程照片'):t('Remove trip photos','移除行程照片')):removing?t('Confirm removal of photos only','确认仅移除离线照片'):t('Remove saved photos','移除离线照片')}</Button>
+          <Button mode="plain" icon="trash" onPress={()=>void remove()}>{city?(removing?t('Confirm removal for this city','确认移除此城市照片'):t('Remove city photos','移除此城市照片')):region?(removing?t('Confirm removal for this region','确认移除此地区照片'):t('Remove region photos','移除此地区照片')):scope?(removing?t('Confirm removal for this trip','确认移除此行程照片'):t('Remove trip photos','移除行程照片')):removing?t('Confirm removal of photos only','确认仅移除离线照片'):t('Remove saved photos','移除离线照片')}</Button>
         </>}
       </>:!notice&&<T>Checking…</T>}
       {!!notice&&<T raw kind="small">{notice}</T>}
       {!state&&!!notice&&<Button mode="soft" onPress={()=>{say('');load(i=>i+1)}}>Try again</Button>}
     </Panel>}
-    {web&&<T raw kind="small">{t('In Safari, choose Share → Add to Home Screen. In Chrome, choose Install app. Check downloads in the browser you’ll travel with and export a backup. Browsers can clear offline files.','Safari 选择“分享 → 添加到主屏幕”，Chrome 选择“安装应用”。请在旅行时使用的浏览器中检查下载并导出备份。浏览器可能清理离线文件。')}</T>}
+    {web&&<T raw kind="small">{t('In Safari, choose Share › Add to Home Screen. In Chrome, choose Install app. Check downloads in the browser you’ll travel with and export a backup. Browsers can clear offline files.','Safari 选择“分享 › 添加到主屏幕”，Chrome 选择“安装应用”。请在旅行时使用的浏览器中检查下载并导出备份。浏览器可能清理离线文件。')}</T>}
   </Sheet>
 }

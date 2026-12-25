@@ -164,7 +164,7 @@ export function regionalPrompt(raw:string,lang:Language){
   const start=dates.start;
   const {party,ambiguous}=travelParty(q),people=party?.people;
   if(ambiguous)return {content:t(partyQuestion,toChinese(partyQuestion))};
-  if(people!==undefined&&(people<1||people>20))return {content:t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。')};
+  if(people!==undefined&&(people<1||people>20))return {content:t('Choose between 1 and 20 travellers.','请选择 1 至 20 位游客。')};
   if(start&&!validRegionPreferences({...defaultRegionPlan(id),start}))
     return {content:t('Use a valid arrival date from today onward, in YYYY-MM-DD format.','请用 YYYY-MM-DD 填写今天或以后的有效抵达日期。')};
   const base=defaultRegionPlan(id,start);

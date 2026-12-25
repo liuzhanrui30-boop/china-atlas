@@ -60,7 +60,7 @@ function EditItem({view,row,close,change,replace,children}:{view:Timeline;row:Ti
         <TextInput value={length} accessibilityLabel={duration} keyboardType="number-pad" onChangeText={setLength} maxLength={3} style={[common.input,{minHeight:48}]}/>
       </View>
     </View>
-    {!valid&&<T raw kind="small">{z?'时间格式为 09:30，时长为 5 至 720 分钟。':'Use 09:30 and a length of 5 to 720 minutes.'}</T>}
+    {!valid&&<T raw kind="small">{z?'时间格式为 09:30，时长为 5 分钟至 12 小时。':'Use 09:30 and a length of 5 min to 12 hr.'}</T>}
     <Button disabled={!valid} onPress={()=>change({kind:'time',id:row.id,
       at:minute(at)===row.start?prior?.at:minute(at),
       minutes:Number(length)===(row.visitMinutes??row.end-row.start)?prior?.minutes:Number(length)})}>{z?'保存时间':'Save time'}</Button>

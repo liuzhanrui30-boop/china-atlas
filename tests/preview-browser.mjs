@@ -77,7 +77,7 @@ try{
    let action='draft';
    try{
      await go('');await signedHelper(p);
-     await go('assistant');await has('AI-generated answers can be wrong. Check tickets and opening hours.');await has('Try asking');
+     await go('assistant');await has('AI-generated answers can be wrong. Check tickets and opening hours.');await has('Travel tools');
      await ask('Plan 3 nights in Beijing, 2 nights in Xi’an and 3 nights in Shanghai, April 4–12, 2032, for two adults and a child.');
      await has('Agree');assert.deepEqual(messages,[]);
      await click('Agree');await has('View plan');await save('draft');
@@ -95,7 +95,7 @@ try{
      assert.deepEqual(['checkin','checkout','adult','crn'].map(k=>trip.get(k)),
        ['2032/04/07','2032/04/09','3','2']);
      assert.match(booking.get('ss'),/Xi.an/);
-     await tab('Budget');await has('Group estimate · CNY');await save('budget');
+     await tab('Budget');await has('Group estimate · ¥');await save('budget');
      await tab('Prepare');await has('Check your entry requirements');await save('prepare');
      action='edit';
      await tab('Days');await click('Next day');await has('Day 5 of 9');await save('day');

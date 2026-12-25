@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {guideAssets} from '../deploy/guide-assets.mjs';
+import {guideAssets,guideCardIndex,guidePreview} from '../deploy/guide-assets.mjs';
+import credits from '../src/guidePhotos.json' with {type:'json'};
 
 const code=readFileSync('deploy/offline-worker.js','utf8');
 const origin='https://preview.example',root='/china-atlas/',photo=root+'hill.jpg';
@@ -54,16 +55,62 @@ function device(...responses){
   return {read,media,core,report,install,calls:()=>calls};
 }
 
-test('Pages leaves all 81 gallery assets and their index out of first-load files',()=>{
+test('Pages leaves all 217 gallery assets and their index out of first-load files',()=>{
   const entries=['index-abcd.js','__common-1234.js','CityPage-4567.js','GuideGallery-1234.js','ignore.map'];
   const shellPhoto={path:root+'assets/assets/beijing.abc.jpg'};
   const photos=readdirSync('assets/guides').map(name=>({path:root+'assets/assets/guides/'+name.replace('.jpg','.1234.jpg')}));
+  assert.equal(photos.length,217);
   const out=guideAssets(root,entries,[shellPhoto,...photos]);
   assert.deepEqual(out.core,entries.slice(0,3).map(name=>root+'_expo/static/js/web/'+name));
   assert.deepEqual(out.optional,[gallery]);
   assert.deepEqual(out.shellPhotos,[shellPhoto]);
   assert.throws(()=>guideAssets(root,entries.slice(0,3),photos),/separate/);
   assert.throws(()=>guideAssets(root,entries,photos.slice(1)),/Missing/);
+});
+
+test('web card previews reuse the reviewed city and sight leads without downloading full images',async()=>{
+  const paths=Object.keys(credits).map(id=>({path:root+'assets/assets/guides/'+id+'.1234.jpg'}));
+  const index=guideCardIndex(root,paths);
+  assert.equal(Object.keys(index).filter(k=>k.startsWith('city/')).length,41);
+  assert.equal(Object.keys(index).filter(k=>k.startsWith('place/')).length,122);
+  const seen=new Set();
+  for(const [id,p] of Object.entries(credits)){
+    for(const key of ['city/'+p.city,...(p.sightId?['place/'+p.sightId]:[])]){
+      if(seen.has(key))continue;
+      seen.add(key);
+      if(['temple-heaven','wall','wulingyuan','nanjing-road','army','chen-clan'].includes(key.slice(6))){
+        assert.equal(index[key],undefined);
+      }else{
+        assert.deepEqual(index[key],{source:root+'assets/guide-cards/'+id+'.1234.jpg',
+          captionEn:p.captionEn,captionZh:p.captionZh,focus:p.focus},id);
+      }
+    }
+  }
+  assert.equal(index['place/hh-museum'],undefined);
+  assert.equal(index['place/great-wall'],undefined);
+  assert.equal(index['city/chengdu'],index['place/panda-base']);
+  const original=readFileSync('assets/guides/chengdu-90.jpg');
+  const preview=await guidePreview(original);
+  assert.equal(preview.readUInt16BE(0),0xffd8);
+  assert.ok(preview.length<original.length);
+  assert.deepEqual(readFileSync('assets/guides/chengdu-90.jpg'),original);
+});
+
+test('card index and previews are optional, cached on sight and reuse full offline photos',async()=>{
+  const card=root+'assets/guide-cards/beijing-07.1234.jpg',index=root+'guide-cards.json';
+  const d=device(Response.json({}),art());
+  assert.ok(!(await d.install()).some(path=>path.endsWith(index)||path.endsWith(card)));
+  assert.deepEqual(await (await d.read(index)).json(),{});
+  assert.deepEqual(await (await d.read(index)).json(),{});
+  assert.equal(await (await d.read(card)).text(),'JPEG');
+  assert.equal(await (await d.read(card)).text(),'JPEG');
+  assert.equal(d.calls(),2);
+  assert.ok(!d.media.has(guidePhoto));
+  assert.equal(await d.read(root+'assets/guide-cards/unreviewed.1234.jpg'),undefined);
+  const offline=device();
+  offline.media.set(guidePhoto,art());
+  assert.equal(await (await offline.read(card)).text(),'JPEG');
+  assert.equal(offline.calls(),0);
 });
 
 test('the gallery is excluded from installation and repair, then cached on demand for offline use',async()=>{

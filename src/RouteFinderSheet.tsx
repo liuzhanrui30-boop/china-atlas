@@ -1,4 +1,4 @@
-import {numberText} from './numberText';
+import {numberText,currencySign,amountText} from './numberText';
 import {displayDate} from './dateText';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,TextInput,useWindowDimensions,View} from 'react-native';
@@ -14,15 +14,15 @@ import {type MoneyCode,quote,dailyText,dailyRange} from './money';
 import {rateAge} from './rates';
 import {StopArt} from './StopArt';
 import {baseName,regionalDays,regionalGuide,routeBases,visitName} from './regionPlan';
-import {routeCover} from './routeCover';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {findRoutes,type FinderInput,type RouteMatch} from './routeFinder';
 import {Button,common,Icon,palette,Panel,PhotoShade,SegmentedControl,Sheet,T} from './ui';
 
 const themes=[
-  ['Classic','First visit','初次来华',require('../assets/sights/great-wall.jpg')],
-  ['Nature','Nature','山水自然',require('../assets/cities/guilin.jpg')],
-  ['Food & City','Food & city','美食与都市',require('../assets/cities/chongqing.jpg')],
-  ['Culture','Culture','历史人文',require('../assets/cities/suzhou.jpg')],
+  ['Classic','First visit','初次来华',undefined],
+  ['Nature','Nature','山水自然','guilin'],
+  ['Food & City','Food & city','美食与都市','chongqing'],
+  ['Culture','Culture','历史人文','suzhou'],
 ] as const;
 
 function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOpen:()=>void}){
@@ -43,7 +43,7 @@ function Recommendation({item,people,onOpen}:{item:RouteMatch;people:number;onOp
     <Pressable accessibilityRole="button" accessibilityLabel={(zh?'打开方案 · ':'See plan · ')+name}
       onPress={onOpen} style={({pressed})=>pressed&&{opacity:.78}}>
       <View style={{minHeight:148,padding:16,paddingTop:57,gap:4,justifyContent:'flex-end',backgroundColor:palette.night}}>
-        {choice.kind==='featured'?<Image style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} source={routeCover(choice.template,choice.cover)}/>:
+        {choice.kind==='featured'?<DiscoverPhoto cover={{route:choice.template,scheduled:choice.cover}}/>:
           <StopArt stop={choice.plan.id+choice.highlight}/>}
         <PhotoShade strong id={'finder-'+(template?.cover??p!.id)}/>
         <T raw kind="label" style={{color:palette.onPhoto}}>{caption}</T>
@@ -96,7 +96,7 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
       <View style={{flex:1,gap:4}}>
         <T raw kind="card">{theme[zh?2:1]} · {zh?'最多 '+input.days+' 天':'Up to '+input.days+' days'}</T>
         <T raw kind="small">{input.start} · {group} · {t(input.budget)}</T>
-        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ '+capCode+' '+numberText(input.limit,zh):'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
+        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ '+amountText(capCode,numberText(input.limit,zh)):'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
       </View>
       <Button mode="soft" icon="filters" onPress={()=>show(false)}>{zh?'更改':'Edit'}</Button>
     </View>
@@ -118,13 +118,14 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
       <View style={{gap:12}}>
         <T raw kind="card">{zh?'这次想体验什么？':'What draws you to China?'}</T>
         <View style={[common.wrap,{alignItems:'stretch',gap:12}]}>
-          {themes.map(([key,en,cn,image])=>{
+          {themes.map(([key,en,cn,city])=>{
             const checked=input.theme===key;
             return <Pressable key={key} accessibilityRole="button" aria-pressed={checked} accessibilityState={{selected:checked}}
               accessibilityLabel={zh?cn:en} onPress={()=>modify({theme:key})}
               style={({pressed})=>[{flexBasis:'45%',minWidth:100,flexGrow:1,borderRadius:22,overflow:'hidden',
                 minHeight:small?89:107,backgroundColor:palette.night,padding:12,justifyContent:'space-between',gap:16},pressed&&{opacity:.8}]}>
-              <Image source={image} accessible={false} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+              {city?<DiscoverPhoto cover={{city}}/>:<Image source={require('../assets/sights/great-wall.jpg')} accessible={false}
+                style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>}
               <PhotoShade strong id={'find-theme-'+key.slice(0,2)}/>
               <View style={{alignSelf:'flex-end',width:23,height:23,borderRadius:16,alignItems:'center',justifyContent:'center',
                 borderColor:palette.onPhoto,borderWidth:1.5,backgroundColor:checked?palette.accentFill:palette.photoGlass}}>
@@ -152,18 +153,18 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
         <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} aria-expanded={more}
           onPress={()=>options(!more)} style={[common.row,{minHeight:44}]}>
           <Icon name="wallet"/><T raw style={{flex:1,color:palette.ink}}>{zh?'预算':'Budget'}</T>
-          <T raw kind="label">{cap&&!invalid?'≤ '+unit+' '+cap:t(input.budget)}</T>
+          <T raw kind="label">{cap&&!invalid?'≤ '+amountText(unit,numberText(Number(cap),zh)):t(input.budget)}</T>
           <Icon name={more?'up':'down'} size={15}/>
         </Pressable>
         {more&&<>
           <SegmentedControl value={input.budget} options={budgets} onChange={budget=>modify({budget})}/>
           <MoneyDisplay compact/>
           <TextInput style={[common.input,{fontSize:16,minHeight:48}]} keyboardType="number-pad" maxLength={12} value={cap} onChangeText={set}
-            placeholderTextColor={palette.muted} placeholder={zh?'全组预算上限（'+unit+'，选填）':'Group maximum in '+unit+' (optional)'}
-            accessibilityLabel={zh?'全组'+(unit==='CNY'?'人民币':unit)+'上限':'Group maximum in '+unit}/>
+            placeholderTextColor={palette.muted} placeholder={zh?'全组预算上限（'+currencySign(unit)+'，选填）':'Group maximum in '+currencySign(unit)+' (optional)'}
+            accessibilityLabel={zh?'全组'+currencySign(unit)+'上限':'Group maximum in '+currencySign(unit)}/>
           <T raw kind="small" style={invalid&&{color:palette.warning}}>{invalid?(zh?'请输入 1 至 11 位正整数。':'Use a positive whole number of up to 11 digits.'):
             (zh?'按全组费用高值筛选，不含往返大交通。缺价或无汇率的路线会略过。':'Uses the high group estimate and excludes travel to and from the route. Skips missing prices or rates.')}</T>
-          {!hasQuote&&<T raw kind="small" style={{color:palette.warning}}>{zh?'需要手填人民币汇率，才能筛选内地路线。':'Set a CNY rate to include mainland routes.'}</T>}
+          {!hasQuote&&<T raw kind="small" style={{color:palette.warning}}>{zh?'需要手填人民币汇率，才能筛选内地路线。':'Set a yuan rate to include mainland routes.'}</T>}
         </>}
       </Panel>
 

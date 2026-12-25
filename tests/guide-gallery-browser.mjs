@@ -34,7 +34,9 @@ export async function openCredit(page, id, zh) {
   const name = (zh ? '照片来源' : 'Photo credits') + ' · ' + caption(id, zh);
   await page.getByRole('button', {name, exact: true}).click();
   const detail = page.getByTestId('guide-credit');
-  await detail.getByText(credits[id].author, {exact: true}).waitFor();
+  const credit = credits[id][zh ? 'creditZh' : 'creditEn'] ?? credits[id].author;
+  assert.ok(credit.includes(credits[id].author));
+  await detail.getByText(credit, {exact: true}).waitFor();
   await detail.getByText(caption(id, zh), {exact: true}).waitFor();
   const full = detail.locator('img');
   assert.ok((await full.getAttribute('src')).includes('/guides/' + id + '.'));
@@ -82,14 +84,27 @@ export async function checkGallery(page, go, zh, width) {
   };
   page.on('request', watch);
   try {
+    await go('');
+    const beijing = page.locator('[data-photo-card]').filter({
+      has: page.getByRole('button', {name: zh ? '北京' : 'Beijing', exact: true}),
+    });
+    await beijing.scrollIntoViewIfNeeded();
+    const before = await beijing.boundingBox();
+    const thumb = beijing.locator('img[src*="/guide-cards/beijing-52."]');
+    await thumb.evaluate(el => el.decode());
+    assert.equal(await thumb.getAttribute('alt'), caption('beijing-52', zh));
+    assert.ok(await thumb.evaluate(el => Math.max(el.naturalWidth, el.naturalHeight) <= 640));
+    const after = await beijing.boundingBox();
+    assert.deepEqual([after.width, after.height], [before.width, before.height]);
+    assert.deepEqual([...requested], [], 'Discover uses only card previews');
     await go('city/beijing/');
-    await guidePhoto(page, 'beijing-07', zh);
-    assert.deepEqual([...requested], ['beijing-07']);
-    await click(next);
     await guidePhoto(page, 'beijing-52', zh);
-    assert.deepEqual([...requested], ['beijing-07', 'beijing-52']);
-    await click(previous);
+    assert.deepEqual([...requested], ['beijing-52']);
+    await click(next);
     await guidePhoto(page, 'beijing-07', zh);
+    assert.deepEqual([...requested], ['beijing-52', 'beijing-07']);
+    await click(previous);
+    await guidePhoto(page, 'beijing-52', zh);
     await go('place/beihai/');
     await guidePhoto(page, 'beijing-05', zh);
     await click(next);
@@ -98,6 +113,18 @@ export async function checkGallery(page, go, zh, width) {
     await go('place/victoria-peak/');
     await guidePhoto(page, 'hongkong-53', zh);
     await openCredit(page, 'hongkong-53', zh);
+    await go('city/nanjing/');
+    await guidePhoto(page, 'nanjing-03', zh);
+    await openCredit(page, 'nanjing-03', zh);
+    await go('city/qingdao/');
+    await guidePhoto(page, 'qingdao-91', zh);
+    await click(previous);
+    await guidePhoto(page, 'qingdao-90', zh);
+    await go('city/taipei/');
+    await guidePhoto(page, 'taipei-16', zh);
+    await go('place/tp-beitou/');
+    await guidePhoto(page, 'taipei-60', zh);
+    await openCredit(page, 'taipei-60', zh);
     await go('city/guangzhou/');
     await guidePhoto(page, 'guangzhou-12', zh);
     await go('place/canton-tower/');
@@ -110,22 +137,23 @@ export async function checkGallery(page, go, zh, width) {
     await go('toolkit/');
     await click(zh ? '全部工具' : 'All tools');
     await click(zh ? '隐私与素材来源' : 'Privacy and credits');
-    const before = [...requested];
+    const beforeCredits = [...requested];
     await click(zh ? '照片来源' : 'Photo credits');
     const list = page.getByTestId('guide-credits');
     await list.waitFor();
     const actual = await list.locator('[data-testid^="credit-"]').evaluateAll(items => items.map(el => ({
       id: el.dataset.testid.slice(7), text: el.textContent, links: [...el.querySelectorAll('a[href]')].map(a => a.getAttribute('href')),
     })));
-    assert.equal(actual.length, 81);
+    assert.equal(actual.length, 217);
     for (const [i, [id, p]] of rows.entries()) {
       const row = actual[i];
       assert.equal(row.id, id);
       assert.ok([caption(id, zh), p.author, p.license].every(text => row.text.includes(text)), id);
+      if (p.creditEn) assert.ok(row.text.includes(zh ? p.creditZh : p.creditEn), id);
       assert.deepEqual(row.links, [p.original, p.terms]);
     }
     await checkLargeText(list);
-    assert.deepEqual([...requested], before, 'About should not fetch gallery images');
+    assert.deepEqual([...requested], beforeCredits, 'About should not fetch gallery images');
   } finally {
     page.off('request', watch);
   }

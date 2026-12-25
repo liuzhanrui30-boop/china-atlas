@@ -27,7 +27,7 @@ export function RegionCost({plan}:{plan:RegionalPreferences}){
       <T kind="small" raw>{groupLabel(plan.people,zh)} · {rooms}{zh?' 间房':rooms===1?' room':' rooms'}</T>
     </View>
     <T raw kind="heading">{money(currency,total,zh)}</T>
-    {plan.people>1&&<T raw kind="small">{money(currency,perPerson,zh)}{zh?' / 人':' per traveler'}</T>}
+    {plan.people>1&&<T raw kind="small">{money(currency,perPerson,zh)}{zh?' / 人':' per traveller'}</T>}
     <MoneyDisplay currency={currency} total={total} days={requiresQuote?undefined:regionalDays(plan).length} people={plan.people}/>
     <View style={common.rule}/>
     {breakdown.map(row=><View key={row.name} style={[common.wrap,{justifyContent:'space-between',gap:4}]}>

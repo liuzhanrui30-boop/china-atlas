@@ -10,16 +10,20 @@ const id=()=>crypto.randomUUID().replaceAll('-','');
 // workload ledger and fixed race sizes, never from the counters being tested.
 export async function races(api,kind,ledger){
   const {db,env,send}=api,account=5000,token=bearer(account),owner=home(account);
-  const seen={helper:0,text:0};
+  const seen={helper:0,text:0},release=Promise.withResolvers();
   const provider=async(url,opts)=>{
     const type=JSON.parse(opts.body).max_tokens===768?'text':'helper';
     seen[type]++;
+    if(type==='helper'&&seen.helper===1)await release.promise;
     return simulatedAI(url,opts);
   };
   const one=(sql,...args)=>db.prepare('/* independent check */ '+sql).get(...args).n;
   const retry=question(token,id());
   const ask=body=>send('/api/plan',body,{provider});
-  const copies=await repeat(8,()=>ask(retry));
+  // Keep the winner live until all seven competing requests have returned.
+  // A settled receipt has a different contract from an in-flight request.
+  let finished=0;
+  const copies=await repeat(8,()=>ask(retry).finally(()=>{if(++finished===7)release.resolve()}));
   assert.equal(count(copies,200),1);
   assert.equal(count(copies,409),7);
   for(const r of copies)if(r.status===409)assert.equal((await r.json()).code,'in_progress');

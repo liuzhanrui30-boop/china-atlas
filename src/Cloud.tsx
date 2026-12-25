@@ -62,18 +62,18 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
      }
      if(review){setBilling(await reviewDeletion());ask('delete');return}
      const result=await syncAction(action,typed.trim(),action==='push'?local:undefined,keep||remembered);
-     if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号和你创建的云端路线。本机行程仍保留。'));return}
+     if(action==='delete'){reset();say(t('Account and shared trip deleted. Local trips remain.','已删除账号和你创建的共享行程。本机行程仍保留。'));return}
      if(action==='invite'){invite(result||'');return}
      input('');invite('');reveal(false);
      if(action==='create'){isNew(true);pick('key');return}
-     if(action==='push')say(t('Shared version saved.','共享版本已保存。'));
-     if(action==='read')say(state?t('Up to date.','已更新。'):t('Signed in.','已登录。'));
+     if(action==='push')say(t('Shared trip saved.','共享行程已保存。'));
+     if(action==='read'&&state)say(t('Up to date.','已更新。'));
      if(action==='join'||action==='leave'||action==='revoke'){say(t('Team updated.','团队已更新。'));pick('main')}
      if(section==='login')pick('main');
    }catch(e){
      const code=e instanceof Error?e.message:'';
      if(code==='401'){reset();if(state)return}
-     say(code==='sign_in_paused'?signInPause(zh):code==='sign_in_retry'?signInRetry(zh):code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
+     say(code==='sign_in_paused'?signInPause(zh):code==='sign_in_retry'?signInRetry(zh):code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改共享行程，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
    }finally{wait(false)}
  }
  const action=(id:string,title:string,mode:'primary'|'soft'|'plain'|'outline'|'row'='soft',disabled=false)=><Button disabled={busy||disabled} mode={mode} onPress={()=>void run(id)}>{confirm===id?t('Confirm · ','确认 · ')+title:title}</Button>;
@@ -100,6 +100,10 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
  </>;
  const saveKey=<>
     <T raw kind="card">{created?t('Save your sign-in key','请保存登录密钥'):t('Sign-in key','登录密钥')}</T>
+    {created&&<View style={[common.row,{backgroundColor:palette.pale,borderRadius:16,padding:12}]}>
+           <Icon name="lock" size={18} color={palette.soft}/>
+           <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your sign-in key. It’s the only way back into this account.','请保存登录密钥。这是唯一的登录凭证，丢失后无法找回。')}</T>
+         </View>}
     <T raw kind="small">{t('Save it in a password manager. Anyone with this key can access your account. It cannot be recovered. Send a one-use invite to companions.','请存入密码管理器。持有此密钥即可登录你的账号，丢失无法找回。请向旅伴发送一次性邀请。')}</T>
     {revealed&&<T raw selectable>{myKey()}</T>}
     <View style={common.wrap}>
@@ -129,13 +133,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
          {privateKey(false)}{rememberControl}
          <View style={common.wrap}>{action('read',t('Sign in','登录'),'primary',!validKey(typed.trim()))}<Button disabled={busy} mode="plain" onPress={reset}>Cancel</Button></View>
        </>:<>
-         <AssistantAccess onDone={onDone} create={<>
-         <View style={[common.row,{backgroundColor:palette.pale,borderRadius:16,padding:12}]}>
-           <Icon name="lock" size={18} color={palette.soft}/>
-           <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your sign-in key. It’s the only way back into this account.','请保存登录密钥。这是唯一的登录凭证，丢失后无法找回。')}</T>
-         </View>
-         {action('create',t('Create anonymous account','创建匿名账号'),'primary')}
-         </>}/>
+         <AssistantAccess onDone={onDone} create={action('create',t('Create anonymous account','创建匿名账号'),'primary')}/>
          <View style={common.wrap}>
            <Button mode="soft" disabled={busy} onPress={()=>{reset();pick('login')}}>{t('Sign in with key','用密钥登录')}</Button>
          </View>
@@ -153,7 +151,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
          {rememberControl}
          {sessions}
          {confirm==='delete'&&<View accessibilityLiveRegion="polite" style={{gap:8}}>
-           <T raw>{t('Deletion removes your account, personal backups and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除个人备份、你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
+           <T raw>{t('Deletion removes your account, personal backups and the shared trip you own, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除个人备份、你拥有的共享行程和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
            {billing.pass&&<T raw>{t('Restore your remaining pass days with the same Google account. Your start date stays the same.','使用同一 Google 账号可恢复通行证的剩余天数，生效日期不变。')}</T>}
            {billing.subscription&&<>
              <T raw>{t('Deleting your account won’t cancel your Google Play subscription. Google Play may keep charging you until you cancel.','删除账号不会取消 Google Play 订阅。取消订阅前，Google Play 可能会继续扣费。')}</T>
@@ -161,31 +159,31 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
                .catch(()=>say(t('Link unavailable.','暂时不能打开链接。')))}>{t('Manage Google Play subscriptions','管理 Google Play 订阅')}</Button>
            </>}
          </View>}
-         {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'row')}
+         {action('delete',t('Delete account','删除账号'),'row')}
          {confirm==='delete'&&<Button mode="plain" onPress={()=>ask('')}>Cancel</Button>}
        </>:<>
-         <T raw kind="label">{t('Team route · Version ','团队路线 · 版本 ')+state.revision+(state.members&&state.members>1?t(' · Travelers ',' · 人数 ')+state.members:'')}</T>
-         {incoming?<SharedTitle plan={incoming}/>:<T raw>{state.code?t('Update the app to read this shared plan.','请更新应用以读取共享路线。'):t('No shared route yet.','暂无共享路线。')}</T>}
+         <T raw kind="label">{t('Shared trip','共享行程')+(state.revision>0?t(' · Version ',' · 版本 ')+state.revision:'')+(state.members&&state.members>1?t(' · Travellers ',' · 人数 ')+state.members:'')}</T>
+         {incoming?<SharedTitle plan={incoming}/>:<T raw>{state.code?t('Update the app to read this shared trip.','请更新应用以读取共享行程。'):t('No shared trip yet.','暂无共享行程。')}</T>}
          {incoming&&<SharedReview key={state.room+'-'+state.revision} team incoming={incoming} catalog={catalog} device={regional??trip}/>}
-         {sharedRegion&&<Button onPress={()=>onRegional(sharedRegion)}>{t('Preview team route','预览团队路线')}</Button>}
+         {sharedRegion&&<Button onPress={()=>onRegional(sharedRegion)}>{t('Preview shared trip','预览共享行程')}</Button>}
          {remote&&<Button onPress={()=>onImport(remote)}>{t('Import as new trip','导入为新行程')}</Button>}
          {(!!regional||!!trip)&&<T raw kind="small">{t('Device · ','本机 · ')+(regional?regionalLabel(regional):label(trip!))}</T>}
-         <T raw kind="small">{t('Manual sync shares dates, sights and preferences, including party size and budget level. Any member can replace the team route.','手动同步日期、景点及偏好，含人数与预算档位。所有成员都能替换团队路线。')}</T>
+         <T raw kind="small">{t('Manual sync shares dates, sights and preferences, including party size and budget level. Any member can replace the shared trip.','手动同步日期、景点及偏好，含人数与预算档位。所有成员都能替换共享行程。')}</T>
          {!regional&&<TimeChoice trip={trip} checked={timing} onChange={setTiming} disabled={busy}/>}
          {confirm==='push'&&<View style={{padding:12,gap:8,borderRadius:16,backgroundColor:palette.warningPale}}>
-           <T raw>{state.code?t('Replace this team version with the route on this device? Companions keep their saved copies.','用这台设备的行程替换团队版？旅伴已保存到本机的副本会保留。'):
-             t('Publish this route to the team? Reservations, addresses, notes and expenses are excluded.','要将这份行程共享给团队吗？不会共享预订、住址、备注或支出。')}</T>
+           <T raw>{state.code?t('Replace the shared trip with the trip on this device? Companions keep their saved copies.','用这台设备的行程替换共享行程？旅伴已保存到本机的副本会保留。'):
+             t('Share this trip with the team? Reservations, addresses, notes and expenses are excluded.','要将这份行程共享给团队吗？不会共享预订、住址、备注或支出。')}</T>
            {remote?.days.some(day=>day.agent?.startTime)&&!timing&&<T raw kind="small" style={{color:palette.warning}}>{t('This replacement will remove shared start times.','此次替换会移除原先共享的游览时间。')}</T>}
            <Button mode="plain" onPress={()=>ask('')}>Cancel</Button>
          </View>}
          <View style={common.wrap}>
-           {local&&action('push',state.code?t('Replace team route','替换团队路线'):t('Share current trip','共享当前行程'))}
+           {local&&action('push',state.code?t('Replace shared trip','替换共享行程'):t('Share current trip','共享当前行程'))}
            {action('read',t('Refresh','刷新'),'plain')}
          </View>
          <Button mode="soft" icon="people" disabled={busy} onPress={()=>{reset();if(section!=='team')pick('team')}}>{section==='team'?t('Done','完成'):t('Manage companions','管理旅伴')}</Button>
          {section==='team'&&<>
            {state.owner?<>
-            <T raw kind="small">{t('Each new invite replaces the previous one and expires in 24 hours. A companion can edit the shared route.','新邀请将替换旧邀请，24 小时有效，加入后可编辑共享行程。')}</T>
+            <T raw kind="small">{t('Each new invite replaces the previous one and expires in 24 hours. A companion can edit the shared trip.','新邀请将替换旧邀请，24 小时有效，加入后可编辑共享行程。')}</T>
             {action('invite',t('Invite companion','邀请旅伴'),'primary')}
             {!!invitation&&<>
               <T raw selectable>{invitation}</T>
@@ -193,7 +191,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
             </>}
             {action('revoke',t('Remove all companions','移除所有旅伴'),'plain')}
             <T raw kind="card">{t('Join another team','加入其他团队')}</T>
-            <T raw kind="small">{t('Your own route will be available again after you leave the team.','退出团队后可重新查看自己的云端路线。')}</T>
+            <T raw kind="small">{t('Your own shared trip will be available again after you leave the team.','退出团队后可重新查看自己的共享行程。')}</T>
             {privateKey(true)}{action('join',t('Join team','加入团队'),'soft',!validKey(typed.trim()))}
            </>:action('leave',t('Leave team','离开团队'))}
          </>}

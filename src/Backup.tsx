@@ -200,8 +200,8 @@ export function BackupHost({account,refresh}:{account?:string;refresh:()=>void})
     <Button onPress={dismiss}>{t('Done','完成')}</Button>
   </Sheet>;
   return <Sheet compact title={t('Back up your trips?','备份你的行程？')} onClose={decline}>
-    <T raw>{t('China Atlas saves trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favorites, checklists, spending and settings to your account.','将行程名称、计划、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出及设置备份到你的 China Atlas 账号。')}</T>
-    <T raw kind="small">{t('Your account’s bookings and notes setting applies here. It’s off by default. Never enter document numbers. Stop backup or delete copies in Settings.','预订和备注沿用账号设置，默认关闭。请勿填写证件号码。可在设置中停止备份或删除副本。')}</T>
+    <T raw>{t('China Atlas saves trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favourites, checklists, spending and settings to your account.','将行程名称、计划、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出及设置备份到你的 China Atlas 账号。')}</T>
+    <T raw kind="small">{t('Bookings and notes are backed up only if you switch that on. Never enter document numbers. Stop backup or delete copies in Settings.','只有你打开开关后，才会备份预订和备注。请勿填写证件号码。可在设置中停止备份或删除副本。')}</T>
     <Button onPress={()=>ref.current?.consent(true)}>{t('Back up','备份')}</Button>
     <Button mode="plain" onPress={decline}>{t('Not now','暂不')}</Button>
   </Sheet>;

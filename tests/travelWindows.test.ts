@@ -108,7 +108,7 @@ test('group totals include adults, children and seniors once, and only explicit 
     '2 adults plus 1 child, a family of five'])assert.ok(travelParty(q).ambiguous,q);
   const spec=ask('4 days in Chengdu for two adults, a child and one senior').draft!;
   assert.deepEqual([spec.people,spec.children,spec.seniors],[4,1,1]);
-  assert.match(ask('How much for two adults with two kids?',spec).content,/4 travelers/);
+  assert.match(ask('How much for two adults with two kids?',spec).content,/4 travellers/);
   assert.equal(ask('How much for one adult and two kids?',spec).draft,undefined);
   assert.equal(ask('2 adults',spec).draft?.children,undefined);
   assert.equal(ask('2 adults',spec).draft?.people,2);

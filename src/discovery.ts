@@ -32,7 +32,7 @@ export const shortcuts=[
   {topic:'Connectivity',label:'Payments & SIM',icon:'wallet',keys:['sim','手机上网','esim','sim card','wifi','internet','roaming','mobile data','流量','无线上网','手机卡','漫游']},
   {topic:'visa',label:'Entry requirements',icon:'globe',keys:['visa','transit without','240 hour','entry rules','entry requirements','签证','免签','入境']},
   {topic:'Transport',label:'Transport',icon:'train',keys:['railway','high speed','trains','train ticket','metro','12306','didi','taxi','subway','地铁','高铁','打车','滴滴','火车']},
-  {topic:'translate',label:'Translation',icon:'translate',keys:['translation','translate','mandarin','phrasebook','翻译','普通话']},
+  {topic:'translate',label:'Translate',icon:'translate',keys:['translation','translate','mandarin','phrasebook','翻译','普通话']},
   {topic:'dietary',label:'Food and allergy cards',icon:'food',keys:['halal','vegan','vegetarian','allerg','peanut','gluten','dairy','清真','过敏','素食']},
   {topic:'currency',label:'Currency converter',icon:'cash',keys:['currency','exchange rate','yuan','rmb','cny','dollar','usd','汇率','换钱','人民币']},
   {topic:'apps',label:'Essential apps',icon:'phone',keys:['apps','amap','baidu map','google map','ride hailing','app store','地图','高德','应用']},

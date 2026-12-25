@@ -126,7 +126,9 @@ export function withConsent(env,route,headers){
   const ids=(headers.get('X-Atlas-Providers')??'primary').split(',');
   if(ids[0]!==route[0].id)fail(403,'provider_changed');
   const aiRoute=route.filter((p,index)=>ids[index]===p.id);
-  return Object.assign(Object.create(env),{aiRoute});
+  // Bind replay to the declared recipients, even when current rules allow
+  // only part of that list. Never add the country or provider keys.
+  return Object.assign(Object.create(env),{aiRoute,aiRecipients:ids});
 }
 
 const token=n=>Number.isSafeInteger(n)&&n>=0;

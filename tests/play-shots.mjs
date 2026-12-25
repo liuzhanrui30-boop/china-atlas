@@ -74,8 +74,8 @@ try{
     await p.getByTestId('open-day-1').click();
     await shot('03-day',p.getByTestId('day-page-1'));
     // Beijing stays in the itinerary. Follow it with a Chengdu sight and the Shanghai skyline.
-    await go('place/panda-base/');await shot('04-panda-base',p.getByRole('button',{name:lang==='zh'?chinese['Save favorite']:'Save favorite',exact:true}).first());
-    await go('city/shanghai/');await shot('05-shanghai',p.getByRole('button',{name:lang==='zh'?chinese['Save favorite']:'Save favorite',exact:true}).first());
+    await go('place/panda-base/');await shot('04-panda-base',p.getByRole('button',{name:lang==='zh'?chinese['Save favourite']:'Save favourite',exact:true}).first());
+    await go('city/shanghai/');await shot('05-shanghai',p.getByRole('button',{name:lang==='zh'?chinese['Save favourite']:'Save favourite',exact:true}).first());
     await go('journey/yn/');await shot('06-yunnan',label('Edit stops'));
     await go('toolkit/');await shot('07-tools',label('Entry requirements'));
     assert.equal(covers.size,3);

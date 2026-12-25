@@ -12,6 +12,36 @@ import {displayDate,tripRange} from '../src/dateText.ts';
 
 const banned=/\b(?:smart|intelligent|ai[\s‐‑–-]*powered|powered by ai|sync[ -]?tokens?|snapshots?|modules?|models?|ai planner|traveler toolkit|curated routes|as an? ai|happy to help|as a language model|effortlessly|seamless(?:ly)?|game[ -]changing)\b|智能|智慧助手|AI\s*(?:赋能|驱动)|同步令牌|快照|模块|模型|草案|工具箱|退出所有会话|一键|一站式|畅享|很高兴为|✨|🌟/iu;
 
+const spelling=/\b(?:travelers?|traveling|traveled|favorites?|neighborhoods?|centers?|centered|customiz(?:e[sd]?|ing|ation)|authoriz(?:e[sd]?|ing)|prioritiz(?:e[sd]?|ing)|defenses?|finalizing|acclimatization|organize[sd]?|canceled|canceling)\b/i;
+const display=/[a-z]'[a-z]|[a-z]s'(?=\s|[’”.,!?]|$)|\bCNY\b|(?:[6-9]\d|\d{3,})\s*-?\s*(?:min(?:ute)?s?\b|分钟)|\b(?:team routes?|shared (?:routes?|itinerar(?:y|ies)))\b|团队路线|共享路线|翻译器|双语翻译|^(?:Translator|Translation)$/i;
+const lines=new Map();
+function displayViolation({path,text,line}){
+  // Official names, source links and original Commons filenames are immutable.
+  const copy=text.replace(/https?:\/\/\S+|(?:Civic|Suzhou|Digital Exhibition|Cultural Arts|Cultural) Center|Holiday Inn (?:Express Guilin|Qingdao) City Center/g,'');
+  if(!spelling.test(copy)&&!display.test(copy))return false;
+  if(/^src\/(?:field|city)Photos\.ts$/.test(path)&&/\.jpe?g$/i.test(text))return false;
+  if(!lines.has(path))lines.set(path,readFileSync(path,'utf8').split('\n'));
+  const source=lines.get(path)[line-1];
+  // Only layout enums, storage keys, routes and ISO values in data expressions.
+  if(text==='center'&&/(?:align\w+|justifyContent|textAlign|block)[^,;}\n]{0,38}['"]center/.test(source))return false;
+  if(['favorites','favorites-v1','translation'].includes(text)&&/(?:library|type|case |favorites-v1|translation)/.test(source))return false;
+  if(text==='CNY'&&/(?:[=?:,\[]\s*|useState<\w+>\(|select\()'CNY'|display\?'':' CNY'/.test(source)&&!/\b(?:label|title|accessibilityLabel)=/.test(source))return false;
+  if(text==='cny'&&path==='src/discovery.ts'||text==='CANCELED'&&path==='server/play.mjs')return false;
+  // Old lookup keys, protected Discover input and search aliases.
+  if(path==='src/zh.json'&&['Traveler toolkit','Favorites','Translation'].includes(text))return false;
+  if(text==='Favorites'&&['src/Explore.tsx','src/guideSearch.ts','src/language.ts'].includes(path))return false;
+  if(["Xi'an","Tai'an"].includes(text)&&['src/stayRequest.ts','src/regionalNights.ts'].includes(path))return false;
+  // Saved rail estimates are reformatted by railDuration. Printing preserves the original copy.
+  if(['src/rail.ts','src/zh.json'].includes(path)&&/^(about |约 )(25–60|30–60|45–90|45–100) (minutes|分钟)$/.test(text))return false;
+  if(path==='src/regionFiles.ts'&&['Travelers','Check possible closure before traveling.'].includes(text))return false;
+  if(path==='src/regionTasks.ts'&&text==='Check entry for every traveler'&&source.includes('keepCode?'))return false;
+  // Private provider instructions, schema descriptions and repair messages are not UI.
+  if(/^(?:server\/(?:ai-core|region-tools|sign|translate)\.mjs|src\/(?:agent|requestRules)\.ts)$/.test(path)&&
+    /^(?:Total number of travelers|Sight IDs the traveler|Per-day customization|You changed a saved must-see|Required total duration|Read visible Chinese)|\b(?:international traveler|traveler’s language)\b/.test(text))return false;
+  // Apostrophes in embedded CSS comments are not rendered.
+  return !(path==='src/motion.ts'&&!display.test(copy.replace(/\/\*[\s\S]*?\*\//g,'')));
+}
+
 // Only exact non-display literals may be exempt. No page or directory is exempt.
 function internal({path,text,line}){
   // A hidden search term keeps the old query working. It must lead to the new heading.
@@ -39,6 +69,10 @@ test('app, guides, accessibility text, messages, public pages, admin and store c
     assert.ok(paths.has(path),path);
   t.diagnostic(rows.length+' source literals and fragments in '+paths.size+' sources, including non-display values');
   assert.deepEqual(rows.filter(row=>banned.test(row.text)&&!internal(row)),[]);
+  assert.deepEqual(rows.filter(displayViolation),[]);
+  for(const text of ["I don't know yet","Xi'an","travellers' bags",'1 traveler','Favorites','neighborhood','city center','CNY 3,200',
+    '60 min','165 minutes','420 分钟','60-minute visit','Team route','团队路线','翻译器','Translator'])
+    assert.ok(displayViolation({text,path:'src/Search.tsx',line:1}),text);
   for(const path of [...paths,'deploy/help.css']){
     if(path.endsWith('.json'))continue;
     assert.doesNotMatch(readFileSync(path,'utf8'),/\b(?:Wand)?Sparkles?\b|background-clip\s*:\s*text|backgroundClip\s*:\s*['"]text/i,path);

@@ -182,7 +182,7 @@ async function chat(page,lang,store){
     await undo.click();await undo.waitFor({state:'detached'});
     await ask('Less walking, please','想少走路');
     await button('See all changes','查看全部调整').click();
-    await page.getByText(zh?/90 分钟.*长廊/:/90 min.*Long Corridor/).first().waitFor();
+    await page.getByText(zh?/1 小时 30 分钟.*长廊/:/1 hr 30 min.*Long Corridor/).first().waitFor();
     await button('Keep as is','保持原样').click();
     await ask('Replan around food','多安排些美食');
     await apply.waitFor();

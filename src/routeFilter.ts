@@ -1,3 +1,4 @@
+import {routeAliases} from './routeLookup';
 import {cities,type CityId} from './catalog';
 import {toChinese} from './language';
 import type {routeCategories} from './planner';
@@ -20,7 +21,7 @@ export function matchesRoute(preview:RoutePreview,filter:RouteFilter,bookmarks:r
   if(filter.lowTransfer&&legs.length>1)return false;
   if(filter.limit&&(estimate.preliminary||estimate.perPerson[1]>filter.limit))return false;
   if(!filter.query.trim())return true;
-  const words=[r.name,r.description,routeId(r),...r.cities.flatMap(c=>[c,cities[c].name,cities[c].chinese])];
+  const words=[r.name,...routeAliases(r),r.description,routeId(r),...r.cities.flatMap(c=>[c,cities[c].name,cities[c].chinese])];
   const text=normalize([...words,...words.map(toChinese)].join('|'));
   return filter.query.trim().split(/[\s,，/→]+/).filter(Boolean).every(word=>text.includes(normalize(word)));
 }

@@ -4,13 +4,16 @@ import {DatabaseSync} from 'node:sqlite';
 import {options,stagingOrigin,loadService,simulate} from './load.mjs';
 import {schedule} from './load-traffic.mjs';
 import {seed,references} from './load-database.mjs';
-import {visit,day} from './load-model.mjs';
+import {visit,day,publicHeaders} from './load-model.mjs';
 import {monitor} from './load-metrics.mjs';
 import {races} from './load-checks.mjs';
 import {assertPlan} from './query-plans.mjs';
 import {testBundle} from './load-staging.mjs';
 import {service,migrate,workerDB} from './service-fixture.mjs';
+import {secondary} from './provider-fixture.mjs';
+import {agency,settings as agencySettings} from './agency-fixture.mjs';
 import {publicAnswer,publicKey} from '../server/public-cache.mjs';
+import {legacyService} from '../server/legacy-service.mjs';
 import {localDatabase} from '../server/local-db.mjs';
 import {sweepBackup,occasionalSweep} from '../server/backup.mjs';
 import {hostingFor} from '../src/hosting.js';
@@ -50,6 +53,25 @@ test('query plans reject full scans, aliased scans and scans of covering indexes
   assert.throws(()=>check('SELECT * FROM media ORDER BY created DESC LIMIT 1000'),/Unbounded/);
 });
 
+test('the legacy relay preserves the cache bypass after filtering unknown private headers',async t=>{
+  const target=service(t,'worker',agencySettings);
+  const relay=legacyService({cloud:'https://current.example.org'},async(url,init)=>{
+    assert.equal(init.headers.has('x-atlas-unknown'),false);
+    assert.equal(init.headers.has('cookie'),false);
+    return target.send(new URL(url).pathname,undefined,{headers:Object.fromEntries(init.headers)});
+  });
+  const get=(path,headers)=>relay.fetch(new Request('https://old.example.org/api/'+path,{headers}));
+  assert.match((await get('guide')).headers.get('cache-control'),/^public,/);
+  for(const headers of [{'x-atlas-unknown':'private'},{cookie:'private'}]){
+    const res=await get('guide',headers);
+    assert.equal(res.status,200);
+    assert.equal(res.headers.get('cache-control'),'private, no-store');
+  }
+  const result=await get('support/agency');
+  assert.deepEqual(await result.json(),{agency});
+  assert.equal(result.headers.get('cache-control'),'private, no-store');
+});
+
 test('public cache rejects private requests, private responses, error replies and untrusted cache hits',async()=>{
   const base='https://stage.example.org/api/',request=new Request(base+'guide');
   const store=new Map(),cache={match:async key=>store.get(key)?.clone(),put:async(key,response)=>store.set(key,response)};
@@ -76,6 +98,63 @@ test('public cache rejects private requests, private responses, error replies an
 });
 
 for(const kind of ['local','worker']){
+  test(kind+' two countries share only guide, rates and weather, never providers or agency settings',async t=>{
+    const entries=new Map(),lookups=[],writes=[];
+    const referenceCache={
+      match:async key=>{lookups.push(key);return entries.get(key)?.clone()},
+      put:async(key,res)=>{writes.push(key);entries.set(key,res)}
+    };
+    const api=service(t,kind,{...agencySettings,...secondary,DEEPSEEK_API_KEY:'recorded-default',
+      ATLAS_AI_SECOND_COUNTRIES:'CA',ATLAS_TRUST_PROXY_COUNTRY:'1',referenceCache});
+    if(kind==='local')localDatabase(api.db);
+    for(const sql of references())api.db.exec(sql);
+    const get=(path,edge,extra={})=>api.send(path,undefined,{headers:{
+      'cf-ipcountry':edge,'x-forwarded-proto':'https',...extra}});
+    const personal=async(path,edge,extra)=>{
+      const response=await get(path,edge,extra);
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get('cache-control'),'private, no-store');
+      return response.json();
+    };
+    for(const path of ['/api/guide','/api/rates','/api/weather?city=beijing']){
+      const a=await get(path,'GB'),b=await get(path,'CA');
+      assert.match(a.headers.get('cache-control'),/^public,/);
+      assert.match(b.headers.get('cache-control'),/^public,/);
+      const original=await a.json();
+      assert.deepEqual(await b.json(),original);
+      for(const name of ['x-atlas-providers','x-atlas-play-country','x-atlas-unknown']){
+        assert.deepEqual(await personal(path,'CA',{[name]:'private'}),original);
+      }
+    }
+    assert.equal(entries.size,3);
+    assert.equal(lookups.length,6);
+    assert.equal(writes.length,3);
+    for(const country of ['GB','CA','GB']){
+      const canadian=country==='CA';
+      api.env.ATLAS_AGENCY_ENABLED=canadian?'0':'1';
+      for(const accept of ['application/vnd.atlas.providers+json','application/vnd.atlas.status+json']){
+        const {providers}=await personal('/api/plan/status',country,{accept});
+        assert.deepEqual(providers.helper.map(p=>p.name),[canadian?secondary.ATLAS_SECOND_NAME:'DeepSeek']);
+        assert.deepEqual(providers.text,providers.helper);
+        assert.equal(providers.photo.length,canadian?0:1);
+      }
+      assert.deepEqual(await personal('/api/support/agency',country),{agency:canadian?null:agency});
+    }
+    const restricted=await personal('/api/plan/status','GB',{accept:'application/vnd.atlas.providers+json',
+      'x-atlas-play-country':'CA'});
+    assert.deepEqual(restricted.providers.helper.map(p=>p.name),[secondary.ATLAS_SECOND_NAME]);
+    api.env.ATLAS_AI_OFF_COUNTRIES='GB';
+    const hidden=(await personal('/api/plan/status','GB',{accept:'application/vnd.atlas.providers+json'})).providers;
+    assert.deepEqual(hidden.helper,[]);
+    assert.deepEqual(hidden.photo,[{id:'primary',name:'DeepSeek'}]);
+    assert.deepEqual(hidden.text,hidden.photo);
+    assert.deepEqual(await personal('/api/support/agency','GB'),{agency});
+    for(const path of ['/api/plan/status','/api/support/agency'])
+      assert.equal(publicKey(new Request('https://atlas.example'+path)),undefined);
+    assert.equal(lookups.length,6);
+    assert.equal(writes.length,3);
+  });
+
   test(kind+' public reference cache separates CORS, credentials, stale refreshes and cities',async t=>{
     t.mock.timers.enable({apis:['Date'],now:Date.now()});
     const env={ATLAS_ALLOWED_ORIGINS:'https://a.example,https://b.example'};
@@ -88,22 +167,31 @@ for(const kind of ['local','worker']){
       if(/^SELECT .* FROM atlas_(?:guides|weather|rates) WHERE/i.test(sql))reads++;
       return native(sql);
     };
+    const get=(path,headers={})=>api.send(path,undefined,{headers:{'x-forwarded-proto':'https',...headers}});
     for(const path of ['/api/guide','/api/rates','/api/weather?city=beijing','/api/weather?city=shanghai']){
       const before=reads;
       for(const origin of ['https://a.example','https://b.example']){
-        const r=await api.send(path,undefined,{headers:{origin}});
+        const r=await get(path,{origin});
         assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),origin);
       }
       assert.equal(reads,before+1);
-      for(const key of ['cookie','authorization','x-api-key']){
-        const r=await api.send(path,undefined,{headers:{[key]:'private'}});
-        assert.match(r.headers.get('cache-control'),/no-store/);
+      for(const headers of publicHeaders){
+        const hit=await get(path,headers);
+        assert.equal(hit.status,200);
+        assert.match(hit.headers.get('cache-control'),/^public,/);
+        assert.equal(reads,before+1,'Browser and edge headers must still hit the same cached response');
       }
-      assert.equal(reads,before+4);
+      const privateNames=['cookie','authorization','x-api-key','x-atlas-device','x-atlas-other',
+        'x-session','x-auth-token','account','x-identity','oai-authenticated-user-email'];
+      for(const [index,key] of privateNames.entries()){
+        const r=await get(path,{...publicHeaders[index%publicHeaders.length],[key]:'private'});
+        assert.match(r.headers.get('cache-control'),/no-store/);
+        assert.equal(reads,before+2+index,key+' must bypass shared responses');
+      }
     }
     t.mock.timers.tick(61000);
     const before=reads;
-    await Promise.all([api.send('/api/guide'),api.send('/api/guide')]);
+    await Promise.all([get('/api/guide'),get('/api/guide')]);
     await new Promise(setImmediate);
     assert.equal(reads,before+1);
   });

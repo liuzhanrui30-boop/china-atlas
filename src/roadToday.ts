@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {schedule} from './agent';
 import type {Place} from './catalog';
 import {destination} from './visit';
@@ -53,7 +54,7 @@ export function roadDay(row:HubTrip,context:BookingContext,catalog:Place[],now:n
     forecast=day.city;
     weatherPlace=info.name.split(' → ').at(-1);
     targets=remainingCitySlots(trip,day,catalog)
-      .map(({place,...slot})=>({...slot,title:t(place.name)}));
+      .map(({place,...slot})=>({...slot,title:t(sightTitle(place.name))}));
   }else{
     const {plan,visits=[],addresses}=row.item;
     const days=regionalDays(plan);

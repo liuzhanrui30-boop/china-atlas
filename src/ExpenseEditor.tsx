@@ -1,3 +1,4 @@
+import {currencySign,amountText} from './numberText';
 import {displayDate} from './dateText';
 import {useRef,useState} from 'react';
 import {Platform,Pressable,TextInput,View} from 'react-native';
@@ -43,7 +44,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   const sourceText=source==='entered'?(zh?'手填':'Entered'):source==='manual'?(zh?'自定汇率':'Custom rate'):'ECB '+source;
   const known=new Set([...(expense?.members??[]),expense?.payer??1,...Array.from({length:people},(_,i)=>i+1)]);
   const roster=[...known].sort((a,b)=>a-b);
-  const person=(n:number)=>zh?'同行者 '+n:'Traveler '+n;
+  const person=(n:number)=>zh?'同行者 '+n:'Traveller '+n;
   const reset=()=>{markDirty(true);warn('')};
   const cancel=()=>dirty?open('discard'):close();
   const failed=zh?'无法保存，请检查本机存储空间。':'Couldn’t save. Check device storage.';
@@ -51,7 +52,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   const back=()=>{open(undefined);warn('')};
   function submit(){
     if(!amount)return warn(zh?'请输入大于零的金额，最多两位小数。':'Enter a positive amount with up to two decimals.');
-    if(!base||!Number.isSafeInteger(base))return warn(zh?'请填写换算后的实际金额。':'Enter the amount in '+currency+'.');
+    if(!base||!Number.isSafeInteger(base))return warn(zh?'请填写换算后的实际金额。':'Enter the amount in '+currencySign(currency)+'.');
     if(documentReason(title))return warn(numberWarning(zh));
     if(title.trim()&&!expenseTitle(title))return warn(zh?'请使用简短说明，不含网址或个人号码。':'Use a short label without links or personal numbers.');
     if(!members.length)return warn(zh?'请至少选择一位分摊者。':'Choose at least one person to split with.');
@@ -63,7 +64,7 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   if(sheet==='discard'||sheet==='remove'){
     const remove=sheet==='remove';
     return <Sheet title={zh?(remove?'删除这笔支出？':'放弃更改？'):remove?'Delete this expense?':'Discard changes?'} compact onClose={back}>
-      {remove&&expense&&<T raw kind="card">{expense.title??expenseStyle[expense.category][lang]} · {currency} {spendText(expense.amount,zh)}</T>}
+      {remove&&expense&&<T raw kind="card">{expense.title??expenseStyle[expense.category][lang]} · {amountText(currency,spendText(expense.amount,zh))}</T>}
       {remove&&<T raw kind="small">{zh?'将重新计算总额和分摊。':'Your total and splits will be recalculated.'}</T>}
       {alert}
       <Button icon="trash" onPress={()=>{if(remove){if(!save())warn(failed)}else close()}}>{zh?(remove?'删除支出':'放弃'):remove?'Delete expense':'Discard'}</Button>
@@ -108,18 +109,18 @@ export function ExpenseEditor({context,expense,close,save}:Props){
   </>}>
     <View style={{gap:8,padding:12,borderRadius:22,backgroundColor:palette.paper}}>
       <View style={[common.row,{gap:12}]}>
-        <T raw kind="card" style={{color:palette.accent}}>{unit}</T>
+        <T raw kind="card" style={{color:palette.accent}}>{currencySign(unit)}</T>
         <TextInput value={text} onChangeText={v=>{reset();setText(v);setPaid('')}} maxLength={13} inputMode="decimal" autoComplete="off"
           placeholder="0.00" accessibilityLabel={zh?'支出金额':'Expense amount'} placeholderTextColor={palette.muted}
           style={{minWidth:0,width:0,flex:1,minHeight:52,color:palette.ink,fontSize:text.length>9?20:34,fontWeight:'600',fontVariant:['tabular-nums'],textAlign:'right'}}/>
       </View>
-      {units.length>1&&<View style={common.wrap}>{units.map(u=><Chip key={u} label={u} selected={unit===u} onPress={()=>{if(u!==unit){reset();setUnit(u);setPaid('')}}}/>)}</View>}
+      {units.length>1&&<View style={common.wrap}>{units.map(u=><Chip key={u} label={currencySign(u)} selected={unit===u} onPress={()=>{if(u!==unit){reset();setUnit(u);setPaid('')}}}/>)}</View>}
       {different&&<>
-        <T raw kind="small">{auto?(zh?'折合约 ':'About ')+currency+' '+spendText(auto,zh)+' · '+(unchanged?(zh?'原记录':'Saved value'):rate?.source==='manual'?(zh?'自定汇率':'Custom rate'):'ECB '+displayDate(money.table.date,lang)):
+        <T raw kind="small">{auto?(zh?'折合约 ':'About ')+amountText(currency,spendText(auto,zh))+' · '+(unchanged?(zh?'原记录':'Saved value'):rate?.source==='manual'?(zh?'自定汇率':'Custom rate'):'ECB '+displayDate(money.table.date,lang)):
           (zh?'按账单填写折合金额。':'Use the amount on your statement.')}</T>
         <TextInput value={paid} onChangeText={v=>{reset();setPaid(v)}} maxLength={13} inputMode="decimal" autoComplete="off"
-          placeholderTextColor={palette.muted} accessibilityLabel={(zh?'折合金额 ':'Equivalent in ')+currency}
-          placeholder={currency+(auto?(zh?' 手动修正（选填）':' override (optional)'):(zh?' 折合金额':' equivalent'))}
+          placeholderTextColor={palette.muted} accessibilityLabel={(zh?'折合金额 ':'Equivalent in ')+currencySign(currency)}
+          placeholder={currencySign(currency)+(auto?(zh?' 手动修正（选填）':' override (optional)'):(zh?' 折合金额':' equivalent'))}
           style={[common.input,{minWidth:0,width:'100%',fontSize:16}]}/>
         <T raw kind="small">{(zh?'入账金额固定':'Fixed when saved')+(base?' · '+sourceText:'')}</T>
       </>}

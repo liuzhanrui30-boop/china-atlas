@@ -162,7 +162,7 @@ export function Translator() {
     </Panel>
     {large&&output&&<ConversationCard {...{row,code,language,reverse,prior}} starred={saved.includes(row.id)}
       onStar={favorite} onWrite={swap} onClose={()=>show(false)}/>}
-    {unsaved&&<T raw style={{color:palette.warning}}>{c('Favorites are only available until you close this window.','收藏暂时只能保留到关闭此窗口。')}</T>}
+    {unsaved&&<T raw style={{color:palette.warning}}>{c('Favourites are only available until you close this window.','收藏暂时只能保留到关闭此窗口。')}</T>}
     {photoAllowed&&photo&&<SignReader language={language} onClose={()=>openPhoto(false)}/>}
     {menu&&<Sheet title="Choose language" onClose={()=>setMenu(false)}>
       <GroupedList>{Object.entries(languages).map(([id,label])=><ListRow key={id} title={label} trailing={language===id?<Icon name="check"/>:<View/>}

@@ -39,7 +39,7 @@ function host(){
       return [values[i],value=>{values[i]=typeof value==='function'?value(values[i]):value}];
     },
     useRef(value){return hooks.useState(()=>({current:value}))[0]},
-    useMemo:compute=>compute(),useContext:()=>'',
+    useMemo:compute=>compute(),useContext:context=>context._currentValue,
     useEffect(effect){if(!slots[cursor++]){slots[cursor-1]=true;effect()}},
     useLayoutEffect:effect=>effect(),
   };
@@ -121,7 +121,7 @@ test('account details open on demand and the session warning only appears offlin
     const local=zh?'行程、预订、备注和未同步的更改会保留在本机。':'Trips, bookings, notes and unsynced changes stay on this device.';
     press(view(),zh?'设置':'Settings');
     assert.ok(has(zh?'退出登录':'Sign out'));
-    assert.ok(has(zh?'删除账号和本人创建的路线':'Delete account and owned route'));
+    assert.ok(has(zh?'删除账号':'Delete account'));
     assert.ok(!has(detail)&&!has(warning)&&!has(local));
     press(view(),zh?'登录说明':'Sign-in details');
     assert.ok(has(detail)&&!has(warning)&&has(local));
@@ -246,10 +246,10 @@ for(const kind of ['local','worker'])test(kind+' app checks every Play billing s
     const Cloud=deletionScreen(bindings,{...client,useAccount:()=>({snapshot:{room,owner:true,revision:0}}),
       reviewDeletion:()=>pending=client.reviewDeletion()},async()=>{});
     const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
-    const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
+    const title=zh?'删除账号':'Delete account';
     const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
-    const consequences=zh?'删除账号将移除个人备份、你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。':
-      'Deletion removes your account, personal backups and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.';
+    const consequences=zh?'删除账号将移除个人备份、你拥有的共享行程和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。':
+      'Deletion removes your account, personal backups and the shared trip you own, including team access. Other people’s saved copies and local trips remain. This cannot be undone.';
     press(view(),zh?'设置':'Settings');
     for(const example of billingCases){
       select(example);
@@ -288,7 +288,7 @@ test('the account screen checks Play before confirming deletion and follows the 
         signOut:async()=>calls.push('signOut'),syncAction:async action=>calls.push(action)
     },async url=>{calls.push(url)});
     const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
-    const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
+    const title=zh?'删除账号':'Delete account';
     const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
     const confirm=(zh?'确认 · ':'Confirm · ')+title;
     const present=caption=>all(view()).some(el=>el.props.children===caption);
@@ -315,6 +315,25 @@ test('the account screen checks Play before confirming deletion and follows the 
   }
 });
 
+test('guide content appears with its caption before JPEG decode and stays available without the gallery chunk',async()=>{
+  for(const offline of [false,true]){
+    const {mount,ui,bindings}=host();
+    const part=Promise.withResolvers();
+    const {GuideHeader}=load('GuideHeader.tsx',{...bindings,'./chunks':{chunk:()=>part.promise}});
+    const render=mount(GuideHeader),body=React.createElement('GuideActions');
+    const view=()=>all(render({city:'taipei',title:'Taipei',image:42,children:body,onBack(){}}));
+    const pending=view();
+    assert.equal(pending.find(e=>e.type===ui.HeroHeader).props.image,undefined);
+    assert.ok(!pending.includes(body));
+    if(offline)part.reject(Error('offline'));
+    else part.resolve({GalleryHeader:'GalleryHeader'});
+    await new Promise(setImmediate);
+    const ready=view();
+    assert.ok(ready.includes(body));
+    assert.ok(ready.some(e=>e.type===(offline?ui.HeroHeader:'GalleryHeader')));
+  }
+});
+
 test('each reviewed cover, its one-tap detail and About use the same bilingual credit and links',()=>{
   const local=createRequire(import.meta.url),previous=local.extensions['.jpg'];
   local.extensions['.jpg']=(m,file)=>{m.exports=file.replaceAll('\\','/')};
@@ -323,11 +342,11 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
       const {mount,ui,bindings}=host();
       bindings['./language'].useLanguage=()=>language;
       const {hasGallery}=load('GuideHeader.tsx',bindings);
-      const {GalleryHeader,GalleryCredits}=load('GuideGallery.tsx',{...bindings,'./sightPhotos':{
+      const {GalleryHeader,GalleryCredits,SightCredit}=load('GuideGallery.tsx',{...bindings,'./sightPhotos':{
         sightPhoto:()=>42,sightAttribution:()=>({author:'Earlier cover',license:'CC0'}),
       }});
       const about=all(GalleryCredits({})).filter(el=>el.props.credit);
-      assert.equal(about.length,81);
+      assert.equal(about.length,217);
       const links=[];
       const openUrl=url=>links.push(url);
       const zh=language==='zh';
@@ -344,7 +363,20 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
           next(first);
         }
         const gallery=rows.filter(([,p])=>p.city===city&&(!place||p.sightId===place.id));
-        if(!originalFirst)assert.ok(gallery[0][1].width>gallery[0][1].height,'Landscape lead for '+gallery[0][0]);
+        if(place){
+          const credit=SightCredit({place,openUrl,children:'original'});
+          if(originalFirst)assert.equal(credit,'original');
+          else{
+            assert.equal(credit.props.credit.id,gallery[0][0]);
+            assert.equal(credit.props.caption,zh?gallery[0][1].captionZh:gallery[0][1].captionEn);
+          }
+        }
+        if(!originalFirst){
+          // These reviewed vertical leads use the marked crop. All other leads remain landscape.
+          const portraits=['harbin-09','dali-15','tianjin-01','qingdao-02','luoyang-13','yanji-04','yinchuan-47','kashgar-90','taipei-05'];
+          const [id,lead]=gallery[0];
+          assert.equal(lead.width>lead.height,!portraits.includes(id),id);
+        }
         for(const [id,p] of gallery){
           const caption=zh?p.captionZh:p.captionEn;
           const page=all(view());
@@ -371,7 +403,8 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
           assert.equal(entry.props.credit,detail.props.credit);
           assert.equal(entry.props.caption,caption);
           const lines=all(detail.type(detail.props));
-          assert.ok(lines.some(el=>el.props.children===p.author));
+          const credit=(zh?p.creditZh:p.creditEn)??p.author;
+          assert.ok(credit.includes(p.author)&&lines.some(el=>el.props.children===credit),id);
           assert.ok(lines.some(el=>el.props.children===p.license));
           for(const link of lines.filter(el=>el.props.accessibilityRole==='link'))link.props.onPress();
           assert.deepEqual(links.splice(0),[p.original,p.terms]);
@@ -382,7 +415,13 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
       }
       for(const city of new Set(rows.map(([,p])=>p.city)))check(city);
       for(const place of places.filter(place=>rows.some(([,p])=>p.sightId===place.id)))check(place.city,place);
-      assert.equal(hasGallery('hohhot'),false);
+      assert.equal(hasGallery('hohhot'),true);
+      assert.equal(hasGallery(undefined),false);
+      const museum=places.find(place=>place.id==='hh-museum');
+      const art=React.createElement('Drawing');
+      const page=mount(GalleryHeader)({city:'hohhot',place:museum,openUrl,artwork:art});
+      assert.equal(page.props.artwork,art);
+      assert.equal(SightCredit({place:museum,openUrl,children:art}),art);
     }
   }finally{
     if(previous)local.extensions['.jpg']=previous;
@@ -394,9 +433,9 @@ test('city and regional museum cards render the same drawn sight when there is n
   const {bindings}=host();
   const museum=places.find(p=>p.id==='hh-museum');
   const photos={sightPhoto:()=>undefined};
-  const {SightArt}=load('SightArt.tsx',{...bindings,'./sightPhotos':photos,
+  const {SightArt}=load('SightArt.tsx',{...bindings,'./sightPhotos':photos,'./DiscoverPhoto':{DiscoverPhoto:'Photo'},
     'react-native-svg':{__esModule:true,default:'Svg',Circle:'Circle',Ellipse:'Ellipse',G:'G',Path:'Path',Rect:'Rect'}});
-  const {StopArt}=load('StopArt.tsx',{...bindings,'./SightArt':{SightArt},'./sightPhotos':photos,
+  const {StopArt}=load('StopArt.tsx',{...bindings,'./SightArt':{SightArt},'./sightPhotos':photos,'./DiscoverPhoto':{DiscoverPhoto:'Photo'},
     './regionMedia':{images:{nm0:{source:42}},illustrations:{nm3:museum}}});
   for(const stop of [museum,'nm3']){
     const frame=StopArt({stop,style:{width:52,height:56}});
@@ -419,7 +458,7 @@ test('Android Modal and Activity Back use the actual day, edit stack, planner na
   const {useDayPage}=load('useDayPage.ts',bindings);
   const {DayPage}=load('DayPage.tsx',{...bindings,'./VisitNotices':load('VisitNotices.tsx',bindings),'./BookingWallet':{},'./Navigate':{},'./RegionalOutlook':{},
     './StopArt':{StopArt:'StopArt'},'./sendFile':{},'./sightGuides':{loadSightGuides:async()=>({})}});
-  const {Planner}=load('TripPlanner.tsx',{...bindings,'./cityPhotos':{},'./PlanCities':{},'./PlanDates':{},
+  const {Planner}=load('TripPlanner.tsx',{...bindings,'./DiscoverPhoto':{DiscoverPhoto:'Photo'},'./PlanCities':{},'./PlanDates':{},
     './PlanOptions':{},'./PlanReview':{}});
   const stack=[{route:{name:'discover'},depth:0},{route:{name:'trips'},depth:1}];
   let screen={route:{name:'trips'},depth:2,tripView:'itinerary',tripId:'local'};
@@ -906,7 +945,7 @@ for(const lang of ['en','zh'])test(lang+' pass start suggestion, editing, access
   const Cloud=deletionScreen(bindings,{useAccount:()=>({snapshot:{room:'home',owner:true,revision:0}}),
     reviewDeletion:async()=>({pass:true,subscription:false})},async()=>assert.fail());
   const cloud=mount(Cloud),screen=()=>cloud({expanded:true,catalog:[]});
-  press(screen(),t('Settings','设置'));press(screen(),t('Delete account and owned route','删除账号和本人创建的路线'));
+  press(screen(),t('Settings','设置'));press(screen(),t('Delete account','删除账号'));
   await new Promise(setImmediate);
   const lines=all(screen()).map(e=>e.props.children).filter(v=>typeof v==='string').join(' ');
   assert.match(lines,zh?/同一 Google 账号可恢复/:/remaining pass days with the same Google account/);
@@ -978,7 +1017,7 @@ test('agency forms on both phones keep failed entries, require consent, and show
     const {bindings,mount,ui}=host(),t=(en,cn)=>zh?cn:en;
     bindings['react-native'].Platform.OS=platform;
     bindings['./language'].useLanguage=()=>zh?'zh':'en';
-    const requests=[],code='a'.repeat(64),trip=[{date:'2032-04-10',destination:'Beijing',stops:[]}];
+    const requests=[],code='a'.repeat(64),trip=[{date:'2032-04-10',destination:t('Beijing','北京'),stops:[t('Palace Museum','故宫博物院')]}];
     const {AgencyForm}=load('AgencyForm.tsx',{...bindings,'./endpoints':{agencyURL:'/api/support'},
       './agencyTrip':{agencyTrip:()=>trip},'./agencyClient':{
         async submitAgency(url,body){
@@ -1007,6 +1046,8 @@ test('agency forms on both phones keep failed entries, require consent, and show
     options()[0].props.change(true);
     assert.ok(send().props.disabled);
     assert.ok(all(view()).some(x=>x.props.children===t('Trip preview','行程预览')));
+    assert.ok(all(view()).some(x=>x.props.children===t('Apr 10, 2032 · Beijing · Forbidden City (Palace Museum)',
+      '2032年4月10日 · 北京 · 故宫（故宫博物院）')));
     options()[1].props.change(true);
     for(const [i,label] of [caption,retry].entries()){
       press(view(),label);
@@ -1421,7 +1462,7 @@ for(const kind of ['local','worker']){
     assert.equal(reopened.myKey(),token);
     await run(reopened,false);
     assert.equal(chat.lines.at(-1).content,'Green tea.');
-    assert.match(ids[0],/^\d{13}\.[0-9a-f]{32}$/);
+    assert.match(ids[0],/^[0-9a-f]{32}$/);
     assert.deepEqual(ids,[ids[0],ids[0]]);
     assert.equal(calls,1);
     assert.equal(localStorage.getItem('china-atlas:pending-metered-v1'),null);
@@ -1455,7 +1496,7 @@ for(const kind of ['local','worker']){
   });
 }
 
-function plannerScreen(t,status,token,request,zh=false,account){
+function plannerScreen(t,status,token,request,zh=false,account,refresh=async()=>({...status})){
   const {mount,bindings}=host();
   // Run the screen effects, leaving layout to the browser tests.
   const original=Object.getOwnPropertyDescriptor(globalThis,'requestAnimationFrame');
@@ -1466,7 +1507,7 @@ function plannerScreen(t,status,token,request,zh=false,account){
     ...bindings,'./language':{...bindings['./language'],useLanguage:()=>zh?'zh':'en'},
     './meteredRequest':load('meteredRequest.ts',{}),
     './account':account??{useAccount:()=>({snapshot:{}}),plannerAccess:()=>token},
-    './helperStatus':{useHelperStatus:()=>({status:{...status},refresh:async()=>({...status})})},
+    './helperStatus':{useHelperStatus:()=>({status:{...status},refresh})},
     './AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},'./Membership':{Membership},
     './AssistantTools':{AssistantTools},'./motion':{mark:()=>({}),order:()=>({})},'./DraftStrip':{},
     './DraftPreview':{},'./ProposalCard':{},'./HelperConsent':{},'./Report':{Report:()=>null},
@@ -1478,6 +1519,63 @@ function plannerScreen(t,status,token,request,zh=false,account){
 }
 
 for(const kind of ['local','worker']){
+  for(const zh of [false,true])test(kind+' lost fifth answer preserves the draft and refreshes the balance · '+(zh?'zh':'en'),async t=>{
+    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    const {login,api}=sessionClients(t,kind),web=browserStorage(t);
+    api.env.DEEPSEEK_API_KEY='fixture';
+    const token=(await login(web,true)).myKey();
+    api.db.exec('UPDATE atlas_travelers SET free_used=4');
+    const read=async()=>await (await api.status(token)).json();
+    const status=await read(),ids=[];
+    const question=zh?'  哪种茶比较清淡？  ':'  Which tea is mild?  ';
+    let draft=question,chat={lines:[]},done=Promise.withResolvers();
+    const refresh=async()=>{
+      Object.assign(status,await read());
+      done.resolve();
+      return status;
+    };
+    const {mount,AIPlanner}=plannerScreen(t,status,token,async(path,init)=>{
+      const body=JSON.parse(init.body);
+      ids.push(body.requestId);
+      const response=await api.send(path,body,{provider:()=>Response.json({choices:[
+        {finish_reason:'stop',message:{content:zh?'绿茶。':'Green tea.'}}]})});
+      if(ids.length===1){
+        done.resolve(response.status);
+        throw Error('App closed');
+      }
+      return response;
+    },zh,undefined,refresh);
+    let screen=mount(AIPlanner);
+    const elements=()=>all(screen({initialText:draft,onText:value=>{draft=value},device:{row:{key:'city/demo'}},
+      session:chat,update:value=>{chat=value}}));
+    const submit=async()=>{
+      done=Promise.withResolvers();
+      elements().find(e=>e.props.accessibilityLabel===(zh?'发送':'Send')).props.onPress();
+      const result=await done.promise;
+      await new Promise(setImmediate);
+      return result;
+    };
+    assert.equal(await submit(),200);
+    t.mock.timers.tick(180000);
+    Object.assign(status,await read());
+    assert.equal(status.freeQuestionsLeft,0);
+    screen=mount(AIPlanner);
+    await submit();
+    assert.equal(status.freeQuestionsLeft,1);
+    assert.equal(draft,question);
+    assert.equal(elements().find(e=>e.type==='TextInput').props.value,question);
+    assert.ok(elements().some(e=>e.props.children===(zh?'回答没有送达。再发一次即可重新提问。':
+      'The answer didn’t reach you. Send it again to ask once more.')));
+    assert.deepEqual(ids,[ids[0],ids[0]]);
+    assert.equal(localStorage.getItem('china-atlas:pending-metered-v1'),null);
+    assert.equal(chat.lines.length,0);
+    await submit();
+    assert.equal(ids.length,3);assert.notEqual(ids[2],ids[1]);
+    assert.equal(chat.lines.length,2);
+    assert.equal(status.freeQuestionsLeft,0);
+    assert.equal(api.db.prepare('SELECT answered_today FROM atlas_travelers').get().answered_today,2);
+  });
+
   test(kind+' expiry during a question preserves just the draft and waits for a fresh send',async t=>{
     const {login,api}=sessionClients(t,kind),web=browserStorage(t);
     api.env.DEEPSEEK_API_KEY='fixture';

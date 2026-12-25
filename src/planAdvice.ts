@@ -1,3 +1,4 @@
+import {railDuration} from './durationText';
 import {displayDate,tripRange} from './dateText';
 import {normalize} from './sightNames';
 import {extraNightRequest,travelParty,partyNote,partyQuestion,priceRequest} from './requestRules';
@@ -11,13 +12,13 @@ import {preparation,taskDate,taskHeading} from './preparation';
 
 export const adviceTopics=['budget','transport','stay','prepare'] as const;
 export type AdviceTopic=typeof adviceTopics[number];
-export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Language){
+export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Language,display=false){
   const zh=lang==='zh',t=(s:string)=>zh?toChinese(s):s;
   const city=(id:Trip['days'][number]['city'])=>t(cities[id].name);
   if(topic==='budget'){
     const e=estimateTrip(trip,catalog);
     return [
-      (zh?'全组预估 · ':'Group estimate · ')+rangeCny(e.total,lang==='zh')+' CNY · '+e.people+(zh?' 人':' travelers'),
+      (zh?'全组预估 · ':'Group estimate · ')+rangeCny(e.total,zh)+(display?'':' CNY')+' · '+e.people+(zh?' 人':' travellers'),
       ...(e.people>1?[rangeCny(e.perPerson,lang==='zh')+(zh?' / 人':' per person')]:[]),
       (zh?'住宿 ':'Lodging ')+rangeCny(e.hotel,lang==='zh')+' · '+e.rooms+(zh?' 间 × ':' rooms × ')+e.nights+(zh?' 晚':' nights'),
       (zh?'城际交通 ':'Intercity ')+rangeCny(e.intercity,lang==='zh')+' · '+(zh?'市内 ':'Local ')+rangeCny(e.local,lang==='zh'),
@@ -41,7 +42,7 @@ export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Lang
   const legs=trip.days.flatMap(d=>{
     const r=d.rail;
     if(!r)return [];
-    return [displayDate(d.date,zh?'zh':'en')+' · '+city(r.from)+' → '+city(r.to)+' · '+t(r.estimate)+'\n'+r.leaving+' → '+r.arriving+
+    return [displayDate(d.date,zh?'zh':'en')+' · '+city(r.from)+' → '+city(r.to)+' · '+t(display?railDuration(r.estimate,zh):r.estimate)+'\n'+r.leaving+' → '+r.arriving+
       (r.compareFlights?(zh?' · 同时比较航班':' · Compare flights too'):'')];
   });
   if(!legs.length)return t(cities[trip.preferences.arrival].transport);
@@ -62,7 +63,7 @@ export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Langu
   if(ambiguous)return lang==='zh'?toChinese(partyQuestion):partyQuestion;
   if(!extra&&(people===undefined||people===(spec.people??1)&&spec.children===party?.children&&spec.seniors===party?.seniors))return;
   const t=(en:string,zh:string)=>lang==='zh'?zh:en;
-  if(people!==undefined&&(people<1||people>20))return t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。');
+  if(people!==undefined&&(people<1||people>20))return t('Choose between 1 and 20 travellers.','请选择 1 至 20 位游客。');
   const current=makePlan(spec,catalog);
   const block=requestedStay(current,q);
   if(extra&&block===undefined)return t('Where would you stay an extra night? Your trip is unchanged.','想比较在哪一站多住一晚的费用？原行程不变。');
@@ -74,9 +75,9 @@ export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Langu
     const city=extra?cities[staysFor(current.days)[block!]!.city]:undefined;
     const base=city?t(city.name,city.chinese):'';
     return [
-      t('Current group estimate','当前全组预估')+' · '+rangeCny(a.total,lang==='zh')+' CNY',
-      t('For '+b.people+' traveler'+(b.people===1?'':'s'),b.people+' 人')+
-        (extra?t(', one more night in '+base,'，在'+base+'多住一晚'):'')+' · '+rangeCny(b.total,lang==='zh')+' CNY',
+      t('Current group estimate','当前全组预估')+' · '+rangeCny(a.total,lang==='zh'),
+      t('For '+b.people+' traveller'+(b.people===1?'':'s'),b.people+' 人')+
+        (extra?t(', one more night in '+base,'，在'+base+'多住一晚'):'')+' · '+rangeCny(b.total,lang==='zh'),
       ...(b.children||b.seniors?[t(partyNote,toChinese(partyNote))]:[]),
       t('Comparison only. Your trip is unchanged. Flights to China, shopping and private expenses are extra.',
         '仅供比较，原行程不变。赴华航班、购物及个人开支另计。'),

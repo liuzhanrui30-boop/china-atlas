@@ -42,7 +42,7 @@ test('Play country is requested afresh, attached only as a hint and never requir
 });
 
 for(const zh of [false,true]){
-  test((zh?'Chinese':'English')+' restricted navigation keeps a working Local answers tab in place of Helper',()=>{
+  test((zh?'Chinese':'English')+' restricted navigation keeps a working Travel tools tab in place of Helper',()=>{
     const jsx=(type,props)=>({type,props}),visited=[];
     let hidden=true;
     const {TabBar,TopBar}=source('Shell.tsx',{
@@ -57,7 +57,7 @@ for(const zh of [false,true]){
     for(const render of [TabBar,TopBar]){
       const tree=render(props);
       const copy=JSON.stringify(tree);
-      assert.ok(copy.includes(zh?'本机查询':'Local answers'));
+      assert.ok(copy.includes(zh?'旅行工具':'Travel tools'));
       assert.doesNotMatch(copy,/Helper|小助手/);
       const tabs=node=>Array.isArray(node)?node.flatMap(tabs):!node?.props?[]:
         node.props.accessibilityRole==='tab'?[node]:tabs(node.props.children);
@@ -96,9 +96,43 @@ for(const zh of [false,true]){
     assert.equal(render('helper'),null);
   });
 
+  test((zh?'Chinese':'English')+' support keeps agency receipts and dates when the Helper FAQ closes',async()=>{
+    const handler=compileFunction(readFileSync('deploy/help.js','utf8'),['document','fetch','location','window']);
+    const endpoint='https://atlas.invalid/api/support';
+    for(const hidden of [false,true]){
+      const calls=[],fields={category:{options:[]},receipt:{value:'a'.repeat(64)},status:{dataset:{},scrollIntoView(){}}};
+      let removed=false;
+      fields['helper-faq']={remove(){removed=true}};
+      const document={body:{dataset:{api:endpoint}},documentElement:{lang:zh?'zh-CN':'en'},
+        getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={},
+        querySelectorAll:selector=>selector==='[data-helper]'?[fields['helper-faq']]:[]};
+      handler(document,async(url,init)=>{
+        calls.push([url,init]);
+        if(url===endpoint)return Response.json({category:'agency',message:'Test',expires:new Date(2032,3,10,14,5).getTime()});
+        return Response.json({providers:hidden?{...dual,helper:[]}:dual});
+      },{search:''},{addEventListener(){}});
+      await new Promise(setImmediate);
+      assert.equal(removed,hidden);
+      assert.equal(calls.length,1);
+      assert.equal(calls[0][0],'https://atlas.invalid/api/plan/status');
+      assert.equal(calls[0][1].credentials,'omit');
+      assert.equal(calls[0][1].cache,'no-store');
+      assert.equal(calls[0][1].body,undefined);
+      fields.lookup.onsubmit({preventDefault(){}});
+      await new Promise(setImmediate);
+      assert.equal(calls[1][0],endpoint);
+      assert.deepEqual(JSON.parse(calls[1][1].body),{action:'read',receipt:'a'.repeat(64)});
+      assert.equal(fields.ticket.hidden,false);
+      assert.equal(fields.answer.textContent,zh?'旅行社会通过邮件回复。':'The agency will reply by email.');
+      assert.match(fields.expires.textContent,zh?/2032年4月10日.*14:05/:/Apr 10, 2032.*14:05/);
+    }
+  });
+
   test((zh?'Chinese':'English')+' web privacy policy replaces the default with the actual regional services',async()=>{
-    const recipients={textContent:a.name},calls=[];
+    const recipients={textContent:a.name},calls=[],removed=[];
+    const helperCopy=['device','diagnostics','questions'].map(id=>({remove:()=>removed.push(id)}));
     const document={documentElement:{lang:zh?'zh-CN':'en'},body:{dataset:{api:'https://atlas.invalid/api/support'}},
+      querySelectorAll:selector=>selector==='[data-helper]'?helperCopy:[],
       getElementById:key=>key==='ai-recipients'?recipients:key==='agency-policy'?{content:{}}:undefined};
     const handler=compileFunction(readFileSync('deploy/help.js','utf8'),['document','fetch']);
     handler(document,async(url,init)=>{
@@ -111,6 +145,7 @@ for(const zh of [false,true]){
     assert.equal(calls[0][1].credentials,'omit');
     assert.equal(calls[0][1].referrerPolicy,'no-referrer');
     assert.ok(recipients.textContent.includes(b.name));
+    assert.deepEqual(removed,['device','diagnostics','questions']);
     assert.doesNotMatch(recipients.textContent,/Helper|小助手|DeepSeek|照片|Photo/);
   });
 }

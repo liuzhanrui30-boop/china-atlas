@@ -1,3 +1,5 @@
+import {railDuration} from './durationText';
+import {tripRange} from './dateText';
 import {hotelStays} from './overnights';
 import {Converted} from './MoneyDisplay';
 import {useState} from 'react';
@@ -7,11 +9,11 @@ import {CostSummary,groupLabel,nightLabel,Stepper} from './CostSummary';
 import {rangeCny} from './estimate';
 import {CityTransit,DayBlock,StayBlock,TransferCard} from './JourneySteps';
 import {useLanguage,useTranslate} from './language';
-import {budgets,formatDate,type RouteTemplate} from './planner';
+import {budgets,type RouteTemplate} from './planner';
 import {PreparePreview} from './PreparePreview';
 import {guideCopy,previewRoute,seasonalWarning} from './routeGuide';
 import {guideTabs as tabs,type GuideState} from './guideState';
-import {routeCover} from './routeCover';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {TravelDates} from './TravelDates';
 import {Button,common,GroupedList,HeroHeader,Icon,IconButton,ListRow,palette,Panel,SegmentedControl,Sheet,T} from './ui';
 
@@ -36,7 +38,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
   const warning=seasonalWarning(template,trip,zh);
   const {days}=template;
   const railCount=legs.length===0?(zh?'无需换城':'One base'):legs.length+(zh?' 次换城':legs.length===1?' transfer':' transfers');
-  const dates=formatDate(start,false,lang)+' → '+formatDate(trip.days.at(-1)!.date,false,lang);
+  const dates=tripRange(start,trip.days.at(-1)!.date,lang);
   const overview=<Panel style={{gap:8}}>
     <T raw kind="card">{forWhom}</T>
     <T raw>{length}</T>
@@ -53,7 +55,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
     <SegmentedControl options={budgets} value={budget} onChange={value=>onChange({...state,budget:value})}/>
   </>;
   return <View style={{gap:16}}>
-    <HeroHeader title={template.name} image={routeCover(template,cover)} onBack={onBack}
+    <HeroHeader title={template.name} artwork={<DiscoverPhoto cover={{route:template,scheduled:cover}} full/>} onBack={onBack}
       subtitle={bases.map(b=>t(cities[b.city].name)).join(' → ')}
       eyebrow={days+(zh?' 天 · ':' days · ')+nightLabel(days-1,zh)+' · '+railCount} rawSubtitle
       actions={<>
@@ -68,7 +70,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         </Panel>
         <CostSummary estimate={estimate} expanded/>
       </View>:<Panel style={{gap:4,paddingVertical:12}}>
-        <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travelers and budget'}
+        <Pressable accessibilityRole="button" accessibilityHint={zh?'日期、人数与预算':'Dates, travellers and budget'}
           onPress={()=>edit(true)} style={({pressed})=>[common.row,{minHeight:54},pressed&&{opacity:.69}]}>
           <View style={{flex:1,gap:3}}>
             <T raw kind="label">{zh?'预览 · ':'Preview · '}{dates} · {groupLabel(people,zh)}</T>
@@ -91,7 +93,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
         {tab==='Days'&&<>
           {bases.map((base,i)=><View key={base.first} style={{gap:12}}>
             {i>0&&<Pressable accessibilityRole="button" style={[common.row,{gap:8,marginLeft:12,minHeight:44}]} onPress={()=>onChange({...state,tab:'Transit'})}>
-              <Icon name="train" size={17}/><T kind="label" style={{flex:1}}>{cities[legs[i-1]!.from].name} → {cities[base.city].name} · {legs[i-1]!.estimate}</T>
+              <Icon name="train" size={17}/><T kind="label" style={{flex:1}}>{cities[legs[i-1]!.from].name} → {cities[base.city].name} · {railDuration(legs[i-1]!.estimate,zh)}</T>
               <Icon name="chevron" size={16}/>
             </Pressable>}
             <DayBlock {...{base,trip,catalog,onCity,onPlace}}/>
@@ -108,7 +110,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
           {bases.at(-1)?.nights===0&&<T raw kind="small">{zh?'最后一天离开，不计住宿。':'The final day is a departure. No extra night is included.'}</T>}
         </>}
         {tab==='Prepare'&&<PreparePreview {...{trip,catalog,openUrl}}/>}
-        <Button icon="calendar" mode="soft" style={{alignSelf:'stretch'}} onPress={onPlan}>Customize in planner</Button>
+        <Button icon="calendar" mode="soft" style={{alignSelf:'stretch'}} onPress={onPlan}>Customise in planner</Button>
         </Sheet>}
       </View>
     </View>

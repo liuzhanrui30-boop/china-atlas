@@ -1,3 +1,4 @@
+import {currencySign} from './numberText';
 import {openLink} from './externalLink';
 import {useState} from 'react';
 import {Pressable,TextInput,View} from 'react-native';
@@ -20,11 +21,11 @@ export function CurrencyPicker({value,choose,close,off,omit}:{
   const others=list.filter(c=>!commonOptions.includes(c));
   const section=(codes:MoneyCode[])=><GroupedList>{codes.map(code=>{
     const name=currencyName(code,lang),selected=value===code;
-    return <Pressable key={code} accessibilityRole="button" accessibilityLabel={code} accessibilityHint={name} aria-pressed={selected}
+    return <Pressable key={code} accessibilityRole="button" accessibilityLabel={currencySign(code)} accessibilityHint={name} aria-pressed={selected}
       style={({pressed})=>[common.row,{minHeight:52,paddingVertical:12,paddingHorizontal:12,
         backgroundColor:pressed||selected?palette.tint:palette.paper}]}
       onPress={()=>choose(code)}>
-      <T kind="label" raw style={{width:46,fontSize:16,lineHeight:21}}>{code}</T>
+      <T kind="label" raw style={{width:46,fontSize:16,lineHeight:21}}>{currencySign(code)}</T>
       {name!==code&&<T raw style={{color:palette.ink,fontSize:16,lineHeight:22,flex:1}}>{name}</T>}
       {!publishedCodes.some(c=>c===code)&&<T raw kind="small">{zh?'手填':'Manual'}</T>}
       {selected&&<Icon name="check" size={18}/>}
@@ -115,20 +116,20 @@ export function CurrencySettings({local='CNY',close,initial}:{
     close={target?()=>picker(false):close} off={()=>save()}/>;
   return <Sheet title={zh?'预算显示币种':'Show prices in'} onClose={close} compact footer={<>
       {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
-      <Button icon="check" onPress={()=>save(target)} style={{minHeight:48,alignSelf:'stretch'}}>{zh?'使用 '+target:'Use '+target}</Button>
+      <Button icon="check" onPress={()=>save(target)} style={{minHeight:48,alignSelf:'stretch'}}>{zh?'使用 '+currencySign(target):'Use '+currencySign(target)}</Button>
   </>}>
     <GroupedList>
-      <ListRow icon="globe" title={target+' · '+currencyName(target,lang)} onPress={()=>picker(true)}/>
+      <ListRow icon="globe" title={currencySign(target)+' · '+currencyName(target,lang)} onPress={()=>picker(true)}/>
     </GroupedList>
     {target!==local&&<Panel style={{gap:12}}>
       <T raw kind="label">{custom?(zh?'自定汇率':'Your rate'):(zh?'参考换算':'Reference conversion')}</T>
       {!!effective&&<T raw kind="heading" style={{fontSize:22,lineHeight:30,fontVariant:['tabular-nums']}}>
-        1 {target} {effective.source==='ecb'?'≈':'='} {Number(effective.factor.toPrecision(6))} {local}
+        1 {currencySign(target)} {effective.source==='ecb'?'≈':'='} {Number(effective.factor.toPrecision(6))} {currencySign(local)}
       </T>}
       {!custom&&effective&&<RateSource/>}
       {!effective&&!custom&&<T raw>{zh?'该组合没有参考汇率，请按自己的报价填写。':'No reference rate for this pair. Enter your own quote below.'}</T>}
       <View style={{gap:8}}>
-        <T raw kind="label" style={{color:palette.soft,fontSize:15}}>{zh?'每 1 '+target+' 兑换多少 '+local:'Enter '+local+' per 1 '+target}</T>
+        <T raw kind="label" style={{color:palette.soft,fontSize:15}}>{zh?'每 1 '+currencySign(target)+' 兑换多少 '+currencySign(local):'Enter '+currencySign(local)+' per 1 '+currencySign(target)}</T>
         <TextInput value={custom} onChangeText={v=>{edit(v);warn('')}} keyboardType="decimal-pad" maxLength={18}
           accessibilityLabel={zh?'自定汇率':'Custom rate'} placeholder={effective?(zh?'选填，留空用参考值':'Optional override'):(zh?'请填写汇率':'Rate required')}
           placeholderTextColor={palette.muted} style={[common.input,{minHeight:48,fontSize:17}]}/>

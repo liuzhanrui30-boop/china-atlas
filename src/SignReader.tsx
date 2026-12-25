@@ -70,7 +70,7 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
       if(current.current===controller){current.current=null;loading(false)}
     }
   }
-  return <Sheet title={c('Menus & signs','菜单与路牌')} detail={'中文 → '+languages[language]} onClose={close}>
+  return <Sheet title={c('Menus & signs','菜单与路牌')} detail={c('Chinese to ','中文译为')+languages[language]} onClose={close}>
     {!jpeg?<Panel style={{gap:12}}>
       <View style={[common.row,{gap:12}]}>
         <View style={{backgroundColor:palette.tint,width:51,height:51,borderRadius:16,alignItems:'center',justifyContent:'center'}}>

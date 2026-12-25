@@ -1,3 +1,4 @@
+import {durationText} from './durationText';
 import {useEffect,useState} from 'react';
 import {AppState,Pressable,View} from 'react-native';
 import {StopArt} from './StopArt';
@@ -77,7 +78,7 @@ export function DayCompass({day,index,title,count,context,onReservations,targets
     label:until+' · '+bookingLabel(record,zh),address:record.address,
     hint:clash?(zh?'预订时间重叠，请核对。':'Reservations overlap. Check your times.'):
       tight&&!booking?.current&&record.address!==target?.address?
-        (zh?'游览'+target?.title+'约需 '+target?.minutes+' 分钟。请先核对出发时间。':target?.title+' takes about '+target?.minutes+' min. Check your departure time first.'):undefined,
+        (zh?'游览'+target?.title+'约需 '+durationText(target!.minutes!,true)+'。请先核对出发时间。':target?.title+' takes about '+durationText(target!.minutes!,false)+'. Check your departure time first.'):undefined,
     alert:clash||tight,open:openWallet,
   }:past?undefined:target;
   const change=(i:number)=>{reviewEarlier(undefined);setPlan(false);showDays(false);onSelect(i)};

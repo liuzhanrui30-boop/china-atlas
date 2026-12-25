@@ -3,6 +3,7 @@ import {require as load} from 'tsx/cjs/api';
 import {stat,access} from 'node:fs/promises';
 import {localDatabase} from './local-db.mjs';
 const {gateway,sync,overview,manageFeedback}=load('./api.mjs',import.meta.url);
+const {privateHeader}=load('./public-cache.mjs',import.meta.url);
 
 export async function localOverview(db,env=process.env,provider=fetch) {
   const ARCHIVES=env.ARCHIVES??(env.ATLAS_ARCHIVE_DIR?await archiveFolder(env.ATLAS_ARCHIVE_DIR).catch(()=>({})):undefined);
@@ -47,7 +48,7 @@ export async function localRequest(req,res,db,json,env=process.env,provider=fetc
   if(env.ATLAS_TRUST_PROXY_COUNTRY==='1'&&req.headers['cf-ipcountry'])
     headers.set('CF-IPCountry',req.headers['cf-ipcountry']);
   // Dropped HTTP headers must not turn a private request into a public one.
-  if(Object.keys(req.headers).some(name=>/cookie|auth|token|key|account|session|identity|^x-(?!forwarded-)/i.test(name)))
+  if(Object.keys(req.headers).some(privateHeader))
     headers.set('X-Atlas-Private','1');
   const scheme=req.headers['x-forwarded-proto']==='https'?'https':'http';
   const base=new URL(scheme+'://'+(req.headers.host||'localhost')).origin;

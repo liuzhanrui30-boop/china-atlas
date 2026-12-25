@@ -121,23 +121,23 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
       const label=modes[mode][z?1:0];
       items.push({id:(back?'resume-route:':'move:')+stop.id,kind:back?'return':'move',start:at,end:at+minutes,
         title:back&&to.hotel?t('Back to the hotel','返回酒店'):(back?t('Back to ','返回'):t('To ','前往'))+to.name,
-        context:label+' · '+min(minutes,z)+t(' · est.',' · 估算'),
+        context:label+' · '+min(minutes,z,day.printing)+t(' · est.',' · 估算'),
         from:from.hotel?undefined:from.pin,to:to.name,pin:to.pin,privatePin:to.hotel&&!!day.hotel,mode,km,cost,
         walk:mode==='walk'?(km??0)*1.25:0,fixed:true,
-        details:[...line(label,estimateText(minutes,cost,day.currency,z)),...shortRideNote(trip.reason,z),
-          ...line(t('Route','路线'),(from.hotel&&from.name===to.name?t('Hotel','酒店'):from.name)+' → '+to.name)]});
+        details:[...line(label,estimateText(minutes,cost,day.currency,z,day.printing)),...shortRideNote(trip.reason,z),
+          ...line(t('Route','路线'),(from.hotel&&from.name===to.name?t('Hotel','酒店'):from.name)+(day.printing?' → ':t(' to ',' 至 '))+to.name)]});
       at+=minutes;
     }
     transfer(anchor,stop,false);
     items.push({id:'visit:'+stop.id,kind:'visit',stop:place,outing,fixed:true,start:at,end:at+duration,
-      title:stop.name,context:[!selected?t('Suggested','建议'):'',stop.name===stop.area?'':stop.area,min(duration,z)].filter(Boolean).join(' · '),
+      title:stop.name,context:[!selected?t('Suggested','建议'):'',stop.name===stop.area?'':stop.area,min(duration,z,day.printing)].filter(Boolean).join(' · '),
       cost:stop.cost,walk:duration*(day.answers.mobility?.005:day.slow?.008:.012),pin:stop.pin,
-      details:visitDetails(place,lang,duration,day.date)});
+      details:visitDetails(place,lang,duration,day.date,day.printing)});
     at+=duration;
     if(!gap.onward)transfer(stop,destination??anchor,true);
     used.add(stop.id);
     if(destination)return destination;
-    gap={...gap,start:at,anchor:gap.onward?stop:anchor,context:min(gap.end-at,z)};
+    gap={...gap,start:at,anchor:gap.onward?stop:anchor,context:min(gap.end-at,z,day.printing)};
   }
   return gap.anchor!;
 }
@@ -151,9 +151,9 @@ export function offerIdeas(items:TimelineItem[],day:DayModel,lang:Language,used:
     const close=options.filter(o=>o.minutes+o.returnMinutes<=o.duration);
     gap.ideas=(close.length>=2?close:options).slice(0,3);
     gap.details=gap.details.concat(gap.ideas.map(o=>{
-      const ride=modes[o.mode][+z]+(z?' · 约 ':' · about ')+min(o.minutes,z);
-      const back=o.returnMinutes?(z?' · 返程 ':' · return ')+min(o.returnMinutes,z):'';
-      return {label:o.stop.name,value:ride+(z?' · 游览 ':' · ')+min(o.duration,z)+(z?'':' there')+back};
+      const ride=modes[o.mode][+z]+(z?' · 约 ':' · about ')+min(o.minutes,z,day.printing);
+      const back=o.returnMinutes?(z?' · 返程 ':' · return ')+min(o.returnMinutes,z,day.printing):'';
+      return {label:o.stop.name,value:ride+(z?' · 游览 ':' · ')+min(o.duration,z,day.printing)+(z?'':' there')+back};
     }));
   }
 }

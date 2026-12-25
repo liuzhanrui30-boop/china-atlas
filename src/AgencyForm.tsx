@@ -5,6 +5,7 @@ import {agencyTrip} from './agencyTrip';
 import {deleteAgency,submitAgency} from './agencyClient';
 import {agencyURL,infoLink,supportURL} from './endpoints';
 import {displayDate} from './dateText';
+import {sightTitle} from './sightTitle';
 import {useLanguage} from './language';
 import type {TripSource} from './tripHub';
 import {Button,common,Icon,palette,radius,Sheet,spacing,T} from './ui';
@@ -29,6 +30,12 @@ export function AgencyForm({agency,currentTrip,onClose,openUrl}:{
   agency:Agency;currentTrip?:TripSource;onClose:()=>void;openUrl:(url:string)=>void;
 }){
   const lang=useLanguage(),t=(en:string,zh:string)=>lang==='zh'?zh:en;
+  // Keep the official name visible alongside the familiar catalogue title.
+  // Submit the exact attachment that was frozen when the form opened.
+  function stopLabel(name:string){
+    const title=sightTitle(name);
+    return title===name||name.startsWith(title+' · ')?name:title+t(' ('+name+')','（'+name+'）');
+  }
   const [fields,setFields]=useState(empty);
   const [attach,toggle]=useState(false),[consent,agree]=useState(false);
   // Freeze the displayed route for this form, including across background syncs.
@@ -67,7 +74,7 @@ export function AgencyForm({agency,currentTrip,onClose,openUrl}:{
       const status=e instanceof Error?e.message:'';
       report(status==='429'?t('Too many requests. Try again later.','请求过多，请稍后重试。'):
         receipt?t('Couldn’t confirm deletion. Check your receipt in Help and feedback.','未能确认删除结果，请到“帮助与反馈”查询回执。'):
-        status==='404'||status==='409'?t('The agency is unavailable or has changed. Reopen All tools to check.','旅行社已变更或暂停服务，请重新打开“全部工具”查看。'):
+        status==='404'||status==='409'?t('The agency is unavailable or has changed. Check Toolkit › All tools.','旅行社已变更或暂停服务，请到“工具” › “全部工具”查看。'):
         status==='400'?t('Check your entries and remove private details.','请检查填写的内容，去掉私人信息。'):
         t('Couldn’t confirm delivery. Your entries are still here. Try again.','未能确认是否送达。填写的内容还在，请重试。'));
     }finally{
@@ -123,7 +130,7 @@ export function AgencyForm({agency,currentTrip,onClose,openUrl}:{
       {attach&&<>
         <T raw kind="label">{t('Trip preview','行程预览')}</T>
         <T raw kind="small">{t('Only these dates, destinations and sights will be attached.','仅附上以下日期、目的地和景点。')}</T>
-        {trip.map(day=><T raw key={day.date}>{[displayDate(day.date,lang),day.destination,...day.stops].join(' · ')}</T>)}
+        {trip.map(day=><T raw key={day.date}>{[displayDate(day.date,lang),day.destination,...day.stops.map(stopLabel)].join(' · ')}</T>)}
       </>}
     </View>}
     <View style={common.stack}>

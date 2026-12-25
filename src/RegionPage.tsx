@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {VisitNotices} from './VisitNotices';
 import {regionalClosure} from './regionAccess';
 import {fullyClosed,regionalNoticeId} from './notices';
@@ -48,7 +49,7 @@ export function RegionPage({ section, onSection, region, onBack, onCity,onShow,o
   const change=(next:number[])=>{
     try{saveDays(region.id,next);setDays(next);setFailed(false)}catch{setFailed(true)}
   };
-  const name=(i:number)=>zh?choices[i]!.chinese:choices[i]!.name;
+  const name=(i:number)=>sightTitle(zh?choices[i]!.chinese:choices[i]!.name);
   const label=(i:number)=>zh?'第 '+(i+1)+' 站':'Stop '+(i+1);
   const choice=pick===undefined?undefined:choices[pick];
   const info=choice&&pick!==undefined?visit(region.id,pick,choice.chinese):undefined;

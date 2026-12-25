@@ -13,7 +13,7 @@ checkHelperCopy(dir);
 mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
-  for(const width of [320,390,1366]){
+  for(const width of [320,390,430,1366]){
     const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
@@ -161,7 +161,7 @@ try{
      await go('trips');await click(/^Beijing → Xi’an → Shanghai/);await click('Trip options');await click('Trip budget');await tab('Spending');await has('Mock lunch');await click('Close');
      action='region';await go('journey/mo');await click('Save to Trips');await has('View trips');await click('View trips');
      await go('assistant');await has('Try asking');await click('Travel tools');await click('Spending');
-     await has('Total spent · MOP');assert.ok(!(await txt()).includes('Mock lunch'));await click('Close');
+     await has('Total spent · MOP$');assert.ok(!(await txt()).includes('Mock lunch'));await click('Close');
      await ask('My bookings');await has('Add reservation');assert.ok(!(await txt()).includes('G8881'));await click('Close');
      await click('Travel tools');await click('Switch trip');await save('picker');await click('Close');
      await click('Account and settings');await click('Settings');await click('Withdraw consent');await click('Close');
@@ -169,7 +169,7 @@ try{
      assert.equal(messages.length,9);await click('Send');await click('Agree');
      await has('Assistant fixture received.');assert.equal(messages.at(-1).trip.kind,'region');
      assert.equal(messages.at(-1).trip.plan.id,'mo');
-     enabled=false;await go('assistant');await has('No connection. Your trip and guides are available offline.');await input('Your trip or question','Plan four days in Chengdu');assert.ok(await button('Send').isDisabled());
+     enabled=false;await go('assistant');await has('No connection. Your trip and guides are available offline.');await has('Travel tools');assert.equal(await p.getByText('Try asking',{exact:true}).count(),0);await input('Your trip or question','Plan four days in Chengdu');assert.ok(await button('Send').isDisabled());
      assert.equal(await p.getByRole('textbox',{name:'Your trip or question'}).inputValue(),'Plan four days in Chengdu');assert.equal(messages.length,10);
      assert.equal(await button('Report this answer').count(),0);
      await ask('My bookings');await has('Add reservation');await click('Close');

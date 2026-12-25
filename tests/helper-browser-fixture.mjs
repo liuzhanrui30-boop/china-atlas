@@ -264,6 +264,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   const backupQuestion=label('Back up your trips?','备份你的行程？');
   async function declineBackup(){
     await backupQuestion.waitFor();
+    await label('Bookings and notes are backed up only if you switch that on. Never enter document numbers. Stop backup or delete copies in Settings.',
+      '只有你打开开关后，才会备份预订和备注。请勿填写证件号码。可在设置中停止备份或删除副本。').waitFor();
     await button('Back up','备份').waitFor();
     await tap('Not now','暂不');
     await backupQuestion.waitFor({state:'detached'});
@@ -446,7 +448,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await page.getByText(timed,{exact:true}).first().waitFor();
     await tap('Your membership','我的会员');await restore.waitFor();
     await shot('M1-timed',page.getByText(timed,{exact:true}).last(),true);
-    await close();await tap('Delete account and owned route','删除账号和本人创建的路线');
+    await close();await tap('Delete account','删除账号');
     const restoreNotice=page.getByText(zh?/同一 Google 账号可恢复/:/remaining pass days with the same Google account/);
     await restoreNotice.scrollIntoViewIfNeeded();await shot('M1-delete',restoreNotice,true);
     assert.equal(await page.getByText(zh?/继续扣费/:/keep charging/).count(),0);
@@ -542,10 +544,10 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.match(await card.getByTestId('proposal-before-2').innerText(),
       zh?/慕田峪长城\s*\n北海公园（已移除）/:/Mutianyu Great Wall\s*\nBeihai Park \(removed\)/);
     const after=await card.getByTestId('proposal-after-2').innerText();
-    assert.match(after,zh?/慕田峪长城 90 分钟/:/Mutianyu Great Wall 90 min/);
+    assert.match(after,zh?/慕田峪长城 1 小时 30 分钟/:/Mutianyu Great Wall 1 hr 30 min/);
     assert.doesNotMatch(after,/北海公园|Beihai Park/);
     assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
-    await page.getByText(zh?/90 分钟.*缆车/:/90 min.*cable car/).first().waitFor();
+    await page.getByText(zh?/1 小时 30 分钟.*缆车/:/1 hr 30 min.*cable car/).first().waitFor();
     assert.equal(await page.getByText(zh?/第 1 天保持原样/:/Day 1 was left unchanged/).count(),1);
     await checkProposalPosition(page);
     const [labelBox]=await settledBoxes(button('Remove trip','移除行程'));
@@ -614,7 +616,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     const all=button('Sign out on all devices','在所有设备上退出登录');
     await button('Your membership','我的会员').waitFor();
     await label('Member through Apr 10, 2034','会员有效期至 2034年4月10日').waitFor();
-    const remove=button('Delete account and owned route','删除账号和本人创建的路线');
+    const remove=button('Delete account','删除账号');
     const details=button('Sign-in details','登录说明');
     const duration=label('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。');
     const sessionWarning=label('You may stay signed in for up to 30 days. Sign out on all devices when online.','登录可能仍然有效，最长 30 天。联网后请在所有设备上退出登录。');
@@ -635,7 +637,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await sessionWarning.count(),0);
     await tap('Hide sign-in details','收起登录说明');await duration.waitFor({state:'detached'});
     await remove.click();
-    const confirm=button('Confirm · Delete account and owned route','确认 · 删除账号和本人创建的路线');
+    const confirm=button('Confirm · Delete account','确认 · 删除账号');
     await deletion.waitFor();await manage.waitFor();await confirm.waitFor();
     assert.equal(await page.getByText(zh?/删除账号将移除个人备份/:/Deletion removes your account, personal backups/).count(),1);
     const cancel=button('Cancel','取消');
@@ -657,6 +659,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await deviceSession(),null);
     configured=false;await go();
     await label('Questions aren’t open yet. Your trip and guides are available offline.','提问暂未开放，行程和攻略仍可使用。').waitFor();
+    await label('Travel tools','旅行工具').waitFor();
+    assert.equal(await label('Try asking','可以这样问').count(),0);
     assert.equal(await start.count(),0);
   }finally{
     await page.unroute(api,intercept);
@@ -795,8 +799,12 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     await code.waitFor();
     await shot('S2-email-sent',code,true);
     await code.fill('654321');await button('Sign in','登录').click();
-    const wrong=label('Check the code or request a new one.','请核对验证码或重新获取。');
+    const wrong=label('That code didn’t match. Check it or request a new one.','验证码不对，请核对或重新获取。');
     await wrong.waitFor();
+    assert.ok(await code.evaluate(el=>el.nextElementSibling?.getAttribute('role')==='alert'&&
+      el.nextElementSibling.getAttribute('aria-live')==='assertive'&&
+      el.nextElementSibling.getBoundingClientRect().top>=el.getBoundingClientRect().bottom));
+    assert.equal(await page.getByRole('alert').filter({hasText:await wrong.innerText()}).count(),1);
     await shot('S2-wrong-code',wrong,true);
     await button('Send another code','重新发送验证码').click();
     await wrong.waitFor({state:'detached'});
@@ -813,6 +821,24 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     assert.deepEqual(await trips(),original);
     assert.deepEqual(await queued(),unsynced);
     await shot('S2-expired-session',expired);
+    if(!zh&&page.viewportSize()?.width===320){
+      const metrics=()=>input.evaluate(el=>{
+        const s=getComputedStyle(el),line=parseFloat(s.lineHeight);
+        const height=el.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+        return {lines:height/line,overflow:el.scrollHeight-el.clientHeight,scroll:s.overflowY};
+      });
+      const expiredSize=await metrics();
+      assert.ok(expiredSize.lines>=2&&expiredSize.lines<=4.1&&expiredSize.overflow<=1,JSON.stringify(expiredSize));
+      await input.fill('Where is the nearest hotel?');
+      const wrapped=await metrics();
+      assert.ok(Math.abs(wrapped.lines-2)<.1&&wrapped.overflow<=1,JSON.stringify(wrapped));
+      await input.fill(question.repeat(8));
+      const long=await metrics();
+      assert.ok(Math.abs(long.lines-4)<.1&&long.overflow>0&&/auto|scroll/.test(long.scroll),JSON.stringify(long));
+      assert.ok(await input.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0}));
+      await input.fill('Where?');assert.ok((await metrics()).lines<1.1);
+      await input.fill(question);
+    }
     await start.click();await email.fill(address);await sendCode.click();
     await code.fill('012345');
     await Promise.all([page.waitForRequest(backupRead),button('Sign in','登录').click()]);

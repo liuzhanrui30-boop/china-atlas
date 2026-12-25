@@ -41,8 +41,8 @@ export function draftChanges(a:PlanSpec,b:PlanSpec,lang:Language){
   const zh=lang==='zh';
   const changes:string[]=[];
   if(a.start!==b.start)changes.push((zh?'新出发日 ':'Starts ')+tripRange(b.start,b.start,lang));
-  if(a.days!==b.days)changes.push(a.days+' → '+b.days+(zh?' 天':' days'));
-  if((a.people??1)!==(b.people??1))changes.push((a.people??1)+' → '+(b.people??1)+(zh?' 人':b.people===1?' traveler':' travelers'));
+  if(a.days!==b.days)changes.push(a.days+(zh?' 改为 ':' to ')+b.days+(zh?' 天':' days'));
+  if((a.people??1)!==(b.people??1))changes.push((a.people??1)+(zh?' 改为 ':' to ')+(b.people??1)+(zh?' 人':b.people===1?' traveller':' travellers'));
   else if(a.children!==b.children||a.seniors!==b.seniors)changes.push(zh?'同行成员已调整':'Travel party updated');
   if(a.cities.join()!==b.cities.join()||a.roundTrip!==b.roundTrip)changes.push(zh?'城市顺序已变':'Route updated');
   if(a.budget!==b.budget)changes.push(zh?'预算档次已变':'Budget tier changed');

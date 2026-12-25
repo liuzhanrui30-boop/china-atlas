@@ -6,12 +6,12 @@ import {hubForAddress,hubNotice} from './transport';
 
 type Info={en:string;zh:string};
 export type Gate=Info&{pin:string};
-type Choice=Info&{source:string;list:Gate[]};
+type Choice=Info&{pier?:boolean;source:string;list:Gate[]};
 const gate=(pin:string,en:string,zh:string):Gate=>({pin,en,zh});
 // Only match an exact public pin. A custom pickup or an address with extra
 // details such as a room number must never be silently replaced by a venue.
 export const ticketGates:Record<string,Choice>={
-  fj0:{
+  fj0:{pier:true,
     en:'Match the departure pier on your ferry ticket. Sanqiutian and Neicuo’ao are on Gulangyu. Check your return separately.',
     zh:'按船票核对出发码头。三丘田、内厝澳在鼓浪屿岛上，返程请单独确认。',
     source:'https://m.xmferry.com/hxjpj/yk/index.htm',
@@ -21,7 +21,7 @@ export const ticketGates:Record<string,Choice>={
       gate('厦门第一码头','First Pier · 599 Xidi Road','第一码头 · 西堤路599号'),
       gate('厦门嵩屿客运码头','Songyu · Haicang','嵩屿 · 海沧区'),
     ]},
-  gx0:{
+  gx0:{pier:true,
     en:'Match the boarding pier on your cruise voucher. A hotel pickup may have a separate meeting point.',
     zh:'按游船凭证核对登船码头。酒店接送可能另有集合点。',
     source:'https://www.lijiangriver.com.cn/page/article/zxlj.tzgg/163',

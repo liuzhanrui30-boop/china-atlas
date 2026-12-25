@@ -1,4 +1,5 @@
-import {tripRange} from './dateText';
+import {sightTitle} from './sightTitle';
+import {displayDate,tripRange} from './dateText';
 import {looseTiming,requestedArrival,tripTiming,windowMessages} from './dateRequest';
 import {regionalPrompt} from './regionPrompt';
 import {adviceOnly,extraNightRequest,groupEdit,priceRequest,travelParty,setParty,partyNote} from './requestRules';
@@ -96,7 +97,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
   if(draft&&(!day||readOnly)){
     const party=groupEdit(q);
     if(party!==undefined){
-      if(party<1||party>20)return {content:t('Choose between 1 and 20 travelers.')};
+      if(party<1||party>20)return {content:t('Choose between 1 and 20 travellers.')};
       const next=setParty(draft,travelParty(q).party!);
       makePlan(next,catalog);
       const message=zh?'已更新人数，日期和景点不变。':'Group size updated. Dates and stops are unchanged.';
@@ -116,7 +117,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
         if(stay===undefined)return {content:zh?'想在哪一站多住一晚？如果是往返路线，请在规划页选择对应的那一站。':'Which city should get the extra night? For a repeated city, pick the stay in Nights by city.'};
         return {content:zh?'已多留一晚，后续日期顺延。请核对返程时间。':'Night added. Later dates have shifted. Check your new departure.',draft:addNight(draft,stay,catalog)};
       }
-      if(advice)return {content:planAdvice(trip,catalog,advice,lang)};
+      if(advice)return {content:planAdvice(trip,catalog,advice,lang,true)};
     }
   }
   if(!edits&&(!planning||/how (?:do|can|to)|怎么/i.test(q))&&(question.test(q)||q.length<40)&&!(draft&&/\b(?:eat|stay)\b|吃什么|住哪/i.test(q))){
@@ -145,7 +146,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
     }
     if (day && /show|what|看|安排了|有什么/i.test(q)) {
       const selected = makePlan(draft,catalog).days[Number(day[1])-1];
-      if (selected) return {content:[selected.date,t(cities[selected.city].name),...selected.stops.map(id=>t(catalog.find(place=>place.id===id)!.name)),selected.agent?.note].filter(Boolean).join('\n')};
+      if (selected) return {content:[displayDate(selected.date,zh?'zh':'en'),t(cities[selected.city].name),...selected.stops.map(id=>t(sightTitle(catalog.find(place=>place.id===id)!.name))),selected.agent?.note].filter(Boolean).join('\n')};
     }
     if (!readOnly && day && /change|replace|instead|visit|改|换|去/i.test(q)) {
       const stops = requestedSights(q,catalog);
@@ -177,7 +178,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
   if (!planning && /where|how|when|what|should|cost|hotel|\bis\b|\bare\b|\bcan\b|哪里|几点|怎么|住哪|多少钱|什么|吗|\?|？/iu.test(q)) {
     const named = sightsInText(q,catalog);
     const sight = catalog.find(p=>named.includes(p.id));
-    if(sight) return {content:[t(sight.name),sight.address,t(sight.hours??sight.note),t(sight.price),t(sight.reservation??'')].filter(Boolean).join('\n'), topics:[sight.city]};
+    if(sight) return {content:[t(sightTitle(sight.name)),sight.address,t(sight.hours??sight.note),t(sight.price),t(sight.reservation??'')].filter(Boolean).join('\n'), topics:[sight.city]};
     const city=Object.values(cities).find(c=>q.toLowerCase().includes(c.name.toLowerCase())||q.includes(c.chinese));
     if (city&&/\b(?:food|eat|dish(?:es)?|restaurants?|cuisine)\b|吃|美食|菜/iu.test(q))
       return {content:[t(city.food),...(city.dishes??[]).map(d=>(zh?d.chinese:d.name+' · '+d.chinese)+'\n'+t(d.description))].join('\n\n'),topics:[city.id,'food']};
@@ -200,10 +201,10 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
   const prefs=parsed.preferences;
   const pins=requestedSights(q,catalog);
   const {missing,suggestion}=resolvePins(prefs,pins,catalog);
-  if(missing.length) return {content:(zh?'这些景点排不下，暂未修改行程。':'These stops do not fit. Your plan is unchanged. ')+missing.map(id=>t(catalog.find(p=>p.id===id)?.name??id)).join(', ')+(suggestion?(zh?'。建议改为 '+suggestion+' 天后重试。':' Try '+suggestion+' days.'):'')};
+  if(missing.length) return {content:(zh?'这些景点排不下，暂未修改行程。':'These stops do not fit. Your plan is unchanged. ')+missing.map(id=>t(sightTitle(catalog.find(p=>p.id===id)?.name??id))).join(', ')+(suggestion?(zh?'。建议改为 '+suggestion+' 天后重试。':' Try '+suggestion+' days.'):'')};
   const next={...tripSpec(buildTrip(prefs,catalog,pins),false),...parsed.party};
   const planned=makePlan(next,catalog);
-  const people=prefs.people?(zh?' · '+prefs.people+' 人':' · '+prefs.people+(prefs.people===1?' traveler':' travelers')):'';
+  const people=prefs.people?(zh?' · '+prefs.people+' 人':' · '+prefs.people+(prefs.people===1?' traveller':' travellers')):'';
   const route=staysFor(planned.days).map(stay=>t(cities[stay.city].name)).join(' → ')+' · '+planned.days.length+(zh?' 天':planned.days.length===1?' day':' days')+people;
   const holidays=holidayWarnings(prefs.start,planned.days.at(-1)!.date,zh).slice(0,1).map(item=>item.title+'\n'+item.detail);
   return {content:[route,...parsed.notes.map(t),...holidays,zh?'草稿已生成。可继续调整，如“第二天留空”或“再加 2 天”。':'Draft ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};

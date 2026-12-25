@@ -4,7 +4,7 @@ import {regions} from './regions';
 
 /** Every city a trip can include, in the order people usually look for them. */
 export const cityGroups: readonly {name: readonly [en: string, zh: string]; ids: readonly CityId[]}[] = [
-  {name: ['First-trip favorites', '初次来华常选'], ids: ['beijing', 'shanghai', 'xian', 'chengdu', 'guilin', 'zhangjiajie', 'hongkong']},
+  {name: ['First-trip favourites', '初次来华常选'], ids: ['beijing', 'shanghai', 'xian', 'chengdu', 'guilin', 'zhangjiajie', 'hongkong']},
   {name: ['North and northeast', '华北与东北'], ids: ['tianjin', 'chengde', 'datong', 'pingyao', 'hohhot', 'harbin', 'shenyang', 'yanji']},
   {name: ['East', '华东'], ids: ['suzhou', 'hangzhou', 'nanjing', 'huangshan', 'jingdezhen', 'xiamen', 'qingdao']},
   {name: ['Central', '华中'], ids: ['luoyang', 'wuhan', 'changsha']},

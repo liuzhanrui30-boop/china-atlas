@@ -23,7 +23,7 @@ export function HelperConsent({onClose,onAgree,feature='helper'}:{onClose:()=>vo
       (zh?'翻译时会发送所选文字或确认后的压缩照片及语种。':'For translation we send the text or resized photo you choose and the languages.')}</T>
     {backup&&<T raw>{zh?'若 '+recipient+' 超时或服务出错，可能会将同一请求发给 '+backup+'。':'If '+recipient+' times out or has a server error, we may send the same request to '+backup+'.'}</T>}
     {backup&&routes?.photo.length===1&&<T raw kind="small">{zh?'照片只发给 '+routes.photo[0]!.name+'。':'Photos go only to '+routes.photo[0]!.name+'.'}</T>}
-    <T raw kind="small">{zh?'请先去掉个人信息。可随时在设置中撤回同意。':'Leave out personal details. You can withdraw consent in Settings.'}</T>
+    <T raw kind="small">{zh?'请先去掉个人信息。可随时在“账号与设置”中撤回同意。':'Leave out personal details. You can withdraw consent in Account and settings.'}</T>
     <View style={{flexDirection:'row',gap:12}}>
       <Button style={{flex:1,alignSelf:'stretch'}} onPress={()=>agree()}>{zh?'同意':'Agree'}</Button>
       <Button mode="soft" style={{flex:1,alignSelf:'stretch'}} onPress={onClose}>{zh?'暂不':'Not now'}</Button>

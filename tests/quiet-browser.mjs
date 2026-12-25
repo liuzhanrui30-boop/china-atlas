@@ -120,7 +120,7 @@ export async function checkQuietPages(p, go) {
   check('Food link', 'city/beijing/?section=Food', () => has('Dianping'));
   check('Transit link', 'city/beijing/?section=transit', () => has('From the airport'));
   check('Return to sights', 'city/beijing/', async () => {
-    await click('Top sights'); await click(/^Palace Museum/);
+    await click('Top sights'); await click(/^Forbidden City/);
     await has('Forbidden City'); await click('Back'); await has('If you have one full day');
   });
   check('Yangshuo', '', async () => {
@@ -153,7 +153,7 @@ export async function checkQuietPages(p, go) {
     await openSheet('Before you book', 'Suggested route');
   });
   for (const name of ['Day by day', 'Getting around', 'Where to stay', 'Prepare']) {
-    check('Classic China / ' + name, 'route/classic-china/', () => openSheet(name, 'Customize in planner'));
+    check('Classic China / ' + name, 'route/classic-china/', () => openSheet(name, 'Customise in planner'));
   }
   check('Classic China / booking', 'route/classic-china/', () =>
     openSheet('Before you book', 'For a first visit with a late flight out of Shanghai.'));
@@ -174,7 +174,7 @@ export async function checkQuietPages(p, go) {
     ['Entry requirements', 'Which passport will you use?'], ['Essential apps', 'China App Stack'],
     ['Arrival', 'Arrival card and border control'], ['Going home', 'All practical guides'],
     ['Stations & airports', 'Stations & airports'], ['Trains and local transport', 'All practical guides'],
-    ['Translation', 'Menus & signs'], ['Quick phrases', 'Restroom'], ['Currency converter', 'Currency & Price Sense'],
+    ['Translate', 'Menus & signs'], ['Quick phrases', 'Restroom'], ['Currency converter', 'Currency & Price Sense'],
     ['Payments & SIM', 'Set up Alipay and WeChat Pay'], ['Food and allergy cards', 'Dietary & Allergy Cards'],
     ['Emergency and safety', 'Emergency Hub & Scam Prevention'], ['Travel help', 'Travel help'], ['Offline access', 'Offline access'],
   ]) directory(tool, () => openSheet(tool, title));
@@ -197,7 +197,7 @@ export async function checkQuietPages(p, go) {
 
   for (const [query, row, fact] of [
     ['北京美食', /^Food Beijing/, 'Dianping'],
-    ['Forbidden City tickets', /^Tickets and booking Palace Museum/, 'Show at the ticket desk'],
+    ['Forbidden City tickets', /^Tickets and booking Forbidden City/, 'Show at the ticket desk'],
     ['Yunnan local tips', /^Local tips Yunnan/, 'Signature food'],
     ['Quick phrases', /^Quick phrases Toolkit/, 'Restroom'],
   ]) check('Search / ' + query, '', async () => {
