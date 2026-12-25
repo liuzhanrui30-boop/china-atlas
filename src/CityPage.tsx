@@ -1,3 +1,4 @@
+import {AirportTransfer} from './AirportTransfer';
 import {introPreview} from './intro';
 import {useEffect, useState} from 'react';
 import {hasReading, loadCityReading, topicKeys, topics, type CityReading} from './cityReading';
@@ -197,5 +198,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
       <ListRow icon="map" title="Getting around" subtitle={city.transport} />
       <ListRow icon="train" title="Rail and onward travel" subtitle="Check the departure station on your ticket and allow time for passport checks." onPress={() => openUrl(sources.railHelp)} />
     </GroupedList>}
+    {city&&selected==='Transit'&&<AirportTransfer city={city} openUrl={openUrl}
+      date={trip?.preferences.arrival===city.id?trip.preferences.start:undefined}/>}
   </View>;
 }

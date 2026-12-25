@@ -1,3 +1,4 @@
+import {PartnerButton,partners} from './PartnerButton';
 import {displayDate} from './dateText';
 import {VisitNotices} from './VisitNotices';
 import {admissionText,fullyClosed} from './notices';
@@ -164,6 +165,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T>{admission}</T>
         <T>{place.bookingTip??place.reservation??'Check ticket and reservation details with the venue before visiting.'}</T>
         {official}
+        {status!=='closed'&&status!=='ended'&&<PartnerButton link={partners.ticket(place,date)} openUrl={openUrl}/>}
         {(!place.free||place.reservation)&&<T raw kind="small">{t('If the venue accepts passports, use the same one to book and enter. Save the confirmation offline.','若场馆支持护照购票，请使用同一证件预约和入场，并离线保存确认信息。')}</T>}
         <Button mode="outline" icon="translate" onPress={()=>onShow(t('Entry on ','入场咨询 · ')+displayDate(date,lang),
           '请问，'+displayDate(date,'zh')+'开放吗？'+((!place.free||place.reservation)?'外国游客可以用护照预约吗？还有余票吗？':'需要提前预约吗？请问入口在哪里？'))}>Show at the ticket desk</Button>

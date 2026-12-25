@@ -98,7 +98,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
           </View>)}
         </>}
         {tab==='Transit'&&<>
-          <CityTransit city={trip.preferences.arrival} openUrl={openUrl}/>
+          <CityTransit city={trip.preferences.arrival} date={start} openUrl={openUrl}/>
           {legs.map((leg,i)=><TransferCard key={i} {...{leg,openUrl,onCopy}} date={bases[i+1]!.checkIn}/>)}
           {legs.length>0&&<T raw kind="small">{zh?'以上为列车时间参考，未含住宿地往返车站、安检和过关。':'Allow extra time to reach the station, clear security and cross borders where relevant.'}</T>}
         </>}
