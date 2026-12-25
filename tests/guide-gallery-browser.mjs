@@ -71,6 +71,69 @@ async function checkLargeText(group) {
   assert.deepEqual(issues, [], 'Photo labels, links and targets at 200%');
 }
 
+// Walk the real city carousels. One complete rotation returns to the first
+// photo, so changes of viewport need neither a reload nor a test-only gallery.
+async function checkCityCaptions(page, go, zh) {
+  const viewport = page.viewportSize();
+  const bar = page.getByTestId('guide-caption');
+  const next = bar.getByRole('button', {name: zh ? '下一张照片' : 'Next photo', exact: true});
+  const widths = [320, 390, 430];
+  let checked = 0;
+  try {
+    for (const city of new Set(rows.map(([, photo]) => photo.city))) {
+      const photos = rows.filter(([, photo]) => photo.city === city);
+      await go('city/' + city + '/');
+      for (const width of widths) {
+        await page.setViewportSize({...viewport, width});
+        for (const [index, [id]] of photos.entries()) {
+          const count = (index + 1) + ' / ' + photos.length;
+          const description = [id, zh ? 'zh' : 'en', width, count].join(' · ');
+          await page.getByTestId('guide-photo-' + id).waitFor();
+          const label = bar.getByText(caption(id, zh), {exact: true});
+          const issues = await label.evaluate((text, {count, width}) => {
+            const root = text.closest('[data-testid="guide-caption"]');
+            const counter = [...root.querySelectorAll('*')].find(el => !el.childElementCount && el.textContent === count);
+            if (!counter) return ['Missing counter ' + count];
+            if (innerWidth !== width) return ['Unexpected viewport ' + innerWidth];
+            const errors = [];
+            const sizes = [text, counter].map(el => {
+              const style = getComputedStyle(el);
+              return {el, css: el.style.cssText, font: parseFloat(style.fontSize), line: parseFloat(style.lineHeight)};
+            });
+            if (sizes.some(({font, line}) => !(font > 0 && line > 0))) return ['Missing text metrics'];
+            try {
+              for (const scale of [1, 2]) {
+                if (scale === 2) for (const {el, font, line} of sizes) {
+                  el.style.fontSize = font * scale + 'px';
+                  el.style.lineHeight = line * scale + 'px';
+                }
+                const a = text.getBoundingClientRect(), b = counter.getBoundingClientRect();
+                // The controls may wrap together below the caption at large text sizes.
+                const gap = Math.max(b.left - a.right, b.top - a.bottom);
+                if (gap < 8) errors.push({scale, gap});
+                if (!a.width || !b.width || b.height > sizes[1].line * scale + 1 ||
+                    counter.scrollWidth > counter.clientWidth + 1 || b.right > width || b.left < 0)
+                  errors.push({scale, counter: b.toJSON()});
+                if (text.scrollWidth > text.clientWidth + 1 || root.scrollWidth > root.clientWidth + 1)
+                  errors.push({scale, overflow: text.textContent});
+              }
+            } finally {
+              for (const {el, css} of sizes) el.style.cssText = css;
+            }
+            return errors;
+          }, {count, width});
+          assert.deepEqual(issues, [], description);
+          checked++;
+          if (photos.length > 1 && (index + 1 < photos.length || width !== widths.at(-1))) await next.click();
+        }
+      }
+    }
+    assert.equal(checked, rows.length * widths.length);
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+}
+
 export async function checkGallery(page, go, zh, width) {
   const click = name => page.getByRole('button', {name, exact: true}).first().click();
   const next = zh ? '下一张照片' : 'Next photo';
@@ -129,6 +192,7 @@ export async function checkGallery(page, go, zh, width) {
     await guidePhoto(page, 'guangzhou-01', zh);
     await click(next);
     await guidePhoto(page, 'guangzhou-79', zh);
+    if (width === 390) await checkCityCaptions(page, go, zh);
     if (width !== 320) return;
     await checkLargeText(page.getByTestId('guide-caption'));
     await checkLargeText(await openCredit(page, 'guangzhou-79', zh));

@@ -107,18 +107,18 @@ export function GalleryHeader({city, place, openUrl, ...header}: GuideHeaderProp
     <IconButton tone="bare" name="chevron" label={zh ? '下一张照片' : 'Next photo'}
       onPress={() => select(i => (i + 1) % count)}/>
   </>;
-  const position = <T raw kind="small">{index + 1} / {count}</T>;
+  const position = <T raw kind="small" numberOfLines={1} style={{flexShrink: 0}}>{index + 1} / {count}</T>;
   return <>
     <HeroHeader {...header} image={undefined} artwork={retry
       ? <View style={[StyleSheet.absoluteFill, {justifyContent: 'center'}]}>{retry}</View>
       : <Cover {...{id, photo, caption, source, fail}} open={() => show(true)}/>
     }/>
-    <View testID="guide-caption" style={[common.row, {gap: spacing.hair, flexWrap: 'wrap'}]}>
+    <View testID="guide-caption" style={[common.row, {gap: spacing.sm, flexWrap: 'wrap'}]}>
       <Pressable accessibilityRole="button" accessibilityLabel={title + ' · ' + caption} onPress={() => show(true)}
         style={[common.row, {minWidth: 44, minHeight: 44, flexGrow: 1, flexBasis: 140, gap: spacing.xs}]}>
-        <Icon name="photo" size={18}/><T raw kind="label" style={{flex: 1}}>{caption}</T>
+        <Icon name="photo" size={18}/><T raw kind="label" style={{flex: 1, minWidth: 0}}>{caption}</T>
       </Pressable>
-      <View style={[common.row, {gap: 0, marginLeft: 'auto'}]}>{position}{controls}</View>
+      <View style={[common.row, {gap: 0, flexShrink: 0, marginLeft: 'auto'}]}>{position}{controls}</View>
     </View>
     {open && <Sheet title={title} onClose={() => show(false)}>
       <View testID="guide-credit" style={common.stack}>
