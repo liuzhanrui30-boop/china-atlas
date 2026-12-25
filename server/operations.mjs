@@ -1,4 +1,5 @@
 import {day,digest,fail,quota,statement} from './access.mjs';
+import {agencyLifetime} from './support-retention.mjs';
 import {activeEntitlement} from './questions.mjs';
 import {cleanReport,routeLabel} from '../src/diagnosticFields.ts';
 
@@ -11,6 +12,7 @@ const memberCount=`SELECT COUNT(DISTINCT e.home) FROM atlas_entitlements e INDEX
 export async function maintain(db,now=Date.now()){
   const today=midnight(now),from=today-29*day,sql=sqlFor(db);
   await db.batch([
+    sql("DELETE FROM atlas_feedback WHERE category='agency' AND created<=?",now-agencyLifetime),
     sql('DELETE FROM atlas_events WHERE day<?',today),
     sql(`DELETE FROM atlas_limits WHERE rowid IN (SELECT rowid FROM atlas_limits
       WHERE period<? ORDER BY period LIMIT 256)`,now-2*day),

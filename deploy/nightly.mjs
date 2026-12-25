@@ -8,6 +8,7 @@ import {protection} from '../server/archive-protection.mjs';
 import {deletionStatements} from '../server/accounts.mjs';
 import {withoutNotes} from '../src/backupSchema.ts';
 import {day} from '../server/access.mjs';
+import {cutoffs} from '../server/support-retention.mjs';
 import {checkStatement} from '../server/transfer-limits.mjs';
 import {schema,sqliteQuery,importAtlas} from './atlas-data.mjs';
 import {cloudQuery} from './transfer-data.mjs';
@@ -129,7 +130,8 @@ export async function restoreNightly({env,id,query,now=Date.now()}){
   await deletions(false);
   const report=await importAtlas({query,lines,identitySecret:env.ATLAS_IDENTITY_SECRET,expected:manifest.report});
   const applied=await deletions(true);
-  await query('DELETE FROM atlas_feedback WHERE created<=CAST(? AS INTEGER)',[String(now-30*day)]);
+  await query(`DELETE FROM atlas_feedback WHERE created<=CAST(? AS INTEGER)
+    OR (category<>'agency' AND created<=CAST(? AS INTEGER))`,cutoffs(now).map(String));
   for(const table of ['atlas_latency','atlas_daily'])
     await query('DELETE FROM '+table+' WHERE day<CAST(? AS INTEGER)',[String(Math.floor(now/day)*day-29*day)]);
   if((await query('PRAGMA foreign_key_check')).length)throw Error('Recovery consistency check failed.');
