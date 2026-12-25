@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
-import {cpuRate, openScene, pagesBuild, replay} from './gesture-input.mjs';
+import {cpuRate, onCard, openScene, pagesBuild, replay} from './gesture-input.mjs';
 import {releaseWindowMs, repeatCount} from './smooth-trace.mjs';
 import {sourceIndex, registrationProbe, topCalls} from './gesture-sources.mjs';
 import {analyze} from './gesture-analysis.mjs';
@@ -77,11 +77,22 @@ async function run(folder, label) {
     });
     // Include the window listeners which only exist while a map pointer is down.
     await audit.session.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{id: 1, x: 112, y: 155}]});
-    const listeners = await inventory(await nodeNames(audit.session));
+    const mapListeners = await inventory(await nodeNames(audit.session));
+    await audit.session.send('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []});
+    // The scroll listeners only exist after the browser takes ownership.
+    // Inspect them in this disposable page, outside all timed gestures.
+    const {x, y} = await onCard(audit.route, .52, check);
+    const top = await audit.top();
+    for (const dy of [0, 32, 64, 96]) {
+      await audit.session.send('Input.dispatchTouchEvent', {type: dy ? 'touchMove' : 'touchStart', touchPoints: [{id: 1, x, y: y - dy}]});
+    }
+    await audit.page.waitForFunction(y => document.querySelector('[data-detents]').scrollTop > y, top);
+    const scrollListeners = await inventory(await nodeNames(audit.session));
     await audit.session.send('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []});
     await audit.session.send('Debugger.disable');
     await audit.page.close();
     for (const report of reports.values()) {
+      const listeners = /scroll|rail/.test(report.name) ? scrollListeners : mapListeners;
       const types = new Set(report.runs.flatMap(run => Object.keys(run.dispatches)));
       report.listeners = Object.fromEntries([...types].map(type => [type, listeners(type)]));
       for (const [type, info] of Object.entries(report.listeners)) {
@@ -178,5 +189,6 @@ async function profileInput({page, session}, name, send, sources, layers) {
   session.off('Tracing.dataCollected', collect);
   if (dataLossOccurred) throw Error('Trace buffer overflow for ' + name);
   for (const [id, label] of await nodeNames(session)) nodes.set(id, label);
-  return {sent: sent.sentMoves, ...analyze({name, events, profile, sources, nodes, ...layerData})};
+  return {sent: sent.sentMoves, input: sent.input, intervalMs: sent.intervalMs, pixels: sent.pixels,
+    ...analyze({name, events, profile, sources, nodes, ...layerData})};
 }

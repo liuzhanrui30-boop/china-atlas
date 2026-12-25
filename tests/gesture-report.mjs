@@ -22,8 +22,16 @@ function summary(run, i) {
 function markdown({name, browser, cpuRate, runs, calls, listeners}, detail) {
   const output = [
     '# ' + name + ' · ' + browser + ' · ' + cpuRate + '× CPU',
+    ...(runs[0].input === 'trackpad' ? ['Trackpad / 触控板 · ' + runs[0].sent + ' samples spaced ' + runs[0].intervalMs.toFixed(2) +
+      ' ms apart · ' + runs[0].pixels + ' px total'] : []),
     'Mean ms per frame interval / 每帧平均毫秒数. E includes handler JS. Script excludes it. Raster workers run in parallel. FPS here includes profiling overhead.',
     table(['Run', 'ms', 'FPS', 'N', ...costs, 'JS entries', 'Layerizes', 'Commits'], runs.map(summary)),
+    'N counts frame intervals, including those with no presentation. Work per presented frame / 每个已显示帧的耗时 (ms).',
+    table(['Run', 'Presented', 'Pointer moves', 'Touch moves', 'Wheel', 'Scroll', 'rAF', 'Style updates', ...costs],
+      runs.map((r, i) => [i + 1, r.presented,
+        ...['pointermove', 'touchmove', 'wheel', 'scroll'].map(type => r.dispatchFrames[type]?.length ?? 0),
+        r.totals.FireAnimationFrame ?? 0, r.totals.UpdateLayoutTree ?? 0,
+        ...costs.map((_, j) => (r.frames.reduce((n, row) => n + row[j+1], 0) / r.presented).toFixed(2))])),
   ];
   const self = new Map(), forced = new Map();
   for (const run of runs) {

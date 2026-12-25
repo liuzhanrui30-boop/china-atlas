@@ -75,9 +75,13 @@ async function paced(count, offset, dispatch, now = () => performance.now(), pau
   return {sentMoves: count, sentMovesPerSecond: count * 1000 / elapsed};
 }
 
-export function sendWheel(page, now, pause) {
-  // Keep the original 180 px total so zoom doesn't hit the national limit.
-  return paced(36, i => i * 1000 / 30, () => page.mouse.wheel(0, 5), now, pause);
+// The old 36 ticks yielded exactly 36 presentations. Model a trackpad
+// at ~16 ms while keeping both its 180 px travel and first-to-last span.
+export const trackpad = {samples: 72, spanMs: 35 * 1000 / 30, pixels: 180};
+export async function sendWheel(page, now, pause) {
+  const {samples, spanMs, pixels} = trackpad;
+  const sent = await paced(samples, i => i * spanMs / (samples - 1), () => page.mouse.wheel(0, pixels / samples), now, pause);
+  return {...sent, input: 'trackpad', intervalMs: spanMs / (samples - 1), pixels};
 }
 
 async function sendPath(session, points, duration, mouse) {
@@ -97,6 +101,13 @@ async function sendPath(session, points, duration, mouse) {
   return sent;
 }
 
+export async function onCard(locator, fraction, check) {
+  const {x, y, width, height} = await locator.boundingBox();
+  const point = {x: x + width * fraction, y: (Math.max(74, y) + Math.min(780, y + height)) / 2};
+  check(await locator.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point), 'Touch starts outside card');
+  return point;
+}
+
 export async function replay(scene, check, measure) {
   const {page, session, panel, rail, route, city, map, view, top, left} = scene;
   const initialTop = await top(), cityLeft = () => left(scene.cities);
@@ -105,12 +116,6 @@ export async function replay(scene, check, measure) {
     return measure(name, () => sendPath(session, points, duration, options.mouse), options);
   }
   const swipe = (name, x, y, dx, dy, ms, options) => gesture(name, t => [{id: 1, x: x + dx * t, y: y + dy * t}], ms, options);
-  async function onCard(locator, fraction) {
-    const {x, y, width, height} = await locator.boundingBox();
-    const point = {x: x + width * fraction, y: (Math.max(74, y) + Math.min(780, y + height)) / 2};
-    check(await locator.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point), 'Touch starts outside card');
-    return point;
-  }
 
   const nationalView = await view(), pans = [];
   async function mapDrag(name, zoomed, mouse = false) {
@@ -131,24 +136,24 @@ export async function replay(scene, check, measure) {
   check(!await reset.count(), 'Reset was visible on the untouched national map');
   await mapDrag('map drag', false);
   check(await reset.isVisible(), 'The first pan did not reveal Reset');
-  const p = await onCard(route, .52), atRest = await view();
+  const p = await onCard(route, .52, check), atRest = await view();
   await swipe('Discover scroll', p.x, p.y, 6, -245, 1050);
   check(await top() > initialTop + 90 && await view() === atRest, 'Vertical route swipe stuck or moved map');
   // Reproduce a small change of direction near the full stop. A snap back to
   // the same stop after release feels stuck even if the panel moved mid-gesture.
   await panel.evaluate(el => { el.scrollTop = el.scrollHeight - el.clientHeight - 40; });
   await page.waitForTimeout(450);
-  const c = await onCard(city, .45), cityTop = await top();
+  const c = await onCard(city, .45, check), cityTop = await top();
   await swipe('city scroll', c.x, c.y, -4, 96, 650);
   check(await top() < cityTop - 35 && await view() === atRest, 'Vertical city swipe stuck or moved map');
-  const startCity = await onCard(city, .8), y = await top(), cityX = await cityLeft();
+  const startCity = await onCard(city, .8, check), y = await top(), cityX = await cityLeft();
   await swipe('city rail', startCity.x, startCity.y, -110, -5, 480);
   check(await cityLeft() > cityX + 55 && Math.abs(await top() - y) < 4, 'City rail failed to track the finger');
   await panel.evaluate((el, y) => { el.scrollTop = y; }, initialTop);
   await page.waitForTimeout(500);
   await swipe('map across panel', 260, 245, -110, 220, 720, {drag: true});
   check(await view() !== atRest && Math.abs(await top() - initialTop) < 4, 'Drag changed owners over sheet');
-  const r = await onCard(route, .85), railTop = await top(), x = await left(rail);
+  const r = await onCard(route, .85, check), railTop = await top(), x = await left(rail);
   const preview = () => page.evaluate(() => document.querySelector('[data-line="draw"] path')?.getAttribute('d'));
   const previousRoute = await preview();
   await swipe('route rail', r.x, r.y, -250, -6, 850);
@@ -167,6 +172,9 @@ export async function replay(scene, check, measure) {
   const wheelBefore = await view();
   await page.mouse.move(190, 165);
   await measure('wheel', () => sendWheel(page), {wheel: true});
-  check(await view() !== wheelBefore, 'Wheel zoom failed to change the view');
+  const wheelAfter = await view();
+  check(wheelAfter !== wheelBefore, 'Wheel zoom failed to change the view');
+  const widthRatio = Number(wheelAfter.split(' ')[2]) / Number(wheelBefore.split(' ')[2]);
+  check(Math.abs(widthRatio - Math.exp(trackpad.pixels * .002)) < .02, 'Wheel did not apply the full zoom distance');
   return {nationalView, reset, initialTop, cityTop, cityX, routeX: x, pans};
 }

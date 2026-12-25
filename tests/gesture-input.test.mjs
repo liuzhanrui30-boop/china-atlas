@@ -2,23 +2,25 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {replay, sendWheel} from './gesture-input.mjs';
 
-test('wheel input holds its original zoom distance for over a second without waiting for ACKs', async () => {
+test('trackpad input doubles the samples at the same zoom distance and duration without waiting for ACKs', async () => {
   let now = 0;
   const samples = [];
   const {promise, resolve} = Promise.withResolvers();
   const page = {mouse: {wheel(x, y) {
     samples.push([now, x, y]);
-    if (samples.length === 36) resolve();
+    if (samples.length === 72) resolve();
     return promise;
   }}};
   const sent = await sendWheel(page, () => now, async () => { now += .5; });
-  assert.equal(sent.sentMoves, 36);
-  assert.equal(samples.length, 36);
+  assert.equal(sent.sentMoves, 72);
+  assert.equal(sent.input, 'trackpad');
+  assert.equal(samples.length, 72);
   assert.equal(samples.reduce((sum, [, , dy]) => sum + dy, 0), 180);
   assert.ok(samples.at(-1)[0] - samples[0][0] >= 1000);
   samples.forEach(([t,x,y], i) => {
-    assert.ok(Math.abs(t - i * 1000 / 30) < 1);
-    assert.deepEqual([x,y], [0,5]);
+    assert.ok(Math.abs(t - i * (35 * 1000 / 30) / 71) < 1);
+    if (i) assert.ok(t - samples[i - 1][0] >= 16 && t - samples[i - 1][0] <= 17);
+    assert.deepEqual([x,y], [0,2.5]);
   });
 });
 
@@ -61,14 +63,14 @@ test('the shared sequence includes all setup paths, input counts and the same ca
       case 'zoomed mouse drag': view = '0 0 195 150'; break;
       case 'wheel':
         assert.equal(view, '0 0 195 150');
-        assert.equal(points.length, 36);
+        assert.equal(points.length, 72);
         view = '0 0 280 210'; break;
     }
   });
   assert.deepEqual(order, [
     ['map drag', 150], ['Discover scroll', 105], ['city scroll', 65], ['city rail', 48],
     ['map across panel', 72], ['route rail', 85], ['pinch', 50], ['zoomed map drag', 150],
-    ['zoomed mouse drag', 150], ['wheel', 36],
+    ['zoomed mouse drag', 150], ['wheel', 72],
   ]);
   assert.deepEqual(device, [[255,247], [190,165]]);
   assert.equal(state.pans.length, 3);

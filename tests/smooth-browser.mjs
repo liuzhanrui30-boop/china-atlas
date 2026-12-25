@@ -76,9 +76,16 @@ function instrument() {
   }, capture);
   addEventListener('touchstart', start, capture);
   addEventListener('touchend', event => { if (!event.touches.length) end(); }, capture);
-  addEventListener('wheel', () => {
+  addEventListener('wheel', event => {
     state.lastWheel = state.measuringWheel ? performance.mark('atlas:end').startTime : performance.now();
-    if (state.measuringWheel) state.firstWheel ??= state.lastWheel;
+    if (state.measuringWheel) {
+      state.firstWheel ??= state.lastWheel;
+      state.wheelPixels += event.deltaY;
+      // Two inline style reads, no layout or animation callbacks. Prove
+      // that the camera tracks input before the idle commit.
+      if (state.wheelPixels >= 60) state.earlyWheel ??= state.layer?.style.transform;
+      if (state.wheelPixels >= 120) state.lateWheel ??= state.layer?.style.transform;
+    }
     state.wheelCommits = state.commits;
   }, capture);
   addEventListener('contentvisibilityautostatechange', event => {
@@ -323,7 +330,7 @@ async function measure({label, repeat, output, fileFor, check}) {
   async function recordWheel(send) {
     const finishWheelTrace = await startTrace(session);
     const wheelStart = await page.evaluate(() => {
-      Object.assign(window.atlasTest, {measuringWheel: true, firstWheel: null});
+      Object.assign(window.atlasTest, {measuringWheel: true, firstWheel: null, wheelPixels: 0, earlyWheel: null, lateWheel: null});
       return {time: performance.mark('atlas:start').startTime, commits: window.atlasTest.commits};
     });
     const sent = await send();
@@ -336,13 +343,16 @@ async function measure({label, repeat, output, fileFor, check}) {
         await new Promise(resolve => setTimeout(resolve, remaining + 1));
       }
       state.measuringWheel = false;
-      return {first: state.firstWheel, last: state.lastWheel, commits: state.wheelCommits, tasks: state.readTasks()};
+      return {first: state.firstWheel, last: state.lastWheel, commits: state.wheelCommits, tasks: state.readTasks(),
+        pixels: state.wheelPixels, tracking: !!state.earlyWheel && !!state.lateWheel && state.earlyWheel !== state.lateWheel};
     }, {sent: wheelEnd.time, windowMs: releaseWindowMs});
     const end = Math.max(wheel.last, wheelEnd.time);
     const commits = Math.max(wheel.commits, wheelEnd.commits) - wheelStart.commits;
-    gestures.wheel = {commits, ...sent, deliveredMs: wheel.last - wheel.first, ...await finishWheelTrace(), ...taskWindow(wheel.tasks, wheelStart.time, end)};
+    gestures.wheel = {commits, ...sent, deliveredMs: wheel.last - wheel.first, deliveredPixels: wheel.pixels,
+      tracking: wheel.tracking, ...await finishWheelTrace(), ...taskWindow(wheel.tasks, wheelStart.time, end)};
     console.log(tag, 'wheel', JSON.stringify(gestures.wheel));
     check(wheel.first != null && wheel.last - wheel.first >= 1000, 'Wheel input lasted less than a second');
+    check(wheel.tracking, 'Wheel did not track input before release');
     check(commits <= 2, 'Wheel zoom failed to settle once');
   }
 

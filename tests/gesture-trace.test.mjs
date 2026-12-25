@@ -156,6 +156,8 @@ test('six reports retain all three runs and all frames below 200 KB including th
     assert.ok(bytes < 200000);
     assert.equal(bytes, [...files.values()].reduce((n, item) => n + Buffer.byteLength(item), 0));
     assert.match(files.get('city-scroll.md'), /mapInput\.ts:71/);
+    assert.match(files.get('pinch.md'), /Work per presented frame/);
+    assert.match(files.get('pinch.md'), /\| 1 \| 2 \| 2 \| 0 \| 0 \| 0 \| 1 \| 1 \|/);
     const report = unpack(JSON.parse(files.get('map-drag.json')));
     assert.equal(report.runs.length, 3);
     assert.deepEqual(report.runs[2].frames, run.frames);
