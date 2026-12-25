@@ -1,4 +1,5 @@
 import {assertWorkerDate,browserClock} from './browser-clock.mjs';
+import {dictionariesCached,dictionaryProbe} from './offline-dictionaries-fixture.mjs';
 // Offline tests need a real service worker. Serve only the Pages export on loopback.
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {chromium} from 'playwright';
@@ -74,12 +75,12 @@ for(const path of [...core,...languages].filter(path=>path.endsWith('.js'))){
 assert.ok(!first.includes('GuideGallery-')&&!first.includes('assets/guides/'));
 console.log('First script gzip',gzipSync(first).length,'bytes, gallery files in precache: 0');
 const galleryRequests=new Set();
-const dictionaryRequests=new Set();
+const dictionaries=dictionaryProbe(languages);
 let requests=0,missing=false,slow=false,stalls=0,breakScript=false;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1');
   if(onDemand.has(pathname))galleryRequests.add(pathname);
-  if(languages.includes(pathname))dictionaryRequests.add(pathname);
+  dictionaries.record(pathname);
   if(breakScript&&pathname===entry.pathname){res.writeHead(503);return res.end()}
   let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
   if(!pathname.startsWith(root)||(!file.startsWith(dir+sep)&&file!==dir)||!existsSync(file)){res.writeHead(404);return res.end()}
@@ -190,10 +191,13 @@ try{
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   await assertWorkerDate(p);
   assert.equal(galleryRequests.size,0,'Discover and worker install must leave the gallery alone');
-  assert.equal(dictionaryRequests.size,0,'Ordinary English visits do not request Chinese, even from the worker');
+  const beforeInstall=await p.evaluate(async paths=>(await Promise.all(paths.map(path=>caches.match(path)))).map(Boolean),languages);
+  dictionaries.checkEnglish(beforeInstall);
   await p.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
-  await p.waitForFunction(async paths=>(await Promise.all(paths.map(path=>caches.match(path)))).every(Boolean),languages);
-  assert.equal(dictionaryRequests.size,2,'An installed app keeps both dictionaries');
+  const probe=await p.evaluateHandle(paths=>({paths}),languages);
+  try{await p.waitForFunction(dictionariesCached,probe)}
+  finally{await probe.dispose()}
+  dictionaries.checkInstalled();
   await checkGallery();
   assert.equal(galleryRequests.size,5,'One deferred script and four distinct viewed JPEGs');
   assert.equal((await cached()).filter(path=>onDemand.has(path)).length,4);
