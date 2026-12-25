@@ -1,6 +1,10 @@
 type Waiting = {card: HTMLElement; load: () => void; left?: number; right?: number; distant?: boolean};
-type Rail = {waiting: Set<Waiting>; schedule: () => void; dispose: () => void};
+type Rail = {waiting: Set<Waiting>; schedule: () => void; scroll: (x: number) => void; dispose: () => void};
 const rails = new WeakMap<HTMLElement, Rail>();
+
+export function scrollCovers(rail: HTMLElement, x: number) {
+  rails.get(rail)?.scroll(x);
+}
 
 // The panel moves vertically, but only this rail's horizontal scroll offset
 // can reveal another cover. Do no visibility work on unrelated map frames.
@@ -12,6 +16,7 @@ export function waitForCover(host: HTMLElement, load: () => void) {
   if (!group) {
     const waiting = new Set<Waiting>();
     let frame: number | undefined;
+    let previous = -Infinity, next = Infinity;
     const check = () => {
       frame = undefined;
       const offset = rail.scrollLeft, end = offset + rail.clientWidth;
@@ -25,8 +30,12 @@ export function waitForCover(host: HTMLElement, load: () => void) {
         }
       }
       // Finish all geometry reads before changing paint or starting decodes.
+      previous = -Infinity;
+      next = Infinity;
       for (const entry of waiting) {
         if (entry.right! < offset - 300 || entry.left! > end + 300) {
+          if (entry.right! < offset - 300) previous = Math.max(previous, entry.right! + 300);
+          else next = Math.min(next, entry.left! - 300);
           if (!entry.distant) entry.card.setAttribute('data-offrail', '');
           entry.distant = true;
           continue;
@@ -38,19 +47,25 @@ export function waitForCover(host: HTMLElement, load: () => void) {
       if (!waiting.size) dispose();
     };
     const schedule = () => { frame ??= requestAnimationFrame(check); };
+    // Most scroll events cannot bring another cover into the preload band.
+    // Only wake the shared frame when a boundary is crossed in either direction.
+    const scroll = (x: number) => {
+      if (x <= previous || x + rail.clientWidth >= next) schedule();
+    };
+    const onScroll = () => scroll(rail.scrollLeft);
     const resize = () => {
       for (const entry of waiting) entry.left = undefined;
       schedule();
     };
     const dispose = () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
-      rail.removeEventListener('scroll', schedule);
+      rail.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', resize);
       rails.delete(rail);
     };
-    group = {waiting, schedule, dispose};
+    group = {waiting, schedule, scroll, dispose};
     rails.set(rail, group);
-    rail.addEventListener('scroll', schedule, {passive: true});
+    rail.addEventListener('scroll', onScroll, {passive: true});
     window.addEventListener('resize', resize);
   }
   const entry: Waiting = {card, load};

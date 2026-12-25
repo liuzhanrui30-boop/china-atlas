@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, {type TestContext} from 'node:test';
-import {waitForCover} from '../src/railPhotos';
+import {scrollCovers, waitForCover} from '../src/railPhotos';
 
 function railFixture(t: TestContext) {
   const frames = new Map<number, FrameRequestCallback>();
@@ -90,4 +90,32 @@ test('standalone covers load without a rail', () => {
   let loaded = false;
   waitForCover({closest: () => null} as unknown as HTMLElement, () => { loaded = true; });
   assert.equal(loaded, true);
+});
+
+test('the city rail skips frame callbacks inside the cached band and loads at both boundaries', t => {
+  const {rail, frames, photo, flush, reads} = railFixture(t);
+  const loaded: number[] = [];
+  rail.scrollLeft = 500;
+  waitForCover(photo(0), () => loaded.push(0));
+  waitForCover(photo(1300), () => loaded.push(1300));
+  flush();
+  for (let x = 500; x < 610; x++) {
+    rail.scrollLeft = x;
+    rail.dispatchEvent(new Event('scroll'));
+  }
+  assert.equal(frames.size, 0);
+  rail.scrollLeft = 610;
+  scrollCovers(rail as unknown as HTMLElement, rail.scrollLeft);
+  flush();
+  assert.deepEqual(loaded, [1300]);
+  rail.scrollLeft = 451;
+  scrollCovers(rail as unknown as HTMLElement, rail.scrollLeft);
+  assert.equal(frames.size, 0);
+  rail.scrollLeft = 450;
+  rail.dispatchEvent(new Event('scroll'));
+  flush();
+  assert.deepEqual(loaded, [1300, 0]);
+  assert.equal(reads(), 2);
+  scrollCovers(rail as unknown as HTMLElement, 0);
+  assert.equal(frames.size, 0);
 });
