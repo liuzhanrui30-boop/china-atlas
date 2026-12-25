@@ -27,7 +27,11 @@ assert.ok(inventory.count>0&&inventory.largest>0);
 assert.ok(assetRules(base).some(rule=>rule.startsWith('!')&&rule.endsWith('*')&&first.startsWith(rule.slice(1,-1))));
 console.log('Static files',inventory.count,'largest bytes',inventory.largest);
 const trips='china-atlas:trips-v2',regions='china-atlas:region-plans-v1',session='china-atlas.signin.session.v1';
-const item=id=>saveTrip({activeId:'',items:[]},buildTrip(defaultPreferences()),id).items[0];
+const item=id=>{
+  const saved=saveTrip({activeId:'',items:[]},buildTrip(defaultPreferences()),id).items[0];
+  // Match localStorage JSON, which omits undefined fields such as day.rail.
+  return JSON.parse(JSON.stringify(saved));
+};
 const record=id=>({done:[],updated:1,plan:defaultRegionPlan(id,'2031-06-16')});
 const readStore=page=>page.evaluate(({trips,regions,session})=>({
   cities:JSON.parse(localStorage.getItem(trips)),regions:JSON.parse(localStorage.getItem(regions)),
@@ -114,10 +118,12 @@ try{
       for(let attempt=0;attempt<2;attempt++){
         if(attempt)await old.reload();
         const previous=await readStore(dest);
-        const popup=old.waitForEvent('popup');
+        await old.bringToFront();
         const copy=old.getByRole('button',{name:t('Copy my trips','复制我的行程')});
-        await copy.click();
-        const page=await popup;
+        const [page]=await Promise.all([old.waitForEvent('popup'),copy.click()]);
+        await page.bringToFront();
+        await page.waitForURL(web+'/move/',{waitUntil:'domcontentloaded'});
+        assert.ok(await page.evaluate(()=>window.opener!==null),'The move page needs its opener to exchange trips');
         const save=page.getByRole('button',{name:t('Save trips here','在这里保存行程')});
         await save.waitFor();
         assert.equal(page.url(),web+'/move/');
