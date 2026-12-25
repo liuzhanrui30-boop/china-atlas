@@ -12,6 +12,7 @@ export const tables=[
   'atlas_question_holds','atlas_store_checks','atlas_translation_slots','atlas_spend_holds',
   'atlas_usage','atlas_budget_alerts','atlas_backup_state','atlas_backup_items','atlas_play_passes',guardTable,
   'atlas_daily','atlas_events','atlas_faults','atlas_latency',
+  'atlas_apple_sessions','atlas_apple_events',
 ];
 // a779e3b (0.9.0) ends at 0007. Never use the export credential as a
 // substitute for a missing identity secret on an accounts database.
@@ -36,7 +37,8 @@ export async function tableNames(query){
   const rows=await query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
   return rows.map(row=>row.name).filter(name=>!/^(_cf_|sqlite_)/.test(name)&&
     // 0016 derives the singleton overview from restored traveler and inbox rows.
-    !['d1_migrations','__drizzle_migrations','atlas_overview'].includes(name));
+    // Never transfer a revocation credential, even in its sealed form.
+    !['d1_migrations','__drizzle_migrations','atlas_overview','atlas_apple_tokens'].includes(name));
 }
 export async function columnsFor(query,table){
   if(!tables.includes(table))throw Error('Unknown table.');
