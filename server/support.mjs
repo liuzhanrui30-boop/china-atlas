@@ -34,7 +34,7 @@ export async function feedback(db, data, client, { randomKey, valid, digest, quo
     const ticket=randomKey(),created=Date.now();
     const saved=await db.prepare('INSERT INTO atlas_feedback(id,receipt_hash,category,message,created) VALUES(?,?,?,?,?)')
       .bind(crypto.randomUUID(),await digest(ticket),category,message,created).run();
-    if(saved.meta.changes!==1)fail(503);
+    if(!(saved.meta.changes>0))fail(503);
     return {receipt:ticket,expires:created+retention};
   }
   if (!valid(receipt)) fail(400);
