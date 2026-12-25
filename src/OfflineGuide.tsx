@@ -133,7 +133,7 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
         show(undefined);confirm(false);say('');setAll(option==='All photos');
       }}/>}
       <T raw kind="card">{title||t('Offline photos','离线照片')}</T>
-      {scope&&<T raw kind="small">{'region' in scope?t('This region and its alternatives. Save the plan in Trips separately.','包含本地区及备选景点照片。个人行程请另存到行程页。'):t('Only cities and sights on your route. Shared photos count once.','只下载行程内的城市与景点照片，共用的照片只计一次。')}</T>}
+      {scope&&<T raw kind="small">{'region' in scope?t('This region and its alternatives. Save the plan in Trips separately.','包含本地区及备选景点照片。个人行程请另存到“行程”页。'):t('Only cities and sights on your route. Shared photos count once.','只下载行程内的城市与景点照片，共用的照片只计一次。')}</T>}
       {state?<><View style={[common.wrap,{justifyContent:'space-between'}]}>
         <T raw>{n} / {total} · {t('photos','张照片')}</T>
         <T raw kind="small">{label(bytesOf(state.items)-bytesOf(missing))} / {label(bytesOf(state.items))}</T>

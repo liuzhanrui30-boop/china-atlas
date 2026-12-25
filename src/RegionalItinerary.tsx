@@ -247,7 +247,7 @@ export function RegionalHotels({plan,done,toggle,firstStay,areas,addresses,onAdd
     })}
     {!!stays.length&&<T raw kind="small">{onAddress?(Platform.OS==='android'?(zh?'酒店地址可随行程备份，不随行程分享、导出或旅伴同步。':'Android may back up hotel addresses. Sharing, exports and team sync exclude them.'):
       zh?'酒店地址默认留在本机，分享和旅伴同步均不包含。':'Hotel addresses are local by default. Sharing, itinerary exports and team sync exclude them.'):
-      (zh?'将路线保存到行程后，可以添加酒店地址并离线出示给司机。':'Save this trip to add private hotel addresses and show them to drivers offline.')}</T>}
+      (zh?'将路线保存到“行程”后，可以添加酒店地址并离线出示给司机。':'Save this trip to add private hotel addresses and show them to drivers offline.')}</T>}
     {!requiresQuote&&stays.length>0&&<T raw kind="small">{zh?'均为住宿片区和估算。外部搜索会带上城市、日期和成人房间数。下单前请确认实际片区、客人证件、入住时间、税费及退改规则。':
       'Prices are estimates. External searches include the destination, dates, adults and rooms. Confirm the neighborhood, ID requirements, check-in, taxes and cancellation terms with the property.'}</T>}
 

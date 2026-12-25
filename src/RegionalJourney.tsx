@@ -177,7 +177,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
     if(synced&&!conflict){onTrips();return;}
     if(end<today){open('settings');return;}
     if(saved&&(!same||conflict)){open('replace');return;}
-    if(persist(done))notify(zh?'已保存到行程，可离线查看。':'Saved in Trips on this device.');
+    if(persist(done))notify(zh?'已保存到“行程”，可离线查看。':'Saved in Trips on this device.');
   }
   const exportTrip=()=>open('export');
   const delta=saved?changeSummary(saved.plan,plan,zh):[];
@@ -327,7 +327,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
         setTimes(next.times);
         if(!sameRoute){
           setPlan(next.plan);setDone(completedFor(next.plan,done));pick(next.plan.order[0]!);
-          notify(zh?'路线草稿已更新，请在行程页保存。':'Route draft updated. Save it on the trip page.');
+          notify(zh?'路线草稿已更新，请在“行程”页保存。':'Route draft updated. Save it on the trip page.');
         }
         return true;
       }}
@@ -389,7 +389,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
         <T raw style={{color:palette.warning}}>{zh?'更新后未匹配的酒店地址将从本机移除，请提前留存。':'This update removes saved hotel addresses for replaced stays. Keep a copy first.'}</T>}
       <Button icon={sheet==='delete'?'trash':'check'} onPress={()=>{
         if(sheet==='replace'){if(persist(done))notify(zh?'行程已更新。':'Trip updated.');return;}
-        try{removeRegionPlan(id,saved.updated);setSaved(undefined);setDone([]);onSaved();dismissSheet();notify(zh?'已从行程移除。':'Removed from Trips.');}
+        try{removeRegionPlan(id,saved.updated);setSaved(undefined);setDone([]);onSaved();dismissSheet();notify(zh?'已从“行程”移除。':'Removed from Trips.');}
         catch(err){if(err instanceof RegionalConflict){setSaved(readRegionPlans()[id]);changed(true);}dismissSheet();notify(zh?'操作失败，请检查本机存储。':'Could not remove. Check device storage.');}
       }}>{sheet==='delete'?'Remove from Trips':'Replace saved trip'}</Button>
       <Button mode="plain" onPress={dismissSheet}>Cancel</Button>

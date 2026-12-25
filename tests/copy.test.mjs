@@ -47,6 +47,26 @@ test('app, guides, accessibility text, messages, public pages, admin and store c
     assert.match(sample,banned);
 });
 
+test('Chinese directions quote destinations while titles, buttons and ordinary trip references stay plain',()=>{
+  const directions={
+    'src/AssistantTools.tsx':['请在“行程”中填写订单上的中文地址。'],
+    'src/Backup.tsx':['可在“行程”或备份设置中查看'],
+    'src/OfflineGuide.tsx':['个人行程请另存到“行程”页。'],
+    'src/RegionalItinerary.tsx':['将路线保存到“行程”后，'],
+    'src/RegionalJourney.tsx':['已保存到“行程”，可离线查看。','请在“行程”页保存。','已从“行程”移除。'],
+    'src/Rescue.tsx':['可在“行程”里点“替换”找备选景点。'],
+  };
+  for(const [path,phrases] of Object.entries(directions)){
+    const source=readFileSync(path,'utf8');
+    for(const phrase of phrases)assert.ok(source.includes(phrase),path+' '+phrase);
+  }
+  for(const [en,zh] of [['Toolkit','工具'],['Trips','行程'],['Discover','发现'],['Helper','小助手'],
+    ['Save to Trips','保存到行程'],['Remove from Trips','从行程移除'],['Back to Discover','返回发现']])
+    assert.equal(toChinese(en),zh);
+  assert.equal(toChinese('Pick your cities and dates. Get a day-by-day plan you can take offline.'),
+    '选好城市和日期，生成每日行程，离线也能看。');
+});
+
 test('map captions use a single local name in Chinese and retain both spellings in English',()=>{
   assert.equal(regions.length,34);
   for(const region of regions){

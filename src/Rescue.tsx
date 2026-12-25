@@ -37,7 +37,7 @@ const incidents: Incident[] = [
   {
     title: 'Ticket or entry problem', icon: 'landmark',
     steps: ['Check the entrance, date and time on your confirmation. Ask the visitor desk about alternatives. In Trips, use Swap to find a different stop.',
-      '核对预约入口、日期和时段，到游客中心询问其他选择。可在行程里点“替换”找备选景点。'],
+      '核对预约入口、日期和时段，到游客中心询问其他选择。可在“行程”里点“替换”找备选景点。'],
     card: '请帮我核对预约时间和入口。如果不能入场，还有其他时段吗？',
     meaning: 'Please check my time and entrance. Is another slot available?',
   },

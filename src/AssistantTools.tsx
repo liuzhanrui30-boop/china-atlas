@@ -131,7 +131,7 @@ export function AssistantTools({device,catalog,request,onClose,onPick}:Props){
         </View>
         {place&&<T raw selectable kind="heading">{place}</T>}
         {target&&<T raw selectable style={{fontSize:20,lineHeight:28}}>{target}</T>}
-        {lodging&&!target&&<T raw>{say('No hotel address saved for this night. Add the exact Chinese address from your booking in your itinerary.','这晚没有保存酒店地址。请在行程中填写订单上的中文地址。')}</T>}
+        {lodging&&!target&&<T raw>{say('No hotel address saved for this night. Add the exact Chinese address from your booking in your itinerary.','这晚没有保存酒店地址。请在“行程”中填写订单上的中文地址。')}</T>}
         {ticket&&focus.clash&&<T raw style={{color:palette.warning}}>{say('Your saved times overlap. Check both reservations.','预订时段有重叠，请核对。')}</T>}
         {ticket&&focus.tight&&!focus.clash&&next&&<T raw kind="small">{say('Check your departure time before another stop.','继续游览前先核对出发时间。')}</T>}
         {!lodging&&!ticket&&next?.hold&&<T raw style={{color:palette.warning}}>{say('Possible closure or seasonal restriction. Check the day details first.','可能闭馆或有季节限制，请先核对当日详情。')}</T>}
