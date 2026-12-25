@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Platform,Pressable,View} from 'react-native';
 import {Button,Icon,Sheet,T,common,palette,radius} from './ui';
-import {infoLink,privacyURL} from './endpoints';
+import {infoLink,privacyURL,termsURL} from './endpoints';
 import {bookingPolicy} from './partnerPolicy';
 import {openLink} from './externalLink';
 import {useLanguage} from './language';
@@ -154,5 +154,8 @@ export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,co
     </View>
     {terms&&<T raw kind="small">{membershipTerms(zh,dailyQuestionLimit)}</T>}
     {terms&&policy&&<T raw kind="small">{policy.terms}</T>}
+    {terms&&<Button mode="plain" style={link} icon="external" onPress={()=>void openLink(infoLink(termsURL,lang))
+      .catch(()=>say(t('Couldn’t open the terms. Try again later.','无法打开使用条款，请稍后重试。')))}>
+      {t('Read full terms','阅读完整使用条款')}</Button>}
   </Sheet>;
 }

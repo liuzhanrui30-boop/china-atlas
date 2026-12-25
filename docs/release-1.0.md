@@ -7,6 +7,7 @@
 ### 1　预发布
 
 - [ ] 负责人填写[站点设置](../src/publicConfig.json)的 `staging` 和 `production`，确认 HTTPS、网站目录、服务地址及允许来源。保留原站地址。隔离两套 D1、R2、身份、备份和登录设置。凭据只进受控设置。
+- [ ] 请负责人确认 `/terms/` 和 `/terms/zh/` 两版条款。导出和发布检查使用同一组公开设置，`ATLAS_OPERATOR_NAME` 填运营主体全称，`ATLAS_GOVERNING_LAW` 填经确认的适用法律名称（可并列中英文）。两项均不可留空。核对攻略、账号、会员条款及帮助页的链接和联系方式。
 - [ ] 补齐[运营主体全称、公开邮寄地址和有人收件的支持邮箱](google-play.md#负责人填写的公开设置)。2026 年 12 月 25 日的离线检查 `node deploy/release-check.mjs --no-env-file` 退出码为 1。核对 `ATLAS_OPERATOR_NAME`、`ATLAS_OPERATOR_ADDRESS`、`EXPO_PUBLIC_SUPPORT_EMAIL`，确认隐私、图片、地图和运营授权。未核实的[合作链接](partners.md)和[旅行社](agency.md)保持关闭。
 - [ ] 按[服务商设置](ai-providers.md)及[运行手册](operations.md)核实模型、合同费率、输入上限、地区限制和费用告警。**`ATLAS_MONTHLY_USD` 留空时，两个后端都仍允许调用，仅按次数限制，禁止这样上线。** 设为 0 会暂停新的模型调用。公开状态不报告预算，不能用按钮判断限额是否生效。上线前由负责人设定月度上限、核对费率，验证预留、拒绝和告警。
 - [ ] 以预发布配置构建同版网页和服务。逐页检查首页、攻略、应用、帮助、隐私、删除和迁移页均有 `noindex`。不要用 `Disallow` 阻止读取。站点地图和根目录 `robots.txt` 只列正式网址。预发布不要提交给搜索引擎。

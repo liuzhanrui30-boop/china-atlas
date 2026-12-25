@@ -14,7 +14,7 @@ import {AppFrame} from './src/AppFrame';
 import {useAppLink} from './src/appLinks';
 import {activityBack} from './src/backOrder';
 import {openLink} from './src/externalLink';
-import { infoLink, supportURL } from './src/endpoints';
+import { infoLink, supportURL, termsURL } from './src/endpoints';
 import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
 import { chineseReady, loadChinese } from './src/dictionary';
@@ -943,6 +943,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
         {snapshot&&<ListRow title="Transfer itinerary" icon="switch" onPress={()=>open({type:'transfer'})}/>}
         <ListRow title="Offline access" icon="offline" onPress={()=>open({type:'offline'})}/>
         <ListRow title="Help and feedback" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}/>
+        <ListRow title={language==='zh'?'使用条款':'Terms of use'} icon="external" onPress={()=>openUrl(infoLink(termsURL,language))}/>
         <ListRow title="Privacy and credits" icon="privacy" onPress={()=>open({type:'credits'})}/>
         <ListRow title="Clear travel data" icon="trash" onPress={()=>open({type:'clear'})}/>
       </GroupedList>

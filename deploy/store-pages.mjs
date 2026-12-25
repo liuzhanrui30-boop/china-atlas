@@ -38,7 +38,7 @@ export function buildHelp(output,config=defaults){
 <body data-page data-api="${esc(api)}" data-sync="${esc(sync)}"><header><a href="${root}"><img width="36" height="36" src="${root}atlas.png" alt="">China Atlas</a><a hreflang="${f('zh-CN','en')}" href="${zh?'../':'zh/'}">${f('中文','English')}</a></header>
 <main>
 <h1>${title}</h1><p class="lead">${intro}</p>${body}</main>
-<footer><a href="${root}">${f('Open China Atlas','打开应用')}</a><a href="${support}">${f('Support','帮助中心')}</a><a href="${privacy}">${f('Privacy','隐私政策')}</a><a href="${deletion}">${f('Delete account','删除账号')}</a></footer>
+<footer><a href="${root}">${f('Open China Atlas','打开应用')}</a><a href="${support}">${f('Support','帮助中心')}</a><a href="${privacy}">${f('Privacy','隐私政策')}</a><a href="${link('terms')}">${f('Terms of use','使用条款')}</a><a href="${deletion}">${f('Delete account','删除账号')}</a></footer>
 ${contact?'<p>'+contact+'</p>':''}</body></html>`);
    }
    const topics=[['help','Using the app','使用帮助'],['correction','Report inaccurate information','纠正攻略信息'],['privacy','Privacy or deletion','隐私与删除'],['suggestion','Other feedback','其他建议'],['trip-review','Trip review','请帮忙检查行程'],['group','More tools for groups','旅伴协作建议'],['offline','More offline guides','补充离线攻略']];
@@ -105,6 +105,29 @@ ${contact?'<p>'+contact+'</p>':''}</body></html>`);
     <p id="status" role="status"></p><noscript>${f('Enable JavaScript to delete your account here.','请启用 JavaScript 在此删除账号。')}</noscript></section>
     <section><h2>${f('Need help?','需要帮助？')}</h2><p>${f('If still signed in, use Account and settings › Settings › Delete account. Lost keys cannot be recovered. For privacy requests, contact support without including your key.','若仍已登录，可在账号与设置 › 设置中删除账号。遗失的密钥无法找回。如需隐私帮助，请联系支持，无需提供密钥。')}</p>
     <a href="${support}?topic=privacy#request">${f('Contact support','联系支持')}</a></section>`);
+   const law=process.env.ATLAS_GOVERNING_LAW?.trim();
+   page('terms',f('Terms of use','使用条款'),f(
+     'China Atlas helps you plan a trip. It is not a travel agency or a government authority.',
+     'China Atlas 提供旅行规划参考，不是旅行社或政府部门。'),
+     (operator?info(f('Operator','运营方'),esc(operator)):'')+
+     info(f('Planning and AI','规划与 AI'),f(
+       'Routes, prices and journey times are estimates. AI answers and translations can be wrong. Check entry rules with the authorities and confirm opening times, tickets and bookings with the provider before travelling.',
+       '路线、价格和交通用时仅供参考。AI 回答和翻译可能有误。出发前请向主管部门核实入境规定，向服务方确认开放时间、门票和订单。'))+
+     info(f('Accounts','账号'),f(
+       'You can browse and plan without an account. Keep your sign-in details, account key and invitations private. Share a trip only with people you trust. You can ',
+       '浏览和规划行程无需账号。请妥善保管登录信息、账号密钥和邀请链接，只与信任的人分享行程。你可以')+
+       '<a href="'+deletion+'">'+f('delete your account','删除账号')+'</a>'+f(' at any time.','。'))+
+     info(f('Membership and refunds','会员与退款'),f(
+       'Where available, purchases are handled by the app store. Check the price, duration and renewal terms there before paying. Manage or cancel subscriptions and request refunds through the store where you paid. Deleting your account does not cancel a subscription.',
+       '如提供购买服务，款项由应用商店收取。付款前请在商店核对价格、有效期与续订条件。请在付款的商店管理或取消订阅、申请退款。删除账号不会取消订阅。'))+
+     info(f('Acceptable use','使用规则'),f(
+       'Only share material you have permission to use. Do not harass others, share private details without permission, post harmful or unlawful content, or interfere with the service. Report problems to support.',
+       '仅分享你有权使用的内容。请勿骚扰他人、擅自披露隐私、发布有害或违法内容，或干扰服务。遇到问题可联系支持。'))+
+     info(f('Responsibility and liability','责任范围'),f(
+       'You decide where to go and what to book. Other providers are responsible for their own services. To the extent permitted by law, we are not liable for losses caused by changes to their services or by relying on unverified travel information. Your legal rights still apply.',
+       '行程和预订由你决定。其他服务方对各自的服务负责。在法律允许的范围内，我们不承担因其他服务方变更服务或使用未经核实的旅行信息而产生的损失。你的法定权利不受影响。'))+
+     (law?info(f('Governing law','适用法律'),esc(law)):'')+
+     info(f('Contact','联系方式'),'<a href="'+support+'#request">'+f('Contact support','联系支持')+'</a>'));
    page('privacy',f('Privacy policy','隐私政策'),f('Updated Dec 25, 2026. You can browse and plan without an account. This policy covers the website and phone apps, including features you used in the past.','2026年12月25日更新。浏览和规划行程无需注册。本政策适用于网站和手机应用，也涵盖你过去使用过的功能。'),
     info(f('Your device','你的设备'),f('This device stores trips, hotel addresses, notes, favourites, checklists, currency settings, custom rates, expenses, splits and reservation notes. Updating rates requests a common public table without sending the currency pair, amounts or itinerary. Conversions are calculated from free European Central Bank reference rates or an override you enter. Expense records and reservation notes are excluded from route links, team sync, Helper requests, calendars and itinerary downloads. Use Account and settings › Privacy and credits › Clear travel data to erase local travel records. Your browser may separately cache pages and public photos for offline access. Clear site storage to remove those files. A day card contains the date, places, suggested times and any public entrance you choose. Preparation calendars can reveal which tasks remain. Calendar and photo apps may sync exported files to other devices. Keep these exports, invite links and copied codes private. We cannot recall copies saved by others.','计划、酒店地址、笔记、收藏、清单、货币偏好、自定汇率、支出、分摊和预订记录保存在本机。更新汇率时统一请求公开的参考表，不发送币种、金额或行程。换算基于欧洲央行免费公布的参考数据或手填汇率。支出、分摊和预订记录不随路线链接、旅伴同步、小助手提问、日历或行程文档传出。进入账号与设置 › 隐私与素材来源 › 清除旅行数据即可移除本机旅行记录。浏览器会另行缓存网页和公开图片，可清除网站存储来移除文件。每日路线卡含日期、地点、建议时间与自行选定的公共入口。行前日历可能显示哪些事项还未完成。日历或照片应用可能将导出文件同步到其他设备。请妥善保管导出文件、邀请和复制的口令，其他人保存的副本无法撤回。'))+
     info(f('Diagnostics','诊断'),f('In Account and settings, open Diagnostics to start or stop sharing crash and failure reports. Sharing is off by default and separate from Helper, translation and trip backup. We send China Atlas the app version, platform, screen category, error type, service route label and up to four line and column pairs. We leave out messages, addresses, account details and trip content. Up to five events can wait on this device for a retry that UTC day. We keep reports for up to 30 days.','在“账号与设置”中点开“诊断”，可随时开启或关闭崩溃和请求失败报告。“诊断”默认关闭，与小助手、翻译和行程备份分别授权。仅向 China Atlas 发送应用版本、平台、页面类别、错误类型、服务接口标签和最多四组行列号。不含错误原文、地址、账号资料或行程内容。离线时本机最多暂存五条事件，当天按 UTC 时间重试。报告最多保留 30 天。'))+
@@ -138,5 +161,5 @@ ${contact?'<p>'+contact+'</p>':''}</body></html>`);
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  for(const name of ['.env.local','.env'])if(existsSync(name))process.loadEnvFile(name);
  buildHelp(resolve('dist/store-pages'));
- console.log('Bilingual support, deletion and privacy pages built. Verify operator information before launch.');
+ console.log('Bilingual support, terms, deletion and privacy pages built. Verify operator information before launch.');
 }
