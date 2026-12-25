@@ -1,8 +1,10 @@
 import {providerProblems} from '../server/providers.mjs';
+import {playReleaseProblems} from '../tools/play-release.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 
-for (const file of ['.env.local', '.env']) if (existsSync(file)) process.loadEnvFile(file);
+if (!process.argv.includes('--no-env-file'))
+  for (const file of ['.env.local', '.env']) if (existsSync(file)) process.loadEnvFile(file);
 const { expo } = JSON.parse(readFileSync('app.json', 'utf8'));
 const {config}=await import('../src/hosting.js');
 const env = {...process.env};
@@ -32,9 +34,7 @@ function publicUrl(name, required) {
 
 for (const name of ['EXPO_PUBLIC_PRIVACY_URL', 'EXPO_PUBLIC_SUPPORT_URL']) publicUrl(name, true);
 for (const name of ['EXPO_PUBLIC_CONTENT_URL', 'EXPO_PUBLIC_SYNC_URL','EXPO_PUBLIC_WEATHER_URL', 'EXPO_PUBLIC_MEDIA_URL', 'EXPO_PUBLIC_PLANNER_URL']) publicUrl(name, false);
-check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.EXPO_PUBLIC_SUPPORT_EMAIL ?? ''), 'Operator checklist: publish a monitored support email before commercial launch.');
-check(!!env.ATLAS_OPERATOR_NAME?.trim(), 'Operator checklist: confirm and publish the accountable operator name.');
-check(env.ATLAS_PLAY_ALLOW_TEST_PURCHASES!=='1', 'Turn off ATLAS_PLAY_ALLOW_TEST_PURCHASES before public release.');
+errors.push(...playReleaseProblems(env, expo));
 check(env.EXPO_PUBLIC_PREVIEW !== '1' && !env.EXPO_PUBLIC_PAGES_BASE, 'Disable preview and static web overrides for the store.');
 check(!Object.keys(env).some(key => /^EXPO_PUBLIC_.*(SECRET|API_KEY|PASSWORD|PRIVATE_KEY)/i.test(key)), 'Remove secrets from public Expo variables.');
 check(!!expo.ios?.bundleIdentifier && !!expo.version, 'Set iOS bundle ID and version.');
@@ -50,6 +50,7 @@ if (process.argv.includes('--online')) {
   }
 }
 console.log('iOS candidate:', expo.ios?.bundleIdentifier, expo.version);
+console.log('Google Play candidate:', expo.android?.package, expo.version);
 for (const message of errors) console.error('BLOCKED:', message);
 if (errors.length) process.exitCode = 1;
 else console.log('Configuration checks passed. Signing, privacy, content and physical device review are still required.');
