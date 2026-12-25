@@ -1,3 +1,4 @@
+import {browserClock,reviewStart} from './browser-clock.mjs';
 // pnpm test:plan — use the operator's Pages export. No server or external writes.
 import assert from 'node:assert/strict';
 import {existsSync,statSync} from 'node:fs';
@@ -7,19 +8,19 @@ import config from '../src/publicConfig.json' with {type:'json'};
 import credits from '../src/guidePhotos.json' with {type:'json'};
 import {runChecks} from './quiet-browser.mjs';
 
+const wall=browserClock(reviewStart);
 const dir=resolve('dist/github-pages'), root=new URL(config.web+'/');
 assert.ok(existsSync(resolve(dir,'index.html')),'Missing dist/github-pages export');
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 const checks=[];
 function scenario(name,language,touch,run) {
   checks.push([[name,language,touch?'touch':'keyboard'].join(' / '),async()=>{
-    const page=await browser.newPage({viewport:{width:touch?390:1024,height:844},isMobile:touch,hasTouch:touch,
+    const page=await wall.page(browser,{viewport:{width:touch?390:1024,height:844},isMobile:touch,hasTouch:touch,
       timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
     page.setDefaultTimeout(8000);
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     try {
-      await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
       await page.addInitScript(lang=>localStorage.setItem('china-atlas:language',lang),language);
       await page.route(/^https?:\/\//,route=>{
         const req=route.request(), url=new URL(req.url());

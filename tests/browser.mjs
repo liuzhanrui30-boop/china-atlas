@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
 import {signedHelper} from './helper-browser-fixture.mjs';
 import {watchRequestIds} from './request-id-browser-fixture.mjs';
@@ -19,6 +20,7 @@ import chengdu from '../src/sightGuides/chengdu.json' with {type:'json'};
 import {checkBars, checkQuietPages, runChecks} from './quiet-browser.mjs';
 import {checkGallery, cityCover, guidePhoto} from './guide-gallery-browser.mjs';
 
+const wall=browserClock();
 const root=settings.web+'/',dir=resolve('dist/github-pages');
 const safariEngine=process.argv.includes('--webkit');
 const output=resolve(safariEngine?'dist/checks-webkit':'dist/checks');
@@ -26,7 +28,7 @@ assert.ok(existsSync(resolve(dir,'index.html')),'Run the Pages export for /china
 mkdirSync(output,{recursive:true});
 const browser=safariEngine?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 async function checkWidth(width,height){
-  const p=await browser.newPage({viewport:{width,height},isMobile:safariEngine&&width<800,hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
+  const p=await wall.page(browser,{viewport:{width,height},isMobile:safariEngine&&width<800,hasTouch:width<800,timezoneId:'America/New_York',serviceWorkers:'block'});
   try {
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
@@ -331,7 +333,7 @@ async function checkWidth(width,height){
         ['2026-07-08T15:59:00Z','2026-07-08',false],['2026-07-08T16:00:00Z','2026-07-09',true],
         ['2027-11-14T15:59:00Z','2027-11-14',true],['2027-11-14T16:00:00Z','2027-11-15',false],
       ]){
-        await p.clock.setFixedTime(new Date(time));
+        await wall.set(time);
         await go('place/sh-museum/');
         await control('What to see').waitFor();
         const notice=p.getByTestId('notice-sh-museum-'+day);
@@ -368,7 +370,7 @@ async function checkWidth(width,height){
       await hua.getByRole('button').press('Enter');
       await hua.getByRole('link').press('Enter');
       assert.equal(await p.evaluate(()=>window.noticeUrl),record('sn2').source);
-      await p.clock.setFixedTime(new Date('2026-12-24T04:00:00Z'));
+      await wall.set('2026-12-24T04:00:00Z');
       await go('place/qd-zhanqiao/');
       const pier=p.getByTestId('notice-qd-zhanqiao-2026-12-24');
       await pier.getByRole('button').click();
@@ -391,13 +393,13 @@ async function checkWidth(width,height){
       await control('What to see').waitFor();
       await control('Add to trip').waitFor();
       for(const id of ['qd-zhanqiao','tp-101']){
-        await p.clock.setFixedTime(new Date('2027-01-31T15:59:00Z'));
+        await wall.set('2027-01-31T15:59:00Z');
         await go('place/'+id+'/');
         const notice=p.getByTestId('notice-'+id+'-2027-01-31');
         await notice.getByText(record(id).text[0],{exact:true}).waitFor();
         await notice.getByRole('button').click();
         await notice.getByText(record(id).detail[0],{exact:true}).waitFor();
-        await p.clock.setFixedTime(new Date('2027-01-31T16:00:00Z'));
+        await wall.set('2027-01-31T16:00:00Z');
         await go('place/'+id+'/');
         await control('What to see').waitFor();
         assert.equal(await p.locator('[data-testid^="notice-'+id+'-"]').count(),0);

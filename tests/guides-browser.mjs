@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Operator only. Intercept the real Pages origin and serve the local export.
 // Optional --before=<directory> compares the previous export's first script.
 import assert from 'node:assert/strict';
@@ -11,6 +12,7 @@ import settings from '../deploy/play-links.json' with {type:'json'};
 import ids from '../src/routeIds.json' with {type:'json'};
 import gallery from '../src/guidePhotos.json' with {type:'json'};
 
+const wall=browserClock();
 const output=resolve('dist/github-pages');
 const appHome=readFileSync(resolve(output,'index.html'),'utf8');
 const config=hostingFor(appHome.match(/name="atlas-host" content="(sites|staging|production)"/)[1]);
@@ -76,7 +78,7 @@ const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefine
 try {
   const errors=[], requests=[];
   async function mobile(width,javaScriptEnabled=true) {
-    const page=await browser.newPage({viewport:{width,height:812},isMobile:true,hasTouch:true,
+    const page=await wall.page(browser,{viewport:{width,height:812},isMobile:true,hasTouch:true,
       serviceWorkers:'block',javaScriptEnabled,reducedMotion:'reduce'});
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',route=>{
@@ -238,7 +240,7 @@ try {
   assert.equal(page.url(),web+'/guides/route/classic-china/?campaign=film-1');
   const plain=await mobile(390,false);
   if(config.target==='production'){
-    const home=await browser.newPage({viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block'});
+    const home=await wall.page(browser,{viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block'});
     await home.route('**/*',route=>route.fulfill({path:local(route.request().url())}));
     await home.goto(web+'/');
     assert.equal(await home.title(),'China Atlas: plan your China trip, map and itineraries');

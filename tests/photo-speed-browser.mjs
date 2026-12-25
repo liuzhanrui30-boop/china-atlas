@@ -1,3 +1,4 @@
+import {browserClock,reviewStart} from './browser-clock.mjs';
 // Run against a fresh Pages export. --before accepts an optional earlier export.
 // Use the same browser, CPU throttle, clock and viewport for both builds.
 import assert from 'node:assert/strict';
@@ -8,6 +9,7 @@ import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import config from '../src/publicConfig.json' with {type: 'json'};
 
+const wall=browserClock(reviewStart);
 const {values} = parseArgs({options: {
   build: {type: 'string', default: 'dist/github-pages'}, before: {type: 'string'},
   runs: {type: 'string', default: '3'},
@@ -56,13 +58,12 @@ console.log('First script gzip', size, 'bytes');
 assert.ok(size <= 505_000);
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
 async function measure(dir, path, rate, holdIndex = false) {
-  const page = await browser.newPage({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true,
+  const page = await wall.page(browser,{viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true,
     serviceWorkers: 'block', locale: 'en-US', timezoneId: 'Asia/Shanghai', reducedMotion: 'reduce'});
   const release = Promise.withResolvers();
   try {
     const session = await page.context().newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', {rate});
-    await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
     await page.addInitScript(observeFirst);
     await page.route('**/*', async route => {
       const request = route.request(), url = new URL(request.url());

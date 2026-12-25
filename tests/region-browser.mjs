@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Browser coverage for actual Pages deep links. No network mutations or live bookings.
 import {chromium} from 'playwright';
 import {existsSync,statSync,mkdirSync} from 'node:fs';
@@ -8,6 +9,7 @@ import routes from '../src/regionRoutes.json' with {type:'json'};
 import visits from '../src/visitRoutes.json' with {type:'json'};
 import zh from '../src/zh.json' with {type:'json'};
 
+const wall=browserClock();
 const dir=resolve('dist/github-pages'),out=resolve('dist/checks/regions'),root=config.web+'/';
 mkdirSync(out,{recursive:true});
 assert.ok(existsSync(resolve(dir,'journey/bj/index.html')),'Make a Pages export first.');
@@ -17,7 +19,7 @@ const full=process.argv.includes('--full');
 const ids=full?groups:['ah','bj','gx','hl','js','yn','xz','hk','mo','tw'];
 async function testRegion(width,lang,targets){
   const height=width===320?680:width>=900?900:844;
-  const p=await browser.newPage({viewport:{width,height},hasTouch:width<820,serviceWorkers:'block',
+  const p=await wall.page(browser,{viewport:{width,height},hasTouch:width<820,serviceWorkers:'block',
     timezoneId:lang==='en'?'America/Los_Angeles':'Asia/Shanghai',locale:lang==='en'?'en-US':'zh-CN'});
   p.setDefaultTimeout(6500);
   const tr=x=>lang==='zh'?zh[x]??x:x;
@@ -74,13 +76,13 @@ async function testRegion(width,lang,targets){
       if(id==='ha'){
         // Prove the closed stop cannot be added, then exercise every pin and
         // direction in the same region on a date before the renovation.
-        await p.clock.setFixedTime(new Date('2027-01-01T02:00:00Z'));
+        await wall.set('2027-01-01T02:00:00Z');
         await p.goto(root+'region/ha/');
         await click(new RegExp(lang==='zh'?'查看每日行程':'See the day-by-day plan'));
         await click('Edit stops');
         await role('button','Apply changes').waitFor();
         assert.equal(await p.getByRole('button',{name:/Luoyang Museum|洛阳博物馆/}).count(),0);
-        await p.clock.setFixedTime(new Date('2026-09-01T02:00:00Z'));
+        await wall.set('2026-09-01T02:00:00Z');
       }
       const r=routes[id];
       await p.goto(root+'region/'+id+'/');
@@ -149,7 +151,7 @@ async function testRegion(width,lang,targets){
       assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
       assert.deepEqual(problems,[]);
       assert.deepEqual(writes,[]);
-      if(id==='ha')await p.clock.setFixedTime(new Date('2026-12-24T02:00:00Z'));
+      if(id==='ha')await wall.set('2026-12-24T02:00:00Z');
     }
     console.log('PASS '+width+'px '+lang+' · '+targets.length+' regional journeys, '+placeCount+' stop buttons, navigation, hotel dates and checklist persistence');
   }catch(e){
