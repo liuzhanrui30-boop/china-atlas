@@ -1,7 +1,8 @@
 import {cities, type CityId} from './catalog';
 import {ranked, searchWords} from './searchWords';
 import {cityNicknames, normalize} from './sightNames';
-import {regions} from './regions';
+import {cityLookup} from './prefectures';
+import {regionCaption,regions} from './regions';
 
 /** Every city a trip can include, in the order people usually look for them. */
 export const cityGroups: readonly {name: readonly [en: string, zh: string]; ids: readonly CityId[]}[] = [
@@ -15,8 +16,15 @@ export const cityGroups: readonly {name: readonly [en: string, zh: string]; ids:
 ];
 
 export function matchCities(query: string, ids: readonly CityId[]) {
+  // The province button sends its full caption. Jilin is also the name
+  // of a city, so repeating just the name would reopen the same prompt.
+  const selected=regions.find(r=>regionCaption(r,false)===query);
+  if(selected)return ids.filter(id=>selected.cities.includes(cities[id].name));
   const {key,score} = searchWords(query);
   if (!key) return [...ids];
+  const {city,provinces}=cityLookup(query);
+  if(provinces)return [];
+  if(city)return ids.filter(id=>id===city.id);
   // “Yunnan” finds Kunming, Dali and Lijiang.
   const nearby = new Set(regions.filter(region => key.length > 1 && [region.name, region.chinese].some(value => normalize(value).startsWith(key))).flatMap(region => region.cities));
   return ranked(ids,id => Math.max(nearby.has(cities[id].name)?2:0,

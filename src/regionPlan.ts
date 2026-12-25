@@ -1,3 +1,4 @@
+import {missingCity} from './prefectures';
 import {sightTitle} from './sightTitle';
 import {possibleClosure,regionalClosure} from './regionAccess';
 import locations from './regionLocations.json';
@@ -106,6 +107,9 @@ export function matchesRegion(id:RegionId,search:string) {
 export function regionScore(id:RegionId,search:string) {
   const {region,data,stops}=regionalGuide(id);
   const {key,score}=searchWords(search);
+  const provinces=missingCity(key);
+  // Huizhou is also the exact label of a place in the Anhui guide.
+  if(provinces)return provinces.some(r=>r.id===id)||stops.some(s=>placeNames(s).some(name=>normalize(name)===key))?4:0;
   return !key?1:score([region.name,region.chinese,...region.cities,data.title,data.titleZh,aliases[id]??'',
     ...data.bases.flatMap(b=>[b.en,b.zh,b.area,b.areaZh]),...stops.flatMap(placeNames)]);
 }

@@ -1,28 +1,26 @@
 import { cities, cityIds, type Place } from './catalog';
-import { cityNicknames, normalize, sightAliases } from './sightNames';
+import {cityLookup} from './prefectures';
+import { normalize, sightAliases } from './sightNames';
 export { normalize } from './sightNames';
 import { ranked, searchText, searchWords, spellingMatch } from './searchWords';
 import { toChinese } from './language';
 import { phrases, type Phrase } from './phrases';
 
-const cityKeys = cityIds.map(id => ({ city: cities[id],
-  keys: [cities[id].name, cities[id].chinese, id, ...cityNicknames[id] ?? []].map(normalize) }));
 const cards: { group: string; card: Phrase }[] = Object.entries(phrases).flatMap(([group, items]) =>
   items.map(card => ({ group, card })));
 const dishes = cityIds.flatMap(city => (cities[city].dishes ?? []).map(dish => ({ city, dish })));
 
 export function searchAtlas(query: string, catalog: Place[]) {
   const {key, parts, score} = searchWords(query);
-  const city = key ? cityKeys.find(item => item.keys.includes(key))?.city : undefined;
-  if (!key || city) return {city, places:city ? catalog.filter(place => place.city === city.id) : [], food:[], phrases:[]};
+  const {city,guess,provinces}=cityLookup(query);
+  if (!key || city || provinces) return {city,provinces, places:city ? catalog.filter(place => place.city === city.id) : [], food:[], phrases:[]};
   const places = ranked(catalog, place => score([place.name, toChinese(place.name), place.address, place.zone,
     ...sightAliases(place.id), ...(parts.length > 1 ? [cities[place.city].name, cities[place.city].chinese] : [])]));
   const food = ranked(dishes, ({dish}) => score([dish.name, dish.chinese, dish.pinyin]));
   const phrases = ranked(cards, ({group,card}) => score([group, toChinese(group), ...card]));
   // A close city spelling must never hide an exact name in another group.
   if (![places[0], food[0], phrases[0]].some(hit => hit?.score === 4)) {
-    const nearby = cityKeys.find(item => spellingMatch(key, item.keys))?.city;
-    if (nearby) return {city:nearby, places:catalog.filter(place => place.city === nearby.id), food:[], phrases:[]};
+    if (guess) return {city:guess,guess, places:catalog.filter(place => place.city === guess.id), food:[], phrases:[]};
   }
   return {city, places:places.map(hit => hit.item), food:food.map(hit => hit.item), phrases:phrases.map(hit => hit.item)};
 }
@@ -65,7 +63,8 @@ export function corrections(text:string,catalog:Place[],extra:string[]=[]){
   const query=normalize(text);
   if(!/^[a-z]{4,32}$/.test(query))return [];
   const threshold=query.length>=8?2:1;
-  const candidates=[...new Set([...cityKeys.map(item=>item.city.name),...extra,...catalog.flatMap(p=>[p.name,...sightAliases(p.id)])])];
+  if(cityLookup(text).provinces)return [];
+  const candidates=[...new Set([...cityIds.map(id=>cities[id].name),...extra,...catalog.flatMap(p=>[p.name,...sightAliases(p.id)])])];
   return candidates.flatMap(name=>{
     const key=normalize(name);
     if(!/^[a-z]+$/.test(key)||Math.abs(query.length-key.length)>threshold)return [];

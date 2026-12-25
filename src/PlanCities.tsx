@@ -2,6 +2,9 @@ import {sightTitle} from './sightTitle';
 import {useState} from 'react';
 import {Pressable, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
 import {cities, cityIds, type CityId, type Place} from './catalog';
+import {CitySearchHint} from './CitySearchHint';
+import {regionCaption} from './regions';
+import {cityLookup} from './prefectures';
 import {matchCities} from './cityGroups';
 import {DiscoverPhoto} from './DiscoverPhoto';
 import {useLanguage, useTranslate} from './language';
@@ -27,6 +30,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
   };
   const source=catalog.find(p=>p.id===place);
   const group=theme===undefined ? undefined : themes[theme];
+  const {guess,provinces}=cityLookup(query);
   const results=query.trim() ? matchCities(query,cityIds) : group?.[2] ?? cityIds;
   const browsing=!!query.trim() || theme!==undefined;
   const cardWidth=width<620?'48%':'32%';
@@ -53,6 +57,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
         <T raw kind="card" style={{flex:1}}>{query.trim()?zh?'搜索结果':'Results':group?.[zh?1:0] ?? (zh?'全部城市':'All cities')}</T>
         <Button mode="plain" onPress={()=>{choose(undefined);search('');show(0)}}>{zh?'浏览主题':'All themes'}</Button>
       </View>
+      <CitySearchHint guess={guess} provinces={provinces} choose={r=>{search(regionCaption(r,false));show(0)}}/>
       <View style={s.grid}>{results.slice(page*8,page*8+8).map(id=>{
         const picked=selected.includes(id), disabled=!picked && selected.length>=maxCities;
         return <Pressable key={id} accessibilityRole="button" accessibilityLabel={name(id)} aria-pressed={picked}
@@ -64,7 +69,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
           <T raw kind="card" style={s.caption}>{name(id)}</T>
         </Pressable>;
       })}</View>
-      {!results.length && <T raw>{zh?'没找到城市，请换个写法。':'No cities found. Try another spelling.'}</T>}
+      {!provinces&&!results.length && <T raw>{zh?'没找到城市，请换个写法。':'No cities found. Try another spelling.'}</T>}
       {results.length>8 && <View style={[common.row,{justifyContent:'center'}]}>
         <Button mode="plain" disabled={!page} onPress={()=>show(page-1)}>{zh?'上一页':'Previous'}</Button>
         <T raw kind="small">{page+1} / {Math.ceil(results.length/8)}</T>

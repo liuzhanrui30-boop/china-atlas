@@ -1,3 +1,4 @@
+import {CitySearchHint} from './CitySearchHint';
 import {useHiddenHelper} from './providerChoice';
 import {sightTitle} from './sightTitle';
 import { useMemo, useState } from 'react';
@@ -35,7 +36,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
   const results=searchAtlas(input,catalog),{city}=results;
   const guides=findKnowHow(input,3);
   const ready = useChineseSearch(query);
-  const searching = !!input;
+  const searching = !!input&&!results.provinces;
   const index = useMemo(() => searching ? guideIndex(catalog) : [], [catalog, ready, searching]);
   const sections = findSections(index, input).filter(({target}) =>
     !('article' in target && guides.some(guide => guide.id === target.article)));
@@ -58,6 +59,8 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
         placeholder={t('Try Xi’an, panda or taxi')} placeholderTextColor={palette.muted} style={[common.input,{flex:1,fontSize:16}]} />
       {!!query&&<IconButton round name="close" label="Clear search" onPress={()=>change('')}/>}
     </View>
+    <CitySearchHint guess={results.guess} provinces={results.provinces} choose={r=>onRegion(r.id)}/>
+    {!results.provinces&&<>
     {!!tools.length&&<GroupedList>{tools.map(tool=><ListRow key={tool.topic} title={tool.label} subtitle="Toolkit" icon={tool.icon} onPress={()=>onShortcut(tool.topic)} />)}</GroupedList>}
     {!!guides.length&&<GroupedList>{guides.map(guide=><ListRow key={guide.id} title={guide.title[language==='zh'?1:0]} subtitle="Practical guides" icon={guide.icon as IconName} onPress={()=>onGuide(guide.id)}/>)}</GroupedList>}
     {!match && <SavedList {...{ favorites, catalog, onCity, onPlace }} />}
@@ -94,6 +97,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
       <View style={common.wrap}>{results.map(name => <Button key={name} mode="soft" onPress={() => onCity(name)}>{name}</Button>)}</View>
     </Panel>)}
     {total>limit&&<Button mode="soft" onPress={()=>more(limit+16)}>Show more results</Button>}
+    </>}
   </Sheet>;
 }
 

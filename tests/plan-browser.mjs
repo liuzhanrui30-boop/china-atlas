@@ -113,6 +113,16 @@ for(const lang of ['en','zh'])scenario('localised search suggestions',lang,true,
     const field=page.getByLabel(zh?'搜索目的地':'Destination search',{exact:true});
     await field.fill('travel to bejing');
     await text('Open city guide','打开城市攻略');
+    await text('Showing results for Beijing','正在显示“北京”的搜索结果');
+    await field.fill('fuzhou');
+    await text('No city guide yet. Explore the region instead.','还没有这座城市的攻略。可以先看看所在地区。');
+    await text('Fujian','福建');await text('Jiangxi','江西');
+    assert.equal(await page.getByText(zh?'打开城市攻略':'Open city guide',{exact:true}).count(),0);
+    await field.fill('suhzou');
+    await text('Showing results for Suzhou','正在显示“苏州”的搜索结果');
+    await field.fill('suzhou');
+    await page.getByText(zh?'正在显示“苏州”的搜索结果':'Showing results for Suzhou',{exact:true}).waitFor({state:'hidden'});
+    await text('Open city guide','打开城市攻略');
     await field.fill('travel to shangai disneyland');
     await text('Shanghai Disneyland','上海迪士尼乐园');
     await field.fill('badalnig');
@@ -439,6 +449,7 @@ for(const lang of ['en','zh']){
     const trip=await create();
     assert.deepEqual(trip.days.map(d=>d.city),['chengdu','chongqing','chengdu']);
     assert.equal(trip.days[1].rail.sameDayReturn,true);
+    assert.equal(trip.days[1].stops.length,2);
     assert.equal(trip.days[2].rail,undefined);
   });
 }
