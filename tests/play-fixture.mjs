@@ -1,3 +1,4 @@
+import {fixtureNow} from './browser-clock.mjs';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,randomBytes,sign,verify} from 'node:crypto';
 import {service} from './service-fixture.mjs';
@@ -56,7 +57,7 @@ export function playFixture(t,kind,attach=service) {
   const pushKey=generateKeyPairSync('rsa',{modulusLength:2048});
   const kid=random(),access=random();
   const account={client_email:publisher,private_key_id:random(),private_key:apiKey.privateKey.export({type:'pkcs8',format:'pem'})};
-  const now=Date.now(),records=recordings(now);
+  const now=fixtureNow(),records=recordings(now);
   const api=attach(t,kind,{
     ATLAS_IDENTITY_SECRET:random(),DEEPSEEK_API_KEY:'recorded-model',
     ATLAS_PLAY_PACKAGE_NAME:packageName,ATLAS_PLAY_PRODUCT_IDS:'other.allowed, '+productId,
@@ -149,14 +150,14 @@ export function playFixture(t,kind,attach=service) {
     return {token,room};
   }
   function jwt(claims={},header={}) {
-    const iat=Math.floor(Date.now()/1000);
+    const iat=Math.floor(fixtureNow()/1000);
     const data={iss:'https://accounts.google.com',aud:audience,sub:'123456789012345678901',iat,exp:iat+3600,
       email:subscriber,email_verified:true,...claims};
     const unsigned=encode({alg:'RS256',kid,...header})+'.'+encode(data);
     return unsigned+'.'+sign('RSA-SHA256',Buffer.from(unsigned),pushKey.privateKey).toString('base64url');
   }
   const envelope=(type=2,patch={})=>({subscription,message:{messageId:random(),data:Buffer.from(JSON.stringify({
-    version:'1.0',packageName,eventTimeMillis:String(Date.now()),
+    version:'1.0',packageName,eventTimeMillis:String(fixtureNow()),
     subscriptionNotification:{version:'1.0',notificationType:type,purchaseToken:state.token,subscriptionId:productId},...patch
   })).toString('base64')}});
   const push=(body=envelope(),authorization='Bearer '+jwt())=>api.send(notify,body,{headers:{authorization},provider});

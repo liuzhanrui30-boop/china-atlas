@@ -53,7 +53,7 @@ export async function exerciseBackup(p,{lang,theme,shot:capture,beforeLogin}){
   const apiRoute=config.cloud+'/api/**';
   await p.route(apiRoute,intercept);
   try{
-    const trip=buildTrip({...defaultPreferences(3,['beijing']),start:'2031-05-20'});
+    const trip=buildTrip(defaultPreferences(3,['beijing'],'2031-05-20'));
     trip.stays={beijing:'Sample hotel'};
     await p.addInitScript(({lang,theme,trip})=>{
       if(localStorage.getItem('s3-seeded'))return;
