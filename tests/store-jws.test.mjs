@@ -21,8 +21,22 @@ for(const [kind,verify] of [['local',node.verifyStoreJWS],['worker bundle',worke
     assert.deepEqual(await verify(signed(payload,'ahead')),payload);
     await assert.rejects(verify(signed(payload,'too early')));
   });
+  test(kind+' only a signed phone proof can use the expired chain at its signing date',async()=>{
+    const start=Date.UTC(2020,0,1),end=Date.UTC(2021,0,1);
+    for(const signedDate of [start,start+1,end]){
+      const claims={...payload,signedDate},jws=signed(claims,'expired');
+      assert.deepEqual(await verify(jws,{phone:true}),claims);
+      await assert.rejects(verify(jws));
+    }
+    for(const signedDate of [start-1,end+1]){
+      await assert.rejects(verify(signed({...payload,signedDate},'expired'),{phone:true}));
+    }
+  });
   for(const issue of ['wrong root','wrong issuer','wrong signature','wrong intermediate','missing extension','missing WWDR',
     'expired','four entries','another algorithm','changed payload','broken DER']){
-    test(kind+' rejects '+issue,async()=>assert.rejects(verify(signed(payload,issue))));
+    test(kind+' rejects '+issue,async()=>{
+      await assert.rejects(verify(signed(payload,issue)));
+      await assert.rejects(verify(signed({...payload,signedDate:Date.now()},issue),{phone:true}));
+    });
   }
 }

@@ -59,10 +59,11 @@ function validate(tx,settings,environment){
 // to the exact transaction fetched now, before following any renewal/upgrade.
 export async function phoneTransaction(value,id,settings){
   let proof;
-  try{proof=await verifyStoreJWS(value)}catch{invalid()}
+  try{proof=await verifyStoreJWS(value,{phone:true})}catch{invalid()}
   if(proof?.transactionId!==id||!transactionId(proof.originalTransactionId)||
     proof.bundleId!==settings.bundle||!product(proof.productId)||!instant(proof.signedDate)||
     !['Production','Sandbox'].includes(proof.environment))invalid();
+  if(proof.signedDate>Date.now()+appleClockSkewMs)retry();
   return proof;
 }
 

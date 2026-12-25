@@ -89,7 +89,7 @@ function extensions(r){
   }
   return {seen,ca};
 }
-async function certificate(bytes,now){
+async function certificate(bytes){
   const cert=sequence(bytes),signed=cert.take(48),alg=cert.take(48),sig=cert.get(3);
   cert.end();
   const oid=reader(alg.body);
@@ -99,8 +99,7 @@ async function certificate(bytes,now){
   check(hash&&hex(fields.get(160))==='020102'&&fields.get(2).length>0&&equal(fields.take(48).raw,alg.raw));
   const issuer=fields.get(48),dates=fields.sequence();
   const from=date(dates),until=date(dates);
-  // Apple may be ahead of this host. Never extend an expired certificate.
-  check(issuer.length&&from<=until&&from<=now+appleClockSkewMs&&until>=now);
+  check(issuer.length&&from<=until);
   dates.end();
   const subject=fields.get(48),spki=fields.take(48),keyInfo=reader(spki.body),ec=keyInfo.sequence();
   check(subject.length&&hex(ec.get(6))==='2a8648ce3d0201');
@@ -114,14 +113,14 @@ async function certificate(bytes,now){
   const {seen,ca}=extensions(fields);
   fields.end();
   const key=await crypto.subtle.importKey('spki',spki.raw,{name:'ECDSA',namedCurve:width===48?'P-384':'P-256'},false,['verify']);
-  return {issuer,subject,key,width,seen,ca,hash,sig,body:signed.raw};
+  return {issuer,subject,key,width,seen,ca,hash,sig,body:signed.raw,from,until};
 }
 async function issuedBy(child,parent){
   check(equal(child.issuer,parent.subject));
   check(await crypto.subtle.verify({name:'ECDSA',hash:child.hash},parent.key,signature(child.sig,parent.width),child.body));
 }
 
-export async function verifyStoreJWS(value){
+export async function verifyStoreJWS(value,{phone=false}={}){
   check(typeof value==='string'&&value.length<32768);
   const parts=value.split('.');
   check(parts.length===3);
@@ -129,8 +128,8 @@ export async function verifyStoreJWS(value){
   check(alg==='ES256'&&crit===undefined&&b64===undefined&&Array.isArray(x5c)&&x5c.length===3);
   const root=base64(x5c[2]);
   check(hex(new Uint8Array(await crypto.subtle.digest('SHA-256',root)))===appleG3);
-  const now=Date.now();
-  const [anchor,intermediate,leaf]=await Promise.all([root,base64(x5c[1]),base64(x5c[0])].map(b=>certificate(b,now)));
+  const chain=await Promise.all([root,base64(x5c[1]),base64(x5c[0])].map(certificate));
+  const [anchor,intermediate,leaf]=chain;
   check(anchor.ca&&anchor.width===48&&intermediate.ca&&!leaf.ca&&leaf.width===32);
   // 1.2.840.113635.100.6.2.1 (WWDR) and 1.2.840.113635.100.6.11.1 (App Store).
   check(intermediate.seen.has('2a864886f76364060201')&&leaf.seen.has('2a864886f76364060b01'));
@@ -138,5 +137,9 @@ export async function verifyStoreJWS(value){
   await issuedBy(leaf,intermediate);
   const raw=unurl(sig);
   check(raw.length===64&&await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},leaf.key,raw,utf8.encode(header+'.'+payload)));
-  return json(payload);
+  // Only the authenticated StoreKit proof can supply a historical clock.
+  // Live API responses allow clock skew on notBefore, never on expiry.
+  const claims=json(payload),at=phone?claims.signedDate:Date.now();
+  check(Number.isSafeInteger(at)&&chain.every(c=>c.from<=at+(phone?0:appleClockSkewMs)&&at<=c.until));
+  return claims;
 }
