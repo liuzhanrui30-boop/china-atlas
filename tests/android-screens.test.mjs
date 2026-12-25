@@ -753,6 +753,47 @@ test('foreground retries obtain fresh owned receipts with backoff and stop when 
   assert.deepEqual(refreshes,['updated']);
 });
 
+for(const closeFirst of [true,false])test('backup consent waits when '+(closeFirst?'membership closes during checkout':'checkout finishes while membership stays open'),async()=>{
+  const {bindings,mount}=host(),memory=new Map(),changes=[];
+  const activity=load('membershipActivity.ts',{});
+  const offer=storeOffers(false)[1],payment=Promise.withResolvers();
+  let closeSheet,unsubscribe,purchases=0;
+  const {Membership}=load('Membership.tsx',{...bindings,'./membershipActivity':activity,
+    react:{...bindings.react,useLayoutEffect:effect=>{closeSheet??=effect()}},
+    './TravelDates':load('TravelDates.tsx',bindings),'./endpoints':{},'./externalLink':{},
+    './membershipClient':{checkFor:()=>async action=>action==='account'?
+      {obfuscatedAccountId:'account',supportedProducts:capabilities([offer])}:{member:true}}});
+  const store={available:true,products:async()=>[offer],buy(){purchases++;return payment.promise}};
+  const member=mount(Membership),sheet=()=>member({channel:store,member:false,onRefresh:async()=>{}});
+  sheet();await new Promise(setImmediate);
+
+  // The backup chunk finishes loading after the membership sheet opens.
+  const {BackupHost}=load('Backup.tsx',{...bindings,'./membershipActivity':activity,
+    react:{...bindings.react,useSyncExternalStore(subscribe,get){
+      unsubscribe??=subscribe(()=>changes.push(get()));
+      return get();
+    }},
+    'react-native':{...bindings['react-native'],AppState:{addEventListener:()=>({remove(){}})}},
+    './account':{myKey:()=> 'session'},'./endpoints':{},'./sendFile':{},
+    './storageEvents':{watchStorage:()=>()=>{}},
+    './storage':{read:key=>memory.get(key)??null,write:(key,value)=>memory.set(key,value)}});
+  const render=mount(BackupHost),backup=()=>render({account:'account',refresh(){}});
+  backup();assert.equal(backup(),null);
+  press(sheet(),'Get pass');await new Promise(setImmediate);
+  assert.equal(purchases,1);
+  const finish=async()=>{payment.resolve(closeFirst?undefined:'receipt');await new Promise(setImmediate)};
+  if(closeFirst)closeSheet();else await finish();
+  assert.equal(backup(),null);
+  assert.deepEqual(changes,[]);
+  if(closeFirst)await finish();else closeSheet();
+  assert.deepEqual(changes,[false]);
+  assert.equal(backup().props.title,'Back up your trips?');
+  press(backup(),'Not now');
+  assert.equal(backup(),null);
+  assert.equal(JSON.parse(memory.get('backup-state-v1')).choices.account,false);
+  unsubscribe();
+});
+
 test('Android membership renders a localized offer only for an identified account and verifies purchases and restores',async()=>{
   const billing=load('billing.ts',{});
   for(const scenario of ['web','unavailable','missing ID','ready']){

@@ -3,6 +3,7 @@ import {AppState,Platform,Pressable,View} from 'react-native';
 import {forgetSync,myKey,syncAction} from './account';
 import {syncURL} from './endpoints';
 import {useLanguage} from './language';
+import {membershipBusy,watchMembership} from './membershipActivity';
 import {Button,common,Icon,palette,radius,Sheet,T} from './ui';
 import {saveAccountData} from './sendFile';
 import * as db from './storage';
@@ -160,6 +161,7 @@ function controller(account:string,refresh:()=>void,ask:(p?:Prompt)=>void){
 export function BackupHost({account,refresh}:{account?:string;refresh:()=>void}){
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const [prompt,ask]=useState<Prompt>();
+  const deferConsent=useSyncExternalStore(watchMembership,membershipBusy,membershipBusy);
   const ref=useRef<ReturnType<typeof controller>|undefined>(undefined),latest=useRef(refresh);
   latest.current=refresh;
   useEffect(()=>{
@@ -178,7 +180,7 @@ export function BackupHost({account,refresh}:{account?:string;refresh:()=>void})
     ref.current=host;
     return ()=>{host.close();ref.current=undefined};
   },[account]);
-  if(!prompt)return null;
+  if(!prompt||prompt==='consent'&&deferConsent)return null;
   const dismiss=()=>ask(undefined);
   const decline=()=>ref.current?.consent(false);
   const separate=()=>ref.current?.choose(false);

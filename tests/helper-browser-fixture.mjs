@@ -253,6 +253,13 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   await page.route(scripts,preview);
   const used=label('Free questions used','免费提问次数已用完');
   const membership=button('Membership','会员');
+  const backupQuestion=label('Back up your trips?','备份你的行程？');
+  async function declineBackup(){
+    await backupQuestion.waitFor();
+    await button('Back up','备份').waitFor();
+    await tap('Not now','暂不');
+    await backupQuestion.waitFor({state:'detached'});
+  }
   const quiet=async()=>{
     await used.waitFor();
     await settledBoxes(membership);
@@ -261,9 +268,18 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
   };
   async function checkPlay(){
-    android=true;await go();await quiet();await membership.click();
+    const settings=async()=>{await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置')};
+    android=true;await go();
+    if(playOnly)await declineBackup();
+    await quiet();await membership.click();
     await shot('R7-membership-android',label('Membership is coming soon. No payment is needed.','会员服务即将开放，暂不收款。'),true);
     assert.equal(await button('Join','开通会员').count(),0);
+    if(playOnly){
+      // Wait for the lazy backup controller on the next load before checking absence.
+      await settings();
+      await button('Trip backup · Off','行程备份 · 已关闭').waitFor();
+      assert.equal(await backupQuestion.count(),0);
+    }
     previewStore=true;await go();await quiet();await membership.click();
     const options=page.getByRole('radio');
     await options.nth(1).waitFor();
@@ -377,7 +393,6 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     // A restored midnight pass and a purchase completed during the day.
     const end=startOn('2032-04-10');
     passState={product,today,latestDate,state:'active',startsAt:end-days*86400000,endsAt:end};member=true;
-    const settings=async()=>{await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置')};
     await settings();
     const last=t('Last day: Apr 9, 2032','最后可用日：2032年4月9日');
     const active=page.getByText(last,{exact:true}).first();
@@ -450,10 +465,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       await tap('Send email code','发送邮箱验证码');
       await page.getByLabel(t('Six-digit code','六位验证码'),{exact:true}).fill('012345');
       await tap('Sign in','登录');
-      if(picture){
-        await button('Back up','备份').waitFor();
-        await tap('Not now','暂不');
-      }
+      if(picture)await declineBackup();
       await warning.waitFor();
       assert.equal((await deviceSession()).key,token);
       assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),tab),null);
