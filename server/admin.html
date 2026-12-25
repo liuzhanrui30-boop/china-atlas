@@ -256,9 +256,54 @@ async function overview(){
 }
 $('statRefresh').onclick=overview;overview();
 async function supportApi(payload){
- const result=await fetch('/manage/support',{method:'POST',headers:{'Content-Type':'application/json','X-Atlas-Admin':'1'},body:JSON.stringify(payload)});
+ const result=await fetch('/manage/support',{method:'POST',mode:'same-origin',referrerPolicy:'origin',redirect:'error',cache:'no-store',
+   headers:{'Content-Type':'application/json','X-Atlas-Admin':'1'},body:JSON.stringify(payload)});
  if(!result.ok)throw Error(labelText("Check your sign-in and message. Keep sensitive information out.",'操作失败，检查登录状态及留言内容，勿发送敏感信息。'));
  return result.json();
+}
+categories.agency=labelText('Agency planning','旅行社行程规划');
+function agencyCard(item,card,heading){
+  const t=labelText,{agency,dates,group,priorities,budget,email,trip}=item.request;
+  const body=document.createElement('p'),notice=document.createElement('p'),status=document.createElement('p');
+  notice.textContent=t('The agency replies by email. Delete the request and all exports within 90 days or on request.',
+    '由旅行社邮件回复。请在 90 天内或收到删除要求时删除请求和所有导出文件。');
+  body.textContent=[agency.legalName,t('Licence','许可证号')+' · '+agency.licence,t('Request ID','请求编号')+' · '+item.id,
+    t('Dates','日期')+' · '+dates,t('Group','出行人数')+' · '+group,t('What matters','旅行需求')+' · '+priorities,
+    t('Budget range','预算范围')+' · '+budget,t('Contact email','联系邮箱')+' · '+email,
+    ...(trip??[]).map(day=>[new Date(day.date+'T00:00:00Z').toLocaleDateString(t('en-US','zh-CN'),
+      {dateStyle:'medium',timeZone:'UTC'}),day.destination,...day.stops].join(' · '))].join('\n');
+  status.setAttribute('role','status');
+  const controls=document.createElement('div');
+  function button(action,label){
+    const control=document.createElement('button');
+    control.textContent=label;
+    control.onclick=async()=>{
+      if(action==='delete'&&!confirm(t('Delete this planning request and email? Remove exported copies separately.',
+        '删除这条规划请求和联系邮箱？导出文件需另行删除。')))return;
+      for(const b of controls.children)b.disabled=true;
+      try{
+        const result=await supportApi({action,id:item.id});
+        if(action==='export'){
+          if(!result.csv)throw Error();
+          const file=URL.createObjectURL(new Blob(['\uFEFF',result.csv],{type:'text/csv;charset=utf-8'}));
+          const link=document.createElement('a');
+          link.href=file;link.download='agency-'+item.id+'.csv';
+          document.body.append(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(file),30000);
+          status.textContent=t('Share this file only with the agency shown above.','文件仅可交给上方所列旅行社。');
+        }else{
+          if(!result.deleted&&!result.answered)throw Error();
+          await Promise.all([refreshTickets(),overview()]);
+        }
+      }catch{status.textContent=t('Couldn’t complete this action. Refresh and try again.','操作未完成，请刷新后重试。')}
+      finally{for(const b of controls.children)b.disabled=false}
+    };
+    controls.append(control);
+  }
+  if(!item.answered)button('answered',t('Mark as answered','标为已回复'));
+  button('export',t('Export CSV','导出 CSV'));
+  button('delete',t('Delete planning request','删除规划请求'));
+  card.append(heading,body,notice,controls,status);
 }
 let cursor={};
 async function refreshTickets(more=false){
@@ -271,6 +316,12 @@ async function refreshTickets(more=false){
    for(const item of data.rows){
      const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p'),answer=document.createElement('textarea'),send=document.createElement('button'),del=document.createElement('button'),status=document.createElement('p');
      h.textContent=categories[item.category]+' · '+new Date(item.created).toLocaleString()+(item.answered?labelText(" · Answered",' · 已回复'):labelText(" · Pending",' · 待处理'));
+     cursor={before:item.created,afterId:item.id};
+     if(item.category==='agency'){
+       agencyCard(item,card,h);
+       $('queue').append(card);
+       continue;
+     }
      p.textContent=item.message;
      answer.setAttribute('aria-label',labelText("Reply to visitor",'给游客的回复'));answer.placeholder=labelText("Reply in the visitor’s language when possible",'尽量使用游客提问的语言答复');answer.maxLength=1500;answer.value=item.reply||'';
      send.textContent=item.reply?labelText("Update reply",'更新回复'):labelText("Send reply",'提交回复');del.className='danger';del.textContent=labelText("Delete request",'删除留言');
@@ -288,7 +339,6 @@ async function refreshTickets(more=false){
      };
      send.onclick=()=>act('reply');del.onclick=()=>act('delete');
      card.append(h,p,answer,send,del,status);$('queue').append(card);
-     cursor={before:item.created,afterId:item.id};
    }
    $('older').hidden=!data.more;
  }catch(e){$('ticketStatus').textContent=e.message}finally{$('older').disabled=false;$('refreshTickets').disabled=false}
