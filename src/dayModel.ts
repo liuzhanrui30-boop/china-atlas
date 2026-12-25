@@ -9,7 +9,7 @@ import {toChinese,type Language} from './language';
 import {hotelFor,staysAt,hotelStays} from './overnights';
 import {isNightSight,rank} from './signatures';
 import {openOn,type Trip} from './planner';
-import {corridorHours,flightOnly,isShortRail} from './rail';
+import {corridorHours,flightOnly,isShortRail,train} from './rail';
 import {indoorChoice} from './rainPlans';
 import {fullyClosed,noticesFor} from './notices';
 import {accessFor,possibleClosure,regionalClosure} from './regionAccess';
@@ -188,7 +188,9 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
       else stops.push(suggested);
     }
   }
-  if(stops.length>1&&!day.editedStops){
+  // The day-trip sequence has already been checked from the arrival terminal
+  // back to the same terminal. A hotel-based sort can break that window.
+  if(stops.length>1&&!day.editedStops&&!day.rail?.sameDayReturn){
     const latest=(s:Stop)=>Math.min(s.entry??1440,(s.close??1800)-s.minutes);
     const urgent=stops.some((s,i)=>i>0&&!s.suggested&&(!trip.firstVisit||(s.open??0)<840)&&latest(s)<1000&&
       (stops.length>2||!stops[i-1]?.close&&!stops[i-1]?.entry));
@@ -196,7 +198,7 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
   }
   // Finish the old-city walk where dinner is served. Preserve a saved
   // or explicitly timed order, including its ride back to the quarter.
-  if(auto&&trip.firstVisit&&stops.some(s=>s.id==='muslim-quarter'))
+  if(auto&&trip.firstVisit&&!day.rail?.sameDayReturn&&stops.some(s=>s.id==='muslim-quarter'))
     stops.sort((a,b)=>Number(a.id==='muslim-quarter')-Number(b.id==='muslim-quarter'));
   // Stop for tea before Wuhou. The shrine and Jinli share an entrance
   // area, so a trip across town between those two would undo the walk.
@@ -297,13 +299,16 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
   const kind=rail?'travel':depart?'departure':arrive?'arrival':!day.stops.length&&!stops.length?'free':'full';
   let leg:Leg|undefined;
   if(rail){
+    // Recompute the timeline with today's corridor, without editing the
+    // stored rail row, station names or explicit journey times.
+    const current=train(rail.from,rail.to);
     const hours=corridorHours(rail.from,rail.to);
     const air=flightOnly(rail)||!!rail.compareFlights&&!hours;
     const mode=air?'flight':rail.ferry?'ferry':'train';
     leg={mode,shortHop:isShortRail(rail.from,rail.to),sameDayReturn:rail.sameDayReturn,fromCity:rail.from,from:tr(cities[rail.from].name,lang),to:tr(base.name,lang),
       minutes:air?240:rail.ferry?120:Math.round((hours??8)*60),cost:rideBand(rail),
-      leaving:mode==='train'?rail.leaving:undefined,arriving:mode==='train'?rail.arriving:undefined,
-      note:tr(rail.estimate,lang)};
+      leaving:mode!=='flight'?current.leaving:undefined,arriving:mode!=='flight'?current.arriving:undefined,
+      note:tr(current.estimate,lang)};
   }
   const previous=index&&trip.days[index-1]?.city===city?stayDistrict(trip,index-1,source.areas):undefined;
   const change=previous&&previous!==district?{name:tr(previous,lang),point:points[city].hotels[previous],hotel:true}:undefined;

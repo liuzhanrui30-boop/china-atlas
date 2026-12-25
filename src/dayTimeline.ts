@@ -1,5 +1,6 @@
 import {needsOwnDay,sideTrip} from './outingPlan';
 import {sightTitle} from './sightTitle';
+import {morningArrival,outingStart,outingVisit,returnBy} from './dayTripFit';
 import {railDuration} from './durationText';
 import {displayDate} from './dateText';
 import {regionalDays} from './regionPlan';
@@ -143,7 +144,8 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   // the full sightseeing pace just to wait at the hotel until lunch.
   const checkoutStart=departure&&day.auto&&!day.start&&!first&&cutoff>=765?
     Math.max(preferred,540):preferred;
-  const start=arrivalMinute??(leg?.shortHop?(day.start?preferred:420):leg?Math.min(preferred-45,leg.minutes>540?330:450):
+  const start=arrivalMinute??(leg?.shortHop?(day.start?preferred:
+    leg.sameDayReturn&&'trip' in source?outingStart(leg.minutes,source.trip.preferences):420):leg?Math.min(preferred-45,leg.minutes>540?330:450):
     departure?Math.min(checkoutStart-45,cutoff-prep):leave-(slow?45:35)-(packForDay?10:0)-(change?prep:0)-transferPrep);
   let originHotel:PointOfInterest|undefined;
   let cursor=start,here:PointOfInterest=change??(day.endPoint?{...hotel,point:day.point}:hotel);
@@ -192,7 +194,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   const origin=leg?{...day,city:leg.fromCity}:day;
   function meal(kind:Meal,where:string,earliest=cursor){
     const title=kind==='breakfast'?t('Breakfast','早餐'):kind==='lunch'?t('Lunch','午餐'):t('Dinner','晚餐');
-    const from=leg&&(kind==='breakfast'||leg.sameDayReturn&&kind==='dinner');
+    const from=leg&&(kind==='breakfast'||leg.sameDayReturn&&kind==='dinner'&&items.some(i=>i.id==='back-journey'));
     const anchor=here;
     // The connection from the rail hub has already brought us to the sight.
     if(here.id==='gy-xijiang'||here.id==='gy-huangguoshu'||here.id==='gz0')where=here.name;
@@ -305,8 +307,21 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
       {details:line(t('First destination','第一站'),stops[0]?.pin)});
   }
   let lunch=items.some(i=>i.kind==='journey'&&i.waiter);
-  if((arrival||leg)&&(cursor<=810||leg?.shortHop)&&!lunch&&!departure){
-    meal('lunch',area,Math.max(cursor,690));lunch=true;
+  // With no hotel, lunch would otherwise wait for both the visit and
+  // the trip back to collect the bags. Protect fixed times and the exit.
+  if(departure&&leg?.shortHop&&first&&!lunch&&!timing.lunch&&!timing['visit:'+first.id]){
+    const there=ride(here,first,day,first.mode).minutes;
+    const back=ride(first,here,day).minutes+15;
+    const pickup=Math.max(cursor+there,first.open??0)+first.minutes+back;
+    const eatAt=Math.max(cursor,690);
+    const begin=Math.max(eatAt+mealtime+there,first.open??0);
+    if(pickup>840&&begin<=(first.entry??1440)&&begin+Math.min(45,first.minutes)<=Math.min(cutoff-back,first.close??1440)){
+      meal('lunch',here.name,eatAt);lunch=true;
+    }
+  }
+  const morningVisit=leg?.sameDayReturn&&first&&morningArrival(cursor)&&!timing.lunch;
+  if((arrival||leg)&&(cursor<=810||leg?.shortHop)&&!lunch&&!departure&&!morningVisit){
+    meal('lunch',leg?.sameDayReturn?here.name:area,Math.max(cursor,690));lunch=true;
   }
   function rest(tea=false){
     const duration=tea?60:restTime;
@@ -324,7 +339,9 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     }
     const stored=timing[id];
     const army=stop.place?.id==='army';
-    const minutes=stored?.minutes??(slow&&stops.length>1&&!army&&stop.id!=='huaqing'&&stop.id!=='yulong-river'?Math.min(stop.minutes,120):stop.minutes);
+    const shorter=slow&&stops.length>1&&!army&&stop.id!=='huaqing'&&stop.id!=='yulong-river';
+    const minutes=stored?.minutes??(leg?.sameDayReturn&&!army?outingVisit(stop.minutes,stops.length,leg.minutes,slow):
+      shorter?Math.min(stop.minutes,120):stop.minutes);
     const before=items.length,prior=here,previous=cursor,hadLunch=lunch;
     const arriveBy=departure?cutoff-15:1320;
     if(day.firstVisit&&!lunch&&visited.length===1&&cursor>=810&&!departure){
@@ -398,6 +415,8 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     if(stored?.at!==undefined&&stored.at<begin)conflict(id,t(stop.name+' can start at '+clock(begin)+' after travel and opening time.',stop.name+'考虑交通与开放时间，最早从 '+clock(begin)+' 开始。'),stop);
     const first=long?Math.min(length-15,Math.max(90,750-begin)):length;
     const details=visitDetails(stop,lang,length,date,printing);
+    if(leg?.sameDayReturn&&length<stop.minutes&&!stored)details.unshift(...line(t('Short visit','短时游览'),
+      t('Choose the highlights to leave time for the return journey.','为返程留出时间，建议只看重点。')));
     if(stop.place?.outing?.cityVisit&&stop.guide){
       const tip=stop.place.insiderTip;
       details.push(...line(t('Travel tip','出行提示'),stop.note),
@@ -462,14 +481,24 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   }
   if(leg?.sameDayReturn&&destinationHub&&originHotel){
     if(!lunch)meal('lunch',here.area??here.name,Math.max(cursor,690));
+    const boarding=ride(here,destinationHub,day).minutes+wait(leg.mode);
+    const home=boarding+leg.minutes+(slow?45:35);
+    const dinnerAt=Math.max(cursor,Math.min(1020,returnBy-home-mealtime));
+    const eatHere=!timing.dinner&&!timing['back-terminal']&&!timing['back-journey']&&
+      cursor+home>1170&&dinnerAt>=990&&dinnerAt+mealtime+home<=returnBy;
+    if(eatHere)meal('dinner',here.area??here.name,dinnerAt);
+    // Keep the remaining time in town rather than waiting at the station.
+    if(!timing['back-journey']&&!timing['back-terminal']&&here!==destinationHub&&cursor+boarding<1020){
+      put('free:back-terminal','free',1020-boarding-cursor,t('Free time','自由时间'),here.area??here.name,{fixed:true,anchor:here});
+    }
     if(here!==destinationHub)move('back-terminal',destinationHub,leg.mode==='ferry'?t('Back to the pier','返回码头'):t('Back to the station','返回车站'));
     station(leg.mode,leg.arriving);
     put('back-journey','journey',leg.minutes,leg.to+' → '+leg.from,modes[leg.mode][+z]+' · '+n(leg.minutes),
       {mode:leg.mode,cost:leg.cost,details:line(t('Check your return ticket','核对返程票'),[leg.arriving,leg.leaving].filter(Boolean).join(' → '))});
     here={name:leg.leaving??leg.from};
     move('return',originHotel,t('Back to the same hotel','返回原酒店'),'taxi',35,true);
-    if(cursor>1440)conflict('end',t('Check the last return service.','请核对返程末班车。'));
-    else if(cursor+mealtime<=1440)meal('dinner',leg.from,Math.max(cursor,1050));
+    if(cursor>returnBy)conflict('end',t('Choose an earlier return to reach the hotel by 22:30.','请选择更早的返程班次，确保 22:30 前回到酒店。'));
+    else if(!eatHere&&cursor+mealtime<=1440)meal('dinner',leg.from,Math.max(cursor,1050));
   }else if(departure){
     if(destinationHub&&stops.length){
       if(here!==destinationHub)move('bags-return',destinationHub,t('Back for luggage','返回取行李'));
