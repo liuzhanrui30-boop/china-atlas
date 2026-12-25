@@ -14,6 +14,7 @@ export function planningNotes(trip:Trip,catalog:Place[],lang:Language){
   const zh=lang==='zh';
   const lines=signatureAdvice(trip,catalog).map(gap=>{
     const {message,action}=gapText(gap,zh,zh?toChinese:s=>s);
+    if(!action)return message;
     return zh?message+action+'。':message+' '+action+'.';
   });
   if(trip.preferences.dayTrip)lines.unshift(zh?'当天往返，不换酒店。':'Return the same day and keep your hotel.');

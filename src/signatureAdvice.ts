@@ -1,10 +1,11 @@
 import {cities,places,type CityId,type Place} from './catalog';
-import {buildTrip,cityBlocks,openOn,preferencesError,signatureIds,tripRoute,type Preferences,type Trip} from './planner';
+import {buildTrip,cityBlocks,openOn,preferencesError,seasonFits,signatureIds,tripRoute,type Preferences,type Trip} from './planner';
 import {isShortRail} from './rail';
+import {winterNote} from './routeGuide';
 import {sightTitle} from './sightTitle';
 import {suitableStop} from './travelPreferences';
 
-export type SightGap={place:Place;plan?:Preferences;from?:CityId;extra?:number;overnight?:CityId};
+export type SightGap={place:Place;winter?:boolean;plan?:Preferences;from?:CityId;extra?:number;overnight?:CityId};
 
 // Only offer changes that really schedule the missing visit. Rebuild using
 // the same catalogue and closure policy as the plan being reviewed.
@@ -21,6 +22,10 @@ export function signatureAdvice(trip:Trip,catalog=places,isOpen=openOn):SightGap
     if(!place)continue;
     const gap:SightGap={place};
     gaps.push(gap);
+    if(place.id==='ice-snow-world'&&!trip.days.some(d=>d.city===place.city&&seasonFits(place,d.date))){
+      gap.winter=true;
+      continue;
+    }
     if(!suitableStop(place,p))continue;
     const works=(plan:Preferences)=>{
       if(preferencesError(plan))return false;
@@ -58,6 +63,7 @@ export function signatureAdvice(trip:Trip,catalog=places,isOpen=openOn):SightGap
 }
 
 export function gapText(gap:SightGap,zh:boolean,translate:(s:string)=>string){
+  if(gap.winter)return {message:winterNote(zh),action:undefined};
   const name=translate(sightTitle(gap.place.name));
   const message=zh?name+'排不下。':name+(/Grottoes$/.test(name)?' don’t fit.':' doesn’t fit.');
   if(gap.overnight){
