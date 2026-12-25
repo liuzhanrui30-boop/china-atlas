@@ -197,7 +197,10 @@ function spending({daily,monthly:m}){
 }
 function showOperations(data){
   const t=budgetLabel,panel=$('operations'),select=$('dailyDate');
-  $('copyStatus').textContent=data.recovery==='ready'?t('Today’s encrypted copy is complete.','今天的加密副本已完成。'):
+  const count=Number.isSafeInteger(data.snapshotRowsWritten)?' '+t('Snapshot rows written','快照写入行数')+' '+data.snapshotRowsWritten:'';
+  $('copyStatus').role=data.recovery==='space'?'alert':'status';
+  $('copyStatus').textContent=data.recovery==='ready'?t('Today’s encrypted copy is complete.','今天的加密副本已完成。')+count:
+    data.recovery==='space'?t('Nightly copy stopped. Check database free space and capacity.','夜间副本已停止，请检查数据库剩余空间和容量上限。'):
     data.recovery==='off'?t('Automatic database copies are off.','未启用自动数据库副本。'):
     t('No verified copy for today. Check the schedule and storage.','今天还没有已核验的副本，请检查定时任务和存储。');
   const missing=data.monthly.ceilingNano==null;
@@ -206,7 +209,7 @@ function showOperations(data){
   const metrics=data.operations;
   panel.hidden=false;
   $('dailyHeading').textContent=t('Last 30 days','最近 30 天');
-  $('coverage').textContent=metrics?t('UTC days. Active installations, new trips and app errors include only people who opted in. A dash means no reading.','按 UTC 日统计。活跃安装、新行程和应用错误仅含已同意发送诊断的设备。横线表示无记录。'):t('Daily totals unavailable. Check migration 0015.','无法获取每日统计，请检查迁移 0015。');
+  $('coverage').textContent=metrics?t('UTC days. Active installations, new trips and app errors cover consenting installations only. A dash means no reading.','按 UTC 日统计。活跃安装、新行程和应用错误仅统计已同意发送诊断的设备。横线表示无记录。'):t('Daily totals unavailable. Check migration 0015.','无法获取每日统计，请检查迁移 0015。');
   if(!metrics){select.replaceChildren();$('totals').replaceChildren();$('latency').replaceChildren();$('reports').replaceChildren();return}
   $('dayLabel').textContent=t('Day','日期');
   $('latencyTitle').textContent=t('Route time · p95','接口耗时 · p95');
@@ -225,9 +228,10 @@ function showOperations(data){
       errors:t('App errors','应用错误'),failures:t('Server errors','服务端错误')};
     $('totals').replaceChildren(...Object.entries(labels).map(([key,name])=>{
       const wrap=document.createElement('div'),title=document.createElement('small'),count=document.createElement('strong');
-      title.textContent=name;count.textContent=d[key]??'—';wrap.append(title,count);return wrap;
+      const optional=['active','trips','errors'].includes(key);
+      title.textContent=name+(optional?t(' · consenting installations only',' · 仅限已同意的设备'):'');count.textContent=d[key]??'—';wrap.append(title,count);return wrap;
     }));
-    list('latency',d.latency.map(row=>'/api/'+row.route+' · '+row.p95+' ms · '+row.calls+t(' calls',' 次')));
+    list('latency',d.latency.map(row=>'/api/'+row.route+' · '+row.p95+' ms · '+row.calls+t(' calls',' 次')+t(' · 5xx errors ',' · 5xx 错误 ')+row.failures));
   };
   select.onchange();
   list('reports',metrics.reports.map(r=>[date(r.day),r.version,r.platform,r.screen,r.kind,r.route,r.frames,'× '+r.hits].filter(Boolean).join(' · ')));
