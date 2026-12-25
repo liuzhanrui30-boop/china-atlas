@@ -1,6 +1,7 @@
 // Operator only. Use the existing Pages export and two distinct, intercepted
 // HTTPS origins. Never send real user data or connect to either host.
 import {chromium} from 'playwright';
+import {checkOperations} from './operations-browser.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {migrate,workerDB} from './service-fixture.mjs';
 import {workerBytes} from '../deploy/cloudflare.mjs';
@@ -87,6 +88,7 @@ async function checkAdminForm(browser){
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||'chrome'});
 try{
   await checkAdminForm(browser);
+  await checkOperations(browser);
   for(const zh of [false,true]){
     const t=(en,cn)=>zh?cn:en;
     const context=await browser.newContext({locale:t('en-US','zh-CN'),viewport:{width:320,height:720},isMobile:true,

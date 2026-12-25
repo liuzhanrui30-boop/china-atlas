@@ -1,9 +1,20 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>China Atlas · 运营管理</title><style>
-*{box-sizing:border-box}body{font:16px/1.6 system-ui;color:#182337;background:#f4f6fa;max-width:780px;margin:auto;padding:28px 16px}form,article{background:white;border:1px solid #dce1e9;border-radius:20px;padding:24px;margin:14px 0}label{display:block;margin:12px 0}input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #adb9ca;border-radius:8px;font:inherit}button{border:0;background:#2055bf;color:white;font:inherit;padding:10px 18px;border-radius:22px;cursor:pointer}button:disabled{opacity:.6}img,video{width:100%;max-height:240px;object-fit:contain;background:#eef2f6;border-radius:12px}small{color:#526173}textarea{width:100%;min-height:100px;border:1px solid #adb9ca;font:inherit;border-radius:12px;padding:12px;display:block;margin:12px 0}article p{overflow-wrap:anywhere;white-space:pre-wrap}button{margin:0 8px 8px 0}.danger{background:#fff1f0;color:#b22013}nav{display:flex;gap:20px;flex-wrap:wrap}a{color:#065abc}section{scroll-margin-top:32px}</style>
+*{box-sizing:border-box}body{font:16px/1.6 system-ui;color:#182337;background:#f4f6fa;max-width:780px;margin:auto;padding:28px 16px}form,article{background:white;border:1px solid #dce1e9;border-radius:20px;padding:24px;margin:14px 0}label{display:block;margin:12px 0}input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #adb9ca;border-radius:8px;font:inherit}button{border:0;background:#2055bf;color:white;font:inherit;padding:10px 18px;border-radius:22px;cursor:pointer}button:disabled{opacity:.6}img,video{width:100%;max-height:240px;object-fit:contain;background:#eef2f6;border-radius:12px}small{color:#526173}textarea{width:100%;min-height:100px;border:1px solid #adb9ca;font:inherit;border-radius:12px;padding:12px;display:block;margin:12px 0}article p{overflow-wrap:anywhere;white-space:pre-wrap}button{margin:0 8px 8px 0}.danger{background:#fff1f0;color:#b22013}nav{display:flex;gap:20px;flex-wrap:wrap}a{color:#065abc}section{scroll-margin-top:32px}body{overflow-wrap:anywhere}button,summary,select,input:not([type=checkbox]),nav a,form a,label:has(input[type=checkbox]){min-height:44px;min-width:44px}nav a,form a,label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}nav{gap:4px 16px}select,button{max-width:100%}summary{cursor:pointer;padding-block:10px}
+#operations .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:12px}
+#operations strong{display:block}#operations select{font:inherit;padding-inline:12px}
+#operations li{padding-block:6px}#operations ul{padding-inline-start:20px}
+#launch:not([hidden]){font-weight:bold;border-inline-start:4px solid currentColor;padding-inline:12px}
+</style>
 <h1>China Atlas 管理后台</h1><nav><a href="#support">游客服务</a><a href="#guides">攻略维护</a><a href="#media">相册管理</a><a href="#messages">邀请体验反馈</a></nav>
-<section><h2>运行概览</h2><p id="identityWarning" role="alert" hidden></p><div id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:10px"></div><p id="statNote"></p><p id="budget" role="status"></p><div id="usage"></div>
+<section><h2>运行概览</h2><p id="copyStatus" role="status"></p><p id="launch" role="alert" hidden></p><p id="identityWarning" role="alert" hidden></p><div id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:10px"></div><p id="statNote"></p><p id="budget" role="status"></p><div id="usage"></div>
 <small>云端账号总数与路线数为当前记录数。模型调用按 UTC 0 点重置，包含翻译及多轮工具请求，失败尝试也可能占用额度。实际费用请以供应商账单为准。</small>
 <p><button id="statRefresh">刷新概览</button></p></section>
+<section id="operations" hidden>
+<h2 id="dailyHeading"></h2><p id="coverage"></p>
+<label><span id="dayLabel"></span> <select id="dailyDate"></select></label>
+<article><div class="metrics" id="totals"></div><h3 id="latencyTitle"></h3><ul id="latency"></ul></article>
+<details><summary id="reportsTitle"></summary><ul id="reports"></ul></details>
+</section>
 <section id="support"><h2>游客服务</h2><p>回复仅对持有回执的游客可见，提交 30 天后到期。不要索取身份、付款信息或登录码。下方统计为有效留言数，包含已回复内容，不能代表独立用户数或购买量。</p>
 <p id="counts"></p><label><input type="checkbox" id="pending" checked> 只看待回复</label><button id="refreshTickets">刷新留言</button>
 <p role="status" id="ticketStatus"></p><div id="queue"></div><button id="older" hidden>更多留言</button></section>
@@ -27,69 +38,133 @@
 <h2 id="media">上传旅行素材</h2><p>上传后先进入邀请相册。确认已获公开授权、已清除定位等照片隐私信息，再在作品下方选择景点并公开。公开视频和图片可被他人保存。</p><form id="editor"><label>拍摄者或游客署名<input name="author" maxlength="160" required></label><label>拍摄城市<input name="city" maxlength="160" required></label><label>作品标题<input name="title" maxlength="160" required></label><label>照片或视频（JPEG、PNG、MP4，最大 64 MB）<input type="file" name="file" accept="image/jpeg,image/png,video/mp4" required></label><label><input type="checkbox" name="permission" required> 我有权公开展示这份作品及其人物影像。</label><button>上传至邀请相册</button></form><p id="status" role="status"></p><h2>管理已上传作品</h2><section id="works"></section>
 <h2>体验反馈与定制请求</h2><button id="reload">刷新收件箱</button><section id="messages" aria-live="polite"></section>
 <script>
+const chinese=navigator.language.toLowerCase().startsWith('zh');
+const labelText=(en,zh)=>chinese?zh:en;
+if(!chinese){
+  document.documentElement.lang='en';document.title='China Atlas admin';
+  const labels={
+  "China Atlas 管理后台": "China Atlas admin",
+  "游客服务": "Support",
+  "攻略维护": "Guides",
+  "相册管理": "Media",
+  "邀请体验反馈": "Preview inbox",
+  "运行概览": "Service overview",
+  "云端账号总数与路线数为当前记录数。模型调用按 UTC 0 点重置，包含翻译及多轮工具请求，失败尝试也可能占用额度。实际费用请以供应商账单为准。": "Accounts and routes are current totals. Model calls reset at midnight UTC. Translation, tool calls and failed attempts can use the budget. Check the provider invoice for final charges.",
+  "刷新概览": "Refresh overview",
+  "回复仅对持有回执的游客可见，提交 30 天后到期。不要索取身份、付款信息或登录码。下方统计为有效留言数，包含已回复内容，不能代表独立用户数或购买量。": "Only the visitor with a receipt can read a reply. Requests expire in 30 days. Never ask for identity, payment or login details. Counts include answered messages and do not measure individual users or purchases.",
+  "只看待回复": "Awaiting reply only",
+  "刷新留言": "Refresh requests",
+  "更多留言": "More requests",
+  "景点攻略维护": "Edit place guides",
+  "修改会进入公开攻略更新包。游客需要在景点页或工具箱主动检查更新。已有的个人行程不会自动重排。请使用简明英文，按所列来源逐项核对后再发布。": "Publish changes in English after checking each source. Visitors can check for updates from a place or the toolkit. Saved itineraries keep their order.",
+  "加载景点目录": "Load places",
+  "选择景点": "Place",
+  "打开当前参考页": "Open current source",
+  "更新说明": "Editing guidance",
+  "每次提交会整体替换该景点的在线修订。留空恢复内置字段，其他景点不受影响。若原网页未提供可靠依据，请先向场馆确认。第三方预订及余票不在此维护。": "A submission replaces all online changes for this place. Leave a field blank to use the built-in value. Check uncertain details with the venue. External reservations and availability are managed elsewhere.",
+  "开放时间": "Opening hours",
+  "票价或费用说明": "Fees",
+  "闭馆日": "Closed on",
+  "沿用内置规则": "Use built-in schedule",
+  "无固定闭馆日": "No regular closing day",
+  "周一": "Monday",
+  "周二": "Tuesday",
+  "周三": "Wednesday",
+  "周四": "Thursday",
+  "周五": "Friday",
+  "周六": "Saturday",
+  "周日": "Sunday",
+  "需预约时的指引": "Booking instructions",
+  "移除强制预约提示": "Remove required booking notice",
+  "实用提示": "Tips",
+  "我已核查修改项和场馆依据，内容无个人信息及未经审核的链接。": "I checked the changes against the source. They contain no personal information or unreviewed links.",
+  "发布更新": "Publish update",
+  "撤回本景点更新": "Revert changes",
+  "上传旅行素材": "Upload media",
+  "上传后先进入邀请相册。确认已获公开授权、已清除定位等照片隐私信息，再在作品下方选择景点并公开。公开视频和图片可被他人保存。": "Uploads start in the invitation album. Check publishing rights and remove location data before publishing a photo or video. Visitors can save public media.",
+  "拍摄者或游客署名": "Credit",
+  "拍摄城市": "City",
+  "作品标题": "Title",
+  "照片或视频（JPEG、PNG、MP4，最大 64 MB）": "Photo or video (JPEG, PNG or MP4, up to 64 MB)",
+  "我有权公开展示这份作品及其人物影像。": "I have permission to show this work and the people in it publicly.",
+  "上传至邀请相册": "Upload to invitation album",
+  "管理已上传作品": "Manage uploads",
+  "体验反馈与定制请求": "Preview feedback and requests",
+  "刷新收件箱": "Refresh inbox"
+};
+  // Only translate the initial interface. Uploaded titles, support text
+  // and guide content are never run through the label dictionary.
+  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  while(walk.nextNode()){
+    const node=walk.currentNode,word=node.data.trim();
+    if(Object.hasOwn(labels,word))node.data=node.data.replace(word,labels[word]);
+  }
+  document.querySelector('[name=hours]').placeholder='Tue–Sun 09:00–17:00, last entry 16:00';
+}
 const form=document.querySelector('#editor'), statusText=document.querySelector('#status'), works=document.querySelector('#works');
 async function refresh(){
- const response=await fetch('/api/media');if(!response.ok)throw Error('读取失败');const rows=await response.json();
- works.replaceChildren();if(!rows.length)works.textContent='还没有后台上传的作品。';
+ const response=await fetch('/api/media');if(!response.ok)throw Error(labelText("Could not load.",'读取失败'));const rows=await response.json();
+ works.replaceChildren();if(!rows.length)works.textContent=labelText("No uploads yet.",'还没有后台上传的作品。');
  for(const item of rows){const card=document.createElement('article'), heading=document.createElement('h3'), by=document.createElement('p'), media=document.createElement(item.kind==='photo'?'img':'video'), remove=document.createElement('button');
- heading.textContent=item.title;by.textContent=item.city+' · '+item.author;media.src='/media/'+item.id;media.controls=true;media.preload='metadata';remove.textContent='删除文件';
- remove.onclick=async()=>{if(!confirm('确定撤下这件作品并删除上传的文件？'))return;try{const r=await fetch('/unpublish/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});if(!r.ok)throw Error();await refresh()}catch{statusText.textContent='撤下失败，请重试。'}};
+ heading.textContent=item.title;by.textContent=item.city+' · '+item.author;media.src='/media/'+item.id;media.controls=true;media.preload='metadata';remove.textContent=labelText("Delete file",'删除文件');
+ remove.onclick=async()=>{if(!confirm(labelText("Remove this item and delete the uploaded file?",'确定撤下这件作品并删除上传的文件？')))return;try{const r=await fetch('/unpublish/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});if(!r.ok)throw Error();await refresh()}catch{statusText.textContent=labelText("Could not remove. Try again.",'撤下失败，请重试。')}};
  card.append(heading,by,media);
  if(tags){
    const picker=document.createElement('select'), desc=document.createElement('p'), toggle=document.createElement('button');
-   desc.textContent=item.tag?'已公开 · '+tags[item.tag]:'仅邀请相册可见';
+   picker.setAttribute('aria-label',labelText('Place','选择景点'));
+   desc.textContent=item.tag?labelText("Public · ",'已公开 · ')+tags[item.tag]:labelText("Invitation album only",'仅邀请相册可见');
    picker.style.cssText='display:block;width:100%;font:inherit;padding:10px;margin-bottom:12px';
-   picker.add(new Option('选择公开展示的景点',''));
+   picker.add(new Option(labelText("Select a place",'选择公开展示的景点'),''));
    for(const [id,label] of Object.entries(tags))picker.add(new Option(label,id));
    picker.hidden=!!item.tag;if(item.tag)picker.style.display='none';
-   toggle.textContent=item.tag?'取消公开':'公开到景点与旅行相册';
+   toggle.textContent=item.tag?labelText("Make private",'取消公开'):labelText("Publish to place and album",'公开到景点与旅行相册');
    toggle.style.margin='0 8px 12px 0';
    toggle.onclick=async()=>{
-    if(!item.tag&&!picker.value)return alert('请选择景点');
-    if(!confirm(item.tag?'取消公开后，已保存的副本仍可能存在。':'确认拥有授权，并将这份作品、城市、标题和署名公开给所有游客？'))return;
+    if(!item.tag&&!picker.value)return alert(labelText("Select a place.",'请选择景点'));
+    if(!confirm(item.tag?labelText("Saved copies may remain. Make private?",'取消公开后，已保存的副本仍可能存在。'):labelText("Do you have permission to publish this item, its city, title and credit?",'确认拥有授权，并将这份作品、城市、标题和署名公开给所有游客？')))return;
     toggle.disabled=true;
     try{
       const r=await fetch('/visibility/'+item.id+'?tag='+(item.tag?'private':encodeURIComponent(picker.value)),{method:'POST',headers:{'X-Atlas-Admin':'1'}});
       if(!r.ok)throw Error();
       await refresh();
-    }catch{alert('更新未成功，请刷新核实。')}finally{toggle.disabled=false}
+    }catch{alert(labelText("Refresh to check the result.",'更新未成功，请刷新核实。'))}finally{toggle.disabled=false}
    };
    card.append(desc,picker,toggle);
  }
  card.append(remove);works.append(card);}
 }
-form.onsubmit=async e=>{e.preventDefault();const info=new FormData(form),file=info.get('file');if(file.size>67108864){statusText.textContent='请选择小于 64 MB 的文件。';return}
- const btn=form.querySelector('button');btn.disabled=true;statusText.textContent='正在上传…';
- try{const q=new URLSearchParams({city:info.get('city'),author:info.get('author'),title:info.get('title'),permission:'yes'});const result=await fetch('/api/media?'+q,{method:'POST',body:file,headers:{'X-Atlas-Admin':'1'}});if(!result.ok)throw Error((await result.json()).error);form.reset();statusText.textContent='上传成功，请在下方预览并选择是否公开。';await refresh()}catch(e){statusText.textContent=e.message || '上传失败，请重试。'}finally{btn.disabled=false}};
+form.onsubmit=async e=>{e.preventDefault();const info=new FormData(form),file=info.get('file');if(file.size>67108864){statusText.textContent=labelText("Choose a file under 64 MB.",'请选择小于 64 MB 的文件。');return}
+ const btn=form.querySelector('button');btn.disabled=true;statusText.textContent=labelText("Uploading…",'正在上传…');
+ try{const q=new URLSearchParams({city:info.get('city'),author:info.get('author'),title:info.get('title'),permission:'yes'});const result=await fetch('/api/media?'+q,{method:'POST',body:file,headers:{'X-Atlas-Admin':'1'}});if(!result.ok)throw Error((await result.json()).error);form.reset();statusText.textContent=labelText("Uploaded. Review below before publishing.",'上传成功，请在下方预览并选择是否公开。');await refresh()}catch(e){statusText.textContent=e.message || labelText("Upload failed. Try again.",'上传失败，请重试。')}finally{btn.disabled=false}};
 let tags;
-fetch('/manage/places').then(r=>r.ok?r.json():null).then(v=>{tags=v}).catch(()=>{}).finally(()=>refresh().catch(()=>{statusText.textContent='相册暂时无法载入。'}));
+fetch('/manage/places').then(r=>r.ok?r.json():null).then(v=>{tags=v}).catch(()=>{}).finally(()=>refresh().catch(()=>{statusText.textContent=labelText("Album unavailable.",'相册暂时无法载入。')}));
 async function loadInbox(){
  const messages=document.querySelector('#messages');
  try{
   const response=await fetch('/api/inbox');if(!response.ok)throw Error();
   const rows=await response.json();
   messages.replaceChildren();
-  if(!rows.length)messages.textContent='暂无体验反馈或定制请求。';
+  if(!rows.length)messages.textContent=labelText("No preview messages yet.",'暂无体验反馈或定制请求。');
   for(const item of rows){
    const card=document.createElement('article'), title=document.createElement('h3'), body=document.createElement('p'), remove=document.createElement('button');
-   title.textContent=(item.kind==='planning'?'定制请求':'体验反馈')+' · '+new Date(item.submitted).toLocaleString();
+   title.textContent=(item.kind==='planning'?labelText("Custom request",'定制请求'):labelText("Preview feedback",'体验反馈'))+' · '+new Date(item.submitted).toLocaleString();
    body.textContent=[item.details,item.route,item.email,item.id].filter(Boolean).join('\n');body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
-   remove.textContent='删除这条留言';
+   remove.textContent=labelText("Delete message",'删除这条留言');
    remove.onclick=async()=>{
-    if(!confirm('确定删除这条留言？'))return;
+    if(!confirm(labelText("Delete this message?",'确定删除这条留言？')))return;
     try{
      const result=await fetch('/inbox/'+item.id,{method:'POST',headers:{'X-Atlas-Admin':'1'}});
      if(!result.ok)throw Error();
      await loadInbox();
-    }catch{statusText.textContent='删除失败，请重试。'}
+    }catch{statusText.textContent=labelText("Deletion failed. Try again.",'删除失败，请重试。')}
    };
    card.append(title,body,remove);messages.append(card);
   }
- }catch{messages.textContent='收件箱暂时无法载入。';}
+ }catch{messages.textContent=labelText("Inbox unavailable.",'收件箱暂时无法载入。');}
 }
 document.querySelector('#reload').onclick=loadInbox;
 loadInbox();
-const categories={answer:'回答举报',media:'影像举报',help:'产品帮助',correction:'信息纠错',privacy:'隐私与删除',suggestion:'改进建议','trip-review':'旅行顾问需求',group:'多人行程需求',offline:'离线向导需求'};
+const categories={answer:labelText("Answer report",'回答举报'),media:labelText("Media report",'影像举报'),help:labelText("App help",'产品帮助'),correction:labelText("Correction",'信息纠错'),privacy:labelText("Privacy and deletion",'隐私与删除'),suggestion:labelText("Suggestion",'改进建议'),'trip-review':labelText("Trip review",'旅行顾问需求'),group:labelText("Group trips",'多人行程需求'),offline:labelText("Offline guides",'离线向导需求')};
 const $=s=>document.getElementById(s);
 const budgetLabel=(en,zh)=>navigator.language.toLowerCase().startsWith('zh')?zh:en;
 function usd(n){
@@ -120,6 +195,43 @@ function spending({daily,monthly:m}){
     return p;
   }));
 }
+function showOperations(data){
+  const t=budgetLabel,panel=$('operations'),select=$('dailyDate');
+  $('copyStatus').textContent=data.recovery==='ready'?t('Today’s encrypted copy is complete.','今天的加密副本已完成。'):
+    data.recovery==='off'?t('Automatic database copies are off.','未启用自动数据库副本。'):
+    t('No verified copy for today. Check the schedule and storage.','今天还没有已核验的副本，请检查定时任务和存储。');
+  const missing=data.monthly.ceilingNano==null;
+  $('launch').hidden=!missing;
+  $('launch').textContent=missing?t('Do not launch. Set the monthly spending ceiling first.','暂勿上线。请先设置月度费用上限。'):'';
+  const metrics=data.operations;
+  panel.hidden=false;
+  $('dailyHeading').textContent=t('Last 30 days','最近 30 天');
+  $('coverage').textContent=metrics?t('UTC days. Active installations, new trips and app errors include only people who opted in. A dash means no reading.','按 UTC 日统计。活跃安装、新行程和应用错误仅含已同意发送诊断的设备。横线表示无记录。'):t('Daily totals unavailable. Check migration 0015.','无法获取每日统计，请检查迁移 0015。');
+  if(!metrics){select.replaceChildren();$('totals').replaceChildren();$('latency').replaceChildren();$('reports').replaceChildren();return}
+  $('dayLabel').textContent=t('Day','日期');
+  $('latencyTitle').textContent=t('Route time · p95','接口耗时 · p95');
+  $('reportsTitle').textContent=t('Recent errors · up to 50 groups','近期错误 · 最多 50 组');
+  const date=n=>new Date(n).toISOString().slice(0,10);
+  const previous=select.value;
+  select.replaceChildren(...metrics.days.map(d=>new Option(date(d.day),String(d.day))));
+  if(metrics.days.some(d=>String(d.day)===previous))select.value=previous;
+  const list=(id,values)=>$(id).replaceChildren(...(values.length?values:[t('No records','暂无记录')]).map(value=>{
+    const li=document.createElement('li');li.textContent=value;return li;
+  }));
+  select.onchange=()=>{
+    const d=metrics.days[select.selectedIndex];
+    const labels={active:t('Active installations','活跃安装'),accounts:t('New accounts','新账号'),trips:t('Trips made','新行程'),
+      questions:t('Questions asked','提问'),limits:t('Limits hit','触发限额'),members:t('Members','有效会员'),
+      errors:t('App errors','应用错误'),failures:t('Server errors','服务端错误')};
+    $('totals').replaceChildren(...Object.entries(labels).map(([key,name])=>{
+      const wrap=document.createElement('div'),title=document.createElement('small'),count=document.createElement('strong');
+      title.textContent=name;count.textContent=d[key]??'—';wrap.append(title,count);return wrap;
+    }));
+    list('latency',d.latency.map(row=>'/api/'+row.route+' · '+row.p95+' ms · '+row.calls+t(' calls',' 次')));
+  };
+  select.onchange();
+  list('reports',metrics.reports.map(r=>[date(r.day),r.version,r.platform,r.screen,r.kind,r.route,r.frames,'× '+r.hits].filter(Boolean).join(' · ')));
+}
 async function overview(){
  try{
   const response=await fetch('/manage/overview');if(!response.ok)throw Error();
@@ -130,44 +242,44 @@ async function overview(){
     'Sign-in and registration are paused. Check migration 0014 and restore the original ATLAS_IDENTITY_SECRET. Support must review email deletion requests.',
     '登录和注册已暂停。请检查迁移 0014 并恢复原 ATLAS_IDENTITY_SECRET。通过邮箱申请删除账号的请求由客服处理。');
   $('stats').replaceChildren();
-  for(const [title,value] of [['云端账号',data.accounts],['已存路线',data.routes],['团队旅伴',data.companions],['待回复',data.pending]]){
+  for(const [title,value] of [[labelText("Accounts",'云端账号'),data.accounts],[labelText("Saved routes",'已存路线'),data.routes],[labelText("Companions",'团队旅伴'),data.companions],[labelText("Awaiting reply",'待回复'),data.pending]]){
     const article=document.createElement('div'),label=document.createElement('small'),n=document.createElement('strong');
     article.style.cssText='background:white;padding:14px;border-radius:18px';label.textContent=title;n.textContent=value;n.style.cssText='font-size:24px;display:block';article.append(label,n);$('stats').append(article);
   }
-  spending(data);
-  $('statNote').textContent=data.enabled?'模型 '+data.model:'在线模型未启用。';
- }catch{$('statNote').textContent='概览不可用，请检查登录状态。'}
+  spending(data);showOperations(data);
+  $('statNote').textContent=data.enabled?labelText("Model ",'模型 ')+data.model:labelText("Online model off.",'在线模型未启用。');
+ }catch{$('statNote').textContent=labelText("Overview unavailable. Check your sign-in.",'概览不可用，请检查登录状态。')}
 }
 $('statRefresh').onclick=overview;overview();
 async function supportApi(payload){
  const result=await fetch('/manage/support',{method:'POST',headers:{'Content-Type':'application/json','X-Atlas-Admin':'1'},body:JSON.stringify(payload)});
- if(!result.ok)throw Error('操作失败，检查登录状态及留言内容，勿发送敏感信息。');
+ if(!result.ok)throw Error(labelText("Check your sign-in and message. Keep sensitive information out.",'操作失败，检查登录状态及留言内容，勿发送敏感信息。'));
  return result.json();
 }
 let cursor={};
 async function refreshTickets(more=false){
- $('older').disabled=true;$('refreshTickets').disabled=true;$('ticketStatus').textContent='加载中…';
+ $('older').disabled=true;$('refreshTickets').disabled=true;$('ticketStatus').textContent=labelText("Loading…",'加载中…');
  try{
    const data=await supportApi({action:'list',pending:$('pending').checked,...(more?cursor:{})});
-   $('ticketStatus').textContent=(!more&&!data.rows.length)?'当前没有符合条件的留言。':'';
-   $('counts').textContent=data.counts.map(c=>categories[c.category]+' '+c.total+' 条（待回复 '+c.pending+'）').join(' · ');
+   $('ticketStatus').textContent=(!more&&!data.rows.length)?labelText("No matching requests.",'当前没有符合条件的留言。'):'';
+   $('counts').textContent=data.counts.map(c=>categories[c.category]+' '+c.total+labelText(" messages (awaiting reply ",' 条（待回复 ')+c.pending+labelText(')','）')).join(' · ');
    if(!more)$('queue').replaceChildren();
    for(const item of data.rows){
      const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p'),answer=document.createElement('textarea'),send=document.createElement('button'),del=document.createElement('button'),status=document.createElement('p');
-     h.textContent=categories[item.category]+' · '+new Date(item.created).toLocaleString()+(item.answered?' · 已回复':' · 待处理');
+     h.textContent=categories[item.category]+' · '+new Date(item.created).toLocaleString()+(item.answered?labelText(" · Answered",' · 已回复'):labelText(" · Pending",' · 待处理'));
      p.textContent=item.message;
-     answer.setAttribute('aria-label','给游客的回复');answer.placeholder='尽量使用游客提问的语言答复';answer.maxLength=1500;answer.value=item.reply||'';
-     send.textContent=item.reply?'更新回复':'提交回复';del.className='danger';del.textContent='删除留言';
+     answer.setAttribute('aria-label',labelText("Reply to visitor",'给游客的回复'));answer.placeholder=labelText("Reply in the visitor’s language when possible",'尽量使用游客提问的语言答复');answer.maxLength=1500;answer.value=item.reply||'';
+     send.textContent=item.reply?labelText("Update reply",'更新回复'):labelText("Send reply",'提交回复');del.className='danger';del.textContent=labelText("Delete request",'删除留言');
      status.setAttribute('role','status');
      const act=async action=>{
-       if(action==='delete'&&!confirm('永久移除这条留言和回复？'))return;
+       if(action==='delete'&&!confirm(labelText("Permanently remove this request and reply?",'永久移除这条留言和回复？')))return;
        if(action==='reply'&&!answer.value.trim())return answer.focus();
        send.disabled=del.disabled=true;
        try{
         await supportApi({action,id:item.id,reply:answer.value.trim()});
         if(action==='delete'||$('pending').checked)card.remove();
-        else{status.textContent='回复已保存，游客可凭回执查看。';send.textContent='更新回复';}
-        $('ticketStatus').textContent=action==='delete'?'已删除，请刷新查看最新统计。':'已成功回复，请刷新查看最新统计。';
+        else{status.textContent=labelText("Reply saved. The visitor can read it with their receipt.",'回复已保存，游客可凭回执查看。');send.textContent=labelText("Update reply",'更新回复');}
+        $('ticketStatus').textContent=action==='delete'?labelText("Deleted. Refresh the counts.",'已删除，请刷新查看最新统计。'):labelText("Reply sent. Refresh the counts.",'已成功回复，请刷新查看最新统计。');
        }catch(e){status.textContent=e.message}finally{send.disabled=del.disabled=false}
      };
      send.onclick=()=>act('reply');del.onclick=()=>act('delete');
@@ -186,9 +298,9 @@ function showGuide(){
  const item=inventory.find(p=>p.id===selection.value);
  if(!item)return;
  const patch=currentGuide.places[item.id]||{};
- $('versionInfo').textContent='版本 '+currentGuide.version+' · '+item.id+' · '+(patch.verified?'在线修订 '+patch.verified:'内置资料 '+item.verified);
+ $('versionInfo').textContent=labelText("Version ",'版本 ')+currentGuide.version+' · '+item.id+' · '+(patch.verified?labelText("Online revision ",'在线修订 ')+patch.verified:labelText("Built-in version ",'内置资料 ')+item.verified);
  $('venueSource').href=item.source;
- $('baseline').textContent=['内置资料',item.hours,item.price,item.reservation,item.note,typeof item.closure==='number'?'常规闭馆日 周'+'日一二三四五六'[item.closure]:''].filter(Boolean).join('\n');
+ $('baseline').textContent=[labelText("Built-in guide",'内置资料'),item.hours,item.price,item.reservation,item.note,typeof item.closure==='number'?labelText("Regular closing day ",'常规闭馆日 周')+(chinese?'日一二三四五六':['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])[item.closure]:''].filter(Boolean).join('\n');
  $('guideMessage').textContent='';
  for(const k of ['hours','price','reservation','note'])editor.elements.namedItem(k).value=patch[k]||'';
  $('removeReservation').checked=patch.reservation===null;
@@ -199,8 +311,8 @@ function showGuide(){
 }
 async function guideApi(payload){
  const res=await fetch('/manage/guides',{method:'POST',headers:{'X-Atlas-Admin':'1','Content-Type':'application/json'},body:JSON.stringify(payload)});
- if(res.status===409)throw Error('已有新版。请先复制编辑内容，再重新加载目录核对。');
- if(!res.ok)throw Error('未能操作，请检查登录状态、内容长度与格式。');
+ if(res.status===409)throw Error(labelText("A newer version is available. Copy your edits before reloading.",'已有新版。请先复制编辑内容，再重新加载目录核对。'));
+ if(!res.ok)throw Error(labelText("Check your sign-in, length and formatting.",'未能操作，请检查登录状态、内容长度与格式。'));
  return res.json();
 }
 async function loadGuideList(id){
@@ -209,7 +321,7 @@ async function loadGuideList(id){
  selection.replaceChildren(...inventory.map(v=>new Option((currentGuide.places[v.id]?'● ':'')+v.name+' · '+v.id,v.id)));
  if(id)selection.value=id;
  editor.hidden=false;
- $('guideStatus').textContent=inventory.length+' 个景点，● 表示已修订。';
+ $('guideStatus').textContent=inventory.length+labelText(" places. ● marks revisions.",' 个景点，● 表示已修订。');
  showGuide();
 }
 $('guideFetch').onclick=()=>loadGuideList().catch(e=>$('guideStatus').textContent=e.message);
@@ -222,14 +334,14 @@ async function updateGuide(remove){
    if(content)patch[key]=key==='closure'?(content==='none'?null:Number(content)):content;
  }
  if($('removeReservation').checked)patch.reservation=null;
- if(!remove&&!Object.keys(patch).length){$('guideMessage').textContent='请填写修改项，或选择撤回本景点更新。';return}
+ if(!remove&&!Object.keys(patch).length){$('guideMessage').textContent=labelText("Enter a change or revert the update.",'请填写修改项，或选择撤回本景点更新。');return}
  const id=selection.value;
- if(!confirm((remove?'确认撤回此景点的在线修改？':'确认将本次资料发布给所有游客？')+' '+id))return;
+ if(!confirm((remove?labelText("Revert this online change?",'确认撤回此景点的在线修改？'):labelText("Publish this information to all visitors?",'确认将本次资料发布给所有游客？'))+' '+id))return;
  $('saveGuide').disabled=$('revertGuide').disabled=selection.disabled=$('guideFetch').disabled=true;
  try{
    const result=await guideApi({action:remove?'remove':'publish',checked:$('reviewed').checked,version:currentGuide.version,id,patch});
    await loadGuideList(id);
-   $('guideMessage').textContent='已更新到 '+result.version;
+   $('guideMessage').textContent=labelText("Updated to ",'已更新到 ')+result.version;
  }catch(e){$('guideMessage').textContent=e.message}
  finally{$('saveGuide').disabled=$('revertGuide').disabled=selection.disabled=$('guideFetch').disabled=false}
 }
