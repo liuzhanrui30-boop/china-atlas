@@ -1,4 +1,5 @@
 // Offline tests need a real service worker. Serve only the Pages export on loopback.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {chromium} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {closeHotelCard} from './day-fixture.mjs';
@@ -19,7 +20,7 @@ import walks from '../src/sightGuides/chengdu.json' with {type:'json'};
 
 const root=new URL(config.web).pathname+'/',dir=resolve('dist/github-pages');
 const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json',
-  '.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
+  '.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
 const manifest=JSON.parse(readFileSync(resolve(dir,'offline-photos.json'),'utf8'));
 const area=id=>manifest.photos.filter(x=>x.stop?.startsWith(id));
 assert.equal(new Set(manifest.photos.map(x=>x.stop).filter(Boolean)).size,135);
@@ -29,7 +30,12 @@ const entry=new URL(shell.match(/id="atlas-shell" src="([^"]+)"/)[1],'https://ex
 const first=readFileSync(resolve(dir,entry.pathname.slice(root.length)));
 assert.ok(first.length<4_000_000&&gzipSync(first).length<1_100_000,'Keep the initial JS bundle lean. Check icon and geography imports.');
 const worker=readFileSync(resolve(dir,'offline-worker.js'),'utf8');
-const {core,optional,photos}=JSON.parse(worker.match(/^const atlas = (.+);\n/)[1]);
+const {core,languages,optional,photos}=JSON.parse(worker.match(/^const atlas = (.+);\n/)[1]);
+assert.equal(languages.length,2);
+assert.ok(languages.every(path=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(path)&&!core.includes(path)));
+assert.ok(core.includes(root+'trips/'));
+assert.deepEqual(readFileSync(resolve(dir,'trips/index.html')),readFileSync(resolve(dir,'404.html')));
+for(const path of [...shell.matchAll(/data-home-cover src="([^"]+)"/g)])assert.ok(core.includes(path[1]));
 const galleryPaths=photos.filter(path=>path.startsWith(root+'assets/assets/guides/'));
 assert.equal(galleryPaths.length,217);
 assert.equal(optional.length,1);
@@ -58,18 +64,20 @@ const onDemand=new Set([...optional,...galleryPaths]);
 assert.ok(!core.some(path=>onDemand.has(path)));
 assert.ok(!manifest.photos.some(p=>onDemand.has(p.path)));
 assert.ok(!shell.includes('assets/guides/')&&!shell.includes(optional[0]));
-assert.ok(gzipSync(first).length<505000);
-for(const path of core.filter(path=>path.endsWith('.js'))){
+assert.ok(gzipSync(first).length <= firstScriptLimit);
+for(const path of [...core,...languages].filter(path=>path.endsWith('.js'))){
   const script=readFileSync(resolve(dir,path.slice(root.length)));
   assert.ok(!script.includes('assets/guides/')&&!script.includes('Painted eaves in the Forbidden City')&&!script.includes('A giant panda eating bamboo at Chengdu Panda Base'),path);
 }
 assert.ok(!first.includes('GuideGallery-')&&!first.includes('assets/guides/'));
 console.log('First script gzip',gzipSync(first).length,'bytes, gallery files in precache: 0');
 const galleryRequests=new Set();
+const dictionaryRequests=new Set();
 let requests=0,missing=false,slow=false,stalls=0,breakScript=false;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1');
   if(onDemand.has(pathname))galleryRequests.add(pathname);
+  if(languages.includes(pathname))dictionaryRequests.add(pathname);
   if(breakScript&&pathname===entry.pathname){res.writeHead(503);return res.end()}
   let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
   if(!pathname.startsWith(root)||(!file.startsWith(dir+sep)&&file!==dir)||!existsSync(file)){res.writeHead(404);return res.end()}
@@ -178,6 +186,10 @@ try{
   await click('Try again');await p.getByTestId('atlas-ready').waitFor();
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   assert.equal(galleryRequests.size,0,'Discover and worker install must leave the gallery alone');
+  assert.equal(dictionaryRequests.size,0,'Ordinary English visits do not request Chinese, even from the worker');
+  await p.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+  await p.waitForFunction(async paths=>(await Promise.all(paths.map(path=>caches.match(path)))).every(Boolean),languages);
+  assert.equal(dictionaryRequests.size,2,'An installed app keeps both dictionaries');
   await checkGallery();
   assert.equal(galleryRequests.size,5,'One deferred script and four distinct viewed JPEGs');
   assert.equal((await cached()).filter(path=>onDemand.has(path)).length,4);
@@ -204,6 +216,14 @@ try{
   try{
     const navigation=await cold.goto(new URL(installed.start_url,base).href);
     assert.equal(navigation.fromServiceWorker(),true);
+    await cold.getByTestId('atlas-ready').waitFor();
+    await cold.getByText('Explore China',{exact:true}).first().waitFor();
+    await cold.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
+    await cold.reload();
+    await cold.getByTestId('atlas-ready').waitFor();
+    await cold.getByText('探索中国',{exact:true}).first().waitFor();
+    await cold.evaluate(()=>localStorage.setItem('china-atlas:language','en'));
+    await cold.reload();
     await cold.getByTestId('atlas-ready').waitFor();
     assert.equal(await cold.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'),installed.name);
     assert.equal(await cold.locator('link[rel="apple-touch-icon"]').getAttribute('href'),root+'pwa-192.png');
