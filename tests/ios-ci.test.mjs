@@ -55,7 +55,8 @@ test('iOS CI is a read-only, cancellable standard Mac job for native pushes and 
     'simctl ui', 'light dark', 'en zh', '-AppleLanguages', '-AppleLocale', 'simctl io', 'tools/ios-screen.mjs'])
     assert.ok(smoke.includes(s), s);
   assert.match(smoke, /sleep 31\s+check_process[\s\S]*screenshot[\s\S]*check_process/);
-  assert.equal(job.steps.find(step => step.run?.includes('bash tools/ios-smoke.sh'))['timeout-minutes'], 10);
+  assert.equal(job.steps.find(step => step.run?.includes('bash tools/ios-smoke.sh'))['timeout-minutes'], 15);
+  assert.equal(job.steps.find(step => step.run?.includes('bash tools/ios-build.sh'))['timeout-minutes'], 55);
   assert.equal(JSON.parse(read('package.json')).main, 'index.ts');
   for (const file of ['index.ts', 'App.tsx', 'src/initialApp.tsx', 'src/screenObserver.ts', 'src/ui.tsx'])
     assert.doesNotMatch(read(file), /ios-entry|atlas-request|atlas-shown-|2030-05-13/);
@@ -135,12 +136,13 @@ for (const faults of [false, true]) test('simulator capture matrix ' + (faults ?
   if (faults) {
     const failed = ['en-light-beijing', 'en-light-plan', 'zh-dark-trip', 'zh-dark-account'];
     assert.deepEqual(lines('failed-screens'), failed);
+    assert.deepEqual(lines('passed-screens'), pictures.filter(name => !failed.includes(name)));
     assert.deepEqual(lines('logs'), ['en-light', 'zh-dark']);
     for (const name of failed) assert.ok(result.stdout.includes('::error::' + name + ' failed'));
     assert.match(result.stdout, /en-light-beijing failed \(missing expected heading\)/);
     assert.match(result.stdout, /zh-dark-trip failed \(original process exited\)/);
     assert.ok(result.stdout.includes('Failed simulator screens: ' + failed.join(' ')));
-  }
+  } else assert.deepEqual(lines('passed-screens'), pictures);
 });
 
 test('only local Swift warnings are summarized, errors fail and failure artifacts stay scoped to the app', t => {
