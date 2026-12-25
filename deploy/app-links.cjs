@@ -7,14 +7,14 @@ const settings = require('./play-links.json');
 // Limit both platforms to Atlas guide paths on the selected web host.
 function appLinks(web, {androidSha256, appleTeamId} = settings) {
   const {hostname, pathname} = new URL(web);
-  const paths = ['city', 'route', 'journey'].map(kind => pathname + '/guides/' + kind + '/');
+  const pathsFor = base => ['city', 'route', 'journey'].map(kind => base + '/guides/' + kind + '/');
   const files = {}, platforms = {};
   if (androidSha256) {
     if (!/^(?:[a-f0-9]{2}:){31}[a-f0-9]{2}$/i.test(androidSha256))
       throw Error('Expected the Play app signing certificate SHA-256 fingerprint.');
     platforms.android = {intentFilters:[{
       action:'VIEW', autoVerify:true, category:['BROWSABLE','DEFAULT'],
-      data:paths.map(pathPrefix => ({scheme:'https', host:hostname, pathPrefix})),
+      data:pathsFor(pathname).map(pathPrefix => ({scheme:'https', host:hostname, pathPrefix})),
     }]};
     files['assetlinks.json'] = [{
       relation:['delegate_permission/common.handle_all_urls'],
@@ -24,6 +24,7 @@ function appLinks(web, {androidSha256, appleTeamId} = settings) {
   }
   if (appleTeamId) {
     if (!/^[A-Z0-9]{10}$/.test(appleTeamId)) throw Error('Expected the Apple team ID.');
+    const paths = pathsFor(pathname.replace(/\/+$/, ''));
     platforms.ios = {associatedDomains:['applinks:' + hostname]};
     files['apple-app-site-association'] = {applinks:{apps:[], details:[{
       appID:appleTeamId + '.' + expo.ios.bundleIdentifier, paths:paths.map(path => path + '*'),
