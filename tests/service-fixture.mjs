@@ -1,3 +1,4 @@
+import './watch-plans.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {Readable} from 'node:stream';
@@ -56,13 +57,17 @@ export function workerDB(db) {
 export function service(t,kind,settings={},setup) {
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
+  if(kind==='worker')migrate(db);
+  setup?.(db);
+  return attachedService(db,kind,settings);
+}
+
+export function attachedService(db,kind,settings={}){
   const env={...settings};
   if(kind==='worker'){
-    migrate(db);
     env.DB=workerDB(db);
     if(process.env.ATLAS_TEST_WORKER==='cloudflare')env.ASSETS={fetch:()=>new Response('Static asset')};
   }
-  setup?.(db);
   const unexpected=()=>{throw Error('Unexpected external request')};
   async function send(path,data,{ip='192.0.2.1',provider=unexpected,headers={},signal}={}){
     if(kind==='local')return nodeRequest(localRequest,db,env,provider,path,data,{ip,headers,signal});
