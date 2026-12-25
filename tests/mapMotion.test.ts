@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {test, type TestContext} from 'node:test';
 import {setTimeout as delay} from 'node:timers/promises';
-import {mapMotion, transformBetween} from '../src/mapMotion';
+import {mapMotion, mapSnapshot, transformBetween} from '../src/mapMotion';
 import {detailCoverage, fit, national, type Box} from '../src/mapLayout';
 import {bindMapDrag} from '../src/mapInput';
 
-function viewport(t: TestContext, height = 300) {
+function viewport(t: TestContext, height = 300, web = false, install?: (box: Box) => void) {
   let id = 0, now = 0;
   const frames = new Map<number, (time: number) => void>();
   const paints: number[][] = [], commits: Box[] = [];
@@ -19,7 +19,10 @@ function viewport(t: TestContext, height = 300) {
     Object.defineProperty(globalThis, name, {value, configurable: true});
     t.after(() => { if (previous) Object.defineProperty(globalThis, name, previous); else Reflect.deleteProperty(globalThis, name); });
   }
-  const motion = mapMotion(390, height, (...p) => paints.push(p), box => commits.push(box));
+  const motion = mapMotion(390, height, (...p) => paints.push(p), box => {
+    commits.push(box);
+    install?.(box);
+  }, web);
   t.after(motion.stop);
   motion.sync(fit(national, 390, height));
   paints.length = 0;
@@ -384,6 +387,104 @@ test('an interrupted focus rebases the next drag and disposing it cancels pendin
   await delay(180);
   assert.equal(commits.length, 1);
   assert.equal(motion.busy(), false);
+});
+
+test('a second pinch takes over a queued web settle and late detail waits for the last lift', t => {
+  const {motion, commits, tick} = viewport(t, 304, true);
+  const fingers = [{x:150,y:100}, {x:240,y:100}];
+  motion.begin(fingers);
+  motion.move([{x:130,y:100}, {x:260,y:100}]);
+  motion.end(false);
+  // A new pointer can arrive after the browser selected the release callback.
+  tick(16, () => motion.begin(fingers));
+  assert.equal(commits.length, 0);
+  const first = motion.current();
+  let installed = 0;
+  motion.whenStill(() => installed++);
+  motion.move([{x:120,y:100}, {x:270,y:100}]);
+  tick(330);
+  motion.begin([fingers[0]!]);
+  tick(124);
+  assert.equal(installed, 0);
+  assert.equal(commits.length, 0);
+  motion.end(false);
+  motion.end(true);
+  tick(16);
+  tick(1000);
+  assert.equal(installed, 1);
+  assert.equal(commits.length, 1);
+  assert.ok(Math.abs(commits[0]![2] / first[2] - 90 / 150) < 1e-6);
+});
+
+test('Reset owns its deadline even across a queued release, a repeated tap and a late frame', t => {
+  const {motion, tick, paints, commits} = viewport(t, 304, true);
+  const old: Box = [260, 120, 105, 105 * 304 / 390];
+  motion.sync(old);
+  motion.begin([{x:140,y:100}]);
+  motion.move([{x:170,y:100}]);
+  motion.end(true);
+  motion.glide(national, 560);
+  tick(480);
+  assert.equal(commits.length, 0);
+  motion.glide(national, 560);
+  tick(160);
+  assert.deepEqual(commits, [national]);
+  assert.deepEqual(paints.at(-1), transformBetween(old, fit(national, 390, 304), 390));
+  motion.sync(fit(commits[0]!, 390, 304));
+  tick(800);
+  assert.deepEqual(paints.at(-1), [0, 0, 1]);
+  assert.deepEqual(commits, [national]);
+});
+
+test('one Reset after wheel publishes the national view and hides Reset before another input can start', t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const old: Box = [260, 120, 105, 105 * 304 / 390];
+  const view = mapSnapshot(old), away = mapSnapshot(true);
+  const {motion, tick, commits, paints} = viewport(t, 304, true, view.publish);
+  const changes: boolean[] = [];
+  const unsubscribe = away.subscribe(() => changes.push(away.read()));
+  view.subscribe(() => {
+    motion.sync(fit(view.read(), 390, 304));
+    away.publish(view.read()[2] !== national[2]);
+  });
+  motion.sync(old);
+  motion.zoom(1.2, undefined, true);
+  tick(64);
+  t.mock.timers.tick(64);
+  motion.glide(national, 560);
+  // The earlier wheel deadline falls in the middle of Reset.
+  tick(300);
+  t.mock.timers.tick(300);
+  assert.deepEqual(commits, []);
+  tick(265);
+  assert.deepEqual(view.read(), national);
+  assert.deepEqual(changes, [false]);
+  assert.deepEqual(paints.at(-1), [0,0,1]);
+  motion.begin([{x:150,y:100}, {x:240,y:100}]);
+  tick(900);
+  t.mock.timers.tick(900);
+  assert.equal(motion.dragging(), true);
+  assert.deepEqual(motion.current(), fit(national, 390, 304));
+  assert.deepEqual(commits, [national]);
+  unsubscribe();
+  away.publish(true);
+  assert.deepEqual(changes, [false]);
+});
+
+test('a late route focus cannot settle over a pinch and disposed detail never installs', t => {
+  const {motion, tick, commits} = viewport(t, 304, true);
+  motion.glide([260,120,105,90], 560);
+  tick(530);
+  tick(80, () => motion.begin([{x:150,y:100}, {x:240,y:100}]));
+  const cancel = motion.whenStill(() => assert.fail('unmounted detail'));
+  motion.move([{x:110,y:100}, {x:280,y:100}]);
+  tick(500);
+  assert.equal(commits.length, 0);
+  cancel();
+  motion.end(false);
+  tick(16);
+  assert.equal(commits.length, 1);
+  assert.deepEqual(commits[0], motion.current());
 });
 
 test('wheel samples share one idle commit, zoom limits hold and reset respects reduced motion', async t => {

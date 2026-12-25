@@ -21,10 +21,12 @@ function sample([a, b]: Point[]): Sample {
 
 /** One transient camera per viewport. Only finish() hands a view back to React.
  * The layer retains its last transform until the layout effect installs the new artwork. */
-export function mapMotion(width: number, height: number, paint: Paint, commit: (box: Box) => void) {
+export function mapMotion(width: number, height: number, paint: Paint, commit: (box: Box) => void, web = false) {
   const largest = fit(national, width, height)[2];
   let base = national, live = national, shown = national;
   let frame: number | undefined, idle: ReturnType<typeof setTimeout> | undefined;
+  let destination: Box | undefined;
+  const waiting = new Set<() => void>();
   let drag: {from: Box; start: Sample; last: Sample; time: number; vx: number; vy: number} | undefined;
   let fingers: Point[] | undefined;
   let pendingPointer: number | undefined;
@@ -73,23 +75,46 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     if (frame !== undefined) cancelAnimationFrame(frame);
     if (idle !== undefined) clearTimeout(idle);
     frame = undefined;
+    destination = undefined;
     idle = undefined;
     wheel = undefined;
     fingers = undefined;
     drag = undefined;
     moved = pinched = interrupted = false;
   }
-  function finish(target = current()) {
+  function busy() { return !!drag || frame !== undefined || idle !== undefined; }
+  function whenStill(ready: () => void) {
+    if (busy()) waiting.add(ready);
+    else ready();
+    return () => { waiting.delete(ready); };
+  }
+  function notify() {
+    for (const ready of waiting) ready();
+    waiting.clear();
+  }
+  function finish(target = current(), release = false) {
     stop();
     live = fit(target, width, height);
-    // A fresh tuple also settles a gesture that returned exactly to its origin.
-    commit([...target]);
+    // Reach the exact endpoint even if the last animation frame was late.
+    if (web && !same(live, shown)) present(live);
+    const install = () => {
+      frame = undefined;
+      // A fresh tuple also settles a gesture that returned exactly to its origin.
+      commit([...target]);
+      notify();
+    };
+    // Keep the handoff out of pointerup, but cancellable until installation.
+    // A new press or Reset owns the camera from the moment it arrives.
+    if (web && release) frame = requestAnimationFrame(install);
+    else install();
   }
   function glide(target: Box, duration: number) {
+    if (duration && destination && same(destination, target)) return;
     const from = wheel ? shown : current(), to = fit(target, width, height);
     stop();
     if (!duration || !width || !height || typeof requestAnimationFrame !== 'function' ||
       from.every((v, i) => v === to[i])) return finish(target);
+    destination = target;
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.max(0, (now - start) / duration);
@@ -160,14 +185,14 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
   function end(reduced: boolean) {
     if (!drag) return;
     if (!moved) {
-      if (interrupted) finish();
-      else stop();
+      if (interrupted) finish(current(), true);
+      else { stop(); notify(); }
       return;
     }
-    if (reduced || pinched) return finish();
+    if (reduced || pinched) return finish(current(), true);
     const {time, vx, vy} = drag;
     const speed = Math.hypot(vx, vy);
-    if (performance.now() - time > 70 || speed < .12) return finish();
+    if (performance.now() - time > 70 || speed < .12) return finish(current(), true);
     const travel = Math.min(76, 105 / speed) * live[2] / width;
     glide(limit([live[0] - travel * vx, live[1] - travel * vy, live[2], live[3]]), 230);
   }
@@ -192,13 +217,32 @@ export function mapMotion(width: number, height: number, paint: Paint, commit: (
     queue(fit(target, width, height), drawWheel);
     if (idle === undefined) settleWheel(150);
   }
-  return {begin, move, end, zoom, glide, stop,
-    busy: () => !!drag || frame !== undefined || idle !== undefined,
+  return {begin, move, end, zoom, glide, stop, busy, whenStill,
+    dragging: () => !!drag,
     current,
     sync(box: Box) {
       base = box;
       if (!drag && frame === undefined && idle === undefined) live = box;
       present(wheel ? shown : current());
+    },
+  };
+}
+
+// A settled view and its label must reach React together. Publishing the
+// snapshot synchronously prevents an old transition committing mid-pinch.
+export function mapSnapshot<T>(initial: T) {
+  let value = initial;
+  const listeners = new Set<() => void>();
+  return {
+    read: () => value,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    publish(next: T) {
+      if (value === next) return;
+      value = next;
+      for (const listener of listeners) listener();
     },
   };
 }

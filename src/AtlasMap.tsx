@@ -1,4 +1,4 @@
-import { memo, startTransition, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import {rulerFor} from './mapMeasure';
 import {MapDetail,detailAt} from './MapDetail';
@@ -9,7 +9,7 @@ import { classicCities, cities, type CityId } from './catalog';
 import { useLanguage, useTranslate } from './language';
 import { cityPoint } from './mapCities';
 import {useReducedMotion} from './useReducedMotion';
-import {mapMotion, type Point} from './mapMotion';
+import {mapMotion, mapSnapshot, type Point} from './mapMotion';
 import {bindMapDrag} from './mapInput';
 import {Terrain} from './Terrain';
 import { detailCoverage, fit, fitPhoneTrip, focusAreas, markerLayout, national, phoneMapReservations, routeBend, routeBounds, type MapStop, type Box } from './mapLayout';
@@ -129,9 +129,11 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const openPin=(name:string,rank:number)=>stops?.length&&rank&&onStop?onStop(rank):onCity(name);
   const highlight=(rank:number)=>!!rank&&highlightCity!==undefined&&route[rank-1]===highlightCity;
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [view, setView] = useState(restored ?? national);
+  const [settled] = useState(() => mapSnapshot<{view: Box; area?: string}>({
+    view: restored ?? national, area: restored && memory?.fitted ? 'Route' : 'All China',
+  }));
+  const {view, area} = useSyncExternalStore(settled.subscribe, settled.read, settled.read);
   const [near, setNear] = useState<{x:number;y:number;ids:string[]}>();
-  const [area, setArea] = useState<string | undefined>(restored && memory?.fitted ? 'Route' : 'All China');
   const [showRegions, setShowRegions] = useState(false);
   // Capture release can put a new path under the mouse. Only that path
   // and the desktop caption need to change, not the rest of the camera.
@@ -156,6 +158,9 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const scale = factor || 1;
   const baseBox = fit(national, size.width, size.height);
   const zoomed = viewWidth < baseBox[2] * .99;
+  // A full map always pans. Crossing the zoom threshold must not detach
+  // the window listeners that still own the two pointers.
+  const panTouch = zoomed || !!full;
   const targetLabel = useRef<string | undefined>(undefined);
   const native = useMemo(() => web ? undefined : {
     x: new Animated.Value(0), y: new Animated.Value(0), scale: new Animated.Value(1),
@@ -171,19 +176,10 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     }
   }, next => {
     setHovered(undefined);
-    // A guide may open before the transition has finished rendering.
     if (memory) { memory.view = next; memory.fitted=targetLabel.current==='Route'; }
-    const label = targetLabel.current;
-    const settle = () => {
-      setView(next);
-      setArea(label);
-      setNear(undefined);
-    };
-    // Leave the transform in place while React prepares the new artwork.
-    // Pointerup and touchend can finish without synchronously drawing it.
-    if (web) startTransition(settle);
-    else settle();
-  }), [native, size, web, setHovered, memory]);
+    setNear(undefined);
+    settled.publish({view: next, area: targetLabel.current});
+  }, web), [native, size, web, setHovered, memory, settled]);
   useLayoutEffect(() => { motion.sync(box); }, [motion, box]);
   useLayoutEffect(() => () => {
     // A guide can open while a flick is still coasting.
@@ -227,9 +223,11 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   useLayoutEffect(() => {
     if (memory) { memory.view=view; memory.mapRoute=mapRoute; memory.fitted=area==='Route'; }
   }, [memory, view, mapRoute, area]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Coming back from a guide returns to the same part of the map.
     if (first.current) { first.current = false; lastRoute.current = routeKey; return; }
+    // The rail can finish snapping after a new map gesture has taken over.
+    if (motion.dragging()) { lastRoute.current = routeKey; return; }
     // Changing a route while zoomed should never leave its stops off screen.
     motion.stop();
     const bounds = routeBounds(points);
@@ -237,7 +235,10 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     const box=regional?bounds:national;
     const label=regional?'Route':'All China';
     if(lastRoute.current&&lastRoute.current!==routeKey&&size.width&&size.height)focus({box,label});
-    else{setView(box);setArea(label);setHovered(undefined);}
+    else {
+      if (view !== box || area !== label) settled.publish({view:box,area:label});
+      setHovered(undefined);
+    }
     lastRoute.current=routeKey;
   }, [routeKey,!!trip]);
   useEffect(() => {
@@ -261,7 +262,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
     const node = surface.current, rect = plane.current;
     if (!web || !node || !rect || !size.width) return;
     const detach = bindMapDrag(node, rect, motion, {
-      panTouch: zoomed || !!full, reduced: reduce, direct: !!full,
+      panTouch, reduced: reduce, direct: !!full,
       start: multiple => { suppressClick.current = multiple; },
       claim: () => {
         targetLabel.current = undefined;
@@ -285,7 +286,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       node.removeEventListener('wheel', wheel);
       detach();
     };
-  }, [web, motion, !!full, zoomed, reduce, onMove]);
+  }, [web, motion, !!full, panTouch, reduce, onMove]);
 
   function zoom(scale: number) {
     targetLabel.current = undefined;
@@ -369,7 +370,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const map = <>
     {factor > 0 && <Terrain scale={scale} x={originX} y={originY}/>}
     <Svg style={{position:'absolute',top:-top-pad,left:-left-pad}} width={Math.max(1,size.width+left+insetRight+pad*2)} height={Math.max(1,size.height+top+bottom+pad*2)} viewBox={art.join(' ')} preserveAspectRatio="none">
-      <MapDetail scale={scale} box={detail ?? art}/>
+      <MapDetail scale={scale} box={detail ?? art} whenStill={motion.whenStill}/>
       {geographyLayer}
     </Svg>
     {!picked && labels.map(p=>{
@@ -393,9 +394,10 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   </>;
   const frame = height ?? (compact ? Math.min(435,Math.max(310,screenHeight * .44)) : 465);
   const canZoomIn=viewWidth>baseBox[2]/16+.02;
-  const reset = ()=>showReset||picked?focus(focusAreas[0]!):focus({label:'Route',box:routeBounds(points)});
+  const reset = () => focus(focusAreas[0]!);
+  const resetOrFit = () => showReset || picked ? reset() : focus({label:'Route',box:routeBounds(points)});
   useImperativeHandle(camera, () => ({ zoom, reset, browse: () => setShowRegions(true) }));
-  useEffect(() => onAway?.(showReset), [onAway, showReset]);
+  useLayoutEffect(() => onAway?.(showReset), [onAway, showReset]);
   const measure = <View ref={nativePlane} style={{position:'absolute',top,bottom,left,right:insetRight}} onLayout={event=>{
     const {width,height} = event.nativeEvent.layout;
     setSize(prev=>prev.width===width && prev.height===height ? prev : {width,height});
@@ -451,7 +453,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       <Pressable accessibilityRole="button" style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={()=>setShowRegions(true)}>
         <Icon name="layers" size={18} color={palette.ink}/><T kind="label" style={styles.actionText}>Regions</T>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={t(showReset?'Reset':'Fit route')} style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={reset}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t(showReset?'Reset':'Fit route')} style={[styles.pill,!full&&{paddingHorizontal:12,gap:4}]} onPress={resetOrFit}>
         <Icon name={showReset?'reset':'route'} size={18}/>
         {!compactActions&&<T kind="label" style={{fontSize:15}}>{showReset?'Reset':'Fit route'}</T>}
       </Pressable>

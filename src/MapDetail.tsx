@@ -1,8 +1,9 @@
-import {memo,useState,useEffect,useMemo} from 'react';
+import {memo,useState,useEffect,useMemo,useSyncExternalStore} from 'react';
 import {G,Path,Rect} from 'react-native-svg';
 import {MapWater} from './MapWater';
 import {palette} from './theme';
 import type {Box} from './mapLayout';
+import {mapSnapshot, type mapMotion} from './mapMotion';
 
 export const detailAt=2.85;
 
@@ -10,16 +11,23 @@ type Detail=typeof import('../assets/mapDetail.json');
 let atlas:Detail|undefined;
 // On web, the first screen only needs the overview. The worker downloads
 // this chunk with the rest of the offline shell. Native bundles it locally.
-function useDetail(near:boolean){
-  const [data,set]=useState(atlas);
+type WhenStill = ReturnType<typeof mapMotion>['whenStill'];
+function useDetail(near:boolean,whenStill?:WhenStill){
+  const [loaded]=useState(()=>mapSnapshot(atlas));
+  const data=useSyncExternalStore(loaded.subscribe,loaded.read,loaded.read);
   useEffect(()=>{
     if(!near||data)return;
     let alive=true,retry:ReturnType<typeof setTimeout>|undefined;
-    let attempt=0;
+    let attempt=0, cancel:(()=>void)|undefined;
     async function load(){
       try{
         atlas??=(await import('../assets/mapDetail.json')).default;
-        if(alive)set(atlas);
+        // Fetch immediately. If a gesture has begun, keep its existing
+        // artwork until the camera can install the new paths in one pass.
+        if(alive){
+          if(whenStill)cancel=whenStill(()=>loaded.publish(atlas));
+          else loaded.publish(atlas);
+        }
       }catch{
         if(alive&&++attempt<3)retry=setTimeout(load,1300*attempt);
       }
@@ -28,10 +36,10 @@ function useDetail(near:boolean){
     const recover=()=>{if(!atlas){clearTimeout(retry);void load()}};
     if(typeof window!=='undefined')window.addEventListener?.('online',recover);
     return ()=>{
-      alive=false;clearTimeout(retry);
+      alive=false;cancel?.();clearTimeout(retry);
       if(typeof window!=='undefined')window.removeEventListener?.('online',recover);
     };
-  },[near,data]);
+  },[near,data,loaded,whenStill]);
   return data;
 }
 
@@ -43,8 +51,8 @@ function visible(tiles:Tile[],[x,y,w,h]:Box){
 
 // The background is orientation only. The itinerary overlay and all taps
 // still use the same projected points. Never request street tiles or location.
-export const MapDetail=memo(function MapDetail({scale,box}:{scale:number;box:Box}){
-  const detail=useDetail(scale>=detailAt);
+export const MapDetail=memo(function MapDetail({scale,box,whenStill}:{scale:number;box:Box;whenStill?:WhenStill}){
+  const detail=useDetail(scale>=detailAt,whenStill);
   const paths=useMemo(()=>detail && scale>=detailAt ? {
     land:visible(detail.land,box), urban:visible(detail.urban,box),
     lakes:visible(detail.lakes,box), rivers:visible(detail.river,box),

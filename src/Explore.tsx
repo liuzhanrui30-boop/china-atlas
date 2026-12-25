@@ -11,6 +11,7 @@ import type {Favorites} from './favorites';
 import {tripMoment} from './journey';
 import {useLanguage, useTranslate} from './language';
 import {phoneControls, type Box} from './mapLayout';
+import {mapSnapshot} from './mapMotion';
 import {calm, mark, pickPhoto, usePast} from './motion';
 import {templatePreferences, templates, tripRoute, type RouteTemplate, type Trip} from './planner';
 import type {RegionalPreferences} from './regionPlan';
@@ -122,8 +123,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const choice = useMemo(() => routeChoice(memory), [memory]);
   const [picked, pick] = useState(memory.picked);
   const [regionsWidth, setRegionsWidth] = useState(150);
-  const reportAway = useRef<(away: boolean) => void>(null);
-  const onAway = useCallback((away: boolean) => reportAway.current?.(away), []);
+  const [away] = useState(() => mapSnapshot(false));
   const camera = useRef<MapCamera>(null);
 
   // A sheet over the map on phones and small tablets. A side panel on wide screens and on a phone held sideways.
@@ -280,7 +280,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - phoneControls.sheetInset, regionsWidth} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
   return <View style={{flex: 1}}>
     <PreviewMap choice={choice} count={cards.length} map={{
-      compact, full: inset, camera, memory, picked, onAway: compact ? onAway : undefined, onCity, onRegion: open,
+      compact, full: inset, camera, memory, picked, onAway: compact ? away.publish : undefined, onCity, onRegion: open,
       trip: mine ? trip : undefined, stops: mine ? regional?.stops : undefined,
       onStop: rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); },
     }}/>
@@ -293,7 +293,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         <View style={styles.controlRow}>
           <View {...mark('live', 'map-controls')} style={{flexDirection: 'row', gap: phoneControls.gap}}>
             <MapButton icon="layers" label="Regions" text={zh ? '全部地区' : 'All regions'} onWidth={setRegionsWidth} onPress={() => camera.current?.browse()}/>
-            <MapReset report={reportAway} picked={!!picked} onPress={() => picked ? open() : camera.current?.reset()}/>
+            <MapReset position={away} picked={!!picked} onPress={() => picked ? open() : camera.current?.reset()}/>
           </View>
         </View>
         <View {...mark('live')} style={[styles.sheet, {minHeight: height}]}>
@@ -312,9 +312,8 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
 
 // The first pan only reveals this button. Updating Explore here would rebuild
 // the map, every city and all the featured routes in a second React commit.
-function MapReset({report, picked, onPress}: {report: Ref<(away: boolean) => void>; picked: boolean; onPress: () => void}) {
-  const [away, setAway] = useState(false);
-  useImperativeHandle(report, () => setAway, []);
+function MapReset({position, picked, onPress}: {position: ReturnType<typeof mapSnapshot<boolean>>; picked: boolean; onPress: () => void}) {
+  const away = useSyncExternalStore(position.subscribe, position.read, position.read);
   return away || picked ? <View {...mark('pop')}><MapButton icon="reset" label="Reset" onPress={onPress}/></View> : null;
 }
 
