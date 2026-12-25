@@ -5,8 +5,7 @@ import {cityIds, type CityId, type Place} from './catalogTypes';
 import {HeroHeader, Skeleton, Button, palette} from './ui';
 import {useLanguage} from './language';
 
-// CityPage, PlacePage and TravelKit are preloaded at idle. Only a mounted
-// guide, the expanded credits or an explicit photo pack needs the gallery.
+// Only a mounted guide, expanded credits or an explicit photo pack needs the gallery.
 export const hasGallery = (city?: CityId) => !!city && cityIds.includes(city);
 type Gallery = typeof import('./GuideGallery');
 let loaded: Gallery | undefined, pending: Promise<Gallery> | undefined;

@@ -7,6 +7,7 @@
 ### 1　预发布
 
 - [ ] 负责人填写[站点设置](../src/publicConfig.json)的 `staging` 和 `production`，确认 HTTPS、网站目录、服务地址及允许来源。保留原站地址。隔离两套 D1、R2、身份、备份和登录设置。凭据只进受控设置。
+- [ ] 请负责人确认 `/terms/` 和 `/terms/zh/` 两版条款。导出和发布检查使用同一组公开设置，`ATLAS_OPERATOR_NAME` 填运营主体全称，`ATLAS_GOVERNING_LAW` 填经确认的适用法律名称（可并列中英文）。两项均不可留空。核对攻略、账号、会员条款及帮助页的链接和联系方式。
 - [ ] 补齐[运营主体全称、公开邮寄地址和有人收件的支持邮箱](google-play.md#负责人填写的公开设置)。2026 年 12 月 25 日的离线检查 `node deploy/release-check.mjs --no-env-file` 退出码为 1。核对 `ATLAS_OPERATOR_NAME`、`ATLAS_OPERATOR_ADDRESS`、`EXPO_PUBLIC_SUPPORT_EMAIL`，确认隐私、图片、地图和运营授权。未核实的[合作链接](partners.md)和[旅行社](agency.md)保持关闭。
 - [ ] 按[服务商设置](ai-providers.md)及[运行手册](operations.md)核实模型、合同费率、输入上限、地区限制和费用告警。**`ATLAS_MONTHLY_USD` 留空时，两个后端都仍允许调用，仅按次数限制，禁止这样上线。** 设为 0 会暂停新的模型调用。公开状态不报告预算，不能用按钮判断限额是否生效。上线前由负责人设定月度上限、核对费率，验证预留、拒绝和告警。
 - [ ] 以预发布配置构建同版网页和服务。逐页检查首页、攻略、应用、帮助、隐私、删除和迁移页均有 `noindex`。不要用 `Disallow` 阻止读取。站点地图和根目录 `robots.txt` 只列正式网址。预发布不要提交给搜索引擎。
@@ -15,7 +16,9 @@
 
 - [ ] 按[迁移手册](hosting.md)用隔离测试数据走完停写、导出、导入、校验、切换和回退。演练[恢复到空库和删除重放](operations.md#恢复到空库)。记录版本、时间、行数、校验值和结果，记录中不放用户内容或密钥。
 - [ ] 保存公开 main 的 **`7ab87fc`** 完整网页、旧服务制品、配置、数据库恢复点和媒体清单。操作员将原网页归档放入 `dist/pages-0.9.0/`，保留原有 `_expo/` 和 `assets/` 路径。使用干净输出目录生成正式迁移页。缺归档或校验不一致时不得替换旧站。
-- [ ] 先在同版 `dist/github-pages` 运行[完整浏览器与截图检查](../README.md#pages-and-browser-checks)，另跑 `node tests/smooth-browser.mjs`、`node tests/guides-browser.mjs`、`node tests/offline-browser.mjs` 及 `node node_modules/tsx/dist/cli.mjs tests/hosting-browser.mjs`。运行 `node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs`，再加 `--webkit` 重跑。所有支持该选项的套件也要跑 WebKit。要求退出码均为 0、截图无问题、首脚本 gzip 小于 505,000 字节。
+- [ ] 先在同版 `dist/github-pages` 运行[完整浏览器与截图检查](../README.md#pages-and-browser-checks)，另跑 `node tests/smooth-browser.mjs`、`node tests/guides-browser.mjs`、`node tests/offline-browser.mjs` 及 `node node_modules/tsx/dist/cli.mjs tests/hosting-browser.mjs`。运行 `node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs`，再加 `--webkit` 重跑。所有支持该选项的套件也要跑 WebKit。要求退出码均为 0、截图无问题、首脚本 gzip 不超过 298,175 字节（实测 292,329 字节加 2% 后取整，上限 420,000 字节）。
+- [ ] 在同一台电脑用已安装的 Chrome 运行 `node tests/home-speed-browser.mjs`。只用本地导出，网络限制为 1.6 Mbit/s、延迟 150 毫秒，CPU 降速 4 倍。三次冷启动取中位数。LCP 不超过 4 秒，CLS 不超过 0.05，地图、搜索和快捷入口可用时间不超过 3 秒。记录首张路线照片的显示时间。对比旧导出时使用 `--build dist/earlier-pages --report-only`。
+- [ ] 英文首页不请求中文词典，输入中文后能搜到故宫。中文首页载入时不闪现英文。断开脚本后仍能从首页打开中英文攻略。主屏幕首次联网打开并确认离线就绪后，断网分别用两种语言重开。
 
 ### 3　服务和数据库
 

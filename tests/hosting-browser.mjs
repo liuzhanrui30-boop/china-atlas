@@ -1,6 +1,7 @@
 import {browserClock} from './browser-clock.mjs';
 // Operator only. Use the existing Pages export and two distinct, intercepted
 // HTTPS origins. Never send real user data or connect to either host.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {chromium} from 'playwright';
 import {checkOperations} from './operations-browser.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -23,7 +24,7 @@ const dist=resolve('dist/github-pages'),read=name=>readFileSync(resolve(dist,nam
 const first=read('index.html').toString().match(/id="atlas-shell" src="([^"]+)"/)?.[1];
 assert.ok(first?.startsWith(base+'/_expo/'));
 const bytes=gzipSync(read(first.slice(base.length+1))).length;
-assert.ok(bytes<505000);
+assert.ok(bytes <= firstScriptLimit);
 console.log('First script gzip bytes',bytes);
 const inventory=checkExport(dist);
 assert.ok(inventory.count>0&&inventory.largest>0);

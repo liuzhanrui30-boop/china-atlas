@@ -40,6 +40,7 @@ if (apple) {
   const {screenProblems} = await import('../tools/apple-screens.mjs');
   errors.push(...appleReleaseProblems(env, expo, config.web), ...screenProblems());
 } else errors.push(...playReleaseProblems(env, expo));
+check(!!env.ATLAS_GOVERNING_LAW?.trim(), 'Set ATLAS_GOVERNING_LAW for the terms of use.');
 check(env.EXPO_PUBLIC_PREVIEW !== '1' && !env.EXPO_PUBLIC_PAGES_BASE, 'Disable preview and static web overrides for the store.');
 check(!Object.keys(env).some(key => /^EXPO_PUBLIC_.*(SECRET|API_KEY|PASSWORD|PRIVATE_KEY)/i.test(key)), 'Remove secrets from public Expo variables.');
 check(!!expo.ios?.bundleIdentifier && !!expo.version, 'Set iOS bundle ID and version.');

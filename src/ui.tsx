@@ -1,6 +1,6 @@
 import { Children, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccessibilityInfo, Animated, Keyboard, KeyboardAvoidingView, PanResponder, StatusBar } from 'react-native';
+import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, StatusBar } from 'react-native';
 import { isDark, palette, radius, size as type, spacing } from './theme';
 import { calm, mark, Rise, Thumb } from './motion';
 import { useReducedMotion } from './useReducedMotion';
@@ -101,6 +101,9 @@ export const SheetNotice = createContext('');
 export function Sheet({ title, detail, rawDetail, onClose, onBackDetail, children, fullScreen = false, compact = false, expanded = false, footer, form = false }: {
   title: string; detail?: string; rawDetail?:boolean; onClose: () => void; onBackDetail?:()=>void; children: ReactNode; fullScreen?: boolean; compact?: boolean; expanded?:boolean; footer?:ReactNode; form?:boolean;
 }) {
+  // Keep the drag machinery out of the initial Discover render.
+  const {Animated, PanResponder} = (Platform.OS === 'web'
+    ? require('./viewMotion.web') : require('react-native')) as typeof import('react-native');
   const {width,height,fontScale}=useWindowDimensions();
   const mobile=width<620;
   const android=Platform.OS==='android';

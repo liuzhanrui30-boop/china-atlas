@@ -1,5 +1,6 @@
 import {sightTitle} from './sightTitle';
-import {Converted,MoneyDisplay} from './MoneyDisplay';
+import {useMoney} from './moneyStore';
+import {conversion,Converted,MoneyDisplay} from './MoneyDisplay';
 import {useMemo,useState} from 'react';
 import {Pressable,TextInput,useWindowDimensions,View} from 'react-native';
 import {groupLabel,Stepper} from './CostSummary';
@@ -10,14 +11,15 @@ import {money,regionEstimate} from './regionBudget';
 import {StopArt} from './StopArt';
 import {compareRegions} from './regionChoices';
 import {regionalDuration} from './RegionOptions';
-import {baseName,matchesRegion,planForSearch,regionalDays,regionalGuide,regionalIds,regionalStays,routeBases,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
+import {ranked} from './searchWords';
+import {baseName,regionScore,planForSearch,regionalDays,regionalGuide,regionalIds,regionalStays,routeBases,visitIssues,visitName,type RegionId,type RegionalPreferences} from './regionPlan';
 import {regionalSlug} from './travelLibrary';
 import {Button,Chip,common,depth,Icon,IconButton,palette,Panel,PhotoShade,radius,SegmentedControl,Sheet,T} from './ui';
 
 export type RegionFilter={people?:number;budget?:RegionalPreferences['budget'];search:string;days:number;oneBase:boolean;starred:boolean;take:number;pair:RegionalPreferences[]};
 export const initialRegionFilter:RegionFilter={search:'',days:0,oneBase:false,starred:false,take:6,pair:[]};
 export function regionOptions(search:string){
-  return regionalIds.filter(id=>matchesRegion(id,search));
+  return ranked(regionalIds,id=>regionScore(id,search)).map(hit=>hit.item);
 }
 type Open=(id:RegionId,preview?:RegionalPreferences)=>void;
 type Props={filter:RegionFilter;change:(filter:RegionFilter)=>void;onOpen:Open;
@@ -93,6 +95,7 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   const {width}=useWindowDimensions();
   const [comparing,show]=useState(false),[filters,toggle]=useState(false);
+  const rates=useMoney();
   const {search,days,oneBase,starred,take,pair,people=1,budget='Comfort'}=filter;
   const modify=(patch:Partial<RegionFilter>)=>change({...filter,take:6,...patch});
   const all=useMemo(()=>regionalIds.map(id=>{
@@ -103,8 +106,9 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
     const cost=regionEstimate(plan,list);
     return {id,plan,length:list.length,bases,cost,focus};
   }),[search,people,budget]);
-  const options=all.filter(row=>matchesRegion(row.id,search)&&(!days||row.length<=days)
+  const filteredRows=all.filter(row=>(!days||row.length<=days)
     &&(!oneBase||row.bases.length===1)&&(!starred||saved.includes(regionalSlug(row.id))));
+  const options=ranked(filteredRows,row=>regionScore(row.id,search)).map(hit=>hit.item);
   function compare(id:RegionId){
     const next=pair.some(p=>p.id===id)?pair.filter(v=>v.id!==id):[...pair.slice(0,1),all.find(x=>x.id===id)!.plan];
     change({...filter,pair:next});
@@ -162,25 +166,30 @@ export function RegionalBrowser({filter,change,onOpen,featured,saved,onFavorite,
     </Panel>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
       {options.slice(0,take).map(({id,plan,length,bases,cost,focus})=>{
-        const {region,data}=regionalGuide(id);
+        const {region,data,stops}=regionalGuide(id);
         const slug=regionalSlug(id),bookmarked=saved.includes(slug);
         const title=zh?region.chinese:region.name;
+        const subtitle=zh?data.titleZh:data.title;
+        const path=focus!==undefined?visitName(stops[focus]!,lang):bases.length===1&&baseName(data.bases[bases[0]!]!,lang)===title?
+          plan.order.slice(0,2).map(i=>{const stop=stops[i]!;return sightTitle(zh?stop.chinese:stop.location.label)}).join(' · '):
+          bases.map(i=>baseName(data.bases[i]!,lang)).join(' → ');
+        const price=regionalDuration(length,zh)+' · '+(cost.requiresQuote?t('Tour quote needed'):money(cost.currency,cost.total,zh));
+        const converted=cost.requiresQuote?undefined:conversion(rates,cost.currency,cost.total,zh);
+        const caption=[title,subtitle,path,price,converted?.text].filter(Boolean).join(' ');
         const selected=pair.findIndex(p=>p.id===id);
         return <View key={id} style={[depth.card,{width:width>=1040?'32.3%':width>=724?'48.8%':'100%',backgroundColor:palette.paper,
           borderRadius:radius.card,overflow:'hidden',borderWidth:1.5,borderColor:selected<0?'transparent':palette.accent}]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看路线 · ':'View route · ')+title}
+          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看路线 · ':'View route · ')+caption}
             onPress={()=>onOpen(id,plan)} style={({pressed})=>[{flex:1},pressed&&{opacity:.75}]}>
             <View style={{minHeight:width>=724?198:182,backgroundColor:palette.night,justifyContent:'flex-end',padding:16,paddingTop:55}}>
               <StopArt stop={id+(id==='bj'?2:plan.order.includes(0)?0:plan.order[0])}/>
               <PhotoShade id={'regional-'+id} strong/>
               <T raw kind="heading" style={{color:palette.onPhoto,fontSize:28,lineHeight:34,letterSpacing:-.8}}>{title}</T>
-              <T raw style={{color:palette.onPhoto,fontSize:15,lineHeight:21,fontWeight:'500'}}>{zh?data.titleZh:data.title}</T>
+              <T raw style={{color:palette.onPhoto,fontSize:15,lineHeight:21,fontWeight:'500'}}>{subtitle}</T>
             </View>
             <View style={{paddingHorizontal:16,paddingTop:12,gap:4}}>
-              <T kind="card" raw>{focus!==undefined?visitName(regionalGuide(id).stops[focus]!,lang):bases.length===1&&baseName(data.bases[bases[0]!]!,lang)===title?
-                plan.order.slice(0,2).map(i=>{const stop=regionalGuide(id).stops[i]!;return sightTitle(zh?stop.chinese:stop.location.label)}).join(' · '):
-                bases.map(i=>baseName(data.bases[i]!,lang)).join(' → ')}</T>
-              <T raw kind="small">{regionalDuration(length,zh)} · {cost.requiresQuote?t('Tour quote needed'):money(cost.currency,cost.total,zh)}</T>
+              <T kind="card" raw>{path}</T>
+              <T raw kind="small">{price}</T>
               {!cost.requiresQuote&&<Converted currency={cost.currency} total={cost.total}/>}
             </View>
           </Pressable>

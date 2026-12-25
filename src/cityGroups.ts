@@ -1,4 +1,5 @@
 import {cities, type CityId} from './catalog';
+import {ranked, searchWords} from './searchWords';
 import {cityNicknames, normalize} from './sightNames';
 import {regions} from './regions';
 
@@ -14,9 +15,10 @@ export const cityGroups: readonly {name: readonly [en: string, zh: string]; ids:
 ];
 
 export function matchCities(query: string, ids: readonly CityId[]) {
-  const key = normalize(query);
+  const {key,score} = searchWords(query);
   if (!key) return [...ids];
   // “Yunnan” finds Kunming, Dali and Lijiang.
   const nearby = new Set(regions.filter(region => key.length > 1 && [region.name, region.chinese].some(value => normalize(value).startsWith(key))).flatMap(region => region.cities));
-  return ids.filter(id => nearby.has(cities[id].name) || [cities[id].name, cities[id].chinese, id, ...cityNicknames[id] ?? []].some(value => normalize(value).includes(key)));
+  return ranked(ids,id => Math.max(nearby.has(cities[id].name)?2:0,
+    score([cities[id].name,cities[id].chinese,id,...cityNicknames[id] ?? []]))).map(hit=>hit.item);
 }

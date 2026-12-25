@@ -141,7 +141,7 @@ $wrangler = Join-Path $release 'node_modules\.bin\wrangler.cmd'
 
 ## 4. 构建、迁移表和配置密钥
 
-在发布机先导出预发布网页。关闭预览变量。检查每条命令退出码，非零即停止。仅 `measure` 不需要网页、真实域名或账户。它只在本机打包 Worker，报告未压缩字节和 gzip 级别 9 的字节数。64 MiB 门槛只检查前者，gzip 数字便于比较版本。正式第一脚本按导出实物另算，gzip 达到 505000 字节就会停止准备。
+在发布机先导出预发布网页。关闭预览变量。检查每条命令退出码，非零即停止。仅 `measure` 不需要网页、真实域名或账户。它只在本机打包 Worker，报告未压缩字节和 gzip 级别 9 的字节数。64 MiB 门槛只检查前者，gzip 数字便于比较版本。正式第一脚本按导出实物另算，gzip 超过[首脚本门槛](../deploy/home-budget.mjs)就会停止准备。门槛为实测值加 2% 后取整，最多 420,000 字节。
 
 ```powershell
 $target = 'staging'

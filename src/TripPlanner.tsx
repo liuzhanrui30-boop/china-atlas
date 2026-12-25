@@ -54,7 +54,8 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
   };
   const web=useRef<ReturnType<typeof planHistory>|undefined>(undefined);
   const go=(next:Flow)=>web.current ? web.current.navigate(next) : display(next);
-  const change=(answers:Answers)=>go({...flow,answers});
+  const change=(answers:Answers)=>go(route&&answers.days!==a.days?
+    {answers,step:7}:{...flow,answers});
   const back=()=>{
     if(web.current) return web.current.back();
     const previous=pending ? undefined : backStep(flow,editing);
@@ -142,7 +143,8 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
       {step===5 && <Logistics {...main}/>}
       {step===6 && form && <MustSee {...main} {...{form,catalog,favorites}}/>}
       {review && form && <PlanReview {...main} {...{form,catalog,today,editing,fit,route}} pins={a.pins} edit={line=>go(editLine(flow,line))}/>}
-      {route && step===3 && form && !preferencesError(form) && <PricePreview {...{form,catalog}} pins={a.pins}/>}
+      {route && step===3 && form && !preferencesError(form) && <PricePreview {...{form,catalog}} pins={a.pins}
+        apply={p=>change({...a,days:p.days,allocation:p.allocation})} review={()=>go(editLine(flow,2))}/>}
       {blocked&&<T raw kind="small">{numberWarning(zh)}</T>}
       <Button style={s.main} disabled={!ready} onPress={()=>submit()}>{action}</Button>
     </>}

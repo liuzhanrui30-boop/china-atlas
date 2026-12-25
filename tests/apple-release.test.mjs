@@ -81,7 +81,7 @@ test('--apple retains shared URL and preview checks and reports missing contacts
       ATLAS_PLAY_ALLOW_TEST_PURCHASES:'1'},encoding:'utf8',
   });
   assert.equal(result.status,1,result.stderr);
-  for (const name of [...Object.keys(published),'EXPO_PUBLIC_SUPPORT_URL','Disable preview'])
+  for (const name of [...Object.keys(published),'EXPO_PUBLIC_SUPPORT_URL','Disable preview','ATLAS_GOVERNING_LAW'])
     assert.ok(result.stderr.includes(name),result.stderr);
   assert.match(result.stdout,/iOS candidate/);
   assert.doesNotMatch(result.stderr+result.stdout,/Google Play|ATLAS_PLAY|Android/);

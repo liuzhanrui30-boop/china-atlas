@@ -1,5 +1,175 @@
 # Coordinate review
 
+<!-- point decisions -->
+## 25 December 2026 · manual decisions
+
+The review covers the 239 flagged differences over 300 m in the city, weather, evening and station files. **45 corrected, 119 kept, 75 open.** The separate regional and walking-guide records are outside this set. The [835 unmatched records](content-to-check.md#unchecked-coordinates) remain unchecked and unchanged. See the [day-by-day comparison](point-timings.md).
+
+The automated tables below record the original scan at the time of this review. Their Stored column and counts describe that scan. The dated decisions here take precedence for these changes. Future scans can refresh the automated tables.
+
+### Corrected points
+
+Each row identifies one place. Positions are WGS84 longitude, latitude. The new value is the linked Wikidata P625 coordinate (CC0). The independent check was the operator’s OpenStreetMap Nominatim search by Chinese name on 25 December 2026, reported in WGS84. The OSM column gives only the reported separation from Wikidata in metres. No OSM coordinates or geometry were copied. The operator supplied distances in the ticket, so the OSM vectors could not be recalculated independently.
+
+For each mainland flag, compare both WGS84 points with the local GCJ-02 displacement in both directions before deciding. Residual is the smaller distance left after projecting either point, in metres. A dash means outside mainland China. No projection is stored. A residual below 100 m calls for special review. Only Wuhan station among the corrections meets that test. The WGS84 check is 31 m from Q11124705, and the separate rail item Q584376 is about 16 m away. The route uses the confirmed station complex. The scan groups Zhuhai station with the nearest catalogue city, Macao. The station is on the mainland, so the check includes it. Interchange items, including Tianjin, Futian and Chongqing West, are planning centres. Use the station and entrance on the ticket.
+
+| Record | Place | Old | New | Move (m) | Wikidata | OSM (m) | Residual (m) |
+|---|---|---|---|---:|---|---:|---:|
+| `src/dayPoints.json#harbin.sights.ice-snow-world` | Harbin Ice and Snow World · 哈尔滨冰雪大世界 | 126.569, 45.795 | 126.556376, 45.777949 | 2134 | [Q10895490](https://www.wikidata.org/wiki/Q10895490) China Harbin Ice And Snow World | 290 | 1757 |
+| `src/dayPoints.json#dunhuang.sights.mogao` | Mogao Caves · 莫高窟 | 94.796, 40.043 | 94.804166666667, 40.037222222222 | 947 | [Q43286](https://www.wikidata.org/wiki/Q43286) Mogao Caves | 11 | 936 |
+| `src/dayEvenings.json#urumqi.0` | People’s Square · 人民广场 | 87.609, 43.8 | 87.6213, 43.7939 | 1198 | [Q7165785](https://www.wikidata.org/wiki/Q7165785) People's Square | 25 | 1113 |
+| `src/dayPoints.json#tianjin.sights.tj-museum` | Tianjin Museum · 天津博物馆 | 117.204, 39.078 | 117.20569444444, 39.084166666667 | 701 | [Q936345](https://www.wikidata.org/wiki/Q936345) Tianjin Museum | 20 | 699 |
+| `src/dayPoints.json#chengde.sights.cd-putuo` | Putuo Zongcheng Temple · 普陀宗乘之庙 | 117.939, 41.013 | 117.92777778, 41.0125 | 943 | [Q1683898](https://www.wikidata.org/wiki/Q1683898) Putuo Zongcheng Temple | 119 | 432 |
+| `src/dayPoints.json#chengde.sights.cd-puning` | Puning Temple · 普宁寺 | 117.956, 41.011 | 117.94611111, 41.01444444 | 914 | [Q188404](https://www.wikidata.org/wiki/Q188404) Puning Temple | 38 | 636 |
+| `src/dayPoints.json#datong.sights.dt-hanging` | Hanging Temple · 悬空寺 | 113.708, 39.664 | 113.7083634, 39.6595566 | 495 | [Q1276887](https://www.wikidata.org/wiki/Q1276887) Xuankong Temple | 36 | 713 |
+| `src/dayPoints.json#datong.sights.dt-museum` | Datong Museum · 大同市博物馆 | 113.347, 40.084 | 113.35777778, 40.08916667 | 1082 | [Q10934165](https://www.wikidata.org/wiki/Q10934165) Datong Museum | 26 | 531 |
+| `src/dayPoints.json#pingyao.sights.py-shuanglin` | Shuanglin Temple · 双林寺 | 112.133, 37.182 | 112.125, 37.17083333 | 1430 | [Q837991](https://www.wikidata.org/wiki/Q837991) Shuanglin Temple | 8 | 1173 |
+| `src/dayPoints.json#hohhot.sights.hh-museum` | Inner Mongolia Museum · 内蒙古博物院 | 111.736, 40.842 | 111.75807222222222, 40.84008055555555 | 1869 | [Q13410768](https://www.wikidata.org/wiki/Q13410768) Inner Mongolia Museum | 15 | 1329 |
+| `src/dayPoints.json#luoyang.sights.ly-longmen` | Longmen Grottoes · 龙门石窟 | 112.469, 34.551 | 112.46972222222, 34.555555555556 | 511 | [Q273834](https://www.wikidata.org/wiki/Q273834) Longmen Grottoes | 196 | 740 |
+| `src/dayPoints.json#guiyang.sights.gy-museum` | Guizhou Provincial Museum · 贵州省博物馆 | 106.626, 26.651 | 106.63917, 26.65069 | 1309 | [Q19853749](https://www.wikidata.org/wiki/Q19853749) Guizhou Provincial Museum | 59 | 1026 |
+| `src/dayPoints.json#shenyang.sights.sys-industry` | China Industrial Museum · 中国工业博物馆 | 123.314, 41.817 | 123.349325, 41.81994444 | 2946 | [Q10873668](https://www.wikidata.org/wiki/Q10873668) Industrial Museum of China | 50 | 2436 |
+| `src/dayPoints.json#yanji.sights.yj-museum` | Yanbian Museum · 延边博物馆 | 129.47, 42.909 | 129.4164, 42.8877 | 4967 | [Q120640955](https://www.wikidata.org/wiki/Q120640955) Yanbian Museum | 7 | 4313 |
+| `src/dayEvenings.json#yanji.1` | TianChi Bridge · 天池大桥 | 129.507, 42.899 | 129.46972222, 42.89638889 | 3050 | [Q55695110](https://www.wikidata.org/wiki/Q55695110) 天池大桥 | 11 | 2461 |
+| `src/dayPoints.json#yinchuan.sights.yc-zhenbeibu` | Zhenbeibu Western Film Studio · 镇北堡西部影城 | 106.066, 38.611 | 106.066496, 38.615496 | 502 | [Q15897600](https://www.wikidata.org/wiki/Q15897600) Zhenbeibu China West Film Studio | 40 | 556 |
+| `src/dayPoints.json#yinchuan.sights.yc-museum` | Ningxia Museum · 宁夏博物馆 | 106.226, 38.487 | 106.2307, 38.4845 | 495 | [Q27490888](https://www.wikidata.org/wiki/Q27490888) Ningxia Museum | 5 | 331 |
+| `src/dayPoints.json#xining.sights.xn-kumbum` | Kumbum Monastery · 塔尔寺 | 101.566, 36.482 | 101.567121, 36.49011 | 907 | [Q1791988](https://www.wikidata.org/wiki/Q1791988) Kumbum Monastery | 259 | 906 |
+| `src/dayPoints.json#xining.sights.xn-museum` | Qinghai Provincial Museum · 青海省博物馆 | 101.738, 36.64 | 101.75417, 36.63029 | 1802 | [Q30947412](https://www.wikidata.org/wiki/Q30947412) Qinghai Provincial Museum | 12 | 1661 |
+| `src/dayPoints.json#kashgar.sights.kg-id-kah` | Id Kah Mosque and square · 艾提尕尔清真寺 | 75.99, 39.471 | 75.984106, 39.47227 | 525 | [Q1325825](https://www.wikidata.org/wiki/Q1325825) Id Kah Mosque | 7 | 303 |
+| `src/dayStations.json#北京朝阳站` | Beijing Chaoyang railway station · 北京朝阳站 | 116.502, 39.947 | 116.50212, 39.94318 | 425 | [Q8044554](https://www.wikidata.org/wiki/Q8044554) Beijing Chaoyang railway station | 9 | 597 |
+| `src/dayStations.json#西安北站` | Xi’an North railway station · 西安北站 | 108.939, 34.378 | 108.934, 34.3766 | 485 | [Q5934499](https://www.wikidata.org/wiki/Q5934499) Xi'an North railway station | 107 | 329 |
+| `src/dayStations.json#重庆西站` | Chongqing West railway station · 重庆西站 | 106.437, 29.499 | 106.43542, 29.50274 | 443 | [Q105299163](https://www.wikidata.org/wiki/Q105299163) Chongqing West Station | 5 | 268 |
+| `src/dayStations.json#重庆北站` | Chongqing North railway station · 重庆北站 | 106.549, 29.608 | 106.54708333, 29.61041667 | 326 | [Q5104670](https://www.wikidata.org/wiki/Q5104670) Chongqing North railway station | 212 | 181 |
+| `src/dayStations.json#重庆东站` | Chongqing East railway station · 重庆东站 | 106.683, 29.493 | 106.66931, 29.48693 | 1487 | [Q15931923](https://www.wikidata.org/wiki/Q15931923) Chongqingdong Railway Station | 65 | 1376 |
+| `src/dayStations.json#桂林西站` | Guilin West railway station · 桂林西站 | 110.269, 25.361 | 110.26222222, 25.35722222 | 800 | [Q11111633](https://www.wikidata.org/wiki/Q11111633) Guilinxi Railway Station | 36 | 772 |
+| `src/dayStations.json#张家界西站` | Zhangjiajie West railway station · 张家界西站 | 110.448, 29.153 | 110.45699, 29.17086 | 2169 | [Q81060013](https://www.wikidata.org/wiki/Q81060013) Zhangjiajie West Railway Station | 113 | 2159 |
+| `src/dayStations.json#深圳北站` | Shenzhen North railway station · 深圳北站 | 114.025, 22.609 | 114.02388889, 22.61194444 | 347 | [Q3272538](https://www.wikidata.org/wiki/Q3272538) Shenzhen North station | 12 | 405 |
+| `src/dayStations.json#福田站` | Futian railway station · 福田站 | 114.048, 22.539 | 114.0512, 22.54125 | 413 | [Q5510524](https://www.wikidata.org/wiki/Q5510524) Futian Station | 8 | 588 |
+| `src/dayStations.json#厦门北站` | Xiamen North railway station · 厦门北站 | 118.075, 24.64 | 118.069, 24.6388 | 621 | [Q8044109](https://www.wikidata.org/wiki/Q8044109) Xiamen North railway station | 111 | 443 |
+| `src/dayStations.json#哈尔滨西站` | Harbin West railway station · 哈尔滨西站 | 126.578, 45.712 | 126.57203, 45.70489 | 916 | [Q5654454](https://www.wikidata.org/wiki/Q5654454) Harbin West railway station | 8 | 575 |
+| `src/dayStations.json#敦煌站` | Dunhuang railway station · 敦煌站 | 94.788, 40.146 | 94.7835, 40.1678 | 2454 | [Q11079372](https://www.wikidata.org/wiki/Q11079372) Dunhuang Railway Station | 27 | 2393 |
+| `src/dayStations.json#乌鲁木齐站` | Ürümqi railway station · 乌鲁木齐站 | 87.524, 43.843 | 87.526333333333, 43.839391666667 | 443 | [Q17015452](https://www.wikidata.org/wiki/Q17015452) Ürümqi railway station | 194 | 498 |
+| `src/dayStations.json#天津站` | Tianjin railway station · 天津站 | 117.21, 39.137 | 117.2045428, 39.1367775 | 471 | [Q7487074](https://www.wikidata.org/wiki/Q7487074) Tianjinzhan station | 75 | 116 |
+| `src/dayStations.json#承德南站` | Chengde South railway station · 承德南站 | 117.951, 40.898 | 117.958632, 40.883037 | 1783 | [Q5091307](https://www.wikidata.org/wiki/Q5091307) Chengde South railway station | 39 | 1835 |
+| `src/dayStations.json#大同南站` | Datong South railway station · 大同南站 | 113.35, 40.031 | 113.358014, 40.043252 | 1524 | [Q73390026](https://www.wikidata.org/wiki/Q73390026) Datong South Railway Station | 35 | 1221 |
+| `src/dayStations.json#呼和浩特东站` | Hohhot East railway station · 呼和浩特东站 | 111.753, 40.85 | 111.75833333333334, 40.84972222222222 | 450 | [Q16861343](https://www.wikidata.org/wiki/Q16861343) Hohhot East Railway Station | 10 | 234 |
+| `src/dayStations.json#武汉站` | Wuhan railway station · 武汉站 | 114.424, 30.608 | 114.419142, 30.6096329 | 499 | [Q11124705](https://www.wikidata.org/wiki/Q11124705) Wuhan Railway Station | 31 | 96 |
+| `src/dayStations.json#黄山北站` | Huangshan North railway station · 黄山北站 | 118.27, 29.802 | 118.2675, 29.81777778 | 1771 | [Q20505903](https://www.wikidata.org/wiki/Q20505903) Huangshanbei Railway Station | 44 | 1499 |
+| `src/dayStations.json#景德镇北站` | Jingdezhen North railway station · 景德镇北站 | 117.247, 29.344 | 117.237573, 29.341598 | 952 | [Q42542613](https://www.wikidata.org/wiki/Q42542613) Jingdezhen North Railway Station | 7 | 694 |
+| `src/dayStations.json#贵阳北站` | Guiyang North railway station · 贵阳北站 | 106.675, 26.62 | 106.6725, 26.6225 | 373 | [Q18121548](https://www.wikidata.org/wiki/Q18121548) Guiyang North railway station | 37 | 169 |
+| `src/dayStations.json#大理站` | Dali railway station · 大理站 | 100.246, 25.589 | 100.2482137, 25.5924853 | 447 | [Q10936827](https://www.wikidata.org/wiki/Q10936827) Dali Railway Station | 68 | 335 |
+| `src/dayStations.json#银川站` | Yinchuan railway station · 银川站 | 106.159, 38.489 | 106.167, 38.4915 | 750 | [Q11649957](https://www.wikidata.org/wiki/Q11649957) Yinchuan Railway Station | 142 | 371 |
+| `src/dayStations.json#西宁站` | Xining railway station · 西宁站 | 101.809, 36.627 | 101.812, 36.6203 | 792 | [Q986802](https://www.wikidata.org/wiki/Q986802) Xining railway station | 106 | 739 |
+| `src/dayStations.json#珠海站` | Zhuhai railway station · 珠海站 | 113.548, 22.217 | 113.54388, 22.21796 | 437 | [Q8071212](https://www.wikidata.org/wiki/Q8071212) Zhuhai railway station | 17 | 243 |
+
+### Arrivals and visits
+
+- **Hohhot**. Both the city entry and the regional driver card name the new building at 赛罕区新华东街76号, near Hohhot East station. The operator checked the museum building, 15 m from Q13410768. City and regional visits use that building. The weather area at 111.77, 40.84 stays unchanged. The museum point does not identify a particular door.
+- **Shenzhen Bay**. The driver address names Metro Exit D2. A general park coordinate cannot confirm that exit. Keep the current point open.
+- **Mogao**. Q43286 identifies the caves. City and regional visits meet at 莫高窟数字展示中心 on 阳关东路 and return there. The guide already includes both shuttles in the 225-minute visit. The centre’s WGS84 coordinate is **open**. Until it is confirmed, the road legs use the centre address and the planner’s check-route allowance, without a distance or fare.
+
+### Kept by instruction
+
+Keep all city centres, weather points and hotel districts, including the 68 flagged centre and weather records and 38 flagged hotel districts. Also keep these 13 records.
+
+- `src/dayPoints.json#beijing.sights.olympic` Olympic Green · 奥林匹克公园
+- `src/dayPoints.json#suzhou.sights.jinji` Jinji Lake · 金鸡湖
+- `src/dayPoints.json#zhangjiajie.sights.tianmen` Tianmen Mountain · 天门山
+- `src/dayPoints.json#zhangjiajie.sights.yellow-dragon-cave` Yellow Dragon Cave · 黄龙洞
+- `src/dayPoints.json#lijiang.sights.jade-dragon` Jade Dragon Snow Mountain · 玉龙雪山
+- `src/dayPoints.json#hongkong.sights.victoria-peak` Victoria Peak · 太平山顶
+- `src/dayEveningStops.json#hongkong.0` Canton Road · 广东道
+- `src/dayEveningStops.json#hongkong.1` Nathan Road · 弥敦道
+- `src/dayEveningStops.json#hongkong.7` Lugard Road · 卢吉道
+- `src/dayPoints.json#nanjing.sights.xuanwu-lake` Xuanwu Lake · 玄武湖
+- `src/dayEvenings.json#nanjing.2` Deji Plaza · 德基广场
+- `src/dayPoints.json#huangshan.sights.hs-mountain` Yellow Mountain · 黄山风景区
+- `src/dayPoints.json#taipei.airports.TPE` Taiwan Taoyuan Airport · 桃園國際機場
+
+### Open points
+
+These 75 records retain their stored values. A second WGS84 match within 300 m or a decisive street address for the same single place is still needed to move one. The original table gives both candidates. Distances below are in metres.
+
+| Record | Place | Decision | Difference | Residual | Evidence |
+|---|---|---|---:|---:|---|
+| `src/dayPoints.json#beijing.sights.old-summer-palace` | Yuanmingyuan · 圆明园 | open | 507 | 35 | No independent confirmation. |
+| `src/dayPoints.json#beijing.airports.PEK` | Beijing Capital Airport · 北京首都机场 | open | 473 | 119 | No independent confirmation. |
+| `src/dayEvenings.json#beijing.1` | Nanluoguxiang · 南锣鼓巷 | open | 365 | 653 | No independent confirmation. |
+| `src/dayEvenings.json#beijing.4` | Yangmeizhu Street · 杨梅竹斜街 | open | 519 | 162 | No independent confirmation. |
+| `src/dayEvenings.json#beijing.5` | Oriental Plaza · 东方新天地 | open | 334 | 484 | No independent confirmation. |
+| `src/dayEveningStops.json#beijing.0` | Donghuamen Street · 东华门大街 | open | 301 | 266 | No independent confirmation. |
+| `src/dayEveningStops.json#beijing.3` | Dongsi South Street · 东四南大街 | open | 562 | 131 | No independent confirmation. |
+| `src/dayEveningStops.json#beijing.5` | Dongdan North Street · 东单北大街 | open | 596 | 118 | No independent confirmation. |
+| `src/dayEveningStops.json#beijing.10` | Xidan North Street · 西单北大街 | open | 458 | 693 | No independent confirmation. |
+| `src/dayEveningStops.json#beijing.12` | Di’anmen Street · 地安门外大街 | open | 402 | 598 | No independent confirmation. |
+| `src/dayPoints.json#xian.sights.huaqing` | Huaqing Palace · 华清宫 | open | 443 | 46 | No independent confirmation. |
+| `src/dayPoints.json#shanghai.airports.PVG` | Shanghai Pudong Airport · 上海浦东机场 | open | 486 | 422 | No independent confirmation. |
+| `src/dayPoints.json#chengdu.sights.wuhou` | Wuhou Shrine · 武侯祠 | open | 412 | 446 | No independent confirmation. |
+| `src/dayPoints.json#chengdu.sights.dufu` | Du Fu Thatched Cottage · 杜甫草堂 | open | 328 | 454 | No independent confirmation. |
+| `src/dayPoints.json#chengdu.sights.chengdu-museum` | Chengdu Museum · 成都博物馆 | open | 465 | 472 | No independent confirmation. |
+| `src/dayPoints.json#chengdu.dining` | Kuanzhai Alleys · 宽窄巷子 | open | 483 | 330 | No independent confirmation. |
+| `src/dayEvenings.json#chengdu.0` | Anshun Bridge · 安顺廊桥 | open | 627 | 465 | No independent confirmation. |
+| `src/dayEvenings.json#chengdu.3` | Chengdu IFS · 成都国际金融中心 | open | 430 | 365 | No independent confirmation. |
+| `src/dayEveningStops.json#chengdu.0` | Chunxi Road · 春熙路 | open | 439 | 420 | No independent confirmation. |
+| `src/dayEveningStops.json#chengdu.5` | Jiuyan Bridge · 九眼桥 | open | 552 | 301 | No independent confirmation. |
+| `src/dayPoints.json#guilin.sights.reed-flute` | Reed Flute Cave · 芦笛岩 | open | 906 | 403 | The second source is closer to the stored point. |
+| `src/dayEveningStops.json#guilin.6` | Jiefang Bridge · 解放桥 | open | 316 | 368 | No independent confirmation. |
+| `src/dayEveningStops.json#guilin.7` | Zhengyang Street · 正阳步行街 | open | 448 | 554 | No independent confirmation. |
+| `src/dayPoints.json#zhangjiajie.sights.baofeng` | Baofeng Lake · 宝峰湖 | open | 764 | 207 | The check supports the stored point (93 m). |
+| `src/dayPoints.json#lijiang.sights.lijiang-old-town` | Lijiang Old Town · 丽江古城 | open | 593 | 266 | No independent confirmation. |
+| `src/dayPoints.json#guangzhou.dining` | Shangxiajiu Pedestrian Street · 上下九步行街 | open | 443 | 345 | No independent confirmation. |
+| `src/dayEveningStops.json#guangzhou.3` | Renmin Bridge · 人民桥 | open | 315 | 306 | No independent confirmation. |
+| `src/dayEveningStops.json#guangzhou.5` | Haizhu Square · 海珠广场 | open | 507 | 730 | No independent confirmation. |
+| `src/dayPoints.json#shenzhen.sights.shenzhen-bay` | Shenzhen Bay Park · 深圳湾公园 | open | 4510 | 4011 | The destination is 深圳湾公园地铁站D2口 on 滨海大道. No independent match for Exit D2. |
+| `src/dayPoints.json#shenzhen.sights.lianhuashan` | Lianhuashan Park · 莲花山公园 | open | 467 | 140 | No independent confirmation. |
+| `src/dayPoints.json#hongkong.airports.HKG` | Hong Kong International Airport · 香港國際機場 | open | 366 | — | No independent confirmation. |
+| `src/dayEveningStops.json#hongkong.5` | Salisbury Road · 梳士巴利道 | open | 338 | — | No independent confirmation. |
+| `src/dayEveningStops.json#hongkong.8` | Harlech Road · 夏力道 | open | 771 | — | No independent confirmation. |
+| `src/dayPoints.json#nanjing.sights.sun-yat-sen` | Sun Yat-sen Mausoleum · 中山陵 | open | 496 | 480 | The check supports the stored point (48 m). |
+| `src/dayPoints.json#xiamen.sights.gulangyu` | Gulangyu Island · 鼓浪屿 | open | 496 | 582 | No independent confirmation. |
+| `src/dayPoints.json#xiamen.sights.nanputuo` | Nanputuo Temple · 南普陀寺 | open | 325 | 544 | No independent confirmation. |
+| `src/dayPoints.json#xiamen.sights.xiamen-botanic` | Xiamen Botanical Garden · 厦门园林植物园 | open | 551 | 468 | No confirmation of the garden entrance. |
+| `src/dayPoints.json#harbin.sights.central-street-hl` | Central Street · 中央大街 | open | 694 | 582 | No independent confirmation. |
+| `src/dayPoints.json#harbin.dining` | Central Street · 中央大街 | open | 796 | 717 | No independent confirmation. |
+| `src/dayEveningStops.json#harbin.2` | Shangzhi Street · 尚志大街 | open | 609 | 644 | No independent confirmation. |
+| `src/dayPoints.json#dunhuang.sights.yangguan` | Yangguan Pass · 阳关 | open | 1299 | 1161 | No independent match for the visit point. |
+| `src/dayPoints.json#urumqi.sights.tianchi` | Heavenly Lake of Tian Shan · 天山天池 | open | 564 | 555 | No confirmation of the visit point. |
+| `src/dayPoints.json#tianjin.sights.tj-old-street` | Ancient Culture Street · 古文化街 | open | 338 | 323 | No independent confirmation. |
+| `src/dayEveningStops.json#tianjin.0` | Jiefang Bridge · 解放桥 | open | 458 | 111 | No independent confirmation. |
+| `src/dayEveningStops.json#tianjin.2` | Dagu Bridge · 大沽桥 | open | 314 | 260 | No independent confirmation. |
+| `src/dayEveningStops.json#tianjin.4` | Heping Road · 和平路 | open | 581 | 234 | No independent confirmation. |
+| `src/dayPoints.json#qingdao.sights.qd-museum` | Qingdao Museum · 青岛市博物馆 | open | 337 | 260 | No independent confirmation. |
+| `src/dayPoints.json#chengde.sights.cd-resort` | Chengde Mountain Resort · 承德避暑山庄 | open | 372 | 258 | No independent confirmation. |
+| `src/dayPoints.json#datong.sights.dt-yungang` | Yungang Grottoes · 云冈石窟 | open | 832 | 252 | The second source is closer to the stored point. |
+| `src/dayPoints.json#hohhot.sights.hh-dazhao` | Dazhao Temple · 大召寺 | open | 348 | 437 | No independent confirmation. |
+| `src/dayPoints.json#luoyang.sights.ly-museum` | Luoyang Museum · 洛阳博物馆 | open | 410 | 254 | No independent confirmation. |
+| `src/dayPoints.json#wuhan.sights.wh-crane` | Yellow Crane Tower · 黄鹤楼 | open | 327 | 518 | No independent confirmation. |
+| `src/dayPoints.json#wuhan.sights.wh-museum` | Hubei Provincial Museum · 湖北省博物馆 | open | 321 | 522 | No independent confirmation. |
+| `src/dayPoints.json#huangshan.sights.hs-hongcun` | Hongcun village · 宏村 | open | 518 | 216 | No independent confirmation. |
+| `src/dayPoints.json#huangshan.sights.hs-xidi` | Xidi village · 西递 | open | 532 | 234 | No independent confirmation. |
+| `src/dayPoints.json#huangshan.airports.TXN` | Huangshan Tunxi Airport · 黄山屯溪机场 | open | 456 | 639 | No independent confirmation. |
+| `src/dayPoints.json#changsha.sights.cs-orange` | Orange Isle · 橘子洲 | open | 537 | 377 | No independent confirmation. |
+| `src/dayPoints.json#guiyang.sights.gy-huangguoshu` | Huangguoshu waterfall · 黄果树瀑布 | open | 449 | 47 | No independent confirmation. |
+| `src/dayPoints.json#guiyang.sights.gy-jiaxiu` | Jiaxiu Pavilion · 甲秀楼 | open | 380 | 579 | No independent confirmation. |
+| `src/dayPoints.json#kunming.sights.km-stone-forest` | Stone Forest · 石林 | open | 543 | 606 | No confirmation of the visit point. |
+| `src/dayPoints.json#kunming.sights.km-museum` | Yunnan Provincial Museum · 云南省博物馆 | open | 8197 | 8051 | No confirmation of the museum building. |
+| `src/dayEvenings.json#kunming.0` | Golden Horse archways · 金马碧鸡坊 | open | 449 | 412 | No independent confirmation. |
+| `src/dayPoints.json#dali.sights.dl-pagodas` | Three Pagodas of Chongsheng Temple · 崇圣寺三塔 | open | 312 | 425 | No independent confirmation. |
+| `src/dayPoints.json#sanya.sights.sy-wuzhizhou` | Wuzhizhou Island · 蜈支洲岛 | open | 349 | 519 | No independent confirmation. |
+| `src/dayPoints.json#shenyang.sights.sys-museum` | Liaoning Provincial Museum · 辽宁省博物馆 | open | 425 | 576 | No independent confirmation. |
+| `src/dayEveningStops.json#shenyang.0` | Zhongshan Square · 中山广场 | open | 1060 | 1016 | Zhongshan Square is about 565 m from both candidates in the check. |
+| `src/dayPoints.json#yinchuan.sights.yc-tombs` | Western Xia Imperial Tombs · 西夏陵 | open | 399 | 178 | No independent confirmation. |
+| `src/dayPoints.json#yinchuan.sights.yc-rock` | Helan Mountain rock carvings · 贺兰山岩画 | open | 889 | 678 | No confirmation of the visit point. |
+| `src/dayPoints.json#xining.sights.xn-dongguan` | Dongguan Mosque · 东关清真大寺 | open | 409 | 243 | No independent confirmation. |
+| `src/dayEvenings.json#lhasa.0` | Potala Square · 布达拉宫广场 | open | 603 | 333 | No independent confirmation. |
+| `src/dayPoints.json#macao.sights.mo-cotai` | Cotai resort lights · 路氹金光大道 | open | 778 | — | No independent confirmation. |
+| `src/dayPoints.json#taipei.sights.tp-shilin` | Shilin Night Market · 士林夜市 | open | 302 | — | No independent confirmation. |
+| `src/dayStations.json#平遥古城站` | Pingyao Gucheng railway station · 平遥古城站 | open | 492 | 280 | The railway station was not confirmed. |
+| `src/dayStations.json#昆明站` | Kunming railway station · 昆明站 | open | 653 | 690 | The check is 320 m from the reference, outside the limit. |
+| `src/dayStations.json#喀什站` | Kashgar railway station · 喀什站 | open | 898 | 933 | The railway station was not confirmed. |
+
+## Automated scan
+<!-- end point decisions -->
+
 1299 records · 189 checked matches · 275 for review · 835 unmatched · 0 pending · 0 corrected by this tool.
 
 Source: [Wikidata](https://www.wikidata.org/wiki/Wikidata:Main_Page), CC0. The source path and field identify each stored point. Values are longitude, latitude. Each Q number identifies the candidate, including rejected candidates. A dash means no value was returned.

@@ -6,13 +6,25 @@ const photoSet = new Set(photos);
 const cardIndex = root + 'guide-cards.json';
 const originalFor = path => path.startsWith(root+'assets/guide-cards/') ?
   path.replace(root+'assets/guide-cards/',root+'assets/assets/guides/') : path;
-const coreSet = new Set(core);
+const languages = atlas.languages ?? [];
+const coreSet = new Set([...core,...languages]);
 const optionalSet = new Set(atlas.optional);
 const temporary = new Set([500,502,503,504]);
 const localImage = async () => (await caches.open(key)).match(root+'offline-photo.svg').then(r=>r||Response.error());
 self.addEventListener('install', event => event.waitUntil((async()=>{
   const cache=await caches.open(key);
   await cache.addAll([root,...core].map(url=>new Request(url,{cache:/\b[a-f0-9]{16,}\./.test(url)?'force-cache':'reload'})));
+  // An update must not remove offline Chinese from an existing installation.
+  if(languages.length){
+    for(const name of await caches.keys()){
+      if(name===key||name===photoKey||!name.startsWith(prefix))continue;
+      const previous=await caches.open(name);
+      if((await previous.keys()).some(request=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(request.url))){
+        await cache.addAll(languages);
+        break;
+      }
+    }
+  }
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', event => event.waitUntil((async()=>{
@@ -29,7 +41,7 @@ self.addEventListener('activate', event => event.waitUntil((async()=>{
 // Report the real shell in this scope, including optional JS chunks. The UI
 // may request a repair, never choose a path, origin or private record to store.
 async function inspectGuide(repair) {
-  const required=[root,...core];
+  const required=[root,...core,...languages];
   const cache=await caches.open(key);
   const present=new Set((await cache.keys()).map(r=>r.url));
   const missing=required.filter(path=>!present.has(new URL(path,self.location.origin).href));
@@ -60,14 +72,27 @@ async function inspectGuide(repair) {
   }
   return {version,missing:missing.length,total:required.length};
 }
-let repairing;
+let preparing,repairing;
+// Also prepare both dictionaries when the visitor explicitly checks offline
+// access. Missing files remain visible to the existing repair flow.
+function prepareLanguages(){
+  if(!languages.length)return Promise.resolve();
+  return preparing??=(async()=>{
+    const cache=await caches.open(key);
+    const missing=[];
+    for(const path of languages)if(!await cache.match(path))missing.push(path);
+    if(missing.length)await cache.addAll(missing);
+  })().catch(()=>{}).finally(()=>{preparing=undefined});
+}
 self.addEventListener('message',event=>{
   const action=event.data?.type,port=event.ports?.[0];
-  if(!port||!event.source?.url||!['atlas:check','atlas:repair'].includes(action))return;
+  if(!event.source?.url||!['atlas:check','atlas:repair','atlas:languages'].includes(action))return;
   const source=new URL(event.source.url);
   if(source.origin!==self.location.origin||!source.pathname.startsWith(root))return;
+  if(action==='atlas:languages')return event.waitUntil(prepareLanguages());
+  if(!port)return;
   if(action==='atlas:repair'&&!repairing)repairing=inspectGuide(true).finally(()=>{repairing=undefined});
-  event.waitUntil((repairing||inspectGuide(false)).then(status=>port.postMessage(status),()=>port.postMessage(null)));
+  event.waitUntil((repairing||prepareLanguages().then(()=>inspectGuide(false))).then(status=>port.postMessage(status),()=>port.postMessage(null)));
 });
 // The same cover can appear as a hero and a thumbnail on one screen.
 // Share the network work, including a single retry, across all waiting views.
@@ -84,6 +109,19 @@ async function fetchImage(request,path,cache){
     return response;
   }catch{/* Keep the fallback out of the photo cache. */}
 }
+// A public guide is a separate HTML document. Never serve the Discover
+// shell at its URL or copy a shared trip fragment into the fallback.
+function offlineGuide(page){
+  const zh=page.endsWith('/zh/');
+  const message=zh?'请联网后再打开这篇攻略。':'Connect to the internet to open this guide.';
+  const html=`<!doctype html><html lang="${zh?'zh-CN':'en'}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,follow"><title>China Atlas</title><link rel="stylesheet" href="${root}help.css"></head>
+<body><main><p class="lead">${message}</p><nav><a href="">${zh?'重试':'Try again'}</a>
+<a href="${root}">${zh?'打开 China Atlas':'Open China Atlas'}</a></nav></main></body></html>`;
+  return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+    'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'self'; base-uri 'none'"}});
+}
 self.addEventListener('fetch', event=>{
   const request=event.request, url=new URL(request.url), path=url.pathname;
   if(request.method!=='GET'||url.origin!==self.location.origin||!path.startsWith(root))return;
@@ -92,7 +130,11 @@ self.addEventListener('fetch', event=>{
       const page=path.replace(/index\.html$/,'').replace(/\/?$/,'/');
       // A stalled connection is common on arrival. Only abandon a slow request
       // if we already have a public shell, never an API response or user data.
-      const cached=await caches.open(key).then(cache=>cache.match(coreSet.has(page)?page:root)).catch(()=>undefined);
+      // The exported Trips page is the private app shell, identical to 404.html
+      // but available with a successful status on either static host.
+      const fallback=page!==root&&coreSet.has(root+'trips/')?root+'trips/':root;
+      const cached=page.startsWith(root+'guides/')?offlineGuide(page):
+        await caches.open(key).then(cache=>cache.match(coreSet.has(page)?page:fallback)).catch(()=>undefined);
       if(!cached)return fetch(request);
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),2500);
@@ -115,7 +157,7 @@ self.addEventListener('fetch', event=>{
       const full=await cache.match(original);
       if(full)return full;
     }
-    if(optionalSet.has(path)||path===cardIndex){
+    if(optionalSet.has(path)||languages.includes(path)||path===cardIndex){
       const response=await fetch(request);
       const type=path===cardIndex?/application\/json/i:/javascript/i;
       if(response.status===200&&!response.redirected&&type.test(response.headers.get('Content-Type')||'')){

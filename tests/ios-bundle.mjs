@@ -16,6 +16,9 @@ test('production iOS bundle contains no foreign platform copy, store notice, SDK
     const {sections}=JSON.parse(readFileSync(join(root,file+'.map'),'utf8'));
     assert.ok(sections.length);
     for(const [i,section] of sections.entries()){
+      // Check dependencies too. A deferred web import can still resolve in Metro on native.
+      for(const source of section.map.sources)
+        assert.doesNotMatch(source.replaceAll('\\','/'),/(?:^|\/)react-native-web\/|\.web\.[^/]+$/);
       const path=section.map.sources[0]?.replaceAll('\\','/');
       if(!path||path.includes('node_modules/')||!/(?:^|\/)(?:src\/|modules\/|App\.tsx$|index\.ts$)/.test(path))continue;
       checked.add(path);
@@ -32,6 +35,8 @@ test('production iOS bundle contains no foreign platform copy, store notice, SDK
     }
   }
   for(const relative of ['App.tsx','src/TravelKit.tsx','src/Cloud.tsx','src/AssistantAccess.tsx','src/Membership.tsx',
+    'src/initialApp.tsx','src/useDiscovery.ts','src/membershipClient.ts','src/discoverGeography.ts',
+    'src/SightWarnings.tsx','src/useChineseSearch.ts','src/searchWords.ts',
     'src/Licences.tsx','src/softwareNotices.json','src/zh.json','src/passDates.ts','src/terms.ts',
     'src/storage.ios.ts','src/tripReview.ios.ts','src/AppFrame.ios.tsx','src/identityBridge.ts',
     'modules/atlas-store-kit/index.ios.ts','src/billing.ts','modules/atlas-apple-sign-in/index.ts']){

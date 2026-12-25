@@ -19,7 +19,9 @@ import {suitableDishes, type FoodNeed} from './travelPreferences';
 import { StayCard } from './StayCard';
 import { schedule } from './agent';
 import {remainingCitySlots} from './roadToday';
-import { openOn, seasonFits } from './planner';
+import { buildTrip, openOn, seasonFits } from './planner';
+import {SightWarnings} from './SightWarnings';
+import {connectionCaution} from './routeGuide';
 import { hotelKey,staysAt,hotelStays,type StayKey } from './overnights';
 import { JourneyMap } from './JourneyMap';
 import {dayFocus, plannedTarget} from './today';
@@ -91,7 +93,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
     <VisitNotices visits={cityVisits([day],catalog)} openUrl={openUrl}/>
     {!!direction && <Navigate {...direction} openUrl={openUrl} onClose={()=>setDirection(undefined)}/>}
     {day.rail&&!hideRail&&<>
-      {day.kind==='departure'&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
+      {day.kind==='departure'&&<T raw style={{color:palette.warning}}>{connectionCaution(trip,lang==='zh')}</T>}
       <TransferCard leg={day.rail} date={day.date} {...{openUrl,onCopy}} compact={!!day.stops.length}/>
     </>}
     {!!note && <T kind="small">{note}</T>}
@@ -174,7 +176,7 @@ function MealRequest({needs}: {needs: FoodNeed[]}) {
   </View>;
 }
 
-export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onCity, onRegion, onFavorites, saveVisit, reviewBlocked, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
+export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOptions,initialDay,reservations,spending,onSearch,onRecent,onRoutes,onOffline,onSetup,onKnow, updateBudget,applyWeather,trip, onPickTrip, onDeleteTrip, catalog, tab, onTab, onStay, onShowAddress, onEdit, onFix, onPlan, onPlace, onSwap, onToggle, onPhrases, openUrl, compact, onShare, onCity, onRegion, onFavorites, saveVisit, reviewBlocked, onRescue, onShow, onCopy, onTransfer, ...dayEdit }: {
   tripKey:string;saveDay:(trip:Trip)=>boolean;
   initialOptions?:boolean;initialDay?:number;spending?:SpendingContext;reservations?:BookingContext;
   updateBudget:(trip:Trip)=>void;
@@ -188,7 +190,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
   onAsk:(text:string)=>void;
   onPickTrip: () => void; onDeleteTrip: () => void;
   onStay: (city: StayKey, address: string) => void; onShowAddress: (address: string) => void;
-  onTab: (tab: TripTab) => void; onEdit: () => void; onPlan: () => void;
+  onTab: (tab: TripTab) => void; onEdit: () => void; onFix:(next:Trip)=>void; onPlan: () => void;
   onPlace: (place: Place) => void; onSwap: (day: number, id: string) => void; onToggle: (id: string) => void;
   onPhrases: () => void; openUrl: (url: string) => void;
   onSearch:()=>void;onRecent:()=>void;onRoutes:()=>void;onOffline:()=>void;onSetup:(id:'visa'|'apps')=>void;onKnow:(id:KnowId)=>void;
@@ -337,6 +339,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       onTab((Object.keys(tabs) as TripTab[]).find(key => tabs[key] === label)!);
     }} />}
     {tab === 'itinerary' && <>
+      <SightWarnings {...{trip,catalog}} copy review={onEdit} apply={p=>onFix(buildTrip(p,catalog,trip.mustSee))}/>
       {trip.days.some(item => item.city === 'lhasa') && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
       <View style={[common.row, {justifyContent: 'space-between', marginTop: 8}]}>
         <T kind="heading">Day by day</T>
@@ -350,7 +353,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
           const explore=item.kind==='explore'&&!item.rail;
           const cityName=translate(cities[item.city].name);
           const dayHeader=explore?(first?translate(sightTitle(first.name)):item.custom?.[0]?.title||translate('Flexible time')):
-            (item.rail?translate(cities[item.rail.from].name)+' → ':'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
+            (item.rail?translate(cities[item.rail.from].name)+(item.rail.sameDayReturn?' ↔ ':' → '):'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
           const open=position===activeDay,today=item.date===date;
           const closed = stops.some(p => !openOn(p, item.date));
           const alert = closed ? (zh ? '请核对开放日期' : 'Check opening days') :
@@ -457,7 +460,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
         {icon:'help',title:translate('Travel help'),onPress:()=>onRescue(stay)},
       ]}/>
       {!!leg&&<>
-        {day.kind==='departure'&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
+        {day.kind==='departure'&&<T raw style={{color:palette.warning}}>{connectionCaution(trip,zh)}</T>}
         <TransferCard leg={leg} date={day.date} {...{openUrl,onCopy}} compact={!!stop}/>
       </>}
       {active&&!!day.stops.length&&!stop&&!day.stops.every(id=>trip.visited?.includes(id))&&

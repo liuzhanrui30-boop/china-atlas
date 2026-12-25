@@ -1,5 +1,5 @@
-import geography from '../assets/map.json';
-import { cityIds, type CityId } from './catalog';
+import geography from './discoverGeography';
+import { cityIds, type CityId } from './catalogTypes';
 import { markerKey } from './mapCities';
 
 export type Box = [originX: number, originY: number, viewWidth: number, viewHeight: number];
@@ -106,6 +106,39 @@ export function phoneMapReservations(width: number, height: number, regionsWidth
 function intersects(a: Rect, b: Rect) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
+// Place the 24px centres of the touch targets when the camera settles. A
+// crowded pin moves only to the nearest free edge. Keep the projected point
+// for the route and a leader, so a displacement never changes the geography.
+function separatePins<T extends {x:number;y:number;label?:Rect}>(pins:T[],width:number,height:number,reserved:Rect[]) {
+  const radius=12;
+  const blocks=[...reserved];
+  for(const {label:r} of pins)if(r){
+    const w=Math.max(24,r.w-8),h=Math.max(24,r.h-8);
+    blocks.push({x:r.x+(r.w-w)/2,y:r.y+(r.h-h)/2,w,h});
+  }
+  return pins.map(pin=>{
+    const x=Math.max(radius,Math.min(width-radius,pin.x));
+    const y=Math.max(radius,Math.min(height-radius,pin.y));
+    const free=(x:number,y:number)=>!blocks.some(r=>x>r.x-radius&&x<r.x+r.w+radius&&y>r.y-radius&&y<r.y+r.h+radius);
+    let px=x,py=y;
+    if(!free(x,y)){
+      const xs=[x],ys=[y];
+      for(const r of blocks){
+        xs.push(r.x-radius,r.x+r.w+radius);
+        ys.push(r.y-radius,r.y+r.h+radius);
+      }
+      let best=Infinity;
+      for(const a of xs)for(const b of ys){
+        if(a<radius||b<radius||a>width-radius||b>height-radius)continue;
+        const d=(a-pin.x)**2+(b-pin.y)**2;
+        if(d<best&&free(a,b)){px=a;py=b;best=d;}
+      }
+    }
+    blocks.push({x:px-radius,y:py-radius,w:24,h:24});
+    return {...pin,x:px,y:py,anchor:pin.x===px&&pin.y===py?undefined:{x:pin.x,y:pin.y}};
+  });
+}
+
 export type MapStop={id:string;name:string;point:[number,number];rank:number};
 export function markerLayout(box: Box, width: number, height: number, route: readonly CityId[],
   t: (value: string) => string, reserved: Rect[], scale = 1, stops:readonly MapStop[] = [], quiet = false) {
@@ -136,8 +169,8 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     const textWidth = [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 500 && ch !== '’' ? 1.04 :
       'ilIjt’'.includes(ch) ? .34 : 'mwMWHQ'.includes(ch) ? .86 : .6),0) * fontSize;
     const pill = isStop && !quiet;
-    const h = pill ? fontSize + 15 : fontSize + 9;
-    const w = Math.min(p.regional?Math.floor(width*.65):width,Math.ceil(textWidth) + (pill ? h + 10 : 6));
+    const h = pill ? fontSize + 15 : Math.max(22,fontSize + 9);
+    const w = Math.max(22,Math.min(p.regional?Math.floor(width*.65):width,Math.ceil(textWidth) + (pill ? h + 10 : 6)));
     const gap = isStop && quiet ? 13 : 8;
     const left = Math.max(4,Math.min(width-w-4,p.x-w/2));
     const right = [p.x + gap, p.y-h/2], west = [p.x-w-gap, p.y-h/2];
@@ -151,6 +184,7 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     const fits=(r:Rect)=>
       r.x >= 3 && r.y >= 2 && r.x + r.w <= width - 3 && r.y + r.h <= height - 3 &&
       !occupied.some(other => intersects(other,r)) &&
+      !reserved.some(other => intersects(other,{x:r.x+r.w/2-12,y:r.y+r.h/2-12,w:24,h:24})) &&
       !pins.some((other,index) => (index !== active.indexOf(p)) && intersects(other,r));
     let label=choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(fits);
     if(!label&&isStop){
@@ -175,5 +209,5 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     occupied.push(dot);
     return [{ ...p, text, label, fontSize }];
   });
-  return results.reverse();
+  return separatePins(results,width,height,reserved).reverse();
 }

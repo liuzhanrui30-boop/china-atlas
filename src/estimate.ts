@@ -118,7 +118,7 @@ export function estimateTrip(trip:Trip,catalog:Place[],opts:{
   for(const day of trip.days){
     if(day.rail){
       const range=rideBand(day.rail);
-      if(range)fare=sum(fare,allowance(range,day.rail.compareFlights?people:people-children*0.5));
+      if(range)fare=sum(fare,times(allowance(range,day.rail.compareFlights?people:people-children*0.5),day.rail.sameDayReturn?2:1));
       else missingRides.push(day.rail);
     }
     for(const id of day.stops){

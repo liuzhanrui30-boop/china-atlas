@@ -1,6 +1,7 @@
 import {browserClock} from './browser-clock.mjs';
 // Operator only. Intercept the real Pages origin and serve the local export.
 // Optional --before=<directory> compares the previous export's first script.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync, statSync} from 'node:fs';
@@ -33,7 +34,7 @@ function firstBytes(folder) {
   return gzipSync(readFileSync(resolve(folder,src.slice(root.pathname.length)))).length;
 }
 const bytes=firstBytes(output), previous=process.argv.find(arg=>arg.startsWith('--before='))?.slice(9);
-assert.ok(bytes<505000,bytes+' bytes gzip');
+assert.ok(bytes <= firstScriptLimit,bytes+' bytes gzip');
 if(previous)assert.ok(bytes<=firstBytes(previous),'First script grew since the previous export');
 console.log('First script gzip bytes',bytes,previous?'compared with '+firstBytes(previous):'previous export not supplied');
 const worker=readFileSync(local(web+'/offline-worker.js'),'utf8');
@@ -99,6 +100,21 @@ try {
     const zh=url.endsWith('/zh/');
     const directory=directories[Number(zh)], isIndex=url===directory;
     await page.goto(url+'?campaign=route-42&ignore=x');
+    if(isIndex){
+      for(const colorScheme of ['dark','light']){
+        await page.emulateMedia({colorScheme});
+        const ratio=await page.locator('#action').evaluate(el=>{
+          const style=getComputedStyle(el);
+          const light=rgb=>{
+            const [r,g,b]=rgb.match(/\d+/g).slice(0,3).map(Number).map(c=>c/255)
+              .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+            return .2126*r+.7152*g+.0722*b;
+          };
+          return (light(style.color)+.05)/(light(style.backgroundColor)+.05);
+        });
+        assert.ok(ratio>=4.5,colorScheme+' guide action '+ratio);
+      }
+    }
     const result=await page.evaluate(()=>{
       const attr=(selector,name='content')=>document.querySelector(selector)?.getAttribute(name);
       const shown=[...document.links].filter(a=>!a.hidden);
@@ -156,7 +172,7 @@ try {
       const [id,photo]=first;
       assert.ok(result.image.includes('/assets/guides/'+id+'.'),url);
       assert.equal(result.alt,zh?photo.captionZh:photo.captionEn);
-      assert.deepEqual(result.footer,[photo.original,photo.terms].map(value=>new URL(value).href));
+      assert.deepEqual(result.footer,[photo.original,photo.terms,web+'/terms/'+(zh?'zh/':'')].map(value=>new URL(value).href));
       assert.ok(result.credits.includes(photo.author)&&result.credits.includes(photo.license));
       if(photo.creditEn)assert.ok(result.credits.includes(zh?'已裁剪':'cropped'));
     }
@@ -239,11 +255,17 @@ try {
   await page.locator('main a[href*="/route/classic-china/"]').click();
   assert.equal(page.url(),web+'/guides/route/classic-china/?campaign=film-1');
   const plain=await mobile(390,false);
-  if(config.target==='production'){
+  {
     const home=await wall.page(browser,{viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block'});
     await home.route('**/*',route=>route.fulfill({path:local(route.request().url())}));
     await home.goto(web+'/');
-    assert.equal(await home.title(),'China Atlas: plan your China trip, map and itineraries');
+    if(config.target==='production')assert.equal(await home.title(),'China Atlas: plan your China trip, map and itineraries');
+    else assert.equal(await home.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+    await home.getByRole('heading',{name:'Explore China',exact:true}).waitFor();
+    await home.locator('#overview .overview image').waitFor({state:'attached'});
+    assert.equal(await home.getByRole('searchbox').count(),1);
+    assert.equal(await home.locator('#overview article').count(),2);
+    assert.ok(await home.locator('[data-home-cover]').first().evaluate(el=>el.naturalWidth>0 && el.getAttribute('fetchpriority')==='high'));
     const links=home.locator('#boot nav a');
     assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.href)),directories);
     await links.first().click();

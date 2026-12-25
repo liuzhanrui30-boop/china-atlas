@@ -1,6 +1,7 @@
 import {memo,useState,useEffect,useMemo,useSyncExternalStore} from 'react';
 import {G,Path,Rect} from 'react-native-svg';
 import {MapWater} from './MapWater';
+import {afterHomePhotos} from './chunks';
 import {palette} from './theme';
 import type {Box} from './mapLayout';
 import {mapSnapshot, type mapMotion} from './mapMotion';
@@ -12,6 +13,7 @@ let atlas:Detail|undefined;
 // A regional focus gives the local chunk the duration of the glide to
 // arrive. Loading alone never changes the picture under a finger.
 export async function loadDetail() {
+  await afterHomePhotos();
   atlas??=(await import('../assets/mapDetail.json')).default;
 }
 // On web, the first screen only needs the overview. The worker downloads

@@ -1,4 +1,4 @@
-import geography from '../assets/map.json';
+import geography from './discoverGeography';
 
 type Shape = {box: [number, number, number, number]; middle: [number, number]};
 const shapes = new Map<string, Shape>();

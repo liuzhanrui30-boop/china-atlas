@@ -11,7 +11,8 @@ import {DiscoverPhoto} from './DiscoverPhoto';
 import { routeSummary } from './compare';
 import { useLanguage, useTranslate } from './language';
 import {rangeCny} from './estimate';
-import {clearFilter,matchesRoute,type RouteFilter} from './routeFilter';
+import {ranked} from './searchWords';
+import {clearFilter,routeScore,type RouteFilter} from './routeFilter';
 import {guideCopy,previewRoute,routeId} from './routeGuide';
 import { CityChoices } from './CityChoices';
 import { budgets, routeCategories, templatePreferences, templates, type RouteTemplate } from './planner';
@@ -168,7 +169,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
   const [area,modifyArea]=useState<RegionFilter>(()=>cache?.area??initialRegionFilter);
   useEffect(()=>remember({filter,pair,start,dated,regional,area}),[filter,pair,start,dated,remember,area,regional]);
   const choices=useMemo(()=>templates.map(item=>previewRoute(item,catalog,{start})),[catalog,start]);
-  const options=choices.filter(item=>matchesRoute(item,filter,saved));
+  const options=ranked(choices,item=>routeScore(item,filter,saved)).map(hit=>hit.item);
   const hasFilter=days>0||!!city||lowTransfer||relaxed||!!limit||filter.saved;
   const filterLabel=[city&&t(cities[city].name),days?'≤ '+days+' '+t('days'):'',limit?'≤ ¥'+numberText(limit,zh):'',
     lowTransfer?t('At most one transfer'):'',relaxed?t('Relaxed'):'',filter.saved?t('Saved routes'):''].filter(Boolean).join(' · ');
@@ -204,7 +205,8 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
     </View>
     <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
       {hasFilter && <Chip selected label={filterLabel+' ×'} onPress={reset}/>}
-      {routeCategories.map(label=><Chip key={label} label={label} selected={category===label} onPress={()=>change({category:label})}/>)}
+      {routeCategories.map(label=><Chip key={label} label={label} selected={category===label&&(label!=='All'||!city)}
+        onPress={()=>change(label==='All'?{category:label,city:undefined}:{category:label})}/>)}
     </ScrollView>
     {filters && <Sheet title="Filter routes" onClose={()=>toggleFilters(false)}>
       <T kind="card">Trip length</T>
@@ -227,8 +229,8 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
     </Sheet>}
     {pair.length>0 ? <Panel style={{padding:12,gap:8}}>
       <T kind="label">{pair.length===1?'Pick a second route to compare':'Your comparison'}</T>
-      {pair.map((item,i)=><Pressable key={item.name} accessibilityRole="button" accessibilityLabel={t('Remove from comparison')+' '+t(item.name)}
-        onPress={()=>toggle(item)} style={[common.row,{minHeight:42}]}>
+      {pair.map((item,i)=><Pressable key={item.name} accessibilityRole="button" accessibilityLabel={t('Remove from comparison')+' '+(i===1?'B ':'A ')+t(item.name)}
+        onPress={()=>toggle(item)} style={[common.row,{minHeight:44}]}>
         <OptionLetter second={i===1}/><T kind="card" style={{flex:1,fontSize:16}}>{item.name}</T><Icon name="close" size={18}/>
       </Pressable>)}
       {pair.length===2 && <Button onPress={()=>setComparing(true)} style={{alignSelf:'stretch'}}>Compare routes</Button>}
@@ -247,12 +249,14 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
       {options.map(({template,estimate,bases,legs,cover})=>{
         const selected=pair.indexOf(template);
-        const path=bases.map(b=>b.city);
+        const path=bases.map(b=>t(cities[b.city].name)).join(' → ');
+        const badge=template.days+(zh?' 天 · ':' days · ')+t(template.category);
+        const caption=[badge,selected===-1?'':selected===1?'B':'A',t(template.name),path].filter(Boolean).join(' ');
         const slug=routeId(template),bookmarked=saved.includes(slug);
         const button=selected!==-1?'Remove from comparison':pair.length?'Compare with A':'Add to comparison';
         return <View key={template.name} {...mark('card','photo-card')} style={[styles.routeCard,{width:width>=1040?'32.3%':width>=724?'48.8%':'100%'},
             selected!==-1&&{borderColor:routeColors[selected===1?1:0]}]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={event=>{pickPhoto(event);onGuide(template,chosenDate)}}
+          <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+caption} onPress={event=>{pickPhoto(event);onGuide(template,chosenDate)}}
             style={({pressed})=>[{gap:12},pressed&&{opacity:.79}]}>
             <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:12,gap:20,overflow:'hidden',backgroundColor:palette.photoLoading}}>
               <DiscoverPhoto cover={{route:template,scheduled:cover}}/>
@@ -260,14 +264,14 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
               <View style={[common.row,{justifyContent:'space-between'}]}>
                 <View style={[common.row,{gap:8,backgroundColor:palette.glassSolid,borderRadius:16,paddingHorizontal:12,paddingVertical:4}]}>
                   <Icon name="calendar" size={14} color={palette.ink}/>
-                  <T kind="label" style={{color:palette.ink}}>{template.days} days · {template.category}</T>
+                  <T raw kind="label" style={{color:palette.ink}}>{badge}</T>
                 </View>
                 {selected!==-1&&<View style={{marginRight:47}}><OptionLetter second={selected===1}/></View>}
               </View>
               <T kind="heading" style={{color:palette.onPhoto,fontSize:20,lineHeight:26}}>{template.name}</T>
             </View>
             <T raw style={{fontWeight:'500',fontSize:15,lineHeight:21,color:palette.ink,paddingHorizontal:16}}>
-              {path.map(id=>t(cities[id].name)).join(' → ')}
+              {path}
             </T>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={()=>onGuide(template,chosenDate)}

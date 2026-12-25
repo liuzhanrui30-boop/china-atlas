@@ -11,15 +11,19 @@ import {useLanguage} from './language';
 import {money} from './regionBudget';
 import {common,Icon,palette,T} from './ui';
 
-export function Converted({currency='CNY',total}:{currency?:string;total:Band}){
-  const state=useMoney();
-  const zh=useLanguage()==='zh';
+export function conversion(state:ReturnType<typeof useMoney>,currency:string,total:Band,zh:boolean){
   const amount=convertedText(state,currency,total,zh);
-  if(!amount||!state.currency||!isCurrency(currency))return null;
+  if(!amount||!state.currency||!isCurrency(currency))return;
   const custom=quote(state,currency,state.currency)?.source==='manual';
   const old=!custom&&(state.stale||rateAge(state.table)>7);
-  return <T raw kind="small" style={{color:old?palette.warning:palette.soft,fontWeight:'500',fontVariant:['tabular-nums']}}>
-    {amount}{custom?(zh?' · 自定':' · custom'):old?(zh?' · 缓存':' · older rate'):''}
+  return {old,text:amount+(custom?(zh?' · 自定':' · custom'):old?(zh?' · 缓存':' · older rate'):'')};
+}
+
+export function Converted({currency='CNY',total}:{currency?:string;total:Band}){
+  const value=conversion(useMoney(),currency,total,useLanguage()==='zh');
+  if(!value)return null;
+  return <T raw kind="small" style={{color:value.old?palette.warning:palette.soft,fontWeight:'500',fontVariant:['tabular-nums']}}>
+    {value.text}
   </T>;
 }
 

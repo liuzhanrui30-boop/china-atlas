@@ -74,3 +74,33 @@ test('one inset declaration preserves odd, fractional and oversize hit targets w
     assert.deepEqual((Object.keys(bounds) as (keyof typeof bounds)[]).filter(k=>bounds[k]!==shifted[k]),['inset']);
   }
 });
+
+test('each map dot and label has a clear 24px square even on dense short routes', () => {
+  for(const [w,h] of [[320,150],[320,214],[375,304],[390,304],[430,304],[768,445]] as const){
+    const box=fit(national,w,h);
+    const routes=[...templates.map(entry=>tripRoute(templatePreferences(entry))),
+      ['shanghai','suzhou','hangzhou','nanjing','huangshan','jingdezhen'] as const,
+      ['guangzhou','shenzhen','hongkong','macao'] as const];
+    for(const route of routes)for(const quiet of [true,false]){
+      const blocked=phoneMapReservations(w,h,132,false);
+      const pins=markerLayout(box,w,h,route,name=>name,blocked,1,[],quiet);
+      const targets:{x:number;y:number;name:string}[]=[];
+      for(const p of pins){
+        targets.push({x:p.x,y:p.y,name:p.id});
+        if(p.anchor){
+          assert.equal(p.anchor.x,(p.point[0]!-box[0])*(w/box[2]));
+          assert.equal(p.anchor.y,(p.point[1]!-box[1])*(w/box[2]));
+        }
+        const r=p.label;
+        if(r)targets.push({x:r.x+r.w/2,y:r.y+r.h/2,name:p.id+' label'});
+      }
+      for(const [i,{x,y,name}] of targets.entries()){
+        const context=[w,h,route.join('/'),name].join(' ');
+        assert.ok(x>=12&&x<=w-12&&y>=12&&y<=h-12,context);
+        for(const b of blocked)assert.ok(x+12<=b.x+.001||x-12>=b.x+b.w-.001||y+12<=b.y+.001||y-12>=b.y+b.h-.001,context+' under control');
+        for(const b of targets.slice(i+1))
+          assert.ok(Math.max(Math.abs(b.x-x),Math.abs(b.y-y))>=24-1e-6,context+' overlaps '+b.name);
+      }
+    }
+  }
+});

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {dictionariesCached,dictionaryProbe} from './offline-dictionaries-fixture.mjs';
 import {guideAssets,guideCardIndex,guidePreview} from '../deploy/guide-assets.mjs';
 import credits from '../src/guidePhotos.json' with {type:'json'};
 import {themePhotos} from '../src/guideCovers.ts';
@@ -14,21 +15,31 @@ const fallback=root+'offline-photo.svg',help=root+'support/zh/';
 const art=()=>new Response('JPEG',{headers:{'Content-Type':'image/jpeg'}});
 const error=()=>new Response(null,{status:503});
 
+const dictionaries=['zh-1234.js','venueZh-4567.js'].map(file=>root+'_expo/static/js/web/'+file);
 function device(...responses){
+  const bilingual=responses[0]==='bilingual';
+  if(bilingual)responses.shift();
   const core=new Map([[root,'MAP'],[fallback,'ART'],[help,'HELP']]);
-  const media=new Map(),handlers={},installed=[];
+  const media=new Map(),handlers={},installed=[],previous=new Map();
   let calls=0;
   const cache=store=>({
-    addAll:async requests=>installed.push(...requests.map(request=>request.url)),
+    addAll:async requests=>{
+      for(const request of requests){
+        const path=typeof request==='string'?request:request.url;
+        installed.push(path);
+        if(dictionaries.includes(path))store.set(path,'CACHED');
+      }
+    },
     keys:async()=>[...store.keys()].map(path=>({url:origin+path})),
     match:async path=>store.get(path),
     put:async (path,response)=>{store.set(path,response)}
   });
   const self={location:{origin},skipWaiting:async()=>{},addEventListener:(name,fn)=>{handlers[name]=fn}};
   runInNewContext(code,{
-    self,atlas:{root,version:'test',prefix:'atlas-',core:[help,fallback],optional:[gallery],photos:[photo,guidePhoto]},
+    self,atlas:{root,version:'test',prefix:'atlas-',languages:bilingual?dictionaries:[],core:[help,fallback],optional:[gallery],photos:[photo,guidePhoto]},
     Request:class{constructor(url){this.url=url}},
-    caches:{open:async name=>cache(name==='atlas-photos'?media:core)},
+    caches:{keys:async()=>[...previous.keys(),'atlas-test','atlas-photos'],
+      open:async name=>cache(previous.get(name)??(name==='atlas-photos'?media:core))},
     Response,URL,AbortController,clearTimeout,setTimeout:(fn,ms)=>ms===12000?setTimeout(fn,ms):ms===2500?setTimeout(fn,5):fn(),
     fetch:async(_,opts)=>{const reply=responses[calls++];if(!reply)throw Error('offline');return typeof reply==='function'?reply(opts):reply}
   });
@@ -53,8 +64,30 @@ function device(...responses){
     await work;
     return installed;
   }
-  return {read,media,core,report,install,calls:()=>calls};
+  return {read,media,core,report,install,installed,previous,calls:()=>calls};
 }
+
+test('public guides explain an offline or temporary failure in the URL language, without navigating home',async()=>{
+  for(const path of ['guides/','guides/city/beijing/','guides/route/classic-china/','guides/journey/yn/']){
+    for(const zh of [false,true]){
+      const url=root+path+(zh?'zh/':'')+'index.html?campaign=PRIVATE';
+      const d=device(error(),new Response('Online guide'),new Response('Missing',{status:404}));
+      for(const response of [await d.read(url,'navigate'),await device().read(url,'navigate')]){
+        assert.equal(response.headers.get('cache-control'),'no-store');
+        const html=await response.text();
+        assert.ok(html.includes(zh?'请联网后再打开这篇攻略。':'Connect to the internet to open this guide.'));
+        assert.ok(html.includes('lang="'+(zh?'zh-CN':'en')+'"'));
+        assert.ok(html.includes('href="'+root+'help.css"'));
+        assert.ok(html.includes('href="'+root+'"'));
+        assert.match(html,/<a href="">(Try again|重试)<\/a>/);
+        assert.doesNotMatch(html,/PRIVATE|<script|MAP/);
+      }
+      assert.equal(await (await d.read(url,'navigate')).text(),'Online guide');
+      assert.equal((await d.read(url,'navigate')).status,404);
+      assert.equal(d.core.has(url),false);
+    }
+  }
+});
 
 test('Pages leaves all 217 gallery assets and their index out of first-load files',()=>{
   const entries=['index-abcd.js','__common-1234.js','CityPage-4567.js','GuideGallery-1234.js','ignore.map'];
@@ -220,4 +253,72 @@ test('respect backoff and never intercept forms, explicit downloads or any API w
   assert.equal(await d.read(root+'api/plan/status'),undefined);
   assert.equal(await d.read(help,'navigate','POST'),undefined);
   assert.equal(d.calls(),1);
+});
+
+test('the English request check rejects an early worker download even without a cache hit',async()=>{
+  const d=device('bilingual'),probe=dictionaryProbe(dictionaries);
+  for(const path of await d.install())probe.record(path);
+  probe.checkEnglish([false,false]);
+  assert.throws(()=>probe.checkEnglish([false,true]),/already be cached/);
+  // Deliberately ask the worker for Chinese before the appinstalled event.
+  const prior=d.installed.length;
+  await d.report('atlas:languages');
+  const [first,second]=d.installed.slice(prior);
+  probe.record(first);
+  assert.throws(()=>probe.checkEnglish([false,false]),/Ordinary English visits/);
+  probe.record(first);
+  assert.throws(()=>probe.checkInstalled(),/An installed app/);
+  probe.record(second);
+  probe.checkInstalled();
+});
+
+test('the dictionary wait returns booleans and retries empty and partial cache reads',async()=>{
+  const cached=new Set(),probe={paths:dictionaries};
+  let reads=0;
+  const poll=runInNewContext('('+dictionariesCached.toString()+')',{
+    caches:{async match(path){reads++;return cached.has(path)?new Response('Chinese'):undefined}},
+  });
+  for(const path of dictionaries){
+    assert.equal(poll(probe),false);
+    assert.equal(poll(probe),false); // No overlapping reads while the batch is pending.
+    await new Promise(setImmediate);
+    cached.add(path);
+  }
+  assert.equal(poll(probe),false);
+  await new Promise(setImmediate);
+  assert.equal(poll(probe),true);
+  assert.equal(reads,6);
+});
+
+test('guest install defers both dictionaries until install or explicit offline access',async()=>{
+  for(const message of ['atlas:languages','atlas:check']){
+    const d=device('bilingual');
+    assert.deepEqual(await d.install(),[root,help,fallback]);
+    await d.report(message,'https://another.example'+root);
+    assert.equal(d.installed.length,3);
+    await d.report(message);
+    assert.deepEqual(d.installed,[root,help,fallback,...dictionaries]);
+    for(const path of dictionaries)assert.equal(await d.read(path),'CACHED');
+    assert.equal((await d.report('atlas:check')).missing,0);
+    assert.equal(d.installed.length,5);
+    assert.equal(d.calls(),0);
+  }
+});
+
+test('a requested Chinese script is cached only after a real JavaScript response',async()=>{
+  const d=device('bilingual',error(),new Response('Chinese',{headers:{'Content-Type':'text/javascript'}}));
+  assert.equal((await d.read(dictionaries[0])).status,503);
+  assert.ok(!d.core.has(dictionaries[0]));
+  assert.equal(await (await d.read(dictionaries[0])).text(),'Chinese');
+  assert.equal(await (await d.read(dictionaries[0])).text(),'Chinese');
+  assert.equal(d.calls(),2);
+});
+
+test('an update keeps Chinese offline only when the previous shell had it in this scope',async()=>{
+  for(const name of ['atlas-previous','other-site-previous']){
+    const d=device('bilingual');
+    d.previous.set(name,new Map([[root+'_expo/static/js/web/zh-abcd.js','OLD']]));
+    await d.install();
+    for(const path of dictionaries)assert.equal(d.core.has(path),name==='atlas-previous');
+  }
 });

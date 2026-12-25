@@ -1,6 +1,6 @@
 ﻿import { cities, classicCities, cityIds, places, sources, type CityId, type Interest, type Place } from './catalog';
 import { hotelStays,hotelFor,hotelKey,type StayKey } from './overnights';
-import {isNightSight,rank} from './signatures';
+import {isNightSight,rank,signatures} from './signatures';
 import { placesFor } from './sightNames';
 import { ownBorder } from './catalogTypes';
 import { daylightEnd, guideHours, minutes as clockMinutes } from './guideHours';
@@ -8,7 +8,8 @@ import { corridorHours, flightOnly, isShortRail, train, type Rail } from './rail
 import { fullyClosed } from './notices';
 import { holidaysIn, holidayWarnings } from './holidays';
 import { activityTime, shortDays, suitableStop, validAnswers, visitWindow, type TravelAnswers } from './travelPreferences';
-import type { IconName } from './ui';
+import {tripRoute, type RouteTemplate} from './homeRoutes';
+export {routeCategories, templates, tripRoute, type RouteTemplate} from './homeRoutes';
 import {chinaDate,nextDate} from './dateText';
 export {chinaDate,nextDate} from './dateText';
 export { train, type Rail } from './rail';
@@ -20,6 +21,8 @@ export type Preferences = TravelAnswers & {
   people?: number;
   // Consecutive day counts in tripRoute order. A return to the first city has its own block.
   allocation?: number[];
+  // A single outing on a two-city loop. Both nights are at the origin.
+  dayTrip?: boolean;
   excluded?: string[];
   start: string;
   days: number;
@@ -74,7 +77,7 @@ export function setCities(previous: Preferences, selected: CityId[]): Preference
   const possibleEnds = selected.filter(city => city !== arrival);
   const roundTrip = previous.cities.length > 1 && previous.arrival === previous.departure;
   const departure = roundTrip ? arrival : possibleEnds.includes(previous.departure) ? previous.departure : possibleEnds.at(-1) ?? arrival;
-  return { ...previous, allocation:undefined, cities: selected, arrival, departure };
+  return { ...previous, allocation:undefined, dayTrip:undefined, cities: selected, arrival, departure };
 }
 
 export function minimumDays(count: number, roundTrip = false): number {
@@ -87,9 +90,12 @@ export const planDraftKey = 'guided-plans-v1';
 export function minimumTripDays(pref: Preferences): number {
   const roundTrip = pref.arrival === pref.departure;
   const route = tripRoute(pref);
-  if(pref.cities.length>1&&validAllocation(pref))return route.length+(roundTrip?0:1);
-  const allShort = route.slice(1).every((to, index) => isShortRail(route[index]!, to));
-  return pref.cities.length > 1 && !roundTrip && allShort ? pref.cities.length * 2 : minimumDays(pref.cities.length, roundTrip);
+  if(route.length<=1)return 1;
+  if(pref.dayTrip)return 3;
+  if(validAllocation(pref))return route.reduce((n,_,i)=>n+bookedMinimum(route,i),0);
+  const short=route.slice(1).filter((to,i)=>isShortRail(route[i]!,to)).length;
+  if(short===route.length-1)return route.length===2?2:pref.cities.length+1;
+  return minimumDays(pref.cities.length,roundTrip)-short;
 }
 
 export function preferencesError(pref: Preferences): string | undefined {
@@ -100,6 +106,9 @@ export function preferencesError(pref: Preferences): string | undefined {
   if (!pref.cities.length || new Set(pref.cities).size !== pref.cities.length || !pref.cities.every(city => cityIds.includes(city)) || !pref.cities.includes(pref.arrival) || !pref.cities.includes(pref.departure)) return 'Choose the cities where you arrive and depart.';
   if (pref.days < 1 || pref.days > 30 || !Number.isInteger(pref.days)) return 'Choose a trip of 1 to 30 days.';
   if (pref.cities.length > maxCities) return 'Choose up to 6 cities.';
+  if(pref.dayTrip!==undefined && (typeof pref.dayTrip!=='boolean' || pref.dayTrip &&
+    (pref.allocation!==undefined&&pref.allocation?.[1]!==1 || pref.cities.length!==2 || pref.arrival!==pref.departure ||
+    !isShortRail(pref.arrival,tripRoute(pref)[1]!))))return 'Check your nights in each city.';
   const minimum = minimumTripDays(pref);
   if (pref.allocation!==undefined && !validAllocation(pref)) return 'Check your nights in each city.';
   if (pref.days < minimum) return 'Allow at least ' + minimum + ' days for these cities, or remove a city.';
@@ -124,7 +133,26 @@ export function openOn(place: Place, date: string, closed = fullyClosed) {
     holidaysIn(Number(date.slice(0,4))).some(h=>h.official && h.from<=date && date<=h.to));
 }
 
+function shortArrival(leg:Rail,pref:Preferences){
+  const slow=shortDays(pref)||!!pref.childAges?.length;
+  const prep=leg.sameDayReturn?10:slow?50:35;
+  const start=pref.startTime?clockMinutes(pref.startTime):420;
+  return start+(slow?45+35+90:35+35+75)+prep+
+    Math.round(corridorHours(leg.from,leg.to)!*60);
+}
+
 function dayCapacity(day: Day, pref: Preferences): number {
+  if(day.rail && isShortRail(day.rail.from,day.rail.to)){
+    const slow=shortDays(pref)||!!pref.childAges?.length;
+    const half=slow?135:pref.pace==='Relaxed'?180:240;
+    if(day.kind!=='departure')return half;
+    if(pref.arrival===pref.departure)return 0;
+    // A same-day connection needs a station locker, two local rides and
+    // the onward check-in buffer. Never assume a late flight when one is set.
+    const end=pref.departureTime?clockMinutes(pref.departureTime):21*60+30;
+    const onward=/station|rail|train|火车|高铁|站/i.test(pref.departurePoint??'')?125:225;
+    return Math.max(0,Math.min(half,150,end-onward-shortArrival(day.rail,pref)-90));
+  }
   if (day.rail) return day.rail.long || day.kind==='departure' || ownBorder(day.rail.from) || ownBorder(day.rail.to) ? 0 : 100;
   const full = pref.pace === 'Relaxed' ? 330 : pref.pace === 'Full' ? 485 : 425;
   const capacity = day.kind === 'explore' ? shortDays(pref) ? 240 : full : shortDays(pref) ? 90 : 110;
@@ -133,7 +161,23 @@ function dayCapacity(day: Day, pref: Preferences): number {
 
 function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): boolean {
   const capacity = dayCapacity(day,pref);
-  if(day.rail&&capacity){
+  if(!day.rail&&(pref.startTime||day.date===pref.start&&pref.arrivalTime)){
+    const start=activityTime(day,pref);
+    const hours=guideHours(place,day.date);
+    if(!start)return false;
+    const begin=Math.max(clockMinutes(start)+previous.reduce((n,p)=>n+p.minutes+25,0),hours?.open??0);
+    if(begin>(hours?.entry??1440)||begin+place.minutes>Math.min(hours?.close??1440,daylightEnd({place})??1440))return false;
+  }
+  if(day.rail&&isShortRail(day.rail.from,day.rail.to)){
+    const hours=guideHours(place,day.date);
+    const arrival=shortArrival(day.rail,pref);
+    const ready=arrival+(day.rail.sameDayReturn?0:day.kind==='departure'?15:shortDays(pref)?70:60);
+    const meal=day.kind==='departure'||arrival>=780?0:shortDays(pref)||pref.pace==='Relaxed'?65:pref.pace==='Full'?40:50;
+    const begin=Math.max((meal?Math.max(ready,690):ready)+meal+35,hours?.open??0);
+    const end=begin+place.minutes;
+    if(!capacity||begin>(hours?.entry??1440)||end>Math.min(hours?.close??1440,daylightEnd({place})??1440))return false;
+    if(day.rail.sameDayReturn&&end+Math.round(corridorHours(day.rail.from,day.rail.to)!*60)+210>1350)return false;
+  }else if(day.rail&&capacity){
     // Mirror the rail morning and hotel check-in with the day page's
     // transfer allowances. The timeline checks the actual local rides.
     const slow=shortDays(pref)||!!pref.childAges?.length;
@@ -180,23 +224,48 @@ function stopLimit(day: Day, pace: Preferences['pace']) {
 function minimumBlock(route:CityId[],index:number):number{
   if(route.length===1)return 1;
   const loop=route[0]===route.at(-1);
-  return loop&&(index===0||index===route.length-1)?1:2;
+  if(loop&&(index===0||index===route.length-1))return 1;
+  if(index<route.length-1&&isShortRail(route[index]!,route[index+1]!))return 1;
+  if(index>0&&isShortRail(route[index-1]!,route[index]!)&&(index<route.length-1||route.length===2))return 1;
+  return 2;
 }
-// Explicit stays may be a single night. Only a return to the starting
-// city can end with a same-day transfer and no hotel.
+// A two-day hop has one overnight in total. Longer open routes still
+// reserve the last night for the departure city.
 function bookedMinimum(route:CityId[],i:number):number{
-  return i===route.length-1&&route[0]!==route[i]?2:1;
+  return i===route.length-1&&route[0]!==route[i]&&!(route.length===2&&isShortRail(route[0]!,route[1]!))?2:1;
 }
 export function validAllocation(pref:Preferences):boolean{
   const route=tripRoute(pref),days=pref.allocation;
   return Array.isArray(days)&&days.length===route.length&&days.every((count,i)=>Number.isInteger(count)
     &&count>=bookedMinimum(route,i))&&days.reduce((a,b)=>a+b,0)===pref.days;
 }
-function splitDays(pref:Preferences):number[]{
+// Day counts follow the cities visited. Overnight stays intentionally
+// collapse the middle block of an outing into its home base.
+export function cityBlocks(days:Day[]){
+  const counts:number[]=[];
+  for(const [index,day] of days.entries()){
+    if(!index||days[index-1]!.city!==day.city)counts.push(1);
+    else counts[counts.length-1]!++;
+  }
+  return counts;
+}
+
+// The original split is also used to read pre-1.0 shared links, which
+// stored stops by day without necessarily storing the city boundaries.
+export function initialSplit(pref:Preferences,legacy=false):number[]{
   if(validAllocation(pref))return [...pref.allocation!];
   const order=tripRoute(pref);
   const roundTrip=order.length>1&&pref.arrival===pref.departure;
-  const counts=order.map((_,index)=>minimumBlock(order,index));
+  if(pref.dayTrip)return [pref.days-2,1,1];
+  const counts:number[]=order.map((_,i)=>order.length===1||roundTrip&&(i===0||i===order.length-1)?1:2);
+  if(!legacy){
+    // Keep the familiar split where it fits. Shorten only the stops
+    // served by short hops, protecting a night before the flight.
+    let over=counts.reduce((a,b)=>a+b,0)-pref.days;
+    for(let i=0;i<order.length&&over>0;i++){
+      if(counts[i]!>minimumBlock(order,i)){counts[i]=counts[i]!-1;over--}
+    }
+  }
   const sorted=order.map((_,index)=>index).filter(index=>!roundTrip||index!==order.length-1)
     .sort((a,b)=>cityIds.indexOf(order[a]!)-cityIds.indexOf(order[b]!));
   const extra=pref.days-counts.reduce((a,b)=>a+b,0);
@@ -207,9 +276,10 @@ function splitDays(pref:Preferences):number[]{
   }
   return counts;
 }
-export function adjustStay(pref:Preferences,index:number,offset:1|-1):Preferences|undefined{
+export function adjustStay(pref:Preferences,index:number,offset:1|-1,pins:string[]=[],catalog=places):Preferences|undefined{
   if(preferencesError(pref))return;
-  const allocation=splitDays(pref);
+  if(pref.dayTrip)return index===0&&pref.days+offset>=3&&pref.days+offset<=30?withDuration(pref,pref.days+offset):undefined;
+  const allocation=splitDays(pref,catalog,openOn,pins);
   if(allocation[index]===undefined)return;
   allocation[index]+=offset;
   const next={...pref,days:pref.days+offset,allocation};
@@ -218,8 +288,14 @@ export function adjustStay(pref:Preferences,index:number,offset:1|-1):Preference
 // Changing total length keeps deliberate city choices where possible. Grow the last city
 // first if it has no full day. Give a loop a buffer before the flight home.
 export function withDuration(pref:Preferences,days:number):Preferences{
+  if(pref.dayTrip){
+    if(days<3)return {...pref,days,dayTrip:undefined,allocation:undefined};
+    // Keep one day for the outing and at least one day on either side.
+    const before=Math.min(days-2,pref.allocation?.[0]??days-2);
+    return {...pref,days,allocation:pref.allocation?[before,1,days-before-1]:undefined};
+  }
   if(!validAllocation(pref)||days<minimumTripDays(pref)||days>30||!Number.isInteger(days))return {...pref,days,allocation:undefined};
-  const allocation=splitDays(pref),route=tripRoute(pref),last=route.length-1;
+  const allocation=[...pref.allocation!],route=tripRoute(pref),last=route.length-1;
   for(let i=pref.days;i<days;i++){
     const index=allocation[last]!<(route[0]===route[last]?2:3)?last:allocation.indexOf(Math.min(...allocation));
     allocation[index]=allocation[index]!+1;
@@ -232,10 +308,8 @@ export function withDuration(pref:Preferences,days:number):Preferences{
   return {...pref,days,allocation};
 }
 
-// Use the same allocated city dates in the must-see picker and the planner.
-export function itineraryDays(pref:Preferences){
+function makeDays(pref:Preferences,base:number[]){
   const order = tripRoute(pref);
-  const base = splitDays(pref);
 
   const days: Day[] = [];
   for (const [index, city] of order.entries()) {
@@ -246,24 +320,87 @@ export function itineraryDays(pref:Preferences){
       const last = index === order.length - 1 && offset === length - 1;
       days.push({
         date: nextDate(pref.start, days.length), city, stops: [],
-        kind: pref.days === 1 ? 'explore' : last ? 'departure' : first ? previous ? 'rail' : 'arrival' : 'explore',
-        rail: first && previous ? train(previous, city) : undefined,
+        kind: pref.days===1?'explore':last?'departure':!days.length?'arrival':
+          first&&!(pref.dayTrip&&index===2)?'rail':'explore',
+        rail: first && previous && !(pref.dayTrip&&index===2)
+          ? {...train(previous,city),...(pref.dayTrip?{sameDayReturn:true}:{})} : undefined,
       });
     }
   }
   return days;
 }
 
+export function signatureIds(pref:Preferences){
+  return pref.cities.flatMap(city=>city==='beijing'?[signatures[city][0]!,'great-wall']:[signatures[city][0]!])
+    .filter(id=>id&&!pref.excluded?.includes(id));
+}
+
+function splitDays(pref:Preferences,catalog=places,isOpen=openOn,pins:readonly string[]=[]){
+  const route=tripRoute(pref);
+  let best=initialSplit(pref);
+  if(validAllocation(pref)||route.length===1)return best;
+  const targets=signatureIds(pref);
+  // Test the actual appointments, including weekday closures, short
+  // mornings and evening-only sights. Preserve every placed must-see.
+  const evaluate=(counts:number[])=>{
+    const days=fillDays(pref,makeDays(pref,counts),catalog,new Set(pins),[],[],isOpen).days;
+    const ids=new Set(days.flatMap(d=>d.stops));
+    const score=targets.reduce((n,id)=>n+(ids.has(id)?id==='great-wall'?1:2:0),0);
+    return {score,placed:pins.filter(id=>ids.has(id)),complete:targets.every(id=>ids.has(id))};
+  };
+  let current=evaluate(best);
+  if(pref.dayTrip){
+    // Keep the same hotel and the same arrival and departure days.
+    // If the usual penultimate day is closed, try earlier full days.
+    for(let i=pref.days-3;i>=1&&(!current.complete||current.placed.length<pins.length);i--){
+      const candidate=[i,1,pref.days-i-1],next=evaluate(candidate);
+      if(current.placed.every(id=>next.placed.includes(id))&&
+          (next.placed.length>current.placed.length||next.score>current.score)){
+        current=next;best=candidate;
+      }
+    }
+    return best;
+  }
+  if(current.complete)return best;
+  // Each accepted move strictly improves coverage. A transfer to another
+  // city also shifts the dates of the blocks in between.
+  for(;;){
+    const before=best;
+    for(let from=0;from<route.length;from++){
+      if(before[from]!<=minimumBlock(route,from))continue;
+      for(let to=0;to<route.length;to++){
+        if(from===to||route.length===2&&to===0&&before[1]===2)continue;
+        const counts=before.map((n,i)=>n+Number(i===to)-Number(i===from));
+        const next=evaluate(counts);
+        if(next.score>current.score&&current.placed.every(id=>next.placed.includes(id))){
+          best=counts;current=next;
+          if(current.complete)return best;
+        }
+      }
+    }
+    if(before===best)return best;
+  }
+}
+
+// Use the same allocated city dates in the must-see picker and the planner.
+export function itineraryDays(pref:Preferences,catalog=places,pins:readonly string[]=[]){
+  return makeDays(pref,splitDays(pref,catalog,openOn,pins));
+}
+
 export function buildTrip(pref: Preferences, catalog = places, priority?: string | readonly string[], reservedDays: number[] = [], reservedIds: string[] = [], isOpen = openOn): Trip {
   const error = preferencesError(pref);
   if (error) throw new Error(error);
-  const days=itineraryDays(pref);
-  const used = new Set<string>();
   const requested = new Set(typeof priority === 'string' ? [priority] : priority);
+  const counts=splitDays(pref,catalog,isOpen,[...requested]);
+  return fillDays(pref,makeDays(pref,counts),catalog,requested,reservedDays,reservedIds,isOpen);
+}
+
+function fillDays(pref:Preferences,days:Day[],catalog:Place[],requested:Set<string>,reservedDays:number[],reservedIds:string[],isOpen:typeof openOn):Trip{
+  const used = new Set<string>();
   // With Dali in the route, its own guide covers the two sights also listed under Lijiang.
   const allowed = placesFor(!pref.cities.includes('dali'), catalog).filter(place => !pref.excluded?.includes(place.id) && !reservedIds.includes(place.id) && suitableStop(place,pref));
   const automatic = days.filter((_, index) => !reservedDays.includes(index));
-  const eveningSlot=(day:Day)=>day.kind!=='departure'&&!day.rail?.long&&!day.stops.some(isNightSight)&&
+  const eveningSlot=(day:Day)=>!(day.rail&&day.stops.includes('army'))&&!day.rail?.sameDayReturn&&day.kind!=='departure'&&!day.rail?.long&&!day.stops.some(isNightSight)&&
     !(pref.days===1&&pref.departureTime)&&!(day.date===pref.start&&pref.arrivalTime&&pref.arrivalTime>'17:00')&&
     !(pref.startTime&&pref.startTime>'18:00');
   const pinned = allowed.filter(place => requested.has(place.id)&&!isNightSight(place.id)).map(place => ({
@@ -296,7 +433,9 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
     const full=eligible.filter(d=>d.kind==='explore'&&!d.stops.length).length;
     const long=preferred.filter(p=>p.city===place.city&&p.minutes>150&&!used.has(p.id)).length;
     const needsFullDay=place.minutes>110&&(full>long||place.minutes>150&&full===long&&full>0);
-    const room=(d:Day)=>d.kind!=='explore'&&(needsFullDay||place.id==='yc-rock'||place.id==='yc-tombs')?600:dayCapacity(d,pref);
+    // Prefer a short local visit after a train when a longer visit has
+    // another window. Use the whole half-day if it is the only one.
+    const room=(d:Day)=>d.rail&&isShortRail(d.rail.from,d.rail.to)?place.minutes<=100?100:610:d.kind!=='explore'&&(needsFullDay||place.id==='yc-rock'||place.id==='yc-tombs')?600:dayCapacity(d,pref);
     const pick=eligible.sort((a,b)=>room(a)-room(b)||a.stops.length-b.stops.length)[0];
     if(pick){pick.stops.push(place.id);used.add(place.id)}
     // On a Monday departure, give the museum the open Qujiang window.
@@ -366,11 +505,6 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
   return { preferences: pref, days, checked: [], fillGaps:true, firstVisit:true, ...(costs ? {costs} : {}), ...(requested.size ? { mustSee: [...requested] } : {}) };
 }
 
-export function tripRoute(pref: Preferences): CityId[] {
-  if (pref.cities.length === 1) return [...pref.cities];
-  return [pref.arrival, ...pref.cities.filter(city => city !== pref.arrival && city !== pref.departure), pref.departure];
-}
-
 // First try a single overnight move without changing the dates or city order.
 // Only offer a change when it resolves every pin, including closures on shifted days.
 export function resolvePins(pref:Preferences,pins:string[],catalog:Place[]):{
@@ -383,16 +517,16 @@ export function resolvePins(pref:Preferences,pins:string[],catalog:Place[]):{
   }
   const missing=unresolved(pref);
   if(!missing.length)return {missing};
-  const route=tripRoute(pref),original=splitDays(pref);
+  const route=tripRoute(pref),original=splitDays(pref,catalog,openOn,pins);
   const need=new Set(catalog.filter(p=>missing.includes(p.id)).map(p=>p.city));
   const order=route.map((_,i)=>i).sort((a,b)=>Number(need.has(route[b]!))-Number(need.has(route[a]!)));
   for(const to of order)for(let from=0;from<route.length;from++){
-    if(route[to]===route[from]||original[from]!<=minimumBlock(route,from))continue;
+    if(pref.dayTrip||route[to]===route[from]||original[from]!<=minimumBlock(route,from))continue;
     // Do not trade away the night protecting a departure on a loop.
     if(from===route.length-1&&pref.arrival===pref.departure&&original[from]===2)continue;
     const allocation=original.map((n,i)=>n+Number(i===to)-Number(i===from));
     const plan={...pref,allocation};
-    if(!unresolved(plan).length)return {missing,move:{from:route[from]!,to:route[to]!,plan}};
+    if(validAllocation(plan)&&!unresolved(plan).length)return {missing,move:{from:route[from]!,to:route[to]!,plan}};
   }
   for(let days=pref.days+1;days<=Math.min(30,pref.days+7);days++){
     if(!unresolved(withDuration(pref,days)).length)return {missing,suggestion:days};
@@ -401,7 +535,7 @@ export function resolvePins(pref:Preferences,pins:string[],catalog:Place[]):{
 }
 
 function fitsDay(trip:Trip,day:Day,place:Place,previous:Place[]){
-  if(trip.firstVisit&&isNightSight(place.id))return !(trip.preferences.days===1&&trip.preferences.departureTime)&&day.kind!=='departure'&&!day.rail?.long&&
+  if(trip.firstVisit&&isNightSight(place.id))return !(day.rail&&previous.some(p=>p.id==='army'))&&!day.rail?.sameDayReturn&&!(trip.preferences.days===1&&trip.preferences.departureTime)&&day.kind!=='departure'&&!day.rail?.long&&
     !previous.some(p=>isNightSight(p.id))&&!(day.date===trip.preferences.start&&trip.preferences.arrivalTime&&trip.preferences.arrivalTime>'17:00');
   const daytime=trip.firstVisit?previous.filter(p=>!isNightSight(p.id)):previous;
   return daytime.length<stopLimit(day,trip.preferences.pace)&&canAdd(place,daytime,day,trip.preferences);
@@ -501,7 +635,8 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
     ...trip.days.flatMap(day => day.rail ? [{
       stage: '7d' as const,
       id: 'rail-' + day.date, target:nextDate(day.date,-15), forDate:day.date, label: (day.rail.ferry ? 'Book the ferry or bridge bus to ' : flightOnly(day.rail) ? 'Book the flight to ' : day.rail.compareFlights ? 'Compare flights and trains to ' : 'Book the train to ') + cities[day.city].name,
-      detail: formatDate(day.date, false, language) + ' · ' + (day.rail.ferry ? 'Ferries leave through the day and the bridge bus runs around the clock. Allow time for both border checks.'
+      detail: formatDate(day.date, false, language) + ' · ' +
+        (day.rail.sameDayReturn?(language==='zh'?'当天往返，请同时确认返程票。':'Same-day return. Check both tickets. '):'') + (day.rail.ferry ? 'Ferries leave through the day and the bridge bus runs around the clock. Allow time for both border checks.'
         : flightOnly(day.rail) ? 'There is no train. Compare direct flights for your dates and check the entry rules for the crossing.'
         : day.rail.compareFlights
         ? 'Compare direct flights for your dates. For rail, check transfers and both stations.'
@@ -519,38 +654,6 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
     { id: 'airport-' + arrival.id, stage: 'arrival', label: 'Plan your arrival in ' + arrival.name, detail: arrival.airport, url: arrival.source, link: 'City visitor information' },
   ];
 }
-export const routeCategories = ['All', 'Classic', 'Nature', 'Food & City', 'Culture'] as const;
-export type RouteTemplate = {
-  cover: string; split?: readonly number[];
-  name: string; description: string; days: number; cities: readonly CityId[]; icon: IconName;
-  category: Exclude<typeof routeCategories[number], 'All'>; roundTrip?: true;
-  pace?: Preferences['pace']; interests?: Interest[];
-};
-
-export const templates: readonly RouteTemplate[] = [
-  { days: 7, cover: 'palace', split: [3,2,2], name: 'Classic China', description: 'Imperial palaces, the Terracotta Army and the Bund.', icon: 'landmark', cities: classicCities, category: 'Classic' },
-  { days: 6, cover: 'shantang', split: [1,2,2,1], name: 'Gardens of Jiangnan', description: 'Canal lanes, classical gardens and West Lake.', icon: 'walk', cities: ['shanghai', 'suzhou', 'hangzhou'], roundTrip: true, category: 'Culture' },
-  { days: 6, cover: 'panda-base', split: [3,3], name: 'Pandas & 8D Chongqing', description: 'Panda mornings, riverside night views and Sichuan spice.', icon: 'pin', cities: ['chengdu', 'chongqing'], category: 'Food & City', interests: ['Nature', 'Food'] },
-  { days: 7, cover: 'wulingyuan', split: [3,4], name: 'Avatar Peaks & Karst Rivers', description: 'Sandstone pillars, river bends and Yangshuo villages.', icon: 'walk', cities: ['zhangjiajie', 'guilin'], category: 'Nature', interests: ['Nature'] },
-  { days: 5, cover: 'bell', split: [2,3], name: 'Two ancient capitals', description: 'Palace courtyards, old walls and Xi’an food lanes.', icon: 'landmark', cities: ['beijing', 'xian'], category: 'Culture' },
-  { days: 6, cover: 'victoria-harbour', split: [2,2,2], name: 'Greater Bay Food & Skyline', description: 'Dim sum, coastal walks and the Victoria Harbour ferry.', icon: 'train', cities: ['guangzhou', 'shenzhen', 'hongkong'], category: 'Food & City', interests: ['Food', 'Modern city'] },
-  { days: 7, cover: 'crescent-lake', split: [2,2,3], name: 'Ancient Silk Road', description: 'Imperial history, cave art and Xinjiang bazaars.', icon: 'landmark', cities: ['xian', 'dunhuang', 'urumqi'], category: 'Culture' },
-  { days: 5, cover: 'jade-dragon', split: [5], name: 'Yunnan Slow Mountains', description: 'Lijiang old towns, snowy peaks and time for a slower walk.', icon: 'walk', cities: ['lijiang'], category: 'Nature', pace: 'Relaxed', interests: ['Nature', 'History'] },
-  { days: 7, cover: 'gulangyu', split: [2,2,3], name: 'History, Canals & Coast', description: 'Shanghai lanes, Nanjing walls and Xiamen island walks.', icon: 'train', cities: ['shanghai', 'nanjing', 'xiamen'], category: 'Culture' },
-  { days: 7, cover: 'saint-sophia', split: [3,4], name: 'Winter Ice & Imperial North', description: 'Beijing’s palaces and Harbin’s seasonal ice sculptures.', icon: 'pin', cities: ['beijing', 'harbin'], category: 'Nature', interests: ['History', 'Nature'] },
-  { days: 14, cover: 'li-river', split: [3,2,2,2,3,2], name: 'Grand China Two-Week Loop', description: 'Five cities from Beijing’s hutongs to Shanghai’s Bund.', icon: 'globe', cities: ['beijing', 'xian', 'chengdu', 'guilin', 'shanghai'], roundTrip: true, category: 'Classic' },
-  { days: 10, cover: 'yuyuan', split: [4,3,3], name: 'China at an easy pace', description: 'Slower mornings and more time for local food and neighbourhoods.', icon: 'timer', cities: classicCities, category: 'Classic', pace: 'Relaxed' },
-  { days: 8, cover: 'ls-potala', split: [3,5], name: 'Railway to the Roof of the World', description: 'Qinghai Lake, then the train across the plateau to Lhasa.', icon: 'globe', cities: ['xining', 'lhasa'], category: 'Nature', pace: 'Relaxed', interests: ['Nature', 'History'] },
-  { days: 8, cover: 'km-stone-forest', split: [2,3,3], name: 'Yunnan from Lakes to Snow Peaks', description: 'Kunming’s stone forest, Dali’s lake villages and Lijiang old town.', icon: 'walk', cities: ['kunming', 'dali', 'lijiang'], category: 'Nature', interests: ['Nature', 'History'] },
-  { days: 9, cover: 'dt-yungang', split: [3,3,3], name: 'Beijing and Old Shanxi', description: 'Cliffside Buddhas, a hanging temple and a walled town of bankers.', icon: 'landmark', cities: ['beijing', 'datong', 'pingyao'], category: 'Culture', interests: ['History'] },
-  { days: 8, cover: 'hs-mountain', split: [2,3,3], name: 'Yellow Mountain and Porcelain', description: 'West Lake, granite peaks above the clouds and a working kiln town.', icon: 'walk', cities: ['hangzhou', 'huangshan', 'jingdezhen'], category: 'Nature', interests: ['Nature', 'History'] },
-  { days: 7, cover: 'ly-longmen', split: [3,4], name: 'Xi’an, Luoyang and Shaolin', description: 'The Terracotta Army, Longmen’s stone Buddhas and Shaolin kung fu.', icon: 'landmark', cities: ['xian', 'luoyang'], category: 'Culture', interests: ['History'] },
-  { days: 5, cover: 'gy-huangguoshu', split: [5], name: 'Waterfalls and Villages of Guizhou', description: 'Huangguoshu’s curtain of water and Miao hillside villages.', icon: 'walk', cities: ['guiyang'], category: 'Nature', interests: ['Nature', 'History'] },
-  { days: 5, cover: 'sy-bay', split: [5], name: 'Beach Days in Sanya', description: 'Warm sea, rainforest walks and seafood in the south of Hainan.', icon: 'pin', cities: ['sanya'], category: 'Nature', pace: 'Relaxed', interests: ['Nature', 'Food'] },
-  { days: 6, cover: 'mo-senado', split: [3,3], name: 'Two Harbours: Hong Kong and Macao', description: 'Peak views and ferries, then Portuguese tiles and egg tarts.', icon: 'train', cities: ['hongkong', 'macao'], category: 'Food & City', interests: ['Food', 'Modern city'] },
-  { days: 8, cover: 'kg-old-city', split: [2,6], name: 'Xinjiang and Old Kashgar', description: 'Ürümqi’s museum, then tea houses, bazaars and the Pamir road.', icon: 'globe', cities: ['urumqi', 'kashgar'], category: 'Culture', interests: ['History', 'Nature'] },
-];
-
 export function templatePreferences(template: RouteTemplate, start?: string): Preferences {
   const preferences = defaultPreferences(template.days, [...template.cities], start);
   if (template.roundTrip) preferences.departure = preferences.arrival;

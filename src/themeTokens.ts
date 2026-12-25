@@ -3,7 +3,8 @@ export const tokens = {
   canvas: ['#F3F5F9', '#090B10'], paper: ['#FFFFFF', '#161A21'], raised: ['#FFFFFF', '#1F242D'],
   ink: ['#0E1420', '#F3F6FB'], soft: ['#3F4B5C', '#C6CEDA'], muted: ['#586373', '#9CA7B7'],
   line: ['#DDE3EC', '#2A313C'], separator: ['#E7EBF1', '#252B35'], control: ['#8391A5', '#75839A'],
-  // Accent is for text and icons. accentFill sits behind white text.
+  // Accent is for text and icons. Use onAccent over accentFill in either theme.
+  onAccent: ['#FFFFFF', '#FFFFFF'],
   accent: ['#005FD6', '#66AEFF'], accentFill: ['#0063DF', '#1768E0'], accentLine: ['#A6CAFB', '#2F5C99'],
   deep: ['#103263', '#D6E5FF'], tint: ['#E6F0FF', '#142A49'], pale: ['#F0F3F8', '#20262F'],
   track: ['#E4E8EF', '#222832'], thumb: ['#FFFFFF', '#414A59'], skeleton: ['#E6EBF2', '#232A34'],

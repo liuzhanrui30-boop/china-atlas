@@ -68,7 +68,7 @@ export async function buildCarry(output,host,{legacy=resolve('dist/legacy-pages'
     if(/^(?:_expo|assets)(?:\/|$)/.test(dir))continue;
     const page=resolve(legacy,dir,'index.html');
     mkdirSync(dirname(page),{recursive:true});
-    const info=/^(support|privacy|delete-account)(\/(zh))?$/.test(dir);
+    const info=/^(support|privacy|terms|delete-account)(\/(zh))?$/.test(dir);
     if(info){
       const next=host.web+'/'+dir+'/';
       writeFileSync(page,`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,follow"><meta name="referrer" content="no-referrer"><style>a{display:inline-block;min-height:44px;min-width:44px}</style><meta http-equiv="refresh" content="0;url=${next}"><a href="${next}">Continue / 继续</a>`);

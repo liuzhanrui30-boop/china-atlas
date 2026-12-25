@@ -19,7 +19,7 @@ The day planner uses the bundled place, access, dining, transport and budget rec
 - Which regional bases without a matching city menu have a second documented dish, Chinese spelling and a menu range? Confirm those before adding more choices.
 - R4b classifies the 123 catalogue dishes by meal. Which everyday breakfast choices and other dishes from the catalogue are available in each district? A waiter card asks about availability. Confirm ingredients separately, especially for travellers with food needs.
 - Which local transport legs have a confirmed line, station, accessible exit, approximate fare and interchange time? Where is the correct station or terminal for each specific ticket? No station is inferred from a city name. A labelled time allowance is used when coordinates are unavailable. The taxi estimate uses 1.35 times straight-line distance, the R4b fare bands and a pickup allowance. Check actual routes, tolls, local tariffs and pickup points. The public transport figures remain budget allowances. Confirm the public option for each long leg and the airport on the traveller’s ticket.
-- All points in `dayPoints.json`, `dayStations.json`, `dayEvenings.json` and `dayEveningStops.json` are approximate WGS84 coordinates, longitude first. These planning estimates use existing guide records and own knowledge. Check the 41 city centres, 264 catalogue sights, hotel district centres, dining meeting points, stations, airports, evening venues and nearby walks against ground locations. They do not identify exact entrances.
+- All points in `dayPoints.json`, `dayStations.json`, `dayEvenings.json` and `dayEveningStops.json` are approximate WGS84 coordinates, longitude first. The [coordinate review](point-review.md) records the 45 Wikidata corrections and the remaining open cases. Other planning estimates use the existing guides and local knowledge. Check the 41 city centres, 264 catalogue sights, hotel district centres, dining meeting points, stations, airports, evening venues and nearby walks against ground locations. They do not identify exact entrances.
 - Can each suggested overnight district be matched to a reliable centre? Hotel text is private and is never geocoded. First and last legs currently use base centres or time allowances. The precise location of the hotel and actual road conditions will affect timing.
 - Which evening streets, waterfronts, covered venues and nearby walks are accessible on each date? Verify the indoor alternatives on holidays and on days without recorded opening hours. Check programme times and access separately for theatres.
 - What are the final return lift, shuttle and gate times for the outlying day trips? The early return allowance is a planning target where a closing time is missing. It cannot confirm a last lift.
@@ -101,7 +101,8 @@ The reviewer supplied the checks dated 24 December 2026. The source links for ti
 
 - Luoyang Museum (`ly-museum`, regional `ha3`) needs an official reopening date. The estimated year of work gives no final day. Check the beer museum’s own announcement for the planned partial opening on 21 February and the late June 2027 target. Huilan Pavilion’s planned reopening in late December 2026 remains unconfirmed. Recheck access before publishing.
 - Beitou’s outdoor bath still needs an official reopening announcement. The current source is a travel blog. Check the hot spring museum separately for October 2027 and confirm the new Taipei 101 price after the deck work.
-- Both Inner Mongolia Museum points are pending. The city record `hh-museum` (111.736, 40.842) and regional area `nm3` (111.77, 40.84) disagree. Neither identifies a verified entrance at the June 2025 building. Until the WGS84 check, the regional map labels the Hohhot area, trip estimates omit point-based quotes, and directions use 内蒙古自治区呼和浩特市赛罕区新华东街76号 内蒙古博物院(新馆). Verify against the Qunar listing for the new building and [the move report](https://i.ifeng.com/c/8wwhRwc4ZsL) before clearing the pending flag.
+- Inner Mongolia Museum moved in June 2025. City and regional visits use the new building at 内蒙古自治区呼和浩特市赛罕区新华东街76号 内蒙古博物院(新馆). The regional weather area stays at 111.77, 40.84. Verify the specific entrance on site. See [the move report](https://i.ifeng.com/c/8wwhRwc4ZsL).
+- Confirm the WGS84 arrival and return point for the Mogao Digital Exhibition Center on Yangguan East Road. The cave point only locates the visit. Confirm Shenzhen Bay Park Metro Exit D2 separately from the park.
 - [Jiaxiu Pavilion](https://news.qq.com/rain/a/20260902A05C0Q00) has Monday exceptions for public holidays. Only published calendars in the app override Monday. Check new calendars as they appear. [Taipei’s National Palace Museum](https://www.npm.gov.tw/Articles.aspx?sno=02007001&l=1) lists its own exceptional Mondays. Confirm dates before adding any exceptions.
 - [Tibet Museum](https://wlt.xizang.gov.cn/xccx/lytg/202609/t20260920_559836.html) needs confirmation of the existing May–October 09:00–17:00 hours and last entry. Recheck the China Industrial Museum hours after 31 March 2027. The earlier 09:00–17:00 guide range is retained for later dates. Confirm the Hanging Temple climbing quota for subsequent seasons.
 - Run `node node_modules/tsx/dist/cli.mjs tests/print-days.ts --closures` for bilingual Luoyang and Qingdao examples in `dist/review/R5c/`.
@@ -190,3 +191,280 @@ The operator supplied these findings for the R5d guides. Temporary dates belong 
 ## Photo wish list
 
 - Inner Mongolia Museum, new building or an exhibit (`hh-museum`, `nm3`). For an exterior, verify the new site at 76 Xinhua East Street, Hohhot.
+
+## Unchecked coordinates
+
+All **835 unmatched points** in the 25 December 2026 review remain **unchecked**. No coordinates changed in this group. These are the original record keys after the file’s # separator. The [point inventory](point-review.md#all-points) gives each bilingual name, stored point and rejected candidates.
+
+### `src/dayPoints.json` · 247
+
+- Beijing · `beijing.sights.798`, `beijing.sights.qianmen`, `beijing.sights.shichahai`, `beijing.sights.drum-tower`, `beijing.hotels.Wangfujing`
+- Xi’an · `xian.sights.wall`, `xian.sights.muslim-quarter`, `xian.sights.tang-city`, `xian.sights.calligraphy`, `xian.hotels.Qujiang`, `xian.airports.XIY`
+- Shanghai · `shanghai.sights.bund`, `shanghai.sights.sh-museum`, `shanghai.sights.nanjing-road`, `shanghai.sights.xintiandi`, `shanghai.sights.wukang`, `shanghai.sights.west-bund`, `shanghai.sights.lujiazui`, `shanghai.sights.tower`, `shanghai.sights.postal`, `shanghai.dining`
+- Suzhou · `suzhou.sights.pingjiang`, `suzhou.sights.shantang`, `suzhou.dining`
+- Hangzhou · `hangzhou.sights.west-lake`, `hangzhou.sights.bai`, `hangzhou.sights.hefang`, `hangzhou.sights.imperial-street`, `hangzhou.sights.longjing`, `hangzhou.hotels.Hubin`, `hangzhou.dining`
+- Chengdu · `chengdu.sights.panda-base`, `chengdu.sights.chengdu-teahouse`, `chengdu.hotels.Taikoo Li`, `chengdu.airports.TFU`, `chengdu.airports.CTU`
+- Chongqing · `chongqing.sights.liziba`, `chongqing.sights.yangtze-cableway`, `chongqing.sights.ciqikou`, `chongqing.sights.longmenhao`, `chongqing.airports.CKG`, `chongqing.dining`
+- Guilin · `guilin.sights.li-river`, `guilin.sights.yulong-river`, `guilin.sights.xingping`, `guilin.sights.west-street`, `guilin.hotels.Guilin centre`, `guilin.airports.KWL`, `guilin.dining`
+- Zhangjiajie · `zhangjiajie.sights.wulingyuan`, `zhangjiajie.sights.golden-whip`, `zhangjiajie.sights.zhangjiajie-canyon`, `zhangjiajie.dining`
+- Lijiang · `lijiang.sights.baisha`, `lijiang.sights.dali-old-town`, `lijiang.sights.erhai`, `lijiang.dining`
+- Guangzhou · `guangzhou.sights.yongqing`, `guangzhou.sights.yuexiu`, `guangzhou.hotels.Liwan`, `guangzhou.hotels.Zhujiang New Town`
+- Shenzhen · `shenzhen.sights.oct-loft`, `shenzhen.sights.nantou`, `shenzhen.sights.dafen`, `shenzhen.sights.shenzhen-museum`, `shenzhen.hotels.Futian`, `shenzhen.hotels.OCT`, `shenzhen.airports.SZX`, `shenzhen.dining`
+- Hong Kong · `hongkong.sights.victoria-harbour`, `hongkong.sights.ngong-ping`, `hongkong.sights.central-market`, `hongkong.sights.m-plus`, `hongkong.sights.dragon-back`, `hongkong.hotels.West Kowloon`, `hongkong.dining`
+- Nanjing · `nanjing.sights.ming-xiaoling`, `nanjing.sights.fuzimiao`, `nanjing.sights.zhonghua-gate`, `nanjing.hotels.Fuzimiao`, `nanjing.hotels.Xinjiekou`, `nanjing.dining`
+- Xiamen · `xiamen.sights.zhongshan-road-xm`, `xiamen.sights.hulishan`, `xiamen.sights.huandao`, `xiamen.hotels.Zhongshan Road`, `xiamen.hotels.Old port`, `xiamen.hotels.Lujiang waterfront`, `xiamen.dining`
+- Harbin · `harbin.sights.saint-sophia`, `harbin.sights.sun-island`, `harbin.sights.harbin-opera`
+- Dunhuang · `dunhuang.sights.crescent-lake`, `dunhuang.sights.shazhou-market`, `dunhuang.hotels.Mingsha Mountain`, `dunhuang.airports.DNH`, `dunhuang.dining`
+- Ürümqi · `urumqi.sights.grand-bazaar`, `urumqi.sights.shuimogou`, `urumqi.sights.xinjiang-ich`, `urumqi.hotels.City centre`, `urumqi.hotels.Hongguangshan`, `urumqi.airports.URC`, `urumqi.dining`
+- Tianjin · `tianjin.sights.tj-avenues`, `tianjin.sights.tj-porcelain`, `tianjin.sights.tj-river`, `tianjin.sights.tj-italian`, `tianjin.hotels.Hai River`, `tianjin.airports.TSN`, `tianjin.dining`
+- Qingdao · `qingdao.sights.qd-badaguan`, `qingdao.sights.qd-zhanqiao`, `qingdao.sights.qd-beer`, `qingdao.sights.qd-laoshan`, `qingdao.sights.qd-may-fourth`, `qingdao.airports.TAO`, `qingdao.dining`
+- Chengde · `chengde.sights.cd-jinshanling`, `chengde.sights.cd-museum`, `chengde.sights.cd-luohe`, `chengde.dining`
+- Datong · `datong.sights.dt-wall`, `datong.hotels.Old city`, `datong.hotels.City centre`, `datong.dining`
+- Pingyao · `pingyao.center`, `pingyao.sights.py-wall`, `pingyao.sights.py-bank`, `pingyao.sights.py-county`, `pingyao.sights.py-street`, `pingyao.sights.py-qiao`, `pingyao.hotels.Old town`, `pingyao.dining`
+- Hohhot · `hohhot.sights.hh-grassland`, `hohhot.sights.hh-saishang`, `hohhot.sights.hh-zhaojun`, `hohhot.sights.hh-horqin`, `hohhot.hotels.City centre`, `hohhot.dining`
+- Luoyang · `luoyang.sights.ly-shaolin`, `luoyang.sights.ly-old-town`, `luoyang.sights.ly-yingtian`, `luoyang.dining`
+- Wuhan · `wuhan.sights.wh-hubu`, `wuhan.sights.wh-ferry`, `wuhan.sights.wh-east-lake`, `wuhan.sights.wh-tanhualin`, `wuhan.hotels.Jianghan Road`, `wuhan.airports.WUH`, `wuhan.dining`
+- Huangshan · `huangshan.sights.hs-huizhou`, `huangshan.sights.hs-tunxi`, `huangshan.sights.hs-museum`, `huangshan.hotels.Tunxi Old Street`, `huangshan.dining`
+- Jingdezhen · `jingdezhen.sights.jd-taoxichuan`, `jingdezhen.sights.jd-workshop`, `jingdezhen.sights.jd-kiln`, `jingdezhen.sights.jd-taoyangli`, `jingdezhen.sights.jd-museum`, `jingdezhen.sights.jd-wuyuan`, `jingdezhen.hotels.Taoxichuan`, `jingdezhen.hotels.City centre`, `jingdezhen.dining`
+- Changsha · `changsha.sights.cs-yuelu`, `changsha.sights.cs-pozi`, `changsha.sights.cs-taiping`, `changsha.sights.cs-xiejiaping`, `changsha.hotels.IFS`, `changsha.airports.CSX`, `changsha.dining`
+- Guiyang · `guiyang.sights.gy-xijiang`, `guiyang.sights.gy-qingyun`, `guiyang.sights.gy-qianling`, `guiyang.hotels.City centre`, `guiyang.dining`
+- Kunming · `kunming.sights.km-green-lake`, `kunming.sights.km-flower`, `kunming.sights.km-western-hills`, `kunming.sights.km-old-street`, `kunming.hotels.City centre`, `kunming.dining`
+- Dali · `dali.sights.dl-erhai`, `dali.sights.dl-xizhou`, `dali.sights.dl-town`, `dali.sights.dl-cangshan`, `dali.sights.dl-shuanglang`, `dali.hotels.Old town`, `dali.hotels.Lakeside`, `dali.dining`
+- Sanya · `sanya.sights.sy-yalong`, `sanya.sights.sy-rainforest`, `sanya.sights.sy-nanshan`, `sanya.sights.sy-bay`, `sanya.sights.sy-market`, `sanya.hotels.Sanya Bay`, `sanya.hotels.Yalong Bay`, `sanya.airports.SYX`, `sanya.dining`
+- Shenyang · `shenyang.sights.sys-marshal`, `shenyang.sights.sys-zhongjie`, `shenyang.sights.sys-beiling`, `shenyang.dining`
+- Yanji · `yanji.sights.yj-changbai`, `yanji.sights.yj-market`, `yanji.sights.yj-folk`, `yanji.sights.yj-university`, `yanji.sights.yj-river`, `yanji.hotels.City centre`, `yanji.hotels.Changbai Mountain`, `yanji.dining`
+- Yinchuan · `yinchuan.sights.yc-wine`, `yinchuan.sights.yc-market`, `yinchuan.dining`
+- Xining · `xining.sights.xn-lake`, `xining.sights.xn-tibetan`, `xining.sights.xn-mojia`, `xining.hotels.City centre`, `xining.dining`
+- Lhasa · `lhasa.sights.ls-barkhor`, `lhasa.sights.ls-yamdrok`, `lhasa.sights.ls-sera`, `lhasa.dining`
+- Kashgar · `kashgar.sights.kg-old-city`, `kashgar.sights.kg-bazaar`, `kashgar.sights.kg-livestock`, `kashgar.sights.kg-karakul`, `kashgar.sights.kg-tomb`, `kashgar.hotels.Old city`, `kashgar.hotels.City centre`, `kashgar.hotels.East Lake`, `kashgar.airports.KHG`, `kashgar.dining`
+- Macao · `macao.sights.mo-senado`, `macao.sights.mo-fortress`, `macao.sights.mo-taipa`, `macao.sights.mo-coloane`, `macao.hotels.Senado`, `macao.hotels.Peninsula`
+- Taipei · `taipei.sights.tp-palace`, `taipei.sights.tp-101`, `taipei.sights.tp-longshan`, `taipei.sights.tp-jiufen`, `taipei.sights.tp-beitou`, `taipei.hotels.North Gate`, `taipei.hotels.Main Station`
+
+### `src/dayEvenings.json` · 133
+
+- Beijing · `beijing.0`, `beijing.2`, `beijing.3`
+- Xi’an · `xian.0`, `xian.1`, `xian.2`, `xian.3`, `xian.4`, `xian.5`
+- Shanghai · `shanghai.0`, `shanghai.1`, `shanghai.2`, `shanghai.3`, `shanghai.4`, `shanghai.5`
+- Suzhou · `suzhou.0`, `suzhou.1`, `suzhou.2`
+- Hangzhou · `hangzhou.0`, `hangzhou.1`, `hangzhou.2`
+- Chengdu · `chengdu.2`
+- Chongqing · `chongqing.0`, `chongqing.1`, `chongqing.2`, `chongqing.3`
+- Guilin · `guilin.0`, `guilin.1`, `guilin.2`, `guilin.3`, `guilin.4`, `guilin.5`
+- Zhangjiajie · `zhangjiajie.0`, `zhangjiajie.1`, `zhangjiajie.2`, `zhangjiajie.3`, `zhangjiajie.4`
+- Lijiang · `lijiang.0`, `lijiang.1`, `lijiang.2`, `lijiang.3`
+- Guangzhou · `guangzhou.0`, `guangzhou.1`, `guangzhou.2`
+- Shenzhen · `shenzhen.0`, `shenzhen.1`, `shenzhen.2`
+- Hong Kong · `hongkong.1`, `hongkong.2`
+- Nanjing · `nanjing.0`, `nanjing.1`, `nanjing.3`
+- Xiamen · `xiamen.0`, `xiamen.1`, `xiamen.2`
+- Harbin · `harbin.0`, `harbin.1`, `harbin.2`
+- Dunhuang · `dunhuang.0`, `dunhuang.1`, `dunhuang.2`, `dunhuang.3`
+- Ürümqi · `urumqi.1`, `urumqi.2`
+- Tianjin · `tianjin.0`, `tianjin.1`, `tianjin.2`
+- Qingdao · `qingdao.0`, `qingdao.1`, `qingdao.2`
+- Chengde · `chengde.0`, `chengde.1`, `chengde.2`
+- Datong · `datong.0`, `datong.1`, `datong.2`
+- Pingyao · `pingyao.0`, `pingyao.1`, `pingyao.2`, `pingyao.3`
+- Hohhot · `hohhot.0`, `hohhot.1`, `hohhot.2`
+- Luoyang · `luoyang.0`, `luoyang.1`, `luoyang.2`
+- Wuhan · `wuhan.0`, `wuhan.1`, `wuhan.2`, `wuhan.3`
+- Huangshan · `huangshan.0`, `huangshan.1`, `huangshan.2`, `huangshan.3`
+- Jingdezhen · `jingdezhen.0`, `jingdezhen.1`, `jingdezhen.2`
+- Changsha · `changsha.0`, `changsha.1`
+- Guiyang · `guiyang.0`, `guiyang.1`, `guiyang.2`, `guiyang.3`
+- Kunming · `kunming.1`, `kunming.2`
+- Dali · `dali.0`, `dali.1`, `dali.2`, `dali.3`
+- Sanya · `sanya.0`, `sanya.1`, `sanya.2`
+- Shenyang · `shenyang.0`, `shenyang.2`
+- Yanji · `yanji.0`, `yanji.2`
+- Yinchuan · `yinchuan.0`, `yinchuan.1`, `yinchuan.2`
+- Xining · `xining.0`, `xining.1`, `xining.2`
+- Lhasa · `lhasa.1`, `lhasa.2`
+- Kashgar · `kashgar.0`, `kashgar.1`, `kashgar.2`, `kashgar.3`
+- Macao · `macao.0`, `macao.1`, `macao.2`
+- Taipei · `taipei.1`, `taipei.2`
+
+### `src/dayEveningStops.json` · 308
+
+- Beijing · `beijing.2`, `beijing.4`, `beijing.6`, `beijing.9`, `beijing.11`, `beijing.13`
+- Xi’an · `xian.0`, `xian.1`, `xian.2`, `xian.3`, `xian.4`, `xian.5`, `xian.6`, `xian.7`, `xian.8`, `xian.9`, `xian.10`, `xian.11`
+- Shanghai · `shanghai.0`, `shanghai.1`, `shanghai.2`, `shanghai.3`, `shanghai.4`, `shanghai.5`, `shanghai.6`, `shanghai.7`, `shanghai.8`, `shanghai.9`, `shanghai.10`, `shanghai.11`, `shanghai.12`, `shanghai.13`
+- Suzhou · `suzhou.0`, `suzhou.1`, `suzhou.2`, `suzhou.3`, `suzhou.4`, `suzhou.5`
+- Hangzhou · `hangzhou.0`, `hangzhou.1`, `hangzhou.2`, `hangzhou.3`, `hangzhou.4`, `hangzhou.5`
+- Chengdu · `chengdu.1`, `chengdu.2`, `chengdu.3`, `chengdu.4`, `chengdu.6`, `chengdu.7`, `chengdu.8`, `chengdu.9`
+- Chongqing · `chongqing.0`, `chongqing.1`, `chongqing.2`, `chongqing.3`, `chongqing.4`, `chongqing.5`
+- Guilin · `guilin.0`, `guilin.1`, `guilin.2`, `guilin.3`, `guilin.4`, `guilin.5`, `guilin.8`, `guilin.9`, `guilin.10`, `guilin.11`
+- Zhangjiajie · `zhangjiajie.0`, `zhangjiajie.1`, `zhangjiajie.2`, `zhangjiajie.3`, `zhangjiajie.4`, `zhangjiajie.5`, `zhangjiajie.6`
+- Lijiang · `lijiang.0`, `lijiang.1`, `lijiang.2`, `lijiang.3`, `lijiang.4`, `lijiang.5`, `lijiang.6`, `lijiang.7`, `lijiang.8`, `lijiang.9`, `lijiang.10`, `lijiang.11`, `lijiang.12`
+- Guangzhou · `guangzhou.0`, `guangzhou.4`, `guangzhou.6`, `guangzhou.7`, `guangzhou.8`, `guangzhou.9`, `guangzhou.10`
+- Shenzhen · `shenzhen.0`, `shenzhen.1`, `shenzhen.2`, `shenzhen.3`, `shenzhen.4`, `shenzhen.5`, `shenzhen.6`, `shenzhen.7`, `shenzhen.8`
+- Hong Kong · `hongkong.2`, `hongkong.3`
+- Nanjing · `nanjing.0`, `nanjing.1`, `nanjing.2`, `nanjing.3`, `nanjing.4`, `nanjing.5`
+- Xiamen · `xiamen.0`, `xiamen.1`, `xiamen.2`, `xiamen.3`, `xiamen.4`, `xiamen.5`
+- Harbin · `harbin.0`, `harbin.1`, `harbin.3`, `harbin.4`, `harbin.5`, `harbin.6`, `harbin.7`, `harbin.8`, `harbin.9`
+- Dunhuang · `dunhuang.0`, `dunhuang.1`, `dunhuang.2`, `dunhuang.3`, `dunhuang.4`, `dunhuang.5`
+- Ürümqi · `urumqi.0`, `urumqi.1`, `urumqi.2`, `urumqi.3`, `urumqi.4`, `urumqi.5`
+- Tianjin · `tianjin.1`, `tianjin.3`, `tianjin.5`
+- Qingdao · `qingdao.0`, `qingdao.1`, `qingdao.2`, `qingdao.3`, `qingdao.4`
+- Chengde · `chengde.0`, `chengde.1`, `chengde.2`, `chengde.3`, `chengde.4`, `chengde.5`, `chengde.6`, `chengde.7`
+- Datong · `datong.0`, `datong.1`, `datong.2`, `datong.3`, `datong.4`, `datong.5`, `datong.6`, `datong.7`, `datong.8`, `datong.9`, `datong.10`
+- Pingyao · `pingyao.0`, `pingyao.1`, `pingyao.2`, `pingyao.3`, `pingyao.4`, `pingyao.5`, `pingyao.6`, `pingyao.7`, `pingyao.8`
+- Hohhot · `hohhot.0`, `hohhot.1`, `hohhot.2`, `hohhot.3`, `hohhot.4`
+- Luoyang · `luoyang.0`, `luoyang.1`, `luoyang.2`, `luoyang.3`, `luoyang.4`, `luoyang.5`, `luoyang.6`, `luoyang.7`, `luoyang.8`, `luoyang.9`, `luoyang.10`
+- Wuhan · `wuhan.0`, `wuhan.2`, `wuhan.3`, `wuhan.4`
+- Huangshan · `huangshan.0`, `huangshan.1`, `huangshan.2`, `huangshan.3`, `huangshan.4`, `huangshan.5`, `huangshan.6`, `huangshan.7`, `huangshan.8`
+- Jingdezhen · `jingdezhen.0`, `jingdezhen.1`, `jingdezhen.2`, `jingdezhen.3`, `jingdezhen.4`, `jingdezhen.5`, `jingdezhen.6`, `jingdezhen.7`, `jingdezhen.8`
+- Changsha · `changsha.0`, `changsha.1`, `changsha.2`, `changsha.3`, `changsha.4`, `changsha.5`, `changsha.6`, `changsha.7`, `changsha.8`
+- Guiyang · `guiyang.0`, `guiyang.1`, `guiyang.2`, `guiyang.3`, `guiyang.4`, `guiyang.5`
+- Kunming · `kunming.0`, `kunming.1`, `kunming.2`, `kunming.3`, `kunming.4`
+- Dali · `dali.0`, `dali.1`, `dali.2`, `dali.3`, `dali.4`, `dali.5`, `dali.6`, `dali.7`, `dali.8`, `dali.9`, `dali.10`, `dali.11`, `dali.12`
+- Sanya · `sanya.0`, `sanya.1`, `sanya.2`, `sanya.3`, `sanya.4`, `sanya.5`, `sanya.6`, `sanya.7`, `sanya.8`
+- Shenyang · `shenyang.1`, `shenyang.2`, `shenyang.3`, `shenyang.4`
+- Yanji · `yanji.0`, `yanji.1`, `yanji.2`, `yanji.3`, `yanji.4`
+- Yinchuan · `yinchuan.0`, `yinchuan.1`, `yinchuan.2`, `yinchuan.3`, `yinchuan.4`, `yinchuan.5`
+- Xining · `xining.0`, `xining.1`, `xining.2`, `xining.3`, `xining.4`, `xining.5`, `xining.6`, `xining.7`
+- Lhasa · `lhasa.0`, `lhasa.1`, `lhasa.2`, `lhasa.3`, `lhasa.4`, `lhasa.5`, `lhasa.6`, `lhasa.7`
+- Kashgar · `kashgar.0`, `kashgar.1`, `kashgar.2`, `kashgar.3`, `kashgar.4`, `kashgar.5`, `kashgar.6`, `kashgar.7`, `kashgar.8`, `kashgar.9`
+- Macao · `macao.0`, `macao.1`, `macao.3`, `macao.4`
+- Taipei · `taipei.0`, `taipei.1`, `taipei.2`, `taipei.3`, `taipei.4`, `taipei.5`, `taipei.6`, `taipei.7`
+
+### `src/weatherCities.ts` · 1
+
+- Pingyao · `pingyao`
+
+### `src/dayStations.json` · 3
+
+- Shanghai · `上海虹桥站`
+- Hong Kong · `香港上環港澳碼頭`
+- Macao · `澳門外港客運碼頭`
+
+### `src/sightGuides/beijing.json` · 4
+
+- Beijing · `qianmen`, `shichahai`, `drum-tower`, `798`
+
+### `src/sightGuides/xian.json` · 4
+
+- Xi’an · `wall`, `muslim-quarter`, `tang-city`, `calligraphy`
+
+### `src/sightGuides/shanghai.json` · 9
+
+- Shanghai · `bund`, `sh-museum`, `nanjing-road`, `xintiandi`, `wukang`, `west-bund`, `lujiazui`, `tower`, `postal`
+
+### `src/regionRoutes.json` · 61
+
+- Tangkou · `ah.bases.0`
+- Tunxi · `ah.bases.1`
+- Beijing · `bj.bases.0`
+- Chongqing · `cq.bases.0`
+- Xiamen · `fj.bases.0`
+- Quanzhou · `fj.bases.1`
+- Dunhuang · `gs.bases.0`
+- Jiayuguan · `gs.bases.1`
+- Guangzhou · `gd.bases.0`
+- Shenzhen · `gd.bases.1`
+- Guilin · `gx.bases.0`
+- Yangshuo · `gx.bases.1`
+- Guiyang · `gz.bases.0`
+- Zhaoxing · `gz.bases.1`
+- Sanya · `hi.bases.0`
+- Wanning · `hi.bases.2`
+- Chengde · `he.bases.0`
+- Qinhuangdao · `he.bases.1`
+- Harbin · `hl.bases.0`
+- Wudalianchi · `hl.bases.1`
+- Luoyang · `ha.bases.0`
+- Kaifeng · `ha.bases.1`
+- Wuhan · `hb.bases.0`
+- Yichang · `hb.bases.1`
+- Wulingyuan · `hn.bases.1`
+- Fenghuang · `hn.bases.2`
+- Erdaobaihe · `jl.bases.0`
+- Yanji · `jl.bases.1`
+- Changchun · `jl.bases.2`
+- Suzhou · `js.bases.0`
+- Nanjing · `js.bases.1`
+- Yangzhou · `js.bases.2`
+- Jingdezhen · `jx.bases.0`
+- Wuyuan · `jx.bases.1`
+- Sanqingshan · `jx.bases.2`
+- Dandong · `ln.bases.2`
+- Hohhot · `nm.bases.0`
+- Dalad Banner · `nm.bases.1`
+- Zhongwei · `nx.bases.1`
+- Xining · `qh.bases.0`
+- Xi’an · `sn.bases.0`
+- Qingdao · `sd.bases.0`
+- Qufu · `sd.bases.1`
+- Tai’an · `sd.bases.2`
+- Shanghai · `sh.bases.0`
+- Datong · `sx.bases.0`
+- Pingyao · `sx.bases.1`
+- Chengdu · `sc.bases.0`
+- Tianjin · `tj.bases.0`
+- Lhasa · `xz.bases.0`
+- Ürümqi · `xj.bases.0`
+- Kashgar · `xj.bases.1`
+- Kunming · `yn.bases.0`
+- Dali · `yn.bases.1`
+- Lijiang · `yn.bases.2`
+- Hangzhou · `zj.bases.0`
+- Ningbo · `zj.bases.1`
+- Hong Kong · `hk.bases.0`
+- Macao · `mo.bases.0`
+- Taipei · `tw.bases.0`
+- Chiayi · `tw.bases.1`
+
+### `src/regionLocations.json` · 65
+
+- Tunxi · `ah2`, `ah3`
+- Chongqing · `cq0`, `cq1`
+- Xiamen · `fj1`
+- Quanzhou · `fj2`
+- Dunhuang · `gs1`
+- Jiayuguan · `gs2`
+- Guangzhou · `gd0`, `gd2`
+- Shenzhen · `gd1`
+- Guilin · `gx0`, `gx2`
+- Zhaoxing · `gz1`
+- Guiyang · `gz2`
+- Sanya · `hi0`
+- Haikou · `hi1`
+- Wanning · `hi2`
+- Chengde · `he1`, `he3`
+- Qinhuangdao · `he2`
+- Harbin · `hl1`
+- Wudalianchi · `hl2`
+- Kaifeng · `ha2`
+- Wuhan · `hb0`
+- Yichang · `hb2`
+- Wulingyuan · `hn0`
+- Changsha · `hn1`
+- Fenghuang · `hn2`
+- Erdaobaihe · `jl0`
+- Yanji · `jl1`
+- Nanjing · `js1`
+- Yangzhou · `js2`
+- Jingdezhen · `jx0`, `jx3`
+- Wuyuan · `jx1`
+- Dalian · `ln1`
+- Dandong · `ln2`
+- Hohhot · `nm1`
+- Dalad Banner · `nm2`
+- Yinchuan · `nx1`
+- Xining · `qh0`, `qh2`
+- Xi’an · `sn1`
+- Qingdao · `sd0`
+- Qufu · `sd1`
+- Shanghai · `sh0`, `sh1`, `sh2`
+- Chengdu · `sc0`
+- Tianjin · `tj0`, `tj1`
+- Lhasa · `xz1`, `xz2`
+- Ürümqi · `xj0`
+- Kashgar · `xj1`
+- Kunming · `yn2`
+- Hangzhou · `zj1`
+- Hong Kong · `hk0`, `hk1`, `hk2`
+- Macao · `mo2`
+- Taipei · `tw0`
+- Tainan · `tw1`
+- Chiayi · `tw2`

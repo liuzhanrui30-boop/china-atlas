@@ -50,7 +50,7 @@ export function endpoints(a: Answers) {
 
 function reroute(a: Answers, next: Answers): Answers {
   const old=endpoints(a), changed=endpoints(next);
-  return {...next,allocation:undefined,
+  return {...next,allocation:undefined,dayTrip:undefined,
     ...(old.arrival!==changed.arrival ? {arrivalPoint:undefined,arrivalTime:undefined} : {}),
     ...(old.departure!==changed.departure ? {departurePoint:undefined,departureTime:undefined} : {})};
 }
@@ -96,7 +96,7 @@ export function preferences(a: Answers, today: string): Preferences | undefined 
 export function resize(a: Answers, days: number, today: string): Answers {
   const current = preferences(a,today);
   const allocation = current ? withDuration(current,days).allocation : undefined;
-  return {...a,days,allocation};
+  return {...a,days,allocation,...(a.dayTrip&&days<3?{dayTrip:undefined}:{})};
 }
 
 export function selectDate(a: Answers, day: string, route: boolean, today: string): Answers {
@@ -139,7 +139,7 @@ export function advance(flow: Flow, skip = false): Flow {
     if (step===4) answers={...answers,interests:undefined,pace:undefined,startTime:undefined,foodNeeds:undefined};
     if (step===5) answers={...answers,hotel:undefined,budget:undefined,arrival:undefined,departure:undefined,
       arrivalTime:undefined,departureTime:undefined,arrivalPoint:undefined,departurePoint:undefined,
-      allocation:answers.arrival || answers.departure ? undefined : answers.allocation};
+      dayTrip:undefined,allocation:answers.arrival || answers.departure ? undefined : answers.allocation};
     if (step===6) answers={...answers,pins:[]};
   }
   return {...flow,answers,beforeEdit:undefined,step:beforeEdit || step===7 || flow.routeId && step===3 ? 7 : (step+1) as Step};
@@ -196,6 +196,7 @@ function validDraft(a: Answers) {
     && (a.people===undefined || Number.isInteger(a.people) && a.people>=1 && a.people<=20)
     && (a.pace===undefined || paces.includes(a.pace)) && (a.budget===undefined || budgets.includes(a.budget))
     && (a.interests===undefined || Array.isArray(a.interests) && a.interests.every(v=>interests.includes(v)))
+    && (a.dayTrip===undefined || typeof a.dayTrip==='boolean')
     && (a.excluded===undefined || strings(a.excluded))
     && (a.allocation===undefined || Array.isArray(a.allocation) && a.allocation.every(n=>Number.isInteger(n) && n>0 && n<=30));
 }

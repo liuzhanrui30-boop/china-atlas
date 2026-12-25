@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {places} from '../src/catalog';
 import {dayTimeline} from '../src/dayTimeline';
+import {taxiCost,taxiMinutes} from '../src/dayTravel';
 import {estimateTrip,visitBand} from '../src/estimate';
 import {toChinese} from '../src/language';
 import {buildTrip,defaultPreferences,openOn} from '../src/planner';
 import {defaultRegionPlan,regionalDays,regionalGuide} from '../src/regionPlan';
 import {destination} from '../src/visit';
+import {loadSightGuides} from '../src/sightGuides';
+import {dayCases} from './dayCases';
 import {guideHours} from '../src/visitFit';
 
 const place=(id:string)=>places.find(p=>p.id===id)!;
@@ -71,11 +74,14 @@ test('Jiaxiu admission observes Monday holidays and the evening route stays on t
   assert.deepEqual(v.conflicts,[]);
 });
 
-test('Hohhot uses the new building address without claiming a verified destination point',()=>{
+test('Hohhot uses the verified new building and its address for city and regional visits',()=>{
   const p=place('hh-museum'),address='内蒙古自治区呼和浩特市赛罕区新华东街76号 内蒙古博物院(新馆)';
   const stop=regionalGuide('nm').stops[3]!;
   assert.equal(stop.partner?.id,p.id);
-  assert.ok(stop.pointPending);
+  const point=[111.75807222222222,40.84008055555555];
+  assert.equal(stop.pointPending,false);
+  assert.deepEqual([stop.location.lon,stop.location.lat],point);
+  assert.equal(stop.location.source,'Q13410768');
   assert.equal(stop.pin,address);
   assert.equal(p.address,address);
   assert.equal(destination(p.id,p.address),address);
@@ -86,9 +92,73 @@ test('Hohhot uses the new building address without claiming a verified destinati
   for(const v of [dayTimeline({trip,catalog:places},1),dayTimeline({plan},i)]){
     const museum=v.visited.find(s=>s.place?.id===p.id)!;
     assert.equal(museum.pin,address);
-    assert.equal(museum.point,undefined);
+    assert.deepEqual(museum.point,point);
     const move=v.items.find(r=>r.id==='move:'+museum.id)!;
-    assert.equal(move.mode,'check');
-    assert.equal(move.cost,undefined);
+    assert.equal(move.mode,'taxi');
+    assert.deepEqual(move.cost,taxiCost(move.km!));
+    assert.equal(move.end-move.start,taxiMinutes(move.km!,v.day.slow));
   }
+});
+
+test('Mogao road legs use the exhibition centre both ways, with the cave visit and both shuttles inside the visit',async()=>{
+  const p=place('mogao'),guide=await loadSightGuides(p.city);
+  const trip=buildTrip(defaultPreferences(3,[p.city],'2027-01-13'));
+  trip.days.forEach((d,i)=>{d.stops=i===1?[p.id]:[]});
+  const plan=defaultRegionPlan('gs','2027-01-13',[0]);
+  const regionalIndex=regionalDays(plan).findIndex(d=>d.picks.includes(0));
+  const address='甘肃省酒泉市敦煌市莫高镇阳关东路 莫高窟数字展示中心';
+  assert.equal(p.address,address);
+  for(const lang of ['en','zh'] as const){
+    const centre=lang==='en'?'Mogao Digital Exhibition Center':'莫高窟数字展示中心';
+    for(const v of [dayTimeline({trip,catalog:places},1,lang,guide),dayTimeline({plan},regionalIndex,lang,guide)]){
+      const visit=v.items.find(r=>r.stop?.place?.id===p.id)!;
+      const inbound=v.items.find(r=>r.id==='move:'+visit.stop!.id)!;
+      const onward=v.items.slice(v.items.indexOf(visit)+1).find(r=>r.kind==='move'||r.kind==='return')!;
+      assert.equal(inbound.to,centre);
+      assert.ok(inbound.title.includes(centre));
+      assert.equal(inbound.pin,address);
+      assert.equal(onward.from,address);
+      assert.ok(onward.details.some(d=>d.value.startsWith(centre)));
+      for(const leg of [inbound,onward]){
+        assert.equal(leg.mode,'check');
+        assert.equal(leg.km,undefined);
+        assert.equal(leg.cost,undefined);
+        assert.equal(leg.end-leg.start,35);
+      }
+      assert.deepEqual(visit.stop!.point,[94.804166666667,40.037222222222]);
+      assert.equal(visit.start,inbound.end);
+      assert.equal(visit.end-visit.start,225);
+      assert.deepEqual(visit.stop!.guide!.steps.map(s=>s.minutes),[30,55,30,80,30]);
+      assert.deepEqual(v.conflicts,[]);
+    }
+  }
+});
+
+test('the museum transfer leaves time for a river walk before the evening in Qingyun',()=>{
+  const trip=dayCases().find(t=>t.preferences.cities.length===1&&t.preferences.cities[0]==='guiyang'&&
+    t.days.some(d=>d.stops.includes('gy-museum')&&d.stops.includes('gy-qingyun')))!;
+  const i=trip.days.findIndex(d=>d.stops.includes('gy-museum'));
+  for(const lang of ['en','zh'] as const){
+    const v=dayTimeline({trip,catalog:places},i,lang);
+    const times=['visit:gy-museum','dinner-area','visit:walk-guiyang-0','dinner','move:gy-qingyun','visit:gy-qingyun']
+      .map(id=>v.items.find(r=>r.id===id)!);
+    for(const [j,r] of times.entries())if(j)assert.ok(r.start>=times[j-1]!.end);
+    assert.equal(times[1]!.pin,'贵阳青云市集');
+    assert.equal(times[1]!.mode,'taxi');
+    assert.equal(times[4]!.mode,'walk');
+    assert.ok(times[5]!.start>=19*60);
+    assert.ok(v.items.every(r=>r.kind!=='free'||r.end-r.start<=135));
+    assert.deepEqual(v.conflicts,[]);
+  }
+});
+
+test('without a river walk, the early ride is the only transfer to Qingyun',()=>{
+  const trip=buildTrip({...defaultPreferences(6,['guiyang'],'2027-01-13'),pace:'Full'});
+  const v=dayTimeline({trip,catalog:places},3);
+  const rides=v.items.filter(r=>r.kind==='move'&&r.pin==='贵阳青云市集');
+  assert.equal(rides.length,1);
+  assert.equal(rides[0]!.id,'move:gy-qingyun');
+  assert.ok(rides[0]!.end<=v.items.find(r=>r.kind==='dinner')!.start);
+  assert.ok(v.items.find(r=>r.id==='visit:gy-qingyun')!.start>=19*60);
+  assert.deepEqual(v.conflicts,[]);
 });

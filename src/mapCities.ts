@@ -1,4 +1,4 @@
-﻿import geography from '../assets/map.json';
+﻿import geography from './discoverGeography';
 import type { CityId } from './catalogTypes';
 
 export function markerKey(city: CityId): keyof typeof geography.markers {

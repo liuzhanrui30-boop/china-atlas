@@ -52,6 +52,11 @@ for(const zh of [false,true])test('iOS home, tab order, phone targets and unclip
     if(large)assert.equal(style(start).flexWrap,'wrap');
     const guides=all(home).filter(e=>e.props.accessibilityLabel?.startsWith(zh?'浏览攻略 · ':'View guide · '));
     assert.equal(guides.length,6);
+    for(const guide of guides){
+      const [title,note]=guide.props.children.map(child=>child.props.children);
+      assert.ok(title&&note);
+      assert.equal(guide.props.accessibilityLabel,(zh?'浏览攻略 · ':'View guide · ')+title+' '+note);
+    }
     if(large)for(const guide of guides)assert.equal(style(guide).flexGrow,1);
     const {TravelDates}=load('TravelDates.tsx',bindings);
     const render=mount(TravelDates);

@@ -1759,7 +1759,13 @@ test('the fifth answer opens membership once and returning to Helper preserves b
   const sheet=()=>elements().find(e=>e.type===Membership);
   const send=()=>elements().find(e=>e.props.accessibilityLabel==='Send').props.onPress();
   input().onChangeText('What time should we go?');
-  send();await new Promise(setImmediate);
+  send();
+  // The metered request awaits an asynchronous digest before fetch. The
+  // membership prompt also waits for fresh status after the answer lands.
+  await t.waitFor(()=>{
+    assert.equal(chat.lines.at(-1)?.content,'Go early.');
+    assert.ok(sheet());
+  },{timeout:5000});
   assert.equal(sent,1);
   assert.equal(chat.lines.at(-1).content,'Go early.');
   assert.equal(draft,'');

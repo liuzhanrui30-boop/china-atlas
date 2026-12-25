@@ -155,7 +155,7 @@ test('season alerts and filters support accents, Chinese, budget bounds, slow pa
   const summer=previewRoute(winter,places,{start:'2031-07-01'});
   assert.ok(seasonalWarning(winter,summer.trip,false));
   const item=previewRoute(classic,places,{start}),check=(part:Partial<typeof clearFilter>)=>matchesRoute(item,{...clearFilter,...part},[routeId(classic)]);
-  for(const query of ['xian','Xi’an','BEIJING 上海','西安','First timer'])assert.ok(check({query}));
+  for(const query of ['xian','Xi’an','BEIJING 上海','西安','First timer','Travel to Bejing','Shangahi','Terracota Army'])assert.ok(check({query}));
   assert.ok(check({saved:true,city:'xian',days:7}));
   assert.ok(!check({lowTransfer:true}));
   assert.ok(!check({relaxed:true}));

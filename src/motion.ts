@@ -1,5 +1,5 @@
 import {createElement, useEffect, useRef, useState, type ReactNode} from 'react';
-import {Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
+import {Platform, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 import {flushSync} from './flush';
 import {useReducedMotion} from './useReducedMotion';
 import {radius} from './themeTokens';
@@ -7,6 +7,11 @@ import {radius} from './themeTokens';
 // Every animation in the app uses these durations and springs.
 export const duration = {press: 120, small: 260, page: 400, hero: 480} as const;
 const web = Platform.OS === 'web';
+// On web both effects below use CSS. Avoid initializing Animated or its
+// virtualized list wrappers when the map loads.
+export const nativeMotion = Platform.OS === 'web' ? undefined :
+  require('react-native') as Pick<typeof import('react-native'), 'Animated' | 'PanResponder'>;
+const Animated = nativeMotion?.Animated;
 const canvas = web && typeof document !== 'undefined';
 
 // A damped spring written as a CSS easing curve. Browsers without linear() use the fallback.
@@ -37,6 +42,9 @@ input:focus,textarea:focus{border-color:var(--accent-line)}
 /* An inactive button retains its content without a box or focus target. */
 button[data-marker]{position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:${radius.round}px;padding:0;margin:0;border:0;appearance:none;background:transparent}
 button[data-marker][hidden]{display:none}
+/* Each button keeps its 44px target. Above neighbouring transparent margins
+   the middle 24px always belongs to this marker, even on a dense route. */
+button[data-marker]::after{content:"";position:absolute;inset:0;margin:auto;width:24px;height:24px;z-index:1}
 [data-discover-panel]{isolation:isolate}
 /* The transparent spacer passes input to the map. A touch on the sheet can
    chain vertically from either rail, even close to the old half/full stops. */
@@ -196,24 +204,24 @@ export function moveTo(kind: Move, update: () => void) {
 /** Native entrance: the browser versions are CSS above. */
 export function Rise({children, index = 0, style}: {children: ReactNode; index?: number; style?: StyleProp<ViewStyle>}) {
   const reduce = useReducedMotion();
-  const value = useRef(new Animated.Value(web ? 1 : 0)).current;
+  const value = useRef(Animated && new Animated.Value(0)).current;
   useEffect(() => {
-    if (web) return;
+    if (!Animated || !value) return;
     if (reduce) { value.setValue(1); return; }
     const spring = Animated.spring(value, {toValue: 1, damping: 22, stiffness: 190, delay: Math.min(index, 9) * 45, useNativeDriver: true});
     spring.start();
     return () => spring.stop();
   }, [reduce, value]);
-  if (web) return createElement(View, {...mark('rise'), style: [order(index), style]}, children);
+  if (!Animated || !value) return createElement(View, {...mark('rise'), style: [order(index), style]}, children);
   return createElement(Animated.View, {style: [{opacity: value, transform: [{translateY: value.interpolate({inputRange: [0, 1], outputRange: [18, 0]})}]}, style]}, children);
 }
 
 /** The highlight that slides between segments and tabs. */
 export function Thumb({x, y = 0, width, height, style}: {x: number; y?: number; width: number; height: number; style?: StyleProp<ViewStyle>}) {
   const reduce = useReducedMotion();
-  const left = useRef(new Animated.Value(x)).current, span = useRef(new Animated.Value(width)).current;
+  const left = useRef(Animated && new Animated.Value(x)).current, span = useRef(Animated && new Animated.Value(width)).current;
   useEffect(() => {
-    if (web) return;
+    if (!Animated || !left || !span) return;
     if (reduce) { left.setValue(x); span.setValue(width); return; }
     const settings = {damping: 24, stiffness: 260, useNativeDriver: false};
     const move = Animated.parallel([Animated.spring(left, {toValue: x, ...settings}), Animated.spring(span, {toValue: width, ...settings})]);
@@ -221,7 +229,7 @@ export function Thumb({x, y = 0, width, height, style}: {x: number; y?: number; 
     return () => move.stop();
   }, [x, width, reduce, left, span]);
   const base = [StyleSheet.absoluteFill, {right: undefined, bottom: undefined, top: y, height}, style] as const;
-  if (web) return createElement(View, {...mark('thumb'), 'aria-hidden': true, pointerEvents: 'none', style: [...base, {width, transform: [{translateX: x}]}]} as object);
+  if (!Animated || !left || !span) return createElement(View, {...mark('thumb'), 'aria-hidden': true, pointerEvents: 'none', style: [...base, {width, transform: [{translateX: x}]}]} as object);
   return createElement(Animated.View, {pointerEvents: 'none', style: [...base, {width: span, transform: [{translateX: left}]}]});
 }
 

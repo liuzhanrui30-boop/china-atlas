@@ -22,7 +22,7 @@ function checklists(zh,status,platform='web'){
   const reminder=load('DepartureReminder.tsx',{...bindings,'./account':account,
     './storage':{read:key=>storage.get(key),write:(key,value)=>storage.set(key,value)},
     './helperStatus':{useHelperStatus:()=>assert.fail('A guest does not need a membership lookup')}});
-  const children=['AirportTransfer','VisitNotices','GovernmentNote','TravelArt','StopArt','TripExport','Navigate',
+  const children=['AirportTransfer','VisitNotices','SightWarnings','GovernmentNote','TravelArt','StopArt','TripExport','Navigate',
     'DiscoverPhoto','SightArt','Dining','StayCard','JourneyMap','BookingWallet','Tiles','JourneySteps','Postcard',
     'RenameTrip','TripPlanner','LiveTools','SpendingSheet','TripBudget','Shell','MoneyDisplay','OfflineGuide',
     'LinkSheet','RegionalNow','RegionalItinerary','diagnostics','tripHub','preview'];

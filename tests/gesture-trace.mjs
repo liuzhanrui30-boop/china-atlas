@@ -1,5 +1,6 @@
 // node tests/gesture-trace.mjs --label r9b7-after
 // Use the same local Pages export (with external maps) as smooth-browser.mjs.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -32,7 +33,7 @@ async function run(folder, label) {
   function check(ok, message) {
     if (!ok) errors.push(stage + ' | ' + message);
   }
-  check(firstScriptGzipBytes <= 505000, 'First script exceeds 505 KB gzip');
+  check(firstScriptGzipBytes <= firstScriptLimit, 'First script exceeds '+firstScriptLimit+' gzip bytes');
   const reports = new Map(names.map(name => [name, {
     name, label, browser: browser.version(), cpuRate, entry: build.entry.pathname.split('/').at(-1), firstScriptGzipBytes, runs: [],
   }]));
