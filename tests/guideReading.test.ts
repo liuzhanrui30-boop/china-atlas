@@ -267,7 +267,7 @@ test('each city walk reaches a saved day and keeps its walking order at an edite
         assert.equal(walk.length,guide.steps.length);
         assert.equal(walk.reduce((sum,line,n)=>{
           assert.ok(line.includes(guide.steps[n]!.name[i]),line);
-          return sum + displayedMinutes(line.split(' · ').at(-1)!);
+          return sum + displayedMinutes(line.split(' · ').at(-1)!,lang);
         },0),minutes);
         for (const field of [guide.why,guide.entry,guide.photo,guide.avoid]) {
           assert.ok(details.some(d=>d.value===field[i]),field[i]);

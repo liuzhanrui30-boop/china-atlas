@@ -77,7 +77,7 @@ try{
    let action='draft';
    try{
      await go('');await signedHelper(p);
-     await go('assistant');await has('AI-generated answers can be wrong. Check tickets and opening hours.');await has('Travel tools');
+     await go('assistant');await has('AI-generated answers can be wrong. Check tickets and opening hours.');await has('Try asking');
      await ask('Plan 3 nights in Beijing, 2 nights in Xi’an and 3 nights in Shanghai, April 4–12, 2032, for two adults and a child.');
      await has('Agree');assert.deepEqual(messages,[]);
      await click('Agree');await has('View plan');await save('draft');

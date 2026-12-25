@@ -5,7 +5,7 @@ import {defaultPreferences,buildTrip} from '../src/planner.ts';
 import config from '../src/publicConfig.json' with {type:'json'};
 
 export const backupShots=['consent','off','options','waiting','failed','backed-up','bookings','left-out','left-out-detail','download','conflict','stop','switch'];
-export async function exerciseBackup(p,{lang,theme,shot:capture}){
+export async function exerciseBackup(p,{lang,theme,shot:capture,beforeLogin}){
   const root=config.web+'/';
   const finish=[],errors=[],calls=[];
   const api=service({after:fn=>finish.push(fn)},'worker');
@@ -73,6 +73,7 @@ export async function exerciseBackup(p,{lang,theme,shot:capture}){
     };
     await p.goto(root);
     await press('Account and settings','账号与设置');
+    beforeLogin?.();
     await login(one);
     await shot('consent',button('Back up','备份'));
     assert.deepEqual(calls,[]);assert.equal(stored().length,0);

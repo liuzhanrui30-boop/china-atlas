@@ -210,7 +210,16 @@ async function checkWidth(width,height){
       await click(zh?'看什么':'What to see');
       const panda=chengdu.find(r=>r.id==='panda-base');
       for(const key of ['why','entry','photo','avoid','children','access'])await has(panda[key][i]);
-      for(const step of panda.steps)await has((panda.steps.indexOf(step)+1)+' · '+step.name[i]+' · '+step.minutes+(zh?' 分钟':' min'));
+      async function checkSteps(steps){
+        for(const [n,{name,minutes}] of steps.entries()){
+          const hours=Math.floor(minutes/60),rest=minutes%60;
+          const duration=[];
+          if(hours)duration.push(hours+(zh?' 小时':' hr'));
+          if(rest||!hours)duration.push(rest+(zh?' 分钟':' min'));
+          await has((n+1)+' · '+name[i]+' · '+duration.join(' '));
+        }
+      }
+      await checkSteps(panda.steps);
       await click(zh?'返回':'Back');
       await control(zh?'看什么':'What to see').waitFor();
       await go('place/army/');
@@ -218,7 +227,7 @@ async function checkWidth(width,height){
       await click(zh?'看什么':'What to see');
       const army=xian.find(g=>g.id==='army');
       assert.equal(army.steps.reduce((sum,s)=>sum+s.minutes,0),210);
-      for(const [n,s] of army.steps.entries())await has((n+1)+' · '+s.name[i]+' · '+s.minutes+(zh?' 分钟':' min'));
+      await checkSteps(army.steps);
       await go('city/shenzhen/');
       await click(zh?'展开阅读':'Read more');
       await has(shenzhen.intro[i]);
@@ -329,7 +338,7 @@ async function checkWidth(width,height){
         assert.equal(await p.locator('[data-testid^="notice-sh-museum-"]').count(),shown?1:0);
         if(!shown)continue;
         await notice.getByText(record('sh-museum').text[0],{exact:true}).waitFor();
-        const period='Jul 9, 2026 to Nov 14, 2027';
+        const period='Jul 9, 2026 – Nov 14, 2027';
         await has('Temporary change');await has(period);
         assert.equal(await notice.getByRole('link').count(),0);
         await notice.getByRole('button',{name:'Details · '+period}).click();
@@ -594,7 +603,7 @@ async function checkWidth(width,height){
       await manage.waitFor();
       assert.equal(await manage.getAttribute('href'),'https://play.google.com/store/account/subscriptions');
       await p.getByRole('checkbox').check();await p.locator('#delete-account button[type=submit]').click();
-      await has(lang?'已删除账号和你创建的云端路线。本机行程仍保留。':'Deletion could not be confirmed. Check your connection and try again.');
+      await has(lang?'已删除账号和你创建的共享行程。本机行程仍保留。':'Deletion could not be confirmed. Check your connection and try again.');
       assert.equal(await p.locator('#account-code').inputValue(),'');
       assert.equal(p.url(),root+'delete-account/'+lang);
     }

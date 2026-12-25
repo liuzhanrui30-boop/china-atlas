@@ -231,7 +231,7 @@ try{
   await a.has('Team updated.');
   await b.click('Refresh');await b.has('No shared trip yet.');
   await b.remove();
-  db.prepare(`INSERT INTO atlas_entitlements SELECT 'play','fixture','member',home,'active',?,? FROM atlas_travellers`)
+  db.prepare(`INSERT INTO atlas_entitlements SELECT 'play','fixture','member',home,'active',?,? FROM atlas_travelers`)
     .run(Date.now()+86400000,Date.now());
   await a.remove(true);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_entitlements').get().n,0);
@@ -289,7 +289,7 @@ try{
   assert.doesNotMatch(await p.locator('body').innerText(),/桂林测试酒店/);
   await p.clock.setFixedTime(new Date('2031-01-06T17:00:00Z'));
   await taxi();assert.equal(await role('button',card).count(),0);
-  assert.equal(db.prepare('SELECT count(*) n FROM atlas_travellers').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM atlas_travelers').get().n,0);
   assert.deepEqual(errors,[]);
   console.log('PASS · cross-timezone search, draft, opt-in assistant, hotel privacy, sharing, edit conflict, cancellation, revocation, cleanup, China date, hotel transfer and checkout');
 }catch(e){

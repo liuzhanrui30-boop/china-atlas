@@ -37,14 +37,14 @@ test('61 trips allow for access and waiting in both directions, admission and th
         if(day.kind==='full'){
           rail++;
           const parts=r.details.find(l=>l.label==='Estimated times')!.value;
-          const times=parts.split(' · ').map(part=>displayedMinutes(part.slice(part.search(/\d/))));
+          const times=parts.split(' · ').map(part=>displayedMinutes(part.slice(part.search(/\d/)),'en'));
           assert.equal(times.length,4);
           assert.equal(times[1],30);
           assert.equal(times.reduce((sum,t)=>sum+t,0),r.end-r.start);
           assert.ok(times[2]!<car,label+' rail portion');
         }
       }else assert.ok(r.end-r.start>=1.5*car+5,label+' '+r.id);
-      assert.ok(r.details.some(l=>l.label==='Taxi alternative'&&displayedMinutes(l.value.split(' · ')[1]!)===car),label+' '+r.id);
+      assert.ok(r.details.some(l=>l.label==='Taxi alternative'&&displayedMinutes(l.value.split(' · ')[1]!,'en')===car),label+' '+r.id);
       if(r.mode==='train'&&day.kind==='full'&&r.kind==='move')
         assert.ok(r.details.some(l=>l.label==='Return train'&&l.value.includes('last train')));
       types.add(r.mode);
@@ -159,7 +159,7 @@ test('day trains reverse the connections and include a separate station allowanc
         const details=row.details.find(l=>l.label===(z?'分段估算':'Estimated times'))!.value;
         const segments=row.details.find(l=>l.label===(z?'火车区间':'Rail segment'))!.value.split(z?' 至 ':' to ');
         assert.ok(segments[1-n]!.includes(z?zhStation:station));
-        assert.deepEqual(details.split(' · ').map(part=>displayedMinutes(part.slice(part.search(/\d/)))),n?[back,30,train,first]:[first,30,train,last]);
+        assert.deepEqual(details.split(' · ').map(part=>displayedMinutes(part.slice(part.search(/\d/)),lang)),n?[back,30,train,first]:[first,30,train,last]);
         assert.equal(row.end-row.start,first+30+train+(n?back:last));
         assert.match(row.context,z?/估算/:/est\./);
       }
