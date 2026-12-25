@@ -151,6 +151,6 @@ export function OfflineGuide({onClose,region,focused}:{onClose:()=>void;region?:
       {!!notice&&<T raw kind="small">{notice}</T>}
       {!state&&!!notice&&<Button mode="soft" onPress={()=>{say('');load(i=>i+1)}}>Try again</Button>}
     </Panel>}
-    {web&&<T raw kind="small">{t('In Safari, choose Share → Add to Home Screen. In Chrome, choose Install app. Check downloads in the browser you’ll travel with and export a backup. Browsers can clear offline files.','Safari 选择“分享 → 添加到主屏幕”，Chrome 选择“安装应用”。请在旅行时使用的浏览器中检查下载并导出备份。浏览器可能清理离线文件。')}</T>}
+    {web&&<T raw kind="small">{t('In Safari, choose Share › Add to Home Screen. In Chrome, choose Install app. Check downloads in the browser you’ll travel with and export a backup. Browsers can clear offline files.','Safari 选择“分享 › 添加到主屏幕”，Chrome 选择“安装应用”。请在旅行时使用的浏览器中检查下载并导出备份。浏览器可能清理离线文件。')}</T>}
   </Sheet>
 }
