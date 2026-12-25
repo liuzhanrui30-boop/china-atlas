@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {AppState} from 'react-native';
-import {chinaDate} from './planner';
+import {chinaDate} from './dateText';
 
 export function useChinaDate(){
   const [date,refresh]=useState(()=>chinaDate());
