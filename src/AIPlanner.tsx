@@ -1,3 +1,5 @@
+import {playHeaders} from './providerAccess';
+import {providers as currentProviders} from './providerChoice';
 import {mark,order} from './motion';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {DraftStrip} from './DraftStrip';
@@ -10,7 +12,7 @@ import {hubTitle,type TripSource} from './tripHub';
 import {changeRecord,proposalState,revision} from './helperApply';
 import {ProposalCard} from './ProposalCard';
 import {HelperConsent} from './HelperConsent';
-import {agreed} from './consentStore';
+import {agreed,providerHeaders} from './consentStore';
 import {hasPendingRequest,meteredRequest} from './meteredRequest';
 import {diagnosticHint} from './diagnostics';
 import {useHelperStatus} from './helperStatus';
@@ -80,11 +82,12 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   // Keep an unsent question in memory across tab changes, including while a request is pending.
   const [text,showText]=useState(initialText);
   const setText=(value:string)=>{showText(value);onText(value)};
-  const {status,lost,checking,refresh,retrySignIn,disconnected}=useHelperStatus();
+  const {status,lost,checking,refresh,retrySignIn,disconnected,providers}=useHelperStatus();
+  const recipients=providers?.helper,hidden=recipients?.length===0;
   const methods=useMethods(status);
   const canLogin=canSignIn(methods);
   const verified=!!status?.signedIn&&status.identityVerified;
-  const open=!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
+  const open=!hidden&&!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
   // A refusal can arrive before a status read sees the fifth answer from
   // another device. The lifetime balance cannot increase in this account.
   const [freeUsed,markUsed]=useState(false);
@@ -129,7 +132,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const journeyDays=itinerary?.days??regionDays;
   const party=regional?.people??draft?.people??1;
   const stops=useMemo(()=>itinerary?cityStops(itinerary,language):regional?areaStops(regional,language):[],[itinerary,regional,language]);
-  const localOnly=lost||!!status&&!open;
+  const localOnly=hidden||lost||!!status&&!open;
   const examples=localOnly?(row?[
     copy('Where is my hotel?','我的酒店在哪里？'),
     copy('When is my next train?','我的下一班火车'),
@@ -181,9 +184,9 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     update({...session,applied:undefined,proposal:undefined,source:{key:previous.key,updated:revision(previous.before)}});
     setError('');
   }
-  const onDevice=(value:string)=>quickRequest(value,!!draft||!!regional||!!session.proposal);
+  const onDevice=(value:string)=>quickRequest(value,!hidden&&(!!draft||!!regional||!!session.proposal));
   const canSubmit=!!text.trim()&&((open&&!lost)||!!onDevice(text.trim()));
-  async function send(raw:string, approved=false) {
+  async function send(raw:string) {
     const q=raw.trim();
     if(!q || busy || pending.current) return;
     const local=onDevice(q);
@@ -197,7 +200,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     const token=plannerAccess(endpoint);
     if(!verified||!token){if(canLogin)setSheet('login');return}
     if(wall&&!hasPendingRequest()){setSheet('membership');return}
-    if(!approved&&!agreed()){setPendingText(raw);setSheet('permission');return}
+    if(!agreed(recipients,'helper')){setPendingText(raw);setSheet('permission');return}
     if(privateQuestion(q)||lines.slice(-10).some(line=>privateQuestion(line.content))){
       setSheet(undefined);setText(raw);
       setError(copy('Remove private details or start a new chat before sending.','请删除隐私信息或开启新对话后再发送。'));
@@ -218,16 +221,22 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         setText(raw);setError(copy('The saved trip changed. Start a new chat to use it.','已保存的行程有变化，请开启新对话。'));return;
       }
       const payload=context?{trip:context.trip}:{draft:route,regionalSupport:true,regional};
+      const grant=recipients?providerHeaders(recipients):{};
+      const headers={'Content-Type':'application/json',...await playHeaders(),...grant};
       const sent=await meteredRequest(fetch,endpoint,token,{language,messages,...payload,token},
         {referrerPolicy:'no-referrer',method:'POST',signal:controller.signal,credentials:'omit',redirect:'error',
-          headers:{'Content-Type':'application/json'}},
-        ()=>pending.current===controller&&token===plannerAccess(endpoint)&&agreed(),wall);
+          headers},
+        ()=>pending.current===controller&&token===plannerAccess(endpoint)&&providers===currentProviders()&&agreed(recipients,'helper')&&
+          (!recipients||grant['X-Atlas-Providers']===providerHeaders(recipients)['X-Atlas-Providers']),wall);
       if(!sent){if(wall){setText(raw);setSheet('membership')}return}
       const {response}=sent;
       if(pending.current!==controller||token!==plannerAccess(endpoint))return;
       if(response.status===401){setText(raw);await forgetSync(true);return}
       if(response.status===429||response.status===403||response.status===409){
         const reason=await response.json().catch(()=>null);
+        if(response.status===403&&reason?.code==='provider_changed'){
+          setText(raw);await refresh();return;
+        }
         if(response.status===403&&reason?.code!=='sign_in_required')throw Error('network');
         if(pending.current===controller){
           const code=status.member&&reason?.code==='free_limit'?'busy':reason?.code;
@@ -241,6 +250,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         }
         return;
       }
+      if(response.status===503)void refresh();
       if(!response.ok)throw Error('network');
       const answer=replySchema.parse(sent.data);
       if(answer.proposal&&answer.proposal.trip.kind!==context?.trip.kind||context&&(answer.draft||answer.regional))throw Error('Unexpected proposal');
@@ -297,6 +307,19 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   // stays pinned when the available Android window becomes short.
   const [short,setShort]=useState(false);
   const flexible=Platform.OS==='android'&&(short||fontScale>1.3);
+  if(hidden)return <View style={styles.main}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12,paddingVertical:16}}>
+      <T raw kind="heading">{copy('Local answers','本机查询')}</T>
+      <TextInput accessibilityLabel={copy('Search travel tools','查找旅行工具')} value={text} onChangeText={setText}
+        style={common.input} placeholder={copy('Find a station or check your trip','查车站或行程')} placeholderTextColor={palette.muted}
+        onSubmitEditing={()=>void send(text)}/>
+      <Button disabled={!onDevice(text.trim())} onPress={()=>void send(text)}>{copy('Look up','查询')}</Button>
+      {examples.map(item=><Button key={item} mode="row" onPress={()=>void send(item)}>{item}</Button>)}
+      <Button mode="soft" onPress={()=>showLocal({kind:'tools'})}>{copy('Travel tools','旅行工具')}</Button>
+    </ScrollView>
+    {!!quick&&<AssistantTools request={quick} device={device} catalog={catalog}
+      onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
+  </View>;
   const header=<View style={{gap:4,paddingBottom:row&&!flexible?8:0}}>
     <View style={[common.row,{paddingVertical:4,gap:8,flexWrap:'wrap'}]}>
       <Icon name="message" size={24} color={palette.accent}/>
@@ -434,7 +457,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
     </View>
     {!!quick&&<AssistantTools key={(device.row?.key??'')+'-'+quick.kind} request={quick} device={device} catalog={catalog}
       onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
-    {sheet==='permission'&&<HelperConsent onClose={()=>setSheet(undefined)} onAgree={()=>{setSheet(undefined);void send(pendingText,true)}}/>}
+    {sheet==='permission'&&<HelperConsent onClose={()=>setSheet(undefined)} onAgree={()=>{setSheet(undefined);void send(pendingText)}}/>}
     {sheet==='login'&&<Sheet title={copy('Sign in to ask','登录后提问')} onClose={()=>setSheet(undefined)}>
       <VerifiedMethods methods={methods} onDone={()=>{setSheet(undefined);setError('');void refresh()}}/>
       {!account&&<Button mode="plain" onPress={()=>{setSheet(undefined);onAccount()}}>{copy('I have a sign-in key','我有登录密钥')}</Button>}

@@ -28,6 +28,9 @@ export async function signedHelper(page,online=()=>true,member=true){
     const req=route.request();
     if(req.method()==='OPTIONS')return preflight(route);
     if(req.url()===status){
+      if(req.headers().accept==='application/vnd.atlas.providers+json'){
+        assert.equal(req.headers().authorization,undefined);return success(route,{});
+      }
       if(!online())return route.abort();
       assert.equal(req.headers().authorization,'Bearer '+token);
       return success(route,access(true,member));
@@ -46,20 +49,22 @@ export async function signedHelper(page,online=()=>true,member=true){
 }
 
 export function checkHelperCopy(build){
-  let permission=false,privacy=false;
+  let permission=0,privacy=0;
   for(const file of readdirSync(build,{recursive:true})){
     if(!/\.(js|html)$/i.test(file)||file.split(sep).includes('privacy'))continue;
     const source=readFileSync(resolve(build,file),'utf8').replace(/\\u([0-9a-f]{4})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
     assert.doesNotMatch(source,/Request human travel specialist|Request tailored help|预约人工定制师|申请定制协助|Request saved on this device/i,file);
     for(const {index} of source.matchAll(/deepseek/gi)){
-      const before=source.slice(Math.max(index-70,0),index),after=source.slice(index,index+60);
-      if(/(?:question, this trip and up to 10 recent messages to |最近最多 10 条消息发给第三方 AI 服务 )$/.test(before))permission=true;
-      else if(/(?:chosen language to |trip you ask about to |目标语言至 |行程发送给 )$/.test(before)||
-        /^DeepSeek (?:is an external AI service|是第三方 AI 服务)/.test(after))privacy=true;
-      else assert.fail('Unexpected service name in '+file+' …'+before+after);
+      // The sole default name on each surface is now the fallback for a
+      // server-supplied recipient. Reject extra occurrences even in that chunk.
+      assert.match(source.slice(index-1,index+9),/^['"]DeepSeek['"]$/);
+      const nearby=source.slice(index+9,index+6400).split(/deepseek/i,1)[0];
+      if(/question, this trip and up to 10 recent messages to /.test(nearby)&&nearby.includes('最近最多 10 条消息发给第三方 AI 服务 '))permission++;
+      else if(nearby.includes('the trip you ask about to ')&&nearby.includes('你询问的行程发送给 '))privacy++;
+      else assert.fail('Unexpected service name in '+file);
     }
   }
-  assert.ok(privacy&&permission,'The privacy and consent disclosures must be present in the export');
+  assert.deepEqual([privacy,permission],[1,1],'Only privacy and consent may name the default provider');
 }
 
 // Modal transforms affect both size and position. Wait for finite ancestor
@@ -161,6 +166,9 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     const req=route.request();
     if(req.method()==='OPTIONS')return preflight(route);
     if(req.url()===status){
+      if(req.headers().accept==='application/vnd.atlas.providers+json'){
+        assert.equal(req.headers().authorization,undefined);return success(route,{});
+      }
       if(offline)return route.abort();
       if(signed)assert.equal(req.headers().authorization,'Bearer '+token);
       const info=access(signed,member,free);
@@ -690,6 +698,9 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     if(req.method()==='OPTIONS')return preflight(route);
     assert.equal(req.headers().referer,undefined);
     if(req.url()===status){
+      if(req.headers().accept==='application/vnd.atlas.providers+json'){
+        assert.equal(req.headers().authorization,undefined);return success(route,{});
+      }
       if(offline)return route.abort();
       assert.equal(req.headers().authorization,credential?'Bearer '+credential:undefined);
       if(retrySignIn)return route.fulfill({status:503,headers,json:{code:'sign_in_retry'}});

@@ -1,3 +1,4 @@
+import {useProviders} from './providerChoice';
 import {HelperConsent} from './HelperConsent';
 import {agreed} from './consentStore';
 import {Report} from './Report';
@@ -18,6 +19,7 @@ type Line=z.infer<typeof item>;
 
 export function SignReader({language,onClose}:{language:string;onClose:()=>void}){
   const zh=useLanguage()==='zh',c=(en:string,cn:string)=>zh?cn:en;
+  const route=useProviders()?.photo;
   const [permission,ask]=useState(false);
   const [jpeg,set]=useState<string>(),[error,fail]=useState('');
   const [items,read]=useState<Line[]>(),[large,show]=useState<Line>();
@@ -43,9 +45,9 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
         '请选择小于 14 MB 的清晰 JPG 或 PNG，建议先裁剪至文字区域。'));
     }
   }
-  async function submit(approved=false){
+  async function submit(){
     if(!jpeg||current.current||items)return;
-    if(!approved&&!agreed()){ask(true);return}
+    if(!agreed(route,'photo')){ask(true);return}
     const controller=new AbortController();
     current.current=controller;loading(true);fail('');
     const timeout=setTimeout(()=>controller.abort(),27000);
@@ -107,7 +109,7 @@ export function SignReader({language,onClose}:{language:string;onClose:()=>void}
       </Panel>:<T raw>{c('No clear Chinese text found. Try a closer photo in brighter light.','未识别到清晰中文。请靠近文字，在光线更好的地方拍照。')}</T>}
       {!!items&&<Button mode="soft" icon="photo" onPress={()=>void choose()}>{c('Choose another photo','换一张照片')}</Button>}
     </>}
-    {permission&&<HelperConsent onClose={()=>ask(false)} onAgree={()=>{ask(false);void submit(true)}}/>}
+    {permission&&<HelperConsent feature="photo" onClose={()=>ask(false)} onAgree={()=>{ask(false);void submit()}}/>}
     {!!error&&<View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T></View>}
     {large&&<Sheet fullScreen title={c('Show in Chinese','中文出示')} onClose={()=>show(undefined)}>
       <T raw kind="heading" selectable style={{fontSize:34,lineHeight:51}}>{large.original}</T>

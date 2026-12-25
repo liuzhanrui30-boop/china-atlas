@@ -1,3 +1,5 @@
+import {playHeaders} from './providerAccess';
+import {updateProviders,useProviders} from './providerChoice';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState,Platform} from 'react-native';
 import {forgetSync,myKey,plannerAccess,syncAction,useAccount} from './account';
@@ -12,10 +14,11 @@ export type Status={
 };
 export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
   const response=await fetch(planURL+'/status',{referrerPolicy:'no-referrer',cache:'no-store',credentials:'omit',redirect:'error',signal,
-    headers:token?{Authorization:'Bearer '+token}:{}});
+    headers:{Accept:'application/vnd.atlas.status+json',...await playHeaders(),...token?{Authorization:'Bearer '+token}:{}}});
   if(response.status===503&&(await response.json().catch(()=>null))?.code==='sign_in_retry')throw Error('sign_in_retry');
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();
+  if(!signal.aborted)updateProviders(r.providers);
   const signedIn=!!token&&r.signedIn===true;
   return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,
     freeQuestionsLeft:signedIn&&Number.isInteger(r.freeQuestionsLeft)?Math.max(0,Math.min(5,r.freeQuestionsLeft)):0,
@@ -34,6 +37,7 @@ export function verifiedPurchases(){
 
 export function useHelperStatus(){
   const {snapshot,restoring,offline,remembered,epoch}=useAccount();
+  const providers=useProviders();
   const [status,set]=useState<Status>();
   const [lost,lose]=useState(false);
   const [retrySignIn,retry]=useState(false);
@@ -97,5 +101,5 @@ export function useHelperStatus(){
     const timer=setTimeout(()=>void refresh(),Math.min(status.nextPassChange,2147483647));
     return ()=>clearTimeout(timer);
   },[status,refresh,lost,offline]);
-  return {status,lost:lost||offline,checking,refresh,retrySignIn,disconnected:()=>lose(true)};
+  return {status,providers,lost:lost||offline,checking,refresh,retrySignIn,disconnected:()=>lose(true)};
 }

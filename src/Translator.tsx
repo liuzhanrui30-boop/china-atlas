@@ -1,3 +1,4 @@
+import {useProviders} from './providerChoice';
 import {openLink} from './externalLink';
 import {HelperConsent} from './HelperConsent';
 import {agreed} from './consentStore';
@@ -26,7 +27,8 @@ function preference(){
   return 'en';
 }
 export function Translator() {
-  const zh=useLanguage()==='zh';
+  const zh=useLanguage()==='zh',routes=useProviders();
+  const textAllowed=routes?.text.length!==0,photoAllowed=routes?.photo.length!==0;
   const t=useTranslate(),c=(en:string,cn:string)=>zh?cn:en;
   const [prior,remember]=useState<Question>();
   const [saved,setSaved]=useState(starredPhrases);
@@ -80,11 +82,11 @@ export function Translator() {
     reset();setReverse(!reverse);setInput('');
     requestAnimationFrame(()=>editor.current?.focus());
   }
-  async function translate(approved=false){
+  async function translate(){
     const query=input.trim();
-    if(!query||busy||output)return;
+    if(!query||busy||output||!textAllowed)return;
     if(looksPrivate(query)){setError(caption('private'));return}
-    if(!approved&&!agreed()){setConfirm(true);return}
+    if(!agreed(routes?.text,'text')){setConfirm(true);return}
     setConfirm(false);
     const controller=new AbortController();pending.current=controller;setBusy(true);setError('');
     const timeout=setTimeout(()=>controller.abort(),16500);
@@ -137,11 +139,11 @@ export function Translator() {
           <Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>
         </View>
       </View>:<>
-        <T raw kind="small">{caption('hint')}</T>
-        {confirm&&<HelperConsent onClose={()=>setConfirm(false)} onAgree={()=>void translate(true)}/>}
+        <T raw kind="small">{textAllowed?caption('hint'):c('Choose an offline phrase below.','请从下方选择离线短语。')}</T>
+        {textAllowed&&confirm&&<HelperConsent feature="text" onClose={()=>setConfirm(false)} onAgree={()=>void translate()}/>}
         <View style={common.wrap}>
-          <Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{caption(busy?'busy':'action')}</Button>
-          {!input&&!busy&&<Button icon="photo" mode="soft" onPress={()=>openPhoto(true)}>{caption('menus')}</Button>}
+          {textAllowed&&<Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{caption(busy?'busy':'action')}</Button>}
+          {photoAllowed&&!input&&!busy&&<Button icon="photo" mode="soft" onPress={()=>openPhoto(true)}>{caption('menus')}</Button>}
           {busy&&<Button mode="plain" onPress={reset}>{caption('cancel')}</Button>}
           {!!input&&!confirm&&!busy&&<Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>}
         </View>
@@ -161,7 +163,7 @@ export function Translator() {
     {large&&output&&<ConversationCard {...{row,code,language,reverse,prior}} starred={saved.includes(row.id)}
       onStar={favorite} onWrite={swap} onClose={()=>show(false)}/>}
     {unsaved&&<T raw style={{color:palette.warning}}>{c('Favorites are only available until you close this window.','收藏暂时只能保留到关闭此窗口。')}</T>}
-    {photo&&<SignReader language={language} onClose={()=>openPhoto(false)}/>}
+    {photoAllowed&&photo&&<SignReader language={language} onClose={()=>openPhoto(false)}/>}
     {menu&&<Sheet title="Choose language" onClose={()=>setMenu(false)}>
       <GroupedList>{Object.entries(languages).map(([id,label])=><ListRow key={id} title={label} trailing={language===id?<Icon name="check"/>:<View/>}
         onPress={()=>{reset();remember(undefined);pick(id);setInput('');setMenu(false);try{write('translate-language',id)}catch{}}}/>)}</GroupedList>

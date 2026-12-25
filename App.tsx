@@ -12,7 +12,7 @@ import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, re
 import {AppFrame} from './src/AppFrame';
 import {activityBack} from './src/backOrder';
 import {openLink} from './src/externalLink';
-import { infoLink, supportURL } from './src/endpoints';
+import { infoLink, planURL, supportURL } from './src/endpoints';
 import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, ListRow, palette, radius, SegmentedControl, Sheet, StickyBottomBar, T } from './src/ui';
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
 import { chineseReady, loadChinese } from './src/dictionary';
@@ -169,6 +169,13 @@ function Atlas() {
     setLanguage(next);
     try { write('language', next); } catch { setMessage('Language changed for this session.'); }
   }
+  useEffect(()=>{
+    const check=()=>void chunk(()=>import('./src/providerAccess')).then(m=>m.discoverProviders(planURL)).catch(()=>{});
+    check();
+    const listener=AppState.addEventListener('change',state=>{if(state==='active')check()});
+    if(browser)window.addEventListener('online',check);
+    return ()=>{listener.remove();if(browser)window.removeEventListener('online',check)};
+  },[]);
   const [appearance, showAppearance] = useState(savedAppearance);
   const [nativeDark]=useState(()=>isDark(appearance));
   const [, chineseArrived] = useState(chineseReady);
