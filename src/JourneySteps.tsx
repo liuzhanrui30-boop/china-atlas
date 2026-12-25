@@ -39,7 +39,7 @@ export function TransferCard({leg,date,openUrl,onCopy,compact=false}:{
   const crossing=ownBorder(leg.to)||ownBorder(leg.from),air=flightOnly(leg),rail=!air&&!leg.ferry;
   const route=t(cities[leg.from].name)+' → '+t(cities[leg.to].name);
   return <Panel style={{gap:12}}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>expand(!more)} style={{gap:4}}>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} aria-expanded={more} onPress={()=>expand(!more)} style={{gap:4}}>
       <View style={common.row}>
         <Icon name={leg.compareFlights?'plane':'train'} size={16}/>
         <T raw kind="label" style={{flex:1}}>{formatDate(date,false,lang)} · {legLabel(leg,zh)}</T>
@@ -112,7 +112,7 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
   if(!nights)return null;
   const heading=t(info.name)+' · '+nightLabel(nights,zh);
   return <Panel style={{gap:12}}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>expand(!expanded)} style={[common.row,{minHeight:52}]}>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded}} aria-expanded={expanded} onPress={()=>expand(!expanded)} style={[common.row,{minHeight:52}]}>
       <DiscoverPhoto cover={{city}} style={{width:56,height:56,borderRadius:16}}/>
       <View style={{flex:1,gap:2}}>
         <T raw kind="card">{heading}</T>
@@ -166,7 +166,7 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
       return <View key={day.date} style={{gap:4}}>
         <View style={common.rule}/>
         <Pressable accessibilityRole={visits.length?'button':'text'} disabled={!visits.length}
-          accessibilityState={visits.length?{expanded}:undefined} onPress={()=>show(expanded?-1:index)}
+          accessibilityState={visits.length?{expanded}:undefined} aria-expanded={visits.length?expanded:undefined} onPress={()=>show(expanded?-1:index)}
           style={({pressed})=>[{paddingVertical:8,gap:3},pressed&&{opacity:.65}]}>
           <View style={common.row}>
             <T raw kind="label" style={{flex:1}}>{formatDayTitle(index,day.date,lang)}</T>

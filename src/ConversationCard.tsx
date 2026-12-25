@@ -47,7 +47,7 @@ function NumberPad({kind,language,onPick,onBack}:{
   return <View style={styles.paper}>
     <T raw kind="card">{say(kind,'zh')}</T>
     {kind==='amount'&&<View style={common.wrap}>{cashCodes.map(code=>
-      <Pressable key={code} accessibilityRole="button" accessibilityState={{selected:cash===code}} onPress={()=>currency(code)}
+      <Pressable key={code} accessibilityRole="button" accessibilityState={{selected:cash===code}} aria-pressed={cash===code} onPress={()=>currency(code)}
         style={[styles.code,code===cash&&{backgroundColor:palette.accentFill}]}>
         <T raw kind="label" style={{color:code===cash?palette.onPhoto:palette.accent}}>{currencySign(code)}</T>
       </Pressable>)}</View>}
@@ -92,7 +92,7 @@ export function ConversationCard({row,language,reverse,code,prior,onWrite,onClos
           <T raw kind="label" style={{flex:1,color:response?palette.deep:palette.photoSoft,fontSize:15}}>
             {labelText('ask')} · {code}
           </T>
-          {canStar&&<Pressable accessibilityRole="button" accessibilityLabel={starLabel} accessibilityState={{selected:starred}}
+          {canStar&&<Pressable accessibilityRole="button" accessibilityLabel={starLabel} accessibilityState={{selected:starred}} aria-pressed={starred}
             onPress={onStar} style={styles.star}>
             <Icon name="heart" size={20} filled={starred} color={starred?palette.like:palette.onPhoto}/>
           </Pressable>}

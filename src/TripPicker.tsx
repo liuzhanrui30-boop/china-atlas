@@ -34,7 +34,7 @@ function TripList({items, selected, onSelect}: TripListProps) {
             return <View key={row.key}>
               {index>0&&<View style={common.rule}/>}
               <Pressable accessibilityRole="button" accessibilityLabel={name+' · '+dates}
-                accessibilityState={{selected:isSelected}} onPress={()=>onSelect(row)}
+                accessibilityState={{selected:isSelected}} aria-pressed={isSelected} onPress={()=>onSelect(row)}
                 style={({pressed})=>[common.row,{gap:12,paddingVertical:12},pressed&&{opacity:.62}]}>
                 {art(row)}
                 <View style={{flex:1,gap:3}}>

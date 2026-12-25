@@ -51,7 +51,7 @@ export function DraftStrip({stops,onView,disabled}:{
   const scroll=stops.length*min>Math.min(width-32,768);
   const stations=stops.map((s,i)=>{
     const active=s===current;
-    return <Pressable key={s.first} disabled={disabled} accessibilityRole="tab" accessibilityState={{selected:active}}
+    return <Pressable key={s.first} disabled={disabled} accessibilityRole="tab" accessibilityState={{selected:active}} aria-selected={active}
       accessibilityLabel={s.name+' · '+range(s)+' · '+nightLabel(s.nights,zh)}
       onPress={()=>setPick(i)} style={({pressed})=>[styles.stop,scroll?{minWidth:min,paddingHorizontal:12}:{flex:1},pressed&&{opacity:.67}]}>
       <View style={{width:'100%',height:16,alignItems:'center',justifyContent:'center'}}>

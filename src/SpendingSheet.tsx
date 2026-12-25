@@ -88,7 +88,7 @@ export function SpendingSheet({context,onClose,top}:Props){
     {!entries.length?<T raw kind="small">{zh?'行前和途中支付的费用，每笔只记一次。':
       'Record each payment once, including prepaid expenses.'}</T>:<>
       <Panel style={{gap:8,paddingVertical:8}}>
-        <Pressable accessibilityRole="button" accessibilityState={{expanded:breakdown}} onPress={()=>expand(!breakdown)} style={[common.row,{minHeight:46}]}>
+        <Pressable accessibilityRole="button" accessibilityState={{expanded:breakdown}} aria-expanded={breakdown} onPress={()=>expand(!breakdown)} style={[common.row,{minHeight:46}]}>
           <T raw kind="card" style={{flex:1,fontSize:16}}>{zh?'按类别查看':'By category'}</T>
           <Icon name={breakdown?'up':'down'} size={17}/>
         </Pressable>

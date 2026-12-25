@@ -20,7 +20,7 @@ export function PreparePreview({trip,catalog,openUrl}:{trip:Trip;catalog:Place[]
       const icon:IconName=task.id.startsWith('hotel')?'bed':task.id.startsWith('rail')?'train':task.id.startsWith('book')?'ticket':task.id==='data'?'phone':task.id==='alipay'?'wallet':'checklist';
       return <View key={task.id} style={{gap:4}}>
         <View style={common.rule}/>
-        <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} style={[common.row,{minHeight:60,paddingVertical:4}]}
+        <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} aria-expanded={open} style={[common.row,{minHeight:60,paddingVertical:4}]}
           onPress={()=>set(open?'':task.id)}>
           <Icon name={icon} size={19}/>
           <View style={{flex:1}}>

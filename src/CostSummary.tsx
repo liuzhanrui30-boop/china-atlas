@@ -45,7 +45,7 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
   const basis=[groupLabel(e.people,zh),...(e.nights?[nightLabel(e.nights,zh),roomsLabel(e.rooms,zh)]:[]),t(e.budget)];
   const label=e.preliminary?(zh?'暂估小计':'Partial estimate'):e.people>1?(zh?'全组预算':'Group estimate'):(zh?'全程预算':'Trip estimate');
   return <Panel style={{gap:12}}>
-    <Pressable accessibilityRole="button" accessibilityLabel={zh?'费用明细':'Cost breakdown'} accessibilityState={{expanded:show}}
+    <Pressable accessibilityRole="button" accessibilityLabel={zh?'费用明细':'Cost breakdown'} accessibilityState={{expanded:show}} aria-expanded={show}
       style={({pressed})=>[{gap:8},pressed&&{opacity:.75}]} onPress={()=>display(!show)}>
       <View style={common.row}>
         <Icon name="wallet" size={17}/><T raw kind="label" style={{flex:1}}>{label} · ¥</T>

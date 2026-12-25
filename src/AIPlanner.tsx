@@ -56,7 +56,7 @@ function DraftMessage({value,active}:{value:string;active:boolean}){
     <T raw selectable numberOfLines={collapse&&!full?small?2:4:undefined} style={{color:palette.ink,fontSize:16,lineHeight:24}}>
       {collapse&&!full?summary:value}
     </T>
-    {collapse&&<Pressable accessibilityRole="button" accessibilityState={{expanded:full}}
+    {collapse&&<Pressable accessibilityRole="button" accessibilityState={{expanded:full}} aria-expanded={full}
       onPress={()=>show(!full)} style={[common.row,{gap:8,alignSelf:'flex-start',minHeight:44}]}>
       <T raw kind="label">{full?(zh?'收起':'Show less'):(zh?'展开完整建议':'Read all advice')}</T>
       <Icon name={full?'up':'down'} size={15}/>

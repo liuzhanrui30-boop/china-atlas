@@ -128,7 +128,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
           const caption=s.removed?t('Replace ','替换 ')+tr(s.removed.name):s.link?t('Same area as ','同区 · ')+tr(s.link.name):
             s.flexible?t('Check your train arrival','请核对列车到达时间'):s.trip.days[s.index]?.kind==='explore'?t('Free block','空闲时段'):
             s.trip.days[s.index]?.kind==='departure'?t('Before departure','离开前'):t('Arrival day','抵达当天');
-          return <Pressable key={slotID(s)} accessibilityRole="button" accessibilityState={{selected}} onPress={()=>{pick(slotID(s));warn('')}}
+          return <Pressable key={slotID(s)} accessibilityRole="button" accessibilityState={{selected}} aria-pressed={selected} onPress={()=>{pick(slotID(s));warn('')}}
             style={({pressed})=>[common.row,{borderWidth:1,borderRadius:22,padding:12,borderColor:selected?palette.accent:palette.line,
               backgroundColor:selected?palette.tint:palette.paper,opacity:pressed?.72:1}]}>
             <View style={{flex:1,gap:4}}>

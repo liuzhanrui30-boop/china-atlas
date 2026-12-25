@@ -388,7 +388,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
         const group = tasks.filter(task => task.stage === key);
         const count = group.filter(task => trip.checked.includes(task.id)).length;
         return <View key={key} style={common.stack}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: key === stage }} onPress={() => { setStage(key === stage ? null : key); setTask(undefined); }}
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: key === stage }} aria-expanded={key === stage} onPress={() => { setStage(key === stage ? null : key); setTask(undefined); }}
             style={[common.row, { minHeight: 48 }]}>
             <Icon name={count === group.length ? 'check' : key === stage ? 'minus' : 'plus'} />
             <T kind="card" style={{ flex: 1 }}>{title}</T>
@@ -407,7 +407,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
                   style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <CheckMark checked={checked}/>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: visible }} onPress={() => setTask(visible ? '' : task.id)}
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: visible }} aria-expanded={visible} onPress={() => setTask(visible ? '' : task.id)}
                   style={[common.row, { flex: 1, minHeight: 44 }]}>
                   <View style={{flex:1,gap:2}}>
                     <T raw kind="small" style={{color:checked?palette.success:task.target&&task.target<=date?palette.warning:palette.accent}}>
@@ -457,7 +457,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       {active && day.stops.some(id => trip.visited?.includes(id)) &&
         <Button mode="plain" onPress={() => onVisit(trip.visited!.filter(id => day.stops.includes(id)).at(-1)!)}>Undo last visit</Button>}
       {index === 0 && phase !== 'past' && <Panel>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showArrival }} onPress={() => setShowArrival(!showArrival)} style={[common.row, { minHeight: 44 }]}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showArrival }} aria-expanded={showArrival} onPress={() => setShowArrival(!showArrival)} style={[common.row, { minHeight: 44 }]}>
           <Icon name="plane" /><T kind="card" style={{ flex: 1 }}>First hour in China</T><Icon name={showArrival ? 'minus' : 'plus'} />
         </Pressable>
         {showArrival && <>

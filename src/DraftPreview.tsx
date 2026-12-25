@@ -82,7 +82,7 @@ function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelec
       const title=(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+city;
       const detail=day.rail?t(cities[day.rail.from].name)+' → '+city:stops.join(' · ')||
         (day.kind==='departure'?(zh?'离开':'Departure'):(zh?'自由活动':'Flexible time'));
-      return <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{selected:i===index}}
+      return <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{selected:i===index}} aria-pressed={i===index}
         onPress={()=>onSelect(i)} style={({pressed})=>[common.row,styles.dayRow,(pressed||index===i)&&{backgroundColor:palette.tint}]}>
         <DiscoverPhoto cover={{city:day.city}} style={styles.thumb}/>
         <View style={{flex:1,gap:2}}>
@@ -98,7 +98,7 @@ function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string})
   const zh=useLanguage()==='zh',t=useTranslate();
   const [open,toggle]=useState(false);
   return <View style={{gap:8}}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t(sightTitle(place.name))} accessibilityState={{expanded:open}}
+    <Pressable accessibilityRole="button" accessibilityLabel={t(sightTitle(place.name))} accessibilityState={{expanded:open}} aria-expanded={open}
       onPress={()=>toggle(!open)} style={({pressed})=>[common.row,{gap:12,opacity:pressed?.7:1}]}>
       <StopArt stop={place} style={styles.thumb}/>
       <View style={{flex:1,gap:2}}>
@@ -237,7 +237,7 @@ function Checks({trip,catalog,openUrl}:PlanProps&Pick<Links,'openUrl'>){
       {tasks.map((item,i)=>{
         const title=taskHeading(trip,item,zh,t),open=item.id===active;
         return <View key={item.id} style={i?{borderTopWidth:1,borderColor:palette.separator}:undefined}>
-          <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded:open}}
+          <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded:open}} aria-expanded={open}
             onPress={()=>toggle(open?undefined:item.id)}
             style={[common.row,{gap:12,paddingVertical:12,minHeight:55}]}>
             <Icon name={item.id.startsWith('hotel-')?'bed':item.id.startsWith('rail-')?'train':item.id.startsWith('book-')?'ticket':'kit'} size={19}/>

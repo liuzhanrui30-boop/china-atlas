@@ -169,7 +169,7 @@ export function DayCompass({day,index,title,count,context,onReservations,targets
     </View>}
     {map&&<Navigate {...{openUrl,hotel,...map}} onClose={()=>directions(undefined)}/>}
     {pick&&context&&<Sheet title={zh?'选择日期':'Choose day'} onClose={()=>showDays(false)} compact>
-      {context.days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" accessibilityState={{selected:i===index}} onPress={()=>change(i)}
+      {context.days.map((d,i)=><Pressable key={d.date} accessibilityRole="button" accessibilityState={{selected:i===index}} aria-pressed={i===index} onPress={()=>change(i)}
         style={({pressed})=>[common.row,{minHeight:58,paddingVertical:12,paddingHorizontal:12,borderRadius:16,
           backgroundColor:pressed||i===index?palette.tint:palette.paper}]}>
         <View style={{flex:1,gap:3}}>
