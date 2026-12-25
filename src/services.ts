@@ -1,4 +1,6 @@
-import {tripCityId,type AddedCityId,type Hotel} from './catalogTypes';
+import type {AddedCityId,Hotel} from './catalogTypes';
+import {plainStayLinks} from './partnerLinks';
+export {stayUrl} from './partnerLinks';
 import {hotelStays} from './overnights';
 import {cities,type CityId,type Place} from './catalog';
 import {availableStopsForDay,chinaDate,nextDate,openOn,type Trip} from './planner';
@@ -17,35 +19,8 @@ export function forecastUrl(city:ForecastId,endpoint=config.cloud+'/api/weather'
 export function directions(address:string,mode:'transit'|'walking'|'driving',origin=''){
  return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(address)+'&travelmode='+mode+(origin?'&origin='+encodeURIComponent(origin):'');
 }
-export function stayUrl(area:string,start:string,end:string,adults:number,roomInput?:number){
- // Large groups must specify the room split. Never fall back to an undated query.
- if(!area.trim()||(adults>8&&roomInput===undefined))return;
- const rooms=roomInput??Math.ceil(adults/2);
- if(!/^\d{4}-\d\d-\d\d$/.test(start)||!/^\d{4}-\d\d-\d\d$/.test(end)||start<chinaDate()||start>=end||!Number.isInteger(adults)||adults<1||adults>20||!Number.isInteger(rooms)||rooms<Math.ceil(adults/2)||rooms>adults)return;
- try {if(nextDate(start,0)!==start||nextDate(end,0)!==end)return;}catch{return;}
- return 'https://www.booking.com/searchresults.html?ss='+encodeURIComponent(area)+'&checkin='+start+'&checkout='+end+'&group_adults='+adults+'&no_rooms='+rooms+'&group_children=0';
-}
-
-// Trip.com emits these filters in shareable search URLs. Only use location IDs
-// observed on the platform. Elsewhere, searchWord is a hint, not a boundary.
-const wangfujing='50~50~4189410*50*39.9148241~116.4111919~Wangfujing~4189410~2';
-const stars={Value:[2,3],Comfort:[3,4],Premium:[4,5]};
 export function stayLinks(city:CityId,hotel:Hotel|undefined,start:string,end:string,adults:number,rooms:number){
- const name=cities[city].name,tier=hotel?.tier;
- const area=hotel?.area;
- const query=area?area+', '+name:name;
- const booking=stayUrl(query,start,end,adults,rooms);
- if(!booking)return;
- const diamond=tier?{Value:3,Comfort:4,Premium:5}[tier]:undefined;
- const tripFilters=diamond?['16~'+diamond+'*16*'+diamond]:[];
- if(city==='beijing'&&area==='Wangfujing')tripFilters.push(wangfujing);
- const classes=tier?stars[tier]:[];
- const filters=classes.map(s=>'class='+s).join(';');
- const trip='https://www.trip.com/hotels/list?city='+tripCityId(city)+'&searchWord='+encodeURIComponent(query)
-   +'&checkin='+start.replace(/-/g,'/')+'&checkout='+end.replace(/-/g,'/')+'&adult='+adults+'&crn='+rooms+'&children=0'
-   +(tripFilters.length?'&listFilters='+encodeURIComponent(tripFilters.join(',')):'');
- return {booking:booking+(filters?'&nflt='+encodeURIComponent(filters):''),trip,diamond,classes,
-   example:hotel?stayUrl(hotel.example+', '+name,start,end,adults,rooms):undefined};
+ return plainStayLinks(cities[city],hotel,start,end,adults,rooms);
 }
 export function stayDates(city:CityId,trip?:Trip){
  const base=trip&&hotelStays(trip).find(b=>b.city===city);

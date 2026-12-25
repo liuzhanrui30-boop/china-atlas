@@ -9,6 +9,8 @@ import { fullyClosed } from './notices';
 import { holidaysIn, holidayWarnings } from './holidays';
 import { activityTime, shortDays, suitableStop, validAnswers, visitWindow, type TravelAnswers } from './travelPreferences';
 import type { IconName } from './ui';
+import {chinaDate,nextDate} from './dateText';
+export {chinaDate,nextDate} from './dateText';
 export { train, type Rail } from './rail';
 
 export const interests: Interest[] = ['History', 'Food', 'Nature', 'Modern city'];
@@ -42,16 +44,6 @@ export type Trip = {
   preferences: Preferences; days: Day[]; checked: string[]; stays?: Partial<Record<StayKey, string>>;
   mustSee?: string[]; visited?: string[];
 };
-
-export function chinaDate(now = new Date()): string {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-}
-
-export function nextDate(start: string, days: number): string {
-  const date = new Date(start + 'T00:00:00Z');
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 export function formatDate(date: string, long = false, language: 'en' | 'zh' = 'en'): string {
   const time = new Date(date + 'T00:00:00Z');

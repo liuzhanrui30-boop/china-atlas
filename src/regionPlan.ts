@@ -5,6 +5,7 @@ import {regions} from './regions';
 import {regionIdeas} from './regional';
 import {entryRules} from './entryRules';
 import {sources} from './catalog';
+import {railLinks} from './partnerLinks';
 import {budgets,chinaDate,nextDate,openOn,seasonFits} from './planner';
 import {lastArrival} from './dates';
 import {visit} from './visit';
@@ -45,7 +46,7 @@ export type RegionalStay = {
 export const localCurrency = (id:RegionId):'HKD'|'MOP'|'TWD'|'CNY' => id==='hk'?'HKD':id==='mo'?'MOP':id==='tw'?'TWD':'CNY';
 export const travelRules = (id:RegionId) => entryRules[id==='hk'?1:id==='mo'?2:id==='tw'?3:0];
 export const trainsFor = (id:RegionId) => id==='tw'
-  ? 'https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/gobystation?lang=EN_US'
+  ? railLinks.taiwan
   : id==='hk'||id==='mo'||id==='xz'?undefined:sources.train;
 const aliases:Partial<Record<RegionId,string>>={
   bj:'Peking Forbidden City Great Wall',gd:'Canton',fj:'Amoy Gulangyu',sn:'Xian terracotta warriors',
@@ -55,7 +56,8 @@ const aliases:Partial<Record<RegionId,string>>={
 
 export function guideFor(id:RegionId) {
   const region=regions.find(r=>r.id===id)!;
-  const data=blueprints[id];
+  const row=blueprints[id];
+  const data={...row,reference:'source' in row.reference?{...row.reference,url:railLinks.train}:row.reference};
   const stops=regionIdeas(region).choices.map((spot,i)=>{
     const location=locations[(id+i) as keyof typeof locations];
     const pointPending='pending' in location && location.pending;

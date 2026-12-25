@@ -4,7 +4,9 @@ import { addedCities, addedPlaces } from './moreCities';
 import { cityGuide } from './cityGuide';
 import { classicPlaceGuide } from './classicPlaceGuide';
 import type { City, CityId, ClassicCityId, Interest, Place } from './catalogTypes';
-export { cityIds, hotelSearch } from './catalogTypes';
+import {railLinks} from './partnerLinks';
+export { cityIds } from './catalogTypes';
+export {hotelSearch} from './partnerLinks';
 export type { City, CityId, Dish, Interest, Place } from './catalogTypes';
 
 export const sources = {
@@ -19,8 +21,8 @@ export const sources = {
   payment:'https://english.www.gov.cn/news/202404/11/content_WS6617c858c6d0868f4e8e5f4d.html',
   sim:'https://english.shanghai.gov.cn/en-LearnChinese/20240130/840c25f3be5d4d50a4d34f49a1873a99.html',
   essential: 'https://english.www.gov.cn/2025special/bizexpatsinchina2025',
-  train: 'https://www.12306.cn/en/',
-  railHelp: 'https://www.12306.cn/en/faq.html?item=1',
+  train: railLinks.train,
+  railHelp: railLinks.help,
   beijing: 'https://english.beijing.gov.cn/specials/ticketing/',
   xian: 'https://visitxian.cn/en',
   shanghai: 'https://english.shanghai.gov.cn/en-CityTour/20260521/4b118b5779a0485595391c90cc457747.html',
@@ -151,6 +153,14 @@ const classicPlaces: Place[] = Object.entries(rows).flatMap(([city, entries]) =>
   })),
 );
 export const classicCities = ['beijing', 'xian', 'shanghai'] as const;
+
+// The tiered guide replaces the older hotel list. Keep the property's own
+// website available when the named example is the same hotel.
+export function hotelWebsite(city:CityId,example:string){
+  if(!Object.hasOwn(classic,city))return;
+  const key=(s:string)=>s.replace(/,/g,'');
+  return classic[city as ClassicCityId].hotels.find(h=>key(h.example)===key(example))?.url;
+}
 
 export const cities = Object.fromEntries(
   [...Object.entries({ ...classic, ...extraCities }).map(([id, city]) => [id, { ...city, ...cityGuide[id as keyof typeof cityGuide] }]),
