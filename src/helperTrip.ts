@@ -181,7 +181,7 @@ export function tripContext(row:Pick<HubTrip,'key'|'updated'>&TripSource|undefin
   if(source&&(!row||source.key!==row.key||source.updated!==row.updated))return {stale:true} as const;
   if(!row||session.draft)return;
   const refersToTrip=/\b(?:my|our|this|the) (?:saved )?(?:trip|itinerary|route|plan)\b|\bday\s*\d+\b|第[一二三四五六七八九十\d]+天|(?:我的|这份|目前的)行程/i;
-  const edit=/\b(?:skip|drop|replace|swap|reschedule|move|remove|replan|slow down|more relaxed|less walking|too tiring|change (?:the )?pace|add (?:a|one|another) (?:day|night))\b|(?:换到|挪到|移到|调换|互换|去掉|删掉|少走路|慢一点|放慢|轻松些|行程太累|重新规划|加一晚)|(?:周|星期|礼拜)[一二三四五六日天].{0,8}(?:雨|安排|去|换|改)|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b.{0,25}\brain/i;
+  const edit=/\b(?:skip|drop|replace|swap|reschedule|move|remove|replan|slow down|more relaxed|less walking|too tiring|change (?:the )?pace|add (?:a|one|another) (?:day|night))\b|(?:换到|挪到|移到|调换|互换|去掉|删掉|少走路|慢一点|放慢|轻松些|^安排轻松一点[。！!]?$|行程太累|重新规划|加一晚)|(?:周|星期|礼拜)[一二三四五六日天].{0,8}(?:雨|安排|去|换|改)|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b.{0,25}\brain/i;
   if(!source&&!(session.regional?matchingRegion:refersToTrip.test(question)||edit.test(question)))return;
   return {stale:false,source:{key:row.key,updated:row.updated},trip:proposal?.trip??session.alternativeBase??helperTrip(row)} as const;
 }

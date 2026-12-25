@@ -1,3 +1,4 @@
+import {displayDate,tripRange} from './dateText';
 import {normalize} from './sightNames';
 import {extraNightRequest,travelParty,partyNote,partyQuestion,priceRequest} from './requestRules';
 import {cities,type Place} from './catalog';
@@ -16,13 +17,13 @@ export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Lang
   if(topic==='budget'){
     const e=estimateTrip(trip,catalog);
     return [
-      (zh?'全组预估 · ':'Group estimate · ')+rangeCny(e.total)+' CNY · '+e.people+(zh?' 人':' travelers'),
-      ...(e.people>1?[rangeCny(e.perPerson)+(zh?' / 人':' per person')]:[]),
-      (zh?'住宿 ':'Lodging ')+rangeCny(e.hotel)+' · '+e.rooms+(zh?' 间 × ':' rooms × ')+e.nights+(zh?' 晚':' nights'),
-      (zh?'城际交通 ':'Intercity ')+rangeCny(e.intercity)+' · '+(zh?'市内 ':'Local ')+rangeCny(e.local),
-      (zh?'餐饮 ':'Meals ')+rangeCny(e.food)+' · '+(zh?'门票 ':'Tickets ')+rangeCny(e.tickets),
+      (zh?'全组预估 · ':'Group estimate · ')+rangeCny(e.total,lang==='zh')+' CNY · '+e.people+(zh?' 人':' travelers'),
+      ...(e.people>1?[rangeCny(e.perPerson,lang==='zh')+(zh?' / 人':' per person')]:[]),
+      (zh?'住宿 ':'Lodging ')+rangeCny(e.hotel,lang==='zh')+' · '+e.rooms+(zh?' 间 × ':' rooms × ')+e.nights+(zh?' 晚':' nights'),
+      (zh?'城际交通 ':'Intercity ')+rangeCny(e.intercity,lang==='zh')+' · '+(zh?'市内 ':'Local ')+rangeCny(e.local,lang==='zh'),
+      (zh?'餐饮 ':'Meals ')+rangeCny(e.food,lang==='zh')+' · '+(zh?'门票 ':'Tickets ')+rangeCny(e.tickets,lang==='zh'),
       ...(e.preliminary?[(zh?'请另查费用 · ':'Excluded until priced · ')+e.unpriced.map(t).join(' · ')]:[]),
-      zh?'为行程草案预估，未含国际航班、购物和自填费用，订购前请核实。':'Draft allowance only. Check actual prices. International flights, shopping and private costs are excluded.',
+      zh?'仅为行程估算，不含国际航班、购物和自填费用。预订前请核实价格。':'Estimate only. Check prices before booking. International flights, shopping and personal expenses are excluded.',
     ].join('\n');
   }
   if(topic==='prepare'){
@@ -34,13 +35,13 @@ export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Lang
   if(topic==='stay'){
     return hotelStays(trip).filter(b=>b.nights).map(b=>{
       const area=hotelFor(trip,b);
-      return city(b.city)+' · '+b.checkIn+' → '+b.checkOut+' · '+t(area.area)+'\n'+t(area.detail);
+      return city(b.city)+' · '+tripRange(b.checkIn,b.checkOut,zh?'zh':'en')+' · '+t(area.area)+'\n'+t(area.detail);
     }).join('\n\n')||(zh?'当天离开，无需安排过夜。':'No overnight stays in this plan.');
   }
   const legs=trip.days.flatMap(d=>{
     const r=d.rail;
     if(!r)return [];
-    return [d.date+' · '+city(r.from)+' → '+city(r.to)+' · '+t(r.estimate)+'\n'+r.leaving+' → '+r.arriving+
+    return [displayDate(d.date,zh?'zh':'en')+' · '+city(r.from)+' → '+city(r.to)+' · '+t(r.estimate)+'\n'+r.leaving+' → '+r.arriving+
       (r.compareFlights?(zh?' · 同时比较航班':' · Compare flights too'):'')];
   });
   if(!legs.length)return t(cities[trip.preferences.arrival].transport);
@@ -64,7 +65,7 @@ export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Langu
   if(people!==undefined&&(people<1||people>20))return t('Choose between 1 and 20 travelers.','请选择 1 至 20 位游客。');
   const current=makePlan(spec,catalog);
   const block=requestedStay(current,q);
-  if(extra&&block===undefined)return t('Which stay should I price for one more night? Your plan is unchanged.','想比较在哪一站多住一晚的费用？原行程不变。');
+  if(extra&&block===undefined)return t('Where would you stay an extra night? Your trip is unchanged.','想比较在哪一站多住一晚的费用？原行程不变。');
   const a=estimateTrip(current,catalog);
   try{
     const preview=extra?makePlan(addNight(spec,block!,catalog),catalog):current;
@@ -73,16 +74,16 @@ export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Langu
     const city=extra?cities[staysFor(current.days)[block!]!.city]:undefined;
     const base=city?t(city.name,city.chinese):'';
     return [
-      t('Current group estimate','当前全组预估')+' · '+rangeCny(a.total)+' CNY',
+      t('Current group estimate','当前全组预估')+' · '+rangeCny(a.total,lang==='zh')+' CNY',
       t('For '+b.people+' traveler'+(b.people===1?'':'s'),b.people+' 人')+
-        (extra?t(', one more night in '+base,'，在'+base+'多住一晚'):'')+' · '+rangeCny(b.total)+' CNY',
+        (extra?t(', one more night in '+base,'，在'+base+'多住一晚'):'')+' · '+rangeCny(b.total,lang==='zh')+' CNY',
       ...(b.children||b.seniors?[t(partyNote,toChinese(partyNote))]:[]),
       t('Comparison only. Your trip is unchanged. Flights to China, shopping and private expenses are extra.',
         '仅供比较，原行程不变。赴华航班、购物及个人开支另计。'),
     ].join('\n');
   }catch{
-    return t('I could not fit another night with those dates and stops. Your plan is unchanged.',
-      '现有日期和景点组合无法再加一晚。原行程不变。');
+    return t('These dates and stops leave no room for another night. Your trip is unchanged.',
+      '按当前日期和景点无法多住一晚。行程未变。');
   }
 }
 

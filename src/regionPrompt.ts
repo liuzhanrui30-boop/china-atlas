@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {regionalClosure} from './regionAccess';
 import type {Language} from './language';
 import {cities,cityIds} from './catalog';
@@ -197,10 +198,10 @@ export function regionalPrompt(raw:string,lang:Language){
       return {content:warning+'\n'+t('One option for '+n+' days in '+name+' · ',name+' '+n+' 天可选方案 · ')+idea};
     }
     if(count!==undefined&&near!==undefined&&near!==count)return {content:t(
-      'I can’t fit '+name+' into '+count+' days with those stops and transfers. Try '+near+' days or change a stop.',
-      name+'按现有景点和转场无法排成 '+count+' 天。可尝试 '+near+' 天或调整景点。')};
-    return {content:t('I couldn’t fit all those choices in '+name+'. Check the dates, season and direction of travel or try one fewer stop.',
-      name+'暂时排不下这些要求，请核对日期、季节和旅行方向，或减少一个景点。')};
+      name+' · These stops and transfers don’t fit into '+count+' days. Try '+near+' days or change a stop.',
+      name+' · '+count+' 天排不下这些景点和交通。试试 '+near+' 天或调整景点。')};
+    return {content:t(name+' · These stops don’t fit. Check the dates, season and direction of travel or try one fewer stop.',
+      name+' · 排不下所有景点。请核对日期、季节和行进方向，或减少一个景点。')};
   }
   const days=regionalDays(p);
   const cost=regionEstimate(p,days);
@@ -211,10 +212,10 @@ export function regionalPrompt(raw:string,lang:Language){
     party?.children||party?.seniors?t(regionalPartyNote,toChinese(regionalPartyNote)):'',
     dates.inferred?t(windowMessages.inferred,toChinese(windowMessages.inferred)):'',
     dates.about?t(windowMessages.about,toChinese(windowMessages.about)):'',
-    !start?t('Suggested arrival · ','建议抵达 · ')+p.start:'',
-    cost.requiresQuote?'':t('Estimated group cost · ','全组预估 · ')+money(cost.currency,cost.total)+t(' excluding travel to and from this region.','，未含抵离当地的大交通。'),
-    warn.length?t('Check opening on ','核实开放安排 · ')+warn.map(w=>w.date+' '+visitName(g.stops[w.index]!,lang)).join(' · '):'',
+    !start?t('Suggested arrival · ','建议抵达 · ')+displayDate(p.start,lang):'',
+    cost.requiresQuote?'':t('Estimated group cost · ','全组预估 · ')+money(cost.currency,cost.total,zh)+t(' excluding travel to and from this region.','，未含抵离当地的大交通。'),
+    warn.length?t('Check opening on ','核实开放安排 · ')+warn.map(w=>displayDate(w.date,lang)+' '+visitName(g.stops[w.index]!,lang)).join(' · '):'',
     t(g.data.tip,g.data.tipZh),
-    t('Open the draft below for each day and the checklist.','打开下方草案查看逐日行程和行前清单。'),
+    t('Open the draft for daily plans and the checklist.','打开草稿查看每日安排和行前清单。'),
   ].filter(Boolean).join('\n')};
 }

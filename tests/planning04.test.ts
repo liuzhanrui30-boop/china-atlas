@@ -229,7 +229,7 @@ test('loading a custom split into the assistant keeps the route and permits a ta
   }
   assert.match(localAgent('How much for this itinerary?',spec,places,'en').content,/CNY/);
   assert.match(localAgent('出发前要准备什么',spec,places,'zh').content,/核对/);
-  assert.match(localAgent('Where should we stay?',spec,places,'en').content,/2032-12-28/);
+  assert.match(localAgent('Where should we stay?',spec,places,'en').content,/Beijing · Dec 28\s*–\s*31, 2032/);
   assert.match(localAgent('Which stations for the train?',spec,places,'en').content,/12306/);
   assert.equal(cities[trip.days.at(-1)!.city].name,'Shanghai');
 });

@@ -133,14 +133,14 @@ async function planInterests(t,indices,selected,lang,notes,gaps,interests){
     }
     const kept=landmarks.filter(id=>!matches(byId.get(id),n)&&slots.some(i=>t.days[i].stops.includes(id)));
     const actual=slots.flatMap(i=>t.days[i].stops).filter(k=>matches(byId.get(k),n));
-    if(!matching.length)notes.push(zh?'保留了原来的景点。':'I kept the original stops.');
+    if(!matching.length)notes.push(zh?'保留了原来的景点。':'The original stops are unchanged.');
     else if(kept.length&&actual.length<slots.length){
       const names=kept.map(k=>zh?toChinese(byId.get(k).name):byId.get(k).name).join(zh?'和':' and ');
       const preference=interests.map(k=>zh?labels[k]:k==='Food'?'food stops':k.toLowerCase()).join(zh?'和':' and ');
       if(kept.some(id=>t.mustSee.includes(id)||id==='li-river')){
-        notes.push(zh?'保留了'+names+'，其余时间有限。':'I kept '+names+'. There is little time for more stops.');
+        notes.push(zh?'保留了'+names+'，其余时间有限。':'Your route still includes '+names+'. There is little time for more stops.');
       }else notes.push(zh?'保留了'+names+'。想多安排一些'+preference+'相关的去处，可以先移除'+(kept.length>1?'这两站':'这一站')+'。':
-        'I kept '+names+'. Remove '+(kept.length>1?'them':'it')+' if you prefer more '+preference+'.');
+        'Your route still includes '+names+'. Remove '+(kept.length>1?'them':'it')+' if you prefer more '+preference+'.');
     }
   }
 }

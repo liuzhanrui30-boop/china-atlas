@@ -73,7 +73,7 @@ export function parseTripPrompt(raw: string): TripPromptResult {
   const sights = placesFor(cityPatterns.lijiang.test(text) && !cityPatterns.dali.test(text));
   const excluded = [...new Set(negative.flatMap(part => sightsInText(part, sights)))];
   if (negative.some(part => !sightsInText(part, sights).length && !paceOnly(part))) {
-    issue = 'I could not verify every exclusion. List the cities you want and use specific sight names to skip.';
+    issue = 'Some exclusions are unclear. Name the cities to visit and sights to skip.';
   }
   const matches = cityIds.flatMap(city => {
     const index = query.search(cityPatterns[city]);
