@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 test('production iOS bundle contains no foreign platform copy, store notice, SDK terms or links',t=>{
-  const root=join(process.argv[2]??'dist/a1-ios-scan','_expo/static/js/ios');
+  const root=join(process.argv[2]??'dist/a2-ios-scan','_expo/static/js/ios');
   const scripts=readdirSync(root).filter(f=>f.endsWith('.js'));
   assert.ok(scripts.length>0);
   const checked=new Set();
@@ -33,21 +33,23 @@ test('production iOS bundle contains no foreign platform copy, store notice, SDK
   }
   for(const relative of ['App.tsx','src/TravelKit.tsx','src/Cloud.tsx','src/AssistantAccess.tsx','src/Membership.tsx',
     'src/Licences.tsx','src/softwareNotices.json','src/zh.json','src/passDates.ts','src/terms.ts',
-    'src/storage.ios.ts','src/tripReview.ios.ts','src/AppFrame.ios.tsx']){
+    'src/storage.ios.ts','src/tripReview.ios.ts','src/AppFrame.ios.tsx','src/identityBridge.ts',
+    'modules/atlas-apple-sign-in/index.ts']){
     assert.ok([...checked].some(f=>f.endsWith('/'+relative)),relative);
   }
-  for(const text of ['AtlasStoreReview','AtlasBackup','iCloud','钥匙串','Waiting for pass confirmation.','通行证已到期。'])
+  assert.doesNotMatch(app,/ATLAS_APPLE_PRIVATE_KEY|ATLAS_IDENTITY_SECRET|appleid\.apple\.com\/auth\/(token|revoke)/);
+  for(const text of ['AtlasAppleSignIn','credentialState','authorizationCode','AtlasStoreReview','AtlasBackup','iCloud','钥匙串','Waiting for pass confirmation.','通行证已到期。'])
     assert.ok(app.includes(text),text);
   t.diagnostic(checked.size+' emitted application modules checked across '+scripts.length+' script(s)');
 });
 
 test('shipping Hermes bytecode includes the iOS implementations and excludes store copy in both string encodings',t=>{
-  const root=join(process.argv[3]??'dist/a1-ios','_expo/static/js/ios');
+  const root=join(process.argv[3]??'dist/a2-ios','_expo/static/js/ios');
   const files=readdirSync(root).filter(f=>f.endsWith('.hbc'));
   assert.ok(files.length);
   const bundle=Buffer.concat(files.map(f=>readFileSync(join(root,f))));
   const has=literal=>bundle.includes(literal)||bundle.includes(Buffer.from(literal,'utf16le'));
-  for(const literal of ['AtlasBackup','AtlasStoreReview','通行证已到期。','Waiting for pass confirmation.','iCloud'])
+  for(const literal of ['AtlasAppleSignIn','AtlasBackup','AtlasStoreReview','通行证已到期。','Waiting for pass confirmation.','iCloud'])
     assert.ok(has(literal),literal);
   for(const literal of ['Google Play','Play Store','安卓','Android uses','Android may','Android app',
     'play.google.com','developer.android.com','atlas-play-review','com.google.android.play'])
