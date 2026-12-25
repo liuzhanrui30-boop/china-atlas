@@ -431,7 +431,7 @@ async function checkWidth(width,height){
     });
     assert.deepEqual(problems,[]);
     if(width<500){
-      const photo=control('View guide · Classic China 7 days · 3 cities');
+      const photo=control('View guide · Classic China 8 days · 3 cities');
       const box=await photo.boundingBox();
       assert.ok(box);
       if(width===320)await p.emulateMedia({reducedMotion:'reduce'});

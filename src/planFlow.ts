@@ -208,7 +208,9 @@ function validFlow(f:Flow) {
   if (f.step>1 && !f.answers.cities.length || f.step>2 && !complete(f.answers)) return false;
   if (f.routeId) {
     const template=findRoute(f.routeId);
-    if (!template || ![2,3,7].includes(f.step) || f.answers.days!==template.days ||
+    // Resume the two earlier published lengths without extending saved dates.
+    const previous=f.routeId==='classic-china'?7:f.routeId==='ancient-capitals'?5:undefined;
+    if (!template || ![2,3,7].includes(f.step) || (f.answers.days!==template.days&&(!previous||f.answers.days!==previous)) ||
         f.answers.cities.join()!==template.cities.join()) return false;
   }
   const q=f.quiz;

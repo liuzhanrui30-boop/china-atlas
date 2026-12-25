@@ -119,6 +119,7 @@ export function parseTripPrompt(raw: string): TripPromptResult {
     guide = undefined;
   }
   if (guide) issue = 'This destination has a guide only. Choose a supported city for a day-by-day plan.';
+  let sample:ReturnType<typeof findRoute>;
   if (!named.size && !guide) {
     const classic=findRoute('classic-china');
     const key=normalize(query);
@@ -126,7 +127,7 @@ export function parseTripPrompt(raw: string): TripPromptResult {
     const theme = areas.length ? undefined : findTheme(query);
     const area = areas[0]?.cities;
     if (area) suggestedCities(area).forEach(city => named.add(city));
-    else if (classicRequest) classic.cities.forEach(city=>named.add(city));
+    else if (classicRequest) {sample=classic;classic.cities.forEach(city=>named.add(city))}
     else if (theme && dates.length !== undefined) {
       const count = Math.min(3, Math.max(1, Math.floor((length - 1) / 3)));
       const [first, ...rest] = theme.picks.map(pick => pick.city);
@@ -140,7 +141,7 @@ export function parseTripPrompt(raw: string): TripPromptResult {
   if (named.size > maxCities) issue = 'Choose up to 6 cities.';
   if (selected && returnCity && !selected.includes(returnCity)) selected.splice(-1, 1, returnCity);
   if (matches.length > maxCities) notes.push('A trip can include up to 6 cities. Some destinations were left out.');
-  const preferences = defaultPreferences(dates.length??7, selected);
+  const preferences = defaultPreferences(dates.length??sample?.days??7, selected);
   const {party,ambiguous}=travelParty(text);
   if(ambiguous)issue=partyQuestion;
   if(party){
@@ -185,6 +186,8 @@ export function parseTripPrompt(raw: string): TripPromptResult {
       if(preferences.cities.length>1&&request.stays.some(s=>s.nights===1))notes.push('A one-night stop leaves little sightseeing time. Check the arrival and onward train before booking.');
     }
   }
+  if(sample?.split&&!blocks&&!roundTrip&&preferences.days===sample.days&&preferences.arrival===sample.cities[0]&&preferences.departure===sample.cities.at(-1))
+    preferences.allocation=[...sample.split];
   const minimum = minimumTripDays(preferences);
   if(blocks&&(blocks.days<minimum||blocks.days>30))issue=windowMessages.fit;
   const adjustedDays = Math.min(30, Math.max(minimum, preferences.days));

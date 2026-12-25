@@ -81,14 +81,14 @@ test('route nights remain editable at each stop and survive share, duration, rou
   }
   const base=sample();
   const alt=buildTrip(adjustStay(base.preferences,2,1)!);
-  assert.equal(alt.days.filter(d=>d.city==='shanghai'&&d.kind==='explore').length,1);
+  assert.equal(alt.days.filter(d=>d.city==='shanghai'&&d.kind==='explore').length,2);
   for(const allocation of [[1,4,2],[3,1,3],[1,1,2]]){
     const trip=buildTrip({...base.preferences,days:allocation.reduce((a,b)=>a+b),allocation});
     assert.ok(isTrip(trip));
     assert.deepEqual(staysFor(trip.days).map(s=>s.nights),[allocation[0],allocation[1],allocation[2]!-1]);
     assert.deepEqual(readSharedTrip(tripCode(trip),places)?.days.map(d=>d.date),trip.days.map(d=>d.date));
   }
-  for(const allocation of [[2,2,2],[3,3,1],[0,3,4],[2.1,2.9,2],[2,2,2,1],[],null]){
+  for(const allocation of [[2,2,2],[3,3,1],[0,3,4],[2.1,2.9,2],[2,2,2,1],[3,4,1],[0,3,5],[2.1,2.9,3],[2,2,2,2],[],null]){
     const bad={...base,preferences:{...base.preferences,allocation}} as Trip;
     assert.ok(preferencesError(bad.preferences));
     assert.equal(isTrip(bad),false);
@@ -97,7 +97,7 @@ test('route nights remain editable at each stop and survive share, duration, rou
 });
 
 test('one night can rescue a closed must-see without extending the trip or silently moving dates',()=>{
-  const pref={...templatePreferences(classic),start:'2030-01-06',allocation:[2,2,3]};
+  const pref={...templatePreferences(classic),start:'2030-01-06',days:7,allocation:[2,2,3]};
   const {missing,move}=resolvePins(pref,['palace'],places);
   assert.deepEqual(missing,['palace']);
   assert.ok(move);
@@ -132,7 +132,7 @@ test('group estimates handle room sharing, explicit zero, replacement prices, mi
   const one=estimateTrip(trip,places,{people:1});
   assert.equal(e.hotel[0],one.hotel[0]);
   assert.equal(e.food[0],one.food[0]*2);
-  assert.equal(e.hotel[0],4*roomRate('beijing','Comfort')[0]+2*roomRate('xian','Comfort')[0]);
+  assert.equal(e.hotel[0],3*roomRate('beijing','Comfort')[0]+2*roomRate('xian','Comfort')[0]+2*roomRate('shanghai','Comfort')[0]);
   assert.equal(estimateTrip(trip,places,{people:3,rooms:1}).rooms,2);
   const costs={intercity:0,tickets:0,lodging:99367,rooms:2,other:2345,fixed:['tickets'] as ('tickets')[]};
   trip.costs=costs;
@@ -156,7 +156,8 @@ test('season alerts and filters support accents, Chinese, budget bounds, slow pa
   assert.ok(seasonalWarning(winter,summer.trip,false));
   const item=previewRoute(classic,places,{start}),check=(part:Partial<typeof clearFilter>)=>matchesRoute(item,{...clearFilter,...part},[routeId(classic)]);
   for(const query of ['xian','Xi’an','BEIJING 上海','西安','First timer','Travel to Bejing','Shangahi','Terracota Army'])assert.ok(check({query}));
-  assert.ok(check({saved:true,city:'xian',days:7}));
+  assert.ok(check({saved:true,city:'xian',days:8}));
+  assert.ok(!check({saved:true,city:'xian',days:7}));
   assert.ok(!check({lowTransfer:true}));
   assert.ok(!check({relaxed:true}));
   assert.ok(!check({limit:item.estimate.perPerson[1]-1}));
@@ -217,10 +218,10 @@ test('loading a custom split into the assistant keeps the route and permits a ta
   const spec=tripSpec(trip);
   assert.equal(JSON.stringify(spec).includes('PRIVATE'),false);
   assert.deepEqual(makePlan(spec).days.map(d=>d.stops),trip.days.map(d=>d.stops));
-  assert.deepEqual(spec.allocation,[3,2,3]);
+  assert.deepEqual(spec.allocation,[3,2,4]);
   const next=addNight(spec,2,places);
-  assert.deepEqual(next.allocation,[3,2,4]);
-  assert.deepEqual(spec.allocation,[3,2,3]);
+  assert.deepEqual(next.allocation,[3,2,5]);
+  assert.deepEqual(spec.allocation,[3,2,4]);
   const reply=localAgent('Add a night in Shanghai',spec,places,'en');
   assert.deepEqual(reply.draft,next);
   for(const topic of adviceTopics)for(const lang of ['en','zh'] as const){

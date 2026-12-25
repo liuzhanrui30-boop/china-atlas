@@ -113,7 +113,7 @@ test('all destinations share two early route cards, the projected map, bilingual
     assert.ok(html.indexOf(assets.wall)<html.indexOf(preload) && html.indexOf(preload)<html.indexOf('</head>'));
     assert.match(html,/<img data-home-cover [^>]+suzhou-09\.[a-f0-9]+\.jpg"[^>]+fetchpriority="low"/);
     assert.ok(bytes(assets.canal).length<20000 && bytes(assets.relief).length<25000);
-    for(const term of ['Explore China','探索中国','Search China','搜索中国','type="search"','Classic China','初见中国',
+    for(const term of ['Explore China','探索中国','Search China','搜索中国','type="search"','Classic China','初见中国','8 days · 3 cities','8 天 · 3 座城市',
       'Gardens of Jiangnan','江南园林与水乡','id="boot-help"','id="boot-retry"','/guides/route/classic-china/',
       '/guides/route/jiangnan-gardens/','href="/travel/guides/"','href="/travel/guides/zh/"'])assert.ok(html.includes(term),term);
     assert.doesNotMatch(html,/assets\/guides\/|class="horizon"|backdrop-filter/);
