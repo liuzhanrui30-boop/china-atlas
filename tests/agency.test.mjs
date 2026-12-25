@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {service,nodeRequest} from './service-fixture.mjs';
-import {agency,fields,settings,submission} from './agency-fixture.mjs';
+import {agency,fields,settings,submission,planningRanges,privateDetails} from './agency-fixture.mjs';
 import {day,digest} from '../server/access.mjs';
 import {adminCookie} from '../server/api.mjs';
 import {localSupport} from '../server/sync.mjs';
@@ -37,6 +37,21 @@ function fixture(t,kind,extra={}){
 }
 
 for(const kind of ['worker','local']){
+  test(kind+' agency recognises only complete date and budget ranges in the appropriate fields',async t=>{
+    const {post,manage,count}=fixture(t,kind);
+    for(const key of ['dates','budget'])for(const value of privateDetails)
+      await json(post(submission({[key]:value})),400);
+    for(const invalid of [{dates:'20270229-20270320'},{dates:'15000000-20000000 IDR'},
+      {budget:'20270310-20270320'},{group:'20270310-20270320'},{priorities:'15000000-20000000 IDR'}])
+      await json(post(submission(invalid)),400);
+    assert.equal(count(),0);
+    for(const range of planningRanges)await json(post(submission(range)));
+    const {rows}=await json(manage({action:'list'}));
+    assert.equal(rows.length,planningRanges.length);
+    for(const {dates,budget} of planningRanges)
+      assert.ok(rows.some(({request})=>request.dates===dates&&request.budget===budget));
+  });
+
   test(kind+' agency off without the switch and both verified fields, no stale consent or hidden payload',async t=>{
     const {send,post,env,count}=fixture(t,kind);
     for(const key of Object.keys(settings)){

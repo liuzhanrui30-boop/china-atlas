@@ -1012,7 +1012,7 @@ test('no specialist form is reachable, and old local drafts are removed only by 
 });
 
 test('agency forms on both phones keep failed entries, require consent, and show only a confirmed receipt',async()=>{
-  const {agency,fields}=await import('./agency-fixture.mjs');
+  const {agency,fields,planningRanges,privateDetails}=await import('./agency-fixture.mjs');
   for(const platform of ['android','ios'])for(const zh of [false,true]){
     const {bindings,mount,ui}=host(),t=(en,cn)=>zh?cn:en;
     bindings['react-native'].Platform.OS=platform;
@@ -1042,6 +1042,21 @@ test('agency forms on both phones keep failed entries, require consent, and show
     const send=()=>all(view()).find(x=>x.type===ui.Button&&x.props.children===caption);
     assert.ok(send().props.disabled);
     options()[1].props.change(true);
+    assert.equal(send().props.disabled,false);
+    for(const {dates,budget} of planningRanges){
+      inputs()[0].props.onChangeText(dates);
+      inputs()[3].props.onChangeText(budget);
+      assert.equal(send().props.disabled,false,dates+' / '+budget);
+    }
+    for(const [index,original] of [[0,fields.dates],[3,fields.budget]]){
+      for(const value of privateDetails){
+        inputs()[index].props.onChangeText(value);
+        assert.equal(send().props.disabled,true,value);
+        assert.ok(all(view()).some(x=>x.props.children===t('Remove private details. Enter your email only in Contact email.',
+          '请去掉私人信息，邮箱只填在“联系邮箱”中。')));
+      }
+      inputs()[index].props.onChangeText(original);
+    }
     assert.equal(send().props.disabled,false);
     options()[0].props.change(true);
     assert.ok(send().props.disabled);
