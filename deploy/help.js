@@ -1,6 +1,21 @@
 (() => {
   const byId = id => document.getElementById(id);
   const text = (en,zh) => document.documentElement.lang==='zh-CN' ? zh : en;
+  const policy=byId('agency-policy');
+  if(policy?.content){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),8000);
+    fetch(document.body.dataset.api+'/agency',{credentials:'omit',referrerPolicy:'no-referrer',
+      cache:'no-store',redirect:'error',signal:controller.signal})
+      .then(response=>response.ok?response.json():null).then(data=>{
+        const {legalName,licence}=data?.agency??{};
+        if(typeof legalName!=='string'||!legalName.trim()||typeof licence!=='string'||!licence.trim())return;
+        const section=policy.content.cloneNode(true);
+        section.querySelector('#agency-recipient').textContent=legalName+' · '+text('Licence number','许可证号')+' '+licence;
+        policy.replaceWith(section);
+      }).catch(()=>{}).finally(()=>clearTimeout(timer));
+    return;
+  }
   const report = (message,error=false) => {
     byId('status').dataset.error=String(error);
     byId('status').textContent=message;
@@ -41,6 +56,8 @@
       }
       byId('question').textContent=create?payload.message:result.message;
       byId('answer').textContent=result.reply || text('No reply yet. Check again with your receipt.','暂无回复，稍后可凭回执查询。');
+      if(result.category==='agency')byId('answer').textContent=result.answered?
+        text('Marked as answered by email.','已标记为邮件回复。'):text('The agency will reply by email.','旅行社会通过邮件回复。');
       byId('expires').textContent=text('Expires ','到期时间 ')+expireAt(result.expires);
       thread.hidden=false;
       report(create?text('Sent. Save the receipt below in a safe place. We cannot recover it.','已提交。请妥善保存下方回执，丢失后无法找回。'):text('Message found.','已找到留言。'));
