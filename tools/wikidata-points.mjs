@@ -172,7 +172,9 @@ export async function check(rows,query,onProgress=()=>{}){
 const clean=s=>String(s??'—').replaceAll('<','&lt;').replaceAll('|','/').replace(/[\r\n]/g,' ');
 const line=(...cols)=>'| '+cols.map(clean).join(' | ')+' |';
 const point=p=>p?.join(', ');
-export function report(rows){
+export function report(rows,previous=''){
+  // A new API scan replaces only the automated findings, never human decisions.
+  const manual=previous.match(/<!-- point decisions -->[\s\S]*?<!-- end point decisions -->/)?.[0];
   const cities=new Map();
   for(const r of rows){
     const city=r.cityName;
@@ -185,7 +187,7 @@ export function report(rows){
   const metres=m=>m!=null&&m>=0?Math.round(m):'—';
   const [checked,review,unmatched,pending]=tally(rows);
   const lines=[
-    '# Coordinate review','',
+    '# Coordinate review','',...(manual?[manual,'']:[]),
     rows.length+' records · '+checked+' checked matches · '+review+' for review · '+unmatched+' unmatched · '+pending+' pending · 0 corrected by this tool.','',
     'Source: [Wikidata](https://www.wikidata.org/wiki/Wikidata:Main_Page), CC0. The source path and field identify each stored point. Values are longitude, latitude. Each Q number identifies the candidate, including rejected candidates. A dash means no value was returned.','',
     'Only a unique name or alias, a plausible instance type (P31), an Earth point (P625) in range and agreement within 300 m can pass. P131 lists administrative parents for inspection. Unmatched rows include rejected candidates. Their distances are excluded from the city ranking.','',

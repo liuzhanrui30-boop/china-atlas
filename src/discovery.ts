@@ -1,6 +1,7 @@
 import { cities, cityIds, type Place } from './catalog';
 import { cityNicknames, normalize, sightAliases } from './sightNames';
 export { normalize } from './sightNames';
+import { ranked, searchText, searchWords, spellingMatch } from './searchWords';
 import { toChinese } from './language';
 import { phrases, type Phrase } from './phrases';
 
@@ -11,20 +12,19 @@ const cards: { group: string; card: Phrase }[] = Object.entries(phrases).flatMap
 const dishes = cityIds.flatMap(city => (cities[city].dishes ?? []).map(dish => ({ city, dish })));
 
 export function searchAtlas(query: string, catalog: Place[]) {
-  const key = normalize(query);
+  const {key, parts, score} = searchWords(query);
   const city = key ? cityKeys.find(item => item.keys.includes(key))?.city : undefined;
-  const parts=query.toLowerCase().split(/\s+/).map(normalize).filter(value=>value.length>=2&& !['in','of','the'].includes(value));
-  const matches = (...values: string[]) => {
-    const fields=values.map(normalize);
-    return fields.some(value=>value.includes(key)) || (parts.length>1&&parts.length<=6&&parts.every(part=>fields.some(value=>value.includes(part))));
-  };
-  return {
-    city,
-    places: key ? catalog.filter(place => city ? place.city === city.id :
-      matches(place.name, toChinese(place.name), place.address, place.zone, ...sightAliases(place.id), ...(parts.length>1?[cities[place.city].name,cities[place.city].chinese]:[]))) : [],
-    food: key && !city ? dishes.filter(({ dish }) => matches(dish.name, dish.chinese, dish.pinyin) ) : [],
-    phrases: key && !city ? cards.filter(({ group, card }) => matches(group, toChinese(group), ...card)) : [],
-  };
+  if (!key || city) return {city, places:city ? catalog.filter(place => place.city === city.id) : [], food:[], phrases:[]};
+  const places = ranked(catalog, place => score([place.name, toChinese(place.name), place.address, place.zone,
+    ...sightAliases(place.id), ...(parts.length > 1 ? [cities[place.city].name, cities[place.city].chinese] : [])]));
+  const food = ranked(dishes, ({dish}) => score([dish.name, dish.chinese, dish.pinyin]));
+  const phrases = ranked(cards, ({group,card}) => score([group, toChinese(group), ...card]));
+  // A close city spelling must never hide an exact name in another group.
+  if (![places[0], food[0], phrases[0]].some(hit => hit?.score === 4)) {
+    const nearby = cityKeys.find(item => spellingMatch(key, item.keys))?.city;
+    if (nearby) return {city:nearby, places:catalog.filter(place => place.city === nearby.id), food:[], phrases:[]};
+  }
+  return {city, places:places.map(hit => hit.item), food:food.map(hit => hit.item), phrases:phrases.map(hit => hit.item)};
 }
 
 export const shortcuts=[
@@ -41,9 +41,11 @@ export const shortcuts=[
 ] as const;
 export type Shortcut=typeof shortcuts[number]['topic'];
 export function suggestedTools(text:string){
-  const query=normalize(text);
+  const query=normalize(searchText(text));
   if(query.length<2)return [];
-  return shortcuts.filter(item=>item.keys.some(s=>query.includes(normalize(s)) || (query.length>=3&&normalize(s).startsWith(query)))).filter((item,i,all)=>all.findIndex(other=>other.label===item.label)===i).slice(0,3);
+  return ranked(shortcuts, item => item.keys.some(s=>query.includes(normalize(s)) || (query.length>=3&&normalize(s).startsWith(query))) ? 2 :
+    spellingMatch(query,item.keys) ? 1 : 0).map(hit=>hit.item)
+    .filter((item,i,all)=>all.findIndex(other=>other.label===item.label)===i).slice(0,3);
 }
 
 // Suggest a nearby spelling. We never silently send the traveler to another city.

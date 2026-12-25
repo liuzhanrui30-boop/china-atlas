@@ -7,7 +7,18 @@ import {makePlan,tripSpec,type PlanSpec} from './agent';
 import {rangeCny,estimateTrip} from './estimate';
 import {toChinese,type Language} from './language';
 import {hotelFor,hotelStays,staysFor} from './overnights';
-import {adjustStay,type Trip} from './planner';
+import {adjustStay,cityBlocks,type Trip} from './planner';
+import {gapText,signatureAdvice} from './signatureAdvice';
+
+export function planningNotes(trip:Trip,catalog:Place[],lang:Language){
+  const zh=lang==='zh';
+  const lines=signatureAdvice(trip,catalog).map(gap=>{
+    const {message,action}=gapText(gap,zh,zh?toChinese:s=>s);
+    return zh?message+action+'。':message+' '+action+'.';
+  });
+  if(trip.preferences.dayTrip)lines.unshift(zh?'当天往返，不换酒店。':'Return the same day and keep your hotel.');
+  return lines;
+}
 import {preparation,taskDate,taskHeading} from './preparation';
 
 export const adviceTopics=['budget','transport','stay','prepare'] as const;
@@ -42,7 +53,7 @@ export function planAdvice(trip:Trip,catalog:Place[],topic:AdviceTopic,lang:Lang
   const legs=trip.days.flatMap(d=>{
     const r=d.rail;
     if(!r)return [];
-    return [displayDate(d.date,zh?'zh':'en')+' · '+city(r.from)+' → '+city(r.to)+' · '+t(display?railDuration(r.estimate,zh):r.estimate)+'\n'+r.leaving+' → '+r.arriving+
+    return [displayDate(d.date,zh?'zh':'en')+' · '+city(r.from)+(r.sameDayReturn?' ↔ ':' → ')+city(r.to)+(r.sameDayReturn?(zh?' · 单程 ':' · Each way '):' · ')+t(display?railDuration(r.estimate,zh):r.estimate)+'\n'+r.leaving+' → '+r.arriving+
       (r.compareFlights?(zh?' · 同时比较航班':' · Compare flights too'):'')];
   });
   if(!legs.length)return t(cities[trip.preferences.arrival].transport);
@@ -93,8 +104,14 @@ export function cityComparison(q:string,spec:PlanSpec,catalog:Place[],lang:Langu
 export function addNight(spec:PlanSpec,block:number,catalog:Place[]):PlanSpec{
   const original=makePlan(spec,catalog);
   const base=staysFor(original.days)[block];
-  const form=adjustStay(original.preferences,block,1);
+  const form=adjustStay(original.preferences,block,1,original.mustSee,catalog);
   if(!form||!base)throw Error('Cannot add another night.');
+  if(spec.dayTrip){
+    // Extend the home stay after the outing. Moving the outing by one
+    // day could put a protected visit on the weekly closing day.
+    const split=cityBlocks(original.days);
+    form.allocation=[split[0]!,1,split[2]!+1];
+  }
   const insertBefore=base.last===original.days.length-1?base.last:base.last+1;
   const pinned=tripSpec(original).details;
   const details=pinned.map(d=>{

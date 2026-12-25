@@ -5,7 +5,8 @@ import { Pressable, TextInput, View } from 'react-native';
 import { cities, type Place } from './catalog';
 import {useChineseSearch} from './useChineseSearch';
 import {findSections, guideIndex, type GuideLink, type LibraryLink} from './guideSearch';
-import { corrections, normalize, searchAtlas, suggestedTools, type Shortcut } from './discovery';
+import { ranked, searchText, searchWords } from './searchWords';
+import { corrections, searchAtlas, suggestedTools, type Shortcut } from './discovery';
 import type { Favorites } from './favorites';
 import { toChinese, useLanguage, useTranslate } from './language';
 import { findKnowHow, type KnowId } from './knowHowIndex';
@@ -30,24 +31,26 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
   const language = useLanguage();
   const [limit,more]=useState(8);
   const change=(value:string)=>{setQuery(value);onQuery(value);more(8)};
-  const results=searchAtlas(query,catalog),{city}=results;
-  const guides=findKnowHow(query,3);
+  const input=searchText(query);
+  const results=searchAtlas(input,catalog),{city}=results;
+  const guides=findKnowHow(input,3);
   const ready = useChineseSearch(query);
-  const searching = !!query.trim();
+  const searching = !!input;
   const index = useMemo(() => searching ? guideIndex(catalog) : [], [catalog, ready, searching]);
-  const sections = findSections(index, query).filter(({target}) =>
+  const sections = findSections(index, input).filter(({target}) =>
     !('article' in target && guides.some(guide => guide.id === target.article)));
   // The same subject should not appear as both a tool and a guide.
-  const tools=suggestedTools(query).filter(tool=>!(guides.length&&Object.hasOwn(topicGuide,tool.topic)));
+  const tools=suggestedTools(input).filter(tool=>!(guides.length&&Object.hasOwn(topicGuide,tool.topic)));
   const places=results.places.slice(0,limit),food=results.food.slice(0,limit),phrases=results.phrases.slice(0,limit);
-  const match = normalize(query);
+  const {key:match,score} = searchWords(input);
   const found = regions.flatMap(region => {
-    const regionMatch = [region.name, region.chinese,region.signatureFood].some(name => normalize(name).includes(match)) || !!regionHit(region,match);
-    const results = regionMatch ? region.cities : region.cities.filter(name => [name, toChinese(name)].some(value => normalize(value).includes(match)));
-    return results.length ? [{ region, results }] : [];
-  });
+    const rank = Math.max(score([region.name,region.chinese,region.signatureFood]),regionHit(region,match)?3:0);
+    if(rank)return [{region,results:region.cities,rank}];
+    const hits=ranked(region.cities,name=>score([name,toChinese(name)]));
+    return hits.length ? [{region,results:hits.map(hit=>hit.item),rank:hits[0]!.score}] : [];
+  }).sort((a,b)=>b.rank-a.rank);
   const empty=!sections.length&&!!match&&!city&&!found.length&&!places.length&&!food.length&&!phrases.length&&!tools.length&&!guides.length;
-  const guesses=empty?corrections(query,catalog,regions.flatMap(r=>[r.name,...r.cities])):[];
+  const guesses=empty?corrections(input,catalog,regions.flatMap(r=>[r.name,...r.cities])):[];
   const total=Math.max(sections.length,places.length&&results.places.length,food.length&&results.food.length,phrases.length&&results.phrases.length,match&&!city?found.length:0);
   return <Sheet title="Search China" detail="Regions, cities, sights, dishes and phrases" onClose={onClose}>
     <View style={common.row}>

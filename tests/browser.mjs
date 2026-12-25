@@ -409,14 +409,37 @@ async function checkWidth(width,height){
     await checkBars(p, width >= 945);
     await control('Search cities, sights or food').waitFor();
     assert.equal(await p.locator('path[role=button]').count(),34);
+    await p.locator('button[data-marker]:not([hidden])').first().waitFor();
+    const problems=await p.evaluate(()=>{
+      const errors=[];
+      const visibleText=el=>el.innerText.replace(/\s+/g,' ').trim();
+      const markers=[...document.querySelectorAll('button[data-marker]:not([hidden])')];
+      const routes=[...document.querySelectorAll('[data-snap] [data-photo-card] [role=button]')];
+      if(!markers.length||!routes.length)errors.push('Missing home controls');
+      for(const el of [...markers,...routes]){
+        const text=visibleText(el),name=el.getAttribute('aria-label');
+        if(!name||!name.includes(text))errors.push({text,name});
+        if(!el.hasAttribute('data-marker'))continue;
+        const rect=el.getBoundingClientRect();
+        if(rect.width<44||rect.height<44)errors.push({name,width:rect.width,height:rect.height});
+        // Hit-test through neighbouring transparent 44px margins, not just the centre.
+        for(const dx of [-11.5,0,11.5])for(const dy of [-11.5,0,11.5]){
+          const x=rect.left+rect.width/2+dx,y=rect.top+rect.height/2+dy;
+          const owner=document.elementFromPoint(x,y)?.closest('button[data-marker]');
+          if(owner!==el)errors.push({name,x,y,owner:owner?.getAttribute('aria-label')});
+        }
+      }
+      return errors;
+    });
+    assert.deepEqual(problems,[]);
     if(width<500){
-      const photo=control('View guide · Classic China');
+      const photo=control('View guide · Classic China 7 days · 3 cities');
       const box=await photo.boundingBox();
       assert.ok(box);
       if(width===320)await p.emulateMedia({reducedMotion:'reduce'});
       // Chromium exposes a touch injector. On WebKit scroll the next card into view
       // without depending on a Chromium-only protocol.
-      if(safariEngine)await control('View guide · Gardens of Jiangnan').scrollIntoViewIfNeeded();
+      if(safariEngine)await control('View guide · Gardens of Jiangnan 6 days · 3 cities').scrollIntoViewIfNeeded();
       else{
         const session=await p.context().newCDPSession(p);
         for(let i=0;i<=9;i++){

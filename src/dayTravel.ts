@@ -15,7 +15,9 @@ export function distance(a:Point,b:Point){
   const x=Math.sin((b[1]-a[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[0]-a[0])*r/2)**2;
   return 12742*Math.asin(Math.sqrt(Math.min(x,1)));
 }
-export type Location={name:string;point?:Point;pin?:string;hotel?:boolean;area?:string;id?:string;mode?:Mode;direct?:boolean};
+// A meeting place can have a verified address but no verified coordinates.
+// In that case use the usual route allowance, never the sight's own point.
+export type Location={name:string;point?:Point;meeting?:{name:string;point?:Point};pin?:string;hotel?:boolean;area?:string;id?:string;mode?:Mode;direct?:boolean};
 export function terminal(city:CityId|undefined,name:string|undefined,air:boolean){
   const key=name?.split(' · ').at(-1)?.trim();
   const station=key&&Object.keys(stations).find(k=>key===k);
@@ -65,7 +67,8 @@ export function ride(from:Location,to:Location,profile:WalkingProfile,preferred?
   const slow=typeof profile==='boolean'?profile:profile.slow;
   const group=typeof profile==='boolean'?undefined:profile.answers;
   const limited=group?.mobility?'mobility':group?.childAges?.some(age=>age!==null&&age<3)?'toddler':undefined;
-  const km=from.point&&to.point?distance(from.point,to.point):undefined;
+  const a=(from.meeting??from).point,b=(to.meeting??to).point;
+  const km=a&&b?distance(a,b):undefined;
   if(km===undefined)return {mode:'check' as const,minutes:allowance+(slow?10:0),km};
   // Both of these airport links are recorded in the city guide. Depending
   // on the hotel, their straight-line distance can fall just below 25 km.

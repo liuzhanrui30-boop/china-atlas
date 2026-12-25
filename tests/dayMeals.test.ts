@@ -66,8 +66,9 @@ test('61 itineraries lead with local food, reserve the first full dinner and kee
   assert.equal(stats.breakfasts,262);
   assert.equal(stats.localBreakfasts,stats.breakfasts);
   assert.equal(stats.dinners,263);
-  assert.equal(stats.lunches,239);
-  assert.equal(stats.packed,22);
+  assert.equal(stats.lunches,243);
+  assert.equal(stats.packed,21);
+  assert.equal(stats.lunches+stats.packed,264);
   assert.equal(stats.localDinners,stats.dinners);
   assert.equal(stats.localLunches,stats.lunches);
   assert.equal(stats.localPacked,stats.packed);

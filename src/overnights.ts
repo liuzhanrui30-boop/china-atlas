@@ -4,9 +4,13 @@ import type { Trip, Preferences } from './planner';
 
 type CityStay = CityId|`${CityId}-return`;
 export type StayKey = CityStay|`${CityStay}-${1|2}`;
+function overnight(day:Trip['days'][number]){
+  return day.rail?.sameDayReturn?day.rail.from:day.city;
+}
+
 export function stayKey(days:Trip['days'],index:number):StayKey{
-  const city=days[index]!.city;
-  return days[0]?.city===city&&days.slice(0,index).some(d=>d.city!==city)?city+'-return' as StayKey:city;
+  const city=overnight(days[index]!);
+  return days[0]?.city===city&&days.slice(0,index).some(d=>overnight(d)!==city)?city+'-return' as StayKey:city;
 }
 export function staysAt(trip:Trip,index:number){
   return trip.stays?.[hotelKey(trip,index)];
@@ -25,7 +29,7 @@ export function staysFor(days:Trip['days']):BaseStay[] {
   for(let first=0;first<days.length;){
     const arrival=days[first]!;
     let last=first;
-    while(last+1<days.length && days[last+1]!.city===arrival.city)last++;
+    while(last+1<days.length && overnight(days[last+1]!)===arrival.city)last++;
     const end=Math.min(days.length-1,last+1);
     stays.push({city:arrival.city,first,last,checkIn:arrival.date,checkOut:days[end]!.date,nights:end-first});
     first=last+1;
@@ -48,7 +52,7 @@ export function hotelStays(trip:Trip):BaseStay[]{
     const key=stayKey(trip.days,first);
     const address=trip.stays?.[key];
     const district=(value?:string)=>cities[city].hotels.find(h=>h.area===value||h.example===value)?.area;
-    if(!trip.firstVisit||!nights)return [b];
+    if(!trip.firstVisit||!nights||trip.preferences.dayTrip)return [b];
     if(address)return [{...b,area:district(address)}];
     const block=trip.days.slice(first,last+1);
     const ids=block.flatMap(d=>d.stops);
@@ -79,6 +83,9 @@ export function hotelStays(trip:Trip):BaseStay[]{
       city==='huangshan'?'Tunxi Old Street':
       city==='dali'?'Old town':
       city==='luoyang'?'Old Town':
+      city==='nanjing'&&block[0]?.stops.includes('zhonghua-gate')?'Fuzimiao':
+      city==='jingdezhen'&&block[0]?.stops.includes('jd-taoxichuan')?'Taoxichuan':
+      city==='shenzhen'&&block[0]?.stops.includes('oct-loft')?'OCT':
       city==='sanya'?'Sanya Bay':
       city==='lijiang'?'Lijiang Old Town':
       city==='yinchuan'&&ids.includes('yc-tombs')?'Jinfeng':undefined;

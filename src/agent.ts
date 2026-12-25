@@ -13,6 +13,7 @@ export const dayRule = z.strictObject({
 });
 export const planSchema = z.strictObject({
   cities: z.array(z.enum(cityIds)).min(1).max(6).describe('In travel order without repeating the return city'),
+  dayTrip:z.boolean().optional().describe('Two nearby cities, return to the first hotel on the same day. Use a round trip of at least 3 days. Leave the split to the planner.'),
   allocation:z.array(z.number().int().min(1).max(30)).min(1).max(7).optional().describe('Days per consecutive city in travel order. Sum equals days. On a loop include a separate final block in the origin. Keep existing split unless dates or route change.'),
   people:z.number().int().min(1).max(20).optional().describe('Total number of travelers, when specified.'),
   children:z.number().int().min(0).max(19).optional().describe('Count within people, only when explicitly supplied. Do not request birth dates.'),
@@ -38,7 +39,7 @@ export { emptyChat } from './emptyChat';
 // Explicit allowlist. Never send the stored trip object or its custom notes to the provider.
 export function tripSpec(trip: Trip, includeStops = true): PlanSpec {
   const p = trip.preferences;
-  return { ...(p.allocation?{allocation:[...p.allocation]}:{}), ...(p.people?{people:p.people}:{}), cities: [...new Set(tripRoute(p))], days: p.days, start: p.start, roundTrip: p.cities.length > 1 && p.arrival === p.departure,
+  return { ...(p.dayTrip?{dayTrip:true}:{}), ...(p.allocation?{allocation:[...p.allocation]}:{}), ...(p.people?{people:p.people}:{}), cities: [...new Set(tripRoute(p))], days: p.days, start: p.start, roundTrip: p.cities.length > 1 && p.arrival === p.departure,
     budget: p.budget, pace: p.pace, interests: p.interests, mustSee: trip.mustSee ?? [], excluded: p.excluded ?? [],
     startHour: trip.days[0]?.agent?.hour ?? 9, details: includeStops ? trip.days.map((d,i) => ({ day: i+1, stops: [...d.stops],
       ...(d.agent?.startTime ? {startTime:d.agent.startTime} : {}) })) : [] };
@@ -68,6 +69,9 @@ export function makePlan(input: unknown, catalog = places): Trip {
   if(spec.people)p.people=spec.people;
   if((spec.children??0)+(spec.seniors??0)>(spec.people??0)||(spec.children&&spec.children===spec.people))
     throw Error('Check the group size and number of children.');
+  if(spec.children)p.childAges=Array(spec.children).fill(null);
+  if(spec.seniors)p.seniors=spec.seniors;
+  if(spec.dayTrip)p.dayTrip=true;
   if(spec.allocation)p.allocation=[...spec.allocation];
   if (spec.roundTrip) p.departure = p.arrival;
   p.pace = spec.pace; p.budget = spec.budget; p.interests = spec.interests;
@@ -118,8 +122,7 @@ export function reviseDay(spec: PlanSpec, input: DayRule, catalog = places) {
   return next;
 }
 
-export function compactPlan(spec: PlanSpec) {
-  const trip = makePlan(spec);
+export function compactPlan(spec: PlanSpec,trip=makePlan(spec)) {
   return trip.days.map((day,index) => ({ day:index+1, date:day.date, city:cities[day.city].name,
-    transfer:day.rail?.estimate, kind:day.kind, stops:day.stops, times:schedule(day,places,spec.startHour).map(row=>row.when), suggestion:day.agent?.note }));
+    transfer:day.rail?.estimate, ...(day.rail?.sameDayReturn?{returnTo:day.rail.from}:{}), kind:day.kind, stops:day.stops, times:schedule(day,places,spec.startHour).map(row=>row.when), suggestion:day.agent?.note }));
 }

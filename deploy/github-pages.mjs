@@ -90,7 +90,7 @@ for(const {src} of manifest.icons){
 }
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
-const core=['trips/','manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
+const core=['trips/','manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','terms/','terms/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
 const photos=[];
 for (const p of paths){
  if(!p.isFile()||!/(?:jpg|png|jpeg|webp)$/i.test(p.name))continue;
@@ -150,7 +150,7 @@ core.push(...scripts.filter(url=>!languages.includes(url)));
 const registration=await readFile('deploy/offline-register.js','utf8');
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
 const digest=createHash('sha256').update(home+shell+JSON.stringify({core,languages,optional,photos,manifest})+impl+registration);
-for(const item of ['support/','support/zh/','privacy/','privacy/zh/','delete-account/','delete-account/zh/','delete-account.js','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
+for(const item of ['support/','support/zh/','privacy/','privacy/zh/','terms/','terms/zh/','delete-account/','delete-account/zh/','delete-account.js','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
   digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
 }
 const version=digest.digest('hex').slice(0,16);

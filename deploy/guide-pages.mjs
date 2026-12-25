@@ -28,7 +28,7 @@ h1,h2,p,dl,dd,ol{margin:0}
 h1{margin-top:20px;font-size:${size.title}px;line-height:1.15;letter-spacing:-.025em}
 p{margin:10px 0 18px;font-size:${size.card}px;color:var(--soft)}
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-.primary{min-height:48px;padding:10px 24px;background:var(--accent-fill);color:var(--thumb);border-radius:${radius.round}px;text-decoration:none;font-weight:650}
+.primary{min-height:48px;padding:10px 24px;background:var(--accent-fill);color:var(--on-accent);border-radius:${radius.round}px;text-decoration:none;font-weight:650}
 h2{margin:30px 0 8px;font-size:${size.heading}px}
 dl>div,li{display:grid;grid-template-columns:minmax(94px,22%) 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--separator)}
 dt,li>span{font-size:${size.note}px;color:var(--soft)}
@@ -84,7 +84,7 @@ function breadcrumbs(index, canonical, title) {
 }
 
 export function guideHtml(guide, lang, web, image, card, store = '', staging = false) {
-  const zh = lang === 'zh', {title, description, alt, app, area, days, facts, sections, meta} = guide[lang];
+  const zh = lang === 'zh', {title, description, alt, app, area, days, advice, facts, sections, meta} = guide[lang];
   const base = web + guidePath(guide.path, 'en'), canonical = web + guidePath(guide.path, lang);
   const index = guidePath('', lang), directory = !guide.path;
   const root = new URL(web).pathname;
@@ -139,12 +139,14 @@ ${directory ? `<nav aria-label="${text('Guide sections', '攻略分类')}">${sec
   : `<h2>${escape(head)}</h2>
 <dl>${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('\n')}</dl>
 <h2>${text('Day by day','每日安排')}</h2>
+${(advice??[]).map(note => `<p>${escape(note)}</p>`).join('\n')}
 <ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops) + '</span>' : ''}</div></li>`).join('\n')}</ol>`}
 ${sectionLinks(sections, root, lang)}
 </main>
 <footer><span>${text('Photo by','摄影')}</span><a rel="noreferrer" href="${escape(original)}">${escape(author)}</a>
 <a rel="noreferrer" href="${escape(terms)}">${escape(license === 'Public domain' ? text(license,'公有领域') : license)}</a>${crop}
-<span>${changes}</span></footer>
+<span>${changes}</span>
+<a href="${root}/terms/${zh?'zh/':''}">${text('Terms of use','使用条款')}</a></footer>
 <script>${links}</script></body></html>\n`;
 }
 

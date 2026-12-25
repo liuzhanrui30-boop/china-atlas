@@ -117,15 +117,16 @@ export function fillBreak(items:TimelineItem[],gap:TimelineItem,day:DayModel,lan
     let at=gap.start;
     function transfer(from:Location,to:Location,back:boolean){
       const trip=ride(from,to,day,stop.mode);
+      const origin=from.meeting?.name??from.name,target=to.meeting?.name??to.name;
       const {km,mode,minutes}=trip,cost=rideBudget(day,trip);
       const label=modes[mode][z?1:0];
       items.push({id:(back?'resume-route:':'move:')+stop.id,kind:back?'return':'move',start:at,end:at+minutes,
-        title:back&&to.hotel?t('Back to the hotel','返回酒店'):(back?t('Back to ','返回'):t('To ','前往'))+to.name,
+        title:back&&to.hotel?t('Back to the hotel','返回酒店'):(back?t('Back to ','返回'):t('To ','前往'))+target,
         context:label+' · '+min(minutes,z,day.printing)+t(' · est.',' · 估算'),
-        from:from.hotel?undefined:from.pin,to:to.name,pin:to.pin,privatePin:to.hotel&&!!day.hotel,mode,km,cost,
+        from:from.hotel?undefined:from.pin,to:target,pin:to.pin,privatePin:to.hotel&&!!day.hotel,mode,km,cost,
         walk:mode==='walk'?(km??0)*1.25:0,fixed:true,
         details:[...line(label,estimateText(minutes,cost,day.currency,z,day.printing)),...shortRideNote(trip.reason,z),
-          ...line(t('Route','路线'),(from.hotel&&from.name===to.name?t('Hotel','酒店'):from.name)+(day.printing?' → ':t(' to ',' 至 '))+to.name)]});
+          ...line(t('Route','路线'),(from.hotel&&origin===target?t('Hotel','酒店'):origin)+(day.printing?' → ':t(' to ',' 至 '))+target)]});
       at+=minutes;
     }
     transfer(anchor,stop,false);

@@ -10,6 +10,7 @@ import {dayLabel, defaultRegionPlan, placeNames, regionalDays, regionalGuide, vi
 import {browseCities, regions} from '../src/regions.ts';
 import {guideCopy, scheduledCover, routeId} from '../src/routeGuide.ts';
 import {sightTitle} from '../src/sightTitle.ts';
+import {gapText,signatureAdvice} from '../src/signatureAdvice.ts';
 import {centers} from '../src/weatherCities.ts';
 import {connectGuides} from './guide-directory.mjs';
 
@@ -22,8 +23,13 @@ export function guidePlans(records = notices) {
   // weeks (inclusive) or with no end date, on the affected visit days.
   const closures = records.filter(n => n.closed && (!n.until || n.until >= nextDate(n.from, 27)));
   const closed = (id, date) => closures.some(n => n.id === id && n.from <= date && (!n.until || date <= n.until));
-  const trip = preferences => buildTrip(preferences, places, undefined, [], [], (place, date) => openOn(place, date, closed));
+  const isOpen = (place, date) => openOn(place, date, closed);
+  const trip = preferences => buildTrip(preferences, places, undefined, [], [], isOpen);
   return {
+    advice: (plan, zh) => signatureAdvice(plan, places, isOpen).map(gap => {
+      const {message, action} = gapText(gap, zh, zh ? toChinese : name => name);
+      return zh ? message+action+'。' : message+' '+action+'.';
+    }),
     city: ({id, stay}) => trip(defaultPreferences(parseInt(stay, 10), [id], guideStart)),
     route: template => trip(templatePreferences(template, guideStart)),
     region: id => defaultRegionPlan(id, guideStart, undefined, (key, date) => regionalClosure(key, date, closed)),
@@ -140,7 +146,7 @@ export function publicGuides(media = guideMedia()) {
     const photo = media.gallery.get('city/' + id);
     add('city', id, photo?.file, photo?.credit, zh => ({
       title:zh ? chinese : name, description:zh ? toChinese(summary) : summary,
-      alt:zh ? chinese : name, app:'city/' + id, days:dayPlan(trip, zh),
+      alt:zh ? chinese : name, app:'city/' + id, days:dayPlan(trip, zh), advice:plans.advice(trip, zh),
       facts:zh ? [['旅行季节', toChinese(bestSeason)], ['市内交通', toChinese(transport)], ['当地风味', toChinese(food)]]
         : [['When to go', bestSeason], ['Getting around', transport], ['Local food', food]],
     }), {point:centers[id]});
@@ -158,7 +164,7 @@ export function publicGuides(media = guideMedia()) {
       return {
         title:zh ? toChinese(template.name) : template.name,
         description:zh ? toChinese(template.description) : template.description,
-        alt:zh ? toChinese(alt) : alt, app:'route/' + id, days:dayPlan(trip, zh),
+        alt:zh ? toChinese(alt) : alt, app:'route/' + id, days:dayPlan(trip, zh), advice:plans.advice(trip, zh),
         facts:zh ? [['适合谁', forWhom], ['天数安排', length], ['出行提示', watch]]
           : [['Who it suits', forWhom], ['How long to stay', length], ['Travel tip', watch]],
       };

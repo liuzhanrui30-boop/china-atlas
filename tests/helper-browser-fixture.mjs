@@ -562,6 +562,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await page.getByTestId('atlas-device-membership').waitFor();
     if(checkAllowance){
       await tap('Terms','条款');
+      await button('Read full terms','阅读完整使用条款').waitFor();
       await page.getByText(zh?/会员仅限一个账号使用。每天最多可向小助手提问 37 次/:/Membership is for one account. Up to 37 Helper questions a day/).waitFor();
       await tap('Terms','条款');
     }
@@ -627,6 +628,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.deepEqual(await data(),initial);
     await go('');
     await tap('Account and settings','账号与设置');
+    const [termsBox]=await settledBoxes(button('Terms of use','使用条款'));
+    assert.ok(termsBox.width>=44&&termsBox.height>=44);
     // AgencyPrivacy checks the public recipient when this sheet opens. Keep
     // every other visit (including Helper itself) under the external URL check.
     const agencyStatus=origin+'support/agency';

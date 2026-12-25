@@ -13,6 +13,7 @@ import {regionIdeas} from './regional';
 import {browseCities, regions} from './regions';
 import {guideCopy, routeId} from './routeGuide';
 import type {AppRoute} from './router';
+import {searchText, searchWords, spellingMatch} from './searchWords';
 import {normalize, sightAliases} from './sightNames';
 import {tools, type ToolId} from './toolDirectory';
 import type {IconName} from './ui';
@@ -118,9 +119,10 @@ export function guideIndex(catalog: Place[]) {
 }
 
 export function findSections(index: Entry[], query: string) {
-  const q = normalize(query);
+  const {key:q,parts} = searchWords(query);
   if (!q || q.length < 2 && !/[\u3400-\u9fff]/.test(q)) return [];
-  const words = query.split(/\s+/).map(normalize).filter(w => w.length > 1);
+  const words = searchText(query).split(/\s+/).map(normalize).filter(w => w.length > 1);
+  const canCorrect = parts.length <= 6 && parts.some(word => /^[a-z]{5,}$/.test(word));
   return index.flatMap(entry => {
     const title = normalize(entry.title), zh = normalize(entry.chinese ?? toChinese(entry.title));
     const term = entry.names.find(name => name && q.includes(name));
@@ -129,7 +131,9 @@ export function findSections(index: Entry[], query: string) {
       'tripOptions' in entry.target && entry.terms.some(value => value.includes(q));
     const score = q === title || q === zh ? 6 : direct && term ? 5 : direct ? 4 : term && !rest ? 3 :
       entry.terms.some(value => value.includes(rest)) ? (term ? 3 : 2) :
-      words.length > 1 && words.every(word => [...entry.names, ...entry.terms].some(value => value.includes(word))) ? 1 : 0;
+      words.length > 1 && words.every(word => [...entry.names, ...entry.terms].some(value => value.includes(word))) ? 1 :
+      canCorrect && parts.every(word => entry.names.some(value=>value.includes(word)) || entry.terms.some(value=>value.includes(word)) ||
+        spellingMatch(word,[entry.title,entry.name,...entry.names,...entry.terms])) ? .5 : 0;
     return score ? [{entry, score}] : [];
   }).sort((a, b) => b.score - a.score).map(hit => hit.entry);
 }

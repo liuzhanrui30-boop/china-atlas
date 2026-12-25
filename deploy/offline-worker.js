@@ -109,6 +109,19 @@ async function fetchImage(request,path,cache){
     return response;
   }catch{/* Keep the fallback out of the photo cache. */}
 }
+// A public guide is a separate HTML document. Never serve the Discover
+// shell at its URL or copy a shared trip fragment into the fallback.
+function offlineGuide(page){
+  const zh=page.endsWith('/zh/');
+  const message=zh?'请联网后再打开这篇攻略。':'Connect to the internet to open this guide.';
+  const html=`<!doctype html><html lang="${zh?'zh-CN':'en'}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,follow"><title>China Atlas</title><link rel="stylesheet" href="${root}help.css"></head>
+<body><main><p class="lead">${message}</p><nav><a href="">${zh?'重试':'Try again'}</a>
+<a href="${root}">${zh?'打开 China Atlas':'Open China Atlas'}</a></nav></main></body></html>`;
+  return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+    'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'self'; base-uri 'none'"}});
+}
 self.addEventListener('fetch', event=>{
   const request=event.request, url=new URL(request.url), path=url.pathname;
   if(request.method!=='GET'||url.origin!==self.location.origin||!path.startsWith(root))return;
@@ -120,7 +133,8 @@ self.addEventListener('fetch', event=>{
       // The exported Trips page is the private app shell, identical to 404.html
       // but available with a successful status on either static host.
       const fallback=page!==root&&coreSet.has(root+'trips/')?root+'trips/':root;
-      const cached=await caches.open(key).then(cache=>cache.match(coreSet.has(page)?page:fallback)).catch(()=>undefined);
+      const cached=page.startsWith(root+'guides/')?offlineGuide(page):
+        await caches.open(key).then(cache=>cache.match(coreSet.has(page)?page:fallback)).catch(()=>undefined);
       if(!cached)return fetch(request);
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),2500);

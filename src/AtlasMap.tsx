@@ -415,6 +415,14 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       {detail && <MapDetail scale={scale} box={detail} whenStill={motion.whenStill}/>}
       {geographyLayer}
     </Svg>
+    {labels.map(p=>{
+      if(!p.anchor)return null;
+      const dx=p.anchor.x-p.x,dy=p.anchor.y-p.y,line=Math.hypot(dx,dy);
+      if(line<6)return null;
+      return <View key={'anchor-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,
+        left:p.x+(dx-line)/2,top:p.y+dy/2,backgroundColor:p.rank?accent:palette.mapInk,
+        transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
+    })}
     {!picked && labels.map(p=>{
       const a = p.label;
       if (!a || !p.rank) return null;
@@ -425,14 +433,14 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       return <View key={'leader-'+p.id} pointerEvents="none" style={{position:'absolute',height:1.3,width:line,left:p.x+(dx-line)/2,
         top:p.y+dy/2,backgroundColor:accent,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
     })}
-    {slots.map(({pin:p,visible}) => <Marker key={'pin-' + p.id} hidden={!visible} x={p.x} y={p.y} onPress={() => openPin(p.name, p.rank)} label={t('Explore') + ' ' + p.text}>
+    {slots.map(({pin:p,visible}) => <Marker key={'pin-' + p.id} hidden={!visible} x={p.x} y={p.y} onPress={() => openPin(p.name, p.rank)} label={t('Explore') + ' ' + p.text + (quiet && p.rank ? ' · ' + p.rank : '')}>
       <PinDot rank={p.rank} quiet={quiet} highlighted={highlight(p.rank)}/>
     </Marker>)}
     {slots.map(({pin, label, visible}) => {
       if (!label?.label) return null;
       const {id, label:a, rank, name, text, fontSize} = label;
       return <Marker key={id} {...a} hidden={!visible || !pin.label}
-        label={rank ? (zh ? '第 ' + rank + ' 站，' : 'Stop ' + rank + ', ') + text : text}
+        label={rank && !quiet ? (zh ? '行程站点 · ' : 'Stop ') + rank + ' ' + text : rank ? (zh ? '第 ' + rank + ' 站，' : 'Stop ' + rank + ', ') + text : text}
         onPress={() => openPin(name, rank)}>
         <PinLabel rank={rank} quiet={quiet} highlighted={highlight(rank)} w={a.w} h={a.h} fontSize={fontSize} text={text}/>
       </Marker>;
@@ -480,6 +488,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
           // nearby-region chooser reachable in the transparent margin.
           if (event.target instanceof HTMLElement && event.target.hasAttribute('data-marker')) {
             const {clientX, clientY} = event;
+            const rect = event.target.getBoundingClientRect();
+            if (Math.abs(clientX-rect.left-rect.width/2)<12 && Math.abs(clientY-rect.top-rect.height/2)<12) return;
             const id = document.elementsFromPoint(clientX, clientY).find(el => el.hasAttribute('data-region'))?.getAttribute('data-region');
             if (id && tapRegion(id, clientX, clientY, true)) { event.stopPropagation(); event.preventDefault(); }
           }

@@ -47,7 +47,8 @@ function verify(view:Timeline){
       if(!row.continuation){
         const before=items.slice(0,i).reverse().find(r=>r.kind==='visit'||r.kind==='move');
         assert.equal(before?.id,'move:'+stop.id,context+' transfer to '+stop.id);
-        assert.equal(before?.to,stop.name);
+        if(stop.meeting)assert.equal(stop.place?.id,'mogao');
+        assert.equal(before?.to,stop.meeting?.name??stop.name);
       }
       assert.ok(!stop.closed,context);
       if(stop.regionKey)assert.ok(!possibleClosure(stop.regionKey,day.date));

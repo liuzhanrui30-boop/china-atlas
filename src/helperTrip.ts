@@ -49,7 +49,7 @@ const shared={
 const cityTrip=z.strictObject({...shared,kind:z.literal('city'),
   plan:z.strictObject({start:date,people:z.int().min(1).max(20),budget:z.enum(budgets),pace:z.enum(paces),
     excluded:z.array(sight).max(500),startTime:clock.optional(),arrivalTime:clock.optional(),departureTime:clock.optional(),
-    hotel:z.enum(budgets).optional()}),
+    dayTrip:z.boolean().optional(),hotel:z.enum(budgets).optional()}),
   firstVisit:z.boolean(),fillGaps:z.boolean(),
   days:z.array(z.strictObject({city:z.enum(cityIds),stops:z.array(sight).max(20),edited:z.boolean().optional(),
     hour:z.int().min(0).max(23).optional(),startTime:clock.optional()})).min(1).max(30)
@@ -144,7 +144,7 @@ function publicTrip(source:TripSource):HelperTrip{
     return {city:d.city,stops:d.stops,edited:d.custom?.length||d.agent?.note?true:d.editedStops,hour:d.agent?.hour,startTime:d.agent?.startTime};
   });
   const {start,people=1,budget,pace,excluded=[],startTime,arrivalTime,departureTime,hotel}=p;
-  return helperTripSchema.parse({kind:'city',plan:{start,people,budget,pace,excluded,startTime,arrivalTime,departureTime,hotel},
+  return helperTripSchema.parse({kind:'city',plan:{start,people,budget,pace,excluded,startTime,arrivalTime,departureTime,hotel,...(p.dayTrip?{dayTrip:true}:{})},
     needs:{children:p.childAges?.length??trip.costs?.children??0,seniors:p.seniors??trip.costs?.seniors??0,
       lessWalking:!!p.mobility,wheelchair:p.mobility==='wheelchair',rain:!!trip.helper?.needs.rain,foodNeeds:p.foodNeeds??[],interests:p.interests},
     days,times,areas,lockedDates:trip.days.map(d=>d.date).filter(d=>locked.has(d)),

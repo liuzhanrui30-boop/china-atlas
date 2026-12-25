@@ -189,9 +189,8 @@ test('regional partner walks resolve to their city guide, including the new citi
 });
 
 function checkDestination(stop:Stop){
-  // R5c uses the new museum address until its entrance coordinates are verified.
   if(stop.id==='nm3'||stop.id==='hh-museum'){
-    assert.equal(stop.point,undefined,stop.id);
+    assert.deepEqual(stop.point,[111.75807222222222,40.84008055555555],stop.id);
     assert.equal(stop.pin,'内蒙古自治区呼和浩特市赛罕区新华东街76号 内蒙古博物院(新馆)');
   }else assert.ok(stop.point,stop.id);
 }

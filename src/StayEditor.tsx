@@ -29,7 +29,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
     {warning&&<T raw style={{color:palette.warning}}>{warning}</T>}
     <Panel style={{gap:12}}>
       {bases.map(({first,city,nights,checkIn,checkOut},index)=>{
-        const more=adjustStay(form,index,1),less=adjustStay(form,index,-1);
+        const more=adjustStay(form,index,1,pins,catalog),less=adjustStay(form,index,-1,pins,catalog);
         const name=t(cities[city].name)+(index&&city===form.arrival?(zh?' · 返回':' · Return'):'');
         return <View key={first} style={{gap:8}}>
           {index>0&&<View style={common.rule}/>}

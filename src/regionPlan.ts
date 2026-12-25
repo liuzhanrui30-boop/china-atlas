@@ -1,6 +1,7 @@
 import {sightTitle} from './sightTitle';
 import {possibleClosure,regionalClosure} from './regionAccess';
 import locations from './regionLocations.json';
+import cityPoints from './dayPoints.json';
 import blueprints from './regionRoutes.json';
 import {regions} from './regions';
 import {regionIdeas} from './regional';
@@ -11,6 +12,7 @@ import {budgets,chinaDate,nextDate,openOn,seasonFits} from './planner';
 import {lastArrival} from './dates';
 import {visit} from './visit';
 import type {Language} from './language';
+import {searchText,searchWords} from './searchWords';
 import {normalize} from './sightNames';
 
 export type RegionId = keyof typeof blueprints;
@@ -60,8 +62,13 @@ export function guideFor(id:RegionId) {
   const row=blueprints[id];
   const data={...row,reference:'source' in row.reference?{...row.reference,url:railLinks.train}:row.reference};
   const stops=regionIdeas(region).choices.map((spot,i)=>{
-    const location=locations[(id+i) as keyof typeof locations];
-    const pointPending='pending' in location && location.pending;
+    const key=(id+i) as keyof typeof locations;
+    const stored=locations[key];
+    // The forecast still uses the Hohhot area. Visits use the new museum building.
+    const museum=cityPoints.hohhot.sights['hh-museum'];
+    const location=key==='nm3'?{...stored,lon:museum[0]!,lat:museum[1]!,label:spot.name,
+      source:'Q13410768',pending:false}:stored;
+    const pointPending='pending' in location && location.pending===true;
     const base=data.stops[i]!;
     return {
       ...spot,...visit(id,i,spot.chinese),base,mode:data.modes[i]!,location,pointPending,
@@ -93,11 +100,14 @@ export function placeNames(s:RegionGuide['stops'][number]){
 }
 
 export function matchesRegion(id:RegionId,search:string) {
+  return regionScore(id,search)>0;
+}
+
+export function regionScore(id:RegionId,search:string) {
   const {region,data,stops}=regionalGuide(id);
-  const q=normalize(search);
-  return !q||[region.name,region.chinese,...region.cities,data.title,data.titleZh,aliases[id]??'',
-    ...data.bases.flatMap(b=>[b.en,b.zh,b.area,b.areaZh]),...stops.flatMap(placeNames)]
-    .some(name=>normalize(name).includes(q));
+  const {key,score}=searchWords(search);
+  return !key?1:score([region.name,region.chinese,...region.cities,data.title,data.titleZh,aliases[id]??'',
+    ...data.bases.flatMap(b=>[b.en,b.zh,b.area,b.areaZh]),...stops.flatMap(placeNames)]);
 }
 
 export function validOrder(value:unknown):value is number[]{
@@ -245,7 +255,7 @@ export function recommendedPlan(id:RegionId,order?:number[]) {
 // Preserve the recommended sequence, placing a new stop before leaving its
 // base. In Guangxi this means visiting Longji before boarding the river boat.
 export function planForSearch(id:RegionId,search:string){
-  const q=normalize(search);
+  const q=normalize(searchText(search));
   const rec=recommendedPlan(id);
   const {data,stops,region}=regionalGuide(id);
   const normal={plan:rec,focus:undefined};

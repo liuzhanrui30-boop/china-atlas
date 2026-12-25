@@ -25,7 +25,13 @@ test('round trips return to the origin by rail on departure day', () => {
   assert.equal(trip.days.at(-1)?.city, 'shanghai');
   assert.equal(trip.days.at(-1)?.rail?.to, 'shanghai');
   assert.equal(tripTasks(trip).filter(task => task.id.startsWith('rail-')).length, 3);
-  assert.ok(preferencesError({ ...preferences, days: 5 }));
+  for(const days of [4,5]){
+    const shorter=buildTrip({...preferences,days});
+    assert.equal(shorter.days.length,days);
+    assert.equal(shorter.days.at(-1)?.rail?.to,'shanghai');
+    assert.equal(shorter.days.filter(d=>d.rail).length,3);
+  }
+  assert.ok(preferencesError({ ...preferences, days: 3 }));
 });
 
 test('builds single-day and long trips and assigns every task to a stage', () => {

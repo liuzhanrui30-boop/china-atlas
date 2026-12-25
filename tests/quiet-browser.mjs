@@ -98,6 +98,26 @@ export async function checkQuietPages(p, go) {
     await p.getByRole('heading',{name:'Featured routes',exact:true,level:1}).waitFor();
   });
 
+  check('A city and All are exclusive', 'routes/', async () => {
+    await has('Featured routes');
+    assert.equal(await button('All').getAttribute('aria-pressed'),'true');
+    const captions=await p.locator('[data-photo-card] [aria-label^="View guide · "]').evaluateAll(cards=>
+      cards.map(el=>[el.innerText.replace(/\s+/g,' ').trim(),el.getAttribute('aria-label')]));
+    assert.ok(captions.some(([text])=>text.includes('Classic China')));
+    for(const [text,name] of captions)assert.equal(name,'View guide · '+text);
+    await click('Filter routes');
+    await sheet.getByRole('button',{name:'Beijing',exact:true}).click();
+    await close();
+    assert.equal(await button('Beijing ×').getAttribute('aria-pressed'),'true');
+    assert.equal(await button('All').getAttribute('aria-pressed'),'false');
+    await click('All');
+    assert.equal(await button('All').getAttribute('aria-pressed'),'true');
+    assert.equal(await button('Beijing ×').count(),0);
+    await click('Filter routes');
+    assert.equal(await sheet.getByRole('button',{name:'Beijing',exact:true}).getAttribute('aria-pressed'),'false');
+    await close();
+  });
+
   for (const [name, text] of [
     ['Top sights', 'If you have one full day'], ['Where to stay', 'Comfort'],
     ['Photos', 'Travel journals'],
