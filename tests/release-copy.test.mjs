@@ -19,7 +19,7 @@ test('travellers see booking and availability limits without a public preview la
     assert.match(read('support'),lang?/所在地区和服务状态/:/region and service availability/);
     assert.ok(read('support').includes('<span id="helper-allowance">'+(lang?'若达到当日上限，请在 UTC 零点后重试。':
       'If you reach a daily limit, try again after midnight UTC.')+'</span>'));
-    assert.match(read('privacy'),lang?/网页和 iPhone 不提供购买/:/Purchases are unavailable on the web and iPhone/);
+    assert.match(read('privacy'),lang?/网页不提供购买。iPhone 上的通行证和订阅由 App Store 处理/:/Purchases are unavailable on the web\. On iPhone, the App Store handles trip passes and subscriptions/);
     assert.match(read('privacy'),lang?/可选填回复邮箱/:/optional reply email/);
   }
 });

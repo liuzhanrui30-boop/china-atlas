@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {providers,updateProviders} from '../src/providerChoice.ts';
 import {buildHelp} from '../deploy/store-pages.mjs';
 import {playFixture,ok} from './play-fixture.mjs';
+import {host,load,all,press,text} from './ios-host.mjs';
 
 const read=path=>readFileSync(path,'utf8');
 const script=file=>compileFunction(read('deploy/'+file+'.js'),['document','fetch','location','window']);
@@ -28,6 +29,14 @@ test('privacy and deletion disclosures are readable in the generated English and
     assert.match(deletion,lang?/删除登录记录、当前登录信息/:/delete your sign-in records, active sign-ins/);
     assert.match(deletion,lang?/不关联账号的购买凭证哈希值/:/pass purchase hash/);
     assert.match(deletion,lang?/不会取消 Google Play 订阅/:/does not cancel a Google Play subscription/);
+    assert.match(deletion,lang?/不会取消订阅.*可恢复有效订阅或通行证的剩余天数/:/won’t cancel your subscription.*restore an active subscription or remaining pass days/);
+    assert.match(deletion,/href="https:\/\/apps\.apple\.com\/account\/subscriptions"/);
+    assert.match(deletion,/href="https:\/\/support\.apple\.com\/en-us\/102571"/);
+    assert.match(deletion,lang?/通过 Apple 登录.*撤销授权/:/Sign in with Apple.*revoke access/);
+    assert.match(privacy,lang?/iCloud.*本机钥匙串/:/iCloud.*Keychain/);
+    assert.match(privacy,lang?/不向 Apple 索取姓名或邮箱.*加密令牌/:/not request your name or email from Apple.*encrypted token/);
+    assert.match(privacy,lang?/不保存签名交易.*有效订阅可在新的 China Atlas 账号中恢复/:/do not save the signed transaction.*restore an active subscription/);
+    assert.match(privacy,lang?/App Store 或 Google Play 国家/:/App Store or Google Play country/);
     assert.match(deletion,lang?/私有恢复副本在 30 天内到期/:/Private recovery copies expire within 30 days/);
     assert.match(fallback(privacy),lang?/发送前请核对.*DeepSeek.*。$/:/Before sending.*DeepSeek.*\.$/);
     for(const [en,zh] of [
@@ -132,8 +141,26 @@ for(const kind of ['local','worker'])test(kind+' service controls both languages
   const stale=await getStatus(),methods=await getMethods();
   assert.equal(stale.signIn.google,true);
   assert.equal(methods.googleClientId,null);
+  assert.equal(stale.googleWeb,false);
+  updateProviders(stale.providers,stale.dailyQuestionLimit,stale);
+  assert.equal(providers().questionsClosed,true);
+  Object.assign(api.env,{ATLAS_GOOGLE_CLIENT_ID:undefined,ATLAS_GOOGLE_IOS_CLIENT_ID:'fixture.apps.googleusercontent.com',
+    ATLAS_APPLE_CLIENT_ID:'app.example.travel'});
+  const nativeOnly=await getStatus();
+  assert.equal(nativeOnly.googleIOS,true);
+  assert.equal(nativeOnly.googleWeb,false);
+  updateProviders(nativeOnly.providers,nativeOnly.dailyQuestionLimit,nativeOnly);
+  assert.equal(providers().questionsClosed,true);
+  updateProviders(nativeOnly.providers,nativeOnly.dailyQuestionLimit,{...nativeOnly,signedIn:true,identityVerified:true});
+  assert.equal(providers().questionsClosed,undefined);
   for(const lang of ['en','zh-CN']){
     const page=name=>read(join(dir,name,lang==='en'?'':'zh','index.html'));
+    for(const [stores,listing,active] of [[[],true,false],[['apple'],false,false],[['apple'],true,true]]){
+      const status={...stale,signIn:{email:true},playBilling:false,billingStores:stores,
+        appStoreURL:listing?'https://apps.apple.com/app/id123456':undefined,dailyQuestionLimit:37};
+      const support=await visit(page('support'),lang,status,methods);
+      assert.equal(/pass or subscription|通行证或订阅/.test(support.element('helper-allowance').textContent),active);
+    }
     for(const data of [stale,null,{},new Error('offline'),{...stale,signInPaused:true}]){
       const support=await visit(page('support'),lang,data,methods);
       assert.ok(support.nodes.helper.every(n=>n.hidden));
@@ -145,4 +172,47 @@ for(const kind of ['local','worker'])test(kind+' service controls both languages
       else assert.match(recipients,/Text translation|文字翻译/);
     }
   }
+});
+
+for(const zh of [false,true])test('web settings and credits distinguish Apple sales from existing access · '+(zh?'zh':'en'),async()=>{
+  const h=host(zh),url='https://apps.apple.com/app/id123456';
+  h.native.Platform.OS='web';
+  const payload={enabled:true,signedIn:true,identityVerified:true,signIn:{email:true},
+    playBilling:false,billingStores:[],appStoreURL:url};
+  const {readStatus}=load('helperStatus.ts',{...h.bindings,'./billing':{},'./account':{},
+    './providerAccess':{playHeaders:()=>({})},'./providerChoice':{updateProviders:()=>{}},'./endpoints':{planURL:'/api/plan'}},
+    async()=>Response.json(payload));
+  const state={providers:{helper:[{name:'Fixture'}],text:[],photo:[]}};
+  const refresh=async()=>{state.status=await readStatus('signed-in',new AbortController().signal)};
+  const bindings={...h.bindings,'./helperStatus':{useHelperStatus:()=>state},'./account':{},'./identityBridge':{},
+    './billing':{},'./HelperConsent':{ConsentSetting:'Consent'},'./Membership':{Membership:'Membership'}};
+  const access=load('AssistantAccess.tsx',bindings);
+  const render=h.mount(access.AssistantAccess),settings=()=>render({settings:true});
+  const credits=h.mount(load('WebCredits.tsx',{...bindings,'./AssistantAccess':access,'./TravelKit':{Credits:'Credits'}}).WebCredits);
+  const label=zh?'会员':'Membership';
+  await refresh();
+  assert.equal(state.status.appStoreURL,undefined);
+  assert.ok(!text(settings()).includes(label));
+  assert.equal(credits().props.billing,false);
+  payload.billingStores=['apple'];delete payload.appStoreURL;
+  await refresh();
+  assert.equal(state.status.billing,false);
+  payload.appStoreURL=url;await refresh();
+  assert.equal(credits().props.billing,true);
+  assert.equal(credits().props.appleTerms,true);
+  press(settings(),label);
+  const sheet=()=>all(settings()).find(item=>item.type==='Membership');
+  assert.equal(sheet().props.appStoreURL,url);
+  assert.equal(sheet().props.manageOnly,false);
+  state.providers.questionsClosed=true;
+  assert.equal(sheet(),undefined);
+  assert.equal(credits().props.billing,false);
+  Object.assign(payload,{billingStores:[],subscriptionStores:['apple'],member:true});
+  await refresh();
+  assert.equal(sheet().props.manageOnly,true);
+  assert.equal(sheet().props.appleSubscription,true);
+  assert.equal(credits().props.billing,true);
+  assert.equal(credits().props.appleTerms,true);
+  assert.equal(credits().props.questions,false);
+  assert.match(text(settings()),zh?/Apple 账户设置/:/Apple Account settings/);
 });

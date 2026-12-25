@@ -1,3 +1,5 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
+import {browserClock} from './browser-clock.mjs';
 import {signedHelper} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -6,18 +8,19 @@ import assert from 'node:assert/strict';
 import settings from '../src/publicConfig.json' with {type:'json'};
 
 
+const wall=browserClock();
 const safari=process.argv.includes('--webkit');
 const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/preview'+(safari?'-webkit':''));
 mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const width of [320,390,1366]){
-    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+    const p=await wall.page(b,{viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
     const messages=[];
-    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'};
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, X-Atlas-Providers'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
@@ -26,7 +29,7 @@ try{
       if(url.origin===new URL(settings.cloud).origin){
         if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
-          return route.fulfill({headers,json:{enabled:false,signIn:{}}});
+          return route.fulfill({headers,json:planStatusFixture(req)});
         if(url.pathname==='/api/plan'&&req.method()==='POST'){
           messages.push(req.postDataJSON());
           const {messages:history,draft}=messages.at(-1);

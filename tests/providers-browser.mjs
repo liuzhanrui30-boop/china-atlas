@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // node node_modules/tsx/dist/cli.mjs tests/providers-browser.mjs [--webkit]
 // Serve only the operator's Pages export and the in-memory Worker fixture.
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
@@ -12,13 +13,14 @@ import {service} from './service-fixture.mjs';
 import {recorded,secondary} from './provider-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
+const wall=browserClock();
 const {fileFor,first}=pagesBuild('dist/github-pages'),size=gzipSync(first).length;
 assert.ok(size <= firstScriptLimit,'First script exceeds '+firstScriptLimit+' gzip bytes');
 const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const lang of ['en','zh']){
     const zh=lang==='zh',t=(en,cn)=>zh?cn:en;
-    const page=await browser.newPage({viewport:{width:zh?320:390,height:844},isMobile:true,hasTouch:true,
+    const page=await wall.page(browser,{viewport:{width:zh?320:390,height:844},isMobile:true,hasTouch:true,
       serviceWorkers:'block',reducedMotion:'reduce',locale:t('en-GB','zh-CN')});
     page.setDefaultTimeout(12000);
     const cleanup=[],errors=[],calls=[],submissions=[],questions=[];

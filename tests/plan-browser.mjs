@@ -1,3 +1,5 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
+import {browserClock,reviewStart} from './browser-clock.mjs';
 // pnpm test:plan — use the operator's Pages export. No server or external writes.
 import assert from 'node:assert/strict';
 import {existsSync,statSync} from 'node:fs';
@@ -8,25 +10,25 @@ import credits from '../src/guidePhotos.json' with {type:'json'};
 import {runChecks} from './quiet-browser.mjs';
 import {openDayTrip} from './day-fixture.mjs';
 
+const wall=browserClock(reviewStart);
 const dir=resolve('dist/github-pages'), root=new URL(config.web+'/');
 assert.ok(existsSync(resolve(dir,'index.html')),'Missing dist/github-pages export');
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 const checks=[];
 function scenario(name,language,touch,run) {
   checks.push([[name,language,touch?'touch':'keyboard'].join(' / '),async()=>{
-    const page=await browser.newPage({viewport:{width:touch?390:1024,height:844},isMobile:touch,hasTouch:touch,
+    const page=await wall.page(browser,{viewport:{width:touch?390:1024,height:844},isMobile:touch,hasTouch:touch,
       timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
     page.setDefaultTimeout(8000);
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     try {
-      await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
       await page.addInitScript(lang=>localStorage.setItem('china-atlas:language',lang),language);
       await page.route(/^https?:\/\//,route=>{
         const req=route.request(), url=new URL(req.url());
         if(req.method()!=='GET'){errors.push('Unexpected write '+url.pathname);return route.abort()}
         const headers={'Access-Control-Allow-Origin':'*'};
-        if(url.href===config.cloud+'/api/plan/status')return route.fulfill({headers,json:{enabled:false}});
+        if(url.href===config.cloud+'/api/plan/status')return route.fulfill({headers,json:planStatusFixture(req)});
         if(url.href===config.cloud+'/public/media')return route.fulfill({headers,json:[]});
         if(!url.href.startsWith(root.href))return route.abort();
         let file=resolve(dir,decodeURIComponent(url.pathname.slice(root.pathname.length)));

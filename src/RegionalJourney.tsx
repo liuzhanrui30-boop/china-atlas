@@ -49,11 +49,11 @@ type Props={onRename:(source:TripSource,name:string)=>TripSource|undefined;id:Re
   resume?:JourneyDraft;onDraft:(value:JourneyDraft)=>void;initialOptions?:boolean;initialTab?:RegionTab;openToday?:boolean;openDate?:string;openStop?:number;preview?:RegionalPreferences;favorite:boolean;
   onBack:()=>void;onFavorite:()=>void;onTrips:()=>void;onRegion:()=>void;onSaved:()=>void;onToolkit:()=>void;
   onHelp:(topic:'visa'|'Payments'|'Connectivity'|'Transport')=>void;onCopy:(value:string)=>void;onShow:(en:string,zh:string)=>void;openUrl:(url:string)=>void;
-  notify:(message:string)=>void;modalOpen:boolean;reviewBlocked:boolean;
+  onCoverScroll?:(y:number)=>void;notify:(message:string)=>void;modalOpen:boolean;reviewBlocked:boolean;
 };
 
 export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onDraft,initialOptions,initialTab,openToday,openDate,openStop,preview,favorite,onBack,onFavorite,onTrips,onRegion,onSaved,onToolkit,
-  openUrl,onShow,onCopy,onHelp,notify,modalOpen,reviewBlocked}:Props) {
+  openUrl,onShow,onCopy,onHelp,notify,modalOpen,reviewBlocked,onCoverScroll}:Props) {
   const hidden=useHiddenHelper();
   const translate=useTranslate();
   const lang=useLanguage(),zh=lang==='zh';
@@ -259,7 +259,8 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
     <RegionWarnings plan={plan} onChange={apply}/>
   </>;
   return <>
-    <ScrollView ref={scroll} style={{flex:1}} scrollEventThrottle={32} onScroll={e=>onPast(e.nativeEvent.contentOffset.y)} aria-hidden={modalOpen||!!sheet||day!==undefined} keyboardShouldPersistTaps="handled"
+    <ScrollView ref={scroll} style={{flex:1}} scrollEventThrottle={32} automaticallyAdjustKeyboardInsets={Platform.OS==='ios'}
+      onScroll={e=>{const y=e.nativeEvent.contentOffset.y;onPast(y);onCoverScroll?.(y)}} aria-hidden={modalOpen||!!sheet||day!==undefined} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{width:'100%',maxWidth:1136,paddingHorizontal:bleed.x||24,paddingTop:bleed.top,gap:16,alignSelf:'center',paddingBottom:32}}>
       <HeroHeader title={summary} onBack={onBack}
         eyebrow={localTitle+' · '+daysText}
@@ -298,7 +299,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
           {tab==='Stays'&&<RegionalHotels {...props} areas={same?saved?.helper?.areas:undefined} done={done} toggle={toggle} firstStay={focusStay} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
             onSettings={()=>open('settings')}/>}
           {tab==='Prepare'&&<>
-            {!hidden&&today<plan.start&&<DepartureReminder/>}
+            {(Platform.OS==='web'||!hidden)&&today<plan.start&&<DepartureReminder/>}
             <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={date=>{focusHotel(date);switchTo('Stays',true)}}
               onDay={detail} download={exportTrip}/>
             <GroupedList>

@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Operator only. node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs [--webkit]
 // The three viewports exercise different real service configurations. No live calls.
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
@@ -10,6 +11,7 @@ import {hostingFor} from '../src/hosting.js';
 import {service} from './service-fixture.mjs';
 import geography from '../assets/map.json' with {type:'json'};
 
+const wall=browserClock();
 const dir=resolve('dist/github-pages'),html=readFileSync(resolve(dir,'index.html'),'utf8');
 const host=hostingFor(html.match(/name="atlas-host" content="(sites|staging|production)"/)[1]);
 const home=new URL(host.web+'/');
@@ -137,7 +139,7 @@ async function takeover(page,home,entry,lang,fileFor){
 // Hold the second cover beyond React's commit. In particular, an idle
 // callback or a map effect must not race the photos on the English route.
 async function coldSearch() {
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await wall.page(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const photo=Promise.withResolvers(),script=Promise.withResolvers(),requests=[];
   const dictionaries=()=>new Set(requests.filter(path=>/\/(?:zh|venueZh)-/.test(path))).size;
   try{
@@ -179,7 +181,7 @@ async function checkPolicy(page,zh){
 
 try{
   await coldSearch();
-  const plain=await browser.newPage({javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:375,height:812}});
+  const plain=await wall.page(browser,{javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:375,height:812}});
   try{
     const calls=[];
     await plain.route('**/*',route=>{
@@ -208,7 +210,7 @@ try{
       ATLAS_MAILER:mail?{send(){throw Error('Unexpected email')}}:undefined,
       ATLAS_GOOGLE_CLIENT_ID:google?'website-test':undefined,DEEPSEEK_API_KEY:ai?'website-test':undefined,
     });
-    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:3,
+    const page=await wall.page(browser,{viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:3,
       locale:zh?'zh-CN':'en-GB',reducedMotion:'reduce',serviceWorkers:'block'});
     try{
       page.setDefaultTimeout(12000);

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {setImmediate} from 'node:timers/promises';
 import ts from 'typescript';
-import {medians,failures} from './home-speed-browser.mjs';
+import {browserStart} from './browser-clock.mjs';
 import {firstScriptBaseline,firstScriptLimit} from '../deploy/home-budget.mjs';
 import {homeCities,previewCities,templates,tripRoute} from '../src/homeRoutes.ts';
 import {templatePreferences} from '../src/planner.ts';
@@ -13,6 +13,14 @@ import {markerKey} from '../src/mapCities.ts';
 import {markerNames} from '../src/mapLayout.ts';
 import {takeHomeIntent} from '../src/homeLaunch.ts';
 import {chunk} from '../src/chunks.ts';
+
+test('importing the home profiler and speed gate leaves the caller’s clock alone',async()=>{
+  const before=globalThis.Date;
+  await import('./home-speed-browser.mjs');
+  assert.equal(globalThis.Date,before);
+  await import('./home-profile.mjs');
+  assert.equal(globalThis.Date,before);
+});
 
 test('Discover creates the English short date formatter only when a trip needs it',()=>{
   const source=ts.transpileModule(readFileSync('src/dateText.ts','utf8'),{compilerOptions:{
@@ -36,7 +44,7 @@ test('Discover summaries and map previews agree with the full planner and biling
     assert.equal(markerNames[markerKey(id)],cities[id].name);
   }
   for(const template of templates){
-    assert.deepEqual(previewCities(template),tripRoute(templatePreferences(template)));
+    assert.deepEqual(previewCities(template),tripRoute(templatePreferences(template,browserStart.slice(0,10))));
   }
 });
 
@@ -115,7 +123,8 @@ test('offline registration prepares languages only for Chinese, installed or sta
   }
 });
 
-test('launch gate uses three independent medians and the measured script plus two percent',()=>{
+test('launch gate uses three independent medians and the measured script plus two percent',async()=>{
+  const {medians,failures}=await import('./home-speed-browser.mjs');
   assert.ok(firstScriptBaseline>0&&firstScriptBaseline<=420000);
   assert.equal(firstScriptLimit,Math.floor(firstScriptBaseline*1.02));
   assert.ok(firstScriptLimit<=420000);

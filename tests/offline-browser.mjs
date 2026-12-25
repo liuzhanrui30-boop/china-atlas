@@ -1,3 +1,5 @@
+import {assertWorkerDate,browserClock} from './browser-clock.mjs';
+import {dictionariesCached,dictionaryProbe} from './offline-dictionaries-fixture.mjs';
 // Offline tests need a real service worker. Serve only the Pages export on loopback.
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {chromium} from 'playwright';
@@ -18,6 +20,7 @@ import taipa from '../src/sightGuides/macao.json' with {type:'json'};
 import chengdu from '../src/cityGuides/chengdu.json' with {type:'json'};
 import walks from '../src/sightGuides/chengdu.json' with {type:'json'};
 
+const wall=browserClock('2026-12-24T02:14:00Z');
 const root=new URL(config.web).pathname+'/',dir=resolve('dist/github-pages');
 const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json',
   '.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
@@ -73,12 +76,12 @@ for(const path of [...core,...languages].filter(path=>path.endsWith('.js'))){
 assert.ok(!first.includes('GuideGallery-')&&!first.includes('assets/guides/'));
 console.log('First script gzip',gzipSync(first).length,'bytes, gallery files in precache: 0');
 const galleryRequests=new Set();
-const dictionaryRequests=new Set();
+const dictionaries=dictionaryProbe(languages);
 let requests=0,missing=false,slow=false,stalls=0,breakScript=false;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1');
   if(onDemand.has(pathname))galleryRequests.add(pathname);
-  if(languages.includes(pathname))dictionaryRequests.add(pathname);
+  dictionaries.record(pathname);
   if(breakScript&&pathname===entry.pathname){res.writeHead(503);return res.end()}
   let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
   if(!pathname.startsWith(root)||(!file.startsWith(dir+sep)&&file!==dir)||!existsSync(file)){res.writeHead(404);return res.end()}
@@ -90,7 +93,9 @@ const server=createServer((req,res)=>{
   }
   if(missing&&pathname===root+'journey/yn/'){res.writeHead(503);return res.end()}
   if(pathname===area('ah')[0].path&&requests++===0){res.writeHead(503);return res.end()}
-  const buf=readFileSync(file);
+  const bytes=readFileSync(file);
+  const buf=pathname===root+'offline-worker.js'?wall.worker(bytes):bytes;
+  res.setHeader('Date',new Date().toUTCString());
   res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Content-Length':buf.length,'Cache-Control':'no-store'});
   res.end(buf);
 });
@@ -98,10 +103,9 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const base='http://127.0.0.1:'+server.address().port+root;
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
-  const context=await browser.newContext({viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
+  const context=await wall.context(browser,{viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
   const p=await context.newPage();
   p.setDefaultTimeout(10000);
-  await p.clock.setFixedTime(new Date('2026-12-24T02:14:00Z'));
   await p.context().route('https://**/*',r=>r.abort());
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -186,11 +190,15 @@ try{
   breakScript=false;
   await click('Try again');await p.getByTestId('atlas-ready').waitFor();
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+  await assertWorkerDate(p);
   assert.equal(galleryRequests.size,0,'Discover and worker install must leave the gallery alone');
-  assert.equal(dictionaryRequests.size,0,'Ordinary English visits do not request Chinese, even from the worker');
+  const beforeInstall=await p.evaluate(async paths=>(await Promise.all(paths.map(path=>caches.match(path)))).map(Boolean),languages);
+  dictionaries.checkEnglish(beforeInstall);
   await p.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
-  await p.waitForFunction(async paths=>(await Promise.all(paths.map(path=>caches.match(path)))).every(Boolean),languages);
-  assert.equal(dictionaryRequests.size,2,'An installed app keeps both dictionaries');
+  const probe=await p.evaluateHandle(paths=>({paths}),languages);
+  try{await p.waitForFunction(dictionariesCached,probe)}
+  finally{await probe.dispose()}
+  dictionaries.checkInstalled();
   await checkGallery();
   assert.equal(galleryRequests.size,5,'One deferred script and four distinct viewed JPEGs');
   assert.equal((await cached()).filter(path=>onDemand.has(path)).length,4);
@@ -204,9 +212,9 @@ try{
   const local='示例酒店 · Test 512';
   await p.getByLabel('Hotel name and address in Chinese').fill(local);
   await click('Save hotel address');await has(local);
-  slow=true;const before=Date.now();
+  slow=true;const before=performance.now();
   await open('journey/yn/');await has('View trips');
-  assert.ok(stalls>0&&Date.now()-before<6500,'Slow network must not block a cached trip');
+  assert.ok(stalls>0&&performance.now()-before<6500,'Slow network must not block a cached trip');
   slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
@@ -230,7 +238,7 @@ try{
   }finally{await guideTab.close()}
   // Start with a fresh document and the exact Home Screen URL, without a tab's in-memory bundle.
   const installed=JSON.parse(readFileSync(resolve(dir,'manifest.webmanifest'),'utf8'));
-  const cold=await p.context().newPage();
+  const cold=await context.newPage();
   cold.on('pageerror',e=>errors.push(e.message));
   try{
     const navigation=await cold.goto(new URL(installed.start_url,base).href);

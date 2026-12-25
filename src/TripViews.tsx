@@ -40,7 +40,7 @@ import { useContext, useEffect, useState } from 'react';
 import { daySlots, nextStop, tripMoment, tripSummary } from './journey';
 import {ProgressDial} from './Postcard';
 import { ActionSheet, Bleed, CheckMark, depth, OnPhoto, Rolling, radius, size, PhotoShade, SegmentedControl } from './ui';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { cities, type Place } from './catalog';
 import {useChinaDate} from './useChinaDate';
 import type {KnowId} from './knowHowIndex';
@@ -398,7 +398,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
         </View>
       </View>
       <T raw kind="small">{zh?'按照建议日期依次核对。正式放票日期和可订状态请看官方渠道。':'Use these dates as reminders. Confirm release dates and availability with each provider.'}</T>
-      {!hidden&&phase==='before'&&<DepartureReminder/>}
+      {(Platform.OS==='web'||!hidden)&&phase==='before'&&<DepartureReminder/>}
       <TripNotices {...{trip,catalog,openUrl}}/>
       {stages.map(([key, title]) => {
         const group = tasks.filter(task => task.stage === key);

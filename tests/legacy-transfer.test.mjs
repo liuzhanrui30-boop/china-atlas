@@ -131,7 +131,7 @@ for(const kind of ['local','worker']){
     assert.equal(query('SELECT count(*) n FROM atlas_travelers')[0].n,2);
     assert.equal(query('SELECT home FROM atlas_identities')[0].home,owner.room);
     assert.equal(db.prepare('SELECT total_changes() n').get().n,old.before);
-    t.diagnostic('0007 · 10 source tables, 19 empty additions, 2 original accounts, 1 linked email');
+    t.diagnostic('0007 · 10 source tables, 22 empty exportable additions, 2 original accounts, 1 linked email');
   });
 }
 
@@ -155,7 +155,10 @@ test('0007 uses only the export credential for proof and authentication, with no
   await assert.rejects(importAtlas({query:sqliteQuery(db),identitySecret:exportKey,lines:linesOf(text)}),/ATLAS_EXPORT_KEY/);
   assert.equal(db.prepare('SELECT 1 FROM sqlite_master').get(),undefined);
   await importAtlas({query:sqliteQuery(db),exportKey,lines:linesOf(text)});
-  assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().n,30);
+  assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().n,35);
+  assert.equal(db.prepare('SELECT count(*) n FROM atlas_apple_passes').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM atlas_travelers WHERE apple_token_hash IS NOT NULL').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM atlas_apple_tokens').get().n,0);
   assert.equal(db.prepare('SELECT accounts FROM atlas_overview WHERE id=1').get().accounts,
     db.prepare('SELECT COUNT(*) n FROM atlas_travelers').get().n);
   const blank=schemaDatabase(),query=sqliteQuery(blank);

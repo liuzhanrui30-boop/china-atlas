@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["AtlasStoreKitModule"],
+    "podspecPath": "apple/AtlasStoreKit.podspec"
+  }
+}

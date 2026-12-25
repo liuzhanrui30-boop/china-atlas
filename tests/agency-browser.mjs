@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // node node_modules/tsx/dist/cli.mjs tests/agency-browser.mjs [--webkit]
 // Use the ordinary Pages export. The Worker, database and agency are test-only.
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
@@ -17,6 +18,7 @@ import {agencyTrip} from '../src/agencyTrip.ts';
 import {displayDate} from '../src/dateText.ts';
 import config from '../src/publicConfig.json' with {type:'json'};
 
+const wall=browserClock();
 const {fileFor,first}=pagesBuild('dist/github-pages');
 const bytes=gzipSync(first).length;
 assert.ok(bytes <= firstScriptLimit,'First script exceeds '+firstScriptLimit+' gzip bytes');
@@ -26,14 +28,14 @@ const browser=process.argv.includes('--webkit')?await webkit.launch():await chro
 try{
   for(const lang of ['en','zh']){
     const zh=lang==='zh',t=(en,cn)=>zh?cn:en;
-    const context=await browser.newContext({serviceWorkers:'block',acceptDownloads:true,reducedMotion:'reduce',
+    const context=await wall.context(browser,{serviceWorkers:'block',acceptDownloads:true,reducedMotion:'reduce',
       locale:t('en-US','zh-CN'),viewport:{width:zh?320:390,height:844},hasTouch:true,isMobile:true});
     const db=new DatabaseSync(':memory:');
     try{
       migrate(db);
       const env={DB:workerDB(db),ATLAS_ADMIN_KEY:randomBytes(32).toString('hex')};
       const count=()=>db.prepare('SELECT COUNT(*) AS n FROM atlas_feedback').get().n;
-      const trip=buildTrip({...defaultPreferences(),start:'2032-04-10'});
+      const trip=buildTrip(defaultPreferences(undefined,undefined,'2032-04-10'));
       trip.stays={beijing:'PRIVATE address'};
       trip.days[0].custom=[{id:'one',title:'PRIVATE custom stop',note:'PRIVATE note'}];
       const store=saveTrip({items:[],activeId:''},trip,'private-test-id');

@@ -77,9 +77,9 @@ function MapButton({icon, label, text, onPress, disabled, onWidth}: {icon: IconN
 /** The four things a new visitor most often needs, named in words. One quiet card, one colour. */
 function Start({items}: {items: {icon: IconName; title: string; onPress: () => void}[]}) {
   const {fontScale}=useWindowDimensions();
-  const large=Platform.OS==='android'&&fontScale>1.3;
+  const large=Platform.OS!=='web'&&fontScale>1.3;
   return <View {...mark('shortcuts')} style={[styles.start,large&&{flexWrap:'wrap'}]}>
-    {items.map(({icon, title, onPress}) => <Pressable key={title} accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.startItem, large&&{flexBasis:'50%',paddingVertical:12}, pressed && {backgroundColor: palette.tint}]}>
+    {items.map(({icon, title, onPress}) => <Pressable key={title} accessibilityRole="button" accessibilityLabel={Platform.OS==='ios'?title:undefined} onPress={onPress} style={({pressed}) => [styles.startItem, large&&{flexBasis:'50%',paddingVertical:12}, pressed && {backgroundColor: palette.tint}]}>
       <Icon name={icon} size={24}/>
       <T raw kind="label" numberOfLines={large?undefined:2} style={{color: palette.ink, textAlign: 'center', fontWeight: '500'}}>{title}</T>
     </Pressable>)}
@@ -119,7 +119,7 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
   onVisa: () => void; onPayments: () => void; onTranslate: () => void; onAccount: () => void; top: number;
 }) {
   const t = useTranslate(), lang = useLanguage(), zh = lang === 'zh';
-  const {bottom, left} = useSafeAreaInsets();
+  const insets=useSafeAreaInsets(),bottom=insets.bottom,left=Platform.OS==='ios'?0:insets.left;
   const {width, height, fontScale} = useWindowDimensions();
   const choice = useMemo(() => routeChoice(memory), [memory]);
   const [picked, pick] = useState(memory.picked);
@@ -137,7 +137,8 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
   const panelWidth = compact ? width : Math.min(420, Math.max(phone ? 300 : 360, width * (phone ? .42 : .3)));
   const tabs = phone ? tabHeight(fontScale) + bottom : 0;
   const peek = 116, half = Math.round(Math.max(300, Math.min(440, height * .5)) * Math.min(1.25, Math.max(1, fontScale)));
-  const visible = Math.min(half, height - tabs - 190);
+  // Keep the minimum space for Search and the map below the safe area.
+  const visible = Math.min(half, height - tabs - top - 190);
   const spacer = height - tabs - peek;
   const stops = {half: visible - peek, full: spacer - top - 72};
   const sheet = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -176,8 +177,9 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
 
   // The route on the map follows the card that comes to rest.
   const cardWidth = Math.min(compact ? 420 : panelWidth - 32, panelWidth - (compact ? 56 : 32));
-  const large=Platform.OS==='android'&&fontScale>1.3;
-  const cardHeight = large?Math.ceil(192*fontScale):Math.max(164, Math.min(compact ? 184 : 200, visible - 250));
+  const large=Platform.OS!=='web'&&fontScale>1.3;
+  const flexibleCards=Platform.OS==='ios'&&large;
+  const cardHeight = flexibleCards?undefined:large?Math.ceil(192*fontScale):Math.max(164, Math.min(compact ? 184 : 200, visible - 250));
   const step = cardWidth + 12;
   const rail = useRef<ComponentRef<typeof ScrollView>>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -220,7 +222,7 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
       <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near} homeIndex={i}/>
       <RailShade id={'route-light-' + i} strong/>
       <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '浏览攻略 · ' : 'View guide · ') + card.title + ' ' + card.note}
-        onPress={event => { pickPhoto(event); onGuide(route); }} style={[styles.routePress,large&&{paddingBottom:72}]}>
+        onPress={event => { pickPhoto(event); onGuide(route); }} style={[flexibleCards?{padding:16,paddingTop:112,gap:4,flexGrow:1,justifyContent:'flex-end'}:styles.routePress,large&&{paddingBottom:72}]}>
         <T raw kind="heading" style={[styles.white, {paddingRight: 12}]}>{card.title}</T>
         <T raw kind="small" style={[styles.white, styles.routeNote, {paddingRight: large?0:80}]}>{card.note}</T>
       </Pressable>
@@ -229,7 +231,7 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
         <View style={styles.planPill}><T raw kind="label" style={{color: palette.accentFill, fontSize: 15}}>{zh ? '规划' : 'Plan'}</T></View>
       </Pressable>
     </View>;
-  }), [cards, cardWidth, cardHeight, large, nativeSelection, zh, onGuide, onTemplate]);
+  }), [cards, cardWidth, cardHeight, flexibleCards, large, nativeSelection, zh, onGuide, onTemplate]);
   const cityWidth = large ? Math.min(panelWidth-48,260) : compact ? Math.min(190, Math.round(width * .4)) : 172;
   const content = <View style={{gap: 32, paddingBottom: compact ? tabs + 32 : 24}}>
     {picked ? <RegionCard id={picked} onOpen={() => onRegion(picked)} onClose={() => open()}/> : <View style={{gap: 16}}>
@@ -297,7 +299,7 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
         <View {...mark('spacer')} pointerEvents="none" style={{height: spacer, width: '100%'}}/>
         <View style={styles.controlRow}>
           <View {...mark('live', 'map-controls')} style={{flexDirection: 'row', gap: phoneControls.gap}}>
-            <MapButton icon="layers" label="Regions" text={zh ? '全部地区' : 'All regions'} onWidth={setRegionsWidth} onPress={() => camera.current?.browse()}/>
+            <MapButton icon="layers" label="Regions" text={Platform.OS==='ios'&&large?undefined:zh ? '全部地区' : 'All regions'} onWidth={setRegionsWidth} onPress={() => camera.current?.browse()}/>
             <MapReset position={away} picked={!!picked} onPress={() => picked ? open() : camera.current?.reset()}/>
           </View>
         </View>
@@ -339,9 +341,11 @@ function PanelHandle({limit, report, initial, onPress}: {
 }
 
 function Title({text, children}: {text: string; children: ReactNode}) {
-  return <View style={[common.row, {justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 44, gap: 4, marginBottom: -8}]}>
+  const {fontScale}=useWindowDimensions();
+  const stack=Platform.OS==='ios'&&fontScale>1.3;
+  return <View style={[common.row, {justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 44, gap: 4, marginBottom: -8},stack&&{alignItems:'flex-start',flexDirection:'column'}]}>
     <T kind="heading" style={{flexShrink: 1}}>{text}</T>
-    <View style={{flexDirection: 'row'}}>{children}</View>
+    <View style={{flexDirection: 'row',flexWrap:stack?'wrap':'nowrap'}}>{children}</View>
   </View>;
 }
 

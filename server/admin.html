@@ -215,6 +215,8 @@ function showOperations(data){
   $('dailyHeading').textContent=t('Last 30 days','最近 30 天');
   $('coverage').textContent=metrics?t('UTC days. Active installations, new trips and app errors cover consenting installations only. A dash means no reading.','按 UTC 日统计。活跃安装、新行程和应用错误仅统计已同意发送诊断的设备。横线表示无记录。'):t('Daily totals unavailable. Check migration 0015.','无法获取每日统计，请检查迁移 0015。');
   if(!metrics){select.replaceChildren();$('totals').replaceChildren();$('latency').replaceChildren();$('reports').replaceChildren();return}
+  if(metrics.sandboxPurchases!=null)$('coverage').textContent+=' '+t('Apple sandbox purchases','Apple 沙盒购买记录')+' · '+metrics.sandboxPurchases;
+  if(metrics.sandboxMembers!=null)$('coverage').textContent+=' '+t('Current Apple sandbox members (separate)','当前 Apple 沙盒会员（单独统计）')+' · '+metrics.sandboxMembers;
   $('dayLabel').textContent=t('Day','日期');
   $('latencyTitle').textContent=t('Route time · p95','接口耗时 · p95');
   $('reportsTitle').textContent=t('Recent errors · up to 50 groups','近期错误 · 最多 50 组');

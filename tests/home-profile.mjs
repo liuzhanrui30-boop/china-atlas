@@ -6,12 +6,14 @@ import assert from 'node:assert/strict';
 import {readFileSync, statSync} from 'node:fs';
 import {basename, resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
-import {pathToFileURL} from 'node:url';
+import {browserClock,browserStart} from './browser-clock.mjs';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {hostingFor} from '../src/hosting.js';
 import {exportServer, medians} from './home-speed-browser.mjs';
 import {sourceIndex, topSelf} from './gesture-sources.mjs';
+
+const wall = browserClock(browserStart,import.meta.url);
 
 // Use the gate's actual page observer, including its visibility checks.
 // It is private to that script. Fail if the two function boundaries change.
@@ -192,7 +194,7 @@ export function breakdown(run,{profile,events},sources) {
 }
 
 async function load(browser,url,file,detailed=false) {
-  const context = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,
+  const context = await wall.context(browser,{viewport:{width:390,height:844},deviceScaleFactor:3,
     isMobile:true,hasTouch:true,locale:'en-US',colorScheme:'light',timezoneId:'Asia/Shanghai',serviceWorkers:'block'});
   try {
     const page = await context.newPage(), errors=[];
@@ -278,4 +280,4 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await main();
+if (wall) await main();

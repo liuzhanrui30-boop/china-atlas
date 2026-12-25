@@ -1,0 +1,22 @@
+{
+  "en": {
+    "name": "China Atlas",
+    "subtitle": "Plan your trip to China",
+    "keywords": "itinerary,Beijing,Shanghai,Chengdu,Yunnan,railway,phrases,translator,sights,expenses",
+    "promotionalText": "Choose the cities you want to visit. See each day on a map, move a stop or change the start time, and keep the plan on your iPhone.",
+    "description": "Going to Beijing for the first time, or planning a longer trip through Yunnan? Start with a route or choose your own cities and dates.\n\n• See each day’s sights on a map. Change the order, start time or length of a visit.\n• Save favourites, keep reservation details together and split expenses with companions.\n• Show a destination in Chinese to a taxi driver or look up a phrase at the railway station.\n• Share a route without sending your private notes or reservations.\n\nSwitch between English and Simplified Chinese. Planning and saving trips are free and work without an account.\n\nOnline translation and Helper are optional and depend on availability. Before you send text or a photo for translation, the app shows which service will receive it. Check important details with the venue or operator.\n\nFor more Helper questions, choose a trip pass that ends on its own or a subscription that renews until cancelled. The app shows the price, duration and daily limit before purchase. Manage subscriptions in your Apple Account settings. Deleting a China Atlas account does not cancel a subscription. With the same Apple Account, you can restore an active subscription or remaining pass days in a new China Atlas account.\n\nTerms of use\nhttps://liuzhanrui30-boop.github.io/china-atlas/terms/",
+    "reviewNotes": "You can plan a trip without signing in. In Account and settings, choose Continue with Apple or enter an email address and tap Send email code. Under Settings, open Membership (Your membership for members) to see the trip pass, auto-renewing subscription and Restore purchases. Delete account is in the same Settings panel. Deleting an account does not cancel a subscription. To stop charges, manage subscriptions at https://apps.apple.com/account/subscriptions. After deletion, sign in to a new China Atlas account with the same App Store account on the device and tap Restore purchases. An active subscription or remaining pass days can be restored. Only the unlinked pass hash, dates, duration and settlement are retained to prevent reuse.",
+    "safetyNotes": "Shared and team trips contain only a validated route code, with no free text or traveller photo uploads, and joining or rejoining a team requires entering a private, single-use invitation. In Account and settings, open Manage companions for Leave team (member) or Remove all companions (owner) and Help and feedback for support contact details, or tap the flag below a Helper reply to Report this answer.",
+    "whatToTest": "Plan a trip, change a day’s start time and reopen the saved trip. Switch languages, sign in, try a sandbox purchase and restore it. Use two test accounts to join and leave a team. Delete the test account, create a new one and restore with the same Apple Account. Check that pass dates are unchanged."
+  },
+  "zh": {
+    "name": "China Atlas 中国旅行地图",
+    "subtitle": "按天安排行程，随时查看路线",
+    "keywords": "北京旅行,上海攻略,成都景点,云南路线,行程规划,常用语,看图翻译,旅行记账",
+    "promotionalText": "选好城市，在地图上查看每天的路线。想晚点出发或多逛一会儿，改好时间，行程就保存在 iPhone 上。",
+    "description": "第一次去北京，还是准备在云南多玩几天？可以从现有路线开始，也可以自己选城市和日期。\n\n• 在地图上查看每天要去的景点，调整顺序、出发时间和停留时长。\n• 收藏想去的地方，记下预订信息，和旅伴分摊支出。\n• 向出租车司机出示中文目的地，在火车站查找常用语。\n• 分享路线时，私人备注和预订信息留在自己手里。\n\n应用支持英文和简体中文。规划和保存行程免费，无需登录。\n\n在线翻译和小助手可按需使用，服务因地区而异。发送文字或图片翻译前，可以查看将接收内容的服务商。重要信息请向景点或运营方核实。\n\n需要向小助手提问更多次时，可选到期自动结束的旅行通行证，也可选择取消前自动续订的会员订阅。购买前可查看价格、时长和每日提问上限。可在 Apple 账户设置中管理订阅。删除 China Atlas 账号不会取消订阅。使用同一 Apple 账户，可以在新的 China Atlas 账号中恢复有效订阅或通行证剩余天数。\n\n使用条款\nhttps://liuzhanrui30-boop.github.io/china-atlas/terms/zh/",
+    "reviewNotes": "无需登录即可规划行程。打开“账号与设置”，选择“使用 Apple 登录”，或输入邮箱后点“发送邮箱验证码”。在“设置 › 会员”（已开通时为“我的会员”）查看旅行通行证、自动续订订阅和“恢复购买”。“删除账号”也在“设置”中。删除账号不会取消订阅。如需停止扣费，请在 https://apps.apple.com/account/subscriptions 另行取消。删除账号后，保持设备使用同一 Apple 账户，登录新的 China Atlas 账号，点“恢复购买”，即可恢复有效订阅或通行证剩余天数。为防止重复使用，删除后只保留不关联账号的通行证哈希值、日期、时长和结算状态。",
+    "safetyNotes": "共享和团队行程只包含经校验的路线码，不能传递自由文本或上传旅行者照片，加入或重新加入团队都须本人输入私下收到的一次性邀请码。在“账号与设置 › 管理旅伴”中，成员可选“离开团队”，发起人可选“移除所有旅伴”，支持联系方式见“账号与设置 › 帮助与反馈”，点小助手回答下方的旗帜即可“举报此回答”。",
+    "whatToTest": "规划行程，调整某天的出发时间，再打开已保存的行程。切换语言，登录，在沙盒购买并恢复购买。用两个测试账号试着加入和离开团队。删除测试账号后重新注册，使用同一 Apple 账户恢复购买，核对通行证日期不变。"
+  }
+}

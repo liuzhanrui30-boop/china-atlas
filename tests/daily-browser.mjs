@@ -1,3 +1,5 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
+import {browserClock} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -7,13 +9,14 @@ import settings from '../src/publicConfig.json' with {type:'json'};
 
 import seed from '../src/referenceRates.json' with {type:'json'};
 
+const wall=browserClock();
 const safari=process.argv.includes('--webkit');
 const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/daily'+(safari?'-webkit':''));
 mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const width of [320,390,1366]){
-    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+    const p=await wall.page(b,{viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
@@ -29,7 +32,7 @@ try{
         assert.equal(req.headers().authorization,undefined);
         return route.fulfill({json:{agency:null},headers:{'Access-Control-Allow-Origin':'*'}});
       }
-      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:{enabled:true,accountRequired:true},
+      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:planStatusFixture(req,{enabled:true,email:true}),
         headers:{'Access-Control-Allow-Origin':'*'}});
       if(intercept&&url.origin===new URL(settings.cloud).origin&&await intercept(route,req,url))return;
       if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}
@@ -59,7 +62,7 @@ try{
     },input=(name,v)=>p.getByRole('textbox',{name,exact:true}).fill(v);
     let action='today';
     try{
-      const fixed=async(date,time)=>{await p.clock.setFixedTime(new Date(date+'T'+time+':00+08:00'));await p.reload()};
+      const fixed=async(date,time)=>{await wall.set(date+'T'+time+':00+08:00');await p.reload()};
       await go('plan');await createCityTrip(p);await has('Day by day');
       const trip=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip);
       const day=trip.days[1];
@@ -84,6 +87,7 @@ try{
       action='region';
       await go('journey/yn');await click('Save to Trips');await has('View trips');
       const start=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:region-plans-v1')).yn.plan.start);
+      assert.equal(start,'2027-01-23'); // Stone Forest on Sunday, the indoor alternative is open.
       const date=new Date(Date.parse(start)+86400000).toISOString().slice(0,10);
       await go('trips');await fixed(date,'06:49');await click(/^Yunnan ·/);await click(/^Open today/);await has('06:49');await has('Mark visited');await save('yn');
       await click('Mark visited');await has('Undo last visit');await p.reload();await click(/^Open today/);await has('Undo last visit');await save('ynDone');
@@ -106,7 +110,7 @@ try{
       const openVisit=async id=>{await p.getByTestId('day-item-visit:'+id).click();await p.getByTestId('day-item-details').waitFor()};
       await go('journey/yn');
       stamp=Date.parse(start+'T04:20:00Z');
-      await p.clock.setFixedTime(new Date(stamp));
+      await wall.set(stamp);
       await p.reload();await click(common);await openVisit('yn2');await has('Check weather');await save('day');await click('Check weather');
       await has('Preview change');await has(/Precipitation 8.2 mm/);
       await button('Use Fahrenheit').scrollIntoViewIfNeeded();await save('forecast');await click('Use Fahrenheit');await has(/57°F/);
@@ -119,6 +123,31 @@ try{
       await has('Meet at park');await click('Close');await openVisit('yn2');await click('Check weather');await has(/A reservation or confirmed/);assert.equal(await button('Preview change').count(),0);
       await p.getByText(/A reservation or confirmed/).scrollIntoViewIfNeeded();await save('protected');
       assert.deepEqual(requests,['?city=stop-yn2','?city=stop-yn1','?city=stop-yn2']);
+
+      action='Monday closure in Kunming';
+      // The same journey URL restores its open day from history, independently
+      // of localStorage. Leave the protected visit before starting a fresh trip.
+      await p.goBack();
+      await p.getByTestId('day-page-1').waitFor({state:'detached'});
+      assert.equal(await p.evaluate(()=>history.state?.atlasDay),undefined);
+      await p.evaluate(()=>localStorage.clear());
+      await wall.set('2027-01-10T04:20:00Z');
+      await go('journey/yn');
+      assert.equal(await p.evaluate(()=>localStorage.getItem('china-atlas:region-plans-v1')),null);
+      await click('Save to Trips');await has('View trips');
+      const mondayPlan=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:region-plans-v1')).yn.plan);
+      assert.equal(mondayPlan.start,'2027-01-24');
+      requests.length=0;
+      stamp=Date.parse(mondayPlan.start+'T04:20:00Z');
+      await wall.set(stamp);
+      await p.reload();await click(common);await openVisit('yn2');await click('Check weather');
+      await has(/Precipitation 8.2 mm/);await has(/Usually closed on Mondays/);
+      await has('The change may clash with a closure or seasonal restriction. Verify before you go.');
+      assert.equal(await button('Preview change').count(),0);
+      assert.deepEqual(requests,['?city=stop-yn2']);
+      await save('monday-closed');
+      await wall.set(start+'T04:20:00Z');
+
       action='spending';
       const txt=()=>p.locator('body').innerText();
       const open=async()=>{await click('Trip options');await click('Trip budget');await tab('Spending')};

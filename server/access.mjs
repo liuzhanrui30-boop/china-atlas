@@ -9,9 +9,14 @@ export const statement = (db,sql,...params)=>db.prepare(sql).bind(...params);
 
 export const keyed=(env,...parts)=>signParts(env.ATLAS_IDENTITY_SECRET,...parts);
 export async function signParts(secret,...parts) {
+  const sign=await signerFor(secret);
+  return sign(...parts);
+}
+// A bulk operation can reuse one non-exportable key within the request.
+export async function signerFor(secret) {
   const key=await crypto.subtle.importKey('raw',encoder.encode(secret),
     {name:'HMAC',hash:'SHA-256'},false,['sign']);
-  return hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(JSON.stringify(parts)))));
+  return async(...parts)=>hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(JSON.stringify(parts)))));
 }
 
 export function positive(value,fallback) {

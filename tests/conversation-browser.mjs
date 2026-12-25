@@ -1,3 +1,5 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
+import {browserClock} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {watchRequestIds} from './request-id-browser-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -6,20 +8,21 @@ import assert from 'node:assert/strict';
 import settings from '../src/publicConfig.json' with {type:'json'};
 
 
+const wall=browserClock();
 const safari=process.argv.includes('--webkit');
 const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/conversation'+(safari?'-webkit':''));
 mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const width of [320,390,1366]){
-    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+    const p=await wall.page(b,{viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
     const checkNewId=await watchRequestIds(p);
     const messages=[],devices=[];
     let limitCode;
-    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, authorization, x-atlas-device, accept-language'};
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, authorization, x-atlas-device, accept-language, X-Atlas-Providers'};
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
@@ -28,7 +31,7 @@ try{
       if(url.origin===new URL(settings.cloud).origin){
         if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
         if(url.pathname==='/api/plan/status'&&req.method()==='GET')
-          return route.fulfill({headers,json:{enabled:true,accountRequired:false}});
+          return route.fulfill({headers,json:planStatusFixture(req,{enabled:true})});
         if(url.pathname==='/api/language'&&req.method()==='POST'){
           assert.equal(req.headers().authorization,undefined);
           devices.push(req.headers()['x-atlas-device']);
@@ -132,7 +135,7 @@ try{
  // The protected overview is served separately from the public Pages export.
  // Keep it on an isolated fixture origin and intercept every request.
  for(const locale of ['en-US','zh-CN']){
-   const page=await b.newPage({locale,serviceWorkers:'block',viewport:{width:390,height:844}});
+   const page=await wall.page(b,{locale,serviceWorkers:'block',viewport:{width:390,height:844}});
    page.setDefaultTimeout(8000);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));

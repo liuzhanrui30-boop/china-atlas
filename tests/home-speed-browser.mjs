@@ -6,11 +6,12 @@ import {readFileSync, statSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {extname, resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
-import {pathToFileURL} from 'node:url';
+import {browserClock,browserStart} from './browser-clock.mjs';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {hostingFor} from '../src/hosting.js';
 
+const wall = browserClock(browserStart,import.meta.url);
 const limits = {lcp:4000, cls:.05, usable:3000};
 export function medians(samples) {
   assert.equal(samples.length, 3);
@@ -100,7 +101,7 @@ function observe() {
 }
 
 async function measure(browser, url) {
-  const context = await browser.newContext({viewport:{width:390,height:844}, deviceScaleFactor:3,
+  const context = await wall.context(browser,{viewport:{width:390,height:844}, deviceScaleFactor:3,
     isMobile:true,hasTouch:true,locale:'en-US',colorScheme:'light',timezoneId:'Asia/Shanghai',
     serviceWorkers:'block'});
   try {
@@ -159,4 +160,4 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await main();
+if (wall) await main();

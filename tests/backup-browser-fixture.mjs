@@ -1,3 +1,4 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {service} from './service-fixture.mjs';
@@ -37,7 +38,7 @@ export async function exerciseBackup(p,{lang,theme,shot:capture,beforeLogin}){
       const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers':'Content-Type, Authorization, Accept-Language, X-Atlas-Device'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-      if(url.pathname==='/api/plan/status')return route.fulfill({headers,json:{enabled:false,signIn:{}}});
+      if(url.pathname==='/api/plan/status')return route.fulfill({headers,json:planStatusFixture(req)});
       if(!['/api/sync','/api/backup'].includes(url.pathname))return route.abort();
       const body=req.postDataJSON();
       if(url.pathname==='/api/backup'){
@@ -53,7 +54,7 @@ export async function exerciseBackup(p,{lang,theme,shot:capture,beforeLogin}){
   const apiRoute=config.cloud+'/api/**';
   await p.route(apiRoute,intercept);
   try{
-    const trip=buildTrip({...defaultPreferences(3,['beijing']),start:'2031-05-20'});
+    const trip=buildTrip(defaultPreferences(3,['beijing'],'2031-05-20'));
     trip.stays={beijing:'Sample hotel'};
     await p.addInitScript(({lang,theme,trip})=>{
       if(localStorage.getItem('s3-seeded'))return;

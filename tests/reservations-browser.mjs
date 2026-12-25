@@ -1,3 +1,5 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
+import {browserClock} from './browser-clock.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -5,13 +7,14 @@ import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
 import settings from '../src/publicConfig.json' with {type:'json'};
 
+const wall=browserClock();
 const safari=process.argv.includes('--webkit');
 const base=settings.web+'/',dir=resolve('dist/github-pages'),out=resolve('dist/reservations'+(safari?'-webkit':''));
 mkdirSync(out,{recursive:true});
 const b=safari?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const width of [320,390,1366]){
-    const p=await b.newPage({viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
+    const p=await wall.page(b,{viewport:{width,height:width<350?680:width<=390?844:900},hasTouch:width<500,
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
@@ -19,7 +22,7 @@ try{
     await p.route(/^https?:\/\//,async route=>{
       const req=route.request(),url=new URL(req.url());
       if(req.method()!=='GET'){external.push(url.pathname);return route.abort()}
-      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:{enabled:true,accountRequired:true},
+      if(url.href===settings.cloud+'/api/plan/status')return route.fulfill({json:planStatusFixture(req,{enabled:true,email:true}),
         headers:{'Access-Control-Allow-Origin':'*'}});
       if(!url.href.startsWith(base)){external.push(url.pathname);return route.abort()}
       let file=resolve(dir,decodeURIComponent(url.pathname.slice(new URL(base).pathname.length)));

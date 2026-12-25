@@ -106,7 +106,7 @@ export function DayPage(props:Props){
 function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange,openUrl,reservations,onApply,onMap,done}:Props&{guides:Guides;retry?:()=>void}){
   const lang=useLanguage(),z=lang==='zh';
   const {width,fontScale}=useWindowDimensions();
-  const stackTime=Platform.OS==='android'&&width/fontScale<290;
+  const stackTime=Platform.OS!=='web'&&width/fontScale<290;
   const [expanded,expand]=useState<string>();
   const [layers,setLayers]=useState<Overlay[]>([]);
   const overlay=layers.at(-1);

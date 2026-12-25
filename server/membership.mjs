@@ -1,7 +1,9 @@
-import {authenticate,digest,fail,keyed,quota,randomKey,statement,valid} from './access.mjs';
+import {authenticate,digest,fail,keyed,quota,statement,valid} from './access.mjs';
+import {issueStoreAccount} from './store-accounts.mjs';
 import {verifyPush} from './identity.mjs';
 import {grantsAccess,playSettings,readPlay,validPurchase} from './play.mjs';
 import {changeStart,passStatus,savePass,timePass,windowFor} from './passes.mjs';
+import {appleMembership} from './store-membership.mjs';
 import {planStatus} from './questions.mjs';
 
 const store='play';
@@ -21,11 +23,9 @@ const conflict=()=>fail(409,'purchase_conflict');
 // random handle can be recognized after deletion without keeping a tombstone.
 const accountId=async(env,ref)=>ref+(await keyed(env,'play-account',ref)).slice(0,32);
 async function issueAccountId(env,home,settings) {
-  const row=await statement(env.DB,`UPDATE atlas_travelers SET store_ref=COALESCE(store_ref,?)
-    WHERE home=? RETURNING store_ref`,randomKey().slice(0,32),home).first();
-  if(!row)fail(401);
+  const {ref}=await issueStoreAccount(env,home);
   const passes=Object.entries(settings.passes).map(([product,days])=>({product,type:'pass',days}));
-  return {obfuscatedAccountId:await accountId(env,row.store_ref),
+  return {obfuscatedAccountId:await accountId(env,ref),
     ...passes.length?windowFor(Date.now(),settings.maxStartDays):{},
     ...await passStatus(env.DB,home,Date.now()),
     supportedProducts:[...passes,...settings.products.map(product=>({product,type:'subscription'}))]};
@@ -206,10 +206,12 @@ async function purchase(env,settings,data,client,request) {
   return {state,member,memberUntil,freeQuestionsLeft,passes};
 }
 
-export async function membership({env,data,client,request,provider,json,url}) {
+export async function membership(context) {
+  const {env,data,client,request,provider,json,url}=context;
   const push=url.pathname==='/api/membership/play/notifications';
   if(url.search)fail(400);
   try{
+    if(url.pathname.startsWith('/api/membership/apple'))return json(await appleMembership(context,planStatus));
     const settings=playSettings(env,push);
     const result=push?await notification(env,settings,data,request.headers,provider)
       :await purchase(env,settings,data,client,provider);
@@ -217,6 +219,9 @@ export async function membership({env,data,client,request,provider,json,url}) {
   }catch(error){
     if(error.status&&!Object.hasOwn(messages,error.code))throw error;
     const code=Object.hasOwn(messages,error.code)?error.code:'store_retry';
-    return json({code,error:messages[code][data.language==='zh'?1:0]},error.status||503);
+    const text=code==='purchase_conflict'&&url.pathname==='/api/membership/apple'?
+      ['This purchase belongs to another China Atlas account. Sign in to that account with Apple, Google or email, or delete it first.',
+       '这笔购买属于另一个 China Atlas 账号。请用购买时的 Apple、Google 或邮箱登录该账号，或先删除该账号。']:messages[code];
+    return json({code,error:text[data.language==='zh'?1:0]},error.status||503);
   }
 }

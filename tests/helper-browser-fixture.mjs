@@ -1,4 +1,6 @@
 import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
+import {fixtureNow} from './browser-clock.mjs';
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -9,15 +11,14 @@ import config from '../src/publicConfig.json' with {type:'json'};
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type, X-Atlas-Providers',
   'Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
 const origin=config.cloud+'/api/',sync=origin+'sync',status=origin+'plan/status',tab='china-atlas.signin.tab.v1';
-const methods={email:true,apple:false,google:false};
 const remembered='china-atlas.signin.session.v1';
 const room={room:'fixture',owner:true,revision:0,temporary:true};
 const success=(route,json)=>route.fulfill({headers,json});
 const preflight=route=>route.fulfill({headers,status:204});
-function access(signedIn,member=false,free=5){
-  return {signedIn,identityVerified:signedIn,enabled:true,accountRequired:true,signIn:methods,member,
-    playBilling:true,playPasses:true,playSubscription:member,
-    freeQuestionsLeft:signedIn?free:0,memberUntil:member?Date.UTC(2034,3,10):null};
+export function helperStatus(request,{member=false,pass,...options}={}){
+  return planStatusFixture(request,{enabled:true,email:true,verified:true,play:true,playPasses:true,
+    subscriptions:member&&!pass?['play']:[],memberUntil:member?(pass?.endsAt??Date.UTC(2034,3,10)):null,
+    pass,...options});
 }
 
 // A verified account for suites that already have their own recorded answers.
@@ -32,12 +33,12 @@ export async function signedHelper(page,online=()=>true,member=true){
     if(req.method()==='OPTIONS')return preflight(route);
     if(req.url()===status){
       if(req.headers().accept==='application/vnd.atlas.providers+json'){
-        assert.equal(req.headers().authorization,undefined);return success(route,{});
+        assert.equal(req.headers().authorization,undefined);return success(route,helperStatus(req));
       }
       assert.equal(req.headers().accept,'application/vnd.atlas.status+json');
       assert.equal(req.headers().authorization,restored?'Bearer '+token:undefined);
       if(!online())return route.abort();
-      return success(route,access(restored,restored&&member));
+      return success(route,helperStatus(req,{member:restored&&member}));
     }
     const body=req.postDataJSON();
     if(body.action!=='read'||body.token!==token)return route.fallback();
@@ -220,13 +221,14 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   };
   const token=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex');
   let signed=false,offline=false,member=false,free=5,android=false,signOuts=0,configured=true;
-  let previewStore=false,accountRequests=0,passState,sales=true;
+  let previewStore=false,accountRequests=0,passState,sales=true,appleSales=false,appStoreURL;
   const checkAllowance=page.viewportSize()?.width===390;
   const recordedLimit=37;
   const numbered=t('Up to 37 Helper questions a day','每天最多可向小助手提问 37 次');
   const fallback=t('More Helper questions. Daily limits apply.','可向小助手提问更多次，每日有上限。');
-  let dailyQuestionLimit=checkAllowance?recordedLimit:undefined;
-  const receipt=randomBytes(32).toString('hex'),today='2032-04-03',latestDate='2032-05-01';
+  let dailyQuestionLimit=recordedLimit;
+  const receipt=randomBytes(32).toString('hex'),today=new Date(fixtureNow()+8*3600000).toISOString().slice(0,10),latestDate='2032-05-01';
+  assert.equal(today,'2032-04-03');
   const product=products.find(item=>item.type==='pass').product;
   const days=capabilities(products).find(item=>item.product===product).days;
   // The store also returns a valid-looking option with no length on the server.
@@ -240,21 +242,16 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     const req=route.request();
     if(req.method()==='OPTIONS')return preflight(route);
     if(req.url()===status){
+      const reply=()=>helperStatus(req,{member,free,play:sales,apple:appleSales,appStoreURL,
+        email:configured,pass:passState,dailyQuestionLimit});
       if(req.headers().accept==='application/vnd.atlas.providers+json'){
         assert.equal(req.headers().authorization,undefined);
-        const primary=[{id:'primary',name:'DeepSeek'}];
-        return success(route,checkAllowance?{providers:{helper:primary,text:primary,photo:primary},dailyQuestionLimit}:{});
+        return success(route,reply());
       }
+      assert.equal(req.headers().accept,'application/vnd.atlas.status+json');
       assert.equal(req.headers().authorization,signed?'Bearer '+token:undefined);
       if(offline)return route.abort();
-      const info=access(signed,member,free);
-      const primary=[{id:'primary',name:'DeepSeek'}];
-      info.providers={helper:primary,text:primary,photo:primary};
-      if(dailyQuestionLimit!==undefined)info.dailyQuestionLimit=dailyQuestionLimit;
-      info.playBilling=sales;
-      if(passState){info.passes=[passState];info.playSubscription=false}
-      if(!configured)info.signIn={email:false,google:false,apple:false};
-      return success(route,info);
+      return success(route,reply());
     }
     if(req.url()===origin+'membership/play'){
       const body=req.postDataJSON();
@@ -421,9 +418,9 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       await terms.waitFor({state:'detached'});
       await label('Membership is optional. You can plan and save trips for free.','会员为可选服务。规划和保存行程免费。').scrollIntoViewIfNeeded();
     }
+    // Only the legacy offer layout exercises a response without the daily limit.
+    dailyQuestionLimit=null;
     if(checkAllowance){
-      // Open a fresh sheet against the older response with the field absent.
-      dailyQuestionLimit=undefined;
       await go();await quiet();await membership.click();
       await offerLayout(fallback,t('Daily question limits apply.','每日提问有上限。'));
       dailyQuestionLimit=recordedLimit;
@@ -460,6 +457,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
           [el,...el.querySelectorAll('*')].every(x=>x.scrollWidth<=x.clientWidth+1||!x.clientWidth);
       }),'Membership option or text exceeds its row');
     }
+    dailyQuestionLimit=recordedLimit;
     assert.equal(await button('Join','开通会员').count(),0);
     assert.equal(await button('Get pass','购买通行证').count(),0);
     await options.nth(1).click();
@@ -544,7 +542,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       ['pending','Waiting for Google Play to confirm.','等待 Google Play 确认。'],
       ['ended','Your pass ended. Waiting for Google Play.','通行证已到期，等待 Google Play 确认。']
     ]){
-      passState={...scheduled('2032-04-14'),state};
+      passState=state==='pending'?{product,state}:
+        {product,today,latestDate,state,startsAt:startOn(today)-days*86400000,endsAt:startOn(today)};
       await go();await quiet();await membership.click();
       await shot('M1-'+state,label(en,cn),true);
       for(const control of [pass,options,change])assert.equal(await control.count(),0);
@@ -797,6 +796,27 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await page.getByTestId('atlas-web-membership').count(),0);
     await input.fill(blocked);assert.ok(await button('Send','发送').isDisabled());
     assert.equal(accountRequests,0);
+    const iphone=button('Buy membership in the iPhone app.','可在 iPhone 应用中购买会员。');
+    assert.equal(await iphone.count(),0);
+    appStoreURL='https://apps.apple.com/app/id123456';
+    await go();await used.waitFor();
+    assert.equal(await membership.count(),0);
+    assert.equal(await iphone.count(),0);
+    assert.equal(await page.getByTestId('atlas-web-membership').count(),0);
+    assert.equal(accountRequests,0);
+    // Even with a visible Play offer, the listing alone cannot sell on iPhone.
+    sales=true;
+    await go();await quiet();await membership.click();await web.waitFor();
+    assert.equal(await iphone.count(),0);
+    await close();assert.equal(accountRequests,0);
+    sales=false;appleSales=true;
+    await go();await membership.click();await iphone.waitFor();
+    assert.equal(await web.count(),0);
+    assert.equal(await button('Join','开通会员').count(),0);
+    assert.equal(await button('Restore purchases','恢复购买').count(),0);
+    assert.equal(await page.getByRole('radio').count(),0);
+    await close();assert.equal(accountRequests,0);
+    appleSales=false;appStoreURL=undefined;
     sales=true;
     await checkPlay();
     previewStore=false;android=false;member=true;await go();await warning.waitFor();
@@ -908,14 +928,12 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     assert.equal(req.headers().referer,undefined);
     if(req.url()===status){
       if(req.headers().accept==='application/vnd.atlas.providers+json'){
-        assert.equal(req.headers().authorization,undefined);return success(route,{});
+        assert.equal(req.headers().authorization,undefined);return success(route,helperStatus(req));
       }
       assert.equal(req.headers().authorization,credential?'Bearer '+credential:undefined);
       if(offline)return route.abort();
       if(retrySignIn)return route.fulfill({status:503,headers,json:{code:'sign_in_retry'}});
-      if(paused)return success(route,{...access(false),signInPaused:true,signIn:{google:false,email:false,apple:false}});
-      return success(route,{...access(!!credential),identityVerified:!!credential&&(credential===session||linked),
-        signIn:{google:true,email:true,apple:false}});
+      return success(route,helperStatus(req,{paused,google:true,verified:credential===session||linked}));
     }
     if(req.url()===backupURL){
       assert.equal(req.postDataJSON().action,'read');

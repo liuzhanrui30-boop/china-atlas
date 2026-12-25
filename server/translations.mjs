@@ -1,6 +1,6 @@
 import {attempt,purge,release,replay,prepareReply} from './metered-retry.mjs';
 import {authenticate,day,deviceBucket,digest,fail,positive,statement} from './access.mjs';
-import {activeEntitlement} from './questions.mjs';
+import {activeEntitlement,entitlementArgs} from './questions.mjs';
 import {meteredProvider} from './usage.mjs';
 import {photoInput,readSign} from './sign.mjs';
 import {translationInput,translateOne} from './translate.mjs';
@@ -23,7 +23,7 @@ async function reserve(env,feature,request,client,requestId,body) {
   // its operation key, without creating a stable cross-day device identifier.
   const owner=home?'account:'+home:'guest:'+(request.headers.get('X-Atlas-Device')??client);
   const operation=await attempt(env,feature,owner,requestId),{id}=operation;
-  const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,now,now,now).first();
+  const member=!!home&&!!await sql(`SELECT 1 FROM atlas_entitlements e WHERE e.home=? AND ${activeEntitlement}`,home,...entitlementArgs(env,now)).first();
   const [setting,fallback]=limits[feature][member?'member':home?'account':'guest'];
   const limit=positive(env[setting],fallback);
   // Index both the live admission day and the settled negative day. A failed

@@ -6,10 +6,15 @@ const issuers={
 };
 const clients=(env,provider)=>String(env[provider==='google'?'ATLAS_GOOGLE_CLIENT_ID':'ATLAS_APPLE_CLIENT_ID']||'')
   .split(',').map(value=>value.trim()).filter(Boolean);
+export function iosGoogle(env){
+  const id=env.ATLAS_GOOGLE_IOS_CLIENT_ID?.trim();
+  return id&&/^[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(id)?id:'';
+}
+const challengeKind=data=>data.provider==='google'&&data.platform==='ios'?'google-ios':data.provider;
 export function signInMethods(env) {
   const ready=typeof env.ATLAS_IDENTITY_SECRET==='string'&&env.ATLAS_IDENTITY_SECRET.trim().length>=32;
   return {
-    google:ready&&clients(env,'google').length>0,
+    google:ready&&(clients(env,'google').length>0||!!iosGoogle(env)),
     apple:ready&&clients(env,'apple').length>0,
     email:ready&&env.ATLAS_EMAIL_SIGN_IN==='1'&&typeof env.ATLAS_MAILER?.send==='function'
   };
@@ -54,7 +59,7 @@ function bytes(segment) {
   return Uint8Array.from(raw,ch=>ch.charCodeAt(0));
 }
 const decode=part=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes(part)));
-async function signedClaims(provider,idToken,request) {
+async function signedClaims(provider,idToken,request,notification=false) {
   try{
     if(typeof idToken!=='string'||idToken.length>12000)fail(401);
     const parts=idToken.split('.');
@@ -69,22 +74,45 @@ async function signedClaims(provider,idToken,request) {
     const {iss,exp,nbf,iat,sub}=claims;
     const now=Date.now()/1000;
     if(!issuers[provider].names.includes(iss)||
-       !Number.isSafeInteger(exp)||exp<=now||
+       ((!notification||exp!==undefined)&&(!Number.isSafeInteger(exp)||exp<=now))||
        (nbf!==undefined&&(!Number.isSafeInteger(nbf)||nbf>now))||
-       (iat!==undefined&&(!Number.isSafeInteger(iat)||iat>now+60||iat>=exp))||
-       typeof sub!=='string'||!sub.trim()||sub.length>255)fail(401);
+       (iat!==undefined&&(!Number.isSafeInteger(iat)||iat>now+(provider==='apple'?300:60)||iat>=exp))||
+       (!notification&&(typeof sub!=='string'||!sub.trim()||sub.length>255)))fail(401);
     return claims;
   }catch(error){fail(error.status===503?503:401)}
 }
 
-async function subject(env,{provider,idToken,nonce},request) {
+export async function appleEvent(env,payload,request){
+  const {aud,iat,jti,events}=await signedClaims('apple',payload,request,true);
+  if(!clients(env,'apple').includes(aud)||!Number.isSafeInteger(iat)||iat<=0||
+    typeof jti!=='string'||!jti.trim()||jti.length>256)fail(401);
+  let event=events;
+  if(typeof events==='string')try{event=JSON.parse(events)}catch{fail(400)}
+  const {type,sub,event_time}=event??{};
+  if(!['consent-revoked','account-deleted','account-delete','email-disabled','email-enabled'].includes(type)||
+    typeof sub!=='string'||!sub.trim()||sub.length>255||!Number.isSafeInteger(event_time)||event_time<=0)fail(400);
+  return {type,identity:await keyed(env,'apple',sub),event:await keyed(env,'apple-event',aud,jti)};
+}
+
+export async function verifyAppleResponse(token,proof,request){
+  const claims=await signedClaims('apple',token,request);
+  if(claims.aud!==proof.client||claims.sub!==proof.sub||
+    (claims.nonce!==undefined&&claims.nonce!==proof.nonce))fail(401);
+}
+
+async function subject(env,data,request) {
+  const {provider,idToken,nonce}=data;
   const claims=await signedClaims(provider,idToken,request);
-  const allowed=clients(env,provider);
+  const ios=challengeKind(data)==='google-ios';
+  const allowed=ios?[iosGoogle(env)].filter(Boolean):clients(env,provider);
   const audiences=Array.isArray(claims.aud)?claims.aud:[claims.aud];
   if(!audiences.some(id=>allowed.includes(id))||!audiences.every(id=>typeof id==='string')||
      ((audiences.length>1||claims.azp!==undefined)&&!allowed.includes(claims.azp))||
      claims.nonce!==nonce)fail(401);
-  return claims.sub;
+  if(ios&&(audiences.length!==1||claims.aud!==iosGoogle(env)))fail(401);
+  return {identity:await keyed(env,provider,claims.sub),...provider==='apple'?{
+    apple:{client:audiences.find(id=>allowed.includes(id)),sub:claims.sub,nonce,codeHash:claims.c_hash}
+  }:{}};
 }
 
 // Pub/Sub authenticates a service account with an audience specific to the
@@ -111,6 +139,7 @@ function emailCode() {
 
 export async function challenge(env,data,home,client) {
   const {provider}=data,db=env.DB;
+  if(provider==='google'&&!(challengeKind(data)==='google-ios'?iosGoogle(env):clients(env,'google').length))fail(503);
   const device=await deviceBucket(data.device,client);
   if(!await quota(db,'challenge-device:'+device,600000,15)||
      !await quota(db,'challenge:'+client,600000,positive(env.ATLAS_CHALLENGES_PER_ADDRESS_10_MIN,600)))fail(429);
@@ -122,7 +151,7 @@ export async function challenge(env,data,home,client) {
     sql('DELETE FROM atlas_limits WHERE bucket IN (SELECT bucket FROM atlas_limits WHERE period<? LIMIT 100)',Date.now()-2*day)
   ]);
   if(provider!=='email'){
-    await sql('INSERT INTO atlas_challenges(digest,provider,link_home,expires) VALUES(?,?,?,?)',id,provider,home,expires).run();
+    await sql('INSERT INTO atlas_challenges(digest,provider,link_home,expires) VALUES(?,?,?,?)',id,challengeKind(data),home,expires).run();
     return {nonce};
   }
   const email=emailAddress(data.email),identity=await keyed(env,'email',email);
@@ -147,7 +176,7 @@ export async function verifyIdentity(env,data,home,request) {
   if(!valid(nonce))fail(401);
   const id=await digest(nonce),sql=(query,...args)=>statement(env.DB,query,...args);
   const match='digest=? AND provider=? AND link_home IS ? AND expires>? AND attempts<5';
-  const params=()=>[id,provider,home,Date.now()];
+  const params=()=>[id,challengeKind(data),home,Date.now()];
   if(provider==='email'){
     const identity=await keyed(env,'email',emailAddress(data.email));
     const code=typeof data.code==='string'&&/^\d{6}$/.test(data.code)?data.code:'';
@@ -157,11 +186,11 @@ export async function verifyIdentity(env,data,home,request) {
       WHERE ${match} RETURNING proof=? AS accepted`,proof,...params(),proof).first();
     if(!row?.accepted)fail(401);
     await sql('DELETE FROM atlas_challenges WHERE digest=?',id).run();
-    return identity;
+    return {identity};
   }
   if(!await sql('SELECT 1 FROM atlas_challenges WHERE '+match,...params()).first())fail(401);
-  const sub=await subject(env,data,request);
+  const verified=await subject(env,data,request);
   const used=await sql('DELETE FROM atlas_challenges WHERE '+match,...params()).run();
   if(!used.meta.changes)fail(401);
-  return keyed(env,provider,sub);
+  return verified;
 }

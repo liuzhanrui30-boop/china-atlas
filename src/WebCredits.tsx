@@ -7,6 +7,9 @@ import {Credits} from './TravelKit';
 export function WebCredits(props:React.ComponentProps<typeof Credits>){
   const {status,providers,lost}=useHelperStatus(),methods=useMethods(status);
   const questions=!!status?.enabled&&!lost&&!providers?.questionsClosed&&(canSignIn(methods)||status.identityVerified);
-  const billing=!!status&&(questions&&status.playBilling||status.member||!!status.passes?.length||status.playSubscription);
-  return <Credits {...props} questions={questions} billing={billing}/>;
+  const billing=!!status&&(questions&&(status.billing??status.playBilling)||status.member||!!status.passes?.length||
+    status.playSubscription||!!status.appleSubscription);
+  const appleTerms=!!(status?.appleSubscription||status?.passes?.some(p=>p.store==='apple')||
+    status?.appStoreURL&&!status.playSubscription);
+  return <Credits {...props} questions={questions} billing={billing} appleTerms={appleTerms}/>;
 }

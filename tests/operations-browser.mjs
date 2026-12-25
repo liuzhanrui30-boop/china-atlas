@@ -1,6 +1,7 @@
 // Invoked by the hosting suite against the operator's existing Pages export.
 // All traffic stays in the intercepted browser and the in-memory Worker.
 import assert from 'node:assert/strict';
+import {fixtureNow} from './browser-clock.mjs';
 import {existsSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
@@ -12,15 +13,16 @@ import {withSnapshot} from '../deploy/nightly-snapshot.mjs';
 import {adminCookie} from '../server/api.mjs';
 import {config} from '../src/hosting.js';
 
-export async function checkOperations(browser){
+export async function checkOperations(browser,wall){
   const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(await workerBytes('staging')).toString('base64'));
   const web=config.web+'/',api=config.cloud,dist=resolve('dist/github-pages');
   for(const zh of [false,true]){
     const t=(en,cn)=>zh?cn:en;
-    const context=await browser.newContext({locale:t('en-US','zh-CN'),viewport:{width:390,height:844},
+    const context=await wall.context(browser,{locale:t('en-US','zh-CN'),viewport:{width:390,height:844},
       isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
     const db=new DatabaseSync(':memory:');
     try{
+      wall.snapshotClock(db);
       migrate(db);
       const env={DB:workerDB(db),ATLAS_ADMIN_KEY:randomBytes(32).toString('hex')};
       const captured=[],privateText='Private booking 9ABC · No. 42 River Lane · traveler@example.org';
@@ -94,7 +96,7 @@ export async function checkOperations(browser){
       const message=t('How can I save a trip?','怎样保存行程？');
       await page.locator('#message').fill(message);
       await page.locator('#agree').check();
-      await withSnapshot(env.DB,await schema(),Date.now(),async()=>{
+      await withSnapshot(env.DB,await schema(),fixtureNow(),async()=>{
         const [response]=await Promise.all([
           page.waitForResponse(r=>r.url()===api+'/api/support'&&r.request().method()==='POST'),
           click(t('Send privately','提交留言'))

@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import React from 'react';
+import {host,load,all,style,text} from './ios-host.mjs';
+import {places} from '../src/catalog.ts';
+import {buildTrip,defaultPreferences} from '../src/planner.ts';
+import saves from './upgrade-saves.json' with {type:'json'};
+
+const windows=[
+  {width:320,height:568,fontScale:3.1,dark:true}, // small compatibility window
+  {width:390,height:844,fontScale:1,dark:false},
+  {width:844,height:390,fontScale:2.4,dark:true},
+];
+function swipe(props,{x=6,dx=100,dy=2,cancel=false,pinch=false}={}){
+  const start={pageX:x,pageY:112};
+  props.onStartShouldSetPanResponderCapture({nativeEvent:{touches:[start]}});
+  const move={dx,dy,numberActiveTouches:1};
+  const captured=props.onMoveShouldSetPanResponderCapture(null,move);
+  if(!captured)return false;
+  if(pinch)props.onPanResponderStart(null,{numberActiveTouches:2});
+  if(cancel)props.onPanResponderTerminate();
+  props.onPanResponderRelease({nativeEvent:{changedTouches:[{pageX:x+dx,pageY:112+dy}]}});
+  return true;
+}
+
+for(const zh of [false,true])test('iOS home, tab order, phone targets and unclipped calendar rows · '+(zh?'zh':'en'),()=>{
+  for(const dimensions of windows){
+    const {bindings,mount,t,ui,insets}=host(zh,dimensions);
+    const large=dimensions.fontScale>1.4;
+    const shell=load('Shell.tsx',{...bindings,'./providerChoice':{useHiddenHelper:()=>false}});
+    const tabs=mount(shell.TabBar)({current:'discover'});
+    const buttons=all(tabs).filter(node=>node.props.accessibilityRole==='tab');
+    assert.deepEqual(buttons.map(e=>e.props.accessibilityLabel),['Discover','Trips','Helper','Toolkit'].map(t));
+    assert.equal(style(tabs).height-insets.bottom,shell.tabHeight(dimensions.fontScale));
+    for(const item of buttons){
+      assert.ok(style(item).minHeight>=44);
+      assert.equal(item.props.accessibilityLargeContentTitle,item.props.accessibilityLabel);
+      assert.equal(item.props.accessibilityShowsLargeContentViewer,true);
+    }
+    const {Explore}=load('Explore.tsx',{...bindings,'./AtlasMap':{},'./DiscoverPhoto':{DiscoverPhoto:'Photo'},
+      './Shell':shell,'./useChinaDate':{useChinaDate:()=>'2030-05-20'},'./tripHub':{}});
+    const home=mount(Explore)({memory:{selection:0,card:0},compact:true,top:insets.top,favorites:{cities:[]}});
+    const shortcuts=all(home).find(e=>e.props.items?.length===4);
+    const start=mount(shortcuts.type)(shortcuts.props);
+    const shortcutsInOrder=all(start).filter(e=>e.props.accessibilityRole==='button');
+    assert.equal(shortcutsInOrder.length,4);
+    assert.deepEqual(shortcutsInOrder.map(e=>e.props.accessibilityLabel),
+      zh?['规划行程','签证入境','支付和网络','翻译']:['Plan a trip','Visa & entry','Pay & SIM','Translate']);
+    assert.ok(shortcutsInOrder.every(e=>style(e).minHeight>=44));
+    if(large)assert.equal(style(start).flexWrap,'wrap');
+    const guides=all(home).filter(e=>e.props.accessibilityLabel?.startsWith(zh?'浏览攻略 · ':'View guide · '));
+    assert.equal(guides.length,6);
+    for(const guide of guides){
+      const [title,note]=guide.props.children.map(child=>child.props.children);
+      assert.ok(title&&note);
+      assert.equal(guide.props.accessibilityLabel,(zh?'浏览攻略 · ':'View guide · ')+title+' '+note);
+    }
+    if(large)for(const guide of guides)assert.equal(style(guide).flexGrow,1);
+    const {TravelDates}=load('TravelDates.tsx',bindings);
+    const render=mount(TravelDates);
+    let selected;
+    const view=()=>render({start:'2030-05-20',past:true,onChange:v=>{selected=v}});
+    all(view()).find(e=>e.type==='Pressable').props.onPress();
+    const dates=all(view()).filter(e=>e.type==='Pressable'&&e.props.accessibilityState);
+    assert.equal(dates.length,31);
+    for(const button of dates){
+      assert.ok(button.props.accessibilityLabel);
+      assert.ok(style(button).minHeight>=44);
+      if(large)assert.equal(style(button).width,'100%');
+    }
+    dates[24].props.onPress();
+    assert.equal(selected,'2030-05-25');
+    assert.ok(!all(view()).some(e=>e.type===ui.Sheet));
+  }
+});
+
+test('iPhone photo headers clear the status bar and expose the full title after scrolling',()=>{
+  const root=readFileSync('App.tsx','utf8');
+  assert.match(root,/compact&&!past&&\(toolTone==='photo'\|\|Platform\.OS==='ios'&&!!journey/);
+  assert.match(root,/\|\|photoBar\?'light':'dark'/);
+  assert.match(root,/Platform\.OS==='ios'&&photoBar&&<View pointerEvents="none" accessibilityElementsHidden\s+style=\{\{[^}]*height:insets\.top,backgroundColor:palette\.photoGlass/);
+  for(const zh of [false,true])for(const dimensions of windows){
+    const {bindings,mount,ui,insets}=host(zh,dimensions);
+    const {PageBar}=load('Shell.tsx',{...bindings,'./providerChoice':{useHiddenHelper:()=>false}});
+    const title=zh?'我的北京行程':'My Beijing trip';
+    const props={title,onBack:()=>{},onTop:()=>{}};
+    ui.Bleed._currentValue={x:16,top:insets.top+12};
+    const hero=mount(ui.HeroHeader)({...props,image:1});
+    const back=all(hero).find(e=>e.type===ui.IconButton&&e.props.name==='back');
+    const actions=all(hero).find(e=>e.type==='View'&&e.props.children?.[0]===back);
+    assert.ok(back&&style(actions).paddingTop>=insets.top);
+    const bar=mount(PageBar);
+    assert.equal(bar({...props,shown:false}),null);
+    const pinned=bar({...props,shown:true});
+    assert.equal(style(pinned).paddingTop,insets.top);
+    const top=all(pinned).find(e=>e.props.onPress===props.onTop);
+    assert.equal(top.props.accessibilityLabel,(zh?'回到顶部 · ':'Scroll to top · ')+title);
+    assert.ok(style(top).minWidth>=44&&style(top).minHeight>=44);
+    if(dimensions.fontScale>1.4){
+      assert.equal(top.props.accessibilityLargeContentTitle,title);
+      assert.ok(all(top).some(e=>e.type===ui.Icon&&e.props.name==='up'));
+    }
+  }
+});
+
+test('iPhone sheets isolate VoiceOver, focus their heading, keep the action scrollable and close only once',()=>{
+  for(const zh of [true,false])for(const dimensions of windows){
+    const {ui,mount,events,native,t}=host(zh,dimensions);
+    const footer=React.createElement('Save'),body=React.createElement('Form');
+    const sheet=mount(ui.Sheet)({title:'Account and settings',fullScreen:true,children:body,footer,form:true,onClose:()=>events.push('close')});
+    const elements=all(sheet),modal=elements.find(e=>e.props.accessibilityViewIsModal);
+    assert.equal(sheet.props.animationType,'none');
+    assert.equal(elements.find(e=>e.type==='KeyboardAvoidingView').props.behavior,'padding');
+    const swipeArea=elements.find(e=>e.type==='KeyboardAvoidingView').props;
+    const scroll=elements.find(e=>e.type==='ScrollView');
+    assert.equal(scroll.props.keyboardDismissMode,'interactive');
+    assert.ok(all(scroll).indexOf(footer)>all(scroll).indexOf(body));
+    const heading=elements.find(e=>e.props.textRef);
+    assert.equal(elements.find(e=>e.type==='StatusBar').props.barStyle,dimensions.dark?'light-content':'dark-content');
+    const title=mount(ui.T)(heading.props);
+    assert.equal(title.props.accessibilityRole,'header');
+    assert.equal(text(title),t('Account and settings'));
+    heading.props.textRef.current='heading';
+    sheet.props.onShow();
+    const close=mount(ui.IconButton)(elements.find(e=>e.type===ui.IconButton).props);
+    assert.equal(close.props.accessibilityLabel,zh?'关闭':'Close');
+    assert.equal(style(close).width,44);assert.equal(style(close).height,44);
+    native.Keyboard.visible=true;
+    const handle=elements.find(e=>e.props.onPanResponderMove);
+    handle.props.onPanResponderRelease(null,{dy:12,vy:0});
+    modal.props.onAccessibilityEscape();
+    swipe(swipeArea,{dx:25});
+    swipe(swipeArea,{cancel:true});
+    swipe(swipeArea,{pinch:true});
+    assert.equal(swipe(swipeArea,{x:90}),false);
+    assert.equal(swipe(swipeArea,{dy:120}),false);
+    assert.deepEqual(events,[['heading','focus'],'dismiss']);
+    swipe(swipeArea);
+    close.props.onPress();
+    assert.deepEqual(events,[['heading','focus'],'dismiss','close']);
+  }
+});
+
+test('iOS safe areas and control labels survive a landscape window and larger system text',()=>{
+  for(const zh of [true,false]){
+    const {mount,ui,bindings,insets,events,t}=host(zh,windows[2]);
+    Object.assign(insets,{left:55,right:55,top:0,bottom:21});
+    const {AppFrame}=load('AppFrame.ios.tsx',{...bindings,'./tripReview.ios':{recordFirstOpen:()=>{}}});
+    const layout=mount(AppFrame)({onAccessibilityEscape:()=>events.push('back')});
+    assert.equal(style(layout).marginLeft,55);
+    assert.equal(style(layout).marginRight,55);
+    assert.ok(swipe(layout.props,{x:60}));
+    assert.equal(events.at(-1),'back');
+    const picker=mount(ui.SegmentedControl)({options:['System','Light','Dark'],value:'Dark'});
+    assert.ok(all(picker).some(e=>e.type==='ScrollView'&&e.props.horizontal));
+    const options=all(picker).filter(e=>e.props.accessibilityRole==='tab');
+    assert.deepEqual(options.map(e=>e.props.accessibilityLabel),['System','Light','Dark'].map(t));
+    assert.ok(options.every(e=>style(e).minHeight>44&&style(e).minWidth>=44));
+    const chip=mount(ui.Chip)({label:'Cancel',selected:false});
+    const button=mount(ui.Button)({children:'Cancel',mode:'plain'});
+    for(const control of [chip,button]){
+      assert.equal(control.props.accessibilityLabel,zh?'取消':'Cancel');
+      assert.ok(style(control).minHeight>=44&&style(control).minWidth>=44);
+    }
+  }
+});
+
+test('iPhone edge back collapses the current day detail before closing the sheet and restores the underlying planner',async()=>{
+  const {bindings,mount,ui,events,native}=host(false,windows[0]);
+  const {DayPage}=load('DayPage.tsx',{...bindings,'./VisitNotices':load('VisitNotices.tsx',bindings),'./BookingWallet':{},
+    './Navigate':{},'./RegionalOutlook':{},'./StopArt':{StopArt:'StopArt'},'./sendFile':{},'./sightGuides':{loadSightGuides:async()=>({})}});
+  const page=mount(DayPage),source={trip:buildTrip({...defaultPreferences(),start:'2030-05-20'}),catalog:places};
+  const props={source,index:1,onClose:()=>events.push('close'),onSelect:()=>events.push('step')};
+  page(props);await Promise.resolve();
+  const timeline=mount(page(props).type),view=()=>timeline(page(props).props);
+  const row=()=>all(view()).find(e=>e.props.testID?.startsWith('day-item-visit:'));
+  row().props.onPress();
+  assert.equal(row().props['aria-expanded'],true);
+  const sheet=mount(ui.Sheet);
+  const modal=()=>all(sheet(view().props)).find(e=>e.props.accessibilityViewIsModal).props;
+  swipe(all(sheet(view().props)).find(e=>e.type==='KeyboardAvoidingView').props);
+  assert.equal(row().props['aria-expanded'],false);
+  assert.deepEqual(events,[]);
+  modal().onAccessibilityEscape();
+  assert.deepEqual(events,['close']);
+
+  const {AppFrame}=load('AppFrame.ios.tsx',{...bindings,'./tripReview.ios':{recordFirstOpen:()=>events.push('first')}});
+  const frame=mount(AppFrame);
+  assert.equal(frame({}).props.onMoveShouldSetPanResponderCapture,undefined);
+  const back=()=>events.push('planner');
+  native.Keyboard.visible=true;
+  frame({onAccessibilityEscape:back}).props.onAccessibilityEscape();
+  swipe(frame({onAccessibilityEscape:back}).props);
+  assert.deepEqual(events,['close','first','dark','dismiss','planner']);
+});
+
+test('iOS Helper keeps the keyboard, large text and send control separate from scrolling prompts',()=>{
+  const trip=saves.find(s=>s.version==='0.9.0').data['trips-v2'].items[0];
+  for(const zh of [false,true])for(const dimensions of windows){
+    const {mount,bindings}=host(zh,dimensions);
+    const status={identityVerified:true,signedIn:true,enabled:true,freeQuestionsLeft:2,member:false,playBilling:false,signIn:{email:true}};
+    const {AIPlanner}=load('AIPlanner.tsx',{...bindings,'./account':{useAccount:()=>({snapshot:{}}),plannerAccess:()=>''},
+      './helperStatus':{useHelperStatus:()=>({status})},'./AssistantAccess':{useMethods:()=>status.signIn,canSignIn:()=>true},
+      './Membership':{},'./AssistantTools':{},'./DraftStrip':{},'./DraftPreview':{},'./ProposalCard':{},'./HelperConsent':{},
+      './Report':{},'./CostSummary':{},'./regionMedia':{},'./TravelArt':{},'./consentStore':{agreed:()=>true},
+      './endpoints':{planURL:'/api/plan'},'./tripHub':{hubTitle:()=>trip.name},'./helperApply':{proposalState:()=>({})},
+      './helperTrip':{...createRequire(import.meta.url)('../src/helperTrip.ts'),tripContext:()=>undefined}});
+    const render=mount(AIPlanner),view=()=>render({initialText:'',onText(){},device:{row:{key:'city/'+trip.id}},
+      session:{lines:[]},catalog:places});
+    assert.equal(view().props.behavior,'padding');
+    all(view()).find(e=>e.props.onLayout&&e.type==='View').props.onLayout({nativeEvent:{layout:{height:280}}});
+    const elements=all(view());
+    const scroll=elements.find(e=>e.props.testID==='helper-conversation');
+    assert.match(text(scroll),zh?/还可免费提问 2 次/:/2 free questions left/);
+    const reminder=zh?'回答由 AI 生成，可能有误。':'AI-generated answers can be wrong.';
+    assert.ok(text(scroll).includes(reminder));
+    assert.equal(text(view()).split(reminder).length,2);
+    status.enabled=false;
+    assert.ok(!text(view()).includes(reminder));
+    status.enabled=true;
+    const composer=elements.find(e=>e.props.testID==='helper-composer');
+    assert.ok(!all(scroll).includes(composer));
+    const controls=all(composer).filter(e=>e.type==='TextInput'||e.type==='Pressable');
+    assert.deepEqual(controls.map(e=>e.props.accessibilityLabel),zh?['旅行工具','行程或问题','发送']:['Travel tools','Your trip or question','Send']);
+    for(const button of controls.filter(e=>e.type==='Pressable')){
+      assert.equal(style(button).width,44);assert.equal(style(button).height,44);
+    }
+    assert.equal(style(controls[1]).minHeight,44);
+    assert.equal(scroll.props.keyboardDismissMode,'interactive');
+  }
+});

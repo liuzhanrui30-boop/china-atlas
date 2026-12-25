@@ -76,10 +76,13 @@ test('the initial map and full app both run the shared discovery hook',()=>{
   assert.match(readFileSync('App.tsx','utf8'),/=\s*useDiscovery\(!!launch\);/);
 });
 
-function discoveryPage(account,chunk,planURL){
-  const window=new EventTarget(),effects=[];
-  let foreground,cursor;
-  const AppState={addEventListener:(_,fn)=>{foreground=fn;return {remove(){foreground=undefined}}}};
+function discoveryPage(account,chunk,planURL,os='web',modules={}){
+  const window=new EventTarget(),effects=[],listeners=new Set();
+  let cursor;
+  const AppState={addEventListener:(event,fn)=>{
+    assert.equal(event,'change');listeners.add(fn);
+    return {remove:()=>listeners.delete(fn)};
+  }};
   function useEffect(setup,deps){
     const index=cursor++,previous=effects[index];
     if(previous&&deps.length===previous.deps.length&&deps.every((v,i)=>v===previous.deps[i]))return;
@@ -87,15 +90,42 @@ function discoveryPage(account,chunk,planURL){
     effects[index]={deps,cleanup:setup()};
   }
   const {useDiscovery}=source('useDiscovery.ts',{
-    react:{useEffect},'react-native':{AppState,Platform:{OS:'web'}},
+    ...modules,react:{useEffect},'react-native':{AppState,Platform:{OS:os}},
     './account':account,'./chunks':{chunk},'./endpoints':{planURL},
   },undefined,window);
   return {
-    window,foreground:state=>foreground(state),
+    window,foreground(state){for(const listener of listeners)listener(state)},
     render(handoff=false){cursor=0;return useDiscovery(handoff)},
-    unmount(){for(const effect of effects.splice(0))effect.cleanup?.()},
+    unmount(){for(const effect of effects.splice(0))effect.cleanup?.();assert.equal(listeners.size,0)},
   };
 }
+
+for(const os of ['ios','android'])test(os+' discovery preserves purchase checks at launch, restoration and foreground',async()=>{
+  const state={restoring:true},discoveries=[],plan='/api/plan';
+  let restores=0,purchases=0;
+  const account={useAccount:()=>state,restoreAccount:()=>{restores++}};
+  const page=discoveryPage(account,load=>load(),plan,os,{
+    './providerAccess':{discoverProviders:(...args)=>discoveries.push(args)},
+    './membershipClient':{checkOnOpen:()=>{purchases++}},
+  });
+  const settle=()=>new Promise(setImmediate);
+  const render=async()=>{assert.equal(page.render(),state);await settle()};
+  await render();
+  assert.equal(purchases,os==='ios'?1:0);
+  state.restoring=false;state.snapshot={room:'first'};
+  await render();await render();
+  assert.equal(purchases,os==='ios'?2:1);
+  page.foreground('background');await settle();
+  assert.equal(purchases,os==='ios'?2:1);
+  page.foreground('active');await settle();
+  assert.equal(purchases,os==='ios'?3:2);
+  state.snapshot=undefined;
+  await render();
+  assert.equal(purchases,os==='ios'?4:2);
+  assert.equal(restores,1);
+  assert.deepEqual(discoveries,[[plan,undefined],[plan,undefined]]);
+  page.unmount();
+});
 
 for(const outcome of ['online','foreground','rejected on retry','rejected','guest']){
   test('web discovery during account restoration · '+outcome,async t=>{

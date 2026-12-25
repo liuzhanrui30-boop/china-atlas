@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {dictionariesCached,dictionaryProbe} from './offline-dictionaries-fixture.mjs';
 import {guideAssets,guideCardIndex,guidePreview} from '../deploy/guide-assets.mjs';
 import credits from '../src/guidePhotos.json' with {type:'json'};
 import {themePhotos} from '../src/guideCovers.ts';
@@ -264,6 +265,41 @@ test('respect backoff and never intercept forms, explicit downloads or any API w
   assert.equal(await d.read(root+'api/plan/status'),undefined);
   assert.equal(await d.read(help,'navigate','POST'),undefined);
   assert.equal(d.calls(),1);
+});
+
+test('the English request check rejects an early worker download even without a cache hit',async()=>{
+  const d=device('bilingual'),probe=dictionaryProbe(dictionaries);
+  for(const path of await d.install())probe.record(path);
+  probe.checkEnglish([false,false]);
+  assert.throws(()=>probe.checkEnglish([false,true]),/already be cached/);
+  // Deliberately ask the worker for Chinese before the appinstalled event.
+  const prior=d.installed.length;
+  await d.report('atlas:languages');
+  const [first,second]=d.installed.slice(prior);
+  probe.record(first);
+  assert.throws(()=>probe.checkEnglish([false,false]),/Ordinary English visits/);
+  probe.record(first);
+  assert.throws(()=>probe.checkInstalled(),/An installed app/);
+  probe.record(second);
+  probe.checkInstalled();
+});
+
+test('the dictionary wait returns booleans and retries empty and partial cache reads',async()=>{
+  const cached=new Set(),probe={paths:dictionaries};
+  let reads=0;
+  const poll=runInNewContext('('+dictionariesCached.toString()+')',{
+    caches:{async match(path){reads++;return cached.has(path)?new Response('Chinese'):undefined}},
+  });
+  for(const path of dictionaries){
+    assert.equal(poll(probe),false);
+    assert.equal(poll(probe),false); // No overlapping reads while the batch is pending.
+    await new Promise(setImmediate);
+    cached.add(path);
+  }
+  assert.equal(poll(probe),false);
+  await new Promise(setImmediate);
+  assert.equal(poll(probe),true);
+  assert.equal(reads,6);
 });
 
 test('guest install defers both dictionaries until install or explicit offline access',async()=>{
