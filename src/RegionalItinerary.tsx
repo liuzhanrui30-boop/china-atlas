@@ -7,6 +7,7 @@ import {Platform,Pressable,View} from 'react-native';
 import {formatDate,formatDayTitle,chinaDate} from './planner';
 import {displayDate,tripRange} from './dates';
 import {toChinese,useLanguage,useTranslate} from './language';
+import {chineseReady,loadChinese} from './dictionary';
 import {nightLabel,groupLabel} from './CostSummary';
 import {areaName,baseName,dayLabel,regionalDays,regionalGuide,regionalStays,trainsFor,
   transferMode,visitName,type RegionalPreferences,type RegionalDay} from './regionPlan';
@@ -175,6 +176,14 @@ export function RegionalHotels({plan,done,toggle,firstStay,areas,addresses,onAdd
   const [date,choose]=useState(()=>firstStay??stays.find(s=>s.checkIn<=today&&s.checkOut>today)?.checkIn??
     stays.find(s=>s.checkOut>today&&!done.includes(bookingId(plan,s)))?.checkIn);
   const selected=stays.find(s=>s.checkIn===date)??stays[0];
+  const [failedArea,setFailedArea]=useState<string>();
+  async function showArea(date:string,city:string,area:string,custom?:string){
+    if(custom&&!chineseReady()){
+      try{await loadChinese()}catch{setFailedArea(date);return}
+    }
+    setFailedArea(undefined);
+    onShow('I am looking for accommodation around here.',city+' · '+(custom?toChinese(custom):area));
+  }
   const booked=stays.filter(s=>done.includes(bookingId(plan,s))).reduce((n,s)=>n+s.nights,0);
   const nightCount=days.length-1;
   return <>
@@ -267,7 +276,8 @@ export function RegionalHotels({plan,done,toggle,firstStay,areas,addresses,onAdd
           {onAddress&&<StayCard key={key+address} value={address} save={v=>onAddress(key,v)}
             show={v=>onShow('Please take me to this hotel.','麻烦送我到这家酒店。\n'+v)}/>}
           <T raw kind="small">{arrival(plan.id,s.base,lang).ride}</T>
-          {!address&&<Button mode="plain" icon="translate" onPress={()=>onShow('I am looking for accommodation around here.',base.zh+' · '+chinese)}>Show area in Chinese</Button>}
+          {!address&&<Button mode="plain" icon="translate" onPress={()=>void showArea(s.checkIn,base.zh,base.areaZh,custom)}>Show area in Chinese</Button>}
+          {!address&&failedArea===s.checkIn&&<T raw kind="small">{zh?'中文加载失败，请联网后重试。':'Couldn’t load Chinese. Reconnect and try again.'}</T>}
         </View>
       </Panel>;
     })}

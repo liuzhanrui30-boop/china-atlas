@@ -1,3 +1,4 @@
+import {useChineseSearch} from './useChineseSearch';
 import {openLink} from './externalLink';
 import {MediaSafety} from './MediaSafety';
 import {useMediaBlocks} from './mediaBlocks';
@@ -126,6 +127,7 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
     void load();
     return ()=>{alive=false;clearTimeout(timeout);abort.abort();};
   },[revision]);
+  useChineseSearch(query);
   const needles=[normalized(query),normalized(toChinese(query))];
   const entries=[...remote.filter(row=>!hidden(row.author)),...bundled].filter(entry=>(!author || entry.author===author) && (kind==='All media'||(kind==='Photos'?entry.kind==='photo':entry.kind==='video')) &&
     [entry.author,entry.city,toChinese(entry.city),entry.title,toChinese(entry.title)].some(text=>needles.some(needle=>normalized(text).includes(needle))));
