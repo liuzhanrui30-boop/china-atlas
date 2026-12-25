@@ -190,6 +190,13 @@ async function restoreSavedAccount(){
   }catch{/* Storage can be unavailable in private browsing. */}
   finally{if(id===sequence)update({restoring:false})}
 }
+// Discovery, Helper and backup can all resume on the same event. Only one
+// read should confirm the saved key, without changing the sign-in preference.
+let reconnecting:ReturnType<typeof syncAction>|undefined;
+export function retryAccount(){
+  if(state.restoring||!state.offline||!key)return;
+  return reconnecting??=syncAction('read','',undefined,state.remembered).finally(()=>{reconnecting=undefined});
+}
 export async function syncAction(action:string,typed='',code?:string,persist=false){
   const id=++sequence;
   const active=state.snapshot;

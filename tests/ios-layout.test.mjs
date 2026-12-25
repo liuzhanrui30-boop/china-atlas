@@ -209,6 +209,12 @@ test('iOS Helper keeps the keyboard, large text and send control separate from s
     const elements=all(view());
     const scroll=elements.find(e=>e.props.testID==='helper-conversation');
     assert.match(text(scroll),zh?/还可免费提问 2 次/:/2 free questions left/);
+    const reminder=zh?'回答由 AI 生成，可能有误。':'AI-generated answers can be wrong.';
+    assert.ok(text(scroll).includes(reminder));
+    assert.equal(text(view()).split(reminder).length,2);
+    status.enabled=false;
+    assert.ok(!text(view()).includes(reminder));
+    status.enabled=true;
     const composer=elements.find(e=>e.props.testID==='helper-composer');
     assert.ok(!all(scroll).includes(composer));
     const controls=all(composer).filter(e=>e.type==='TextInput'||e.type==='Pressable');

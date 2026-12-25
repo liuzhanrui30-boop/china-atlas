@@ -58,7 +58,7 @@ const onDemand=new Set([...optional,...galleryPaths]);
 assert.ok(!core.some(path=>onDemand.has(path)));
 assert.ok(!manifest.photos.some(p=>onDemand.has(p.path)));
 assert.ok(!shell.includes('assets/guides/')&&!shell.includes(optional[0]));
-assert.ok(gzipSync(first).length<=505000);
+assert.ok(gzipSync(first).length<505000);
 for(const path of core.filter(path=>path.endsWith('.js'))){
   const script=readFileSync(resolve(dir,path.slice(root.length)));
   assert.ok(!script.includes('assets/guides/')&&!script.includes('Painted eaves in the Forbidden City')&&!script.includes('A giant panda eating bamboo at Chengdu Panda Base'),path);
@@ -89,7 +89,8 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const base='http://127.0.0.1:'+server.address().port+root;
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
-  const p=await browser.newPage({viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
+  const context=await browser.newContext({viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
+  const p=await context.newPage();
   p.setDefaultTimeout(10000);
   await p.clock.setFixedTime(new Date('2026-12-24T02:14:00Z'));
   await p.context().route('https://**/*',r=>r.abort());
@@ -196,6 +197,18 @@ try{
   slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
+  // Start with a fresh document and the exact Home Screen URL, without a tab's in-memory bundle.
+  const installed=JSON.parse(readFileSync(resolve(dir,'manifest.webmanifest'),'utf8'));
+  const cold=await p.context().newPage();
+  cold.on('pageerror',e=>errors.push(e.message));
+  try{
+    const navigation=await cold.goto(new URL(installed.start_url,base).href);
+    assert.equal(navigation.fromServiceWorker(),true);
+    await cold.getByTestId('atlas-ready').waitFor();
+    assert.equal(await cold.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'),installed.name);
+    assert.equal(await cold.locator('link[rel="apple-touch-icon"]').getAttribute('href'),root+'pwa-192.png');
+    assert.equal(await cold.evaluate(async()=> (await fetch(document.querySelector('link[rel="apple-touch-icon"]').href)).ok),true);
+  }finally{await cold.close()}
   await checkGallery();
   await open('city/beijing/');await guidePhoto(p,'beijing-52',false);
   await click('Previous photo');await role('button','Retry photo').waitFor();

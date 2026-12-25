@@ -24,7 +24,9 @@ function access(signedIn,member=false,free=5){
 // No changes to the browser's persistent credentials or the app's sign-in code.
 export async function signedHelper(page,online=()=>true,member=true){
   const token=randomBytes(32).toString('hex');
-  await page.evaluate(({tab,sync,token})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key:token,temporary:true})),{tab,sync,token});
+  // The current document can still finish guest discovery. The next one
+  // restores this tab's credential with a sync read before requesting status.
+  let restored=false;
   const intercept=async route=>{
     const req=route.request();
     if(req.method()==='OPTIONS')return preflight(route);
@@ -32,16 +34,20 @@ export async function signedHelper(page,online=()=>true,member=true){
       if(req.headers().accept==='application/vnd.atlas.providers+json'){
         assert.equal(req.headers().authorization,undefined);return success(route,{});
       }
+      assert.equal(req.headers().accept,'application/vnd.atlas.status+json');
+      assert.equal(req.headers().authorization,restored?'Bearer '+token:undefined);
       if(!online())return route.abort();
-      assert.equal(req.headers().authorization,'Bearer '+token);
-      return success(route,access(true,member));
+      return success(route,access(restored,restored&&member));
     }
     const body=req.postDataJSON();
     if(body.action!=='read'||body.token!==token)return route.fallback();
+    if(!online())return route.abort();
+    restored=true;
     return success(route,room);
   };
   await page.route(status,intercept);
   await page.route(sync,intercept);
+  await page.evaluate(({tab,sync,token})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key:token,temporary:true})),{tab,sync,token});
   return async()=>{
     await page.unroute(status,intercept);
     await page.unroute(sync,intercept);
@@ -239,9 +245,11 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
         const primary=[{id:'primary',name:'DeepSeek'}];
         return success(route,checkAllowance?{providers:{helper:primary,text:primary,photo:primary},dailyQuestionLimit}:{});
       }
+      assert.equal(req.headers().authorization,signed?'Bearer '+token:undefined);
       if(offline)return route.abort();
-      if(signed)assert.equal(req.headers().authorization,'Bearer '+token);
       const info=access(signed,member,free);
+      const primary=[{id:'primary',name:'DeepSeek'}];
+      info.providers={helper:primary,text:primary,photo:primary};
       if(dailyQuestionLimit!==undefined)info.dailyQuestionLimit=dailyQuestionLimit;
       info.playBilling=sales;
       if(appStoreURL)info.appStoreURL=appStoreURL;
@@ -287,6 +295,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       }
       assert.equal(body.action,'read');
       assert.equal(body.backup,true);
+      if(playOnly)signed=true;
       return success(route,{...room,backupAccount:accountId});
     }
     assert.ok(signed&&!offline&&(member||free>0));
@@ -590,7 +599,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(initial));
     },{initial,tab,remembered});
     if(playOnly){
-      signed=true;free=0;
+      free=0;
       await page.evaluate(({tab,sync,token})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key:token,temporary:true})),{tab,sync,token});
       await checkPlay();
       return;
@@ -634,6 +643,14 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       assert.ok(box.width>=44&&box.height>=44);
     }
     await tap('Terms of use','使用条款');
+    await page.getByText(zh?/你可以免费浏览地图/:/You can explore the map/).waitFor();
+    assert.equal(await page.getByText(zh?/删除账号不会取消订阅/:/Deleting your account does not cancel a subscription/).count(),0);
+    sales=true;
+    await close();
+    await page.route(agencyStatus,route=>route.request().method()==='GET'
+      ?success(route,{agency:null}):route.fallback(),{times:1});
+    await tap('Privacy and credits','隐私与素材来源');
+    await tap('Terms of use','使用条款');
     await page.getByText(zh?/删除账号不会取消订阅/:/Deleting your account does not cancel a subscription/).waitFor();
     if(checkAllowance)await page.getByText(numbered,{exact:false}).waitFor();
     await tap('Open-source licences','开源许可');
@@ -641,6 +658,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await tap('Open-source licences','开源许可');
     await tap('Photo credits','照片来源');
     await label('Sight photography','景点摄影').waitFor();
+    sales=false;
     await go();
     await label('5 free questions','免费提问 5 次').waitFor();
     assert.equal(await membership.count(),0);
@@ -887,7 +905,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   const backupURL=origin+'backup',backupState='china-atlas:backup-state-v1';
   const queued=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),backupState);
   const backupRead=req=>req.url()===backupURL&&req.method()==='POST';
-  let expireBackup=false;
+  let expireBackup=false,restoringKey=false;
   const client='recorded.apps.googleusercontent.com',address='traveler@example.org';
   let paused=true,retrySignIn=false,credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
   const api=origin+'**';
@@ -900,8 +918,8 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
       if(req.headers().accept==='application/vnd.atlas.providers+json'){
         assert.equal(req.headers().authorization,undefined);return success(route,{});
       }
-      if(offline)return route.abort();
       assert.equal(req.headers().authorization,credential?'Bearer '+credential:undefined);
+      if(offline)return route.abort();
       if(retrySignIn)return route.fulfill({status:503,headers,json:{code:'sign_in_retry'}});
       if(paused)return success(route,{...access(false),signInPaused:true,signIn:{google:false,email:false,apple:false}});
       return success(route,{...access(!!credential),identityVerified:!!credential&&(credential===session||linked),
@@ -924,8 +942,10 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     }
     if(body.action==='deletionMethods')return success(route,{googleClientId:client,email:true});
     if(body.action==='read'){
-      assert.ok(credential&&body.token===credential);
+      const expected=restoringKey?key:credential;
+      assert.ok(expected&&body.token===expected);
       assert.equal(body.backup,true);
+      credential=expected;restoringKey=false;
       return success(route,{...room,backupAccount:credential===session?'email-account':'key-account',temporary:credential===session});
     }
     if(body.action==='challenge'){
@@ -1050,7 +1070,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     const storage=()=>page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
     assert.ok(!(await storage()).includes(address));
     // The existing permanent key must be linked in place, with its trip intact.
-    credential=key;
+    restoringKey=true;
     await page.evaluate(({tab,sync,key})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key,temporary:false})),{tab,sync,key});
     await go();
     await button('Copy trips and settings','复制行程和设置').click();

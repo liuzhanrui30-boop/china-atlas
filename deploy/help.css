@@ -15,10 +15,10 @@ section{background:var(--paper);border-radius:24px;margin:18px 0;padding:clamp(1
 details+details{border-top:1px solid var(--line)}
 summary{padding:14px 0;color:var(--blue);font-weight:610;cursor:pointer}
 label{display:block;margin:12px 0 6px;font-weight:600}
-input,button,textarea,select{font:inherit;border:1px solid var(--edge);background:var(--field);color:inherit;border-radius:14px;padding:12px;width:100%}
+input,button,textarea,select{font:inherit;font-size:max(1rem,1em);min-height:44px;border:1px solid var(--edge);background:var(--field);color:inherit;border-radius:14px;padding:12px;width:100%}
 textarea{resize:vertical;min-height:120px}select{white-space:normal}
 label.agree{display:flex;min-height:44px;align-items:flex-start;gap:10px;margin:14px 0 20px}
-label.agree input{accent-color:var(--blue);flex-shrink:0;width:21px;height:21px}
+label.agree input{accent-color:var(--blue);flex-shrink:0;min-height:0;width:21px;height:21px}
 button{font-weight:620;background:var(--fill);color:white;cursor:pointer;border:none;padding:12px 22px;width:auto;border-radius:26px}
 button.secondary{background:var(--tint);color:var(--blue)}
 button:disabled{opacity:.55;cursor:wait}button.remove{background:var(--danger-pale);color:var(--danger)}
@@ -35,4 +35,5 @@ button:disabled{opacity:.55;cursor:wait}button.remove{background:var(--danger-pa
 #delete-account button{margin-block:4px}
 footer{margin:24px 0 10px}
 [hidden]{display:none!important}
-@media(max-width:460px){body{padding-inline:15px}button{width:100%}header{padding:12px 0}h1{margin-top:16px}}
+@media(max-width:460px){body{--gutter:15px;padding-inline:var(--gutter)}button{width:100%}header{padding:12px 0}h1{margin-top:16px}}
+body{padding:env(safe-area-inset-top) max(var(--gutter,20px),env(safe-area-inset-right)) max(44px,env(safe-area-inset-bottom)) max(var(--gutter,20px),env(safe-area-inset-left))}

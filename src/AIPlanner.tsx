@@ -100,7 +100,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const methods=useMethods(status);
   const canLogin=canSignIn(methods);
   const verified=!!status?.signedIn&&status.identityVerified;
-  const open=!hidden&&!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
+  const open=!hidden&&!providers?.questionsClosed&&!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
   // A refusal can arrive before a status read sees the fifth answer from
   // another device. A lost-answer credit requires a fresh balance.
   const [freeUsed,markUsed]=useState(false);
@@ -145,7 +145,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const journeyDays=itinerary?.days??regionDays;
   const party=regional?.people??draft?.people??1;
   const stops=useMemo(()=>itinerary?cityStops(itinerary,language):regional?areaStops(regional,language):[],[itinerary,regional,language]);
-  const localOnly=hidden||lost||!!status&&!open;
+  const localOnly=hidden||lost||!open;
   const examplesHeading=localOnly&&row?copy('About this trip','关于这趟行程'):
     localOnly?copy('Travel tools','旅行工具'):
     regional?copy('Ask about this trip','问问这趟行程'):copy('Try asking','可以这样问');
@@ -343,7 +343,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const header=<View style={{gap:4,paddingBottom:row&&!flexible?8:0}}>
     <View style={[common.row,{paddingVertical:4,gap:8,flexWrap:'wrap'}]}>
       <Icon name="message" size={24} color={palette.accent}/>
-      <T raw kind={lines.length?'card':'heading'} style={{flexGrow:1}}>{copy('Helper','小助手')}</T>
+      <T raw kind={lines.length?'card':'heading'} style={{flexGrow:1}}>{providers?.questionsClosed?copy('Travel tools','旅行工具'):copy('Helper','小助手')}</T>
       {lines.length?<Button disabled={busy} mode="plain" icon="plus" onPress={()=>setSheet('reset')}>{copy('New chat','新对话')}</Button>:
         <Button mode="plain" onPress={onFind}>{copy('Browse routes','看精选路线')}</Button>}
     </View>
@@ -385,7 +385,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         {zh?'还可免费提问 '+status.freeQuestionsLeft+' 次':status.freeQuestionsLeft+(status.freeQuestionsLeft===1?' free question left':' free questions left')}
       </T>}
   </>;
-  const reminder=verified&&<T raw kind="small" style={{marginTop:8,textAlign:'center'}}>{copy('AI-generated answers can be wrong. Check tickets and opening hours.','回答由 AI 生成，可能有误。请核对门票和开放时间。')}</T>;
+  const reminder=open&&verified&&<T raw kind="small" style={{marginTop:8,textAlign:'center'}}>{copy('AI-generated answers can be wrong. Check tickets and opening hours.','回答由 AI 生成，可能有误。请核对门票和开放时间。')}</T>;
   return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={styles.main} onLayout={Platform.OS!=='web'?e=>setShort(e.nativeEvent.layout.height<460):undefined}>
       {!flexible&&header}
@@ -397,10 +397,10 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         style={{flex:1,marginHorizontal:-12}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingVertical:16}}>
         {flexible&&header}
         {!lines.length&&!busy&&<View style={{gap:12}}>
-          <T raw kind="card">{examplesHeading}</T>
+          {(!providers?.questionsClosed||row)&&<T raw kind="card">{examplesHeading}</T>}
           <Panel style={{gap:0,padding:0,overflow:'hidden'}}>
             {(regional&&!localOnly?[copy('Where should we stay?','住哪里？'),copy('How much will it cost?','预算多少？'),copy('Add a free day','加一天自由活动')]:examples).map((item,i)=>
-              <Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>setText(item)}
+              <Pressable accessibilityRole="button" accessibilityLabel={item} key={item} onPress={()=>localOnly?void send(item):setText(item)}
                 style={({pressed})=>[styles.row,pressed&&{backgroundColor:palette.pale}]}>
                 {localOnly?<ToolGlyph icon={row?(i===0?'bed':i===1?'train':'wallet'):(i===0?'train':i===1?'wallet':'translate')} size={36}/>:
                   !row&&!regional&&i!==1?<Image source={i===0?images.yn0!.source:require('../assets/sights/panda-base.jpg')} style={{width:44,height:44,borderRadius:16}}/>:
@@ -471,7 +471,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         <TextInput ref={composer} editable={!busy} accessibilityLabel={copy('Your trip or question','行程或问题')} multiline scrollEnabled numberOfLines={Platform.OS==='web'?1:undefined} value={text} onChangeText={setText}
           onContentSizeChange={Platform.OS==='web'?undefined:e=>resizeInput(Math.ceil(e.nativeEvent.contentSize.height))}
           blurOnSubmit={Platform.OS==='web'} onSubmitEditing={()=>void send(text)}
-          maxLength={1800} placeholderTextColor={palette.muted} placeholder={draft||regional?copy(narrow?'Edit or ask…':'Edit your trip or ask…','调整行程或提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
+          maxLength={1800} placeholderTextColor={palette.muted} placeholder={localOnly?copy('Find a station or check your trip','查车站或行程'):draft||regional?copy(narrow?'Edit or ask…':'Edit your trip or ask…','调整行程或提问…'):copy('Ask or plan a trip…','提问或规划行程…')}
           style={{flex:1,color:palette.ink,fontSize:16,lineHeight:22,minHeight:44,height:inputHeight,maxHeight:maxInputHeight,paddingHorizontal:8,paddingVertical:11}}/>
         <Pressable accessibilityRole="button" accessibilityLabel={busy?copy('Stop','停止'):copy('Send','发送')}
           disabled={!busy&&!canSubmit} onPress={busy?cancel:()=>void send(text)}

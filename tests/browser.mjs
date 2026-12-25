@@ -457,11 +457,16 @@ async function checkWidth(width,height){
     const [calendar]=await Promise.all([p.waitForEvent('download'),click('Export to calendar')]);
     assert.match(calendar.suggestedFilename(),/\.ics$/i);
     await go('trips/');await has('New trip');await click(/^Beijing → Xi’an → Shanghai/);await has('Day by day');
-    await tab('Helper');await has('Try asking');
-    await click('How can I pay in China?');assert.ok(await control('Send').isDisabled());
+    await tab('Helper');await has('About this trip');
+    assert.equal(await p.getByText('Try asking',{exact:true}).count(),0);
+    await p.getByRole('textbox',{name:'Your trip or question'}).fill('How can I pay in China?');
+    assert.ok(await control('Send').isDisabled());
     assert.equal(await control('Agree').count(),0);
     assert.deepEqual(questions,[]);
     resumeStatus();await has('Sign in to ask');await has('5 free questions, then membership');
+    await has('Try asking');
+    assert.equal(await p.getByRole('textbox',{name:'Your trip or question'}).inputValue(),'How can I pay in China?');
+    await click('How can I pay in China?');
     await click('Sign in to ask');await has('Send email code');
     await click('Close');await shot('assistant');
     assert.equal(await p.getByRole('textbox',{name:'Your trip or question'}).inputValue(),'How can I pay in China?');

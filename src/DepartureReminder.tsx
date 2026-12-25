@@ -36,7 +36,7 @@ export function DepartureReminder(){
   });
   useMarkShown(visible&&!restoring&&!snapshot);
   if(!visible||restoring)return null;
-  const reminder=zh?'如有需要，可在出发前完成 Google 登录。抵达中国后可能无法使用。':
+  const reminder=Platform.OS==='web'?(zh?'出发前请导出一份行程，方便离线查看。':'Export a copy of your trip before you leave so you can read it offline.'):zh?'如有需要，可在出发前完成 Google 登录。抵达中国后可能无法使用。':
     'Try signing in with Google before you arrive in China. Google services may be unavailable there.';
   return snapshot?<AccountReminder zh={zh} fallback={reminder}/>:<T raw kind="small">{reminder}</T>;
 }

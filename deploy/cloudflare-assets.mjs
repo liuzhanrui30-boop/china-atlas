@@ -46,12 +46,17 @@ function* inventory(source){
 }
 export const checkExport=source=>checkAssets(inventory(source));
 
-export function prepareAssets(source,directory,base){
+export function prepareAssets(source,directory,base,host){
   assetRules(base);
   const stats=checkExport(source);
   cpSync(source,join(directory,base.slice(1)),{recursive:true});
   // Cloudflare parses _headers at the root of assets.directory.
   let headers=assetHeaders(base);
+  if(host?.target==='production'&&host.cloud!==new URL(host.web).origin)
+    headers+='\n'+host.cloud+'/*\n  X-Robots-Tag: noindex, follow\n';
+  if(host?.target==='staging')headers+='\n/*\n  X-Robots-Tag: noindex, follow\n';
+  // Crawlers read the origin root, even when the app uses a base path.
+  if(existsSync(join(source,'robots.txt')))cpSync(join(source,'robots.txt'),join(directory,'robots.txt'));
   // App verification always uses the origin root, even for a subpath app.
   for(const name of ['assetlinks.json','apple-app-site-association']){
     const path='.well-known/'+name;

@@ -2,7 +2,7 @@ import {playHeaders} from './providerAccess';
 import {updateProviders,useProviders} from './providerChoice';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState,Platform} from 'react-native';
-import {forgetSync,myKey,plannerAccess,syncAction,useAccount} from './account';
+import {forgetSync,myKey,plannerAccess,retryAccount,useAccount} from './account';
 import {store,type Pass} from './billing';
 import {planURL} from './endpoints';
 import {questionLimit} from './terms';
@@ -22,11 +22,11 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();
   const dailyQuestionLimit=questionLimit(r.dailyQuestionLimit);
-  if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit);
+  if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit,Platform.OS==='web'?r:undefined);
   const signedIn=!!token&&r.signedIn===true;
   const apple=Array.isArray(r.billingStores)&&r.billingStores.includes('apple');
   const play=Array.isArray(r.billingStores)?r.billingStores.includes('play'):r.playBilling===true;
-  const appStoreURL=Platform.OS==='web'&&typeof r.appStoreURL==='string'&&
+  const appStoreURL=Platform.OS==='web'&&apple&&typeof r.appStoreURL==='string'&&
     /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/(?:[\w%-]+\/)?id[1-9]\d*\/?$/.test(r.appStoreURL)?r.appStoreURL:undefined;
   const billing=Platform.OS==='ios'?apple&&!!store.apple:Platform.OS==='web'?!!appStoreURL||play:play&&store.available;
   return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,dailyQuestionLimit,
@@ -61,7 +61,7 @@ export function useHelperStatus(){
     const controller=new AbortController();
     flight.current=controller;
     if(offline&&myKey()){
-      try{await syncAction('read','',undefined,remembered)}catch(e){
+      try{await retryAccount()}catch(e){
         if(flight.current===controller){
           if(!(e instanceof Error&&e.message==='401'))lose(true);
           wait(false);

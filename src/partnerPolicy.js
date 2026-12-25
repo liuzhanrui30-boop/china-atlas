@@ -5,7 +5,8 @@ function bookingPolicy(zh, platform, settings = partners) {
   const ids = platform ? [platform+'Id'] : ['webId','iosId','androidId'];
   const enabled = Object.values(settings || {}).some(p => ids.some(key => typeof p?.[key] === 'string' && /^[\w.-]{1,128}$/.test(p[key])) &&
     (p.hotelTemplate || p.trainTemplate || p.transferTemplate || Object.values(p.ticketTemplates || {}).some(Boolean)));
-  if (!enabled) return;
+  // The public policy also covers past offers. In-app notices follow the current platform.
+  if (platform && !enabled) return;
   return {
     terms: zh ?
       '酒店、门票、火车票和接机服务由外部平台提供，预订和退改以平台条款为准。通过标注佣金的链接预订，China Atlas 可能会获得佣金。佣金不影响排序或行程建议。' :

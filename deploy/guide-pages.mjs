@@ -15,7 +15,7 @@ const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const style = themeCss + `
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:${size.body}px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--paper);color:var(--ink);font:${size.body}px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
 header,main,footer{width:min(100% - 40px,760px);margin:auto}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 header{min-height:64px;font-weight:650}
@@ -83,7 +83,7 @@ function breadcrumbs(index, canonical, title) {
   return '<script type="application/ld+json">' + JSON.stringify(data).replaceAll('<','\\u003c') + '</script>';
 }
 
-export function guideHtml(guide, lang, web, image, card, store = '') {
+export function guideHtml(guide, lang, web, image, card, store = '', staging = false) {
   const zh = lang === 'zh', {title, description, alt, app, area, days, facts, sections, meta} = guide[lang];
   const base = web + guidePath(guide.path, 'en'), canonical = web + guidePath(guide.path, lang);
   const index = guidePath('', lang), directory = !guide.path;
@@ -102,8 +102,8 @@ export function guideHtml(guide, lang, web, image, card, store = '') {
   return `<!doctype html>
 <html lang="${text('en','zh-Hans')}"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">${staging ? '<meta name="robots" content="noindex,follow">' : ''}
 <title>${pageTitle}</title>
 <meta name="description" content="${escape(meta)}">
 <link rel="canonical" href="${canonical}">
@@ -148,7 +148,7 @@ ${sectionLinks(sections, root, lang)}
 <script>${links}</script></body></html>\n`;
 }
 
-export function sitemap(guides, web) {
+export function sitemap(guides, web, includeHome = false) {
   const urls = ['', ...guides.map(g => g.path)].flatMap(path => {
     const en = web + guidePath(path, 'en'), zh = web + guidePath(path, 'zh');
     return [en, zh].map(url => `<url><loc>${url}</loc>
@@ -156,6 +156,7 @@ export function sitemap(guides, web) {
 <xhtml:link rel="alternate" hreflang="zh-Hans" href="${zh}"/>
 <xhtml:link rel="alternate" hreflang="x-default" href="${en}"/></url>`);
   });
+  if (includeHome) urls.unshift('<url><loc>'+web+'/</loc></url>');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join('\n')}
@@ -164,7 +165,7 @@ ${urls.join('\n')}
 
 // Run after the pack is indexed. Only existing, fingerprinted originals
 // enter social cards. Small derivatives belong to these pages alone.
-export async function writeGuidePages(output, web, photos, guides = publicGuides(), store = settings.store) {
+export async function writeGuidePages(output, web, photos, guides = publicGuides(), store = settings.store, hosting = {}) {
   const {origin, pathname} = new URL(web);
   const exported = new Map(photos.map(({path}) => [path.replace(/\.[a-f0-9]{20,}(?=\.)/, ''), path]));
   const cards = new Map(), directory = resolve(output, 'guides');
@@ -181,9 +182,12 @@ export async function writeGuidePages(output, web, photos, guides = publicGuides
     const folder = resolve(directory, guide.path);
     await mkdir(resolve(folder, 'zh'), {recursive:true});
     for (const lang of ['en','zh']) {
-      const html = guideHtml(guide, lang, web, origin + path, cards.get(path), store);
+      const html = guideHtml(guide, lang, web, origin + path, cards.get(path), store, hosting.target === 'staging');
       await writeFile(resolve(folder, lang === 'zh' ? 'zh/index.html' : 'index.html'), html);
     }
   }
-  await writeFile(resolve(output, 'sitemap.xml'), sitemap(guides, web));
+  const hosted = hosting.target === 'production' || hosting.target === 'staging';
+  await writeFile(resolve(output, 'sitemap.xml'), sitemap(guides, hosted ? hosting.productionWeb : web, hosted));
+  // The directory cover is a public, credited derivative, outside the offline gallery.
+  return cards.values().next().value;
 }

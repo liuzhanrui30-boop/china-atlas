@@ -198,6 +198,8 @@ export function AssistantAccess({onDone,create,settings=false,tripStart,manageSu
   const billing=status?.billing??status?.playBilling;
   const [manageFailed,failed]=useState(false);
   const paused=status?.signInPaused===true;
+  const noQuestions=hidden||providers?.questionsClosed===true||Platform.OS==='web'&&(!status?.enabled||!canSignIn(methods)&&!status.identityVerified);
+  const consent=<ConsentSetting hidden={noQuestions} offline={noQuestions&&!providers?.text.length&&!providers?.photo.length}/>;
   const notice=retrySignIn||lost?<View accessibilityLiveRegion="polite">
     <T raw>{retrySignIn?signInRetry(zh):t('Couldn’t reach the account service.','无法连接账号服务。')}</T>
     <Button mode="plain" onPress={()=>void refresh()}>{t('Try again','重试')}</Button>
@@ -205,17 +207,17 @@ export function AssistantAccess({onDone,create,settings=false,tripStart,manageSu
   if(settings)return <>
     {notice}
     {methods.apple&&status&&!paused&&!status.identityVerified&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}
-    <ConsentSetting hidden={hidden}/>
+    {consent}
     {status?.playSubscription&&manageSubscription}
     {status?.appleSubscription&&(Platform.OS==='ios'&&store.apple?
       <Button mode="row" onPress={()=>{failed(false);void store.apple!.manage().then(()=>refresh()).catch(()=>failed(true))}}>
         {t('Manage App Store subscriptions','管理 App Store 订阅')}</Button>:
       <T raw>{t('Manage this subscription in your Apple Account settings.','请在 Apple 账户设置中管理这项订阅。')}</T>)}
     {manageFailed&&<T raw>{t('Open Subscriptions in your Apple Account settings.','请打开 Apple 账户设置中的“订阅”。')}</T>}
-    {status?.identityVerified&&(!hidden&&status.enabled&&billing||Platform.OS==='ios'&&billing||status.member||!!status.passes?.length)&&<>
+    {status?.identityVerified&&(!noQuestions&&status.enabled&&billing||Platform.OS==='ios'&&billing||status.member||!!status.passes?.length)&&<>
       <Button mode="soft" onPress={()=>open(true)}>{status.member?t('Your membership','我的会员'):t('Membership','会员')}</Button>
       {status.passes?.length?<T raw kind="small">{passLine(status.passes[0]!,zh)}</T>:status.member&&status.memberUntil!==null&&<T raw kind="small">{t('Member through ','会员有效期至 ')+displayDate(chinaDay(status.memberUntil),zh?'zh':'en')}</T>}
-      {sheet&&<Membership appStoreURL={status.appStoreURL} appleSubscription={status.appleSubscription} dailyQuestionLimit={status.dailyQuestionLimit} configured={billing} playPasses={status.playPasses} manageOnly={hidden||!status.enabled||!billing} member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
+      {sheet&&<Membership appStoreURL={status.appStoreURL} appleSubscription={status.appleSubscription} dailyQuestionLimit={status.dailyQuestionLimit} configured={billing} playPasses={status.playPasses} manageOnly={noQuestions||!status.enabled||!billing} member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
     </>}
     {done&&<T raw>{t('Sign-in linked.','登录方式已关联。')}</T>}
     {!methods.apple&&status&&!paused&&!status.identityVerified&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}
@@ -224,6 +226,8 @@ export function AssistantAccess({onDone,create,settings=false,tripStart,manageSu
     {notice}
     {!paused&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>onDone?.()}/>}
     {status&&!paused&&!Object.values(status.signIn).some(Boolean)&&create}
-    <ConsentSetting hidden={hidden}/>
+    {Platform.OS==='web'&&status&&!paused&&!canSignIn(methods)&&Object.values(status.signIn).some(Boolean)&&
+      <T raw kind="small">{t('Use your saved key or continue without an account.','可用保存的密钥登录，也可不登录继续使用。')}</T>}
+    {consent}
   </>;
 }

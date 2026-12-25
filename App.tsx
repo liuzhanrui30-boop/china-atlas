@@ -38,7 +38,7 @@ import type { EntryStay } from './src/EntryChecker';
 import { passportKey } from './src/passportKey';
 import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
-import {forgetSync,restoreAccount,useAccount} from './src/account';
+import {forgetSync,plannerAccess,restoreAccount,retryAccount,useAccount} from './src/account';
 import { ClearNotice, SheetNotice } from './src/ui';
 import { missingStops, tripMoment } from './src/journey';
 import { webPreview, publicLink } from './src/sharing';
@@ -89,7 +89,9 @@ const Destinations = lazyPage(() => import('./src/Search').then(file => file.Des
 const CityDirectory = lazyPage(() => import('./src/Search').then(file => file.CityDirectory), true);
 const SavedList = lazyPage(() => import('./src/Search').then(file => file.SavedList), true);
 const OfflineGuide = lazyPage(() => import('./src/OfflineGuide').then(file => file.OfflineGuide), true);
-const Credits = lazyPage(() => import('./src/TravelKit').then(file => file.Credits), true);
+const Credits = lazyPage(() => Platform.OS === 'web'
+  ? import('./src/WebCredits').then(file => file.WebCredits)
+  : import('./src/TravelKit').then(file => file.Credits), true);
 const Phrasebook = lazyPage(() => import('./src/TravelKit').then(file => file.Phrasebook), true);
 const AddNoteSheet = lazyPage(() => import('./src/TripViews').then(file => file.AddNoteSheet), true);
 const AddStopSheet = lazyPage(() => import('./src/TripViews').then(file => file.AddStopSheet), true);
@@ -170,13 +172,23 @@ function Atlas() {
     setLanguage(next);
     try { write('language', next); } catch { setMessage('Language changed for this session.'); }
   }
+  const {epoch,snapshot,expired,offline:accountOffline,restoring}=useAccount();
+  // A saved key with a failed read is still pending. A read or a rejection
+  // clears the wait and runs discovery with the resulting account.
+  const waitForAccount=browser&&(restoring||accountOffline);
   useEffect(()=>{
-    const check=()=>void chunk(()=>import('./src/providerAccess')).then(m=>m.discoverProviders(planURL)).catch(()=>{});
-    check();
+    let active=true;
+    const check=()=>{
+      if(waitForAccount){void retryAccount()?.catch(()=>{});return}
+      void chunk(()=>import('./src/providerAccess')).then(m=>{
+        if(active)return m.discoverProviders(planURL,browser?()=>plannerAccess(planURL):undefined);
+      }).catch(()=>{});
+    };
+    if(!waitForAccount)check();
     const listener=AppState.addEventListener('change',state=>{if(state==='active')check()});
     if(browser)window.addEventListener('online',check);
-    return ()=>{listener.remove();if(browser)window.removeEventListener('online',check)};
-  },[]);
+    return ()=>{active=false;listener.remove();if(browser)window.removeEventListener('online',check)};
+  },[waitForAccount]);
   const [appearance, showAppearance] = useState(savedAppearance);
   const [nativeDark]=useState(()=>isDark(appearance));
   const [, chineseArrived] = useState(chineseReady);
@@ -212,7 +224,6 @@ function Atlas() {
   const setQuestion=(value:string)=>{question.current={epoch,value}};
   const [chat, setChat] = useState<ChatSession>(emptyChat);
   const [regionalChat,setRegionalChat]=useState<ChatSession>(emptyChat);
-  const {epoch,snapshot,expired,offline:accountOffline}=useAccount();
   const [backup,setBackup]=useState<typeof import('./src/Backup')>();
   const backupAccount=snapshot?.backupAccount;
   useEffect(()=>{
@@ -323,8 +334,16 @@ function Atlas() {
     return () => clearTimeout(timer);
   }, [message]);
   useEffect(() => {
-    if (Platform.OS === 'web') { document.title = language === 'zh' ? 'China Atlas · 中国自由行' : 'China Atlas — Plan your China trip'; document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'; }
-  }, [language]);
+    if (!browser) return;
+    const home = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    const atHome = home?.content === location.origin + location.pathname;
+    const title = atHome ? document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content : undefined;
+    document.title = language === 'zh' ? 'China Atlas · 中国自由行' : title ?? 'China Atlas — Plan your China trip';
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    // A client-side trip or account route must not inherit the public home directive.
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (home && robots) robots.content = atHome ? 'index,follow' : 'noindex,nofollow';
+  }, [language, page]);
   useEffect(() => {
     if (!browser) return;
     function onPopState(event: PopStateEvent) {

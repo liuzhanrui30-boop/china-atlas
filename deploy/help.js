@@ -6,50 +6,63 @@
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),8000);
     fetch(document.body.dataset.api.replace(/\/support$/,'/plan/status'),{
-      headers:{Accept:'application/vnd.atlas.providers+json'},credentials:'omit',referrerPolicy:'no-referrer',
+      headers:{Accept:'application/vnd.atlas.status+json'},credentials:'omit',referrerPolicy:'no-referrer',
       cache:'no-store',redirect:'error',signal:controller.signal
-    }).then(r=>r.ok?r.json():null).then(data=>{
+    }).then(r=>r.ok?r.json():null).then(async data=>{
       const routes=data?.providers;
-      if(!routes)return;
-      if(routes.helper?.length===0){
-        for(const item of document.querySelectorAll('[data-helper]'))item.remove();
-      }else if(routes.helper?.length){
+      if(!routes||!['helper','text','photo'].every(k=>Array.isArray(routes[k])&&
+        routes[k].every(p=>typeof p?.name==='string'&&p.name.trim())))return;
+      const signIn=data.signInPaused?null:data.signIn;
+      const email=signIn?.email===true;
+      let google=false;
+      // A native audience alone cannot provide a web sign-in button.
+      if(signIn?.google===true){
+        try{
+          const response=await fetch(document.body.dataset.sync,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'deletionMethods'}),signal:controller.signal,credentials:'omit',
+            referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});
+          const id=response.ok&&(await response.json()).googleClientId;
+          google=typeof id==='string'&&!!id.trim();
+        }catch{/* Key verification remains available. */}
+      }
+      const helper=data.enabled===true&&routes.helper.length>0&&(email||google);
+      if(recipients){
+        const lines=[];
+        for(const [key,label] of [['helper',text('Helper','小助手')],['text',text('Text translation','文字翻译')],['photo',text('Photo translation','照片翻译')]]){
+          if(key==='helper'&&!helper)continue;
+          const names=routes[key].map(p=>p.name);
+          if(names.length)lines.push(label+' · '+names.join(text(' or ',' 或 ')));
+        }
+        recipients.textContent=lines.length?lines.join(' / ')+text('.','。'):
+          text('No AI services are listed for this website.','此网站目前未列出可用的 AI 服务。');
+        return;
+      }
+      for(const [name,show] of Object.entries({helper,photo:routes.photo.length>0})){
+        for(const item of document.querySelectorAll('[data-'+name+']')){
+          if(show)item.hidden=false;
+          else item.remove();
+        }
+      }
+      const stores=data.billingStores;
+      const play=Array.isArray(stores)?stores.includes('play'):data.playBilling===true;
+      const apple=Array.isArray(stores)&&stores.includes('apple')&&typeof data.appStoreURL==='string'&&
+        /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/(?:[\w%-]+\/)?id[1-9]\d*\/?$/.test(data.appStoreURL);
+      if(helper&&(play||apple)){
         const allowance=byId('helper-allowance'),n=data.dailyQuestionLimit;
         if(allowance&&Number.isSafeInteger(n)&&n>0)allowance.textContent=text(
           'With a pass or subscription, you can ask up to '+n+' Helper '+(n===1?'question':'questions')+' a day. The limit resets at midnight UTC.',
           '通行证或订阅有效期间，每天最多可向小助手提问 '+n+' 次。每日 UTC 零点重置。');
       }
-      if(!recipients)return;
-      const lines=[];
-      for(const [key,label] of [['helper',text('Helper','小助手')],['text',text('Text translation','文字翻译')],['photo',text('Photo translation','照片翻译')]]){
-        const names=routes[key]?.map(p=>p.name);
-        if(names?.length)lines.push(label+' · '+names.join(text(' or ',' 或 ')));
-      }
-      recipients.textContent=lines.length?lines.join(' / ')+text('. Check the app for your Google Play country.','。手机上的服务商还取决于 Google Play 国家。'):
-        text('Online AI services are unavailable here.','此处无法使用在线 AI 服务。');
     }).catch(()=>{}).finally(()=>clearTimeout(timer));
   }
-  const policy=byId('agency-policy');
-  if(policy?.content){
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),8000);
-    fetch(document.body.dataset.api+'/agency',{credentials:'omit',referrerPolicy:'no-referrer',
-      cache:'no-store',redirect:'error',signal:controller.signal})
-      .then(response=>response.ok?response.json():null).then(data=>{
-        const {legalName,licence}=data?.agency??{};
-        if(typeof legalName!=='string'||!legalName.trim()||typeof licence!=='string'||!licence.trim())return;
-        const section=policy.content.cloneNode(true);
-        section.querySelector('#agency-recipient').textContent=legalName+' · '+text('Licence number','许可证号')+' '+licence;
-        policy.replaceWith(section);
-      }).catch(()=>{}).finally(()=>clearTimeout(timer));
-    return;
-  }
+  const form=byId('request');
+  if(!form)return;
   const report = (message,error=false) => {
     byId('status').dataset.error=String(error);
     byId('status').textContent=message;
     byId('status').scrollIntoView({block:'nearest'});
   };
-  const form=byId('request'), lookup=byId('lookup'), receipt=byId('receipt'), thread=byId('ticket');
+  const lookup=byId('lookup'), receipt=byId('receipt'), thread=byId('ticket');
   let busy=false, controller;
   const category = new URLSearchParams(location.search).get('topic');
   if([...byId('category').options].some(opt=>opt.value===category))byId('category').value=category;

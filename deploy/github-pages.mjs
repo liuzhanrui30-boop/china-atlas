@@ -1,4 +1,6 @@
-import {config} from '../src/hosting.js';
+import {config,hostingFor} from '../src/hosting.js';
+import {mobileShell,webManifest} from './mobile-web.mjs';
+import {homePage,robots} from './search.mjs';
 import {buildCarry} from './carry.mjs';
 import {protectApp} from './sign-in-policy.mjs';
 import { createHash } from 'node:crypto';
@@ -36,15 +38,14 @@ const runtimeTag=index.match(/<script src="[^"]*\/(__expo-metro-runtime-[^"]+\.j
 if(!runtimeTag)throw new Error('Expected the module loader in the Expo export.');
 const runtime=await readFile(resolve(output,'_expo/static/js/web',runtimeTag[1]),'utf8');
 if(/<\/script/i.test(runtime))throw new Error('The module loader cannot be placed inside the page.');
-const shell = protectApp(index.replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader).replace('shrink-to-fit=no','shrink-to-fit=no, viewport-fit=cover')
+const shell = protectApp(mobileShell(index,root).replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader)
   .replace('</head>', `<meta name="robots" content="noindex,nofollow">
 <meta name="atlas-host" content="${config.target}">
-<meta name="theme-color" content="${themeColor.light}"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="${themeColor.light}">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
-<link rel="manifest" href="${root}manifest.webmanifest"><link rel="apple-touch-icon" href="${root}pwa-192.png">
 <style id="atlas-theme">${themeCss}</style>
 <script>try{const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
-<style>html,body{background:var(--canvas)}body{overscroll-behavior-y:none}input,textarea{font-size:max(16px,1em)}@supports(padding:max(0px)){#root{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}</style></head>`)
+</head>`)
   .replace('<div id="root"></div>',()=>launch)
   .replace('<script src="'+root+'_expo/','<script id="atlas-shell" src="'+root+'_expo/')
   .replace('</body>', '<script src="' + base + '/offline-register.js" defer></script></body>'));
@@ -71,14 +72,11 @@ for (const route of routes) {
   if (!pageDirectories.has(key)) pageDirectories.set(key, directory);
 }
 buildHelp(output);
-const icons=[];
-for(const size of [192,512]){
-  const file='pwa-'+size+'.png';
+const manifest=webManifest(root);
+for(const {src} of manifest.icons){
+  const file=src.slice(root.length);
   await copyFile('assets/'+file,resolve(output,file));
-  icons.push({src:root+file,sizes:size+'x'+size,type:'image/png',purpose:'any'});
 }
-const manifest={name:'China Atlas',short_name:'China Atlas',id:root,scope:root,start_url:root,lang:'en',display:'standalone',background_color:themeColor.light,theme_color:themeColor.light,icons,
-  shortcuts:[{name:'Trips',url:root+'trips/'},{name:'Toolkit',url:root+'toolkit/'}]};
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
 const core=['manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
@@ -127,10 +125,15 @@ tagGuidePhotos();
 const {core:scripts,optional,shellPhotos}=guideAssets(root,await readdir(resolve(output,'_expo/static/js/web')),photos);
 // Web-only previews are derived after the optional full-size pack is indexed.
 await writeGuideCards(output,root,photos);
+const web = new URL(config.web).origin + base;
+const productionWeb=hostingFor('production').web;
+const cover=await writeGuidePages(output,web,photos,undefined,undefined,{target:config.target,productionWeb});
+const home=homePage(shell,config,cover);
+if(config.target!=='sites')await writeFile(resolve(output,'robots.txt'),robots(productionWeb));
 if(shell.includes(optional[0]))throw Error('Unexpected gallery preload');
 core.push(...scripts);
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
-const digest=createHash('sha256').update(shell+JSON.stringify({core,optional,photos,manifest})+impl);
+const digest=createHash('sha256').update(home+shell+JSON.stringify({core,optional,photos,manifest})+impl);
 for(const item of ['support/','support/zh/','privacy/','privacy/zh/','delete-account/','delete-account/zh/','delete-account.js','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
   digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
 }
@@ -141,7 +144,7 @@ await Promise.all([
   writeFile(resolve(output,'manifest.webmanifest'),JSON.stringify(manifest)),
   writeFile(resolve(output,'offline-photos.json'),JSON.stringify({version,photos:shellPhotos})),
   writeFile(resolve(output,'offline-photo.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480"><rect width="800" height="480" fill="#96bcd7"/><circle cx="584" cy="94" r="60" fill="#fff2cf"/><path d="M0 326 200 130 410 320 586 190 800 390V480H0Z" fill="#5683ac"/><path d="M0 398 215 300 385 364 649 270 800 307V480H0Z" fill="#244d7a"/></svg>'),
-  writeFile(title, shell),
+  writeFile(title, home),
   writeFile(resolve(output, '404.html'), shell),
   writeFile(resolve(output, '.nojekyll'), ''),
   writeFile(resolve(output, 'offline-worker.js'), worker),
@@ -154,6 +157,4 @@ await Promise.all([...pageDirectories.values()].map(async directory => {
 }));
 
 await buildCarry(output,config);
-const web = new URL(config.web).origin + base;
-await writeGuidePages(output, web, photos);
 writeAppLinks(output, web);

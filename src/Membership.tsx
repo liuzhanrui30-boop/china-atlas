@@ -181,7 +181,7 @@ export function Membership({member,passes,appStoreURL,appleSubscription,dailyQue
       <Button mode="plain" style={link} onPress={()=>show(!terms)}>{t('Terms','条款')}</Button>
       <Button mode="plain" style={link} onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>
     </View>
-    {terms&&<T raw kind="small">{membershipTerms(zh,dailyQuestionLimit,!!appStoreURL)}</T>}
+    {terms&&<T raw kind="small">{membershipTerms(zh,dailyQuestionLimit,!!appStoreURL||web&&!!(appleSubscription||passes?.some(p=>p.store==='apple')))}</T>}
     {terms&&policy&&<T raw kind="small">{policy.terms}</T>}
   </Sheet>;
 }

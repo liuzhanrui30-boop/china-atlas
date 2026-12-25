@@ -982,7 +982,8 @@ test('the two pre-trip checklists share one local reminder and iPhone has no Pla
         './storage':{read:k=>memory.get(k),write:(k,v)=>memory.set(k,v)}}).DepartureReminder;
       const Component=loadReminder(),first=mount(Component)({});
       if(os==='ios'){assert.equal(first,null);assert.equal(memory.size,0);continue}
-      assert.match(first.props.children,lang==='zh'?/出发前.*Google 登录/:/signing in with Google.*before you arrive/);
+      if(os==='web')assert.equal(first.props.children,lang==='zh'?'出发前请导出一份行程，方便离线查看。':'Export a copy of your trip before you leave so you can read it offline.');
+      else assert.match(first.props.children,lang==='zh'?/出发前.*Google 登录/:/signing in with Google.*before you arrive/);
       assert.equal(mount(Component)({}),null);
       assert.equal(mount(loadReminder())({}),null);
       assert.deepEqual([...memory.entries()],[['departure-reminder-v1','yes']]);

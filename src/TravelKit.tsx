@@ -136,7 +136,8 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
     </>}
   </Sheet>;
 }
-export function LegalDetails({openUrl}:{openUrl:(url:string)=>void}){
+type LegalProps={openUrl:(url:string)=>void;billing?:boolean;questions?:boolean;appleTerms?:boolean};
+export function LegalDetails({openUrl,billing=true,questions=true,appleTerms}:LegalProps){
   const language=useLanguage(),zh=language==='zh';
   const dailyQuestionLimit=useDailyQuestionLimit();
   const policy=bookingPolicy(zh,Platform.OS);
@@ -157,11 +158,11 @@ export function LegalDetails({openUrl}:{openUrl:(url:string)=>void}){
     <Button mode="row" icon={section==='terms'?'up':'down'} onPress={()=>show(section==='terms'?undefined:'terms')}>
       {zh?'使用条款':'Terms of use'}</Button>
     {section==='terms'&&<>
-      <T raw>{zh?'你可以免费浏览地图、规划和保存行程。出发前请向主管部门和服务方核对入境要求、开放时间和订单。小助手和翻译的回答可能有误。':
-        'You can explore the map, plan and save trips for free. Check entry rules, opening hours and bookings with the authorities and providers before travelling. Helper answers and translations can be wrong.'}</T>
+      <T raw>{zh?'你可以免费浏览地图、规划和保存行程。出发前请向主管部门和服务方核对入境要求、开放时间和订单。'+(questions?'小助手和翻译的回答可能有误。':''):
+        'You can explore the map, plan and save trips for free. Check entry rules, opening hours and bookings with the authorities and providers before travelling.'+(questions?' Helper answers and translations can be wrong.':'')}</T>
       <T raw>{zh?'仅分享你有权分享的内容。请勿发送证件号码、他人隐私或有害内容。可在回答或影像旁举报问题，也可联系支持。':
         'Share only content you have permission to share. Leave out document numbers, other people’s private details and harmful content. Report problems beside an answer or photo, or contact support.'}</T>
-      <T raw>{membershipTerms(zh,dailyQuestionLimit)}</T>
+      {billing&&<T raw>{membershipTerms(zh,dailyQuestionLimit,appleTerms)}</T>}
       {policy&&<T raw>{policy.terms}</T>}
     </>}
     <Button mode="row" icon={section==='licences'?'up':'down'} onPress={()=>show(section==='licences'?undefined:'licences')}>
@@ -170,15 +171,16 @@ export function LegalDetails({openUrl}:{openUrl:(url:string)=>void}){
   </>;
 }
 
-export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; onClose: () => void; openUrl: (url: string) => void }) {
+export function Credits({ onClose, openUrl, onClear, billing=true, questions=true, appleTerms }: LegalProps & { onClear: () => void; onClose: () => void }) {
   const language=useLanguage(),zh=language==='zh';
   const policy=bookingPolicy(zh,Platform.OS);
-  const routes=useProviders(),hidden=routes?.helper.length===0;
+  const routes=useProviders(),hidden=!questions||routes?.helper.length===0;
+  const translations=Platform.OS==='web'?!!routes?.text.length:routes?.text.length!==0;
   const recipient=routes?.text[0]?.name??'DeepSeek',backup=routes?.text[1]?.name;
   const photo=routes?.photo.map(p=>p.name).join(zh?' 或 ':' or ')??recipient;
   const [gallery,setGallery]=useState(false);
   return <Sheet title="Privacy and credits" onClose={onClose}>
-    <LegalDetails openUrl={openUrl}/>
+    <LegalDetails openUrl={openUrl} billing={billing} questions={!hidden} appleTerms={appleTerms}/>
     <T kind="card">Privacy</T>
     {Platform.OS==='ios'&&<T raw>{zh?'通过 Apple 登录时，我们不索取姓名或邮箱。我们保存加密令牌，用于在删除账号时撤销授权。':'When you sign in with Apple, we don’t ask for your name or email. We keep an encrypted token to revoke access when you delete your account.'}</T>}
     {Platform.OS==='ios'?<T raw>{zh?'iCloud 或电脑备份可包含已保存的行程和当前选择，包括酒店地址、备注、预订和支出。设置、对话和客服回执不在其中。登录密钥保存在本机钥匙串。清除本机数据不会删除账号或旧备份。':
@@ -188,7 +190,7 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
     <T raw>{zh?'同意后，个人备份会将行程名称、计划、饮食和行动需求、儿童年龄、老年人人数、收藏、清单、支出和设置发送到你的账号。酒店地址、预订时间和地点、备注和支出说明默认不备份。关闭该选项后，联网时会从云端删除这些内容。请勿填写证件号。':'With your permission, China Atlas backs up trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favourites, checklists, spending and settings. Hotel addresses, booking times and places, notes and expense descriptions are off by default. Turning that option off removes those details from the cloud when connected. Leave out document numbers.'}</T>
     <T raw>{zh?'在账号设置中可下载 JSON、停止备份或删除云端副本。删除标记保留 90 天。删除账号会清除个人备份。退出登录或删除账号后，本机行程、预订、备注、未同步的更改及导出文件仍会保留。':'In account settings, download JSON, stop backup or delete cloud copies. Deletion markers last 90 days. Deleting your account removes personal backups. Signing out or deleting your account keeps trips, bookings, notes, unsynced changes and exports on this device.'}</T>
     {!hidden&&<T raw>{zh?'同意后，小助手会把问题、近期消息和你询问的行程发送给 '+recipient+'，包括饮食和行动需求等旅行偏好、儿童和老年人的人数以及需保留的日期，不含酒店地址、预订编号或备注。回答由 AI 生成，可能有误。':'With your permission, Helper sends your question, recent messages and the trip you ask about to '+recipient+'. We share travel preferences, including food and mobility needs, the numbers of children and seniors and dates to keep. We exclude hotel addresses, booking numbers and notes. AI-generated answers can be wrong.'}</T>}
-    {routes?.text.length!==0&&<>
+    {translations&&<>
       <T raw>{zh?'在线翻译经你同意后，会将所选文字和语种发送给第三方 AI 服务 '+recipient+'。':'With your permission, online translation sends your text and languages to '+recipient+', an external AI service.'}</T>
       {backup&&<T raw>{zh?'若服务超时或出错，经你同意后，可能将同一请求发给 '+backup+'。':'If the service times out or has a server error, we may send the same request to '+backup+' with your permission.'}</T>}
       {!!photo&&<T raw>{zh?'确认后，压缩照片和目标语言会发给 '+photo+'。':'After you confirm, the resized photo and target language go to '+photo+'.'}</T>}
@@ -198,9 +200,9 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
     {Platform.OS==='ios'?<T raw>{zh?'我们按网络所在国家和已知的 App Store 国家选择服务，不将国家存入账号或日志。天气、地图、照片搜索和酒店平台会收到查询所需的目的地、日期或人数。系统选图器只提供你选中的照片。我们不申请相机、麦克风、定位或跟踪权限。':
       'We use the network country and App Store country, if known, to choose a service. We keep neither in accounts or logs. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request. The system picker shares only the photo you choose. We don’t ask for camera, microphone, location or tracking access.'}</T>:<>
     <T raw>{zh?'服务按网络所在国家和已知的 Google Play 国家选择。我们不将国家存入账号或日志。天气、地图、照片搜索和酒店平台会读取查询所需的目的地、日期或人数。安卓应用使用系统选图器，不申请整个相册、麦克风或定位权限。':'We use the network country and Google Play country, if known, to choose a service. We keep neither in accounts or logs. Weather, maps, photo search and hotel services receive the destination, dates or party size needed for your request. Android uses the system photo picker and requests no library, microphone or location access.'}</T>
-    <T raw>{zh?'购买信息不进入行程备份。我们向 Apple 或 Google Play 核实购买，删除账号后仅保留不关联账号的通行证凭证哈希值、日期、时长和结算状态，以恢复剩余天数并防止重复使用。':'Purchases stay out of trip backups. For Apple and Google Play, after account deletion we keep only the pass hash, dates, duration and settlement status without an account link to restore remaining days and prevent reuse.'}</T>
+    {billing&&<T raw>{zh?'购买信息不进入行程备份。我们向 Apple 或 Google Play 核实购买，删除账号后仅保留不关联账号的通行证凭证哈希值、日期、时长和结算状态，以恢复剩余天数并防止重复使用。':'Purchases stay out of trip backups. For Apple and Google Play, after account deletion we keep only the pass hash, dates, duration and settlement status without an account link to restore remaining days and prevent reuse.'}</T>}
     </>}
-    <T raw>{zh?'文字和照片翻译按账号分别计次，未登录时使用随机安装标识的哈希值。我们使用网络地址摘要防止滥用。每日用量和费用汇总不含账号或内容。':'We count text and photo translations by account or, when signed out, by a hash of a random installation ID. We use a network address hash to limit abuse. Daily usage and cost totals exclude accounts and content.'}</T>
+    {translations&&<T raw>{zh?'翻译按类型和账号分别计次，未登录时使用随机安装标识的哈希值。我们使用网络地址摘要防止滥用。每日用量和费用汇总不含账号或内容。':'We count translations by type and account or, when signed out, by a hash of a random installation ID. We use a network address hash to limit abuse. Daily usage and cost totals exclude accounts and content.'}</T>}
     {policy&&<T raw>{policy.privacy}</T>}
     <AgencyPrivacy/>
     <Button mode="outline" onPress={onClear}>Clear travel data</Button>
