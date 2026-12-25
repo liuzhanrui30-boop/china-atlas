@@ -1,5 +1,6 @@
 import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
 import {signedHelper} from './helper-browser-fixture.mjs';
+import {watchRequestIds} from './request-id-browser-fixture.mjs';
 // Acceptance checks run against a local Pages export, with every external write blocked.
 import { chromium, webkit } from 'playwright';
 import { photoInput } from '../server/sign.mjs';
@@ -29,7 +30,8 @@ async function checkWidth(width,height){
   try {
     p.setDefaultTimeout(8000);
     const failures=[],writes=[];
-    let signRequests=0,signLimit;
+    const checkNewId=await watchRequestIds(p);
+    let signRequests=0,signLimit,firstPhoto;
     const reports=[],deletions=[];
     let webSignIn=false;
     let resumeStatus,failPhoto=true;
@@ -70,10 +72,21 @@ async function checkWidth(width,height){
         const body=request.postDataJSON();
         assert.equal(request.headers().authorization,'Bearer '+questions[0].token);
         assert.equal(request.headers()['x-atlas-device'],undefined);
-        assert.deepEqual(Object.keys(body).sort(),['jpeg','language']);
-        assert.ok(photoInput.safeParse(body).success,'The production gateway must accept the preview JPEG');
-        assert.equal(body.language,'en');
+        assert.deepEqual(Object.keys(body).sort(),['jpeg','language','requestId']);
+        const {requestId,...photo}=body;
+        assert.ok(photoInput.safeParse(photo).success,'The production gateway must accept the preview JPEG');
+        assert.equal(photo.language,'en');
         signRequests++;
+        if(signRequests===2){
+          assert.ok(request.postData()===firstPhoto,'A lost reply must retry the identical photo and request ID');
+        }else{
+          await checkNewId(requestId);
+          if(signRequests===1){
+            firstPhoto=request.postData();
+            return route.abort('failed'); // Lose the reply after observing the entire request.
+          }
+          if(signRequests===3)assert.ok(photo.jpeg!==JSON.parse(firstPhoto).jpeg,'Choose a different photo');
+        }
         if(signLimit==='expired')return route.fulfill({headers,status:401,json:{}});
         if(signLimit)return route.fulfill({headers,status:429,json:{code:signLimit}});
         return route.fulfill({headers,json:{items:[{original:'地铁入口',translated:'Metro entrance'}]}});
@@ -81,7 +94,9 @@ async function checkWidth(width,height){
       if(recordedPlanner&&url.href===settings.cloud+'/api/plan'){
         const headers={...cors,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
         if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
-        questions.push(request.postDataJSON());
+        const question=request.postDataJSON();
+        await checkNewId(question.requestId);
+        questions.push(question);
         return route.fulfill({headers,json:{content:'Six days in Yunnan.',regional:{
           id:'yn',start:'2032-04-10',order:[2,1,0],extra:[],edges:'smart',people:2,budget:'Comfort',relaxed:false}}});
       }
@@ -468,18 +483,18 @@ async function checkWidth(width,height){
       await click(label);await click(en);await has('Copy Chinese');await has(cn);await p.getByRole('button',{name:'Close',exact:true}).last().click();
     }
     await click('Close');await click(/^Translation/);await click('Menus & signs');
-    const choosePhoto=async()=>{
+    const choosePhoto=async(name='army')=>{
       const file=p.waitForEvent('filechooser');
       await click('Choose photo');
-      await (await file).setFiles(resolve('assets/sights/army.jpg'));
+      await (await file).setFiles(resolve('assets/sights/'+name+'.jpg'));
       await has('Translate photo');
     };
     await choosePhoto();await click('Remove photo');await choosePhoto();assert.equal(signRequests,0);
-    await click('Translate photo');await has('Metro entrance');await control('Report this answer').waitFor();assert.equal(signRequests,1);
+    await click('Translate photo');await has('Metro entrance');await control('Report this answer').waitFor();assert.equal(signRequests,2);
     await click(/地铁入口/);await has('Show in Chinese');
     await p.getByRole('button',{name:'Close',exact:true}).last().click();
     await p.getByRole('button',{name:'Close',exact:true}).last().click();
-    await click('Menus & signs');await choosePhoto();
+    await click('Menus & signs');await choosePhoto('bell');
     for(const [code,message] of [
       ['photo_limit','You’ve reached today’s photo translation limit. Try again after midnight UTC.'],
       ['busy','The service is busy. Try again later.'],
@@ -488,14 +503,14 @@ async function checkWidth(width,height){
       signLimit=code;
       await click('Translate photo');await has(message);
     }
-    assert.equal(signRequests,4);
+    assert.equal(signRequests,5);
     signLimit='expired';
     await click('Translate photo');
     await has('Your sign-in ended. Sign in again or retry using this device’s translation allowance.');
     assert.equal(await p.evaluate(()=>sessionStorage.getItem('china-atlas.signin.tab.v1')),null);
     await click('Translate photo');await has('Not now');await click('Not now');
     await control('Not now').waitFor({state:'detached'});
-    assert.equal(signRequests,5);
+    assert.equal(signRequests,6);
     await control('Remove photo').waitFor();
     await releaseHelper();
     signLimit=undefined;

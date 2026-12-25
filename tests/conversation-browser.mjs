@@ -1,4 +1,5 @@
 import {chromium,webkit} from 'playwright';
+import {watchRequestIds} from './request-id-browser-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
@@ -15,6 +16,7 @@ try{
       isMobile:safari&&width<500,serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
     p.setDefaultTimeout(8000);
     const errors=[],external=[];
+    const checkNewId=await watchRequestIds(p);
     const messages=[],devices=[];
     let limitCode;
     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type, authorization, x-atlas-device, accept-language'};
@@ -30,7 +32,11 @@ try{
         if(url.pathname==='/api/language'&&req.method()==='POST'){
           assert.equal(req.headers().authorization,undefined);
           devices.push(req.headers()['x-atlas-device']);
-          messages.push(req.postDataJSON());
+          const body=req.postDataJSON();
+          assert.deepEqual(Object.keys(body).sort(),['language','requestId','reverse','text']);
+          const {requestId,...message}=body;
+          await checkNewId(requestId);
+          messages.push(message);
           if(limitCode)return route.fulfill({headers,status:429,json:{code:limitCode}});
           return route.fulfill({headers,json:{translation:'测试译文'}});
         }
