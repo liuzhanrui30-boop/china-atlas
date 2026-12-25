@@ -10,7 +10,8 @@ export const inventories={
   'china-atlas/0013/1':tables.slice(0,tables.indexOf(guardTable)),
   'china-atlas/0014/1':tables.slice(0,tables.indexOf(guardTable)+1),
   'china-atlas/0015/1':tables.slice(0,tables.indexOf('atlas_apple_sessions')),
-  'china-atlas/0018/1':tables
+  'china-atlas/0018/1':tables.slice(0,tables.indexOf('atlas_storekit')),
+  'china-atlas/0019/1':tables
 };
 export const verifier=secret=>identityVerifier({ATLAS_IDENTITY_SECRET:secret});
 export class UnsupportedCell extends Error {
@@ -23,7 +24,7 @@ export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const line=value=>JSON.stringify(value)+'\n';
 export const fail=message=>{throw Error(message)};
 export function checkNames(names,inventory=tables){
-  if(!same([...names].sort(),[...inventory].sort()))fail('Unexpected Atlas schema. Apply migration 0018 to the target.');
+  if(!same([...names].sort(),[...inventory].sort()))fail('Unexpected Atlas schema. Apply migration 0019 to the target.');
 }
 // In 0007 only atlas_travelers had fewer columns. Use names for both the
 // INSERT projection and verification, leaving the new defaults to SQLite.

@@ -51,6 +51,8 @@ async function fixture(t){
     INSERT INTO atlas_backup_items SELECT home,'city','saved',1,2,0,'{"name":"北京"}' FROM atlas_travelers;
     INSERT INTO atlas_backup_items SELECT home,'region','yn',2,3,1,NULL FROM atlas_travelers;
     INSERT INTO atlas_play_passes VALUES('p',1,2,3,'owned');
+    INSERT INTO atlas_entitlements SELECT 'apple','a','pass',home,'active',3,4 FROM atlas_travelers;
+    INSERT INTO atlas_storekit VALUES('a','apple',1,4,1,'test-hash',1,2,3);
     INSERT INTO atlas_events VALUES(1,'synthetic');
     INSERT INTO atlas_faults VALUES(1,'0.9.0','web','plan','Error','','[]',1);
   `);
@@ -178,9 +180,22 @@ test('private source refuses owner spoofing, browsers, unknown SQL and secret mi
   assert.match(readFileSync('.gitignore','utf8'),/^\*\.atlas-data$/m);
 });
 
+test('0018 archives restore before the first StoreKit purchase',async t=>{
+  const {db,token,room}=await fixture(t);
+  db.exec("DELETE FROM atlas_entitlements WHERE store='apple'; DROP TABLE atlas_storekit");
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
+  assert.equal(Object.keys(report).length,31);
+  assert.equal(JSON.parse(archive.split('\n')[0]).format,'china-atlas/0018/1');
+  const target=service(t,'worker',{ATLAS_IDENTITY_SECRET:secret});
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target.db),identitySecret:secret,lines:linesOf(archive)}),report);
+  assert.equal((await (await target.sync('read',{token})).json()).room,room);
+  assert.equal(target.db.prepare('SELECT count(*) n FROM atlas_storekit').get().n,0);
+});
+
 test('0015-format archives from before 0018 keep both credentials and restore with no Apple grant',async t=>{
   const {db,room,token,session}=await fixture(t);
-  db.exec('DROP TABLE atlas_apple_sessions; DROP TABLE atlas_apple_events; DROP TABLE atlas_apple_tokens');
+  db.exec('DROP TABLE atlas_storekit; DROP TABLE atlas_apple_sessions; DROP TABLE atlas_apple_events; DROP TABLE atlas_apple_tokens');
   let archive='';
   const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
   assert.equal(Object.keys(report).length,29);

@@ -46,6 +46,7 @@ function upgrade(db) {
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='atlas_agency_retry'").get())
     db.exec(migration('0017_agency_requests'));
   if(!exists('atlas_apple_tokens'))db.exec(migration('0018_apple_sign_in'));
+  if(!exists('atlas_storekit'))db.exec(migration('0019_storekit'));
   if(exists('atlas_accounts')){
     // 0.9.0 exposed SHA-256(room) in snapshots. Preserve even a guest's own
     // route and outstanding invitation, not just the room currently in view.

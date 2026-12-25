@@ -20,6 +20,7 @@
     { "idx": 15, "version": "6", "when": 1798502400000, "tag": "0015_operations", "breakpoints": true },
     { "idx": 16, "version": "6", "when": 1798588800000, "tag": "0016_request_paths", "breakpoints": true },
     { "idx": 17, "version": "6", "when": 1798675200000, "tag": "0017_agency_requests", "breakpoints": true },
-    { "idx": 18, "version": "6", "when": 1798761600000, "tag": "0018_apple_sign_in", "breakpoints": true }
+    { "idx": 18, "version": "6", "when": 1798761600000, "tag": "0018_apple_sign_in", "breakpoints": true },
+    { "idx": 19, "version": "6", "when": 1798848000000, "tag": "0019_storekit", "breakpoints": true }
   ]
 }
