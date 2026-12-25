@@ -71,7 +71,7 @@ function describe(name){
     WHEN 'real' THEN 'r'||printf('%!.17g',${ref}) WHEN 'blob' THEN 'b'||length(${ref})
     WHEN 'text' THEN 't'||length(CAST(${ref} AS BLOB)) END AS ${ref}`;
 }
-async function largeRow(query,table,columns,info){
+async function largeRow(query,table,columns,info,relation=table){
   const row=[info.cursor];
   for(const name of columns){
     const type=info[name]?.[0];
@@ -80,7 +80,7 @@ async function largeRow(query,table,columns,info){
     let hex='';
     for(let start=0;start<length;start+=pageBytes){
       const [part]=await query('SELECT hex(substr(CAST("'+name+'" AS BLOB),CAST(? AS INTEGER),'+pageBytes+
-        ')) AS chunk FROM '+table+' WHERE rowid=CAST(? AS INTEGER)',[String(start+1),info.cursor]);
+        ')) AS chunk FROM '+relation+' WHERE rowid=CAST(? AS INTEGER)',[String(start+1),info.cursor]);
       if(part?.chunk?.length!==2*Math.min(length-start,pageBytes))throw Error('Source changed during transfer.');
       hex+=part.chunk;
     }
@@ -89,19 +89,28 @@ async function largeRow(query,table,columns,info){
   }
   return row;
 }
-export async function readPage(query,{table,after=null,limit=32}){
-  if(!Number.isInteger(limit)||limit<1||limit>128||
+// Only the internal snapshot reader increases the row count. The public
+// maintenance entry keeps 128 and both paths keep the same byte ceiling.
+export async function readPage(query,{table,after=null,limit=32},snapshot){
+  const maxRows=snapshot?1024:128;
+  if(!Number.isInteger(limit)||limit<1||limit>maxRows||
     (after!==null&&(typeof after!=='string'||!/^[-]?\d{1,19}$/.test(after))))throw Error('Invalid page.');
-  const columns=await columnsFor(query,table);
-  const select=async(expr,count)=>query('SELECT CAST(rowid AS TEXT) AS cursor,'+columns.map(expr).join(',')+
-    ' FROM '+table+(after===null?'':' WHERE rowid > CAST(? AS INTEGER)')+' ORDER BY rowid LIMIT ?',
-    after===null?[String(count)]:[after,String(count)]);
+  const columns=snapshot?.columns??await columnsFor(query,table);
+  const select=(expr,count)=>{
+    const fields='SELECT CAST(rowid AS TEXT) AS cursor,'+columns.map(expr).join(',')+' FROM ';
+    if(snapshot){
+      const {relation,params}=snapshot.range(after,count);
+      return query(fields+relation+' ORDER BY rowid',params);
+    }
+    return query(fields+table+(after===null?'':' WHERE rowid > CAST(? AS INTEGER)')+' ORDER BY rowid LIMIT ?',
+      after===null?[String(count)]:[after,String(count)]);
+  };
   const info=await select(describe,limit);
   let bytes=0,count=0;
   for(const item of info){
     const size=checkRecord(table,columns.map(name=>item[name]),true);
     if(bytes+size>pageBytes){
-      if(!count)return {columns,rows:[await largeRow(query,table,columns,item)],more:info.length>1};
+      if(!count)return {columns,rows:[await largeRow(query,table,columns,item,snapshot?.relation)],more:info.length>1};
       break;
     }
     bytes+=size;

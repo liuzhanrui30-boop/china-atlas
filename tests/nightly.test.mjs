@@ -4,6 +4,7 @@ import {syncBuiltinESMExports} from 'node:module';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
 import {schema,sqliteQuery,schemaDatabase} from '../deploy/atlas-data.mjs';
 import {scheduledCopy,partBytes} from '../deploy/nightly-copy.mjs';
 import {restoreNightly,recoveryBucket,runNightly} from '../deploy/nightly.mjs';
@@ -12,6 +13,7 @@ import {workerBytes} from '../deploy/cloudflare.mjs';
 import {service} from './service-fixture.mjs';
 import {localDatabase} from '../server/local-db.mjs';
 import {day} from '../server/access.mjs';
+import {protection} from '../server/archive-protection.mjs';
 
 const secret=()=>randomBytes(32).toString('hex');
 const target=t=>{const db=schemaDatabase();t.after(()=>db.close());return db};
@@ -29,13 +31,139 @@ function bucket(){
 }
 async function fixture(t,kind){
   const storage=bucket();
-  const api=service(t,kind,{ATLAS_IDENTITY_SECRET:secret(),ATLAS_ARCHIVE_KEY:secret(),ARCHIVES:storage});
+  const api=service(t,kind,{ATLAS_ADMIN_KEY:secret(),ATLAS_IDENTITY_SECRET:secret(),ATLAS_ARCHIVE_KEY:secret(),ARCHIVES:storage});
   const {token,room}=await (await api.sync('create')).json();
   assert.ok(token&&room);
   const env={...api.env,DB:api.env.DB??localDatabase(api.db)};
   return {api,env,storage,token,room};
 }
+const remnants=(db,type=null)=>db.prepare("SELECT name FROM sqlite_master WHERE name GLOB 'atlas_night_*' AND (? IS NULL OR type=?)").all(type,type);
 for(const kind of ['local','worker']){
+  test(kind+' low or unknown space stops before any snapshot writes and alerts outside the database',async t=>{
+    const {api,env,storage}=await fixture(t,kind);
+    const now=Date.now(),base='copies/'+date(now)+'/',spec=await schema();
+    const before=api.db.prepare('SELECT total_changes() n, (SELECT schema_version FROM pragma_schema_version) v').get();
+    const old='copies/'+date(now-30*day)+'/complete';
+    storage.files.set(old,Uint8Array.of(1));
+    const insufficient={...env,ATLAS_DB_CAPACITY_BYTES:'1'};
+    const unavailable={...env,DB:{...env.DB,prepare(sql){
+      if(sql==='SELECT 1 AS archive_probe')return {all:async()=>({results:[{}]})};
+      return env.DB.prepare(sql);
+    },snapshotSpace:undefined}};
+    const almostFull={...env,DB:{...env.DB,...(kind==='local'?{
+      snapshotSpace:()=>({used:102400,available:1024})
+    }:{prepare:sql=>sql==='SELECT 1 AS archive_probe'?
+      {all:async()=>({meta:{size_after:9_999_999_000}})}:env.DB.prepare(sql)})}};
+    for(const settings of [insufficient,almostFull,unavailable]){
+      await assert.rejects(scheduledCopy(settings,spec,now),{code:'archive_space'});
+      assert.deepEqual(api.db.prepare('SELECT total_changes() n, (SELECT schema_version FROM pragma_schema_version) v').get(),before);
+      assert.deepEqual(remnants(api.db),[]);
+      assert.deepEqual([...storage.files.keys()],[old,base+'space']);
+      assert.ok(!Buffer.from(storage.files.get(base+'space')).includes(date(now)));
+    }
+    assert.equal((await api.admin()).recovery,'space');
+    const done=await scheduledCopy(env,spec,now);
+    assert.equal(done.rowsWritten,1);
+    assert.equal((await api.admin()).recovery,'ready');
+    assert.ok(!storage.files.has(base+'space'));
+    assert.ok(!storage.files.has(old));
+  });
+
+  test(kind+' concurrent traveller writes keep the initial view and count each saved row just once',async t=>{
+    const {api,env,storage,room}=await fixture(t,kind);
+    const {db}=api,spec=await schema(),now=Date.now();
+    db.prepare("INSERT INTO inbox VALUES('big','feedback',?,'','','now')").run('x'.repeat(partBytes+5000));
+    db.prepare("INSERT INTO atlas_backup_state(account,enabled) VALUES(?,1)").run(room);
+    db.prepare("INSERT INTO atlas_backup_items VALUES(?,'city','one',1,2,0,'old')").run(room);
+    db.exec(`INSERT INTO atlas_weather(city,payload) VALUES('a','earlier'),('b','second');
+      INSERT INTO atlas_challenges(digest,provider,identity,expires) VALUES('old','email','same',1);`);
+    const put=storage.put;
+    let expected;
+    storage.put=async(key,bytes)=>{
+      if(key.endsWith('/00000000')){
+        assert.equal(db.isTransaction,false);
+        await assert.rejects(scheduledCopy(env,spec,now),/already running/);
+        // Finish a real visitor request while the uploader is still waiting.
+        assert.equal((await api.sync('create')).status,200);
+        db.exec(`UPDATE atlas_backup_items SET payload='new';
+          UPDATE atlas_backup_items SET payload='newer';
+          DELETE FROM atlas_weather WHERE city='b';
+          INSERT INTO atlas_weather(rowid,city,payload) VALUES(2,'c','late');
+          UPDATE atlas_weather SET payload='changed' WHERE city='a';
+          INSERT OR REPLACE INTO atlas_challenges(digest,provider,identity,expires) VALUES('new','email','same',2);`);
+        assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_night_atlas_backup_items').get().n,1);
+        expected=remnants(db,'table').reduce((sum,{name})=>sum+db.prepare('SELECT COUNT(*) n FROM '+name).get().n,0);
+      }
+      return put(key,bytes);
+    };
+    const result=await scheduledCopy(env,spec,now);
+    assert.ok(expected>=7);
+    assert.equal(result.rowsWritten,expected);
+    assert.equal((await api.admin()).snapshotRowsWritten,expected);
+    assert.deepEqual(remnants(db),[]);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_travelers').get().n,2);
+    assert.equal(db.prepare('SELECT payload FROM atlas_backup_items').get().payload,'newer');
+    assert.equal(db.prepare('SELECT digest FROM atlas_challenges').get().digest,'new');
+    const restored=target(t);
+    const {counts}=await restoreNightly({env,id:date(now),now,query:sqliteQuery(restored)});
+    assert.equal(counts.atlas_travelers,1);
+    assert.equal(restored.prepare('SELECT payload FROM atlas_backup_items').get().payload,'old');
+    assert.equal(restored.prepare('SELECT digest FROM atlas_challenges').get().digest,'old');
+    assert.deepEqual(restored.prepare('SELECT payload FROM atlas_weather ORDER BY city').all().map(r=>r.payload),['earlier','second']);
+  });
+
+  test(kind+' reap abandoned snapshots including old builds, reject stale runs and retry from fresh data',async t=>{
+    const {api,env,storage}=await fixture(t,kind);
+    const now=Date.parse('2035-01-05T09:00Z'),today=Math.floor(now/day)*day,base='copies/'+date(now)+'/';
+    t.mock.timers.enable({apis:['Date'],now});
+    const {db}=api,spec=await schema();
+    // A process was killed with no chance to run finally. Leave an expired
+    // same-day lease, a saved value and a live trigger in the database.
+    db.exec(`CREATE TABLE atlas_night_state AS SELECT 'old' run,${today} day,${now-1} expires;
+      CREATE TABLE atlas_night_inbox AS SELECT 'abandoned' details;
+      CREATE TRIGGER atlas_night_inbox_insert AFTER INSERT ON inbox BEGIN
+        INSERT INTO atlas_night_inbox VALUES('abandoned'); END;`);
+    const put=storage.put;
+    storage.put=async(key,bytes)=>{
+      await put(key,bytes);
+      if(key.endsWith('/00000000'))t.mock.timers.setTime(now+21*60000);
+    };
+    await assert.rejects(scheduledCopy(env,spec,now),/Expired nightly snapshot/);
+    assert.deepEqual(remnants(db),[]);
+    assert.ok(!storage.files.has(base+'complete'));
+    const firstPart=storage.writes.at(-1);
+    db.exec(`CREATE TABLE atlas_night_state AS SELECT ${today} day;
+      CREATE TABLE atlas_night_inbox AS SELECT 'outdated' details;
+      INSERT INTO inbox VALUES('latest','feedback','current','','','now');`);
+    storage.put=put;
+    const result=await scheduledCopy(env,spec);
+    assert.ok(!firstPart.includes(result.run));
+    assert.ok(!storage.files.has(firstPart));
+    assert.deepEqual(remnants(db),[]);
+    const restored=target(t);
+    await restoreNightly({env,id:date(now),now,query:sqliteQuery(restored)});
+    assert.equal(restored.prepare('SELECT details FROM inbox').get().details,'current');
+    // Even a completed day must reap remnants left by a crash after publication.
+    db.exec(`CREATE TABLE atlas_night_state AS SELECT 'yesterday' run,${today-day} day,${now+day} expires;
+      CREATE TABLE atlas_night_atlas_weather AS SELECT 'stale' payload;`);
+    assert.deepEqual(await scheduledCopy(env,spec),result);
+    assert.deepEqual(remnants(db),[]);
+  });
+
+  test(kind+' original S5 flat archive parts still restore without a generation or write counter',async t=>{
+    const {env,storage}=await fixture(t,kind);
+    const now=Date.now(),id=date(now),base='copies/'+id+'/',secure=await protection(env);
+    const {run,rowsWritten,...original}=await scheduledCopy(env,await schema(),now);
+    assert.equal(original.parts,1);
+    const path=base+run+'/00000000';
+    await secure.put(base+'00000000',await secure.get(path));
+    storage.files.delete(path);
+    await secure.put(base+'complete',new TextEncoder().encode(JSON.stringify(original)));
+    assert.deepEqual(await scheduledCopy(env,await schema(),now),original);
+    const {counts}=await restoreNightly({env,id,now,query:sqliteQuery(target(t))});
+    assert.equal(counts.atlas_travelers,1);
+  });
+
   test(kind+' encrypted nightly snapshot, interrupted write, live changes, authenticated restore and later deletions',async t=>{
     const {api,env,storage,token,room}=await fixture(t,kind);
     const spec=await schema(),now=Date.now(),id=date(now),base='copies/'+id+'/';
@@ -50,10 +178,11 @@ for(const kind of ['local','worker']){
     storage.files.set(old,Uint8Array.of(9));
     const put=storage.put;
     storage.put=async(key,bytes)=>{
-      if(key===base+'00000001')throw Error('interrupted');
+      if(key.startsWith(base)&&key.endsWith('/00000001'))throw Error('interrupted');
       return put(key,bytes);
     };
     await assert.rejects(scheduledCopy(env,spec,now),/interrupted/);
+    assert.deepEqual(remnants(api.db),[]);
     assert.ok(storage.files.has(old));
     assert.ok(!storage.files.has(base+'complete'));
     const restore=db=>restoreNightly({env,id,query:sqliteQuery(db),now});
@@ -61,7 +190,9 @@ for(const kind of ['local','worker']){
     add.run('late','feedback','written after snapshot','','','now');
     storage.put=put;
     const manifest=await scheduledCopy(env,spec,now);
-    assert.equal(manifest.report.inbox.count,2);
+    // A failed run must release its old view. A fresh retry sees the new row.
+    assert.deepEqual(remnants(api.db),[]);
+    assert.equal(manifest.report.inbox.count,3);
     assert.ok(manifest.parts>=3);
     assert.ok(!storage.files.has(old));
     assert.equal(storage.writes.at(-1),base+'complete');
@@ -81,7 +212,7 @@ for(const kind of ['local','worker']){
     const empty=target(t),failed=sqliteQuery(empty);
     await assert.rejects(restoreNightly({env:{...env,ATLAS_ARCHIVE_KEY:secret()},id,query:failed,now}));
     await assert.rejects(restoreNightly({env:{...env,ATLAS_IDENTITY_SECRET:secret()},id,query:failed,now}));
-    const bytes=storage.files.get(base+'00000001');
+    const bytes=storage.files.get(base+manifest.run+'/00000001');
     bytes[31]^=1;
     await assert.rejects(restore(empty));
     assert.equal(empty.prepare('SELECT COUNT(*) n FROM inbox').get().n,0);
@@ -90,7 +221,7 @@ for(const kind of ['local','worker']){
     const after=target(t),applied=await restore(after);
     assert.equal(applied.applied,1);
     for(const table of ['atlas_travelers','atlas_backup_state','atlas_backup_items'])assert.equal(applied.counts[table],0);
-    assert.equal(applied.counts.inbox,2);
+    assert.equal(applied.counts.inbox,3);
     const erasure=[...storage.files.keys()].find(k=>k.startsWith('erased/'));
     assert.ok(!erasure.includes(room)&&!Buffer.from(storage.files.get(erasure)).includes(room));
     storage.files.get(erasure)[21]^=1;
@@ -173,6 +304,14 @@ test('local folder adapter streams encrypted parts through private atomic files 
   const migrated=schemaDatabase();
   assert.deepEqual(await recover(migrated),restored);
   assert.equal(migrated.isOpen,false);
+  const empty=new DatabaseSync(':memory:');
+  assert.deepEqual(await recover(empty),restored);
+  assert.equal(empty.isOpen,false);
+  const exporter=schemaDatabase();
+  exporter.prepare('INSERT INTO atlas_identity_guard SELECT 1,?').run(api.db.prepare('SELECT verifier FROM atlas_identity_guard').get().verifier);
+  const saved=await runNightly(['export','local'],{...env,ATLAS_MEDIA_DIR:destination,ATLAS_ARCHIVE_DIR:root},()=>exporter);
+  assert.equal(saved.report.atlas_travelers.count,1);
+  assert.equal(exporter.isOpen,false);
   const occupied=schemaDatabase();
   occupied.exec("INSERT INTO inbox VALUES('existing','feedback','keep','','','now')");
   await assert.rejects(recover(occupied),/not empty/);
