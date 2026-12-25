@@ -50,22 +50,19 @@
      "tier": "Value",
      "area": "Heping",
      "example": "JI Hotel Tianjin Binjiang Avenue",
-     "detail": "Metro and food on the doorstep.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Tianjin%20Binjiang%20Avenue"
+     "detail": "Metro and food on the doorstep."
     },
     {
      "tier": "Comfort",
      "area": "Hai River",
      "example": "Holiday Inn Tianjin Riverside",
-     "detail": "An easy riverside base.",
-     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Tianjin%20Riverside"
+     "detail": "An easy riverside base."
     },
     {
      "tier": "Premium",
      "area": "Heping",
      "example": "The Astor Hotel Tianjin",
-     "detail": "A historic hotel from 1863 by the river.",
-     "url": "https://www.booking.com/searchresults.html?ss=The%20Astor%20Hotel%20Tianjin"
+     "detail": "A historic hotel from 1863 by the river."
     }
    ]
   },
@@ -119,22 +116,19 @@
      "tier": "Value",
      "area": "Shinan",
      "example": "JI Hotel Qingdao Zhanqiao",
-     "detail": "Walk to the pier and old town.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Qingdao%20Zhanqiao"
+     "detail": "Walk to the pier and old town."
     },
     {
      "tier": "Comfort",
      "area": "May Fourth Square",
      "example": "Holiday Inn Qingdao City Center",
-     "detail": "Metro and waterfront close by.",
-     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Qingdao%20City%20Center"
+     "detail": "Metro and waterfront close by."
     },
     {
      "tier": "Premium",
      "area": "May Fourth Square",
      "example": "Shangri-La Qingdao",
-     "detail": "Coast walks from the door.",
-     "url": "https://www.booking.com/searchresults.html?ss=Shangri-La%20Qingdao"
+     "detail": "Coast walks from the door."
     }
    ]
   },
@@ -188,22 +182,19 @@
      "tier": "Value",
      "area": "Shuangqiao",
      "example": "JI Hotel Chengde Mountain Resort",
-     "detail": "Walk to the resort’s main gate.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Chengde%20Mountain%20Resort"
+     "detail": "Walk to the resort’s main gate."
     },
     {
      "tier": "Comfort",
      "area": "Shuangqiao",
      "example": "Yunshan Hotel Chengde",
-     "detail": "A practical central hotel for one or two nights.",
-     "url": "https://www.booking.com/searchresults.html?ss=Yunshan%20Hotel%20Chengde"
+     "detail": "A practical central hotel for one or two nights."
     },
     {
      "tier": "Premium",
      "area": "Mountain Resort",
      "example": "Qiwanglou Hotel Chengde",
-     "detail": "Courtyard rooms beside the imperial park.",
-     "url": "https://www.booking.com/searchresults.html?ss=Qiwanglou%20Hotel%20Chengde"
+     "detail": "Courtyard rooms beside the imperial park."
     }
    ]
   },
@@ -257,22 +248,19 @@
      "tier": "Value",
      "area": "Old city",
      "example": "JI Hotel Datong Ancient City",
-     "detail": "Walk to the drum tower and noodles.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Datong%20Ancient%20City"
+     "detail": "Walk to the drum tower and noodles."
     },
     {
      "tier": "Comfort",
      "area": "Old city",
      "example": "Garden Hotel Datong",
-     "detail": "A small hotel that is used to foreign guests.",
-     "url": "https://www.booking.com/searchresults.html?ss=Garden%20Hotel%20Datong"
+     "detail": "A small hotel that is used to foreign guests."
     },
     {
      "tier": "Premium",
      "area": "City centre",
      "example": "Yungang Meigao Hotel",
-     "detail": "More space and a hotel desk that can book cars.",
-     "url": "https://www.booking.com/searchresults.html?ss=Yungang%20Meigao%20Hotel"
+     "detail": "More space and a hotel desk that can book cars."
     }
    ]
   },
@@ -326,22 +314,19 @@
      "tier": "Value",
      "area": "Old town",
      "example": "Harmony Guesthouse Pingyao",
-     "detail": "A courtyard stay on a budget.",
-     "url": "https://www.booking.com/searchresults.html?ss=Harmony%20Guesthouse%20Pingyao"
+     "detail": "A courtyard stay on a budget."
     },
     {
      "tier": "Comfort",
      "area": "Old town",
      "example": "Pingyao Yide Hotel",
-     "detail": "Traditional rooms in a quiet lane.",
-     "url": "https://www.booking.com/searchresults.html?ss=Pingyao%20Yide%20Hotel"
+     "detail": "Traditional rooms in a quiet lane."
     },
     {
      "tier": "Premium",
      "area": "Old town",
      "example": "Jing’s Residence",
-     "detail": "Designer courtyard rooms near the main street.",
-     "url": "https://www.booking.com/searchresults.html?ss=Jing%E2%80%99s%20Residence"
+     "detail": "Designer courtyard rooms near the main street."
     }
    ]
   },
@@ -395,22 +380,19 @@
      "tier": "Value",
      "area": "Yuquan",
      "example": "JI Hotel Hohhot",
-     "detail": "Close to the old monastery lanes.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Hohhot"
+     "detail": "Close to the old monastery lanes."
     },
     {
      "tier": "Comfort",
      "area": "City centre",
      "example": "Holiday Inn Hohhot",
-     "detail": "A steady base for early pick-ups.",
-     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Hohhot"
+     "detail": "A steady base for early pick-ups."
     },
     {
      "tier": "Premium",
      "area": "City centre",
      "example": "Shangri-La Hohhot",
-     "detail": "Comfort after a long grassland day.",
-     "url": "https://www.booking.com/searchresults.html?ss=Shangri-La%20Hohhot"
+     "detail": "Comfort after a long grassland day."
     }
    ]
   },
@@ -464,22 +446,19 @@
      "tier": "Value",
      "area": "Old Town",
      "example": "JI Hotel Luoyang Old Town",
-     "detail": "Walk to Lijing Gate and night food.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Luoyang%20Old%20Town"
+     "detail": "Walk to Lijing Gate and night food."
     },
     {
      "tier": "Comfort",
      "area": "Jianxi",
      "example": "Luoyang Peony Hotel",
-     "detail": "A steady central choice.",
-     "url": "https://www.booking.com/searchresults.html?ss=Luoyang%20Peony%20Hotel"
+     "detail": "A steady central choice."
     },
     {
      "tier": "Premium",
      "area": "Luolong",
      "example": "Christian’s Hotel Luoyang",
-     "detail": "Larger rooms and help with car hire.",
-     "url": "https://www.booking.com/searchresults.html?ss=Christian%E2%80%99s%20Hotel%20Luoyang"
+     "detail": "Larger rooms and help with car hire."
     }
    ]
   },
@@ -533,22 +512,19 @@
      "tier": "Value",
      "area": "Jianghan Road",
      "example": "JI Hotel Wuhan Jianghan Road",
-     "detail": "Walk to the ferry and night snacks.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Wuhan%20Jianghan%20Road"
+     "detail": "Walk to the ferry and night snacks."
     },
     {
      "tier": "Comfort",
      "area": "Hankou",
      "example": "Novotel Wuhan Xinhua",
-     "detail": "Metro access on the Hankou side.",
-     "url": "https://www.booking.com/searchresults.html?ss=Novotel%20Wuhan%20Xinhua"
+     "detail": "Metro access on the Hankou side."
     },
     {
      "tier": "Premium",
      "area": "Wuchang",
      "example": "The Westin Wuhan Wuchang",
-     "detail": "River views across the Yangtze.",
-     "url": "https://www.booking.com/searchresults.html?ss=The%20Westin%20Wuhan%20Wuchang"
+     "detail": "River views across the Yangtze."
     }
    ]
   },
@@ -602,22 +578,19 @@
      "tier": "Value",
      "area": "Tunxi Old Street",
      "example": "JI Hotel Huangshan Tunxi Old Street",
-     "detail": "Walk to food and village buses.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Huangshan%20Tunxi%20Old%20Street"
+     "detail": "Walk to food and village buses."
     },
     {
      "tier": "Comfort",
      "area": "Tunxi",
      "example": "Crowne Plaza Huangshan Yucheng",
-     "detail": "A calm riverside base with car transfers.",
-     "url": "https://www.booking.com/searchresults.html?ss=Crowne%20Plaza%20Huangshan%20Yucheng"
+     "detail": "A calm riverside base with car transfers."
     },
     {
      "tier": "Premium",
      "area": "Hongcun",
      "example": "Banyan Tree Huangshan",
-     "detail": "Quiet villas near Hongcun. Arrange every transfer ahead.",
-     "url": "https://www.booking.com/searchresults.html?ss=Banyan%20Tree%20Huangshan"
+     "detail": "Quiet villas near Hongcun. Arrange every transfer ahead."
     }
    ]
   },
@@ -671,22 +644,19 @@
      "tier": "Value",
      "area": "Taoxichuan",
      "example": "JI Hotel Jingdezhen Taoxichuan",
-     "detail": "Walk to studios and cafés.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Jingdezhen%20Taoxichuan"
+     "detail": "Walk to studios and cafés."
     },
     {
      "tier": "Comfort",
      "area": "City centre",
      "example": "Jingdezhen Kaimenzi Grand Hotel",
-     "detail": "Central and convenient for taxis.",
-     "url": "https://www.booking.com/searchresults.html?ss=Jingdezhen%20Kaimenzi%20Grand%20Hotel"
+     "detail": "Central and convenient for taxis."
     },
     {
      "tier": "Premium",
      "area": "Taoxichuan",
      "example": "Taoxichuan Hotel, The Unbound Collection by Hyatt",
-     "detail": "Design rooms inside the ceramic district.",
-     "url": "https://www.booking.com/searchresults.html?ss=Taoxichuan%20Hotel%2C%20The%20Unbound%20Collection%20by%20Hyatt"
+     "detail": "Design rooms inside the ceramic district."
     }
    ]
   },
@@ -740,22 +710,19 @@
      "tier": "Value",
      "area": "Wuyi Square",
      "example": "JI Hotel Changsha Wuyi Square",
-     "detail": "Night food at the door.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Changsha%20Wuyi%20Square"
+     "detail": "Night food at the door."
     },
     {
      "tier": "Comfort",
      "area": "Furong",
      "example": "Wyndham Grand Plaza Royale Furongguo Changsha",
-     "detail": "Central with metro access.",
-     "url": "https://www.booking.com/searchresults.html?ss=Wyndham%20Grand%20Plaza%20Royale%20Furongguo%20Changsha"
+     "detail": "Central with metro access."
     },
     {
      "tier": "Premium",
      "area": "IFS",
      "example": "Niccolo Changsha",
-     "detail": "High rooms over the river.",
-     "url": "https://www.booking.com/searchresults.html?ss=Niccolo%20Changsha"
+     "detail": "High rooms over the river."
     }
    ]
   },
@@ -809,22 +776,19 @@
      "tier": "Value",
      "area": "Yunyan",
      "example": "JI Hotel Guiyang Penshuichi",
-     "detail": "Close to food streets and the metro.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Guiyang%20Penshuichi"
+     "detail": "Close to food streets and the metro."
     },
     {
      "tier": "Comfort",
      "area": "City centre",
      "example": "Novotel Guiyang Downtown",
-     "detail": "Central, with an easy taxi to the station.",
-     "url": "https://www.booking.com/searchresults.html?ss=Novotel%20Guiyang%20Downtown"
+     "detail": "Central, with an easy taxi to the station."
     },
     {
      "tier": "Premium",
      "area": "City centre",
      "example": "Sofitel Guiyang Hunter",
-     "detail": "A comfortable base for early day trips.",
-     "url": "https://www.booking.com/searchresults.html?ss=Sofitel%20Guiyang%20Hunter"
+     "detail": "A comfortable base for early day trips."
     }
    ]
   },
@@ -878,22 +842,19 @@
      "tier": "Value",
      "area": "Green Lake",
      "example": "JI Hotel Kunming Green Lake",
-     "detail": "Walk to the lake and noodle shops.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Kunming%20Green%20Lake"
+     "detail": "Walk to the lake and noodle shops."
     },
     {
      "tier": "Comfort",
      "area": "Green Lake",
      "example": "Grand Park Kunming",
-     "detail": "Beside Green Lake Park.",
-     "url": "https://www.booking.com/searchresults.html?ss=Grand%20Park%20Kunming"
+     "detail": "Beside Green Lake Park."
     },
     {
      "tier": "Premium",
      "area": "City centre",
      "example": "Sofitel Kunming",
-     "detail": "High rooms with metro access.",
-     "url": "https://www.booking.com/searchresults.html?ss=Sofitel%20Kunming"
+     "detail": "High rooms with metro access."
     }
    ]
   },
@@ -947,22 +908,19 @@
      "tier": "Value",
      "area": "Old town",
      "example": "Jade Emu International Guesthouse",
-     "detail": "A friendly base used to foreign guests.",
-     "url": "https://www.booking.com/searchresults.html?ss=Jade%20Emu%20International%20Guesthouse"
+     "detail": "A friendly base used to foreign guests."
     },
     {
      "tier": "Comfort",
      "area": "Xizhou",
      "example": "The Linden Centre",
-     "detail": "A restored Bai courtyard with activities.",
-     "url": "https://www.booking.com/searchresults.html?ss=The%20Linden%20Centre"
+     "detail": "A restored Bai courtyard with activities."
     },
     {
      "tier": "Premium",
      "area": "Lakeside",
      "example": "Hilton Dali Resort & Spa",
-     "detail": "Mountain and lake views with a shuttle.",
-     "url": "https://www.booking.com/searchresults.html?ss=Hilton%20Dali%20Resort%20%26%20Spa"
+     "detail": "Mountain and lake views with a shuttle."
     }
    ]
   },
@@ -1016,22 +974,19 @@
      "tier": "Value",
      "area": "Sanya Bay",
      "example": "JI Hotel Sanya Bay",
-     "detail": "Close to the airport and local restaurants.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Sanya%20Bay"
+     "detail": "Close to the airport and local restaurants."
     },
     {
      "tier": "Comfort",
      "area": "Sanya Bay",
      "example": "Holiday Inn Resort Sanya Bay",
-     "detail": "Beach access without a long transfer.",
-     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Resort%20Sanya%20Bay"
+     "detail": "Beach access without a long transfer."
     },
     {
      "tier": "Premium",
      "area": "Yalong Bay",
      "example": "The Ritz-Carlton Sanya, Yalong Bay",
-     "detail": "Clear water and a quiet beach.",
-     "url": "https://www.booking.com/searchresults.html?ss=The%20Ritz-Carlton%20Sanya%2C%20Yalong%20Bay"
+     "detail": "Clear water and a quiet beach."
     }
    ]
   },
@@ -1085,22 +1040,19 @@
      "tier": "Value",
      "area": "Zhongjie",
      "example": "JI Hotel Shenyang Zhongjie",
-     "detail": "Walk to the palace and night market.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Shenyang%20Zhongjie"
+     "detail": "Walk to the palace and night market."
     },
     {
      "tier": "Comfort",
      "area": "Heping",
      "example": "Crowne Plaza Shenyang Parkview",
-     "detail": "Good for metro and restaurants.",
-     "url": "https://www.booking.com/searchresults.html?ss=Crowne%20Plaza%20Shenyang%20Parkview"
+     "detail": "Good for metro and restaurants."
     },
     {
      "tier": "Premium",
      "area": "Heping",
      "example": "Conrad Shenyang",
-     "detail": "High rooms with city views.",
-     "url": "https://www.booking.com/searchresults.html?ss=Conrad%20Shenyang"
+     "detail": "High rooms with city views."
     }
    ]
   },
@@ -1154,22 +1106,19 @@
      "tier": "Value",
      "area": "City centre",
      "example": "JI Hotel Yanji",
-     "detail": "Close to food streets.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Yanji"
+     "detail": "Close to food streets."
     },
     {
      "tier": "Comfort",
      "area": "City centre",
      "example": "Yanbian International Hotel",
-     "detail": "A central base with easy taxis.",
-     "url": "https://www.booking.com/searchresults.html?ss=Yanbian%20International%20Hotel"
+     "detail": "A central base with easy taxis."
     },
     {
      "tier": "Premium",
      "area": "Changbai Mountain",
      "example": "Holiday Inn Resort Changbaishan",
-     "detail": "Consider one night near the mountain. Check which slope it serves.",
-     "url": "https://www.booking.com/searchresults.html?ss=Holiday%20Inn%20Resort%20Changbaishan"
+     "detail": "Consider one night near the mountain. Check which slope it serves."
     }
    ]
   },
@@ -1223,22 +1172,19 @@
      "tier": "Value",
      "area": "Xingqing",
      "example": "JI Hotel Yinchuan Drum Tower",
-     "detail": "Old-centre food within a walk.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Yinchuan%20Drum%20Tower"
+     "detail": "Old-centre food within a walk."
     },
     {
      "tier": "Comfort",
      "area": "Jinfeng",
      "example": "Crowne Plaza Yinchuan Helan Mountain",
-     "detail": "Handy for the museum and station.",
-     "url": "https://www.booking.com/searchresults.html?ss=Crowne%20Plaza%20Yinchuan%20Helan%20Mountain"
+     "detail": "Handy for the museum and station."
     },
     {
      "tier": "Premium",
      "area": "Jinfeng",
      "example": "Kempinski Hotel Yinchuan",
-     "detail": "Large rooms and help with cars.",
-     "url": "https://www.booking.com/searchresults.html?ss=Kempinski%20Hotel%20Yinchuan"
+     "detail": "Large rooms and help with cars."
     }
    ]
   },
@@ -1292,22 +1238,19 @@
      "tier": "Value",
      "area": "City centre",
      "example": "JI Hotel Xining Mojia Street",
-     "detail": "Close to night food.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Xining%20Mojia%20Street"
+     "detail": "Close to night food."
     },
     {
      "tier": "Comfort",
      "area": "City centre",
      "example": "Yinlong Hotel Xining",
-     "detail": "Central with practical services.",
-     "url": "https://www.booking.com/searchresults.html?ss=Yinlong%20Hotel%20Xining"
+     "detail": "Central with practical services."
     },
     {
      "tier": "Premium",
      "area": "Chengxi",
      "example": "Sofitel Xining",
-     "detail": "A comfortable night to adjust to altitude.",
-     "url": "https://www.booking.com/searchresults.html?ss=Sofitel%20Xining"
+     "detail": "A comfortable night to adjust to altitude."
     }
    ]
   },
@@ -1361,22 +1304,19 @@
      "tier": "Value",
      "area": "Barkhor",
      "example": "Banak Shol Hotel",
-     "detail": "Simple rooms by the old town.",
-     "url": "https://www.booking.com/searchresults.html?ss=Banak%20Shol%20Hotel"
+     "detail": "Simple rooms by the old town."
     },
     {
      "tier": "Comfort",
      "area": "Barkhor",
      "example": "House of Shambhala",
-     "detail": "Tibetan-style rooms in a small lane.",
-     "url": "https://www.booking.com/searchresults.html?ss=House%20of%20Shambhala"
+     "detail": "Tibetan-style rooms in a small lane."
     },
     {
      "tier": "Premium",
      "area": "Chengguan",
      "example": "Shangri-La Lhasa",
-     "detail": "Oxygen lounge and larger rooms.",
-     "url": "https://www.booking.com/searchresults.html?ss=Shangri-La%20Lhasa"
+     "detail": "Oxygen lounge and larger rooms."
     }
    ]
   },
@@ -1430,22 +1370,19 @@
      "tier": "Value",
      "area": "Old city",
      "example": "JI Hotel Kashgar Old City",
-     "detail": "Walk to Id Kah Square.",
-     "url": "https://www.booking.com/searchresults.html?ss=JI%20Hotel%20Kashgar%20Old%20City"
+     "detail": "Walk to Id Kah Square."
     },
     {
      "tier": "Comfort",
      "area": "City centre",
      "example": "Kashgar Tianyuan International Hotel",
-     "detail": "Central and used to tour groups.",
-     "url": "https://www.booking.com/searchresults.html?ss=Kashgar%20Tianyuan%20International%20Hotel"
+     "detail": "Central and used to tour groups."
     },
     {
      "tier": "Premium",
      "area": "East Lake",
      "example": "Radisson Blu Hotel Kashgar",
-     "detail": "Quiet rooms and larger bathrooms.",
-     "url": "https://www.booking.com/searchresults.html?ss=Radisson%20Blu%20Hotel%20Kashgar"
+     "detail": "Quiet rooms and larger bathrooms."
     }
    ]
   },
@@ -1499,22 +1436,19 @@
      "tier": "Value",
      "area": "Senado",
      "example": "Ole London Hotel",
-     "detail": "Walk to the old centre.",
-     "url": "https://www.booking.com/searchresults.html?ss=Ole%20London%20Hotel"
+     "detail": "Walk to the old centre."
     },
     {
      "tier": "Comfort",
      "area": "Peninsula",
      "example": "Hotel Sintra",
-     "detail": "Central on the peninsula.",
-     "url": "https://www.booking.com/searchresults.html?ss=Hotel%20Sintra"
+     "detail": "Central on the peninsula."
     },
     {
      "tier": "Premium",
      "area": "Peninsula",
      "example": "Mandarin Oriental Macau",
-     "detail": "Calm waterfront rooms without a casino.",
-     "url": "https://www.booking.com/searchresults.html?ss=Mandarin%20Oriental%20Macau"
+     "detail": "Calm waterfront rooms without a casino."
     }
    ]
   },
@@ -1568,22 +1502,19 @@
      "tier": "Value",
      "area": "North Gate",
      "example": "citizenM Taipei North Gate",
-     "detail": "By the airport metro line.",
-     "url": "https://www.booking.com/searchresults.html?ss=citizenM%20Taipei%20North%20Gate"
+     "detail": "By the airport metro line."
     },
     {
      "tier": "Comfort",
      "area": "Main Station",
      "example": "Caesar Park Taipei",
-     "detail": "Opposite the main station.",
-     "url": "https://www.booking.com/searchresults.html?ss=Caesar%20Park%20Taipei"
+     "detail": "Opposite the main station."
     },
     {
      "tier": "Premium",
      "area": "Xinyi",
      "example": "Grand Hyatt Taipei",
-     "detail": "Next to Taipei 101.",
-     "url": "https://www.booking.com/searchresults.html?ss=Grand%20Hyatt%20Taipei"
+     "detail": "Next to Taipei 101."
     }
    ]
   }

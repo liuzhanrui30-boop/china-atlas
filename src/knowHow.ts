@@ -1,3 +1,4 @@
+import {railLinks} from './partnerLinks';
 import type {KnowId} from './knowHowIndex';
 import type {Pair} from './entryCheck';
 
@@ -123,7 +124,7 @@ export const knowHow: Record<KnowId, Article> = {
       ['Second class is comfortable for most trips. Large suitcases go behind the last row or by the doors.', '二等座已足够舒适，大行李可放在最后一排后面或车门旁。'],
     ],
     say: [['Where is the staffed gate?', '请问人工检票口在哪里？', 'Qǐngwèn réngōng jiǎnpiàokǒu zài nǎlǐ?']],
-    links: [['12306 in English', '12306 英文版', 'https://www.12306.cn/en/index.html']],
+    links: [['12306 in English', '12306 英文版', railLinks.guide]],
   },
   flights: {
     answer: ['On flights inside China, a power bank needs a clear 3C mark, must be 100 Wh or less, and stays in your hand luggage. Others are taken away at security.', '国内航班只允许携带有清晰 3C 标识、100Wh 以内的充电宝，并须随身携带，不符合的会在安检被收走。'],

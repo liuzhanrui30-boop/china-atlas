@@ -14,6 +14,7 @@ import {tripRange} from './dates';
 import {DraftPhoto} from './DraftStrip';
 import {hotelFor,hotelStays,staysFor} from './overnights';
 import {preparation,taskDate,taskHeading} from './preparation';
+import {TrainPartner} from './PartnerButton';
 import {StaySearch} from './StaySearch';
 import {estimateTrip} from './estimate';
 import {CostSummary,nightLabel,groupLabel} from './CostSummary';
@@ -146,6 +147,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
         {zh?'以上为参考车站，请以车票上的站名和车次为准。':'Suggested stations. Confirm both against the actual ticket.'}</T>
       {departure&&<T style={{color:palette.warning}}>Your return transfer and departure fall on the same day. Check the connection before booking.</T>}
       <Button mode="soft" icon="external" onPress={()=>openUrl(sources.train)}>{zh?'前往 12306 查车次':'Check trains on 12306'}</Button>
+      <TrainPartner leg={leg} date={day.date} openUrl={openUrl}/>
     </View>}
     {!leg&&(departure||arrival)&&<View style={[common.row,{gap:8}]}>
       <Icon name={arrival?'trip':'plane'} size={19} color={palette.muted}/>

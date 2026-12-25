@@ -1,5 +1,15 @@
 import type {Language} from './language';
 
+export function chinaDate(now = new Date()): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+export function nextDate(start: string, days: number): string {
+  const date = new Date(start + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 // Calendar days have no device time zone. Some Intl implementations use
 // numeric slashes for Chinese short months or for a range of dates.
 const english = new Intl.DateTimeFormat('en-US', {
