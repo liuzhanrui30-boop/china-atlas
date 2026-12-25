@@ -2,6 +2,8 @@
 
 ## Capture on the review PC · 本地测量
 
+For a stronger CPU comparison, run `node tests/smooth-browser.mjs --build dist/github-pages --report-only --slowdown 6`. The app and references use 6× and write `dist/checks/smooth/report-6x.json` (also `before-6x.json` with `--before`). Completed comparisons exit 0 even when checks fail. The regular gate stays at 4×. / 加重 CPU 限速时，`--slowdown` 必须配合 `--report-only` 使用。示例中应用和对照组均为 6 倍限速，结果单独保存。比较完成后即使未达标也返回 0，运行出错除外。正式检查仍为 4 倍限速。
+
 Use an idle machine. Run each command separately from the repository root in PowerShell. **Capture the previous export before replacing it.** Use the updated test scripts for both builds. **`gesture-trace.mjs` requires `expo export --source-maps external`**, with the matching maps alongside the scripts. The gate and the layer comparison can use ordinary exports. Keep diagnostic maps local and use a fresh normal export for release.
 
 ```powershell

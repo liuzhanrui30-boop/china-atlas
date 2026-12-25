@@ -1,30 +1,63 @@
-// ATLAS_BROWSER=chrome pnpm test:smooth [--build dist/github-pages] [--before dist/old] [--report-only]
+// ATLAS_BROWSER=chrome pnpm test:smooth [--build dist/github-pages] [--before dist/old] [--report-only [--slowdown 6]]
 // Use the same touch input, CPU throttle and trace for each export, including uninstrumented 0.9.0.
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {gzipSync} from 'node:zlib';
-import {chromium} from 'playwright';
 import {cpuRate, dragMs, dx, dy, openScene, pagesBuild, replay, root} from './gesture-input.mjs';
 import {pinchReferences, readArtwork, summarizePinches} from './pinch-baseline.mjs';
 import {frameGate, installCommitProbe, panelPaint, releaseWindowMs, repeatCount, repeatedLongTasks, smoothExitCode, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
-const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {
-  build: {type: 'string', default: 'dist/github-pages'}, before: {type: 'string'}, 'report-only': {type: 'boolean'},
-}});
-let exitCode;
-const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
-try {
-  if (values.before) await run(values.before, 'before', true);
-  exitCode = await run(values.build, values['report-only'] ? 'report' : 'after', values['report-only']);
-} finally {
-  await browser.close();
+export function smoothOptions(args) {
+  const {values} = parseArgs({args: args.filter(arg => arg !== '--'), options: {
+    build: {type: 'string', default: 'dist/github-pages'}, before: {type: 'string'}, 'report-only': {type: 'boolean'},
+    slowdown: {type: 'string', multiple: true},
+  }});
+  const reportOnly = !!values['report-only'];
+  const slowdown = values.slowdown && Number(values.slowdown[0]);
+  if (values.slowdown) {
+    if (!reportOnly) throw Error('--slowdown requires --report-only');
+    if (values.slowdown.length !== 1 || !Number.isFinite(slowdown) || slowdown < 1)
+      throw Error('Supply one --slowdown number of at least 1');
+  }
+  return {build: values.build, before: values.before, reportOnly, slowdown};
 }
-process.exitCode = exitCode;
-if (exitCode === 2) {
-  console.error('INCONCLUSIVE, run again. Plain layer below 57 fps. / 基准帧率低于 57，无法判定，请重新运行。');
-} else if (exitCode === 1) {
-  console.error('FAILED. See the checks above. / 检查未通过，详情见上方。');
+
+export async function runBuilds({build, before, reportOnly, slowdown}, measureBuild, log = console.log) {
+  const suffix = slowdown === undefined ? '' : '-' + slowdown + 'x';
+  if (suffix) log('comparison, not the gate | CPU ' + slowdown + '× | 仅作比较，不用于判定');
+  if (before) await measureBuild(before, 'before' + suffix, true, slowdown);
+  const code = await measureBuild(build, reportOnly ? 'report' + suffix : 'after', reportOnly, slowdown);
+  return reportOnly ? 0 : code;
+}
+
+// openScene and both pinch references reapply 4× after navigation. Override
+// only that command on this comparison's own CDP session, before page load.
+export function comparisonRate(session, slowdown) {
+  if (slowdown === undefined) return;
+  const send = session.send.bind(session);
+  session.send = (method, ...args) => {
+    if (method === 'Emulation.setCPUThrottlingRate') args[0] = {...args[0], rate: slowdown};
+    return send(method, ...args);
+  };
+}
+
+if (import.meta.main) {
+  const options = smoothOptions(process.argv.slice(2));
+  const {chromium} = await import('playwright');
+  const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
+  let exitCode;
+  try {
+    exitCode = await runBuilds(options, run.bind(null, browser));
+  } finally {
+    await browser.close();
+  }
+  process.exitCode = exitCode;
+  if (exitCode === 2) {
+    console.error('INCONCLUSIVE, run again. Plain layer below 57 fps. / 基准帧率低于 57，无法判定，请重新运行。');
+  } else if (exitCode === 1) {
+    console.error('FAILED. See the checks above. / 检查未通过，详情见上方。');
+  }
 }
 
 function instrument() {
@@ -111,11 +144,11 @@ async function startTrace(session) {
   };
 }
 
-async function calibrate(page, session, bounds) {
+async function calibrate(page, session, bounds, rate) {
   // Discard the app document and its timers, keeping the same emulated device
   // and foreground CDP target. No app runs behind the reference layer.
   await page.goto('about:blank');
-  await session.send('Emulation.setCPUThrottlingRate', {rate: cpuRate});
+  await session.send('Emulation.setCPUThrottlingRate', {rate});
   await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;overflow:hidden"><div></div></body>');
   await page.evaluate(async ({x, y, width, height}) => {
     const layer = document.querySelector('div');
@@ -139,7 +172,7 @@ async function calibrate(page, session, bounds) {
   }), {dragMs, dx, dy});
   const stats = await finishTrace();
   if (!stats.presented || !stats.samples) throw Error('Missing plain layer frame or draw measurements');
-  return {bounds, cpuRate, ...stats};
+  return {bounds, cpuRate: rate, ...stats};
 }
 
 async function checkSurfaces(page, tag, check) {
@@ -192,7 +225,7 @@ async function watchShadows(page, session) {
   return {ids, panel: panelPaint(documents, strings)};
 }
 
-async function run(folder, label, reportOnly) {
+async function run(browser, folder, label, reportOnly, slowdown) {
   const dir = resolve(folder), output = resolve('dist/checks/smooth');
   mkdirSync(output, {recursive: true});
   const failures = [];
@@ -208,7 +241,7 @@ async function run(folder, label, reportOnly) {
   check(bytes <= 505000, 'First script exceeds 505 KB gzip');
   const runs = [];
   for (let repeat = 1; repeat <= repeatCount; repeat++) {
-    runs.push(await measure({label, repeat, output, fileFor, check: (ok, message) => check(ok, 'run ' + repeat + ' | ' + message)}));
+    runs.push(await measure({browser, slowdown, label, repeat, output, fileFor, check: (ok, message) => check(ok, 'run ' + repeat + ' | ' + message)}));
   }
   const frames = frameGate(runs);
   const pinches = summarizePinches(runs);
@@ -230,15 +263,17 @@ async function run(folder, label, reportOnly) {
   const report = resolve(output, label + '.json');
   const code = smoothExitCode(frames, failures);
   writeFileSync(report, JSON.stringify({label, dir, browser: browser.version(), firstScriptGzipBytes: bytes,
+    ...(slowdown === undefined ? {} : {cpuRate: slowdown, comparison: true}),
     runs, frames, pinches, recurring, failures, reportOnly: !!reportOnly, exitCode: reportOnly ? null : code}, null, 2) + '\n');
   console.log(label, 'three-run report', report);
-  return reportOnly ? 0 : code;
+  return code;
 }
 
-async function measure({label, repeat, output, fileFor, check}) {
+async function measure({browser, slowdown, label, repeat, output, fileFor, check}) {
   const tag = label + ' | run ' + repeat;
   const gestures = {};
-  const scene = await openScene(browser, fileFor, check, async page => {
+  const scene = await openScene(browser, fileFor, check, async (page, session) => {
+    comparisonRate(session, slowdown);
     await page.addInitScript(installCommitProbe);
     await page.addInitScript(instrument);
   });
@@ -396,10 +431,11 @@ async function measure({label, repeat, output, fileFor, check}) {
   // The camera and every gesture start fresh for each repeat. Exercise the
   // separate focus, keyboard and appearance checks once per build.
   if (repeat === 1) await checkInterface({page, route, reset, view, nationalView, check, shot, tag});
-  const reference = await calibrate(page, session, bounds);
+  const reference = await calibrate(page, session, bounds, slowdown ?? cpuRate);
   console.log(tag, 'plain layer', JSON.stringify(reference));
   const controls = await pinchReferences(page, session, bounds, artwork, startTrace, repeat);
   for (const [name, result] of Object.entries(controls)) {
+    if (slowdown !== undefined) result.cpuRate = slowdown;
     console.log(tag, name, 'pinch (recorded, not required)', JSON.stringify(result));
   }
   if (repeat === repeatCount) {
