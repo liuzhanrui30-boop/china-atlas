@@ -13,18 +13,21 @@ import {type Answers, type Step} from './planFlow';
 import {buildTrip, nextDate, preferencesError, tripRoute, withDuration, type Preferences} from './planner';
 import {easierOrder} from './routeOptions';
 import {StayEditor} from './StayEditor';
+import {SightWarnings} from './SightWarnings';
+import {dayTripOption} from './signatureAdvice';
 import {Button, common, Icon, palette, Panel, Sheet, T, type IconName} from './ui';
 
 type Props={form:Preferences; catalog:Place[]; pins:string[]};
-export function PricePreview({form,catalog,pins}:Props) {
+export function PricePreview({form,catalog,pins,apply,review}:Props & {apply:(p:Preferences)=>void;review:()=>void}) {
   const zh=useLanguage()==='zh';
   const [costs,show]=useState(false);
   const trip=useMemo(()=>buildTrip(form,catalog,pins),[form,catalog,pins]);
   const estimate=estimateTrip(trip,catalog);
-  const stops=trip.days.flatMap(d=>d.stops).length, legs=trip.days.filter(d=>d.rail).length;
+  const stops=trip.days.flatMap(d=>d.stops).length, legs=trip.days.reduce((n,d)=>n+(d.rail?.sameDayReturn?2:d.rail?1:0),0);
   const stats=tripStats(stops,legs,zh);
   const price=rangeCny(estimate.total,zh)+(estimate.preliminary ? zh?' 小计':' subtotal' : zh?' 预估':' est.');
   return <>
+    <SightWarnings {...{trip,catalog,apply,review}}/>
     <Pressable accessibilityRole="button" accessibilityLabel={stats+' · '+price}
       style={[common.wrap,{minHeight:52,justifyContent:'space-between'}]} onPress={()=>show(true)}>
       <T raw kind="small">{stats}</T>
@@ -70,7 +73,8 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
     [5,'bed',zh?'住宿与交通':'Stay and travel',logistics],
     [6,'heart',zh?'必去景点':'Must-see places',pins.length?pins.map(byName).join(' · '):zh?'自动安排景点':'Choose sights automatically'],
   ];
-  const apply=(p:Preferences)=>change({...a,days:p.days,start:p.start,flexible:p.flexible,month:p.month,allocation:p.allocation});
+  const apply=(p:Preferences)=>change({...a,days:p.days,start:p.start,flexible:p.flexible,month:p.month,allocation:p.allocation,dayTrip:p.dayTrip});
+  const outing=!route&&valid&&dayTripOption(f,!!a.departure);
   return <View style={{gap:8}}>
     <Panel style={{gap:0,paddingVertical:0}}>
       {rows.filter(([step])=>!route || step===2 || step===3).map(([step,icon,title,detail],index)=>
@@ -92,6 +96,14 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
         {zh?'调整为 '+fit.suggestion+' 天':'Use '+fit.suggestion+' days'}
       </Button>}
     </View>}
+    {outing&&<Button mode="plain" icon="bed" onPress={()=>change({...a,departure:f.arrival,dayTrip:true,days:outing.plan.days})}>
+      {zh?(f.days===2?'增加一天，':'')+name(outing.other)+'一日游，仍住'+name(f.arrival):
+        (f.days===2?'Add a day · ':'')+'Day trip to '+name(outing.other)+' · Stay in '+name(f.arrival)}
+    </Button>}
+    {f.dayTrip&&<View>
+      <T raw kind="small">{zh?'当天往返，全程住在'+name(f.arrival)+'。':'Return the same day. Keep your hotel in '+name(f.arrival)+'.'}</T>
+      <Button mode="plain" onPress={()=>change({...a,dayTrip:undefined})}>{zh?'改为在当地过夜':'Stay overnight instead'}</Button>
+    </View>}
     {!route && valid && f.cities.length>1 && <View style={common.wrap}>
       <Button mode="plain" icon="bed" onPress={()=>show(true)}>{zh?'每站住几晚':'Nights by city'}</Button>
       {alternate && <Button mode="plain" icon="route" onPress={()=>showOrder(true)}>
@@ -104,6 +116,6 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
       <T kind="small">Based on estimated connections. Check actual services first.</T>
       <Button onPress={()=>{change({...a,cities:alternate.cities,allocation:undefined});showOrder(false)}}>Use this order</Button>
     </Sheet>}
-    {valid && !fit.missing.length && <PricePreview form={f} {...{catalog,pins}}/>}
+    {valid && !fit.missing.length && <PricePreview form={f} {...{catalog,pins,apply}} review={()=>edit(2)}/>}
   </View>;
 }

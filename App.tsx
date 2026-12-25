@@ -827,7 +827,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
           const stays={...trip.stays};
           if(address)stays[key]=address;else delete stays[key];
           save({...trip,stays},address?'Address saved on this device.':'Address removed.');
-        }} onShowAddress={address => onShow('Hotel address', address)} onEdit={edit} onPlan={() => start()}
+        }} onShowAddress={address => onShow('Hotel address', address)} onEdit={edit} onFix={openItinerary} onPlan={() => start()}
         onShare={() => open({type:'share'})}
         onSearch={()=>{searchText.current='';open({type:'search'})}}
         onSetup={tool=>open({type:'survival',tool})} onKnow={topic=>open({type:'guide',topic})}

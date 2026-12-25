@@ -351,6 +351,44 @@ scenario('a new question opens at the top after scrolling to Next','zh',true,asy
   assert.ok(top>=0 && top<30,'Unexpected progress position '+top);
   assert.equal(await page.locator('[data-pagebar]').count(),0);
 });
+for(const lang of ['en','zh']){
+  const wall=['Mutianyu Great Wall doesn’t fit. Add a day','慕田峪长城排不下。 增加一天'];
+  for(const beforeSave of [true,false])scenario('Fix a missing Wall visit '+(beforeSave?'on review':'in a saved trip'),lang,true,
+    async({go,press,next,step,skip,create,button,store,page})=>{
+      await go('plan/');await press('First visit','初次来华');await press('Beijing','北京');await next();
+      await press('May 8, 2030','2030年5月8日');await press('May 9, 2030','2030年5月9日');await next();
+      for(const n of [3,4,5,6]){await step(n);await skip()}
+      await step(7);await button(...wall).waitFor();
+      if(beforeSave)await press(...wall);
+      const first=await create();
+      assert.equal(first.days.length,beforeSave?3:2);
+      if(!beforeSave){
+        assert.ok(!first.days.some(d=>d.stops.includes('great-wall')));
+        await press(...wall);
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items.length===2);
+      }
+      const saved=await store();
+      if(!beforeSave)assert.deepEqual(saved.items[0].trip,first);
+      const fixed=saved.items.find(item=>item.id===saved.activeId).trip;
+      assert.equal(fixed.preferences.start,'2030-05-08');
+      assert.equal(fixed.preferences.days,3);
+      assert.ok(fixed.days.some(d=>d.stops.includes('great-wall')));
+      assert.ok(fixed.days.some(d=>d.stops.includes('palace')));
+      await button(...wall).waitFor({state:'hidden'});
+    });
+
+  scenario('Short rail outing keeps the base hotel',lang,true,async({go,press,next,step,skip,create,text})=>{
+    await go('plan/');await press('Food','美食');await press('Chengdu','成都');await press('Chongqing','重庆');await next();
+    await press('May 8, 2030','2030年5月8日');await press('May 10, 2030','2030年5月10日');await next();
+    for(const n of [3,4,5,6]){await step(n);await skip()}
+    await step(7);await press('Day trip to Chongqing · Stay in Chengdu','重庆一日游，仍住成都');
+    await text('Return the same day. Keep your hotel in Chengdu.','当天往返，全程住在成都。');
+    const trip=await create();
+    assert.deepEqual(trip.days.map(d=>d.city),['chengdu','chongqing','chengdu']);
+    assert.equal(trip.days[1].rail.sameDayReturn,true);
+    assert.equal(trip.days[2].rail,undefined);
+  });
+}
 try {
   await runChecks(checks);
   console.log('PASS',checks.length,'guided planner scenarios');
