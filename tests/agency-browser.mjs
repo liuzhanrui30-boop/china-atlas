@@ -184,8 +184,15 @@ try{
       await click(submit);await has(t('Request received','已收到请求'));
       assert.equal(count(),1);
       assert.equal('trip' in JSON.parse(sends.at(-1)).request,false);
-      await p.goto(new URL(zh?'privacy/zh/':'privacy/',root).href);
+      await p.goto(root.href);
+      await click(t('Account and settings','账号与设置'));
+      await click(t('Privacy and credits','隐私与素材来源'));
+      await has(new RegExp(agency.legalName));
       await has(new RegExp(agency.licence));
+      await p.goto(new URL(zh?'privacy/zh/':'privacy/',root).href);
+      await has(zh?/申请表会列出旅行社的法定名称和许可证号/:/the request form shows the agency’s legal name and licence number/);
+      await has(zh?/请求和邮箱将在 90 天后/:/the email after 90 days/);
+      assert.ok(!(await p.locator('main').innerText()).includes(agency.licence));
       const cookie=(await adminCookie(env.ATLAS_ADMIN_KEY,api)).split(';')[0];
       await context.addCookies([{url:api,name:'atlas_admin',value:cookie.slice(cookie.indexOf('=')+1),httpOnly:true,secure:true,sameSite:'Strict'}]);
       await p.goto(api+'/manage');

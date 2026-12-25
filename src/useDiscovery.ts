@@ -1,25 +1,43 @@
 import {useEffect} from 'react';
 import {AppState, Platform} from 'react-native';
-import {plannerAccess, restoreAccount, useAccount} from './account';
+import {plannerAccess, restoreAccount, retryAccount, useAccount} from './account';
 import {chunk} from './chunks';
 import {planURL} from './endpoints';
 
 const browser = Platform.OS === 'web';
+// The map and full app mount separately in the same document. A handoff
+// can happen while the first map is still waiting for the provider chunk.
+let discoveryStarted = false;
 
 // Both the initial map and the full application need the same account-aware status.
 export function useDiscovery(handoff = false) {
   const account = useAccount();
-  const {restoring} = account;
-  const waitForAccount=browser&&restoring;
-  useEffect(()=>{
-    if(waitForAccount)return;
-    const check=()=>void chunk(()=>import('./providerAccess')).then(m=>
-      m.discoverProviders(planURL,browser?()=>plannerAccess(planURL):undefined)).catch(()=>{});
-    if (!handoff) check();
-    const listener=AppState.addEventListener('change',state=>{if(state==='active')check()});
-    if(browser)window.addEventListener('online',check);
-    return ()=>{listener.remove();if(browser)window.removeEventListener('online',check)};
-  },[waitForAccount]);
+  // An unreachable saved key is still pending. Only a completed read or
+  // a definitive rejection lets the web app choose signed or guest status.
+  const waitForAccount = browser && (account.restoring || account.offline);
+  useEffect(() => {
+    let active = true;
+    const check = () => {
+      if (waitForAccount) {
+        void retryAccount()?.catch(() => {});
+        return;
+      }
+      void chunk(() => import('./providerAccess')).then(m => {
+        if (!active) return;
+        discoveryStarted = true;
+        return m.discoverProviders(planURL, browser ? () => plannerAccess(planURL) : undefined);
+      }).catch(() => {});
+    };
+    if (waitForAccount) discoveryStarted = false;
+    else if (!handoff || !discoveryStarted) check();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') check(); });
+    if (browser) window.addEventListener('online', check);
+    return () => {
+      active = false;
+      listener.remove();
+      if (browser) window.removeEventListener('online', check);
+    };
+  }, [waitForAccount, handoff]);
 
   useEffect(()=>{void restoreAccount()},[]);
   return account;

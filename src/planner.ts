@@ -66,8 +66,8 @@ export function validDate(date: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(time.valueOf()) && time.toISOString().slice(0, 10) === date;
 }
 
-export function defaultPreferences(days = 7, selected: CityId[] = [...classicCities]): Preferences {
-  return { start: nextDate(chinaDate(), 14), days, cities: [...selected], arrival: selected[0]!, departure: selected[selected.length - 1]!, budget: 'Comfort', pace: days === 10 ? 'Relaxed' : 'Balanced', interests: ['History', 'Food'] };
+export function defaultPreferences(days = 7, selected: CityId[] = [...classicCities], start = nextDate(chinaDate(), 14)): Preferences {
+  return { start, days, cities: [...selected], arrival: selected[0]!, departure: selected[selected.length - 1]!, budget: 'Comfort', pace: days === 10 ? 'Relaxed' : 'Balanced', interests: ['History', 'Food'] };
 }
 
 export function setCities(previous: Preferences, selected: CityId[]): Preferences {
@@ -118,8 +118,8 @@ export function seasonFits(place: Place, date: string) {
   // Use the winter planning window from the bundled Harbin guide, never predict opening dates.
   return place.id !== 'ice-snow-world' || ['12', '01', '02'].includes(date.slice(5, 7));
 }
-export function openOn(place: Place, date: string) {
-  if (fullyClosed(place.id,date) || !seasonFits(place,date)) return false;
+export function openOn(place: Place, date: string, closed = fullyClosed) {
+  if (closed(place.id,date) || !seasonFits(place,date)) return false;
   if (place.closure !== new Date(date + 'T00:00:00Z').getUTCDay()) return true;
   return place.id==='gy-jiaxiu' && (date<'2026-09-02' ||
     holidaysIn(Number(date.slice(0,4))).some(h=>h.official && h.from<=date && date<=h.to));
@@ -255,7 +255,7 @@ export function itineraryDays(pref:Preferences){
   return days;
 }
 
-export function buildTrip(pref: Preferences, catalog = places, priority?: string | readonly string[], reservedDays: number[] = [], reservedIds: string[] = []): Trip {
+export function buildTrip(pref: Preferences, catalog = places, priority?: string | readonly string[], reservedDays: number[] = [], reservedIds: string[] = [], isOpen = openOn): Trip {
   const error = preferencesError(pref);
   if (error) throw new Error(error);
   const days=itineraryDays(pref);
@@ -268,7 +268,7 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
     !(pref.days===1&&pref.departureTime)&&!(day.date===pref.start&&pref.arrivalTime&&pref.arrivalTime>'17:00')&&
     !(pref.startTime&&pref.startTime>'18:00');
   const pinned = allowed.filter(place => requested.has(place.id)&&!isNightSight(place.id)).map(place => ({
-    place, options: automatic.filter(day => day.city === place.city && openOn(place, day.date)
+    place, options: automatic.filter(day => day.city === place.city && isOpen(place, day.date)
       && canAdd(place, [], day, pref)),
   })).sort((first, second) => first.options.length - second.options.length || second.place.minutes - first.place.minutes);
   const byId = new Map(catalog.map(place => [place.id, place]));
@@ -289,7 +289,7 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
     return (day.date<sailing.date)===['elephant-hill','reed-flute'].includes(p.id);
   };
   const fits=(day:Day,place:Place)=>day.city===place.city&&!used.has(place.id)&&localDay(day,place)&&
-    openOn(place,day.date)&&day.stops.length<stopLimit(day,pref.pace)&&
+    isOpen(place,day.date)&&day.stops.length<stopLimit(day,pref.pace)&&
     canAdd(place,day.stops.map(id=>byId.get(id)!),day,pref);
   for(const place of preferred){
     const eligible=automatic.filter(day=>fits(day,place));
@@ -305,9 +305,9 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
     else if(place.id==='shaanxi-museum'&&!used.has(place.id)&&!requested.has('pagoda')){
       const pagoda=byId.get('pagoda');
       const slot=automatic.find(d=>d.stops.length===1&&d.stops[0]==='pagoda'&&
-        openOn(place,d.date)&&canAdd(place,[],d,pref));
+        isOpen(place,d.date)&&canAdd(place,[],d,pref));
       const alternate=pagoda&&automatic.find(d=>d.city===place.city&&!d.stops.length&&
-        openOn(pagoda,d.date)&&canAdd(pagoda,[],d,pref));
+        isOpen(pagoda,d.date)&&canAdd(pagoda,[],d,pref));
       if(slot&&alternate){slot.stops=[place.id];alternate.stops.push('pagoda');used.add(place.id)}
     }
   }
@@ -316,7 +316,7 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
   const coast=['sy-nanshan','sy-wuzhizhou','sy-yalong'];
   const coastDays=automatic.filter(d=>d.kind==='explore'&&d.stops.length===1&&coast.includes(d.stops[0]!));
   const inOrder=coastDays.flatMap(d=>d.stops).sort((a,b)=>coast.indexOf(a)-coast.indexOf(b));
-  if(coastDays.every((d,i)=>openOn(byId.get(inOrder[i]!)!,d.date))){
+  if(coastDays.every((d,i)=>isOpen(byId.get(inOrder[i]!)!,d.date))){
     coastDays.forEach((d,i)=>d.stops=[inOrder[i]!]);
   }
   const fill = (day: Day) => {
@@ -349,7 +349,7 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
     Number(requested.has(b.id))-Number(requested.has(a.id))||orderOf(a)-orderOf(b));
   for(const place of nights){
     if(used.has(place.id))continue;
-    const options=automatic.filter(d=>d.city===place.city&&eveningSlot(d)&&openOn(place,d.date)&&
+    const options=automatic.filter(d=>d.city===place.city&&eveningSlot(d)&&isOpen(place,d.date)&&
       !d.stops.some(id=>id==='gy-xijiang'||id==='tp-jiufen'||requested.has(id)&&longOuting(id,330)));
     const weight=(d:Day)=>Number(d.stops.some(id=>byId.get(id)!.zone===place.zone))*4
       -Number(d.stops.some(id=>id==='hs-hongcun'||id==='hs-xidi'||id==='yc-tombs'||id==='yc-rock'))*6
@@ -515,8 +515,8 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
     { id: 'airport-' + arrival.id, stage: 'arrival', label: 'Plan your arrival in ' + arrival.name, detail: arrival.airport, url: arrival.source, link: 'City visitor information' },
   ];
 }
-export function templatePreferences(template: RouteTemplate): Preferences {
-  const preferences = defaultPreferences(template.days, [...template.cities]);
+export function templatePreferences(template: RouteTemplate, start?: string): Preferences {
+  const preferences = defaultPreferences(template.days, [...template.cities], start);
   if (template.roundTrip) preferences.departure = preferences.arrival;
   if (template.split) preferences.allocation=[...template.split];
   if (template.pace) preferences.pace = template.pace;

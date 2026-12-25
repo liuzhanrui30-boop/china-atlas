@@ -7,13 +7,13 @@ import {providers,updateProviders} from '../src/providerChoice.ts';
 import {questionLimit} from '../src/terms.ts';
 import {secondary} from './provider-fixture.mjs';
 
-function source(file,deps,fetch){
+function source(file,deps,fetch,window){
   const text=readFileSync('src/'+file,'utf8');
   const {outputText}=ts.transpileModule(text,{fileName:file,compilerOptions:{
     target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX
   }});
   const exports={};
-  compileFunction(outputText,['exports','require','fetch'])(exports,key=>deps[key],fetch);
+  compileFunction(outputText,['exports','require','fetch','window'])(exports,key=>deps[key],fetch,window);
   return exports;
 }
 
@@ -69,6 +69,121 @@ test('web discovery reads the full status, preserves authorization and ignores a
   assert.deepEqual(state.providers(),dual);
 });
 
+// Run the same discovery and restoration effects as the first map and App,
+// without mounting Helper or loading the backup chunk.
+test('the initial map and full app both run the shared discovery hook',()=>{
+  assert.match(readFileSync('src/initialApp.web.tsx','utf8'),/\buseDiscovery\(\);/);
+  assert.match(readFileSync('App.tsx','utf8'),/=\s*useDiscovery\(!!launch\);/);
+});
+
+function discoveryPage(account,chunk,planURL){
+  const window=new EventTarget(),effects=[];
+  let foreground,cursor;
+  const AppState={addEventListener:(_,fn)=>{foreground=fn;return {remove(){foreground=undefined}}}};
+  function useEffect(setup,deps){
+    const index=cursor++,previous=effects[index];
+    if(previous&&deps.length===previous.deps.length&&deps.every((v,i)=>v===previous.deps[i]))return;
+    previous?.cleanup?.();
+    effects[index]={deps,cleanup:setup()};
+  }
+  const {useDiscovery}=source('useDiscovery.ts',{
+    react:{useEffect},'react-native':{AppState,Platform:{OS:'web'}},
+    './account':account,'./chunks':{chunk},'./endpoints':{planURL},
+  },undefined,window);
+  return {
+    window,foreground:state=>foreground(state),
+    render(handoff=false){cursor=0;return useDiscovery(handoff)},
+    unmount(){for(const effect of effects.splice(0))effect.cleanup?.()},
+  };
+}
+
+for(const outcome of ['online','foreground','rejected on retry','rejected','guest']){
+  test('web discovery during account restoration · '+outcome,async t=>{
+    const syncURL='/api/sync',plan='/api/plan',key='a'.repeat(64),calls=[];
+    const read=['read',key],guest=[plan+'/status',{Accept:'application/vnd.atlas.status+json'}];
+    const signed=[plan+'/status',{...guest[1],Authorization:'Bearer '+key}];
+    let saved=outcome==='guest'?undefined:JSON.stringify({api:syncURL,key,temporary:true});
+    let down=outcome!=='guest'&&outcome!=='rejected';
+    const fetch=async(url,init)=>{
+      if(url===syncURL){
+        const {action,token}=JSON.parse(init.body);
+        calls.push([action,token]);
+        if(down)throw TypeError('offline');
+        if(outcome.startsWith('rejected'))return Response.json({},{status:401});
+        return Response.json({room:'fixture',revision:0,owner:true,temporary:true});
+      }
+      // Status stays reachable even while sync fails. A guest answer closes questions.
+      calls.push([url,init.headers]);
+      const verified=!!init.headers.Authorization;
+      return Response.json({providers:dual,enabled:true,signInPaused:true,signedIn:verified,identityVerified:verified});
+    };
+    const routes=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
+    routes.updateProviders({helper:[b],text:[b],photo:[]},37);
+    const previous=routes.providers();
+    const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing:null},
+      './providerChoice':routes,'./terms':{questionLimit}},fetch);
+    let unsubscribe;
+    const account=source('account.ts',{
+      react:{useSyncExternalStore:(subscribe,read)=>{unsubscribe??=subscribe(render);return read()}},
+      './keyStore':{automaticSignIn:false,readKey:async()=>saved,storeKey:async value=>{saved=value}},
+      './endpoints':{syncURL},'./consentStore':{consent:()=>true},'../modules/atlas-google-sign-in':{clear:async()=>{}}
+    },fetch);
+    const {window,foreground,render,unmount}=discoveryPage(account,async()=>client,plan);
+    t.after(()=>{unsubscribe();unmount()});
+    render();
+    await account.restoreAccount();
+    await new Promise(setImmediate);
+    if(down){
+      assert.deepEqual(calls,[read]);
+      assert.equal(account.useAccount().offline,true);
+      assert.equal(account.plannerAccess(plan),'');
+      foreground('background');
+      assert.deepEqual(calls,[read]);
+      window.dispatchEvent(new Event('online'));
+      foreground('active');
+      await new Promise(setImmediate);
+      assert.deepEqual(calls,[read,read]);
+      assert.equal(routes.providers(),previous);
+      assert.equal(routes.useDailyQuestionLimit(),37);
+      down=false;
+      if(outcome==='foreground')foreground('active');
+      else window.dispatchEvent(new Event('online'));
+      await new Promise(setImmediate);
+      assert.deepEqual(calls,[read,read,read,outcome==='rejected on retry'?guest:signed]);
+    }else assert.deepEqual(calls,outcome==='guest'?[guest]:[read,guest]);
+    const verified=outcome==='online'||outcome==='foreground';
+    assert.equal(account.useAccount().offline,false);
+    assert.equal(account.plannerAccess(plan),verified?key:'');
+    assert.equal(!!saved,verified);
+    assert.equal(routes.useHiddenHelper(),!verified);
+    assert.deepEqual(routes.providers().text,dual.text);
+  });
+}
+
+for(const delayed of [false,true]){
+  test('Discover handoff checks status once with the provider chunk '+(delayed?'pending':'ready'),async t=>{
+    const first=Promise.withResolvers(),calls=[],plan='/api/plan';
+    let loads=0;
+    const client={discoverProviders:(url,access)=>calls.push([url,access()])};
+    const account={useAccount:()=>({restoring:false,offline:false}),restoreAccount:async()=>{},plannerAccess:()=>''};
+    const page=discoveryPage(account,async()=>++loads===1?first.promise:client,plan);
+    t.after(page.unmount);
+    page.render();
+    if(!delayed)first.resolve(client);
+    await new Promise(setImmediate);
+    assert.equal(calls.length,delayed?0:1);
+    page.unmount();
+    page.render(true);
+    first.resolve(client);
+    await new Promise(setImmediate);
+    assert.equal(loads,delayed?2:1);
+    assert.deepEqual(calls,[[plan,'']]);
+    page.window.dispatchEvent(new Event('online'));
+    await new Promise(setImmediate);
+    assert.deepEqual(calls,[[plan,''],[plan,'']]);
+  });
+}
+
 test('the public terms follow changes to the limit even if the listed providers stay the same',async()=>{
   const state=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
   let dailyQuestionLimit;
@@ -88,7 +203,7 @@ for(const zh of [false,true]){
     for(const dailyQuestionLimit of [37,1,undefined,null,'37',0,-1,1.5,Number.MAX_SAFE_INTEGER+1]){
       const allowance={textContent:'fallback'},fields={category:{options:[]},'helper-faq':{},'helper-allowance':allowance};
       const document={body:{dataset:{api:'https://atlas.invalid/api/support'}},documentElement:{lang:zh?'zh-CN':'en'},
-        querySelectorAll:()=>[],getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={}};
+        querySelectorAll:()=>[],getElementById:id=>id==='ai-recipients'?null:fields[id]??={}};
       handler(document,async(url,init)=>{
         assert.equal(init.headers.Accept,'application/vnd.atlas.status+json');
         assert.equal(init.headers.Authorization,undefined);
@@ -165,7 +280,7 @@ for(const zh of [false,true]){
       let removed=false;
       fields['helper-faq']={remove(){removed=true}};
       const document={body:{dataset:{api:endpoint}},documentElement:{lang:zh?'zh-CN':'en'},
-        getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={},
+        getElementById:id=>id==='ai-recipients'?null:fields[id]??={},
         querySelectorAll:selector=>selector==='[data-helper]'?[fields['helper-faq']]:[]};
       handler(document,async(url,init)=>{
         calls.push([url,init]);
@@ -189,24 +304,24 @@ for(const zh of [false,true]){
     }
   });
 
-  test((zh?'Chinese':'English')+' web privacy policy replaces the default with the actual regional services',async()=>{
-    const recipients={textContent:a.name},calls=[],removed=[];
-    const helperCopy=['device','diagnostics','questions'].map(id=>({remove:()=>removed.push(id)}));
+  test((zh?'Chinese':'English')+' web privacy changes only the list of regional AI recipients',async()=>{
+    const recipients={textContent:a.name},calls=[],selectors=[];
     const document={documentElement:{lang:zh?'zh-CN':'en'},body:{dataset:{api:'https://atlas.invalid/api/support'}},
-      querySelectorAll:selector=>selector==='[data-helper]'?helperCopy:[],
-      getElementById:key=>key==='ai-recipients'?recipients:key==='agency-policy'?{content:{}}:undefined};
+      querySelectorAll:selector=>{selectors.push(selector);return []},
+      getElementById:key=>key==='ai-recipients'?recipients:null};
     const handler=compileFunction(readFileSync('deploy/help.js','utf8'),['document','fetch']);
     handler(document,async(url,init)=>{
       calls.push([url,init]);
-      return Response.json(url.endsWith('/agency')?{agency:null}:{providers:{helper:[],text:[b],photo:[]}});
+      return Response.json({providers:{helper:[],text:[b],photo:[]}});
     });
     await new Promise(setImmediate);
+    assert.equal(calls.length,1);
     assert.equal(calls[0][0],'https://atlas.invalid/api/plan/status');
     assert.equal(calls[0][1].headers.Accept,'application/vnd.atlas.status+json');
     assert.equal(calls[0][1].credentials,'omit');
     assert.equal(calls[0][1].referrerPolicy,'no-referrer');
     assert.ok(recipients.textContent.includes(b.name));
-    assert.deepEqual(removed,['device','diagnostics','questions']);
+    assert.deepEqual(selectors,[]);
     assert.doesNotMatch(recipients.textContent,/Helper|小助手|DeepSeek|照片|Photo/);
   });
 }
