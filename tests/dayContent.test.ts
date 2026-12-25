@@ -149,7 +149,7 @@ test('Erhai walking times and directions keep Panxi separate from Longkan',async
         assert.equal(visit.pin,move.pin);
         assert.ok(visit.details.some(d=>d.value===guide.entry[lang==='zh'?1:0]));
         const walk=visit.details.find(d=>d.label===(lang==='zh'?'游览顺序':'Walking order'))!;
-        const total=walk.value.split('\n').reduce((sum,step)=>sum+displayedMinutes(step.split(' · ').at(-1)!),0);
+        const total=walk.value.split('\n').reduce((sum,step)=>sum+displayedMinutes(step.split(' · ').at(-1)!,lang),0);
         assert.equal(total,visit.end-visit.start);
       }
     }
@@ -182,7 +182,7 @@ test('the Lintong day keeps the gate check and all pits together before Huaqing 
         const visit=pits[0]!;
         assert.equal(visit.end-visit.start,210);
         const order=visit.details.find(l=>l.label===(lang==='zh'?'游览顺序':'Walking order'))!.value;
-        const steps=order.split('\n').map(step=>displayedMinutes(step.split(' · ').at(-1)!));
+        const steps=order.split('\n').map(step=>displayedMinutes(step.split(' · ').at(-1)!,lang));
         assert.equal(steps.length,records.army!.steps.length);
         assert.equal(steps[0],30);
         assert.deepEqual(steps,records.army!.steps.map(s=>s.minutes));
