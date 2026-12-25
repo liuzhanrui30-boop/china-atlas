@@ -1,6 +1,7 @@
 import {addedCityIds, type CityId} from './catalogTypes';
 
-// The hosted planner and team sync were deployed with the first 18 cities. Requests that involve a newer
-// city are answered on the device. After the service is redeployed with the current catalog, return true.
+// Version 1 is the 41-city team catalogue. An old or unrecognised reply
+// never widens the allowlist. Use the current room snapshot, not a global flag.
 const newer = new Set<string>(addedCityIds);
-export const hostedKnows = (cities: readonly CityId[]) => !cities.some(id => newer.has(id));
+export const hostedKnows = (cities: readonly CityId[], version?: unknown) =>
+  version === 1 || !cities.some(id => newer.has(id));

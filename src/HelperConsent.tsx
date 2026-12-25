@@ -1,8 +1,11 @@
 import {useState} from 'react';
-import {View} from 'react-native';
-import {Button,Sheet,T} from './ui';
+import {Pressable,View} from 'react-native';
+import {Button,Sheet,T,common,palette,radius} from './ui';
 import {useLanguage} from './language';
 import {withdrawConsent} from './account';
+import {diagnosticsAllowed,diagnosticsChoice} from './diagnostics';
+import {infoLink,privacyURL} from './endpoints';
+import {openLink} from './externalLink';
 import {agreed,consent} from './consentStore';
 
 export function HelperConsent({onClose,onAgree}:{onClose:()=>void;onAgree:()=>void}){
@@ -19,6 +22,8 @@ export function HelperConsent({onClose,onAgree}:{onClose:()=>void;onAgree:()=>vo
 
 export function ConsentSetting(){
   const zh=useLanguage()==='zh';
+  const [sharing,share]=useState(diagnosticsAllowed);
+  const label=zh?'允许发送诊断':'Share diagnostics';
   const [allowed,set]=useState(agreed),[failed,warn]=useState(false);
   return <>
     <T raw kind="label">{zh?'小助手和翻译':'Helper and translation'}</T>
@@ -26,6 +31,19 @@ export function ConsentSetting(){
       warn(!await withdrawConsent());set(agreed());
     }}>{zh?'撤回同意':'Withdraw consent'}</Button>:
       <T raw kind="small">{zh?'发送问题、文字或照片之前会先征求你的同意。':'We’ll ask before sending a question, text or photo.'}</T>}
+    <T raw kind="label">{zh?'诊断与使用统计':'Diagnostics and usage'}</T>
+    <T raw kind="small">{zh?'可选择发送崩溃和请求失败记录、每天的活跃标记和新行程次数。记录保留 30 天，不含账号、行程内容或错误原文。':'Optionally share crashes, failed requests, a daily activity code and trip counts. Reports expire after 30 days. Account details, trip content and error messages stay out.'}</T>
+    <Button mode="plain" onPress={()=>void openLink(infoLink(privacyURL,zh?'zh':'en')).catch(()=>warn(true))}>{zh?'阅读隐私说明':'Read privacy notice'}</Button>
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={sharing} accessibilityState={{checked:sharing}}
+      style={[common.row,{minHeight:44}]} onPress={()=>{
+        warn(!diagnosticsChoice(!sharing));share(diagnosticsAllowed());
+      }}>
+      <T raw kind="label" style={{flex:1}}>{label}</T>
+      <View style={{borderRadius:radius.round,width:44,padding:3,backgroundColor:sharing?palette.accentFill:palette.control,
+        alignItems:sharing?'flex-end':'flex-start'}}>
+        <View style={{borderRadius:radius.round,width:20,height:20,backgroundColor:palette.onAccent}}/>
+      </View>
+    </Pressable>
     {failed&&<T raw kind="small">{zh?'设置未保存，请检查设备存储。':'Couldn’t save this setting. Check device storage.'}</T>}
   </>;
 }

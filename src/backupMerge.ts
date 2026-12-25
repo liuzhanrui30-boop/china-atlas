@@ -5,7 +5,7 @@ import {nameLimit} from './tripNames';
 import type {SavedTrip} from './tripsStore';
 import type {RegionRecord} from './regionStore';
 import {equal,mergeBook,mergeSets,mergeSettings,withLocal} from './backupFields';
-import {documentReason,type Reason} from './backupText';
+import {documentReason,groupGeneratedId,type Reason} from './backupText';
 import {cities} from './catalog';
 
 export type Items=Map<string,Item>;
@@ -20,7 +20,8 @@ const family=(v:Item|Change)=>v.kind==='checklist'||v.kind==='spending'?v.id:ite
 const members=(key:string)=>[key,'checklist/'+key,'spending/'+key];
 const common=(v:Change|undefined,notes:boolean)=>v?.payload?(notes?v.payload:withoutNotes(v.kind,v.id,v.payload)):null;
 const asChange=({kind,id,revision,payload}:Change):Change=>({kind,id,revision,payload});
-const newId=()=>globalThis.crypto?.randomUUID?.()??[1,2,3].map(()=>Math.random().toString(36).slice(2)).join('-');
+const newId=()=>groupGeneratedId(globalThis.crypto?.randomUUID?.()??
+  [1,2,3].map(()=>Math.random().toString(36).slice(2)).join(''));
 
 export function copyTitle(entry:Item,zh:boolean){
   const region=entry.id.split('~')[0]!.replace(/^picks-/,'');

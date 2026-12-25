@@ -125,9 +125,10 @@ function savedTrip(){
   }]};
 }
 
-export const passShots=['unselected','large-text','start','scheduled','change','pending','ended','active','delete'];
+export const passShots=['unselected','large-text','start','calendar','latest','scheduled','change','pending','ended',
+  'active','restore','timed','reminder','delete'];
 // Drive the same states in the normal acceptance run and in the screenshot matrix.
-export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-pages'),shot=async(_,el)=>el.waitFor(),products=storeOffers(zh).slice(0,2),onChat}={}){
+export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-pages'),shot=async(_,el)=>el.waitFor(),products=storeOffers(zh).slice(0,2),onChat,playOnly=false}={}){
   const t=(en,cn)=>zh?cn:en;
   const button=(...names)=>page.getByRole('button',{name:t(...names),exact:true}).first();
   const label=(...names)=>page.getByText(t(...names),{exact:true}).first();
@@ -146,11 +147,15 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   const token=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex');
   let signed=false,offline=false,member=false,free=5,android=false,signOuts=0,configured=true;
   let previewStore=false,accountRequests=0,passState;
-  const receipt=randomBytes(32).toString('hex'),today='2032-04-01',latestDate='2032-05-01';
+  const receipt=randomBytes(32).toString('hex'),today='2032-04-03',latestDate='2032-05-01';
   const product=products.find(item=>item.type==='pass').product;
+  const days=capabilities(products).find(item=>item.product===product).days;
+  // The store also returns a valid-looking option with no length on the server.
+  const missing={...products.find(item=>item.type==='pass'),product:'unset',name:t('Missing length','未设天数'),duration:'Play'};
+  const inventory=[...products,missing];
   const startOn=value=>Date.parse(value+'T00:00:00+08:00');
   const scheduled=value=>({state:'scheduled',product,today,latestDate,startsAt:startOn(value),
-    endsAt:startOn(value)+9*86400000});
+    endsAt:startOn(value)+days*86400000});
   const accountId=randomBytes(32).toString('hex');
   const intercept=async route=>{
     const req=route.request();
@@ -179,7 +184,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       }
       assert.equal(body.action,'account');
       accountRequests++;
-      return success(route,{obfuscatedAccountId:accountId,supportedProducts:capabilities(products).reverse(),
+      return success(route,{obfuscatedAccountId:accountId,supportedProducts:capabilities(inventory).reverse(),
         today,latestDate,passes:passState?[passState]:undefined});
     }
     if(req.url()!==sync&&req.url()!==origin+'plan')return route.fallback();
@@ -239,13 +244,190 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     const js=readFileSync(file,'utf8');
     if(!js.includes('atlas-web-membership'))return route.fallback();
     const adapter=previewStore?
-      `(globalThis.__recordedStore??={available:true,products:async()=>${JSON.stringify(products)},owned:async()=>[{product:${JSON.stringify(product)},type:"pass",purchaseToken:${JSON.stringify(receipt)}}],buy:async(item,id)=>{if(item.type!=="pass"||id!==${JSON.stringify(accountId)})throw Error("Unexpected purchase");return ${JSON.stringify(receipt)}}})`:
+      `(globalThis.__recordedStore??={available:true,products:async()=>${JSON.stringify(inventory)},owned:async()=>[{product:${JSON.stringify(product)},type:"pass",purchaseToken:${JSON.stringify(receipt)}}],buy:async(item,id)=>{if(item.type!=="pass"||id!==${JSON.stringify(accountId)})throw Error("Unexpected purchase");return ${JSON.stringify(receipt)}}})`:
       '"atlas-device-membership"';
     const body=js.replace(/(["'])atlas-web-membership\1/,()=>adapter);
     assert.notEqual(body,js,'Missing membership channel in the export');
     return route.fulfill({contentType:'application/javascript',body});
   };
   await page.route(scripts,preview);
+  const used=label('Free questions used','免费提问次数已用完');
+  const membership=button('Membership','会员');
+  const backupQuestion=label('Back up your trips?','备份你的行程？');
+  async function declineBackup(){
+    await backupQuestion.waitFor();
+    await button('Back up','备份').waitFor();
+    await tap('Not now','暂不');
+    await backupQuestion.waitFor({state:'detached'});
+  }
+  const quiet=async()=>{
+    await used.waitFor();
+    await settledBoxes(membership);
+    assert.equal(await page.getByTestId('atlas-web-membership').count(),0);
+    assert.equal(await page.getByTestId('atlas-device-membership').count(),0);
+    assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
+  };
+  async function checkPlay(){
+    const settings=async()=>{await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置')};
+    android=true;await go();
+    if(playOnly)await declineBackup();
+    await quiet();await membership.click();
+    await shot('R7-membership-android',label('Membership is coming soon. No payment is needed.','会员服务即将开放，暂不收款。'),true);
+    assert.equal(await button('Join','开通会员').count(),0);
+    if(playOnly){
+      // Wait for the lazy backup controller on the next load before checking absence.
+      await settings();
+      await button('Trip backup · Off','行程备份 · 已关闭').waitFor();
+      assert.equal(await backupQuestion.count(),0);
+    }
+    previewStore=true;await go();await quiet();await membership.click();
+    const options=page.getByRole('radio');
+    await options.nth(1).waitFor();
+    await settledBoxes(options);
+    assert.equal(await options.count(),2);
+    assert.ok(accountRequests>0);
+    const byKind=[products.find(p=>p.type==='pass'),products.find(p=>p.type==='subscription')];
+    assert.equal(await page.getByText(missing.name,{exact:true}).count(),0);
+    await shot('M1-unselected',options.first(),true);
+    for(const [i,product] of byKind.entries()){
+      const row=options.nth(i);
+      assert.equal(await row.getAttribute('aria-checked'),'false');
+      assert.ok((await row.getAttribute('aria-label')).includes(product.name));
+      assert.ok((await row.getAttribute('aria-label')).includes(t('Unlimited Helper questions','小助手不限提问次数')));
+      await row.getByText(product.price,{exact:true}).waitFor();
+      if(product.type==='pass'){
+        const length=days+t(' days',' 天');
+        await row.getByText(length,{exact:true}).waitFor();
+        for(const text of [await row.getAttribute('aria-label'),await row.innerText()]){
+          assert.ok(text.includes(length)&&text.indexOf(length)<text.indexOf(product.price));
+        }
+      }
+      assert.ok(await row.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&
+          [el,...el.querySelectorAll('*')].every(x=>x.scrollWidth<=x.clientWidth+1||!x.clientWidth);
+      }),'Membership option or text exceeds its row');
+    }
+    assert.equal(await button('Join','开通会员').count(),0);
+    assert.equal(await button('Get pass','购买通行证').count(),0);
+    await options.nth(1).click();
+    await fullWidthOnPhone(button('Join','开通会员'));
+    await fullWidthOnPhone(button('Restore purchases','恢复购买'));
+    await options.first().click();
+    const pass=button('Get pass','购买通行证');
+    await fullWidthOnPhone(pass);
+    assert.equal(await options.first().getAttribute('aria-checked'),'true');
+    await label('Ends by itself. No renewal.','到期自动结束，不会续订。').waitFor();
+    await shot('R7-membership-products',pass,true);
+    // Simulate larger text on the *rendered* offer sheet. Keep the actual
+    // Android font-scale check in the release checklist.
+    const scaleText=large=>options.first().evaluate((row,large)=>{
+      const sheet=row.closest('[data-sheet],[data-dialog]');
+      if(!sheet)throw Error('Missing membership sheet');
+      for(const el of sheet.querySelectorAll('*')){
+        if(large&&[...el.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())){
+          const style=getComputedStyle(el),size=parseFloat(style.fontSize),height=parseFloat(style.lineHeight);
+          el.dataset.priorSize=el.style.fontSize;
+          el.dataset.priorHeight=el.style.lineHeight;
+          el.style.fontSize=size*1.4+'px';
+          if(Number.isFinite(height))el.style.lineHeight=height*1.4+'px';
+        }else if(!large&&el.hasAttribute('data-prior-size')){
+          el.style.fontSize=el.dataset.priorSize;el.style.lineHeight=el.dataset.priorHeight;
+          delete el.dataset.priorSize;delete el.dataset.priorHeight;
+        }
+      }
+    },large);
+    await scaleText(true);await settledBoxes(options);
+    await options.first().scrollIntoViewIfNeeded();await shot('M1-large-text',options.first(),true);
+    await scaleText(false);
+    const field=button('Pass start date','通行证生效日期');
+    assert.equal(await page.getByRole('textbox',{name:t('Pass start date','通行证生效日期')}).count(),0);
+    const selected=(en,cn)=>field.getByText(t(en,cn),{exact:true}).waitFor();
+    const todayButton=button('Start today','今天生效'),suggest=button('Use trip start','按行程开始日');
+    const tripDate=['Apr 10, 2032','2032年4月10日'];
+    await selected(...tripDate);
+    await suggest.scrollIntoViewIfNeeded();
+    const [a]=await settledBoxes(todayButton),[b]=await settledBoxes(suggest);
+    assert.ok([a,b].every(rect=>rect.width>=44&&rect.height>=44));
+    assert.ok(b.left>=a.right+4||b.top>=a.bottom+4,'Pass date shortcuts need a gap');
+    await shot('M1-start',suggest,true);
+    await todayButton.click();await selected('Apr 3, 2032','2032年4月3日');
+    await suggest.click();await selected(...tripDate);
+    await field.click();
+    const picked=button(...tripDate),prev=button('Previous month','上个月'),next=button('Next month','下个月');
+    const [cell]=await settledBoxes(picked);
+    assert.ok(cell.width>=44&&cell.height>=44);
+    assert.equal(await picked.getAttribute('aria-pressed'),'true');
+    assert.ok(await prev.isDisabled());
+    assert.ok(await button('Apr 2, 2032','2032年4月2日').isDisabled());
+    assert.ok(await button('Apr 3, 2032','2032年4月3日').isEnabled());
+    await shot('M1-calendar',picked,true);
+    await next.click();
+    const limit=button('May 1, 2032','2032年5月1日');
+    await limit.waitFor();assert.ok(await next.isDisabled());
+    assert.ok(await button('May 2, 2032','2032年5月2日').isDisabled());
+    await shot('M1-latest',limit,true);
+    await limit.click();await selected('May 1, 2032','2032年5月1日');
+    await suggest.click();await selected(...tripDate);
+    await pass.click();
+    const change=button('Change start date','更改生效日期');
+    await label('Your pass starts on Apr 10, 2032','通行证将于 2032年4月10日 生效').waitFor();
+    await shot('M1-scheduled',change,true);
+    assert.equal(await pass.count(),0);assert.equal(await options.count(),0);
+    await change.click();await selected(...tripDate);
+    const saveStart=button('Save start date','保存生效日期');
+    assert.ok(await saveStart.isDisabled());
+    await field.click();await button('Apr 14, 2032','2032年4月14日').click();
+    await selected('Apr 14, 2032','2032年4月14日');
+    await shot('M1-change',saveStart,true);await saveStart.click();
+    await label('Your pass starts on Apr 14, 2032','通行证将于 2032年4月14日 生效').waitFor();
+    for(const [state,en,cn] of [
+      ['pending','Waiting for Google Play to confirm.','等待 Google Play 确认。'],
+      ['ended','Your pass ended. Waiting for Google Play.','通行证已到期，等待 Google Play 确认。']
+    ]){
+      passState={...scheduled('2032-04-14'),state};
+      await go();await quiet();await membership.click();
+      await shot('M1-'+state,label(en,cn),true);
+      for(const control of [pass,options,change])assert.equal(await control.count(),0);
+    }
+    // A restored midnight pass and a purchase completed during the day.
+    const end=startOn('2032-04-10');
+    passState={product,today,latestDate,state:'active',startsAt:end-days*86400000,endsAt:end};member=true;
+    await settings();
+    const last=t('Last day: Apr 9, 2032','最后可用日：2032年4月9日');
+    const active=page.getByText(last,{exact:true}).first();
+    await active.scrollIntoViewIfNeeded();await shot('M1-active',active,true);
+    await tap('Your membership','我的会员');
+    await page.getByTestId('atlas-device-membership').waitFor();
+    await page.getByText(last,{exact:true}).last().waitFor();
+    for(const control of [pass,options,change])assert.equal(await control.count(),0);
+    const restore=button('Restore purchases','恢复购买');
+    const [box]=await settledBoxes(restore);
+    assert.ok(box.width>=44&&box.height>=44);
+    assert.match(await restore.evaluate(el=>getComputedStyle(el).backgroundColor),/^(transparent|rgba\(0, 0, 0, 0\))$/);
+    await shot('M1-restore',restore,true);
+    const offset=(12*60+30)*60000;
+    passState.startsAt+=offset;passState.endsAt+=offset;
+    await settings();
+    const timed=t('Ends Apr 10, 2032 at 12:30 China time','通行证有效期至 2032年4月10日 12:30（中国时间）');
+    await page.getByText(timed,{exact:true}).first().waitFor();
+    await tap('Your membership','我的会员');await restore.waitFor();
+    await shot('M1-timed',page.getByText(timed,{exact:true}).last(),true);
+    await close();await tap('Delete account and owned route','删除账号和本人创建的路线');
+    const restoreNotice=page.getByText(zh?/同一 Google 账号可恢复/:/remaining pass days with the same Google account/);
+    await restoreNotice.scrollIntoViewIfNeeded();await shot('M1-delete',restoreNotice,true);
+    assert.equal(await page.getByText(zh?/继续扣费/:/keep charging/).count(),0);
+    assert.equal(await button('Manage Google Play subscriptions','管理 Google Play 订阅').count(),0);
+    await tap('Cancel','取消');
+    await page.evaluate(()=>localStorage.removeItem('china-atlas:departure-reminder-v1'));
+    await go('trips/');
+    await page.getByRole('button',{name:/^Beijing · 北京/}).first().click();
+    await tap('Trip options','行程选项');await tap('Prepare','行前准备');
+    const reminder=page.getByText(timed,{exact:true});
+    await reminder.scrollIntoViewIfNeeded();await shot('M1-reminder',reminder,true);
+    assert.equal(await page.getByText(zh?/出发前购买通行证/:/Buying a pass and signing in/).count(),0);
+    passState=undefined;
+  }
   try{
     await page.evaluate(({initial,tab,remembered})=>{
       localStorage.removeItem(remembered);
@@ -253,6 +435,12 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       for(const k of ['helper-consent-v1','region-plans-v1','trip-focus-v1','backup-state-v1','backup-copies-v1'])localStorage.removeItem('china-atlas:'+k);
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(initial));
     },{initial,tab,remembered});
+    if(playOnly){
+      signed=true;free=0;
+      await page.evaluate(({tab,sync,token})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key:token,temporary:true})),{tab,sync,token});
+      await checkPlay();
+      return;
+    }
     await go();
     const start=button('Sign in to ask','登录后提问');
     await label('5 free questions, then membership','免费提问 5 次，之后需开通会员').waitFor();
@@ -277,10 +465,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       await tap('Send email code','发送邮箱验证码');
       await page.getByLabel(t('Six-digit code','六位验证码'),{exact:true}).fill('012345');
       await tap('Sign in','登录');
-      if(picture){
-        await button('Back up','备份').waitFor();
-        await tap('Not now','暂不');
-      }
+      if(picture)await declineBackup();
       await warning.waitFor();
       assert.equal((await deviceSession()).key,token);
       assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),tab),null);
@@ -358,15 +543,6 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(messages.length,5);assert.equal(await button('Join','开通会员').count(),0);
     await tap('Terms','条款');await button('Privacy','隐私').waitFor();
     await close();await report.nth(4).waitFor();assert.equal(await report.count(),5);
-    const used=label('Free questions used','免费提问次数已用完');
-    const membership=button('Membership','会员');
-    const quiet=async()=>{
-      await used.waitFor();
-      await settledBoxes(membership);
-      assert.equal(await page.getByTestId('atlas-web-membership').count(),0);
-      assert.equal(await page.getByTestId('atlas-device-membership').count(),0);
-      assert.equal(await page.getByText(zh?/还可免费提问/:/free questions? left/).count(),0);
-    };
     await quiet();
     await shot('R7-free-used',membership,true);
     const blocked=t('Which bus?','坐哪趟车？');
@@ -387,102 +563,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await label('Needs review','需要核对').waitFor();
     await page.getByText(/G123/).first().waitFor();
     await close();await quiet();assert.equal(messages.length,5);
-    android=true;await go();await quiet();await membership.click();
-    await shot('R7-membership-android',label('Membership is coming soon. No payment is needed.','会员服务即将开放，暂不收款。'),true);
-    assert.equal(await button('Join','开通会员').count(),0);
-    previewStore=true;await go();await quiet();await membership.click();
-    const options=page.getByRole('radio');
-    await options.nth(1).waitFor();
-    await settledBoxes(options);
-    assert.equal(await options.count(),2);
-    assert.ok(accountRequests>0);
-    const byKind=[products.find(p=>p.type==='pass'),products.find(p=>p.type==='subscription')];
-    await shot('M1-unselected',options.first(),true);
-    for(const [i,product] of byKind.entries()){
-      const row=options.nth(i);
-      assert.equal(await row.getAttribute('aria-checked'),'false');
-      assert.ok((await row.getAttribute('aria-label')).includes(product.name));
-      assert.ok((await row.getAttribute('aria-label')).includes(t('Unlimited Helper questions','小助手不限提问次数')));
-      await row.getByText(product.price,{exact:true}).waitFor();
-      assert.ok(await row.evaluate(el=>{
-        const r=el.getBoundingClientRect();
-        return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&
-          [el,...el.querySelectorAll('*')].every(x=>x.scrollWidth<=x.clientWidth+1||!x.clientWidth);
-      }),'Membership option or text exceeds its row');
-    }
-    assert.equal(await button('Join','开通会员').count(),0);
-    assert.equal(await button('Get pass','购买通行证').count(),0);
-    await options.nth(1).click();
-    await fullWidthOnPhone(button('Join','开通会员'));
-    await fullWidthOnPhone(button('Restore purchases','恢复购买'));
-    await options.first().click();
-    const pass=button('Get pass','购买通行证');
-    await fullWidthOnPhone(pass);
-    assert.equal(await options.first().getAttribute('aria-checked'),'true');
-    await label('Ends by itself. No renewal.','到期自动结束，不会续订。').waitFor();
-    await shot('R7-membership-products',pass,true);
-    // Simulate larger text on the *rendered* offer sheet. Keep the actual
-    // Android font-scale check in the release checklist.
-    const scaleText=large=>options.first().evaluate((row,large)=>{
-      const sheet=row.closest('[data-sheet],[data-dialog]');
-      if(!sheet)throw Error('Missing membership sheet');
-      for(const el of sheet.querySelectorAll('*')){
-        if(large&&[...el.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())){
-          const style=getComputedStyle(el),size=parseFloat(style.fontSize),height=parseFloat(style.lineHeight);
-          el.dataset.priorSize=el.style.fontSize;
-          el.dataset.priorHeight=el.style.lineHeight;
-          el.style.fontSize=size*1.4+'px';
-          if(Number.isFinite(height))el.style.lineHeight=height*1.4+'px';
-        }else if(!large&&el.hasAttribute('data-prior-size')){
-          el.style.fontSize=el.dataset.priorSize;el.style.lineHeight=el.dataset.priorHeight;
-          delete el.dataset.priorSize;delete el.dataset.priorHeight;
-        }
-      }
-    },large);
-    await scaleText(true);await settledBoxes(options);
-    await options.first().scrollIntoViewIfNeeded();await shot('M1-large-text',options.first(),true);
-    await scaleText(false);
-    await tap('Starts today · Change','今天生效 · 更改');
-    const field=page.getByRole('textbox',{name:t('Pass start date','通行证生效日期'),exact:true});
-    await field.fill('2032-05-02');
-    assert.ok(await pass.isDisabled());
-    const suggest=button('Use trip start · 2032-04-10','按行程开始日 · 2032-04-10');
-    await suggest.scrollIntoViewIfNeeded();
-    await shot('M1-start',suggest,true);
-    await suggest.click();
-    assert.equal(await field.inputValue(),'2032-04-10');
-    await pass.click();
-    const change=button('Change start date','更改生效日期');
-    await label('Your pass starts on 2032-04-10','通行证将于 2032-04-10 生效').waitFor();
-    await shot('M1-scheduled',change,true);
-    assert.equal(await pass.count(),0);assert.equal(await options.count(),0);
-    await change.click();await field.fill('2032-04-14');
-    const saveStart=button('Save start date','保存生效日期');
-    await shot('M1-change',saveStart,true);await saveStart.click();
-    await label('Your pass starts on 2032-04-14','通行证将于 2032-04-14 生效').waitFor();
-    for(const [state,en,cn] of [
-      ['pending','Waiting for Google Play to confirm.','等待 Google Play 确认。'],
-      ['ended','Your pass ended. Waiting for Google Play.','通行证已到期，等待 Google Play 确认。']
-    ]){
-      passState={...scheduled('2032-04-14'),state};
-      await go();await quiet();await membership.click();
-      await shot('M1-'+state,label(en,cn),true);
-      for(const control of [pass,options,change])assert.equal(await control.count(),0);
-    }
-    passState={...scheduled('2032-04-14'),state:'active'};member=true;
-    await go('');await tap('Account and settings','账户和设置');await tap('Settings','设置');
-    const active=label('Your pass runs until 2032-04-23','通行证有效期至 2032-04-23');
-    await active.scrollIntoViewIfNeeded();await shot('M1-active',active,true);
-    await tap('Your membership','我的会员');
-    await page.getByTestId('atlas-device-membership').waitFor();
-    for(const control of [pass,options,change])assert.equal(await control.count(),0);
-    await close();await tap('Delete account and owned route','删除账号和本人创建的路线');
-    const restoreNotice=page.getByText(zh?/同一 Google 账号可恢复/:/remaining pass days with the same Google account/);
-    await restoreNotice.scrollIntoViewIfNeeded();await shot('M1-delete',restoreNotice,true);
-    assert.equal(await page.getByText(zh?/继续扣费/:/keep charging/).count(),0);
-    assert.equal(await button('Manage Google Play subscriptions','管理 Google Play 订阅').count(),0);
-    await tap('Cancel','取消');
-    passState=undefined;
+    await checkPlay();
     previewStore=false;android=false;member=true;await go();await warning.waitFor();
     await ask('Which bus?','坐哪趟车？');await shot('R7-member',report.first(),true);
     assert.equal(messages.length,6);
@@ -571,7 +652,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   const backupRead=req=>req.url()===backupURL&&req.method()==='POST';
   let expireBackup=false;
   const client='recorded.apps.googleusercontent.com',address='traveler@example.org';
-  let credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
+  let paused=true,retrySignIn=false,credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
   const api=origin+'**';
   const unblock=Promise.withResolvers();
   const intercept=async route=>{
@@ -581,6 +662,8 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     if(req.url()===status){
       if(offline)return route.abort();
       assert.equal(req.headers().authorization,credential?'Bearer '+credential:undefined);
+      if(retrySignIn)return route.fulfill({status:503,headers,json:{code:'sign_in_retry'}});
+      if(paused)return success(route,{...access(false),signInPaused:true,signIn:{google:false,email:false,apple:false}});
       return success(route,{...access(!!credential),identityVerified:!!credential&&(credential===session||linked),
         signIn:{google:true,email:true,apple:false}});
     }
@@ -634,7 +717,27 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
       localStorage.setItem('china-atlas:language',lang);
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(original));
     },{tab,remembered,original,lang:t('en','zh'),backupState});
+    await go();
+    const notice=label('Sign-in is paused. Your trips on this device are safe.','登录已暂停。本机上的行程是安全的。');
+    await notice.waitFor();
+    for(const control of [start,google,sendCode])assert.equal(await control.count(),0);
+    assert.deepEqual(await trips(),original);
+    assert.equal(issued,0);
+    paused=false;retrySignIn=true;
+    await go();
+    const retry=label('Couldn’t sign in. Try again.','登录未完成，请重试。');
+    await retry.waitFor();
+    const hint=label('You can share diagnostics in Settings.','你可以在设置中选择发送诊断。');
+    await hint.waitFor();
+    assert.equal(await notice.count(),0);
+    assert.equal(await start.count(),0);
+    retrySignIn=false;
+    await button('Try again','重试').click();
+    await retry.waitFor({state:'detached'});
+    await hint.waitFor({state:'detached'});
+    await start.waitFor();
     await go();await start.waitFor();
+    assert.equal(await notice.count(),0);
     await input.fill(question);await start.click();
     await google.waitFor();
     const [a,b]=await settledBoxes(page.getByRole('button',{name:/^(Continue with Google|使用 Google 登录|Send email code|发送邮箱验证码)$/}));

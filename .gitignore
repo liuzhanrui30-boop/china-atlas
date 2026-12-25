@@ -11,6 +11,9 @@ android/
 !modules/atlas-play-billing/android/
 
 .atlas-media/
+.wrangler/
+*.atlas-data
+*.atlas-data.*
 .openai/
 *.sqlite*
 *.db

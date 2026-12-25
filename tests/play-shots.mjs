@@ -4,6 +4,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,statSync,writeFileSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
+import {exerciseHelper,passShots} from './helper-browser-fixture.mjs';
 import {createCityTrip} from './plan-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 import chinese from '../src/zh.json' with {type:'json'};
@@ -22,14 +23,15 @@ try{
     p.on('pageerror',e=>errors.push(e.message));
     p.setDefaultTimeout(15000);
     await p.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
-    await p.route(/^https?:\/\//,route=>{
+    const serve=route=>{
       const req=route.request(), url=new URL(req.url());
       if(req.method()!=='GET'||!url.href.startsWith(root.href))return route.abort();
       let path=resolve(build,decodeURIComponent(url.pathname.slice(root.pathname.length)));
       if((path!==build&&!path.startsWith(build+sep))||!existsSync(path))return route.abort();
       if(statSync(path).isDirectory())path=resolve(path,'index.html');
       return existsSync(path)?route.fulfill({path}):route.abort();
-    });
+    };
+    await p.route(/^https?:\/\//,serve);
     const go=async path=>{
       await p.goto(new URL(path,root).href);
       await p.getByTestId('atlas-ready').waitFor();
@@ -79,6 +81,25 @@ try{
     assert.equal(covers.size,3);
     assert.deepEqual(errors,[]);
     await p.close();
+
+    // Keep private billing fixtures out of the listing previews and their manifest.
+    const check=await browser.newPage({viewport:{width:320,height:760},isMobile:true,hasTouch:true,
+      timezoneId:'Australia/Sydney',reducedMotion:'reduce',serviceWorkers:'block',colorScheme:'dark'});
+    check.on('pageerror',e=>errors.push(e.message));
+    check.setDefaultTimeout(15000);
+    await check.route(/^https?:\/\//,serve);
+    await check.clock.setFixedTime(new Date('2032-04-03T14:45:00Z'));
+    await check.addInitScript(language=>localStorage.setItem('china-atlas:language',language),lang);
+    await check.goto(root.href);await check.getByTestId('atlas-ready').waitFor();
+    const seen=new Set();
+    await exerciseHelper(check,{zh:lang==='zh',build,playOnly:true,shot:async(name,ready)=>{
+      await ready.waitFor();
+      assert.ok(await check.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name);
+      seen.add(name);
+    }});
+    for(const name of passShots)assert.ok(seen.has('M1-'+name),'Missing Play check '+name);
+    assert.deepEqual(errors,[]);
+    await check.close();
   }
   assert.equal(shots.length,14);
   writeFileSync(resolve(out,'manifest.json'),JSON.stringify({replaceBeforePublication:true,source:'Web previews. Replace with Android device captures.',shots},null,2)+'\n');

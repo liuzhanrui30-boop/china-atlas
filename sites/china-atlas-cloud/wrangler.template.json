@@ -1,0 +1,39 @@
+{
+  "name": "china-atlas-select-an-environment",
+  "compatibility_date": "2025-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "no_bundle": true,
+  "main": "./RUN_NODE_DEPLOY_CLOUDFLARE_PREPARE_FIRST.mjs",
+  "assets": {
+    "directory": "./REPLACE_WITH_PREPARED_ASSETS",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash"
+  },
+  "env": {
+    "staging": {
+      "name": "china-atlas-staging",
+      "d1_databases": [{
+        "binding": "DB", "database_name": "china-atlas-staging",
+        "database_id": "REPLACE_WITH_STAGING_D1_ID"
+      }],
+      "r2_buckets": [{"binding": "BUCKET", "bucket_name": "china-atlas-staging-media"},
+        {"binding": "ARCHIVES", "bucket_name": "china-atlas-staging-private-copies"}],
+      "triggers": {"crons": ["17 * * * *"]},
+      "vars": {"ATLAS_HOSTING": "cloudflare", "ATLAS_PLAY_ALLOW_TEST_PURCHASES": "0"}
+    },
+    "production": {
+      "name": "china-atlas-production",
+      "d1_databases": [{
+        "binding": "DB", "database_name": "china-atlas-production",
+        "database_id": "REPLACE_WITH_PRODUCTION_D1_ID"
+      }],
+      "r2_buckets": [{"binding": "BUCKET", "bucket_name": "china-atlas-production-media"},
+        {"binding": "ARCHIVES", "bucket_name": "china-atlas-production-private-copies"}],
+      "triggers": {"crons": ["17 * * * *"]},
+      "vars": {"ATLAS_HOSTING": "cloudflare", "ATLAS_PLAY_ALLOW_TEST_PURCHASES": "0"}
+    }
+  }
+}

@@ -70,6 +70,22 @@ function seed(db){
   db.write('helper-consent-v1','yes');db.write('passport-country','US');
 }
 
+test('a generated regional copy ID cannot be mistaken for a payment number during the next backup',async t=>{
+  const api=service(t,'worker'),owner=await make(api),a=session(api,owner),b=session(api,owner);
+  seed(a.db);
+  a.allow();await a.sync();
+  const gx=capture(a.db).get('region/gx');
+  a.db.put('backup-copies-v1',[{...gx,id:'gx~other-trip',payload:{...gx.payload,name:'Other'}}]);
+  // The first three groups begin with 13 digits that pass the payment check.
+  const uuid=t.mock.method(crypto,'randomUUID',()=>'11191238-6949-4a3c-aa13-33d62ce5547b');
+  try{useCopy(a.db,'region/gx~other-trip',false)}finally{uuid.mock.restore()}
+  await a.sync();
+  b.allow();await b.sync();
+  assert.equal(b.db.get('region-plans-v1').gx.name,'Other');
+  assert.ok(copies(b.db).some(v=>v.payload.name.startsWith('Longji')));
+  assert.equal(readState(a.db).base.skipped,undefined);
+});
+
 test('0012 applies to empty and populated databases through both paths',t=>{
   const file='0012_backup.sql',older=readdirSync(migrations).filter(f=>f.endsWith('.sql')&&f<file).sort();
   for(const path of ['worker','local'])for(const filled of [false,true]){

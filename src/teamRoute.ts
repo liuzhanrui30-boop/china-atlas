@@ -1,5 +1,5 @@
 import type {Place} from './catalog';
-import config from './publicConfig.json';
+import {config} from './hosting';
 import {isRegionId} from './regionPlan';
 import {readRegionFragment,regionFragment} from './regionStore';
 import {readSharedTrip,tripCode} from './transfer';
@@ -30,7 +30,8 @@ export function pastedCode(input:string) {
     if(url.username||url.password||url.search)return '';
     const journey=readRegionalCode(url.hash);
     const path=journey?'/journey/'+journey.id:'/trips';
-    if(url.origin+url.pathname.replace(/\/$/,'')===config.web+path)return url.hash;
+    const page=url.origin+url.pathname.replace(/\/$/,'');
+    if(page===config.web+path||page===config.oldWeb+path)return url.hash;
   }catch{}
   return '';
 }

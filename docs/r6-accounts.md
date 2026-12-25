@@ -1,13 +1,13 @@
 # R6 account and question service
 
-This contract covers the local Node server and the cloud worker. The changes have not been deployed. Use migration `0008_accounts.sql` after the existing cloud migrations. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
+This contract covers the local Node server and the cloud worker. The changes have not been deployed. Apply migrations in order through `0015_operations.sql`, including `0008_accounts.sql` and `0014_identity_guard.sql`. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
 
 ## Release order for the owner
 
 **Turn on verified sign-in before opening the helper to the public.** Existing private keys still open trips and allow sharing, even when all new settings are empty. A private key alone gives no free questions.
 
 1. Keep the public helper off. Have the operator back up the database and check the account migration on a copy first.
-2. As owner, create a strong, permanent server secret in your service’s secret manager. Give the operator access to configure `ATLAS_IDENTITY_SECRET` on every instance. Keep it out of the app, source files and messages. Losing it breaks the match between returning users and their used questions.
+2. **The live 0.9.0 service has no identity secret.** Its private keys use plain SHA-256 digests. Keep the old database read-only. Generate `ATLAS_IDENTITY_SECRET` once for the new production service, store it in the owner’s password manager and use it on every production instance. The first identity check after import registers it automatically. No enrollment override is needed. Only a service already running the accounts release must recover and verify its original value before moving. Follow the [migration instructions](hosting.md#选择身份密钥). After loss of an enrolled secret, a verified email alone cannot recover the original account.
 3. Create your own Google sign-in clients for the app and web domains you control. Give the operator their client IDs. For email codes, choose a delivery service, verify your sending address and have the operator connect and test the mail adapter before turning on email. Apple stays off until you set up its client.
 4. Enable at least one verified method. Check it in the app with the sign-in and linking screens available. Link a private-key account, confirm its trip is intact, ask a question, then sign in again and check the balance. Verify that a key-only account can still sync but sees “Sign in to ask.”
 5. Check daily caps and account deletion. Only then enable the public helper. Keep it off if no verified sign-in method works.
@@ -16,7 +16,8 @@ This contract covers the local Node server and the cloud worker. The changes hav
 
 | Setting | Effect |
 | --- | --- |
-| `ATLAS_IDENTITY_SECRET` | A stable, high-entropy server secret of at least 32 characters for HMAC-SHA-256. Keep it separate from the database and common to all instances. Changing it without a migration breaks sign-in matching and reuse of previous counts. |
+| `ATLAS_IDENTITY_SECRET` | A stable, high-entropy server secret of at least 32 characters for HMAC-SHA-256. Keep it separate from the database and common to all instances. A mismatch pauses sign-in, registration and identity-based deletion. Valid sessions and private keys still work, including for deletion. |
+| `ATLAS_IDENTITY_ENROLLMENT` | For an existing identity database without a verifier, the owner first confirms the original secret. Temporarily set `verified-original-0014`, check the admin overview, remove the setting and check again. This cannot replace an existing verifier. |
 | `ATLAS_GOOGLE_CLIENT_ID` | One allowed Google client ID or a comma-separated list for different clients. |
 | `ATLAS_APPLE_CLIENT_ID` | Equivalent Apple audience setting. Leave unset until Apple sign-in is ready. |
 | `ATLAS_EMAIL_SIGN_IN` | Set to `1` after verifying the sender and configuring one [S2 mail provider](#email-delivery-s2). Without a complete configuration the server hides email sign-in. |
@@ -27,7 +28,7 @@ Each new method needs the identity secret. If no method is available, `create` s
 
 ## Email delivery (S2)
 
-Set `ATLAS_MAIL_PROVIDER` to `cloudflare` or `resend` and set `ATLAS_MAIL_FROM` to a verified, bare email address. There is no default sender or delivery service. Keep `ATLAS_EMAIL_SIGN_IN` off until the delivery test succeeds. The existing identity secret is required for sign-in. The optional `ATLAS_BUDGET_EMAIL` is a separate recipient for [usage alerts](s4-usage.md). Leave it unset to disable alerts. Alerts work independently of the sign-in switch.
+Set `ATLAS_MAIL_PROVIDER` to `cloudflare` or `resend` and set `ATLAS_MAIL_FROM` to a verified, bare email address. There is no default sender or delivery service. Keep `ATLAS_EMAIL_SIGN_IN` off until the delivery test succeeds. Sign-in uses the identity secret registered for that database. A temporary guard failure returns HTTP 503 with `sign_in_retry`. A mismatch or missing migration pauses sign-in until corrected. The optional `ATLAS_BUDGET_EMAIL` is a separate recipient for [usage alerts](s4-usage.md). Leave it unset to disable alerts. Alerts work independently of the sign-in switch.
 
 The operator checked these contracts against the providers’ documentation on **2026-12-25**. Local and Worker tests use recorded replies. Follow the [owner steps in Chinese](google-play.md#邮箱验证码s2) for the delivery test.
 

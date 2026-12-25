@@ -3,8 +3,11 @@ import { isIP } from 'node:net';
 
 for (const file of ['.env.local', '.env']) if (existsSync(file)) process.loadEnvFile(file);
 const { expo } = JSON.parse(readFileSync('app.json', 'utf8'));
-const config = JSON.parse(readFileSync('src/publicConfig.json','utf8'));
+const {config}=await import('../src/hosting.js');
 const env = {...process.env};
+if(config.target!=='sites'){
+  for(const name of ['PRIVACY','SUPPORT','SYNC','PLANNER','MEDIA','CONTENT','WEATHER'])delete env['EXPO_PUBLIC_'+name+'_URL'];
+}
 env.EXPO_PUBLIC_PRIVACY_URL ||= config.privacy;
 env.EXPO_PUBLIC_SUPPORT_URL ||= config.support;
 env.EXPO_PUBLIC_SYNC_URL ||= config.cloud+'/api/sync';

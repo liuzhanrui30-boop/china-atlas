@@ -299,3 +299,45 @@ test('support keeps the message until the server confirms a new private receipt 
     assert.equal(resets,1);
   }
 });
+
+test('paused web deletion directs both languages to support and keeps private-key deletion available',async()=>{
+  for(const lang of ['en','zh-CN'])for(const before of [true,false]){
+    const {element,submit,requests,scripts}=await deletionPage(data=>{
+      if(data.action==='deletionMethods')return Response.json(before?{signInPaused:true}:{email:true});
+      if(data.action==='challenge')return Response.json({code:'sign_in_paused'},{status:503});
+      if(data.action==='prepareDelete')return Response.json({playMember:false});
+      assert.equal(data.action,'delete');
+      return Response.json({deleted:true});
+    },lang);
+    if(!before){
+      element('email').value='traveler@example.org';
+      await submit('email-check');
+    }
+    assert.match(element('status').textContent,lang==='en'?/Support will handle your request/:/客服会处理你的请求/);
+    for(const id of ['google-start','google-check','email-check','code-check','delete-account'])assert.equal(element(id).hidden,true);
+    assert.equal(element('methods').hidden,false);
+    assert.equal(element('key-check').hidden,false);
+    assert.equal(scripts.length,0);
+    element('account-code').value='a'.repeat(64);
+    await submit('key-check');
+    assert.equal(element('delete-account').hidden,false);
+    await submit('delete-account');
+    assert.deepEqual(requests.at(-1).data,{action:'delete',token:'a'.repeat(64)});
+  }
+});
+
+test('temporary identity lookup failures on the deletion page ask for a retry in both languages',async()=>{
+  for(const lang of ['en','zh-CN'])for(const before of [true,false]){
+    const {element,submit}=await deletionPage(data=>{
+      if(data.action==='deletionMethods'&&!before)return Response.json({email:true});
+      return Response.json({code:'sign_in_retry'},{status:503});
+    },lang);
+    if(!before){
+      element('email').value='sample@example.org';
+      await submit('email-check');
+      assert.equal(element('email-check').hidden,false);
+    }
+    assert.equal(element('status').textContent,lang==='en'?'Couldn’t sign in. Try again.':'登录未完成，请重试。');
+    assert.equal(element('key-check').hidden,false);
+  }
+});

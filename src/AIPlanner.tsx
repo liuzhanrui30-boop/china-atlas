@@ -11,10 +11,11 @@ import {changeRecord,proposalState,revision} from './helperApply';
 import {ProposalCard} from './ProposalCard';
 import {HelperConsent} from './HelperConsent';
 import {agreed} from './consentStore';
+import {diagnosticHint} from './diagnostics';
 import {useHelperStatus} from './helperStatus';
 import {Membership} from './Membership';
 import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
-import {VerifiedMethods,useMethods,canSignIn} from './AssistantAccess';
+import {VerifiedMethods,useMethods,canSignIn,signInPause,signInRetry} from './AssistantAccess';
 import {images} from './regionMedia';
 import { ToolGlyph } from './TravelArt';
 import { Image, useWindowDimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -78,11 +79,11 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   // Keep an unsent question in memory across tab changes, including while a request is pending.
   const [text,showText]=useState(initialText);
   const setText=(value:string)=>{showText(value);onText(value)};
-  const {status,lost,checking,refresh,disconnected}=useHelperStatus();
+  const {status,lost,checking,refresh,retrySignIn,disconnected}=useHelperStatus();
   const methods=useMethods(status);
   const canLogin=canSignIn(methods);
   const verified=!!status?.signedIn&&status.identityVerified;
-  const open=!!status?.enabled&&(canLogin||verified&&Object.values(status.signIn).some(Boolean));
+  const open=!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
   // A refusal can arrive before a status read sees the fifth answer from
   // another device. The lifetime balance cannot increase in this account.
   const [freeUsed,markUsed]=useState(false);
@@ -100,6 +101,8 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   };
   const [pendingText,setPendingText]=useState('');
   const [error,setError]=useState('');
+  const answerFailure=copy('Couldn’t get an answer. Your trip is unchanged. Try again.','暂时没有收到回答。行程未变，请重试。');
+  const hint=(retrySignIn||error===answerFailure)?diagnosticHint(zh):'';
   const [links,setLinks]=useState<string[]>([]);
   const pending=useRef<AbortController|null>(null);
   const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
@@ -255,7 +258,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       if(pending.current!==controller) return;
       setText(raw);
       if(e instanceof TypeError){disconnected();return}
-      setError(copy('Couldn’t get an answer. Your trip is unchanged. Try again.','暂时没有收到回答。行程未变，请重试。'));
+      setError(answerFailure);
     } finally {
       clearTimeout(timeout);
       if(pending.current===controller){pending.current=null;setBusy(false);}
@@ -351,7 +354,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
               </Pressable>)}
           </Panel>
         </View>}
-        {lost?null:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。')}</T>:
+        {lost?null:status?.signInPaused&&!verified?<T raw>{signInPause(zh)}</T>:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。')}</T>:
           status&&!verified&&canLogin?<View style={{gap:8}}>
             <Button style={{alignSelf:wide?'center':'stretch'}} onPress={()=>setSheet('login')}>{copy('Sign in to ask','登录后提问')}</Button>
             <T raw kind="small" style={{textAlign:'center'}}>{expired?copy('Sign in again. Your trips are still here.','请重新登录。你的行程都还在。'):copy('5 free questions, then membership','免费提问 5 次，之后需开通会员')}</T>
@@ -389,11 +392,13 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         {busy && <><View style={styles.user}><T raw style={{color:palette.onPhoto}}>{pendingText}</T></View>
           <View accessibilityLiveRegion="polite" style={[common.row,{paddingVertical:4}]}><View {...mark('typing')} style={[common.row,{gap:4}]}>{[0,1,2].map(n=><View key={n} style={[{width:8,height:8,borderRadius:999,backgroundColor:palette.accent},order(n)]}/>)}</View><T raw kind="small">{copy('Checking your request…','正在核对需求…')}</T></View></>}
         {!!error && <View accessibilityLiveRegion="polite"><T raw style={{color:palette.warning}}>{error}</T>
+          {!!hint&&!retrySignIn&&<T raw kind="small">{hint}</T>}
         </View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
         {lost&&<View accessibilityLiveRegion="polite">
-          <T raw>{copy('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。')}</T>
-          <Button mode="plain" disabled={checking} onPress={()=>void refresh()}>{copy('Check connection','重新检查连接')}</Button>
+          <T raw>{retrySignIn?signInRetry(zh):copy('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。')}</T>
+          {!!hint&&retrySignIn&&<T raw kind="small">{hint}</T>}
+          <Button mode="plain" disabled={checking} onPress={()=>void refresh()}>{retrySignIn?copy('Try again','重试'):copy('Check connection','重新检查连接')}</Button>
         </View>}
         {flexible&&summary}
       </ScrollView>

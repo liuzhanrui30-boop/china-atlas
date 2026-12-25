@@ -1,6 +1,7 @@
 import {authenticate,digest,fail,randomKey,statement,valid} from './access.mjs';
 import {deleteAccount} from './accounts.mjs';
 import {deletionMethods,verifyIdentity} from './identity.mjs';
+import {identityPaused,requireIdentity} from './identity-guard.mjs';
 
 async function review(db,home) {
   // Billing can resume during a hold or pause. A missed renewal can also
@@ -21,6 +22,7 @@ async function prepareDelete(env,data,request) {
     return review(db,home);
   }
 
+  await requireIdentity(env);
   const {email,googleClientId}=deletionMethods(env);
   if(data.provider==='email'){
     if(!email)fail(503);
@@ -49,15 +51,17 @@ export async function accountLifecycle(env,data,request) {
       else await statement(db,'DELETE FROM atlas_sessions WHERE home=? AND digest=?',home,await digest(token)).run();
       return {signedOut:true};
     }
-    case 'deletionMethods':return deletionMethods(env);
+    case 'deletionMethods':return await identityPaused(env)?
+      {email:false,googleClientId:null,signInPaused:true}:deletionMethods(env);
     case 'prepareDelete':return prepareDelete(env,data,request);
     case 'delete': {
       if(deletionToken===undefined)return;
       if(token!==undefined||!valid(deletionToken))fail(400);
+      await requireIdentity(env);
       const row=await statement(db,`DELETE FROM atlas_challenges WHERE provider='delete'
         AND digest=? AND expires>? RETURNING link_home AS home`,await digest(deletionToken),Date.now()).first();
       if(!row)fail(401);
-      return deleteAccount(db,row.home);
+      return deleteAccount(db,row.home,env);
     }
   }
 }

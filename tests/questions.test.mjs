@@ -21,7 +21,7 @@ async function ok(result) {
   return result.json();
 }
 function planner(t,kind,extra={}) {
-  const api=service(t,kind,{...settings,...extra});
+  const api=service(t,kind,{ATLAS_IDENTITY_SECRET:randomBytes(32).toString('hex'),...settings,...extra});
   const {db,sync,send}=api;
   const create=async(verified=true)=>{
     const account=await ok(await sync('create',{device:crypto.randomUUID()}));

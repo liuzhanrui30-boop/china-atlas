@@ -17,6 +17,8 @@ import { Bleed, Button, common, depth, EmptyState, GroupedList, IconButton, List
 import { isDark, savedAppearance, setAppearance, type Appearances } from './src/theme';
 import { chineseReady, loadChinese } from './src/dictionary';
 import { Explore, type HomeMemory } from './src/Explore';
+import {size as themeSize} from './src/themeTokens';
+import {diagnosticHint,diagnosticsAllowed,diagnosticsChoice,diagnosticScreen,recordCrash,recordTrip,startDiagnostics} from './src/diagnostics';
 import { chunk } from './src/chunks';
 import { lazyPage } from './src/lazyPage';
 import { calm, mark, moveTo, usePast } from './src/motion';
@@ -32,6 +34,7 @@ import { cityCurrency } from './src/catalogTypes';
 import { mainlandStays } from './src/mainland';
 import type { EntryStay } from './src/EntryChecker';
 import { passportKey } from './src/passportKey';
+import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
 import {forgetSync,restoreAccount,useAccount} from './src/account';
 import { SheetNotice } from './src/ui';
@@ -186,6 +189,7 @@ function Atlas() {
   const plannerNav = useRef<PlanNavigation | undefined>(undefined);
   const route = screen.route;
   const page = route.name;
+  useEffect(()=>{diagnosticScreen(page)},[page]);
   // Memory only. Returning from a guide should not lose unsaved edits, and
   // the Back button must never reapply changes over a newer saved record.
   const journeyDrafts=useRef(new Map<number,JourneyDraft>());
@@ -410,6 +414,7 @@ function Atlas() {
     const pending = { ...next, damaged: trips.damaged || next.damaged };
     try {
       persistTrips(pending,committedTrips.current);
+      if(next.items.some(item=>!committedTrips.current.items.some(old=>old.id===item.id)))recordTrip();
       committedTrips.current={...next,damaged:false};
       setTrips({ ...next, damaged: false });
       setVolatile(false);
@@ -894,6 +899,7 @@ function Atlas() {
         }} />
       </View>
       <Cloud expanded backup={backup&&backupAccount?<backup.BackupSettings/>:undefined} onDone={journey?undefined:close} {...{trip,catalog,onCopy}} regional={deviceRegion} onRegional={importRegion} onImport={openItinerary} />
+      <UnsentDrafts />
       <GroupedList>
         <ListRow title="Recently viewed" icon="time" onPress={()=>open({type:'recent'})}/>
         <ListRow title="Favorites" icon="heart" onPress={()=>open({type:'favorites'})}/>
@@ -967,6 +973,7 @@ function Atlas() {
       <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
+          if(diagnosticsAllowed())diagnosticsChoice(false);
           removeKeys(['backup-state-v1','backup-copies-v1','helper-consent-v1','departure-reminder-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
@@ -1015,9 +1022,10 @@ function savedLanguage(): Language {
 class AtlasBoundary extends Component {
   state={failed:false,helpUnavailable:false};
   static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(error:Error){recordCrash(error)}
   render(){
     if(!this.state.failed)return <Atlas/>;
-    const language=savedLanguage(),zh=language==='zh';
+    const language=savedLanguage(),zh=language==='zh',hint=diagnosticHint(zh);
     return <SafeAreaView style={styles.root}>
       <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,alignItems:'center',gap:12}}>
         <Text accessibilityRole="header" style={{color:palette.ink,fontSize:28,fontWeight:'700',textAlign:'center'}}>
@@ -1026,6 +1034,7 @@ class AtlasBoundary extends Component {
         <Text style={{fontSize:16,color:palette.ink,textAlign:'center',maxWidth:355}}>
           {zh?'返回首页重试。不会清除已保存的行程。':'Return to the map to try again. Your saved trips won’t be cleared.'}
         </Text>
+        {!!hint&&<Text style={{fontSize:themeSize.small,color:palette.muted,textAlign:'center'}}>{hint}</Text>}
         <Pressable accessibilityRole="button" style={{minHeight:48,borderRadius:radius.round,paddingHorizontal:24,justifyContent:'center',backgroundColor:palette.accentFill}}
           onPress={()=>{
             if(browser)history.replaceState(null,'',routeUrl({name:'discover'}));
@@ -1040,6 +1049,7 @@ class AtlasBoundary extends Component {
   }
 }
 
+startDiagnostics();
 export default function App() {
   return <SafeAreaProvider><AtlasBoundary /></SafeAreaProvider>;
 }

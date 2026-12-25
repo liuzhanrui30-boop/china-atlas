@@ -12,6 +12,20 @@
     status.dataset.error = String(error);
     status.textContent = text;
   }
+  function retrySignIn() {
+    show(say('Couldn’t sign in. Try again.','登录未完成，请重试。'), true);
+  }
+  function paused() {
+    if (proof?.token) return;
+    clear();
+    googleClientId = undefined;
+    // Once Google has loaded, the private key form needs a fresh document.
+    methods.hidden = !!window.google;
+    google.hidden = !window.google;
+    byId('google-button').hidden = start.hidden = emailForm.hidden = true;
+    show(say('Sign-in is paused. Contact support to request deletion. Support will handle your request. You can still use your private key.',
+      '登录已暂停。请联系支持申请删除账号，客服会处理你的请求。你仍可使用私人密钥。'), true);
+  }
   function clear() {
     proof = challenge = undefined;
     key.value = email.value = code.value = '';
@@ -37,6 +51,10 @@
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data),
         credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer', signal:controller.signal,
       });
+      if (res.status === 503) {
+        const code = (await res.json().catch(() => null))?.code;
+        if (code === 'sign_in_paused' || code === 'sign_in_retry') throw Error(code);
+      }
       if (!res.ok) throw Error(String(res.status));
       const result = await res.json();
       if (inactive) throw Error();
@@ -55,6 +73,8 @@
       await task();
     } catch (error) {
       if (inactive) return;
+      if (error.message === 'sign_in_paused') return paused();
+      if (error.message === 'sign_in_retry') return retrySignIn();
       if (error.message === '401' && deleting) {
         clear();
         if (window.google) google.hidden = false;
@@ -158,10 +178,13 @@
   };
   // No configured method, or no connection, leaves key verification and support.
   post({action:'deletionMethods'}).then(info => {
+    if (info.signInPaused === true) return paused();
     emailForm.hidden = info.email !== true;
     if (typeof info.googleClientId === 'string' && info.googleClientId.trim()) {
       googleClientId = info.googleClientId;
       start.hidden = false;
     }
-  }).catch(() => {});
+  }).catch(error => {
+    if (!inactive && !busy && !proof && error.message === 'sign_in_retry') retrySignIn();
+  });
 })();

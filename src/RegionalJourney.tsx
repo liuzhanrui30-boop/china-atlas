@@ -1,3 +1,4 @@
+import {recordTrip} from './diagnostics';
 import {DepartureReminder} from './DepartureReminder';
 import {regionSchedule} from './savedSchedule';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -153,6 +154,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
     try{
       const local=received?saved?.bookings?.map(b=>({...b,dayKey:'review'})):bookings;
       const value=saveRegionPlan(plan,next,{expected:saved?.updated??null,times:dayTimes??{},addresses:received?{}:addresses,spending,bookings:local,visits:received?[]:visits});
+      if(!saved)recordTrip();
       changed(false);setSample(false);setSaved(value);setDone(value.done);setReceived(undefined);storageError(false);
       if(!bookings&&!spending&&!visits)dismissSheet();
       onSaved();

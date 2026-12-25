@@ -1,5 +1,7 @@
+import {rememberDeletion} from './archive-protection.mjs';
 import {authenticate,day,digest,fail,limitSignup,randomKey,statement,validDevice} from './access.mjs';
 import {challenge,signInMethods,verifyIdentity} from './identity.mjs';
+import {requireIdentity} from './identity-guard.mjs';
 
 const sessionLifetime=30*day;
 
@@ -43,12 +45,15 @@ async function unlink(db,token,provider) {
 export async function accountAction(env,data,client,request) {
   const db=env.DB,sql=(query,...args)=>statement(db,query,...args);
   const {action,provider,device}=data;
+  const signup=()=>sql('INSERT INTO atlas_daily(day,accounts) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET accounts=accounts+1',
+    Math.floor(Date.now()/day)*day);
+  if(action!=='unlink')await requireIdentity(env);
   const methods=signInMethods(env);
   if(action==='create'){
     if(Object.values(methods).some(Boolean))fail(403);
     await limitSignup(env,client,device);
     const token=randomKey(),home=crypto.randomUUID();
-    await sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',await digest(token),home,home).run();
+    await db.batch([sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',await digest(token),home,home),signup()]);
     return {token,room:home,owner:true,revision:0,code:null,...(data.backup===true?{backupAccount:home}:{})};
   }
   if(typeof provider!=='string'||!Object.hasOwn(methods,provider))fail(400);
@@ -85,7 +90,7 @@ export async function accountAction(env,data,client,request) {
     create.push(
       sql('INSERT INTO atlas_travelers(digest,home,room) VALUES(?,?,?)',crypto.randomUUID(),home,home),
       sql('INSERT INTO atlas_identities(identity,home,provider) VALUES(?,?,?)',identity,home,provider),
-      ...restore(sql,identity,home)
+      signup(),...restore(sql,identity,home)
     );
   }
   try{
@@ -103,11 +108,10 @@ export async function accountAction(env,data,client,request) {
   return {token};
 }
 
-export async function deleteAccount(db,home) {
-  const sql=(query,...args)=>statement(db,query,...args);
+export function deletionStatements(home,sql) {
   // Write the minimum anti-reset record and remove credentials and trip data
   // in one transaction. Explicit deletes also work when foreign keys are off.
-  await db.batch([
+  return [
     sql(`INSERT INTO atlas_free_history(identity,used)
       SELECT i.identity,t.free_used FROM atlas_identities i JOIN atlas_travelers t ON t.home=i.home
       WHERE t.home=? AND t.free_used>0
@@ -125,6 +129,11 @@ export async function deleteAccount(db,home) {
     sql('DELETE FROM atlas_entitlements WHERE home=?',home),
     sql('DELETE FROM atlas_identities WHERE home=?',home),
     sql('DELETE FROM atlas_travelers WHERE home=?',home)
-  ]);
+  ];
+}
+
+export async function deleteAccount(db,home,env){
+  await rememberDeletion(env,{kind:'account',home});
+  await db.batch(deletionStatements(home,(query,...args)=>statement(db,query,...args)));
   return {deleted:true};
 }

@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,statfsSync} from 'node:fs';
+import {dirname} from 'node:path';
 
 const databases=new WeakMap();
 const migration=name=>readFileSync(new URL('../sites/china-atlas-cloud/drizzle/'+name+'.sql',import.meta.url),'utf8');
@@ -19,6 +20,17 @@ function transaction(db,operation) {
 
 function upgrade(db) {
   const exists=name=>db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  // A Node media server can predate the gallery tag and the other shared
+  // service tables. Fill only missing schema, preserving its existing rows.
+  for(const sql of migration('0000_atlas').split('--> statement-breakpoint')){
+    const table=sql.match(/CREATE TABLE (\w+)/)?.[1];
+    if(table&&!exists(table))db.exec(sql);
+  }
+  if(!db.prepare('PRAGMA table_info(media)').all().some(c=>c.name==='public_tag'))db.exec(migration('0002_gallery'));
+  for(const name of ['0003_support','0004_weather','0005_guides','0006_rates','0007_forecast_limit']){
+    const sql=migration(name);
+    if(!exists(sql.match(/CREATE TABLE (\w+)/)[1]))db.exec(sql);
+  }
   if(!exists('atlas_travelers'))db.exec(migration('0001_trips'));
   if(!db.prepare('PRAGMA table_info(atlas_travelers)').all().some(c=>c.name==='free_used'))
     db.exec(migration('0008_accounts'));
@@ -28,6 +40,8 @@ function upgrade(db) {
   if(!exists('atlas_usage'))db.exec(migration('0011_usage'));
   if(!exists('atlas_backup_items'))db.exec(migration('0012_backup'));
   if(!exists('atlas_play_passes'))db.exec(migration('0013_trip_passes'));
+  if(!exists('atlas_identity_guard'))db.exec(migration('0014_identity_guard'));
+  if(!exists('atlas_daily'))db.exec(migration('0015_operations'));
   if(exists('atlas_accounts')){
     // 0.9.0 exposed SHA-256(room) in snapshots. Preserve even a guest's own
     // route and outstanding invitation, not just the room currently in view.
@@ -52,13 +66,23 @@ export function localDatabase(db) {
   if(databases.has(db))return databases.get(db);
   transaction(db,()=>upgrade(db));
   const adapter={
+    snapshotSpace(){
+      const number=name=>db.prepare('PRAGMA '+name).get()[name];
+      const page=number('page_size'),pages=number('page_count'),free=number('freelist_count');
+      const main=db.prepare('PRAGMA database_list').all().find(row=>row.name==='main');
+      const limit=(number('max_page_count')-pages)*page;
+      const disk=main.file?statfsSync(dirname(main.file)):null;
+      const growth=disk?Math.min(limit,disk.bavail*disk.bsize):limit;
+      return {used:(pages-free)*page,available:growth+free*page};
+    },
     prepare(sql){
       const query=db.prepare(sql);
-      return {bind:(...params)=>({
+      const bind=(...params)=>({
         run:()=>({meta:query.run(...params)}),
         first:()=>query.get(...params),
         all:()=>({results:query.all(...params)})
-      })};
+      });
+      return {...bind(),bind};
     },
     batch(actions){return transaction(db,()=>actions.map(action=>action.run()))}
   };

@@ -2,6 +2,7 @@ import {authenticate,day,fail,statement} from './access.mjs';
 import {passStatus} from './passes.mjs';
 import {meteredProvider} from './usage.mjs';
 import {signInMethods} from './identity.mjs';
+import {identityPaused} from './identity-guard.mjs';
 import {agentSettings,input,runAgent} from './ai-core.mjs';
 import {privateQuestion} from '../src/privacy.ts';
 import {places} from '../src/catalog.ts';
@@ -27,7 +28,9 @@ const period=now=>Math.floor(now/day)*day;
 const balanceArgs=(home,now)=>[period(now),now,now,now,home];
 
 export async function planStatus(env,authorization) {
-  const status={enabled:agentSettings(env).enabled,accountRequired:true,signIn:signInMethods(env),
+  const paused=await identityPaused(env);
+  const status={enabled:agentSettings(env).enabled,accountRequired:true,
+    ...(paused?{signInPaused:true,signIn:{google:false,apple:false,email:false}}:{signIn:signInMethods(env)}),
     signedIn:false,identityVerified:false,freeQuestionsLeft:0,member:false,memberUntil:null};
   if(authorization===null)return status;
   const token=/^Bearer ([a-f0-9]{64})$/i.exec(authorization)?.[1];
@@ -104,6 +107,9 @@ export async function answer(env,data,request,clientSignal) {
   const hold=await reserve(db,home,fairUse);
   let completed=false,unresolved=false;
   try {
+    // Count an admitted question once, even when tools require several calls.
+    await statement(db,'INSERT INTO atlas_daily(day,questions) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET questions=questions+1',
+      hold.today).run();
     const upstream=meteredProvider(env,'helper',hold.member,request);
     const output=await runAgent(parsed,{key,model,request:upstream,signal,onUnresolved:()=>{unresolved=true}});
     signal.throwIfAborted();

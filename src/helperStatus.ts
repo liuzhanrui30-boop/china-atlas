@@ -7,11 +7,13 @@ import {planURL} from './endpoints';
 export type Status={
   enabled:boolean; signedIn:boolean; identityVerified:boolean; freeQuestionsLeft:number;
   member:boolean; memberUntil:number|null; passes?:Pass[]; nextPassChange?:number;
+  signInPaused?:boolean;
   signIn:{email:boolean;google:boolean;apple:boolean};
 };
 export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
   const response=await fetch(planURL+'/status',{referrerPolicy:'no-referrer',cache:'no-store',credentials:'omit',redirect:'error',signal,
     headers:token?{Authorization:'Bearer '+token}:{}});
+  if(response.status===503&&(await response.json().catch(()=>null))?.code==='sign_in_retry')throw Error('sign_in_retry');
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();
   const signedIn=!!token&&r.signedIn===true;
@@ -22,6 +24,7 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
     passes:signedIn&&Array.isArray(r.passes)?r.passes.filter((p:Pass)=>p&&typeof p.product==='string'&&
       (p.state==='pending'||['scheduled','active','ended'].includes(p.state)&&Number.isSafeInteger(p.startsAt)&&
         Number.isSafeInteger(p.endsAt)&&p.startsAt>0&&p.endsAt>p.startsAt&&p.endsAt<8640000000000000)):undefined,
+    ...(r.signInPaused===true?{signInPaused:true}:{}),
     signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true,apple:r.signIn?.apple===true}};
 }
 const afterVerification=new Set<()=>void>();
@@ -33,10 +36,12 @@ export function useHelperStatus(){
   const {snapshot,restoring,offline,remembered,epoch}=useAccount();
   const [status,set]=useState<Status>();
   const [lost,lose]=useState(false);
+  const [retrySignIn,retry]=useState(false);
   const [checking,wait]=useState(true);
   const flight=useRef<AbortController|null>(null);
   const refresh=useCallback(async()=>{
     flight.current?.abort();
+    retry(false);
     const controller=new AbortController();
     flight.current=controller;
     if(offline&&myKey()){
@@ -58,6 +63,7 @@ export function useHelperStatus(){
       return info;
     }catch(e){
       if(flight.current!==controller)return;
+      if(e instanceof Error&&e.message==='sign_in_retry'){set(undefined);retry(true)}
       if(token&&token===myKey()&&e instanceof Error&&e.message==='401')await forgetSync(true);
       else lose(true);
     }finally{
@@ -91,5 +97,5 @@ export function useHelperStatus(){
     const timer=setTimeout(()=>void refresh(),Math.min(status.nextPassChange,2147483647));
     return ()=>clearTimeout(timer);
   },[status,refresh,lost,offline]);
-  return {status,lost:lost||offline,checking,refresh,disconnected:()=>lose(true)};
+  return {status,lost:lost||offline,checking,refresh,retrySignIn,disconnected:()=>lose(true)};
 }

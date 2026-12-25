@@ -1,6 +1,9 @@
+import {recoverySummary} from './archive-protection.mjs';
+import {health,operations} from './operations.mjs';
 import {withMailer} from './mailer.mjs';
 import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,statement,valid} from './access.mjs';
 import {accountAction,deleteAccount} from './accounts.mjs';
+import {identityPaused} from './identity-guard.mjs';
 import {answer,limitResponse,planStatus} from './questions.mjs';
 import {translate} from './translations.mjs';
 import {usageOverview} from './usage.mjs';
@@ -13,6 +16,10 @@ export {manageFeedback} from './support.mjs';
 import {providerSettings} from './ai-core.mjs';
 import {canonicalTeamCode} from '../src/teamRoute.ts';
 import {places} from '../src/catalog.ts';
+import {config,allowedOrigin} from '../src/hosting.js';
+export {allowedOrigin} from '../src/hosting.js';
+
+export const webAddress=config.web;
 
 export async function sync(env,data,client,provider) {
   const db=env.DB;
@@ -45,7 +52,7 @@ export async function sync(env,data,client,provider) {
     case 'leave':
       await sql('UPDATE atlas_travelers SET room=home WHERE home=?',home).run();
       break;
-    case 'delete':return deleteAccount(db,home);
+    case 'delete':return deleteAccount(db,home,env);
     case 'revoke':
       if(home!==room)fail(403);
       await db.batch([
@@ -82,7 +89,9 @@ export async function overview(env,local=false,provider=fetch) {
     (SELECT count(*) FROM atlas_travelers WHERE room<>home) AS companions,
     ${pending} AS pending`,...(local?[]:[now-30*day])).first();
   const usage=await usageOverview(env,now);
-  return {...counts,...usage,period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
+  // An inconclusive check cannot establish a mismatch. This is display-only.
+  const paused=await identityPaused(env).catch(()=>undefined);
+  return {...counts,...usage,...await recoverySummary(env,now),operations:await operations(db,now).catch(()=>null),...(paused?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
 }
 export async function checkLoginRate(db,request,env={}){
   const key=await addressBucket(env,request);
@@ -95,13 +104,17 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
   const origin=request.headers.get('Origin');
   const headers={'Cache-Control':'private, no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
   const json=(body,status=200)=>Response.json(body,{status,headers});
-  if(origin&&origin!==url.origin&&origin!=='https://liuzhanrui30-boop.github.io')return json({},403);
+  if(!allowedOrigin(origin,url,env))return json({},403);
   if(origin)headers['Access-Control-Allow-Origin']=origin;
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
     'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Atlas-Device, Accept-Language','Access-Control-Max-Age':'600'}});
   const ui=request.headers.get('Accept-Language')?.toLowerCase().startsWith('zh')?'zh':'en';
   const backup=url.pathname==='/api/backup';
   let client;
+  if(url.pathname==='/api/health'){
+    if(request.method!=='GET'||url.search)return json({ok:false},request.method==='GET'?400:405);
+    try{return await health(env,await addressBucket(env,request),json)}catch{return json({ok:false},503)}
+  }
   if(env.DB){
     try{
       client=await addressBucket(env,request);
@@ -114,7 +127,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     if(request.method!=='GET')return json({},405);
     if(url.search)return json({},400);
     try{return json(await planStatus(env,request.headers.get('Authorization')))}
-    catch(error){return json({},error.status===401?401:503)}
+    catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}
   }
   if(url.pathname==='/api/guide'){
     if(request.method!=='GET')return json({},405);
@@ -146,19 +159,20 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
     const photo=url.pathname==='/api/sign';
-    const bytes=await readBody(request,backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
+    const bytes=await readBody(request,url.pathname==='/api/diagnostics'?2048:backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
     if(!bytes)fail(413);
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);
     const handler=extraRoutes?.get(url.pathname);
     if(handler)return await handler({env,data,client,request,provider,json,url});
-    if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail}));
+    if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail,env}));
     if(photo||url.pathname==='/api/language')
       return json(await translate(env,photo?'photo':'text',request,client,data,provider,providerSettings(env)));
     if(url.pathname==='/api/sync')return json(await sync(env,data,client,provider));
     if(plan)return json(await answer(env,data,provider,request.signal));
     fail(404);
   }catch(e){
+    if(e.code==='sign_in_paused'||e.code==='sign_in_retry')return json({code:e.code},503);
     if(url.pathname==='/api/plan'&&(e.status===429||e.code==='sign_in_required'))
       return json(limitResponse(e.code,data?.language),e.status);
     if((url.pathname==='/api/language'||url.pathname==='/api/sign')&&e.status===429)

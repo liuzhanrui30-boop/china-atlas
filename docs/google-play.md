@@ -5,8 +5,8 @@
 ## 负责人操作顺序
 
 1. 在 Play Console 完成开发者身份、联系方式及设备验证，创建免费应用 China Atlas，默认英语，增加简体中文，类别选旅行与本地。核对开发者展示名称、运营主体、支持渠道和版权授权。联系信息使用 `ATLAS_OPERATOR_NAME`、`EXPO_PUBLIC_SUPPORT_EMAIL` 对应的已核实资料。不要把凭据放进仓库、截图或普通反馈。
-2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。先按顺序应用数据库迁移，含 `0003_support.sql` 和 `0011_usage.sql`，再应用 `0012_backup.sql` 创建个人备份表，最后应用 `0013_trip_passes.sql` 保存通行证时间和结算状态。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
-3. 由操作员构建并发布同版网页。以 `src/publicConfig.json` 的 `web` 值为站点根，保留仓库子路径。将 `privacy` 的完整公开地址填入隐私政策，将站点根拼接 `/delete-account/` 填入删除账号网址。中文分别为 `/privacy/zh/`、`/delete-account/zh/`。用未登录的浏览器打开两个语言版本，核对联系方式、服务商、保留期、页面可达性和隐私承诺。若正式账号服务改变，先使静态页面的 `config.cloud` 与应用的 `syncURL` 指向同一服务。
+2. 在已授权的云端环境发布含本轮 `server/cloud.mjs`、`server/support.mjs` 和 `server/admin.html` 的服务。入口在 `sites/china-atlas-cloud/worker.mjs`。从线上 0.9.0 搬迁时保留旧库只读，在新空库按顺序应用迁移，含 `0003_support.sql` 和 `0011_usage.sql`，再应用 `0012_backup.sql` 创建个人备份表，应用 `0013_trip_passes.sql` 保存通行证时间和结算状态。再应用 `0014_identity_guard.sql` 和 `0015_operations.sql`。按[托管说明](hosting.md#选择身份密钥)迁移。0.9.0 没有身份密钥，负责人为新正式站生成一次并保存，导入后自动登记。只有已运行账号版本的服务须核验原件。完成[运营上线检查](operations.md#上线前逐项确认)。确认允许正式网页来源，原生无 Origin 请求也能使用。更新前旧服务不接受两字段举报。
+3. 由操作员构建并发布同版网页。按[托管步骤](hosting.md)选择 `src/publicConfig.json` 中相应环境的 `web` 作为站点根，保留仓库子路径。将站点根拼接 `/privacy/` 填入隐私政策，将站点根拼接 `/delete-account/` 填入删除账号网址。中文分别为 `/privacy/zh/`、`/delete-account/zh/`。用未登录的浏览器打开两个语言版本，核对联系方式、服务商、保留期、页面可达性和隐私承诺。若正式账号服务改变，用同一环境的 `cloud` 重新构建静态页面和应用。
 4. 用专门的测试账号做端到端核对。发送一条无个人信息的助手举报，在管理后台“游客服务”确认出现原因和回答。再举报一张测试影像，核对编号，试用下架、屏蔽和取消屏蔽。用两个可丢弃账号分别从应用和网页删除，确认旧登录失效、旅伴退出共享、本机行程保留。不要删除真实旅客账号。
 5. 在负责人管理的 EAS 项目中核对项目归属、签名和历史版本。首次关联由负责人完成 `eas init`，按提示把项目关联写入动态 Expo 配置。核对 `eas build:version:get --platform android`。如已有上架版本，先用 `eas build:version:set --platform android` 对齐远端最大版本号。生产构建自动递增。不要把生成项目里的本地版本号当作上传号。
 6. 完成下方检查后，使用 `eas build --platform android --profile production` 生成 AAB。首次在 Play Console 手动上传至内部测试并配置 Play 应用签名，检查安装、升级和权限。之后可以在 Play Console 把同一制品提升到封闭测试，避免为相同版本重复上传。
@@ -188,6 +188,12 @@ Set-Location ..
 
 恢复测试应使用专用测试数据。先在旧版保存城市及地区行程并登录，升级后核对行程和设备设置，再分别验证云恢复及换机迁移。新设备应能离线打开行程、显示未登录、无旧聊天和客服回执，必须重新登录才能读取团队。验证新建、清除和再次启动，不应恢复已清除的记录。系统备份取决于设备设置、备份服务和配额，清除本机或删除账号不会立即清除系统旧副本。
 
+## 诊断和恢复验收
+
+- 诊断默认关闭。未选择前打开应用、创建行程和模拟异常，不应请求 `/api/diagnostics`。在“账户和设置”中先读隐私说明，再开启诊断。已登录时进入“设置”。小助手、翻译、备份和诊断分别决定。停止诊断应清空待发队列，保留本机行程。另用两种语言在 390 像素宽度检查后台。
+- 每日随机码与注册和限流所用的安装标识相互独立。核对网络请求不带 Cookie、授权头、来源页网址、广告 ID、长期标识、行程或错误原文。检查设备上最多五条待发事件、UTC 跨日更换和停用。申报时分清可选诊断及提供服务所必需的安全计数。
+- 上线前必须设置 `ATLAS_MONTHLY_USD`，从实际在用模型的提供方控制台和模型文档核对 `ATLAS_PROVIDER_MAX_INPUT_TOKENS`。核实私有加密恢复副本、删除指令和 30 天期限，用空库演练恢复及再次删除。见[运营手册](operations.md)。
+
 ## Play 表单建议
 
 以下为代码核对稿。正式填写前，负责人须核对托管日志、处理地、服务商合同、保留期限和最终制品。尤其不能仅因服务器未保存输入就勾选“仅临时处理”。服务商是否只受托处理决定相关“共享”选项。
@@ -203,6 +209,9 @@ Set-Location ..
 | AI 输入及搜索 | 可选。最近对话、草稿、用户询问的行程、所选翻译文本、城市或景点查询用于提供功能。行程可含饮食偏好、过敏等饮食需求、少走路或使用轮椅等行动需求，以及儿童和老年人的人数。填写数据安全表时，逐项核对用户生成内容、个人信息和健康信息的收集、共享及临时处理。DeepSeek 接收获准的输入。图库还可向 Wikimedia 查询。外部服务的共享及临时处理分类待合同核实，不能承诺全部留在设备。 | `src/AIPlanner.tsx`、`src/Translator.tsx`、`src/LiveTools.tsx`、`server/ai-core.mjs`、`server/translate.mjs` |
 | 照片和视频 | 可选收集照片用于翻译。仅确认后向外部 AI 传压缩图及语言。应用服务不将图存入数据库。不采集视频、麦克风或整个相册。公开影像由后台发布。 | `src/SignReader.tsx`、`src/photoPreview.native.ts`、`server/sign.mjs`、`sites/china-atlas-cloud/worker.mjs` |
 | 位置和地址 | 不读 GPS。天气按选中地点而非设备位置查询。外部地图可收到用户选定的目的地和起点，按用户主动操作披露。核对托管商是否利用 IP 推断粗略位置。 | `app.json`、`src/Navigate.tsx`、`src/androidIntents.ts`、`server/weather.mjs` |
+| 崩溃日志、诊断、应用性能 | 可选收集，用于分析和排障。向自有服务发送版本、平台、页面类别、错误类型、接口标签及最多四组行列号。报告保留最多 30 天，属于非临时处理。禁用后停止发送。无广告或营销用途，不发给 AI 服务。按实际托管合同核实服务商处理和共享例外。 | `src/reporter.ts`、`src/diagnosticFields.ts`、`server/operations.mjs` |
+| 应用互动、设备或其他标识符（可选统计） | 选择诊断后发送每日随机码及新建行程事件，用于分析。摘要按 UTC 日轮换，无跨日画像。建议申报可选收集并核对控制台当前分类。恢复副本不含诊断明细和每日去重摘要。 | `src/diagnosticQueue.ts`、`deploy/nightly-copy.mjs` |
+| 账号和行程的恢复副本 | 用于故障恢复，私有加密保存最多 30 天，删除指令独立加密，恢复开放前重放。该保留期也适用于删除账号前生成的副本。 | `deploy/nightly.mjs`、`server/archive-protection.mjs` |
 | 设备或其他标识符、应用活动 | 无广告 ID 或广告 SDK。联网会产生连接信息、按日更换的网络地址摘要及防滥用计数。翻译按账号或未登录时的随机安装标识摘要计次。模型用量和费用按功能、日期汇总，不含账号和内容。按实际日志核对是否申报其他标识符和活动，联网时不可单独关闭安全计数。 | `server/cloud.mjs`、`server/support.mjs`、`app.json`、`package.json` |
 | 财务、联系人、日历 | 不收集付款资料或通讯录，不读日历。账本和预订可参与系统备份。个人备份另行征得同意，预订及支出说明还需额外开启。导出文件由用户交给其他应用。酒店搜索可能携带日期和人数。确认正式包未开启额外邀请表单。 | `src/spending.ts`、`src/bookings.ts`、`src/services.ts`、`src/sendFile.native.ts`、`src/preview.ts` |
 | 购买记录和用户 ID | 可选。通过 Google Play 购买一次性通行证或自动续订会员。向 Play 提交匿名账号标识。购买凭证通过 HTTPS 发送到服务器核验，原文不落库。为提供功能、管理账号、防欺诈和恢复购买，保存凭证摘要、商品、账号关联、状态、日期和核验时间。删除账号后仅保留不关联账号的通行证摘要、日期、时长和结算状态。按购买记录和用户 ID 核对收集及共享申报。应用不收集银行卡或付款凭据。 | `modules/atlas-play-billing`、`server/play.mjs`、`server/passes.mjs`、`server/membership.mjs` |

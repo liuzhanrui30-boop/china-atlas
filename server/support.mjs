@@ -1,3 +1,4 @@
+import {rememberDeletion} from './archive-protection.mjs';
 // The receipt is the only capability for public read/delete. Never send it in the URL.
 const retention = 30 * 86400000;
 const categories = new Set(['help','correction','privacy','suggestion','trip-review','group','offline']);
@@ -10,7 +11,7 @@ export async function purge(db) {
     .bind(Date.now()-retention).run();
 }
 
-export async function feedback(db, data, client, { randomKey, valid, digest, quota, fail }) {
+export async function feedback(db, data, client, { randomKey, valid, digest, quota, fail, env }) {
   const {action,receipt,reason}=data;
   let category=data.category, message=clean(data.message);
   await purge(db);
@@ -45,6 +46,8 @@ export async function feedback(db, data, client, { randomKey, valid, digest, quo
     return {...row,expires:row.created+retention};
   }
   if (action==='delete') {
+    const row=await db.prepare('SELECT id FROM atlas_feedback WHERE receipt_hash=?').bind(key).first();
+    if(row)await rememberDeletion(env,{kind:'feedback',id:row.id});
     const result=await db.prepare('DELETE FROM atlas_feedback WHERE receipt_hash=?').bind(key).run();
     if (!result.meta.changes) fail(404);
     return {deleted:true};
@@ -53,7 +56,7 @@ export async function feedback(db, data, client, { randomKey, valid, digest, quo
 }
 
 // Only called after the worker's owner check, origin and custom-header checks.
-export async function manageFeedback(db, data) {
+export async function manageFeedback(db, data, env) {
   await purge(db);
   if (data?.action==='list') {
     const filter=data.pending===true?' AND answered IS NULL':'';
@@ -67,6 +70,7 @@ export async function manageFeedback(db, data) {
   }
   if (typeof data?.id!=='string'|| !/^[a-f\d-]{36}$/.test(data.id)) return;
   if (data.action==='delete') {
+    await rememberDeletion(env,{kind:'feedback',id:data.id});
     const change=await db.prepare('DELETE FROM atlas_feedback WHERE id=?').bind(data.id).run();
     return change.meta.changes ? {deleted:true} : undefined;
   }

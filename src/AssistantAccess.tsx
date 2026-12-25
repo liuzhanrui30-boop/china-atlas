@@ -5,8 +5,13 @@ import {useLanguage} from './language';
 import {challenge,googleWebClient,useAccount} from './account';
 import {useHelperStatus,type Status} from './helperStatus';
 import {googleScript,nativeApple,nativeGoogle} from './identityBridge';
-import {Membership,passLine} from './Membership';
+import {Membership} from './Membership';
+import {passLine} from './passDates';
 import {ConsentSetting} from './HelperConsent';
+
+export const signInPause=(zh:boolean)=>zh?'登录已暂停。本机上的行程是安全的。':'Sign-in is paused. Your trips on this device are safe.';
+
+export const signInRetry=(zh:boolean)=>zh?'登录未完成，请重试。':'Couldn’t sign in. Try again.';
 
 export function useMethods(status?:Status){
   const [web,set]=useState<string>();
@@ -58,10 +63,10 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
   }
   function failure(e:unknown){
     const reason=e instanceof Error?e.message:'';
-    say(reason==='409'?t('That sign-in is already linked. Try another one.','此登录方式已关联账号，请换一个。'):
+    say(reason==='sign_in_paused'?signInPause(zh):reason==='409'?t('That sign-in is already linked. Try another one.','此登录方式已关联账号，请换一个。'):
       reason==='429'?t('Too many attempts. Try again later.','尝试次数过多，请稍后再试。'):
       reason==='401'||reason==='400'?t('Check the code or request a new one.','请核对验证码或重新获取。'):
-      t('Couldn’t sign in. Try again.','登录未完成，请重试。'));
+      signInRetry(zh));
   }
   async function finish(value:string,id:number,provider:Method='email'){
     if(id!==current.current||!proof.current||submitting.current)return;
@@ -152,10 +157,14 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
 }
 
 export function AssistantAccess({onDone,create,settings=false,tripStart}:{onDone?:()=>void;create?:React.ReactNode;settings?:boolean;tripStart?:string}){
-  const {status,refresh,lost}=useHelperStatus(),methods=useMethods(status);
+  const {status,refresh,lost,retrySignIn}=useHelperStatus(),methods=useMethods(status);
   const [sheet,open]=useState(false),[done,linked]=useState(false);
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
+  const paused=status?.signInPaused===true;
+  const notice=retrySignIn?<T raw>{signInRetry(zh)}</T>:paused&&<T raw>{signInPause(zh)}</T>;
   if(settings)return <>
+    {notice}
+    {retrySignIn&&<Button mode="plain" onPress={()=>void refresh()}>{t('Try again','重试')}</Button>}
     <ConsentSetting/>
     {status?.identityVerified&&<>
       <Button mode="soft" onPress={()=>open(true)}>{status.member?t('Your membership','我的会员'):t('Membership','会员')}</Button>
@@ -163,11 +172,12 @@ export function AssistantAccess({onDone,create,settings=false,tripStart}:{onDone
       {sheet&&<Membership member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
     </>}
     {done&&<T raw>{t('Sign-in linked.','登录方式已关联。')}</T>}
-    {status&&!status.identityVerified&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}
+    {status&&!paused&&!status.identityVerified&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}
   </>;
   return <>
-    {canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>onDone?.()}/>}
-    {status&&!Object.values(status.signIn).some(Boolean)&&create}
+    {notice}
+    {!paused&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>onDone?.()}/>}
+    {status&&!paused&&!Object.values(status.signIn).some(Boolean)&&create}
     {lost&&<Button mode="plain" onPress={()=>void refresh()}>{t('Try again','重试')}</Button>}
     <ConsentSetting/>
   </>;

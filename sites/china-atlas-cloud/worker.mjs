@@ -10,15 +10,12 @@ const headers = {
 };
 const cookieOptions = 'Path=/; Secure; HttpOnly; SameSite=Lax';
 const json = (data, status = 200) => Response.json(data, { status, headers });
-const page = (html, status = 200) => new Response(html, { status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
+const page = (html, status = 200, referrer = 'no-referrer') => new Response(html, { status, headers: { ...headers, 'Referrer-Policy': referrer, 'Content-Type': 'text/html; charset=utf-8' } });
 const invalid = (status = 400) => json({ error: 'Request could not be completed.' }, status);
 const trim = (value) => typeof value === 'string' ? value.trim() : '';
-const login = (message = '') => page(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>China Atlas 管理后台</title>
-<style>body{font:16px system-ui;background:#f4f6fa;color:#182337;max-width:440px;margin:12vh auto;padding:20px}form{background:white;border-radius:20px;padding:24px}input,button{box-sizing:border-box;width:100%;padding:12px;margin-top:12px;font:inherit;border:1px solid #adb9ca;border-radius:8px}button{background:#2055bf;color:white;cursor:pointer}</style>
-<h1>China Atlas 管理后台</h1><p><a href="/signin-with-chatgpt?return_to=%2Fmanage" target="_top">使用站点所有者的 ChatGPT 账号登录</a></p><form method="post" action="/manage/login"><label>后台访问密钥<input name="key" type="password" autocomplete="current-password" required maxlength="80"></label><button>使用访问密钥登录</button><p role="status">${message}</p></form></html>`, message ? 403 : 200);
 
 function matches(a, b) {
-  if (!b || typeof a !== 'string' || a.length !== b.length) return false;
+  if (typeof b !== 'string' || !b || typeof a !== 'string' || a.length !== b.length) return false;
   let different = 0;
   for (let i = 0; i < a.length; i++) different |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return different === 0;
@@ -34,7 +31,17 @@ async function body(request, limit) {
   if (!request.body) return new Uint8Array();
   const reader = request.body.getReader();
   const chunks = [];
-  const known = length === undefined ? undefined : new Uint8Array(length);
+  function collect(capacity) {
+    const bytes = new Uint8Array(capacity);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    chunks.length = 0;
+    return bytes;
+  }
+  let buffer = length === undefined ? undefined : new Uint8Array(length);
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
@@ -43,19 +50,16 @@ async function body(request, limit) {
       await reader.cancel().catch(() => {});
       return;
     }
-    if (known) known.set(value, size);
+    // Joining 64 MiB of chunks into a second copy exhausts a 128 MB Worker.
+    // Switch a large, unframed upload to one bounded buffer while still small.
+    if (!buffer && size && size + value.length > 8 * 1024 * 1024) buffer = collect(limit);
+    if (buffer) buffer.set(value, size);
     else chunks.push(value);
     size += value.length;
   }
-  if (known) return size === length ? known : undefined;
-  if (chunks.length === 1) return chunks[0];
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return bytes;
+  if (length !== undefined) return size === length ? buffer : undefined;
+  if (buffer) return buffer.subarray(0, size);
+  return chunks.length === 1 ? chunks[0] : collect(size);
 }
 function sameOrigin(request, url) {
   return request.headers.get('Origin') === url.origin;
@@ -163,22 +167,37 @@ async function translate(data, env) {
 export default {
   async fetch(request, env) {
     try {
+      if (env.ATLAS_MAINTENANCE === '1') return invalid(503);
       const url = new URL(request.url);
       const pathname = url.pathname;
+      if (/^\/(?:copies|erased)(?:\/|$)/.test(pathname)) return invalid(404);
       const method = request.method;
-      if (['/api/sync','/api/backup','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
+      if (['/api/health','/api/diagnostics','/api/sync','/api/backup','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
            '/api/support','/api/rates','/api/weather','/api/language','/api/sign','/api/guide'].includes(pathname)) {
         return await AtlasGateway.gateway(request,env,body);
       }
-      const identifiedOwner = Boolean(request.headers.get('oai-authenticated-user-id')) &&
+      // The public static site must never fall through to the preview file map.
+      if (env.ASSETS && !/^\/(?:manage|api|public|media|inbox|visibility|unpublish)(?:\/|$)/.test(pathname)) {
+        if (method !== 'GET' && method !== 'HEAD') return invalid(405);
+        if (pathname === '/') return Response.redirect(AtlasGateway.webAddress+'/',302);
+        return await env.ASSETS.fetch(request);
+      }
+      const sites = typeof FILES !== 'undefined' && !env.ASSETS && env.ATLAS_HOSTING === 'chatgpt-sites';
+      // A no-referrer navigation POST can send Origin: null. Preserve the
+      // same-origin check for the form without exposing a referrer off-site.
+      const login = (failed=false) => page(AtlasGateway.loginHTML(sites,failed),failed?403:200,'same-origin');
+      const identifiedOwner = sites && Boolean(trim(request.headers.get('oai-authenticated-user-id'))) &&
         matches(request.headers.get('oai-authenticated-user-email')?.toLowerCase(), env.ATLAS_OWNER_EMAIL?.toLowerCase());
-      const admin = identifiedOwner || matches(readCookie(request, 'atlas_admin'), env.ATLAS_ADMIN_KEY);
+      const session = readCookie(request, 'atlas_admin');
+      const admin = identifiedOwner || (session && await AtlasGateway.adminSession(session,env.ATLAS_ADMIN_KEY,url.origin));
       const invited = matches(readCookie(request, 'atlas_invite'), env.ATLAS_INVITE);
       const invite = pathname === '/' && method === 'GET' && matches(url.searchParams.get('invite'), env.ATLAS_INVITE);
       if (method==='GET' && pathname==='/manage/overview' && admin) return json(await AtlasGateway.overview(env));
       if (method==='GET' && pathname==='/manage/places' && admin) return json(MEDIA_TAGS);
       if (pathname==='/public/media' || pathname.startsWith('/public/media/')) {
-        const cors={'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'Content-Length, Content-Range, Accept-Ranges'};
+        const origin=request.headers.get('Origin');
+        if(!AtlasGateway.allowedOrigin(origin,url,env))return invalid(403);
+        const cors={Vary:'Origin',...(origin?{'Access-Control-Allow-Origin':origin}:{}),'Access-Control-Expose-Headers':'Content-Length, Content-Range, Accept-Ranges'};
         if(method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Headers':'range','Access-Control-Allow-Methods':'GET, HEAD, OPTIONS'}});
         if(!['GET','HEAD'].includes(method))return invalid(405);
         if(pathname==='/public/media'){
@@ -198,9 +217,9 @@ export default {
         if (!await AtlasGateway.checkLoginRate(env.DB,request,env)) return invalid(429);
         const bytes = await body(request, 256);
         const key = bytes && new URLSearchParams(new TextDecoder().decode(bytes)).get('key');
-        if (!matches(key, env.ATLAS_ADMIN_KEY)) return login('访问密钥有误。');
+        if (!matches(key, env.ATLAS_ADMIN_KEY)) return login(true);
         return new Response(null, { status: 303, headers: {
-          ...headers, Location: adminPath, 'Set-Cookie': `atlas_admin=${env.ATLAS_ADMIN_KEY}; Max-Age=43200; ${cookieOptions}`,
+          ...headers, Location: adminPath, 'Set-Cookie': await AtlasGateway.adminCookie(key,url.origin),
         } });
       }
       if (!invited && !invite && !admin) return pathname === '/'
@@ -215,12 +234,13 @@ export default {
             if(!bytes)return invalid(413);
             let data;
             try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return invalid()}
-            const result=pathname==='/manage/guides'?await AtlasGateway.manageGuide(env.DB,data):await AtlasGateway.manageFeedback(env.DB,data);
+            const result=pathname==='/manage/guides'?await AtlasGateway.manageGuide(env.DB,data):await AtlasGateway.manageFeedback(env.DB,data,env);
             if(result?.conflict)return invalid(409);
             return result ? json(result) : invalid();
           }
           if (pathname === '/api/media') return await publish(request, url, env);
           if (item?.[1] === 'inbox') {
+            await AtlasGateway.rememberDeletion(env,{kind:'inbox',id:item[2]});
             await env.DB.prepare('DELETE FROM inbox WHERE id=?').bind(item[2]).run();
             return json({ removed: true });
           }
@@ -231,6 +251,7 @@ export default {
             return changed.meta.changes?json({ok:true}):invalid(404);
           }
           if (item?.[1] === 'unpublish') {
+            await AtlasGateway.rememberDeletion(env,{kind:'media',id:item[2]});
             await env.DB.prepare('DELETE FROM media WHERE id=?').bind(item[2]).run();
             await env.BUCKET.delete(item[2]);
             return json({ removed: true });
@@ -250,10 +271,11 @@ export default {
       if (pathname === '/api/media') return json((await env.DB.prepare('SELECT id,city,author,title,kind,created,public_tag AS tag FROM media ORDER BY created DESC LIMIT 1000').all()).results);
       if (pathname === '/api/inbox' && admin) return json((await env.DB.prepare('SELECT * FROM inbox ORDER BY submitted DESC LIMIT 500').all()).results);
       if (item?.[1] === 'media') return await uploaded(request, env, item[2]);
+      if (typeof FILES === 'undefined' || env.ASSETS) return invalid(404);
       if (/^\/assets\/assets\/temple-film\.[a-f0-9]+\.mp4$/.test(pathname) ||
           /^\/assets\/assets\/(cities|sights|regions)\/[a-z0-9-]+\.[a-f0-9]+\.(jpg|png|mp4)$/.test(pathname)) {
         // Apply no-referrer to the cross-origin hop for bundled images and films.
-        return new Response(null,{status:302,headers:{...headers,Location:'https://liuzhanrui30-boop.github.io/china-atlas'+pathname}});
+        return new Response(null,{status:302,headers:{...headers,Location:AtlasGateway.webAddress+pathname}});
       }
       const route=/^\/(trips|assistant|toolkit|plan|route|routes|journals|city|place|region|journey)(\/[^/]+)?\/?$/.test(pathname);
       const file = FILES.get(route?'/':pathname);
