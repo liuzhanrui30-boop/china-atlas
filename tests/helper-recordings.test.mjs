@@ -74,7 +74,9 @@ const edits=[
 ];
 
 const reviews=new Map();
-for(const kind of ['local','worker'])test(kind+' replays 282 travel requests with recorded model calls and replies',async t=>{
+for(const compatible of [false,true])for(const backend of ['local','worker']){
+ const kind={kind:backend,compatible};
+ test(backend+(compatible?' compatible':' default')+' replays 282 travel requests with recorded model calls and replies',async t=>{
   const {ask,usage}=await assistant(t,kind);
   const entries=[];
   assert.equal(old.length,20);assert.equal(edits.length,20);
@@ -146,9 +148,14 @@ for(const kind of ['local','worker'])test(kind+' replays 282 travel requests wit
     entries.push(reviewEntry(q,'R6k · Saved trip',trip,replay));
   }
   assert.equal(entries.length,282);
-  reviews.set(kind,entries);
+  if(compatible){
+    assert.deepEqual(entries,reviews.get(backend));
+    return;
+  }
+  reviews.set(backend,entries);
   if(reviews.size===2){
     assert.deepEqual(reviews.get('local'),reviews.get('worker'));
     await writeReview(entries);
   }
 });
+}
