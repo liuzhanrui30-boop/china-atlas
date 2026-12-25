@@ -117,8 +117,8 @@ export async function challenge(env,data,home,client) {
   const nonce=randomKey(),id=await digest(nonce),expires=Date.now()+600000;
   const sql=(query,...args)=>statement(db,query,...args);
   await db.batch([
-    sql('DELETE FROM atlas_challenges WHERE expires<=?',Date.now()),
-    sql('DELETE FROM atlas_sessions WHERE expires<=?',Date.now()),
+    sql('DELETE FROM atlas_challenges WHERE rowid IN (SELECT rowid FROM atlas_challenges WHERE expires<=? LIMIT 100)',Date.now()),
+    sql('DELETE FROM atlas_sessions WHERE rowid IN (SELECT rowid FROM atlas_sessions WHERE expires<=? LIMIT 100)',Date.now()),
     sql('DELETE FROM atlas_limits WHERE bucket IN (SELECT bucket FROM atlas_limits WHERE period<? LIMIT 100)',Date.now()-2*day)
   ]);
   if(provider!=='email'){

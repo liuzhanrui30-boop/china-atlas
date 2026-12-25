@@ -155,7 +155,9 @@ test('0007 uses only the export credential for proof and authentication, with no
   await assert.rejects(importAtlas({query:sqliteQuery(db),identitySecret:exportKey,lines:linesOf(text)}),/ATLAS_EXPORT_KEY/);
   assert.equal(db.prepare('SELECT 1 FROM sqlite_master').get(),undefined);
   await importAtlas({query:sqliteQuery(db),exportKey,lines:linesOf(text)});
-  assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().n,29);
+  assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().n,30);
+  assert.equal(db.prepare('SELECT accounts FROM atlas_overview WHERE id=1').get().accounts,
+    db.prepare('SELECT COUNT(*) n FROM atlas_travelers').get().n);
   const blank=schemaDatabase(),query=sqliteQuery(blank);
   t.after(()=>blank.close());
   await assert.rejects(importAtlas({query:(sql,params)=>{

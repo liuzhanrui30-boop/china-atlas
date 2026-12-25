@@ -1,6 +1,6 @@
 # R6 account and question service
 
-This contract covers the local Node server and the cloud worker. The changes have not been deployed. Apply migrations in order through `0015_operations.sql`, including `0008_accounts.sql` and `0014_identity_guard.sql`. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
+This contract covers the local Node server and the cloud worker. The changes have not been deployed. Apply migrations in order through `0016_request_paths.sql`, including `0008_accounts.sql` and `0014_identity_guard.sql`. The local adapter imports the 0.9.0 account and room tables into the same schema in one SQLite transaction. It preserves key digests, room handles, owned trips, invitations, revisions and today's provider spend.
 
 ## Release order for the owner
 

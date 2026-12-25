@@ -35,7 +35,8 @@ export const d1Query=db=>async(sql,params=[])=>{
 export async function tableNames(query){
   const rows=await query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
   return rows.map(row=>row.name).filter(name=>!/^(_cf_|sqlite_)/.test(name)&&
-    !['d1_migrations','__drizzle_migrations'].includes(name));
+    // 0016 derives the singleton overview from restored traveler and inbox rows.
+    !['d1_migrations','__drizzle_migrations','atlas_overview'].includes(name));
 }
 export async function columnsFor(query,table){
   if(!tables.includes(table))throw Error('Unknown table.');

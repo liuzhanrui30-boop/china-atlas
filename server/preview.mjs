@@ -54,7 +54,7 @@ export function preparePreview(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS inbox(
     id TEXT PRIMARY KEY, kind TEXT NOT NULL, details TEXT NOT NULL,
     email TEXT NOT NULL, route TEXT NOT NULL, submitted TEXT NOT NULL
-  )`);
+  ); CREATE INDEX IF NOT EXISTS inbox_submitted ON inbox(submitted)`);
 }
 export function previewAccess(req, res, url) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');

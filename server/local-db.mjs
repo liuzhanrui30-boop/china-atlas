@@ -42,6 +42,7 @@ function upgrade(db) {
   if(!exists('atlas_play_passes'))db.exec(migration('0013_trip_passes'));
   if(!exists('atlas_identity_guard'))db.exec(migration('0014_identity_guard'));
   if(!exists('atlas_daily'))db.exec(migration('0015_operations'));
+  if(!exists('atlas_overview'))db.exec(migration('0016_request_paths'));
   if(exists('atlas_accounts')){
     // 0.9.0 exposed SHA-256(room) in snapshots. Preserve even a guest's own
     // route and outstanding invitation, not just the room currently in view.

@@ -4,7 +4,7 @@ import {cleanReport,routeLabel} from '../src/diagnosticFields.ts';
 
 export const midnight=now=>Math.floor(now/day)*day;
 const sqlFor=db=>(sql,...args)=>statement(db,sql,...args);
-const memberCount=`SELECT COUNT(DISTINCT e.home) FROM atlas_entitlements e WHERE ${activeEntitlement}`;
+const memberCount=`SELECT COUNT(DISTINCT e.home) FROM atlas_entitlements e INDEXED BY atlas_live_members WHERE ${activeEntitlement}`;
 
 // Jobs and dashboard reads refresh the member snapshot. At a minimum, take
 // one reading on the first API call of each UTC day on unscheduled hosts.
@@ -12,6 +12,8 @@ export async function maintain(db,now=Date.now()){
   const today=midnight(now),from=today-29*day,sql=sqlFor(db);
   await db.batch([
     sql('DELETE FROM atlas_events WHERE day<?',today),
+    sql(`DELETE FROM atlas_limits WHERE rowid IN (SELECT rowid FROM atlas_limits
+      WHERE period<? ORDER BY period LIMIT 256)`,now-2*day),
     sql("DELETE FROM atlas_limits WHERE period<? AND (bucket LIKE 'health:%' OR bucket LIKE 'diagnostics:%')",today),
     ...['atlas_faults','atlas_latency','atlas_daily'].map(t=>sql('DELETE FROM '+t+' WHERE day<?',from)),
     sql(`INSERT INTO atlas_daily(day,members) VALUES(?,(${memberCount}))
