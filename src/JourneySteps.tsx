@@ -2,9 +2,9 @@ import {sightTitle} from './sightTitle';
 import {durationText,railDuration} from './durationText';
 import {tripRange} from './dateText';
 import {useState} from 'react';
-import {Image,Pressable,View} from 'react-native';
+import {Pressable,View} from 'react-native';
 import {cities,sources,type CityId,type Place} from './catalog';
-import {cityPhotos} from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {nightLabel} from './CostSummary';
 import {rangeCny,rideBand,roomRate} from './estimate';
 import {useLanguage,useTranslate} from './language';
@@ -113,7 +113,7 @@ export function StayBlock({base,trip,openUrl,rooms,short=false}:{
   const heading=t(info.name)+' · '+nightLabel(nights,zh);
   return <Panel style={{gap:12}}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>expand(!expanded)} style={[common.row,{minHeight:52}]}>
-      <Image source={cityPhotos[city]} style={{width:56,height:56,borderRadius:16}}/>
+      <DiscoverPhoto cover={{city}} style={{width:56,height:56,borderRadius:16}}/>
       <View style={{flex:1,gap:2}}>
         <T raw kind="card">{heading}</T>
         <T raw kind="small">{tripRange(checkIn,checkOut,lang)}</T>
@@ -147,7 +147,7 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
   const entries=trip.days.slice(first,last+1);
   return <Panel style={{gap:8}}>
     <Pressable accessibilityRole="button" onPress={()=>onCity(city)} style={({pressed})=>[common.row,{gap:12,marginBottom:4,opacity:pressed?.7:1}]}>
-      <Image source={cityPhotos[city]} style={{width:60,height:60,borderRadius:16}}/>
+      <DiscoverPhoto cover={{city}} style={{width:60,height:60,borderRadius:16}}/>
       <View style={{flex:1,gap:3}}>
         <T kind="heading" style={{fontSize:20}}>{cities[city].name}</T>
         <T raw kind="label">{nightLabel(nights,zh)} · {zh?'城市指南':'City guide'}</T>

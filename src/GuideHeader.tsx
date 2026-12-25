@@ -1,14 +1,12 @@
 import {useEffect, useState, type ComponentProps} from 'react';
 import {chunk} from './chunks';
-import type {CityId, Place} from './catalogTypes';
+import {cityIds, type CityId, type Place} from './catalogTypes';
 import {HeroHeader, Skeleton, Button} from './ui';
 import {useLanguage} from './language';
 
 // CityPage, PlacePage and TravelKit are preloaded at idle. Only a mounted
 // guide, the expanded credits or an explicit photo pack needs the gallery.
-const cities = new Set<CityId>(['beijing', 'shanghai', 'xian', 'chengdu', 'chongqing', 'guilin',
-  'hongkong', 'hangzhou', 'suzhou', 'zhangjiajie', 'lijiang', 'guangzhou']);
-export const hasGallery = (city?: CityId) => !!city && cities.has(city);
+export const hasGallery = (city?: CityId) => !!city && cityIds.includes(city);
 type Gallery = typeof import('./GuideGallery');
 let loaded: Gallery | undefined, pending: Promise<Gallery> | undefined;
 export function loadGallery() {
@@ -33,14 +31,29 @@ export type GuideHeaderProps = ComponentProps<typeof HeroHeader> & {
   city?: CityId; place?: Place; openUrl: (url: string) => void;
 };
 
-export function GuideHeader(props: GuideHeaderProps) {
+export function GuideHeader({children, ...props}: GuideHeaderProps & {children: React.ReactNode}) {
   const enabled = hasGallery(props.city);
   const {gallery} = useGallery(enabled);
-  if (!enabled || gallery === null) return <HeroHeader {...props}/>;
-  // Keep back, save and share usable while the optional chunk arrives. Avoid
-  // fetching the old cover just to replace it a moment later.
-  if (!gallery) return <HeroHeader {...props} image={undefined} artwork={<Skeleton height={340}/>}/>;
-  return <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/>;
+  // Keep back, save and share usable while the optional metadata arrives.
+  // Mount the rows below the header with the caption, before the JPEG loads,
+  // so a wrapped caption cannot push an already visible action down the page.
+  if (enabled && gallery === undefined) return <>
+    <HeroHeader {...props} image={undefined} artwork={<Skeleton height={340}/>}/>
+    <Skeleton height={44}/>
+    <Skeleton height={90}/>
+  </>;
+  return <>
+    {enabled && gallery ? <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/> : <HeroHeader {...props}/>}
+    {children}
+  </>;
+}
+
+export function SightCredit({place, openUrl, children}: {
+  place: Place; openUrl: GuideHeaderProps['openUrl']; children: React.ReactNode;
+}) {
+  const {gallery} = useGallery(true);
+  if (gallery === undefined) return <Skeleton height={44}/>;
+  return gallery ? <gallery.SightCredit place={place} openUrl={openUrl}>{children}</gallery.SightCredit> : children;
 }
 
 export function GuideCredits({openUrl}: Pick<GuideHeaderProps, 'openUrl'>) {

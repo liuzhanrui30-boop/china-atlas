@@ -7,12 +7,18 @@ import {test} from 'node:test';
 import {cityIds, places} from '../src/catalog';
 import {guidePhotos} from '../src/guidePhotoAssets';
 import {galleryAssets, galleryFor, photoFrame} from '../src/galleryModel';
-import {photoPack} from '../src/offlinePack';
+import {byteLabel, bytesOf, photoPack} from '../src/offlinePack';
+import manifestHashes from './guide-photo-hashes.json';
+
+const approved: Record<string, string> = manifestHashes;
+const cropped = ['chengdu-91','nanjing-03','urumqi-08','tianjin-21','qingdao-91','qingdao-02',
+  'chengde-60','datong-17','yinchuan-47','taipei-60'];
 
 const folder = 'assets/guides';
 const licenses = new Map([
   ['CC BY 2.0', 'licenses/by/2.0/'], ['CC BY 2.5', 'licenses/by/2.5/'],
   ['CC BY 3.0', 'licenses/by/3.0/'], ['CC BY 4.0', 'licenses/by/4.0/'],
+  ['CC BY 3.0 PL', 'licenses/by/3.0/pl/'],
   ['CC BY-SA 2.0', 'licenses/by-sa/2.0/'], ['CC BY-SA 3.0', 'licenses/by-sa/3.0/'],
   ['CC BY-SA 3.0 DE', 'licenses/by-sa/3.0/de/'], ['CC BY-SA 4.0', 'licenses/by-sa/4.0/'],
   ['CC0', 'publicdomain/zero/1.0/'],
@@ -27,13 +33,16 @@ function dimensions(data: Buffer) {
   throw Error('Missing JPEG frame');
 }
 
-test('only the 81 approved JPEGs ship, byte for byte, each with a caption, credit and reachable guide', () => {
+test('only the 217 approved JPEGs ship, byte for byte, each with a caption, credit and reachable guide', () => {
   const files = readdirSync(folder).sort(), digest = createHash('sha256');
   const docs = readFileSync('PHOTO-SOURCES.md', 'utf8');
   const visible = cityIds.flatMap(city => galleryFor(city));
-  assert.equal(files.length, 81);
+  assert.equal(files.length, 217);
+  assert.equal(Object.keys(approved).length, 136);
+  assert.equal(docs.match(/\(<assets\/guides\//g)?.length, 217);
+  assert.deepEqual(visible.filter(p => p.creditEn || p.creditZh).map(p => p.id).sort(), [...cropped].sort());
   assert.deepEqual(files, visible.map(p => p.id + '.jpg').sort());
-  assert.equal(new Set(visible.map(p => p.original)).size, 81);
+  assert.equal(new Set(visible.map(p => p.original)).size, 217);
   const loader = createRequire(import.meta.url), previous = loader.extensions['.jpg'];
   const base = '/china-atlas';
   try {
@@ -43,8 +52,14 @@ test('only the 81 approved JPEGs ship, byte for byte, each with a caption, credi
     };
     for (const name of files) {
       const bytes = readFileSync(folder + '/' + name);
-      digest.update(name).update(bytes);
       const p = visible.find(photo => photo.id + '.jpg' === name)!;
+      if (Object.hasOwn(approved, p.id)) {
+        assert.equal(createHash('sha256').update(bytes).digest('hex'), approved[p.id], name);
+        assert.ok(bytes.length <= 168_947, name);
+      } else {
+        digest.update(name).update(bytes);
+        assert.ok(bytes.length <= 405_188, name);
+      }
       assert.equal(p.id.slice(0, -3), p.city);
       assert.match(p.placeId, /^[a-z0-9-]+$/);
       assert.match(p.captionEn, /[a-z]/i);
@@ -53,19 +68,35 @@ test('only the 81 approved JPEGs ship, byte for byte, each with a caption, credi
       assert.equal(p.terms, 'https://creativecommons.org/' + licenses.get(p.license));
       assert.match(p.original, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:\S+$/);
       const row = docs.split('\n').find(line => line.includes('(<'+folder+'/'+name+'>)'));
-      assert.ok(row?.includes('|'+p.author+'|') && row.includes('(<'+p.original+'>)') &&
+      assert.ok(row, name);
+      assert.ok(row.includes('|'+p.author+'|') && row.includes('(<'+p.original+'>)') &&
         row.includes('['+p.license+'](<'+p.terms+'>)') && row.includes('['+p.captionEn+']'), name);
+      if (cropped.includes(p.id)) {
+        assert.equal(p.creditEn, p.author + ' · ' + p.license + ' · cropped', name);
+        assert.equal(p.creditZh, p.author + ' · ' + p.license + ' · 已裁剪', name);
+        assert.ok(row.includes('|' + p.creditEn + '|' + p.creditZh + '|'), name);
+      }
       assert.deepEqual(p.image(), {uri: base + '/assets/' + folder + '/' + name});
       assert.equal(bytes.length, p.bytes);
       assert.deepEqual(dimensions(bytes), [p.width, p.height]);
-      assert.equal(Math.max(p.width, p.height), 1280);
+      assert.equal(Math.max(p.width, p.height), Object.hasOwn(approved, p.id) ? 1600 : 1280);
     }
     // Independent of untracked review inputs. A rejected substitution, rename
     // or recompression changes this digest of approved basenames and bytes.
     assert.equal(digest.digest('hex'), 'd5cc2fe445bcc0f5da3e1618011142e82d072c21dbdd2f0f04aa47a23a6808a0');
-    assert.ok(visible.reduce((n, p) => n + p.bytes, 0) < 20_000_000);
+    const added = visible.filter(p => Object.hasOwn(approved, p.id));
+    assert.equal(added.length, 136);
+    assert.equal(added.reduce((n, p) => n + p.bytes, 0), 13_999_964);
+    assert.equal(visible.filter(p => !Object.hasOwn(approved, p.id)).reduce((n, p) => n + p.bytes, 0), 16_190_344);
     const pack = photoPack(galleryAssets(), base);
-    assert.equal(pack.length, 81);
+    assert.equal(pack.length, 217);
+    assert.equal(bytesOf(pack), 30_190_308);
+    assert.equal(byteLabel(bytesOf(pack)), '30.2 MB');
+    for (const city of cityIds) {
+      const local = photoPack(pack, base, {days: [{city, stops: []}]});
+      assert.deepEqual(local.map(a => basename(a.path)), galleryFor(city).map(p => p.id + '.jpg'), city);
+      assert.equal(bytesOf(local), galleryFor(city).reduce((n, p) => n + p.bytes, 0));
+    }
     const trip = photoPack(pack, base, {days: [{city: 'beijing', stops: ['palace', 'great-wall']}]});
     assert.equal(trip.length, 8);
     assert.equal(trip.filter(x => x.guides?.includes('place/palace')).length, 1);
@@ -77,12 +108,28 @@ test('only the 81 approved JPEGs ship, byte for byte, each with a caption, credi
 });
 
 test('city covers lead each gallery and catalogue aliases only target the right sights', () => {
-  const covers = ['beijing-07','shanghai-53','xian-25','chengdu-14','chongqing-62','guilin-47',
-    'hongkong-01','hangzhou-07','suzhou-20','zhangjiajie-30','lijiang-54','guangzhou-12'];
+  const covers = ['beijing-52','shanghai-11','xian-67','chengdu-90','chongqing-62','guilin-47',
+    'hongkong-01','hangzhou-07','suzhou-20','zhangjiajie-30','lijiang-54','guangzhou-12',
+    'shenzhen-46','nanjing-03','xiamen-03','harbin-09','dunhuang-43','urumqi-04','tianjin-12',
+    'qingdao-91','chengde-01','datong-07','pingyao-01','hohhot-01','luoyang-06','wuhan-90',
+    'huangshan-01','jingdezhen-11','changsha-16','guiyang-09','kunming-90','dali-15','sanya-09',
+    'shenyang-15','yanji-60','yinchuan-07','xining-09','lhasa-05','kashgar-10','macao-03','taipei-16'];
+  assert.equal(cityIds.length, 41);
+  // SHA-256 of the reviewer's combined order, one ID per line.
+  assert.equal(createHash('sha256').update(guidePhotos.map(p => p.id).join('\n')).digest('hex'),
+    '4c6210afe66155bc6ba5c8e865a8d8b31211598814822aabe8c0d334fd85c5ee');
+  assert.equal(galleryFor('qingdao').at(-1)?.id, 'qingdao-90');
+  const hotpot = galleryFor('chengdu').find(p => p.id === 'chengdu-91')!;
+  assert.equal(hotpot.captionEn, 'A split hotpot with two broths in Chengdu');
+  assert.equal(hotpot.captionZh, '成都的鸳鸯火锅');
   assert.deepEqual(cityIds.flatMap(city => galleryFor(city).slice(0, 1).map(p => p.id)).sort(), covers.sort());
   const matches = places.flatMap(place => galleryFor(place.city, place.id));
   assert.deepEqual(matches.map(p => p.id).sort(), guidePhotos.filter(p => p.sightId).map(p => p.id).sort());
-  assert.equal(new Set(matches.map(p => p.sightId)).size, 43);
+  assert.equal(matches.length, 163);
+  assert.equal(new Set(matches.map(p => p.sightId)).size, 128);
+  assert.equal(new Set(matches.filter(p => !Object.hasOwn(approved, p.id)).map(p => p.sightId)).size, 43);
+  assert.equal(galleryFor('chengdu', 'panda-base')[0]?.id, 'chengdu-90');
+  assert.equal(galleryFor('taipei', 'tp-beitou')[0]?.id, 'taipei-60');
   assert.equal(galleryFor('beijing', 'palace')[0]?.id, 'beijing-07');
   assert.equal(galleryFor('shanghai', 'yuyuan')[0]?.id, 'shanghai-05');
   assert.equal(galleryFor('hongkong', 'victoria-peak')[0]?.id, 'hongkong-53');

@@ -80,7 +80,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
       actions={<>
         <IconButton name="heart" round selected={favorite} label={favorite ? 'Remove favourite' : 'Save favourite'} onPress={onFavorite} />
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare} />}
-      </>} />
+      </>}>
     <View style={{paddingHorizontal: spacing.hair}}>
       <T raw>{(expanded ? full : preview) ?? intro}</T>
       {full && full!==preview && <Pressable accessibilityRole="button" accessibilityLabel={toggleIntro} accessibilityState={{expanded}}
@@ -116,6 +116,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
     </GroupedList>}
     {topic && hasReading(id) && <CityReadingSheet topic={topic} guide={reading} failed={failed}
       name={name} city={id} trip={trip} close={onBack} onSection={onSection}/>}
+    </GuideHeader>
   </View>;
   return <View style={common.stack}>
     <GuideHeading name={name} title={citySections[selected][0]} onBack={onBack}/>

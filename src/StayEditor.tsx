@@ -1,8 +1,8 @@
 import {sightTitle} from './sightTitle';
 import {tripRange} from './dateText';
-import {Image,View} from 'react-native';
+import {View} from 'react-native';
 import {cities,type Place} from './catalog';
-import {cityPhotos} from './cityPhotos';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import {estimateTrip,rangeCny} from './estimate';
 import {useLanguage,useTranslate} from './language';
 import {staysFor} from './overnights';
@@ -34,7 +34,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
         return <View key={first} style={{gap:8}}>
           {index>0&&<View style={common.rule}/>}
           <View style={[common.row,{gap:12}]}>
-            <Image source={cityPhotos[city]} style={{width:44,height:44,borderRadius:10}}/>
+            <DiscoverPhoto cover={{city}} style={{width:44,height:44,borderRadius:10}}/>
             <View style={{flex:1,gap:1}}>
               <T raw kind="card">{name}</T>
               <T raw kind="small">{tripRange(checkIn,nights?checkOut:checkIn,lang)}</T>

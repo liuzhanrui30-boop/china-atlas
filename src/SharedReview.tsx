@@ -2,7 +2,6 @@ import {useState} from 'react';
 import {Pressable,View} from 'react-native';
 import {Button,common,Icon,SegmentedControl,T,palette} from './ui';
 import {tripRange} from './dates';
-import {cityPhotos} from './cityPhotos';
 import {images} from './regionMedia';
 import {DraftPhoto} from './DraftStrip';
 import {regionalDays,regionalGuide} from './regionPlan';
@@ -20,10 +19,10 @@ export function SharedTitle({plan}:{plan:ReviewRoute}){
   const title='id' in plan?(zh?area!.region.chinese:area!.region.name):
     tripRoute(plan.preferences).map(city=>zh?cities[city].chinese:cities[city].name).join(' → ');
   const photo='id' in plan?area!.stops[plan.order[0]??0]?.key:undefined;
-  const source='id' in plan?(photo?images[photo]?.source:undefined):cityPhotos[plan.preferences.arrival];
+  const source=photo?images[photo]?.source:undefined;
   const first=days[0]?.date,last=days.at(-1)?.date;
   return <View style={[common.row,{gap:12}]}>
-    <View style={{width:67,height:79,borderRadius:16,overflow:'hidden'}}><DraftPhoto source={source} stop={photo}/></View>
+    <View style={{width:67,height:79,borderRadius:16,overflow:'hidden'}}><DraftPhoto city={'id' in plan?undefined:plan.preferences.arrival} source={source} stop={photo}/></View>
     <View style={{flex:1,gap:3}}>
       <T raw kind="card">{title}</T>
       {first&&last&&<T raw kind="label">{tripRange(first,last,lang)}</T>}

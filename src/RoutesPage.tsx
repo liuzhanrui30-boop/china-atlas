@@ -5,9 +5,9 @@ import {mark,pickPhoto} from './motion';
 import {OnPhoto} from './ui';
 import {Converted,MoneyDisplay} from './MoneyDisplay';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, TextInput, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { cities, cityIds, type CityId, type Place } from './catalog';
-import {routeCover} from './routeCover';
+import {DiscoverPhoto} from './DiscoverPhoto';
 import { routeSummary } from './compare';
 import { useLanguage, useTranslate } from './language';
 import {rangeCny} from './estimate';
@@ -71,7 +71,7 @@ function Comparison({pair,catalog,onClose,onSelect,start,setStart,dated}: {
     <View style={[common.row,{alignItems:'stretch',gap:12}]}>
       {pair.map((item,index)=><View key={item.name} style={{flex:1,gap:8}}>
         <View>
-          <Image source={routeCover(item,previews[index]!.cover)} style={{width:'100%',height:86,borderRadius:radius.image}}/>
+          <DiscoverPhoto cover={{route:item,scheduled:previews[index]!.cover}} style={{width:'100%',height:86,borderRadius:radius.image}}/>
           <View style={{position:'absolute',top:7,left:7}}><OptionLetter second={index===1}/></View>
         </View>
         <T kind="card" style={{fontSize:16,lineHeight:21}}>{item.name}</T>
@@ -255,7 +255,7 @@ export function RoutesPage({onFind,onBack,onOpenRegion,onSelect,catalog,initialC
           <Pressable accessibilityRole="button" accessibilityLabel={(zh?'查看攻略 · ':'View guide · ')+t(template.name)} onPress={event=>{pickPhoto(event);onGuide(template,chosenDate)}}
             style={({pressed})=>[{gap:12},pressed&&{opacity:.79}]}>
             <View style={{minHeight:width>=724?142:120,justifyContent:'space-between',padding:12,gap:20,overflow:'hidden',backgroundColor:palette.night}}>
-              <View style={StyleSheet.absoluteFill}><Image source={routeCover(template,cover)} style={{width:'100%',height:'100%'}}/></View>
+              <DiscoverPhoto cover={{route:template,scheduled:cover}}/>
               <PhotoShade strong id={'routeShot'+templates.indexOf(template)}/>
               <View style={[common.row,{justifyContent:'space-between'}]}>
                 <View style={[common.row,{gap:8,backgroundColor:palette.glassSolid,borderRadius:16,paddingHorizontal:12,paddingVertical:4}]}>

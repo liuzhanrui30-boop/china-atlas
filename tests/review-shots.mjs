@@ -86,6 +86,20 @@ try {
       };
       const shot = async (name, ready, list = false) => {
         await ready.waitFor();
+        // Wait for visible previews before measureLayout decodes the images.
+        // Distant rail cards and rows below the fold deliberately have no URL.
+        await page.waitForFunction(() => {
+          const root = [...document.querySelectorAll('[data-dialog],[data-sheet]')].at(-1) ?? document;
+          const pending = root.querySelectorAll('[data-testid="pending-card-photo"]');
+          if (!pending.length) return true;
+          return new Promise(done => {
+            const observer = new IntersectionObserver(entries => {
+              observer.disconnect();
+              done(!entries.some(entry => entry.isIntersecting));
+            });
+            pending.forEach(node => observer.observe(node));
+          });
+        });
         const file = name + '-' + prefix + '.png';
         const layout = auditLayout(await page.evaluate(measureLayout));
         if (!list && width === 390 && layout.height > 844 * 2.5) layout.issues.push('Long page at rest');
@@ -100,16 +114,16 @@ try {
       await go(''); await label('Classic China').waitFor(); await button('Account and settings').click();
       await shot('03-account', label('Language · 语言'));
       await go('city/beijing/'); await button('Save favourite').waitFor();
-      await guidePhoto(page,'beijing-07',zh);
+      await guidePhoto(page,'beijing-52',zh);
       await shot('04-city',label('Read more','展开阅读'));
       const nextPhoto=()=>page.getByRole('button',{name:t('Next photo','下一张照片'),exact:true}).click();
       await nextPhoto();
-      await shot('04-city-second',await guidePhoto(page,'beijing-52',zh));
-      await shot('04-city-credit',await openCredit(page,'beijing-52',zh));
+      await shot('04-city-second',await guidePhoto(page,'beijing-07',zh));
+      await shot('04-city-credit',await openCredit(page,'beijing-07',zh));
       await page.locator('[data-sheet],[data-dialog]').last().getByRole('button',{name:t('Close'),exact:true}).click();
       await page.getByTestId('guide-credit').waitFor({state:'detached'});
       await page.getByRole('button',{name:t('Previous photo','上一张照片'),exact:true}).click();
-      await guidePhoto(page,'beijing-07',zh);
+      await guidePhoto(page,'beijing-52',zh);
       await click('Read more','展开阅读');
       await shot('04-city-expanded',label(...beijing.intro));
       await click('Show less','收起');
@@ -143,6 +157,13 @@ try {
       await go('place/victoria-peak/');
       await shot('06-peak-panorama',await guidePhoto(page,'hongkong-53',zh));
       await shot('06-peak-credit',await openCredit(page,'hongkong-53',zh));
+      for(const [city,id] of [['nanjing','nanjing-03'],['qingdao','qingdao-91'],['taipei','taipei-16']]){
+        await go('city/'+city+'/');
+        await shot('04-'+city,await guidePhoto(page,id,zh));
+      }
+      await go('place/tp-beitou/');
+      await shot('06-beitou',await guidePhoto(page,'taipei-60',zh));
+      await shot('06-beitou-credit',await openCredit(page,'taipei-60',zh));
       await go('city/guangzhou/');
       await shot('04-guangzhou',await guidePhoto(page,'guangzhou-12',zh));
       await go('place/canton-tower/');
@@ -343,4 +364,4 @@ if(opened.length){
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
 // S2 adds email sent, wrong code, slow Google and an expired session.
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 9 + 11 + 5 + 4 + 1 + backupShots.length + passShots.length + 1) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 14 + 11 + 5 + 4 + 1 + backupShots.length + passShots.length + 1) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
