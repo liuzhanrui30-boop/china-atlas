@@ -72,6 +72,9 @@ async function report({RUNNER_TEMP, HOME, GITHUB_STEP_SUMMARY}) {
       }
     }
     const value = key => existsSync(join(work, key)) ? readFileSync(join(work, key), 'utf8').trim() : '';
+    const failed = value('failed-screens').split('\n').filter(name =>
+      /^(en|zh)-(light|dark)(-(beijing|plan|trip|account))?$/.test(name));
+    if (failed.length) note.push('', 'Failed screens', '', ...failed.map(name => '- ' + name));
     const app = value('executable'), device = value('device');
     if (app && device) {
       const roots = [join(HOME, 'Library/Logs/DiagnosticReports'),
@@ -83,7 +86,8 @@ async function report({RUNNER_TEMP, HOME, GITHUB_STEP_SUMMARY}) {
         }
       }
     }
-  } else note.push('', 'English and Chinese passed in light and dark appearance.');
+  } else note.push('', 'English and Chinese passed in light and dark appearance.',
+    'Beijing, planning, the saved trip and settings passed in English light and Chinese dark.');
   console.log('Local Swift warnings: %d, errors: %d', warnings.size, errors.size);
   appendFileSync(GITHUB_STEP_SUMMARY, note.join('\n') + '\n');
   if (errors.size) throw Error('Local Swift compilation failed');
