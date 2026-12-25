@@ -7,6 +7,7 @@ import {planURL} from './endpoints';
 export type Status={
   enabled:boolean; signedIn:boolean; identityVerified:boolean; freeQuestionsLeft:number;
   member:boolean; memberUntil:number|null; passes?:Pass[]; nextPassChange?:number;
+  signInPaused?:boolean;
   signIn:{email:boolean;google:boolean;apple:boolean};
 };
 export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
@@ -22,6 +23,7 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
     passes:signedIn&&Array.isArray(r.passes)?r.passes.filter((p:Pass)=>p&&typeof p.product==='string'&&
       (p.state==='pending'||['scheduled','active','ended'].includes(p.state)&&Number.isSafeInteger(p.startsAt)&&
         Number.isSafeInteger(p.endsAt)&&p.startsAt>0&&p.endsAt>p.startsAt&&p.endsAt<8640000000000000)):undefined,
+    ...(r.signInPaused===true?{signInPaused:true}:{}),
     signIn:{email:r.signIn?.email===true,google:r.signIn?.google===true,apple:r.signIn?.apple===true}};
 }
 const afterVerification=new Set<()=>void>();

@@ -14,7 +14,7 @@ import {agreed} from './consentStore';
 import {useHelperStatus} from './helperStatus';
 import {Membership} from './Membership';
 import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
-import {VerifiedMethods,useMethods,canSignIn} from './AssistantAccess';
+import {VerifiedMethods,useMethods,canSignIn,signInPause} from './AssistantAccess';
 import {images} from './regionMedia';
 import { ToolGlyph } from './TravelArt';
 import { Image, useWindowDimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -82,7 +82,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   const methods=useMethods(status);
   const canLogin=canSignIn(methods);
   const verified=!!status?.signedIn&&status.identityVerified;
-  const open=!!status?.enabled&&(canLogin||verified&&Object.values(status.signIn).some(Boolean));
+  const open=!!status?.enabled&&(canLogin||verified&&(status.signInPaused||Object.values(status.signIn).some(Boolean)));
   // A refusal can arrive before a status read sees the fifth answer from
   // another device. The lifetime balance cannot increase in this account.
   const [freeUsed,markUsed]=useState(false);
@@ -351,7 +351,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
               </Pressable>)}
           </Panel>
         </View>}
-        {lost?null:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。')}</T>:
+        {lost?null:status?.signInPaused&&!verified?<T raw>{signInPause(zh)}</T>:status&&!open?<T raw>{copy('Questions aren’t open yet. Your trip and guides still work.','提问暂未开放，行程和攻略仍可使用。')}</T>:
           status&&!verified&&canLogin?<View style={{gap:8}}>
             <Button style={{alignSelf:wide?'center':'stretch'}} onPress={()=>setSheet('login')}>{copy('Sign in to ask','登录后提问')}</Button>
             <T raw kind="small" style={{textAlign:'center'}}>{expired?copy('Sign in again. Your trips are still here.','请重新登录。你的行程都还在。'):copy('5 free questions, then membership','免费提问 5 次，之后需开通会员')}</T>

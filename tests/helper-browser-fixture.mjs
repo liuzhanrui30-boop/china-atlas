@@ -571,7 +571,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   const backupRead=req=>req.url()===backupURL&&req.method()==='POST';
   let expireBackup=false;
   const client='recorded.apps.googleusercontent.com',address='traveler@example.org';
-  let credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
+  let paused=true,credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
   const api=origin+'**';
   const unblock=Promise.withResolvers();
   const intercept=async route=>{
@@ -581,6 +581,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     if(req.url()===status){
       if(offline)return route.abort();
       assert.equal(req.headers().authorization,credential?'Bearer '+credential:undefined);
+      if(paused)return success(route,{...access(false),signInPaused:true,signIn:{google:false,email:false,apple:false}});
       return success(route,{...access(!!credential),identityVerified:!!credential&&(credential===session||linked),
         signIn:{google:true,email:true,apple:false}});
     }
@@ -634,7 +635,15 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
       localStorage.setItem('china-atlas:language',lang);
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(original));
     },{tab,remembered,original,lang:t('en','zh'),backupState});
+    await go();
+    const notice=label('Sign-in is paused. Your trips on this device are safe.','登录已暂停。本机上的行程是安全的。');
+    await notice.waitFor();
+    for(const control of [start,google,sendCode])assert.equal(await control.count(),0);
+    assert.deepEqual(await trips(),original);
+    assert.equal(issued,0);
+    paused=false;
     await go();await start.waitFor();
+    assert.equal(await notice.count(),0);
     await input.fill(question);await start.click();
     await google.waitFor();
     const [a,b]=await settledBoxes(page.getByRole('button',{name:/^(Continue with Google|使用 Google 登录|Send email code|发送邮箱验证码)$/}));
