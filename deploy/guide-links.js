@@ -7,9 +7,11 @@
   const campaigns = new URLSearchParams(location.search).getAll('campaign');
   const name = campaigns[0];
   if (campaigns.length === 1 && /^[a-zA-Z0-9-]+$/.test(name)) {
-    const alternate = new URL(language.href);
-    alternate.searchParams.set('campaign', name);
-    language.href = alternate.href;
+    for (const link of [language, ...document.querySelectorAll('a[data-guide]')]) {
+      const next = new URL(link.href);
+      next.searchParams.set('campaign', name);
+      link.href = next.href;
+    }
     if (action.dataset.play) {
       const play = new URL(action.href);
       play.searchParams.set('referrer', new URLSearchParams({
@@ -18,6 +20,7 @@
       action.href = play.href;
     }
   }
+  if (!shared) return;
   function hasTrip() {
     const hash = location.hash;
     return shared.dataset.region

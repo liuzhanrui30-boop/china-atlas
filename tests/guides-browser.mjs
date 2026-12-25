@@ -1,13 +1,15 @@
 // Operator only. Intercept the real Pages origin and serve the local export.
 // Optional --before=<directory> compares the previous export's first script.
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {config} from '../src/hosting.js';
 import settings from '../deploy/play-links.json' with {type:'json'};
 import ids from '../src/routeIds.json' with {type:'json'};
+import gallery from '../src/guidePhotos.json' with {type:'json'};
 
 const output=resolve('dist/github-pages'), web=config.web, root=new URL(web+'/');
 const files=new Set(readdirSync(output,{recursive:true}).map(name=>name.replaceAll('\\','/')));
@@ -33,9 +35,22 @@ const worker=readFileSync(local(web+'/offline-worker.js'),'utf8');
 const index=JSON.parse(worker.match(/^const atlas = (.+);\n/)[1]);
 assert.ok(!index.core.some(path=>path.startsWith(root.pathname+'guides/')||path.endsWith('/sitemap.xml')));
 const urls=[...readFileSync(local(web+'/sitemap.xml'),'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+const directories=[web+'/guides/',web+'/guides/zh/'];
 assert.equal(new Set(urls).size,urls.length);
-assert.ok(urls.length>=2*(41+Object.keys(ids).length));
+assert.ok(urls.length>=2*(52+Object.keys(ids).length+34+1));
+for (const dir of directories) assert.ok(urls.includes(dir));
 for(const id of Object.values(ids))assert.ok(urls.includes(web+'/guides/route/'+id+'/'));
+const sizes=urls.map(url=>{
+  const html=readFileSync(local(url));
+  const src=html.toString().match(/<img [^>]*src="([^"]+)"/)?.[1];
+  assert.ok(src?.startsWith(root.pathname+'guides/photos/'),url);
+  const jpeg=statSync(local(new URL(src,url))).size, gzip=gzipSync(html).length;
+  return {url,raw:html.length,gzip,jpeg,htmlGzipPlusJpeg:gzip+jpeg};
+});
+const largest=sizes.sort((a,b)=>b.gzip-a.gzip)[0];
+console.log('Largest guide HTML by gzip',largest);
+console.log('Largest guide by gzip HTML plus JPEG',sizes.sort((a,b)=>b.htmlGzipPlusJpeg-a.htmlGzipPlusJpeg)[0]);
+assert.ok(largest.gzip<8192,largest.url);
 for(const path of ['city/beijing/','route/classic-china/','journey/gx/','trips/','404.html']){
   assert.match(readFileSync(local(web+'/'+path),'utf8'),/id="atlas-shell"/);
 }
@@ -60,8 +75,10 @@ try {
     return page;
   }
   const page=await mobile(320);
+  const graph=new Map(), titles=new Set(), descriptions=new Set();
   for (const url of urls) {
     const zh=url.endsWith('/zh/');
+    const directory=directories[Number(zh)], isIndex=url===directory;
     await page.goto(url+'?campaign=route-42&ignore=x');
     const result=await page.evaluate(()=>{
       const attr=(selector,name='content')=>document.querySelector(selector)?.getAttribute(name);
@@ -71,23 +88,63 @@ try {
         title:document.title, description:attr('meta[name=description]'), heading:document.querySelector('h1')?.textContent,
         image:attr('[property="og:image"]'), alt:attr('[property="og:image:alt"]'), social:attr('[property="og:url"]'),
         preview:attr('[property="og:title"]'), twitter:attr('meta[name="twitter:image"]'),
+        previewDescription:attr('[property="og:description"]'), hero:document.querySelector('main img')?.src,
+        imageAlt:document.querySelector('main img')?.alt, credits:document.querySelector('footer')?.innerText,
+        footer:[...document.querySelectorAll('footer a')].map(a=>a.href),
+        schema:[...document.querySelectorAll('script[type="application/ld+json"]')].map(el=>JSON.parse(el.textContent)),
+        brand:document.querySelector('header a[data-guide]')?.textContent,
+        groups:[...document.querySelectorAll('nav a')].map(a=>document.getElementById(a.hash.slice(1))?.textContent===a.textContent),
         loaded:[...document.images].every(img=>img.naturalWidth>0&&img.alt),
         facts:document.querySelectorAll('dl dd').length,days:document.querySelectorAll('ol li').length,
         overflow:document.documentElement.scrollWidth>innerWidth+1,
-        links:shown.map(a=>({url:a.href,name:a.textContent.trim(),w:a.offsetWidth,h:a.offsetHeight,id:a.id})),
+        links:shown.map(a=>({url:a.href,name:a.textContent.trim(),w:a.offsetWidth,h:a.offsetHeight,id:a.id,
+          guide:a.hasAttribute('data-guide'),home:a.classList.contains('brand')})),
         primary:shown.filter(a=>a.classList.contains('primary')).length,
         alternates:[...document.querySelectorAll('link[hreflang]')].map(a=>a.href),
       };
     });
     assert.equal(result.lang,zh?'zh-Hans':'en');
     assert.ok(result.title.includes(result.heading)&&result.description&&result.heading);
+    assert.ok(result.title.length<=60 && result.description.length<=155,url);
+    titles.add(result.title);
+    descriptions.add(result.description);
     assert.equal(result.canonical,url);assert.equal(result.social,url);assert.equal(result.preview,result.title);
+    assert.equal(result.previewDescription,result.description);
     assert.ok(result.image.startsWith(web+'/assets/')&&result.alt&&result.loaded,url);
     assert.equal(result.twitter,result.image);
     local(result.image);
+    assert.equal(result.imageAlt,result.alt);
+    const card=createHash('sha256').update(new URL(result.image).pathname).digest('hex').slice(0,20);
+    assert.equal(result.hero,web+'/guides/photos/'+card+'.jpg');
+    const city=isIndex?'beijing':url.match(/\/guides\/city\/([^/]+)\//)?.[1];
+    const first=Object.entries(gallery).find(([,photo])=>photo.city===city);
+    if(first){
+      const [id,photo]=first;
+      assert.ok(result.image.includes('/assets/guides/'+id+'.'),url);
+      assert.equal(result.alt,zh?photo.captionZh:photo.captionEn);
+      assert.deepEqual(result.footer,[photo.original,photo.terms].map(value=>new URL(value).href));
+      assert.ok(result.credits.includes(photo.author)&&result.credits.includes(photo.license));
+      if(photo.creditEn)assert.ok(result.credits.includes(zh?'已裁剪':'cropped'));
+    }
+    if(url.includes('/journey/yn/'))assert.match(result.image,/\/yn0\./);
+    if(url.includes('/route/classic-china/'))assert.match(result.image,/\/great-wall\./);
     assert.ok(result.alternates.length===3 && result.alternates.every(a=>urls.includes(a)));
-    assert.equal(result.facts,3);assert.ok(result.days>0);assert.equal(result.primary,1);
+    assert.equal(result.primary,1);
+    assert.equal(result.brand,'China Atlas');
+    if(isIndex){
+      assert.deepEqual(result.groups,[true,true,true]);
+      assert.deepEqual(result.schema,[]);
+      assert.equal(result.days,0);
+    }else{
+      assert.equal(result.facts,3);assert.ok(result.days>0);
+      assert.match(result.title,new RegExp('\\b'+result.days+(zh?' 日':'(?:-day| days?\\b)')));
+      assert.deepEqual(result.schema,[{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
+        {'@type':'ListItem',position:1,name:result.brand,item:directory},
+        {'@type':'ListItem',position:2,name:result.heading,item:url},
+      ]}]);
+    }
     assert.equal(result.overflow,false,url);
+    const neighbours=[];
     for (const link of result.links) {
       assert.ok(link.w>=44&&link.h>=44&&link.name,JSON.stringify(link));
       const href=new URL(link.url);
@@ -95,6 +152,14 @@ try {
       if (href.origin===root.origin) local(link.url);
       else assert.ok(['commons.wikimedia.org','creativecommons.org','unsplash.com','play.google.com'].includes(href.hostname),link.url);
       if (link.id==='language') assert.equal(href.search,'?campaign=route-42');
+      if (link.guide) {
+        assert.equal(href.search,'?campaign=route-42');
+        assert.equal(href.hash,'');
+        const target=href.origin+href.pathname;
+        assert.ok(urls.includes(target) && target.endsWith('/zh/')===zh,target);
+        if (link.home) assert.equal(target,directory);
+        else { assert.notEqual(target,url); neighbours.push(target); }
+      }
       if (link.id==='action') {
         if(settings.store){
           assert.equal(href.hostname,'play.google.com');
@@ -102,6 +167,21 @@ try {
         } else assert.equal(href.origin,root.origin);
       }
     }
+    assert.equal(new Set(neighbours).size,neighbours.length);
+    if (isIndex) assert.deepEqual(neighbours.sort(),urls.filter(u=>u!==directory && u.endsWith('/zh/')===zh).sort());
+    else if(city) {
+      const nearby=neighbours.filter(u=>u.includes('/city/'));
+      assert.ok(nearby.length===2||nearby.length===3,url);
+      assert.ok(neighbours.some(u=>u.includes('/journey/')),url);
+    } else assert.ok(neighbours.length&&neighbours.every(u=>u.includes('/city/')),url);
+    graph.set(url,neighbours);
+  }
+  assert.equal(titles.size,urls.length);
+  assert.equal(descriptions.size,urls.length);
+  for(const [source,targets] of graph) {
+    if(directories.includes(source))continue;
+    for(const target of targets)if(!source.includes('/city/')||!target.includes('/city/'))
+      assert.ok(graph.get(target).includes(source),source+' needs a return link from '+target);
   }
   await page.goto(web+'/guides/city/beijing/?campaign=bad_name#trip=PRIVATE');
   assert.doesNotMatch(await page.content(),/PRIVATE|bad_name/);
@@ -112,11 +192,27 @@ try {
   await page.goto(web+'/guides/journey/gx/#journey=1.gx.PRIVATE');
   await page.getByRole('link',{name:'Open shared trip'}).waitFor();
   assert.doesNotMatch(await page.content(),/PRIVATE/);
+  await page.locator('header a[data-guide]').click();
+  assert.equal(page.url(),web+'/guides/');
+  await page.goto(web+'/guides/?campaign=film-1&ignore=x');
+  await page.locator('main a[href*="/city/beijing/"]').click();
+  assert.equal(page.url(),web+'/guides/city/beijing/?campaign=film-1');
+  await page.locator('main a[href*="/route/classic-china/"]').click();
+  assert.equal(page.url(),web+'/guides/route/classic-china/?campaign=film-1');
   const plain=await mobile(390,false);
-  await plain.goto(web+'/guides/route/classic-china/');
+  await plain.goto(web+'/guides/');
+  await plain.getByRole('link',{name:'Beijing',exact:true}).click();
+  await plain.getByRole('heading',{name:'Routes through Beijing'}).waitFor();
+  await plain.getByRole('link',{name:/^Classic China/}).click();
   await plain.getByRole('heading',{name:'Classic China',exact:true}).waitFor();
   assert.equal(await plain.locator('ol li').count(),7);
   assert.equal(await plain.locator('a.primary:visible').count(),1);
+  await plain.getByRole('link',{name:'Xi’an',exact:true}).click();
+  await plain.getByRole('link',{name:'简体中文'}).click();
+  await plain.getByRole('heading',{name:'西安',exact:true}).waitFor();
+  await plain.locator('header a[data-guide]').click();
+  assert.equal(plain.url(),web+'/guides/zh/');
+  assert.equal(await plain.locator('main a[data-guide]').count(),urls.length/2-1);
   assert.deepEqual(errors,[]);
   console.log('PASS',urls.length,'guide pages,',requests.length,'intercepted requests, no live traffic');
 } finally { await browser.close(); }

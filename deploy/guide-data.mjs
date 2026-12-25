@@ -1,12 +1,15 @@
 import {createRequire} from 'node:module';
 import {cities, places} from '../src/catalog.ts';
 import {resolveCity} from '../src/cityLookup.ts';
+import {localOnly, originalFirst} from '../src/guideCovers.ts';
 import {toChinese} from '../src/language.ts';
 import {buildTrip, defaultPreferences, templates} from '../src/planner.ts';
-import {dayLabel, recommendedPlan, regionalDays, regionalGuide, visitName} from '../src/regionPlan.ts';
+import {dayLabel, placeNames, recommendedPlan, regionalDays, regionalGuide, visitName} from '../src/regionPlan.ts';
 import {browseCities, regions} from '../src/regions.ts';
 import {guideCopy, previewRoute, routeId} from '../src/routeGuide.ts';
 import {sightTitle} from '../src/sightTitle.ts';
+import {centers} from '../src/weatherCities.ts';
+import {connectGuides} from './guide-directory.mjs';
 
 // Use the same asset identities for the offline index, original photos and credits.
 // Outside Metro, require returns the local filename instead of an asset number.
@@ -16,7 +19,15 @@ export function guideMedia() {
   const previous = extensions.map(ext => load.extensions[ext]);
   try {
     for (const ext of extensions) load.extensions[ext] = (module, file) => { module.exports = file; };
-    return {...load('../src/cityPhotos'), ...load('../src/sightPhotos'), ...load('../src/regionMedia'),
+    // Keep gallery order and the same sight exceptions as DiscoverPhoto.
+    const gallery = new Map();
+    for (const photo of load('../src/guidePhotoAssets').guidePhotos) {
+      const keys = ['city/' + photo.city];
+      if (photo.sightId && !originalFirst.has(photo.sightId) && !localOnly.has(photo.sightId))
+        keys.push('place/' + photo.sightId);
+      for (const key of keys) if (!gallery.has(key)) gallery.set(key, {file:photo.image(), credit:photo});
+    }
+    return {gallery, ...load('../src/cityPhotos'), ...load('../src/sightPhotos'), ...load('../src/regionMedia'),
       ...load('../src/routeCover')};
   } finally {
     extensions.forEach((ext, i) => {
@@ -43,6 +54,27 @@ const shortGuides = {
 };
 
 const sights = new Map(places.map(place => [place.id, place]));
+const destinations = [...new Set([...Object.keys(browseCities), ...regions.flatMap(r => r.cities)])];
+const cityId = name => resolveCity(name).city?.id ?? name.toLowerCase();
+
+// A day trip can leave its overnight city. Include destinations named in
+// scheduled sight addresses (for example, Yangshuo County and Dali City).
+function routeCities(trip) {
+  const ids = new Set();
+  for (const day of trip.days) {
+    if (day.rail) ids.add(day.rail.from);
+    ids.add(day.city);
+    for (const stop of day.stops) {
+      const {address} = sights.get(stop);
+      for (const name of destinations) {
+        const zh = toChinese(name);
+        if (address?.includes(zh + '市') || address?.includes(zh + '县')) ids.add(cityId(name));
+      }
+    }
+  }
+  return [...ids];
+}
+
 function dayPlan(trip, zh) {
   const city = id => zh ? cities[id].chinese : cities[id].name;
   const stages = zh ? {arrival:'抵达', departure:'离开', explore:'自由活动', rail:'换城'}
@@ -66,32 +98,38 @@ function regionalFacts(region, zh) {
 
 export function publicGuides(media = guideMedia()) {
   const guides = [];
-  function add(kind, id, file, credit, localise) {
+  function add(kind, id, file, credit, localise, details) {
     const path = kind + '/' + id;
     if (!/^[a-z0-9-]+$/.test(id) || !file || !credit?.author?.trim() ||
         !/^https:\/\//.test(credit.original) || !/^https:\/\//.test(credit.terms) ||
-        !/^(?:CC BY(?:-SA)? [234]\.\d|CC0|Public domain|Unsplash)$/.test(credit.license))
+        !/^(?:CC BY(?:-SA)? [234]\.\d|CC BY 3\.0 PL|CC0|Public domain|Unsplash)$/.test(credit.license))
       throw Error('Missing or unrecognised photo credit for ' + path);
-    guides.push({path, file, credit, en:localise(false), zh:localise(true)});
+    const content = zh => {
+      const data = localise(zh);
+      return {...data, alt:(zh ? credit.captionZh : credit.captionEn) ?? data.alt};
+    };
+    guides.push({path, file, credit, en:content(false), zh:content(true), ...details});
   }
   for (const city of Object.values(cities)) {
     const {id, name, chinese, stay, bestSeason, transport, food, summary} = city;
     const trip = buildTrip(defaultPreferences(parseInt(stay, 10), [id]), places);
-    add('city', id, media.cityPhotos[id], media.photoCredits.find(p => p.city === id), zh => ({
+    const photo = media.gallery.get('city/' + id);
+    add('city', id, photo?.file, photo?.credit, zh => ({
       title:zh ? chinese : name, description:zh ? toChinese(summary) : summary,
       alt:zh ? chinese : name, app:'city/' + id, days:dayPlan(trip, zh),
       facts:zh ? [['旅行季节', toChinese(bestSeason)], ['市内交通', toChinese(transport)], ['当地风味', toChinese(food)]]
         : [['When to go', bestSeason], ['Getting around', transport], ['Local food', food]],
-    }));
+    }), {point:centers[id]});
   }
   for (const template of templates) {
     const {trip, cover} = previewRoute(template, places);
     const subject = media.routeSubject(template, cover);
     const hasPhoto = subject && media.sightPhoto(subject);
     const city = cities[template.cities[0]];
-    const credit = hasPhoto ? media.sightAttribution(subject) : media.photoCredits.find(p => p.city === city.id);
+    const photo = media.gallery.get(subject ? 'place/' + subject.id : 'city/' + city.id);
+    const credit = photo ? photo.credit : hasPhoto ? media.sightAttribution(subject) : media.photoCredits.find(p => p.city === city.id);
     const id = routeId(template), alt = hasPhoto ? sightTitle(subject.name) : city.name;
-    add('route', id, media.routeCover(template, cover), credit, zh => {
+    add('route', id, photo ? photo.file : media.routeCover(template, cover), credit, zh => {
       const {forWhom, length, watch} = guideCopy(template, zh);
       return {
         title:zh ? toChinese(template.name) : template.name,
@@ -100,25 +138,32 @@ export function publicGuides(media = guideMedia()) {
         facts:zh ? [['适合谁', forWhom], ['天数安排', length], ['出行提示', watch]]
           : [['Who it suits', forWhom], ['How long to stay', length], ['Travel tip', watch]],
       };
-    });
+    }, {visits:routeCities(trip)});
   }
-  function regional(kind, id, stop, localise) {
+  function regional(kind, id, stop, localise, details) {
     const photo = media.images[stop.key];
     add(kind, id, photo.source, {author:photo.artist, original:photo.url, license:photo.license, terms:photo.terms},
-      zh => ({...localise(zh), alt:visitName(stop, zh ? 'zh' : 'en')}));
+      zh => ({...localise(zh), alt:visitName(stop, zh ? 'zh' : 'en')}), details);
   }
   for (const region of regions) {
     const {id} = region, guide = regionalGuide(id), {data, stops} = guide;
     const plan = recommendedPlan(id), days = regionalDays(plan);
-    const photoStop = plan.order.map(i => stops[i]).find(stop => media.images[stop.key]);
-    if (!photoStop) throw Error('No credited regional cover for ' + id);
+    // Match the recommended itinerary header in RegionalJourney.
+    const cover = id === 'bj' && plan.order.includes(2) ? 2 : plan.order.includes(0) ? 0 : plan.order[0];
+    const photoStop = stops[cover];
+    if (!media.images[photoStop.key]) throw Error('No credited regional cover for ' + id);
+    const visits = new Set();
+    for (const i of plan.order) {
+      const names = [data.bases[stops[i].base].en, ...placeNames(stops[i])];
+      for (const name of region.cities) if (names.some(label => label.includes(name))) visits.add(cityId(name));
+    }
     regional('journey', id, photoStop, zh => ({
       title:zh ? data.titleZh : data.title, description:zh ? data.ideaZh : data.idea,
       app:'journey/' + id, facts:regionalFacts(region, zh),
       days:days.map(day => [dayLabel(guide, day, zh ? 'zh' : 'en')]),
-    }));
+    }), {visits:[...visits], region:{en:region.name, zh:region.chinese}, areaCities:region.cities.map(cityId)});
   }
-  for (const name of new Set([...Object.keys(browseCities), ...regions.flatMap(r => r.cities)])) {
+  for (const name of destinations) {
     const {city, region} = resolveCity(name);
     if (city) continue;
     const [index, translation] = shortGuides[name];
@@ -127,7 +172,7 @@ export function publicGuides(media = guideMedia()) {
       title:zh ? toChinese(name) : name, description:zh ? translation : browseCities[name],
       app:'city/' + encodeURIComponent(name), area:zh ? region.chinese : region.name,
       facts:regionalFacts(region, zh), days:[[visitName(stop, zh ? 'zh' : 'en'), zh ? stop.zh : stop.en]],
-    }));
+    }), {point:[stop.location.lat, stop.location.lon]});
   }
-  return guides;
+  return connectGuides(guides);
 }
