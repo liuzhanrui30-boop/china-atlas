@@ -1,4 +1,5 @@
-import {authenticate,digest,fail,keyed,quota,randomKey,statement} from './access.mjs';
+import {authenticate,digest,fail,quota,statement} from './access.mjs';
+import {checkTokenOwner,issueStoreAccount,tokenHash} from './store-accounts.mjs';
 import {startTime,timePass,windowFor} from './passes.mjs';
 import {phoneTransaction,readStore,storeSettings,transactionId} from './store-api.mjs';
 
@@ -10,45 +11,6 @@ const sqlFor=db=>(q,...args)=>statement(db,q,...args);
 const lookup=(sql,id)=>sql(`SELECT e.home,e.product_id,e.member_until,e.state,t.* FROM atlas_entitlements e
   JOIN atlas_storekit t ON t.purchase_id=e.purchase_id WHERE e.store='apple' AND e.purchase_id=?`,id).first();
 
-// The UUID is deterministic but not reversible. Keep its digest only while
-// the traveler is alive, including the interval before the first delivery.
-async function tokenFor(env,ref){
-  const v=await keyed(env,'apple-account-v1',ref);
-  return [v.slice(0,8),v.slice(8,12),'4'+v.slice(13,16),'8'+v.slice(17,20),v.slice(20,32)].join('-');
-}
-const tokenHash=uuid=>digest('apple-account\0'+uuid);
-const remember=(sql,home,ref,hash)=>sql(`UPDATE atlas_travelers SET apple_token_hash=?
-  WHERE home=? AND store_ref=? AND apple_token_hash IS NULL`,hash,home,ref);
-async function accountToken(env,home){
-  const sql=sqlFor(env.DB);
-  const row=await sql(`UPDATE atlas_travelers SET store_ref=COALESCE(store_ref,?)
-    WHERE home=? RETURNING store_ref`,randomKey().slice(0,32),home).first();
-  if(!row?.store_ref)conflict();
-  const uuid=await tokenFor(env,row.store_ref),hash=await tokenHash(uuid);
-  await remember(sql,home,row.store_ref,hash).run();
-  if(!await sql('SELECT 1 FROM atlas_travelers WHERE home=? AND apple_token_hash=?',home,hash).first())conflict();
-  return uuid;
-}
-
-async function checkTokenOwner(env,home,hash){
-  const sql=sqlFor(env.DB);
-  const owner=()=>sql('SELECT home FROM atlas_travelers WHERE apple_token_hash=?',hash).first();
-  let found=await owner();
-  if(!found){
-    // 0019 databases and archives have only store_ref. Index a bounded page
-    // of unexamined handles; never treat incomplete coverage as an orphan.
-    const {results}=await sql(`SELECT home,store_ref FROM atlas_travelers INDEXED BY atlas_apple_unindexed
-      WHERE apple_token_hash IS NULL AND store_ref>'' ORDER BY store_ref LIMIT 33`).all();
-    if(results.length){
-      const actions=await Promise.all(results.slice(0,32).map(async row=>
-        remember(sql,row.home,row.store_ref,await tokenHash(await tokenFor(env,row.store_ref)))));
-      await env.DB.batch(actions);
-      found=await owner();
-      if(!found&&results.length>32)retry();
-    }
-  }
-  if(found&&found.home!==home)conflict();
-}
 export async function storeStatus(db,home,now,sandbox){
   const {results}=await statement(db,`SELECT e.product_id AS product,e.state,e.member_until AS endsAt,
     s.starts_at AS startsAt,s.duration_ms AS length,s.latest_start AS latest,s.transaction_hash
@@ -193,7 +155,8 @@ export async function appleMembership({env,data,client,provider,url},status){
     fail(403,'sign_in_required');
   if(action==='account'){
     const {passes,refundHashes}=await storeStatus(env.DB,home,Date.now(),settings.sandbox);
-    return {appAccountToken:await accountToken(env,home),passes,refundHashes,...windowFor(Date.now(),settings.maxStartDays),
+    const {appAccountToken}=await issueStoreAccount(env,home);
+    return {appAccountToken,passes,refundHashes,...windowFor(Date.now(),settings.maxStartDays),
       supportedProducts:[...Object.entries(settings.passes).map(([product,days])=>({product,type:'pass',days})),
         ...settings.products.map(product=>({product,type:'subscription'}))]};
   }

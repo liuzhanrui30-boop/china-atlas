@@ -1,4 +1,5 @@
-import {authenticate,digest,fail,keyed,quota,randomKey,statement,valid} from './access.mjs';
+import {authenticate,digest,fail,keyed,quota,statement,valid} from './access.mjs';
+import {issueStoreAccount} from './store-accounts.mjs';
 import {verifyPush} from './identity.mjs';
 import {grantsAccess,playSettings,readPlay,validPurchase} from './play.mjs';
 import {changeStart,passStatus,savePass,timePass,windowFor} from './passes.mjs';
@@ -22,11 +23,9 @@ const conflict=()=>fail(409,'purchase_conflict');
 // random handle can be recognized after deletion without keeping a tombstone.
 const accountId=async(env,ref)=>ref+(await keyed(env,'play-account',ref)).slice(0,32);
 async function issueAccountId(env,home,settings) {
-  const row=await statement(env.DB,`UPDATE atlas_travelers SET store_ref=COALESCE(store_ref,?)
-    WHERE home=? RETURNING store_ref`,randomKey().slice(0,32),home).first();
-  if(!row)fail(401);
+  const {ref}=await issueStoreAccount(env,home);
   const passes=Object.entries(settings.passes).map(([product,days])=>({product,type:'pass',days}));
-  return {obfuscatedAccountId:await accountId(env,row.store_ref),
+  return {obfuscatedAccountId:await accountId(env,ref),
     ...passes.length?windowFor(Date.now(),settings.maxStartDays):{},
     ...await passStatus(env.DB,home,Date.now()),
     supportedProducts:[...passes,...settings.products.map(product=>({product,type:'subscription'}))]};

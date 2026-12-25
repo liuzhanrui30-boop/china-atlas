@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync,verify} from 'node:crypto';
 import {encode,signed,trustTestRoot} from './store-certificates.mjs';
 import {playFixture,ok} from './play-fixture.mjs';
-import {digest} from '../server/access.mjs';
+import {digest,keyed} from '../server/access.mjs';
 
 const signing=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
 const bundle='app.chinaatlas.travel',day=86400000,path='/api/membership/apple',prod='https://api.storekit.apple.com';
@@ -11,6 +11,14 @@ const sand='https://api.storekit-sandbox.apple.com';
 const parse=b=>JSON.parse(Buffer.from(b,'base64url'));
 const unsigned=data=>'untrusted.'+encode(data)+'.hint';
 const statusAccept='application/vnd.atlas.status+json';
+
+function seedLegacy(db,count){
+  db.prepare(`WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<?)
+    INSERT INTO atlas_travelers(digest,home,room,store_ref)
+    SELECT 'test-'||n,'home-'||n,'home-'||n,printf('%032x',n) FROM seq`).run(count);
+}
+const pendingCount=db=>db.prepare(`SELECT COUNT(*) n FROM atlas_travelers
+  WHERE store_ref IS NOT NULL AND apple_token_hash IS NULL`).get().n;
 
 async function fixture(t,kind){
   trustTestRoot(t);
@@ -63,6 +71,50 @@ async function fixture(t,kind){
 }
 
 for(const kind of ['local','worker']){
+  test(kind+' cached StoreKit proof uses signing time, live transactions and renewals use server time',async t=>{
+    const {send,tx,record,calls,row,now}=await fixture(t,kind);
+    const signedDate=Date.UTC(2020,6,1);
+    tx.purchaseDate=signedDate-day;
+    const saved={...tx,signedDate,expiresDate:signedDate+day};
+    const restore=signedTransactionInfo=>send({action:'restore',signedTransactionInfo});
+    for(const proof of [
+      signed({...saved,signedDate:Date.UTC(2021,0,1)+1},'expired'),
+      signed(tx,'ahead'), // Even two minutes before the leaf's start is too early.
+      signed({...saved,signedDate:undefined},'expired'),
+      signed({...saved,signedDate:String(signedDate)},'expired')
+    ])assert.equal((await restore(proof)).status,400);
+    assert.equal(calls.length,0);
+    const proof=signed(saved,'expired');
+    // Give the API an old signedDate inside the expired leaf as well.
+    tx.signedDate=signedDate;
+    record.renewal={environment:'Production',originalTransactionId:tx.originalTransactionId,signedDate};
+    for(const name of ['bad','badLatest','badRenewal']){
+      record[name]='expired';
+      assert.equal((await restore(proof)).status,503,name);
+      assert.equal(row(),undefined);
+      delete record[name];
+    }
+    assert.equal(calls.length,5);
+    tx.signedDate=now;
+    assert.equal((await ok(await restore(proof))).member,true);
+    assert.equal(row().member_until,tx.expiresDate);
+  });
+
+  test(kind+' future proof and future Apple purchase each independently require retry',async t=>{
+    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    const {send,tx,now,calls,row}=await fixture(t,kind);
+    const future=now+5*60000+1;
+    const proof=signed({...tx,signedDate:future});
+    assert.equal((await send({signedTransactionInfo:proof})).status,503);
+    assert.equal(calls.length,0);
+    tx.purchaseDate=future;
+    assert.equal((await send()).status,503);
+    assert.equal(calls.length,1);
+    assert.equal(row(),undefined);
+    t.mock.timers.tick(1);
+    assert.equal((await ok(await send({signedTransactionInfo:proof}))).member,true);
+  });
+
   test(kind+' accepts the exact five-minute boundary and retries beyond it',async t=>{
     t.mock.timers.enable({apis:['Date'],now:Date.now()});
     const {pass,tx,now,send,row,metadata}=await fixture(t,kind);
@@ -229,6 +281,52 @@ for(const kind of ['local','worker']){
     assert.equal(row().state,'revoked');
   });
 
+  test(kind+' Play and Apple issue one stable reference with its digest in the same write',async t=>{
+    const {api,account}=await fixture(t,kind);
+    const {db,env}=api;
+    db.exec(`CREATE TRIGGER require_digest BEFORE UPDATE OF store_ref ON atlas_travelers
+      WHEN NEW.store_ref IS NOT NULL AND NEW.apple_token_hash IS NULL
+      BEGIN SELECT RAISE(ABORT,'missing digest at issue'); END`);
+    const read=room=>db.prepare('SELECT store_ref,apple_token_hash FROM atlas_travelers WHERE home=?').get(room);
+    const play=async token=>ok(await api.send('/api/membership/play',{token,action:'account'}));
+    const first=await api.accountFor('play-first@example.org');
+    const google=await play(first.token),saved=read(first.room);
+    assert.match(saved.apple_token_hash,/^[a-f0-9]{64}$/);
+    assert.equal(google.obfuscatedAccountId,saved.store_ref+(await keyed(env,'play-account',saved.store_ref)).slice(0,32));
+    const apple=await account(first.token);
+    assert.equal(saved.apple_token_hash,await digest('apple-account\0'+apple.appAccountToken));
+    assert.deepEqual(read(first.room),saved);
+    db.prepare('UPDATE atlas_travelers SET apple_token_hash=NULL WHERE home=?').run(first.room);
+    assert.equal((await play(first.token)).obfuscatedAccountId,google.obfuscatedAccountId);
+    assert.deepEqual(read(first.room),saved);
+
+    const other=await api.accountFor('both@example.org');
+    const [a,b,c,d]=await Promise.all([play(other.token),account(other.token),account(other.token),play(other.token)]);
+    assert.equal(a.obfuscatedAccountId,d.obfuscatedAccountId);
+    assert.equal(b.appAccountToken,c.appAccountToken);
+    const issued=read(other.room);
+    assert.equal(issued.store_ref,a.obfuscatedAccountId.slice(0,32));
+    assert.equal(issued.apple_token_hash,await digest('apple-account\0'+b.appAccountToken));
+    assert.equal(pendingCount(db),0);
+  });
+
+  test(kind+' a mismatched identity secret cannot issue or backfill store references',async t=>{
+    const {api,send,tx,row}=await fixture(t,kind);
+    const other=await api.accountFor('pending@example.org');
+    const {db,env}=api,secret=env.ATLAS_IDENTITY_SECRET;
+    seedLegacy(db,1);
+    tx.appAccountToken=crypto.randomUUID();
+    env.ATLAS_IDENTITY_SECRET=crypto.randomUUID();
+    assert.equal((await api.send('/api/membership/play',{token:other.token,action:'account'})).status,503);
+    assert.equal(db.prepare('SELECT store_ref FROM atlas_travelers WHERE home=?').get(other.room).store_ref,null);
+    assert.equal((await send({action:'restore'})).status,503);
+    assert.equal(pendingCount(db),1);
+    assert.equal(row(),undefined);
+    env.ATLAS_IDENTITY_SECRET=secret;
+    assert.equal((await ok(await send({action:'restore'}))).member,true);
+    assert.equal(pendingCount(db),0);
+  });
+
   test(kind+' an unindexed 0019 buyer still owns an undelivered purchase',async t=>{
     const {api,room,token,who,send,row,notify,calls}=await fixture(t,kind);
     const other=await api.accountFor('elsewhere@example.org');
@@ -243,17 +341,47 @@ for(const kind of ['local','worker']){
     assert.equal(row().home,other.room);
   });
 
+  test(kind+' a claim checks all 33 pending handles without a client retry',async t=>{
+    const {api,send,tx,row,room}=await fixture(t,kind);
+    tx.appAccountToken=crypto.randomUUID();
+    seedLegacy(api.db,33);
+    assert.equal((await ok(await send({action:'restore'}))).member,true);
+    assert.equal(pendingCount(api.db),0);
+    assert.equal(row().home,room);
+  });
+
+  test(kind+' one restore after deletion indexes 20,000 legacy references',async t=>{
+    const {api,send,tx,row,token,calls}=await fixture(t,kind);
+    const signedTransactionInfo=signed(tx);
+    await ok(await api.sync('delete',{token}));
+    const claimant=await api.accountFor('new@example.org');
+    const request={token:claimant.token,action:'restore',signedTransactionInfo};
+    seedLegacy(api.db,20000);
+    assert.equal(pendingCount(api.db),20000);
+    const start=performance.now();
+    const result=await ok(await send(request));
+    const elapsed=performance.now()-start;
+    assert.equal(result.member,true);
+    assert.equal(row().home,claimant.room);
+    assert.equal(calls.length,2);
+    assert.equal(pendingCount(api.db),0);
+    assert.equal(api.db.prepare('SELECT COUNT(DISTINCT apple_token_hash) AS n FROM atlas_travelers').get().n,20000);
+    const again=performance.now();
+    assert.equal((await ok(await send(request))).member,true);
+    t.diagnostic(kind+' 20,000 legacy rows, cold restore '+elapsed.toFixed(1)+' ms, repeat '+(performance.now()-again).toFixed(1)+' ms');
+  });
+
   test(kind+' an old token with no trace can be claimed only after pending handles have been checked',async t=>{
     const {api,send,tx,row}=await fixture(t,kind);
     tx.appAccountToken=crypto.randomUUID();
-    const add=api.db.prepare('INSERT INTO atlas_travelers(digest,home,room,store_ref) VALUES(?,?,?,?)');
-    for(let i=0;i<33;i++)add.run('test-'+i,'home-'+i,'home-'+i,'legacy-'+i);
+    seedLegacy(api.db,20001);
     const first=await send({action:'restore'});
     assert.equal(first.status,503);
     assert.equal((await first.json()).code,'store_retry');
     assert.equal(row(),undefined);
     assert.equal(api.db.prepare('SELECT COUNT(*) n FROM atlas_travelers WHERE apple_token_hash IS NULL').get().n,1);
     assert.equal((await ok(await send({action:'restore'}))).member,true);
+    assert.equal(pendingCount(api.db),0);
   });
 
   test(kind+' a failed rebind rolls back all writes and keeps the rescheduled pass intact',async t=>{
