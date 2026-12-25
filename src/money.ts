@@ -1,3 +1,4 @@
+import {amountRange} from './numberText';
 import {publishedCodes,includedRates,validateRates,type RateSheet,type PublishedCode} from './rates';
 import type {Band} from './estimate';
 
@@ -73,16 +74,15 @@ export function dailyRange(band:Band,days:number,people:number):Band{
   const divisor=Math.max(1,days)*Math.max(1,people);
   return [Math.floor(band[0]/divisor),Math.ceil(band[1]/divisor)];
 }
-export function dailyText(state:MoneyState,currency:string,band:Band,days:number,people:number){
+export function dailyText(state:MoneyState,currency:string,band:Band,days:number,people:number,zh=false){
   const count=Math.max(1,days)*Math.max(1,people);
-  return convertedText(state,currency,[band[0]/count,band[1]/count]);
+  return convertedText(state,currency,[band[0]/count,band[1]/count],zh);
 }
 
-export function convertedText(state:MoneyState,currency:string,band:Band){
+export function convertedText(state:MoneyState,currency:string,band:Band,zh=false){
   const numbers=convertedBand(state,currency,band);
   if(!numbers)return;
-  const [lo,hi]=numbers;
-  return '≈ '+state.currency+' '+lo.toLocaleString('en-US')+(lo===hi?'':'–'+hi.toLocaleString('en-US'));
+  return '≈ '+state.currency+' '+amountRange(numbers,zh);
 }
 export function capsByCurrency(state:MoneyState,home:MoneyCode,amount:number){
   const caps:Partial<Record<LocalCurrency,number>>={};

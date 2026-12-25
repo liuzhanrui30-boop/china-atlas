@@ -1,10 +1,11 @@
+import {displayDate} from './dateText';
 import {useState,type ReactNode} from 'react';
 import {Platform,Pressable,TextInput,View} from 'react-native';
 import {categories,inputAmount,maxExpenses,minorUnits,spendText,totals,type Expense,type SpendingContext} from './spending';
 import {ExpenseEditor} from './ExpenseEditor';
 import {expenseStyle,SpendSummary} from './SpendingArt';
 import {useLanguage} from './language';
-import {chinaDate,formatDate} from './planner';
+import {chinaDate} from './planner';
 import {Button,common,Icon,Panel,palette,Sheet,T} from './ui';
 
 type Props={context:SpendingContext;onClose:()=>void;top?:ReactNode};
@@ -18,7 +19,7 @@ export function SpendingSheet({context,onClose,top}:Props){
   const [breakdown,expand]=useState(false);
   const [max,more]=useState(12);
   const {entries,limit}=book;
-  const failed=zh?'未能保存，请检查存储空间。':'Could not save. Check device storage.';
+  const failed=zh?'无法保存，请检查本机存储空间。':'Couldn’t save. Check device storage.';
   const data=totals(book,people),{spent,groups,rows,transfers}=data;
   const close=()=>{warn('');show(undefined)};
   const edit=(item?:Expense)=>{choose(item?.id);show('edit')};
@@ -41,7 +42,7 @@ export function SpendingSheet({context,onClose,top}:Props){
           style={[common.input,{minWidth:0,width:0,flex:1,minHeight:54,backgroundColor:palette.paper,fontSize:22,textAlign:'right'}]}
           onChangeText={v=>{change(v);warn('')}}/>
       </View>
-      {!!value&&value<spent&&<T raw style={{color:palette.warning}}>{zh?'已超出 ':'Already over by '}{currency} {spendText(spent-value)}</T>}
+      {!!value&&value<spent&&<T raw style={{color:palette.warning}}>{zh?'已超出 ':'Already over by '}{currency} {spendText(spent-value,zh)}</T>}
       {!!error&&<T raw style={{color:palette.warning}}>{error}</T>}
       <Button icon="check" style={{alignSelf:'stretch'}} onPress={()=>value?saveLimit(value):warn(zh?'请填写大于零的金额。':'Enter a positive amount with up to two decimals.')}>{zh?'保存上限':'Save limit'}</Button>
       {!!limit&&<Button mode="plain" icon="trash" onPress={()=>saveLimit()}>{zh?'移除上限':'Remove limit'}</Button>}
@@ -57,7 +58,7 @@ export function SpendingSheet({context,onClose,top}:Props){
       <T raw kind="card">{zh?'建议转给谁':'Suggested repayments'} · {currency}</T>
       {transfers.length?transfers.map(({from,to,amount})=><View key={from+'-'+to} style={[common.wrap,{alignItems:'center',justifyContent:'space-between'}]}>
         <T raw style={{fontSize:15}}>{person(from)} → {person(to)}</T>
-        <T raw kind="card" style={{fontVariant:['tabular-nums'],color:palette.accent}}>{spendText(amount)}</T>
+        <T raw kind="card" style={{fontVariant:['tabular-nums'],color:palette.accent}}>{spendText(amount,zh)}</T>
       </View>):<T raw>{zh?'分摊已平衡。':'Each person paid their share.'}</T>}
     </Panel>
     <T raw kind="card">{zh?'每人明细':'Per traveler'}</T>
@@ -65,10 +66,10 @@ export function SpendingSheet({context,onClose,top}:Props){
       <View style={[common.wrap,{alignItems:'center',justifyContent:'space-between'}]}>
         <T raw kind="card">{person(r.id)}</T>
         <T raw kind="label" style={{color:r.net>=0?palette.success:palette.warning}}>
-          {r.net?(zh?(r.net>0?'应收 ':'应付 '):r.net>0?'Gets back ':'Owes ')+spendText(Math.abs(r.net)):(zh?'已平衡':'Balanced')}
+          {r.net?(zh?(r.net>0?'应收 ':'应付 '):r.net>0?'Gets back ':'Owes ')+spendText(Math.abs(r.net),zh):(zh?'已平衡':'Balanced')}
         </T>
       </View>
-      <T raw kind="small">{zh?'已付 ':'Paid '}{spendText(r.paid)} · {zh?'分摊 ':'Share '}{spendText(r.share)}</T>
+      <T raw kind="small">{zh?'已付 ':'Paid '}{spendText(r.paid,zh)} · {zh?'分摊 ':'Share '}{spendText(r.share,zh)}</T>
     </Panel>)}
     <Button mode="soft" icon="check" onPress={close}>Done</Button>
   </Sheet>;
@@ -83,8 +84,8 @@ export function SpendingSheet({context,onClose,top}:Props){
         <T raw kind="small">{zh?'记录已满，可编辑已有支出。':'Expense limit reached. You can still edit saved entries.'}</T>}
       {rows.length>1&&!!entries.length&&<Button mode="soft" icon="people" style={{minHeight:50}} onPress={()=>show('split')}>{zh?'分摊':'Split costs'}</Button>}
     </View>
-    {!entries.length?<T raw kind="small">{zh?'记录实际支付的金额。添加行前已付费用和途中开销，支出只记一次。':
-      'Track what you actually pay, from hotel deposits to lunch. Include each payment once.'}</T>:<>
+    {!entries.length?<T raw kind="small">{zh?'行前和途中支付的费用，每笔只记一次。':
+      'Record each payment once, including prepaid expenses.'}</T>:<>
       <Panel style={{gap:8,paddingVertical:8}}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:breakdown}} onPress={()=>expand(!breakdown)} style={[common.row,{minHeight:46}]}>
           <T raw kind="card" style={{flex:1,fontSize:16}}>{zh?'按类别查看':'By category'}</T>
@@ -94,7 +95,7 @@ export function SpendingSheet({context,onClose,top}:Props){
           <View key={k} style={[common.row,{paddingBottom:8}]}>
             <View style={{width:12,height:12,borderRadius:999,backgroundColor:expenseStyle[k].color}}/>
             <T raw style={{flex:1,fontSize:15}}>{expenseStyle[k][lang]} · {Math.round(groups[k]/spent*100)}%</T>
-            <T raw kind="label" style={{color:palette.ink,fontSize:15}}>{spendText(groups[k])}</T>
+            <T raw kind="label" style={{color:palette.ink,fontSize:15}}>{spendText(groups[k],zh)}</T>
           </View>)}
       </Panel>
       {ordered.slice(0,max).map((e,i)=>{
@@ -102,9 +103,9 @@ export function SpendingSheet({context,onClose,top}:Props){
         return <View key={e.id} style={{gap:8}}>
           {ordered[i-1]?.date!==e.date&&<View style={[common.wrap,{justifyContent:'space-between',alignItems:'center'}]}>
             <T raw kind="label" style={{color:palette.soft}}>
-              {e.date===today?(zh?'今天 · ':'Today · '):''}{formatDate(e.date,false,lang)} {e.date.slice(0,4)}
+              {e.date===today?(zh?'今天 · ':'Today · '):''}{displayDate(e.date,lang)}
             </T>
-            <T raw kind="label" style={{color:palette.soft}}>{currency} {spendText(data.byDate.get(e.date)!)}</T>
+            <T raw kind="label" style={{color:palette.soft}}>{currency} {spendText(data.byDate.get(e.date)!,zh)}</T>
           </View>}
           <Pressable accessibilityRole="button" onPress={()=>edit(e)}
             style={({pressed})=>[common.row,{gap:12,padding:12,borderRadius:16,backgroundColor:pressed?palette.tint:palette.paper}]}>
@@ -114,9 +115,9 @@ export function SpendingSheet({context,onClose,top}:Props){
             <View style={{flex:1,gap:3}}>
               <View style={[common.wrap,{alignItems:'center',justifyContent:'space-between',gap:8}]}>
                 <T raw kind="card" style={{fontSize:16,lineHeight:21,flexShrink:1}}>{e.title??c[lang]}</T>
-                <T raw kind="card" style={{fontSize:16,lineHeight:21,fontVariant:['tabular-nums']}}>{spendText(e.amount)}</T>
+                <T raw kind="card" style={{fontSize:16,lineHeight:21,fontVariant:['tabular-nums']}}>{spendText(e.amount,zh)}</T>
               </View>
-              {(e.title||rows.length>1||e.original)&&<T raw kind="small">{[e.title&&c[lang],rows.length>1&&person(e.payer),e.original&&e.original.currency+' '+spendText(e.original.amount)].filter(Boolean).join(' · ')}</T>}
+              {(e.title||rows.length>1||e.original)&&<T raw kind="small">{[e.title&&c[lang],rows.length>1&&person(e.payer),e.original&&e.original.currency+' '+spendText(e.original.amount,zh)].filter(Boolean).join(' · ')}</T>}
             </View>
             <Icon name="chevron" size={15} color={palette.muted}/>
           </Pressable>

@@ -1,3 +1,4 @@
+import {amountRange} from './numberText';
 import { cities, type CityId, type Place } from './catalog';
 import { ownBorder } from './catalogTypes';
 import { staysFor } from './overnights';
@@ -8,8 +9,8 @@ export type Band = readonly [low:number, high:number];
 const zero:Band=[0,0];
 const times=([l,h]:Band,n:number):Band=>[Math.round(l*n),Math.round(h*n)];
 const sum=(...parts:Band[]):Band=>parts.reduce<Band>((a,v)=>[a[0]+v[0],a[1]+v[1]],zero);
-export function rangeCny([l,h]:Band){
-  return '¥'+l.toLocaleString('en-US')+(l===h?'':'–'+h.toLocaleString('en-US'));
+export function rangeCny(range:Band,zh=false){
+  return '¥'+amountRange(range,zh);
 }
 export function shareOf(range:Band,people:number):Band {
   return times(range,1/Math.max(1,people));
