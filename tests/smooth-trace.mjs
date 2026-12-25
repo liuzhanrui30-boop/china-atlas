@@ -65,7 +65,8 @@ export function repeatedLongTasks(runs) {
 }
 
 // Require complete measurements even for gestures without an FPS target.
-const requiredGestures = new Set(['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag', 'Discover scroll']);
+const requiredGestures = new Set(['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag',
+  'Discover scroll', 'city scroll', 'city rail', 'pinch', 'wheel']);
 export function frameGate(runs) {
   if (runs.length !== repeatCount) throw Error('Expected three gesture runs');
   const lowBaselines = [];

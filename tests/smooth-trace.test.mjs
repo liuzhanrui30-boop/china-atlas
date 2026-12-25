@@ -106,8 +106,9 @@ test('an 81 ms task starting 699 ms after release counts even if still running w
   assert.throws(() => taskWindow([], 100, null), /interval/);
 });
 
-const required = ['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag', 'Discover scroll'];
-const recorded = ['city scroll', 'city rail', 'route rail', 'pinch', 'wheel'];
+const newlyRequired = ['city scroll', 'city rail', 'pinch', 'wheel'];
+const required = ['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag', 'Discover scroll', ...newlyRequired];
+const recorded = ['route rail'];
 const frameRuns = rates => rates.map((fps, i) => ({
   repeat: i + 1, reference: {fps: [60, 57, 59][i]},
   gestures: Object.fromEntries([...required, ...recorded].map(name =>
@@ -147,6 +148,19 @@ test('a single run below 40 fails even when the median passes', () => {
   }
 });
 
+test('both city gestures, pinch and wheel require three measurements, median 50 and lowest 40', () => {
+  for (const name of newlyRequired) {
+    for (const [rates, code] of [[[40, 60, 50], 0], [[49, 49.99, 80], 1], [[60, 39.99, 55], 1]]) {
+      const runs = frameRuns([60, 60, 60]);
+      runs.forEach((run, i) => { run.gestures[name].fps = rates[i]; });
+      assert.equal(smoothExitCode(frameGate(runs), []), code, name);
+    }
+    const missing = frameRuns([60, 60, 60]);
+    for (const run of missing) delete run.gestures[name];
+    assert.throws(() => frameGate(missing), new RegExp('run 1 of ' + name));
+  }
+});
+
 test('one slow plain layer makes either outcome inconclusive, without discarding any readings', () => {
   for (const fps of [60, 30]) {
     const runs = frameRuns([60, fps, 51]);
@@ -167,13 +181,13 @@ test('a slow baseline cannot override non-FPS failures, including long tasks on 
   for (const message of ['layer', 'script size', 'pointer', 'missing compositor samples']) {
     assert.equal(smoothExitCode(frames, [message]), 1);
   }
-  for (const i of [0, 2]) runs[i].gestures.wheel.longTasks.push({ms: 81});
+  for (const i of [0, 2]) runs[i].gestures['route rail'].longTasks.push({ms: 81});
   assert.equal(smoothExitCode(frames, repeatedLongTasks(runs)), 1);
   delete runs[1].gestures.pinch;
   assert.throws(() => frameGate(runs), /run 2 of pinch/);
 });
 
-test('slow city scroll, rail, pinch and wheel readings remain visible without failing the FPS gate', () => {
+test('route rail is still reported without an FPS target', () => {
   const runs = frameRuns([54, 55, 56]);
   for (const name of recorded) runs.forEach((run, i) => { run.gestures[name].fps = [37.2, 39.3, 37.5][i]; });
   const result = frameGate(runs);
