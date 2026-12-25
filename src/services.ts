@@ -43,6 +43,6 @@ export function visitCheck(place:Place,date:string){
  return openOn(place,date)?'verify':'closed';
 }
 export function pairing(place:Place,catalog:Place[]){
- return catalog.filter(p=>p.city===place.city&&p.zone===place.zone&&p.id!==place.id&&p.minutes+place.minutes+25<=425)
+ return catalog.filter(p=>!place.outing&&!p.outing&&p.city===place.city&&p.zone===place.zone&&p.id!==place.id&&p.minutes+place.minutes+25<=425)
    .sort((a,b)=>a.minutes-b.minutes).slice(0,2);
 }

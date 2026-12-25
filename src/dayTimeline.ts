@@ -1,3 +1,4 @@
+import {sideTrip} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {railDuration} from './durationText';
 import {displayDate} from './dateText';
@@ -17,14 +18,14 @@ import {nearby,rainOptions} from './dayLocal';
 import {beginMeals,choices,mealLog,type Choice,type MealLog} from './dayMeals';
 import {money} from './regionBudget';
 import type {Band} from './estimate';
-import type {Language} from './language';
+import {toChinese,type Language} from './language';
 import type {Guides} from './sightGuides';
 import {gateOptions,wayfinding} from './wayfinding';
 
 export type ItemKind=Meal|'free'|'leave'|'move'|'visit'|'rest'|'evening'|'return'|'pack'|'luggage'|'station'|'journey'|'checkin'|'arrival';
 export type TimelineItem={
   id:string;kind:ItemKind;start:number;end:number;title:string;context:string;details:Info[];
-  stop?:Stop;mode?:Mode;pin?:string;from?:string;privatePin?:boolean;cost?:Band;walk?:number;
+  untimed?:boolean;stop?:Stop;mode?:Mode;pin?:string;from?:string;privatePin?:boolean;cost?:Band;walk?:number;
   ideas?:Idea[];onward?:boolean;bags?:{hotel:Location;minutes:number};outing?:string;anchor?:Location;km?:number;dishes?:Choice[];
   waiter?:string;order?:string;packed?:boolean;fixed?:boolean;continuation?:boolean;visitMinutes?:number;daylightTrimmed?:boolean;to?:string;
 };
@@ -74,6 +75,36 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   const items:TimelineItem[]=[],conflicts:Conflict[]=[],book:Info[]=[];
   const n=(m:number)=>min(m,z,printing);
   const preferred=day.start?minute(day.start):pace==='Relaxed'?600:pace==='Full'?480:540;
+  // A named destination without a verified entrance cannot use the routing
+  // fallback. Reserve the day, but never turn the spare time into a ride.
+  const away='trip' in source&&sideTrip(source.trip.days,index);
+  const visit=day.stops.find(s=>s.place?.outing);
+  if(away||visit){
+    const check=t('Check opening times and arrange transport separately.','请核对开放时间，另行安排交通。');
+    const notes:Info[]=line(t('Before you go','出发前'),check);
+    if(away&&away.stage!=='visit'){
+      const bags=t('Check out, take your bags and confirm the next check-in.','退房后带上行李，确认下一处住宿的入住安排。');
+      const tip=away.stage==='out'?away.place.note:undefined;
+      items.push({id:'outing-journey',kind:'luggage',start:0,end:1440,untimed:true,fixed:true,title:base,
+        context:bags,details:[...line(t('Travel day','交通日'),t('Keep the whole day free for the journey. Check departures and connections.','全天留给交通，请核对班次和接驳。')),
+          ...line(t('Travel tip','出行提示'),tip&&z?toChinese(tip):tip)]});
+    }else if(visit){
+      const id='visit:'+visit.id,edit=timing[id];
+      const start=edit?.at??Math.max(preferred,visit.open??0);
+      const length=edit?.minutes??visit.minutes,end=start+length;
+      if(visit.closed||start<(visit.open??0)||start>(visit.entry??1440)||end>Math.min(1440,visit.close??1440)){
+        conflicts.push({id,stop:visit,message:visit.closed?t('Closed on this date. Choose another day.','当天不开放，请改选日期。'):
+          t('This visit falls outside the available hours. Change the time or date.','游览超出可用时间，请更改时间或日期。')});
+      }
+      if(!visit.closed){
+        items.push({id,kind:'visit',title:visit.name,start,end,stop:visit,pin:visit.pin,cost:visit.cost,visitMinutes:length,
+          context:t('Suggested visit time. ','建议游览时段。')+check,details:[...visitDetails(visit,lang,length,date,printing),...line(t('Travel tip','出行提示'),visit.note)]});
+        if(visit.place?.reservation)book.push(...line(visit.name,z?toChinese(visit.place.reservation):visit.place.reservation));
+      }
+    }
+    return {day,items,conflicts,summary:visit?base+' · '+visit.name:base,rainStop:undefined,walking:0,
+      cost:day.costs?visit?.cost:undefined,notes,book,visited:stops};
+  }
   const restTime=slow?35:pace==='Relaxed'?30:pace==='Full'?15:20;
   const mealtime=slow||pace==='Relaxed'?65:pace==='Full'?40:50;
   const entry=terminal(day.city,answers.arrivalPoint,!/station|rail|站/i.test(answers.arrivalPoint??''));

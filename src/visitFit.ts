@@ -19,6 +19,7 @@ export function visitStatus(place: Place, date: string, now: number) {
     if (minute >= range.close || range.entry !== undefined && minute > range.entry) return 'ended';
     if (minute + place.minutes > range.close) return 'late';
   }
+  if(place.outing&&!range)return 'unknown';
   return range || /\b(daily|open 24 hours)\b/i.test(place.hours ?? '') ? 'open' : 'unknown';
 }
 
@@ -43,6 +44,7 @@ export function visitOptions(saved:SavedTrip,place:Place,catalog:Place[],now=Dat
     const date=day.date;
     const block=(reason:BlockReason)=>{blocked.push({index,date,reason})};
     if(date<today)return block('past');
+    if(place.outing?.stay&&[trip.days[index-1],trip.days[index+1]].some(d=>!d||d.date<today||reservedDate(d.date,bookings)))return block('held');
     if(trip.preferences.excluded?.includes(place.id))return block('skip');
     if(!openOn(place,date))return block('closed');
     const booked=reservedDate(date,bookings),custom=!!day.custom?.length;

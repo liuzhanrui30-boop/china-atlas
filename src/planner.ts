@@ -1,4 +1,5 @@
 ﻿import { cities, classicCities, cityIds, places, sources, type CityId, type Interest, type Place } from './catalog';
+import {clearTravelDays, outingFor, sideTrip} from './outingPlan';
 import { hotelStays,hotelFor,hotelKey,type StayKey } from './overnights';
 import {isNightSight,rank,signatures} from './signatures';
 import { placesFor } from './sightNames';
@@ -160,6 +161,9 @@ function dayCapacity(day: Day, pref: Preferences): number {
 }
 
 function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): boolean {
+  // Until a route is verified, never assume the usual 25-minute hop.
+  if(previous.some(p=>p.outing)||place.outing&&(previous.length||place.outing.stay&&pref.dayTrip||day.rail||day.kind!=='explore'||
+    pref.days===1&&(pref.arrivalTime||pref.departureTime)))return false;
   const capacity = dayCapacity(day,pref);
   if(!day.rail&&(pref.startTime||day.date===pref.start&&pref.arrivalTime)){
     const start=activityTime(day,pref);
@@ -330,8 +334,9 @@ function makeDays(pref:Preferences,base:number[]){
   return days;
 }
 
-export function signatureIds(pref:Preferences){
-  return pref.cities.flatMap(city=>city==='beijing'?[signatures[city][0]!,'great-wall']:[signatures[city][0]!])
+export function signatureIds(pref:Preferences,pins:readonly string[]=[]){
+  const wall=pins.includes('badaling')&&!pins.includes('great-wall')?'badaling':'great-wall';
+  return pref.cities.flatMap(city=>city==='beijing'?[signatures[city][0]!,wall]:[signatures[city][0]!])
     .filter(id=>id&&!pref.excluded?.includes(id));
 }
 
@@ -339,7 +344,7 @@ function splitDays(pref:Preferences,catalog=places,isOpen=openOn,pins:readonly s
   const route=tripRoute(pref);
   let best=initialSplit(pref);
   if(validAllocation(pref)||route.length===1)return best;
-  const targets=signatureIds(pref);
+  const targets=signatureIds(pref,pins);
   // Test the actual appointments, including weekday closures, short
   // mornings and evening-only sights. Preserve every placed must-see.
   const evaluate=(counts:number[])=>{
@@ -398,12 +403,31 @@ export function buildTrip(pref: Preferences, catalog = places, priority?: string
 function fillDays(pref:Preferences,days:Day[],catalog:Place[],requested:Set<string>,reservedDays:number[],reservedIds:string[],isOpen:typeof openOn):Trip{
   const used = new Set<string>();
   // With Dali in the route, its own guide covers the two sights also listed under Lijiang.
-  const allowed = placesFor(!pref.cities.includes('dali'), catalog).filter(place => !pref.excluded?.includes(place.id) && !reservedIds.includes(place.id) && suitableStop(place,pref));
-  const automatic = days.filter((_, index) => !reservedDays.includes(index));
-  const eveningSlot=(day:Day)=>!(day.rail&&day.stops.includes('army'))&&!day.rail?.sameDayReturn&&day.kind!=='departure'&&!day.rail?.long&&!day.stops.some(isNightSight)&&
+  const badaling=requested.has('badaling')&&!requested.has('great-wall');
+  const allowed = placesFor(!pref.cities.includes('dali'), catalog).filter(place => !(badaling&&place.id==='great-wall')&&!pref.excluded?.includes(place.id) && !reservedIds.includes(place.id) && suitableStop(place,pref));
+  const held=new Set(reservedDays);
+  // Group requested stays before filling free time. A refused stay remains
+  // a missing must-see for the normal night move / add-days review.
+  const away=allowed.filter(p=>p.outing?.stay&&requested.has(p.id));
+  for(const area of new Set(away.map(p=>p.outing!.stay))){
+    const group=away.filter(p=>p.outing!.stay===area);
+    const orders=group.length===2?[group,[...group].reverse()]:[group];
+    for(const order of orders){
+      const first=days.findIndex((_,start)=>start+order.length+2<=days.length&&
+        days.slice(start,start+order.length+2).every((day,i)=>day.city===order[0]!.city&&day.kind==='explore'&&
+          !day.rail&&!held.has(start+i)&&(i===0||i>order.length||
+            isOpen(order[i-1]!,day.date)&&canAdd(order[i-1]!,[],day,pref))));
+      if(first<0)continue;
+      order.forEach((p,i)=>{days[first+i+1]!.stops.push(p.id);used.add(p.id)});
+      for(let i=first;i<=first+order.length+1;i++)held.add(i);
+      break;
+    }
+  }
+  const automatic = days.filter((_, index) => !held.has(index));
+  const eveningSlot=(day:Day)=>!day.stops.some(id=>outingFor(id))&&!(day.rail&&day.stops.includes('army'))&&!day.rail?.sameDayReturn&&day.kind!=='departure'&&!day.rail?.long&&!day.stops.some(isNightSight)&&
     !(pref.days===1&&pref.departureTime)&&!(day.date===pref.start&&pref.arrivalTime&&pref.arrivalTime>'17:00')&&
     !(pref.startTime&&pref.startTime>'18:00');
-  const pinned = allowed.filter(place => requested.has(place.id)&&!isNightSight(place.id)).map(place => ({
+  const pinned = allowed.filter(place => !place.outing?.stay&&requested.has(place.id)&&!isNightSight(place.id)).map(place => ({
     place, options: automatic.filter(day => day.city === place.city && isOpen(place, day.date)
       && canAdd(place, [], day, pref)),
   })).sort((first, second) => first.options.length - second.options.length || second.place.minutes - first.place.minutes);
@@ -459,7 +483,7 @@ function fillDays(pref:Preferences,days:Day[],catalog:Place[],requested:Set<stri
   }
   const fill = (day: Day) => {
     const maxStops = stopLimit(day, pref.pace);
-    const candidates = allowed.filter(place => !isNightSight(place.id)&&fits(day,place)&&
+    const candidates = allowed.filter(place => !place.outing&&!isNightSight(place.id)&&fits(day,place)&&
       // Keep the palace available for the Lintong afternoon. The timeline
       // will check the actual transfer, meal, hours and return journey.
       !(place.id==='huaqing'&&used.has('army')&&!requested.has(place.id)&&(!pref.startTime||pref.startTime<='09:00'))&&
@@ -535,6 +559,7 @@ export function resolvePins(pref:Preferences,pins:string[],catalog:Place[]):{
 }
 
 function fitsDay(trip:Trip,day:Day,place:Place,previous:Place[]){
+  if(previous.some(p=>p.outing)||place.outing&&previous.length)return false;
   if(trip.firstVisit&&isNightSight(place.id))return !(day.rail&&previous.some(p=>p.id==='army'))&&!day.rail?.sameDayReturn&&!(trip.preferences.days===1&&trip.preferences.departureTime)&&day.kind!=='departure'&&!day.rail?.long&&
     !previous.some(p=>isNightSight(p.id))&&!(day.date===trip.preferences.start&&trip.preferences.arrivalTime&&trip.preferences.arrivalTime>'17:00');
   const daytime=trip.firstVisit?previous.filter(p=>!isNightSight(p.id)):previous;
@@ -550,7 +575,7 @@ export function availableStopsForDay(trip: Trip, dayIndex: number, catalog = pla
     (suitableStop(place,trip.preferences)||trip.preferences.mobility==='limited'&&shortRoutes?.has(place.id)))
     .filter(place => !fullyClosed(place.id,day.date))
     .map(place => ({ ...place, closed: !openOn(place, day.date),
-      fits: fitsDay(trip,day,place,selected) }));
+      fits: clearTravelDays(trip,dayIndex,place)&&fitsDay(trip,day,place,selected) }));
 }
 
 function updateDay(trip: Trip, dayIndex: number, day: Day): Trip {
@@ -582,7 +607,7 @@ export function replacements(trip: Trip, dayIndex: number, stopId: string, catal
   const used = new Set(trip.days.flatMap(item => item.stops));
   const remaining = day.stops.filter(id => id !== stopId).flatMap(id => catalog.filter(place => place.id === id));
   return catalog.filter(place => place.city === day.city && !used.has(place.id) && !trip.preferences.excluded?.includes(place.id) && suitableStop(place,trip.preferences) &&
-    openOn(place, day.date) && fitsDay(trip,day,place,remaining));
+    !sideTrip(trip.days,dayIndex)&&clearTravelDays(trip,dayIndex,place)&&openOn(place, day.date) && fitsDay(trip,day,place,remaining));
 }
 
 // Hong Kong, Macao and Taiwan each run their own border.
@@ -627,9 +652,10 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
       const {city,first,checkIn,checkOut}=stay;
       const hotel=hotelFor(trip,stay);
       return {
-        stage:'30d',id:'hotel-'+hotelKey(trip,first),label:'Book a hotel in '+cities[city].name,
+        stage:'30d',id:'hotel-'+hotelKey(trip,first)+(sideTrip(trip.days,first)?.stage==='back'?'-'+checkIn:''),
+        label:'Book a hotel in '+(stay.away?stay.area:cities[city].name),
         detail:checkIn+' → '+checkOut+' · '+(hotel?.area??cities[city].name)+'. Confirm your dates, check-in instructions and cancellation terms with the property.',
-        url:hotel?.url,link:'View hotel example',target:nextDate(checkIn,-30),forDate:checkIn,
+        url:hotel?.url||undefined,link:hotel?.url?'View hotel example':undefined,target:nextDate(checkIn,-30),forDate:checkIn,
       };
     }),
     ...trip.days.flatMap(day => day.rail ? [{
@@ -647,7 +673,7 @@ export function tripTasks(trip: Trip, catalog = places, language: 'en' | 'zh' = 
       const place = catalog.find(item => item.id === id);
       if (!place?.reservation||ticketed.has(id)||fullyClosed(id,day.date)) return [];
       ticketed.add(id);
-      return [{ stage: '7d' as const, id: 'book-' + id, target:nextDate(day.date,-14), forDate:day.date, label: 'Check entry for ' + place.name, detail: formatDate(day.date, false, language) + ' · ' + place.reservation, url: place.url, link: 'Check visitor information' }];
+      return [{ stage: '7d' as const, id: 'book-' + id, target:nextDate(day.date,id==='tiananmen-square'?-7:id==='mount-emei'?-15:-14), forDate:day.date, label: 'Check entry for ' + place.name, detail: formatDate(day.date, false, language) + ' · ' + place.reservation, url: place.url, link: 'Check visitor information' }];
     })),
     {id:'offline',stage:'before_flight',target:nextDate(trip.preferences.start,-1),
       label:'Save your trip offline',detail:'Save a copy of the itinerary and your hotel address. Reopen both in airplane mode before you leave.'},

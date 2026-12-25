@@ -13,6 +13,9 @@ import {gateOptions} from './wayfinding';
 
 export function totals(view:Timeline,lang:Language){
   const zh=lang==='zh';
+  if(view.items.some(r=>r.untimed)||view.day.stops.some(s=>s.place?.outing)){
+    return zh?'请另行核对交通和步行距离。':'Check transport and walking distances separately.';
+  }
   return [zh?'预计步行 '+view.walking+' 公里':'Est. '+view.walking+' km on foot',
     view.cost&&money(view.day.currency,view.cost,zh,view.day.printing)+(zh?' / 人':' per person')].filter(Boolean).join(' · ');
 }
@@ -50,7 +53,7 @@ export function printSection(view:Timeline,lang:Language){
     const gates=item.stop&&gateOptions(item.stop.id,zh);
     const local=item.stop&&!gates?'<p lang="zh-CN">请带我去 '+html(item.stop.pin)+'</p>':gates?
       '<p lang="zh-CN">请帮我核对票上的地点。</p>':'';
-    return '<article><h3>'+clock(item.start)+'–'+clock(item.end)+' · '+html(item.title)+'</h3><small>'+
+    return '<article><h3>'+(item.untimed?'':clock(item.start)+'–'+clock(item.end)+' · ')+html(item.title)+'</h3><small>'+
       html(item.context)+'</small>'+info(item.details)+local+'</article>';
   }).join('');
   return '<section><h2>'+formatDayTitle(view.day.index,view.day.date,lang)+
