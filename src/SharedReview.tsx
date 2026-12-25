@@ -35,7 +35,7 @@ export function TimeChoice({trip,checked,onChange,disabled}:{trip?:Trip;checked:
   const zh=useLanguage()==='zh';
   if(!trip?.days.some(d=>plannedStart(d,trip)))return null;
   const label=zh?'包括自定游览时间':'Include planned start times';
-  return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{checked,disabled}}
+  return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{checked,disabled}} aria-checked={checked}
     disabled={disabled} onPress={()=>onChange(!checked)} style={[common.row,{borderRadius:16,padding:12,backgroundColor:checked?palette.tint:palette.pale,gap:12}]}>
     <View style={{flex:1,gap:4}}>
       <T raw kind="label" style={{color:palette.ink}}>{label}</T>
@@ -74,7 +74,7 @@ export function SharedReview({incoming,catalog,device,team}:Props){
     {d&&<T raw style={{fontSize:15,lineHeight:22}}>{d.when?d.when+' · ':''}{d.stops}</T>}
   </View>;
   return <View style={{borderRadius:22,backgroundColor:palette.pale,paddingHorizontal:12}}>
-    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded:open}} onPress={()=>expand(!open)}
+    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded:open}} aria-expanded={open} onPress={()=>expand(!open)}
       style={({pressed})=>[common.row,{paddingVertical:12,opacity:pressed?.7:1}]}>
       <View style={{backgroundColor:palette.paper,borderRadius:16,padding:8}}><Icon name={same?'done':device?'switch':'calendar'} size={22} color={same?palette.success:palette.accent}/></View>
       <View style={{flex:1,gap:2}}><T raw kind="card">{title}</T><T raw kind="small">{detail}</T></View>

@@ -16,7 +16,7 @@ function Option({label,checked,disabled,change}:{
   label:string;checked:boolean;disabled:boolean;change:(value:boolean)=>void;
 }){
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} disabled={disabled}
-    accessibilityState={{checked,disabled}} onPress={()=>change(!checked)}
+    accessibilityState={{checked,disabled}} aria-checked={checked} onPress={()=>change(!checked)}
     style={[common.row,{minHeight:48,gap:spacing.sm}]}>
     <View style={{width:26,height:26,borderWidth:1,borderRadius:radius.small,alignItems:'center',
       justifyContent:'center',borderColor:checked?palette.accent:palette.control}}>

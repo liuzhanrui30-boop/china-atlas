@@ -138,7 +138,7 @@ export function BookingEditor({context,initial,date,close,onSave}:{
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
       {timeField(false)}{timeField(true)}
     </View>
-    {next&&<Pressable accessibilityRole="checkbox" accessibilityState={{checked:overnight}} onPress={()=>{dirty();confirmNight(!overnight)}}
+    {next&&<Pressable accessibilityRole="checkbox" accessibilityState={{checked:overnight}} aria-checked={overnight} onPress={()=>{dirty();confirmNight(!overnight)}}
       style={[common.row,{minHeight:44}]}><Icon name={overnight?'done':'time'}/>
       <T raw kind="label">{zh?'次日 '+until+' 结束':'Ends the next day at '+until}</T>
     </Pressable>}

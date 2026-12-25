@@ -40,7 +40,8 @@ try{
       const days=agencyTrip({kind:'city',item:store.items[0]},lang);
       const errors=[],sends=[];
       let mode='normal',lost;
-      await context.route('**/*',async route=>{
+      // Let WebKit download the admin's local blob: CSV without routing it to the Worker.
+      await context.route(/^https?:\/\//,async route=>{
         const req=route.request(),url=new URL(req.url());
         if(url.origin===api){
           const headers=await req.allHeaders();
@@ -120,6 +121,7 @@ try{
         }
         for(const option of [attach,consent]){
           await check(option);
+          assert.equal(await option.getAttribute('aria-checked'),'false');
           assert.equal(await option.isChecked(),false);
         }
         assert.ok(await control(submit).isDisabled());
@@ -127,6 +129,7 @@ try{
       await fill();
       assert.deepEqual(sends,[]);
       await attach.click();
+      assert.equal(await attach.isChecked(),true);
       for(const d of days){
         const names=d.stops.map(name=>name==='Palace Museum'?'Forbidden City (Palace Museum)':name==='故宫博物院'?'故宫（故宫博物院）':name);
         await has([displayDate(d.date,lang),d.destination,...names].join(' · '));
@@ -134,6 +137,8 @@ try{
       assert.doesNotMatch(await p.locator('body').innerText(),/PRIVATE/);
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await consent.click();
+      assert.equal(await consent.isChecked(),true);
+      assert.equal(await attach.isChecked(),true);
       for(const failure of ['offline','throttle','lost']){
         mode=failure;
         await click(failure==='offline'?submit:retry);
@@ -142,6 +147,7 @@ try{
         assert.equal(await p.getByText(t('Request received','已收到请求'),{exact:true}).count(),0);
         for(const [i,input] of inputs.entries())assert.equal(await input.inputValue(),Object.values(fields)[i]);
         assert.equal(await attach.isChecked(),true);
+        assert.equal(await consent.isChecked(),true);
         assert.equal(await p.evaluate(email=>JSON.stringify(localStorage).includes(email),fields.email),false);
       }
       mode='normal';
@@ -157,6 +163,8 @@ try{
       await fill();
       await inputs[2].fill('=1+2');
       await consent.click();
+      assert.equal(await consent.isChecked(),true);
+      assert.equal(await attach.isChecked(),false);
       await click(submit);await has(t('Request received','已收到请求'));
       assert.equal(count(),1);
       assert.equal('trip' in JSON.parse(sends.at(-1)).request,false);
