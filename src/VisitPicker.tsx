@@ -5,7 +5,7 @@ import {useMemo,useState} from 'react';
 import {Pressable,View} from 'react-native';
 import {cities,type Place} from './catalog';
 import {useLanguage,useTranslate} from './language';
-import {formatDayTitle,formatDate,type Trip} from './planner';
+import {formatDayTitle,formatDate,skipRemovedStop,type Trip} from './planner';
 import {fullyClosed} from './notices';
 import {regionalDays,regionalGuide,type RegionId} from './regionPlan';
 import type {RegionPlans} from './regionStore';
@@ -92,8 +92,9 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
     // Recheck dates at the moment of confirmation, even after a long pause.
     const valid=visitOptions(item,place,catalog).slots.find(s=>slotID(s)===slotID(slot));
     if(!valid){warn(t('This time changed. Review the new options.','这个时段已变化，请重新核对。'));pick(undefined);update(n=>n+1);return}
-    if(!commit(item.id,item.trip,valid.trip))return warn(failed);
-    warn('');done({item,slot:valid});
+    const trip=valid.removed?skipRemovedStop(valid.trip,valid.removed.id):valid.trip;
+    if(!commit(item.id,item.trip,trip))return warn(failed);
+    warn('');done({item,slot:{...valid,trip}});
   }
   const footer=slot&&<View style={{gap:8}}>
     {notice}

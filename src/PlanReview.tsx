@@ -10,11 +10,11 @@ import {useLanguage, useTranslate} from './language';
 import {DateWarnings} from './PlanDates';
 import {mealLabel,mobilityLabel} from './PlanOptions';
 import {type Answers, type Step} from './planFlow';
-import {buildTrip, nextDate, preferencesError, tripRoute, withDuration, type Preferences} from './planner';
+import {buildTrip, nextDate, preferencesError, tripRoute, visitLimit, withDuration, type Preferences} from './planner';
 import {easierOrder} from './routeOptions';
 import {StayEditor} from './StayEditor';
 import {SightWarnings} from './SightWarnings';
-import {dayTripOption} from './signatureAdvice';
+import {choiceText,dayTripOption} from './signatureAdvice';
 import {Button, common, Icon, palette, Panel, Sheet, T, type IconName} from './ui';
 
 type Props={form:Preferences; catalog:Place[]; pins:string[]};
@@ -49,6 +49,11 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
   const alternate=useMemo(()=>easierOrder(f),[f]);
   const name=(id:Preferences['arrival'])=>zh?cities[id].chinese:cities[id].name;
   const byName=(id:string)=>t(sightTitle(catalog.find(p=>p.id===id)?.name??id));
+  const blocked=fit.missing.map(id=>{
+    const place=catalog.find(p=>p.id===id);
+    return {id,choice:place&&visitLimit(place,f)} as const;
+  });
+  const conflicts=blocked.filter(b=>!b.choice).map(b=>byName(b.id));
   const assumed=zh?'（默认）':' (default)';
   const people=f.people??1, children=f.childAges??[], seniors=f.seniors??0;
   const adults=people-children.length-seniors;
@@ -90,7 +95,9 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
     {!!stays.length&&<T raw>{stays.map(p=>byName(p.id)).join(' · ')}{zh?'需另订当地住宿，往返各留一天。':' · Book a separate stay and keep a full day each way for travel.'}</T>}
     <DateWarnings form={f} {...{today,editing}} change={apply}/>
     {!!fit.missing.length && <View style={common.stack} accessibilityLiveRegion="polite">
-      <T raw style={{color:palette.warning}}>{zh?'无法安排以下景点，请调整日期或取消选择。':'Change dates or remove these stops.'} {fit.missing.map(byName).join(', ')}</T>
+      {blocked.map(({id,choice})=>choice&&<T raw key={id}>{choiceText(byName(id),choice,zh)}</T>)}
+      {blocked.some(b=>b.choice)&&<T raw kind="small">{zh?'请编辑必去景点或调整相应偏好后再创建行程。':'Edit your must-sees or the selected preferences to continue.'}</T>}
+      {!!conflicts.length&&<T raw style={{color:palette.warning}}>{zh?'无法安排以下景点，请调整日期或取消选择。':'Change dates or remove these stops.'} {conflicts.join(', ')}</T>}
       {fit.move && <Button mode="soft" onPress={()=>apply(fit.move!.plan)}>
         {zh?'从'+name(fit.move.from)+'移一晚到'+name(fit.move.to):'Move one night from '+name(fit.move.from)+' to '+name(fit.move.to)}
       </Button>}

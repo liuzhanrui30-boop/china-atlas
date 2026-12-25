@@ -129,7 +129,10 @@ export function reviseDay(spec: PlanSpec, input: DayRule, catalog = places) {
       ...(prior?.startTime ? {startTime:prior.startTime} : {}), ...(i+1 === rule.day ? rule : {}) };
   });
   if (rule.day > spec.days) throw Error('Check the day numbers in your plan.');
-  const next = { ...spec, details };
+  // A manual replacement or free day must survive the next automatic draft.
+  // Leave protected must-sees in place for makePlan's normal validation.
+  const removed=rule.stops?trip.days[rule.day-1]!.stops.filter(id=>!rule.stops!.includes(id)&&!spec.mustSee.includes(id)):[];
+  const next = { ...spec, details, excluded:[...new Set([...spec.excluded,...removed])] };
   makePlan(next, catalog);
   return next;
 }

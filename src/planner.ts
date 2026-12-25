@@ -217,6 +217,46 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
   return duration <= capacity && duration + 60 <= visitWindow(day,pref);
 }
 
+// A genuinely empty sightseeing day distinguishes a preference from a
+// shortage of nights. Use the same capacity and exceptions as the planner.
+export function visitLimit(place:Place,p:Preferences) {
+  if(!suitableStop(place,p))return p.mobility;
+  if(isNightSight(place.id)||(!shortDays(p)&&!p.startTime))return;
+  const day:Day={city:place.city,date:p.start,kind:'explore',stops:[]};
+  const free={...p,arrivalTime:undefined,departureTime:undefined,startTime:undefined};
+  if(shortDays(p)&&!canAdd(place,[],day,free)&&
+    canAdd(place,[],day,{...free,mobility:undefined,childAges:undefined,seniors:undefined})){
+    return p.mobility??(p.childAges?.some(age=>age!==null&&age<7)?'children':'seniors');
+  }
+  if(p.startTime&&canAdd(place,[],day,free)){
+    // A different date can have longer opening hours. Keep the ordinary
+    // review if any day in the repair window could work at this start time.
+    const timed={...free,startTime:p.startTime};
+    for(let i=0;i<Math.min(30,p.days+7);i++){
+      if(canAdd(place,[],{...day,date:nextDate(p.start,i)},timed))return;
+    }
+    return 'start';
+  }
+}
+
+// Keep a deliberate removal in the existing skip list so edits, copies,
+// sharing and a later rebuild all respect it. An undo restores the old trip.
+export function skipRemovedStop(trip:Trip,id:string):Trip {
+  if(trip.days.some(d=>d.stops.includes(id)))return trip;
+  const p=trip.preferences;
+  return {...trip,preferences:{...p,excluded:[...new Set([...p.excluded??[],id])]},
+    mustSee:trip.mustSee?.filter(s=>s!==id),visited:trip.visited?.filter(s=>s!==id),
+    checked:trip.checked.filter(key=>key!=='book-'+id)};
+}
+
+export function swapStop(trip:Trip,index:number,id:string,replacement?:string):Trip {
+  if(!trip.days[index]?.stops.includes(id)||id===replacement)return trip;
+  const days=trip.days.map((d,i)=>i===index?{...d,
+    stops:d.stops.flatMap(stop=>stop!==id?[stop]:replacement?[replacement]:[])}:d);
+  return skipRemovedStop({...trip,days,
+    checked:replacement?trip.checked.filter(key=>key!=='book-'+replacement):trip.checked},id);
+}
+
 export function moveStop(trip: Trip, dayIndex: number, stopId: string, offset: -1 | 1): Trip {
   const day = trip.days[dayIndex];
   if (!day) return trip;

@@ -1,11 +1,10 @@
 import {cities,places,type CityId,type Place} from './catalog';
-import {buildTrip,cityBlocks,openOn,preferencesError,seasonFits,signatureIds,tripRoute,type Preferences,type Trip} from './planner';
+import {buildTrip,cityBlocks,openOn,preferencesError,seasonFits,signatureIds,tripRoute,visitLimit,type Preferences,type Trip} from './planner';
 import {isShortRail} from './rail';
 import {winterNote} from './routeGuide';
 import {sightTitle} from './sightTitle';
-import {suitableStop} from './travelPreferences';
 
-export type SightGap={place:Place;winter?:boolean;plan?:Preferences;from?:CityId;extra?:number;overnight?:CityId};
+export type SightGap={place:Place;choice?:ReturnType<typeof visitLimit>;winter?:boolean;plan?:Preferences;from?:CityId;extra?:number;overnight?:CityId};
 
 // Only offer changes that really schedule the missing visit. Rebuild using
 // the same catalogue and closure policy as the plan being reviewed.
@@ -26,7 +25,8 @@ export function signatureAdvice(trip:Trip,catalog=places,isOpen=openOn):SightGap
       gap.winter=true;
       continue;
     }
-    if(!suitableStop(place,p))continue;
+    const choice=visitLimit(place,p);
+    if(choice){gap.choice=choice;continue}
     const works=(plan:Preferences)=>{
       if(preferencesError(plan))return false;
       const next=buildTrip(plan,catalog,trip.mustSee,[],[],isOpen);
@@ -62,9 +62,24 @@ export function signatureAdvice(trip:Trip,catalog=places,isOpen=openOn):SightGap
   return gaps;
 }
 
+export function sightWarnings(trip:Trip,catalog:Place[],saved:boolean){
+  return signatureAdvice(trip,catalog).filter(gap=>!saved||!gap.choice);
+}
+
+export function choiceText(name:string,choice:NonNullable<SightGap['choice']>,zh:boolean){
+  switch(choice){
+    case 'limited':return zh?'因步行受限，未安排'+name+'。':name+' is left out because of limited walking.';
+    case 'wheelchair':return zh?'你选择了使用轮椅，未安排'+name+'。':'We left out '+name+' because you selected Wheelchair.';
+    case 'children':return zh?'为方便年幼的孩子，每天行程较短，未安排'+name+'。':'We left out '+name+' to keep days short for young children.';
+    case 'seniors':return zh?'为方便年长旅客，每天行程较短，未安排'+name+'。':'We left out '+name+' to keep days short for older travellers.';
+    case 'start':return zh?'按你选择的出发时间，来不及游览'+name+'。':'Your chosen start time leaves too little time for '+name+'.';
+  }
+}
+
 export function gapText(gap:SightGap,zh:boolean,translate:(s:string)=>string){
   if(gap.winter)return {message:winterNote(zh),action:undefined};
   const name=translate(sightTitle(gap.place.name));
+  if(gap.choice)return {message:choiceText(name,gap.choice,zh),action:undefined};
   const message=zh?name+'排不下。':name+(/Grottoes$/.test(name)?' don’t fit.':' doesn’t fit.');
   if(gap.overnight){
     const city=cities[gap.overnight];

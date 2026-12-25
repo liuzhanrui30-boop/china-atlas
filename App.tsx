@@ -9,7 +9,7 @@ import type { PlanNavigation } from './src/planHistory';
 import type { TripTab } from './src/TripViews';
 import type { Place } from './src/catalog';
 import { fullyClosed } from './src/notices';
-import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, tripTasks, type Preferences, type Trip } from './src/planner';
+import { addCustomItemToDay, addStopToDay, buildTrip, moveStop, planDraftKey, removeCustomItemFromDay, swapStop, tripTasks, type Preferences, type Trip } from './src/planner';
 import {AppFrame} from './src/AppFrame';
 import {useAppLink} from './src/appLinks';
 import {activityBack} from './src/backOrder';
@@ -660,11 +660,8 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   function swap(replacement?: string) {
     if (opened?.type !== 'swap' || !trip) return;
     const { day, id } = opened;
-    save({ ...trip, days: trip.days.map((item, position) => position === day ?
-      { ...item, stops: item.stops.flatMap(stop => stop === id ? replacement ? [replacement] : [] : [stop]) } : item),
-    mustSee: trip.mustSee?.filter(stop => stop !== id), visited: trip.visited?.filter(stop => stop !== id),
-    checked: trip.checked.filter(item => item !== 'book-' + id && item !== 'book-' + replacement) },
-    replacement ? 'Stop updated.' : 'Time freed up in your itinerary.');
+    save(swapStop(trip,day,id,replacement),
+      replacement ? 'Stop updated.' : 'Time freed up in your itinerary.');
     close();
   }
   async function refresh() {

@@ -1,4 +1,5 @@
 import {clock} from './dayDetails';
+import {skipRemovedStop} from './planner';
 import {dayTimeline,type Timeline} from './dayTimeline';
 import type {DaySource} from './dayModel';
 import type {Timing} from './dayTiming';
@@ -60,7 +61,9 @@ export function editDay(source:DaySource,view:Timeline,edit:DayEdit):DaySource|u
     const valid=ids.filter(id=>catalog.some(p=>p.id===id&&p.city===trip.days[index]!.city));
     const days=trip.days.map((d,i)=>i!==index?d:{...d,stops:valid,editedStops:true,
       timing:Object.fromEntries(Object.entries(timing).filter(([key])=>key.startsWith('extra:')||!key.includes(':')||valid.includes(key.split(':')[1]!)))});
-    return {...source,trip:{...trip,days}};
+    const next={...trip,days};
+    const removed=(edit.kind==='remove'||edit.kind==='replace')&&catalog.some(p=>p.id===edit.id);
+    return {...source,trip:removed?skipRemovedStop(next,edit.id):next};
   }
   if(edit.kind==='order'&&stops.some(s=>s.suggested)){
     return changeTimes(source,index,{...timing,local:{first:!!stops.find(s=>s.id===ids[0])?.suggested}});
