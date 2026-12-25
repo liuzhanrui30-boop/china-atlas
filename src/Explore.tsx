@@ -1,4 +1,4 @@
-import {memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type ReactNode, type Ref} from 'react';
+import {memo, useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type ReactNode, type Ref} from 'react';
 import {Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AtlasMap, type MapCamera} from './AtlasMap';
@@ -23,7 +23,6 @@ import type {regionalFeature} from './tripHub';
 import {Button, common, depth, GroupedList, ListRow, Icon, IconButton, OnPhoto, palette, PhotoShade, radius, size, T, type IconName} from './ui';
 import {takeHomeIntent} from './homeLaunch';
 import type {PrimaryRoute} from './router';
-import {useChinaDate} from './useChinaDate';
 
 const showcase = Object.keys(homeCities) as (keyof typeof homeCities)[];
 const cityName = (id: CityId) => markerNames[markerKey(id)];
@@ -122,7 +121,6 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
   const t = useTranslate(), lang = useLanguage(), zh = lang === 'zh';
   const {bottom, left} = useSafeAreaInsets();
   const {width, height, fontScale} = useWindowDimensions();
-  const day = useChinaDate();
   const choice = useMemo(() => routeChoice(memory), [memory]);
   const [picked, pick] = useState(memory.picked);
   const [regionsWidth, setRegionsWidth] = useState(150);
@@ -152,7 +150,9 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
     reportHeight.current?.(y);
   }, [memory]);
 
-  const withTrip = !!(trip && today?.phase !== 'past' || regional && regional.end >= day);
+  // App's trip hub already filters previous regional trips using its China
+  // clock. A new visitor needs neither a second clock nor a date formatter.
+  const withTrip = !!(trip && today?.phase !== 'past' || regional);
   const traveling = !!trip && today?.phase === 'travel';
   const live = traveling || !!regional && regional.active >= 0;
   const cards = useMemo<Card[]>(() => {
@@ -351,6 +351,9 @@ const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorit
 }) {
   const t = useTranslate(), zh = useLanguage() === 'zh';
   const [first, setFirst] = useState(memory.card);
+  // Reserve the whole strip immediately. React can fill cards beyond the
+  // preload band at lower priority. Always restore a scrolled rail in full.
+  const count = useDeferredValue(showcase.length, web && !memory.card ? 5 : showcase.length);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const stride = cityWidth + 12, height = Math.round(cityWidth * 1.24);
   useLayoutEffect(() => { if (memory.card) strip.current?.scrollTo({x: memory.card * stride, animated: false}); }, []);
@@ -366,6 +369,7 @@ const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorit
   return <ScrollView ref={strip} {...mark('rail')} style={{height, flexGrow: 0, flexShrink: 0}} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 16, gap: 12}} scrollEventThrottle={100}
     onScroll={({nativeEvent: {contentOffset: {x}}}) => rememberCity(x)}>
     {showcase.map((id, i) => {
+      if (i >= count) return <View key={id} {...mark('card', 'photo-card')} style={[styles.city, {width: cityWidth, height}]}/>;
       const city = {name: cityName(id), chinese: homeCities[id]}, marked = favorites.cities.includes(id);
       return <View key={id} {...mark('card', 'photo-card')} style={[styles.city, {width: cityWidth, height}]}>
         <DiscoverPhoto cover={{city: id}} width={cityWidth} height={height} near={i >= first - 2 && i <= first + 4}/>

@@ -14,6 +14,21 @@ import {markerNames} from '../src/mapLayout.ts';
 import {takeHomeIntent} from '../src/homeLaunch.ts';
 import {chunk} from '../src/chunks.ts';
 
+test('Discover creates the English short date formatter only when a trip needs it',()=>{
+  const source=ts.transpileModule(readFileSync('src/dateText.ts','utf8'),{compilerOptions:{
+    module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const dates={},calls=[];
+  runInNewContext(source,{exports:dates,Intl:{DateTimeFormat:function(locale,options){
+    calls.push([locale,options.timeZone]);
+    return new Intl.DateTimeFormat(locale,options);
+  }}});
+  assert.equal(dates.tripRange('2026-06-01','2026-06-03','zh'),'2026年6月1日至3日');
+  assert.equal(calls.length,0);
+  assert.equal(dates.tripRange('2026-06-01','2026-06-03','en'),'Jun 1 – 3, 2026');
+  assert.equal(dates.displayDate('2026-06-12','en'),'Jun 12, 2026');
+  assert.deepEqual(calls,[['en-US','UTC']]);
+});
+
 test('Discover summaries and map previews agree with the full planner and bilingual catalogue',()=>{
   assert.equal(Object.keys(homeCities).length,12);
   for(const [id,cn] of Object.entries(homeCities)){
