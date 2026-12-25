@@ -104,7 +104,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   // A refusal can arrive before a status read sees the fifth answer from
   // another device. A lost-answer credit requires a fresh balance.
   const [freeUsed,markUsed]=useState(false);
-  const showPlans=!!status?.playBilling&&open;
+  const showPlans=!!status&&(status.billing??status.playBilling)&&open;
   const wall=open&&verified&&!status.member&&(freeUsed||status.freeQuestionsLeft===0);
   const [busy,setBusy]=useState(false);
   const [initialDay,setInitialDay]=useState(0);
@@ -288,7 +288,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       onText('');
       const next=await refresh();
       if(pending.current===controller&&token===plannerAccess(endpoint)&&!status.member&&status.freeQuestionsLeft>0&&
-        next?.identityVerified&&next.playBilling&&!next.member&&next.freeQuestionsLeft===0)setSheet('membership');
+        next?.identityVerified&&(next.billing??next.playBilling)&&!next.member&&next.freeQuestionsLeft===0)setSheet('membership');
     } catch(e) {
       if(pending.current!==controller) return;
       setText(raw);
@@ -488,7 +488,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
       <VerifiedMethods methods={methods} onDone={()=>{setSheet(undefined);setError('');void refresh()}}/>
       {!account&&<Button mode="plain" onPress={()=>{setSheet(undefined);onAccount()}}>{copy('I have a sign-in key','我有登录密钥')}</Button>}
     </Sheet>}
-    {sheet==='membership'&&showPlans&&<Membership dailyQuestionLimit={status.dailyQuestionLimit} playPasses={status.playPasses} member={status.member} passes={status?.passes} tripStart={row?.start??draft?.start??regional?.start} onRefresh={refresh} onClose={()=>setSheet(undefined)}/>}
+    {sheet==='membership'&&showPlans&&<Membership appStoreURL={status.appStoreURL} appleSubscription={status.appleSubscription} dailyQuestionLimit={status.dailyQuestionLimit} playPasses={status.playPasses} member={status.member} passes={status?.passes} tripStart={row?.start??draft?.start??regional?.start} onRefresh={refresh} onClose={()=>setSheet(undefined)}/>}
     {sheet==='reset' && <Sheet title={copy('Start a new chat?','开启新对话？')} onClose={()=>setSheet(undefined)}>
       <T raw>{copy('Clear these messages and the draft? Saved trips will remain.','清除对话和当前草稿？已保存的行程不受影响。')}</T>
       <Button onPress={()=>{update(emptyChat);setSheet(undefined);setLinks([]);setError('');setText('');setPendingText('');}}>{copy('New chat','新对话')}</Button>

@@ -214,7 +214,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   };
   const token=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex');
   let signed=false,offline=false,member=false,free=5,android=false,signOuts=0,configured=true;
-  let previewStore=false,accountRequests=0,passState,sales=true;
+  let previewStore=false,accountRequests=0,passState,sales=true,appStoreURL;
   const checkAllowance=page.viewportSize()?.width===390;
   const recordedLimit=37;
   const numbered=t('Up to 37 Helper questions a day','每天最多可向小助手提问 37 次');
@@ -244,6 +244,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       const info=access(signed,member,free);
       if(dailyQuestionLimit!==undefined)info.dailyQuestionLimit=dailyQuestionLimit;
       info.playBilling=sales;
+      if(appStoreURL)info.appStoreURL=appStoreURL;
       if(passState){info.passes=[passState];info.playSubscription=false}
       if(!configured)info.signIn={email:false,google:false,apple:false};
       return success(route,info);
@@ -776,6 +777,16 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await page.getByTestId('atlas-web-membership').count(),0);
     await input.fill(blocked);assert.ok(await button('Send','发送').isDisabled());
     assert.equal(accountRequests,0);
+    const iphone=button('Buy membership in the iPhone app.','可在 iPhone 应用中购买会员。');
+    assert.equal(await iphone.count(),0);
+    appStoreURL='https://apps.apple.com/app/id123456';
+    await go();await membership.click();await iphone.waitFor();
+    assert.equal(await web.count(),0);
+    assert.equal(await button('Join','开通会员').count(),0);
+    assert.equal(await button('Restore purchases','恢复购买').count(),0);
+    assert.equal(await page.getByRole('radio').count(),0);
+    await close();assert.equal(accountRequests,0);
+    appStoreURL=undefined;
     sales=true;
     await checkPlay();
     previewStore=false;android=false;member=true;await go();await warning.waitFor();
