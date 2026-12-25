@@ -122,6 +122,7 @@ try {
     });
     assert.equal(result.lang,zh?'zh-Hans':'en');
     if(url.includes('/guides/city/beijing/')){
+      assert.equal(await page.locator('ol li:nth-child(2) div span').textContent(),zh?'慕田峪长城':'Mutianyu Great Wall');
       assert.equal(await page.locator('ol li:last-child div span').textContent(),zh?'故宫 · 离开':'Forbidden City · Departure');
     }
     assert.ok(result.description&&result.heading);
