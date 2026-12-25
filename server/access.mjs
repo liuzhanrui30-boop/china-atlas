@@ -48,7 +48,7 @@ export async function quota(db,bucket,size,limit) {
     ON CONFLICT(bucket) DO UPDATE SET period=excluded.period,
     used=CASE WHEN period=excluded.period THEN used+1 ELSE 1 END
     WHERE period<excluded.period OR (period=excluded.period AND used<?)`,bucket,period,limit).run();
-  return result.meta.changes===1;
+  return result.meta.changes>0;
 }
 
 export async function authenticate(db,token) {

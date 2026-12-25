@@ -35,14 +35,22 @@ export async function nodeRequest(handler,db,env,provider,path,data,{headers,ip,
 }
 
 export function workerDB(db) {
+  // D1 counts trigger and foreign-key writes in each statement's total_changes()
+  // delta, including within a batch. node:sqlite's run().changes omits them.
+  const total=db.prepare('SELECT total_changes() AS n');
+  function execute(query,params){
+    const before=total.get().n;
+    const meta=query.run(...params);
+    return {meta:{...meta,changes:total.get().n-before}};
+  }
   return {
     prepare(sql){
       const query=db.prepare(sql);
       const bind=(...params)=>({
-        run:async()=>({meta:query.run(...params)}),first:async()=>query.get(...params),
+        run:async()=>execute(query,params),first:async()=>query.get(...params),
         all:async()=>({results:query.all(...params),...(sql==='SELECT 1 AS archive_probe'?{
           meta:{size_after:db.prepare('PRAGMA page_count').get().page_count*db.prepare('PRAGMA page_size').get().page_size}
-        }:{})}),execute:()=>({meta:query.run(...params)})
+        }:{})}),execute:()=>execute(query,params)
       });
       return {...bind(),bind};
     },

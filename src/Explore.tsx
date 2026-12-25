@@ -4,6 +4,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AtlasMap, type MapCamera} from './AtlasMap';
 import {cities, cityIds, type CityId} from './catalog';
 import {DiscoverPhoto} from './DiscoverPhoto';
+import {bindDiscoverScroll} from './discoverScroll';
 import type {Cover} from './discoverMedia';
 import {tripRange} from './dates';
 import type {Favorites} from './favorites';
@@ -139,6 +140,10 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
   const slide = useCallback((y: number, animated = true) => sheet.current?.scrollTo({y, animated: animated && !calm()}), []);
   useLayoutEffect(() => { if (compact) slide(offset.current, false); }, [compact]);
   const reportHeight = useRef<(y: number) => void>(null);
+  const rememberPanel = useCallback((y: number) => {
+    offset.current = memory.offset = y;
+    reportHeight.current?.(y);
+  }, [memory]);
 
   const today = trip && tripMoment(trip, day);
   const regional = savedRegion && regionalFeature(savedRegion, lang, day);
@@ -261,7 +266,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
         <IconButton tone="bare" name="heart" label="Favorites" onPress={onSaved}/>
         <Button mode="plain" onPress={onCities}>See all cities</Button>
       </Title>
-      <CityRail {...{memory, cityWidth, favorites, onFavorite, onCity}}/>
+      <CityRail {...{memory, cityWidth, favorites, onFavorite, onCity, rememberPanel}}/>
     </View>
   </View>;
 
@@ -282,7 +287,7 @@ export function Explore({memory, compact: phone, onCity, onRegion, onSearch, onT
     {compact ? <>
       <ScrollView ref={sheet} {...mark('detents')} pointerEvents="box-none" showsVerticalScrollIndicator={false} scrollEventThrottle={48} style={StyleSheet.absoluteFill}
         directionalLockEnabled
-        onScroll={({nativeEvent: {contentOffset: {y}}}) => { offset.current = memory.offset = y; reportHeight.current?.(y); }}
+        onScroll={({nativeEvent: {contentOffset: {y}}}) => rememberPanel(y)}
         contentContainerStyle={{pointerEvents: 'box-none', alignItems: 'center'}}>
         <View {...mark('spacer')} pointerEvents="none" style={{height: spacer, width: '100%'}}/>
         <View style={styles.controlRow}>
@@ -332,21 +337,26 @@ function Title({text, children}: {text: string; children: ReactNode}) {
   </View>;
 }
 
-const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorite, onCity}: {
+const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorite, onCity, rememberPanel}: {
   memory: HomeMemory; cityWidth: number; favorites: Favorites; onFavorite: (id: string) => void; onCity: (name: string) => void;
+  rememberPanel: (y: number) => void;
 }) {
   const t = useTranslate(), zh = useLanguage() === 'zh';
   const [first, setFirst] = useState(memory.card);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const stride = cityWidth + 12, height = Math.round(cityWidth * 1.24);
   useLayoutEffect(() => { if (memory.card) strip.current?.scrollTo({x: memory.card * stride, animated: false}); }, []);
+  const rememberCity = useCallback((x: number) => {
+    const next = Math.max(0, Math.round(x / stride));
+    if (next === memory.card) return;
+    memory.card = next;
+    if (!web) setFirst(next);
+  }, [memory, stride]);
+  useLayoutEffect(() => {
+    if (web && strip.current) return bindDiscoverScroll(strip.current as unknown as HTMLElement, rememberCity, rememberPanel);
+  }, [rememberCity, rememberPanel]);
   return <ScrollView ref={strip} {...mark('rail')} style={{height, flexGrow: 0, flexShrink: 0}} horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 16, gap: 12}} scrollEventThrottle={100}
-    onScroll={({nativeEvent: {contentOffset: {x}}}) => {
-      const next = Math.max(0, Math.round(x / stride));
-      if (next === memory.card) return;
-      memory.card = next;
-      if (!web) setFirst(next);
-    }}>
+    onScroll={({nativeEvent: {contentOffset: {x}}}) => rememberCity(x)}>
     {showcase.map((id, i) => {
       const city = cities[id], marked = favorites.cities.includes(id);
       return <View key={id} {...mark('card', 'photo-card')} style={[styles.city, {width: cityWidth, height}]}>

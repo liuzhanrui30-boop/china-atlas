@@ -89,8 +89,8 @@ try{
     check.setDefaultTimeout(15000);
     await check.route(/^https?:\/\//,serve);
     await check.clock.setFixedTime(new Date('2032-04-03T14:45:00Z'));
+    await check.addInitScript(language=>localStorage.setItem('china-atlas:language',language),lang);
     await check.goto(root.href);await check.getByTestId('atlas-ready').waitFor();
-    await check.evaluate(language=>localStorage.setItem('china-atlas:language',language),lang);
     const seen=new Set();
     await exerciseHelper(check,{zh:lang==='zh',build,playOnly:true,shot:async(name,ready)=>{
       await ready.waitFor();

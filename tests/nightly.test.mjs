@@ -7,10 +7,14 @@ import {randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {schema,sqliteQuery,schemaDatabase} from '../deploy/atlas-data.mjs';
 import {scheduledCopy,partBytes} from '../deploy/nightly-copy.mjs';
+import {withSnapshot} from '../deploy/nightly-snapshot.mjs';
 import {restoreNightly,recoveryBucket,runNightly} from '../deploy/nightly.mjs';
 import {archiveFolder} from '../deploy/archive-folder.mjs';
 import {workerBytes} from '../deploy/cloudflare.mjs';
 import {service} from './service-fixture.mjs';
+import {ok,playFixture} from './play-fixture.mjs';
+import {defaultRegionPlan} from '../src/regionPlan.ts';
+import {regionFragment} from '../src/regionStore.ts';
 import {localDatabase} from '../server/local-db.mjs';
 import {day} from '../server/access.mjs';
 import {protection} from '../server/archive-protection.mjs';
@@ -38,7 +42,65 @@ async function fixture(t,kind){
   return {api,env,storage,token,room};
 }
 const remnants=(db,type=null)=>db.prepare("SELECT name FROM sqlite_master WHERE name GLOB 'atlas_night_*' AND (? IS NULL OR type=?)").all(type,type);
+
+async function travellerRequests(api){
+  const {sync,send,env,db}=api;
+  const status=await ok(await api.status());
+  const {token,room,...account}=await ok(await sync('create'));
+  // Link the new key account using the real challenge and a local mail sink.
+  let code;
+  env.ATLAS_EMAIL_SIGN_IN='1';
+  env.ATLAS_MAILER={send:async mail=>{code=mail.code}};
+  const fields={token,provider:'email',email:'traveller@example.org'};
+  const {nonce}=await ok(await sync('challenge',fields));
+  const linked=await ok(await sync('link',{...fields,nonce,code}));
+  const {token:session,room:signedInRoom}=await api.accountFor(fields.email);
+  assert.equal(signedInRoom,room);
+  const route=regionFragment(defaultRegionPlan('yn','2032-01-01'));
+  const {room:teamRoom,...team}=await ok(await sync('push',{token,room,revision:0,code:route}));
+  assert.equal(teamRoom,room);
+  assert.equal(team.revision,1);
+  const start=await ok(await send('/api/backup',{token,action:'start',version:0}));
+  const changes=[{kind:'settings',id:'main',revision:0,payload:{language:'zh'}}];
+  const backup=await ok(await send('/api/backup',{token,action:'write',version:start.version,changes}));
+  assert.equal(backup.version,2);
+  const question=await ok(await api.ask(session));
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_question_holds').get().n,0);
+  const balance=await ok(await api.status(session));
+  assert.equal(balance.freeQuestionsLeft,4);
+  const translation=await ok(await send('/api/language',{language:'en',reverse:false,text:'Tea, please.'},{
+    headers:{authorization:'Bearer '+session},
+    provider:()=>Response.json({choices:[{finish_reason:'stop',message:{content:'请给我一杯茶。'}}]})
+  }));
+  const message='How can I save a trip?';
+  const {receipt,...support}=await ok(await send('/api/support',{action:'create',category:'help',message,consent:true}));
+  const ticket=await ok(await send('/api/support',{action:'read',receipt}));
+  assert.equal(ticket.message,message);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_feedback').get().n,1);
+  api.state.record='acknowledged';
+  const membership=await ok(await api.purchase(session));
+  assert.equal(membership.member,true);
+  // Generated credentials and room IDs were checked by using them above.
+  return {status,account,linked,team,start,backup,question,balance,translation,support,ticket,membership};
+}
+
 for(const kind of ['local','worker']){
+  test(kind+' traveller requests give the same answers during a snapshot',async t=>{
+    const now=Date.now();
+    t.mock.timers.enable({apis:['Date'],now});
+    const normal=playFixture(t,kind),live=playFixture(t,kind);
+    // Warm the address bucket so the first request updates it. Signup creates new buckets.
+    for(const api of [normal,live])await ok(await api.status());
+    const expected=await travellerRequests(normal);
+    const {db,env}=live;
+    await withSnapshot(env.DB??localDatabase(db),await schema(),now,async()=>{
+      assert.deepEqual(await travellerRequests(live),expected);
+      // Even the short-lived reservation was captured before settlement removed it.
+      assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_night_atlas_question_holds WHERE _absent=1').get().n,1);
+    },()=>{});
+    assert.deepEqual(remnants(db),[]);
+  });
+
   test(kind+' low or unknown space stops before any snapshot writes and alerts outside the database',async t=>{
     const {api,env,storage}=await fixture(t,kind);
     const now=Date.now(),base='copies/'+date(now)+'/',spec=await schema();

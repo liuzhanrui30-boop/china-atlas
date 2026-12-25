@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Platform,Pressable,View} from 'react-native';
 import {Button,Icon,Sheet,T,common,palette,radius} from './ui';
 import {infoLink,privacyURL} from './endpoints';
@@ -6,6 +6,7 @@ import {openLink} from './externalLink';
 import {useLanguage} from './language';
 import {listedOffer,purchase,restorePurchases,store,validDate,waitingForPlay,type Check,type Pass,type Store,type StoreOffer} from './billing';
 import {checkFor} from './membershipClient';
+import {holdMembership} from './membershipActivity';
 import {chinaDay,passLine} from './passDates';
 import {TravelDates} from './TravelDates';
 
@@ -22,6 +23,7 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
   const [terms,show]=useState(false),[busy,wait]=useState(false),[message,say]=useState('');
   const [choice,enter]=useState<string>(),[editing,edit]=useState<Pass>();
   const running=useRef(false);
+  useLayoutEffect(holdMembership,[]);
   useEffect(()=>{
     let alive=true;
     set(undefined);choose(-1);load(!!bridge);
@@ -64,6 +66,7 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
 
   async function run(action:'restore'|'schedule'|StoreOffer){
     if(running.current)return;
+    const release=holdMembership();
     running.current=true;say('');wait(true);
     try{
       if(action==='schedule'){
@@ -94,7 +97,7 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
         code==='invalid_start'?t('Check the start date and try again.','请核对生效日期后重试。'):
         code==='membership_unavailable'?t('This option is no longer available.','此选项已下架。'):
         t('Couldn’t confirm the purchase. Try restoring it later.','暂时无法确认购买，请稍后恢复购买。'));
-    }finally{running.current=false;wait(false)}
+    }finally{running.current=false;wait(false);release()}
   }
 
   return <Sheet title={t('Membership','会员')} onClose={onClose} expanded={offers.length>1||!!editing}>
