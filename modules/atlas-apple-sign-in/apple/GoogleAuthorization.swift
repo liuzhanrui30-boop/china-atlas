@@ -7,7 +7,7 @@ import UIKit
 private final class NoRedirects: NSObject, URLSessionTaskDelegate {
   func urlSession(_ session: URLSession, task: URLSessionTask,
                   willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-                  completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
+                  completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
 }
 
 @MainActor
@@ -23,11 +23,11 @@ final class GoogleAuthorization: NSObject, ASWebAuthenticationPresentationContex
   }
 
   private let window: UIWindow
-  private let done: ([String: String]) -> Void
+  private let done: @MainActor ([String: String]) -> Void
   private var browser: ASWebAuthenticationSession?
   private var network: URLSession?
 
-  init(window: UIWindow, done: @escaping ([String: String]) -> Void) {
+  init(window: UIWindow, done: @escaping @MainActor ([String: String]) -> Void) {
     self.window = window
     self.done = done
     super.init()
@@ -59,7 +59,7 @@ final class GoogleAuthorization: NSObject, ASWebAuthenticationPresentationContex
     url.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
     guard let target = url.url else { done(["status": "failed"]); return }
     let session = ASWebAuthenticationSession(url: target, callbackURLScheme: client.scheme) { [weak self] reply, error in
-      DispatchQueue.main.async {
+      DispatchQueue.main.async { [weak self] in
         guard let self else { return }
         if let error {
           self.done(["status": (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin ? "cancelled" : "failed"])
@@ -103,7 +103,7 @@ final class GoogleAuthorization: NSObject, ASWebAuthenticationPresentationContex
     let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     network = session
     session.dataTask(with: request) { [weak self] data, response, error in
-      DispatchQueue.main.async {
+      DispatchQueue.main.async { [weak self] in
         guard let self else { return }
         self.network?.finishTasksAndInvalidate()
         guard error == nil, (response as? HTTPURLResponse)?.statusCode == 200, let data, data.count <= 65536,
