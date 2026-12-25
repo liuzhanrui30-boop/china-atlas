@@ -12,7 +12,7 @@ import {agreed,consent} from './consentStore';
 export function HelperConsent({onClose,onAgree,feature='helper'}:{onClose:()=>void;onAgree:()=>void;feature?:Feature}){
   const zh=useLanguage()==='zh',routes=useProviders(),route=routes?.[feature];
   const recipient=route?.[0]?.name??'DeepSeek',backup=route?.[1]?.name;
-  const translationsOnly=routes?.helper.length===0||!!routes&&routes.helper[0]?.id!==route?.[0]?.id;
+  const translationsOnly=routes?.questionsClosed===true||routes?.helper.length===0||!!routes&&routes.helper[0]?.id!==route?.[0]?.id;
   const noPhoto=routes?.photo.length===0;
   const agree=(onlyFirst=false)=>{consent(true,route,onlyFirst,translationsOnly,routes?.photo);onAgree()};
   if(route&&!route.length)return null;
@@ -33,10 +33,11 @@ export function HelperConsent({onClose,onAgree,feature='helper'}:{onClose:()=>vo
 }
 
 export function OfflineConsentSetting(){
-  return <ConsentSetting hidden={useProviders()?.helper.length===0}/>;
+  const routes=useProviders();
+  return <ConsentSetting hidden={routes?.questionsClosed||routes?.helper.length===0} offline={routes?.helper.length===0&&!routes.text.length&&!routes.photo.length}/>;
 }
 
-export function ConsentSetting({hidden=false}:{hidden?:boolean}={}){
+export function ConsentSetting({hidden=false,offline=false}:{hidden?:boolean;offline?:boolean}={}){
   const zh=useLanguage()==='zh';
   const [sharing,share]=useState(diagnosticsAllowed);
   const [expanded,expand]=useState(false);
@@ -45,10 +46,11 @@ export function ConsentSetting({hidden=false}:{hidden?:boolean}={}){
   const [allowed,set]=useState(agreed),[failed,warn]=useState(false);
   const [linkFailed,linkError]=useState(false);
   return <>
-    <T raw kind="label">{hidden?(zh?'在线翻译':'Online translation'):(zh?'小助手和翻译':'Helper and translation')}</T>
+    <T raw kind="label">{offline?(allowed?(zh?'之前的在线分享许可':'Previous sharing permission'):(zh?'离线短语':'Offline phrases')):hidden?(zh?'在线翻译':'Online translation'):(zh?'小助手和翻译':'Helper and translation')}</T>
     {allowed?<Button mode="row" onPress={async()=>{
       warn(!await withdrawConsent());set(agreed());
-    }}>{zh?'撤回同意':'Withdraw consent'}</Button>:
+    }}>{zh?'撤回同意':'Withdraw consent'}</Button>:offline?
+      <T raw kind="small">{zh?'打开“翻译”即可使用常用语。':'Open Translate to use the phrasebook.'}</T>:
       <T raw kind="small">{hidden?(zh?'发送前会先征求你的同意。':'We’ll ask before sending anything.'):(zh?'发送问题、文字或照片之前会先征求你的同意。':'We’ll ask before sending a question, text or photo.')}</T>}
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded}}
       aria-expanded={expanded} onPress={()=>expand(!expanded)} style={[common.row,{minHeight:44,minWidth:44}]}>

@@ -42,6 +42,33 @@ test('Play country is requested afresh, attached only as a hint and never requir
   assert.deepEqual(await web.playHeaders(),{});
 });
 
+test('web discovery reads the full status, preserves authorization and ignores a switched account',async()=>{
+  const state=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
+  const calls=[];
+  let token='',switchAccount=false;
+  const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing:null},
+    './providerChoice':state,'./terms':{questionLimit}},async(url,init)=>{
+      calls.push({url,headers:init.headers});
+      const response={providers:dual,enabled:true,signIn:{email:!!token}};
+      if(switchAccount)token='';
+      return Response.json(response);
+    });
+  const discover=()=>client.discoverProviders('/api/plan',()=>token);
+  await discover();
+  const Accept='application/vnd.atlas.status+json';
+  assert.deepEqual(calls[0],{url:'/api/plan/status',headers:{Accept}});
+  assert.equal(state.useHiddenHelper(),true);
+  assert.deepEqual(state.providers().text,dual.text);
+  token='test';switchAccount=true;
+  await discover();
+  assert.deepEqual(calls[1].headers,{Accept,Authorization:'Bearer test'});
+  assert.equal(state.useHiddenHelper(),true);
+  token='test';switchAccount=false;
+  await discover();
+  assert.equal(state.useHiddenHelper(),false);
+  assert.deepEqual(state.providers(),dual);
+});
+
 test('the public terms follow changes to the limit even if the listed providers stay the same',async()=>{
   const state=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
   let dailyQuestionLimit;
@@ -61,11 +88,11 @@ for(const zh of [false,true]){
     for(const dailyQuestionLimit of [37,1,undefined,null,'37',0,-1,1.5,Number.MAX_SAFE_INTEGER+1]){
       const allowance={textContent:'fallback'},fields={category:{options:[]},'helper-faq':{},'helper-allowance':allowance};
       const document={body:{dataset:{api:'https://atlas.invalid/api/support'}},documentElement:{lang:zh?'zh-CN':'en'},
-        getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={}};
+        querySelectorAll:()=>[],getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={}};
       handler(document,async(url,init)=>{
-        assert.equal(init.headers.Accept,'application/vnd.atlas.providers+json');
+        assert.equal(init.headers.Accept,'application/vnd.atlas.status+json');
         assert.equal(init.headers.Authorization,undefined);
-        return Response.json({providers:dual,dailyQuestionLimit});
+        return Response.json({providers:dual,dailyQuestionLimit,enabled:true,signIn:{email:true},playBilling:true});
       },{search:''},{addEventListener(){}});
       await new Promise(setImmediate);
       if(dailyQuestionLimit===37||dailyQuestionLimit===1){
@@ -143,7 +170,7 @@ for(const zh of [false,true]){
       handler(document,async(url,init)=>{
         calls.push([url,init]);
         if(url===endpoint)return Response.json({category:'agency',message:'Test',expires:new Date(2032,3,10,14,5).getTime()});
-        return Response.json({providers:hidden?{...dual,helper:[]}:dual});
+        return Response.json({providers:hidden?{...dual,helper:[]}:dual,enabled:!hidden,signIn:{email:true}});
       },{search:''},{addEventListener(){}});
       await new Promise(setImmediate);
       assert.equal(removed,hidden);
@@ -175,7 +202,7 @@ for(const zh of [false,true]){
     });
     await new Promise(setImmediate);
     assert.equal(calls[0][0],'https://atlas.invalid/api/plan/status');
-    assert.equal(calls[0][1].headers.Accept,'application/vnd.atlas.providers+json');
+    assert.equal(calls[0][1].headers.Accept,'application/vnd.atlas.status+json');
     assert.equal(calls[0][1].credentials,'omit');
     assert.equal(calls[0][1].referrerPolicy,'no-referrer');
     assert.ok(recipients.textContent.includes(b.name));

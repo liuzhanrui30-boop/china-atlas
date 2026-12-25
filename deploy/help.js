@@ -6,14 +6,36 @@
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),8000);
     fetch(document.body.dataset.api.replace(/\/support$/,'/plan/status'),{
-      headers:{Accept:'application/vnd.atlas.providers+json'},credentials:'omit',referrerPolicy:'no-referrer',
+      headers:{Accept:'application/vnd.atlas.status+json'},credentials:'omit',referrerPolicy:'no-referrer',
       cache:'no-store',redirect:'error',signal:controller.signal
-    }).then(r=>r.ok?r.json():null).then(data=>{
+    }).then(r=>r.ok?r.json():null).then(async data=>{
       const routes=data?.providers;
-      if(!routes)return;
-      if(routes.helper?.length===0){
-        for(const item of document.querySelectorAll('[data-helper]'))item.remove();
-      }else if(routes.helper?.length){
+      if(!routes||!['helper','text','photo'].every(k=>Array.isArray(routes[k])&&
+        routes[k].every(p=>typeof p?.name==='string'&&p.name.trim())))return;
+      const signIn=data.signInPaused?null:data.signIn;
+      const email=signIn?.email===true;
+      let google=false;
+      // A native audience alone cannot provide a web sign-in button.
+      if(signIn?.google===true){
+        try{
+          const response=await fetch(document.body.dataset.sync,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'deletionMethods'}),signal:controller.signal,credentials:'omit',
+            referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});
+          const id=response.ok&&(await response.json()).googleClientId;
+          google=typeof id==='string'&&!!id.trim();
+        }catch{/* Key verification remains available. */}
+      }
+      const helper=data.enabled===true&&routes.helper.length>0&&(email||google);
+      const photo=routes.photo.length>0,translation=routes.text.length>0||photo;
+      const available={helper,photo,email,google,translation,online:helper||translation,
+        billing:helper&&data.playBilling===true};
+      for(const [name,show] of Object.entries(available)){
+        for(const item of document.querySelectorAll('[data-'+name+']')){
+          if(show)item.hidden=false;
+          else item.remove();
+        }
+      }
+      if(available.billing){
         const allowance=byId('helper-allowance'),n=data.dailyQuestionLimit;
         if(allowance&&Number.isSafeInteger(n)&&n>0)allowance.textContent=text(
           'With a pass or subscription, you can ask up to '+n+' Helper '+(n===1?'question':'questions')+' a day. The limit resets at midnight UTC.',
@@ -22,11 +44,11 @@
       if(!recipients)return;
       const lines=[];
       for(const [key,label] of [['helper',text('Helper','小助手')],['text',text('Text translation','文字翻译')],['photo',text('Photo translation','照片翻译')]]){
-        const names=routes[key]?.map(p=>p.name);
+        if(key==='helper'&&!helper)continue;
+        const names=routes[key].map(p=>p.name);
         if(names?.length)lines.push(label+' · '+names.join(text(' or ',' 或 ')));
       }
-      recipients.textContent=lines.length?lines.join(' / ')+text('. Check the app for your Google Play country.','。手机上的服务商还取决于 Google Play 国家。'):
-        text('Online AI services are unavailable here.','此处无法使用在线 AI 服务。');
+      recipients.textContent=lines.join(' / ');
     }).catch(()=>{}).finally(()=>clearTimeout(timer));
   }
   const policy=byId('agency-policy');

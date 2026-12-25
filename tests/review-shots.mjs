@@ -39,7 +39,7 @@ const script = entry && localFile(new URL(entry, root));
 if (!script) throw Error('Missing first script in ' + build);
 const gzipBytes = gzipSync(readFileSync(script)).length;
 checkHelperCopy(build);
-const shots = [], failures = [];
+const shots = [], failures = [], widths = [320, 375, 390, 430];
 const planShots = [
   'cities-empty', 'cities-answered', 'theme', 'search', 'quiz-1-empty', 'quiz-1-answered',
   'quiz-2-empty', 'quiz-2-answered', 'quiz-3-empty', 'quiz-3-answered', 'suggestions',
@@ -49,11 +49,11 @@ const planShots = [
   'route-dates-empty', 'route-dates-answered', 'route-travellers-empty', 'route-travellers-answered',
   'route-summary',
 ];
-if (gzipBytes > 505000) failures.push('First script exceeds 505 KB gzip');
+if (gzipBytes >= 505000) failures.push('First script exceeds 505 KB gzip');
 mkdirSync(output, {recursive: true});
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
 try {
-  for (const width of [320, 390, 430]) for (const language of ['en', 'zh']) for (const theme of ['light', 'dark']) {
+  for (const width of widths) for (const language of ['en', 'zh']) for (const theme of ['light', 'dark']) {
     const prefix = [width, language, theme].join('-');
     const page = await browser.newPage({viewport: {width, height: 844}, deviceScaleFactor: 1, isMobile: true,
       hasTouch: true, timezoneId: 'Asia/Shanghai', serviceWorkers: 'block', reducedMotion: 'reduce', colorScheme: theme});
@@ -245,7 +245,7 @@ try {
       await press('Create my trip', '创建行程');
       await shot('15-itinerary', label('Day by day'));
       await press('Trip options');await press('Prepare','行前准备');
-      const reminder=page.getByText(zh?/出发前完成 Google 登录/:/Try signing in with Google before you arrive/);
+      const reminder=page.getByText(zh?/出发前请导出一份行程/:/Export a copy of your trip before you leave/);
       await reminder.scrollIntoViewIfNeeded();await shot('M1-before-departure',reminder,true);
       await page.getByRole('tab',{name:t('Itinerary'),exact:true}).click();
       await label('Day by day').waitFor();
@@ -357,4 +357,4 @@ if(opened.length){
 }
 console.log(shots.length, 'screenshots,', gzipBytes, 'bytes gzip,', failures.length, 'findings');
 // S2 adds email sent, wrong code, slow Google and an expired session.
-if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 14 + 11 + 5 + 4 + 1 + backupShots.length + passShots.length + 1) * 12 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');
+if (shots.length !== (18 + 7 + 4 + planShots.length + cityDays.length * 4 + 7 + 14 + 11 + 5 + 4 + 1 + backupShots.length + passShots.length + 1) * widths.length * 4 || values.check && failures.length) throw Error(failures.join('\n') || 'Incomplete captures');

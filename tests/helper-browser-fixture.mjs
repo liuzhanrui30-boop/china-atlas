@@ -242,6 +242,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       if(offline)return route.abort();
       if(signed)assert.equal(req.headers().authorization,'Bearer '+token);
       const info=access(signed,member,free);
+      const primary=[{id:'primary',name:'DeepSeek'}];
+      info.providers={helper:primary,text:primary,photo:primary};
       if(dailyQuestionLimit!==undefined)info.dailyQuestionLimit=dailyQuestionLimit;
       info.playBilling=sales;
       if(passState){info.passes=[passState];info.playSubscription=false}
@@ -633,6 +635,14 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       assert.ok(box.width>=44&&box.height>=44);
     }
     await tap('Terms of use','使用条款');
+    await page.getByText(zh?/你可以免费浏览地图/:/You can explore the map/).waitFor();
+    assert.equal(await page.getByText(zh?/删除账号不会取消订阅/:/Deleting your account does not cancel a subscription/).count(),0);
+    sales=true;
+    await close();
+    await page.route(agencyStatus,route=>route.request().method()==='GET'
+      ?success(route,{agency:null}):route.fallback(),{times:1});
+    await tap('Privacy and credits','隐私与素材来源');
+    await tap('Terms of use','使用条款');
     await page.getByText(zh?/删除账号不会取消订阅/:/Deleting your account does not cancel a subscription/).waitFor();
     if(checkAllowance)await page.getByText(numbered,{exact:false}).waitFor();
     await tap('Open-source licences','开源许可');
@@ -640,6 +650,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await tap('Open-source licences','开源许可');
     await tap('Photo credits','照片来源');
     await label('Sight photography','景点摄影').waitFor();
+    sales=false;
     await go();
     await label('5 free questions','免费提问 5 次').waitFor();
     assert.equal(await membership.count(),0);

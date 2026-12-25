@@ -83,7 +83,7 @@
       if (error.message === '429') show(say('Too many requests. Try again later.','请求过多，请稍后再试。'), true);
       else if (error.message === '401') show(deleting
         ? say('Verification expired. Reload this page and verify again.','验证已过期，请刷新页面后重新验证。')
-        : say('Account not verified. Check your sign-in details or request a new code.','账号验证失败，请检查登录信息或重新获取验证码。'), true);
+        : say('Account not verified. Check your sign-in details and try again.','账号验证失败，请核对登录信息后重试。'), true);
       else show(deleting
         ? say('Deletion could not be confirmed. Check your connection and try again.','无法确认是否已删除。请检查网络后重试。')
         : say('Could not verify your account. Try again or contact support.','无法验证账号，请重试或联系支持。'), true);

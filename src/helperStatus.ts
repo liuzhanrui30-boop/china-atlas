@@ -21,7 +21,7 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();
   const dailyQuestionLimit=questionLimit(r.dailyQuestionLimit);
-  if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit);
+  if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit,Platform.OS==='web'?r:undefined);
   const signedIn=!!token&&r.signedIn===true;
   return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,dailyQuestionLimit,
     playBilling:r.playBilling===true&&(Platform.OS==='web'||Platform.OS==='android'&&store.available),
