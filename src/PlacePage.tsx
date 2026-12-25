@@ -68,16 +68,16 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
   const gateInfo=wayfinding(address,zh);
   const key=regionalKey(place.id);
   const title=sightTitle(place.name);
-  const area=place.id==='palace'?t('Palace Museum · Beijing','故宫博物院 · 北京'):tr(city.name)+' · '+tr(place.zone);
+  const area=place.id==='palace'?t('Palace Museum · Beijing','故宫博物院 · 北京'):place.outing?.stay?tr(place.zone):tr(city.name)+' · '+tr(place.zone);
   const closed=fullyClosed(place.id,date);
   const local=catalog.filter(p=>p.city===place.city&&p.id!==place.id&&!fullyClosed(p.id,date));
   const pair=pairing(place,local);
-  const elsewhere=local.filter(p=>!pair.includes(p));
+  const elsewhere=local.filter(p=>!p.outing?.stay&&!pair.includes(p));
   const alternative=closed&&(local.find(p=>p.id==='ly-yingtian'&&openOn(p,date))??
     [...pair,...elsewhere].find(p=>openOn(p,date)));
   const nearby=alternative&&<GroupedList><ListRow icon="pin" title={sightTitle(alternative.name)}
     subtitle={t('Nearby alternative','附近可去')} onPress={()=>onPlace(alternative)}/></GroupedList>;
-  const duration=durationText(place.minutes,zh);
+  const duration=(place.outing?t('Suggested time · ','建议游览时间 · '):'')+durationText(place.minutes,zh);
   const official=<Button mode="soft" icon="external" style={{alignSelf:'stretch'}} onPress={()=>openUrl(place.url)}>{sourceLabel(place)}</Button>;
   const selected = section && Object.hasOwn(placeSections, section) ? section : undefined;
   const driver = () => onShow(place.name, '请带我去 ' + address + '，谢谢！');
@@ -95,6 +95,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
           {formatDate(date, false, lang)} · {state}
         </T>
         <T raw>{duration + ' · ' + tr(admission)}</T>
+        {place.outing?.stay&&<T raw>{t('Plan from '+city.name+' with a separate stay. Keep a full day each way for travel.', '以'+city.chinese+'为行程基地，另订当地住宿。往返交通各留一天。')}</T>}
         {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
         {gateInfo?.choice && <T raw kind="label" style={{color: palette.warning}}>{gateInfo.choice.pier?t('Match the pier to your ticket','按票面核对码头'):t('Match the entrance to your ticket','按票面核对入口')}</T>}
       </Panel>}
@@ -112,6 +113,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
           </View>
           <IconButton name="copy" label="Copy destination" onPress={()=>onCopy(address)}/>
         </View>
+        {place.outing&&<><T>{place.note}</T><T raw kind="small">{t('Search by the Chinese name. Check the entrance and journey time before leaving.','请按中文名搜索，出发前核对入口和路程时间。')}</T></>}
         {address!==place.address&&!gateInfo?.choice&&<T raw kind="small" selectable>{place.address}</T>}
         {!!gateInfo?.choice&&<Button mode="outline" icon="ticket" onPress={()=>pick(true)}>{t('Match your ticket','对照票面选入口')}</Button>}
         {gateInfo && <T raw kind="small">{gateInfo.tip}</T>}
@@ -128,7 +130,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T raw>{guide.why[i]}</T>
         <T raw kind="heading">{t('Start at','从这里出发')}</T>
         <T raw selectable>{guide.entry[i]}</T>
-        <T raw kind="heading">{t('Walking order','游览顺序')}</T>
+        <T raw kind="heading">{place.outing?t('Suggested visit order and times','建议游览顺序和时长'):t('Walking order','游览顺序')}</T>
         {guide.steps.map(({name,minutes},index) =>
           <T raw key={index}>{(index+1)+' · '+name[i]+' · '+durationText(minutes,zh)}</T>)}
         <T raw kind="heading">{t('Photo spot','拍照位置')}</T>
@@ -150,7 +152,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T>{place.insiderTip??place.note}</T>
         {!!place.insiderTip&&place.note!==place.insiderTip&&<T kind="small">{place.note}</T>}
       </Panel>
-      <Gallery key={place.id} photo={key} tag={place.id} query={place.name+' '+city.name}/>
+      {!place.outing&&<Gallery key={place.id} photo={key} tag={place.id} query={place.name+' '+city.name}/>}
     {place.id==='longmenhao'&&<T raw kind="small">{zh?'封面实景 · 从南滨路上方眺望东水门大桥，2025 年 5 月':'Cover · Night view over Nanbin Road towards Dongshuimen Bridge, May 2025'}</T>}
     <SightCredit place={place} openUrl={openUrl}>
     {credit ? <View style={common.wrap}>
@@ -168,7 +170,8 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T>{admission}</T>
         <T>{place.bookingTip??place.reservation??'Check ticket and reservation details with the venue before visiting.'}</T>
         {official}
-        {status!=='closed'&&status!=='ended'&&<PartnerButton link={partners.ticket(place,date)} openUrl={openUrl}/>}
+        {place.outing?.links?.map(link=><Button key={link.url} mode="outline" onPress={()=>openUrl(link.url)}>{link.name[zh?1:0]}</Button>)}
+        {!place.outing&&status!=='closed'&&status!=='ended'&&<PartnerButton link={partners.ticket(place,date)} openUrl={openUrl}/>}
         {(!place.free||place.reservation)&&<T raw kind="small">{t('If the venue accepts passports, use the same one to book and enter. Save the confirmation offline.','若场馆支持护照购票，请使用同一证件预约和入场，并离线保存确认信息。')}</T>}
         <Button mode="outline" icon="translate" onPress={()=>onShow(t('Entry on ','入场咨询 · ')+displayDate(date,lang),
           '请问，'+displayDate(date,'zh')+'开放吗？'+((!place.free||place.reservation)?'外国游客可以用护照预约吗？还有余票吗？':'需要提前预约吗？请问入口在哪里？'))}>Show at the ticket desk</Button>
@@ -179,14 +182,16 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
     {selected === 'Notes' && <>
       {gateInfo && <T raw>{gateInfo.tip}</T>}
       {planned && <Button mode="outline" icon="calendar" onPress={onAdd}>{t('View or change trip', '查看或更换行程')}</Button>}
+      {place.outing?<T raw>{t('Keep this visit on its own day. Confirm the journey separately.','此景点请单独安排一天，另行核对交通。')}</T>:<>
       <T raw kind="heading">{t('Pair this visit','顺路游览')}</T>
       <T raw>{pair.length?t('Same area. The combined visit time includes a 25-minute transfer estimate. Check the actual route.','下列景点在同一区域。合计时长按转场 25 分钟估算，请核对实际路线。'):
         t('No nearby stop fits. Allow time for the return trip.','附近没有适合顺路游览的景点。请留出返程时间。')}</T>
       {!!pair.length&&<GroupedList>{pair.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)}
         subtitle={!openOn(p,date)?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):t('Together · ','合计 · ')+durationText(place.minutes+p.minutes+25,zh)}
         tags={[p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>}
+      </>}
       {!!elsewhere.length&&<>
-        <T raw kind="card">{t('Other ideas in ','也可以改天去 · ')+tr(city.name)}</T>
+        <T raw kind="card">{place.outing?.stay?t('Other days in your planning base · ','行程基地的其他安排 · ')+tr(city.name):t('Other ideas in ','也可以改天去 · ')+tr(city.name)}</T>
         <GroupedList>{elsewhere.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)}
           subtitle={p.zone} tags={[durationText(p.minutes,zh),p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>
       </>}

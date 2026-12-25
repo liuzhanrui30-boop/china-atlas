@@ -112,6 +112,10 @@ for(const lang of ['en','zh'])scenario('localised search suggestions',lang,true,
     const field=page.getByLabel(zh?'搜索目的地':'Destination search',{exact:true});
     await field.fill('travel to bejing');
     await text('Open city guide','打开城市攻略');
+    await field.fill('travel to shangai disneyland');
+    await text('Shanghai Disneyland','上海迪士尼乐园');
+    await field.fill('badalnig');
+    await text('Badaling Great Wall','八达岭长城');
     await field.fill('terracota');
     await text('Terracotta Army','秦始皇帝陵博物院（兵马俑）');
     await press('Clear search','清空搜索');
@@ -208,6 +212,18 @@ scenario('leave, return and start again','en',true,async({page,go,empty,press,ne
 scenario('city entry and removal','en',false,async({go,press,step,empty,text})=>{
   await go('city/beijing/');await press('Plan a trip here');await step(1);await text('1 / 6');
   await press('Remove Beijing');await empty();
+});
+for(const lang of ['en','zh'])scenario('illustrated places, reservations and separate stays',lang,true,async({go,press,page,text,empty,zh})=>{
+  await go('place/tiananmen-square/');
+  await page.getByTestId('illustration-tiananmen-square').first().waitFor();
+  await page.getByText(zh?'门票与预约':'Tickets and booking',{exact:true}).first().click();
+  await page.getByText(/天安门广场预约参观服务平台/).first().waitFor();
+  await go('place/jiuzhaigou/');
+  await press('Add to trip','加入行程');
+  await press('Plan a separate stay','安排单独住宿');
+  await empty();
+  await press('Chengdu · Jiuzhaigou','成都 · 九寨沟');
+  await text('1 / 6');
 });
 scenario('place entry requires an explicit city choice','en',true,async({go,press,empty,text,store})=>{
   await go('place/palace/');await press('Add to trip');await press('Plan Beijing trip');await empty();

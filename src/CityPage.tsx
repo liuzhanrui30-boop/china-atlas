@@ -174,7 +174,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
         .map(value => <Chip key={value} label={value} selected={value === interest} onPress={() => setInterest(value)} />)}</View>
       {places.length ? <GroupedList>{places.filter(place => interest === 'All places' || place.interest === interest).map(place =>
         <ListRow key={place.id} leading={<SightArt place={place} />}
-          title={sightTitle(place.name)} subtitle={place.zone} tags={[place.price, durationText(place.minutes,zh)]} onPress={() => onPlace(place)}
+          title={sightTitle(place.name)} subtitle={place.zone} tags={[...(place.outing?.stay?[zh?'需另订住宿':'Separate stay']:[]),place.price, durationText(place.minutes,zh)]} onPress={() => onPlace(place)}
           action={<IconButton name="heart" selected={favoritePlaces.includes(place.id)}
             label={(favoritePlaces.includes(place.id) ? t('Remove favourite') : t('Save favourite')) + ' · ' + t(sightTitle(place.name))} onPress={() => onFavoritePlace(place.id)} />} />)}
       </GroupedList> : <EmptyState title="No places available" icon="pin" />}
