@@ -28,6 +28,7 @@ function periodLabel(value:string|undefined,zh:boolean){
   const match=/^P([1-9]\d*)([DWMY])$/.exec(value??'');
   if(!match)return '';
   const n=Number(match[1]),i='DWMY'.indexOf(match[2]!);
+  if(!Number.isSafeInteger(n))return '';
   const unit=['day','week','month','year'][i]!;
   return zh?'每 '+n+' '+['天','周','个月','年'][i]:'Every '+(n===1?unit:n+' '+unit+'s');
 }
@@ -48,14 +49,14 @@ export function playStore(api:PlayBilling|null):Store{
         if(!match||!present(item.offerToken)||!present(item.price)||!present(item.name))continue;
         if(item.type==='subscription'){
           const renewal=periodLabel(item.period,zh);
-          if(!renewal)continue;
+          if(!renewal||item.introductory!==undefined&&!Array.isArray(item.introductory))continue;
           const intro=(item.introductory??[]).map(phase=>{
-            const label=periodLabel(phase.period,zh);
+            const label=periodLabel(phase?.period,zh);
             if(!label||!present(phase.price)||!Number.isSafeInteger(phase.cycles)||phase.cycles<1)return '';
             return phase.price+' · '+label+' × '+phase.cycles;
           });
           if(intro.every(present))offers.push({...item,type:'subscription',renewal:intro.length?
-            intro.join(' · ')+(zh?'，之后按上方价格续订，':' · Then renews at the price above · ')+renewal:renewal});
+            intro.join(' · ')+(zh?'，之后续订价为 ':' · Then renews at ')+item.price+' · '+renewal:renewal});
         }else{
           const pass=passOffer({...item,type:'pass'},match.days,zh);
           if(pass)offers.push(pass);

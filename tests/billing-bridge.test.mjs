@@ -132,3 +132,20 @@ test('foregrounding during checkout cannot bind an undated receipt before the se
   assert.equal(await buying,'scheduled');
   assert.equal(events.at(-1).selection.startDate,'2031-01-11');
 });
+
+test('annual prices and every introductory stage come from Play without a monthly equivalent',async()=>{
+  const {subscription,allowed,bridge,native}=recorded();
+  const annual={...subscription,period:'P1Y',price:'Annual price from Play',
+    introductory:[{price:'Free stage',period:'P1W',cycles:1},{price:'Intro rate',period:'P3M',cycles:2}]};
+  native.products=async()=>[annual,{...annual,period:'P99999999999999999999Y'},
+    {...annual,introductory:[null]},{...annual,introductory:{}},
+    {...annual,introductory:[{price:'Unconfirmed',period:'P3M',cycles:0}]}];
+  for(const lang of ['en','zh']){
+    const offers=await bridge.products(lang,allowed);
+    assert.equal(offers.length,1);
+    assert.equal(offers[0].price,annual.price);
+    assert.equal(offers[0].renewal,lang==='zh'?
+      'Free stage · 每 1 周 × 1 · Intro rate · 每 3 个月 × 2，之后续订价为 Annual price from Play · 每 1 年':
+      'Free stage · Every week × 1 · Intro rate · Every 3 months × 2 · Then renews at Annual price from Play · Every year');
+  }
+});
