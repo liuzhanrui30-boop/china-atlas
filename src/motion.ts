@@ -2,6 +2,7 @@ import {createElement, useEffect, useRef, useState, type ReactNode} from 'react'
 import {Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 import {flushSync} from './flush';
 import {useReducedMotion} from './useReducedMotion';
+import {radius} from './themeTokens';
 
 // Every animation in the app uses these durations and springs.
 export const duration = {press: 120, small: 260, page: 400, hero: 480} as const;
@@ -18,7 +19,9 @@ function curve(damping: number, turns: number) {
   }
   return 'linear(' + points.join(',') + ')';
 }
-const css = `[data-page]{view-transition-name:page}[data-tabbar]{view-transition-name:tabbar}[data-topbar]{view-transition-name:topbar}
+// moveTo sets data-move before the first snapshot and removes it after
+// the last one. The resting bars don't need separate transition surfaces.
+const css = `html[data-move] [data-page]{view-transition-name:page}html[data-move] [data-tabbar]{view-transition-name:tabbar}html[data-move] [data-topbar]{view-transition-name:topbar}
 :root{--ease:cubic-bezier(.22,1,.36,1);--spring:var(--ease);--bounce:var(--ease)}
 @supports(transition-timing-function:linear(0,1)){:root{--spring:${curve(.86, 1.35)};--bounce:${curve(.62, 1.9)}}}
 *{-webkit-tap-highlight-color:transparent}
@@ -27,14 +30,17 @@ const css = `[data-page]{view-transition-name:page}[data-tabbar]{view-transition
 :root[data-keyboard] svg path[role=button]:focus-visible{stroke:var(--accent);vector-effect:non-scaling-stroke;stroke-width:3;outline:none!important}
 input:focus,textarea:focus{border-color:var(--accent-line)}
 @media(prefers-reduced-transparency:reduce){[data-search],[data-tabbar],[data-topbar]{background-color:var(--paper)!important}}
-/* Keep the moving artwork out of the page's scrollable overflow. Even at
-   rest the transform node has the same translation and stacking context. */
-[data-map-frame]{overflow:clip!important;contain:strict;isolation:isolate}
+/* Clip at the frame and at the artwork's overscan. The input surface
+   shares the frame's bounds. Keep the layer's transform at rest. */
+[data-map-frame]{overflow:clip!important;contain:strict}
 [data-map-layer]{contain:layout style;transform:translate3d(0,0,0)}
-[data-detents],[data-discover-panel]{isolation:isolate}
+/* An inactive button retains its content without a box or focus target. */
+button[data-marker]{position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:${radius.round}px;padding:0;margin:0;border:0;appearance:none;background:transparent}
+button[data-marker][hidden]{display:none}
+[data-discover-panel]{isolation:isolate}
 /* The transparent spacer passes input to the map. A touch on the sheet can
    chain vertically from either rail, even close to the old half/full stops. */
-[data-detents]{contain:strict;overscroll-behavior-y:contain;scrollbar-width:none;pointer-events:none!important}
+[data-detents]{contain:strict;transform:none!important;overscroll-behavior-y:contain;scrollbar-width:none;pointer-events:none!important}
 [data-detents]>div,[data-detents] [data-spacer]{pointer-events:none!important}
 [data-detents] [data-live]{pointer-events:auto!important}
 /* Let the scroll nodes handle the two rails without RN Web's additional
@@ -47,8 +53,12 @@ input:focus,textarea:focus{border-color:var(--accent-line)}
 [data-rail],[data-rail] [data-photo-card]{contain:strict}
 /* Distant cards keep their layout, snap offsets and accessible controls.
    Paint them on approach or immediately when a control receives focus. */
-[data-rail] [data-photo-card]{transition-property:scale,background-color,border-color,box-shadow!important}
-[data-rail] [data-offrail]:not(:focus-within){opacity:0!important}
+[data-rail] [data-photo-card]{overflow:clip!important;transition-property:scale,background-color,border-color,box-shadow!important}
+/* Only unloaded cards beyond the preload margin get this mark. Leave
+   their named controls in the tab order. The decorative gradient and
+   rounded clip can wait until approach or keyboard focus. */
+[data-rail] [data-offrail]:not(:focus-within){opacity:0!important;border-radius:0!important}
+[data-rail] [data-offrail]:not(:focus-within)>[aria-hidden=true]{display:none}
 @media(hover:none){[data-rail] [data-photo-card],[data-rail] [data-photo-card] [role=button]{scale:none!important}}
 [data-line=draw] path{stroke-dasharray:1;stroke-dashoffset:0}
 [data-skeleton]{background-image:linear-gradient(100deg,transparent 30%,var(--glass-line) 50%,transparent 70%);background-size:240% 100%}
@@ -71,6 +81,9 @@ circle{transition:stroke-dasharray .7s var(--ease),stroke .3s ease}
 [data-leave=dialog]{animation:dialog-away .2s ease forwards}
 [data-leave=scrim]{animation:fade-out .22s ease forwards}
 [data-pop]{animation:pop-in .42s var(--bounce) both}
+/* The natural end state is identical. Release the scale/opacity effect
+   after entry instead of retaining it across every subsequent map frame. */
+[data-map-controls] [data-pop],[data-tabbar] [data-pop]{animation-fill-mode:backwards}
 [data-rise]{animation:rise-in .52s var(--ease) both;animation-delay:calc(var(--order,0)*45ms)}
 [data-roll]{animation:roll-in .34s var(--spring)}
 [data-toast]{animation:toast-in .46s var(--bounce) both}

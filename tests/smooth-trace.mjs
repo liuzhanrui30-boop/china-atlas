@@ -65,7 +65,8 @@ export function repeatedLongTasks(runs) {
 }
 
 // Require complete measurements even for gestures without an FPS target.
-const requiredGestures = new Set(['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag', 'Discover scroll']);
+const requiredGestures = new Set(['map drag', 'map across panel', 'zoomed map drag', 'zoomed mouse drag',
+  'Discover scroll', 'city scroll', 'city rail', 'pinch', 'wheel']);
 export function frameGate(runs) {
   if (runs.length !== repeatCount) throw Error('Expected three gesture runs');
   const lowBaselines = [];
@@ -135,7 +136,7 @@ function median(values) {
   return sorted.length ? (sorted[mid] + sorted[(sorted.length - 1) >> 1]) / 2 : null;
 }
 
-export function summarizeTrace(events, shadowNodes) {
+export function summarizeTrace(events, shadowNodes, timeline) {
   const marker = events.find(e => e.name === 'atlas:start');
   const start = marker?.ts;
   // Wheel acknowledgements and actual delivery can arrive in either order.
@@ -143,12 +144,12 @@ export function summarizeTrace(events, shadowNodes) {
   const end = events.findLast(e => e.name === 'atlas:end')?.ts;
   if (!(end > start)) throw Error('Gesture markers missing from Chrome trace');
   const lift = events.find(e => e.name === 'atlas:lift')?.ts ?? end;
-  let shadowPaints = 0;
+  let shadowPaints = 0, rasterTasks = 0, rasterMs = 0;
   const inGesture = e => e.ts >= start && e.ts < end;
   const seconds = (end - start) / 1e6;
   // Chrome emits both complete events and begin/end pairs depending on the tracing backend.
   const draws = new Map(), stacks = new Map();
-  const presentations = new Map(), drawn = new Set(), missed = new Set();
+  const presentations = new Map(), drawn = new Map(), missed = new Map();
   const totals = () => Object.fromEntries(['Layerize', 'Commit', 'Paint', 'Layout', 'FunctionCall', 'EventDispatch', 'computeIntersections']
     .map(name => [name, {count: 0, ms: 0}]));
   const main = totals(), afterRelease = totals();
@@ -166,6 +167,10 @@ export function summarizeTrace(events, shadowNodes) {
     const begin = e.ph === 'E' ? stacks.get(thread)?.pop() : e;
     if (begin && begin.ts >= start && begin.ts < end + releaseWindowMs * 1000 && (e.ph === 'X' || e.ph === 'E')) {
       const duration = e.ph === 'X' ? e.dur : e.ts - begin.ts;
+      if (begin.pid === marker.pid && inGesture(begin) && begin.name === 'RasterTask' && duration > 0) {
+        rasterTasks++;
+        rasterMs += (Math.min(end, begin.ts + duration) - begin.ts) / 1000;
+      }
       // Count renderer main-thread spans only. The compositor and GPU can
       // both emit a Commit on different threads. Keep release work separate.
       if (begin.pid === marker.pid && begin.tid === marker.tid && Number.isFinite(duration) && duration >= 0) {
@@ -198,18 +203,23 @@ export function summarizeTrace(events, shadowNodes) {
     const info = e.args?.chrome_frame_reporter;
     if (info && info.frame_sequence != null && /PRESENTED|DROPPED/.test(info.state)) {
       const key = [info.layer_tree_host_id, info.frame_source, info.frame_sequence].join('/');
-      if (/PRESENTED/.test(info.state) || !presentations.has(key)) presentations.set(key, /PRESENTED/.test(info.state));
+      const ok = /PRESENTED/.test(info.state);
+      if (ok || !presentations.has(key)) presentations.set(key, {ts:e.ts, ok});
     }
     if ((e.name === 'DrawFrame' || e.name === 'DroppedFrame') && (!e.cat || e.cat.includes('devtools.timeline.frame'))) {
       const key = e.args?.frameSeqId ?? e.args?.data?.frameSeqId ?? e.ts;
-      (e.name === 'DrawFrame' ? drawn : missed).add(key);
+      const seen = e.name === 'DrawFrame' ? drawn : missed;
+      if (!seen.has(key)) seen.set(key, {ts:e.ts, ok:seen === drawn});
     }
   }
   const frames = [...presentations.values()];
-  const presented = frames.length ? frames.filter(Boolean).length : drawn.size;
+  // Optional diagnostic timestamps use the same renderer, deduplication
+  // and source as the gate. These are trace markers, not display scanout.
+  if (timeline) timeline.push(...(frames.length ? frames : [...drawn.values(), ...missed.values()]).sort((a,b) => a.ts - b.ts));
+  const presented = frames.length ? frames.filter(f => f.ok).length : drawn.size;
   const dropped = frames.length ? frames.length - presented : missed.size;
   const drawEvent = ['DirectRenderer::DrawFrame', 'Display::DrawAndSwap', 'LayerTreeHostImpl::DrawLayers'].find(name => draws.has(name));
-  return {seconds, presented, dropped, fps: presented / seconds, main, afterRelease, dispatched, largestLayout, pointerUpMs,
+  return {seconds, presented, dropped, fps: presented / seconds, rasterTasks, rasterMs, main, afterRelease, dispatched, largestLayout, pointerUpMs,
     shadowNodes: shadowNodes?.size, shadowPaints: shadowNodes ? shadowPaints : undefined,
     frameSource: frames.length ? 'PipelineReporter' : 'DevTools DrawFrame/DroppedFrame',
     drawEvent, drawMs: median(draws.get(drawEvent) ?? []), samples: draws.get(drawEvent)?.length ?? 0};

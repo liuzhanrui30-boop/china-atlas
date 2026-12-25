@@ -1,20 +1,18 @@
 // ATLAS_BROWSER=chrome pnpm test:smooth [--build dist/github-pages] [--before dist/old] [--report-only]
 // Use the same touch input, CPU throttle and trace for each export, including uninstrumented 0.9.0.
-import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
-import {resolve, sep} from 'node:path';
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
-import {setImmediate} from 'node:timers/promises';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
-import config from '../src/publicConfig.json' with {type: 'json'};
-import {frameGate, installCommitProbe, panelPaint, panPixels, releaseWindowMs, repeatCount, repeatedLongTasks, smoothExitCode, summarizeTrace, taskWindow} from './smooth-trace.mjs';
+import {cpuRate, dragMs, dx, dy, openScene, pagesBuild, replay, root} from './gesture-input.mjs';
+import {pinchReferences, readArtwork, summarizePinches} from './pinch-baseline.mjs';
+import {frameGate, installCommitProbe, panelPaint, releaseWindowMs, repeatCount, repeatedLongTasks, smoothExitCode, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {
   build: {type: 'string', default: 'dist/github-pages'}, before: {type: 'string'}, 'report-only': {type: 'boolean'},
 }});
-const root = new URL(config.web + '/');
 let exitCode;
-const cpuRate = 4, dragMs = 1500, dx = 143, dy = 92;
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
 try {
   if (values.before) await run(values.before, 'before', true);
@@ -79,8 +77,16 @@ function instrument() {
   }, capture);
   addEventListener('touchstart', start, capture);
   addEventListener('touchend', event => { if (!event.touches.length) end(); }, capture);
-  addEventListener('wheel', () => {
+  addEventListener('wheel', event => {
     state.lastWheel = state.measuringWheel ? performance.mark('atlas:end').startTime : performance.now();
+    if (state.measuringWheel) {
+      state.firstWheel ??= state.lastWheel;
+      state.wheelPixels += event.deltaY;
+      // Two inline style reads, no layout or animation callbacks. Prove
+      // that the camera tracks input before the idle commit.
+      if (state.wheelPixels >= 60) state.earlyWheel ??= state.layer?.style.transform;
+      if (state.wheelPixels >= 120) state.lateWheel ??= state.layer?.style.transform;
+    }
     state.wheelCommits = state.commits;
   }, capture);
   addEventListener('contentvisibilityautostatechange', event => {
@@ -195,16 +201,7 @@ async function run(folder, label, reportOnly) {
     console.warn(label + ' | ' + message);
     failures.push(message);
   };
-  const fileFor = url => {
-    if (!url.href.startsWith(root.href)) return;
-    const path = resolve(dir, decodeURIComponent(url.pathname.slice(root.pathname.length)));
-    if ((path !== dir && !path.startsWith(dir + sep)) || !existsSync(path)) return;
-    return statSync(path).isDirectory() ? resolve(path, 'index.html') : path;
-  };
-  const html = readFileSync(resolve(dir, 'index.html'), 'utf8');
-  const entry = html.match(/id="atlas-shell" src="([^"]+)"/)?.[1] ?? html.match(/<script[^>]+src="([^"]*\/index-[^"]+\.js)"/)?.[1];
-  if (!entry) throw Error('Expected a Pages export in ' + dir);
-  const first = readFileSync(fileFor(new URL(entry, root)));
+  const {fileFor, first} = pagesBuild(dir);
   const bytes = gzipSync(first).length;
   check(!first.includes('assets/guides/') && !first.includes('Painted eaves in the Forbidden City'), 'Gallery in first script');
   console.log(label + ' | ' + dir + ' | first script gzip ' + bytes + ' bytes | ' + browser.version());
@@ -214,6 +211,11 @@ async function run(folder, label, reportOnly) {
     runs.push(await measure({label, repeat, output, fileFor, check: (ok, message) => check(ok, 'run ' + repeat + ' | ' + message)}));
   }
   const frames = frameGate(runs);
+  const pinches = summarizePinches(runs);
+  for (const {name, medianFps, lowestFps, requirement} of pinches) {
+    const timing = medianFps === null ? 'incomplete' : 'median ' + medianFps.toFixed(2) + ' fps | lowest ' + lowestFps.toFixed(2) + ' fps';
+    console.log(label + ' | pinch comparison | ' + name + ' | ' + timing + ' | ' + requirement);
+  }
   for (const {repeat, fps} of frames.lowBaselines) {
     console.warn(label + ' | run ' + repeat + ' | plain layer ' + fps + ' fps, below 57');
   }
@@ -228,7 +230,7 @@ async function run(folder, label, reportOnly) {
   const report = resolve(output, label + '.json');
   const code = smoothExitCode(frames, failures);
   writeFileSync(report, JSON.stringify({label, dir, browser: browser.version(), firstScriptGzipBytes: bytes,
-    runs, frames, recurring, failures, reportOnly: !!reportOnly, exitCode: reportOnly ? null : code}, null, 2) + '\n');
+    runs, frames, pinches, recurring, failures, reportOnly: !!reportOnly, exitCode: reportOnly ? null : code}, null, 2) + '\n');
   console.log(label, 'three-run report', report);
   return reportOnly ? 0 : code;
 }
@@ -236,41 +238,14 @@ async function run(folder, label, reportOnly) {
 async function measure({label, repeat, output, fileFor, check}) {
   const tag = label + ' | run ' + repeat;
   const gestures = {};
-  const page = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 3, hasTouch: true,
-    isMobile: true, locale: 'en-US', colorScheme: 'light', serviceWorkers: 'block'});
-  page.setDefaultTimeout(10000);
-  page.on('pageerror', error => check(false, error.message));
-  page.on('request', request => {
-    const path = new URL(request.url()).pathname;
-    check(!/\/(?:GuideGallery-[^/]+\.js|assets\/guides\/)/i.test(path), 'Discover requested the guide gallery: ' + path);
+  const scene = await openScene(browser, fileFor, check, async page => {
+    await page.addInitScript(installCommitProbe);
+    await page.addInitScript(instrument);
   });
-  await page.addInitScript(installCommitProbe);
-  await page.addInitScript(instrument);
-  await page.route('**/*', route => {
-    const request = route.request(), path = fileFor(new URL(request.url()));
-    return path && request.method() === 'GET' ? route.fulfill({path}) : route.abort();
-  });
-  const session = await page.context().newCDPSession(page);
-  await session.send('Emulation.setCPUThrottlingRate', {rate: cpuRate});
-  await page.goto(root.href);
-  await page.getByTestId('atlas-ready').waitFor();
-  const panel = page.locator('[data-detents]'), rail = page.locator('[data-snap]').first();
-  const route = rail.locator('[data-photo-card]').first();
-  const city = page.locator('[data-photo-card]:has([aria-label="Save Beijing"])').first();
-  const map = page.locator('svg:has(path[role=button])').first();
-  const view = () => map.getAttribute('viewBox');
-  const top = () => panel.evaluate(el => el.scrollTop);
-  const left = locator => locator.evaluate(el => el.scrollLeft);
-  await route.waitFor();
-  await map.waitFor();
-  await page.waitForTimeout(1500);
+  const {page, session, route, view, map} = scene;
   const shot = name => page.screenshot({path: resolve(output, label + '-' + name + '.png')});
   if (repeat === 1) await shot('light');
-  const initialTop = await top();
-  await city.evaluate(card => {
-    let cities = card.parentElement;
-    while (cities && !/auto|scroll/.test(getComputedStyle(cities).overflowX)) cities = cities.parentElement;
-    if (!cities) throw Error('Missing city rail');
+  await scene.cities.evaluate(cities => {
     Object.assign(window.atlasTest, {cities, panel: document.querySelector('[data-detents]'), rail: document.querySelector('[data-snap]')});
   });
   const bounds = await map.evaluate(svg => {
@@ -284,7 +259,6 @@ async function measure({label, repeat, output, fileFor, check}) {
     const {x, y, width, height} = (state.layer ?? svg.parentElement).getBoundingClientRect();
     return {x, y, width, height};
   });
-  const cityLeft = () => page.evaluate(() => window.atlasTest.cities.scrollLeft);
   const lazy = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('[data-photo-card]')];
     return {cards: cards.length, loaded: cards.filter(card => card.querySelector('img[src]')).length,
@@ -299,17 +273,18 @@ async function measure({label, repeat, output, fileFor, check}) {
   const effects = await checkSurfaces(page, tag, check);
   check(await page.evaluate(() => window.atlasTest.commits && window.atlasTest.explore), 'AtlasMap or Explore React commit probe did not attach');
 
-  const touch = (type, touchPoints) => session.send('Input.dispatchTouchEvent', {type, touchPoints});
-  const mouseEvent = (type, [{x, y}]) => session.send('Input.dispatchMouseEvent', {
-    type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1,
-  });
-  async function gesture(name, points, duration, {mouse = false, drag = false} = {}) {
-    if (mouse) await page.mouse.move(points(0)[0].x, points(0)[0].y);
+  let artwork;
+  async function record(name, send, {mouse = false, drag = false, wheel = false}) {
+    if (wheel) return recordWheel(send);
     const snapshot = drag ? await watchShadows(page, session) : undefined;
-    await page.evaluate(({mouse, scrolling}) => {
+    await page.evaluate(({mouse, scrolling, pinch}) => {
       performance.clearMarks('atlas:start');
       performance.clearMarks('atlas:end');
       const state = window.atlasTest;
+      if (pinch) {
+        state.pinchMarkup = state.layer?.outerHTML;
+        state.pinchTransform = state.layer?.style.transform;
+      }
       Object.assign(state, {armed: true, mouse, scrolling, start: null, end: null, delta: null, transformed: false,
         releasing: false, atLift: null, input: {down: [], moves: 0, cancels: 0, lost: []}, otherWrites: undefined});
       // Observe the artwork and panel, excluding the transform node itself.
@@ -329,23 +304,9 @@ async function measure({label, repeat, output, fileFor, check}) {
           state.mutations.observe(node, {attributes: true, characterData: true, childList: true, subtree: true});
         }
       }
-    }, {mouse, scrolling: /scroll|rail/.test(name)});
+    }, {mouse, scrolling: /scroll|rail/.test(name), pinch: name === 'pinch'});
     const finishTrace = await startTrace(session);
-    if (mouse) await mouseEvent('mousePressed', points(0));
-    else await touch('touchStart', points(0));
-    // The Windows timer quantum can exceed the 10 ms sample interval. Yield
-    // to CDP I/O until each absolute deadline, without waiting for its ACK.
-    const start = performance.now(), steps = Math.ceil(duration * .1);
-    const pending = [];
-    for (let i = 1; i <= steps; i++) {
-      const target = start + duration * i / steps;
-      while (performance.now() < target) await setImmediate();
-      pending.push(mouse ? mouseEvent('mouseMoved', points(i / steps)) : touch('touchMove', points(i / steps)));
-    }
-    const sentMovesPerSecond = steps * 1000 / (performance.now() - start);
-    await Promise.all(pending);
-    if (mouse) await mouseEvent('mouseReleased', points(1));
-    else await touch('touchEnd', []);
+    const sent = await send();
     // Keep tracing through inertia, React effects and layout. Reading the
     // observer on the main thread also waits for any straddling task to finish.
     await page.waitForFunction(() => window.atlasTest.end != null);
@@ -366,35 +327,51 @@ async function measure({label, repeat, output, fileFor, check}) {
         viewBoxChanges: s.atLiftChanges - s.beforeChanges, changesThroughSettle: s.readChanges() - s.beforeChanges};
     }, releaseWindowMs);
     const stats = await finishTrace(snapshot?.ids);
+    if (name === 'pinch') artwork = await page.evaluate(readArtwork).catch(error => ({error: error.message}));
     // Chrome cancels the pointer stream when it takes over native scrolling.
     // Keep pointer delivery separate from the parallel touch/mouse stream.
     const result = gestures[name] = {fps: stats.fps, deliveredPointerMovesPerSecond: work.input.moves / stats.seconds,
       deliveredMovesPerSecond: stats.dispatched[mouse ? 'mousemove' : 'touchmove'] / stats.seconds,
-      sentMoves: steps, sentMovesPerSecond, panelBefore: snapshot?.panel, ...stats,
+      ...sent, panelBefore: snapshot?.panel, ...stats,
       ...work, atLift, transformed, ...taskWindow(tasks, from, end)};
     console.log(tag, name, JSON.stringify(result));
     if (drag) check(!work.shadowResizes && !stats.shadowPaints, name + ' resized or repainted an element with a shadow');
     check(stats.presented > 0 && stats.samples > 0, name + ' missing frame or compositor measurements');
     return result;
   }
-  const swipe = (name, x, y, dx, dy, ms, options) => gesture(name, t => [{id: 1, x: x + dx * t, y: y + dy * t}], ms, options);
-  async function onCard(locator, fraction) {
-    const {x, y, width, height} = await locator.boundingBox();
-    const point = {x: x + width * fraction, y: (Math.max(74, y) + Math.min(780, y + height)) / 2};
-    check(await locator.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point), 'Touch starts outside card');
-    return point;
+  async function recordWheel(send) {
+    const finishWheelTrace = await startTrace(session);
+    const wheelStart = await page.evaluate(() => {
+      Object.assign(window.atlasTest, {measuringWheel: true, firstWheel: null, wheelPixels: 0, earlyWheel: null, lateWheel: null});
+      return {time: performance.mark('atlas:start').startTime, commits: window.atlasTest.commits};
+    });
+    const sent = await send();
+    const wheelEnd = await page.evaluate(() => ({time: performance.mark('atlas:end').startTime, commits: window.atlasTest.commits}));
+    const wheel = await page.evaluate(async ({sent, windowMs}) => {
+      const state = window.atlasTest;
+      // mouse.wheel can resolve before Chrome delivers the last wheel event.
+      let remaining;
+      while ((remaining = Math.max(sent, state.lastWheel ?? 0) + windowMs - performance.now()) > 0) {
+        await new Promise(resolve => setTimeout(resolve, remaining + 1));
+      }
+      state.measuringWheel = false;
+      return {first: state.firstWheel, last: state.lastWheel, commits: state.wheelCommits, tasks: state.readTasks(),
+        pixels: state.wheelPixels, tracking: !!state.earlyWheel && !!state.lateWheel && state.earlyWheel !== state.lateWheel};
+    }, {sent: wheelEnd.time, windowMs: releaseWindowMs});
+    const end = Math.max(wheel.last, wheelEnd.time);
+    const commits = Math.max(wheel.commits, wheelEnd.commits) - wheelStart.commits;
+    gestures.wheel = {commits, ...sent, deliveredMs: wheel.last - wheel.first, deliveredPixels: wheel.pixels,
+      tracking: wheel.tracking, ...await finishWheelTrace(), ...taskWindow(wheel.tasks, wheelStart.time, end)};
+    console.log(tag, 'wheel', JSON.stringify(gestures.wheel));
+    check(wheel.first != null && wheel.last - wheel.first >= 1000, 'Wheel input lasted less than a second');
+    check(wheel.tracking, 'Wheel did not track input before release');
+    check(commits <= 2, 'Wheel zoom failed to settle once');
   }
 
-  const nationalView = await view();
-  async function mapDrag(name, zoomed, mouse = false) {
-    const before = await view(), panelTop = await top();
-    const width = await map.evaluate(el => el.getBoundingClientRect().width);
-    if (zoomed) check(Number(before.split(' ')[2]) < Number(nationalView.split(' ')[2]) * .9, name + ' did not start zoomed in');
-    const drag = await gesture(name, t => {
-      const progress = mouse ? 1 - t : t;
-      return [{id: 1, x: 112 + dx * progress, y: 155 + dy * progress}];
-    }, dragMs, {mouse, drag: true});
-    const after = await view(), travel = panPixels(before, after, width);
+  const {nationalView, reset, initialTop, cityTop, cityX, routeX, pans, pinchScale} = await replay(scene, check, record);
+  gestures.pinch.scale = pinchScale;
+  for (const {name, travel} of pans) {
+    const drag = gestures[name];
     drag.panPixels = travel;
     console.log(tag, name, 'pan in CSS pixels', travel);
     check(drag.commits != null && drag.commits <= 2, name + ' exceeded two AtlasMap commits before release');
@@ -402,80 +379,29 @@ async function measure({label, repeat, output, fileFor, check}) {
       name + ' React probe missed viewBox updates or never saw the camera settle');
     check(drag.exploreCommits === 0, name + ' rerendered Discover');
     check(drag.transformed, name + ' did not move its layer before pointer release');
-    const sign = mouse ? -1 : 1;
-    check(!drag.input.cancels && travel && travel.x * sign >= 115 && travel.y * sign >= 74, name + ' lost the pointer or stopped short');
-    check(after !== before && Math.abs(await top() - panelTop) < 3, name + ' moved the panel or failed to pan');
+    check(!drag.input.cancels, name + ' lost the pointer');
   }
-  const reset = page.getByRole('button', {name: 'Reset', exact: true});
-  check(!await reset.count(), 'Reset was visible on the untouched national map');
-  await mapDrag('map drag', false);
-  check(await reset.isVisible(), 'The first pan did not reveal Reset');
-  const p = await onCard(route, .52), atRest = await view();
-  const scroll = await swipe('Discover scroll', p.x, p.y, 6, -245, 1050);
+  const scroll = gestures['Discover scroll'];
   check(scroll.drawMs != null && scroll.drawMs <= 1.5, 'Discover median compositor draw exceeds 1.5 ms');
   check(scroll.exploreCommits === 0, 'Vertical swipe rerendered Discover');
   check(scroll.unlockedCards === 0, 'Scrolling brought deferred card layouts onto the main thread');
-  check(scroll.atLift.panel > initialTop + 90 && await top() > initialTop + 90 && await view() === atRest, 'Vertical route swipe stuck or moved map');
-  // Reproduce a small change of direction near the full stop. A snap back to
-  // the same stop after release feels stuck even if the panel moved mid-gesture.
-  await panel.evaluate(el => { el.scrollTop = el.scrollHeight - el.clientHeight - 40; });
-  await page.waitForTimeout(450);
-  const c = await onCard(city, .45), cityTop = await top();
-  const cityScroll = await swipe('city scroll', c.x, c.y, -4, 96, 650);
-  check(cityScroll.atLift.panel < cityTop - 35 && await top() < cityTop - 35 && await view() === atRest, 'Vertical city swipe stuck or moved map');
-  const startCity = await onCard(city, .8), y = await top(), cityX = await cityLeft();
-  const cities = await swipe('city rail', startCity.x, startCity.y, -110, -5, 480);
-  check(cities.atLift.cities > cityX + 55 && await cityLeft() > cityX + 55 && Math.abs(await top() - y) < 4, 'City rail failed to track the finger');
-  await panel.evaluate((el, y) => { el.scrollTop = y; }, initialTop);
-  await page.waitForTimeout(500);
-  const crossing = await swipe('map across panel', 260, 245, -110, 220, 720, {drag: true});
-  check(crossing.commits <= 2 && await view() !== atRest && Math.abs(await top() - initialTop) < 4, 'Drag changed owners over sheet');
-  const r = await onCard(route, .85), railTop = await top(), x = await left(rail);
-  const preview = () => page.evaluate(() => document.querySelector('[data-line="draw"] path')?.getAttribute('d'));
-  const previousRoute = await preview();
-  const routeSwipe = await swipe('route rail', r.x, r.y, -250, -6, 850);
-  check(routeSwipe.atLift.rail > x + 120 && await left(rail) > x + 120 && Math.abs(await top() - railTop) < 4, 'Rail failed to move independently');
-  await page.waitForTimeout(550);
-  const nextRoute = await preview();
-  check(routeSwipe.exploreCommits === 0 && nextRoute && previousRoute && nextRoute !== previousRoute,
-    'Route preview failed to update independently of Discover');
-  const zoomBefore = await view();
-  const pinch = await gesture('pinch', t => [{id: 1, x: 150 - 55 * t, y: 160}, {id: 2, x: 240 + 55 * t, y: 160}], 500);
-  check(pinch.transformed && pinch.commits <= 2 && await view() !== zoomBefore, 'Pinch failed to settle once');
-  await mapDrag('zoomed map drag', true);
-  // Mouse has no implicit touch capture. This positive control keeps feeding
-  // the old pointerMove handler even if a child's lostpointercapture ended touch.
-  await mapDrag('zoomed mouse drag', true, true);
-  const wheelBefore = await view();
-  await page.mouse.move(190, 165);
-  const finishWheelTrace = await startTrace(session);
-  const wheelStart = await page.evaluate(() => {
-    window.atlasTest.measuringWheel = true;
-    return {time: performance.mark('atlas:start').startTime, commits: window.atlasTest.commits};
-  });
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 30);
-  const wheelEnd = await page.evaluate(() => ({time: performance.mark('atlas:end').startTime, commits: window.atlasTest.commits}));
-  const wheel = await page.evaluate(async ({sent, windowMs}) => {
-    const state = window.atlasTest;
-    // mouse.wheel can resolve before Chrome delivers the last wheel event.
-    let remaining;
-    while ((remaining = Math.max(sent, state.lastWheel ?? 0) + windowMs - performance.now()) > 0) {
-      await new Promise(resolve => setTimeout(resolve, remaining + 1));
-    }
-    state.measuringWheel = false;
-    return {last: state.lastWheel, commits: state.wheelCommits, tasks: state.readTasks()};
-  }, {sent: wheelEnd.time, windowMs: releaseWindowMs});
-  const end = Math.max(wheel.last, wheelEnd.time);
-  const commits = Math.max(wheel.commits, wheelEnd.commits) - wheelStart.commits;
-  gestures.wheel = {commits, ...await finishWheelTrace(), ...taskWindow(wheel.tasks, wheelStart.time, end)};
-  console.log(tag, 'wheel', JSON.stringify(gestures.wheel));
-  check(await view() !== wheelBefore && commits <= 2, 'Wheel zoom failed to settle once');
+  check(scroll.atLift.panel > initialTop + 90, 'Vertical route swipe stuck before release');
+  check(gestures['city scroll'].atLift.panel < cityTop - 35, 'Vertical city swipe stuck before release');
+  check(gestures['city rail'].atLift.cities > cityX + 55, 'City rail failed to track the finger');
+  check(gestures['map across panel'].commits <= 2, 'Drag changed owners over sheet');
+  check(gestures['route rail'].atLift.rail > routeX + 120, 'Rail failed to move independently');
+  check(gestures['route rail'].exploreCommits === 0, 'Route preview rerendered Discover');
+  check(gestures.pinch.transformed && gestures.pinch.commits <= 2, 'Pinch failed to settle once');
 
   // The camera and every gesture start fresh for each repeat. Exercise the
   // separate focus, keyboard and appearance checks once per build.
   if (repeat === 1) await checkInterface({page, route, reset, view, nationalView, check, shot, tag});
   const reference = await calibrate(page, session, bounds);
   console.log(tag, 'plain layer', JSON.stringify(reference));
+  const controls = await pinchReferences(page, session, bounds, artwork, startTrace, repeat);
+  for (const [name, result] of Object.entries(controls)) {
+    console.log(tag, name, 'pinch (recorded, not required)', JSON.stringify(result));
+  }
   if (repeat === repeatCount) {
     await page.setViewportSize({width: 1280, height: 844});
     await page.goto(root.href);
@@ -484,14 +410,19 @@ async function measure({label, repeat, output, fileFor, check}) {
     await checkSurfaces(page, tag + ' desktop', check);
   }
   await page.close();
-  return {repeat, reference, effects, lazy, gestures};
+  return {repeat, reference, pinchReferences: controls, effects, lazy, gestures};
 }
 
 async function checkInterface({page, route, reset, view, nationalView, check, shot, tag}) {
   if (await reset.isVisible()) {
     await reset.tap();
     await page.waitForTimeout(850);
-    check(!await reset.count() && await view() === nationalView, 'Reset did not restore the national map');
+    const remaining = await reset.count(), actual = await view();
+    const restored = !remaining && actual === nationalView;
+    if (!restored) {
+      const transform = await page.evaluate(() => window.atlasTest.layer?.style.transform);
+      check(false, 'Reset did not restore the national map ' + JSON.stringify({remaining, actual, nationalView, transform}));
+    }
   }
 
   const search = page.getByRole('button', {name: 'Search cities, sights or food', exact: true});
