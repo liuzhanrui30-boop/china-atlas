@@ -8,7 +8,7 @@ import {defaultRegionPlan,regionalDays,regionalGuide,type RegionId} from '../src
 import routes from '../src/regionRoutes.json';
 import {dayTimeline} from '../src/dayTimeline';
 import {loadSightGuides} from '../src/sightGuides';
-import {buildTrip,defaultPreferences} from '../src/planner';
+import {buildTrip,defaultPreferences,nextDate} from '../src/planner';
 
 const ids=new Set(places.map(p=>p.id));
 for(const region of Object.keys(routes) as RegionId[]){
@@ -30,6 +30,30 @@ test('every notice names a real sight, two languages and a unique dated source',
     assert.equal(schema.safeParse({...records[0],id}).success,false);
   }
   for(const id of ['sn2','tianmen','sh-museum'])assert.equal(noticesFor(id,'2026-12-24')[0]?.checked,'2026-12-23');
+});
+
+test('each source is a distinct public page and every dated notice expires on the next local day',()=>{
+  for(const notice of records){
+    const {id,from,until,source,additionalSources,checked}=notice;
+    const links=[source,...additionalSources??[]];
+    assert.equal(new Set(links).size,links.length,id);
+    for(const link of links){
+      const url=new URL(link);
+      assert.equal(url.protocol,'https:');
+      assert.equal(url.username+url.password,'');
+      assert.ok(url.hostname.includes('.')&&url.pathname!=='/',link);
+    }
+    const shown=(date:string)=>noticeRows([{id,date}]).some(row=>row.notice===notice);
+    assert.equal(shown(nextDate(from,-1)),false,id);
+    assert.equal(shown(from),true,id);
+    if(until){
+      assert.ok(checked<=until,id);
+      assert.equal(shown(until),true,id);
+      assert.equal(shown(nextDate(until,1)),false,id);
+    }else assert.equal(shown(nextDate(from,365)),true,id);
+  }
+  assert.deepEqual(noticesFor('qd-beer','2027-02-20').map(n=>n.closed),[true]);
+  assert.deepEqual(noticesFor('qd-beer','2027-02-21').map(n=>n.from),['2027-02-21']);
 });
 
 test('notices include both local boundaries, expire immediately and work from the offline bundle',()=>{
