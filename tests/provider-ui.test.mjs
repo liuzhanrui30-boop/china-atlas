@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {compileFunction} from 'node:vm';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+import {providers,updateProviders} from '../src/providerChoice.ts';
+import {secondary} from './provider-fixture.mjs';
+
+function source(file,deps,fetch){
+  const text=readFileSync('src/'+file,'utf8');
+  const {outputText}=ts.transpileModule(text,{fileName:file,compilerOptions:{
+    target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX
+  }});
+  const exports={};
+  compileFunction(outputText,['exports','require','fetch'])(exports,key=>deps[key],fetch);
+  return exports;
+}
+
+const a={id:'primary',name:'DeepSeek'},b={id:'b'.repeat(64),name:secondary.ATLAS_SECOND_NAME};
+const dual={helper:[a,b],text:[a,b],photo:[a]};
+
+test('Play country is requested afresh, attached only as a hint and never required for discovery',async()=>{
+  const responses=['ca',null,'broken',new Error('Play unavailable')];
+  const billing={country:async()=>{const v=responses.shift();if(v instanceof Error)throw v;return v}};
+  const sent=[];
+  const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing},'./providerChoice':{updateProviders}},
+    async(url,init)=>{sent.push([url,init]);return Response.json({providers:dual})});
+  for(let i=0;i<4;i++)await client.discoverProviders('/api/plan');
+  assert.equal(sent.length,4);
+  for(const [i,[url,init]] of sent.entries()){
+    assert.equal(url,'/api/plan/status');
+    assert.equal(init.cache,'no-store');assert.equal(init.credentials,'omit');
+    assert.equal(init.redirect,'error');assert.equal(init.referrerPolicy,'no-referrer');
+    assert.equal(init.body,undefined);
+    assert.deepEqual(init.headers,{Accept:'application/vnd.atlas.providers+json',...i?{}:{'X-Atlas-Play-Country':'CA'}});
+  }
+  assert.deepEqual(providers(),dual);
+  updateProviders({...dual,helper:[{id:'',name:'broken'}]});
+  assert.deepEqual(providers(),dual);
+  const web=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing:null}});
+  assert.deepEqual(await web.playHeaders(),{});
+});
+
+for(const zh of [false,true]){
+  test((zh?'Chinese':'English')+' restricted navigation keeps a working Local answers tab in place of Helper',()=>{
+    const jsx=(type,props)=>({type,props}),visited=[];
+    let hidden=true;
+    const {TabBar,TopBar}=source('Shell.tsx',{
+      'react/jsx-runtime':{jsx,jsxs:jsx},react:{useState:()=>[{},()=>{}]},
+      'react-native':{Platform:{OS:'web'},StyleSheet:{create:s=>s},useWindowDimensions:()=>({fontScale:1})},
+      'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
+      './motion':{mark:()=>({})},'./ui':{palette:{},radius:{},common:{}},
+      './language':{useTranslate:()=>s=>s,useLanguage:()=>zh?'zh':'en'},
+      './providerChoice':{useHiddenHelper:()=>hidden}
+    });
+    const props={current:'assistant',onTab:page=>visited.push(page)};
+    for(const render of [TabBar,TopBar]){
+      const tree=render(props);
+      const copy=JSON.stringify(tree);
+      assert.ok(copy.includes(zh?'本机查询':'Local answers'));
+      assert.doesNotMatch(copy,/Helper|小助手/);
+      const tabs=node=>Array.isArray(node)?node.flatMap(tabs):!node?.props?[]:
+        node.props.accessibilityRole==='tab'?[node]:tabs(node.props.children);
+      const items=tabs(tree);
+      assert.equal(items.length,4);
+      assert.ok(items[2].props.accessibilityState.selected);
+      items[2].props.onPress();
+    }
+    assert.deepEqual(visited,['assistant','assistant']);
+    hidden=false;
+    assert.match(JSON.stringify(TabBar(props)),/Helper/);
+  });
+
+  test((zh?'Chinese':'English')+' disclosure names each recipient and offers a primary-only decision',()=>{
+    const jsx=(type,props)=>({type,props}),events=[];
+    let routes=dual;
+    const {HelperConsent}=source('HelperConsent.tsx',{
+      'react/jsx-runtime':{jsx,jsxs:jsx},'react-native':{View:'view'},'./ui':{Sheet:'sheet',Button:'button',T:'text'},
+      './providerChoice':{useProviders:()=>routes},'./language':{useLanguage:()=>zh?'zh':'en'},
+      './consentStore':{consent:(...args)=>events.push(args)}
+    });
+    const render=feature=>HelperConsent({feature,onAgree:()=>events.push('agreed'),onClose:()=>events.push('closed')});
+    const sheet=render('helper'),copy=JSON.stringify(sheet);
+    assert.ok(copy.includes(a.name)&&copy.includes(b.name));
+    assert.match(copy,zh?/照片只发给 DeepSeek/:/Photos go only to DeepSeek/);
+    assert.deepEqual(events,[]);
+    const button=sheet.props.children.find(item=>item?.type==='button');
+    assert.equal(button.props.children,zh?'仅使用 DeepSeek':'Use DeepSeek only');
+    button.props.onPress();
+    assert.deepEqual(events,[[true,dual.helper,true,false,dual.photo],'agreed']);
+    routes={helper:[],text:[b],photo:[]};
+    const text=JSON.stringify(render('text'));
+    assert.ok(text.includes(b.name));
+    assert.doesNotMatch(text,/Helper|小助手|DeepSeek|照片|photo/);
+    assert.equal(render('photo'),null);
+    assert.equal(render('helper'),null);
+  });
+
+  test((zh?'Chinese':'English')+' web privacy policy replaces the default with the actual regional services',async()=>{
+    const recipients={textContent:a.name},calls=[];
+    const document={documentElement:{lang:zh?'zh-CN':'en'},body:{dataset:{api:'https://atlas.invalid/api/support'}},
+      getElementById:key=>key==='ai-recipients'?recipients:key==='agency-policy'?{content:{}}:undefined};
+    const handler=compileFunction(readFileSync('deploy/help.js','utf8'),['document','fetch']);
+    handler(document,async(url,init)=>{
+      calls.push([url,init]);
+      return Response.json(url.endsWith('/agency')?{agency:null}:{providers:{helper:[],text:[b],photo:[]}});
+    });
+    await new Promise(setImmediate);
+    assert.equal(calls[0][0],'https://atlas.invalid/api/plan/status');
+    assert.equal(calls[0][1].headers.Accept,'application/vnd.atlas.providers+json');
+    assert.equal(calls[0][1].credentials,'omit');
+    assert.equal(calls[0][1].referrerPolicy,'no-referrer');
+    assert.ok(recipients.textContent.includes(b.name));
+    assert.doesNotMatch(recipients.textContent,/Helper|小助手|DeepSeek|照片|Photo/);
+  });
+}

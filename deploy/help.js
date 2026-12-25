@@ -1,6 +1,25 @@
 (() => {
   const byId = id => document.getElementById(id);
   const text = (en,zh) => document.documentElement.lang==='zh-CN' ? zh : en;
+  const recipients=byId('ai-recipients');
+  if(recipients){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),8000);
+    fetch(document.body.dataset.api.replace(/\/support$/,'/plan/status'),{
+      headers:{Accept:'application/vnd.atlas.providers+json'},credentials:'omit',referrerPolicy:'no-referrer',
+      cache:'no-store',redirect:'error',signal:controller.signal
+    }).then(r=>r.ok?r.json():null).then(data=>{
+      const routes=data?.providers;
+      if(!routes)return;
+      const lines=[];
+      for(const [key,label] of [['helper',text('Helper','小助手')],['text',text('Text translation','文字翻译')],['photo',text('Photo translation','照片翻译')]]){
+        const names=routes[key]?.map(p=>p.name);
+        if(names?.length)lines.push(label+' · '+names.join(text(' or ',' 或 ')));
+      }
+      recipients.textContent=lines.length?lines.join(' / ')+text('. Check the app for your Google Play country.','。手机上的服务商还取决于 Google Play 国家。'):
+        text('Online AI services are unavailable here.','此处无法使用在线 AI 服务。');
+    }).catch(()=>{}).finally(()=>clearTimeout(timer));
+  }
   const policy=byId('agency-policy');
   if(policy?.content){
     const controller=new AbortController();

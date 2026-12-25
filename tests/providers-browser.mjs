@@ -1,0 +1,129 @@
+// node node_modules/tsx/dist/cli.mjs tests/providers-browser.mjs [--webkit]
+// Serve only the operator's Pages export and the in-memory Worker fixture.
+import {chromium,webkit} from 'playwright';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+import {pagesBuild,root} from './gesture-input.mjs';
+import {service} from './service-fixture.mjs';
+import {recorded,secondary} from './provider-fixture.mjs';
+import config from '../src/publicConfig.json' with {type:'json'};
+
+const {fileFor,first}=pagesBuild('dist/github-pages'),size=gzipSync(first).length;
+assert.ok(size<=505000,'First script exceeds 505000 bytes gzip');
+const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+try{
+  for(const lang of ['en','zh']){
+    const zh=lang==='zh',t=(en,cn)=>zh?cn:en;
+    const page=await browser.newPage({viewport:{width:zh?320:390,height:844},isMobile:true,hasTouch:true,
+      serviceWorkers:'block',reducedMotion:'reduce',locale:t('en-GB','zh-CN')});
+    page.setDefaultTimeout(12000);
+    const cleanup=[],errors=[],calls=[],submissions=[];
+    const api=service({after:close=>cleanup.push(close)},'worker',{...secondary,
+      DEEPSEEK_API_KEY:'recorded-default',ATLAS_AI_FALLBACK:'1',ATLAS_IDENTITY_SECRET:randomBytes(32).toString('hex'),
+      ATLAS_INPUT_USD_PER_MILLION:'0.003',ATLAS_OUTPUT_USD_PER_MILLION:'0.005',
+      ATLAS_MAILER:{send(){throw Error('No mail')}}});
+    const created=await api.sync('create',{device:crypto.randomUUID()});
+    assert.equal(created.status,200);
+    const {room,token}=await created.json();
+    api.env.ATLAS_EMAIL_SIGN_IN='1';
+    api.db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),room,'google');
+    const answer=t('Check the station signs.','请核对车站标识。');
+    const provider=async url=>{
+      calls.push(url);
+      return url===secondary.ATLAS_SECOND_URL?recorded({finish_reason:'stop',message:{content:answer}},true):
+        new Response(null,{status:503});
+    };
+    const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers':'Accept, Authorization, Content-Type, X-Atlas-Providers, X-Atlas-Device'};
+    let edge='GB';
+    try{
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url()),path=url.pathname;
+        if(url.origin===config.cloud){
+          if(req.method()==='OPTIONS')return route.fulfill({headers:cors,status:204});
+          const headers=req.headers();
+          if(path==='/api/sync'&&req.postDataJSON().action==='read')
+            return route.fulfill({headers:cors,json:{room,owner:true,revision:0,temporary:true}});
+          if(!['/api/plan/status','/api/plan','/api/support/agency'].includes(path))return route.abort();
+          assert.equal(headers.referer,undefined);
+          if(headers.accept==='application/vnd.atlas.providers+json')assert.equal(headers.authorization,undefined);
+          if(path==='/api/plan')submissions.push(headers['x-atlas-providers']);
+          const result=await api.send(path,req.method()==='POST'?req.postDataJSON():undefined,
+            {headers:{...headers,origin:root.origin,'cf-ipcountry':edge},provider});
+          return route.fulfill({status:result.status,headers:cors,json:await result.json()});
+        }
+        const file=fileFor(url);
+        return file&&req.method()==='GET'?route.fulfill({path:file}):route.abort();
+      });
+      await page.goto(root.href);
+      await page.evaluate(({token,lang,sync})=>{
+        sessionStorage.setItem('china-atlas.signin.tab.v1',JSON.stringify({api:sync,key:token,temporary:true}));
+        localStorage.setItem('china-atlas:language',lang);
+        localStorage.setItem('china-atlas:helper-consent-v1','yes');
+      },{token,lang,sync:config.cloud+'/api/sync'});
+      const go=async()=>{
+        await page.goto(new URL('assistant/',root).href);
+        await page.getByTestId('atlas-ready').waitFor();
+      };
+      const tap=async name=>{
+        const button=page.getByRole('button',{name,exact:true}).first();
+        await button.click({trial:true});
+        const box=await button.boundingBox();
+        assert.ok(box?.width>=44&&box.height>=44,name);
+        await button.click();
+      };
+      const ask=async question=>{
+        await page.getByText(zh?/回答由 AI 生成/:/AI-generated answers/).first().waitFor();
+        await page.getByRole('textbox',{name:t('Your trip or question','行程或问题')}).fill(question);
+        await tap(t('Send','发送'));
+      };
+      const agree=t('Agree','同意');
+      await go();await ask(t('Which tea is mild?','哪种茶比较清淡？'));
+      await page.getByText(/Paper Kite Test/).first().waitFor();
+      await page.getByText(/DeepSeek/).first().waitFor();
+      assert.equal(calls.length,0);
+      await tap(t('Not now','暂不'));
+      assert.equal(submissions.length,0);
+      await tap(t('Send','发送'));
+      await tap(t('Use DeepSeek only','仅使用 DeepSeek'));
+      await page.getByText(zh?/暂时没有收到回答/:/Couldn’t get an answer/).first().waitFor();
+      assert.deepEqual(submissions,['primary']);
+      assert.deepEqual(calls,['https://api.deepseek.com/chat/completions']);
+      api.env.ATLAS_SECOND_NAME='Paper Kite Test Two';
+      await go();await ask(t('What is a local breakfast?','当地早餐吃什么？'));
+      await page.getByText(/Paper Kite Test Two/).first().waitFor();
+      assert.equal(submissions.length,1);
+      await tap(agree);
+      await page.getByText(answer,{exact:true}).first().waitFor();
+      assert.match(submissions[1],/^primary,[a-f0-9]{64}$/);
+      assert.equal(calls.at(-1),secondary.ATLAS_SECOND_URL);
+      api.env.ATLAS_AI_SECOND_COUNTRIES='AU';edge='AU';
+      await go();await ask(t('Which fruit is in season?','现在有什么时令水果？'));
+      await page.getByText(/Paper Kite Test Two/).first().waitFor();
+      assert.equal(await page.getByText(/DeepSeek/).count(),0);
+      assert.equal(submissions.length,2);
+      await tap(agree);
+      await page.getByText(answer,{exact:true}).first().waitFor();
+      assert.match(submissions[2],/^[a-f0-9]{64}$/);
+      assert.equal(calls.length,4);
+      await page.goto(new URL(zh?'privacy/zh/':'privacy/',root).href);
+      await page.locator('#ai-recipients').filter({hasText:'Paper Kite Test Two'}).waitFor();
+      assert.doesNotMatch(await page.locator('body').innerText(),/DeepSeek/);
+      api.env.ATLAS_AI_OFF_COUNTRIES='AU';
+      await go();
+      await page.getByRole('tab',{name:t('Local answers','本机查询'),exact:true}).waitFor();
+      assert.doesNotMatch(await page.locator('body').innerText(),/Helper|小助手|DeepSeek|Paper Kite Test/);
+      assert.equal(await page.getByRole('button',{name:t('Send','发送'),exact:true}).count(),0);
+      await tap(t('Travel tools','旅行工具'));
+      await page.getByText(t('Stations & airports','车站与机场'),{exact:true}).first().waitFor();
+      assert.equal(submissions.length,3);
+      assert.deepEqual(errors,[]);
+    }finally{
+      await page.close();
+      for(const close of cleanup)close();
+    }
+  }
+  console.log('PASS · provider changes, consent, privacy and local tools · EN / 中文 · first script gzip bytes',size);
+}finally{await browser.close()}
