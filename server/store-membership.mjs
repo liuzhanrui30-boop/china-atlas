@@ -52,6 +52,38 @@ function outcome(row){
   return row.starts_at>Date.now()?'scheduled':'active';
 }
 
+function keepPrior(prior,receipt,tx){
+  const same=prior.transaction_hash===tx;
+  // An upgrade permanently supersedes this transaction, not the original
+  // subscription. A later purchase under the original has its own ID.
+  if(same&&prior.state==='replaced')return true;
+  if(prior.purchased_at>receipt.completed)return true;
+  if(!same&&prior.purchased_at<receipt.completed)return false;
+  if(prior.signed_at>receipt.signed)return true;
+  if(!same)return false;
+  if(prior.signed_at===receipt.signed&&prior.state===receipt.state)return true;
+  // A newer renewal JWS alone cannot undo a refund. A repeated refund with
+  // a newer signing time must still advance the stored version.
+  return (prior.state==='refunded'||prior.state==='revoked')&&receipt.state!==prior.state&&
+    receipt.state!=='replaced'&&receipt.transactionSigned<=prior.signed_at;
+}
+
+function applyPass(next,settings,prior,kept,choice,now){
+  const saved=prior??kept;
+  // Freeze the interval even if the first lookup already shows a refund.
+  // Older rows with zero dates recover the purchase date, never today's
+  // restore date or a new selection. Play settlement rules are independent.
+  const timing={...next,state:'active',completed:Math.min(prior?.purchased_at??next.completed,now)};
+  timePass(timing,settings,saved?{...saved,settlement:'owned'}:undefined,
+    saved||next.state!=='active'?undefined:choice);
+  next.pass=timing.pass;
+  if(kept?.settlement==='refunded'&&(!kept.signed_at||next.signed<=kept.signed_at))next.state='refunded';
+  if(next.state==='active'){
+    next.until=timing.until;
+    if(next.until<=now||prior?.state==='expired'||kept?.settlement==='consumed')next.state='expired';
+  }
+}
+
 async function deliver(env,settings,receipt,claim,choice,hint){
   const sql=sqlFor(env.DB),id=await hash(receipt.original),tx=await hash(receipt.transaction);
   if(hint&&id!==hint)return;
@@ -66,31 +98,23 @@ async function deliver(env,settings,receipt,claim,choice,hint){
     if(prior){
       if(prior.sandbox!==receipt.sandbox||!!prior.duration_ms!==receipt.isPass||
         receipt.isPass&&(prior.product_id!==receipt.product||prior.transaction_hash!==tx))invalid();
-      if(prior.purchased_at>receipt.completed||prior.purchased_at===receipt.completed&&
-        (prior.signed_at>receipt.signed||prior.signed_at===receipt.signed&&prior.transaction_hash===tx&&prior.state===receipt.state||
-         prior.transaction_hash===tx&&['refunded','revoked','replaced'].includes(prior.state)))return outcome(prior);
+      if(keepPrior(prior,receipt,tx))return outcome(prior);
     }
-    const kept=prior?null:await sql('SELECT * FROM atlas_apple_passes WHERE purchase_id=?',id).first();
+    const kept=prior?null:await sql(`SELECT p.*,u.signed_at FROM atlas_apple_passes p
+      LEFT JOIN atlas_apple_pass_updates u USING(purchase_id) WHERE purchase_id=?`,id).first();
     if(kept&&!receipt.isPass)invalid();
+    if(kept&&kept.signed_at>receipt.signed)retry();
     const now=Date.now(),next={...receipt};
-    if(receipt.isPass){
-      // Only a first delivery chooses dates. Keep the signed time for
-      // ordering, but don't schedule an immediate pass due to clock skew.
-      next.completed=Math.min(receipt.completed,now);
-      const saved=prior?{...prior,settlement:prior.state==='expired'?'consumed':'owned'}:
-        kept?{...kept}:undefined;
-      timePass(next,settings,saved,choice);
-      if(next.state==='active'&&next.until<=now)next.state='expired';
-    }
+    if(receipt.isPass)applyPass(next,settings,prior,kept,choice,now);
     const p=next.pass;
     // Either insert an unbound purchase from a verified claim, or update
     // exactly the binding we read. A notification can never take the first
     // path. Both the orphan snapshot and live token owner are checked again
     // in the transaction, including when deletion races this lookup.
-    const guard=kept?`EXISTS(SELECT 1 FROM atlas_apple_passes WHERE purchase_id=? AND starts_at=?
-      AND duration_ms=? AND latest_start=? AND settlement=?)`:
+    const guard=kept?`EXISTS(SELECT 1 FROM atlas_apple_passes LEFT JOIN atlas_apple_pass_updates USING(purchase_id)
+      WHERE purchase_id=? AND starts_at=? AND duration_ms=? AND latest_start=? AND settlement=? AND signed_at IS ?)`:
       'NOT EXISTS(SELECT 1 FROM atlas_apple_passes WHERE purchase_id=?)';
-    const args=kept?[id,kept.starts_at,kept.duration_ms,kept.latest_start,kept.settlement]:[id];
+    const args=kept?[id,kept.starts_at,kept.duration_ms,kept.latest_start,kept.settlement,kept.signed_at]:[id];
     const [write]=await env.DB.batch([
       sql(`INSERT INTO atlas_entitlements(store,purchase_id,product_id,home,state,member_until,verified_at)
         SELECT 'apple',?,?,home,?,?,? FROM atlas_travelers t WHERE home=?
@@ -107,7 +131,8 @@ async function deliver(env,settings,receipt,claim,choice,hint){
       sql(`INSERT INTO atlas_storekit(purchase_id,sandbox,signed_at,purchased_at,transaction_hash,starts_at,duration_ms,latest_start)
         SELECT ?,?,?,?,?,?,?,? WHERE changes()=1
         ON CONFLICT(purchase_id) DO UPDATE SET signed_at=excluded.signed_at,purchased_at=excluded.purchased_at,
-          transaction_hash=excluded.transaction_hash`,id,receipt.sandbox,receipt.signed,receipt.completed,tx,
+          transaction_hash=excluded.transaction_hash,starts_at=excluded.starts_at,latest_start=excluded.latest_start`,
+        id,receipt.sandbox,receipt.signed,receipt.completed,tx,
         p?.starts_at??0,p?.duration_ms??0,p?.latest_start??0),
       sql('DELETE FROM atlas_apple_passes WHERE purchase_id=? AND changes()=1',id)
     ]);

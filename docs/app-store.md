@@ -29,7 +29,7 @@
 
 ## 3. 分开配置登录和购买
 
-1. 先确认服务已包含迁移 0018、0019 和 0020。以当前服务的 HTTPS 域名为前缀配置下面两个通知地址。所有私钥只交给服务端，保留原有 `ATLAS_IDENTITY_SECRET`，不要把密钥放进应用、仓库或审核备注。
+1. 先确认服务已包含迁移 0018、0019、0020 和 0021。以当前服务的 HTTPS 域名为前缀配置下面两个通知地址。所有私钥只交给服务端，保留原有 `ATLAS_IDENTITY_SECRET`，不要把密钥放进应用、仓库或审核备注。
 2. **登录**按 [A2](A2.md) 填 `ATLAS_APPLE_CLIENT_ID`（同 App ID 的包标识）、`ATLAS_APPLE_TEAM_ID`、`ATLAS_APPLE_KEY_ID`、`ATLAS_APPLE_PRIVATE_KEY`。账户通知用 `POST /api/apple/notifications`。可选的 Google 登录使用独立 iOS 客户端 ID，未经真机验证先关闭。保留邮箱登录。
 3. **商品**建旅行通行证（非自动续订订阅）和会员（自动续订订阅，放在同一个订阅组）。关闭家庭共享。填好两种语言的商品名称和说明、价格、订阅周期、销售地区及审核截图。通行证不自动续订。核对应用购买页的期限、每期价格、每日次数、续订说明、恢复购买、条款和隐私链接。
 4. **交易**按 [A3](A3.md) 单独创建 App Store Server API 密钥。配 `ATLAS_APPLE_BUNDLE_ID`（同上）、`ATLAS_APPLE_ISSUER_ID`、`ATLAS_APPLE_STORE_KEY_ID`、`ATLAS_APPLE_STORE_PRIVATE_KEY`。生产和沙盒的 V2 通知都用 `POST /api/membership/apple/notifications`。分别发送测试通知并核对服务收到。
