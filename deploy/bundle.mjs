@@ -13,6 +13,7 @@ export async function bundle(contents,options) {
     name:'atlas-local',
     setup(build){
       build.onResolve({filter:/.*/},({path,importer})=>{
+        if(path==='node:crypto'&&options.external?.includes(path))return {path,external:true};
         const folder=importer?dirname(importer):root;
         const base=resolve(folder,path);
         const file=path.startsWith('.')?[base,base+'.ts',base+'.js',base+'.mjs'].find(f=>statSync(f,{throwIfNoEntry:false})?.isFile())
