@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {waitForPhotos} from './photo-readiness.mjs';
 import credits from '../src/guidePhotos.json' with {type:'json'};
 
 const rows = Object.entries(credits);
@@ -9,16 +10,14 @@ export const cityCover = city => rows.find(([, p]) => p.city === city)?.[0];
 export async function guidePhoto(page, id, zh) {
   const cover = page.getByTestId('guide-photo-' + id);
   const img = cover.locator('img');
-  const size = await img.evaluate(async el => {
-    await el.decode();
-    return [el.naturalWidth, el.naturalHeight];
-  });
+  await waitForPhotos(page, 'guide ' + id, 'guide-photo-' + id);
+  const size = await img.evaluate(el => [el.naturalWidth, el.naturalHeight]);
   assert.deepEqual(size, [credits[id].width, credits[id].height], id);
   assert.ok((await img.getAttribute('src')).includes('/guides/' + id + '.'));
   assert.equal(await cover.getAttribute('aria-label'), caption(id, zh));
   assert.equal(await page.locator('[data-hero] img[src*="/guides/"]').count(), 1);
   await page.getByTestId('guide-caption').getByText(caption(id, zh), {exact: true}).waitFor();
-  // React Native Web paints the JPEG in the parent of its accessible img.
+  // The image's parent positions the measured crop inside the clipped header.
   const frame = await cover.boundingBox(), photo = await img.locator('..').boundingBox();
   assert.ok(frame.width > 0 && frame.height > 0, id);
   assert.ok(Math.abs(photo.width / photo.height - size[0] / size[1]) < .02, id + ' aspect ratio');
@@ -38,12 +37,11 @@ export async function openCredit(page, id, zh) {
   assert.ok(credit.includes(credits[id].author));
   await detail.getByText(credit, {exact: true}).waitFor();
   await detail.getByText(caption(id, zh), {exact: true}).waitFor();
+  await waitForPhotos(page, 'credit ' + id, 'guide-credit');
   const full = detail.locator('img');
   assert.ok((await full.getAttribute('src')).includes('/guides/' + id + '.'));
-  assert.equal(await full.evaluate(async el => {
-    await el.decode();
-    return getComputedStyle(el.parentElement.firstElementChild).backgroundSize;
-  }), 'contain', id + ' uncropped in credits');
+  assert.equal(await full.evaluate(el => getComputedStyle(el.parentElement.firstElementChild).backgroundSize),
+    'contain', id + ' uncropped in credits');
   assert.deepEqual(await detail.locator('a[href]').evaluateAll(links => links.map(el => el.getAttribute('href'))),
     [credits[id].original, credits[id].terms]);
   await detail.getByText(credits[id].license, {exact: true}).waitFor();
@@ -91,7 +89,7 @@ export async function checkGallery(page, go, zh, width) {
     await beijing.scrollIntoViewIfNeeded();
     const before = await beijing.boundingBox();
     const thumb = beijing.locator('img[src*="/guide-cards/beijing-52."]');
-    await thumb.evaluate(el => el.decode());
+    await waitForPhotos(page, 'Discover Beijing', 'card-photo-city-beijing');
     assert.equal(await thumb.getAttribute('alt'), caption('beijing-52', zh));
     assert.ok(await thumb.evaluate(el => Math.max(el.naturalWidth, el.naturalHeight) <= 640));
     const after = await beijing.boundingBox();

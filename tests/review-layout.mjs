@@ -2,7 +2,7 @@
 // checks below so the same rules can run against small, deterministic fixtures.
 export async function measureLayout() {
   await document.fonts.ready;
-  await Promise.all([...document.images].filter(i => i.src && i.loading !== 'lazy').map(i => i.decode().catch(() => {})));
+  // The screenshot gate checks visible slots and bounds each image decode.
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   const root = [...document.querySelectorAll('[data-dialog],[data-sheet]')].at(-1) ?? document.querySelector('[data-page]');
   if (!root) throw Error('No active page');

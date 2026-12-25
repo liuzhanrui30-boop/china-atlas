@@ -48,7 +48,7 @@ test('text keeps a contrast of at least 4.5 in light and dark appearance', () =>
   for (const ink of ['ink', 'soft', 'muted', 'accent', 'success', 'warning', 'orange', 'violet', 'teal'] as const) pairs.push([ink, 'paper'], [ink, 'canvas']);
   pairs.push(['accent', 'tint'], ['deep', 'tint'], ['ink', 'track'], ['soft', 'track'], ['accent', 'track'], ['warning', 'warningPale'], ['orange', 'orangePale'], ['violet', 'violetPale'], ['teal', 'tealPale'], ['success', 'successPale'], ['ink', 'thumb']);
   const low = pairs.flatMap(([ink, paper]) => [0, 1].map(i => ({pair: ink + ' on ' + paper + (i ? ' dark' : ' light'), ratio: contrast(tokens[ink][i]!, tokens[paper][i]!)}))).filter(({ratio}) => ratio < 4.5);
-  for (const fill of ['accentFill', 'successFill', 'tealFill', 'violetFill', 'orangeFill'] as const) for (const i of [0, 1]) {
+  for (const fill of ['accentFill', 'successFill', 'tealFill', 'violetFill', 'orangeFill', 'photoLoading'] as const) for (const i of [0, 1]) {
     const ratio = contrast('#FFFFFF', tokens[fill][i]!);
     if (ratio < 4.5) low.push({pair: 'white on ' + fill + (i ? ' dark' : ' light'), ratio});
   }

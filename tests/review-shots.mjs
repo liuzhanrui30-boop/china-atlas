@@ -8,6 +8,7 @@ import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {cityDays,openDayTrip} from './day-fixture.mjs';
 import {auditLayout, measureLayout} from './review-layout.mjs';
+import {waitForPhotos} from './photo-readiness.mjs';
 import {guidePhoto, openCredit} from './guide-gallery-browser.mjs';
 import config from '../src/publicConfig.json' with {type: 'json'};
 import notices from '../src/notices.json' with {type:'json'};
@@ -86,24 +87,16 @@ try {
       };
       const shot = async (name, ready, list = false) => {
         await ready.waitFor();
-        // Wait for visible previews before measureLayout decodes the images.
-        // Distant rail cards and rows below the fold deliberately have no URL.
-        await page.waitForFunction(() => {
-          const root = [...document.querySelectorAll('[data-dialog],[data-sheet]')].at(-1) ?? document;
-          const pending = root.querySelectorAll('[data-testid="pending-card-photo"]');
-          if (!pending.length) return true;
-          return new Promise(done => {
-            const observer = new IntersectionObserver(entries => {
-              observer.disconnect();
-              done(!entries.some(entry => entry.isIntersecting));
-            });
-            pending.forEach(node => observer.observe(node));
-          });
-        });
         const file = name + '-' + prefix + '.png';
         const layout = auditLayout(await page.evaluate(measureLayout));
         if (!list && width === 390 && layout.height > 844 * 2.5) layout.issues.push('Long page at rest');
         for (const issue of layout.issues) failures.push(file + ' ' + issue);
+        try {
+          await waitForPhotos(page, name);
+        } catch (error) {
+          failures.push(file + ' ' + error.message);
+          return;
+        }
         await page.screenshot({path: resolve(output, file), animations: 'disabled', caret: 'hide'});
         shots.push({file, width, language, theme, list, ...layout});
       };

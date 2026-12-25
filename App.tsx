@@ -561,6 +561,12 @@ function Atlas() {
   const destination = route.name === 'city' ? resolveCity(route.key) : undefined;
   const [visitRequest,setVisitRequest]=useState<{id:string;date:string}>();
   const place = route.name === 'place' ? catalog.find(item => item.id === route.id) : undefined;
+  // Start the optional gallery alongside the open guide, never during idle page preloads.
+  const openingGuide = !!(destination?.city && (!screen.citySection || screen.citySection === 'Overview') ||
+    place && !screen.placeSection);
+  useLayoutEffect(() => {
+    if (openingGuide) void chunk(() => import('./src/GuideHeader')).then(file => file.loadGallery()).catch(() => {});
+  }, [openingGuide]);
   const planned = place && plannedVisit(focused, place.id);
   const journey=route.name==='journey'&&isRegionId(route.id)?route.id:undefined;
   const region = route.name === 'region' ? regions.find(item => item.id === route.id) : undefined;
