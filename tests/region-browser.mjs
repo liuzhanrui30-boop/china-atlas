@@ -161,7 +161,9 @@ async function testRegion(width,lang,targets){
   }finally{await p.close();}
 }
 try{
-  const results=await Promise.allSettled([testRegion(390,'en',ids),testRegion(320,'zh',ids),testRegion(1366,'en',full?ids:['gx','yn','bj'])]);
+  // Each width reaches the Luoyang closure and pre-renovation stay at its own pace.
+  const cases=[[390,'en',ids],[320,'zh',ids],[1366,'en',full?ids:['gx','yn','bj']]];
+  const results=await Promise.allSettled(cases.map(args=>wall.isolated(()=>testRegion(...args))));
   for(const r of results)if(r.status==='rejected')console.error(String(r.reason).slice(0,385));
   if(results.some(r=>r.status==='rejected'))process.exitCode=1;
 }finally{await browser.close()}
