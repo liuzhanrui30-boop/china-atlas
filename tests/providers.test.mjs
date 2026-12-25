@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import {service} from './service-fixture.mjs';
 import {choices,country,grants,recorded,secondary} from './provider-fixture.mjs';
-import {providerProblems} from '../server/providers.mjs';
+import {completion,providerProblems} from '../server/providers.mjs';
 import {agreed,consent,providerHeaders} from '../src/consentStore.ts';
 
 const settings={DEEPSEEK_API_KEY:'recorded-first',ATLAS_AI_FALLBACK:'1',...secondary,
@@ -16,6 +16,22 @@ const ok=()=>recorded(stop('Check the station signs.'),true);
 const text={language:'en',reverse:false,text:'Where is the north gate?'};
 const photo={language:'en',jpeg:readFileSync(new URL('../assets/sights/army.jpg',import.meta.url)).toString('base64')};
 const id=()=>randomBytes(16).toString('hex');
+test('provider safety applies to every round and never returns filtered or refused content',async()=>{
+  const messages=[{role:'system',content:'Translate the text.'},{role:'user',content:'Where is the exit?'}];
+  for(const result of [{...stop('hidden'),finish_reason:'content_filter'},
+    {finish_reason:'stop',message:{refusal:'declined',content:'hidden'}},stop('Exit')]){
+    const reply=await completion({key:'fixture',request:async(_url,options)=>{
+      const body=JSON.parse(options.body);
+      assert.match(body.messages[0].content,/Decline unsafe requests/);
+      assert.ok(body.messages[0].content.endsWith(messages[0].content));
+      assert.deepEqual(body.messages[1],messages[1]);
+      return Response.json({choices:[result]});
+    }},{messages});
+    assert.equal(reply?.message.content,result.message.content==='Exit'?'Exit':undefined);
+    assert.equal(messages[0].content,'Translate the text.');
+  }
+});
+
 const timeout=()=>{throw new DOMException('fixture','TimeoutError')};
 const failure=()=>new Response(null,{status:503});
 const primaryCost=28*3+12+10*5,secondCost=28*7+12*2+10*13;
