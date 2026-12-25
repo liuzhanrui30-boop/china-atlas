@@ -3,7 +3,7 @@ import {displayDate,tripRange} from './dateText';
 import {looseTiming,requestedArrival,tripTiming,windowMessages} from './dateRequest';
 import {regionalPrompt} from './regionPrompt';
 import {adviceOnly,extraNightRequest,groupEdit,priceRequest,travelParty,setParty,partyNote} from './requestRules';
-import { addNight,planAdvice,cityComparison,requestedStay } from './planAdvice';
+import { addNight,planAdvice,planningNotes,cityComparison,requestedStay } from './planAdvice';
 import { withDuration } from './planner';
 import { guides } from './essentials';
 import { topicGuide } from './topicGuide';
@@ -21,7 +21,7 @@ import {findKnowHow} from './knowHowIndex';
 import {knowHow} from './knowHow';
 import {holidayWarnings} from './holidays';
 import {placesFor} from './sightNames';
-import {staysFor} from './overnights';
+import {tripRoute} from './planner';
 
 export type AgentReply = {content:string; regional?:import('./regionPlan').RegionalPreferences; draft?:PlanSpec; topics?:string[]; guide?:string};
 
@@ -205,7 +205,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
   const next={...tripSpec(buildTrip(prefs,catalog,pins),false),...parsed.party};
   const planned=makePlan(next,catalog);
   const people=prefs.people?(zh?' · '+prefs.people+' 人':' · '+prefs.people+(prefs.people===1?' traveller':' travellers')):'';
-  const route=staysFor(planned.days).map(stay=>t(cities[stay.city].name)).join(' → ')+' · '+planned.days.length+(zh?' 天':planned.days.length===1?' day':' days')+people;
+  const route=tripRoute(planned.preferences).map(city=>t(cities[city].name)).join(' → ')+' · '+planned.days.length+(zh?' 天':planned.days.length===1?' day':' days')+people;
   const holidays=holidayWarnings(prefs.start,planned.days.at(-1)!.date,zh).slice(0,1).map(item=>item.title+'\n'+item.detail);
-  return {content:[route,...parsed.notes.map(t),...holidays,zh?'草稿已生成。可继续调整，如“第二天留空”或“再加 2 天”。':'Draft ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};
+  return {content:[route,...parsed.notes.map(t),...planningNotes(planned,catalog,lang),...holidays,zh?'草稿已生成。可继续调整，如“第二天留空”或“再加 2 天”。':'Draft ready. Try “Keep day 2 free” or “Add 2 days”.'].join('\n'),draft:next};
 }

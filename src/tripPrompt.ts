@@ -7,7 +7,7 @@ import { toChinese } from './language';
 import {daysAsNights,requestedStays,bookedBlocks,stayQuestion} from './stayRequest';
 import {looseTiming,windowMessages} from './dateRequest';
 import {endpoints,findTheme,paceOnly,regionsNamed,wantsGentle} from './tripIntent';
-import {corridorHours} from './rail';
+import {corridorHours,isShortRail} from './rail';
 export {requestedDays} from './dateRequest';
 import { defaultPreferences, maxCities, minimumTripDays, tripRoute, type Preferences } from './planner';
 
@@ -86,18 +86,28 @@ export function parseTripPrompt(raw: string): TripPromptResult {
   const named = new Set(matches.map(item => item.city));
   const requested = new Set(sightsInText(query, sights));
   sights.forEach(place => { if (requested.has(place.id)) named.add(place.city); });
-  const dates = looseTiming(text);
+  // In “four days with a day trip”, only the first phrase is the duration.
+  const withoutOuting=text.replace(/\ba day trip\b|一日游/giu,' ');
+  const timing=looseTiming(withoutOuting);
+  const dates=withoutOuting!==text&&timing.length===undefined?looseTiming(text):timing;
   const length = dates.length ?? 7;
   // Provinces and smaller towns map to the guide cities that cover them.
   const mentioned = regionsNamed(query);
   const areas = mentioned.filter(area => !area.cities.some(city => named.has(city)));
   for (const area of mentioned) if (area.town && named.size && !areas.includes(area)) notes.push(area.label[0] + ' has a short guide only. Add it as a day trip or a note on a free day.');
+  function suggestedCities(options:readonly CityId[],one=false){
+    const chosen:CityId[]=[];
+    for(const city of options){
+      const route=[...new Set([...named,...chosen,city])];
+      if(chosen.length&&(one||route.length>maxCities||minimumTripDays(defaultPreferences(length,route))>length))break;
+      chosen.push(city);
+    }
+    return chosen;
+  }
   if (named.size || areas.length > 1) {
     const order = new Map(matches.map(item => [item.city, item.index]));
     for (const area of areas) {
-      // Leave room for two nights in every stop.
-      const free = Math.max(1, Math.floor((length - 1) / 2) - named.size);
-      const chosen = area.cities.slice(0, area.town ? 1 : free);
+      const chosen=suggestedCities(area.cities,!!area.town);
       chosen.forEach((city, i) => { named.add(city); order.set(city, area.index + i / 10); });
       const label = area.label[0], list = chosen.map(city => cities[city].name).join(', ');
       notes.push(area.town ? label + ' has a short guide only. Base city: ' + list : label + ' · ' + list);
@@ -115,7 +125,7 @@ export function parseTripPrompt(raw: string): TripPromptResult {
     const classicRequest=classic&&[classic.name,toChinese(classic.name),...routeAliases(classic)].some(name=>key.includes(normalize(name)));
     const theme = areas.length ? undefined : findTheme(query);
     const area = areas[0]?.cities;
-    if (area) area.slice(0, Math.max(1, Math.floor((length - 1) / 2))).forEach(city => named.add(city));
+    if (area) suggestedCities(area).forEach(city => named.add(city));
     else if (classicRequest) classic.cities.forEach(city=>named.add(city));
     else if (theme && dates.length !== undefined) {
       const count = Math.min(3, Math.max(1, Math.floor((length - 1) / 3)));
@@ -156,6 +166,14 @@ export function parseTripPrompt(raw: string): TripPromptResult {
       if (ends.departure && !ends.arrival) preferences.arrival = others[0]!;
       else preferences.departure = others.at(-1)!;
     }
+  }
+  const outing=/\b(?:a day trip|same[ -]day return)\b|一日游|当天往返|当日往返/iu.test(query);
+  if(outing&&preferences.cities.length===2&&!request.stays.length){
+    const [first,second]=preferences.cities;
+    if(isShortRail(first!,second!)&&(!ends.departure||ends.departure===preferences.arrival)){
+      if(preferences.days<3)issue=windowMessages.fit;
+      else {preferences.dayTrip=true;preferences.departure=preferences.arrival}
+    }else issue=windowMessages.fit;
   }
   const blocks=bookedBlocks(request.stays,tripRoute(preferences));
   if(request.ambiguous||request.stays.length&&!blocks)issue=stayQuestion;

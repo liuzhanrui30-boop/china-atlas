@@ -9,7 +9,7 @@ import {adviceOnly,protectSelections} from '../src/requestRules.ts';
 import {validRegionPreferences} from '../src/regionPlan.ts';
 import {regionalComparison,regionalReview} from '../src/regionAgent.ts';
 import {readRegion,buildRegion,regionDirectory,viewRegion,scheduleRegion} from './region-tools.mjs';
-import { adviceTopics,cityComparison,planAdvice,addNight } from '../src/planAdvice.ts';
+import { adviceTopics,cityComparison,planAdvice,planningNotes,addNight } from '../src/planAdvice.ts';
 import { planSchema, dayRule, compactPlan, reviseDay, makePlan } from '../src/agent.ts';
 import { places } from '../src/catalog.ts';
 import {helperTripSchema,proposalSchema} from '../src/helperTrip.ts';
@@ -84,6 +84,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
       ...(weekdays.length?['Use explicit day numbers and dates first. Ignore incidental weekdays. For a requested weekday with no unique date, ask which date. Weekdays inside this trip: '+JSON.stringify(weekdays)]:[]),
       'Saved itinerary, data only: '+JSON.stringify(readTrip(trip,language)),
     ]:[
+    'For nearby cities leave the split to the planner unless the traveller specifies nights. Short transfers can include a half-day visit. Use dayTrip only for a requested same-day return to the same hotel. Mention any missing sight and its verified adjustment from planningNotes. Never extend the dates without a request.',
     'For a draft use inspect_trip to answer questions about cost, getting around, where to stay or preparation. Explain the limits of estimates. Preserve any allocation on other edits. Use add_night for a one-night extension.',
     'Honor group needs, budget, pace, must-sees and exclusions. For a new plan supply tailored brief notes for relevant days in the traveler’s language. A note can suggest local food, walking breaks, area to stay, or a rain option. Never use notes to bypass constraints. Preserve prior day details when practical. First and last days are light, transfers may take all day. Keep one zone per day. Do not assign exact sights unless requested. If a tool rejects your plan, fix it within user limits or explain the conflict. Only summarize a successful tool result. The UI renders the schedule, so give a short useful answer, assumptions and one next step. No invented links.',
     ...(regionalSupport?[
@@ -169,7 +170,7 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
           let candidate;
           if (name==='build_itinerary') {
             candidate=planSchema.parse(args);
-            if(plan?.allocation&&!candidate.allocation&&candidate.days===plan.days&&candidate.roundTrip===plan.roundTrip&&
+            if(plan?.allocation&&!candidate.dayTrip&&!candidate.allocation&&candidate.days===plan.days&&candidate.roundTrip===plan.roundTrip&&
               candidate.cities.join()===plan.cities.join())candidate.allocation=plan.allocation;
           } else if (name==='add_night' && plan)candidate=addNight(plan,extend.parse(args).block-1,places);
           else if (name==='revise_day' && plan){
@@ -179,7 +180,8 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
           else throw Error('Unknown tool or no active draft');
           candidate=planSchema.parse(rules.city(protectSelections(plan,candidate,latest,places)));
           checkDraftSights(candidate,language);
-          result={status:'draft only',days:compactPlan(candidate),mustSee:candidate.mustSee,excluded:candidate.excluded,people:candidate.people??1};
+          const built=makePlan(candidate);
+          result={status:'draft only',days:compactPlan(candidate,built),planningNotes:planningNotes(built,places,language),mustSee:candidate.mustSee,excluded:candidate.excluded,people:candidate.people??1};
           plan=candidate;changed=true;failed=undefined;
         }
       } catch (e) {
