@@ -94,34 +94,42 @@ export function fitPhoneTrip(points:[number,number][],width:number,height:number
 // The map plane extends slightly under the sheet at its middle detent. The
 // control row is centred on tablets and the translated button sizes to its text.
 export function phoneMapReservations(width: number, height: number, regionsWidth: number, reset: boolean): Rect[] {
-  const {maxWidth, side, button, gap} = phoneControls;
+  const {maxWidth, side, button, gap, sheetInset} = phoneControls;
   const left = Math.max(0, (width - maxWidth) / 2) + side;
   const top = controlsTop(height);
   return [
     {x: width - 106, y: height - 34, w: 106, h: 34},
     {x: left - 4, y: top - 4, w: regionsWidth + (reset ? gap + button : 0) + 8, h: button + 8},
+    {x: left - side - 1, y: height - sheetInset - 1, w: Math.min(width, maxWidth) + 2, h: sheetInset + 1},
   ];
 }
 
 function intersects(a: Rect, b: Rect) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
+// The 44px buttons can overlap. Their centred 24px ::after squares share
+// z-index 1, so a one-pixel hit at a touching edge can pick the later one.
+// Leave one CSS pixel plus one layout unit for rounding the two insets.
+const radius = 12, clearance = 1 + 1/64;
+function markerBlock(x: number, y: number, w = 0, h = 0): Rect {
+  const min = 2 * (radius + clearance);
+  // Preserve the existing space for the painted part of longer labels.
+  w = Math.max(min, w - 8);
+  h = Math.max(min, h - 8);
+  return {x:x-w/2, y:y-h/2, w, h};
+}
+function freeCentre(blocks: Rect[], x: number, y: number) {
+  return !blocks.some(r=>x>r.x-radius&&x<r.x+r.w+radius&&y>r.y-radius&&y<r.y+r.h+radius);
+}
 // Place the 24px centres of the touch targets when the camera settles. A
 // crowded pin moves only to the nearest free edge. Keep the projected point
 // for the route and a leader, so a displacement never changes the geography.
-function separatePins<T extends {x:number;y:number;label?:Rect}>(pins:T[],width:number,height:number,reserved:Rect[]) {
-  const radius=12;
-  const blocks=[...reserved];
-  for(const {label:r} of pins)if(r){
-    const w=Math.max(24,r.w-8),h=Math.max(24,r.h-8);
-    blocks.push({x:r.x+(r.w-w)/2,y:r.y+(r.h-h)/2,w,h});
-  }
+function separatePins<T extends {x:number;y:number}>(pins:T[],width:number,height:number,blocks:Rect[]) {
   return pins.map(pin=>{
     const x=Math.max(radius,Math.min(width-radius,pin.x));
     const y=Math.max(radius,Math.min(height-radius,pin.y));
-    const free=(x:number,y:number)=>!blocks.some(r=>x>r.x-radius&&x<r.x+r.w+radius&&y>r.y-radius&&y<r.y+r.h+radius);
     let px=x,py=y;
-    if(!free(x,y)){
+    if(!freeCentre(blocks,x,y)){
       const xs=[x],ys=[y];
       for(const r of blocks){
         xs.push(r.x-radius,r.x+r.w+radius);
@@ -131,10 +139,10 @@ function separatePins<T extends {x:number;y:number;label?:Rect}>(pins:T[],width:
       for(const a of xs)for(const b of ys){
         if(a<radius||b<radius||a>width-radius||b>height-radius)continue;
         const d=(a-pin.x)**2+(b-pin.y)**2;
-        if(d<best&&free(a,b)){px=a;py=b;best=d;}
+        if(d<best&&freeCentre(blocks,a,b)){px=a;py=b;best=d;}
       }
     }
-    blocks.push({x:px-radius,y:py-radius,w:24,h:24});
+    blocks.push(markerBlock(px,py));
     return {...pin,x:px,y:py,anchor:pin.x===px&&pin.y===py?undefined:{x:pin.x,y:pin.y}};
   });
 }
@@ -155,6 +163,7 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
   })).filter(p => p.x >= 5 && p.x < width - 5 && p.y >= 5 && p.y < height - 5)
     .sort((a,b) => (a.rank || 99) - (b.rank || 99) || a.priority - b.priority);
   const occupied = [...reserved];
+  const targets = [...reserved];
   const active = points.filter(p=>p.rank);
   // Quiet labels put the stop number in the pin and the name beside it, without a pill.
   const pin = quiet ? 12 : 10;
@@ -176,17 +185,25 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
     const right = [p.x + gap, p.y-h/2], west = [p.x-w-gap, p.y-h/2];
     const above = [left, p.y-h-gap+1], below = [left,p.y+gap-1];
     const preferWest = ['xian','chengdu','lhasa','chongqing','lijiang','urumqi','guilin'].includes(p.id);
-    const choices = pill ? [above,preferWest?west:right,preferWest?right:west,below] :
-      [preferWest?west:right,preferWest?right:west,above,below];
+    const sides = preferWest ? [west,right] : [right,west];
+    const choices = pill ? [above,...sides,below] : [...sides,above,below];
     if (isStop && width < 375) choices.push([width-w-4,p.y-h-6], [width-w-4,p.y+5],[p.x-w+12,p.y+7]);
     if (isStop) for(let n=1; n<=4; n++) choices.push([left,p.y+8+n*h], [left,p.y-8-(n+1)*h],
       [p.x+8,p.y-h/2+n*h], [p.x-8-w,p.y-h/2-n*h]);
     const fits=(r:Rect)=>
       r.x >= 3 && r.y >= 2 && r.x + r.w <= width - 3 && r.y + r.h <= height - 3 &&
       !occupied.some(other => intersects(other,r)) &&
-      !reserved.some(other => intersects(other,{x:r.x+r.w/2-12,y:r.y+r.h/2-12,w:24,h:24})) &&
+      freeCentre(targets, r.x + r.w/2, r.y + r.h/2) &&
       !pins.some((other,index) => (index !== active.indexOf(p)) && intersects(other,r));
     let label=choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(fits);
+    // A name can still sit beside a low dot if it slides up just enough
+    // to clear the sheet. Keep the dot within the height of the name.
+    if (!label) for (const r of reserved) {
+      const y = r.y - h/2 - Math.max(radius, h/2);
+      if (y >= p.y-h/2 || y+h < p.y) continue;
+      label = sides.map(([x]) => ({x:x!, y, w, h})).find(fits);
+      if (label) break;
+    }
     if(!label&&isStop){
       // A short route can have four points almost on top of one another.
       // Try the edges of already occupied space, nearest to the anchor first.
@@ -205,9 +222,12 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
       }
     }
     if (!isStop && !label && (zoom < 1.6 || !p.featured)) return [];
-    if (label) occupied.push({x:label.x-2,y:label.y-2,w:label.w+4,h:h+4});
+    if (label) {
+      occupied.push({x:label.x-2,y:label.y-2,w:label.w+4,h:h+4});
+      targets.push(markerBlock(label.x + label.w/2, label.y + label.h/2, label.w, label.h));
+    }
     occupied.push(dot);
     return [{ ...p, text, label, fontSize }];
   });
-  return separatePins(results,width,height,reserved).reverse();
+  return separatePins(results,width,height,targets).reverse();
 }
