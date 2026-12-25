@@ -12,6 +12,9 @@
     status.dataset.error = String(error);
     status.textContent = text;
   }
+  function retrySignIn() {
+    show(say('Couldn’t sign in. Try again.','登录未完成，请重试。'), true);
+  }
   function paused() {
     if (proof?.token) return;
     clear();
@@ -48,7 +51,10 @@
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data),
         credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer', signal:controller.signal,
       });
-      if (res.status === 503 && (await res.json().catch(() => null))?.code === 'sign_in_paused') throw Error('sign_in_paused');
+      if (res.status === 503) {
+        const code = (await res.json().catch(() => null))?.code;
+        if (code === 'sign_in_paused' || code === 'sign_in_retry') throw Error(code);
+      }
       if (!res.ok) throw Error(String(res.status));
       const result = await res.json();
       if (inactive) throw Error();
@@ -68,6 +74,7 @@
     } catch (error) {
       if (inactive) return;
       if (error.message === 'sign_in_paused') return paused();
+      if (error.message === 'sign_in_retry') return retrySignIn();
       if (error.message === '401' && deleting) {
         clear();
         if (window.google) google.hidden = false;
@@ -177,5 +184,7 @@
       googleClientId = info.googleClientId;
       start.hidden = false;
     }
-  }).catch(() => {});
+  }).catch(error => {
+    if (!inactive && !busy && !proof && error.message === 'sign_in_retry') retrySignIn();
+  });
 })();

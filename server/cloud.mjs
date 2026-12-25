@@ -89,7 +89,9 @@ export async function overview(env,local=false,provider=fetch) {
     (SELECT count(*) FROM atlas_travelers WHERE room<>home) AS companions,
     ${pending} AS pending`,...(local?[]:[now-30*day])).first();
   const usage=await usageOverview(env,now);
-  return {...counts,...usage,recovery:await recoveryStatus(env,now),operations:await operations(db,now).catch(()=>null),...(await identityPaused(env)?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
+  // An inconclusive check cannot establish a mismatch. This is display-only.
+  const paused=await identityPaused(env).catch(()=>undefined);
+  return {...counts,...usage,recovery:await recoveryStatus(env,now),operations:await operations(db,now).catch(()=>null),...(paused?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
 }
 export async function checkLoginRate(db,request,env={}){
   const key=await addressBucket(env,request);
@@ -125,7 +127,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     if(request.method!=='GET')return json({},405);
     if(url.search)return json({},400);
     try{return json(await planStatus(env,request.headers.get('Authorization')))}
-    catch(error){return json({},error.status===401?401:503)}
+    catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}
   }
   if(url.pathname==='/api/guide'){
     if(request.method!=='GET')return json({},405);
@@ -170,7 +172,7 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     if(plan)return json(await answer(env,data,provider,request.signal));
     fail(404);
   }catch(e){
-    if(e.code==='sign_in_paused')return json({code:'sign_in_paused'},503);
+    if(e.code==='sign_in_paused'||e.code==='sign_in_retry')return json({code:e.code},503);
     if(url.pathname==='/api/plan'&&(e.status===429||e.code==='sign_in_required'))
       return json(limitResponse(e.code,data?.language),e.status);
     if((url.pathname==='/api/language'||url.pathname==='/api/sign')&&e.status===429)

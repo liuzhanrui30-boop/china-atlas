@@ -106,6 +106,57 @@ for(const kind of ['local','worker']){
     await refused(await sync('create'));
   });
 
+  test(kind+' transient guard errors refuse credentials without a pause warning and recover on retry',async t=>{
+    const api=service(t,kind,{ATLAS_IDENTITY_SECRET:random(),ATLAS_ADMIN_KEY:random()});
+    const {db,sync}=api;
+    const key=await ok(await sync('create'));
+    const {sent,proof}=enableMail(api);
+    const original=saved(db);
+    const prepare=db.prepare;
+    let failed=0,down=true;
+    t.mock.method(db,'prepare',function(sql,...args){
+      if(down&&sql.includes('SELECT verifier FROM atlas_identity_guard')){
+        failed++;
+        throw Error('D1_ERROR: service temporarily unavailable');
+      }
+      return prepare.call(this,sql,...args);
+    });
+    const retry=async response=>{
+      assert.equal(response.status,503);
+      assert.deepEqual(await response.json(),{code:'sign_in_retry'});
+    };
+    await retry(await api.status());
+    await retry(await sync('challenge',fields));
+    await retry(await sync('create'));
+    await retry(await sync('signIn',fields));
+    await retry(await sync('link',{...fields,token:key.token}));
+    await retry(await sync('deletionMethods'));
+    await retry(await sync('prepareDelete',fields));
+    assert.equal((await ok(await sync('read',{token:key.token}))).room,key.room);
+    assert.equal((await api.admin()).signInPaused,undefined);
+    assert.equal(failed,8);
+    assert.equal(sent.length,0);
+    assert.equal(count(db,'atlas_travelers'),1);
+    assert.equal(count(db,'atlas_challenges'),0);
+    down=false;
+    assert.equal(saved(db),original);
+    assert.equal((await ok(await api.status())).signIn.email,true);
+    await ok(await sync('link',await proof(key.token)));
+    assert.equal(count(db,'atlas_identities'),1);
+    assert.equal((await api.admin()).signInPaused,undefined);
+  });
+
+  test(kind+' missing 0014 stays paused and visible to the admin',async t=>{
+    const api=service(t,kind,{ATLAS_IDENTITY_SECRET:random(),ATLAS_ADMIN_KEY:random()});
+    await ok(await api.status());
+    api.db.exec('DROP TABLE atlas_identity_guard');
+    assert.equal((await ok(await api.status())).signInPaused,true);
+    await refused(await api.sync('create'));
+    await refused(await api.sync('challenge',fields));
+    assert.equal((await api.admin()).signInPaused,true);
+    assert.equal(count(api.db,'atlas_travelers'),0);
+  });
+
   test(kind+' upgraded populated 0013 database requires a confirmed original, missing migration fails closed',async t=>{
     const original=random(),token=random(),home=randomUUID();
     const identity=await keyed({ATLAS_IDENTITY_SECRET:original},'email',fields.email),hash=await digest(token);

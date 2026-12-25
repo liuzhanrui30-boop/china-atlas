@@ -640,7 +640,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
   const backupRead=req=>req.url()===backupURL&&req.method()==='POST';
   let expireBackup=false;
   const client='recorded.apps.googleusercontent.com',address='traveler@example.org';
-  let paused=true,credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
+  let paused=true,retrySignIn=false,credential='',linked=false,offline=false,attempts=0,issued=0,nonce='',links=0;
   const api=origin+'**';
   const unblock=Promise.withResolvers();
   const intercept=async route=>{
@@ -650,6 +650,7 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     if(req.url()===status){
       if(offline)return route.abort();
       assert.equal(req.headers().authorization,credential?'Bearer '+credential:undefined);
+      if(retrySignIn)return route.fulfill({status:503,headers,json:{code:'sign_in_retry'}});
       if(paused)return success(route,{...access(false),signInPaused:true,signIn:{google:false,email:false,apple:false}});
       return success(route,{...access(!!credential),identityVerified:!!credential&&(credential===session||linked),
         signIn:{google:true,email:true,apple:false}});
@@ -710,7 +711,16 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     for(const control of [start,google,sendCode])assert.equal(await control.count(),0);
     assert.deepEqual(await trips(),original);
     assert.equal(issued,0);
-    paused=false;
+    paused=false;retrySignIn=true;
+    await go();
+    const retry=label('Couldn’t sign in. Try again.','登录未完成，请重试。');
+    await retry.waitFor();
+    assert.equal(await notice.count(),0);
+    assert.equal(await start.count(),0);
+    retrySignIn=false;
+    await button('Try again','重试').click();
+    await retry.waitFor({state:'detached'});
+    await start.waitFor();
     await go();await start.waitFor();
     assert.equal(await notice.count(),0);
     await input.fill(question);await start.click();

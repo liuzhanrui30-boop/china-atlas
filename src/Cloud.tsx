@@ -2,7 +2,7 @@ import {readRegionalCode} from './teamRoute';
 import {regionFragment} from './regionStore';
 import {regionalGuide,regionalDays,type RegionalPreferences} from './regionPlan';
 import {ConsentSetting} from './HelperConsent';
-import {AssistantAccess,KeepSignedIn,signInPause} from './AssistantAccess';
+import {AssistantAccess,KeepSignedIn,signInPause,signInRetry} from './AssistantAccess';
 import {useState,useEffect} from 'react';
 import {SharedReview,SharedTitle,TimeChoice} from './SharedReview';
 import {Image,Platform,TextInput,View} from 'react-native';
@@ -72,7 +72,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
    }catch(e){
      const code=e instanceof Error?e.message:'';
      if(code==='401'){reset();if(state)return}
-     say(code==='sign_in_paused'?signInPause(zh):code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your private sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
+     say(code==='sign_in_paused'?signInPause(zh):code==='sign_in_retry'?signInRetry(zh):code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your private sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
    }finally{wait(false)}
  }
  const action=(id:string,title:string,mode:'primary'|'soft'|'plain'|'outline'='soft',disabled=false)=><Button disabled={busy||disabled} mode={mode} onPress={()=>void run(id)}>{confirm===id?t('Confirm · ','确认 · ')+title:title}</Button>;

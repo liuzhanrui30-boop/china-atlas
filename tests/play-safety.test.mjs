@@ -325,3 +325,19 @@ test('paused web deletion directs both languages to support and keeps private-ke
     assert.deepEqual(requests.at(-1).data,{action:'delete',token:'a'.repeat(64)});
   }
 });
+
+test('temporary identity lookup failures on the deletion page ask for a retry in both languages',async()=>{
+  for(const lang of ['en','zh-CN'])for(const before of [true,false]){
+    const {element,submit}=await deletionPage(data=>{
+      if(data.action==='deletionMethods'&&!before)return Response.json({email:true});
+      return Response.json({code:'sign_in_retry'},{status:503});
+    },lang);
+    if(!before){
+      element('email').value='sample@example.org';
+      await submit('email-check');
+      assert.equal(element('email-check').hidden,false);
+    }
+    assert.equal(element('status').textContent,lang==='en'?'Couldn’t sign in. Try again.':'登录未完成，请重试。');
+    assert.equal(element('key-check').hidden,false);
+  }
+});

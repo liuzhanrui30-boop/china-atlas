@@ -46,7 +46,10 @@ async function request(payload:Record<string,unknown>){
       if(payload.action==='link')await request({action:'read',token:key}).catch(()=>{});
       else await forgetSync(true);
     }
-    if(response.status===503&&(await response.json().catch(()=>null))?.code==='sign_in_paused')throw Error('sign_in_paused');
+    if(response.status===503){
+      const code=(await response.json().catch(()=>null))?.code;
+      if(code==='sign_in_paused'||code==='sign_in_retry')throw Error(code);
+    }
     if(!response.ok)throw Error(String(response.status));
     return await response.json();
   }finally{clearTimeout(timer)}

@@ -239,8 +239,8 @@ async function overview(){
   const warning=$('identityWarning');
   warning.hidden=data.signInPaused!==true;
   warning.textContent=warning.hidden?'':budgetLabel(
-    'Sign-in and registration are paused. Check migration 0014 and restore the original ATLAS_IDENTITY_SECRET. Support must review email deletion requests.',
-    '登录和注册已暂停。请检查迁移 0014 并恢复原 ATLAS_IDENTITY_SECRET。通过邮箱申请删除账号的请求由客服处理。');
+    'Sign-in and registration are paused. Check migration 0014 and the identity secret registered for this database. A move from 0.9.0 uses the new production secret. Support must review email deletion requests.',
+    '登录和注册已暂停。请检查迁移 0014 和本库登记的身份密钥。从 0.9.0 迁移时使用新正式站的密钥。通过邮箱申请删除账号的请求由客服处理。');
   $('stats').replaceChildren();
   for(const [title,value] of [[labelText("Accounts",'云端账号'),data.accounts],[labelText("Saved routes",'已存路线'),data.routes],[labelText("Companions",'团队旅伴'),data.companions],[labelText("Awaiting reply",'待回复'),data.pending]]){
     const article=document.createElement('div'),label=document.createElement('small'),n=document.createElement('strong');

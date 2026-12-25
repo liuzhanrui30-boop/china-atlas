@@ -13,6 +13,7 @@ export type Status={
 export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
   const response=await fetch(planURL+'/status',{referrerPolicy:'no-referrer',cache:'no-store',credentials:'omit',redirect:'error',signal,
     headers:token?{Authorization:'Bearer '+token}:{}});
+  if(response.status===503&&(await response.json().catch(()=>null))?.code==='sign_in_retry')throw Error('sign_in_retry');
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();
   const signedIn=!!token&&r.signedIn===true;
@@ -35,10 +36,12 @@ export function useHelperStatus(){
   const {snapshot,restoring,offline,remembered,epoch}=useAccount();
   const [status,set]=useState<Status>();
   const [lost,lose]=useState(false);
+  const [retrySignIn,retry]=useState(false);
   const [checking,wait]=useState(true);
   const flight=useRef<AbortController|null>(null);
   const refresh=useCallback(async()=>{
     flight.current?.abort();
+    retry(false);
     const controller=new AbortController();
     flight.current=controller;
     if(offline&&myKey()){
@@ -60,6 +63,7 @@ export function useHelperStatus(){
       return info;
     }catch(e){
       if(flight.current!==controller)return;
+      if(e instanceof Error&&e.message==='sign_in_retry'){set(undefined);retry(true)}
       if(token&&token===myKey()&&e instanceof Error&&e.message==='401')await forgetSync(true);
       else lose(true);
     }finally{
@@ -93,5 +97,5 @@ export function useHelperStatus(){
     const timer=setTimeout(()=>void refresh(),Math.min(status.nextPassChange,2147483647));
     return ()=>clearTimeout(timer);
   },[status,refresh,lost,offline]);
-  return {status,lost:lost||offline,checking,refresh,disconnected:()=>lose(true)};
+  return {status,lost:lost||offline,checking,refresh,retrySignIn,disconnected:()=>lose(true)};
 }

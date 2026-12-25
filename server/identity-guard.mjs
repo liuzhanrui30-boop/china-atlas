@@ -33,8 +33,15 @@ export async function identityPaused(env){
     for(let i=0;i<expected.length;i++)diff|=expected.charCodeAt(i)^saved.verifier.charCodeAt(i);
     return diff!==0;
   }catch{
-    // A missing migration or unreadable guard cannot authorize registration.
-    return true;
+    // Only a confirmed missing schema is a persistent pause. A failed
+    // verifier read, enrolment or schema probe must still refuse sign-in.
+    if(!env.DB)return true;
+    try{
+      const migration=await statement(env.DB,
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='atlas_identity_guard'").first();
+      if(!migration)return true;
+    }catch{/* The database itself may be temporarily unavailable. */}
+    fail(503,'sign_in_retry');
   }
 }
 

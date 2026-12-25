@@ -14,7 +14,7 @@ import {agreed} from './consentStore';
 import {useHelperStatus} from './helperStatus';
 import {Membership} from './Membership';
 import {validRegionPreferences,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
-import {VerifiedMethods,useMethods,canSignIn,signInPause} from './AssistantAccess';
+import {VerifiedMethods,useMethods,canSignIn,signInPause,signInRetry} from './AssistantAccess';
 import {images} from './regionMedia';
 import { ToolGlyph } from './TravelArt';
 import { Image, useWindowDimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -78,7 +78,7 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   // Keep an unsent question in memory across tab changes, including while a request is pending.
   const [text,showText]=useState(initialText);
   const setText=(value:string)=>{showText(value);onText(value)};
-  const {status,lost,checking,refresh,disconnected}=useHelperStatus();
+  const {status,lost,checking,refresh,retrySignIn,disconnected}=useHelperStatus();
   const methods=useMethods(status);
   const canLogin=canSignIn(methods);
   const verified=!!status?.signedIn&&status.identityVerified;
@@ -392,8 +392,8 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
         </View>}
         {!!draft && !itinerary && <T raw>{copy('Guide or date changes affected this plan. Please revise it.','日期或攻略已变化，请调整草案。')}</T>}
         {lost&&<View accessibilityLiveRegion="polite">
-          <T raw>{copy('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。')}</T>
-          <Button mode="plain" disabled={checking} onPress={()=>void refresh()}>{copy('Check connection','重新检查连接')}</Button>
+          <T raw>{retrySignIn?signInRetry(zh):copy('No connection. Your trip and guides still work.','暂无网络，行程和攻略仍可使用。')}</T>
+          <Button mode="plain" disabled={checking} onPress={()=>void refresh()}>{retrySignIn?copy('Try again','重试'):copy('Check connection','重新检查连接')}</Button>
         </View>}
         {flexible&&summary}
       </ScrollView>
