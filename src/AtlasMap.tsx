@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { memo, startTransition, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import {rulerFor} from './mapMeasure';
 import {MapDetail,detailAt} from './MapDetail';
@@ -51,8 +51,7 @@ function Marker({x, y, w = 0, h = 0, label, onPress, children}: {
   // A drag can start on a marker. Keep its dot and text halo at their
   // painted size instead of starting a separate press animation.
   if (Platform.OS === 'web') return <button type="button" data-marker="" data-still="" aria-label={label} onClick={onPress}
-    style={{...bounds, position: 'absolute', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-      borderRadius: radius.round, padding: 0, margin: 0, border: 0, appearance: 'none', background: 'transparent'}}>
+    style={bounds}>
     {children}
   </button>;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
@@ -132,7 +131,8 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const [settled] = useState(() => mapSnapshot<{view: Box; area?: string}>({
     view: restored ?? national, area: restored && memory?.fitted ? 'Route' : 'All China',
   }));
-  const {view, area} = useSyncExternalStore(settled.subscribe, settled.read, settled.read);
+  const [preparation, prepare] = useState<ReturnType<typeof settled.prepare>>();
+  const {view, area} = useSyncExternalStore(settled.subscribe, preparation?.read ?? settled.read, settled.read);
   const [near, setNear] = useState<{x:number;y:number;ids:string[]}>();
   const [showRegions, setShowRegions] = useState(false);
   // Capture release can put a new path under the mouse. Only that path
@@ -174,13 +174,24 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       const translate = `translate3d(${x}px,${y}px,0)`;
       layer.current.style.transform = k !== 1 ? translate + ` scale(${k})` : x || y ? translate : '';
     }
-  }, next => {
+  }, (next, release) => {
     setHovered(undefined);
     if (memory) { memory.view = next; memory.fitted=targetLabel.current==='Route'; }
     setNear(undefined);
-    settled.publish({view: next, area: targetLabel.current});
+    const target = {view: next, area: targetLabel.current};
+    if (web && release) {
+      // Let React yield between the new SVG and the marker subtrees.
+      // Keep the old layer intact until the complete replacement is ready.
+      const task = settled.prepare(target);
+      startTransition(() => prepare(task));
+      return task.cancel;
+    }
+    settled.publish(target);
   }, web), [native, size, web, setHovered, memory, settled]);
-  useLayoutEffect(() => { motion.sync(box); }, [motion, box]);
+  useLayoutEffect(() => {
+    preparation?.accept();
+    motion.sync(box);
+  }, [motion, box, view]);
   useLayoutEffect(() => () => {
     // A guide can open while a flick is still coasting.
     if (memory && motion.busy()) { memory.view = motion.current(); memory.fitted=false; }
@@ -424,7 +435,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   </View>;
   return <View {...mark('map-frame')} style={[styles.frame,full?StyleSheet.absoluteFill:{height:frame,borderRadius:radius.card}]}>
     <View {...nativePan?.panHandlers} style={StyleSheet.absoluteFill}>
-      {web ? <div ref={surface} style={{position:'absolute',inset:0,contain:'strict',overflow:'clip',cursor:'grab',touchAction:zoomed||full?'none':'pan-y',userSelect:'none'}}
+      {web ? <div ref={surface} style={{position:'absolute',inset:0,contain:'strict',overflow:'clip',cursor:'grab',touchAction:panTouch?'none':'pan-y',userSelect:'none'}}
         onClickCapture={event=>{
           const dragged = suppressClick.current;
           suppressClick.current = false;

@@ -2,6 +2,7 @@ import {createElement, useEffect, useRef, useState, type ReactNode} from 'react'
 import {Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 import {flushSync} from './flush';
 import {useReducedMotion} from './useReducedMotion';
+import {radius} from './themeTokens';
 
 // Every animation in the app uses these durations and springs.
 export const duration = {press: 120, small: 260, page: 400, hero: 480} as const;
@@ -31,6 +32,8 @@ input:focus,textarea:focus{border-color:var(--accent-line)}
    rest the transform node has the same translation and stacking context. */
 [data-map-frame]{overflow:clip!important;contain:strict;isolation:isolate}
 [data-map-layer]{contain:layout style;transform:translate3d(0,0,0)}
+/* A newly visible pin needs only its four measured bounds on the element. */
+button[data-marker]{position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:${radius.round}px;padding:0;margin:0;border:0;appearance:none;background:transparent}
 [data-detents],[data-discover-panel]{isolation:isolate}
 /* The transparent spacer passes input to the map. A touch on the sheet can
    chain vertically from either rail, even close to the old half/full stops. */

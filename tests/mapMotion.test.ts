@@ -5,25 +5,27 @@ import {mapMotion, mapSnapshot, transformBetween} from '../src/mapMotion';
 import {detailCoverage, fit, national, type Box} from '../src/mapLayout';
 import {bindMapDrag} from '../src/mapInput';
 
-function viewport(t: TestContext, height = 300, web = false, install?: (box: Box) => void) {
-  let id = 0, now = 0;
+function viewport(t: TestContext, height = 300, web = false, install?: Parameters<typeof mapMotion>[3]) {
+  let id = 0, now = 0, cancelled = 0;
   const frames = new Map<number, (time: number) => void>();
   const paints: number[][] = [], commits: Box[] = [];
   const clockReads = t.mock.method(performance, 'now', () => now);
   const clock = {
     requestAnimationFrame(callback: (time: number) => void) { frames.set(++id, callback); return id; },
-    cancelAnimationFrame(n: number) { frames.delete(n); },
+    cancelAnimationFrame(n: number) { cancelled++; frames.delete(n); },
   };
+  // Dispose the camera before restoring its clock, including tests that
+  // deliberately end with fingers still down.
+  t.after(() => motion.stop());
   for (const [name, value] of Object.entries(clock)) {
     const previous = Object.getOwnPropertyDescriptor(globalThis, name);
     Object.defineProperty(globalThis, name, {value, configurable: true});
     t.after(() => { if (previous) Object.defineProperty(globalThis, name, previous); else Reflect.deleteProperty(globalThis, name); });
   }
-  const motion = mapMotion(390, height, (...p) => paints.push(p), box => {
+  const motion = mapMotion(390, height, (...p) => paints.push(p), (box, release) => {
     commits.push(box);
-    install?.(box);
+    return install?.(box, release);
   }, web);
-  t.after(motion.stop);
   motion.sync(fit(national, 390, height));
   paints.length = 0;
   // Browser callbacks for a frame are selected before they run. A request
@@ -38,7 +40,8 @@ function viewport(t: TestContext, height = 300, web = false, install?: (box: Box
       callback?.(now);
     }
   }
-  return {motion, paints, commits, tick, clockReads: () => clockReads.mock.callCount()};
+  return {motion, paints, commits, tick, clockReads: () => clockReads.mock.callCount(),
+    calls: () => ({scheduled:id, cancelled, pending:frames.size})};
 }
 
 test('the benchmark drag follows the entire finger path at national and closer scales without hitting a camera limit', t => {
@@ -113,8 +116,8 @@ test('nearby zoomed camera views keep the same detail geometry until the guard b
   }
 });
 
-function input(t: TestContext, panTouch = true, direct = false) {
-  const {motion, paints, commits, tick} = viewport(t);
+function input(t: TestContext, panTouch = true, direct = false, web = false) {
+  const {motion, paints, commits, tick, calls} = viewport(t, 300, web);
   const host = new EventTarget(), captured = new Set<number>();
   const node = Object.assign(new EventTarget(), {
     ownerDocument: {defaultView: host}, getBoundingClientRect: () => ({left: 0, top: 68}),
@@ -126,14 +129,19 @@ function input(t: TestContext, panTouch = true, direct = false) {
   const detach = bindMapDrag(node, node, motion, {panTouch, reduced: true, direct,
     start: multiple => starts.push(multiple), claim: () => claims.push(true)});
   t.after(detach);
-  function send(type: string, fields: object = {}) {
+  const last = new Map<number,{clientX:number;clientY:number}>();
+  function send(type: string, fields: {pointerId?:number;[key:string]:unknown} = {}) {
     let stopped = false;
+    const id = fields.pointerId ?? 1;
     const event = Object.assign(new Event(type), {button: 0, buttons: 1, pointerType: 'touch', pointerId: 1,
-      clientX: 100, clientY: 150, stopPropagation() { stopped = true; }, ...fields});
+      clientX: 100, clientY: 150, ...(type === 'pointerdown' ? undefined : last.get(id)),
+      stopPropagation() { stopped = true; }, ...fields});
+    if (type === 'pointerdown' || type === 'pointermove') last.set(id,{clientX:event.clientX,clientY:event.clientY});
+    if (type === 'pointerup') last.delete(id);
     (type.endsWith('move') ? host : node).dispatchEvent(event);
     return stopped;
   }
-  return {node, send, detach, tick, claims, starts, paints, commits, captured, motion};
+  return {node, host, send, detach, tick, claims, starts, paints, commits, captured, motion, calls};
 }
 
 test('only claimed map moves bypass delegation, with one paint per frame and normal press and release events', t => {
@@ -175,20 +183,30 @@ test('an inline map lets one finger scroll the parent and takes a pinch through 
   assert.equal(commits.length, 1);
 });
 
-test('a complete web pinch updates the layer even after the browser selected this frame’s callbacks', t => {
-  const {send, tick, paints, claims, commits} = input(t, true, true);
+test('the preselected frame takes the newest pair once, including moves after callback selection', t => {
+  const {send, tick, paints, claims, commits, calls} = input(t, true, true, true);
   send('pointerdown', {pointerId: 9, clientX: 150});
+  assert.deepEqual(calls(), {scheduled:1, cancelled:0, pending:1});
   send('pointerdown', {pointerId: 4, clientX: 240});
   const move = (pointerId: number, clientX: number) => send('pointermove', {pointerId, clientX});
+  assert.deepEqual(calls(), {scheduled:1, cancelled:0, pending:1});
   for (let i = 1; i <= 5; i++) {
     tick(16, () => {
+      const before = calls();
+      for (let j = 10; j > 0; j--) {
+        move(9, 150 - i * 11 + j);
+        move(4, 240 + i * 11 - j);
+      }
       // Reverse which finger arrives first. A half-pair must not be shown here.
       const left = () => move(9, 150 - i * 11), right = () => move(4, 240 + i * 11);
       (i % 2 ? left : right)();
       assert.equal(paints.length, i - 1);
       (i % 2 ? right : left)();
-      assert.equal(paints.length, i);
+      assert.equal(paints.length, i - 1);
+      assert.deepEqual(calls(), before);
     });
+    assert.equal(paints.length, i);
+    assert.deepEqual(calls(), {scheduled:i+1, cancelled:0, pending:1});
     const [x, , k] = paints.at(-1)!;
     assert.ok(Math.abs(k! - (90 + i * 22) / 90) < 1e-6);
     assert.ok(Math.abs(x! + k! * 195 - 195) < 1e-6);
@@ -199,11 +217,19 @@ test('a complete web pinch updates the layer even after the browser selected thi
   assert.equal(commits.length, 0);
   send('pointerup', {pointerId: 4});
   send('pointerup', {pointerId: 9});
+  assert.equal(commits.length, 0);
+  // The only outstanding callback installs the view. It never paints a
+  // transient transform, even if another move was pending at lift.
+  assert.deepEqual(calls(), {scheduled:8, cancelled:1, pending:1});
+  tick(16);
   assert.equal(commits.length, 1);
+  assert.deepEqual(calls(), {scheduled:8, cancelled:1, pending:0});
+  tick(300);
+  assert.equal(paints.length, 5);
 });
 
 test('a stationary finger never stalls a pinch and a late unpaired move survives rebasing and lift', t => {
-  const {send, tick, paints, commits} = input(t, true, true);
+  const {send, tick, paints, commits} = input(t, true, true, true);
   send('pointerdown', {clientX: 150});
   send('pointerdown', {pointerId: 2, clientX: 240});
   const right = (clientX: number) => send('pointermove', {pointerId: 2, clientX});
@@ -214,6 +240,8 @@ test('a stationary finger never stalls a pinch and a late unpaired move survives
   assert.ok(Math.abs(paints[0]![2]! - 110 / 90) < 1e-6);
   right(270);
   send('pointermove', {clientX: 140});
+  assert.equal(paints.length, 1);
+  tick(16);
   assert.equal(paints.length, 2);
   right(290);
   send('pointerup', {pointerId: 2});
@@ -222,6 +250,42 @@ test('a stationary finger never stalls a pinch and a late unpaired move survives
   assert.equal(paints.length, 2);
   assert.equal(commits.length, 1);
   assert.ok(Math.abs(commits[0]![2] / fit(national, 390, 300)[2] - 90 / 150) < 1e-6);
+});
+
+test('pinch to pan to pinch keeps the camera anchored and consumes an unpainted last sample at lift', t => {
+  const {motion, commits, tick, calls, paints} = viewport(t, 304, true);
+  const base = motion.current();
+  const pair = (x:number, y:number) => [{x, y:100}, {x:y, y:100}];
+  motion.begin(pair(150,240));
+  motion.move(pair(130,260));
+  tick(16);
+  const first = motion.current();
+  motion.begin([{x:130,y:100}]);
+  assert.deepEqual(motion.current(), first);
+  motion.move([{x:150,y:115}]);
+  // The second contact arrives before the pan's next frame.
+  const second = motion.current();
+  assert.deepEqual(transformBetween(first,second,390).map(Math.round), [20,15,1]);
+  motion.begin(pair(150,250));
+  assert.deepEqual(motion.current(), second);
+  tick(16);
+  assert.equal(paints.length, 2);
+  motion.move(pair(140,260));
+  motion.move(pair(135,265));
+  tick(16);
+  assert.equal(paints.length, 3);
+  const [dx,dy,k] = transformBetween(second, motion.current(), 390);
+  assert.ok(Math.abs(k-1.3)<1e-6 && Math.abs(dx+k*200-200)<1e-6 && Math.abs(dy+k*100-100)<1e-6);
+  motion.move(pair(130,270));
+  motion.begin([{x:130,y:100}]);
+  motion.end(false);
+  assert.equal(paints.length, 3);
+  tick(16);
+  tick(700);
+  assert.equal(paints.length, 3);
+  assert.equal(commits.length, 1);
+  assert.ok(Math.abs(base[2] / commits[0]![2] - 130 / 90 * 1.4)<1e-6);
+  assert.equal(calls().pending, 0);
 });
 
 test('zoomed drag reuses its pointer list, paints only the latest position and stays at the same scale', t => {
@@ -259,6 +323,40 @@ test('the full map keeps compatibility touches local without swallowing pointer 
   detach();
   assert.equal(send('touchstart'), false);
   assert.equal(send('touchcancel'), false);
+});
+
+test('only map pointer positions reach the camera, once, with passive contact-specific capture and an exact lift', t => {
+  const {send, node, host, motion, captured, tick, paints, commits} = input(t, true, true, true);
+  const add = t.mock.method(host, 'addEventListener');
+  const remove = t.mock.method(host, 'removeEventListener');
+  const moves = t.mock.method(motion, 'move');
+  const base = motion.current();
+  assert.equal(send('pointermove', {clientX:160}), false);
+  send('pointerdown', {clientX:150});
+  assert.equal(send('pointermove', {clientX:151}), true);
+  send('pointerdown', {pointerId:2,clientX:241});
+  assert.deepEqual([...captured],[1,2]);
+  assert.deepEqual(add.mock.calls.map(c=>c.arguments[0]), ['pointermove','touchmove']);
+  for (const call of add.mock.calls) assert.deepEqual(call.arguments[2], {passive:true,capture:true});
+  for (let i=1;i<=25;i++) {
+    assert.equal(send('pointermove',{clientX:151-i}),true);
+    assert.equal(send('touchmove',{changedTouches:[{target:node}]}),true);
+    assert.equal(send('pointermove',{pointerId:2,clientX:241+i}),true);
+    assert.equal(send('touchmove',{changedTouches:[{target:node}]}),true);
+    assert.equal(send('pointermove',{pointerId:8}),false);
+  }
+  assert.equal(moves.mock.callCount(), 51);
+  tick(16);
+  assert.equal(paints.length, 1);
+  send('pointerup',{pointerId:2,clientX:276});
+  send('pointerup');
+  tick(16);
+  assert.equal(moves.mock.callCount(), 52);
+  assert.equal(paints.length, 1);
+  assert.equal(commits.length, 1);
+  assert.ok(Math.abs(base[2]/commits[0]![2] - 150/90)<1e-6);
+  assert.deepEqual(remove.mock.calls.map(c=>c.arguments[0]), ['pointermove','touchmove']);
+  assert.equal(send('pointermove'), false);
 });
 
 test('mouse compatibility events stay local only during the drag and cleanup releases the listeners', t => {
@@ -387,6 +485,60 @@ test('an interrupted focus rebases the next drag and disposing it cancels pendin
   await delay(180);
   assert.equal(commits.length, 1);
   assert.equal(motion.busy(), false);
+});
+
+test('a concurrent release keeps the old view until layout and loses to a newer pinch or Reset', t => {
+  const base = fit(national, 390, 304);
+  const store = mapSnapshot(base);
+  const tasks: ReturnType<typeof store.prepare>[] = [];
+  const {motion, tick, paints} = viewport(t, 304, true, (box, release) => {
+    if (!release) return store.publish(box);
+    const task = store.prepare(box);
+    tasks.push(task);
+    return task.cancel;
+  });
+  const pan = () => {
+    motion.begin([{x:100,y:100}]);
+    motion.move([{x:160,y:140}]);
+    tick(16);
+    motion.end(true);
+    tick(16);
+  };
+  pan();
+  const first = tasks[0]!;
+  const candidate = first.read();
+  assert.notDeepEqual(candidate, base);
+  assert.deepEqual(store.read(), base);
+  assert.equal(motion.busy(), true);
+  let detail = 0;
+  motion.whenStill(() => detail++);
+  motion.begin([{x:150,y:100},{x:240,y:100}]);
+  // Simulate React checking the snapshot again after yielding to input.
+  assert.equal(first.read(), base);
+  first.accept();
+  assert.equal(store.read(), base);
+  assert.deepEqual(motion.current(), candidate);
+  motion.move([{x:130,y:100},{x:260,y:100}]);
+  tick(16);
+  motion.end(false);
+  tick(16);
+  const second = tasks[1]!;
+  assert.equal(detail, 0);
+  assert.equal(paints.length, 2);
+  const accepted = second.read();
+  second.accept();
+  motion.sync(accepted);
+  assert.equal(store.read(), accepted);
+  assert.deepEqual(paints.at(-1), [0,0,1]);
+  assert.equal(motion.busy(), false);
+  assert.equal(detail, 1);
+  pan();
+  const third = tasks[2]!;
+  motion.glide(national, 560);
+  tick(570);
+  third.accept();
+  assert.deepEqual(third.read(), national);
+  assert.deepEqual(store.read(), national);
 });
 
 test('a second pinch takes over a queued web settle and late detail waits for the last lift', t => {
