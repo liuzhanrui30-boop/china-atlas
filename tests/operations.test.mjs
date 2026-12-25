@@ -186,30 +186,57 @@ for(const kind of ['local','worker']){
     };
     const client=runtime('diagnostics.ts',{'./storage':storage,'./chunks':{chunk:async()=>({install})}});
     const jsx=(type,props)=>({type,props});
-    let language='en';
+    let language='en',cursor=0;
+    const state=[];
+    function useState(initial){
+      const i=cursor++;
+      if(i>=state.length)state[i]=typeof initial==='function'?initial():initial;
+      return [state[i],value=>{state[i]=value}];
+    }
     const ui=runtime('HelperConsent.tsx',{'./diagnostics':client,'./language':{useLanguage:()=>language},
+      './externalLink':{openLink:async()=>{throw Error('link unavailable')}},'./endpoints':{infoLink:()=>'/privacy'},
       './ui':{common:{},radius:{},palette:{}},'./consentStore':{agreed:()=>false},'react-native':{Pressable:'pressable'},
-      react:{useState:init=>[typeof init==='function'?init():init,()=>{}]},'react/jsx-runtime':{jsx,jsxs:jsx}});
+      react:{useState},'react/jsx-runtime':{jsx,jsxs:jsx}});
     function control(checked){
-      const zh=language==='zh',children=ui.ConsentSetting().props.children;
+      state.length=0;
+      const render=()=>{cursor=0;return ui.ConsentSetting().props.children};
+      const zh=language==='zh',closed=render();
+      const title=zh?'诊断 · '+(checked?'已开启':'已关闭'):'Diagnostics · '+(checked?'On':'Off');
+      const row=closed.find(child=>child?.props?.accessibilityLabel===title);
+      assert.equal(row.props.accessibilityRole,'button');
+      assert.equal(row.props['aria-expanded'],false);
+      assert.ok(row.props.style[1].minHeight>=44);
+      assert.equal(JSON.stringify(closed).includes(zh?'允许发送诊断':'Share diagnostics'),false);
+      row.props.onPress();
+      const open=render();
+      assert.equal(open.find(child=>child?.props?.accessibilityLabel===title).props['aria-expanded'],true);
+      const children=open.find(child=>child?.props?.children?.some?.(item=>item.props.accessibilityRole==='switch')).props.children;
+      assert.match(children[0].props.children,/30/);
       const index=children.findIndex(child=>child?.props?.accessibilityRole==='switch');
       assert.ok(index>0);
-      assert.equal(children[index-1].props.children,zh?'阅读隐私说明':'Read privacy notice');
+      assert.equal(children[index-1].props.children,zh?'阅读隐私政策':'Read privacy policy');
+      assert.equal(children[index+1],false);
       const {props}=children[index];
       assert.equal(props.accessibilityRole,'switch');
       assert.equal(props.accessibilityLabel,zh?'允许发送诊断':'Share diagnostics');
       assert.equal(props['aria-checked'],checked);
       assert.ok(props.style[1].minHeight>=44);
-      return props.onPress;
+      return {toggle:props.onPress,async checkPrivacy(){
+        await children[index-1].props.onPress();
+        const message=JSON.stringify(render());
+        assert.ok(message.includes(zh?'无法打开隐私政策，请稍后重试。':'Couldn’t open the privacy policy. Try again later.'));
+        assert.ok(!message.includes(zh?'设置未保存':'Couldn’t save this setting'));
+      }};
     }
     client.startDiagnostics();
     client.recordCrash(new Error(privateText));
-    assert.equal(client.diagnosticHint(false),'You can share diagnostics in Settings.');
-    assert.equal(client.diagnosticHint(true),'你可以在设置中选择发送诊断。');
+    assert.equal(client.diagnosticHint(false),'To share diagnostics, open Settings.');
+    assert.equal(client.diagnosticHint(true),'可在设置中开启诊断。');
     await new Promise(setImmediate);
     assert.equal(values.size,0);
     assert.deepEqual(sent,[]);
-    control(false)();
+    await control(false).checkPrivacy();
+    control(false).toggle();
     await new Promise(setImmediate);
     await Promise.all(pending);
     assert.deepEqual(sent,['active']);
@@ -220,7 +247,8 @@ for(const kind of ['local','worker']){
     const [today]=(await api.admin()).operations.days;
     assert.deepEqual([today.active,today.errors],[1,1]);
     language='zh';
-    control(true)();
+    await control(true).checkPrivacy();
+    control(true).toggle();
     control(false);
     client.recordCrash(new Error(privateText));
     assert.equal(client.diagnosticHint(true),'');

@@ -52,10 +52,19 @@ export async function checkOperations(browser){
       await page.getByTestId('atlas-ready').waitFor();
       const sharing=page.getByRole('switch',{name:t('Share diagnostics','允许发送诊断'),exact:true});
       assert.equal(await sharing.count(),0);
-      assert.equal(await page.getByText(t('You can share diagnostics in Settings.','你可以在设置中选择发送诊断。')).count(),0);
+      assert.equal(await page.getByText(t('To share diagnostics, open Settings.','可在设置中开启诊断。')).count(),0);
       await fire();
-      await click(t('Account and settings','账户和设置'));
-      const privacy=page.getByRole('button',{name:t('Read privacy notice','阅读隐私说明'),exact:true});
+      await click(t('Account and settings','账号与设置'));
+      const privacy=page.getByRole('button',{name:t('Read privacy policy','阅读隐私政策'),exact:true});
+      const off=page.getByRole('button',{name:t('Diagnostics · Off','诊断 · 已关闭'),exact:true});
+      await off.waitFor();
+      assert.equal(await off.getAttribute('aria-expanded'),'false');
+      assert.equal(await privacy.count(),0);
+      assert.equal(await sharing.count(),0);
+      const target=await off.boundingBox();
+      assert.ok(target&&target.width>=44&&target.height>=44);
+      await off.click();
+      assert.equal(await off.getAttribute('aria-expanded'),'true');
       await privacy.waitFor();
       assert.deepEqual(captured,[]);
       const reported=event=>page.waitForResponse(r=>r.url()===api+'/api/diagnostics'&&r.request().method()==='POST'&&
@@ -64,6 +73,12 @@ export async function checkOperations(browser){
       const box=await sharing.boundingBox();
       assert.ok(box&&box.width>=44&&box.height>=44);
       await Promise.all([reported('active'),sharing.click()]);
+      assert.equal(await sharing.isChecked(),true);
+      const on=page.getByRole('button',{name:t('Diagnostics · On','诊断 · 已开启'),exact:true});
+      await on.click();
+      assert.equal(await on.getAttribute('aria-expanded'),'false');
+      assert.equal(await sharing.count(),0);
+      await on.click();
       assert.equal(await sharing.isChecked(),true);
       await Promise.all([reported('error'),fire()]);
       assert.ok(captured.some(item=>item.kind==='TypeError'));

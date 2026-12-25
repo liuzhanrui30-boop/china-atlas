@@ -55,6 +55,7 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
   const date=choice??suggestion??today;
   const valid=!!date&&inRange(date);
   const stretch={alignSelf:'stretch' as const};
+  const link={justifyContent:'flex-start' as const};
   const includes=t('Unlimited Helper questions','小助手不限提问次数');
   const dateField=today&&latest&&inRange(today)&&inRange(latest)&&date&&<View style={common.stack}>
     <TravelDates start={date} passWindow={{today,latestDate:latest}} disabled={busy} onChange={enter}/>
@@ -105,12 +106,12 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
       <T raw kind="card">{passLine(pass,zh)}</T>
       {pass.state==='scheduled'&&(changing?.product===pass.product?<>{dateField}
         <Button style={stretch} disabled={busy||!date||!valid||date===chinaDay(pass.startsAt)} onPress={()=>void run('schedule')}>{t('Save start date','保存生效日期')}</Button>
-        <Button mode="plain" disabled={busy} onPress={()=>{edit(undefined);enter(undefined)}}>{t('Cancel','取消')}</Button>
-      </>:<Button mode="plain" disabled={busy} onPress={()=>{edit(pass);enter(chinaDay(pass.startsAt))}}>{t('Change start date','更改生效日期')}</Button>)}
+        <Button mode="plain" style={link} disabled={busy} onPress={()=>{edit(undefined);enter(undefined)}}>{t('Cancel','取消')}</Button>
+      </>:<Button mode="plain" style={link} disabled={busy} onPress={()=>{edit(pass);enter(chinaDay(pass.startsAt))}}>{t('Change start date','更改生效日期')}</Button>)}
     </View>)}
     {!owned.length&&member&&<T raw kind="card">{t('You’re a member.','你已是会员。')}</T>}
     {web?<T raw>{t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。')}</T>:
-      !member&&!owned.length&&!offers.length&&!message?<T raw>{loading?t('Checking options…','正在查看可选方案…'):t('Membership is coming soon. No payment is needed.','会员服务即将开放，暂不收款。')}</T>:null}
+      !member&&!owned.length&&!offers.length&&!message?<T raw>{loading?t('Loading plans…','正在加载方案…'):t('Membership isn’t available yet. No payment is needed.','会员服务暂未开放，无需付款。')}</T>:null}
     {!!offers.length&&<>
       {member&&<T raw kind="small">{t('Overlapping days count only once.','重叠的日期只计算一次。')}</T>}
       <View accessibilityRole="radiogroup" accessibilityLabel={t('Membership options','会员选项')}>
@@ -140,10 +141,10 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
       {offer&&<Button style={stretch} disabled={busy||offer.type==='pass'&&!!today&&!valid} onPress={()=>void run(offer)}>{offer.type==='pass'?t('Get pass','购买通行证'):t('Join','开通会员')}</Button>}
     </>}
     {!!message&&<View accessibilityLiveRegion="polite"><T raw>{message}</T></View>}
-    {catalogue&&<Button mode={owned.length?'plain':'soft'} style={owned.length?undefined:stretch} disabled={busy} onPress={()=>void run('restore')}>{t('Restore purchases','恢复购买')}</Button>}
+    {catalogue&&<Button mode={owned.length?'plain':'soft'} style={owned.length?link:stretch} disabled={busy} onPress={()=>void run('restore')}>{t('Restore purchases','恢复购买')}</Button>}
     <View testID={web?'atlas-web-membership':'atlas-device-membership'} style={common.wrap}>
-      <Button mode="plain" onPress={()=>show(!terms)}>{t('Terms','条款')}</Button>
-      <Button mode="plain" onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>
+      <Button mode="plain" style={link} onPress={()=>show(!terms)}>{t('Terms','条款')}</Button>
+      <Button mode="plain" style={link} onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>
     </View>
     {terms&&<T raw kind="small">{t('Membership is for one account. Daily fair use limits apply. Pass dates use China time. You can change a future start until the pass begins. Cancel subscriptions in Google Play before renewal. Deleting your account does not cancel a subscription.','会员仅限一个账号使用，适用每日合理使用限制。通行证按中国时间计算，生效前可更改日期。请在续订前到 Google Play 取消订阅，删除账号不会取消订阅。')}</T>}
   </Sheet>;

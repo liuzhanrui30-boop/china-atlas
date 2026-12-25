@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {readRegionalCode} from './teamRoute';
 import {regionFragment} from './regionStore';
 import {regionalGuide,regionalDays,type RegionalPreferences} from './regionPlan';
@@ -30,14 +31,14 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
  const sharedRegion=readRegionalCode(state?.code);
  const regionalLabel=(plan:RegionalPreferences)=>{
    const r=regionalGuide(plan.id).region;
-   return (zh?r.chinese:r.name)+' · '+plan.start+' · '+regionalDays(plan).length+t(' days',' 天');
+   return (zh?r.chinese:r.name)+' · '+displayDate(plan.start,zh?'zh':'en')+' · '+regionalDays(plan).length+t(' days',' 天');
  };
  const [timing,setTiming]=useState(false);
  const local=regional?regionFragment(regional):trip?tripCode(trip,timing):undefined;
  const incoming=sharedRegion??remote;
  useEffect(()=>{ask('')},[state?.revision,state?.room,local]);
  useEffect(()=>{setTiming(false)},[state?.room,trip,regional]);
- const label=(v:Trip)=>tripRoute(v.preferences).map(id=>zh?cities[id].chinese:cities[id].name).join(' → ')+' · '+v.preferences.start+' · '+v.days.length+t('d',' 天');
+ const label=(v:Trip)=>tripRoute(v.preferences).map(id=>zh?cities[id].chinese:cities[id].name).join(' → ')+' · '+displayDate(v.preferences.start,zh?'zh':'en')+' · '+v.days.length+t('d',' 天');
  const reset=()=>{setTiming(false);input('');invite('');ask('');say('');setSignInDetails(false);setSignOutFailed(false);reveal(false);isNew(false);setKeep(Platform.OS!=='web');pick('main')};
  async function run(action:string){
    if(busy)return;
@@ -51,17 +52,17 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
      if(action==='out'){
        reset();say(t('Signed out. ','已退出登录。')+localAfterSignOut);
        await signOut(()=>say(t('Signed out on this device. ','已在本机退出登录。')+localAfterSignOut+
-         t(' Your session may stay active for up to 30 days. When online, sign in again and choose Sign out all sessions.','服务器上的会话可能仍然有效，最长 30 天。联网后请重新登录，选择“退出所有会话”。')));
+         t(' You may stay signed in for up to 30 days. When online, sign in again and choose “Sign out on all devices”.','登录可能仍然有效，最长 30 天。联网后请重新登录，选择“在所有设备上退出登录”。')));
        return;
      }
      if(action==='all'){
-       try{await signOutAll();reset();say(t('All sessions signed out. ','已退出所有会话。')+localAfterSignOut)}
-       catch{setSignOutFailed(true);say(t('Couldn’t sign out all sessions. Check your connection and try again.','未能退出所有会话，请联网后重试。'))}
+       try{await signOutAll();reset();say(t('Signed out on all devices. ','已在所有设备上退出登录。')+localAfterSignOut)}
+       catch{setSignOutFailed(true);say(t('Couldn’t sign out on all devices. Check your connection and try again.','未能在所有设备上退出登录，请联网后重试。'))}
        return;
      }
      if(review){setBilling(await reviewDeletion());ask('delete');return}
      const result=await syncAction(action,typed.trim(),action==='push'?local:undefined,keep||remembered);
-     if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号及本人拥有的云路线。本机行程保留。'));return}
+     if(action==='delete'){reset();say(t('Account and owned route deleted. Local trips remain.','已删除账号和你创建的云端路线。本机行程仍保留。'));return}
      if(action==='invite'){invite(result||'');return}
      input('');invite('');reveal(false);
      if(action==='create'){isNew(true);pick('key');return}
@@ -72,12 +73,12 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
    }catch(e){
      const code=e instanceof Error?e.message:'';
      if(code==='401'){reset();if(state)return}
-     say(code==='sign_in_paused'?signInPause(zh):code==='sign_in_retry'?signInRetry(zh):code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your private sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
+     say(code==='sign_in_paused'?signInPause(zh):code==='sign_in_retry'?signInRetry(zh):code==='429'?t('Too many requests. Try again later.','请求过多，请稍后再试。'):code==='409'?t('A companion changed this trip. Refresh and review the new version first.','旅伴已修改路线，请刷新核对。'):code==='401'?t('Invalid key or deleted account. Check your sign-in key.','密钥无效或账号已删除，请检查登录密钥。'):code==='400'?t('Check the key or ask for a fresh invitation.','请核对密钥或获取新邀请。'):t('Connection interrupted. Refresh to check the result.','连接中断，请刷新核实操作结果。'));
    }finally{wait(false)}
  }
- const action=(id:string,title:string,mode:'primary'|'soft'|'plain'|'outline'='soft',disabled=false)=><Button disabled={busy||disabled} mode={mode} onPress={()=>void run(id)}>{confirm===id?t('Confirm · ','确认 · ')+title:title}</Button>;
+ const action=(id:string,title:string,mode:'primary'|'soft'|'plain'|'outline'|'row'='soft',disabled=false)=><Button disabled={busy||disabled} mode={mode} onPress={()=>void run(id)}>{confirm===id?t('Confirm · ','确认 · ')+title:title}</Button>;
  const privateKey=(join:boolean)=>{
-   const hint=join?t('Invitation code','邀请口令'):t('Private account key','私人账号密钥');
+   const hint=join?t('Invitation code','邀请口令'):t('Sign-in key','登录密钥');
    return <TextInput editable={!busy} accessibilityLabel={hint} autoComplete="off" autoCapitalize="none" autoCorrect={false} maxLength={72} secureTextEntry style={common.input} value={typed} onChangeText={v=>{input(v);ask('')}} placeholder={hint}/>;
  };
  const rememberControl=Platform.OS==='web'&&(temporary?
@@ -85,24 +86,24 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
    <Chip label={t('Remember in this tab','在此标签页记住登录')} selected={state?remembered:keep} disabled={busy}
      onPress={()=>state?void remember(!remembered):setKeep(!keep)} />);
  const sessions=<>
-   <Button mode="plain" icon={signInDetails?'down':'chevron'} onPress={()=>setSignInDetails(!signInDetails)}>
+   <Button mode="row" icon={signInDetails?'down':'chevron'} onPress={()=>setSignInDetails(!signInDetails)}>
      {signInDetails?t('Hide sign-in details','收起登录说明'):t('Sign-in details','登录说明')}
    </Button>
    {signInDetails&&<>
      <T raw kind="small">{temporary?t('This sign-in lasts up to 30 days.','本次登录最长有效期为 30 天。'):
-       t('Your permanent private key still works after you sign out. Keep a backup.','退出登录后，永久私人密钥仍然有效。请留好备份。')}</T>
+       t('Your sign-in key is permanent. Keep a copy even after you sign out.','登录密钥永久有效，退出登录后仍可使用。请妥善备份。')}</T>
      <T raw kind="small">{localAfterSignOut}</T>
    </>}
-   {(offline||signOutFailed)&&<T raw kind="small">{t('Sessions may stay active for up to 30 days. Sign out all sessions when connected.','服务器上的会话可能仍然有效，最长 30 天。联网后请退出所有会话。')}</T>}
+   {(offline||signOutFailed)&&<T raw kind="small">{t('You may stay signed in for up to 30 days. Sign out on all devices when online.','登录可能仍然有效，最长 30 天。联网后请在所有设备上退出登录。')}</T>}
    {action('out',t('Sign out','退出登录'),'soft')}
-   {action('all',t('Sign out all sessions','退出所有会话'),'plain')}
+   {action('all',t('Sign out on all devices','在所有设备上退出登录'),'row')}
  </>;
  const saveKey=<>
-    <T raw kind="card">{created?t('Save your sign-in key','请保存登录密钥'):t('Private sign-in key','私人登录密钥')}</T>
+    <T raw kind="card">{created?t('Save your sign-in key','请保存登录密钥'):t('Sign-in key','登录密钥')}</T>
     <T raw kind="small">{t('Save it in a password manager. Anyone with this key can access your account. It cannot be recovered. Send a one-use invite to companions.','请存入密码管理器。持有此密钥即可登录你的账号，丢失无法找回。请向旅伴发送一次性邀请。')}</T>
     {revealed&&<T raw selectable>{myKey()}</T>}
     <View style={common.wrap}>
-      <Button icon="copy" onPress={()=>onCopy(myKey())}>{t('Copy private account key','复制私人账号密钥')}</Button>
+      <Button icon="copy" onPress={()=>onCopy(myKey())}>{t('Copy sign-in key','复制登录密钥')}</Button>
       <Button mode="plain" onPress={()=>reveal(!revealed)}>{revealed?t('Hide key','隐藏密钥'):t('Show key','显示密钥')}</Button>
     </View>
     {rememberControl}
@@ -116,7 +117,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
        <T raw>{t('No connection. Your sign-in is still on this device.','暂无网络，登录信息仍在本机。')}</T>
        {action('read',t('Try again','重试'))}<ConsentSetting/>{sessions}
      </>:!state?<>
-       {expired&&<T raw kind="small">{t('Sign in again. Your trips are still here.','请重新登录。你的行程都还在。')}</T>}
+       {expired&&<T raw kind="small">{t('Sign in again. Your trips are saved on this device.','请重新登录。行程仍保存在本机。')}</T>}
        <View style={[common.row,{gap:12}]}>
          <Image source={require('../assets/mark.png')} style={{width:49,height:49,borderRadius:16}}/>
          <View style={{flex:1,gap:3}}>
@@ -131,16 +132,16 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
          <AssistantAccess onDone={onDone} create={<>
          <View style={[common.row,{backgroundColor:palette.pale,borderRadius:16,padding:12}]}>
            <Icon name="lock" size={18} color={palette.soft}/>
-           <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your private key when you join. It’s the only way back into your account.','创建后请保存私人密钥。这是你重新登录的唯一凭证，丢失后无法找回。')}</T>
+           <T raw kind="small" style={{flex:1,color:palette.soft}}>{t('Save your sign-in key. It’s the only way back into this account.','请保存登录密钥。这是唯一的登录凭证，丢失后无法找回。')}</T>
          </View>
-         {action('create',t('Create anonymous account','一键创建匿名账号'),'primary')}
+         {action('create',t('Create anonymous account','创建匿名账号'),'primary')}
          </>}/>
          <View style={common.wrap}>
            <Button mode="soft" disabled={busy} onPress={()=>{reset();pick('login')}}>{t('Sign in with key','用密钥登录')}</Button>
          </View>
        </>}
      </>:section==='key'&&!temporary?saveKey:<>
-       <View style={common.row}>
+       <View style={common.wrap}>
          <Icon name="done" color={palette.success}/><T raw kind="card">{t('Signed in','已登录')}</T>
          <View style={{flex:1}}/>
          <Button mode="plain" disabled={busy} icon="settings" onPress={()=>{reset();if(section!=='settings')pick('settings')}}>{section==='settings'?t('Done','完成'):t('Settings','设置')}</Button>
@@ -160,7 +161,7 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
                .catch(()=>say(t('Link unavailable.','暂时不能打开链接。')))}>{t('Manage Google Play subscriptions','管理 Google Play 订阅')}</Button>
            </>}
          </View>}
-         {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'plain')}
+         {action('delete',t('Delete account and owned route','删除账号和本人创建的路线'),'row')}
          {confirm==='delete'&&<Button mode="plain" onPress={()=>ask('')}>Cancel</Button>}
        </>:<>
          <T raw kind="label">{t('Team route · Version ','团队路线 · 版本 ')+state.revision+(state.members&&state.members>1?t(' · Travelers ',' · 人数 ')+state.members:'')}</T>

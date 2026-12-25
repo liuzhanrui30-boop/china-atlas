@@ -230,7 +230,7 @@ export function BackupSettings(){
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityLiveRegion="polite"
       accessibilityState={{expanded}} aria-expanded={expanded} onPress={()=>expand(!expanded)}
       style={[common.row,{minHeight:44}]}>
-      <T raw kind="label" style={{flex:1}}>{title}</T>
+      <T raw kind="label" style={{flex:1,color:palette.ink}}>{title}</T>
       <Icon name={expanded?'down':'chevron'} size={16}/>
     </Pressable>
     {expanded&&<>
