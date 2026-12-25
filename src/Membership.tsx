@@ -10,17 +10,18 @@ import {checkFor} from './membershipClient';
 import {holdMembership} from './membershipActivity';
 import {chinaDay,passLine} from './passDates';
 import {TravelDates} from './TravelDates';
+import {membershipTerms} from './terms';
 
 type Channel='atlas-web-membership'|'atlas-device-membership'|Store;
 type Catalogue={check:Check;offers:StoreOffer[];today?:string;latestDate?:string;passes?:Pass[];cleared?:boolean};
 
-export function Membership({member,passes,manageOnly=false,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':Platform.OS==='android'?store:'atlas-device-membership'}:{
-  member:boolean;manageOnly?:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
+export function Membership({member,passes,manageOnly=false,configured=true,playPasses=false,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':Platform.OS==='android'?store:'atlas-device-membership'}:{
+  member:boolean;manageOnly?:boolean;configured?:boolean;playPasses?:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
 }){
   const lang=useLanguage(),zh=lang==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const policy=bookingPolicy(zh,Platform.OS);
   const web=channel==='atlas-web-membership';
-  const bridge=typeof channel==='object'&&channel.available?channel:undefined;
+  const bridge=configured&&typeof channel==='object'&&channel.available?channel:undefined;
   const [catalogue,set]=useState<Catalogue>(),[loading,load]=useState(!!bridge),[selected,choose]=useState(-1);
   const [terms,show]=useState(false),[busy,wait]=useState(false),[message,say]=useState('');
   const [choice,enter]=useState<string>(),[editing,edit]=useState<Pass>();
@@ -33,10 +34,11 @@ export function Membership({member,passes,manageOnly=false,tripStart,onClose,onR
       const check=checkFor(lang);
       void check('account').then(async account=>{
         if(!alive||typeof account.obfuscatedAccountId!=='string'||!account.obfuscatedAccountId.trim())return;
-        const allowed=account.supportedProducts??[];
+        const allowed=account.supportedProducts;
+        if(!Array.isArray(allowed)||!allowed.length)return;
         const held=account.passes??passes??[];
         const waiting=await waitingForPlay(bridge,held).catch(()=>true);
-        const products=waiting?[]:await bridge.products(lang,allowed).catch(()=>[]);
+        const products=waiting||manageOnly?[]:await bridge.products(lang,allowed).catch(()=>[]);
         const offers=products.map(item=>listedOffer(item,account,zh))
           .filter((item):item is StoreOffer=>!!item&&(!member||item.type==='pass'))
           .sort((a,b)=>Number(a.type==='subscription')-Number(b.type==='subscription'));
@@ -47,7 +49,7 @@ export function Membership({member,passes,manageOnly=false,tripStart,onClose,onR
       }).catch(()=>{}).finally(()=>{if(alive)load(false)});
     }
     return ()=>{alive=false};
-  },[bridge,member,lang,passes?.length,passes?.[0]?.state]);
+  },[bridge,manageOnly,member,lang,passes?.length,passes?.[0]?.state]);
   const owned=(passes??catalogue?.passes??[]).filter(p=>p.state!=='ended'||!catalogue?.cleared);
   const offers=manageOnly||owned.length?[]:catalogue?.offers??[],offer=offers[selected];
   const changing=editing?.state==='scheduled'?editing:undefined;
@@ -58,7 +60,7 @@ export function Membership({member,passes,manageOnly=false,tripStart,onClose,onR
   const valid=!!date&&inRange(date);
   const stretch={alignSelf:'stretch' as const};
   const link={justifyContent:'flex-start' as const};
-  const includes=t('Unlimited Helper questions','小助手不限提问次数');
+  const includes=t('More Helper questions. Daily limits apply.','可向小助手提问更多次，每日有上限。');
   const dateField=today&&latest&&inRange(today)&&inRange(latest)&&date&&<View style={common.stack}>
     <TravelDates start={date} passWindow={{today,latestDate:latest}} disabled={busy} onChange={enter}/>
     <View style={common.wrap}>
@@ -112,9 +114,11 @@ export function Membership({member,passes,manageOnly=false,tripStart,onClose,onR
       </>:<Button mode="plain" style={link} disabled={busy} onPress={()=>{edit(pass);enter(chinaDay(pass.startsAt))}}>{t('Change start date','更改生效日期')}</Button>)}
     </View>)}
     {!owned.length&&member&&<T raw kind="card">{t('You’re a member.','你已是会员。')}</T>}
-    {manageOnly?null:web?<T raw>{t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。')}</T>:
+    {manageOnly?null:web?<T raw>{playPasses?t('Trip passes are sold in the Android app.','旅行通行证在安卓应用中出售。'):
+      t('Membership is available in the Android app.','可在安卓应用中开通会员。')}</T>:
       !member&&!owned.length&&!offers.length&&!message?<T raw>{loading?t('Loading plans…','正在加载方案…'):t('Membership isn’t available yet. No payment is needed.','会员服务暂未开放，无需付款。')}</T>:null}
     {!!offers.length&&<>
+      <T raw>{t('Membership is optional. You can plan and save trips for free.','会员为可选服务。规划和保存行程免费。')}</T>
       {member&&<T raw kind="small">{t('Overlapping days count only once.','重叠的日期只计算一次。')}</T>}
       <View accessibilityRole="radiogroup" accessibilityLabel={t('Membership options','会员选项')}>
         {offers.map((item,index)=>{
@@ -148,7 +152,7 @@ export function Membership({member,passes,manageOnly=false,tripStart,onClose,onR
       <Button mode="plain" style={link} onPress={()=>show(!terms)}>{t('Terms','条款')}</Button>
       <Button mode="plain" style={link} onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>
     </View>
-    {terms&&<T raw kind="small">{t('Membership is for one account. Daily fair use limits apply. Pass dates use China time. You can change a future start until the pass begins. Cancel subscriptions in Google Play before renewal. Deleting your account does not cancel a subscription.','会员仅限一个账号使用，适用每日合理使用限制。通行证按中国时间计算，生效前可更改日期。请在续订前到 Google Play 取消订阅，删除账号不会取消订阅。')}</T>}
+    {terms&&<T raw kind="small">{membershipTerms(zh)}</T>}
     {terms&&policy&&<T raw kind="small">{policy.terms}</T>}
   </Sheet>;
 }

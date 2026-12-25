@@ -3,12 +3,13 @@ import {updateProviders,useProviders} from './providerChoice';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState,Platform} from 'react-native';
 import {forgetSync,myKey,plannerAccess,syncAction,useAccount} from './account';
-import type {Pass} from './billing';
+import {store,type Pass} from './billing';
 import {planURL} from './endpoints';
 
 export type Status={
   enabled:boolean; signedIn:boolean; identityVerified:boolean; freeQuestionsLeft:number;
   member:boolean; memberUntil:number|null; passes?:Pass[]; nextPassChange?:number;
+  playBilling:boolean; playPasses:boolean; playSubscription:boolean;
   signInPaused?:boolean;
   signIn:{email:boolean;google:boolean;apple:boolean};
 };
@@ -21,6 +22,8 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
   if(!signal.aborted)updateProviders(r.providers);
   const signedIn=!!token&&r.signedIn===true;
   return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,
+    playBilling:r.playBilling===true&&(Platform.OS==='web'||Platform.OS==='android'&&store.available),
+    playPasses:r.playPasses===true,playSubscription:signedIn&&r.playSubscription===true,
     freeQuestionsLeft:signedIn&&Number.isInteger(r.freeQuestionsLeft)?Math.max(0,Math.min(5,r.freeQuestionsLeft)):0,
     member:signedIn&&r.member===true,memberUntil:signedIn&&Number.isSafeInteger(r.memberUntil)?r.memberUntil:null,
     nextPassChange:signedIn&&Number.isSafeInteger(r.nextPassChange)&&r.nextPassChange>0?r.nextPassChange:undefined,

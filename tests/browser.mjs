@@ -104,7 +104,7 @@ async function checkWidth(width,height){
       }
       if(request.method()!=='GET'){writes.push(url.pathname);return route.abort()}
       if(url.href===settings.cloud+'/api/plan/status'){await statusGate;return route.fulfill({
-        json:{enabled:true,accountRequired:true,signIn:{email:true}},headers:{'Access-Control-Allow-Origin':'*'}
+        json:{enabled:true,accountRequired:true,playBilling:true,playPasses:true,signIn:{email:true}},headers:{'Access-Control-Allow-Origin':'*'}
       })}
       if(url.href===gallery)return route.fulfill({headers:cors,json:[
         {id:photoId,kind:'photo',city:'Beijing',author:'Test author',title:'Remote test image'}

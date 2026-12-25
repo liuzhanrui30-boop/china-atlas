@@ -773,7 +773,7 @@ test('foreground retries obtain fresh owned receipts with backoff and stop when 
   const {checkOnOpen}=load('membershipClient.ts',{
     'react-native':{AppState:{currentState:'active'}},
     './account':{plannerAccess:()=> 'session',myKey:()=> 'session'},'./endpoints':{planURL:'https://atlas.example/api/plan'},
-    './helperStatus':{readStatus:async()=>({passes:[{state:'ended'}]}),verifiedPurchases:()=>refreshes.push('updated')},
+    './helperStatus':{readStatus:async()=>({playBilling:true,passes:[{state:'ended'}]}),verifiedPurchases:()=>refreshes.push('updated')},
     './billing':{store:{available:true},listenForPurchases:()=>({remove(){}}),
       playCheck:()=>async(_action,token)=>{
         calls.push(token);
@@ -848,7 +848,7 @@ test('Android membership renders a localized offer only for an identified accoun
     };
     const {Membership}=load('Membership.tsx',{...bindings,'./TravelDates':load('TravelDates.tsx',bindings),'./billing':{...billing,store},
       './membershipClient':{checkFor},'./externalLink':{},'./endpoints':{}});
-    const render=mount(Membership),view=()=>render({member:false,onRefresh:()=>calls.push('refresh')});
+    const render=mount(Membership),view=()=>render({playPasses:true,member:false,onRefresh:()=>calls.push('refresh')});
     view();await new Promise(setImmediate);
     const captions=all(view()).map(el=>el.props.children);
     assert.ok(captions.includes('Terms')&&captions.includes('Privacy'));
@@ -1130,7 +1130,9 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists priced, sup
     view();await new Promise(setImmediate);
     const elements=all(view()),texts=elements.map(el=>el.props.children);
     const radios=()=>all(view()).filter(el=>el.props.accessibilityRole==='radio');
-    assert.deepEqual(calls,['account',['list',lang]]);
+    assert.deepEqual(calls,allowed.length?['account',['list',lang]]:['account']);
+    assert.equal(texts.includes(zh?'会员为可选服务。规划和保存行程免费。':'Membership is optional. You can plan and save trips for free.'),expected.length>0);
+    assert.equal(texts.includes(zh?'可向小助手提问更多次，每日有上限。':'More Helper questions. Daily limits apply.'),expected.length>0);
     assert.equal(radios().length,expected.length);
     assert.equal(texts.includes(ends),expected.some(o=>o.type==='pass'));
     assert.equal(texts.includes(renew),expected.includes(sub));
@@ -1138,7 +1140,7 @@ for(const lang of ['en','zh'])test('320 px '+lang+' membership lists priced, sup
     assert.equal(texts.includes(join),single&&expected[0].type==='subscription');
     assert.equal(texts.includes(buy),single&&expected[0].type==='pass');
     assert.deepEqual(radios().map(el=>el.props.accessibilityState.checked),expected.map(()=>single));
-    assert.ok(texts.includes(zh?'恢复购买':'Restore purchases'));
+    assert.equal(texts.includes(zh?'恢复购买':'Restore purchases'),allowed.length>0);
     for(const item of [sub,pass,long])assert.equal(texts.includes(item.name),expected.includes(item));
     for(const [index,item] of expected.entries()){
       const radio=radios()[index],parts=all(radio);
@@ -1629,7 +1631,7 @@ for(const kind of ['local','worker']){
       if(member)api.db.prepare('UPDATE atlas_entitlements SET state=? WHERE home=?').run('expired',room);
       const reply=Promise.withResolvers();
       let requests=0;
-      const {mount,AIPlanner,Membership}=plannerScreen(t,status,token,async(path,init)=>{
+      const {mount,AIPlanner,Membership}=plannerScreen(t,{...status,playBilling:true},token,async(path,init)=>{
         requests++;
         const response=await api.send(path,JSON.parse(init.body));
         reply.resolve(response.clone());
@@ -1667,7 +1669,7 @@ for(const kind of ['local','worker']){
 }
 
 test('the fifth answer opens membership once and returning to Helper preserves blocked questions',async t=>{
-  const status={enabled:true,identityVerified:true,signedIn:true,member:false,freeQuestionsLeft:1,signIn:{email:true}};
+  const status={enabled:true,playBilling:true,identityVerified:true,signedIn:true,member:false,freeQuestionsLeft:1,signIn:{email:true}};
   let draft='',chat={lines:[]},sent=0;
   const token=crypto.randomUUID();
   const {mount,AIPlanner,Membership,AssistantTools}=plannerScreen(t,status,token,async(url,init)=>{
@@ -1726,5 +1728,91 @@ test('only web offers a switch for staying signed in, initially off',()=>{
     assert.equal(control.props.accessibilityLabel,'Keep me signed in on this device');
     control.props.onPress();
     assert.equal(toggle().props.checked,true);
+  }
+});
+
+for(const zh of [false,true]){
+  test('account settings keep Play management separate from new sales and pass ownership · '+(zh?'zh':'en'),async()=>{
+    const {mount,bindings}=host(),urls=[];
+    bindings['./language'].useLanguage=()=>zh?'zh':'en';
+    const state={snapshot:{room:'own',owner:true,revision:0}};
+    const status={enabled:true,identityVerified:true,member:false,playBilling:false,playSubscription:false,signIn:{}};
+    const {AssistantAccess}=load('AssistantAccess.tsx',{...bindings,'./account':{},'./identityBridge':{},
+      './helperStatus':{useHelperStatus:()=>({status})},'./HelperConsent':{},'./Membership':{}});
+    const cloud=mount(deletionScreen(bindings,{useAccount:()=>state},async url=>urls.push(url)));
+    const screen=()=>cloud({expanded:true,catalog:[]});
+    press(screen(),zh?'设置':'Settings');
+    const settings=mount(AssistantAccess);
+    const view=()=>settings(all(screen()).find(item=>item.props.manageSubscription)?.props);
+    const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
+    const membership=zh?'会员':'Membership';
+    const buttons=()=>all(view()).filter(item=>item.props.onPress).map(item=>item.props.children);
+    assert.ok(!buttons().includes(link)&&!buttons().includes(membership));
+    status.playSubscription=true; // A hold is manageable even without a sale or current access.
+    assert.ok(!buttons().includes(membership));
+    press(view(),link);
+    assert.deepEqual(urls,['https://play.google.com/store/account/subscriptions']);
+    status.playSubscription=false;
+    status.playBilling=true;
+    assert.ok(!buttons().includes(link)&&buttons().includes(membership));
+  });
+
+  test('no store configuration leaves local Helper tools available without a sale · '+(zh?'zh':'en'),t=>{
+    const status={enabled:true,identityVerified:true,signedIn:true,member:false,freeQuestionsLeft:0,signIn:{email:true},playBilling:false};
+    const {mount,AIPlanner,Membership}=plannerScreen(t,status,'fixture',()=>assert.fail('No request expected'),zh);
+    const render=mount(AIPlanner);
+    const elements=()=>all(render({initialText:'Which tea?',onText:()=>{},device:{row:{key:'city/demo'}},session:{lines:[]}}));
+    assert.ok(!elements().some(item=>item.type===Membership||item.props.children===(zh?'会员':'Membership')));
+    assert.ok(elements().some(item=>item.props.children===(zh?'免费提问次数已用完':'Free questions used')));
+    assert.ok(elements().find(item=>item.props.accessibilityLabel===(zh?'发送':'Send')).props.disabled);
+    assert.ok(!elements().find(item=>item.props.accessibilityLabel===(zh?'旅行工具':'Travel tools')).props.disabled);
+  });
+}
+
+test('public contact details, links, terms and licences work in both languages without an account',t=>{
+  const saved={...process.env};
+  const fields=['ATLAS_OPERATOR_NAME','ATLAS_OPERATOR_ADDRESS','EXPO_PUBLIC_OPERATOR_NAME','EXPO_PUBLIC_OPERATOR_ADDRESS','EXPO_PUBLIC_SUPPORT_EMAIL'];
+  t.after(()=>{for(const key of fields)if(key in saved)process.env[key]=saved[key];else delete process.env[key]});
+  const configure=createRequire(import.meta.url)('../app.config.js');
+  for(const zh of [false,true])for(const configured of [false,true]){
+    const {mount,bindings}=host(),urls=[];
+    for(const key of fields)delete process.env[key];
+    if(configured)Object.assign(process.env,{ATLAS_OPERATOR_NAME:'Fixture name',ATLAS_OPERATOR_ADDRESS:'Fixture address',
+      EXPO_PUBLIC_SUPPORT_EMAIL:'support@example.org'});
+    configure({config:{}});
+    const lang=zh?'zh':'en',Licences=()=>null;
+    bindings['./language'].useLanguage=()=>lang;
+    const {LegalDetails}=load('TravelKit.tsx',{...bindings,'./lazyPage':{lazyPage:()=>Licences},
+      './providerChoice':{},'./TransportFinder':{},'./PocketCard':{},'./Translator':{},'./catalog':{},
+      './cityPhotos':{},'./sightPhotos':{},'./GuideHeader':{},'./phrases':{},'./motion':{},
+      './toolDirectory':{},'./GuideHeading':{},'./AgencyEntry':{},
+      './endpoints':{infoLink:(page,language)=>page+'/'+language,privacyURL:'privacy',supportURL:'support'}});
+    const render=mount(LegalDetails),view=()=>render({openUrl:url=>urls.push(url)});
+    const texts=()=>all(view()).map(item=>item.props.children).filter(text=>typeof text==='string');
+    for(const value of ['Fixture name','Fixture address','support@example.org','Contact support'])
+      assert.equal(texts().some(item=>item.includes(value)),configured);
+    press(view(),'Privacy policy');press(view(),'Help and feedback');
+    if(configured)press(view(),'Contact support');
+    assert.deepEqual(urls,['privacy/'+lang,'support/'+lang,...configured?['mailto:support@example.org']:[]]);
+    press(view(),zh?'使用条款':'Terms of use');
+    const notice=zh?'删除账号不会取消订阅':'Deleting your account does not cancel a subscription';
+    assert.ok(texts().some(item=>item.includes(notice)));
+    press(view(),zh?'开源许可':'Open-source licences');
+    assert.ok(all(view()).some(item=>item.type===Licences));
+    assert.ok(!texts().some(item=>item.includes(notice)));
+  }
+});
+
+test('an existing pass can be restored without advertising plans in a region with Helper off',async()=>{
+  const {mount,bindings}=host(),calls=[];
+  const {Membership}=load('Membership.tsx',{...bindings,'./TravelDates':{},'./endpoints':{},'./externalLink':{},
+    './membershipClient':{checkFor:()=>async()=>{calls.push('account');return {obfuscatedAccountId:'account',supportedProducts:capabilities(storeOffers(false))}}}});
+  const channel={available:true,products:async()=>{calls.push('products');return []},owned:async()=>{calls.push('restore');return []}};
+  for(const configured of [false,true]){
+    const render=mount(Membership),view=()=>render({channel,configured,manageOnly:true,member:true,onRefresh:async()=>{}});
+    view();await new Promise(setImmediate);
+    assert.equal(all(view()).some(item=>item.props.children==='Restore purchases'),configured);
+    if(configured){press(view(),'Restore purchases');await new Promise(setImmediate)}
+    assert.deepEqual(calls,configured?['account','restore']:[]);
   }
 });

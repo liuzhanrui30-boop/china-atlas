@@ -162,7 +162,7 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
   </View>;
 }
 
-export function AssistantAccess({onDone,create,settings=false,tripStart}:{onDone?:()=>void;create?:React.ReactNode;settings?:boolean;tripStart?:string}){
+export function AssistantAccess({onDone,create,settings=false,tripStart,manageSubscription}:{manageSubscription?:React.ReactNode;onDone?:()=>void;create?:React.ReactNode;settings?:boolean;tripStart?:string}){
   const {status,refresh,lost,retrySignIn,providers}=useHelperStatus(),methods=useMethods(status);
   const [sheet,open]=useState(false),[done,linked]=useState(false);
   const zh=useLanguage()==='zh',t=(en:string,cn:string)=>zh?cn:en;
@@ -173,10 +173,11 @@ export function AssistantAccess({onDone,create,settings=false,tripStart}:{onDone
     {notice}
     {retrySignIn&&<Button mode="plain" onPress={()=>void refresh()}>{t('Try again','重试')}</Button>}
     <ConsentSetting hidden={hidden}/>
-    {status?.identityVerified&&(!hidden||status.member||!!status.passes?.length)&&<>
+    {status?.playSubscription&&manageSubscription}
+    {status?.identityVerified&&(!hidden&&status.enabled&&status.playBilling||status.member||!!status.passes?.length)&&<>
       <Button mode="soft" onPress={()=>open(true)}>{status.member?t('Your membership','我的会员'):t('Membership','会员')}</Button>
       {status.passes?.length?<T raw kind="small">{passLine(status.passes[0]!,zh)}</T>:status.member&&status.memberUntil!==null&&<T raw kind="small">{t('Member through ','会员有效期至 ')+displayDate(chinaDay(status.memberUntil),zh?'zh':'en')}</T>}
-      {sheet&&<Membership manageOnly={hidden} member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
+      {sheet&&<Membership configured={status.playBilling} playPasses={status.playPasses} manageOnly={hidden||!status.enabled||!status.playBilling} member={status.member} passes={status.passes} tripStart={tripStart} onRefresh={refresh} onClose={()=>open(false)}/>}
     </>}
     {done&&<T raw>{t('Sign-in linked.','登录方式已关联。')}</T>}
     {status&&!paused&&!status.identityVerified&&canSignIn(methods)&&<VerifiedMethods methods={methods} onDone={()=>{linked(true);void refresh()}}/>}

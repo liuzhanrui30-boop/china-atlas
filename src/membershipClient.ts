@@ -32,7 +32,7 @@ export async function checkOnOpen(){
     const status=await readStatus(token,controller.signal).catch(async error=>{
       if(token===myKey()&&error instanceof Error&&error.message==='401')await forgetSync(true);
     });
-    if(status&&token===myKey()){
+    if(status?.playBilling&&token===myKey()){
       const check=checkFor('en');
       const active=await recheckPurchases(store,status,async(...args)=>{
         try{return await check(...args)}

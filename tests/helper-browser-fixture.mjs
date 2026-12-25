@@ -16,6 +16,7 @@ const success=(route,json)=>route.fulfill({headers,json});
 const preflight=route=>route.fulfill({headers,status:204});
 function access(signedIn,member=false,free=5){
   return {signedIn,identityVerified:signedIn,enabled:true,accountRequired:true,signIn:methods,member,
+    playBilling:true,playPasses:true,playSubscription:member,
     freeQuestionsLeft:signedIn?free:0,memberUntil:member?Date.UTC(2034,3,10):null};
 }
 
@@ -151,7 +152,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   const initial=savedTrip(),messages=[];
   const token=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex');
   let signed=false,offline=false,member=false,free=5,android=false,signOuts=0,configured=true;
-  let previewStore=false,accountRequests=0,passState;
+  let previewStore=false,accountRequests=0,passState,sales=true;
   const receipt=randomBytes(32).toString('hex'),today='2032-04-03',latestDate='2032-05-01';
   const product=products.find(item=>item.type==='pass').product;
   const days=capabilities(products).find(item=>item.product===product).days;
@@ -172,7 +173,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       if(offline)return route.abort();
       if(signed)assert.equal(req.headers().authorization,'Bearer '+token);
       const info=access(signed,member,free);
-      if(passState)info.passes=[passState];
+      info.playBilling=sales;
+      if(passState){info.passes=[passState];info.playSubscription=false}
       if(!configured)info.signIn={email:false,google:false,apple:false};
       return success(route,info);
     }
@@ -298,12 +300,15 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.ok(accountRequests>0);
     const byKind=[products.find(p=>p.type==='pass'),products.find(p=>p.type==='subscription')];
     assert.equal(await page.getByText(missing.name,{exact:true}).count(),0);
+    await label('Membership is optional. You can plan and save trips for free.','会员为可选服务。规划和保存行程免费。').waitFor();
+    await options.nth(1).getByText(byKind[1].renewal,{exact:true}).waitFor();
+    await options.nth(1).getByText(t('Renews automatically until you cancel in Google Play.','订阅将自动续订，可随时在 Google Play 取消。'),{exact:true}).waitFor();
     await shot('M1-unselected',options.first(),true);
     for(const [i,product] of byKind.entries()){
       const row=options.nth(i);
       assert.equal(await row.getAttribute('aria-checked'),'false');
       assert.ok((await row.getAttribute('aria-label')).includes(product.name));
-      assert.ok((await row.getAttribute('aria-label')).includes(t('Unlimited Helper questions','小助手不限提问次数')));
+      assert.ok((await row.getAttribute('aria-label')).includes(t('More Helper questions. Daily limits apply.','可向小助手提问更多次，每日有上限。')));
       await row.getByText(product.price,{exact:true}).waitFor();
       if(product.type==='pass'){
         const length=days+t(' days',' 天');
@@ -476,6 +481,35 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       await checkPlay();
       return;
     }
+    // A guest can exchange a trip and read all notices before sign-in.
+    sales=false;
+    await go('');
+    await tap('Account and settings','账号与设置');
+    await page.getByRole('button',{name:zh?/迁移行程.*无需登录/:/Transfer itinerary.*without signing in/}).click();
+    await button('Copy trip code','复制迁移码').waitFor();
+    await page.getByRole('textbox',{name:t('Paste trip code','粘贴迁移码')}).fill('#journey=1.gx.2032-12-30.01.2.Comfort.smart.0.');
+    await button('Preview regional trip','预览地区行程').waitFor();
+    assert.deepEqual(await data(),initial);
+    await go('');
+    await tap('Account and settings','账号与设置');
+    await tap('Privacy and credits','隐私与素材来源');
+    for(const control of [button('Terms of use','使用条款'),button('Privacy policy','隐私政策'),
+      button('Help and feedback','帮助与反馈'),button('Open-source licences','开源许可'),button('Photo credits','照片来源')]){
+      const [box]=await settledBoxes(control);
+      assert.ok(box.width>=44&&box.height>=44);
+    }
+    await tap('Terms of use','使用条款');
+    await page.getByText(zh?/删除账号不会取消订阅/:/Deleting your account does not cancel a subscription/).waitFor();
+    await tap('Open-source licences','开源许可');
+    await page.getByText(/Copyright .*Meta Platforms/).first().waitFor();
+    await tap('Open-source licences','开源许可');
+    await tap('Photo credits','照片来源');
+    await label('Sight photography','景点摄影').waitFor();
+    await go();
+    await label('5 free questions','免费提问 5 次').waitFor();
+    assert.equal(await membership.count(),0);
+    assert.equal(accountRequests,0);
+    sales=true;
     await go();
     const start=button('Sign in to ask','登录后提问');
     await label('5 free questions, then membership','免费提问 5 次，之后需开通会员').waitFor();
@@ -602,6 +636,12 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await label('Needs review','需要核对').waitFor();
     await page.getByText(/G123/).first().waitFor();
     await close();await quiet();assert.equal(messages.length,5);
+    sales=false;await go();await used.waitFor();
+    assert.equal(await membership.count(),0);
+    assert.equal(await page.getByTestId('atlas-web-membership').count(),0);
+    await input.fill(blocked);assert.ok(await button('Send','发送').isDisabled());
+    assert.equal(accountRequests,0);
+    sales=true;
     await checkPlay();
     previewStore=false;android=false;member=true;await go();await warning.waitFor();
     await ask('Which bus?','坐哪趟车？');await shot('R7-member',report.first(),true);
@@ -628,7 +668,9 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await button('Download my data','下载我的数据').count(),0);
     await page.getByRole('switch',{name:t('Keep me signed in on this device','在此设备上保持登录'),exact:true}).waitFor();
     await button('Sign out','退出登录').waitFor();
-    for(const hidden of [duration,sessionWarning,deletion,manage])assert.equal(await hidden.count(),0);
+    for(const hidden of [duration,sessionWarning,deletion])assert.equal(await hidden.count(),0);
+    const [manageBox]=await settledBoxes(manage);
+    assert.ok(manageBox.width>=44&&manageBox.height>=44);
     await remove.scrollIntoViewIfNeeded();await shot('R7-account-settings',remove,true);
     assert.equal(await button('Back up sign-in key','备份登录密钥').count(),0);
     const [box]=await settledBoxes(details);
@@ -639,11 +681,13 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await remove.click();
     const confirm=button('Confirm · Delete account','确认 · 删除账号');
     await deletion.waitFor();await manage.waitFor();await confirm.waitFor();
+    assert.equal(await page.getByRole('button',{name:t('Manage Google Play subscriptions','管理 Google Play 订阅'),exact:true}).count(),1);
     assert.equal(await page.getByText(zh?/删除账号将移除个人备份/:/Deletion removes your account, personal backups/).count(),1);
     const cancel=button('Cancel','取消');
     await cancel.scrollIntoViewIfNeeded();await shot('S2b-delete-confirmation',confirm,true);
     await cancel.click();await remove.waitFor();
-    for(const hidden of [deletion,manage,confirm])assert.equal(await hidden.count(),0);
+    for(const hidden of [deletion,confirm])assert.equal(await hidden.count(),0);
+    await manage.waitFor();
     await tap('Withdraw consent','撤回同意');
     await page.waitForFunction(key=>!localStorage.getItem(key),remembered);
     await close();signed=false;await go();await signIn(false);
