@@ -42,7 +42,7 @@ export function Membership({member,passes,appStoreURL,appleSubscription,dailyQue
         const waiting=await waitingForPlay(bridge,held).catch(()=>true);
         const refunds:Refund[]=[];
         if(bridge.apple&&account.appAccountToken){
-          for(const item of await bridge.apple.refunds(handle).catch(()=>[])){
+          for(const item of await bridge.apple.refunds(handle,account.refundHashes??[]).catch(()=>[])){
             const product=allowed.find(p=>p.product===item.product);
             if(product)refunds.push({id:item.transactionId,account:handle,pass:product.type==='pass'});
           }
@@ -85,8 +85,9 @@ export function Membership({member,passes,appStoreURL,appleSubscription,dailyQue
     try{
       if(typeof action==='object'&&'account' in action){
         if(!bridge?.apple||!catalogue)return;
-        if((await catalogue.check('account')).appAccountToken!==action.account)throw Error('purchase_conflict');
-        if(await bridge.apple.refund(action.id,action.account)==='submitted')
+        const current=await catalogue.check('account');
+        if(current.appAccountToken!==action.account)throw Error('purchase_conflict');
+        if(await bridge.apple.refund(action.id,action.account,current.refundHashes??[])==='submitted')
           say(t('Request sent. Apple may take up to 48 hours to decide.','已提交申请。Apple 可能需要最多 48 小时审核。'));
         return;
       }
@@ -118,8 +119,11 @@ export function Membership({member,passes,appStoreURL,appleSubscription,dailyQue
       }
       const code=e instanceof Error?e.message:'';
       if(code==='membership_unavailable')set(undefined);
-      if(code==='invalid_start'||code==='store_retry')await onRefresh();
-      say(code==='purchase_conflict'?t('This purchase belongs to another account.','这笔购买已关联其他账号。'):
+      if(code==='invalid_start'||code==='store_retry'||bridge?.apple&&code==='purchase_conflict')await onRefresh();
+      say(code==='purchase_conflict'&&bridge?.apple?t(
+        'This purchase belongs to another China Atlas account. Sign in to that account with Apple, Google or email, or delete it first.',
+        '这笔购买属于另一个 China Atlas 账号。请用购买时的 Apple、Google 或邮箱登录该账号，或先删除该账号。'):
+        code==='purchase_conflict'?t('This purchase belongs to another account.','这笔购买已关联其他账号。'):
         code==='invalid_start'?t('Check the start date and try again.','请核对生效日期后重试。'):
         code==='membership_unavailable'?t('This option is no longer available.','此选项已下架。'):
         t('Couldn’t confirm the purchase. Try restoring it later.','暂时无法确认购买，请稍后恢复购买。'));

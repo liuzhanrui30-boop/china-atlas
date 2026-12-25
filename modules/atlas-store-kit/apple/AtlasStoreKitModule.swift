@@ -1,10 +1,12 @@
 import ExpoModulesCore
+import CryptoKit
+import Foundation
 import StoreKit
 import UIKit
 
 public final class AtlasStoreKitModule: Module {
   private var listener: Task<Void, Never>?
-  @MainActor private var pending: [String: StoreKit.Transaction] = [:]
+  @MainActor private var pending: [String: VerificationResult<StoreKit.Transaction>] = [:]
 
   public func definition() -> ModuleDefinition {
     Name("AtlasStoreKit")
@@ -15,7 +17,7 @@ public final class AtlasStoreKitModule: Module {
         for await result in StoreKit.Transaction.updates {
           guard !Task.isCancelled, let self else { break }
           guard case .verified(let transaction) = result else { continue }
-          self.pending[String(transaction.id)] = transaction
+          self.pending[String(transaction.id)] = result
           self.sendEvent("purchase", ["status": "purchased"])
         }
       }
@@ -31,7 +33,7 @@ public final class AtlasStoreKitModule: Module {
     AsyncFunction("buy") { (id: String, account: String, price: String, period: String) async throws -> [String: String] in
       try await self.buy(id, account, price, period)
     }
-    AsyncFunction("owned") { (restore: Bool) async throws -> [String] in
+    AsyncFunction("owned") { (restore: Bool) async throws -> [[String: String]] in
       if restore { try await AppStore.sync() }
       return await self.owned()
     }
@@ -44,11 +46,11 @@ public final class AtlasStoreKitModule: Module {
     AsyncFunction("manage") { () async throws in
       try await self.manage()
     }
-    AsyncFunction("refunds") { (account: String) async -> [[String: String]] in
-      await self.refunds(account)
+    AsyncFunction("refunds") { (account: String, hashes: [String]) async -> [[String: String]] in
+      await self.refunds(account, hashes)
     }
-    AsyncFunction("refund") { (id: String, account: String) async throws -> String in
-      try await self.refund(id, account)
+    AsyncFunction("refund") { (id: String, account: String, hashes: [String]) async throws -> String in
+      try await self.refund(id, account, hashes)
     }
   }
 
@@ -93,58 +95,75 @@ public final class AtlasStoreKitModule: Module {
       result = try await product.purchase(options: options)
     }
     switch result {
-    case .success(.verified(let transaction)):
+    case .success(let verification):
+      guard case .verified(let transaction) = verification else { throw StoreError.unavailable }
       let key = String(transaction.id)
-      pending[key] = transaction
-      return ["status": "purchased", "transactionId": key]
+      pending[key] = verification
+      return ["status": "purchased", "transactionId": key, "signedTransactionInfo": verification.jwsRepresentation]
     case .userCancelled: return ["status": "cancelled"]
     case .pending: return ["status": "pending"]
     default: throw StoreError.unavailable
     }
   }
 
-  @MainActor private func owned() async -> [String] {
-    for await case .verified(let tx) in StoreKit.Transaction.unfinished {
-      pending[String(tx.id)] = tx
+  @MainActor private func owned() async -> [[String: String]] {
+    for await result in StoreKit.Transaction.unfinished {
+      guard case .verified(let tx) = result else { continue }
+      pending[String(tx.id)] = result
     }
-    var ids = Set(pending.keys)
+    var receipts = pending
     // Includes the last finished non-renewing pass even after it ends.
     // Only the server decides the interval or whether access is still valid.
-    for await case .verified(let tx) in StoreKit.Transaction.currentEntitlements {
-      ids.insert(String(tx.id))
+    for await result in StoreKit.Transaction.currentEntitlements {
+      guard case .verified(let tx) = result else { continue }
+      receipts[String(tx.id)] = result
     }
-    return ids.sorted()
+    return receipts.keys.sorted().compactMap { id -> [String: String]? in
+      guard let result = receipts[id], case .verified = result else { return nil }
+      return ["transactionId": id, "signedTransactionInfo": result.jwsRepresentation]
+    }
   }
 
   @MainActor private func unfinishedPass(_ id: String) -> [String: String]? {
-    guard let tx = pending[id], tx.productType == .nonRenewable, let account = tx.appAccountToken else { return nil }
+    guard case .verified(let tx)? = pending[id], tx.productType == .nonRenewable, let account = tx.appAccountToken else { return nil }
     return ["account": account.uuidString, "product": tx.productID,
             "completed": String(Int64(tx.purchaseDate.timeIntervalSince1970 * 1000))]
   }
 
   @MainActor private func finish(_ id: String) async {
     // Only the JS delivery path, after a stored reply, calls this function.
-    if let tx = pending.removeValue(forKey: id) { await tx.finish() }
+    if case .verified(let tx)? = pending.removeValue(forKey: id) { await tx.finish() }
   }
 
   @MainActor private func manage() async throws {
     try await AppStore.showManageSubscriptions(in: scene())
   }
 
-  private func refunds(_ account: String) async -> [[String: String]] {
+  // A restored entitlement can still carry the deleted buyer's UUID.
+  // Only compare the signed-in account's current server hashes against
+  // verified transactions held by StoreKit on this device.
+  private static func matches(_ tx: StoreKit.Transaction, _ uuid: UUID, _ hashes: [String]) -> Bool {
+    guard tx.revocationDate == nil, !tx.isUpgraded else { return false }
+    if tx.appAccountToken == uuid { return true }
+    let data = Data(("apple\u{0}" + String(tx.id)).utf8)
+    let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    return hashes.contains(hash)
+  }
+
+  private func refunds(_ account: String, _ hashes: [String]) async -> [[String: String]] {
     guard let uuid = UUID(uuidString: account) else { return [] }
     var rows: [[String: String]] = []
     for await case .verified(let tx) in StoreKit.Transaction.currentEntitlements {
-      guard tx.appAccountToken == uuid, tx.revocationDate == nil, !tx.isUpgraded else { continue }
+      guard Self.matches(tx, uuid, hashes) else { continue }
       rows.append(["transactionId": String(tx.id), "product": tx.productID])
     }
     return rows
   }
 
-  @MainActor private func refund(_ id: String, _ account: String) async throws -> String {
+  @MainActor private func refund(_ id: String, _ account: String, _ hashes: [String]) async throws -> String {
     guard let uuid = UUID(uuidString: account) else { throw StoreError.unavailable }
     for await case .verified(let tx) in StoreKit.Transaction.currentEntitlements {
-      guard String(tx.id) == id, tx.appAccountToken == uuid, tx.revocationDate == nil, !tx.isUpgraded else { continue }
+      guard String(tx.id) == id, Self.matches(tx, uuid, hashes) else { continue }
       switch try await tx.beginRefundRequest(in: scene()) {
       case .success: return "submitted"
       case .userCancelled: return "cancelled"

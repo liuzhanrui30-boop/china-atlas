@@ -7,8 +7,9 @@ import {storeCountry} from '../modules/atlas-store-kit/storeCountry.ts';
 const settle=()=>new Promise(setImmediate);
 const handle=crypto.randomUUID(),endpoint='https://atlas.example/api/plan';
 const supportedProducts=[{product:'pass',type:'pass',days:9},{product:'plan',type:'subscription'}];
-const account={appAccountToken:handle,supportedProducts,today:'2032-03-01',latestDate:'2032-04-01'};
+const account={appAccountToken:handle,supportedProducts,today:'2032-03-01',latestDate:'2032-04-01',refundHashes:['a'.repeat(64)]};
 const active={stored:true,state:'active',member:true};
+const proof=transactionId=>({transactionId,signedTransactionInfo:'test.'+transactionId+'.proof'});
 function fixture(zh=false,choices){
   const calls=[],events={},state={outcome:'purchased',receipt:active,owned:[],refunds:[]};
   const kit={
@@ -20,11 +21,11 @@ function fixture(zh=false,choices){
         {product:'plan',type:'pass',name:'Wrong type',price:'unknown'},
         {product:'wrong',type:'pass',name:'Unlisted',price:'unknown'}];
     },
-    buy:async(...args)=>{calls.push(['buy',...args]);return {status:state.outcome,transactionId:'123'}},
+    buy:async(...args)=>{calls.push(['buy',...args]);return {status:state.outcome,...proof('123')}},
     unfinishedPass:async()=>state.unfinished,
     finish:async id=>{calls.push(['finish',id])},
-    owned:async restore=>{calls.push(['owned',restore]);return state.owned},
-    refunds:async id=>{assert.equal(id,handle);return state.refunds},
+    owned:async restore=>{calls.push(['owned',restore]);return state.owned.map(id=>typeof id==='string'?proof(id):id)},
+    refunds:async(id,hashes)=>{assert.equal(id,handle);assert.deepEqual(hashes,account.refundHashes);return state.refunds},
     refund:async(...args)=>{calls.push(['refund',...args]);return 'submitted'},
     manage:async()=>calls.push(['manage']),
     addListener:(event,cb)=>{events[event]=cb;return {remove(){}}},
@@ -63,12 +64,24 @@ test('StoreKit pending, cancellation, failed storage and successful delivery gat
   for(const receipt of [{member:true},new Error('offline')]){
     state.receipt=receipt;
     await assert.rejects(b.purchase(b.store,pass,check,'2032-03-02'));
-    assert.deepEqual(calls.at(-1),{action:'verify',token:'key',language:'en',transactionId:'123',startDate:'2032-03-02'});
+    assert.deepEqual(calls.at(-1),{action:'verify',token:'key',language:'en',...proof('123'),startDate:'2032-03-02'});
     assert.ok(!calls.some(c=>c[0]==='finish'));
   }
   state.receipt=active;
   assert.equal(await b.purchase(b.store,plan,check),'active');
-  assert.deepEqual(calls.slice(-2),[{action:'verify',token:'key',language:'en',transactionId:'123'},['finish','123']]);
+  assert.deepEqual(calls.slice(-2),[{action:'verify',token:'key',language:'en',...proof('123')},['finish','123']]);
+});
+
+test('a missing native proof never reaches the server and never finishes the transaction',async()=>{
+  const {billing,check,state,calls,kit}=fixture();
+  state.owned=[{transactionId:'123'}];
+  await assert.rejects(billing.restorePurchases(billing.store,check),/store_retry/);
+  assert.deepEqual(calls,[['owned',true]]);
+  kit.buy=async()=>({status:'purchased',transactionId:'123'});
+  const [offer]=await billing.store.products('en',supportedProducts);
+  await assert.rejects(billing.purchase(billing.store,offer,check));
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].action,'account');
 });
 
 test('an approved pass recovers its chosen future China day after relaunch without a saved receipt',async()=>{
@@ -100,7 +113,7 @@ test('an Apple clock retry leaves the purchase unfinished until a fresh read con
   assert.ok(!calls.some(c=>c[0]==='finish'));
   state.owned=['123'];state.receipt=active;
   t.mock.timers.tick(15000);await settle();
-  assert.deepEqual(calls.slice(-4),[['owned',false],{action:'verify',token:'key',language:'en',transactionId:'123'},['finish','123'],['refresh']]);
+  assert.deepEqual(calls.slice(-4),[['owned',false],{action:'verify',token:'key',language:'en',...proof('123')},['finish','123'],['refresh']]);
   assert.equal(calls.filter(c=>c[0]==='buy').length,1);
 });
 
@@ -108,16 +121,29 @@ test('launch and updates drain unfinished items even for a long membership, only
   const {billing:b,client,events,check,state,calls}=fixture();
   state.owned=['123','123'];
   await client.checkOnOpen();
-  assert.deepEqual(calls,[['owned',false],{action:'verify',token:'key',language:'en',transactionId:'123'},['finish','123'],['refresh']]);
+  assert.deepEqual(calls,[['owned',false],{action:'verify',token:'key',language:'en',...proof('123')},['finish','123'],['refresh']]);
   calls.length=0;state.owned=['124'];events.purchase();await settle();
-  assert.deepEqual(calls.slice(0,3),[['owned',false],{action:'verify',token:'key',language:'en',transactionId:'124'},['finish','124']]);
+  assert.deepEqual(calls.slice(0,3),[['owned',false],{action:'verify',token:'key',language:'en',...proof('124')},['finish','124']]);
   calls.length=0;
   assert.equal(await b.restorePurchases(b.store,check),true);
-  assert.deepEqual(calls,[['owned',true],{action:'restore',token:'key',language:'en',transactionId:'124'},['finish','124']]);
+  assert.deepEqual(calls,[['owned',true],{action:'restore',token:'key',language:'en',...proof('124')},['finish','124']]);
 });
 
 for(const zh of [false,true]){
   const t=(en,cn)=>zh?cn:en;
+  test('Restore explains a live account conflict without exposing the other customer · '+t('en','zh'),async()=>{
+    const {h,Membership,state,calls}=fixture(zh);
+    const panel=h.mount(Membership);
+    const view=()=>panel({member:false,dailyQuestionLimit:37,onRefresh:async()=>({})});
+    view();await settle();
+    state.owned=['124'];
+    state.receipt=Response.json({code:'purchase_conflict',error:'private@example.org'},{status:409});
+    press(view(),t('Restore purchases','恢复购买'));await settle();
+    assert.match(text(view()),zh?/另一个 China Atlas 账号.*Apple.*Google.*邮箱.*删除/:/another China Atlas account.*Apple.*Google.*email.*delete/);
+    assert.doesNotMatch(text(view()),/private@example/);
+    assert.ok(!calls.some(c=>c[0]==='finish'));
+    panel.unmount();
+  });
   test('iPhone offers show store terms and daily allowance before checkout · '+t('en','zh'),async()=>{
     const {h,Membership,calls}=fixture(zh);
     const panel=h.mount(Membership);
@@ -160,7 +186,7 @@ for(const zh of [false,true]){
     const panel=h.mount(Membership),sheet=()=>panel({member:true,appleSubscription:true,dailyQuestionLimit:37});
     sheet();await settle();
     for(const [name,id] of [[t('Request a pass refund','申请通行证退款'),'202'],[t('Request a subscription refund','申请订阅退款'),'203']]){
-      press(sheet(),name);await settle();assert.deepEqual(calls.at(-1),['refund',id,handle]);assert.match(text(sheet()),/48/);
+      press(sheet(),name);await settle();assert.deepEqual(calls.at(-1),['refund',id,handle,account.refundHashes]);assert.match(text(sheet()),/48/);
     }
     panel.unmount();
   });
@@ -199,5 +225,10 @@ test('Swift uses verified StoreKit 2 transactions and the foreground scene witho
   assert.ok(swift.includes('if restore { try await AppStore.sync() }'));
   assert.equal(swift.match(/\.finish\(\)/g).length,1);
   assert.match(swift,/pending\.removeValue\(forKey: id\).*await tx\.finish/);
-  assert.doesNotMatch(swift,/Transaction\.all|jwsRepresentation|jsonRepresentation|print\(/);
+  assert.equal(swift.match(/\.jwsRepresentation/g).length,2);
+  assert.match(swift,/case \.verified\(let transaction\) = verification/);
+  assert.match(swift,/case \.verified = result/);
+  assert.equal(swift.match(/Self\.matches\(tx, uuid, hashes\)/g).length,2);
+  assert.ok(swift.includes('SHA256.hash(data: data)')&&swift.includes('hashes.contains(hash)'));
+  assert.doesNotMatch(swift,/Transaction\.all|jsonRepresentation|print\(|NSLog|Logger\(/);
 });

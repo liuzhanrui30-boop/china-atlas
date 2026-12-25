@@ -1,5 +1,5 @@
 import {choices,kit} from '../modules/atlas-store-kit';
-import type {StoreKit} from '../modules/atlas-store-kit/types';
+import type {AppleReceipt,StoreKit} from '../modules/atlas-store-kit/types';
 import {billing} from '../modules/atlas-play-billing';
 import type {PlayBilling,Receipt} from '../modules/atlas-play-billing/types';
 
@@ -17,13 +17,13 @@ export type Store={
   available:boolean;
   apple?:StoreKit;
   products:(language:'en'|'zh',products:Product[])=>Promise<readonly StoreOffer[]>;
-  buy:(offer:StoreOffer,account:string)=>Promise<string|undefined|{pending:true}>;
-  owned:(restore?:boolean)=>Promise<(Receipt|string)[]>;
+  buy:(offer:StoreOffer,account:string)=>Promise<string|AppleReceipt|undefined|{pending:true}>;
+  owned:(restore?:boolean)=>Promise<(Receipt|AppleReceipt|string)[]>;
 };
 type Action='account'|'verify'|'restore'|'schedule';
-type Result={obfuscatedAccountId?:string;appAccountToken?:string;stored?:boolean;supportedProducts?:Product[];member?:boolean;state?:string;
+type Result={obfuscatedAccountId?:string;appAccountToken?:string;refundHashes?:string[];stored?:boolean;supportedProducts?:Product[];member?:boolean;state?:string;
   passes?:Pass[];today?:string;latestDate?:string};
-type Selection={type?:ProductType;startDate?:string;product?:string;startsAt?:number};
+type Selection={signedTransactionInfo?:string;type?:ProductType;startDate?:string;product?:string;startsAt?:number};
 export type Check=(action:Action,purchaseToken?:string,selection?:Selection)=>Promise<Result>;
 
 const present=(value:unknown):value is string=>typeof value==='string'&&!!value.trim();
@@ -102,7 +102,8 @@ export function appleStore(api:StoreKit):Store{
       const event=await api.buy(offer.product,account,offer.price,offer.period??'');
       if(event.status==='cancelled')return;
       if(event.status==='pending')return {pending:true};
-      if(event.status==='purchased'&&present(event.transactionId))return event.transactionId;
+      if(event.status==='purchased'&&present(event.transactionId)&&present(event.signedTransactionInfo))
+        return {transactionId:event.transactionId,signedTransactionInfo:event.signedTransactionInfo};
       throw Error('membership_unavailable');
     },
     owned:(restore=false)=>api.owned(restore)
@@ -129,7 +130,7 @@ export function playCheck(url:string,token:string,language:string,current:()=>st
       const r=await fetch(url,{referrerPolicy:'no-referrer',method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
         headers:{'Content-Type':'application/json'},signal:controller.signal,
         body:JSON.stringify(url.endsWith('/membership/apple')?
-          {action,token,language,transactionId:purchaseToken,...action==='schedule'?selection:{startDate:selection?.startDate}}:
+          {action,token,language,transactionId:purchaseToken,...action==='schedule'?selection:{startDate:selection?.startDate,signedTransactionInfo:selection?.signedTransactionInfo}}:
           {action,token,language,purchaseToken,...selection})});
       if(r.status===401){
         if(current()===token)await onExpired?.();
@@ -164,7 +165,7 @@ export async function waitingForPlay(bridge:Store,passes:Pass[]){
   if(!passes.length)return false;
   if(passes.some(p=>p.state!=='ended'))return true;
   const items=await bridge.owned();
-  return items.some(item=>typeof item==='string'||item.type==='pass'&&passes.some(p=>p.product===item.product));
+  return items.some(item=>typeof item==='string'||'type' in item&&item.type==='pass'&&passes.some(p=>p.product===item.product));
 }
 
 function outcome(result:Result){
@@ -174,6 +175,7 @@ function outcome(result:Result){
   return result.member===true?'active':'pending';
 }
 async function deliver(bridge:Store,check:Check,action:'verify'|'restore',id:string,selection?:Selection){
+  if(bridge.apple&&!present(selection?.signedTransactionInfo))throw Error('store_retry');
   const pass=bridge.apple&&choices?await bridge.apple.unfinishedPass(id):undefined;
   const startDate=selection?.startDate??(pass?choices?.unfinishedStart(pass):undefined);
   const result=await check(action,id,startDate?{...selection,startDate}:selection);
@@ -202,36 +204,46 @@ export async function purchase(bridge:Store,offer:StoreOffer,check:Check,startDa
       if(!(error instanceof Error&&error.message==='already_owned'))throw error;
       // Recheck only the item Play says is still owned. Never start a second
       // payment or apply a new choice to the old purchase.
-      const owned=(await bridge.owned()).find(item=>typeof item!=='string'&&
+      const owned=(await bridge.owned()).find((item):item is Receipt=>typeof item!=='string'&&'product' in item&&
         item.product===offer.product&&item.type===offer.type);
-      if(!owned||typeof owned==='string')throw Error('store_retry');
+      if(!owned)throw Error('store_retry');
       return outcome(await check('verify',owned.purchaseToken,{type:owned.type}));
     }
     if(!receipt){
       if(bridge.apple&&pass)choices?.chooseStart(accountHandle(account)!,offer.product);
       return 'cancelled';
     }
-    if(typeof receipt!=='string')return 'pending';
+    if(typeof receipt!=='string'){
+      if('pending' in receipt)return 'pending';
+      return outcome(await deliver(bridge,check,'verify',receipt.transactionId,
+        {signedTransactionInfo:receipt.signedTransactionInfo,startDate:pass?startDate:undefined}));
+    }
     return outcome(await deliver(bridge,check,'verify',receipt,pass?{type:'pass',startDate}:undefined));
   }finally{checkingOut=false}
 }
 
 export async function restorePurchases(bridge:Store,check:Check,action:'verify'|'restore'='restore'){
   if(!bridge.available)throw Error('membership_unavailable');
-  let active=false,failure;
+  let active=false,failure,conflict;
   const seen=new Set<string>();
   for(const item of await bridge.owned(action==='restore')){
     if(action==='verify'&&checkingOut)return false;
-    const receipt=typeof item==='string'?item:item.purchaseToken;
+    const receipt=typeof item==='string'?item:'transactionId' in item?item.transactionId:item.purchaseToken;
     if(seen.has(receipt))continue;
     seen.add(receipt);
     if(!receipt)continue;
     try{
-      const result=await deliver(bridge,check,action,receipt,typeof item==='string'?undefined:{type:item.type});
+      const selection=typeof item==='string'?undefined:'transactionId' in item?
+        {signedTransactionInfo:item.signedTransactionInfo}:{type:item.type};
+      const result=await deliver(bridge,check,action,receipt,selection);
       if(result.member===true||result.state==='scheduled')active=true;
     }
-    catch(error){failure=error}
+    catch(error){
+      if(bridge.apple&&action==='restore'&&error instanceof Error&&error.message==='purchase_conflict')conflict=error;
+      failure=error;
+    }
   }
+  if(conflict)throw conflict;
   if(!active&&failure)throw failure;
   return active;
 }
