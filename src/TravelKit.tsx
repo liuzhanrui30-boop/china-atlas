@@ -1,4 +1,4 @@
-import {useProviders} from './providerChoice';
+import {useDailyQuestionLimit,useProviders} from './providerChoice';
 import {lazyPage} from './lazyPage';
 import {membershipTerms} from './terms';
 import {bookingPolicy} from './partnerPolicy';
@@ -138,6 +138,7 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
 }
 export function LegalDetails({openUrl}:{openUrl:(url:string)=>void}){
   const language=useLanguage(),zh=language==='zh';
+  const dailyQuestionLimit=useDailyQuestionLimit();
   const policy=bookingPolicy(zh,Platform.OS);
   const [section,show]=useState<'terms'|'licences'>();
   const operator=process.env.EXPO_PUBLIC_OPERATOR_NAME?.trim();
@@ -160,7 +161,7 @@ export function LegalDetails({openUrl}:{openUrl:(url:string)=>void}){
         'You can explore the map, plan and save trips for free. Check entry rules, opening hours and bookings with the authorities and providers before travelling. Helper answers and translations can be wrong.'}</T>
       <T raw>{zh?'仅分享你有权分享的内容。请勿发送证件号码、他人隐私或有害内容。可在回答或影像旁举报问题，也可联系支持。':
         'Share only content you have permission to share. Leave out document numbers, other people’s private details and harmful content. Report problems beside an answer or photo, or contact support.'}</T>
-      <T raw>{membershipTerms(zh)}</T>
+      <T raw>{membershipTerms(zh,dailyQuestionLimit)}</T>
       {policy&&<T raw>{policy.terms}</T>}
     </>}
     <Button mode="row" icon={section==='licences'?'up':'down'} onPress={()=>show(section==='licences'?undefined:'licences')}>

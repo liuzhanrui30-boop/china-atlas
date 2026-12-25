@@ -240,6 +240,11 @@ try{
      const captures=new Set();
      await exerciseHelper(p,{shot:async(name,ready)=>{await ready.waitFor();await save(name);captures.add(name)}});
      for(const name of passShots)assert.ok(captures.has('M1-'+name),'Missing pass check '+name);
+     if(width===390){
+       action='Chinese membership limits and fallback at normal and large text';
+       await p.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
+       await exerciseHelper(p,{zh:true,playOnly:true});
+     }
      action='S2 email, slow Google, expiry, reauthentication and private-key linking';
      for(const zh of [false,true])await exerciseSignIn(p,{zh,shot:async(name,ready)=>{
        await ready.waitFor();await save(name+(zh?'-zh':'-en'));

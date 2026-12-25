@@ -6,7 +6,7 @@ import {resolve,sep} from 'node:path';
 import {capabilities,storeOffers} from './store-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
-const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type',
+const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type, X-Atlas-Providers',
   'Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
 const origin=config.cloud+'/api/',sync=origin+'sync',status=origin+'plan/status',tab='china-atlas.signin.tab.v1';
 const methods={email:true,apple:false,google:false};
@@ -158,6 +158,11 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
   const token=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex');
   let signed=false,offline=false,member=false,free=5,android=false,signOuts=0,configured=true;
   let previewStore=false,accountRequests=0,passState,sales=true;
+  const checkAllowance=page.viewportSize()?.width===390;
+  const recordedLimit=37;
+  const numbered=t('Up to 37 Helper questions a day','每天最多可向小助手提问 37 次');
+  const fallback=t('More Helper questions. Daily limits apply.','可向小助手提问更多次，每日有上限。');
+  let dailyQuestionLimit=checkAllowance?recordedLimit:undefined;
   const receipt=randomBytes(32).toString('hex'),today='2032-04-03',latestDate='2032-05-01';
   const product=products.find(item=>item.type==='pass').product;
   const days=capabilities(products).find(item=>item.product===product).days;
@@ -173,11 +178,14 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     if(req.method()==='OPTIONS')return preflight(route);
     if(req.url()===status){
       if(req.headers().accept==='application/vnd.atlas.providers+json'){
-        assert.equal(req.headers().authorization,undefined);return success(route,{});
+        assert.equal(req.headers().authorization,undefined);
+        const primary=[{id:'primary',name:'DeepSeek'}];
+        return success(route,checkAllowance?{providers:{helper:primary,text:primary,photo:primary},dailyQuestionLimit}:{});
       }
       if(offline)return route.abort();
       if(signed)assert.equal(req.headers().authorization,'Bearer '+token);
       const info=access(signed,member,free);
+      if(dailyQuestionLimit!==undefined)info.dailyQuestionLimit=dailyQuestionLimit;
       info.playBilling=sales;
       if(passState){info.passes=[passState];info.playSubscription=false}
       if(!configured)info.signIn={email:false,google:false,apple:false};
@@ -297,8 +305,70 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
       await button('Trip backup · Off','行程备份 · 已关闭').waitFor();
       assert.equal(await backupQuestion.count(),0);
     }
-    previewStore=true;await go();await quiet();await membership.click();
+    previewStore=true;
     const options=page.getByRole('radio');
+    // Simulate larger text on the *rendered* offer sheet. Keep the actual
+    // Android font-scale check in the release checklist.
+    const scaleText=(large,anchor=options.first())=>anchor.evaluate((row,large)=>{
+      const sheet=row.closest('[data-sheet],[data-dialog]');
+      if(!sheet)throw Error('Missing membership sheet');
+      for(const el of sheet.querySelectorAll('*')){
+        if(large&&[...el.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())){
+          const style=getComputedStyle(el),size=parseFloat(style.fontSize),height=parseFloat(style.lineHeight);
+          el.dataset.priorSize=el.style.fontSize;
+          el.dataset.priorHeight=el.style.lineHeight;
+          el.style.fontSize=size*1.4+'px';
+          if(Number.isFinite(height))el.style.lineHeight=height*1.4+'px';
+        }else if(!large&&el.hasAttribute('data-prior-size')){
+          el.style.fontSize=el.dataset.priorSize;el.style.lineHeight=el.dataset.priorHeight;
+          delete el.dataset.priorSize;delete el.dataset.priorHeight;
+        }
+      }
+    },large);
+    async function offerLayout(benefit,termsLine){
+      await options.nth(1).waitFor();
+      assert.equal(await options.count(),2);
+      await tap('Terms','条款');
+      const terms=page.getByText(zh?/会员仅限一个账号使用/:/Membership is for one account/).last();
+      await terms.waitFor();
+      assert.ok((await terms.innerText()).includes(termsLine));
+      const lines=[options.first().getByText(benefit,{exact:true}),options.nth(1).getByText(benefit,{exact:true}),terms];
+      const normal=await lines[0].evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+      for(const large of [false,true]){
+        if(large)await scaleText(true);
+        const boxes=await settledBoxes(options);
+        assert.ok(boxes.every(b=>b.width>=44&&b.height>=44&&b.left>=-1&&b.right<=391));
+        for(const row of await options.all()){
+          const label=await row.getAttribute('aria-label');
+          assert.ok(label.includes(benefit));
+          assert.ok(!label.includes(benefit===fallback?numbered:fallback));
+        }
+        if(large)assert.ok(await lines[0].evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=normal*1.39);
+        for(const line of lines){
+          await line.scrollIntoViewIfNeeded();
+          await settledBoxes(line);
+          assert.ok(await line.evaluate(el=>{
+            const rect=el.getBoundingClientRect(),range=document.createRange();
+            range.selectNodeContents(el);
+            return innerWidth===390&&rect.left>=-1&&rect.right<=innerWidth+1&&
+              el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&
+              [...range.getClientRects()].every(r=>r.left>=rect.left-1&&r.right<=rect.right+1);
+          }),'Clipped membership text · '+benefit+' · '+(large?'140%':'100%'));
+        }
+      }
+      await scaleText(false);
+      await tap('Terms','条款');
+      await terms.waitFor({state:'detached'});
+      await label('Membership is optional. You can plan and save trips for free.','会员为可选服务。规划和保存行程免费。').scrollIntoViewIfNeeded();
+    }
+    if(checkAllowance){
+      // Open a fresh sheet against the older response with the field absent.
+      dailyQuestionLimit=undefined;
+      await go();await quiet();await membership.click();
+      await offerLayout(fallback,t('Daily question limits apply.','每日提问有上限。'));
+      dailyQuestionLimit=recordedLimit;
+    }
+    await go();await quiet();await membership.click();
     await options.nth(1).waitFor();
     await settledBoxes(options);
     assert.equal(await options.count(),2);
@@ -308,12 +378,14 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await label('Membership is optional. You can plan and save trips for free.','会员为可选服务。规划和保存行程免费。').waitFor();
     await options.nth(1).getByText(byKind[1].renewal,{exact:true}).waitFor();
     await options.nth(1).getByText(t('Renews automatically until you cancel in Google Play.','订阅将自动续订，可随时在 Google Play 取消。'),{exact:true}).waitFor();
+    if(checkAllowance)await offerLayout(numbered,numbered);
     await shot('M1-unselected',options.first(),true);
     for(const [i,product] of byKind.entries()){
       const row=options.nth(i);
       assert.equal(await row.getAttribute('aria-checked'),'false');
       assert.ok((await row.getAttribute('aria-label')).includes(product.name));
-      assert.ok((await row.getAttribute('aria-label')).includes(t('More Helper questions. Daily limits apply.','可向小助手提问更多次，每日有上限。')));
+      assert.ok((await row.getAttribute('aria-label')).includes(checkAllowance?numbered:fallback));
+      await row.getByText(checkAllowance?numbered:fallback,{exact:true}).waitFor();
       await row.getByText(product.price,{exact:true}).waitFor();
       if(product.type==='pass'){
         const length=days+t(' days',' 天');
@@ -339,24 +411,6 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await options.first().getAttribute('aria-checked'),'true');
     await label('Ends by itself. No renewal.','到期自动结束，不会续订。').waitFor();
     await shot('R7-membership-products',pass,true);
-    // Simulate larger text on the *rendered* offer sheet. Keep the actual
-    // Android font-scale check in the release checklist.
-    const scaleText=(large,anchor=options.first())=>anchor.evaluate((row,large)=>{
-      const sheet=row.closest('[data-sheet],[data-dialog]');
-      if(!sheet)throw Error('Missing membership sheet');
-      for(const el of sheet.querySelectorAll('*')){
-        if(large&&[...el.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())){
-          const style=getComputedStyle(el),size=parseFloat(style.fontSize),height=parseFloat(style.lineHeight);
-          el.dataset.priorSize=el.style.fontSize;
-          el.dataset.priorHeight=el.style.lineHeight;
-          el.style.fontSize=size*1.4+'px';
-          if(Number.isFinite(height))el.style.lineHeight=height*1.4+'px';
-        }else if(!large&&el.hasAttribute('data-prior-size')){
-          el.style.fontSize=el.dataset.priorSize;el.style.lineHeight=el.dataset.priorHeight;
-          delete el.dataset.priorSize;delete el.dataset.priorHeight;
-        }
-      }
-    },large);
     await scaleText(true);await settledBoxes(options);
     await options.first().scrollIntoViewIfNeeded();await shot('M1-large-text',options.first(),true);
     await scaleText(false);
@@ -444,6 +498,11 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     await active.scrollIntoViewIfNeeded();await shot('M1-active',active,true);
     await tap('Your membership','我的会员');
     await page.getByTestId('atlas-device-membership').waitFor();
+    if(checkAllowance){
+      await tap('Terms','条款');
+      await page.getByText(zh?/会员仅限一个账号使用。每天最多可向小助手提问 37 次/:/Membership is for one account. Up to 37 Helper questions a day/).waitFor();
+      await tap('Terms','条款');
+    }
     await page.getByText(last,{exact:true}).last().waitFor();
     for(const control of [pass,options,change])assert.equal(await control.count(),0);
     const restore=button('Restore purchases','恢复购买');
@@ -524,6 +583,7 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     }
     await tap('Terms of use','使用条款');
     await page.getByText(zh?/删除账号不会取消订阅/:/Deleting your account does not cancel a subscription/).waitFor();
+    if(checkAllowance)await page.getByText(numbered,{exact:false}).waitFor();
     await tap('Open-source licences','开源许可');
     await page.getByText(/Copyright .*Meta Platforms/).first().waitFor();
     await tap('Open-source licences','开源许可');

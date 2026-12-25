@@ -13,6 +13,11 @@
       if(!routes)return;
       if(routes.helper?.length===0){
         for(const item of document.querySelectorAll('[data-helper]'))item.remove();
+      }else if(routes.helper?.length){
+        const allowance=byId('helper-allowance'),n=data.dailyQuestionLimit;
+        if(allowance&&Number.isSafeInteger(n)&&n>0)allowance.textContent=text(
+          'With a pass or subscription, you can ask up to '+n+' Helper '+(n===1?'question':'questions')+' a day. The limit resets at midnight UTC.',
+          '通行证或订阅有效期间，每天最多可向小助手提问 '+n+' 次。每日 UTC 零点重置。');
       }
       if(!recipients)return;
       const lines=[];

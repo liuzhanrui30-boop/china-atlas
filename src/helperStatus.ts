@@ -5,12 +5,13 @@ import {AppState,Platform} from 'react-native';
 import {forgetSync,myKey,plannerAccess,syncAction,useAccount} from './account';
 import {store,type Pass} from './billing';
 import {planURL} from './endpoints';
+import {questionLimit} from './terms';
 
 export type Status={
   enabled:boolean; signedIn:boolean; identityVerified:boolean; freeQuestionsLeft:number;
   member:boolean; memberUntil:number|null; passes?:Pass[]; nextPassChange?:number;
   playBilling:boolean; playPasses:boolean; playSubscription:boolean;
-  signInPaused?:boolean;
+  signInPaused?:boolean;dailyQuestionLimit?:number;
   signIn:{email:boolean;google:boolean;apple:boolean};
 };
 export async function readStatus(token:string,signal:AbortSignal):Promise<Status>{
@@ -19,9 +20,10 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
   if(response.status===503&&(await response.json().catch(()=>null))?.code==='sign_in_retry')throw Error('sign_in_retry');
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();
-  if(!signal.aborted)updateProviders(r.providers);
+  const dailyQuestionLimit=questionLimit(r.dailyQuestionLimit);
+  if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit);
   const signedIn=!!token&&r.signedIn===true;
-  return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,
+  return {enabled:r.enabled===true,signedIn,identityVerified:signedIn&&r.identityVerified===true,dailyQuestionLimit,
     playBilling:r.playBilling===true&&(Platform.OS==='web'||Platform.OS==='android'&&store.available),
     playPasses:r.playPasses===true,playSubscription:signedIn&&r.playSubscription===true,
     freeQuestionsLeft:signedIn&&Number.isInteger(r.freeQuestionsLeft)?Math.max(0,Math.min(5,r.freeQuestionsLeft)):0,

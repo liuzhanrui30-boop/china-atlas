@@ -5,6 +5,7 @@ import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,stat
 import {accountAction,deleteAccount} from './accounts.mjs';
 import {identityPaused} from './identity-guard.mjs';
 import {answer,limitResponse,planStatus} from './questions.mjs';
+import {dailyQuestionLimit} from './ai-core.mjs';
 import {translate} from './translations.mjs';
 import {usageOverview} from './usage.mjs';
 import {publicAnswer} from './public-cache.mjs';
@@ -134,13 +135,14 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     if(url.search)return json({},400);
     try{
       const routes=await providerRoutes(env,request.headers);
+      const publicInfo=()=>({providers:publicProviders(routes),dailyQuestionLimit:dailyQuestionLimit(env)||undefined});
       if(request.headers.get('Accept')==='application/vnd.atlas.providers+json')
-        return json({providers:publicProviders(routes)});
+        return json(publicInfo());
       const active=routes.helper.length?Object.assign(Object.create(env),{aiRoute:routes.helper}):env;
       const detailed=request.headers.get('Accept')==='application/vnd.atlas.status+json';
       const status=await planStatus(active,request.headers.get('Authorization'),detailed);
       if(!routes.helper.length)status.enabled=false;
-      if(detailed)status.providers=publicProviders(routes);
+      if(detailed)Object.assign(status,publicInfo());
       return json(status);
     }
     catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}

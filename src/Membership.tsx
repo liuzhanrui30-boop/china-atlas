@@ -10,13 +10,13 @@ import {checkFor} from './membershipClient';
 import {holdMembership} from './membershipActivity';
 import {chinaDay,passLine} from './passDates';
 import {TravelDates} from './TravelDates';
-import {membershipTerms} from './terms';
+import {membershipBenefit,membershipTerms} from './terms';
 
 type Channel='atlas-web-membership'|'atlas-device-membership'|Store;
 type Catalogue={check:Check;offers:StoreOffer[];today?:string;latestDate?:string;passes?:Pass[];cleared?:boolean};
 
-export function Membership({member,passes,manageOnly=false,configured=true,playPasses=false,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':Platform.OS==='android'?store:'atlas-device-membership'}:{
-  member:boolean;manageOnly?:boolean;configured?:boolean;playPasses?:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
+export function Membership({member,passes,dailyQuestionLimit,manageOnly=false,configured=true,playPasses=false,tripStart,onClose,onRefresh,channel=Platform.OS==='web'?'atlas-web-membership':Platform.OS==='android'?store:'atlas-device-membership'}:{
+  member:boolean;dailyQuestionLimit?:number;manageOnly?:boolean;configured?:boolean;playPasses?:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
 }){
   const lang=useLanguage(),zh=lang==='zh',t=(en:string,cn:string)=>zh?cn:en;
   const policy=bookingPolicy(zh,Platform.OS);
@@ -60,7 +60,7 @@ export function Membership({member,passes,manageOnly=false,configured=true,playP
   const valid=!!date&&inRange(date);
   const stretch={alignSelf:'stretch' as const};
   const link={justifyContent:'flex-start' as const};
-  const includes=t('More Helper questions. Daily limits apply.','可向小助手提问更多次，每日有上限。');
+  const includes=membershipBenefit(zh,dailyQuestionLimit);
   const dateField=today&&latest&&inRange(today)&&inRange(latest)&&date&&<View style={common.stack}>
     <TravelDates start={date} passWindow={{today,latestDate:latest}} disabled={busy} onChange={enter}/>
     <View style={common.wrap}>
@@ -152,7 +152,7 @@ export function Membership({member,passes,manageOnly=false,configured=true,playP
       <Button mode="plain" style={link} onPress={()=>show(!terms)}>{t('Terms','条款')}</Button>
       <Button mode="plain" style={link} onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>
     </View>
-    {terms&&<T raw kind="small">{membershipTerms(zh)}</T>}
+    {terms&&<T raw kind="small">{membershipTerms(zh,dailyQuestionLimit)}</T>}
     {terms&&policy&&<T raw kind="small">{policy.terms}</T>}
   </Sheet>;
 }

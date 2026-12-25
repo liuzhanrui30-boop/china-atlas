@@ -1114,6 +1114,44 @@ test('preview feedback never invents a receipt when offline or sent to the wrong
     {kind:'feedback',details:'Train times are hard to find.',email:''}]));
 });
 
+for(const lang of ['en','zh'])test(lang+' membership reads the daily limit from extended status for every offer, label and terms',async()=>{
+  const zh=lang==='zh',products=storeOffers(zh).slice(0,2),{bindings,mount}=host();
+  bindings['./language'].useLanguage=()=>lang;
+  const store={available:true,products:async()=>products,owned:async()=>[]};
+  const billing={...load('billing.ts',{}),store};
+  const {Membership}=load('Membership.tsx',{...bindings,'./billing':billing,'./TravelDates':{},'./externalLink':{},'./endpoints':{},
+    './membershipClient':{checkFor:()=>async()=>({obfuscatedAccountId:'test',supportedProducts:capabilities(products)})}});
+  let value;
+  const {readStatus}=load('helperStatus.ts',{...bindings,'./account':{},'./providerAccess':{playHeaders:async()=>({})},
+    './endpoints':{planURL:'/api/plan'},'./billing':billing,'./providerChoice':{updateProviders(){}}},async(url,init)=>{
+    assert.equal(url,'/api/plan/status');
+    assert.equal(init.headers.Accept,'application/vnd.atlas.status+json');
+    return Response.json({signedIn:true,identityVerified:true,playBilling:true,dailyQuestionLimit:value});
+  });
+  const fallback=zh?'可向小助手提问更多次，每日有上限。':'More Helper questions. Daily limits apply.';
+  for(value of [37,1,undefined,null,0,-1,7.5,'37',true,Number.MAX_SAFE_INTEGER+1]){
+    const valid=value===37||value===1;
+    const status=await readStatus('test',new AbortController().signal);
+    assert.equal(status.dailyQuestionLimit,valid?value:undefined);
+    const render=mount(Membership),view=()=>render({...status,onRefresh:async()=>{}});
+    view();await new Promise(setImmediate);
+    const expected=valid?(zh?'每天最多可向小助手提问 '+value+' 次':
+      'Up to '+value+' Helper '+(value===1?'question':'questions')+' a day'):fallback;
+    const radios=all(view()).filter(el=>el.props.accessibilityRole==='radio');
+    assert.equal(radios.length,2);
+    for(const row of radios){
+      assert.ok(row.props.accessibilityLabel.includes(expected));
+      assert.equal(all(row).filter(el=>el.props.children===expected&&el.props.numberOfLines===undefined).length,1);
+      if(valid)assert.ok(!row.props.accessibilityLabel.includes(fallback));
+    }
+    press(view(),zh?'条款':'Terms');
+    const terms=all(view()).find(el=>typeof el.props.children==='string'&&
+      el.props.children.includes(zh?'删除账号不会取消订阅':'Deleting your account does not cancel a subscription'));
+    assert.ok(terms.props.children.includes(valid?expected:zh?'每日提问有上限。':'Daily question limits apply.'));
+    if(valid)assert.match(terms.props.children,/UTC/);
+  }
+});
+
 for(const lang of ['en','zh'])test('320 px '+lang+' membership lists priced, supported passes first, preserving order within each kind',async()=>{
   const zh=lang==='zh',billing=load('billing.ts',{});
   const [sub,pass,long]=storeOffers(zh);
@@ -1838,7 +1876,7 @@ test('public contact details, links, terms and licences work in both languages w
     const lang=zh?'zh':'en',Licences=()=>null;
     bindings['./language'].useLanguage=()=>lang;
     const {LegalDetails}=load('TravelKit.tsx',{...bindings,'./lazyPage':{lazyPage:()=>Licences},
-      './providerChoice':{},'./TransportFinder':{},'./PocketCard':{},'./Translator':{},'./catalog':{},
+      './providerChoice':{useDailyQuestionLimit:()=>configured?37:undefined},'./TransportFinder':{},'./PocketCard':{},'./Translator':{},'./catalog':{},
       './cityPhotos':{},'./sightPhotos':{},'./GuideHeader':{},'./phrases':{},'./motion':{},
       './toolDirectory':{},'./GuideHeading':{},'./AgencyEntry':{},
       './endpoints':{infoLink:(page,language)=>page+'/'+language,privacyURL:'privacy',supportURL:'support'}});
@@ -1852,6 +1890,9 @@ test('public contact details, links, terms and licences work in both languages w
     press(view(),zh?'使用条款':'Terms of use');
     const notice=zh?'删除账号不会取消订阅':'Deleting your account does not cancel a subscription';
     assert.ok(texts().some(item=>item.includes(notice)));
+    const allowance=configured?(zh?'每天最多可向小助手提问 37 次':'Up to 37 Helper questions a day'):
+      (zh?'每日提问有上限。':'Daily question limits apply.');
+    assert.ok(texts().some(item=>item.includes(allowance)));
     press(view(),zh?'软件许可':'Software licences');
     const panel=all(view()).find(item=>item.type===Licences);
     assert.ok(panel);

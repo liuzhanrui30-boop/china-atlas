@@ -4,6 +4,7 @@ import {compileFunction} from 'node:vm';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {providers,updateProviders} from '../src/providerChoice.ts';
+import {questionLimit} from '../src/terms.ts';
 import {secondary} from './provider-fixture.mjs';
 
 function source(file,deps,fetch){
@@ -23,7 +24,7 @@ test('Play country is requested afresh, attached only as a hint and never requir
   const responses=['ca',null,'broken',new Error('Play unavailable')];
   const billing={country:async()=>{const v=responses.shift();if(v instanceof Error)throw v;return v}};
   const sent=[];
-  const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing},'./providerChoice':{updateProviders}},
+  const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing},'./providerChoice':{updateProviders},'./terms':{questionLimit}},
     async(url,init)=>{sent.push([url,init]);return Response.json({providers:dual})});
   for(let i=0;i<4;i++)await client.discoverProviders('/api/plan');
   assert.equal(sent.length,4);
@@ -41,7 +42,40 @@ test('Play country is requested afresh, attached only as a hint and never requir
   assert.deepEqual(await web.playHeaders(),{});
 });
 
+test('the public terms follow changes to the limit even if the listed providers stay the same',async()=>{
+  const state=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
+  let dailyQuestionLimit;
+  const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing:null},
+    './providerChoice':state,'./terms':{questionLimit}},async()=>Response.json({providers:dual,dailyQuestionLimit}));
+  for(const [value,expected] of [[37,37],[81,81],[undefined,undefined],[1,1],['12',undefined],[0,undefined]]){
+    dailyQuestionLimit=value;
+    await client.discoverProviders('/api/plan');
+    assert.equal(state.useDailyQuestionLimit(),expected);
+    assert.deepEqual(state.providers(),dual);
+  }
+});
+
 for(const zh of [false,true]){
+  test((zh?'Chinese':'English')+' public help uses only a positive whole daily allowance and keeps its offline fallback',async()=>{
+    const handler=compileFunction(readFileSync('deploy/help.js','utf8'),['document','fetch','location','window']);
+    for(const dailyQuestionLimit of [37,1,undefined,null,'37',0,-1,1.5,Number.MAX_SAFE_INTEGER+1]){
+      const allowance={textContent:'fallback'},fields={category:{options:[]},'helper-faq':{},'helper-allowance':allowance};
+      const document={body:{dataset:{api:'https://atlas.invalid/api/support'}},documentElement:{lang:zh?'zh-CN':'en'},
+        getElementById:id=>['ai-recipients','agency-policy'].includes(id)?null:fields[id]??={}};
+      handler(document,async(url,init)=>{
+        assert.equal(init.headers.Accept,'application/vnd.atlas.providers+json');
+        assert.equal(init.headers.Authorization,undefined);
+        return Response.json({providers:dual,dailyQuestionLimit});
+      },{search:''},{addEventListener(){}});
+      await new Promise(setImmediate);
+      if(dailyQuestionLimit===37||dailyQuestionLimit===1){
+        assert.ok(allowance.textContent.includes(zh?'每天最多可向小助手提问 '+dailyQuestionLimit+' 次':
+          'up to '+dailyQuestionLimit+' Helper '+(dailyQuestionLimit===1?'question':'questions')+' a day'));
+        assert.match(allowance.textContent,/UTC/);
+      }else assert.equal(allowance.textContent,'fallback');
+    }
+  });
+
   test((zh?'Chinese':'English')+' restricted navigation keeps a working Travel tools tab in place of Helper',()=>{
     const jsx=(type,props)=>({type,props}),visited=[];
     let hidden=true;

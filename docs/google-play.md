@@ -315,6 +315,8 @@ Set-Location ..
 
 以下文案用于已开启小助手、备份和 Play 商品的发行版。提交前按实际市场核对启用情况，未启用的功能不得在该市场宣传。
 
+负责人提交前须核对正式服务的 `ATLAS_DAILY_QUESTION_LIMIT`，默认每个账号每天 200 次，按 UTC 零点重置。若调整上限，请同步修改下方中英文完整说明和 Play Console 中各市场的文案，再在设有相同上限的环境中运行 `node node_modules/tsx/dist/cli.mjs --test tests/play-listing.test.mjs` 复核次数和字数。
+
 ## English
 
 **Title**
@@ -339,7 +341,7 @@ Saved trips, destination cards and built-in phrases work offline. Star phrases t
 
 Send a trip code to a companion to compare plans without an account. Sign in for optional cloud backup. You decide whether to include bookings and notes.
 
-Helper needs a verified account and includes five free questions. For more questions, choose a one-time trip pass or a subscription through Google Play. Daily limits apply. Passes end automatically. Subscriptions renew until you cancel in Google Play. Planning and saving trips are free.
+A verified account includes five free Helper questions in total. With a one-time trip pass or subscription through Google Play, you can ask up to 200 Helper questions a day. Passes end automatically. Subscriptions renew until you cancel in Google Play. Planning and saving trips are free.
 
 China Atlas is not a government app. Confirm entry requirements with the authorities before booking.
 
@@ -373,7 +375,7 @@ China Atlas 中国旅行地图
 
 无需账号就能把迁移码发给旅伴，对比行程。登录后可选择云端备份，并决定是否包含预订和备注。
 
-使用小助手需要验证账号，可免费提问 5 次。如需更多提问次数，可通过 Google Play 购买一次性旅行通行证或订阅会员，每日有上限。通行证到期自动结束。订阅会自动续订，直至你在 Google Play 取消。规划和保存行程免费。
+每个已验证账号共可免费向小助手提问 5 次。通过 Google Play 购买一次性旅行通行证或订阅会员后，有效期内每天最多可向小助手提问 200 次。通行证到期自动结束。订阅会自动续订，直至你在 Google Play 取消。规划和保存行程免费。
 
 China Atlas 不是政府应用。订票前请向主管部门核实入境要求。
 

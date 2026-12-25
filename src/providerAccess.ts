@@ -1,5 +1,6 @@
 import {billing} from '../modules/atlas-play-billing';
 import {updateProviders} from './providerChoice';
+import {questionLimit} from './terms';
 
 // BillingConfig is transient. Never put this hint in a URL, request body,
 // account, persistent store, matching digest or diagnostics.
@@ -25,7 +26,7 @@ export async function discoverProviders(endpoint:string){
       headers:{Accept:'application/vnd.atlas.providers+json',...await playHeaders()}});
     if(!response.ok)return;
     const data=await response.json();
-    if(current===sequence)updateProviders(data.providers);
+    if(current===sequence)updateProviders(data.providers,questionLimit(data.dailyQuestionLimit));
   }catch{/* Offline tools still work. Never widen the last known route. */}
   finally{clearTimeout(timer)}
 }

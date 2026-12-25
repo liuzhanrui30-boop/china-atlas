@@ -198,10 +198,18 @@ export async function runAgent(data, {key, model=defaultModel, request=fetch, si
   throw Error('INCOMPLETE');
 }
 
+// Admission, public help and membership offers must use the same account
+// limit. Zero disables questions and is never advertised as an allowance.
+export function dailyQuestionLimit(env){
+  const value=env.ATLAS_DAILY_QUESTION_LIMIT??200;
+  const n=typeof value==='string'?Number(value):value;
+  return Number.isSafeInteger(n)&&n>0?n:0;
+}
+
 export function agentSettings(env=process.env) {
   const {key,model,enabled}=providerSettings(env);
   const cap=helperCallLimit(env);
-  const fairUse=Number(env.ATLAS_DAILY_QUESTION_LIMIT ?? 200);
+  const fairUse=dailyQuestionLimit(env);
   return {key,model,cap,fairUse,enabled:enabled
-    && Number.isSafeInteger(cap) && cap>0 && Number.isSafeInteger(fairUse) && fairUse>0};
+    && Number.isSafeInteger(cap) && cap>0 && fairUse>0};
 }

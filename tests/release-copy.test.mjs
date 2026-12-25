@@ -17,6 +17,8 @@ test('travellers see booking and availability limits without a public preview la
     for(const name of ['support','privacy','delete-account'])assert.doesNotMatch(read(name),obsolete);
     assert.match(read('support'),lang?/订房和购票需前往服务商网站/:/Book rooms and tickets on the provider’s site/);
     assert.match(read('support'),lang?/所在地区和服务状态/:/region and service availability/);
+    assert.ok(read('support').includes('<span id="helper-allowance">'+(lang?'若达到当日上限，请在 UTC 零点后重试。':
+      'If you reach a daily limit, try again after midnight UTC.')+'</span>'));
     assert.match(read('privacy'),lang?/网页和 iPhone 不提供购买/:/Purchases are unavailable on the web and iPhone/);
     assert.match(read('privacy'),lang?/可选填回复邮箱/:/optional reply email/);
   }

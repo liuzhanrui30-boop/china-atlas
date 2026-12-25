@@ -10,6 +10,29 @@ const locks=db=>db.prepare('SELECT count(*) AS n FROM atlas_store_checks').get()
 const balance=async(api,token)=>ok(await api.status(token));
 
 for(const kind of ['local','worker']){
+  test(kind+' extended status and anonymous help report the enforced per-account question limit',async t=>{
+    const api=playFixture(t,kind);
+    const {token}=await api.accountFor('allowance@example.org');
+    const read=async(accept,signed=false)=>ok(await api.send('/api/plan/status',undefined,{headers:{
+      accept,...(signed?{authorization:'Bearer '+token}:{})}}));
+    const extended='application/vnd.atlas.status+json';
+    const legacy=await balance(api,token);
+    assert.ok(!Object.hasOwn(legacy,'dailyQuestionLimit'));
+    api.env.ATLAS_DAILY_REQUEST_LIMIT='987';
+    for(const [setting,expected] of [[undefined,200],['37',37],[1,1],['0'],['-4'],['1.5'],[true],['bad'],['9007199254740992']]){
+      if(setting===undefined)delete api.env.ATLAS_DAILY_QUESTION_LIMIT;
+      else api.env.ATLAS_DAILY_QUESTION_LIMIT=setting;
+      const publicInfo=await read('application/vnd.atlas.providers+json');
+      assert.deepEqual(Object.keys(publicInfo).sort(),expected?['dailyQuestionLimit','providers']:['providers']);
+      for(const result of [publicInfo,await read(extended),await read(extended,true)]){
+        assert.equal(result.dailyQuestionLimit,expected);
+        assert.equal(Object.hasOwn(result,'dailyQuestionLimit'),expected!==undefined);
+      }
+      if(expected)assert.deepEqual(await balance(api,token),legacy);
+    }
+    assert.equal(api.calls.get,0);
+  });
+
   test(kind+' advertises only configured subscription products to an identified Play account',async t=>{
     const api=playFixture(t,kind);
     const {token}=await api.accountFor('products@example.org');
@@ -411,6 +434,9 @@ for(const kind of ['local','worker']){
     for(let i=0;i<6;i++)await ok(await ask(token));
     assert.equal((await balance(api,token)).freeQuestionsLeft,4);
     env.ATLAS_DAILY_QUESTION_LIMIT=7;
+    const extended=await ok(await api.send('/api/plan/status',undefined,{headers:{
+      accept:'application/vnd.atlas.status+json',authorization:'Bearer '+token}}));
+    assert.equal(extended.dailyQuestionLimit,7);
     assert.equal((await (await ask(token)).json()).code,'fair_use');
     env.ATLAS_DAILY_QUESTION_LIMIT=200;
     env.ATLAS_DAILY_REQUEST_LIMIT=7;
