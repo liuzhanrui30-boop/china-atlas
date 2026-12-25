@@ -70,7 +70,12 @@ test('photographs are local, distinct, credited and tied to real sight IDs', () 
     assert.equal(sightAttribution(drawn[0]!), undefined);
     assert.equal(photos.length, landmarkPhotos.size + sightCredits.length + Object.keys(licensedPhotos).length + partners.length - drawn.length + shared.length);
     const added = new Set<string>(addedCityIds);
-    for (const place of places) assert.ok(sightPhoto(place) || added.has(place.city), place.id);
+    for (const place of places) {
+      if(place.outing){
+        assert.equal(sightPhoto(place),undefined,place.id);
+        assert.equal(sightAttribution(place),undefined,place.id);
+      }else assert.ok(sightPhoto(place) || added.has(place.city), place.id);
+    }
     const originals = new Set<string>();
     for (const [id,item] of Object.entries(licensedPhotos)) {
       assert.ok(places.some(p=>p.id===id),id);

@@ -20,7 +20,7 @@ const classicIds = [
 
 test('41 destination guides have visit details, ordering cards and all three hotel tiers', () => {
   assert.equal(Object.keys(cities).length, 41);
-  assert.equal(places.length, 264);
+  assert.equal(places.length, 283);
   const ids = new Set(places.map(place => place.id));
   assert.equal(ids.size, places.length);
   assert.equal(classicIds.length, 48);

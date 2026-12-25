@@ -307,7 +307,7 @@ test('Guilin sails to the new base, keeps explicit hotels and leaves legacy book
   assert.equal(JSON.stringify(saved),before);
 });
 
-test('every city, hotel area, dining point and sight has a plausible WGS84 point',async()=>{
+test('all existing WGS84 points remain plausible and unsurveyed outings stay unplotted',async()=>{
   const guide=await guides();
   assert.deepEqual(Object.keys(points).sort(),[...cityIds].sort());
   const distinct=new Set<string>();
@@ -337,6 +337,13 @@ test('every city, hotel area, dining point and sight has a plausible WGS84 point
     assert.ok(nightGuide[city].length>=3&&nightGuide[city].length<=6);
     for(const sight of places.filter(s=>s.city===city)){
       const point=p.sights[sight.id]!;
+      if(sight.outing){
+        assert.equal(point,undefined,sight.id);
+        const reviewed=guide[sight.id]??(await loadSightGuides(city))[sight.id];
+        assert.ok(reviewed,sight.id);
+        assert.equal(reviewed.wgs84,undefined,sight.id);
+        continue;
+      }
       near(point,excursions[sight.id]??70,sight.id);
       if(guide[sight.id])assert.deepEqual(point,guide[sight.id].wgs84);
       assert.ok(!distinct.has(point.join()),sight.id);
@@ -346,7 +353,8 @@ test('every city, hotel area, dining point and sight has a plausible WGS84 point
     assert.deepEqual(Object.keys(dishKinds[city]).sort(),menu.map(v=>v.chinese).sort());
     for(const kind of Object.values(dishKinds[city]))assert.ok(['breakfast','main','light','snack','dessert'].includes(kind));
   }
-  assert.equal(distinct.size,places.length);
+  assert.equal(distinct.size,264);
+  assert.equal(distinct.size+places.filter(p=>p.outing).length,places.length);
 });
 
 test('taxi allowances follow road distance, public alternatives lead and unknown endpoints have no quote',()=>{

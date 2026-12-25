@@ -1,0 +1,639 @@
+[
+  {
+    "id": "shanghai-disneyland",
+    "city": "shanghai",
+    "name": "Shanghai Disneyland",
+    "address": "上海迪士尼乐园",
+    "zone": "Shanghai Disney Resort",
+    "interest": "Modern city",
+    "minutes": 390,
+    "price": "Check your date",
+    "free": false,
+    "url": "https://www.shanghaidisneyresort.com/en/faq",
+    "note": "Take Metro Line 11 to its terminus, Disney Resort. Walk from the station to the park.",
+    "verified": "2026-12-25",
+    "ticketCny": "The resort advertises tickets from ¥475. Check the ticket type and date. Under 3 free, child tickets for ages 3–11, senior tickets from age 60.",
+    "hours": "Hours vary by date. Check the park calendar.",
+    "bestTime": "Compare one-day and two-day tickets before choosing your dates.",
+    "bookingTip": "Use the resort website, app, WeChat or a listed partner. Each guest needs ID at purchase and the same original at entry. Check lower fares at least 10 days ahead.",
+    "insiderTip": "On the Airport Link Line, leave International Tourist Resort Station at exit 3. Take Pudong Bus 50 to the metro station.",
+    "outing": {
+      "links": [
+        {
+          "name": [
+            "Park calendar and offers",
+            "乐园日历与优惠"
+          ],
+          "url": "https://www.shanghaidisneyresort.com/en/"
+        },
+        {
+          "name": [
+            "Rail directions",
+            "轨道交通指引"
+          ],
+          "url": "https://www.shanghaidisneyresort.com/en/guest-services/rail/"
+        }
+      ],
+      "park": true
+    }
+  },
+  {
+    "id": "universal-beijing",
+    "city": "beijing",
+    "name": "Universal Beijing Resort",
+    "address": "北京环球度假区",
+    "zone": "Universal Resort station",
+    "interest": "Modern city",
+    "minutes": 390,
+    "price": "From ¥350",
+    "free": false,
+    "url": "https://www.universalbeijingresort.com/en/tickets-offers",
+    "note": "Take Line 7 or the Batong Line to Universal Resort station. Walk about 7 minutes.",
+    "verified": "2026-12-25",
+    "ticketCny": "Dated one-day ticket from ¥350. Express is a separate product from ¥190. Check the price for your date.",
+    "hours": "Check the official app for the day’s opening hours.",
+    "bestTime": "Choose a date after checking your other bookings. Check the refund cutoff before changing plans.",
+    "bookingTip": "Use the official app or the WeChat or Alipay mini program. International visitors enter with the passport linked to the ticket. Check current entry requirements before leaving.",
+    "insiderTip": "Free refunds end at 00:00 two days before the visit. Bags larger than 56 × 36 × 23 cm cannot enter. Storage is available.",
+    "outing": {
+      "links": [
+        {
+          "name": [
+            "Entry and baggage rules",
+            "入园与行李规定"
+          ],
+          "url": "https://www.universalbeijingresort.com/en/contact/faq"
+        },
+        {
+          "name": [
+            "Getting to the resort",
+            "如何到达度假区"
+          ],
+          "url": "https://www.universalbeijingresort.com/en/ubrbasepage/ruhedaoda"
+        }
+      ],
+      "park": true
+    }
+  },
+  {
+    "id": "hong-kong-disneyland",
+    "city": "hongkong",
+    "name": "Hong Kong Disneyland",
+    "address": "香港迪士尼乐园",
+    "zone": "Disneyland Resort Line",
+    "interest": "Modern city",
+    "minutes": 390,
+    "price": "Check park fares",
+    "free": false,
+    "reservation": "You need both a ticket and a valid park reservation. Save both confirmations before you travel.",
+    "url": "https://www.hongkongdisneyland.com/calendars/day",
+    "note": "Take the MTR to Sunny Bay and change to the Disneyland Resort Line.",
+    "verified": "2026-12-25",
+    "ticketCny": "Check the park’s ticket page for the fare and ticket conditions.",
+    "hours": "Hours change by date. Use the park’s daily calendar.",
+    "bestTime": "Check the calendar and reservation availability for the same date.",
+    "bookingTip": "You need both a ticket and a valid park reservation. Save both confirmations before you travel.",
+    "insiderTip": "If you are coming from the airport, compare the park coaches with the rail connection.",
+    "outing": {
+      "links": [
+        {
+          "name": [
+            "Airport and rail connections",
+            "机场与铁路交通"
+          ],
+          "url": "https://www.hongkongdisneyland.com/guest-services/from-airport/"
+        }
+      ],
+      "park": true
+    }
+  },
+  {
+    "id": "ocean-park",
+    "city": "hongkong",
+    "name": "Hong Kong Ocean Park",
+    "address": "香港海洋公园",
+    "zone": "Ocean Park station",
+    "interest": "Modern city",
+    "minutes": 360,
+    "price": "Ask the park",
+    "free": false,
+    "url": "https://www.mtr.com.hk/en/corporate/operations/station_sil_op.html",
+    "note": "Take the MTR South Island Line to Ocean Park station.",
+    "verified": "2026-12-25",
+    "ticketCny": "Confirm ticket prices and reservation rules with Ocean Park before buying.",
+    "hours": "Check opening days and hours with the park before travelling.",
+    "bestTime": "Wait for confirmation that the park opens on your date before setting the rest of the day.",
+    "bookingTip": "The official link covers the MTR station. Check admission and any activity bookings separately with the park.",
+    "insiderTip": "Check the return route on the MTR map before entering the park.",
+    "outing": {
+      "park": true
+    }
+  },
+  {
+    "id": "chimelong-safari",
+    "city": "guangzhou",
+    "name": "Chimelong Safari Park",
+    "address": "广州长隆野生动物世界",
+    "zone": "Guangzhou Chimelong",
+    "interest": "Nature",
+    "minutes": 360,
+    "price": "¥300 or ¥350",
+    "free": false,
+    "url": "https://www.chimelong.com/gz/ticket/",
+    "note": "Take Line 3 or 7 to Hanxi Changlong. Use exit E for the shuttle.",
+    "verified": "2026-12-25",
+    "ticketCny": "Adult / teen / child or senior. Regular days ¥300 / ¥240 / ¥210. Designated days ¥350 / ¥280 / ¥245. Confirm at checkout.",
+    "hours": "Hours vary by day. Check the calendar and suspended areas before leaving.",
+    "bestTime": "In December 2026 the park listed 09:30–18:00. For later dates check the park calendar.",
+    "bookingTip": "Chimelong plans one ticket per person and ID from 4 January 2027. The date may change. Passports are accepted. Bring the same document used to buy the ticket.",
+    "insiderTip": "Check the date category and the park name before paying. Paradise has its own ticket.",
+    "outing": {
+      "band": [
+        300,
+        350
+      ],
+      "links": [
+        {
+          "name": [
+            "Identification policy",
+            "实名制公告"
+          ],
+          "url": "https://www.chimelong.com/news/3246.html"
+        }
+      ],
+      "park": true
+    }
+  },
+  {
+    "id": "chimelong-paradise",
+    "city": "guangzhou",
+    "name": "Chimelong Paradise",
+    "address": "广州长隆欢乐世界",
+    "zone": "Guangzhou Chimelong",
+    "interest": "Modern city",
+    "minutes": 360,
+    "price": "Adult ¥250",
+    "free": false,
+    "url": "https://www.chimelong.com/gz/ticket/",
+    "note": "Take Line 3 or 7 to Hanxi Changlong. From exit D or E walk about 3–5 minutes.",
+    "verified": "2026-12-25",
+    "ticketCny": "Adult ¥250, teen ¥200, child or senior ¥175. Check the final price in the booking system.",
+    "hours": "Hours vary by day. Check the calendar and suspended areas before leaving.",
+    "bestTime": "Check which activities are running before choosing the day.",
+    "bookingTip": "Chimelong plans one ticket per person and ID from 4 January 2027. The date may change. Passports are accepted. Bring the same document used to buy the ticket.",
+    "insiderTip": "Use the Paradise entrance directions even if you have visited the wildlife park before.",
+    "outing": {
+      "band": [
+        250,
+        250
+      ],
+      "links": [
+        {
+          "name": [
+            "Identification policy",
+            "实名制公告"
+          ],
+          "url": "https://www.chimelong.com/news/3246.html"
+        }
+      ],
+      "park": true
+    }
+  },
+  {
+    "id": "chimelong-ocean-kingdom",
+    "city": "guangzhou",
+    "name": "Chimelong Ocean Kingdom",
+    "address": "珠海长隆海洋王国",
+    "zone": "Zhuhai",
+    "interest": "Modern city",
+    "minutes": 390,
+    "price": "¥395 or ¥450",
+    "free": false,
+    "url": "https://www.chimelong.com/zh/ticket/",
+    "note": "From Zhuhai Changlong station, walk about 8–10 minutes to the park.",
+    "verified": "2026-12-25",
+    "ticketCny": "Adult / teen / child or senior. Regular days ¥395 / ¥315 / ¥280. Designated days ¥450 / ¥360 / ¥315. Confirm at checkout.",
+    "hours": "Hours vary by day. Check the calendar and suspended areas before leaving.",
+    "bestTime": "The 10:00–20:00 schedule applied to 26 December 2026 only. Check your own date.",
+    "bookingTip": "Chimelong plans one ticket per person and ID from 4 January 2027. The date may change. Passports are accepted. Bring the same document used to buy the ticket.",
+    "insiderTip": "Allow a separate stay in Zhuhai. The Guangzhou parks have different tickets and transport.",
+    "outing": {
+      "stay": "zhuhai",
+      "band": [
+        395,
+        450
+      ],
+      "links": [
+        {
+          "name": [
+            "Identification policy",
+            "实名制公告"
+          ],
+          "url": "https://www.chimelong.com/news/3246.html"
+        }
+      ],
+      "park": true
+    }
+  },
+  {
+    "id": "tiananmen-square",
+    "city": "beijing",
+    "name": "Tiananmen Square",
+    "address": "天安门广场",
+    "zone": "Tiananmen",
+    "interest": "History",
+    "minutes": 90,
+    "price": "Free · book ahead",
+    "free": true,
+    "reservation": "Reserve 1–7 days ahead on 天安门广场预约参观服务平台. Dates open at noon. Choose individual booking and use your entry passport or residence permit. WeChat 天安门广场预约参观 and 京通 also offer booking.",
+    "url": "https://tamgw.beijing.gov.cn/zhengwugongkai/tzgg/202609/t20260924_4880476.html",
+    "note": "Take Line 1 to Tian’anmendong or Tian’anmenxi. Follow current security and entry signs.",
+    "verified": "2026-12-25",
+    "ticketCny": "Free. A real-name booking is required unless an eligible venue booking covers your entry.",
+    "hours": "05:00–22:00. Follow your reserved slot and allow for security checks.",
+    "bestTime": "Choose flag raising, morning, afternoon or flag lowering. The raising slot begins when the square opens, an hour before the ceremony. Recheck the day’s arrangements.",
+    "bookingTip": "Reserve 1–7 days ahead on 天安门广场预约参观服务平台. Dates open at noon. Choose individual booking and use your entry passport or residence permit. WeChat 天安门广场预约参观 and 京通 also offer booking.",
+    "insiderTip": "The published trial rules accept valid bookings for the Palace Museum, National Museum, Mao Memorial Hall, Zhongshan Park or the Working People’s Cultural Palace. Recheck this exception. A square booking does not admit you to those sites.",
+    "outing": {
+      "band": [
+        0,
+        0
+      ],
+      "links": [
+        {
+          "name": [
+            "Hours and metro",
+            "开放时间与地铁"
+          ],
+          "url": "https://english.beijing.gov.cn/travellinginbeijing/attractions/202603/t20260325_4566110.html"
+        },
+        {
+          "name": [
+            "Noon release",
+            "预约放号时间"
+          ],
+          "url": "https://english.beijing.gov.cn/livinginbeijing/easyliving/202409/t20240923_3903402.html"
+        },
+        {
+          "name": [
+            "Documents, slots and exceptions",
+            "证件、时段和例外规定"
+          ],
+          "url": "https://tamgw.beijing.gov.cn/zhengwugongkai/tzgg/202111/t20211119_2541156.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ming-tombs",
+    "city": "beijing",
+    "name": "Ming Tombs",
+    "address": "明十三陵",
+    "zone": "Ming Tombs area",
+    "interest": "History",
+    "minutes": 270,
+    "price": "Priced by site",
+    "free": false,
+    "url": "https://english.beijing.gov.cn/travellinginbeijing/attractions/202603/t20260320_4562417.html",
+    "note": "Choose the specific site in your map app. Check transport and return options for that entrance.",
+    "verified": "2026-12-25",
+    "ticketCny": "Peak / off season. Changling ¥45 / ¥30, Zhaoling ¥30 / ¥20, Sacred Way ¥20 / ¥15. Dingling ¥60 in peak season. Check its off-season fare.",
+    "hours": "Peak 08:30–17:30, off season 08:30–16:30. Confirm which season applies.",
+    "bestTime": "Choose the open sites before leaving. Check the closing time for the last one.",
+    "bookingTip": "The city guide says no reservation is required. Only Dingling, Changling, Zhaoling and the Sacred Way are listed as open.",
+    "insiderTip": "Pick a tomb and the Sacred Way first. Check the route between them before adding another tomb.",
+    "outing": {}
+  },
+  {
+    "id": "badaling",
+    "city": "beijing",
+    "name": "Badaling Great Wall",
+    "address": "八达岭长城",
+    "zone": "Badaling",
+    "interest": "History",
+    "minutes": 330,
+    "price": "¥35–40",
+    "free": false,
+    "url": "https://english.beijing.gov.cn/travellinginbeijing/attractions/202603/t20260320_4562521.html",
+    "note": "Suburban Railway S2 runs from Huangtudian to Badaling station. The taxi ride from that station takes about 8 minutes.",
+    "verified": "2026-12-25",
+    "ticketCny": "1 April–31 October ¥40. 1 November–31 March ¥35.",
+    "hours": "Apr–Oct 06:30–16:30, Nov–Mar 07:30–16:00.",
+    "bestTime": "Plan the walk from the return train backwards and leave time to reach your station.",
+    "bookingTip": "The city guide lists no reservation requirement. Check the current rule with the operator before you go.",
+    "insiderTip": "High-speed trains serve Badaling Great Wall station. Check seats in 12306. Suburban trains use a different station and the timetable can change.",
+    "outing": {
+      "band": [
+        35,
+        40
+      ],
+      "links": [
+        {
+          "name": [
+            "Railway directions",
+            "铁路交通指引"
+          ],
+          "url": "https://english.beijing.gov.cn/travellinginbeijing/citytours/202503/t20250328_4048402.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "jiuzhaigou",
+    "city": "chengdu",
+    "name": "Jiuzhaigou",
+    "address": "九寨沟",
+    "zone": "Jiuzhaigou and Huanglong",
+    "interest": "Nature",
+    "minutes": 360,
+    "price": "Ticket and bus",
+    "free": false,
+    "reservation": "Real-name booking is required. Sales open 14 days ahead in the WeChat mini program 九寨沟旅游官方平台. Dates can sell out. Confirm how to register a passport.",
+    "url": "https://www.jiuzhai.com/intelligent-service/tickets",
+    "note": "The fastest train from Chengdu East to Huanglongjiuzhai station (黄龙九寨站) takes 1 h 39 min. Direct buses from the station cover about 93 km in about 2 hours.",
+    "verified": "2026-12-25",
+    "ticketCny": "1 April–15 November ¥190 plus ¥90 for the bus. 16 November–31 March ¥80 plus ¥80 for the bus.",
+    "hours": "16 November–31 March entry 08:30–14:00, close 18:00. Check the schedule from April separately.",
+    "bestTime": "The operator suggests up to three days for independent travel. Allow a separate day for Huanglong.",
+    "bookingTip": "Real-name booking is required. Sales open 14 days ahead in the WeChat mini program 九寨沟旅游官方平台. Dates can sell out. Confirm how to register a passport.",
+    "insiderTip": "Some sights and boardwalks are closed through 31 March 2027. The reserve ranges from 1,990 to 4,764 m. Check open routes before setting out.",
+    "outing": {
+      "stay": "aba",
+      "band": [
+        160,
+        280
+      ],
+      "links": [
+        {
+          "name": [
+            "Winter access notice",
+            "冬季开放公告"
+          ],
+          "url": "https://www.jiuzhai.com/news/notice/11554-2026-11-10-00-53-01"
+        },
+        {
+          "name": [
+            "Booking notice",
+            "预约公告"
+          ],
+          "url": "https://www.jiuzhai.com/news/notice/11585-2026-11-19-10-30-16"
+        },
+        {
+          "name": [
+            "Station connections",
+            "黄龙九寨站接驳"
+          ],
+          "url": "https://www.jiuzhai.com/intelligent-service/arrival-mode"
+        }
+      ]
+    }
+  },
+  {
+    "id": "huanglong",
+    "city": "chengdu",
+    "name": "Huanglong Scenic Area",
+    "address": "黄龙风景名胜区",
+    "zone": "Jiuzhaigou and Huanglong",
+    "interest": "Nature",
+    "minutes": 300,
+    "price": "¥60–170",
+    "free": false,
+    "reservation": "Book online with real names. Confirm the accepted document and process for international visitors.",
+    "url": "http://www.songpan.gov.cn/spxrmzf/c100134/202409/61ca141c067e4d67b419ea8def5b73e9.shtml",
+    "note": "From Huanglongjiuzhai station (黄龙九寨站), the road to Huanglong is about 27 km and takes about 35 minutes. Check the connection for your date.",
+    "verified": "2026-12-25",
+    "ticketCny": "1 June–15 December ¥170. 16 December–31 May ¥60.",
+    "hours": "The notice lists entry from 07:30, last cable car up at 17:00 and down at 17:30. It gives no season. Confirm all three times for your date.",
+    "bestTime": "Allow a separate day from Jiuzhaigou and confirm the last descent before going up.",
+    "bookingTip": "Book online with real names. Confirm the accepted document and process for international visitors.",
+    "insiderTip": "The area spans 1,700–5,588 m. The county advises caution for people with heart or lung conditions.",
+    "outing": {
+      "stay": "aba",
+      "band": [
+        60,
+        170
+      ],
+      "links": [
+        {
+          "name": [
+            "Station connections",
+            "黄龙九寨站接驳"
+          ],
+          "url": "https://www.jiuzhai.com/intelligent-service/arrival-mode"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dujiangyan",
+    "city": "chengdu",
+    "name": "Dujiangyan Irrigation System",
+    "address": "都江堰",
+    "zone": "Dujiangyan",
+    "interest": "History",
+    "minutes": 180,
+    "price": "¥80",
+    "free": false,
+    "url": "https://www.djy517.com/online.html?channelCode=mpyd",
+    "note": "Look up the entrance shown on your ticket before arranging transport to Dujiangyan.",
+    "verified": "2026-12-25",
+    "ticketCny": "Admission ¥80.",
+    "hours": "1 January–28 February 08:00–17:00. 1 March–31 December 08:00–18:00, ticket sales stop at 17:30.",
+    "bestTime": "Allow about 3 hours for the visit. Check the time for your return separately.",
+    "bookingTip": "In WeChat 青城山都江堰 select passport, then use the staffed lane. You can also buy at the window. For holidays book 3–7 days ahead.",
+    "insiderTip": "For a visit to Mount Qingcheng too, give each site its own day and check each ticket separately.",
+    "outing": {
+      "band": [
+        80,
+        80
+      ]
+    }
+  },
+  {
+    "id": "mount-qingcheng",
+    "city": "chengdu",
+    "name": "Mount Qingcheng · Front Mountain",
+    "address": "青城山前山",
+    "zone": "Qingcheng Front Mountain",
+    "interest": "Nature",
+    "minutes": 300,
+    "price": "Check front mountain fare",
+    "free": false,
+    "url": "https://www.djy517.com/online.html?channelCode=mpyd",
+    "note": "Use 青城山前山 as the destination and confirm your route to the booked entrance.",
+    "verified": "2026-12-25",
+    "ticketCny": "The booking page shows a general ¥80 price. Confirm that it covers the Front Mountain on your date.",
+    "hours": "Summer 08:00–17:30. Other seasons 08:30–17:00. Check which dates count as summer.",
+    "bestTime": "Check the return path before setting out. Leave the rest of the day clear for the mountain.",
+    "bookingTip": "Choose the Front Mountain on the operator’s page. Verify ticket conditions and passport entry before paying.",
+    "insiderTip": "Front Mountain hours and fares do not describe the Back Mountain. Check the latter separately.",
+    "outing": {}
+  },
+  {
+    "id": "mount-emei",
+    "city": "chengdu",
+    "name": "Mount Emei",
+    "address": "峨眉山",
+    "zone": "Mount Emei area",
+    "interest": "Nature",
+    "minutes": 360,
+    "price": "Check entry and bus fares",
+    "free": false,
+    "reservation": "Book the Leidongping bus with your real name up to 15 days ahead. Choose a one-hour slot via WeChat 峨眉山景区 or 峨眉山旅游官方平台. Passports are accepted and checked when boarding.",
+    "url": "https://www.leshan.gov.cn/lsswszf/gsgg/92337833/808058894643269.html",
+    "note": "If you miss your bus slot, change to a later one. If none is left, the notice allows boarding after 14:00. Confirm with 400-8196-333.",
+    "verified": "2026-12-25",
+    "ticketCny": "Confirm mountain admission, bus and cable car prices separately.",
+    "hours": "The mountain is open. Confirm the day’s entry and cable car hours before booking.",
+    "bestTime": "Work on the summit cable car and Leidongping car park and station is expected to last into 2027. Check the current capacity before choosing a date.",
+    "bookingTip": "Book the Leidongping bus with your real name up to 15 days ahead. Choose a one-hour slot via WeChat 峨眉山景区 or 峨眉山旅游官方平台. Passports are accepted and checked when boarding.",
+    "insiderTip": "From 23 May 2026, Golden Summit tickets were capped at 8,000 per day, with timed entry and limited bus seats. Check for changes during construction.",
+    "outing": {
+      "stay": "emei",
+      "links": [
+        {
+          "name": [
+            "Leidongping bus rules",
+            "雷洞坪车票规则"
+          ],
+          "url": "https://www.leshan.gov.cn/lsswszf/gsgg/92337833/781992631300165.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "zhangye-danxia",
+    "city": "dunhuang",
+    "name": "Zhangye Danxia",
+    "address": "张掖七彩丹霞旅游景区",
+    "zone": "Zhangye",
+    "interest": "Nature",
+    "minutes": 240,
+    "price": "¥70 plus bus",
+    "free": false,
+    "url": "https://www.zhangye.gov.cn/fgw/dzdt/tzgg/202507/t20250711_1426087.html",
+    "note": "The park is 40 km from Zhangye and 20 km from Linze. Confirm transport to the gate and back.",
+    "verified": "2026-12-25",
+    "ticketCny": "Admission ¥70 from 5 January 2026. Sightseeing bus ¥38 per person.",
+    "hours": "Hours follow the light. Check WeChat 张掖七彩丹霞旅游景区 or call 0936-5623666.",
+    "bestTime": "Dawn and dusk give the best light. Confirm access at that time before booking a ride.",
+    "bookingTip": "Ask the scenic area whether you need a reservation and how to buy with a passport.",
+    "insiderTip": "Stay in the Zhangye area. This visit needs its own travel days on a Gansu itinerary.",
+    "outing": {
+      "stay": "zhangye",
+      "band": [
+        70,
+        108
+      ],
+      "links": [
+        {
+          "name": [
+            "Sightseeing bus price",
+            "观光车票价"
+          ],
+          "url": "https://www.zhangye.gov.cn/zyszfxxgk/zfwj_5652/bmwj_5656/202301/t20230118_972698.html"
+        },
+        {
+          "name": [
+            "Viewing platforms",
+            "景区观景台"
+          ],
+          "url": "https://www.zhangye.gov.cn/chzy/zyly/ajjq/202303/t20230318_1007476.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "wuzhen",
+    "city": "hangzhou",
+    "name": "Wuzhen",
+    "address": "乌镇",
+    "zone": "Wuzhen Water Town",
+    "interest": "History",
+    "minutes": 330,
+    "price": "¥110–190",
+    "free": false,
+    "url": "http://www.wuzhen.com.cn/web/traver/info",
+    "note": "Choose East or West as your destination first. Confirm station connections and the return route separately.",
+    "verified": "2026-12-25",
+    "ticketCny": "East ¥110, West ¥150, both ¥190. Reduced ¥55 / ¥75 / ¥130 for ages 6–18, students through bachelor level and ages 60–69. Free under 1.2 m, aged 6 or younger, or from age 70.",
+    "hours": "Confirm hours for East and West separately with the operator.",
+    "bestTime": "Choose one area if you cannot confirm enough time for both before closing.",
+    "bookingTip": "The operator lists single entry on the valid day and no refunds. Confirm the document needed for each fare before buying.",
+    "insiderTip": "West boats cost ¥60 per person shared or ¥480 per boat. East boats cost ¥30 or ¥240. The West minibus is ¥10. Recheck the undated tariff.",
+    "outing": {
+      "band": [
+        110,
+        190
+      ]
+    }
+  },
+  {
+    "id": "zhouzhuang",
+    "city": "suzhou",
+    "name": "Zhouzhuang",
+    "address": "周庄古镇",
+    "zone": "Zhouzhuang Water Town",
+    "interest": "History",
+    "minutes": 300,
+    "price": "Listed ¥100, sale ¥80",
+    "free": false,
+    "url": "https://www.zhouzhuang.net/service_7.html",
+    "note": "From Kunshan South station take bus 133, then change to bus 261.",
+    "verified": "2026-12-25",
+    "ticketCny": "List price ¥100. The operator has offered ¥80 since 9 July 2026. Confirm the sale price for your date.",
+    "hours": "08:00–21:00. Confirm the last return bus separately.",
+    "bestTime": "Leave enough time for both bus connections, especially on the way back.",
+    "bookingTip": "Individual visitors do not need a reservation. Ask how to buy with a passport. Register a photo if you want to use the ticket over three days.",
+    "insiderTip": "Ask about photo registration before leaving on the first day if you may return.",
+    "outing": {
+      "band": [
+        80,
+        100
+      ],
+      "links": [
+        {
+          "name": [
+            "Bus connections",
+            "公交换乘"
+          ],
+          "url": "https://www.zhouzhuang.net/traffic_2.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "zhujiajiao",
+    "city": "shanghai",
+    "name": "Zhujiajiao",
+    "address": "朱家角古镇",
+    "zone": "Zhujiajiao Water Town",
+    "interest": "History",
+    "minutes": 240,
+    "price": "Free town entry",
+    "free": true,
+    "url": "https://www.zhujiajiao.com/cn/ticket/",
+    "note": "From Hongqiao Railway Station take Line 17 to Zhujiajiao, ¥6. Walk about 15 minutes from the station.",
+    "verified": "2026-12-25",
+    "ticketCny": "Free town entry. An optional three-sight ticket costs ¥60. Check boat fares separately.",
+    "hours": "The town is always open. Ticketed sights and boats operate 08:30–17:00. Collect paper tickets before 15:00.",
+    "bestTime": "Arrive before the paper ticket cutoff if you want to visit the three sights.",
+    "bookingTip": "Choose a free walk or a paid visit. For the three-sight ticket, confirm where to collect the paper ticket before 15:00.",
+    "insiderTip": "The town stays open after the sights and boats finish. Keep the paid part of your plan earlier.",
+    "outing": {
+      "band": [
+        0,
+        60
+      ],
+      "links": [
+        {
+          "name": [
+            "Metro and walking route",
+            "地铁及步行路线"
+          ],
+          "url": "https://www.zhujiajiao.com/cn/traffic/"
+        }
+      ]
+    }
+  }
+]

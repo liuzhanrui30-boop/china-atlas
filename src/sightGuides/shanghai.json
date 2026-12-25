@@ -121,5 +121,21 @@
     "photo": ["Step back on the public pavement to separate the roof tiers.","沿公共人行道退几步，让几层屋檐分开。"],
     "avoid": ["Stopping in the main worship path blocks visitors approaching the hall.","在礼佛通道停留会挡住进殿的人。"],
     "children": ["A quick look at the golden roofs from the street works well for restless children.","孩子坐不住，就在街边一起看看金色的屋顶。"],
-    "access": ["Several flights rise around the courtyard. The street view avoids the hall stairs.","院子周围有几段楼梯，从街上看寺院就不用登殿前的台阶。"]}
+    "access": ["Several flights rise around the courtyard. The street view avoids the hall stairs.","院子周围有几段楼梯，从街上看寺院就不用登殿前的台阶。"]},
+  {"id": "shanghai-disneyland",
+    "why": ["Give the park a day of its own. Pick a few priorities together before looking at the day’s programme.","为乐园单留一天。先和同行人各选几项想体验的内容，再看当天安排。"],
+    "entry": ["Disney Resort station, then follow signs to the entrance.","从迪士尼站出发，按指示步行前往入口。"],
+    "steps": [{"name":["Enter with original IDs and check the programme","凭证件原件入园，核对当日安排"],"minutes":30},{"name":["Start with the first choice on your park map","先去地图上最想体验的项目"],"minutes":145},{"name":["Stop for lunch and check waiting times","午餐休息，查看等候时间"],"minutes":50},{"name":["Pick nearby activities to reduce backtracking","顺路体验附近项目，少走回头路"],"minutes":140},{"name":["Meet up and head to the exit","集合后前往出口"],"minutes":25}],
+    "photo": ["Choose a quiet spot away from the entry queue for your group photo.","在入园队伍以外找个安静的位置合影。"],
+    "avoid": ["An advertised starting price may cover a different ticket or date. Check the final order for each guest.","起价未必对应所选票种和日期，逐人核对订单。"],
+    "children": ["Check the age band for each child when you buy tickets. Carry the document used for that child.","购票时核对每位孩子的年龄档，带好对应证件。"],
+    "access": ["Ask guest services which entrances and activities suit your group before joining a queue.","排队前向游客服务人员确认适合同行人的入口和项目。"]},
+  {"id": "zhujiajiao",
+    "why": ["Decide whether to spend the day walking the town or to include the three ticketed sights. The two choices have different time limits.","在免费逛古镇和游览三个收费景点之间做选择，两种玩法的时间限制不同。"],
+    "entry": ["Walk from Zhujiajiao station to the town. Find the collection point first if you bought a ticket.","从朱家角站步行进镇，已购票时先找取票点。"],
+    "steps": [{"name":["Collect paper tickets if needed and check the route","按需领取纸质票，核对路线"],"minutes":20},{"name":["Explore the town or visit your chosen sights","漫步古镇或参观选定景点"],"minutes":110},{"name":["Check the boat service or walk by the water","核对游船班次或沿水边散步"],"minutes":65},{"name":["Return on foot before your connection","预留步行返回和换乘时间"],"minutes":45}],
+    "photo": ["Find a waterside view on the free walk. Leave boat boarding areas clear.","免费漫步时可在水边取景，避开游船上下客区域。"],
+    "avoid": ["The 17:00 closing time for sights does not extend paper ticket collection beyond 15:00.","景点营业到 17:00，不代表 15:00 后还能取纸质票。"],
+    "children": ["Allow extra time for the station walk with children if collecting tickets that day.","带孩子当天取票时，请为出站步行多留时间。"],
+    "access": ["Ask which paths avoid steps and check boat boarding access before purchasing.","请询问哪些步道能避开台阶，购船票前确认上下船条件。"]}
 ]

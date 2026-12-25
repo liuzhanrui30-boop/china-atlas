@@ -1,4 +1,5 @@
 ﻿import { extraCities } from './extraCities';
+import attractions from './attractions.json';
 import { extraPlaces } from './extraPlaces';
 import { addedCities, addedPlaces } from './moreCities';
 import { cityGuide } from './cityGuide';
@@ -167,4 +168,4 @@ export const cities = Object.fromEntries(
     ...Object.entries(addedCities)],
 ) as Record<CityId, City>;
 import { applyVenueReview } from './venueUpdates';
-export const places: Place[] = [...classicPlaces, ...extraPlaces, ...addedPlaces].map(applyVenueReview);
+export const places: Place[] = [...classicPlaces, ...extraPlaces, ...addedPlaces, ...attractions as Place[]].map(applyVenueReview);

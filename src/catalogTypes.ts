@@ -29,7 +29,15 @@ export type City = {
   airport: string; transport: string; food: string; source: string; hotels: Hotel[];
   bestSeason?: string; vibe?: string[]; insiderTips?: string[]; dishes?: Dish[];
 };
+// A planning base can also offer an optional outing with no surveyed point.
+// A separate stay needs travel days on both sides of its visits.
+export type Outing = {
+  stay?: 'aba' | 'emei' | 'zhangye' | 'zhuhai';
+  band?: [number,number]; park?: boolean;
+  links?: {name:[string,string];url:string}[];
+};
 export type Place = {
+  outing?: Outing;
   id: string; city: CityId; name: string; address: string; zone: string; interest: Interest;
   minutes: number; price: string; free: boolean; closure?: number; reservation?: string; url: string;
   note: string; verified: string;

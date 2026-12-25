@@ -44,6 +44,9 @@ function displayViolation({path,text,line}){
 
 // Only exact non-display literals may be exempt. No page or directory is exempt.
 function internal({path,text,line}){
+  // The operator's literal URL paths contain "intelligent-service".
+  if(path==='src/attractions.json'&&['https://www.jiuzhai.com/intelligent-service/tickets',
+    'https://www.jiuzhai.com/intelligent-service/arrival-mode'].includes(text))return true;
   // A hidden search term keeps the old query working. It must lead to the new heading.
   if(path==='src/guideSearch.ts'&&text==='Curated routes')return readFileSync(path,'utf8').split('\n')[line-1].trim()===
     "add('Featured routes', 'Discover', 'route', {route: {name: 'routes'}}, ['Browse routes', 'Curated routes']);";

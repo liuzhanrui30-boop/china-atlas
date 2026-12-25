@@ -46,5 +46,13 @@
     "photo": ["Let the horizon run below the top of the ruin so the beacon stands clear.","把地平线压在烽燧顶端下方，古迹的轮廓就出来了。"],
     "avoid": ["The large gate near the exhibition buildings is a reconstruction. Keep going to see the earthen remains.","展馆附近的大关门是复建的，要看土遗址还得往里走。"],
     "children": ["Compare the outline of the old tower with the reconstruction before telling the story of signal fires.","先带孩子比一比古烽燧和复建建筑的外形，再讲烽火传信。"],
-    "access": ["Exhibition rooms offer shelter. Beyond them the route rises on rough, exposed ground.","展馆里能避风，往烽燧去要走一段无遮无挡的土坡。"]}
+    "access": ["Exhibition rooms offer shelter. Beyond them the route rises on rough, exposed ground.","展馆里能避风，往烽燧去要走一段无遮无挡的土坡。"]},
+  {"id": "zhangye-danxia",
+    "why": ["Choose among seven platforms to see how the colours change across the hills. Check the bus route before deciding where to finish.","从七个观景台中选择几处，观察不同山坡的色彩。先看观光车路线再确定最后一站。"],
+    "entry": ["Start at the confirmed visitor entrance and check the sightseeing bus route.","从已确认的游客入口出发，先查观光车路线。"],
+    "steps": [{"name":["Confirm the viewing order and last bus","核对观景顺序及末班车"],"minutes":20},{"name":["Compare the hills from selected platforms","在选定的观景台对比山体色彩"],"minutes":100},{"name":["Revisit the colours as the light changes","光线变化时再观察山体色彩"],"minutes":75},{"name":["Return to the agreed pickup point","返回约定的接车地点"],"minutes":45}],
+    "photo": ["From a platform, line up several ridges in the low light near dawn or dusk.","清晨或傍晚在观景台上取景，让几道山脊依次重叠。"],
+    "avoid": ["The best light may fall outside your access window. Check the day’s hours before leaving town.","好光线可能出现在开放时段以外，出城前先查当天时间。"],
+    "children": ["Choose fewer platforms with children and agree where to regroup at each bus stop.","带孩子可少选几个观景台，并约好每个车站的集合位置。"],
+    "access": ["Ask which platforms have a short approach from the bus and where steps are unavoidable.","请询问哪些观景台离车站较近，哪些路段必须走台阶。"]}
 ]

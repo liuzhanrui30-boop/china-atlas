@@ -158,5 +158,38 @@
       "Reopening was planned for mid-January 2027, with a ticket price increase at the same time. The indoor decks are on floors 88 and 89.",
       "户外观景台原定于 2027 年 1 月中旬重开，票价预计从重开当天起上调。88、89 层设有室内观景台。"
     ]
+  },
+  {
+    "id": "jiuzhaigou",
+    "from": "2026-11-16",
+    "until": "2027-03-31",
+    "checked": "2026-12-25",
+    "source": "https://www.jiuzhai.com/news/notice/11554-2026-11-10-00-53-01",
+    "text": [
+      "Some sights and boardwalks close for winter through 31 March 2027.",
+      "部分景点和栈道冬季关闭至 2027 年 3 月 31 日。"
+    ],
+    "detail": [
+      "Check the open routes before you book. Enter by 14:00 and leave by 18:00.",
+      "预订前请确认开放线路，14:00 前入园，18:00 前离园。"
+    ]
+  },
+  {
+    "id": "mount-emei",
+    "from": "2026-05-23",
+    "until": null,
+    "checked": "2026-12-25",
+    "source": "https://www.leshan.gov.cn/lsswszf/gsgg/92337833/808058894643269.html",
+    "text": [
+      "Golden Summit entry and mountain bus seats are limited during the works.",
+      "施工期间金顶限流，山上车位有限。"
+    ],
+    "detail": [
+      "Work on the summit cable car and Leidongping car park and station is expected to last into 2027. Check the current capacity before choosing a date.",
+      "金顶索道及雷洞坪停车场和车站的工程预计持续至 2027 年，出发前请查看最新安排。"
+    ],
+    "additionalSources": [
+      "https://www.leshan.gov.cn/lsswszf/gsgg/92337833/781992631300165.html"
+    ]
   }
 ]

@@ -46,5 +46,21 @@
     "photo": ["From a broad section of trail, include the curve of the next ridge against the sea. Stay back from the edge.","站在宽阔的路段，把下一道山脊的弧线叠在海面前，别往崖边靠。"],
     "avoid": ["The descent continues through trees long after the sea views end. Keep water for that stretch.","最后一次看见海之后，还要在林子里走很久，别把水喝完了。"],
     "children": ["Best for older children used to hills. There is little shade on the exposed crest.","适合走惯山路的大孩子，山脊上无遮无挡，很少有树荫。"],
-    "access": ["Rough steps lead steeply up from the road. Roots and stones complicate the long descent.","从公路起步就是一段陡阶，下山路长，还得跨树根和石块。"]}
+    "access": ["Rough steps lead steeply up from the road. Roots and stones complicate the long descent.","从公路起步就是一段陡阶，下山路长，还得跨树根和石块。"]},
+  {"id": "hong-kong-disneyland",
+    "why": ["The rail connection and the park reservation are separate steps. Fix the visit date first, then plan the trip from your hotel or the airport.","交通和入园预约分开安排。先确定游玩日期，再规划从酒店或机场出发的路线。"],
+    "entry": ["Change at Sunny Bay for the Disneyland Resort Line or follow your airport coach instructions.","在欣澳换乘迪士尼线，或按机场巴士指引前往。"],
+    "steps": [{"name":["Show the ticket and valid park reservation","出示门票和有效入园预约"],"minutes":25},{"name":["Follow your first choices on the day’s programme","按当天安排体验首选项目"],"minutes":155},{"name":["Rest and check the remaining programme","休息并核对剩余场次"],"minutes":50},{"name":["Choose another activity within your time limit","按剩余时间选择其他项目"],"minutes":140},{"name":["Meet at the agreed exit","在约定的出口集合"],"minutes":20}],
+    "photo": ["Take a family photo after everyone has cleared the entrance.","全员入园后再找位置拍全家福。"],
+    "avoid": ["A ticket by itself is not enough. Check the date on the reservation as well.","只有门票不能入园，还要核对预约日期。"],
+    "children": ["Check each child’s reservation with the rest of the group before setting off.","出发前把孩子的预约和同行人的预约一起核对。"],
+    "access": ["Check the accessible interchange at Sunny Bay and ask the park about activity restrictions.","请查欣澳站的无障碍换乘路线，并向乐园咨询项目限制。"]},
+  {"id": "ocean-park",
+    "why": ["Ocean Park has its own South Island Line stop. Once the park confirms your date, keep the rest of that day flexible.","海洋公园有南港岛线同名车站。园方确认开放日期后，当天其他安排尽量留出余地。"],
+    "entry": ["Ocean Park station on the South Island Line.","从南港岛线海洋公园站出发。"],
+    "steps": [{"name":["Find the entrance and check which areas are open","找到入口，核对开放区域"],"minutes":25},{"name":["Start with one area on the park map","按园区地图先游览一片区域"],"minutes":130},{"name":["Rest and confirm the way back","休息并确认回程路线"],"minutes":50},{"name":["Choose a second area if time allows","按剩余时间再游览一片区域"],"minutes":135},{"name":["Regroup before returning to the MTR","返回港铁站前集合"],"minutes":20}],
+    "photo": ["Ask staff where photography is allowed before taking a picture inside an exhibit.","在展区内拍照前，先向工作人员确认拍摄规定。"],
+    "avoid": ["A station information page cannot confirm the park is open. Check with the park first.","车站资料不能证明乐园开放，出发前请问园方。"],
+    "children": ["Choose a meeting point with children using the park map at the entrance.","在入口处用园区地图和孩子约好集合点。"],
+    "access": ["Check station lift access on the MTR page. Ask park staff for a suitable route inside.","请在港铁页面查车站升降机信息，入园后向工作人员咨询合适路线。"]}
 ]

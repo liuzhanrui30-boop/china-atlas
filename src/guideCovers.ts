@@ -1,3 +1,4 @@
+import {publicPlaces} from './publicPlaces';
 // Lead with a wide view of the landmark before the gallery's detail shots.
 export const originalFirst = new Set(['temple-heaven', 'wall', 'wulingyuan', 'nanjing-road', 'army', 'chen-clan']);
 
@@ -19,6 +20,7 @@ export type PhotoTheme = keyof typeof themePhotos;
 // resolved locally even if the preview index is slow or unavailable. The
 // gallery test checks the complete partition against the reviewed records.
 export const localOnly = new Set([
+  ...publicPlaces,
   'jingshan', 'great-wall', 'qianmen', 'old-summer-palace', 'drum-tower', '798', 'olympic',
   'muslim-quarter', 'drum', 'shaanxi-museum', 'tang-city', 'qujiang-park', 'huaqing', 'small-pagoda',
   'sh-museum', 'xintiandi', 'fuxing', 'west-bund', 'tower', 'postal',

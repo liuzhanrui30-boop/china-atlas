@@ -37,8 +37,12 @@ test('inventory includes every physical record and both languages',()=>{
   for(const name of Object.keys(read('dayStations')))assert.ok(keys.has('src/dayStations.json#'+name));
   for(const id of Object.keys(read('regionLocations')))assert.ok(keys.has('src/regionLocations.json#'+id));
   for(const [region,route] of Object.entries(read('regionRoutes')))route.bases.forEach((_,i)=>assert.ok(keys.has('src/regionRoutes.json#'+region+'.bases.'+i)));
-  for(const city of ['beijing','xian','shanghai'])for(const g of read('sightGuides/'+city))
-    assert.ok(keys.has('src/sightGuides/'+city+'.json#'+g.id));
+  const pending=new Set(read('attractions').map(p=>p.id));
+  for(const city of ['beijing','xian','shanghai'])for(const g of read('sightGuides/'+city)){
+    const listed=keys.has('src/sightGuides/'+city+'.json#'+g.id);
+    if(pending.has(g.id))assert.deepEqual([listed,g.wgs84],[false,undefined],g.id);
+    else assert.ok(listed,g.id);
+  }
 });
 
 test('only a unique matching place qualifies, and mainland shifts need review',()=>{

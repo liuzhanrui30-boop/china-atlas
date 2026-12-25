@@ -61,6 +61,9 @@ export function inventory(){
   for(const c of ['beijing','xian','shanghai']){
     for(const g of read('sightGuides/'+c)){
       const p=byId.get(g.id)??regionalGuide(g.id.slice(0,-1)).stops[Number(g.id.at(-1))];
+      // Named outings have no survey yet. Do not assign the planning
+      // base coordinates to them or send them to the point matcher.
+      if(p.outing&&g.wgs84===undefined)continue;
       add('sightGuides/'+c+'.json#'+g.id,'sight',c,[p.name,p.chinese??toChinese(p.name)],g.wgs84);
     }
   }
