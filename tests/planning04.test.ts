@@ -227,7 +227,7 @@ test('loading a custom split into the assistant keeps the route and permits a ta
     const text=planAdvice(makePlan(spec),places,topic,lang);
     assert.ok(text.length>30);assert.doesNotMatch(text,/PRIVATE|7632304|33547/);
   }
-  assert.match(localAgent('How much for this itinerary?',spec,places,'en').content,/CNY/);
+  assert.match(localAgent('How much for this itinerary?',spec,places,'en').content,/¥/);
   assert.match(localAgent('出发前要准备什么',spec,places,'zh').content,/核对/);
   assert.match(localAgent('Where should we stay?',spec,places,'en').content,/Beijing · Dec 28\s*–\s*31, 2032/);
   assert.match(localAgent('Which stations for the train?',spec,places,'en').content,/12306/);

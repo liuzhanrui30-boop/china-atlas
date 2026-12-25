@@ -350,7 +350,7 @@ async function checkWidth(width,height){
       await mountain.getByRole('button').click();
       assert.equal(await mountain.getByRole('link').count(),0);
       await click('What to see');
-      await has('3 · Summit paths and a cliff walk if open · 95 min');
+      await has('3 · Summit paths and a cliff walk if open · 1 hr 35 min');
       await go('region/sn/');await click(/^Mount Hua\b/);
       const hua=p.getByTestId('notice-sn2-2027-11-15');
       await hua.getByText(record('sn2').text[0],{exact:true}).waitFor();
@@ -408,18 +408,18 @@ async function checkWidth(width,height){
     await has('Pick a second route to compare');await click('Compare with A');
     await has('Plan B');await shot('compare');
     await click('Plan A');await has('1 of 2');
-    await click("I don't know yet");await click('Next');await has('2 of 2');
-    await control(/sights? .*intercity legs?.*¥/).waitFor();
+    await click("I don’t know yet");await click('Next');await has('2 of 2');
+    await control(/sights? .*trips? between cities.*¥/).waitFor();
     await click('Create my trip');await has('Day by day');
     // A route copy keeps its own stops. Personalise it from the saved trip summary.
     await click('Trip options');await click('Edit trip preferences');await has('Review your trip');
-    await click('Edit must-see places');await click(/Palace Museum|Forbidden City/);await click('Done');
+    await click('Edit must-see places');await click(/^Forbidden City/);await click('Done');
     await click('Rebuild itinerary');await click('Replace existing trip');await has('Day by day');
     assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:trips-v2')).items[0].trip.mustSee),['palace']);
     await shot('itinerary');
-    await click('Trip options');for(const row of ['Favorites','Recently viewed','Browse routes','Delete trip'])await control(row).waitFor();await click('Close');
+    await click('Trip options');for(const row of ['Favourites','Recently viewed','Browse routes','Delete trip'])await control(row).waitFor();await click('Close');
     await click('Trip options');await click('Trip budget');
-    await click('One more traveler');await click('Travelers & discounts');await click('+ Children');
+    await click('One more traveller');await click('Travellers & discounts');await click('+ Children');
     await click('Cost breakdown');await has('Shared');await has('Personal costs · group');await shot('budget');
     await click('Cost breakdown');await p.getByLabel('Admission tickets').fill('310');await click('Save budget');
     await click('Trip options');await click('Prepare');await click('Trip options');await click('Trip budget');
@@ -440,14 +440,14 @@ async function checkWidth(width,height){
     await click('Close');await shot('assistant');
     assert.equal(await p.getByRole('textbox',{name:'Your trip or question'}).inputValue(),'How can I pay in China?');
     await control('Remove trip').waitFor();
-    await click('New route');
-    await click('Nature');await click('One more traveler');
+    await click('Browse routes');
+    await click('Nature');await click('One more traveller');
     await control('Stay in one hotel','checkbox').click();await shot('finder');
     await click('Find my route');await has('Your shortlist');await shot('shortlist');
     const picks=await p.getByRole('button',{name:/^See plan/}).count();
     assert.ok(picks>=1&&picks<=3);
     await click('Edit');await click(/^Budget/);
-    const cap=p.getByLabel('Group maximum in CNY');
+    const cap=p.getByLabel('Group maximum in ¥');
     await cap.fill('1');await click('Find my route');await has('No exact match');
     await click('Adjust preferences');await cap.fill('0');assert.ok(await control('Find my route').isDisabled());
     await click('Close');
@@ -465,7 +465,7 @@ async function checkWidth(width,height){
     assert.equal(questions[0].trip,undefined);
     await has('View plan');await control('Report this answer').waitFor();await shot('recorded-draft');
     await click('Preview regional itinerary');
-    await p.getByText(/2 travelers/).first().waitFor();
+    await p.getByText(/2 travellers/).first().waitFor();
     await tab('Stays');
     const booking=p.getByRole('checkbox',{name:/^Confirm stay/}).first();
     await booking.click();assert.equal(await booking.getAttribute('aria-checked'),'true');
@@ -484,7 +484,7 @@ async function checkWidth(width,height){
     ]){
       await click(label);await click(en);await has('Copy Chinese');await has(cn);await p.getByRole('button',{name:'Close',exact:true}).last().click();
     }
-    await click('Close');await click(/^Translation/);await click('Menus & signs');
+    await click('Close');await click(/^Translate/);await click('Menus & signs');
     const choosePhoto=async(name='army')=>{
       const file=p.waitForEvent('filechooser');
       await click('Choose photo');
@@ -618,8 +618,8 @@ async function checkWidth(width,height){
       await p.locator('#delete-account').waitFor();
       assert.equal(await p.locator('#subscription').isVisible(),false);
       await p.getByRole('checkbox').check();
-      await click('Delete account and owned route');
-      await has('Account and owned route deleted. Local trips remain.');
+      await click('Delete account');
+      await has('Account and shared trip deleted. Local trips remain.');
       assert.deepEqual(deletions.at(-1),{action:'delete',deletionToken:'d'.repeat(64)});
     }
     assert.equal(deletions.length,4);

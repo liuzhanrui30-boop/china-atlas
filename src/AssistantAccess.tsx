@@ -1,6 +1,6 @@
 import {displayDate} from './dateText';
 import {useEffect,useRef,useState} from 'react';
-import {Platform,Pressable,TextInput,View} from 'react-native';
+import {AccessibilityInfo,Platform,Pressable,TextInput,View} from 'react-native';
 import {Button,common,palette,radius,T} from './ui';
 import {useLanguage} from './language';
 import {challenge,googleWebClient,useAccount} from './account';
@@ -62,11 +62,16 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
     opening.current=submitting.current=false;
     pick(undefined);proof.current=undefined;setCode('');say('');wait(false);
   }
-  function failure(e:unknown){
+  const mismatch=t('That code didn’t match. Check it or request a new one.','验证码不对，请核对或重新获取。');
+  function failure(e:unknown,verifyingCode=false){
     const reason=e instanceof Error?e.message:'';
-    say(reason==='sign_in_paused'?signInPause(zh):reason==='409'?t('That sign-in is already linked. Try another one.','此登录方式已关联账号，请换一个。'):
+    if(verifyingCode&&(reason==='401'||reason==='400')){
+      say(mismatch);
+      if(Platform.OS==='ios')AccessibilityInfo.announceForAccessibility(mismatch);
+      return;
+    }
+    say(reason==='sign_in_paused'?signInPause(zh):snapshot&&reason==='409'?t('That sign-in is already linked. Try another one.','此登录方式已关联账号，请换一个。'):
       reason==='429'?t('Too many attempts. Try again later.','尝试次数过多，请稍后再试。'):
-      reason==='401'||reason==='400'?t('Check the code or request a new one.','请核对验证码或重新获取。'):
       signInRetry(zh));
   }
   async function finish(value:string,id:number,provider:Method='email'){
@@ -82,7 +87,7 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
       submitting.current=false;wait(false);
       if(provider==='google'&&e instanceof Error&&e.message==='401')
         say(t('Couldn’t verify this Google sign-in. Try again.','未能验证 Google 登录，请重试。'));
-      else failure(e);
+      else failure(e,provider==='email');
     }
   }
   async function start(provider:Method){
@@ -139,19 +144,19 @@ export function VerifiedMethods({methods,onDone}:{methods:ReturnType<typeof useM
         {methods.google&&<Button style={choice} disabled={busy} mode={methods.email?'soft':'primary'}
           onPress={()=>void start('google')}>{t('Continue with Google','使用 Google 登录')}</Button>}
       </View>
-      {methods.google&&Platform.OS==='web'&&<T raw kind="small">{t('Google loads only when you choose it.','选择 Google 后才会加载其登录页面。')}</T>}
       {methods.apple&&<Button mode="soft" onPress={()=>void start('apple')}>{t('Continue with Apple','使用 Apple 登录')}</Button>}
     </>}
     {method==='google'&&Platform.OS==='web'&&<View ref={google} style={{minHeight:44,alignItems:'center'}}/>}
     {method==='email'&&proof.current&&<>
       <T raw kind="small">{t('Check your email. The code lasts 10 minutes.','请查看邮箱，验证码 10 分钟内有效。')}</T>
       <TextInput accessibilityLabel={pin} placeholder={pin} value={code} style={common.input} keyboardType="number-pad" autoComplete="one-time-code"
-        maxLength={6} onChangeText={v=>setCode(v.replace(/\D/g,''))}/>
+        maxLength={6} onChangeText={v=>{if(error===mismatch)say('');setCode(v.replace(/\D/g,''))}}/>
+      {error===mismatch&&<View accessibilityRole="alert" accessibilityLiveRegion="assertive"><T raw kind="small" style={{color:palette.warning}}>{error}</T></View>}
       <Button disabled={busy||code.length!==6} onPress={()=>void finish(code,current.current)}>{snapshot?t('Link account','关联账号'):t('Sign in','登录')}</Button>
       <Button disabled={busy} mode="plain" onPress={()=>void start('email')}>{t('Send another code','重新发送验证码')}</Button>
     </>}
     {Platform.OS==='web'&&!snapshot&&!method&&<KeepSignedIn checked={keep} disabled={busy} onChange={()=>remember(!keep)}/>}
-    {!!error&&<View accessibilityLiveRegion="polite"><T raw kind="small">{error}</T></View>}
+    {!!error&&error!==mismatch&&<View accessibilityLiveRegion="polite"><T raw kind="small">{error}</T></View>}
     {!!method&&<Button mode="plain" onPress={reset} disabled={method==='google'?submitting.current:busy}>
       {method==='google'&&methods.email?t('Use email instead','改用邮箱登录'):t('Cancel','取消')}</Button>}
   </View>;

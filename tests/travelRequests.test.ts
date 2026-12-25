@@ -60,7 +60,7 @@ test('quote-only prompts and explicit changes have different effects in both pla
     const answer=localAgent(q,trip,places,'en');
     assert.equal(adviceOnly(q),true,q);
     assert.equal(answer.draft,undefined);
-    assert.equal(answer.content.match(/CNY/g)?.length,2,q);
+    assert.equal(answer.content.match(/¥/g)?.length,2,q);
   }
   for(const q of ['What if I skip the Panda Base?', 'Do not change my itinerary. Add one night?', 'Should I add one night?', '如果加一晚呢？']){
     assert.equal(adviceOnly(q),true,q);

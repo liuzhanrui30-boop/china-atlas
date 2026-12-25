@@ -229,7 +229,7 @@ for(const kind of ['local','worker']){
       assert.ok(!days.some(d=>d.day===2));
       assert.match(result.content,zh?/第 2 天保持原样/:/Day 2 was left unchanged/);
       const park=days.find(d=>d.day===4),palace=days.find(d=>d.day===5);
-      assert.match(park.after,/90/);
+      assert.match(park.after,zh?/1 小时 30 分钟/:/1 hr 30 min/);
       assert.match(park.reasons.join(' '),zh?/长廊/:/Long Corridor/);
       assert.match(park.reasons.join(' '),zh?/遗址/:/ruins/);
       assert.match(palace.reasons.join(' '),zh?/中轴线/:/central axis/);

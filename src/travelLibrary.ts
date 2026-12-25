@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {cities,places} from './catalog';
 import {browseCities,regions} from './regions';
 import {isRegionId} from './regionPlan';
@@ -12,7 +13,7 @@ const names=new Map<string,string>([
   ...regions.flatMap(r=>r.cities.map(name=>[name,name] as const)),
   ...Object.values(cities).map(c=>[c.id,c.name] as const),
 ]);
-const byId=new Map(places.map(p=>[p.id,p.name]));
+const byId=new Map(places.map(p=>[p.id,sightTitle(p.name)]));
 
 export const regionalSlug=(id:string)=>'region-'+id;
 export function savedRegion(slug:string){

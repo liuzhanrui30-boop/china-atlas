@@ -1,3 +1,4 @@
+import {durationText} from './durationText';
 import {fullyClosed} from './notices';
 import {View} from 'react-native';
 import Svg,{Circle,Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
@@ -67,7 +68,7 @@ export function VisitHours({place,date,onChange}:{place:Place;date:string;onChan
         <T raw kind="card" style={{flex:1,color:palette.warning}}>{closed?t('Check for a closure','可能闭馆或不在开放季'):t('It may be too late today','今天可能来不及了')}</T>
       </View>
       <T raw>{closed?t('This date conflicts with the usual opening days or season.','这个日期与通常开放日或开放季不符。'):
-        t('Allow '+place.minutes+' minutes to visit. Check last entry and today’s closing time.','游览约需 '+place.minutes+' 分钟，请留意今天的最晚入场和闭馆时间。')}</T>
+        t('Allow '+durationText(place.minutes,false)+' to visit. Check last entry and today’s closing time.','游览约需 '+durationText(place.minutes,true)+'，请留意今天的最晚入场和闭馆时间。')}</T>
       {!!alternative&&<Button mode="outline" icon="calendar" onPress={()=>onChange(alternative)}>{t('Check ','查看 ')+formatDate(alternative,true,lang)}</Button>}
     </View>:null}
     {!closed&&range&&<>

@@ -129,7 +129,7 @@ const scams = [
   ['Tea invitations and art galleries', 'Decline invitations from strangers who insist on taking you to a specific venue. Check the menu and total price before ordering.'],
   ['Unofficial airport or station rides', 'Use the signed taxi queue or book a ride in the app. Confirm the number plate and fare before departure.'],
   ['Unofficial guides', 'Use the attraction’s visitor desk to check guide credentials and agree on the price in advance.'],
-  ['Ticket resellers', 'Buy through the venue, 12306 or an authorized seller. Avoid paying strangers for supposedly sold-out slots.'],
+  ['Ticket resellers', 'Buy through the venue, 12306 or an authorised seller. Avoid paying strangers for supposedly sold-out slots.'],
 ];
 
 function EmergencyTool({ onClose, openUrl, onCopy }: Links & Copy & { onClose: () => void }) {

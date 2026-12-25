@@ -45,7 +45,7 @@ export function plainParty(raw:string){
     .replace(/(?:独自|自己一个人|我自己|单人)(?=.{0,3}(?:旅行|旅游|出行|去|玩|游))/gu,' 1个人 ');
 }
 export type Party={people:number;children?:number;seniors?:number};
-export const partyQuestion='How many people are traveling in total? You can say “2 adults and 1 child”.';
+export const partyQuestion='How many people are travelling in total? You can say “2 adults and 1 child”.';
 export const partyNote='Child and senior discounts vary. Check eligibility and room occupancy before booking.';
 export const regionalPartyNote='This estimate counts everyone at adult rates. Confirm child fares and room occupancy before booking.';
 const familyCount=new RegExp(

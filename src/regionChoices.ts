@@ -1,3 +1,4 @@
+import {displayDate} from './dateText';
 import {regionalDays,regionalStays,type RegionalPreferences} from './regionPlan';
 import {regionEstimate} from './regionBudget';
 
@@ -27,9 +28,9 @@ export function changeSummary(before:RegionalPreferences,after:RegionalPreferenc
   const was=regionalDays(before),now=regionalDays(after);
   const changes:string[]=[];
   if(before.id!==after.id)return [zh?'目的地更改':'Destination changed'];
-  if(before.start!==after.start)changes.push((zh?'出发日期改为 ':'Starts ')+after.start);
-  if(was.length!==now.length)changes.push(was.length+' → '+now.length+(zh?' 天':' days'));
-  if(before.people!==after.people)changes.push(before.people+' → '+after.people+(zh?' 人':after.people===1?' traveler':' travelers'));
+  if(before.start!==after.start)changes.push((zh?'出发日期改为 ':'Starts ')+displayDate(after.start,zh?'zh':'en'));
+  if(was.length!==now.length)changes.push(was.length+(zh?' 改为 ':' to ')+now.length+(zh?' 天':' days'));
+  if(before.people!==after.people)changes.push(before.people+(zh?' 改为 ':' to ')+after.people+(zh?' 人':after.people===1?' traveller':' travellers'));
   if(before.order.join()!==after.order.join())changes.push(zh?'站点或顺序有变':'Stops or order changed');
   if(before.budget!==after.budget)changes.push(zh?'预算档次更改':'Budget tier changed');
   if(!changes.length&&before.relaxed!==after.relaxed)changes.push(zh?'节奏更改':'Pace changed');

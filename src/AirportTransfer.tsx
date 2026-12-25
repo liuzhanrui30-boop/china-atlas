@@ -27,12 +27,12 @@ export function AirportTransfer({city,date,openUrl}:{
   const link=partners.transfer(city.name,airport.code,day);
   if(!link)return null;
   return <View style={{gap:8}}>
-    <T raw kind="card">{zh?'机场接机':'Airport pickup'}</T>
+    <T raw kind="card">{zh?'机场接机':'Airport pick-up'}</T>
     {airports.length>1&&<View style={common.wrap}>
       {airports.map(h=><Chip key={h.code} label={h.code} selected={h===airport}
         style={{minHeight:44,minWidth:44}} onPress={()=>select(h.code)}/>)}
     </View>}
-    <T raw>{(zh?airport.zh:airport.en)+' ('+airport.code+') → '+(zh?city.chinese:city.name)}</T>
+    <T raw>{(zh?airport.zh:airport.en)+' ('+airport.code+')'+(zh?' 至 ':' to ')+(zh?city.chinese:city.name)}</T>
     {date?<T raw kind="small">{displayDate(day,lang)}</T>:<TravelDates start={day} onChange={choose}/>}
     <PartnerButton {...{link,openUrl}}/>
   </View>;

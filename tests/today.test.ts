@@ -18,7 +18,7 @@ test('China clock is independent of device time zone, including the local date b
   assert.equal(chinaClock(local('06:49')).period,'dawn');
   assert.equal(chinaClock(local('16:59')).period,'day');
   assert.equal(chinaClock(local('17:00')).period,'sunset');
-  assert.equal(relativeTime(65,true),'1 小时 5 分钟后');assert.equal(relativeTime(60,false),'In 1h');
+  assert.equal(relativeTime(65,true),'1 小时 5 分钟后');assert.equal(relativeTime(60,false),'In 1 hr');
 });
 
 test('new reservations outrank hotel stays, completed and unverified bookings never take over',()=>{

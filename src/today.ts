@@ -1,3 +1,4 @@
+import {durationText} from './durationText';
 import {bookingAgenda,type BookingContext,type BookingKind,type BookingRow} from './bookings';
 
 const minute=60000;
@@ -42,7 +43,6 @@ export function dayFocus(context:BookingContext|undefined,date:string,now:number
 }
 
 export function relativeTime(n:number,zh:boolean){
-  const hrs=Math.floor(n/60),minutes=n%60;
-  if(zh)return (hrs?hrs+' 小时':'')+(minutes||!hrs?(hrs?' ':'')+minutes+' 分钟':'')+'后';
-  return 'In '+(hrs?hrs+'h':'')+(minutes||!hrs?(hrs?' ':'')+minutes+' min':'');
+  const time=durationText(n,zh);
+  return zh?time+'后':'In '+time;
 }

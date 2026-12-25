@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {tripRange} from './dateText';
 import {openLink} from './externalLink';
 import {MediaSafety} from './MediaSafety';
 import {useMediaBlocks} from './mediaBlocks';
@@ -60,7 +62,7 @@ export function Gallery({query,tag,photo}:{query:string;tag?:string;photo?:strin
  playing===v.id?<Film media={publicMedia+'/public/media/'+v.id}/>:<Button onPress={()=>play(v.id)}>{c('Play video','播放视频')}</Button>}
  <T raw kind="small">{v.title} · {v.author}</T><MediaSafety item={v}/></View>)}
  <View style={common.wrap}>{['bitmap','video'].map((key,i)=><Chip key={key} disabled={busy} label={i?c('Videos','视频'):c('Photos','照片')} selected={key===kind} onPress={()=>void load(key)}/>)}</View>
- <T raw kind="small">{c('Wikimedia Commons search. Check each caption for location, author and license. Tap to view the original.','来自维基共享资源搜索，请核对地点、作者和许可。点击查看原作。')}</T>
+ <T raw kind="small">{c('Wikimedia Commons search. Check each caption for location, author and licence. Tap to view the original.','来自维基共享资源搜索，请核对地点、作者和许可。点击查看原作。')}</T>
  {busy&&<T>…</T>}
  {items?.map(item=><View key={item.title}>{item.imageinfo![0]!.thumburl?.match(/^https:\/\/(upload|thumb)\.wikimedia\.org\//)&&<GalleryPhoto source={item.imageinfo![0]!.thumburl} height={175} rounded/>}
  <Button mode="plain" icon="external" onPress={()=>open(item.imageinfo![0]!.descriptionurl)}>{item.title.slice(5)}</Button></View>)}
@@ -93,7 +95,7 @@ export function HotelFinder({city,trip,openUrl}:{city:City;trip?:Trip;openUrl:(u
   </View>:<T raw>{c('Search all areas of the city.','搜索全城。')}</T>}
   <View style={common.rule}/>
   {blocks.length>1&&<View style={common.wrap}>
-    {blocks.map(b=><Chip key={b.first} label={formatDate(b.checkIn,false,lang)+' → '+formatDate(b.checkOut,false,lang)}
+    {blocks.map(b=><Chip key={b.first} label={tripRange(b.checkIn,b.checkOut,lang)}
       selected={start===b.checkIn&&end===b.checkOut} onPress={()=>{
         const begin=b.checkIn<chinaDate()?chinaDate():b.checkIn;
         setStart(begin);setNights(daysBetween(begin,b.checkOut));if(trip)setTier(hotelFor(trip,b).tier??trip.preferences.budget);}}/>)}
@@ -121,9 +123,9 @@ export function Forecast({trip,index,catalog,apply,bookings}:{
   const backup=!day.rail&&day.stops.length?(wet:boolean)=>proposal&&estimate?<Panel>
     <T raw kind="label">{wet?c('Precipitation forecast · indoor option','有降水预报 · 室内备选'):c('Indoor alternative','室内备选')}</T>
     <T raw kind="small">{c('Replace these stops','替换这些景点')} · {formatDate(day.date,false,lang)}</T>
-    {day.stops.map(id=><T key={id}>{catalog.find(p=>p.id===id)?.name??id}</T>)}
+    {day.stops.map(id=><T key={id}>{sightTitle(catalog.find(p=>p.id===id)?.name??id)}</T>)}
     <T raw kind="label">{c('Visit instead','改去')}</T>
-    <T kind="heading">{proposal.alternative.name}</T>
+    <T kind="heading">{sightTitle(proposal.alternative.name)}</T>
     <T raw kind="small">{proposal.alternative.address}</T>
     <T raw kind="card">{rangeCny(estimate.total,lang==='zh')}{estimate.preliminary?c(' · subtotal',' · 小计'):c(' · revised estimate',' · 调整后预算')}</T>
     <Converted total={estimate.total}/>

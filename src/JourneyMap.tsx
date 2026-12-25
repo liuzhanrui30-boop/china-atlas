@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {useRef,useState,type ComponentRef} from 'react';
 import {Pressable,ScrollView,useWindowDimensions,View} from 'react-native';
 import {AtlasMap} from './AtlasMap';
@@ -80,11 +81,11 @@ export function JourneyMap({trip,catalog,compact,onCity,onRegion,onPlace,onDay,c
             <Pressable accessibilityRole="button" style={[common.row,{flex:1,minHeight:62}]} onPress={()=>onPlace(place)}>
               <SightArt place={place}/>
               <View style={{flex:1,gap:3}}>
-                <T kind="card" style={{fontSize:16}}>{place.name}</T>
+                <T kind="card" style={{fontSize:16}}>{sightTitle(place.name)}</T>
                 <T raw kind="small" numberOfLines={2}>{address}</T>
               </View>
             </Pressable>
-            <IconButton name="navigate" round label={(zh?'导航至':'Navigate to ')+t(place.name)}
+            <IconButton name="navigate" round label={(zh?'导航至':'Navigate to ')+t(sightTitle(place.name))}
               onPress={()=>navigate({address,from:prev?destination(prev.id,prev.address):undefined})}/>
           </View>
         </View>;

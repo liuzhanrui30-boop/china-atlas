@@ -27,7 +27,7 @@ export function planRules(q,draft,regional,lang){
 
   function check(){
     if(ambiguous)problem(partyQuestion);
-    if(party&&(party.people<1||party.people>20))problem('Choose between 1 and 20 travelers.');
+    if(party&&(party.people<1||party.people>20))problem('Choose between 1 and 20 travellers.');
     if(relevant&&requested.issue)problem(windowMessages[requested.issue]);
     const duration=draft?.days??(regional?regionalDays(regional).length:undefined);
     if(shift&&count!==undefined&&count!==duration)problem(windowMessages.length);

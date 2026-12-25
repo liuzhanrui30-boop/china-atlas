@@ -2,6 +2,252 @@
 
 Compared with `f197200` on `codex/round-1.0`. The [name list](copy-names.md) applies to the app, public pages, store listing, future features and captions.
 
+## R9w reviewer changes
+
+The working tree started at `e66c79d`, which includes the browser request-ID correction after `76f2cf9`. The earlier R9 and R9u inventories below are historical.
+
+The source check covered 62,033 strings and fragments in 498 sources, including keys and service data. This comparison has 215 rows. It groups repeated labels and uses examples for generated text. Each row compares a label, sentence, pattern or display state. One row can cover several screens and both languages.
+
+The app keeps the original IDs, stored values, private trip names, route slugs, public links and export formats. Earlier names remain searchable. Names on tickets, driver cards and source credits retain their official forms. The store supplies purchase prices. No price, visa rule, emergency number, opening time or purchase condition changed.
+
+### R9w display patterns and states
+
+These examples also cover amounts, dates, travel times, booking prompts and account warnings assembled at runtime. Braces mark values supplied by a trip. The duration change applies to the displayed length. Entry fields and saved plans still use minute counts.
+
+| Ticket item and context | Before | After |
+| --- | --- | --- |
+| 1 · Helper | Second line clipped | The question grows to four lines, then scrolls. The draft is unchanged. |
+| 2 · Search in Chinese | Alipay / Toilet / Tax refund | 支付宝 / 厕所 / 退税 |
+| 3 · Ferry or cruise | Match the entrance to your ticket | Match the pier to your ticket |
+| 4 · Helper with questions closed | Try asking / 可以这样问 | Travel tools / 旅行工具 |
+| 5 · Group size | 1 traveler / 2 travelers | 1 traveller / 2 travellers |
+| 5 · Regional checklist | Check entry for every traveler | Check entry for every traveller |
+| 6 · Regional and day totals | CNY 3,200–7,315 / CNY 131–237 | ¥3,200–7,315 / ¥131–237 |
+| 6 · Currency selectors, spending, estimates, receipts, splits, manual rates and conversion | CNY / HKD / MOP / TWD | ¥ / HK$ / MOP$ / NT$ |
+| 6 · Caps and fields | ≤ CNY {amount} / Group maximum in CNY / CNY Amount / Equivalent in CNY | ≤ ¥{amount} / Group maximum in ¥ / ¥ Amount / Equivalent in ¥ |
+| 6 · Route finder | 全组人民币上限 / 全组预算上限（CNY，选填） | 全组¥上限 / 全组预算上限（¥，选填） |
+| 6 · Spending | Total spent · MOP / Left CNY {amount} / Over by CNY {amount} / About CNY {amount} | Total spent · MOP$ / Left ¥{amount} / Over by ¥{amount} / About ¥{amount} |
+| 6 · Helper | ¥{range} CNY · {n} travelers | ¥{range} · {n} travellers |
+| 6 · Cash checklist | Carry some CNY in cash. / 带好备用卡和少量 CNY 现金。 | Carry some yuan in cash. / 带好备用卡和少量人民币现金。 |
+| 6 · Currency controls | Local currency · CNY / Total spent · CNY / Group estimate · CNY / Limit CNY {amount} | Local currency · ¥ / Total spent · ¥ / Group estimate · ¥ / Limit ¥{amount} |
+| 6 · Amount display | HKD 12.50 / MOP 12.50 / TWD 12.50 | HK$12.50 / MOP$12.50 / NT$12.50 |
+| 7 · Route dates | May 20 → May 26 / 5月20日 → 5月26日 | May 20 – 26, 2030 / 2030年5月20日至26日 |
+| 7 · Notice period | Feb 21, 2027 to Jun 30, 2027 / 2027年2月21日至2027年6月30日 | Feb 21 – Jun 30, 2027 / 2027年2月21日至6月30日 |
+| 7 · Helper day, stay and regional dates | 2032-04-10 / 2032-04-10 · 2032-04-13 | Apr 10, 2032 / Apr 10 – 13, 2032 / 2032年4月10日 / 2032年4月10日至13日 |
+| 7 · Replacements, date changes and proposed edits | A → B | A to B / A 改为 B |
+| 7 · Local travel and sights | A → B | A to B / A 至 B (directions), A · B (lists) |
+| 7 · Spending | Traveler 2 → Traveler 1 / 同行者 2 → 同行者 1 | Traveller 2 pays Traveller 1 / 同行者 2 转给 同行者 1 |
+| 7 · Revision details | 1 → 3 travelers / 1 → 3 人 / 5 → 7 days / 5 → 7 天 | 1 to 3 travellers / 1 改为 3 人 / 5 to 7 days / 5 改为 7 天 |
+| 7 · Trip start | Starts 2032-04-10 / 出发日期改为 2032-04-10 | Starts Apr 10, 2032 / 出发日期改为 2032年4月10日 |
+| 8 · Places, must-sees, day cards, visits, transfers and proposals | 60 min / 100 min / 165 min / 180 min / 200 min / 420 min | 1 hr / 1 hr 40 min / 2 hr 45 min / 3 hr / 3 hr 20 min / 7 hr |
+| 8 · 景点、必去景点、每日安排、换乘与调整建议 | 60 分钟 / 100 分钟 / 165 分钟 / 180 分钟 / 200 分钟 / 420 分钟 | 1 小时 / 1 小时 40 分钟 / 2 小时 45 分钟 / 3 小时 / 3 小时 20 分钟 / 7 小时 |
+| 8 · Rail estimates | about 25–60 minutes / 30–60 minutes / 45–90 minutes / 45–100 minutes | about 25 min – 1 hr / 30 min – 1 hr / 45 min – 1 hr 30 min / 45 min – 1 hr 40 min |
+| 8 · 铁路估时 | 约 25–60 分钟 / 30–60 分钟 / 45–90 分钟 / 45–100 分钟 | 约 25 分钟 – 1 小时 / 30 分钟 – 1 小时 / 45 分钟 – 1 小时 30 分钟 / 45 分钟 – 1 小时 40 分钟 |
+| 8 · Relative time and proposals | In 1h / 180 → 90 min / 180 → 90 分钟 | In 1 hr / 3 hr to 1 hr 30 min / 3 小时 改为 1 小时 30 分钟 |
+| 8 · Departure check | {sight} takes about {n} min. Check your departure time first. / 游览{景点}约需 {n} 分钟。请先核对出发时间。 | {sight} takes about {duration}. Check your departure time first. / 游览{景点}约需 {时长}。请先核对出发时间。 |
+| 8 · Last entry | Allow {n} minutes to visit. Check last entry and today’s closing time. / 游览约需 {n} 分钟，请留意今天的最晚入场和闭馆时间。 | Allow {duration} to visit. Check last entry and today’s closing time. / 游览约需 {时长}，请留意今天的最晚入场和闭馆时间。 |
+| 8 · Visit length and day details | 95 min / 95 分钟 / 90 min / 90 分钟 / 65 min / 65 分钟 | 1 hr 35 min / 1 小时 35 分钟 / 1 hr 30 min / 1 小时 30 分钟 / 1 hr 5 min / 1 小时 5 分钟 |
+| 9 · Beijing sight | Palace Museum / Forbidden City · Palace Museum / The Palace Museum’s central axis / 故宫博物院 | Forbidden City / 故宫 |
+| 9 · Official subtitle | Palace Museum · Beijing / 北京 · 皇城中心 | Palace Museum · Beijing / 故宫博物院 · 北京 |
+| 10 · Route heading | The first-timer’s classic / 初访中国经典线 | Classic China / 初见中国 |
+| 11 · Translation tool | Translation / Translator / 翻译器 / 双语翻译 | Translate / 翻译 |
+| 13 · Review | Hotel Comfort · Budget Value · Beijing (default) 16:00 → Xi’an (default) 12:00 | Comfort hotel · Value budget<br>Arrive Beijing 16:00 · Leave Xi’an 12:00 |
+| 13 · 行程摘要 | 酒店 舒适 · 预算 经济 · 北京（默认）16:00 → 西安（默认）12:00 | 舒适型酒店 · 经济预算<br>16:00 抵达北京 · 12:00 离开西安 |
+| 13 · Inferred choices | (default) / （默认） after each value | At most once per line, only for choices the traveller left open. |
+| 13 · Both rates inferred | Hotel and budget · Comfort (default) / 酒店与预算 舒适（默认） | Comfort hotel · Comfort budget (default) / 舒适型酒店 · 舒适预算（默认） |
+| 13 · Daily choices | Balanced (default) · 09:00 (default) / 适中（默认） · 09:00（默认） | Balanced · 09:00 (default) / 适中 · 09:00（默认） |
+| 14 · Single-city trip | 0 intercity legs / 0 次换城 | Omitted |
+| 15 · Must-see booking | Reserve / 需预约 | Book ahead / 需提前预约 |
+| 17 · Departure with a later return | Luggage / 行李 | Leave bags at the hotel / 寄存行李 |
+| 19 · Before account creation | Save your sign-in key. It’s the only way back into this account. / 请保存登录密钥。这是唯一的登录凭证，丢失后无法找回。 | Same warning after a key is created. |
+| 23 · Empty team | Team route · Version 0 / 团队路线 · 版本 0 | Shared trip / 共享行程 |
+| 24 · Journal | CC0 | Free to use (CC0) / 可自由使用（CC0） |
+| 25 · Rename sheet | Saved in Trips on this device. / 已保存到“行程”，可离线查看。 | The earlier notice closes when a sheet opens. |
+
+### R9w safety, prices, entry, purchases and account notices
+
+These source strings include the related privacy, booking and payment wording. The examples above cover repeated numeric formats. The emergency instructions and purchase terms are unchanged.
+
+| Source | Before | After |
+| --- | --- | --- |
+| `deploy/delete-account.js`, `src/Cloud.tsx` | Account and owned route deleted. Local trips remain. | Account and shared trip deleted. Local trips remain. |
+| `deploy/delete-account.js`, `src/Cloud.tsx` | 已删除账号和你创建的云端路线。本机行程仍保留。 | 已删除账号和你创建的共享行程。本机行程仍保留。 |
+| `deploy/store-pages.mjs` | Once you confirm, we delete your sign-in records, active sign-ins, team membership, invitations, usage and membership records, personal backups and the route you own from the live service. Your companions lose access to that route. | Once you confirm, we delete your sign-in records, active sign-ins, team membership, invitations, usage and membership records, personal backups and the shared trip you own from the live service. Your companions lose access to that trip. |
+| `deploy/store-pages.mjs` | 确认后，在线服务会删除登录记录、当前登录信息、团队成员关系、邀请、账号使用记录、会员记录、个人备份和你创建的云端路线。旅伴将无法再查看这条路线。 | 确认后，在线服务会删除登录记录、当前登录信息、团队成员关系、邀请、账号使用记录、会员记录、个人备份和你创建的共享行程。旅伴将无法再查看这份行程。 |
+| `deploy/store-pages.mjs` | We keep a pass purchase hash, dates, duration and settlement status without an account link to prevent reuse. Other people’s routes and copies, exports and local trips remain, including bookings, notes and unsynced changes. Clear local records under Account and settings → Privacy and credits. Support messages and reports are separate and expire after 30 days. Private recovery copies expire within 30 days. We apply deletion requests during recovery. Infrastructure logs follow provider retention policies. | We keep a pass purchase hash, dates, duration and settlement status without an account link to prevent reuse. Other people’s shared trips and copies, exports and local trips remain, including bookings, notes and unsynced changes. Clear local records under Account and settings › Privacy and credits. Support messages and reports are separate and expire after 30 days. Private recovery copies expire within 30 days. We apply deletion requests during recovery. Infrastructure logs follow provider retention policies. |
+| `deploy/store-pages.mjs` | 为防止重复使用，保留不关联账号的通行证购买凭证哈希值、日期、时长和结算状态。他人的路线和副本、导出文件及本机行程会保留，包括预订、备注和未同步的更改。请在账号与设置 → 隐私与素材来源中清除本机记录。客服留言与举报单独保存，30 天后到期。私有恢复副本在 30 天内到期，恢复时会再次执行删除请求。基础设施日志按服务商的期限保留。 | 为防止重复使用，保留不关联账号的通行证购买凭证哈希值、日期、时长和结算状态。他人的共享行程和副本、导出文件及本机行程会保留，包括预订、备注和未同步的更改。请在账号与设置 › 隐私与素材来源中清除本机记录。客服留言与举报单独保存，30 天后到期。私有恢复副本在 30 天内到期，恢复时会再次执行删除请求。基础设施日志按服务商的期限保留。 |
+| `deploy/store-pages.mjs`, `src/Cloud.tsx` | Delete account and owned route | Delete account |
+| `deploy/store-pages.mjs` | 删除账号和本人拥有的云路线 | 删除账号 |
+| `deploy/store-pages.mjs` | If still signed in, use Account and settings → Settings → Delete account and owned route. Lost keys cannot be recovered. For privacy requests, contact support without including your key. | If still signed in, use Account and settings › Settings › Delete account. Lost keys cannot be recovered. For privacy requests, contact support without including your key. |
+| `deploy/store-pages.mjs` | 若仍已登录，可在账号与设置 → 设置中删除账号和本人创建的路线。遗失的密钥无法找回。如需隐私帮助，请联系支持，无需提供密钥。 | 若仍已登录，可在账号与设置 › 设置中删除账号。遗失的密钥无法找回。如需隐私帮助，请联系支持，无需提供密钥。 |
+| `deploy/store-pages.mjs` | We store a hash of your optional sign-in key, team membership, invitation status and the latest route you explicitly publish. It includes dates, places, party size, preferences and a budget tier. City trips include planned first-stop times only if you select that option. Team members can compare shared plans. This comparison takes place on the receiving device. Members can read and replace this route and save copies. An invite expires in 24 hours or after one use. Account records remain until deletion. Delete your account in Account settings to remove your credentials, personal backups, team membership and owned route from the active database. Routes owned by others remain. Signing out removes a remembered key from this app. Keep a private backup as keys cannot be recovered. | We store a hash of your optional sign-in key, team membership, invitation status and the latest trip you explicitly share. It includes dates, places, party size, preferences and a budget tier. City trips include planned first-stop times only if you select that option. Team members can compare shared trips. This comparison takes place on the receiving device. Members can read and replace this shared trip and save copies. An invite expires in 24 hours or after one use. Account records remain until deletion. Delete your account in Account settings to remove your credentials, personal backups, team membership and the shared trip you own from the active database. Shared trips owned by others remain. Signing out removes a remembered key from this app. Keep a private backup as keys cannot be recovered. |
+| `deploy/store-pages.mjs` | 我们保存可选账号的密钥摘要、团队成员关系、邀请状态和你主动发布的最新路线。路线含日期、地点、人数、偏好和预算档位。城市行程只有在主动勾选后才会分享每天第一站的计划时间。旅伴可以在接收设备上对比新旧行程。成员可以查看、覆盖、另存路线。邀请使用一次或 24 小时后失效。账号记录保留至删除。你可在账号设置中删除账号，从活动数据库移除凭据、个人备份、成员关系和自己拥有的路线，其他人拥有的路线仍会保留。退出登录会清除应用记住的密钥。请私下备份，密钥无法找回。 | 我们保存可选账号的密钥摘要、团队成员关系、邀请状态和你主动共享的最新行程。行程含日期、地点、人数、偏好和预算档位。城市行程只有在主动勾选后才会分享每天第一站的计划时间。旅伴可以在接收设备上对比新旧行程。成员可以查看、覆盖、另存共享行程。邀请使用一次或 24 小时后失效。账号记录保留至删除。你可在账号设置中删除账号，从活动数据库移除凭据、个人备份、成员关系和自己拥有的共享行程，其他人拥有的共享行程仍会保留。退出登录会清除应用记住的密钥。请私下备份，密钥无法找回。 |
+| `src/AssistantAccess.tsx` | 请核对验证码或重新获取。 | 验证码不对，请核对或重新获取。 |
+| `src/AssistantAccess.tsx` | 选择 Google 后才会加载其登录页面。 | 从登录页移除，隐私政策保留说明。 |
+| `src/Backup.tsx` | Your account’s bookings and notes setting applies here. It’s off by default. Never enter document numbers. Stop backup or delete copies in Settings. | Bookings and notes are backed up only if you switch that on. Never enter document numbers. Stop backup or delete copies in Settings. |
+| `src/Backup.tsx` | 预订和备注沿用账号设置，默认关闭。请勿填写证件号码。可在设置中停止备份或删除副本。 | 只有你打开开关后，才会备份预订和备注。请勿填写证件号码。可在设置中停止备份或删除副本。 |
+| `src/Cloud.tsx` | 已登录。 | 已登录（仅保留带勾的一处） |
+| `src/Cloud.tsx` | 旅伴已修改路线，请刷新核对。 | 旅伴已修改共享行程，请刷新核对。 |
+| `src/Cloud.tsx` | Deletion removes your account, personal backups and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone. | Deletion removes your account, personal backups and the shared trip you own, including team access. Other people’s saved copies and local trips remain. This cannot be undone. |
+| `src/Cloud.tsx` | 删除账号将移除个人备份、你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。 | 删除账号将移除个人备份、你拥有的共享行程和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。 |
+| `src/Cloud.tsx` | 删除账号和本人创建的路线 | 删除账号 |
+| `src/Cloud.tsx` | 团队路线 · 版本 | 共享行程 · 版本 {n}（从 1 开始显示） |
+| `src/Cloud.tsx`, `src/zh.json` | 预览团队路线 | 预览共享行程 |
+| `src/Cloud.tsx` | Manual sync shares dates, sights and preferences, including party size and budget level. Any member can replace the team route. | Manual sync shares dates, sights and preferences, including party size and budget level. Any member can replace the shared trip. |
+| `src/Cloud.tsx` | 手动同步日期、景点及偏好，含人数与预算档位。所有成员都能替换团队路线。 | 手动同步日期、景点及偏好，含人数与预算档位。所有成员都能替换共享行程。 |
+| `src/Cloud.tsx` | 用这台设备的行程替换团队版？旅伴已保存到本机的副本会保留。 | 用这台设备的行程替换共享行程？旅伴已保存到本机的副本会保留。 |
+| `src/Cloud.tsx` | Publish this route to the team? Reservations, addresses, notes and expenses are excluded. | Share this trip with the team? Reservations, addresses, notes and expenses are excluded. |
+| `src/Cloud.tsx` | 替换团队路线 | 替换共享行程 |
+| `src/Cloud.tsx` | 退出团队后可重新查看自己的云端路线。 | 退出团队后可重新查看自己的共享行程。 |
+| `src/CostSummary.tsx` | · CNY | · ¥ |
+| `src/CostSummary.tsx` | are in CNY. Check actual prices in local currency. | are in yuan. Check actual prices in local currency. |
+| `src/CurrencyTool.tsx` | Uses your custom CNY rate. | Uses your custom yuan rate. |
+| `src/PlacePage.tsx` | 按票面核对入口或码头 | 按票面核对入口 / 按票面核对码头 |
+| `src/RouteFinderSheet.tsx` | Set a CNY rate to include mainland routes. | Set a yuan rate to include mainland routes. |
+| `src/RoutesPage.tsx` | Whole trip in CNY | Whole trip in ¥ |
+| `src/RoutesPage.tsx` | Includes rooms, meals, local travel, intercity legs and known admission. Excludes international flights, shopping and unpriced items. | Includes rooms, meals, local travel, trips between cities and known admission. Excludes international flights, shopping and unpriced items. |
+| `src/TravelKit.tsx` | 行程默认保存在本机。仅在你主动发布时，团队成员才可查看和替换路线。清除本地数据不会删除云端账号。 | 行程默认保存在本机。仅在你主动发布时，团队成员才可查看和替换共享行程。清除本地数据不会删除云端账号。 |
+| `src/TravelKit.tsx` | Trips are saved locally by default. Team members can read and replace a route you publish. Clearing device data leaves your cloud account intact. | Trips are saved locally by default. Team members can read and replace a trip you share. Clearing device data leaves your cloud account intact. |
+| `src/knowHow.ts` | Arrive 45 to 60 minutes early for your first train. Boarding gates close about 5 minutes before departure. | Arrive 45 min to 1 hr early for your first train. Boarding gates close about 5 minutes before departure. |
+| `src/knowHow.ts` | 第一次乘车请提前 45 至 60 分钟到站，发车前约 5 分钟停止检票。 | 第一次乘车请提前 45 分钟至 1 小时到站，发车前约 5 分钟停止检票。 |
+| `src/zh.json` | Ticket price (CNY) | Ticket price (¥) |
+| `src/TripBudget.tsx` | Your amounts stay fixed when the group changes. Android may back up prices, room counts and discount counts. Shared itineraries exclude them. | Your amounts stay fixed when the group changes. Android may back up prices, room counts and discount counts. Shared trips exclude them. |
+| `src/TripBudget.tsx` | Your amounts stay fixed when the group changes. Prices, room counts and discount counts can be backed up. Shared itineraries exclude them. | Your amounts stay fixed when the group changes. Prices, room counts and discount counts can be backed up. Shared trips exclude them. |
+| `server/admin.html` | 账号和路线显示当前总数。 | 账号和共享行程显示当前总数。 |
+| `deploy/store-pages.mjs` | Open Toolkit → Stations &amp; airports. Search by airport code, pinyin or Chinese. Check the terminal on your ticket. In Directions, use Match your ticket when available to choose a gate or pier. A change in Directions applies to this visit only. Save changes in Reservations to keep them. | Open Toolkit › Stations &amp; airports. Search by airport code, pinyin or Chinese. Check the terminal on your ticket. In Directions, use Match your ticket when available to choose a gate or pier. A change in Directions applies to this visit only. Save changes in Reservations to keep them. |
+| `deploy/store-pages.mjs` | 打开“工具” → 车站与机场，用机场代码、拼音或中文搜索。按票面确认航站楼。部分地点的导航页可对照票面选择入口或码头，临时选择只在本次导航有效。需要保留时请在预订时间表中编辑并保存。 | 打开“工具” › 车站与机场，用机场代码、拼音或中文搜索。按票面确认航站楼。部分地点的导航页可对照票面选择入口或码头，临时选择只在本次导航有效。需要保留时请在预订时间表中编辑并保存。 |
+| `deploy/store-pages.mjs` | This device stores trips, hotel addresses, notes, favorites, checklists, currency settings, custom rates, expenses, splits and reservation notes. Updating rates requests a common public table without sending the currency pair, amounts or itinerary. Conversions are calculated from free European Central Bank reference rates or an override you enter. Expense records and reservation notes are excluded from route links, team sync, Helper requests, calendars and itinerary downloads. Use Account and settings → Privacy and credits → Clear travel data to erase local travel records. Your browser may separately cache pages and public photos for offline access. Clear site storage to remove those files. A day card contains the date, places, suggested times and any public entrance you choose. Preparation calendars can reveal which tasks remain. Calendar and photo apps may sync exported files to other devices. Keep these exports, invite links and copied codes private. We cannot recall copies saved by others. | This device stores trips, hotel addresses, notes, favourites, checklists, currency settings, custom rates, expenses, splits and reservation notes. Updating rates requests a common public table without sending the currency pair, amounts or itinerary. Conversions are calculated from free European Central Bank reference rates or an override you enter. Expense records and reservation notes are excluded from route links, team sync, Helper requests, calendars and itinerary downloads. Use Account and settings › Privacy and credits › Clear travel data to erase local travel records. Your browser may separately cache pages and public photos for offline access. Clear site storage to remove those files. A day card contains the date, places, suggested times and any public entrance you choose. Preparation calendars can reveal which tasks remain. Calendar and photo apps may sync exported files to other devices. Keep these exports, invite links and copied codes private. We cannot recall copies saved by others. |
+| `deploy/store-pages.mjs` | 计划、酒店地址、笔记、收藏、清单、货币偏好、自定汇率、支出、分摊和预订记录保存在本机。更新汇率时统一请求公开的参考表，不发送币种、金额或行程。换算基于欧洲央行免费公布的参考数据或手填汇率。支出、分摊和预订记录不随路线链接、旅伴同步、小助手提问、日历或行程文档传出。进入账号与设置 → 隐私与素材来源 → 清除旅行数据即可移除本机旅行记录。浏览器会另行缓存网页和公开图片，可清除网站存储来移除文件。每日路线卡含日期、地点、建议时间与自行选定的公共入口。行前日历可能显示哪些事项还未完成。日历或照片应用可能将导出文件同步到其他设备。请妥善保管导出文件、邀请和复制的口令，其他人保存的副本无法撤回。 | 计划、酒店地址、笔记、收藏、清单、货币偏好、自定汇率、支出、分摊和预订记录保存在本机。更新汇率时统一请求公开的参考表，不发送币种、金额或行程。换算基于欧洲央行免费公布的参考数据或手填汇率。支出、分摊和预订记录不随路线链接、旅伴同步、小助手提问、日历或行程文档传出。进入账号与设置 › 隐私与素材来源 › 清除旅行数据即可移除本机旅行记录。浏览器会另行缓存网页和公开图片，可清除网站存储来移除文件。每日路线卡含日期、地点、建议时间与自行选定的公共入口。行前日历可能显示哪些事项还未完成。日历或照片应用可能将导出文件同步到其他设备。请妥善保管导出文件、邀请和复制的口令，其他人保存的副本无法撤回。 |
+| `deploy/store-pages.mjs` | Signing in alone sends no trips. With your permission, China Atlas stores trip names, plans, dates, destinations, food and mobility needs, children and seniors in your group, children’s ages, favorites, checklists, spending and settings in your account. Spending includes amounts, currencies, categories, dates and splits. Keep sensitive details out of trip names. Trip backup is separate from team sync and the external AI service. | Signing in alone sends no trips. With your permission, China Atlas stores trip names, plans, dates, destinations, food and mobility needs, children and seniors in your group, children’s ages, favourites, checklists, spending and settings in your account. Spending includes amounts, currencies, categories, dates and splits. Keep sensitive details out of trip names. Trip backup is separate from team sync and the external AI service. |
+| `src/Backup.tsx` | China Atlas saves trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favorites, checklists, spending and settings to your account. | China Atlas saves trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favourites, checklists, spending and settings to your account. |
+| `src/LinkSheet.tsx` | Shares the public guide only. Your dates, travelers and budget settings stay private. | Shares the public guide only. Your dates, travellers and budget settings stay private. |
+| `src/OfflineGuide.tsx` | In Safari, choose Share → Add to Home Screen. In Chrome, choose Install app. Check downloads in the browser you’ll travel with and export a backup. Browsers can clear offline files. | In Safari, choose Share › Add to Home Screen. In Chrome, choose Install app. Check downloads in the browser you’ll travel with and export a backup. Browsers can clear offline files. |
+| `src/OfflineGuide.tsx` | Safari 选择“分享 → 添加到主屏幕”，Chrome 选择“安装应用”。请在旅行时使用的浏览器中检查下载并导出备份。浏览器可能清理离线文件。 | Safari 选择“分享 › 添加到主屏幕”，Chrome 选择“安装应用”。请在旅行时使用的浏览器中检查下载并导出备份。浏览器可能清理离线文件。 |
+| `src/RegionalItinerary.tsx` | Prices are estimates. External searches include the destination, dates, adults and rooms. Confirm the neighborhood, ID requirements, check-in, taxes and cancellation terms with the property. | Prices are estimates. External searches include the destination, dates, adults and rooms. Confirm the neighbourhood, ID requirements, check-in, taxes and cancellation terms with the property. |
+| `src/RegionalJourney.tsx`, `src/RouteGuidePage.tsx`, `src/zh.json` | Dates, travelers and budget | Dates, travellers and budget |
+| `src/SpendingSheet.tsx` | Earlier travelers still appear where they shared a cost. Edit the original expenses to change a split. | Earlier travellers still appear where they shared a cost. Edit the original expenses to change a split. |
+| `src/SurvivalTools.tsx`, `src/zh.json` | Buy through the venue, 12306 or an authorized seller. Avoid paying strangers for supposedly sold-out slots. | Buy through the venue, 12306 or an authorised seller. Avoid paying strangers for supposedly sold-out slots. |
+| `src/TravelKit.tsx` | With your permission, China Atlas backs up trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favorites, checklists, spending and settings. Hotel addresses, booking times and places, notes and expense descriptions are off by default. Turning that option off removes those details from the cloud when connected. Leave out document numbers. | With your permission, China Atlas backs up trip names, plans, food and mobility needs, children and seniors in your group, children’s ages, favourites, checklists, spending and settings. Hotel addresses, booking times and places, notes and expense descriptions are off by default. Turning that option off removes those details from the cloud when connected. Leave out document numbers. |
+| `src/TripBudget.tsx` | . Save the new traveler count under Estimate first. | . Save the new traveller count under Estimate first. |
+| `src/TripBudget.tsx` | Included in the traveler count. Low estimate assumes half admission for both and half rail fares for children. Check official age, height and ID rules. | Included in the traveller count. Low estimate assumes half admission for both and half rail fares for children. Check official age, height and ID rules. |
+| `src/essentials.ts` | Confirm the hotel booking dates, late check-in and cancellation terms. Save its Chinese address in My trip → Today so you can show the driver after landing. | Confirm the hotel booking dates, late check-in and cancellation terms. Save its Chinese address in My trip › Today so you can show the driver after landing. |
+| `src/essentials.ts` | 核对酒店预订日期、晚到入住和取消条款。在「我的行程 → 今天」保存酒店中文地址，落地后可直接出示给司机。 | 核对酒店预订日期、晚到入住和取消条款。在「我的行程 › 今天」保存酒店中文地址，落地后可直接出示给司机。 |
+| `src/knowHow.ts` | 下载支付宝，用自己的手机号注册，在“我的 → 银行卡”添加 Visa、Mastercard、JCB、大来或 Discover 卡。 | 下载支付宝，用自己的手机号注册，在“我的 › 银行卡”添加 Visa、Mastercard、JCB、大来或 Discover 卡。 |
+| `src/knowHow.ts` | 在微信“我 → 服务 → 钱包”里同样操作一遍。一个不通时，另一个往往可用。 | 在微信“我 › 服务 › 钱包”里同样操作一遍。一个不通时，另一个往往可用。 |
+| `src/regionAccess.json` | Look up 吉林省博物院 on WeChat, choose 核心院区 and confirm passport entry before traveling out to Jingyue. | Look up 吉林省博物院 on WeChat, choose 核心院区 and confirm passport entry before travelling out to Jingyue. |
+| `src/regionArrivals.json` | For the historic center, compare Suzhou with Suzhou North and check the last walk from a metro exit to your lodging. | For the historic centre, compare Suzhou with Suzhou North and check the last walk from a metro exit to your lodging. |
+| `src/regions.ts`, `src/venueZh.json` | Guangzhou South is outside the center. Allow for the metro ride and station security before boarding. | Guangzhou South is outside the centre. Allow for the metro ride and station security before boarding. |
+| `src/routeGuide.ts` | For summer travelers who want cool air and one hotel. | For summer travellers who want cool air and one hotel. |
+| `src/venueUpdates.ts`, `src/zh.json` | Check 屿见厦门 up to 15 days ahead. With verified Alipay, add a traveler under 其他证件 (other documents) and use a passport. Confirm your pier. Ask at a staffed counter if scanning fails. | Check 屿见厦门 up to 15 days ahead. With verified Alipay, add a traveller under 其他证件 (other documents) and use a passport. Confirm your pier. Ask at a staffed counter if scanning fails. |
+| `src/visitRoutes.json` | Prioritize the Mawangdui galleries. Check your entry slot before combining the museum with a late market dinner. | Prioritise the Mawangdui galleries. Check your entry slot before combining the museum with a late market dinner. |
+| `src/visitRoutes.json` | Start with textiles and Silk Road history. Ask which passport booking channel is currently supported before traveling across town. | Start with textiles and Silk Road history. Ask which passport booking channel is currently supported before travelling across town. |
+| `src/zh.json` | Per traveler for this trip. Excludes flights, intercity travel, admission and shopping. | Per traveller for this trip. Excludes flights, intercity travel, admission and shopping. |
+| `src/zh.json` | Hotel addresses, favorites and notes stay on this device. Trip summaries exclude notes and hotel addresses. Deleting local data does not recall shared copies. | Hotel addresses, favourites and notes stay on this device. Trip summaries exclude notes and hotel addresses. Deleting local data does not recall shared copies. |
+| `src/regions.ts`, `src/venueZh.json` | Foreign passport holders should confirm Tibet permit arrangements through a licensed travel agency before booking. Keep the first Lhasa days light for acclimatization. | Foreign passport holders should confirm Tibet permit arrangements through a licensed travel agency before booking. Keep the first Lhasa days light for acclimatisation. |
+
+### R9w other labels, spelling and punctuation
+
+| Source | Before | After |
+| --- | --- | --- |
+| `App.tsx`, `src/RegionalJourney.tsx`, `src/zh.json` | Shared itinerary | Shared trip |
+| `src/AIPlanner.tsx` | Translator | Translate |
+| `src/AIPlanner.tsx` | 翻译器 | 翻译 |
+| `src/AIPlanner.tsx`, `src/AssistantJourney.tsx` | New route | Browse routes |
+| `src/AIPlanner.tsx` | 新路线 | 看精选路线 |
+| `src/AssistantAccess.tsx` | Check the code or request a new one. | That code didn’t match. Check it or request a new one. |
+| `src/AssistantAccess.tsx` | Google loads only when you choose it. | Removed from the sheet. The privacy policy retains the disclosure. |
+| `src/AssistantJourney.tsx` | 选新路线 | 看精选路线 |
+| `src/AssistantTools.tsx`, `src/TravelKit.tsx`, `src/TripViews.tsx`, `src/discovery.ts`, `src/toolDirectory.ts` | Translation | Translate |
+| `src/Cloud.tsx` | Shared version saved. | Shared trip saved. |
+| `src/Cloud.tsx` | 共享版本已保存。 | 共享行程已保存。 |
+| `src/Cloud.tsx` | Signed in. | Signed in (one tick) |
+| `src/Cloud.tsx` | Team route · Version | Shared trip · Version {n} (only from 1) |
+| `src/Cloud.tsx` | Update the app to read this shared plan. | Update the app to read this shared trip. |
+| `src/Cloud.tsx` | 请更新应用以读取共享路线。 | 请更新应用以读取共享行程。 |
+| `src/Cloud.tsx` | No shared route yet. | No shared trip yet. |
+| `src/Cloud.tsx` | 暂无共享路线。 | 暂无共享行程。 |
+| `src/Cloud.tsx`, `src/zh.json` | Preview team route | Preview shared trip |
+| `src/Cloud.tsx` | Replace this team version with the route on this device? Companions keep their saved copies. | Replace the shared trip with the trip on this device? Companions keep their saved copies. |
+| `src/Cloud.tsx` | Replace team route | Replace shared trip |
+| `src/Cloud.tsx` | Each new invite replaces the previous one and expires in 24 hours. A companion can edit the shared route. | Each new invite replaces the previous one and expires in 24 hours. A companion can edit the shared trip. |
+| `src/Cloud.tsx` | Your own route will be available again after you leave the team. | Your own shared trip will be available again after you leave the team. |
+| `src/DayPage.tsx` | 时间格式为 09:30，时长为 5 至 720 分钟。 | 时间格式为 09:30，时长为 5 分钟至 12 小时。 |
+| `src/DayPage.tsx` | Use 09:30 and a length of 5 to 720 minutes. | Use 09:30 and a length of 5 min to 12 hr. |
+| `src/LiveTools.tsx` | Wikimedia Commons search. Check each caption for location, author and license. Tap to view the original. | Wikimedia Commons search. Check each caption for location, author and licence. Tap to view the original. |
+| `src/PlanDates.tsx` | → … | – … |
+| `src/PlanOptions.tsx` | 抵达后留 90 分钟，离开前留 2 小时。请核对实际交通时间。 | 抵达后留 1 小时 30 分钟，离开前留 2 小时。请核对实际交通时间。 |
+| `src/PlanOptions.tsx` | Allow 90 minutes after arrival and 2 hours before departure. Check your connections. | Allow 1 hr 30 min after arrival and 2 hr before departure. Check your connections. |
+| `src/PlanOptions.tsx` | Reserve | Book ahead |
+| `src/PlanReview.tsx` | intercity leg | trip between cities |
+| `src/PlanReview.tsx` | intercity legs | trips between cities |
+| `src/RegionalJourney.tsx` | 你正在预览分享行程，保存后才会写入这台设备。 | 你正在预览共享行程，保存后才会写入这台设备。 |
+| `src/RegionalJourney.tsx` | You are previewing a shared plan. It stays separate until you save it here. | You are previewing a shared trip. It stays separate until you save it here. |
+| `src/RoutesPage.tsx`, `src/zh.json` | Intercity legs | Trips between cities |
+| `src/SignReader.tsx` | 中文 → | Chinese to / 中文译为 |
+| `src/TripPlanner.tsx` | 谁一起旅行？ | 和谁一起去？ |
+| `src/TripPlanner.tsx` | 天 · 创建路线副本 | 天 · 按这条路线规划 |
+| `src/TripPlanner.tsx` | days · A copy of this route | days · Plan with this route |
+| `src/zh.json` | 双语翻译 | 翻译 |
+| `src/zh.json` | 好友分享的行程 | 共享行程 |
+| `docs/google-play.md` | 共享路线含目的地、日期、人数、偏好等。 | 共享行程含目的地、日期、人数、偏好等。 |
+| `server/admin.html` | Saved routes / 已存路线 | Shared trips / 共享行程 |
+| `server/admin.html` | Accounts and routes show current totals. | Accounts and shared trips show current totals. |
+| `App.tsx`, `src/zh.json` | Favorites could not be saved on this device. | Favourites could not be saved on this device. |
+| `App.tsx`, `src/Search.tsx`, `src/TripViews.tsx`, `src/backupMerge.ts` | Favorites | Favourites |
+| `App.tsx`, `src/zh.json` | Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone. | Remove all trips, addresses, favourites and local request drafts on this device? This cannot be undone. |
+| `server/mediaTags.json` | 河北 · 山海关 / Shanhaiguan’s old defenses | 河北 · 山海关 / Shanhaiguan’s old defences |
+| `server/plan-rules.mjs`, `src/localAgent.ts`, `src/planAdvice.ts`, `src/planner.ts`, `src/regionAgent.ts`, `src/regionPrompt.ts`, `src/tripPrompt.ts`, `src/zh.json` | Choose between 1 and 20 travelers. | Choose between 1 and 20 travellers. |
+| `src/CityPage.tsx`, `src/PlacePage.tsx`, `src/zh.json` | Remove favorite | Remove favourite |
+| `src/CityPage.tsx`, `src/PlacePage.tsx`, `src/zh.json` | Save favorite | Save favourite |
+| `src/Cloud.tsx` | · Travelers | · Travellers |
+| `src/CostSummary.tsx`, `src/RoutesPage.tsx`, `src/SharedReview.tsx`, `src/draftStops.ts`, `src/localAgent.ts`, `src/planAdvice.ts`, `src/regionAgent.ts`, `src/regionChoices.ts` | traveler | traveller |
+| `src/CostSummary.tsx`, `src/RoutesPage.tsx`, `src/SharedReview.tsx`, `src/draftStops.ts`, `src/localAgent.ts`, `src/planAdvice.ts`, `src/regionAgent.ts`, `src/regionChoices.ts` | travelers | travellers |
+| `src/CostSummary.tsx`, `src/RoutesPage.tsx`, `src/SharedReview.tsx`, `src/zh.json` | Travelers | Travellers |
+| `src/CostSummary.tsx`, `src/RoutesPage.tsx`, `src/zh.json` | One fewer traveler | One fewer traveller |
+| `src/CostSummary.tsx`, `src/RoutesPage.tsx`, `src/zh.json` | One more traveler | One more traveller |
+| `src/ExpenseEditor.tsx`, `src/SpendingSheet.tsx` | Traveler | Traveller |
+| `src/PlanDates.tsx` | I don't know yet | I don’t know yet |
+| `src/RegionOptions.tsx` | per traveler | per traveller |
+| `src/RouteGuidePage.tsx`, `src/zh.json` | Customize in planner | Customise in planner |
+| `src/SpendingSheet.tsx` | Per traveler | Per traveller |
+| `src/Translator.tsx` | Favorites are only available until you close this window. | Favourites are only available until you close this window. |
+| `src/TripBudget.tsx` | Travelers &amp; discounts | Travellers &amp; discounts |
+| `src/cityGroups.ts` | First-trip favorites | First-trip favourites |
+| `src/regionAccess.json` | Check the museum’s Thursday and public holiday schedule before traveling to Tsim Sha Tsui. Allow time for ticketed shows. | Check the museum’s Thursday and public holiday schedule before travelling to Tsim Sha Tsui. Allow time for ticketed shows. |
+| `src/regionAgent.ts` | Use a future date, 1–20 travelers, or a visit day within the 30-day limit. Your plan is unchanged. | Use a future date, 1–20 travellers, or a visit day within the 30-day limit. Your plan is unchanged. |
+| `src/regionArrivals.json` | Try a neighborhood dinner in Futian. Keep the waterfront walk optional if the train arrives late. | Try a neighbourhood dinner in Futian. Keep the waterfront walk optional if the train arrives late. |
+| `src/regionArrivals.json` | Find a breakfast spot for hot dry noodles (热干面). If you have time, follow a short stretch of the neighborhood riverfront. | Find a breakfast spot for hot dry noodles (热干面). If you have time, follow a short stretch of the neighbourhood riverfront. |
+| `src/regionArrivals.json` | Connect from Changbaishan station to Erdaobaihe. Check the exact slope and visitor center before asking for a ride. | Connect from Changbaishan station to Erdaobaihe. Check the exact slope and visitor centre before asking for a ride. |
+| `src/regionArrivals.json` | Walk around the Bell Tower neighborhood for a roujiamo (肉夹馍). Save the city wall for a longer visit. | Walk around the Bell Tower neighbourhood for a roujiamo (肉夹馍). Save the city wall for a longer visit. |
+| `src/regionArrivals.json` | Start with a neighborhood walk and an order of shengjian (生煎). Allow the hot filling to cool. | Start with a neighbourhood walk and an order of shengjian (生煎). Allow the hot filling to cool. |
+| `src/regions.ts`, `src/venueZh.json` | Shanhaiguan’s old defenses | Shanhaiguan’s old defences |
+| `src/regions.ts`, `src/venueZh.json` | Chengde South is outside the historic center. Prearrange transport for remote wall sections and confirm the return. | Chengde South is outside the historic centre. Prearrange transport for remote wall sections and confirm the return. |
+| `src/regions.ts` | Walk a stretch of Binhai Road in the morning and have seafood near the city center. Plan exits in advance if walking the exposed coastal paths. | Walk a stretch of Binhai Road in the morning and have seafood near the city centre. Plan exits in advance if walking the exposed coastal paths. |
+| `src/requestRules.ts`, `src/zh.json` | How many people are traveling in total? You can say “2 adults and 1 child”. | How many people are travelling in total? You can say “2 adults and 1 child”. |
+| `src/routeGuide.ts` | For travelers who can give their bodies time to adapt to the height. | For travellers who can give their bodies time to adapt to the height. |
+| `src/routeGuide.ts` | For travelers who love old buildings more than big cities. | For travellers who love old buildings more than big cities. |
+| `src/routeGuide.ts` | For travelers who have seen the big cities and want bazaars and mountains. | For travellers who have seen the big cities and want bazaars and mountains. |
+| `src/talkLabels.json` | Remove from favorites | Remove from favourites |
+| `src/transportIndex.json` | Arxan Yi'ershi | Arxan Yi’ershi |
+| `src/transportIndex.json` | Anshan Teng'ao | Anshan Teng’ao |
+| `src/transportIndex.json` | Baicheng Chang'an | Baicheng Chang’an |
+| `src/transportIndex.json` | Huai'an Lianshui | Huai’an Lianshui |
+| `src/transportIndex.json` | Jining Da'an | Jining Da’an |
+| `src/transportIndex.json` | Shenzhen Bao'an | Shenzhen Bao’an |
+| `src/transportIndex.json` | Qionghai Bo'ao | Qionghai Bo’ao |
+| `src/transportIndex.json` | Panzhihua Bao'anying | Panzhihua Bao’anying |
+| `src/transportIndex.json` | Pu'er Simao | Pu’er Simao |
+| `src/transportIndex.json` | Yan'an Nanniwan | Yan’an Nanniwan |
+| `src/transportIndex.json` | Xi'an Xianyang | Xi’an Xianyang |
+| `src/visitRoutes.json` | Choose a calligraphy or archaeology gallery. Check which works are currently on display before traveling south from the centre. | Choose a calligraphy or archaeology gallery. Check which works are currently on display before travelling south from the centre. |
+| `src/zh.json` | Choose favorites to keep in this plan. Deselect a stop to make it optional. | Choose favourites to keep in this plan. Deselect a stop to make it optional. |
+| `src/zh.json` | Name any guide city to customize it. | Name any guide city to customise it. |
+| `src/regions.ts`, `src/venueZh.json` | Distances along the Hexi Corridor are substantial. Reserve Mogao before finalizing your Dunhuang dates. | Distances along the Hexi Corridor are substantial. Reserve Mogao before finalising your Dunhuang dates. |
+
+### R9w review coverage
+
+The copy tests cover the app, guides, server replies, accessibility labels, admin, public pages and store listing. Compatibility tests exercise the historical route and sight names, saved titles, backup, Helper and both kinds of shared links. Browser checks use the existing Pages export. The operator runs them, including the English 320 px expired-session case and the search suggestions in both languages at 320, 390 and 430 px.
+
 ## R9u reviewer corrections
 
 Compared with `418e129`. The four requests affect 17 source strings. The table shows the changed sentences only. The original R9 inventory and comparisons below it describe the earlier review.

@@ -1,3 +1,4 @@
+import {displayedMinutes} from './display-duration';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {test} from 'node:test';
@@ -266,7 +267,7 @@ test('each city walk reaches a saved day and keeps its walking order at an edite
         assert.equal(walk.length,guide.steps.length);
         assert.equal(walk.reduce((sum,line,n)=>{
           assert.ok(line.includes(guide.steps[n]!.name[i]),line);
-          return sum + Number.parseInt(line.split(' · ').at(-1)!,10);
+          return sum + displayedMinutes(line.split(' · ').at(-1)!);
         },0),minutes);
         for (const field of [guide.why,guide.entry,guide.photo,guide.avoid]) {
           assert.ok(details.some(d=>d.value===field[i]),field[i]);

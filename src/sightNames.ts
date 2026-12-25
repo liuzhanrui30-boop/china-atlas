@@ -6,7 +6,7 @@ export const normalize = (value: string) => value.toLowerCase().normalize('NFD')
 const names: Record<string, string[]> = {
   'panda-base': ['panda', 'pandas', 'panda base', 'giant pandas', '熊猫', '大熊猫基地'],
   'great-wall': ['great wall', 'great wall of china', 'the great wall of china', 'mutianyu', '长城', '慕田峪'],
-  palace: ['forbidden city', 'the forbidden city', 'gugong', '故宫', '紫禁城'],
+  palace: ['forbidden city', 'Forbidden City · Palace Museum', '故宫博物院', 'the forbidden city', 'gugong', '故宫', '紫禁城'],
   army: ['terracotta', 'terracotta warriors', 'terra cotta army', 'terracotta soldiers', '兵马俑'],
   'west-lake': ['west lake', 'xihu', '西湖'],
   bund: ['bund', '外滩'],

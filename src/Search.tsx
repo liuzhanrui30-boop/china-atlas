@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { cities, type Place } from './catalog';
@@ -66,7 +67,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
       <T kind="small">Review your question before sending.</T>
     </>}
     {!match && <View style={common.wrap}>{['Forbidden City', 'Pandas', 'Great Wall', 'Taxi', 'Alipay', 'Toilet', 'Tax refund'].map(label =>
-      <Button key={label} mode="soft" onPress={() => change(label)}>{label}</Button>)}</View>}
+      <Button key={label} mode="soft" onPress={() => change(t(label))}>{t(label)}</Button>)}</View>}
     {!!sections.length && <GroupedList>{sections.slice(0, limit).map(({title, chinese, name, icon, target}, i) =>
       <ListRow key={i} title={language === 'zh' && chinese ? chinese : title} subtitle={name} icon={icon} onPress={() => {
         if ('article' in target) onGuide(target.article);
@@ -75,7 +76,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
         else onLink(target.tool === 'journals' ? {route: {name: 'journals'}} : target);
       }}/>)}</GroupedList>}
     {!!places.length && <><T kind="heading">Places</T><GroupedList>{places.map(place =>
-      <ListRow key={place.id} title={place.name} subtitle={cities[place.city].name} leading={<SightArt place={place} />} onPress={() => onPlace(place)} />)}</GroupedList></>}
+      <ListRow key={place.id} title={sightTitle(place.name)} subtitle={cities[place.city].name} leading={<SightArt place={place} />} onPress={() => onPlace(place)} />)}</GroupedList></>}
     {!!food.length && <><T kind="heading">Food</T><GroupedList>{food.map(({ city, dish }) =>
       <ListRow key={city + dish.chinese} title={dish.name} subtitle={cities[city].name} icon="food"
         onPress={() => onShow(dish.name, dish.chinese, dish.pinyin)} />)}</GroupedList></>}
@@ -87,7 +88,7 @@ export function Destinations({ initial,onQuery,onLink,onLibrary,onTripOptions,on
       <Pressable accessibilityRole="button" onPress={() => onRegion(region.id)} style={[common.row, { minHeight: 44, justifyContent: 'space-between' }]}>
         <T kind="card">{region.name} {language === 'en' && <T raw kind="small">{region.chinese}</T>}</T><Icon name="chevron" size={16} />
       </Pressable>
-      {!!regionHit(region,match)&&<Button mode="soft" icon="pin" onPress={()=>onFocus(region.id,regionIdeas(region).choices.findIndex(v=>v.name===regionHit(region,match)?.name))}>{regionHit(region,match)!.name}</Button>}
+      {!!regionHit(region,match)&&<Button mode="soft" icon="pin" onPress={()=>onFocus(region.id,regionIdeas(region).choices.findIndex(v=>v.name===regionHit(region,match)?.name))}>{sightTitle(regionHit(region,match)!.name)}</Button>}
       <View style={common.wrap}>{results.map(name => <Button key={name} mode="soft" onPress={() => onCity(name)}>{name}</Button>)}</View>
     </Panel>)}
     {total>limit&&<Button mode="soft" onPress={()=>more(limit+16)}>Show more results</Button>}
@@ -100,10 +101,10 @@ export function SavedList({ favorites, catalog, onCity, onPlace }: {
   const saved = catalog.filter(place => favorites.places.includes(place.id));
   if (!favorites.cities.length && !saved.length) return null;
   return <View style={common.stack}>
-    <T kind="heading">Favorites</T>
+    <T kind="heading">Favourites</T>
     <GroupedList>
       {favorites.cities.map(key => <ListRow key={key} icon="heart" title={Object.values(cities).find(city => city.id === key)?.name ?? key} onPress={() => onCity(key)} />)}
-      {saved.map(place => <ListRow key={place.id} leading={<SightArt place={place} />} title={place.name} subtitle={cities[place.city].name} onPress={() => onPlace(place)} />)}
+      {saved.map(place => <ListRow key={place.id} leading={<SightArt place={place} />} title={sightTitle(place.name)} subtitle={cities[place.city].name} onPress={() => onPlace(place)} />)}
     </GroupedList>
   </View>;
 }

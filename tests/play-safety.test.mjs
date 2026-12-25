@@ -52,7 +52,7 @@ test('public deletion and privacy pages are bilingual, reachable from support an
     if(lang){
       const support=read('support/zh/index.html');
       assert.ok(support.includes('在“行程”的离线选项中可保存双语每日路线卡。网页版还可在“工具”中检查离线文件、提前下载照片。'));
-      assert.ok(support.includes('打开“工具” → 车站与机场'));
+      assert.ok(support.includes('打开“工具” › 车站与机场'));
       assert.ok(privacy.includes('“诊断”默认关闭'));
       assert.ok(privacy.includes('开启“诊断”后，我们统计活跃安装和新建行程次数。'));
     }
@@ -201,7 +201,7 @@ test('web deletion reviews the private key before confirmation, clears it and re
     assert.equal(form.hidden,success||reply.status===401);
     if(reply.status===401)assert.equal(element('methods').hidden,false);
     assert.equal(status.dataset.error,String(!success));
-    assert.equal(status.textContent.includes('Account and owned route deleted.'),success);
+    assert.equal(status.textContent.includes('Account and shared trip deleted.'),success);
   }
 });
 

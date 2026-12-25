@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {useState} from 'react';
 import {Image, Pressable, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
 import {cities, cityIds, type CityId, type Place} from './catalog';
@@ -44,7 +45,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
     {source && !selected.includes(source.city) && <Button mode="soft" icon="plus" onPress={()=>{
       const next=chooseCities(a,[...selected,source.city],catalog);
       change({...next,pins:[...next.pins,source.id]});
-    }} disabled={selected.length>=maxCities}>{name(source.city)+' · '+t(source.name)}</Button>}
+    }} disabled={selected.length>=maxCities}>{name(source.city)+' · '+t(sightTitle(source.name))}</Button>}
     {browsing ? <>
       <View style={[common.row,{justifyContent:'space-between'}]}>
         <T raw kind="card" style={{flex:1}}>{query.trim()?zh?'搜索结果':'Results':group?.[zh?1:0] ?? (zh?'全部城市':'All cities')}</T>

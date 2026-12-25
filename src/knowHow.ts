@@ -15,9 +15,9 @@ export const knowHow: Record<KnowId, Article> = {
   'pay-setup': {
     answer: ['Install Alipay and WeChat, and link a bank card in both before you fly. Paying by phone is the normal way to pay almost everywhere.', '出发前安装支付宝和微信，两个都绑好银行卡。国内大多数地方首选手机支付。'],
     steps: [
-      ['Download Alipay. Sign up with your own phone number, then open Account, Bank cards, and add a Visa, Mastercard, JCB, Diners Club or Discover card.', '下载支付宝，用自己的手机号注册，在“我的 → 银行卡”添加 Visa、Mastercard、JCB、大来或 Discover 卡。'],
+      ['Download Alipay. Sign up with your own phone number, then open Account, Bank cards, and add a Visa, Mastercard, JCB, Diners Club or Discover card.', '下载支付宝，用自己的手机号注册，在“我的 › 银行卡”添加 Visa、Mastercard、JCB、大来或 Discover 卡。'],
       ['Do the passport check inside the app. It raises your limits and avoids blocks later.', '在应用内完成护照验证，可以提高限额，也避免之后被限制。'],
-      ['Do the same in WeChat under Me, Services, Wallet. One app sometimes works when the other does not.', '在微信“我 → 服务 → 钱包”里同样操作一遍。一个不通时，另一个往往可用。'],
+      ['Do the same in WeChat under Me, Services, Wallet. One app sometimes works when the other does not.', '在微信“我 › 服务 › 钱包”里同样操作一遍。一个不通时，另一个往往可用。'],
       ['Payments of ¥200 or less have no card fee. Above ¥200, a fee of about 3% applies to the whole amount.', '单笔 200 元及以下不收手续费，超过 200 元一般按全额收约 3%。'],
       ['Verified visitors can pay up to about US$5,000 at a time and US$50,000 a year. Your app or bank may set a lower limit.', '验证后单笔上限约 5,000 美元，一年约 5 万美元，应用或银行可能设得更低。'],
       ['Tell your bank you are travelling, and carry a second card plus ¥300 to ¥500 in cash.', '出行前告知银行，另备一张卡和 300 至 500 元现金。'],
@@ -119,7 +119,7 @@ export const knowHow: Record<KnowId, Article> = {
       ['Register before you travel. Passport checks can be instant or take 3 to 5 working days. If it fails, a station ticket window can verify you.', '出发前先注册。护照核验可能即时通过，也可能需要 3 至 5 个工作日；未通过可到车站窗口核验。'],
       ['Type your name exactly as in the passport, including middle names. Trip.com also sells tickets, for a fee.', '姓名须与护照完全一致，包括中间名。Trip.com 也可代购，会收服务费。'],
       ['Check the station name. Beijing, Shanghai and most big cities have several stations far apart.', '核对车站名称，北京、上海等大城市有多个相距很远的车站。'],
-      ['Arrive 45 to 60 minutes early for your first train. Boarding gates close about 5 minutes before departure.', '第一次乘车请提前 45 至 60 分钟到站，发车前约 5 分钟停止检票。'],
+      ['Arrive 45 min to 1 hr early for your first train. Boarding gates close about 5 minutes before departure.', '第一次乘车请提前 45 分钟至 1 小时到站，发车前约 5 分钟停止检票。'],
       ['Scan your original passport at the gate. If the reader fails, use the staffed gate at the side.', '在闸机刷护照原件，识别不了就走旁边的人工通道。'],
       ['Second class is comfortable for most trips. Large suitcases go behind the last row or by the doors.', '二等座已足够舒适，大行李可放在最后一排后面或车门旁。'],
     ],

@@ -28,5 +28,6 @@ export function toChinese(source: string): string {
     (_, month: string, day: string) => (months.indexOf(month)+1) + '月' + day + '日');
   return dated.replace(fragments(dictionary), (_, prefix: string, word: string) => prefix + dictionary[word]);
 }
-const english = (text: string) => text;
+// Discover supplies this older translation key for its heart button.
+const english = (text: string) => text==='Favorites'?'Favourites':text;
 export function useTranslate() { return useLanguage() === 'zh' ? toChinese : english; }

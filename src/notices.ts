@@ -1,4 +1,4 @@
-import {displayDate} from './dateText';
+import {displayDate,tripRange} from './dateText';
 import records from './notices.json';
 import type {Place} from './catalog';
 import {chunk} from './chunks';
@@ -25,9 +25,10 @@ export function noticeDate(date:string,zh:boolean) {
   return displayDate(date,zh?'zh':'en');
 }
 
-export function noticePeriod({from,until}:Notice,zh:boolean) {
+export function noticePeriod({from,until}:Notice,zh:boolean,printing=false) {
   const start=noticeDate(from,zh);
-  if(until)return start+(zh?'至':' to ')+noticeDate(until,zh);
+  if(until&&printing)return start+(zh?'至':' to ')+noticeDate(until,zh);
+  if(until)return tripRange(from,until,zh?'zh':'en');
   return zh?start+'起，恢复日期待定':'Since '+start+', no end date announced';
 }
 

@@ -1,4 +1,4 @@
-import {amountRange} from './numberText';
+import {amountRange,amountText} from './numberText';
 import {publishedCodes,includedRates,validateRates,type RateSheet,type PublishedCode} from './rates';
 import type {Band} from './estimate';
 
@@ -82,7 +82,7 @@ export function dailyText(state:MoneyState,currency:string,band:Band,days:number
 export function convertedText(state:MoneyState,currency:string,band:Band,zh=false){
   const numbers=convertedBand(state,currency,band);
   if(!numbers)return;
-  return '≈ '+state.currency+' '+amountRange(numbers,zh);
+  return '≈ '+amountText(state.currency!,amountRange(numbers,zh));
 }
 export function capsByCurrency(state:MoneyState,home:MoneyCode,amount:number){
   const caps:Partial<Record<LocalCurrency,number>>={};

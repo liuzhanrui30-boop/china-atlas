@@ -1,4 +1,4 @@
-import {numberText} from './numberText';
+import {numberText,currencySign,amountText} from './numberText';
 import {useState} from 'react';
 import {Pressable,TextInput,View} from 'react-native';
 import {useLanguage,useTranslate} from './language';
@@ -34,12 +34,12 @@ export function CurrencyTool(){
   const amountField=(side:'local'|'home',unit:MoneyCode)=>{
     const active=side===input.side;
     return <View style={[common.row,{padding:12,gap:8,borderRadius:16,backgroundColor:active?palette.tint:palette.pale}]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={(side==='local'?(zh?'当地货币':'Local currency'):(zh?'换算货币':'Convert to'))+' · '+unit}
+      <Pressable accessibilityRole="button" accessibilityLabel={(side==='local'?(zh?'当地货币':'Local currency'):(zh?'换算货币':'Convert to'))+' · '+currencySign(unit)}
         onPress={()=>open(side)} style={[common.row,{gap:8,minHeight:48,paddingHorizontal:4}]}>
-        <T raw kind="card" style={{fontSize:17}}>{unit}</T><Icon name="down" size={15}/>
+        <T raw kind="card" style={{fontSize:17}}>{currencySign(unit)}</T><Icon name="down" size={15}/>
       </Pressable>
       <View style={{flex:1,gap:2}}>
-        <TextInput accessibilityLabel={unit+' '+t('Amount')} keyboardType="decimal-pad" maxLength={14}
+        <TextInput accessibilityLabel={currencySign(unit)+' '+t('Amount')} keyboardType="decimal-pad" maxLength={14}
           value={active?input.value:output} selectTextOnFocus placeholder={rate?'0':'—'} placeholderTextColor={palette.muted}
           onChangeText={value=>{
             const normalized=value.normalize('NFKC').replace(',','.');
@@ -55,7 +55,7 @@ export function CurrencyTool(){
   if(modal==='local')return <Sheet title={zh?'当地货币':'Local currency'} onClose={close} compact>
     {localCurrencies.map(c=><Button key={c} mode={local===c?'primary':'outline'} onPress={()=>{
       if(c===home)select(c==='CNY'?'USD':'CNY');at(c);close();
-    }}>{c+' · '+currencyName(c,lang)}</Button>)}
+    }}>{currencySign(c)+' · '+currencyName(c,lang)}</Button>)}
   </Sheet>;
   if(modal==='settings')return <CurrencySettings local={local} initial={home} close={()=>{select(undefined);close()}}/>;
   return <>
@@ -65,7 +65,7 @@ export function CurrencyTool(){
       {amountField('home',home)}
       <View style={common.wrap}>{[20,50,100,500].map(value=>
         <Button key={value} mode="soft" onPress={()=>set({side:'local',value:String(value)})}>
-          {(local==='CNY'?'¥':local+' ')+value}
+          {amountText(local,numberText(value,zh))}
         </Button>)}</View>
       {rate?.source==='ecb'?<>
         <RateSource/>
@@ -73,7 +73,7 @@ export function CurrencyTool(){
       </>:<T raw kind="small">{rate?(zh?'使用本机自定汇率。':'Using a rate saved on this device.'):
         (zh?'此组合暂无参考汇率，请手填。':'No reference rate for this pair. You can enter one.')}</T>}
       <Button mode="plain" icon="settings" style={{alignSelf:'stretch'}} onPress={()=>open('settings')}>
-        {!rate?(zh?'填写汇率':'Set a rate'):home===state.currency?(zh?'币种及自定汇率':'Currency & custom rate'):(zh?'在预算中显示 '+home:'Use '+home+' in budgets')}
+        {!rate?(zh?'填写汇率':'Set a rate'):home===state.currency?(zh?'币种及自定汇率':'Currency & custom rate'):(zh?'在预算中显示 '+currencySign(home):'Use '+currencySign(home)+' in budgets')}
       </Button>
     </Panel>
     <Panel><T kind="card">Everyday prices in China</T>
@@ -82,12 +82,12 @@ export function CurrencyTool(){
         <View style={{maxWidth:'58%',alignItems:'flex-end',gap:3}}>
           <T raw kind="label" style={{fontSize:15}}>¥{lo}{hi?'–'+hi:''}</T>
           {daily&&home!=='CNY'&&<T raw kind="small" style={{textAlign:'right'}}>
-            ≈ {home} {print(lo*daily.factor,home,zh)}{hi?'–'+print(hi*daily.factor,home,zh):''}
+            ≈ {amountText(home,print(lo*daily.factor,home,zh))}{hi?'–'+print(hi*daily.factor,home,zh):''}
           </T>}
         </View>
       </View>)}
       <T kind="small">Typical examples in RMB. Prices vary by city, venue and train.</T>
-      {daily?.source==='manual'&&<T raw kind="small">{zh?'使用人民币自定汇率。':'Uses your custom CNY rate.'}</T>}
+      {daily?.source==='manual'&&<T raw kind="small">{zh?'使用人民币自定汇率。':'Uses your custom yuan rate.'}</T>}
       {local!=='CNY'&&daily?.source==='ecb'&&<RateSource compact/>}
     </Panel>
   </>;

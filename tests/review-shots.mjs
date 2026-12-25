@@ -99,7 +99,7 @@ try {
       await shot('02-search', page.getByLabel(t('Destination search')));
       await go(''); await label('Classic China').waitFor(); await button('Account and settings').click();
       await shot('03-account', label('Language · 语言'));
-      await go('city/beijing/'); await button('Save favorite').waitFor();
+      await go('city/beijing/'); await button('Save favourite').waitFor();
       await guidePhoto(page,'beijing-07',zh);
       await shot('04-city',label('Read more','展开阅读'));
       const nextPhoto=()=>page.getByRole('button',{name:t('Next photo','下一张照片'),exact:true}).click();
@@ -135,7 +135,7 @@ try {
       }
       await go('region/yn/'); await shot('05-region', label('See the day-by-day plan', '查看每日行程'));
       await go('place/palace/'); await guidePhoto(page,'beijing-07',zh);
-      await shot('06-place', button('Save favorite'));
+      await shot('06-place', button('Save favourite'));
       await button('What to see').click();
       await shot('06-place-walk',label('Steps and access','台阶与通行'),true);
       await go('place/beihai/');await guidePhoto(page,'beijing-05',zh);await nextPhoto();
@@ -166,7 +166,7 @@ try {
       const directory = await label('All tools').count() > 0;
       await click('Practical guides');
       await shot('11-guides', page.getByLabel(t('Search practical guides', '搜索实用指南')));
-      await go('assistant/'); await shot('12-assistant', label('Try asking', '可以这样问'));
+      await go('assistant/'); await shot('12-assistant', label('Travel tools', '旅行工具'));
       await go('trips/'); await shot('13-empty-trips', label('Plan a trip'));
       const press = (en, cn) => page.getByRole('button', {name: t(en, cn), exact: true}).click();
       const next = () => press('Next', '下一步');
@@ -212,7 +212,7 @@ try {
       }
       await plan('suggestions', 'quiz-3'); await press('Beijing → Xi’an', '北京 → 西安');
       await plan('cities-answered', 1); await next(); await plan('dates-empty', 2);
-      await press("I don't know yet", '日期还没定'); await plan('flexible-empty', 2);
+      await press("I don’t know yet", '日期还没定'); await plan('flexible-empty', 2);
       await press('7 days', '7 天'); await plan('flexible-answered', 2);
       await press('Pick dates', '选择日期'); await press('May 8, 2030','2030年5月8日'); await press('May 14, 2030','2030年5月14日');
       await plan('dates-answered', 2); await next(); await plan('travellers-empty', 3);
@@ -226,7 +226,7 @@ try {
       await press('Hotel level · Comfort', '酒店档次 · 舒适'); await press('Daily budget · Value', '日常预算 · 经济');
       await press('Arrival 16:00', '抵达 16:00'); await press('Departure 12:00', '离开 12:00');
       await plan('stay-answered', 5); await next(); await plan('sights-empty', 6);
-      await press('Forbidden City · Palace Museum', '故宫博物院'); await plan('sights-answered', 6);
+      await press('Forbidden City', '故宫'); await plan('sights-answered', 6);
       await press('Review trip', '查看行程摘要'); await plan('summary', 7);
       await press('Create my trip', '创建行程');
       await shot('15-itinerary', label('Day by day'));
@@ -243,6 +243,8 @@ try {
       const rename=async(name,kind)=>{
         await press('Trip options');await press('Rename','重命名');
         const field=page.getByRole('textbox',{name:t('Trip name','行程名称'),exact:true});
+        await field.waitFor();
+        if(await label('Saved in Trips on this device.','已保存到“行程”，可离线查看。').count())throw Error('Previous save notice overlaps rename');
         await field.fill('  '+name+'  ');
         await shot('R7-rename-'+kind,field,true);
         await press('Save','保存');await field.waitFor({state:'detached'});
@@ -263,7 +265,7 @@ try {
       if (directory) await click('All tools');
       await shot('19-tools-list', label('Get around'), true);
       await go('plan/'); await press('First visit', '初次来华'); await press('Beijing'); await next();
-      await press("I don't know yet", '日期还没定'); await press('5 days', '5 天'); await next();
+      await press("I don’t know yet", '日期还没定'); await press('5 days', '5 天'); await next();
       for (let i = 0; i < 4; i++) await press('Skip', '跳过');
       await plan('summary-defaults', 7);
       await go('route/' + ids.palace + '/'); await press('Plan this route');
@@ -313,6 +315,7 @@ try {
         failures.push('Missing pass capture '+name+' '+prefix);
       await exerciseSignIn(page,{zh,shot});
       await go('journals/');await click('Shanghai · 外滩');
+      await label('Free to use (CC0)','可自由使用（CC0）').first().waitFor();
       await shot('25-media',label('Block this contributor','屏蔽这位发布者'),true);
       for (const path of ['delete-account','privacy']) {
         await page.goto(new URL(path+'/'+(zh?'zh/':''),root).href);

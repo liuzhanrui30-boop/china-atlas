@@ -104,6 +104,23 @@ function scenario(name,language,touch,run) {
   }]);
 }
 
+for(const lang of ['en','zh'])scenario('localised search suggestions',lang,true,async({page,go,press,text,zh})=>{
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:844});await go('');
+    await press('Search cities, sights or food','搜索城市、景点或美食');
+    const field=page.getByLabel(zh?'搜索目的地':'Destination search',{exact:true});
+    for(const [en,cn,title,local] of [
+      ['Alipay','支付宝','Set up Alipay and WeChat Pay','开通支付宝和微信支付'],
+      ['Toilet','厕所','Find and use a toilet','找厕所与用厕所'],
+      ['Tax refund','退税','Get your sales tax back','离境退税'],
+    ]){
+      await press(en,cn);await text(title,local);
+      assert.equal(await field.inputValue(),zh?cn:en);
+      await press('Clear search','清空搜索');
+    }
+  }
+});
+
 for(const lang of ['en','zh']) for(const touch of [false,true]) {
   scenario('guided trip',lang,touch,async({page,go,press,step,text,empty,fill,button,next,skip,create,zh})=>{
     await go(touch?'':'trips/');
@@ -127,13 +144,18 @@ for(const lang of ['en','zh']) for(const touch of [false,true]) {
     await next();await step(4);
     await press('Nature','自然风景');await press('Relaxed','轻松');await press('10:00');await press('Vegetarian','素食');
     await next();await step(5);await skip();await step(6);
-    await press('Forbidden City · Palace Museum','故宫博物院');
+    await text('3 hr · Book ahead','3 小时 · 需提前预约');
+    await press('Forbidden City','故宫');
     await press('Review trip','查看行程摘要');await step(7);
     await press('Edit stay and travel','编辑住宿与交通');await step(5);
     await press('Hotel level · Premium','酒店档次 · 高端');await press('Daily budget · Value','日常预算 · 经济');
     await fill('Arrival · Airport or station (optional)','抵达 · 机场或车站（可选）','PEK');
     await press('Arrival 16:00','抵达 16:00');await press('Departure 12:00','离开 12:00');
     await press('Done','完成');await step(7);
+    const review=await page.getByTestId('plan-step-7').innerText();
+    assert.ok(review.includes(zh?'高端酒店 · 经济预算\n16:00 抵达北京 PEK · 12:00 离开北京':
+      'Premium hotel · Value budget\nArrive Beijing PEK 16:00 · Leave Beijing 12:00'),review);
+    assert.doesNotMatch(review,/0 trips? between cities|0 次换城/);
     const trip=await create(), p=trip.preferences;
     assert.deepEqual(p.cities,['beijing']);assert.equal(p.days,7);assert.equal(p.start,'2030-05-08');
     assert.equal(p.people,2);assert.deepEqual(p.childAges,[4]);assert.equal(p.mobility,'limited');
@@ -147,7 +169,7 @@ for(const lang of ['en','zh']) for(const touch of [false,true]) {
   scenario('flexible dates and all skips',lang,touch,async({go,press,next,skip,empty,step,create,page,zh})=>{
     await go('plan/');await empty();await press('First visit','初次来华');
     await press('Beijing','北京');await press('Xi’an','西安');await next();
-    await press("I don't know yet",'日期还没定');await press('3 days','3 天');await press('Use 5 days','调整为 5 天');
+    await press("I don’t know yet",'日期还没定');await press('3 days','3 天');await press('Use 5 days','调整为 5 天');
     await next();
     for(const n of [3,4,5,6]){await step(n);await skip()}
     await step(7);
@@ -177,7 +199,7 @@ scenario('city entry and removal','en',false,async({go,press,step,empty,text})=>
 });
 scenario('place entry requires an explicit city choice','en',true,async({go,press,empty,text,store})=>{
   await go('place/palace/');await press('Add to trip');await press('Plan Beijing trip');await empty();
-  await press('Beijing · Palace Museum');await text('1 / 6');
+  await press('Beijing · Forbidden City');await text('1 / 6');
   assert.deepEqual((await store()).items,[]);
 });
 scenario('skipping route travellers waits for confirmation','en',false,async({go,press,next,skip,step,create})=>{

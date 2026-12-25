@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {useLayoutEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import {Image, Platform, StyleSheet, View} from 'react-native';
 import {cities, type Place} from './catalog';
@@ -22,7 +23,7 @@ type Props = {
 const headings = [
   ['Where do you want to go?','想去哪里？'],
   ['When are you going?','什么时候出发？'],
-  ['Who is travelling?','谁一起旅行？'],
+  ['Who is travelling?','和谁一起去？'],
   ['How do you like to travel?','想怎样安排每天的行程？'],
   ['Where will you stay and how will you travel?','住宿与交通怎么安排？'],
   ['What do you want to see?','有哪些必去景点？'],
@@ -125,7 +126,7 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
         <Image accessible={false} source={cityPhotos[a.cities[0]!]} style={{width:64,height:64,borderRadius:radius.image}}/>
         <View style={{flex:1,gap:2}}>
           <T raw kind="card">{(form?tripRoute(form):a.cities).map(id=>t(cities[id].name)).join(' → ')}</T>
-          <T raw kind="small">{a.days}{zh?' 天 · 创建路线副本':' days · A copy of this route'}</T>
+          <T raw kind="small">{a.days}{zh?' 天 · 按这条路线规划':' days · Plan with this route'}</T>
         </View>
       </View>}
       {step===1 && <PlanCities {...main} catalog={catalog} place={entry.place} help={()=>go({...flow,quiz:{question:0,choices:[]}})}/>}
@@ -135,7 +136,7 @@ export function Planner({entry,saved,catalog,favorites,onBack,navigation,toTop,o
         <DayChoices {...main}/>
         {!!a.excluded?.length && <View style={common.wrap}>{catalog.filter(p=>a.excluded!.includes(p.id)).map(place=>
           <Button key={place.id} mode="soft" onPress={()=>change({...a,excluded:a.excluded?.filter(id=>id!==place.id)})}>
-            {t(place.name)+' ×'}
+            {t(sightTitle(place.name))+' ×'}
           </Button>)}</View>}
       </>}
       {step===5 && <Logistics {...main}/>}

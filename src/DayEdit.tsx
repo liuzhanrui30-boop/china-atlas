@@ -1,3 +1,5 @@
+import {sightTitle} from './sightTitle';
+import {durationText} from './durationText';
 import {useState} from 'react';
 import {Pressable,StyleSheet,View} from 'react-native';
 import {availableStopsForDay,replacements,type Trip} from './planner';
@@ -8,10 +10,6 @@ import {StopArt} from './StopArt';
 import {Button,common,Icon,palette,Panel,T} from './ui';
 
 type PlanProps={trip:Trip;catalog:Place[]};
-export function visitLength(minutes:number,zh:boolean){
-  const h=Math.floor(minutes/60),m=minutes%60;
-  return [h?h+(zh?' 小时':' hr'):'',m?m+(zh?' 分钟':' min'):''].filter(Boolean).join(' ');
-}
 
 function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSpec;index:number;onChange:Edit}){
   const zh=useLanguage()==='zh',t=useTranslate();
@@ -20,13 +18,13 @@ function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSp
   const ids=trip.days[index]!.stops;
   const extras=availableStopsForDay(trip,index,catalog).filter(s=>s.fits&&!s.closed);
   const list=!choose?[]:choose==='new'?extras:replacements(trip,index,choose,catalog);
-  const label=(id:string)=>t(catalog.find(c=>c.id===id)!.name);
+  const label=(id:string)=>t(sightTitle(catalog.find(c=>c.id===id)!.name));
   const swap=(from?:string,to?:string)=>{
     const stops=ids.flatMap(id=>id!==from?[id]:to?[to]:[]);
     if(!from&&to)stops.push(to);
     try{
       const plan=reviseDay(draft,{day:index+1,stops},catalog);
-      const message=from?(to?label(from)+' → '+label(to):(zh?'已移除':'Removed ')+label(from)):
+      const message=from?(to?label(from)+(zh?' 改为 ':' to ')+label(to):(zh?'已移除':'Removed ')+label(from)):
         (zh?'已添加':'Added ')+label(to!);
       onChange(plan,(zh?'第 '+(index+1)+' 天':'Day '+(index+1))+' · '+message);
       set(undefined);fail(false);
@@ -40,12 +38,12 @@ function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSp
       <T raw kind="small">{choose==='new'?(zh?'选择要去的景点':'Choose another sight'):
         (zh?'替换':'Replace ')+label(choose)}</T>
       {list.map(place=>{
-        return <Pressable accessibilityRole="button" key={place.id} accessibilityLabel={(zh?'选择':'Choose ')+t(place.name)}
+        return <Pressable accessibilityRole="button" key={place.id} accessibilityLabel={(zh?'选择':'Choose ')+t(sightTitle(place.name))}
           onPress={()=>swap(choose==='new'?undefined:choose,place.id)} style={({pressed})=>[common.row,styles.dayRow,{backgroundColor:pressed?palette.tint:palette.pale}]}>
           <StopArt stop={place} style={styles.thumb}/>
           <View style={{flex:1,gap:2}}>
-            <T kind="label" style={{color:palette.ink,fontSize:15,lineHeight:19}}>{place.name}</T>
-            <T raw kind="small">{visitLength(place.minutes,zh)} · {t(place.zone)}</T>
+            <T kind="label" style={{color:palette.ink,fontSize:15,lineHeight:19}}>{sightTitle(place.name)}</T>
+            <T raw kind="small">{durationText(place.minutes,zh)} · {t(place.zone)}</T>
             {!!place.reservation&&<T raw kind="small" style={{color:palette.warning}}>{zh?'核对预约':'Check booking'}</T>}
           </View>
           <Icon name={choose==='new'?'plus':'switch'} size={17}/>

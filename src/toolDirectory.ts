@@ -4,7 +4,7 @@ export const tools = {
   visa: ['Entry requirements', 'globe'], apps: ['Essential apps', 'phone'], arrival: ['Arrival', 'plane'],
   payments: ['Payments & SIM', 'wallet'], leave: ['Going home', 'trip'],
   stations: ['Stations & airports', 'pin'], transport: ['Trains and local transport', 'train'],
-  translation: ['Translation', 'translate'], phrases: ['Quick phrases', 'message'],
+  translation: ['Translate', 'translate'], phrases: ['Quick phrases', 'message'],
   currency: ['Currency converter', 'wallet'], dietary: ['Food and allergy cards', 'food'],
   help: ['Travel help', 'rescue'], emergency: ['Emergency and safety', 'alert'], offline: ['Offline access', 'offline'],
   journals: ['Travel journals', 'photo'], guides: ['Practical guides', 'book'],

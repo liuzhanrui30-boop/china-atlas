@@ -82,7 +82,7 @@ const notes:Record<Cover,Localized<Copy>>={
     zh:['初次来华，希望有时间逛街巷、慢慢吃午饭。','10 天给三座城市都留了余量。想去周边水乡可再给上海加一晚。','优先预约需要时段的景点。长途火车后留出半天休息，带孩子时尤其有用。']
   },
   'ls-potala':{
-    en:['For travelers who can give their bodies time to adapt to the height.',
+    en:['For travellers who can give their bodies time to adapt to the height.',
       'Eight days starts lower in Xining, then leaves slow first days in Lhasa. Add two nights for Everest Base Camp.',
       'Foreign visitors to Tibet need a permit and a guide arranged by a licensed agency. Start at least a month ahead, before buying the train ticket.'],
     zh:['适合愿意慢慢适应海拔的游客。',
@@ -98,7 +98,7 @@ const notes:Record<Cover,Localized<Copy>>={
       '丽江海拔比大理高，雪山留到第二天再去，索道票要早订。']
   },
   'dt-yungang':{
-    en:['For travelers who love old buildings more than big cities.',
+    en:['For travellers who love old buildings more than big cities.',
       'Nine days gives Datong two full days, one for the caves and one for the temple, and a full day inside Pingyao’s walls.',
       'The Hanging Temple limits how many people climb it. Buy that ticket separately and early, and check the wind forecast.'],
     zh:['适合比起大城市更爱古建筑的游客。',
@@ -122,7 +122,7 @@ const notes:Record<Cover,Localized<Copy>>={
       '少林寺离洛阳较远，要用一整天。先查末班回程车，或与司机谈好往返价格。']
   },
   'gy-huangguoshu':{
-    en:['For summer travelers who want cool air and one hotel.',
+    en:['For summer travellers who want cool air and one hotel.',
       'Five days covers the waterfall and a Miao village as day trips. Sleep one night in the village if you can.',
       'Both big sights are long day trips. Leave Guiyang early and pack a rain jacket for the spray.'],
     zh:['适合夏天想避暑、只住一家酒店的游客。',
@@ -146,7 +146,7 @@ const notes:Record<Cover,Localized<Copy>>={
       '两地分别查验护照。之后进入内地算一次新的入境，请先确认签证或免签条件允许。']
   },
   'kg-old-city':{
-    en:['For travelers who have seen the big cities and want bazaars and mountains.',
+    en:['For travellers who have seen the big cities and want bazaars and mountains.',
       'Eight days fits Kashgar’s Sunday livestock market and one long day on the Karakoram road.',
       'Fly between the two cities. Carry your passport everywhere for checkpoints, and arrange the border permit for the Karakoram road through your hotel or agency.'],
     zh:['适合去过大城市、想看巴扎和雪山的游客。',

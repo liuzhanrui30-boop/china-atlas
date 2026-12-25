@@ -1,3 +1,4 @@
+import {durationText} from './durationText';
 import {admissionText} from './notices';
 import {choices,mealLog,type Choice,type MealLog} from './dayMeals';
 import {type DayModel,type Mode,type Stop,scale} from './dayModel';
@@ -15,7 +16,7 @@ export const clock=(m:number)=>{
   return String(Math.floor(local/60)).padStart(2,'0')+':'+String(local%60).padStart(2,'0')+(m<0?' (−1)':m>=1440?' (+1)':'');
 };
 export const minute=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
-export const min=(n:number,z:boolean)=>n+(z?' 分钟':' min');
+export {durationText as min} from './durationText';
 export const modes:Record<Mode,Pair>={
   check:['Check the route in your map app','请在地图应用中确认路线'],walk:['Walk','步行'],metro:['Metro','地铁'],taxi:['Taxi','出租车'],bus:['Bus','巴士'],
   train:['Train','火车'],flight:['Flight','航班'],ferry:['Ferry','渡船'],
@@ -53,11 +54,11 @@ export function mealDetails(day:DayModel,kind:Meal,area:string,lang:Language,pac
   return {cost,waiter,order,dishes,packed,details:[
     ...line(z?'用餐区域':'Area',area),
     ...dishes.flatMap(d=>dishInfo(d,z)),
-    ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost,z)),
+    ...line(z?'每人餐费预算':'Meal budget per person',cost&&money(day.currency,cost,z,day.printing)),
     {label:z?'饮食需求':'Food needs',value:note||(z?'做法各异，点餐前请确认配料与辣度':'Recipes vary · check ingredients and heat before ordering'),personal:!!needs.length},
   ]};
 }
-export function visitDetails(stop:Stop,lang:Language,duration:number,date?:string){
+export function visitDetails(stop:Stop,lang:Language,duration:number,date?:string,printing=false){
   const z=lang==='zh',g=stop.guide,p=stop.place;
   const tr=(s?:string)=>s&&z?toChinese(s):s;
   const label=(v:Pair)=>v[z?1:0];
@@ -75,10 +76,10 @@ export function visitDetails(stop:Stop,lang:Language,duration:number,date?:strin
     const elapsed=(minutes:number)=>unit*Math.round(minutes*(duration-gate)/(total*unit));
     let done=0;
     const walk=g.steps.map((step,i)=>{
-      if(gate&&i===0)return '1 · '+label(step.name)+' · '+min(gate,z);
+      if(gate&&i===0)return '1 · '+label(step.name)+' · '+durationText(gate,z,printing);
       const start=elapsed(done);
       done+=step.minutes;
-      return (i+1)+' · '+label(step.name)+' · '+min(elapsed(done)-start,z);
+      return (i+1)+' · '+label(step.name)+' · '+durationText(elapsed(done)-start,z,printing);
     });
     lines.push(...line(z?'游览顺序':'Walking order',walk.join('\n')));
   }else{
@@ -133,6 +134,6 @@ export function shortRideNote(reason:'mobility'|'toddler'|undefined,z:boolean){
     reason==='toddler'?(z?'有不满三岁的幼儿同行':'Travelling with a child under three'):undefined).map(l=>({...l,personal:true}));
 }
 
-export function estimateText(minutes:number,band:Band|undefined,currency:string,z:boolean){
-  return [z?'估算':'Estimate',min(minutes,z),band&&money(currency,band,z)].filter(Boolean).join(' · ');
+export function estimateText(minutes:number,band:Band|undefined,currency:string,z:boolean,printing=false){
+  return [z?'估算':'Estimate',durationText(minutes,z,printing),band&&money(currency,band,z,printing)].filter(Boolean).join(' · ');
 }

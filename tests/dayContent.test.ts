@@ -1,3 +1,4 @@
+import {displayedMinutes} from './display-duration';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {cities,cityIds,places,type CityId} from '../src/catalog';
@@ -148,7 +149,7 @@ test('Erhai walking times and directions keep Panxi separate from Longkan',async
         assert.equal(visit.pin,move.pin);
         assert.ok(visit.details.some(d=>d.value===guide.entry[lang==='zh'?1:0]));
         const walk=visit.details.find(d=>d.label===(lang==='zh'?'游览顺序':'Walking order'))!;
-        const total=[...walk.value.matchAll(/(\d+) (?:min|分钟)/g)].reduce((sum,m)=>sum+Number(m[1]),0);
+        const total=walk.value.split('\n').reduce((sum,step)=>sum+displayedMinutes(step.split(' · ').at(-1)!),0);
         assert.equal(total,visit.end-visit.start);
       }
     }
@@ -181,7 +182,7 @@ test('the Lintong day keeps the gate check and all pits together before Huaqing 
         const visit=pits[0]!;
         assert.equal(visit.end-visit.start,210);
         const order=visit.details.find(l=>l.label===(lang==='zh'?'游览顺序':'Walking order'))!.value;
-        const steps=[...order.matchAll(/(\d+) (?:min|分钟)/g)].map(m=>Number(m[1]));
+        const steps=order.split('\n').map(step=>displayedMinutes(step.split(' · ').at(-1)!));
         assert.equal(steps.length,records.army!.steps.length);
         assert.equal(steps[0],30);
         assert.deepEqual(steps,records.army!.steps.map(s=>s.minutes));
@@ -585,7 +586,7 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
               if(free)assert.equal(free.anchor?.id,stop.id,ctx);
             }
             const move=after.find(m=>m.mode);
-            assert.ok(move?.details.some(l=>l.value.startsWith(stop.name+' → ')),ctx);
+            assert.ok(move?.details.some(l=>l.value.startsWith(stop.name+' to ')),ctx);
           }
           assert.ok(!visited.has(stop.id),ctx+' repeats '+stop.id);visited.add(stop.id);
           const move=items.find(m=>m.id==='move:'+stop.id)!;
@@ -709,6 +710,8 @@ test('saved plans and relaxed days offer optional outings without moving the dep
   assert.ok(!last.items.some(r=>r.kind==='free'&&r.end-r.start>=90));
   assert.equal(last.items.find(r=>r.id==='pickup')!.end,last.items.find(r=>r.id==='out')!.start);
   assert.match(last.items.find(r=>r.id==='bags')!.details.at(-1)!.value,/storage/);
+  assert.equal(last.items.find(r=>r.id==='bags')!.title,'Leave bags at the hotel');
+  assert.equal(dayTimeline({trip,catalog:places},3,'zh',records).items.find(r=>r.id==='bags')!.title,'寄存行李');
   trip.preferences.foodNeeds=['allergies'];
   const protectedMeal=mealDetails(dayTimeline({trip,catalog:places},1).day,'breakfast','Yangshuo','en');
   assert.deepEqual(protectedMeal.dishes,[]);assert.match(protectedMeal.waiter,/过敏/);

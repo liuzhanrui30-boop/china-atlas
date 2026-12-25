@@ -1,3 +1,4 @@
+import {sightTitle} from './src/sightTitle';
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Text, AppState, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,7 +38,7 @@ import { passportKey } from './src/passportKey';
 import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
 import {forgetSync,restoreAccount,useAccount} from './src/account';
-import { SheetNotice } from './src/ui';
+import { ClearNotice, SheetNotice } from './src/ui';
 import { missingStops, tripMoment } from './src/journey';
 import { webPreview, publicLink } from './src/sharing';
 import type { ChatSession } from './src/agent';
@@ -486,7 +487,7 @@ function Atlas() {
     const next = buildTrip(preferences, catalog, pins);
     const missing = missingStops(next);
     if (missing.length) {
-      const names = missing.map(id => catalog.find(place => place.id === id)?.name).join(', ');
+      const names = missing.map(id => sightTitle(catalog.find(place => place.id === id)?.name??id)).join(', ');
       setMessage('Could not fit: ' + names + '. Check dates, city and pace or deselect a stop.');
       return;
     }
@@ -547,7 +548,7 @@ function Atlas() {
     try {
       setFavorites((kind === 'city' ? toggleFavoriteCity : toggleFavoritePlace)(id, favorites));
     } catch {
-      setMessage('Favorites could not be saved on this device.');
+      setMessage('Favourites could not be saved on this device.');
     }
   }
   const destination = route.name === 'city' ? resolveCity(route.key) : undefined;
@@ -682,7 +683,7 @@ function Atlas() {
   const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
   const zh = language === 'zh';
   const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Helper' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
-    : destination?.name ?? place?.name ?? region?.name ?? guide?.name ?? '';
+    : destination?.name ?? (place&&sightTitle(place.name)) ?? region?.name ?? guide?.name ?? '';
   const say = (value: string) => zh ? toChinese(value) : value;
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: !calm() });
   // The trip cover runs behind these buttons until it has scrolled away.
@@ -695,7 +696,7 @@ function Atlas() {
   const photoBar=Platform.OS==='android'
     ? compact&&!past&&(toolTone==='photo'||!!guide||!!city&&!screen.citySection||!!place&&!screen.placeSection||!!region&&!screen.regionSection)
     : page==='city'||page==='place'||page==='region';
-  return <LanguageContext.Provider value={language}><AppFrame style={styles.root} testID="atlas-ready">
+  return <LanguageContext.Provider value={language}><ClearNotice.Provider value={setMessage}><AppFrame style={styles.root} testID="atlas-ready">
     <StatusBar style={(Platform.OS==='android'?nativeDark:isDark(appearance))||photoBar?'light':'dark'} />
     <Bleed.Provider value={{ x: compact ? 16 : 0, top: headTop }}>
     <View {...mark('page')} style={styles.page}>
@@ -902,7 +903,7 @@ function Atlas() {
       <UnsentDrafts />
       <GroupedList>
         <ListRow title="Recently viewed" icon="time" onPress={()=>open({type:'recent'})}/>
-        <ListRow title="Favorites" icon="heart" onPress={()=>open({type:'favorites'})}/>
+        <ListRow title="Favourites" icon="heart" onPress={()=>open({type:'favorites'})}/>
         <ListRow title="Transfer itinerary" icon="switch" onPress={()=>open({type:'transfer'})}/>
         <ListRow title="Offline access" icon="offline" onPress={()=>open({type:'offline'})}/>
         <ListRow title="Help and feedback" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}/>
@@ -911,7 +912,7 @@ function Atlas() {
       </GroupedList>
     </Sheet>}
     {opened?.type==='recent'&&<RecentPages {...{library,goto}} change={changeLibrary} onClose={close}/>}
-    {opened?.type === 'favorites' && <Sheet title="Favorites" onClose={close}>
+    {opened?.type === 'favorites' && <Sheet title="Favourites" onClose={close}>
       {!library.saved.length&&!favorites.cities.length&&!favorites.places.length&&
         <T raw>{language==='zh'?'点按城市、景点或路线上的爱心即可收藏。':'Tap the heart to save a city, sight or route.'}</T>}
       <SavedRoutes ids={library.saved} goto={goto} remove={bookmark}/>
@@ -970,7 +971,7 @@ function Atlas() {
       <Button mode="plain" onPress={close}>Cancel</Button>
     </Sheet>}
     {opened?.type === 'clear' && <Sheet title="Clear travel data" onClose={close}>
-      <T>Remove all trips, addresses, favorites and local request drafts on this device? This cannot be undone.</T>
+      <T>Remove all trips, addresses, favourites and local request drafts on this device? This cannot be undone.</T>
       <Button mode="outline" onPress={() => {
         try {
           if(diagnosticsAllowed())diagnosticsChoice(false);
@@ -997,7 +998,7 @@ function Atlas() {
       onClose={close} onCopy={onCopy} invite={webPreview}/>}
     {opened?.type==='routeShare'&&guide&&<LinkSheet route url={publicLink(route)} title={language==='zh'?toChinese(guide.name):guide.name}
       onClose={close} onCopy={onCopy}/>}
-    {shared && <Sheet title="Shared itinerary" onClose={closeShared}>
+    {shared && <Sheet title="Shared trip" onClose={closeShared}>
       {shared.trip ? <>
         <SharedTitle plan={shared.trip}/>
         <SharedReview key={historyRevision} incoming={shared.trip} device={deviceRegion??trip} catalog={catalog}/>
@@ -1010,7 +1011,7 @@ function Atlas() {
     </Sheet>}
     </SheetNotice.Provider>
     {backup&&(backupAccount||accountOffline)&&<backup.BackupHost key={backupAccount??'offline'} account={backupAccount} refresh={refreshBackup}/>}
-  </AppFrame></LanguageContext.Provider>;
+  </AppFrame></ClearNotice.Provider></LanguageContext.Provider>;
 }
 
 function savedLanguage(): Language {

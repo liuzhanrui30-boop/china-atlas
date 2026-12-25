@@ -1,9 +1,11 @@
+import {sightTitle} from './sightTitle';
+import {durationText,railDuration} from './durationText';
 import {TripNotices,VisitNotices} from './VisitNotices';
 import {cityVisits,fullyClosed} from './notices';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
 import {makePlan,schedule,type PlanSpec} from './agent';
-import {QuickEdit,visitLength,type Edit} from './DayEdit';
+import {QuickEdit,type Edit} from './DayEdit';
 import {addNight} from './planAdvice';
 import {cities,sources,type Place} from './catalog';
 import {cityPhotos} from './cityPhotos';
@@ -75,7 +77,7 @@ function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelec
   const lang=useLanguage(),zh=lang==='zh',t=useTranslate();
   return <Panel style={{gap:0,padding:8}}>
     {trip.days.map((day,i)=>{
-      const stops=day.stops.map(id=>t(catalog.find(c=>c.id===id)?.name??id));
+      const stops=day.stops.map(id=>t(sightTitle(catalog.find(c=>c.id===id)?.name??id)));
       const city=t(cities[day.city].name);
       const title=(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+city;
       const detail=day.rail?t(cities[day.rail.from].name)+' → '+city:stops.join(' · ')||
@@ -96,12 +98,12 @@ function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string})
   const zh=useLanguage()==='zh',t=useTranslate();
   const [open,toggle]=useState(false);
   return <View style={{gap:8}}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t(place.name)} accessibilityState={{expanded:open}}
+    <Pressable accessibilityRole="button" accessibilityLabel={t(sightTitle(place.name))} accessibilityState={{expanded:open}}
       onPress={()=>toggle(!open)} style={({pressed})=>[common.row,{gap:12,opacity:pressed?.7:1}]}>
       <StopArt stop={place} style={styles.thumb}/>
       <View style={{flex:1,gap:2}}>
-        <T raw kind="label">{t(when)} · {visitLength(place.minutes,zh)}</T>
-        <T kind="card" style={{fontSize:16,lineHeight:21}}>{place.name}</T>
+        <T raw kind="label">{t(when)} · {durationText(place.minutes,zh)}</T>
+        <T kind="card" style={{fontSize:16,lineHeight:21}}>{sightTitle(place.name)}</T>
         <T raw kind="small" style={place.reservation?{color:palette.warning}:undefined}>
           {t(place.zone)}{place.reservation?(zh?' · 需查预约':' · Check booking'):''}
         </T>
@@ -135,7 +137,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
         <Icon name={leg.compareFlights?'plane':'train'} size={19}/>
         <T raw kind="card" style={{flex:1}}>{t(cities[leg.from].name)} → {t(cities[leg.to].name)}</T>
       </View>
-      <T kind="label">{leg.estimate}</T>
+      <T kind="label">{railDuration(leg.estimate,zh)}</T>
       <View style={{gap:4}}>
         {[leg.leaving,leg.arriving].map((station,i)=>
           <View key={i} style={[common.row,{gap:8}]}>

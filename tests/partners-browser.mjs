@@ -100,7 +100,7 @@ try{
     try{
       await go('city/beijing');
       await click(t('Where to stay','住宿推荐'));
-      await click(t('One more traveler','多一人'));
+      await click(t('One more traveller','多一人'));
       await click(t('One more room','增加一个房间'));
       if(!enabled){
         step='Beijing plain Booking.com link';
@@ -128,6 +128,7 @@ try{
       assert.doesNotMatch(other.href,/web-test/);
       const tickets=async id=>{
         await go('place/'+id);
+        if(id==='palace')await p.getByRole('heading',{level:1,name:t('Forbidden City','故宫'),exact:true}).waitFor();
         await click(t(/^Tickets and booking/,/^门票与预约/));
         await control(t('Visit date','参观日期')).waitFor();
       };
@@ -136,7 +137,7 @@ try{
       await click(t('Visit date','参观日期'));await click(t('Tomorrow','明天'));
       await p.getByText(t(/Free general admission/,/基本陈列免费/)).first().waitFor();
       await none();
-      step='Palace Museum Monday closure';
+      step='Forbidden City Monday closure';
       await tickets('palace');
       await none();
       step='Chengdu Panda Base visitor information';
@@ -153,6 +154,7 @@ try{
       }else await none();
       step='Classic China official 12306 link';
       await go('route/classic-china');
+      await p.getByRole('heading',{level:1,name:t('Classic China','初见中国'),exact:true}).waitFor();
       await click(t('Getting around','交通指南'));
       const official=control(t('Check 12306','查 12306 车次'));
       assert.equal((await open(official)).href,'https://www.12306.cn/en/');
@@ -162,6 +164,7 @@ try{
         assert.deepEqual(['from','to','date'].map(k=>rail.searchParams.get(k)),['Beijing','Xi’an','2030-05-23']);
         step='Beijing PKX airport transfer';
         await click('PKX');
+        await p.getByText(t('Beijing Daxing (PKX) to Beijing','北京大兴机场 (PKX) 至 北京'),{exact:true}).waitFor();
         const transfer=await partner('transfer',control(t('City visitor information','城市旅行指南')));
         assert.deepEqual(['city','airport','date'].map(k=>transfer.searchParams.get(k)),['Beijing','PKX','2030-05-20']);
       }else await none();

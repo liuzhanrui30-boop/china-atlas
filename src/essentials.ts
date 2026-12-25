@@ -19,5 +19,5 @@ export const guides = {Payments:{title:['Pay at a shop','在店内付款'],steps
   Arrival:{title:['Prepare for border control and check-in','准备入境和酒店入住'],steps:[
       ['Check the immigration authority’s current rules for your passport, route and purpose. Transit and ordinary tourism have different conditions.','按照护照国籍、旅行路线和目的核实当前政策，过境和普通旅游的条件不同。'],
       ['Keep onward travel details, lodging information and your passport accessible. Use the official arrival-card instructions for your entry point.','备好后续行程、住宿信息和护照，按入境口岸的官方指引填写入境卡。'],
-      ['Confirm the hotel booking dates, late check-in and cancellation terms. Save its Chinese address in My trip → Today so you can show the driver after landing.','核对酒店预订日期、晚到入住和取消条款。在「我的行程 → 今天」保存酒店中文地址，落地后可直接出示给司机。']
+      ['Confirm the hotel booking dates, late check-in and cancellation terms. Save its Chinese address in My trip › Today so you can show the driver after landing.','核对酒店预订日期、晚到入住和取消条款。在「我的行程 › 今天」保存酒店中文地址，落地后可直接出示给司机。']
     ], url: sources.entry}} as const;

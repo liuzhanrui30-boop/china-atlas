@@ -1,5 +1,6 @@
 import { cities, cityIds, places, type CityId } from './catalog';
-import { placesFor, sightsInText, splitRequests } from './sightNames';
+import {findRoute,routeAliases} from './routeLookup';
+import { normalize, placesFor, sightsInText, splitRequests } from './sightNames';
 import {partyNote,partyQuestion,travelParty,type Party} from './requestRules';
 import { regions } from './regions';
 import { toChinese } from './language';
@@ -109,9 +110,13 @@ export function parseTripPrompt(raw: string): TripPromptResult {
   }
   if (guide) issue = 'This destination has a guide only. Choose a supported city for a day-by-day plan.';
   if (!named.size && !guide) {
+    const classic=findRoute('classic-china');
+    const key=normalize(query);
+    const classicRequest=classic&&[classic.name,toChinese(classic.name),...routeAliases(classic)].some(name=>key.includes(normalize(name)));
     const theme = areas.length ? undefined : findTheme(query);
     const area = areas[0]?.cities;
     if (area) area.slice(0, Math.max(1, Math.floor((length - 1) / 2))).forEach(city => named.add(city));
+    else if (classicRequest) classic.cities.forEach(city=>named.add(city));
     else if (theme && dates.length !== undefined) {
       const count = Math.min(3, Math.max(1, Math.floor((length - 1) / 3)));
       const [first, ...rest] = theme.picks.map(pick => pick.city);
@@ -129,7 +134,7 @@ export function parseTripPrompt(raw: string): TripPromptResult {
   const {party,ambiguous}=travelParty(text);
   if(ambiguous)issue=partyQuestion;
   if(party){
-    if(party.people<1||party.people>20)issue='Choose between 1 and 20 travelers.';
+    if(party.people<1||party.people>20)issue='Choose between 1 and 20 travellers.';
     else preferences.people=party.people;
     if(party.children||party.seniors)notes.push(partyNote);
   }

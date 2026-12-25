@@ -1,4 +1,4 @@
-import {numberText} from './numberText';
+import {numberText,currencySign,amountText} from './numberText';
 import {displayDate} from './dateText';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,TextInput,useWindowDimensions,View} from 'react-native';
@@ -96,7 +96,7 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
       <View style={{flex:1,gap:4}}>
         <T raw kind="card">{theme[zh?2:1]} · {zh?'最多 '+input.days+' 天':'Up to '+input.days+' days'}</T>
         <T raw kind="small">{input.start} · {group} · {t(input.budget)}</T>
-        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ '+capCode+' '+numberText(input.limit,zh):'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
+        {(input.limit||input.oneHotel)&&<T raw kind="small">{[input.limit?'≤ '+amountText(capCode,numberText(input.limit,zh)):'',input.oneHotel?(zh?'不换酒店':'One hotel base'):''].filter(Boolean).join(' · ')}</T>}
       </View>
       <Button mode="soft" icon="filters" onPress={()=>show(false)}>{zh?'更改':'Edit'}</Button>
     </View>
@@ -152,18 +152,18 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
         <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} aria-expanded={more}
           onPress={()=>options(!more)} style={[common.row,{minHeight:44}]}>
           <Icon name="wallet"/><T raw style={{flex:1,color:palette.ink}}>{zh?'预算':'Budget'}</T>
-          <T raw kind="label">{cap&&!invalid?'≤ '+unit+' '+cap:t(input.budget)}</T>
+          <T raw kind="label">{cap&&!invalid?'≤ '+amountText(unit,numberText(Number(cap),zh)):t(input.budget)}</T>
           <Icon name={more?'up':'down'} size={15}/>
         </Pressable>
         {more&&<>
           <SegmentedControl value={input.budget} options={budgets} onChange={budget=>modify({budget})}/>
           <MoneyDisplay compact/>
           <TextInput style={[common.input,{fontSize:16,minHeight:48}]} keyboardType="number-pad" maxLength={12} value={cap} onChangeText={set}
-            placeholderTextColor={palette.muted} placeholder={zh?'全组预算上限（'+unit+'，选填）':'Group maximum in '+unit+' (optional)'}
-            accessibilityLabel={zh?'全组'+(unit==='CNY'?'人民币':unit)+'上限':'Group maximum in '+unit}/>
+            placeholderTextColor={palette.muted} placeholder={zh?'全组预算上限（'+currencySign(unit)+'，选填）':'Group maximum in '+currencySign(unit)+' (optional)'}
+            accessibilityLabel={zh?'全组'+currencySign(unit)+'上限':'Group maximum in '+currencySign(unit)}/>
           <T raw kind="small" style={invalid&&{color:palette.warning}}>{invalid?(zh?'请输入 1 至 11 位正整数。':'Use a positive whole number of up to 11 digits.'):
             (zh?'按全组费用高值筛选，不含往返大交通。缺价或无汇率的路线会略过。':'Uses the high group estimate and excludes travel to and from the route. Skips missing prices or rates.')}</T>
-          {!hasQuote&&<T raw kind="small" style={{color:palette.warning}}>{zh?'需要手填人民币汇率，才能筛选内地路线。':'Set a CNY rate to include mainland routes.'}</T>}
+          {!hasQuote&&<T raw kind="small" style={{color:palette.warning}}>{zh?'需要手填人民币汇率，才能筛选内地路线。':'Set a yuan rate to include mainland routes.'}</T>}
         </>}
       </Panel>
 

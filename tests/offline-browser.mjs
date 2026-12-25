@@ -131,7 +131,7 @@ try{
     await has('Checked Dec 23, 2026');
     await role('link',/^View source · /).waitFor();
     await click('What to see');
-    await has('3 · Summit paths and a cliff walk if open · 95 min');
+    await has('3 · Summit paths and a cliff walk if open · 1 hr 35 min');
   };
   const cached=()=>p.evaluate(async()=>{
     const name=(await caches.keys()).find(n=>n.endsWith('-photos'));
