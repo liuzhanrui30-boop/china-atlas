@@ -11,7 +11,8 @@ export const inventories={
   'china-atlas/0014/1':tables.slice(0,tables.indexOf(guardTable)+1),
   'china-atlas/0015/1':tables.slice(0,tables.indexOf('atlas_apple_sessions')),
   'china-atlas/0018/1':tables.slice(0,tables.indexOf('atlas_storekit')),
-  'china-atlas/0019/1':tables
+  'china-atlas/0019/1':tables.slice(0,tables.indexOf('atlas_apple_passes')),
+  'china-atlas/0020/1':tables
 };
 export const verifier=secret=>identityVerifier({ATLAS_IDENTITY_SECRET:secret});
 export class UnsupportedCell extends Error {
@@ -24,13 +25,14 @@ export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const line=value=>JSON.stringify(value)+'\n';
 export const fail=message=>{throw Error(message)};
 export function checkNames(names,inventory=tables){
-  if(!same([...names].sort(),[...inventory].sort()))fail('Unexpected Atlas schema. Apply migration 0019 to the target.');
+  if(!same([...names].sort(),[...inventory].sort()))fail('Unexpected Atlas schema. Apply migration 0020 to the target.');
 }
-// In 0007 only atlas_travelers had fewer columns. Use names for both the
+// Before 0020 only atlas_travelers had fewer columns. Use names for both the
 // INSERT projection and verification, leaving the new defaults to SQLite.
 const originalColumns=['digest','home','room','revision','code','invitation','expires'];
 export const archiveColumns=(spec,format)=>format===legacyFormat?
-  {...spec,atlas_travelers:originalColumns}:spec;
+  {...spec,atlas_travelers:originalColumns}:format==='china-atlas/0020/1'?spec:
+  {...spec,atlas_travelers:spec.atlas_travelers.slice(0,-1)};
 export function archiveSeal(format,{identitySecret,exportKey}){
   if(format!==legacyFormat)return seal(identitySecret);
   if(!validExportKey(exportKey)||exportKey===identitySecret)

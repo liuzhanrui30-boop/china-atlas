@@ -66,8 +66,8 @@ export function remoteSource(origin,token,secret,send=fetch,wait){
 export async function exportAtlas(options){
   return writeArchive(await schema(),options);
 }
-const addedColumns=['free_used','question_day','answered_today','store_ref'];
-const addedDefaults=['i0','i0','i0',null];
+const addedColumns=['free_used','question_day','answered_today','store_ref','apple_token_hash'];
+const addedDefaults=['i0','i0','i0',null,null];
 
 async function scan(lines,credentials,current,visit){
   const report={};
@@ -106,9 +106,9 @@ async function scan(lines,credentials,current,visit){
         // The archive may contain raw SQLite storage classes from older
         // exports. Reject unsupported cells during the complete preflight.
         checkText(row,table,spec);
-        // A record that just fits 0007 can exceed D1's row limit after 0010.
-        if(header.format===legacyFormat&&table==='atlas_travelers')
-          checkRecord(table,[...row.slice(1),...addedDefaults]);
+        // Count the new columns too, even for an older source at D1's row limit.
+        if(table==='atlas_travelers'&&spec[table].length<current[table].length)
+          checkRecord(table,[...row.slice(1),...addedDefaults.slice(spec[table].length-current[table].length)]);
         if(table===guardTable&&!same(row,['1','i1','t'+await verifier(credentials.identitySecret)]))
           fail('Archive integrity or ATLAS_IDENTITY_SECRET mismatch.');
         previous=row[0];
@@ -131,11 +131,11 @@ async function databaseStats(query,spec,inventory,columns){
     const hash=sha();
     let count=0;
     for await(const row of pages(source,table,spec[table],32)){
-      // 0008 adds three zero counters, 0010 adds a nullable store reference.
+      // 0008 adds zero counters, 0010 and 0020 add nullable store fields.
       // Verify them even in the prefix of an interrupted restore.
       if(columns[table].length!==spec[table].length){
         const end=1+columns[table].length;
-        if(table!=='atlas_travelers'||!same(row.slice(end),addedDefaults))
+        if(table!=='atlas_travelers'||!same(row.slice(end),addedDefaults.slice(columns[table].length-spec[table].length)))
           fail('Unexpected migration defaults in atlas_travelers.');
         hash.update(line(row.slice(0,end)));
       }else hash.update(line(row));
@@ -187,8 +187,8 @@ export async function importAtlas({query:execute,identitySecret,exportKey,lines,
   if(columns.atlas_travelers.length!==spec.atlas_travelers.length){
     const info=await query('PRAGMA table_info(atlas_travelers)');
     const added=info.slice(columns.atlas_travelers.length);
-    if(!same(info.map(c=>c.name),[...columns.atlas_travelers,...addedColumns])||
-       !same(added.map(c=>c.dflt_value===null?null:'i'+c.dflt_value),addedDefaults))
+    if(![1,addedColumns.length].includes(added.length)||!same(info.map(c=>c.name),[...columns.atlas_travelers,...addedColumns.slice(-added.length)])||
+       !same(added.map(c=>c.dflt_value===null?null:'i'+c.dflt_value),addedDefaults.slice(-added.length)))
       fail('Unexpected migration defaults in atlas_travelers.');
   }
   const progress=names.includes(marker)?await query('SELECT archive FROM '+marker):[];
