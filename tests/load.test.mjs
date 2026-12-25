@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {options,stagingOrigin,loadService,simulate} from './load.mjs';
 import {schedule} from './load-traffic.mjs';
 import {seed,references} from './load-database.mjs';
-import {visit,day} from './load-model.mjs';
+import {visit,day,publicHeaders} from './load-model.mjs';
 import {monitor} from './load-metrics.mjs';
 import {races} from './load-checks.mjs';
 import {assertPlan} from './query-plans.mjs';
@@ -88,22 +88,31 @@ for(const kind of ['local','worker']){
       if(/^SELECT .* FROM atlas_(?:guides|weather|rates) WHERE/i.test(sql))reads++;
       return native(sql);
     };
+    const get=(path,headers={})=>api.send(path,undefined,{headers:{'x-forwarded-proto':'https',...headers}});
     for(const path of ['/api/guide','/api/rates','/api/weather?city=beijing','/api/weather?city=shanghai']){
       const before=reads;
       for(const origin of ['https://a.example','https://b.example']){
-        const r=await api.send(path,undefined,{headers:{origin}});
+        const r=await get(path,{origin});
         assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),origin);
       }
       assert.equal(reads,before+1);
-      for(const key of ['cookie','authorization','x-api-key']){
-        const r=await api.send(path,undefined,{headers:{[key]:'private'}});
-        assert.match(r.headers.get('cache-control'),/no-store/);
+      for(const headers of publicHeaders){
+        const hit=await get(path,headers);
+        assert.equal(hit.status,200);
+        assert.match(hit.headers.get('cache-control'),/^public,/);
+        assert.equal(reads,before+1,'Browser and edge headers must still hit the same cached response');
       }
-      assert.equal(reads,before+4);
+      const privateNames=['cookie','authorization','x-api-key','x-atlas-device','x-atlas-other',
+        'x-session','x-auth-token','account','x-identity','oai-authenticated-user-email'];
+      for(const [index,key] of privateNames.entries()){
+        const r=await get(path,{...publicHeaders[index%publicHeaders.length],[key]:'private'});
+        assert.match(r.headers.get('cache-control'),/no-store/);
+        assert.equal(reads,before+2+index,key+' must bypass shared responses');
+      }
     }
     t.mock.timers.tick(61000);
     const before=reads;
-    await Promise.all([api.send('/api/guide'),api.send('/api/guide')]);
+    await Promise.all([get('/api/guide'),get('/api/guide')]);
     await new Promise(setImmediate);
     assert.equal(reads,before+1);
   });

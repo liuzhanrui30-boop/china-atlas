@@ -23,6 +23,16 @@ export const translation=requestId=>({language:'it',reverse:false,text:'Un tè, 
 export const write=(token,version=1,language='zh')=>({action:'write',version,token,
   changes:[{kind:'settings',id:'main',revision:version===1?0:version,payload:{language}}]});
 export const cities=['beijing','shanghai','xian','chengdu','hangzhou','guangzhou'];
+// Browser and proxy metadata must not fragment or disable the public cache.
+export const publicHeaders=[
+  {accept:'*/*','accept-language':'en-US,en;q=0.9','sec-fetch-dest':'empty','sec-fetch-mode':'cors',
+    'sec-fetch-site':'same-site',priority:'u=1, i',dnt:'1','sec-gpc':'1','if-none-match':'"fixture"',
+    'user-agent':'Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36'},
+  {accept:'application/json','x-requested-with':'org.example.webview','save-data':'on',
+    'if-modified-since':'Wed, 23 Dec 2026 12:00:00 GMT','user-agent':'Mozilla/5.0 (Linux; Android 14; wv) Chrome/131.0.0.0 Mobile Safari/537.36'},
+  {'x-real-ip':'192.0.2.18','cf-ray':'abc123-HKG','cf-ipcountry':'HK','cf-ew-via':'15',
+    'cdn-loop':'cloudflare','x-forwarded-proto':'https',te:'trailers','content-length':'0'}
+];
 // A permutation spreads nearby calls across the mix. A sign-in uses a fresh,
 // pre-issued challenge. Each slot is exactly one request.
 export function visit(index){
@@ -31,9 +41,10 @@ export function visit(index){
   const requestId=(index+1).toString(16).padStart(32,'0');
   const action=(name,path,data,headers={})=>({name,path:'/api/'+path,data,headers,actor});
   if(p<20)return action('open','plan/status',undefined,p%2?auth:{});
-  if(p<39)return action('weather','weather?city='+cities[(index+group)%cities.length]);
-  if(p<44)return action('rates','rates');
-  if(p<55)return action('guide','guide');
+  const browser=publicHeaders[index%publicHeaders.length];
+  if(p<39)return action('weather','weather?city='+cities[(index+group)%cities.length],undefined,browser);
+  if(p<44)return action('rates','rates',undefined,browser);
+  if(p<55)return action('guide','guide',undefined,browser);
   if(p<75)return action('sync','sync',{action:'read',backup:true,token});
   if(p<88)return action('backup','backup',{action:'read',token,...p%3?{version:1}:{}});
   if(p<90){

@@ -20,9 +20,10 @@ function memory(db){
   return local.get(db);
 }
 
-const common=/^(?:accept(?:-language|-encoding)?|origin|host|user-agent|content-type|connection|pragma|cache-control|referer|cf-connecting-ip|cf-ipcountry|cf-ray|cf-visitor|cdn-loop|x-forwarded-(?:for|proto)|sec-(?:fetch|ch)-[a-z-]+)$/;
+// Node checks before filtering headers. Workers see the original names.
+export const privateHeader=name=>/cookie|auth|token|key|account|session|identity|^x-atlas-/i.test(name);
 export function publicKey(request){
-  if(request.method!=='GET'||[...request.headers.keys()].some(name=>!common.test(name)))return;
+  if(request.method!=='GET'||[...request.headers.keys()].some(privateHeader))return;
   const url=new URL(request.url),route=url.pathname;
   if(url.username||url.password||url.hash)return;
   if(route==='/api/weather'){
