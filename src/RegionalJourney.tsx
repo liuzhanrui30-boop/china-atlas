@@ -299,7 +299,7 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
           {tab==='Stays'&&<RegionalHotels {...props} areas={same?saved?.helper?.areas:undefined} done={done} toggle={toggle} firstStay={focusStay} onAddress={same&&!conflict?(key,text)=>persist(done,{...saved?.addresses,[key]:text}):undefined}
             onSettings={()=>open('settings')}/>}
           {tab==='Prepare'&&<>
-            {!hidden&&today<plan.start&&<DepartureReminder/>}
+            {(Platform.OS==='web'||!hidden)&&today<plan.start&&<DepartureReminder/>}
             <RegionalPrep onHelp={onHelp} plan={plan} openUrl={openUrl} done={done} toggle={toggle} stays={date=>{focusHotel(date);switchTo('Stays',true)}}
               onDay={detail} download={exportTrip}/>
             <GroupedList>
