@@ -145,7 +145,7 @@ test('photo imports and PDF or calendar shares use per-item access and internal 
 
 test('all Android backup formats allow only the trip database and its SQLite sidecars',()=>{
   assert.deepEqual(expo.plugins.find(entry=>entry[0]==='expo-secure-store'),
-    ['expo-secure-store',{configureAndroidBackup:false}]);
+    ['expo-secure-store',{configureAndroidBackup:false,faceIDPermission:false}]);
   const plugin=read('deploy/with-android.cjs');
   assert.doesNotMatch(plugin,/<exclude\b|domain="sharedpref"/);
   for(const name of ['fullBackupContent','dataExtractionRules','cloud-backup','device-transfer'])
