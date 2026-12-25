@@ -219,7 +219,7 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
     return <View key={card.key} {...mark('card', 'photo-card')} style={[styles.route, {width: cardWidth, height: cardHeight}]}>
       <DiscoverPhoto cover={card.image} width={cardWidth} height={cardHeight} near={near} homeIndex={i}/>
       <RailShade id={'route-light-' + i} strong/>
-      <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '浏览攻略 · ' : 'View guide · ') + card.title}
+      <Pressable accessibilityRole="button" accessibilityLabel={(zh ? '浏览攻略 · ' : 'View guide · ') + card.title + ' ' + card.note}
         onPress={event => { pickPhoto(event); onGuide(route); }} style={[styles.routePress,large&&{paddingBottom:72}]}>
         <T raw kind="heading" style={[styles.white, {paddingRight: 12}]}>{card.title}</T>
         <T raw kind="small" style={[styles.white, styles.routeNote, {paddingRight: large?0:80}]}>{card.note}</T>

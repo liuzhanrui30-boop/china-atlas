@@ -64,8 +64,10 @@ export function RegionalMap({plan,active,onPick,height=278}:Props){
         )}
         {pins.map(({center,index},i)=>{
           const selected=active===index;
+          const name=visitName(stops[index]!,lang);
+          const label=labels.find(item=>item.index===index)?.label;
           return <Pressable key={index} accessibilityRole="button" aria-pressed={selected}
-            accessibilityLabel={tr('Map stop')+' '+(i+1)+' · '+visitName(stops[index]!,lang)}
+            accessibilityLabel={tr('Map stop')+' '+(i+1)+' · '+name+(label&&!name.includes(label)?' · '+label:'')}
             onPress={()=>onPick(index)} style={{position:'absolute',left:center.x-22,top:center.y-22,width:44,height:44,alignItems:'center',justifyContent:'center'}}>
             <View style={[depth.float,{width:selected?40:33,height:selected?40:33,borderRadius:22,borderColor:palette.paper,borderWidth:2.5,
               backgroundColor:selected?palette.accentFill:palette.paper,justifyContent:'center',alignItems:'center'}]}>

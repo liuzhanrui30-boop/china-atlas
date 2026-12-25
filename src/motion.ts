@@ -42,6 +42,9 @@ input:focus,textarea:focus{border-color:var(--accent-line)}
 /* An inactive button retains its content without a box or focus target. */
 button[data-marker]{position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:${radius.round}px;padding:0;margin:0;border:0;appearance:none;background:transparent}
 button[data-marker][hidden]{display:none}
+/* Each button keeps its 44px target. Above neighbouring transparent margins
+   the middle 24px always belongs to this marker, even on a dense route. */
+button[data-marker]::after{content:"";position:absolute;inset:0;margin:auto;width:24px;height:24px;z-index:1}
 [data-discover-panel]{isolation:isolate}
 /* The transparent spacer passes input to the map. A touch on the sheet can
    chain vertically from either rail, even close to the old half/full stops. */

@@ -148,7 +148,11 @@ try{
   const releaseHelper=await signedHelper(a.p);await a.p.reload();
   await a.tab('By region');
   await a.p.getByRole('textbox').fill('Longji');
-  await a.click('View route · Guangxi');
+  const guangxi=a.role('button',/^View route · Guangxi /);
+  const caption=(await guangxi.innerText()).replace(/\s+/g,' ').trim();
+  assert.ok(caption.startsWith('Guangxi ')&&caption.includes('Longji rice terraces'));
+  assert.equal(await guangxi.getAttribute('aria-label'),'View route · '+caption);
+  await guangxi.click();
   await a.has('Longji rice terraces');
   await a.tab('Prepare');
   await a.p.getByRole('checkbox').first().click();
