@@ -173,6 +173,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   }
   function move(id:string,to:PointOfInterest,title:string,preferred?:Mode,minutes?:number,back=false){
     const trip=ride(here,to,day,preferred,minutes);
+    const origin=here.meeting?.name??here.name,destination=to.meeting?.name??to.name;
     const mode=trip.mode,label=mode==='ferry'&&[here.id,to.id].some(id=>id==='sy-wuzhizhou'||id==='gulangyu')?
       t('Transfer and ferry','接驳及渡船'):mode==='bus'&&(here.id==='army'||to.id==='army')?
       t('Metro and bus','地铁及巴士'):modes[mode][z?1:0];
@@ -183,9 +184,9 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     const gates=id.startsWith('move:')?gateOptions(id.slice(5),z):undefined;
     const approach=to.pin&&to.guide&&!gates&&(!day.firstVisit||to.id!=='bund')?wayfinding(to.pin,z)?.tip:undefined;
     const row=put(id,back?'return':'move',trip.minutes,title,context,{
-      mode,cost,km:trip.km,from:here.hotel?undefined:here.pin,pin:to.pin,privatePin:to.hotel&&!!day.hotel,to:to.name,
+      mode,cost,km:trip.km,from:here.hotel?undefined:here.pin,pin:to.pin,privatePin:to.hotel&&!!day.hotel,to:destination,
       walk:mode==='walk'?(trip.km??0)*1.25:0,
-      details:[...line(label,estimateText(length,cost,day.currency,z,printing)),...shortRideNote(trip.reason,z),...line(t('Route','路线'),(here.hotel&&here.name===to.name?t('Hotel','酒店'):here.name)+(printing?' → ':t(' to ',' 至 '))+to.name),
+      details:[...line(label,estimateText(length,cost,day.currency,z,printing)),...shortRideNote(trip.reason,z),...line(t('Route','路线'),(here.hotel&&origin===destination?t('Hotel','酒店'):origin)+(printing?' → ':t(' to ',' 至 '))+destination),
         ...line(t('Taxi alternative','出租车备选'),trip.taxiMinutes!==undefined&&trip.km!==undefined?
           estimateText(trip.taxiMinutes,day.currency==='CNY'?taxiCost(trip.km):undefined,day.currency,z,printing):undefined),
         ...(trip.rail?railDetails(trip.rail,z,printing):line(t('Transfer time','换乘时间'),trip.taxiMinutes!==undefined?
@@ -279,7 +280,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
   function rest(tea=false){
     const duration=tea?60:restTime;
     const dishes=choices(day.city,'break',answers.foodNeeds??[],stay.meals);
-    const where=here.place?.id==='army'&&lunch?here.area??here.name:here.name;
+    const where=here.meeting?.name??(here.place?.id==='army'&&lunch?here.area??here.name:here.name);
     put('rest','rest',duration,tea?t('Tea in Jiufen','在九份喝茶'):slow?t('Seated break','坐下休息'):t('Coffee or rest','咖啡或小憩'),where,
       {dishes,details:[...line(t('Break','休息'),where+' · '+n(duration)),...dishes.flatMap(d=>dishInfo(d,z))]});
   }
@@ -308,7 +309,7 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
       meal('lunch',here.area??here.name,Math.max(cursor,675,Math.min(800,lastLunch)));lunch=true;
     }
     const go='move:'+stop.id;
-    const transfer=move(go,stop,t('To ','前往')+stop.name,stop.mode);
+    const transfer=move(go,stop,t('To ','前往')+(stop.meeting?.name??stop.name),stop.mode);
     // Break before a late-morning mountain visit to keep the walk together.
     const trainOut=transfer.mode==='train'&&excursion&&cursor>=630;
     if((villageLights||hillLights||trainOut)&&position===0&&!lunch&&!stored){
@@ -481,6 +482,11 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
     if(!lunch&&(day.kind==='full'||day.kind==='free'||cursor<845))meal('lunch',here.area??here.name,Math.max(cursor,705));
     if(!items.some(i=>i.kind==='rest')&&(day.kind==='full'||day.kind==='free'||cursor<1000))rest();
     const stayUntilDusk=(villageLights||hillLights)&&here===first&&!nightSight;
+    // The river walk is near Qingyun, outside the museum's walk radius.
+    // Make the planned trip to the market district before a long break.
+    const earlyArrival=here.id==='gy-museum'&&nightSight?.id==='gy-qingyun'&&day.auto&&day.kind==='full'&&
+      pace!=='Relaxed'&&cursor+180<=1050&&ride(here,nightSight,day).minutes<=30?
+      move('dinner-area',nightSight,t('To the Qingyun Market area','前往青云市集附近'),nightSight.mode):undefined;
     const closeToEvening=stayUntilDusk||nightSight&&(here.id==='huaqing'||ride(here,nightSight,day).minutes<=30);
     const quarter=visited.find(s=>s.id==='muslim-quarter');
     stay.meals.quarter=!!quarter;
@@ -513,7 +519,9 @@ function schedule(source:DaySource,index:number,lang:Language,guides:Guides,stay
         {to:'dusk:'+first!.id,pin:here.pin,walk:.3,details:line(t('Evening','晚上'),note)});
     }else if(nightSight){
       const s=nightSight,id='visit:'+s.id;
-      move('move:'+s.id,s,t('To ','前往')+s.name,s.mode);
+      // If no outing took us away, the earlier ride is the visit's only transfer.
+      if(earlyArrival&&here===s)earlyArrival.id='move:'+s.id;
+      else move('move:'+s.id,s,t('To ','前往')+s.name,s.mode);
       const begin=Math.max(cursor,19*60,s.open??0);
       const endBy=Math.min(s.close??1350,1410-ride(s,hotel,day).minutes);
       const duration=timing[id]?.minutes??Math.max(20,Math.min(s.minutes,endBy-begin));

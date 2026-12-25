@@ -27,7 +27,7 @@ export type RegionSource={helper?:import('./savedSchedule').SavedSchedule;plan:R
 export type DaySource=CitySource|RegionSource;
 export type Mode='taxi'|'walk'|'metro'|'bus'|'train'|'flight'|'ferry'|'check';
 export type Stop={
-  id:string;name:string;en:string;zh:string;area:string;pin:string;point?:Point;
+  id:string;name:string;en:string;zh:string;area:string;pin:string;point?:Point;meeting?:Location['meeting'];
   minutes:number;place?:Place;guide?:SightGuide;regionKey?:string;mode?:Mode;
   access?:string;note?:string;activity?:Activity;closed:boolean;open?:number;close?:number;entry?:number;
   cost?:Band;suggested?:boolean;reserve?:boolean;night?:string;indoor?:boolean;show?:boolean;late?:boolean;url?:string;
@@ -88,7 +88,9 @@ function sight(place:Place,date:string,lang:Language,guides:Guides):Stop{
   const regional=key?regionalGuide(key.slice(0,2) as RegionalPreferences['id']).stops[Number(key[2])]:undefined;
   const point=regional?.pointPending?undefined:guide?.wgs84??points[place.city].sights[id]??(regional&&coords(regional.location));
   const pin=destination(id,address);
-  return {id,place,guide,en:name,zh:toChinese(name),name:tr(name,lang),area:tr(zone,lang),minutes,point,
+  // The visit includes both shuttles. Road journeys begin and end at the centre.
+  const meeting=id==='mogao'?{name:lang==='zh'?'莫高窟数字展示中心':'Mogao Digital Exhibition Center'}:undefined;
+  return {id,place,guide,en:name,zh:toChinese(name),name:tr(name,lang),area:tr(zone,lang),minutes,point,meeting,
     mode:id==='ice-snow-world'?'metro':id==='gulangyu'||id==='sy-wuzhizhou'?'ferry':undefined,pin,cost:visitBand(place),closed:!openOn(place,date)||!!key&&possibleClosure(key,date),
     note:tr(place.note,lang),url:place.url,...limits(place,date)};
 }
@@ -334,7 +336,8 @@ function regionalModel({plan,times,addresses,answers={},areas,dayPace}:RegionSou
     const mode=s.mode==='k'?'train':s.mode==='s'?'bus':s.mode==='b'?'ferry':s.mode==='r'?'taxi':undefined;
     return {...record,id:s.key,regionKey:s.key,en:s.name,zh:s.chinese,name:z?s.chinese:s.name,guide,area:record?.area??area,
       minutes:record?.minutes??guide?.steps.reduce((n,v)=>n+v.minutes,0)??(s.type==='m'?360:s.type==='w'?100:180),
-      point:s.pointPending?undefined:coords(s.location),pin:s.pin,late:timeHint(s,0)==='Late afternoon',closed:!!record?.closed||possibleClosure(s.key,date),mode,
+      point:s.pointPending?undefined:record?.meeting?record.point:coords(s.location),
+      pin:record?.meeting?record.pin:s.pin,late:timeHint(s,0)==='Late afternoon',closed:!!record?.closed||possibleClosure(s.key,date),mode,
       access:access?.detail,note:s[lang],url:access?.url??p?.url??s.location.url};
   };
   const costs=regionEstimate(plan,days),currency=costs.currency;

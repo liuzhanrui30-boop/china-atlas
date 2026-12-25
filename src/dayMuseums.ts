@@ -25,7 +25,9 @@ export function insertMuseum(day:DayModel,used:Set<string>,stops:Stop[],index:nu
     if(day.options.some(other=>!used.has(other.id)&&!other.closed&&rank(city,other.id)<rank(city,s.id)&&
       !other.place?.reservation&&ride(from,other,day).minutes<=30))continue;
     const travel=ride(from,s,day);
-    if(travel.km===undefined||travel.minutes>35)continue;
+    // A named shuttle return (Mogao) has a route allowance even while
+    // the meeting point awaits coordinates. Keep that full allowance.
+    if((travel.km===undefined&&!from.meeting)||travel.minutes>35)continue;
     const start=cursor+rest+travel.minutes;
     const end=start+s.minutes;
     // A regional museum without a precise hours record gets an

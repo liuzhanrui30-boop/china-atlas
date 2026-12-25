@@ -1,6 +1,7 @@
 import {sightTitle} from './sightTitle';
 import {possibleClosure,regionalClosure} from './regionAccess';
 import locations from './regionLocations.json';
+import cityPoints from './dayPoints.json';
 import blueprints from './regionRoutes.json';
 import {regions} from './regions';
 import {regionIdeas} from './regional';
@@ -60,8 +61,13 @@ export function guideFor(id:RegionId) {
   const row=blueprints[id];
   const data={...row,reference:'source' in row.reference?{...row.reference,url:railLinks.train}:row.reference};
   const stops=regionIdeas(region).choices.map((spot,i)=>{
-    const location=locations[(id+i) as keyof typeof locations];
-    const pointPending='pending' in location && location.pending;
+    const key=(id+i) as keyof typeof locations;
+    const stored=locations[key];
+    // The forecast still uses the Hohhot area. Visits use the new museum building.
+    const museum=cityPoints.hohhot.sights['hh-museum'];
+    const location=key==='nm3'?{...stored,lon:museum[0]!,lat:museum[1]!,label:spot.name,
+      source:'Q13410768',pending:false}:stored;
+    const pointPending='pending' in location && location.pending===true;
     const base=data.stops[i]!;
     return {
       ...spot,...visit(id,i,spot.chinese),base,mode:data.modes[i]!,location,pointPending,
