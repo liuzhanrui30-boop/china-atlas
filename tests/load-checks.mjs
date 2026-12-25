@@ -22,7 +22,10 @@ export async function races(api,kind,ledger){
   const copies=await repeat(8,()=>ask(retry));
   assert.equal(count(copies,200),1);
   assert.equal(count(copies,409),7);
-  assert.equal((await ask(retry)).status,409);
+  for(const r of copies)if(r.status===409)assert.equal((await r.json()).code,'in_progress');
+  const recovered=await ask(retry);
+  assert.equal(recovered.status,200);
+  assert.deepEqual(await recovered.json(),await copies.find(r=>r.status===200).json());
   env.ATLAS_DAILY_QUESTION_LIMIT='4';
   const group=await repeat(8,()=>ask(question(token,id())));
   assert.equal(count(group,200),3);
@@ -36,8 +39,11 @@ export async function races(api,kind,ledger){
   const previous=ledger.translation??0;
   env.ATLAS_DAILY_TEXT_CALLS=String(previous+3);
   const again=translation(id());
-  assert.equal((await text(again)).status,200); // discard successful reply
-  assert.equal((await text(again)).status,409);
+  const sent=await text(again);
+  assert.equal(sent.status,200);
+  const repeated=await text(again);
+  assert.equal(repeated.status,200);
+  assert.deepEqual(await repeated.json(),await sent.json());
   const limit=await repeat(8,()=>text(translation(id())));
   assert.equal(count(limit,200),2);assert.equal(count(limit,429),6);
   assert.equal(seen.text,3);

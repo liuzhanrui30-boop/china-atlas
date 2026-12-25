@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import {visit,home,count} from './load-model.mjs';
 import {p95,round} from './load-metrics.mjs';
 
-export function* schedule(seconds){
+export function* schedule(seconds,bursts=true){
   let index=0;
   for(let tick=0;tick<seconds*50;tick++){
     yield {index:index++,at:tick*20};
-    if(tick%3000===1500)for(let n=0;n<200;n++)yield {index:index++,at:tick*20,burst:true};
+    if(bursts&&tick%3000===1500)for(let n=0;n<200;n++)yield {index:index++,at:tick*20,burst:true};
   }
 }
 
-export async function play(seconds,send){
+export async function play(seconds,send,overlap){
   const samples=[],failures=new Map(),pending=new Set(),start=performance.now();
   const byName={},accounts=new Map(),translations=new Map(),saves=new Set();
   const run=async({index,at,burst})=>{
@@ -23,7 +23,7 @@ export async function play(seconds,send){
     const launched=performance.now()-start;
     const {status,body,reads,statements}=await send(task,index);
     const elapsed=performance.now()-start-at;
-    samples.push({name,burst,elapsed,late:launched-at,reads,statements});
+    samples.push({name,burst,at,elapsed,late:launched-at,reads,statements});
     const ok=status===200&&(
       name==='save'?body.version===2:
       name==='sign-in'?!!body.token:
@@ -35,14 +35,21 @@ export async function play(seconds,send){
       failures.set(key,(failures.get(key)??0)+1);
     }
   };
-  let error;
-  for(const item of schedule(seconds)){
+  let error,copyTask,copyResult,began,end=Infinity;
+  for(const item of schedule(seconds,!overlap)){
     while(performance.now()-start<item.at)await setImmediate();
+    if(overlap){
+      if(!copyTask&&item.at>=overlap.windowMs){
+        began=performance.now()-start;
+        copyTask=overlap.copy().then(result=>{copyResult=result;end=performance.now()-start}).catch(e=>{error??=e});
+      }
+      if(item.at>=end+overlap.windowMs)break;
+    }
     if(error)break;
     const job=run(item).catch(e=>{error??=e}).finally(()=>pending.delete(job));
     pending.add(job);
   }
-  await Promise.all(pending);
+  await Promise.all([...pending,copyTask]);
   if(error)throw error;
   const elapsedSeconds=round((performance.now()-start)/1000);
   const routes={};
@@ -55,7 +62,17 @@ export async function play(seconds,send){
   const report={requests:samples.length,seconds,elapsedSeconds,
     burstRequests:bursts.length,p95Ms:p95(samples.map(r=>r.elapsed)),burstP95Ms:bursts.length?p95(bursts.map(r=>r.elapsed)):null,
     launchDelayP95Ms:p95(samples.map(r=>r.late)),failures:Object.fromEntries(failures),routes};
-  return {report,expected:{byName,accounts,translations,saves}};
+  if(overlap){
+    assert.ok(end+overlap.windowMs<=seconds*1000,'Copy exceeded the measurement interval.');
+    const phase=rows=>({
+      requests:rows.length,p95Ms:p95(rows.map(r=>r.elapsed)),
+      launchP95Ms:p95(rows.map(r=>r.late)),launchMaxMs:round(Math.max(...rows.map(r=>r.late))),
+      dispatchedP95Ms:p95(rows.map(r=>r.elapsed-r.late))
+    });
+    report.phases={before:phase(samples.filter(s=>s.at<began)),during:phase(samples.filter(s=>s.at>=began&&s.at<end)),
+      after:phase(samples.filter(s=>s.at>=end))};
+  }
+  return {report,copyResult,expected:{byName,accounts,translations,saves}};
 }
 
 export function reconcile(db,expected,admin){
@@ -80,7 +97,8 @@ export function reconcile(db,expected,admin){
   }
   if(!db)return;
   assert.equal(one('SELECT COUNT(*) n FROM atlas_sessions'),byName['sign-in']??0);
-  assert.equal(one('SELECT COUNT(*) n FROM atlas_question_holds'),0);
+  assert.equal(one('SELECT COUNT(*) n FROM atlas_question_holds WHERE period>=0 OR free<>0'),0);
+  assert.equal(one('SELECT COUNT(*) n FROM atlas_question_holds WHERE period=-1'),byName.question??0);
   assert.equal(one('SELECT COUNT(*) n FROM atlas_translation_slots'),byName.translation??0);
   assert.equal(one('SELECT SUM(answered_today) n FROM atlas_travelers'),byName.question??0);
   const slots=db.prepare("SELECT COUNT(*) n FROM atlas_translation_slots WHERE subject=? AND feature='text'");

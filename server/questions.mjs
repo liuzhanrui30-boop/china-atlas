@@ -1,4 +1,5 @@
-import {authenticate,claimRequest,day,fail,statement} from './access.mjs';
+import {attempt,purge,release,replay,rememberReply} from './metered-retry.mjs';
+import {authenticate,day,fail,statement} from './access.mjs';
 import {passStatus} from './passes.mjs';
 import {meteredProvider} from './usage.mjs';
 import {signInMethods} from './identity.mjs';
@@ -42,21 +43,24 @@ export async function planStatus(env,authorization) {
     member:row.memberUntil!==null,memberUntil:row.memberUntil};
 }
 
-async function reserve(db,home,limit) {
-  const id=crypto.randomUUID(),now=Date.now(),today=period(now);
+async function reserve(env,home,limit,operation,body) {
+  const db=env.DB,{id}=operation,now=Date.now(),today=period(now);
   const sql=(query,...args)=>statement(db,query,...args);
   // One conditional write, including all live holds, across every worker and
   // session. A crashed worker loses its slot after the 55 s model timeout.
   const [,held]=await db.batch([
-    sql('DELETE FROM atlas_question_holds WHERE expires<=?',now),
+    purge(db,'atlas_question_holds',now),
     sql(`INSERT INTO atlas_question_holds(id,home,period,free,expires)
       SELECT ?,b.home,?,b.memberUntil IS NULL,? FROM (${balance}) b
       WHERE b.verified=1 AND (b.memberUntil IS NOT NULL OR b.free_used+
-        (SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND free=1)<?)
-        AND b.today+(SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period=?)<?`,
-      id,today,now+75000,...balanceArgs(home,now),freeQuestions,today,limit)
+        (SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND free=1 AND expires>?)<?)
+        AND b.today+(SELECT COUNT(*) FROM atlas_question_holds WHERE home=b.home AND period=? AND expires>?)<?
+      ON CONFLICT(id) DO NOTHING`,
+      id,today,now+75000,...balanceArgs(home,now),now,freeQuestions,today,now,limit)
   ]);
   if(!held.meta.changes){
+    const previous=await replay(env,operation,'atlas_question_holds',body);
+    if(previous)return {previous};
     const row=await sql(balance,...balanceArgs(home,now)).first();
     if(!row)fail(401);
     if(!row.verified)fail(403,'sign_in_required');
@@ -65,10 +69,10 @@ async function reserve(db,home,limit) {
   }
   const hold=await sql('SELECT free FROM atlas_question_holds WHERE id=?',id).first();
   if(!hold)fail(401);
-  return {id,home,today,member:!hold.free};
+  return {id,home,today,member:!hold.free,operation};
 }
 
-async function finish(db,{id,home,today}) {
+async function finish(db,{id,home,today,operation}) {
   const sql=(query,...args)=>statement(db,query,...args);
   // Charge the admission day. A late answer cannot reset the new UTC day.
   const [result]=await db.batch([
@@ -78,7 +82,7 @@ async function finish(db,{id,home,today}) {
       question_day=MAX(question_day,?)
       WHERE home=? AND EXISTS(SELECT 1 FROM atlas_question_holds WHERE id=? AND home=? AND expires>?)`,
       id,today,today,today,home,id,home,Date.now()),
-    sql('DELETE FROM atlas_question_holds WHERE id=?',id)
+    release(db,'atlas_question_holds',operation)
   ]);
   if(!result.meta.changes)fail(401);
 }
@@ -104,8 +108,9 @@ export async function answer(env,data,request,clientSignal) {
   const parsed=question(body);
   const signal=AbortSignal.any([clientSignal,AbortSignal.timeout(55000)]);
   if(signal.aborted)fail(408);
-  await claimRequest(db,'helper',home,requestId);
-  const hold=await reserve(db,home,fairUse);
+  const operation=await attempt(env,'helper',home,requestId);
+  const hold=await reserve(env,home,fairUse,operation,body);
+  if(hold.previous)return hold.previous;
   let completed=false,unresolved=false;
   try {
     // Count an admitted question once, even when tools require several calls.
@@ -118,12 +123,13 @@ export async function answer(env,data,request,clientSignal) {
       await finish(db,hold);
       completed=true;
     }
+    await rememberReply(env,operation,body,output);
     return output;
   }catch(error){
     if(signal.aborted)fail(408);
     if(error.status===429||error.status===401)throw error;
     fail(error.message==='LIMIT'?429:502);
   }finally{
-    if(!completed)await statement(db,'DELETE FROM atlas_question_holds WHERE id=?',hold.id).run();
+    if(!completed)await release(db,'atlas_question_holds',operation).run();
   }
 }

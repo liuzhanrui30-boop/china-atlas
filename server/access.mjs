@@ -78,15 +78,3 @@ export async function limitSignup(env,client,device) {
      !await quota(db,'signups',60000,150))fail(429,'signup_limit');
   await statement(db,'DELETE FROM atlas_limits WHERE bucket IN (SELECT bucket FROM atlas_limits WHERE period<? LIMIT 100)',Date.now()-2*day).run();
 }
-
-// Optional retry token for metered operations. Claim before the first charge.
-// A retry receives 409, never an earlier answer or a second provider call.
-export async function claimRequest(db,feature,subject,id){
-  if(id===undefined)return;
-  if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id))fail(400);
-  const key='retry:'+await digest(JSON.stringify([feature,subject,id]));
-  const result=await statement(db,`INSERT INTO atlas_limits(bucket,period,used) VALUES(?,?,1)
-    ON CONFLICT(bucket) DO UPDATE SET period=excluded.period WHERE period<excluded.period-?`,
-    key,Date.now(),2*day).run();
-  if(!result.meta.changes)fail(409);
-}

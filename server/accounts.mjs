@@ -26,7 +26,7 @@ async function unlink(db,token,provider) {
   const allowed=`SELECT i.identity FROM atlas_identities i JOIN atlas_travelers t ON t.home=i.home
     WHERE i.home=? AND i.provider=? AND (t.digest=? OR EXISTS
       (SELECT 1 FROM atlas_identities other WHERE other.home=t.home AND other.provider<>i.provider))
-      AND NOT EXISTS(SELECT 1 FROM atlas_question_holds h WHERE h.home=t.home AND h.expires>?)`;
+      AND NOT EXISTS(SELECT 1 FROM atlas_question_holds h WHERE h.home=t.home AND h.period>=0 AND h.expires>?)`;
   const args=[home,provider,await digest(token),Date.now()];
   const result=await db.batch([
     sql(`INSERT INTO atlas_free_history(identity,used)
@@ -70,7 +70,7 @@ export async function accountAction(env,data,client,request) {
     const [linked]=await db.batch([
       sql(`INSERT INTO atlas_identities(identity,home,provider)
         SELECT ?,home,? FROM atlas_travelers WHERE home=? AND NOT EXISTS
-        (SELECT 1 FROM atlas_question_holds WHERE home=? AND expires>?)
+        (SELECT 1 FROM atlas_question_holds WHERE home=? AND period>=0 AND expires>?)
         ON CONFLICT DO NOTHING`,identity,provider,target,target,Date.now()),
       ...restore(sql,identity,target)
     ]);
