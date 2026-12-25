@@ -30,6 +30,8 @@
 | `ATLAS_AI_OFF_COUNTRIES` | 关闭小助手的地区。翻译仍遵守上述服务商及图片限制。 |
 | `ATLAS_TRUST_PROXY_COUNTRY` | Node 默认为 `0`。只有受信代理会删除客户端同名头、写入真实边缘国家且外部不能绕过代理时才设 `1`。Worker 无需此设置。 |
 
+`ATLAS_AI_SECOND_COUNTRIES` 中的地区只使用第二家服务商。若第二家未配置或发生故障，当地小助手将不可用。为遵守地区限制，系统不会转回第一家。
+
 Node 独立服务还须设置 `ATLAS_ENABLE_PLANNER=1` 才会提供这些接口。保持现有的验证登录和 `ATLAS_IDENTITY_SECRET` 设置，详见[账号设置](r6-accounts.md)。
 
 三个地区列表默认空。使用逗号分隔的两位国家或地区代码，例如 `GB,CA`，不要使用 `XX`。列表格式错误时全部在线 AI 功能关闭。第二家的专用和禁用名单不应重叠。
