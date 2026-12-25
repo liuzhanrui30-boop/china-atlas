@@ -2,11 +2,13 @@ import {readFileSync} from 'node:fs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {relative, resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import {photoFrame} from '../src/galleryModel.ts';
 import {radius, size, themeCss} from '../src/themeTokens.ts';
 import app from '../app.json' with {type:'json'};
 import settings from './play-links.json' with {type:'json'};
 import {guidePreview} from './guide-assets.mjs';
 import {publicGuides} from './guide-data.mjs';
+import {guideIndex} from './guide-directory.mjs';
 
 const links = readFileSync(new URL('guide-links.js', import.meta.url), 'utf8');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -17,6 +19,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:${size.body}px/1.55 
 header,main,footer{width:min(100% - 40px,760px);margin:auto}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 header{min-height:64px;font-weight:650}
+header .brand{color:var(--ink);text-decoration:none}
 a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--accent);text-underline-offset:3px}
 a[hidden]{display:none}
 a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -32,6 +35,13 @@ dt,li>span{font-size:${size.note}px;color:var(--soft)}
 dt,strong{font-weight:600}
 ol{padding:0;list-style:none}
 li div span{display:block;color:var(--soft)}
+nav{display:flex;gap:8px 16px;flex-wrap:wrap;margin-top:16px;font-size:${size.note}px}
+section h2{scroll-margin-top:16px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:24px;margin-top:8px}
+.cities{grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));column-gap:16px}
+.choices a{justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--separator);text-decoration:none}
+.choices a:hover,.brand:hover{text-decoration:underline}
+.choices span{flex:none;font-size:${size.small}px;color:var(--soft)}
 footer{border-top:1px solid var(--separator);padding:12px 0 24px;margin-top:26px;justify-content:flex-start;font-size:${size.small}px;color:var(--muted)}
 footer a{max-width:100%}
 @media(max-width:480px){dl>div{display:block}dt{margin-bottom:4px}li{grid-template-columns:60px 1fr}.primary{width:100%}}
@@ -44,23 +54,58 @@ export function storeUrl(store) {
   return store;
 }
 
+function guidePath(path, lang) {
+  return '/guides/' + (path ? path + '/' : '') + (lang === 'zh' ? 'zh/' : '');
+}
+
+function framing(credit) {
+  if (!credit.focus) return '';
+  const {left, top, width, height} = photoFrame(credit, 16, 9);
+  const percent = (offset, space) => space ? Math.round(offset / space * 100) : 50;
+  return ' style="object-position:' + percent(left, 16 - width) + '% ' + percent(top, 9 - height) + '%"';
+}
+
+function sectionLinks(sections, root, lang) {
+  return sections.map(({heading, links}, i) => {
+    const compact = links.every(link => !link.length);
+    const items = links.map(({path, name, length}) =>
+      `<a data-guide href="${root + guidePath(path, lang)}">${escape(name)}${length ? '<span>' + length + '</span>' : ''}</a>`);
+    return `<section><h2 id="group-${i}">${escape(heading)}</h2>
+<div class="choices${compact ? ' cities' : ''}">${items.join('\n')}</div></section>`;
+  }).join('\n');
+}
+
+function breadcrumbs(index, canonical, title) {
+  const data = {'@context':'https://schema.org', '@type':'BreadcrumbList', itemListElement:[
+    {'@type':'ListItem', position:1, name:'China Atlas', item:index},
+    {'@type':'ListItem', position:2, name:title, item:canonical},
+  ]};
+  return '<script type="application/ld+json">' + JSON.stringify(data).replaceAll('<','\\u003c') + '</script>';
+}
+
 export function guideHtml(guide, lang, web, image, card, store = '') {
-  const zh = lang === 'zh', {title, description, alt, app, area, days, facts} = guide[lang];
-  const base = web + '/guides/' + guide.path + '/', canonical = base + (zh ? 'zh/' : '');
+  const zh = lang === 'zh', {title, description, alt, app, area, days, facts, sections, meta} = guide[lang];
+  const base = web + guidePath(guide.path, 'en'), canonical = web + guidePath(guide.path, lang);
+  const index = guidePath('', lang), directory = !guide.path;
   const root = new URL(web).pathname;
   const {author, original, license, terms} = guide.credit;
   const region = guide.path.startsWith('journey/') ? guide.path.split('/')[1] : '';
-  const pageTitle = escape(title) + ' · China Atlas', play = storeUrl(store);
+  const pageTitle = escape(guide[lang].pageTitle), play = storeUrl(store);
   const text = (en, cn) => zh ? cn : en;
   const language = text('zh-Hans', 'en');
   const head = area ? text('Travel tips for ', '出行提示 · ') + area : text('Before you go', '出行提示');
+  const action = play || root + '/' + (app ? app + '/' : '');
+  const crop = guide.credit.creditEn?.endsWith(' · cropped') ? text(' · cropped', ' · 已裁剪') : '';
+  const changes = crop || guide.credit.width * 9 === guide.credit.height * 16
+    ? text('Resized for this page', '已调整图片尺寸')
+    : text('Resized and may be cropped to fit', '已调整尺寸，显示时可能裁剪');
   return `<!doctype html>
 <html lang="${text('en','zh-Hans')}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${pageTitle}</title>
-<meta name="description" content="${escape(description)}">
+<meta name="description" content="${escape(meta)}">
 <link rel="canonical" href="${canonical}">
 <link rel="sitemap" type="application/xml" href="${root}/sitemap.xml">
 <link rel="alternate" hreflang="en" href="${base}">
@@ -71,38 +116,41 @@ export function guideHtml(guide, lang, web, image, card, store = '') {
 <meta property="og:locale" content="${text('en_GB','zh_CN')}">
 <meta property="og:url" content="${canonical}">
 <meta property="og:title" content="${pageTitle}">
-<meta property="og:description" content="${escape(description)}">
+<meta property="og:description" content="${escape(meta)}">
 <meta property="og:image" content="${escape(image)}">
 <meta property="og:image:alt" content="${escape(alt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${escape(image)}">
 <link rel="icon" href="${root}/favicon.ico">
+${directory ? '' : breadcrumbs(web + index, canonical, title)}
 <style>${style}</style></head>
 <body>
-<header><span lang="en">China Atlas</span>
+<header><a class="brand" data-guide lang="en" href="${root + index}">China Atlas</a>
 <a id="language" lang="${language}" hreflang="${language}" href="${new URL(base).pathname}${zh ? '' : 'zh/'}">${text('简体中文','English')}</a></header>
 <main>
-<img fetchpriority="high" width="640" height="360" src="${escape(card)}" alt="${escape(alt)}">
+<img fetchpriority="high" width="640" height="360" src="${escape(card)}" alt="${escape(alt)}"${framing(guide.credit)}>
 <h1>${escape(title)}</h1>
 <p>${escape(description)}</p>
 <div class="actions">
-<a id="action" class="primary"${play ? ' data-play="1"' : ''} href="${escape(play || root + '/' + app + '/')}">${play ? text('Get it on Google Play','在 Google Play 下载') : text('Open China Atlas','打开 China Atlas')}</a>
-<a id="shared"${play ? '' : ' class="primary"'} data-region="${region}" href="${root}/${region ? app : 'trips'}/" hidden>${text('Open shared trip','打开共享行程')}</a>
+<a id="action" class="primary"${play ? ' data-play="1"' : ''} href="${escape(action)}">${play ? text('Get it on Google Play','在 Google Play 下载') : text('Open China Atlas','打开 China Atlas')}</a>
+${directory ? '' : `<a id="shared"${play ? '' : ' class="primary"'} data-region="${region}" href="${root}/${region ? app : 'trips'}/" hidden>${text('Open shared trip','打开共享行程')}</a>`}
 </div>
-<h2>${escape(head)}</h2>
+${directory ? `<nav aria-label="${text('Guide sections', '攻略分类')}">${sections.map(({heading}, i) => `<a href="#group-${i}">${escape(heading)}</a>`).join('')}</nav>`
+  : `<h2>${escape(head)}</h2>
 <dl>${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('\n')}</dl>
 <h2>${text('Day by day','每日安排')}</h2>
-<ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops) + '</span>' : ''}</div></li>`).join('\n')}</ol>
+<ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops) + '</span>' : ''}</div></li>`).join('\n')}</ol>`}
+${sectionLinks(sections, root, lang)}
 </main>
 <footer><span>${text('Photo by','摄影')}</span><a rel="noreferrer" href="${escape(original)}">${escape(author)}</a>
-<a rel="noreferrer" href="${escape(terms)}">${escape(license === 'Public domain' ? text(license,'公有领域') : license)}</a>
-<span>${text('Resized for this page','已调整图片尺寸')}</span></footer>
+<a rel="noreferrer" href="${escape(terms)}">${escape(license === 'Public domain' ? text(license,'公有领域') : license)}</a>${crop}
+<span>${changes}</span></footer>
 <script>${links}</script></body></html>\n`;
 }
 
 export function sitemap(guides, web) {
-  const urls = guides.flatMap(({path}) => {
-    const en = web + '/guides/' + path + '/', zh = en + 'zh/';
+  const urls = ['', ...guides.map(g => g.path)].flatMap(path => {
+    const en = web + guidePath(path, 'en'), zh = web + guidePath(path, 'zh');
     return [en, zh].map(url => `<url><loc>${url}</loc>
 <xhtml:link rel="alternate" hreflang="en" href="${en}"/>
 <xhtml:link rel="alternate" hreflang="zh-Hans" href="${zh}"/>
@@ -121,7 +169,7 @@ export async function writeGuidePages(output, web, photos, guides = publicGuides
   const exported = new Map(photos.map(({path}) => [path.replace(/\.[a-f0-9]{20,}(?=\.)/, ''), path]));
   const cards = new Map(), directory = resolve(output, 'guides');
   await mkdir(resolve(directory, 'photos'), {recursive:true});
-  for (const guide of guides) {
+  for (const guide of [guideIndex(guides), ...guides]) {
     const file = relative(process.cwd(), guide.file).replaceAll('\\', '/');
     const path = exported.get(pathname + '/assets/' + file);
     if (!path) throw Error('Missing public guide photograph for ' + guide.path);

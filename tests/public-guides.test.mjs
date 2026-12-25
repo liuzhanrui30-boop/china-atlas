@@ -9,15 +9,25 @@ import {browseCities, regions} from '../src/regions.ts';
 import {resolveCity} from '../src/cityLookup.ts';
 import {templates} from '../src/planner.ts';
 import {routeId} from '../src/routeLookup.ts';
+import {previewRoute} from '../src/routeGuide.ts';
+import {recommendedPlan} from '../src/regionPlan.ts';
+import {galleryFor} from '../src/galleryModel.ts';
+import {localOnly, originalFirst} from '../src/guideCovers.ts';
 import {guideMedia, publicGuides} from '../deploy/guide-data.mjs';
+import {guideIndex} from '../deploy/guide-directory.mjs';
 import {guideHtml, sitemap, storeUrl, writeGuidePages} from '../deploy/guide-pages.mjs';
 
 const web = 'https://example.org/atlas', play = 'https://play.google.com/store/apps/details?id=app.chinaatlas.travel';
 const media = guideMedia(), guides = publicGuides(media);
+const directory = guideIndex(guides), pages = [directory, ...guides];
+const get = path => pages.find(g => g.path === path);
+const href = (guide, lang) => '/atlas/guides/' + (guide.path ? guide.path + '/' : '') + (lang === 'zh' ? 'zh/' : '');
 const image = web + '/assets/a.jpg', card = '/atlas/guides/photos/a.jpg';
+const render = (guide, lang = 'en') => guideHtml(guide, lang, web, image, card);
 const read = file => readFileSync(file, 'utf8');
+const breadcrumb = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/;
 
-test('sitemap covers every Discover city, featured route and regional guide in both languages', t => {
+test('sitemap covers both indexes and every Discover city, featured route and regional guide in both languages', () => {
   const names = new Set([...Object.keys(browseCities), ...regions.flatMap(r => r.cities)]);
   const citiesAndStops = new Set([...Object.keys(cities), ...[...names].map(name =>
     resolveCity(name).city?.id ?? name.toLowerCase())]);
@@ -26,9 +36,9 @@ test('sitemap covers every Discover city, featured route and regional guide in b
   assert.deepEqual(guides.map(g=>g.path).sort(), paths.sort());
   const xml = sitemap(guides,web);
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
-  assert.deepEqual(urls.sort(), paths.flatMap(path=>['','zh/'].map(lang=>web+'/guides/'+path+'/'+lang)).sort());
-  assert.equal(xml.match(/hreflang="zh-Hans"/g).length, paths.length*2);
-  let largest = 0;
+  assert.deepEqual(urls.sort(), [web+'/guides/',web+'/guides/zh/',
+    ...paths.flatMap(path=>['','zh/'].map(lang=>web+'/guides/'+path+'/'+lang))].sort());
+  assert.equal(xml.match(/hreflang="zh-Hans"/g).length, (paths.length+1)*2);
   for (const guide of guides) {
     assert.ok(existsSync(guide.file) && guide.file.startsWith(resolve('assets')),guide.path);
     const {credit} = guide;
@@ -38,7 +48,6 @@ test('sitemap covers every Discover city, featured route and regional guide in b
     assert.ok(guide.en.days.length && guide.en.title !== guide.zh.title && guide.en.description !== guide.zh.description);
     for (const lang of ['en','zh']) {
       const data = guide[lang], html = guideHtml(guide,lang,web,image,card);
-      largest = Math.max(largest, gzipSync(html).length);
       assert.match(html, /<meta name="referrer" content="no-referrer">/);
       assert.equal(html.match(/<h1>/g).length,1);
       assert.equal(html.match(/<dt>/g).length,3);
@@ -47,14 +56,101 @@ test('sitemap covers every Discover city, featured route and regional guide in b
       assert.ok(html.includes('rel="canonical" href="'+web+'/guides/'+guide.path+'/'+(lang==='zh'?'zh/':'')+'"'));
       assert.ok(html.includes('href="/atlas/'+data.app+'/"'));
       assert.ok(html.includes(credit.license==='Public domain'&&lang==='zh'?'公有领域':credit.license));
-      assert.doesNotMatch(html,/play\.google\.com|_expo|offline-register|<script src|<script type|localStorage|document\.cookie|\bfetch\(|backdrop-filter|noindex|undefined|[A-Z]:\\/);
+      assert.doesNotMatch(html.replace(breadcrumb,''),/play\.google\.com|_expo|offline-register|<script src|<script type|localStorage|document\.cookie|\bfetch\(|backdrop-filter|noindex|undefined|[A-Z]:\\/);
       for (const value of [data.title,data.alt,data.description,...data.facts.flat(),...data.days.flat()]) {
         assert.ok(value.trim(),guide.path);
         if (lang==='zh') assert.doesNotMatch(value.replaceAll('APM',''),/[a-z]{3,}/i,guide.path);
       }
     }
   }
-  t.diagnostic(guides.length*2+' pages, largest HTML gzip '+largest+' bytes, excluding images');
+});
+
+test('search and preview titles follow the displayed day count, with brief, unique descriptions', t => {
+  const titles = new Set(), descriptions = new Set(), sizes = [];
+  for (const page of pages) for (const lang of ['en','zh']) {
+    const html = render(page,lang), {title,pageTitle,meta,days} = page[lang];
+    const encode = value => value.replaceAll('&','&amp;').replaceAll('"','&quot;');
+    assert.ok(pageTitle.includes(title) && pageTitle.length <= 60, pageTitle);
+    assert.ok(meta.trim() && meta.length <= 155, meta);
+    assert.ok(html.includes('<title>'+encode(pageTitle)+'</title>'));
+    assert.ok(html.includes('<meta property="og:title" content="'+encode(pageTitle)+'">'));
+    for (const tag of ['name="description"','property="og:description"'])
+      assert.ok(html.includes('<meta '+tag+' content="'+encode(meta)+'">'));
+    if (days) assert.match(pageTitle,new RegExp('\\b'+days.length+(lang==='zh'?' 日':'(?:-day| days?\\b)')));
+    titles.add(pageTitle);
+    descriptions.add(meta);
+    sizes.push({path:href(page,lang),gzip:gzipSync(html).length,raw:Buffer.byteLength(html)});
+  }
+  assert.equal(titles.size,pages.length*2);
+  assert.equal(descriptions.size,pages.length*2);
+  assert.equal(get('city/beijing').en.pageTitle,'Beijing: 3-day plan and travel tips · China Atlas');
+  assert.equal(get('city/beijing').zh.pageTitle,'北京 3 日行程和旅行提示 · China Atlas');
+  assert.match(get('route/classic-china').en.pageTitle,/Classic China: Beijing, Xi’an and Shanghai in 7 days/);
+  const largest = sizes.sort((a,b)=>b.gzip-a.gzip)[0];
+  assert.ok(largest.gzip < 8192, largest.path);
+  t.diagnostic(sizes.length+' HTML fixtures, largest gzip '+largest.gzip+' bytes ('+largest.raw+' raw) at '+largest.path+', excluding images');
+});
+
+test('both directories and every related guide are ordinary same-language links with a way back', () => {
+  for (const lang of ['en','zh']) {
+    const urls = new Set(pages.map(g=>href(g,lang)));
+    const inbound = new Set();
+    for (const page of pages) {
+      const html = render(page,lang).replace(/<script[^>]*>[\s\S]*?<\/script>/g,'');
+      const links = [...html.matchAll(/<a [^>]*data-guide[^>]*href="([^"]+)">/g)].map(m=>m[1]);
+      assert.ok(html.includes('href="'+href(directory,lang)+'">China Atlas</a>'));
+      assert.equal(links.shift(),href(directory,lang));
+      assert.equal(new Set(links).size,links.length,page.path);
+      if (page === directory) {
+        assert.deepEqual(links.sort(),guides.map(g=>href(g,lang)).sort());
+        for (const [,id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes('id="'+id+'"'));
+      } else {
+        inbound.add(href(directory,lang));
+        assert.ok(links.length);
+        const cityLinks = links.filter(url=>url.includes('/city/'));
+        if (page.point) {
+          assert.ok(cityLinks.length===2 || cityLinks.length===3,page.path);
+          assert.ok(links.some(url=>url.includes('/journey/')),page.path);
+        } else assert.ok(cityLinks.length,page.path);
+      }
+      for (const url of links) {
+        assert.ok(urls.has(url) && url !== href(page,lang),url);
+        inbound.add(url);
+      }
+    }
+    assert.deepEqual(inbound,urls);
+    function linked(a,b) {
+      assert.ok(render(get(a),lang).includes('data-guide href="'+href(get(b),lang)+'"'),a+' to '+b);
+    }
+    function pair(a,b) { linked(a,b); linked(b,a); }
+    for (const template of templates) for (const id of template.cities) pair('route/'+routeId(template),'city/'+id);
+    for (const region of regions) for (const name of region.cities)
+      pair('journey/'+region.id,'city/'+(resolveCity(name).city?.id ?? name.toLowerCase()));
+    pair('route/peaks-and-rivers','city/yangshuo');
+    pair('route/lijiang','city/dali');
+    linked('city/beijing','city/tianjin');
+    linked('city/beijing','city/chengde');
+    assert.doesNotMatch(render(get('city/beijing'),lang),/guides\/city\/kashgar/);
+    assert.deepEqual(get('journey/yn').visits,['kunming','dali','lijiang']);
+    assert.ok(!get('journey/sd').visits.includes('qufu'));
+  }
+});
+
+test('only the visible header and heading appear in structured breadcrumbs', () => {
+  for (const page of pages) for (const lang of ['en','zh']) {
+    const html = render(page,lang);
+    assert.equal(html.match(/<script\b/g).length,page.path ? 2 : 1);
+    if (!page.path) { assert.doesNotMatch(html,breadcrumb); continue; }
+    assert.deepEqual(JSON.parse(html.match(breadcrumb)[1]),{
+      '@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
+        {'@type':'ListItem',position:1,name:'China Atlas',item:new URL(href(directory,lang),web).href},
+        {'@type':'ListItem',position:2,name:page[lang].title,item:new URL(href(page,lang),web).href},
+      ],
+    });
+  }
+  const unsafe = {...guides[0],en:{...guides[0].en,title:'</script><script>private</script>'}};
+  assert.doesNotMatch(render(unsafe),/<script>private/);
+  assert.equal(JSON.parse(render(unsafe).match(breadcrumb)[1]).itemListElement[1].name,unsafe.en.title);
 });
 
 test('cover files match the app credit registries and missing credits stop generation', () => {
@@ -63,13 +159,49 @@ test('cover files match the app credit registries and missing credits stop gener
     if (file && credit) sources.set(file,credit.original+'|'+credit.author);
   };
   for (const photo of media.photoCredits) add(media.cityPhotos[photo.city],photo);
+  for (const id of Object.keys(cities)) for (const p of galleryFor(id)) add(resolve('assets/guides',p.id+'.jpg'),p);
   for (const place of places) add(media.sightPhoto(place),media.sightAttribution(place));
   for (const row of Object.values(media.images)) add(row.source,{original:row.url,author:row.artist});
   for (const {file,credit} of guides) assert.equal(sources.get(file),credit.original+'|'+credit.author);
-  assert.throws(()=>publicGuides({...media,photoCredits:[]}),/credit/);
-  assert.throws(()=>publicGuides({...media,photoCredits:media.photoCredits.map(c=>({...c,license:'unknown'}))}),/credit/);
+  const gallery = new Map(media.gallery), first = gallery.get('city/beijing');
+  gallery.delete('city/beijing');
+  assert.throws(()=>publicGuides({...media,gallery}),/credit/);
+  gallery.set('city/beijing',{...first,credit:{...first.credit,license:'unknown'}});
+  assert.throws(()=>publicGuides({...media,gallery}),/credit/);
+  assert.throws(()=>publicGuides({...media,sightAttribution:()=>undefined}),/credit/);
   const unsafe = {...guides[0],en:{...guides[0].en,title:'x"><script>private</script>'}};
   assert.doesNotMatch(guideHtml(unsafe,'en',web,image,card),/<script>private/);
+});
+
+test('covers match the reviewed city gallery, scheduled route and recommended journey header', () => {
+  function reviewed(page,photo) {
+    assert.equal(page.file,resolve('assets/guides',photo.id+'.jpg'));
+    assert.equal(page.en.alt,photo.captionEn);
+    assert.equal(page.zh.alt,photo.captionZh);
+    for (const lang of ['en','zh']) {
+      const html = render(page,lang);
+      assert.ok(html.includes(photo.author.replaceAll('&','&amp;')));
+      assert.ok(html.includes(photo.terms) && html.includes(photo.original.replaceAll('&','&amp;')));
+      if (photo.creditEn) assert.ok(html.includes(lang==='zh'?' · 已裁剪':' · cropped'));
+    }
+  }
+  for (const id of Object.keys(cities)) reviewed(get('city/'+id),galleryFor(id)[0]);
+  reviewed(directory,galleryFor('beijing')[0]);
+  assert.equal(get('city/beijing').credit.id,'beijing-52');
+  assert.equal(get('city/qingdao').credit.id,'qingdao-91');
+  for (const template of templates) {
+    const page = get('route/'+routeId(template)), {cover} = previewRoute(template,places);
+    const subject = media.routeSubject(template,cover);
+    const gallery = !subject ? galleryFor(template.cities[0]) :
+      originalFirst.has(subject.id) || localOnly.has(subject.id) ? [] : galleryFor(subject.city,subject.id);
+    if (gallery.length) reviewed(page,gallery[0]);
+    else assert.equal(page.file,media.routeCover(template,cover));
+  }
+  for (const {id} of regions) {
+    const {order} = recommendedPlan(id);
+    const hero = id==='bj' && order.includes(2) ? 2 : order.includes(0) ? 0 : order[0];
+    assert.equal(get('journey/'+id).file,media.images[id+hero].source);
+  }
 });
 
 test('the page writer uses fingerprinted originals, separate small cards and no shell or offline entries',async t=>{
@@ -83,6 +215,11 @@ test('the page writer uses fingerprinted originals, separate small cards and no 
   await writeGuidePages(dir,web,photos,sample,'');
   assert.deepEqual(photos,original);
   assert.equal(read(join(dir,'sitemap.xml')),sitemap(sample,web));
+  for (const lang of ['en','zh']) {
+    const html = read(join(dir,'guides',lang==='zh'?'zh':'','index.html'));
+    for (const page of sample) assert.ok(html.includes('data-guide href="'+href(page,lang)+'"'));
+    assert.ok(html.includes('href="/atlas/"'));
+  }
   for(const [i,g] of sample.entries()){
     const html=read(join(dir,'guides',g.path,'index.html'));
     assert.ok(html.includes('https://example.org'+photos[i].path));
@@ -103,18 +240,21 @@ function visit(search,hash='',store=play,path='city/beijing') {
       dataset:{play:tag.match(/data-play="1"/)?.[0],region:tag.match(/data-region="([^"]*)"/)?.[1]},
       addEventListener(name,fn){this[name]=()=>fn({preventDefault(){}})}};
   }
+  const related={href:web+'/guides/route/classic-china/'};
   const location={search,hash,assign:value=>assignments.push(value)};
   const window={addEventListener(name,fn){this[name]=fn}};
   runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1],{URL,URLSearchParams,location,window,
-    document:{getElementById:id=>elements[id]}});
-  return {...elements,assignments,location,window};
+    document:{getElementById:id=>elements[id],querySelectorAll:selector=>{
+      assert.equal(selector,'a[data-guide]');return [related];
+    }}});
+  return {...elements,related,assignments,location,window};
 }
 
 test('Play receives exactly one encoded campaign and never arbitrary parameters or fragments',()=>{
   for(const address of ['http://play.google.com/',play+'&referrer=x',play.replace('travel','other'),'javascript:alert(1)'])
     assert.throws(()=>storeUrl(address));
   for(const name of ['A','post-29','movie-12-A']){
-    const {action,language,shared}=visit('?invite=secret&campaign='+name+'&email=private');
+    const {action,language,shared,related}=visit('?invite=secret&campaign='+name+'&email=private');
     const url=new URL(action.href);
     assert.equal(url.origin+url.pathname,'https://play.google.com/store/apps/details');
     assert.deepEqual([...url.searchParams.keys()],['id','referrer']);
@@ -122,6 +262,7 @@ test('Play receives exactly one encoded campaign and never arbitrary parameters 
     assert.deepEqual(Object.fromEntries(new URLSearchParams(url.searchParams.get('referrer'))),
       {utm_source:'china-atlas',utm_medium:'social',utm_campaign:name});
     assert.equal(language.href,web+'/guides/city/beijing/zh/?campaign='+name);
+    assert.equal(related.href,web+'/guides/route/classic-china/?campaign='+name);
     assert.ok(shared.hidden);
   }
   for(const query of ['','?campaign=','?campaign=a_b','?campaign=%E5%8C%97','?campaign=a%26x','?campaign=x%0A',
@@ -137,7 +278,7 @@ test('only an explicit same-origin navigation hands a shared fragment to the exi
       assert.equal(page.action.hidden,!setting);
       assert.equal(page.shared.hidden,false);
       assert.deepEqual(page.assignments,[]);
-      for(const link of [page.action,page.shared,page.language]) assert.doesNotMatch(link.href,/PRIVATE/);
+      for(const link of [page.action,page.shared,page.language,page.related]) assert.doesNotMatch(link.href,/PRIVATE/);
       page.language.click();page.shared.click();
       assert.deepEqual(page.assignments,[web+'/guides/'+path+'/zh/?campaign=post'+hash,web+'/'+reader+'/'+hash]);
       page.location.hash='';page.window.hashchange();
