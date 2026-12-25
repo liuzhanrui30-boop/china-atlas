@@ -28,7 +28,7 @@ function firstBytes(folder) {
   return gzipSync(readFileSync(resolve(folder,src.slice(root.pathname.length)))).length;
 }
 const bytes=firstBytes(output), previous=process.argv.find(arg=>arg.startsWith('--before='))?.slice(9);
-assert.ok(bytes<=505000,bytes+' bytes gzip');
+assert.ok(bytes<505000,bytes+' bytes gzip');
 if(previous)assert.ok(bytes<=firstBytes(previous),'First script grew since the previous export');
 console.log('First script gzip bytes',bytes,previous?'compared with '+firstBytes(previous):'previous export not supplied');
 const worker=readFileSync(local(web+'/offline-worker.js'),'utf8');
@@ -104,7 +104,21 @@ try {
       };
     });
     assert.equal(result.lang,zh?'zh-Hans':'en');
-    assert.ok(result.title.includes(result.heading)&&result.description&&result.heading);
+    if(url.includes('/guides/city/beijing/')){
+      assert.equal(await page.locator('ol li:last-child div span').textContent(),zh?'故宫 · 离开':'Forbidden City · Departure');
+    }
+    assert.ok(result.description&&result.heading);
+    if(zh||isIndex)assert.ok(result.title.includes(result.heading));
+    else if(url.includes('/city/'))assert.equal(result.title,result.heading+' '+result.days+'-day itinerary and travel tips');
+    else if(url.includes('/journey/')){
+      const idea=url.endsWith('/fj/')?'Xiamen and the Maritime Silk Road':url.endsWith('/nm/')?'Temples and grasslands':result.heading;
+      assert.ok(result.title.endsWith(' '+result.days+'-day itinerary: '+idea),url);
+    }else{
+      const cities=result.links.filter(a=>a.guide&&a.url.includes('/city/')).map(a=>a.name);
+      assert.ok(cities.length,url);
+      const full=result.days+'-day China itinerary: '+new Intl.ListFormat('en-GB').format(cities);
+      assert.equal(result.title,full.length<=60?full:result.days+'-day '+result.heading+' itinerary');
+    }
     assert.ok(result.title.length<=60 && result.description.length<=155,url);
     titles.add(result.title);
     descriptions.add(result.description);

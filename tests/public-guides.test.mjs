@@ -70,7 +70,17 @@ test('search and preview titles follow the displayed day count, with brief, uniq
   for (const page of pages) for (const lang of ['en','zh']) {
     const html = render(page,lang), {title,pageTitle,meta,days} = page[lang];
     const encode = value => value.replaceAll('&','&amp;').replaceAll('"','&quot;');
-    assert.ok(pageTitle.includes(title) && pageTitle.length <= 60, pageTitle);
+    assert.ok(pageTitle.length <= 60, pageTitle);
+    assert.ok(html.includes('<h1>'+encode(title)+'</h1>'),title);
+    if (lang==='zh'||!days) assert.ok(pageTitle.includes(title),pageTitle);
+    else if (page.region) {
+      const idea = {'journey/fj':'Xiamen and the Maritime Silk Road','journey/nm':'Temples and grasslands'}[page.path] ?? title;
+      assert.equal(pageTitle,page.region.en+' '+days.length+'-day itinerary: '+idea);
+    } else if (page.visits) {
+      const names = new Intl.ListFormat('en-GB').format(page.visits.map(id=>get('city/'+id).en.title));
+      const full = days.length+'-day China itinerary: '+names;
+      assert.equal(pageTitle,full.length<=60?full:days.length+'-day '+title+' itinerary');
+    } else assert.equal(pageTitle,title+' '+days.length+'-day itinerary and travel tips');
     assert.ok(meta.trim() && meta.length <= 155, meta);
     assert.ok(html.includes('<title>'+encode(pageTitle)+'</title>'));
     assert.ok(html.includes('<meta property="og:title" content="'+encode(pageTitle)+'">'));
@@ -83,9 +93,9 @@ test('search and preview titles follow the displayed day count, with brief, uniq
   }
   assert.equal(titles.size,pages.length*2);
   assert.equal(descriptions.size,pages.length*2);
-  assert.equal(get('city/beijing').en.pageTitle,'Beijing: 3-day plan and travel tips · China Atlas');
+  assert.equal(get('city/beijing').en.pageTitle,'Beijing 3-day itinerary and travel tips');
   assert.equal(get('city/beijing').zh.pageTitle,'北京 3 日行程和旅行提示 · China Atlas');
-  assert.match(get('route/classic-china').en.pageTitle,/Classic China: Beijing, Xi’an and Shanghai in 7 days/);
+  assert.equal(get('route/classic-china').en.pageTitle,'7-day China itinerary: Beijing, Xi’an and Shanghai');
   const largest = sizes.sort((a,b)=>b.gzip-a.gzip)[0];
   assert.ok(largest.gzip < 8192, largest.path);
   t.diagnostic(sizes.length+' HTML fixtures, largest gzip '+largest.gzip+' bytes ('+largest.raw+' raw) at '+largest.path+', excluding images');

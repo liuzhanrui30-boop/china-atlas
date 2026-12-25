@@ -5,6 +5,10 @@ const kind = guide => guide.path.split('/')[0];
 const english = new Intl.ListFormat('en-GB');
 const brand = ' · China Atlas';
 const duration = n => n + (n === 1 ? ' day' : ' days');
+const shortIdeas = {
+  'journey/fj': 'Xiamen and the Maritime Silk Road',
+  'journey/nm': 'Temples and grasslands',
+};
 
 function metadata(guide, lang, cities) {
   const zh = lang === 'zh', {title, days, description} = guide[lang], n = days.length;
@@ -14,22 +18,22 @@ function metadata(guide, lang, cities) {
   if (area) {
     location = area;
     headline = zh ? (title.startsWith(area) ? title : area + ' · ' + title) + ' ' + n + ' 日行程'
-      : title.includes(area) ? title + ' in ' + duration(n) : area + ' in ' + duration(n) + ': ' + title;
+      : area + ' ' + n + '-day itinerary: ' + (shortIdeas[guide.path] ?? title);
   } else if (names) {
     location = zh ? names.join('、') : english.format(names);
-    const citiesInTitle = names.some(name => title.includes(name));
-    const full = zh ? title + '：' + names.join(' → ') + ' ' + n + ' 日行程'
-      : title + ': ' + location + ' in ' + duration(n);
-    const from = title + ': ' + duration(n) + ' from ' + names[0];
-    headline = !citiesInTitle && full.length <= 60 ? full
-      : !zh && !citiesInTitle && from.length <= 60 ? from
-      : title + (zh ? ' ' + n + ' 日行程' : title.includes(':') ? ' in ' + duration(n) : ': ' + n + '-day route');
+    if (zh) {
+      const full = title + '：' + names.join(' → ') + ' ' + n + ' 日行程';
+      headline = !names.some(name => title.includes(name)) && full.length <= 60 ? full : title + ' ' + n + ' 日行程';
+    } else {
+      const full = n + '-day China itinerary: ' + location;
+      headline = full.length <= 60 ? full : n + '-day ' + title + ' itinerary';
+    }
   } else {
     location = title;
-    headline = title + (zh ? ' ' + n + ' 日行程和旅行提示' : ': ' + n + '-day plan and travel tips');
+    headline = title + (zh ? ' ' + n + ' 日行程和旅行提示' : ' ' + n + '-day itinerary and travel tips');
   }
   // Keep the destination and duration intact when there is no room for the brand.
-  const pageTitle = headline.length + brand.length <= 60 ? headline + brand : headline;
+  const pageTitle = zh && headline.length + brand.length <= 60 ? headline + brand : headline;
   const lead = zh ? location + ' ' + n + ' 日行程。' : duration(n) + ' in ' + location + '. ';
   const summary = lead + description;
   const meta = summary.length <= 155 ? summary : lead + description.split(/(?<=[.。])\s*/)[0];
