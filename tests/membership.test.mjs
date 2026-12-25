@@ -430,3 +430,30 @@ for(const kind of ['local','worker']){
     assert.equal((await (await ask(token)).json()).code,'free_limit');
   });
 }
+
+for(const kind of ['local','worker'])test(kind+' only the extended status advertises configured Play sales and the current subscription',async t=>{
+  const api=playFixture(t,kind);
+  const {token,room}=await api.accountFor('status@example.org');
+  const status=async(token)=>ok(await api.send('/api/plan/status',undefined,{headers:{
+    accept:'application/vnd.atlas.status+json',...(token?{authorization:'Bearer '+token}:{})}}));
+  const initial=await status();
+  assert.equal(initial.playBilling,true);
+  assert.equal(initial.playPasses,false);
+  assert.equal(initial.playSubscription,undefined);
+  assert.equal((await status(token)).playSubscription,false);
+  assert.equal((await balance(api,token)).playBilling,undefined);
+  api.env.ATLAS_PLAY_PRODUCT_IDS='';
+  assert.equal((await status(token)).playBilling,false);
+  api.env.ATLAS_PLAY_PASS_DAYS='{"week":7}';
+  const passes=await status(token);
+  assert.equal(passes.playBilling,true);
+  assert.equal(passes.playPasses,true);
+  assert.doesNotMatch(JSON.stringify(passes),/week|supportedProducts|obfuscatedAccountId|private_key|client_email/);
+  api.env.ATLAS_PLAY_SERVICE_ACCOUNT='{}';
+  api.db.prepare('INSERT INTO atlas_entitlements VALUES(?,?,?,?,?,?,?)').run('play','paused','sample',room,'paused',0,Date.now());
+  const held=await status(token);
+  assert.equal(held.playBilling,false);
+  assert.equal(held.playSubscription,true);
+  assert.equal(held.member,false);
+  assert.equal(api.calls.get,0);
+});

@@ -1,5 +1,7 @@
 import {attempt,purge,release,replay,prepareReply} from './metered-retry.mjs';
 import {authenticate,day,fail,statement} from './access.mjs';
+import {reviewPlay} from './account-lifecycle.mjs';
+import {playSettings} from './play.mjs';
 import {passStatus} from './passes.mjs';
 import {meteredProvider} from './usage.mjs';
 import {signInMethods} from './identity.mjs';
@@ -28,17 +30,28 @@ const balance=`SELECT t.home,t.free_used,
 const period=now=>Math.floor(now/day)*day;
 const balanceArgs=(home,now)=>[period(now),now,now,now,home];
 
-export async function planStatus(env,authorization) {
+export async function planStatus(env,authorization,includePlay=false) {
   const paused=await identityPaused(env);
   const status={enabled:agentSettings(env).enabled,accountRequired:true,
     ...(paused?{signInPaused:true,signIn:{google:false,apple:false,email:false}}:{signIn:signInMethods(env)}),
     signedIn:false,identityVerified:false,freeQuestionsLeft:0,member:false,memberUntil:null};
+  // Expose only availability, never product IDs, credentials or prices.
+  // The account endpoint still authorises each offer before checkout.
+  if(includePlay){
+    try{
+      const settings=playSettings(env);
+      status.playBilling=true;
+      status.playPasses=Object.keys(settings.passes).length>0;
+    }catch{status.playBilling=false}
+  }
   if(authorization===null)return status;
   const token=/^Bearer ([a-f0-9]{64})$/i.exec(authorization)?.[1];
   const {home}=await authenticate(env.DB,token);
   const now=Date.now();
   const row=await statement(env.DB,balance,...balanceArgs(home,now)).first();
   if(!row)fail(401);
+  // Management must survive a catalogue outage, hold or pause.
+  if(includePlay)status.playSubscription=(await reviewPlay(env.DB,home)).playMember;
   return {...status,...await passStatus(env.DB,home,now),signedIn:true,identityVerified:!!row.verified,freeQuestionsLeft:row.verified?freeQuestions-row.free_used:0,
     member:row.memberUntil!==null,memberUntil:row.memberUntil};
 }

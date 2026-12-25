@@ -137,10 +137,10 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
       if(request.headers.get('Accept')==='application/vnd.atlas.providers+json')
         return json({providers:publicProviders(routes)});
       const active=routes.helper.length?Object.assign(Object.create(env),{aiRoute:routes.helper}):env;
-      const status=await planStatus(active,request.headers.get('Authorization'));
+      const detailed=request.headers.get('Accept')==='application/vnd.atlas.status+json';
+      const status=await planStatus(active,request.headers.get('Authorization'),detailed);
       if(!routes.helper.length)status.enabled=false;
-      if(request.headers.get('Accept')==='application/vnd.atlas.status+json')
-        status.providers=publicProviders(routes);
+      if(detailed)status.providers=publicProviders(routes);
       return json(status);
     }
     catch(error){return json(error.code==='sign_in_retry'?{code:error.code}:{},error.status===401?401:503)}

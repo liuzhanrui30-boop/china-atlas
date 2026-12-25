@@ -3,7 +3,7 @@ import {deleteAccount} from './accounts.mjs';
 import {deletionMethods,verifyIdentity} from './identity.mjs';
 import {identityPaused,requireIdentity} from './identity-guard.mjs';
 
-async function review(db,home) {
+export async function reviewPlay(db,home) {
   // Billing can resume during a hold or pause. A missed renewal can also
   // leave a stale end date. Keep the existing deletion response field.
   const row=await statement(db,`SELECT
@@ -19,7 +19,7 @@ async function prepareDelete(env,data,request) {
   if(data.token!==undefined){
     if(data.provider!==undefined)fail(400);
     const {home}=await authenticate(db,data.token);
-    return review(db,home);
+    return reviewPlay(db,home);
   }
 
   await requireIdentity(env);
@@ -37,7 +37,7 @@ async function prepareDelete(env,data,request) {
     SELECT ?,'delete',home,? FROM atlas_identities WHERE identity=? AND provider=?
     RETURNING link_home AS home`,await digest(deletionToken),Date.now()+600000,identity,data.provider).first();
   if(!row)fail(401);
-  return {...await review(db,row.home),deletionToken};
+  return {...await reviewPlay(db,row.home),deletionToken};
 }
 
 export async function accountLifecycle(env,data,request) {
