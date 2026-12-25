@@ -1,5 +1,6 @@
 // Run against a fresh Pages export. --before accepts an optional earlier export.
 // Use the same browser, CPU throttle, clock and viewport for both builds.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
@@ -53,7 +54,7 @@ const html = readFileSync(resolve(build, 'index.html'), 'utf8');
 const entry = new URL(html.match(/id="atlas-shell" src="([^"]+)"/)[1], root);
 const size = gzipSync(readFileSync(localFile(build, entry))).length;
 console.log('First script gzip', size, 'bytes');
-assert.ok(size <= 505_000);
+assert.ok(size <= firstScriptLimit);
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
 async function measure(dir, path, rate, holdIndex = false) {
   const page = await browser.newPage({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true,

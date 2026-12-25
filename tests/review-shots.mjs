@@ -1,3 +1,4 @@
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {storeOffers} from './store-fixture.mjs';
 import {exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
 // node tests/review-shots.mjs --build dist/github-pages --output dist/review/R5b/after --check
@@ -49,7 +50,7 @@ const planShots = [
   'route-dates-empty', 'route-dates-answered', 'route-travellers-empty', 'route-travellers-answered',
   'route-summary',
 ];
-if (gzipBytes >= 505000) failures.push('First script exceeds 505 KB gzip');
+if (gzipBytes > firstScriptLimit) failures.push('First script exceeds '+firstScriptLimit+' gzip bytes');
 mkdirSync(output, {recursive: true});
 const browser = await chromium.launch({channel: process.env.ATLAS_BROWSER || 'chrome'});
 try {

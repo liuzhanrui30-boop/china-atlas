@@ -49,6 +49,6 @@ Android 使用本地 Expo 扩展 `modules/atlas-play-review` 和 `com.google.and
 
 ## 导出后的检查
 
-在已有的 Pages 导出上运行 `node tests/guides-browser.mjs`。加上 `--before=上一版导出目录` 可比较同配置、同压缩方式的首脚本。必须不超过上一版且小于 505,000 字节。另运行 `node tests/visit-browser.mjs`、`node tests/offline-browser.mjs` 和 `node tests/smooth-browser.mjs`。浏览器测试拦截请求并读取本地文件，不验证外部站点可用性。发布前另行核对原作、许可和商店地址。
+在已有的 Pages 导出上运行 `node tests/guides-browser.mjs`。加上 `--before=上一版导出目录` 可比较同配置、同压缩方式的首脚本。必须不超过上一版，也不能超过[首脚本门槛](../deploy/home-budget.mjs)。另运行 `node tests/visit-browser.mjs`、`node tests/offline-browser.mjs` 和 `node tests/smooth-browser.mjs`。浏览器测试拦截请求并读取本地文件，不验证外部站点可用性。发布前另行核对原作、许可和商店地址。
 
 用 Chrome 无痕窗口打开带正确网站目录的测试站点，清除该站点的存储和旧 Service Worker。打开开发者工具里的 Lighthouse，选择导航模式、移动设备、性能和无障碍，运行分析。城市、精选路线和地区页各抽查中英文，包含最长路线和小屏。每页冷启动测三次，保存每次报告。性能和无障碍两项都要达到 95 分。检查网络面板中没有应用脚本、错误请求或外站跟踪请求。记录 Chrome 版本、页面、日期和实测分数。

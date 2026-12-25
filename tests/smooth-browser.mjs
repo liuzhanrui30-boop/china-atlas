@@ -1,5 +1,6 @@
 // ATLAS_BROWSER=chrome pnpm test:smooth [--build dist/github-pages] [--before dist/old] [--report-only [--slowdown 6]]
 // Use the same touch input, CPU throttle and trace for each export, including uninstrumented 0.9.0.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -238,7 +239,7 @@ async function run(browser, folder, label, reportOnly, slowdown) {
   const bytes = gzipSync(first).length;
   check(!first.includes('assets/guides/') && !first.includes('Painted eaves in the Forbidden City'), 'Gallery in first script');
   console.log(label + ' | ' + dir + ' | first script gzip ' + bytes + ' bytes | ' + browser.version());
-  check(bytes < 505000, 'First script must be below 505000 bytes gzip');
+  check(bytes <= firstScriptLimit, 'First script exceeds '+firstScriptLimit+' gzip bytes');
   const runs = [];
   for (let repeat = 1; repeat <= repeatCount; repeat++) {
     runs.push(await measure({browser, slowdown, label, repeat, output, fileFor, check: (ok, message) => check(ok, 'run ' + repeat + ' | ' + message)}));

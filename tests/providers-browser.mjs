@@ -1,5 +1,6 @@
 // node node_modules/tsx/dist/cli.mjs tests/providers-browser.mjs [--webkit]
 // Serve only the operator's Pages export and the in-memory Worker fixture.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
@@ -12,7 +13,7 @@ import {recorded,secondary} from './provider-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
 const {fileFor,first}=pagesBuild('dist/github-pages'),size=gzipSync(first).length;
-assert.ok(size<=505000,'First script exceeds 505000 bytes gzip');
+assert.ok(size <= firstScriptLimit,'First script exceeds '+firstScriptLimit+' gzip bytes');
 const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const lang of ['en','zh']){

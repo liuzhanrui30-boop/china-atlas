@@ -1,4 +1,5 @@
 // Run with tsx against an existing Pages export. All requests stay in this process.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import {chromium} from 'playwright';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
@@ -21,7 +22,7 @@ assert.ok(path);
 const entry=fileFor(new URL(path,root)),first=readFileSync(entry);
 const bytes=gzipSync(first).length;
 console.log('First script gzip bytes',bytes);
-assert.ok(bytes<=505000);
+assert.ok(bytes <= firstScriptLimit);
 // Backup.tsx's stop sheet and backupSync.ts's check before acknowledging a write.
 // Use the actual requested scripts so a stale chunk left in the export cannot pass.
 const markers=['Stop and keep copies','.base.pending.changes'];

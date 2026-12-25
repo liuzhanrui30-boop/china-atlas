@@ -1,5 +1,6 @@
 // node node_modules/tsx/dist/cli.mjs tests/agency-browser.mjs [--webkit]
 // Use the ordinary Pages export. The Worker, database and agency are test-only.
+import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes} from 'node:crypto';
@@ -18,7 +19,7 @@ import config from '../src/publicConfig.json' with {type:'json'};
 
 const {fileFor,first}=pagesBuild('dist/github-pages');
 const bytes=gzipSync(first).length;
-assert.ok(bytes<=505000,'First script exceeds 505000 bytes gzip');
+assert.ok(bytes <= firstScriptLimit,'First script exceeds '+firstScriptLimit+' gzip bytes');
 const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(await workerBytes('staging')).toString('base64'));
 const api=config.cloud,support=api+'/api/support';
 const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
