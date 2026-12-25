@@ -31,7 +31,7 @@ test('sitemap covers both indexes and every Discover city, featured route and re
   const citiesAndStops = new Set([...Object.keys(cities), ...[...names].map(name =>
     resolveCity(name).city?.id ?? name.toLowerCase())]);
   const paths = [...[...citiesAndStops].map(id=>'city/'+id), ...templates.map(v=>'route/'+routeId(v)),
-    ...regions.map(r=>'journey/'+r.id)];
+    ...regions.map(r=>'journey/'+r.id), ...places.filter(p=>p.outing).map(p=>'place/'+p.id)];
   assert.deepEqual(guides.map(g=>g.path).sort(), paths.sort());
   const xml = sitemap(guides,web);
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
@@ -39,10 +39,17 @@ test('sitemap covers both indexes and every Discover city, featured route and re
     ...paths.flatMap(path=>['','zh/'].map(lang=>web+'/guides/'+path+'/'+lang))].sort());
   assert.equal(xml.match(/hreflang="zh-Hans"/g).length, (paths.length+1)*2);
   for (const guide of guides) {
-    assert.ok(existsSync(guide.file) && guide.file.startsWith(resolve('assets')),guide.path);
     const {credit} = guide;
-    assert.ok(credit.license && credit.author.trim());
-    for (const href of [credit.terms,credit.original]) assert.equal(new URL(href).protocol,'https:');
+    const outing=places.find(p=>p.outing&&'place/'+p.id===guide.path);
+    if (outing) {
+      assert.equal(guide.illustration,outing.outing.park?'park':'landscape');
+      assert.equal(credit,undefined);
+      assert.equal(guide.file,undefined);
+    } else {
+      assert.ok(existsSync(guide.file) && guide.file.startsWith(resolve('assets')),guide.path);
+      assert.ok(credit.license && credit.author.trim());
+      for (const href of [credit.terms,credit.original]) assert.equal(new URL(href).protocol,'https:');
+    }
     assert.equal(guide.en.days.length,guide.zh.days.length);
     assert.ok(guide.en.days.length && guide.en.title !== guide.zh.title && guide.en.description !== guide.zh.description);
     for (const lang of ['en','zh']) {
@@ -54,7 +61,15 @@ test('sitemap covers both indexes and every Discover city, featured route and re
       assert.ok(html.includes('property="og:image" content="'+image+'"'));
       assert.ok(html.includes('rel="canonical" href="'+web+'/guides/'+guide.path+'/'+(lang==='zh'?'zh/':'')+'"'));
       assert.ok(html.includes('href="/atlas/'+data.app+'/"'));
-      assert.ok(html.includes(credit.license==='Public domain'&&lang==='zh'?'公有领域':credit.license));
+      if(outing){
+        assert.ok(html.includes(outing.verified));
+        assert.ok(html.includes(lang==='zh'?'旅行插画':'Travel illustration'));
+        assert.doesNotMatch(html,/Photo by|摄影|unsplash\.com/);
+        assert.deepEqual(data.sources.map(s=>s.url),[outing.url,...(outing.outing.links??[]).map(s=>s.url)]);
+        for(const s of data.sources)assert.ok(html.includes('href="'+s.url+'"'),s.url);
+        assert.equal(data.days.length,outing.outing.stay?3:1);
+        assert.ok(data.days.some(([name])=>name===data.title));
+      }else assert.ok(html.includes(credit.license==='Public domain'&&lang==='zh'?'公有领域':credit.license));
       assert.doesNotMatch(html.replace(breadcrumb,''),/play\.google\.com|_expo|offline-register|<script src|<script type|localStorage|document\.cookie|\bfetch\(|backdrop-filter|noindex|undefined|[A-Z]:\\/);
       for (const value of [data.title,data.alt,data.description,...data.facts.flat(),...data.days.flat()]) {
         assert.ok(value.trim(),guide.path);
@@ -77,7 +92,7 @@ test('both guide languages, their covers, indexes and sitemaps are identical acr
       else assert.equal(value,expected.get(name),name+' on '+new Date().toISOString());
     };
     for (const page of [guideIndex(current), ...current]) for (const lang of ['en','zh']) {
-      const path = relative(process.cwd(),page.file).replaceAll('\\','/');
+      const path = page.illustration ?? relative(process.cwd(),page.file).replaceAll('\\','/');
       const html = guideHtml(page,lang,web,web+'/assets/'+path,'/atlas/guides/photos/'+path);
       compare(href(page,lang),html);
     }
@@ -192,7 +207,10 @@ test('cover files match the app credit registries and missing credits stop gener
   for (const id of Object.keys(cities)) for (const p of galleryFor(id)) add(resolve('assets/guides',p.id+'.jpg'),p);
   for (const place of places) add(media.sightPhoto(place),media.sightAttribution(place));
   for (const row of Object.values(media.images)) add(row.source,{original:row.url,author:row.artist});
-  for (const {file,credit} of guides) assert.equal(sources.get(file),credit.original+'|'+credit.author);
+  for (const {file,credit,path} of guides) {
+    if(path.startsWith('place/'))assert.deepEqual([file,credit],[undefined,undefined]);
+    else assert.equal(sources.get(file),credit.original+'|'+credit.author);
+  }
   const gallery = new Map(media.gallery), first = gallery.get('city/beijing');
   gallery.delete('city/beijing');
   assert.throws(()=>publicGuides({...media,gallery}),/credit/);
@@ -259,6 +277,21 @@ test('the page writer uses fingerprinted originals, separate small cards and no 
     assert.equal(readFileSync(join(dir,path)).readUInt16BE(),0xffd8);
   }
   assert.ok(!existsSync(join(dir,'index.html')) && !existsSync(join(dir,'offline-worker.js')));
+});
+
+test('illustrated parks and separate stays have a local JPEG, matching bilingual guides and no borrowed photo',async t=>{
+  const dir=mkdtempSync(resolve('guide-test-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const sample=[get('city/beijing'),get('place/hong-kong-disneyland'),get('place/jiuzhaigou')];
+  const photos=[{path:'/atlas/assets/'+relative(process.cwd(),sample[0].file).replaceAll('\\','/')}];
+  await writeGuidePages(dir,web,photos,sample,'');
+  for(const page of sample.slice(1))for(const lang of ['','zh']){
+    const html=read(join(dir,'guides',page.path,lang,'index.html'));
+    const original=html.match(/property="og:image" content="https:\/\/example.org\/atlas\/(assets\/illustrations\/.+?\.jpg)"/)[1];
+    const preview=html.match(/<img .*?src="\/atlas\/(guides\/photos\/[a-f0-9]+\.jpg)"/)[1];
+    for(const file of [original,preview])assert.equal(readFileSync(join(dir,file)).readUInt16BE(),0xffd8);
+    assert.ok(html.includes('href="/atlas/'+page.path+'/"'));
+  }
 });
 
 // Exercise the exact standalone script in the generated file with no app runtime.

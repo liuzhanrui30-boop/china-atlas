@@ -36,7 +36,8 @@ function metadata(guide, lang, cities) {
   const pageTitle = zh && headline.length + brand.length <= 60 ? headline + brand : headline;
   const lead = zh ? location + ' ' + n + ' 日行程。' : duration(n) + ' in ' + location + '. ';
   const summary = lead + description;
-  const meta = summary.length <= 155 ? summary : lead + description.split(/(?<=[.。])\s*/)[0];
+  const meta = guide.illustration ? lead + (zh ? '查看预约、入场和交通提示，出发前请核对官方公告。' :
+    'Plan your visit with entry and travel tips. Check the official links before you go.') : summary.length <= 155 ? summary : lead + description.split(/(?<=[.。])\s*/)[0];
   if (pageTitle.length > 60 || meta.length > 155) throw Error('Check guide copy for ' + guide.path);
   return {pageTitle, meta};
 }
@@ -66,7 +67,9 @@ export function connectGuides(guides) {
   const routes = guides.filter(g => g.visits);
   for (const guide of guides) {
     const groups = [];
-    if (guide.point) {
+    if (guide.baseCity) {
+      groups.push(['Planning base', '行程基地', [cities.get(guide.baseCity)]]);
+    } else if (guide.point) {
       const id = guide.path.slice(5);
       const through = routes.filter(g => g.visits.includes(id));
       const other = routes.filter(g => g.areaCities?.includes(id) && !g.visits.includes(id));
@@ -74,6 +77,7 @@ export function connectGuides(guides) {
         .sort((a, b) => proximity(guide.point, a.point) - proximity(guide.point, b.point)).slice(0, 2);
       groups.push(['Routes through ' + guide.en.title, '途经' + guide.zh.title + '的路线', through]);
       for (const g of other) groups.push(['More in ' + g.region.en, g.region.zh + '的其他路线', [g]]);
+      groups.push(['Places to plan for', '可安排的景点', guides.filter(g => g.baseCity === id)]);
       groups.push(['Nearest cities in China Atlas', '攻略中距离最近的城市', nearest]);
     } else {
       groups.push(['Cities on this route', '沿途城市', guide.visits.map(id => cities.get(id))]);
@@ -95,6 +99,7 @@ export function guideIndex(guides) {
     const zh = lang === 'zh';
     const groups = [
       ['Cities', '城市', guides.filter(g => kind(g) === 'city')],
+      ['Places', '景点', guides.filter(g => kind(g) === 'place')],
       ['Featured routes', '精选路线', guides.filter(g => kind(g) === 'route')],
       ['Regional routes', '地区路线', guides.filter(g => kind(g) === 'journey')],
     ];

@@ -6,7 +6,7 @@ import {photoFrame} from '../src/galleryModel.ts';
 import {radius, size, themeCss} from '../src/themeTokens.ts';
 import app from '../app.json' with {type:'json'};
 import settings from './play-links.json' with {type:'json'};
-import {guidePreview} from './guide-assets.mjs';
+import {guidePreview,illustratedCover} from './guide-assets.mjs';
 import {publicGuides} from './guide-data.mjs';
 import {guideIndex} from './guide-directory.mjs';
 
@@ -88,15 +88,15 @@ export function guideHtml(guide, lang, web, image, card, store = '', staging = f
   const base = web + guidePath(guide.path, 'en'), canonical = web + guidePath(guide.path, lang);
   const index = guidePath('', lang), directory = !guide.path;
   const root = new URL(web).pathname;
-  const {author, original, license, terms} = guide.credit;
+  const {author, original, license, terms} = guide.credit ?? {};
   const region = guide.path.startsWith('journey/') ? guide.path.split('/')[1] : '';
   const pageTitle = escape(guide[lang].pageTitle), play = storeUrl(store);
   const text = (en, cn) => zh ? cn : en;
   const language = text('zh-Hans', 'en');
   const head = area ? text('Travel tips for ', '出行提示 · ') + area : text('Before you go', '出行提示');
   const action = play || root + '/' + (app ? app + '/' : '');
-  const crop = guide.credit.creditEn?.endsWith(' · cropped') ? text(' · cropped', ' · 已裁剪') : '';
-  const changes = crop || guide.credit.width * 9 === guide.credit.height * 16
+  const crop = guide.credit?.creditEn?.endsWith(' · cropped') ? text(' · cropped', ' · 已裁剪') : '';
+  const changes = crop || guide.illustration || guide.credit.width * 9 === guide.credit.height * 16
     ? text('Resized for this page', '已调整图片尺寸')
     : text('Resized and may be cropped to fit', '已调整尺寸，显示时可能裁剪');
   return `<!doctype html>
@@ -128,7 +128,7 @@ ${directory ? '' : breadcrumbs(web + index, canonical, title)}
 <header><a class="brand" data-guide lang="en" href="${root + index}">China Atlas</a>
 <a id="language" lang="${language}" hreflang="${language}" href="${new URL(base).pathname}${zh ? '' : 'zh/'}">${text('简体中文','English')}</a></header>
 <main>
-<img fetchpriority="high" width="640" height="360" src="${escape(card)}" alt="${escape(alt)}"${framing(guide.credit)}>
+<img fetchpriority="high" width="640" height="360" src="${escape(card)}" alt="${escape(alt)}"${framing(guide.credit ?? {})}>
 <h1>${escape(title)}</h1>
 <p>${escape(description)}</p>
 <div class="actions">
@@ -141,11 +141,16 @@ ${directory ? `<nav aria-label="${text('Guide sections', '攻略分类')}">${sec
 <h2>${text('Day by day','每日安排')}</h2>
 ${(advice??[]).map(note => `<p>${escape(note)}</p>`).join('\n')}
 <ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops) + '</span>' : ''}</div></li>`).join('\n')}</ol>`}
+${guide.illustration ? `<h2>${text('Visiting tips','游览提示')}</h2>
+${guide[lang].tips.map(tip=>'<p>'+escape(tip)+'</p>').join('\n')}
+<h2>${text('Official sources','官方来源')}</h2>
+<p>${text('Checked ','核对日期 ')}${guide.verified}</p><nav aria-label="${text('Official sources','官方来源')}">
+${guide[lang].sources.map(s=>'<a rel="noreferrer" href="'+escape(s.url)+'">'+escape(s.label)+(s.url.startsWith('http:')?' (HTTP)':'')+'</a>').join('\n')}</nav>` : ''}
 ${sectionLinks(sections, root, lang)}
 </main>
-<footer><span>${text('Photo by','摄影')}</span><a rel="noreferrer" href="${escape(original)}">${escape(author)}</a>
+<footer>${guide.illustration ? '<span>'+text('Travel illustration','旅行插画')+'</span>' : `<span>${text('Photo by','摄影')}</span><a rel="noreferrer" href="${escape(original)}">${escape(author)}</a>
 <a rel="noreferrer" href="${escape(terms)}">${escape(license === 'Public domain' ? text(license,'公有领域') : license)}</a>${crop}
-<span>${changes}</span>
+<span>${changes}</span>`}
 <a href="${root}/terms/${zh?'zh/':''}">${text('Terms of use','使用条款')}</a></footer>
 <script>${links}</script></body></html>\n`;
 }
@@ -170,15 +175,22 @@ ${urls.join('\n')}
 export async function writeGuidePages(output, web, photos, guides = publicGuides(), store = settings.store, hosting = {}) {
   const {origin, pathname} = new URL(web);
   const exported = new Map(photos.map(({path}) => [path.replace(/\.[a-f0-9]{20,}(?=\.)/, ''), path]));
-  const cards = new Map(), directory = resolve(output, 'guides');
+  const drawings = new Map(), cards = new Map(), directory = resolve(output, 'guides');
   await mkdir(resolve(directory, 'photos'), {recursive:true});
   for (const guide of [guideIndex(guides), ...guides]) {
-    const file = relative(process.cwd(), guide.file).replaceAll('\\', '/');
-    const path = exported.get(pathname + '/assets/' + file);
+    if (guide.illustration && !drawings.has(guide.illustration)) {
+      const data=await illustratedCover(guide.illustration);
+      const name=guide.illustration+'.'+createHash('sha256').update(data).digest('hex').slice(0,20)+'.jpg';
+      await mkdir(resolve(output,'assets/illustrations'),{recursive:true});
+      await writeFile(resolve(output,'assets/illustrations',name),data);
+      drawings.set(guide.illustration,{path:pathname+'/assets/illustrations/'+name,input:data});
+    }
+    const drawing=drawings.get(guide.illustration);
+    const path=drawing?.path ?? exported.get(pathname + '/assets/' + relative(process.cwd(), guide.file).replaceAll('\\', '/'));
     if (!path) throw Error('Missing public guide photograph for ' + guide.path);
     if (!cards.has(path)) {
       const name = createHash('sha256').update(path).digest('hex').slice(0, 20) + '.jpg';
-      await writeFile(resolve(directory, 'photos', name), await guidePreview(guide.file));
+      await writeFile(resolve(directory, 'photos', name), await guidePreview(drawing?.input ?? guide.file));
       cards.set(path, pathname + '/guides/photos/' + name);
     }
     const folder = resolve(directory, guide.path);

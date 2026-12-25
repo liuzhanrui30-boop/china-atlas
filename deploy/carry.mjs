@@ -1,3 +1,4 @@
+import attractions from '../src/attractions.json' with {type:'json'};
 import {cpSync,existsSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve,dirname,relative} from 'node:path';
 import {themeCss,size,radius} from '../src/themeTokens.ts';
@@ -8,7 +9,8 @@ export function moveHTML({oldWeb,web},sender=false,guide=''){
   for(const address of [oldWeb,web]){
     if(!/^https:\/\/[a-z0-9.-]+\/[a-z0-9_-]+$/i.test(address))throw Error('Expected Atlas web addresses.');
   }
-  if(guide&&!/^guides(?:\/(?:city|route|journey)\/[a-z0-9-]+)?(?:\/zh)?$/.test(guide))
+  const place=attractions.some(p=>guide==='guides/place/'+p.id||guide==='guides/place/'+p.id+'/zh');
+  if(guide&&!place&&!/^guides(?:\/(?:city|route|journey)\/[a-z0-9-]+)?(?:\/zh)?$/.test(guide))
     throw Error('Expected a public guide path.');
   const destination=web+'/'+(guide?guide+'/':'');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
