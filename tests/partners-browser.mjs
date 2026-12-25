@@ -1,13 +1,18 @@
 // node tests/partners-browser.mjs [--webkit] against the normal, unconfigured Pages export.
 import {chromium,webkit} from 'playwright';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {pagesBuild,root} from './gesture-input.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 import {testPartnerScript} from './partner-fixture.mjs';
 
+const useWebKit=process.argv.includes('--webkit');
+if(useWebKit&&!existsSync(webkit.executablePath())){
+  console.error('Cannot run --webkit because the Playwright WebKit browser is not installed.');
+  process.exit(2);
+}
 const {fileFor}=pagesBuild('dist/github-pages');
-const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
+const browser=useWebKit?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const lang of ['en','zh'])for(const enabled of [false,true]){
     const zh=lang==='zh',t=(en,cn)=>zh?cn:en;
@@ -91,26 +96,33 @@ try{
       assert.ok(!url.href.includes(booking?'trip-web-test':'booking-web-test'));
       return url;
     };
+    let step='Beijing hotel search';
     try{
       await go('city/beijing');
       await click(t('Where to stay','住宿推荐'));
       await click(t('One more traveler','多一人'));
       await click(t('One more room','增加一个房间'));
       if(!enabled){
+        step='Beijing plain Booking.com link';
         await none();
         const plain=await open(control(t('Booking.com','Booking.com 缤客')));
         assert.equal(plain.href,'https://www.booking.com/searchresults.html?ss=Wangfujing%2C%20Beijing&checkin=2030-05-20&checkout=2030-05-22&group_adults=3&no_rooms=3&group_children=0&nflt=class%3D3%3Bclass%3D4');
       }else{
-        const direct=control(/Novotel Beijing Peace/);
+        step='Beijing direct hotel website';
+        const direct=control(t('Novotel Beijing Peace website','北京和平诺富特宾馆 官网'));
         assert.equal((await open(direct)).href,'https://all.accor.com/hotel/0572/index.en.shtml');
+        step='Wangfujing hotel search';
         assert.equal(await p.getByTestId('partner-hotel').count(),1);
         const url=await partner('hotel',direct);
+        // UI labels are translated. Outgoing searches use the same catalogue names in both languages.
         assert.deepEqual(Object.fromEntries(url.searchParams),{ss:'Wangfujing, Beijing',checkin:'2030-05-20',
           checkout:'2030-05-22',group_adults:'3',no_rooms:'3',group_children:'0',aid:'booking-web-test',label:'hotel'});
+        step='Beijing citywide hotel search';
         await click(t('Search citywide without stars','不限星级搜全城'));
         const city=await partner('hotel',control(t('Trip.com','Trip.com 携程国际版')));
         assert.equal(city.searchParams.get('ss'),'Beijing');
       }
+      step='Beijing plain Trip.com link';
       const other=await open(control(t('Trip.com','Trip.com 携程国际版')));
       assert.equal(other.hostname,'www.trip.com');
       assert.doesNotMatch(other.href,/web-test/);
@@ -119,48 +131,63 @@ try{
         await click(t(/^Tickets and booking/,/^门票与预约/));
         await control(t('Visit date','参观日期')).waitFor();
       };
+      step='Shanghai Museum free admission';
       await tickets('sh-museum');
       await click(t('Visit date','参观日期'));await click(t('Tomorrow','明天'));
       await p.getByText(t(/Free general admission/,/基本陈列免费/)).first().waitFor();
       await none();
-      await tickets('palace'); // Monday
+      step='Palace Museum Monday closure';
+      await tickets('palace');
       await none();
+      step='Chengdu Panda Base visitor information';
       await tickets('panda-base');
       const venue=control(t('Open visitor information','查看参观信息'));
       assert.equal((await open(venue)).href,'https://m.panda.org.cn/en/service/ticket/');
       if(enabled){
+        step='Chengdu Panda Base ticket search';
         await click(t('Visit date','参观日期'));await click(t('Tomorrow','明天'));
         const ticket=await partner('ticket',venue);
         assert.equal(ticket.pathname,'/tickets/panda-base');
         assert.equal(ticket.searchParams.get('sight'),'Chengdu Panda Base');
         assert.equal(ticket.searchParams.get('date'),'2030-05-07');
       }else await none();
+      step='Classic China official 12306 link';
       await go('route/classic-china');
       await click(t('Getting around','交通指南'));
       const official=control(t('Check 12306','查 12306 车次'));
       assert.equal((await open(official)).href,'https://www.12306.cn/en/');
       if(enabled){
+        step='Beijing to Xi’an train search';
         const rail=await partner('train',official);
         assert.deepEqual(['from','to','date'].map(k=>rail.searchParams.get(k)),['Beijing','Xi’an','2030-05-23']);
+        step='Beijing PKX airport transfer';
         await click('PKX');
         const transfer=await partner('transfer',control(t('City visitor information','城市旅行指南')));
         assert.deepEqual(['city','airport','date'].map(k=>transfer.searchParams.get(k)),['Beijing','PKX','2030-05-20']);
       }else await none();
+      step='Beijing regional Stays tab';
       await go('region/bj');
       await click(t(/See the day-by-day plan/,/查看每日行程/));
       await p.getByRole('tab',{name:t('Stays','住宿'),exact:true}).click();
       if(enabled){
+        step='Dongcheng regional hotel search';
+        await p.getByText(t('Dongcheng near a metro stop','东城地铁沿线'),{exact:true}).waitFor();
         const direct=p.getByText(t('You can also book directly with the hotel.','也可以直接向酒店预订。'),{exact:true});
         const stay=await partner('hotel',direct);
         assert.equal(stay.searchParams.get('ss'),'Dongcheng near a metro stop, Beijing');
         assert.ok(stay.searchParams.get('checkin')<stay.searchParams.get('checkout'));
       }else{
+        step='Beijing regional plain Booking.com link';
         await control(t('Search on Booking.com','在 Booking.com 查住宿')).waitFor();
         await none();
       }
+      step='page errors and unexpected requests';
       assert.deepEqual(errors,[]);
       assert.deepEqual(requests,[]);
       console.log(lang,enabled?'test partners':'empty settings','passed');
+    }catch(error){
+      console.error(`[partners] language=${lang} configuration=${enabled?'enabled':'empty'} step=${step}`);
+      throw error;
     }finally{await context.close()}
   }
 }finally{await browser.close()}
