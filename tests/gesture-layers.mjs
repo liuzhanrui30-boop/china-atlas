@@ -8,7 +8,7 @@ import {chromium} from 'playwright';
 import {cpuRate, openScene, pagesBuild, profiledMeasure, replay} from './gesture-input.mjs';
 import {pinchReferences} from './pinch-baseline.mjs';
 import {releaseWindowMs, summarizeTrace} from './smooth-trace.mjs';
-import {compareGeometry, describeLayers, layerTable, markerGeometry, rendererWork, surfaces, watchWrites} from './layer-analysis.mjs';
+import {compareGeometry, copyArtwork, describeLayers, layerTable, markerGeometry, rendererWork, routeReady, surfaces, watchWrites} from './layer-analysis.mjs';
 
 const {values:{build, label, compare}} = parseArgs({options:{
   build:{type:'string',default:'dist/github-pages'}, label:{type:'string'}, compare:{type:'string'},
@@ -27,20 +27,6 @@ const report = {label,browser:browser.version(),cpuRate,entry:entry.pathname.spl
   firstScriptGzipBytes:gzipSync(first).length,errors};
 function check(ok, message) {
   if (!ok) errors.push(message);
-}
-
-// Read the exact pre-pinch artwork in the audit tab. No new listeners,
-// script or global variables in the copy. pinchReferences creates the
-// same local reference documents and sends the gate's normal pinch.
-function copyArtwork() {
-  const layer = document.querySelector('[data-map-layer]');
-  const {x,y,width,height} = layer.getBoundingClientRect();
-  const root = document.documentElement;
-  return {bounds:{x,y,width,height},artwork:{
-    html:layer.outerHTML,transform:layer.style.transform,theme:root.dataset.theme,lang:root.lang,
-    className:root.className,style:root.style.cssText,base:document.baseURI,
-    rules:Array.from(document.styleSheets,s=>Array.from(s.cssRules,r=>r.cssText).join('\n')).join('\n'),
-  }};
 }
 
 async function capture({page,session}, name) {
@@ -81,6 +67,8 @@ try {
   let reference;
   await replay(scene,check,profiledMeasure(scene,check,async (name, send) => {
     const pinch = name === 'pinch', drag = name === 'map drag';
+    const previous = name === 'route rail' && await scene.view();
+    const stroke = previous && await scene.map.locator('[data-line] path').first().elementHandle();
     if (pinch) {
       reference = await page.evaluate(copyArtwork);
       report.atRest = await page.evaluate(markerGeometry);
@@ -96,6 +84,14 @@ try {
       await finish?.();
     }
     await page.waitForTimeout(releaseWindowMs);
+    // Only the structural comparison needs a reproducible still picture.
+    // Leave the profiler and the gate free to observe a late redraw.
+    if (previous) {
+      await page.waitForFunction(routeReady,previous);
+      report.reusedStroke = await stroke.evaluate(el=>el.isConnected &&
+        el===document.querySelector('[data-map-layer] [data-line] path'));
+      await stroke.dispose();
+    }
     if (observer) {
       const writes = await observer.evaluate(stop=>stop());
       await observer.dispose();
