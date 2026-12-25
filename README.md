@@ -1,124 +1,74 @@
-# China Atlas
+# China Atlas 1.0.0
 
 [Open the map](https://liuzhanrui30-boop.github.io/china-atlas/) · [Plan a trip](https://liuzhanrui30-boop.github.io/china-atlas/plan/) · [Travel tools](https://liuzhanrui30-boop.github.io/china-atlas/toolkit/) · [Help](https://liuzhanrui30-boop.github.io/china-atlas/support/) · [Privacy](https://liuzhanrui30-boop.github.io/china-atlas/privacy/)
 
-**Public preview 0.9.0** · Expo for iOS, Android and the web. The `source` branch holds the project. The `main` branch serves the free GitHub Pages preview. No money is collected. Only the JavaScript and asset exports have been tested for the mobile platforms.
+China Atlas helps you plan a trip to China and follow it day by day in English or Simplified Chinese. One Expo project runs on the web, iPhone and Android. This repository contains the 1.0.0 release candidate. The linked website may still serve an earlier version.
 
-## Try the new trip flow
+## Plan your trip
 
-1. Swipe the featured trip on the map or choose [Assistant](https://liuzhanrui30-boop.github.io/china-atlas/assistant/) → **Help me choose a route**. Pick a theme, date, maximum duration and party size. The shortlist shows up to three dated itineraries. Set the currency and a group limit to filter by the upper estimate. Partial totals and options without a usable conversion are excluded. Getting to and from the route costs extra.
-2. Ask for “6 days in Yunnan for two adults” or open [the Yunnan route](https://liuzhanrui30-boop.github.io/china-atlas/journey/yn/). Review each transfer and the check-in and check-out dates. Changes to saved plans show the affected nights and tasks before replacement. Addresses belong to one exact stay and remain on the device.
-3. Open [Trips](https://liuzhanrui30-boop.github.io/china-atlas/trips/) during the trip to see the current day in China. In Toolkit, choose Taxi. Tap the card to show the address when there is a single matching hotel. Other pocket cards work without a data connection.
-4. To read a Chinese sign, go to Toolkit → Translation → Menus & signs. Review one resized photo, then confirm before sending it to the hosted service and DeepSeek. Keep faces, payment codes, passports and private details out of the frame. For allergy and safety decisions, verify with a person.
+1. **Choose a route.** Start with the map or one of 21 featured routes. Set your dates, pace and must-see places. The city planner covers 41 cities and 264 sights. You can also plan a trip in any of the [34 regions](REGIONAL-REVIEW.md).
+2. **Check each day.** Review travel time, suggested visits, meals and hotel nights. Move a stop, adjust a visit or add your own note. Check opening times and booking conditions with the venue before you go. Booking links open the provider’s site.
+3. **Save before you leave.** You can plan and save without an account. In Trips, open **Trip options → Take your trip offline**. Save a bilingual day card or print the itinerary. On the web, check the offline copy and download photos while you have Wi-Fi. Browsers can clear stored data.
+4. **On the day.** Open **Today** to see your next stop or reservation. Show the Chinese address to a driver, look up a station or use the built-in phrases offline. Record expenses and split them with your group.
 
-5. In your itinerary open **Take your trip offline → Day card**. Pick a date and, when asked, match the entrance or pier to your ticket. Save the bilingual image before leaving Wi-Fi. Use separate calendar exports for full travel days and future preparation reminders.
-6. Try a shared trip with a friend. Compare the changed days, then open the full route. Including first-stop times in city plans is optional. Personal reservations and expenses stay on the device.
+## Sharing and online services
 
-## What’s new in 0.9
+Share a link without signing in. Anyone with the link can read the shared plan. Your booking details, hotel addresses, notes and spending stay out of it. The recipient can review the days before saving a copy.
 
-- **Can I enter?** Choose a passport country, the number of days and where you go next. The app shows whether 30-day visa-free entry, a mutual agreement, 240-hour transit, Hainan entry or a visa applies, with the official page for each. It starts from the saved trip, so a Hong Kong side trip counts as a second entry. The passport choice stays on the device.
-- **29 practical guides** cover paying, getting online, arrival cards, medicines, plugs, holidays, airports, metro, taxis, trains, power banks, luggage, food, water, toilets, tipping, bookings, hotels that refuse foreign guests, registration, doctors, safety, altitude, tax refunds and the last day. Search them in Toolkit, in Search or by asking the assistant. They work offline.
-- **41 cities and 264 sights** can be combined in one trip, up from 18 and 126. New cities include Kunming, Dali, Datong, Pingyao, Huangshan, Sanya, Lhasa, Kashgar, Macao and Taipei. Trains, ferries, flights, separate borders and the Tibet permit appear as transfers and tasks.
-- **21 ready-made routes**, up from 12.
-- The offline assistant understands more everyday requests, such as “Beijing and Shanxi, 9 days”, “fly into Kunming, out of Lijiang”, “3 of us”, “with my parents, not too rushed” and “2 weeks in October”.
-- A trip that touches a Chinese public holiday shows a warning while you plan and in the checklist. 2027 dates follow the published notice. Later years are marked as expected.
+Where available, sign in for team sharing or choose personal backup. Booking details and notes have their own backup switch. Keep your sign-in key private. Online Helper and translation depend on the services available in your region. Check the provider names before you agree to send a question, text or photo.
 
-Sixty-one sights in the new cities still show drawn art while licensed photos are collected.
+Purchases are unavailable on the web and iPhone. Android passes and subscriptions require Google Play and configured products. Agency requests and partner links depend on the operator’s settings.
 
-The first web script is about 500 KB after compression, up from 455 KB in 0.8.
+## 在中国旅行
 
-Online AI planning, team sync and the shared photo gallery for the 23 new cities need the hosted service to be redeployed. Until then those trips are planned on the device.
+从地图选城市，或从精选路线开始。填好日期、人数和想去的景点，逐日核对交通、住宿和预约。无需注册即可把行程保存在本机。
 
-## What arrived in 0.8
+出发前，在「行程」中打开「行程选项」→「离线行程单」，保存双语每日路线卡。网页版可提前下载照片。途中打开「今天」查看下一站和预订，向司机出示中文地址，也可离线查车站、用常用语或记录支出。
 
-- A redesigned interface with one set of colors, type sizes, corners and motion for every page. It follows the light or dark setting of the device, or a choice under Account → Appearance. Reduced motion is respected.
-- The map comes first. Four labelled shortcuts below it lead to planning, entry rules, payments and translation. One line above them says what to tap. On a phone held sideways, the map sits beside the panel.
-- Trips opens on a photo cover with the next thing to do. Less frequent actions, such as sharing, exporting and changing trips, are under **Trip options**. Toolkit has search on top and four groups named after what you need. Icons share one color, and red is kept for emergencies.
-- The first web script is 455 KB after compression. The previous release sent about 970 KB. On a simulated slow phone connection (1.6 Mbit/s, 150 ms delay, 4× slower processor) the first usable screen took a median of 3.7 seconds. The previous release took 6.4 seconds on the same machine. Real devices will differ.
-- More of the city and region guides now appear in full Chinese when the app is set to Chinese.
+行程链接可直接发给旅伴，持有链接的人都能查看。链接不含预订、酒店地址、备注和支出。账号备份需自行开启，预订和备注另行选择。在线小助手和翻译取决于所在地区和服务配置，发送前请核对服务商。
 
-## What arrived in 0.7
+仓库中的 1.0.0 仍待负责人验收。网页和 iPhone 不提供购买。安卓付费方案需开通 Google Play 商品。旅行社请求和合作链接按实际配置显示。
 
-- A quieter map with extra detail at higher zoom, your saved route, and a day view that prioritizes the next practical action. The first web JavaScript file shrank from 5.07 MB to 3.32 MB before compression. The measurement covers the initial script in the two Pages releases. Actual loading time depends on the device and connection.
-- Plan in English or Chinese with dates, nights per city, adults and children. Review stops, hotel areas, transport, estimated costs and preparation tasks before saving. Check suggested opening windows and add a sight to a compatible day.
-- Keep flight, train, hotel and visit records locally. See overlaps when plans change. Record costs, assign shares and settle a group bill. Currency conversions are estimates. See [Travel data and sources](TRAVEL-SOURCES.md).
-- Find 675 transport locations offline, including stations, airports and ferries. Check the forecast for a city or regional stop. Review rainy-day alternatives and keep confirmed visits protected. These checks depend on network and upstream availability.
-
-## From the map to the next stop
-
-- Open a city or region on the relief map. Search by destination, landmark, dish or practical question. Compare two of 21 suggested routes for one arrival date and choose a budget and group size. The bars compare only the two values within each row.
-- Build a dated trip for any of [34 regions](REGIONAL-REVIEW.md). Choose from 136 regional stops and 67 overnight bases. Move or remove stops, add full days off, adjust arrival and departure time, and review hotel changes, local currency, suggested transit and likely closures. The city planner separately schedules 264 sights across 41 cities. See the [venue review](VENUE-REVIEW.md).
-- Pick a date, pace and must-see sights. Save an editable itinerary for up to 30 days. Tickets, hotels, rail and directions open outside services. There is no inventory, payment, guaranteed admission, live transit feed or in-app GPS routing.
-- Trips has a checklist, day cards, a budget and a Today view with Chinese addresses. Export an all-day calendar or a printable guide. The browser can download an offline photo pack on request. Your browser can evict cached items. Keep a separate copy when travelling.
-- Open Toolkit for Mandarin phrases, large cards and replies in either direction, including offline matches across 16 language pairs. The app interface is English or Simplified Chinese. Online translation and planning require a separate affirmative action.
-- The account is optional. Sharing a team route is manual. Store the private key safely. Use only the short-lived invitation with a companion. Never send a sign-in key through support.
-
-See [服务验收与管理入口](LIVE-SERVICES.md), [商业上线审查](LAUNCH-AUDIT.md), [地图来源与构建](MAP-SOURCES.md) and [照片许可](PHOTO-SOURCES.md).
-
-[Yunnan by rail](https://liuzhanrui30-boop.github.io/china-atlas/journey/yn/) · [Guilin to Yangshuo](https://liuzhanrui30-boop.github.io/china-atlas/journey/gx/) · [A short Hong Kong break](https://liuzhanrui30-boop.github.io/china-atlas/journey/hk/)
-
-In a regional journey, start with the day list. Tap a day to show the Chinese entrance or open a map app. Use the map for orientation, then check transfers, where to sleep and what to do before leaving. Route lines connect selected places in order. Some markers represent an area. Confirm the gate in your reservation. Estimates exclude travel to and from the region. In Tibet, confirm access, permits and a quote with a qualified operator first.
+[Changes in 1.0.0 · 版本变化](CHANGELOG.md) · [发布清单](docs/release-1.0.md) · [Travel sources](TRAVEL-SOURCES.md) · [Venue review](VENUE-REVIEW.md) · [Service records](LIVE-SERVICES.md) · [Map sources](MAP-SOURCES.md) · [Photo licences](PHOTO-SOURCES.md)
 
 ## Run and verify
 
-Use Node 24 and pnpm 11.25.0. Start a new shell to avoid inheriting preview variables when switching targets.
+With the project dependencies available, use Node 24. The second test run selects the Cloudflare Worker fixture. Both runs include local SQLite tests.
 
 ~~~powershell
-pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm test
-pnpm audit
-pnpm exec expo install --check
-pnpm preview:local
+node node_modules/typescript/bin/tsc --noEmit
+node node_modules/tsx/dist/cli.mjs --test "tests/*.test.ts" "tests/*.test.mjs"
+$env:ATLAS_TEST_WORKER = 'cloudflare'
+node node_modules/tsx/dist/cli.mjs --test "tests/*.test.ts" "tests/*.test.mjs"
+Remove-Item Env:ATLAS_TEST_WORKER
+node deploy/release-check.mjs --no-env-file
 ~~~
-
-Open [the local preview](http://127.0.0.1:8737/). For interactive development use `pnpm web --localhost`. Cross-origin public APIs are limited to the hosted origin and the project’s Pages origin. Local checks can use the local preview server or fixtures.
-
-Run `pnpm check` to typecheck and then run the unit tests.
-
-运行 `pnpm check` 依次执行类型检查和单元测试。
 
 ### Pages and browser checks
 
-In PowerShell, set `$env:ATLAS_BROWSER = 'chrome'` or `'msedge'`, or leave it unset for Playwright Chromium.
-Run `pnpm check:browser` to export once at `/china-atlas` and see results and timings for all ten suites. The commands below run them individually.
-
-在 PowerShell 中将 `$env:ATLAS_BROWSER` 设为 `'chrome'` 或 `'msedge'`，留空则使用 Playwright Chromium。
-运行 `pnpm check:browser` 会以 `/china-atlas` 为基础路径导出一次，并显示十组测试各自的结果和耗时。下方命令可单独运行各组测试。
+The operator runs browser checks on a fresh matching Pages export in `dist/github-pages`. The [browser runner](tests/check-browser.mjs) starts with an export. To reuse an existing export, run the suites individually. Include the [Play checks](docs/google-play.md#操作员验证), [guide checks](docs/campaigns.md#导出后的检查) and [map gestures](docs/r9b-gestures.md).
 
 ~~~powershell
-$env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
-pnpm export:pages
-$env:ATLAS_BROWSER = 'msedge'
-pnpm test:browser
-pnpm test:visits
-pnpm test:daily
-pnpm test:assistant
-pnpm test:preview
-pnpm test:conversation
-pnpm test:reservations
-pnpm test:regions
-pnpm test:team
-pnpm test:offline
+node tests/upgrade-browser.mjs
+node tests/account-retry-browser.mjs
+node node_modules/tsx/dist/cli.mjs tests/agency-browser.mjs
+node tests/guides-browser.mjs
+node tests/smooth-browser.mjs
 ~~~
 
-The browser, visits, daily, assistant, preview, conversation and reservations scripts also take the `--webkit` flag. For a separate WebKit pass run `pnpm exec playwright install webkit` and `pnpm test:browser --webkit`. Its screenshots go to `dist/checks-webkit`. This run emulates a mobile viewport and uses the built-in route controls. Chromium additionally exercises the touch swipe. Both tests validate the locally encoded photo against the gateway schema and intercept writes. A WebKit pass does not replace testing a signed build on iPhone.
+The first script must be below 505,000 bytes gzip. Browser checks use test services. Verify signing, purchases, device permissions and backups separately on real devices.
 
-On systems without Edge use `pnpm exec playwright install chromium` and leave `ATLAS_BROWSER` unset. [The browser suite](tests/browser.mjs) simulates the hosted origin with the local output, blocks writes and takes screenshots in `dist/checks` at four sizes. The regional suite exercises the 34 journeys at three widths. The team suite uses two browser contexts and an isolated database. The offline suite installs the worker in a local secure context, simulates downtime and checks recovery. Run a separate live smoke test after publishing. Copy only `dist/github-pages` into the Pages checkout, retaining the previous hashed assets during rollout. Never copy a workspace or credentials into a public web root.
-
-The bundled defaults in [publicConfig.json](src/publicConfig.json) point to this project. See [owner-managed hosting](docs/hosting.md) for the staging and production settings, private database transfer and rollback procedure. Forks should change them and the origin allowlist before distribution. Keep secrets server-side. The preview is subject to [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Move the paid service to suitable hosting first.
+See [owner-managed hosting](docs/hosting.md) for addresses, private data transfer and rollback. Keep secrets server-side. The defaults in [publicConfig.json](src/publicConfig.json) still use the earlier sites. The operator must supply the staging and production addresses before switching hosts.
 
 ### Photo translation
 
 The hosted `POST /api/sign` endpoint takes one re-encoded JPEG and a target language. It accepts no remote URL. The gateway serves at most ten line pairs and does not save photos to its database or media store. Photo reading has its own daily budget and an allowance per account or signed-out installation. See [usage settings](docs/s4-usage.md). Use `EXPO_PUBLIC_SIGN_URL` to override the public HTTPS endpoint. Test with a public sign containing no personal data. Failure or cancellation leaves text and offline phrases available.
 
-### DeepSeek travel agent
-The Assistant keeps a short chat in memory. A new chat or reload clears the thread. With consent, the gateway receives the latest message, up to ten previous messages and the structured draft. Choose “Start from my trip” or “Ask about this trip” to discuss the current city or regional route. The projection omits stored hotel addresses, notes, visited stops and checklists. Assistant day tips are part of the draft. Only saving adds a new trip. Ordinary questions leave the current draft alone.
+### Helper
 
-- Local Windows preview uses Node 24. Run `pnpm agent:setup` from this project for masked entry. It writes a plaintext key to the ignored file `.atlas-media/deepseek.env`. Do not sync or share that folder. Delete this file to disable the local key. Alternatively use the process environment. Reopen Assistant to detect changes. Use `pnpm preview:local` for a fresh build on 127.0.0.1:8737.
-- The server uses `DEEPSEEK_API_KEY`, `ATLAS_PLANNER_MODEL=deepseek-flash` (or deepseek-v4-pro) and separate [helper, text and photo budgets](docs/s4-usage.md). Each provider call consumes quota including tool rounds, up to five per turn. The counter is per SQLite database and UTC date. Provider billing applies. No raw chat logs are saved by this server. Check provider terms and gateway logs.
-- Use the full repository for the gateway with `pnpm media` (Node 24, dependencies installed, src, assets/map.json and server required). Set `ATLAS_ENABLE_PLANNER=1` behind authenticated infrastructure with per-user quotas, request limits, TLS and appropriate cross-origin handling. For native clients set `EXPO_PUBLIC_PLANNER_URL` to the full HTTPS /api/plan endpoint. Invited web builds can use /api/plan. The static-only preview zip and old standalone gallery container do not include the full agent. Do not make the admin port public or put provider keys into Expo variables.
-- The model can query local guides and request full plans or single-day revisions. Clients with regional support can also read one region and propose a validated regional plan. The app calculates its dates, intercity legs, stays, costs and preparation steps. A draft stays separate until saved. Plans are checked against city, duration, closure, daily capacity, exclusions and required stops on server and device. There is no live inventory or web search. Confirm transfers, opening hours and visa rules separately. Keep server/intent.json aligned with the catalog and run `pnpm test`.
+Local tools work without an online provider. For online questions, the app asks for permission to send the question, recent messages and the selected trip or draft. Saved hotel addresses, booking numbers and private notes are excluded. Review suggested changes before saving. Confirm current admission and transport details separately.
+
+For optional services, see [provider settings](docs/ai-providers.md), [usage limits](docs/s4-usage.md), [account access](docs/r6-accounts.md) and [backup](docs/s3-backup.md).
 
 ### Updating guides
 
@@ -140,12 +90,12 @@ Keep IDs stable and check sources before changing time-sensitive fields. The hos
 
 ### TestFlight preparation
 
-Run `pnpm release:check --online` with real operator details. This project checklist cannot certify store approval. Confirm distribution rights, map review, data disclosures, provider and hosting terms, supported territories, signing and the app identifier. Exercise account deletion and provide reviewer access. Verify the no-network start, accessible text, voice, secure key storage, file sharing, media and handoff on actual devices. See [Apple’s review guidelines](https://developer.apple.com/app-store/review/guidelines/).
+The owner runs `node deploy/release-check.mjs --no-env-file --online` with the public operator settings supplied by the release environment. This project checklist cannot certify store approval. Confirm distribution rights, map review, data disclosures, provider and hosting terms, supported territories, signing and the app identifier. Test in-app account deletion, equivalent sign-in choices, consent before sharing data, reporting and blocking, and rights to third-party services. Keep digital purchases off on iPhone. Provide reviewer access. Verify the no-network start, accessible text, voice, secure key storage, file sharing, media and handoff on actual devices. See [Apple’s review guidelines](https://developer.apple.com/app-store/review/guidelines/).
 
 ~~~powershell
 pnpm exec expo export --platform ios --platform android --output-dir dist/native
 pnpm release:pages
-pnpm release:check --online
+node deploy/release-check.mjs --no-env-file --online
 ~~~
 
 Use the Apple developer’s authorized EAS project for a signed build and TestFlight when ready. No submission or payment is performed by the above commands.
@@ -154,7 +104,7 @@ Use the Apple developer’s authorized EAS project for a signed build and TestFl
 
 [Map layers and illustrations](MAP-SOURCES.md) · [Landmarks and regions](PHOTO-SOURCES.md) · [Additional regional media](MEDIA-CREDITS.md) · [City photos](src/cityPhotos.ts) · [Early sight photography](src/sightPhotos.ts)
 
-- Map data made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), public domain. The preview uses the projected and simplified 1:10m Admin 1 layer, v5.1.2.
+- Map data made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), public domain. The map uses the projected and simplified 1:10m Admin 1 layer, v5.1.2.
 - Beijing · [20090528 Beijing Forbidden City 8074.jpg](<https://commons.wikimedia.org/wiki/File:20090528_Beijing_Forbidden_City_8074.jpg>) by Jakub Hałun, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - Xi’an · [Yongningmen, Xi'an City Wall, Xi'an.jpg](<https://commons.wikimedia.org/wiki/File:Yongningmen,_Xi%27an_City_Wall,_Xi%27an.jpg>) by YikyuenG, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Shanghai · [Shanghai skyline from the bund.jpg](<https://commons.wikimedia.org/wiki/File:Shanghai_skyline_from_the_bund.jpg>) by Pxfuel / Wikimedia Commons, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
@@ -178,12 +128,11 @@ Local photos use reduced-resolution Wikimedia derivatives and are cropped to fit
 
 内置西湖摄影由 [Rasbin1986](https://commons.wikimedia.org/wiki/File:West_lake-1,_Hangzhou.jpg) 拍摄，采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。内置天坛视频为 Virginia McFadden 与 Ben Stokely 在 1937 年拍摄的旅行影像，来源署名 [John Kees](https://commons.wikimedia.org/wiki/File:1937_The_Temple_of_Heaven_-_part_2_VP8.webm)。本版转码、截取 20 秒并提取一帧封面，衍生作品沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
 
-## 受邀体验版
-体验者用带 `?invite=…` 的 HTTPS 链接打开网页，无需注册。行程链接包含日期、偏好和排列后的游览点，酒店地址及清单记录留在发送者设备。浏览器首次联网加载并完成缓存后，地图、基本攻略、已保存的行程及短句可在离线状态打开。视频、外部预订、在线翻译及收件表单需要联网。
+## 旧邀请站点
 
-通过邀请站点提交的体验反馈和人工定制请求，可在本机管理后台的「体验反馈与定制请求」查看。团队根据访客自愿提供的邮箱自行回复。普通本地 Web 环境若没有收件接口，人工定制请求会暂存在浏览器中并显示本地回执。后台可删除留言和撤下已上传的相册素材。表单提交不会自动创建预订或发邮件。
+仅限受邀访客使用带 `?invite=…` 的链接访问。反馈表单可选填回复邮箱，收到服务端回执才表示送达。提交失败时请保留内容并重试。历史定制请求仍可在后台查看。当前旅行社请求另见[开通和删除说明](docs/agency.md)。
 
-重新构建并启动体验服务：
+以下命令用于在本机构建并启动旧邀请站点。
 
 ```powershell
 $env:EXPO_PUBLIC_PREVIEW = '1'
