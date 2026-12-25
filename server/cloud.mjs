@@ -1,3 +1,5 @@
+import {recoveryStatus} from './archive-protection.mjs';
+import {health,operations} from './operations.mjs';
 import {withMailer} from './mailer.mjs';
 import {addressBucket,authenticate,day,digest,fail,positive,quota,randomKey,statement,valid} from './access.mjs';
 import {accountAction,deleteAccount} from './accounts.mjs';
@@ -50,7 +52,7 @@ export async function sync(env,data,client,provider) {
     case 'leave':
       await sql('UPDATE atlas_travelers SET room=home WHERE home=?',home).run();
       break;
-    case 'delete':return deleteAccount(db,home);
+    case 'delete':return deleteAccount(db,home,env);
     case 'revoke':
       if(home!==room)fail(403);
       await db.batch([
@@ -87,7 +89,7 @@ export async function overview(env,local=false,provider=fetch) {
     (SELECT count(*) FROM atlas_travelers WHERE room<>home) AS companions,
     ${pending} AS pending`,...(local?[]:[now-30*day])).first();
   const usage=await usageOverview(env,now);
-  return {...counts,...usage,...(await identityPaused(env)?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
+  return {...counts,...usage,recovery:await recoveryStatus(env,now),operations:await operations(db,now).catch(()=>null),...(await identityPaused(env)?{signInPaused:true}:{}),period:Math.floor(now/day)*day,enabled,model:enabled?model:null};
 }
 export async function checkLoginRate(db,request,env={}){
   const key=await addressBucket(env,request);
@@ -107,6 +109,10 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
   const ui=request.headers.get('Accept-Language')?.toLowerCase().startsWith('zh')?'zh':'en';
   const backup=url.pathname==='/api/backup';
   let client;
+  if(url.pathname==='/api/health'){
+    if(request.method!=='GET'||url.search)return json({ok:false},request.method==='GET'?400:405);
+    try{return await health(env,await addressBucket(env,request),json)}catch{return json({ok:false},503)}
+  }
   if(env.DB){
     try{
       client=await addressBucket(env,request);
@@ -151,13 +157,13 @@ export async function gateway(request,env,readBody,provider=fetch,extraRoutes) {
     const db=env.DB;
     const plan=url.pathname==='/api/plan';
     const photo=url.pathname==='/api/sign';
-    const bytes=await readBody(request,backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
+    const bytes=await readBody(request,url.pathname==='/api/diagnostics'?2048:backup?2100000:photo?605000:plan?96000:url.pathname==='/api/support'?32000:14000);
     if(!bytes)fail(413);
     try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400)}
     if(!data||Array.isArray(data)||typeof data!=='object')fail(400);
     const handler=extraRoutes?.get(url.pathname);
     if(handler)return await handler({env,data,client,request,provider,json,url});
-    if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail}));
+    if(url.pathname==='/api/support')return json(await feedback(db,data,client,{randomKey,valid,digest,quota,fail,env}));
     if(photo||url.pathname==='/api/language')
       return json(await translate(env,photo?'photo':'text',request,client,data,provider,providerSettings(env)));
     if(url.pathname==='/api/sync')return json(await sync(env,data,client,provider));

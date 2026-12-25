@@ -47,6 +47,8 @@ async function fixture(t){
     INSERT INTO atlas_backup_items SELECT home,'city','saved',1,2,0,'{"name":"北京"}' FROM atlas_travelers;
     INSERT INTO atlas_backup_items SELECT home,'region','yn',2,3,1,NULL FROM atlas_travelers;
     INSERT INTO atlas_play_passes VALUES('p',1,2,3,'owned');
+    INSERT INTO atlas_events VALUES(1,'synthetic');
+    INSERT INTO atlas_faults VALUES(1,'0.9.0','web','plan','Error','','[]',1);
   `);
   const add=db.prepare("INSERT INTO inbox(rowid,id,kind,details,email,route,submitted) VALUES(?,?,'feedback',?,'','','now')");
   for(let i=0;i<1031;i++)add.run(i*2-1,'message-'+i,'private example\n旅程 '+i);
@@ -173,7 +175,7 @@ test('private source refuses owner spoofing, browsers, unknown SQL and secret mi
 
 test('0013 archives restore into a migrated empty target without silently enrolling an existing identity',async t=>{
   const {db,token,room}=await fixture(t);
-  db.exec('DROP TABLE atlas_identity_guard');
+  for(const table of tables.slice(tables.indexOf('atlas_identity_guard')))db.exec('DROP TABLE '+table);
   let archive='';
   const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:s=>{archive+=s}});
   assert.equal(Object.keys(report).length,24);
@@ -193,4 +195,17 @@ test('an incorrect source secret cannot sign a fresh export of a guarded databas
   }),{...env,ATLAS_IDENTITY_SECRET:wrong});
   assert.equal(response.status,409);
   assert.equal(await response.text(),'');
+});
+
+test('the 0014 archive retains its enrolled guard when restoring into 0015',async t=>{
+  const {db,room,token}=await fixture(t);
+  for(const name of tables.slice(tables.indexOf('atlas_identity_guard')+1))db.exec('DROP TABLE '+name);
+  let archive='';
+  const report=await exportAtlas({source:sourceFromQuery(sqliteQuery(db)),identitySecret:secret,emit:line=>{archive+=line}});
+  assert.equal(Object.keys(report).length,25);
+  const target=service(t,'worker',{ATLAS_IDENTITY_SECRET:secret});
+  assert.deepEqual(await importAtlas({query:sqliteQuery(target.db),identitySecret:secret,lines:linesOf(archive)}),report);
+  assert.equal((await (await target.sync('read',{token})).json()).room,room);
+  target.env.ATLAS_IDENTITY_SECRET=random();
+  assert.equal((await target.sync('create')).status,503);
 });

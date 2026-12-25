@@ -1,4 +1,4 @@
-// Separate maintenance entry point. Never imported by the application Worker.
+// Private maintenance entry point. Only the table readers are shared with the scheduled Worker.
 // Parent tables precede children. No SQL, identifier or filename comes from a visitor.
 import {keyed,valid} from './access.mjs';
 import {identityVerifier} from './identity-guard.mjs';
@@ -11,6 +11,7 @@ export const tables=[
   'atlas_identities','atlas_free_history','atlas_challenges','atlas_entitlements',
   'atlas_question_holds','atlas_store_checks','atlas_translation_slots','atlas_spend_holds',
   'atlas_usage','atlas_budget_alerts','atlas_backup_state','atlas_backup_items','atlas_play_passes',guardTable,
+  'atlas_daily','atlas_events','atlas_faults','atlas_latency',
 ];
 export const marker='atlas_restore_in_progress';
 class SourceReadError extends Error {}

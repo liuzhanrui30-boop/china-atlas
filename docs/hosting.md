@@ -32,7 +32,7 @@
 
 - 迁移 `0014_identity_guard.sql` 新增单行表 `atlas_identity_guard`。服务用原密钥对固定的独立用途标记计算 HMAC-SHA-256。只存 64 位十六进制校验值，不存原件、邮箱或用户资料。请使用高熵随机原件，保护数据库和归档，不显示、记录或转发校验值。该值只能用来核对候选密钥，不能恢复原件或匹配旅客。
 - **已有旧库**先暂停旧版写入，保留回滚点，应用 0014 并切到支持检查的版本。库中已有登录关联、历史额度、验证码记录、会话或商店账号引用却未登记时，服务默认暂停登录。负责人确认旧站仍用原件后，仅在这个已核实的旧服务临时设 `ATLAS_IDENTITY_ENROLLMENT=verified-original-0014`。在受控访问下打开并刷新已登录的 `/manage`，检查概览成功返回且没有暂停警告。立即移除此设置，重新加载服务并复查。确认原测试账号能回到同一份行程，再按第 6 节导出。这个开关代表人工确认，不会验证原件，也不能覆盖已登记值。禁止将它固化到模板或用来试密钥。
-- **新建空库**配置有效密钥后首次检查自动登记，多个实例只能写入一条。仅使用私人密钥且没有历史身份数据和身份密钥的旧模式仍可使用。**待导入的新库**始终保持维护，导入前不要打开正常服务的状态接口或后台概览，以免提前登记造成非空。迁移时随库复制校验行，不在目标重新登记。仅有旧版 0013 归档时先核实原件，恢复至已应用 0014 的全新库。若有历史身份数据，须在隔离的恢复库按上面的人工确认步骤登记后才可开放。
+- **新建空库**配置有效密钥后首次检查自动登记，多个实例只能写入一条。仅使用私人密钥且没有历史身份数据和身份密钥的旧模式仍可使用。**待导入的新库**始终保持维护，导入前不要打开正常服务的状态接口或后台概览，以免提前登记造成非空。迁移时随库复制校验行，不在目标重新登记。仅有旧版 0013 归档时先核实原件，恢复至已应用 0015 的全新库。若有历史身份数据，须在隔离的恢复库按上面的人工确认步骤登记后才可开放。
 - 服务在提供登录方式、创建账号、发起验证、登录、关联和按身份删除前核对。已登记后密钥有误、丢失或表不可读时，后台概览显示警告。网页和客户端提示“登录已暂停。本机上的行程是安全的。”邮箱及 Google 删除流程暂停，提示联系支持，**不会自动提交工单**。有效会话和私人密钥仍可读取、同步和删除账号。恢复原密钥并刷新服务即可解除不匹配造成的暂停，无需修改表或重建账号。回滚代码也须保留这项检查。
 
 ### 原件确实丢失时
@@ -107,8 +107,10 @@ $wrangler = Join-Path $release 'node_modules\.bin\wrangler.cmd'
 ```powershell
 & $wrangler d1 create china-atlas-staging
 & $wrangler r2 bucket create china-atlas-staging-media
+& $wrangler r2 bucket create china-atlas-staging-private-copies
 & $wrangler d1 create china-atlas-production
 & $wrangler r2 bucket create china-atlas-production-media
+& $wrangler r2 bucket create china-atlas-production-private-copies
 ```
 
 通过发布进程提供 `ATLAS_STAGING_D1_ID` 和 `ATLAS_PRODUCTION_D1_ID`，分别取控制台中对应的数据库 UUID。保持两个变量同时可见，便于识别误用同一库。模板只保留占位符。不要直接部署模板。生成的配置和构建文件位于已忽略的 `dist/cloudflare/<环境>/`，不要提交。
@@ -146,7 +148,7 @@ $cfg = "dist/cloudflare/$target/wrangler.json"
 
 [D1 迁移](https://developers.cloudflare.com/d1/reference/migrations/)与[命令](https://developers.cloudflare.com/d1/wrangler-commands/)（2026-12-25）允许把 `DB` 换成库名或绑定名。`list` 和 `apply` 默认操作本地库，必须传 `--remote --env <环境>`。查看 `d1_migrations` 记录。失败的那个迁移会回滚，之前成功的仍保留。修复后先重新列出记录，避免重复执行已完成的 SQL。
 
-确认新库按文件名从 `0000_atlas.sql` 到 `0014_identity_guard.sql` 共 15 个迁移，包含 0008 账号、0011 用量、0012 个人备份、0013 通行证和 0014 身份校验。核对原 24 张表和 1 张校验表。若未列出 0000 或不能识别 SQL，停止并核查记录。[D1 SQL 语句](https://developers.cloudflare.com/d1/sql-api/sql-statements/)（2026-12-25）列有 `PRAGMA table_info` 和 `PRAGMA foreign_key_check`。本工具用前者核对字段，用后者在恢复后检查外键。仍需用预发布验证实际表结构、行号排序与读回结果。
+确认新库按文件名从 `0000_atlas.sql` 到 `0015_operations.sql` 共 16 个迁移，包含 0008 账号、0011 用量、0012 个人备份、0013 通行证、0014 身份校验和 0015 运营统计。核对原 24 张表、1 张校验表和 4 张统计表。若未列出 0000 或不能识别 SQL，停止并核查记录。[D1 SQL 语句](https://developers.cloudflare.com/d1/sql-api/sql-statements/)（2026-12-25）列有 `PRAGMA table_info` 和 `PRAGMA foreign_key_check`。本工具用前者核对字段，用后者在恢复后检查外键。仍需用预发布验证实际表结构、行号排序与读回结果。
 
 [静态资源路由](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)、[HTML 处理](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)与[响应头](https://developers.cloudflare.com/workers/static-assets/headers/)（2026-12-25）。资源路径区分大小写。`html_handling` 保留默认 `auto-trailing-slash`，自动跳转为 307。`run_worker_first` 的规则列表最多 100 条。仅在 `--open` 时使用 `/*` 加若干例外，例如 `!/china-atlas/assets/*` 和 `!/china-atlas/_expo/static/js/web/*`。构建会检查这些目录的文件类型。带哈希的脚本、公开图片、视频和图标走静态资源，直接命中免费且不限次数。资源根目录的 `_headers` 为这些路径设置禁止类型嗅探、禁止嵌入、禁止发送来源和禁止索引的响应头。
 
@@ -157,6 +159,7 @@ $cfg = "dist/cloudflare/$target/wrangler.json"
 ```powershell
 & $wrangler deploy --config $cfg --env $target
 & $wrangler secret put ATLAS_IDENTITY_SECRET --config $cfg --env $target
+& $wrangler secret put ATLAS_ARCHIVE_KEY --config $cfg --env $target
 & $wrangler secret put ATLAS_ADMIN_KEY --config $cfg --env $target
 & $wrangler secret list --config $cfg --env $target
 ```
@@ -167,6 +170,10 @@ $cfg = "dist/cloudflare/$target/wrangler.json"
 - 按[额度和费用](s4-usage.md)迁移现有模型、限额、预算和单价，核对 `ATLAS_BUDGET_EMAIL`。配置 `DEEPSEEK_API_KEY` 前确认验证登录和预算保护已经有效。迁移不改变用户的助手同意状态。
 - 按[通行证和订阅](r6-membership.md)核对 `ATLAS_PLAY_PACKAGE_NAME`、商品配置、`ATLAS_PLAY_SERVICE_ACCOUNT`、推送发件人、订阅与受众。变更推送地址时同步检查受众和重投。正式环境保持 `ATLAS_PLAY_ALLOW_TEST_PURCHASES=0`。网页和 iPhone 不增加购买入口。
 - 复核中英文隐私披露、处理方、跨域复制说明、客服邮箱、举报、账号删除及照片授权。更新商店中的公开支持和删除链接。不要用真实购买或真实旅客账号做试删。
+
+### 运营和恢复配置
+
+按[运营手册](operations.md)为每个环境分别建立私有恢复桶，名称取对应环境的 `ARCHIVES` 绑定。关闭公共访问，不复用媒体桶。另设 `ATLAS_ARCHIVE_KEY`，由负责人保存在桶外。部署维护版本后先设置密钥和存储清理规则。未设月度费用上限、未核实模型输入上限或未完成恢复演练时禁止开放。正常服务模板包含每小时一次的调度，每个 UTC 日只完成一份。切换时停掉旧调度，不在导出临时表存在时做手工转移。
 
 ## 5. 预发布验收
 
@@ -180,7 +187,7 @@ node deploy/cloudflare.mjs prepare staging --open
 2. 打开服务来源下的 `/manage`。未登录只能看到密钥表单。用伪造的所有者头请求 `/manage/overview`、私有媒体和管理写入都不能取得权限。登录后在浏览器存储面板只核对 Cookie 属性，不能复制值。核对 Secure、HttpOnly 和 SameSite=Strict。
 3. 用合成账号创建密钥和临时会话，保存团队路线、个人备份、留言和测试通行证。仅在隔离演练库临时换错身份密钥，确认后台告警、两种语言的暂停提示、注册和邮箱删除被拦截、原会话和私人密钥仍可读及删除。恢复演练密钥后确认同一登录回到原账号。带 `backup: true` 的 `/api/sync` 读操作返回 `catalogVersion: 1` 后可分享全部 41 个城市。缺失或不能识别时仍只支持原有 18 城。
 4. 新开无缓存浏览器，核对目录跳转的 307 和路径大小写。用实际的脚本、图片和视频地址检查 `_headers` 四项响应头、视频分段和 Worker 请求量。确保静态文件命中时不会调用 Worker，页面、API、后台和受控媒体仍调用 Worker。切回维护模式，使用相同地址确认所有请求均为 503，检查是否有其他缓存规则或旧离线副本干扰。
-5. 关闭预发布写入，重新运行不含 `--open` 的准备和部署。在受控进程内把 `ATLAS_IDENTITY_SECRET` 设为预发布值。使用下一节的导出命令，把来源从 `sites` 换成 `staging`。准备另一套空的演练库，在隔离进程将 `ATLAS_STAGING_D1_ID` 指向该库，应用同样的 15 个迁移，导入目标写 `staging`。验证中断重启、篡改拒绝、非空拒绝、密钥和会话读取。验收后恢复预发布变量。不要用正式库做演练。
+5. 关闭预发布写入，重新运行不含 `--open` 的准备和部署。在受控进程内把 `ATLAS_IDENTITY_SECRET` 设为预发布值。使用下一节的导出命令，把来源从 `sites` 换成 `staging`。准备另一套空的演练库，在隔离进程将 `ATLAS_STAGING_D1_ID` 指向该库，应用同样的 16 个迁移，导入目标写 `staging`。验证中断重启、篡改拒绝、非空拒绝、密钥和会话读取。验收后恢复预发布变量。不要用正式库做演练。
 
 ## 6. 正式切换
 
@@ -215,7 +222,7 @@ node deploy/cloudflare.mjs prepare staging --open
 | `atlas_backup_items` | account, kind, item_id, payload | 账号、类别、记录标识、JSON、版本、时间和删除标记 |
 | `atlas_play_passes` | purchase_id, settlement | 购买标识、结算状态及时间 |
 
-上述表未启用 SQLite STRICT。单看存储类型，除 `atlas_guides.id`、`atlas_travelers.free_used`、`atlas_free_history.used`、`atlas_question_holds.free`、`atlas_backup_items.kind`、`atlas_backup_items.deleted`、`atlas_play_passes.settlement` 受主键或取值检查限制外，其余列即使声明为 TEXT 或 INTEGER 也可能混入 BLOB，仍须满足外键、长度等约束。文本列也可能含零字节。0014 新增的第 25 张表只接受固定整数行号和十六进制文本。
+上述表未启用 SQLite STRICT。单看存储类型，除 `atlas_guides.id`、`atlas_travelers.free_used`、`atlas_free_history.used`、`atlas_question_holds.free`、`atlas_backup_items.kind`、`atlas_backup_items.deleted`、`atlas_play_passes.settlement` 受主键或取值检查限制外，其余列即使声明为 TEXT 或 INTEGER 也可能混入 BLOB，仍须满足外键、长度等约束。文本列也可能含零字节。0014 新增的第 25 张表只接受固定整数行号和十六进制文本。0015 的每日汇总、事件摘要、诊断和耗时四表也仅写整数或文本。手工转移支持 0013、0014 和 0015 归档，目标先迁移到 0015。
 
 导出保留异常字节以便诊断。导入在访问目标库前扫描全档，遇到 BLOB（含零长度 BLOB）、内嵌零字节或无效 UTF-8 文本就停止，只报告表名和列名，不输出内容。保管好原库和归档，在隔离副本中核查来源，经负责人确认后修复源数据并重新导出。禁止直接丢弃、替换字符或编辑归档。
 
@@ -228,7 +235,7 @@ node deploy/cloudflare.mjs prepare staging --open
 
 ### 执行顺序
 
-1. 从应用仓库根目录调用外部工具，重复第 4 节。将 `$target` 和命令中的 `staging` 全部换成 `production`，重新导出，不能沿用预发布网页或密钥。先部署维护版本。核对正式 D1 只有空业务表。再次核对旧站已升级到 0014 并按开头步骤完成原密钥登记。保留原始恢复点，完成媒体核验。
+1. 从应用仓库根目录调用外部工具，重复第 4 节。将 `$target` 和命令中的 `staging` 全部换成 `production`，重新导出，不能沿用预发布网页或密钥。先部署维护版本。核对正式 D1 只有空业务表。再次核对旧站已升级到 0015 并按开头步骤完成原密钥登记。保留原始恢复点，完成媒体核验。
 2. 在旧 Sites 和专用导出进程分别临时配置同一个 `ATLAS_EXPORT_KEY`，用密码管理器生成独立的 32 字节随机值，表示为 64 位小写十六进制。导出进程还需原始 `ATLAS_IDENTITY_SECRET`。禁止以账号密钥、后台密钥代替。确认旧服务平台允许无 Origin、保留 Authorization 的专用 HTTPS 请求。旧平台对请求头或入口的处理尚未实测。
 3. 通知维护时间，暂停后台和推送写入，等待正在处理的写请求结束。在旧 Sites 构建目录使用下列命令，假定项目副本为 `app`。本仓库直接从 `sites/china-atlas-cloud` 操作时，三个路径分别换成 `../../dist/invite`、`../../server/admin.html` 和 `../..`。保留旧构建制品。在 Sites 原项目仅发布这次生成的 `dist/server/index.js`，沿用原库绑定。
 
@@ -268,7 +275,7 @@ node build.mjs app/dist/invite app/server/admin.html app --relay
 ## 7. 回滚与留存
 
 - 开放正式写入前失败，维持新端 503，撤下旧端临时导出构建，恢复旧 Sites 原构建和网页制品，验证旧库无变动后再开放。撤销临时令牌。不要开放两套写服务。
-- 正式写入后先关闭新端写入和推送，暂停旧转交入口。确认已记录最新 D1 恢复点及 R2 对象清单。优先回到支持 0014 身份检查且仍能读取 **同一新库** 的已验证 Worker 版本。按 [Workers 回滚](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)（2026-12-25），只能选择最近 100 个版本之一。负责人把确认过的版本 ID 存入 `$versionId` 后运行 `& $wrangler rollback $versionId --config dist/cloudflare/production/wrangler.json --env production`。若所绑定的桶已不存在，回滚会被拒绝。确认该版本的绑定、维护开关、静态资源、密钥和数据结构兼容。版本回滚不会替你回滚数据库、对象或 DNS。若上一个版本仅是维护版本，先保持维护并修复再发布。
+- 正式写入后先关闭新端写入和推送，暂停旧转交入口。确认已记录最新 D1 恢复点及 R2 对象清单。优先回到支持 0014 身份检查、0015 统计和加密删除日志且仍能读取 **同一新库** 的已验证 Worker 版本。按 [Workers 回滚](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)（2026-12-25），只能选择最近 100 个版本之一。负责人把确认过的版本 ID 存入 `$versionId` 后运行 `& $wrangler rollback $versionId --config dist/cloudflare/production/wrangler.json --env production`。若所绑定的桶已不存在，回滚会被拒绝。确认该版本的绑定、维护开关、静态资源、密钥和数据结构兼容。版本回滚不会替你回滚数据库、对象或 DNS。若上一个版本仅是维护版本，先保持维护并修复再发布。
 - [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)（2026-12-25）自动开启，不另收费，Free 保留 7 天、Paid 保留 30 天。**恢复会原地覆盖当前数据库**。执行前停止写入、验证最新独立归档，核对恢复点后的变更与删除记录，取得负责人明确批准。Worker 回滚不改变 D1 和 R2。
 - 确需换库时，在冻结写入的情况下执行 `node deploy/transfer-data.mjs export production $archive`，使用新文件名、同一密钥和新建空库重复恢复与验收。禁止把旧快照盖到已有新写入的数据库上。需要回到 Sites 时先由平台确认支持恢复到新建空库及迁回对象。做不到就保持单库维护。不得让旧版网页写入分叉的库。
 - 恢复前检查两个网页地址、登录、测试路线、用户删除、支付通知、媒体范围和预算限制。保留旧域名与受控兼容入口，按批准的保留期清除迁移副本，恢复历史备份时重放后续删除，避免使已删除的账号重新出现。

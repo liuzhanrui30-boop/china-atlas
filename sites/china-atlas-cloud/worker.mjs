@@ -170,8 +170,9 @@ export default {
       if (env.ATLAS_MAINTENANCE === '1') return invalid(503);
       const url = new URL(request.url);
       const pathname = url.pathname;
+      if (/^\/(?:copies|erased)(?:\/|$)/.test(pathname)) return invalid(404);
       const method = request.method;
-      if (['/api/sync','/api/backup','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
+      if (['/api/health','/api/diagnostics','/api/sync','/api/backup','/api/plan','/api/plan/status','/api/membership/play','/api/membership/play/notifications',
            '/api/support','/api/rates','/api/weather','/api/language','/api/sign','/api/guide'].includes(pathname)) {
         return await AtlasGateway.gateway(request,env,body);
       }
@@ -233,12 +234,13 @@ export default {
             if(!bytes)return invalid(413);
             let data;
             try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return invalid()}
-            const result=pathname==='/manage/guides'?await AtlasGateway.manageGuide(env.DB,data):await AtlasGateway.manageFeedback(env.DB,data);
+            const result=pathname==='/manage/guides'?await AtlasGateway.manageGuide(env.DB,data):await AtlasGateway.manageFeedback(env.DB,data,env);
             if(result?.conflict)return invalid(409);
             return result ? json(result) : invalid();
           }
           if (pathname === '/api/media') return await publish(request, url, env);
           if (item?.[1] === 'inbox') {
+            await AtlasGateway.rememberDeletion(env,{kind:'inbox',id:item[2]});
             await env.DB.prepare('DELETE FROM inbox WHERE id=?').bind(item[2]).run();
             return json({ removed: true });
           }
@@ -249,6 +251,7 @@ export default {
             return changed.meta.changes?json({ok:true}):invalid(404);
           }
           if (item?.[1] === 'unpublish') {
+            await AtlasGateway.rememberDeletion(env,{kind:'media',id:item[2]});
             await env.DB.prepare('DELETE FROM media WHERE id=?').bind(item[2]).run();
             await env.BUCKET.delete(item[2]);
             return json({ removed: true });

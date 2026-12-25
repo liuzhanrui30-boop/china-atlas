@@ -58,11 +58,15 @@ export async function workerBytes(target) {
   checkTarget(target);
   // Bundle the API and the protected editor only. The public site, including
   // standalone transfer pages and videos, is served by the ASSETS binding.
-  const contents=`import * as AtlasGateway from './server/api.mjs';
+  const {schema}=await import('./atlas-data.mjs');
+  const columns=await schema();
+  const contents=`import {scheduledCopy} from './deploy/nightly-copy.mjs';
+    import * as AtlasGateway from './server/api.mjs';
     import MEDIA_TAGS from './server/mediaTags.json';
     const ADMIN_HTML=${JSON.stringify(read('server/admin.html'))};
-    ${read(site+'worker.mjs')}`;
-  const worker=await bundle(contents,{format:'esm',
+    ${read(site+'worker.mjs').replace('export default {',
+      'export default {async scheduled(event,env){if(env.ATLAS_MAINTENANCE!==\'1\')await scheduledCopy(env,'+JSON.stringify(columns)+')},')}`;
+  const worker=await bundle(contents,{format:'esm',external:['node:crypto'],
     define:{'process.env.NODE_ENV':'"production"','process.env.EXPO_PUBLIC_ATLAS_HOST':JSON.stringify(target),FILES:'undefined'},
   });
   if(worker.length>64*1024*1024)throw Error('Worker exceeds 64 MiB uncompressed.');

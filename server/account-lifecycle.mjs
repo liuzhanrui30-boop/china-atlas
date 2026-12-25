@@ -61,7 +61,7 @@ export async function accountLifecycle(env,data,request) {
       const row=await statement(db,`DELETE FROM atlas_challenges WHERE provider='delete'
         AND digest=? AND expires>? RETURNING link_home AS home`,await digest(deletionToken),Date.now()).first();
       if(!row)fail(401);
-      return deleteAccount(db,row.home);
+      return deleteAccount(db,row.home,env);
     }
   }
 }
