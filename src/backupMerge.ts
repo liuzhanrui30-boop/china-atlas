@@ -26,7 +26,7 @@ const newId=()=>groupGeneratedId(globalThis.crypto?.randomUUID?.()??
 export function copyTitle(entry:Item,zh:boolean){
   const region=entry.id.split('~')[0]!.replace(/^picks-/,'');
   const label=entry.payload.name??(entry.kind==='settings'?(zh?'设置':'Settings'):
-    entry.kind==='favourites'?(zh?'收藏':'Favorites'):
+    entry.kind==='favourites'?(zh?'收藏':'Favourites'):
     isRegionId(region)?regionalGuide(region).region[zh?'chinese':'name']:(zh?'行程':'Trip'));
   const suffix=zh?'（来自另一台设备）':' (from another device)';
   return Array.from(String(label)).slice(0,nameLimit-suffix.length).join('')+suffix;
@@ -62,7 +62,7 @@ function safeName(parent:Item,zh:boolean){
   }
   const region=parent.id.split('~')[0]!.replace(/^picks-/,'');
   if(isRegionId(region))return regionalGuide(region).region[lang];
-  return parent.kind==='settings'?(zh?'设置':'Settings'):(zh?'收藏':'Favorites');
+  return parent.kind==='settings'?(zh?'设置':'Settings'):(zh?'收藏':'Favourites');
 }
 
 // An edited day can leave nowhere to attach a private note on a device

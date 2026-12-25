@@ -104,6 +104,7 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
   const [revision,setRevision]=useState(0),[failed,setFailed]=useState(false);
   const [author,setAuthor]=useState('');
   const t=useTranslate();
+  const credit=(value:string)=>value==='CC0'?t('Free to use (CC0)'):value;
   const width=useWindowDimensions().width;
   useEffect(()=>{
     if(!endpoint) return;
@@ -135,7 +136,7 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
     </View>
     <TextInput style={common.input} placeholderTextColor={palette.muted} accessibilityLabel={t('Filter by city or photographer')} placeholder={t('Filter by city or photographer')} value={query} onChangeText={setQuery} />
     <View style={common.wrap}>{['All media','Photos','Videos'].map(mode=><Chip key={mode} label={mode} selected={kind===mode} onPress={()=>setKind(mode)} />)}
-      {!!author && <Button mode="soft" icon="close" onPress={()=>setAuthor('')}>{author}</Button>}
+      {!!author && <Button mode="soft" icon="close" onPress={()=>setAuthor('')}>{credit(author)}</Button>}
       <Button mode="plain" icon="reload" onPress={()=>setRevision(v=>v+1)}>Refresh gallery</Button>
     </View>
     {count>0&&<MediaSafety/>}
@@ -148,17 +149,17 @@ export function Journals({ initialCity = '', onBack }: { initialCity?: string; o
           <Pressable accessibilityRole="button" accessibilityLabel={entry.title} onPress={()=>setActive(entry)} style={{height:170,alignItems:'center',justifyContent:'center',backgroundColor:palette.tint}}><T kind="heading">▶</T></Pressable>}
         <Pressable accessibilityRole="button" onPress={()=>setActive(entry)} style={{padding:12,gap:3}}>
           <T raw kind="label">{t(entry.city)} · {t(entry.kind==='photo'?'Photos':'Videos')} {entry.year}</T>
-          <T raw={!entry.original} kind="card">{entry.title}</T><T raw kind="small">{entry.author}</T></Pressable>
+          <T raw={!entry.original} kind="card">{entry.title}</T><T raw kind="small">{credit(entry.author)}</T></Pressable>
       </View>)}
     </View>
     {active && <Sheet title={active.title} detail={active.city} onClose={()=>setActive(undefined)}>
       {active.kind==='video'?<Film media={active.media}/>:<JournalImage large revision={revision} source={active.media}/>}
-      <T raw kind="card">{active.author}</T>
+      <T raw kind="card">{credit(active.author)}</T>
       {active.id==='1937-film' && <T>20-second excerpt from a family travel film. Source credited to John Kees. Excerpt and still under CC BY-SA 3.0.</T>}
       <Button mode="soft" onPress={()=>{setQuery('');setKind('All media');setAuthor(active.author);setActive(undefined);}}>View this traveller’s album</Button>
       {remote.includes(active)&&<MediaSafety item={active} close={()=>{setActive(undefined);setAuthor('')}}/>}
       {active.original && <Button mode="plain" icon="external" onPress={()=>void openLink(active.original!)}>View original</Button>}
-      {active.terms && <Button mode="plain" icon="external" onPress={()=>void openLink(active.terms!)}>{active.license!}</Button>}
+      {active.terms && <Button mode="plain" icon="external" onPress={()=>void openLink(active.terms!)}>{credit(active.license!)}</Button>}
     </Sheet>}
   </View>;
 }

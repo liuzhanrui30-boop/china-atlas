@@ -39,7 +39,7 @@ function host(){
       return [values[i],value=>{values[i]=typeof value==='function'?value(values[i]):value}];
     },
     useRef(value){return hooks.useState(()=>({current:value}))[0]},
-    useMemo:compute=>compute(),useContext:()=>'',
+    useMemo:compute=>compute(),useContext:context=>context._currentValue,
     useEffect(effect){if(!slots[cursor++]){slots[cursor-1]=true;effect()}},
     useLayoutEffect:effect=>effect(),
   };
@@ -121,7 +121,7 @@ test('account details open on demand and the session warning only appears offlin
     const local=zh?'行程、预订、备注和未同步的更改会保留在本机。':'Trips, bookings, notes and unsynced changes stay on this device.';
     press(view(),zh?'设置':'Settings');
     assert.ok(has(zh?'退出登录':'Sign out'));
-    assert.ok(has(zh?'删除账号和本人创建的路线':'Delete account and owned route'));
+    assert.ok(has(zh?'删除账号':'Delete account'));
     assert.ok(!has(detail)&&!has(warning)&&!has(local));
     press(view(),zh?'登录说明':'Sign-in details');
     assert.ok(has(detail)&&!has(warning)&&has(local));
@@ -246,10 +246,10 @@ for(const kind of ['local','worker'])test(kind+' app checks every Play billing s
     const Cloud=deletionScreen(bindings,{...client,useAccount:()=>({snapshot:{room,owner:true,revision:0}}),
       reviewDeletion:()=>pending=client.reviewDeletion()},async()=>{});
     const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
-    const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
+    const title=zh?'删除账号':'Delete account';
     const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
-    const consequences=zh?'删除账号将移除个人备份、你拥有的云端路线和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。':
-      'Deletion removes your account, personal backups and owned cloud route, including team access. Other people’s saved copies and local trips remain. This cannot be undone.';
+    const consequences=zh?'删除账号将移除个人备份、你拥有的共享行程和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。':
+      'Deletion removes your account, personal backups and the shared trip you own, including team access. Other people’s saved copies and local trips remain. This cannot be undone.';
     press(view(),zh?'设置':'Settings');
     for(const example of billingCases){
       select(example);
@@ -288,7 +288,7 @@ test('the account screen checks Play before confirming deletion and follows the 
         signOut:async()=>calls.push('signOut'),syncAction:async action=>calls.push(action)
     },async url=>{calls.push(url)});
     const render=mount(Cloud),view=()=>render({expanded:true,catalog:[]});
-    const title=zh?'删除账号和本人创建的路线':'Delete account and owned route';
+    const title=zh?'删除账号':'Delete account';
     const link=zh?'管理 Google Play 订阅':'Manage Google Play subscriptions';
     const confirm=(zh?'确认 · ':'Confirm · ')+title;
     const present=caption=>all(view()).some(el=>el.props.children===caption);
@@ -906,7 +906,7 @@ for(const lang of ['en','zh'])test(lang+' pass start suggestion, editing, access
   const Cloud=deletionScreen(bindings,{useAccount:()=>({snapshot:{room:'home',owner:true,revision:0}}),
     reviewDeletion:async()=>({pass:true,subscription:false})},async()=>assert.fail());
   const cloud=mount(Cloud),screen=()=>cloud({expanded:true,catalog:[]});
-  press(screen(),t('Settings','设置'));press(screen(),t('Delete account and owned route','删除账号和本人创建的路线'));
+  press(screen(),t('Settings','设置'));press(screen(),t('Delete account','删除账号'));
   await new Promise(setImmediate);
   const lines=all(screen()).map(e=>e.props.children).filter(v=>typeof v==='string').join(' ');
   assert.match(lines,zh?/同一 Google 账号可恢复/:/remaining pass days with the same Google account/);

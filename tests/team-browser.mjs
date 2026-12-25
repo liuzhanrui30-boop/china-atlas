@@ -120,16 +120,23 @@ async function device(width,zone){
   const commit=async name=>{await click(name);await click('Confirm · '+name)};
   const memory=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:region-plans-v1')||'{}'));
   const team=async()=>{await click('Trip options');await click('Team sync');await has('Account and settings')};
-  const register=async()=>{await team();await click('Create anonymous account');await click('Not now');await click('I saved my key');await has('Signed in')};
+  const register=async()=>{
+    await team();await role('button','Create anonymous account').waitFor();
+    const hint=p.getByText('Save your sign-in key. It’s the only way back into this account.',{exact:true});
+    assert.equal(await hint.count(),0);
+    await click('Create anonymous account');await click('Not now');await hint.waitFor();
+    await click('I saved my key');await has('Signed in');await has('Shared trip');
+    assert.equal(await p.getByText(/Version 0/).count(),0);
+  };
   const remove=async(member=false)=>{
     await click('Settings');
-    await click('Delete account and owned route');
-    await role('button','Confirm · Delete account and owned route').waitFor();
-    assert.equal(await p.getByText(/Deletion removes your account, personal backups and owned cloud route/).count(),1);
+    await click('Delete account');
+    await role('button','Confirm · Delete account').waitFor();
+    assert.equal(await p.getByText(/Deletion removes your account, personal backups and the shared trip you own/).count(),1);
     assert.equal(await role('button','Manage Google Play subscriptions').count(),member?1:0);
     if(member)await has(/Google Play may keep charging you/);
-    await click('Confirm · Delete account and owned route');
-    await has('Account and owned route deleted. Local trips remain.');
+    await click('Confirm · Delete account');
+    await has('Account and shared trip deleted. Local trips remain.');
   };
   return {p,click,has,tab,role,team,commit,memory,register,remove};
 }
@@ -159,10 +166,10 @@ try{
   await a.click('Agree');
   await a.has(/Updated draft/);
   await a.click('Preview regional itinerary');
-  await a.has(/2 travelers/);
+  await a.has(/2 travellers/);
   assert.deepEqual(await a.memory(),{});
   await a.click('Back');await a.click('Undo change');
-  await a.has(/^5 days · 1 traveler$/);
+  await a.has(/^5 days · 1 traveller$/);
   await a.click('Back to itinerary');
   await a.click('Save to Trips');
   await a.has('View trips');
@@ -182,7 +189,7 @@ try{
   assert.equal(Object.values(stored.addresses)[0],address);
   await a.register();
   await a.commit('Share current trip');
-  await a.has('Shared version saved.');
+  await a.has('Shared trip saved.');await a.has('Shared trip · Version 1');
   assert.match(plans[0],/^#journey=1\.gx\.[\d-]+\.201\./);
   await a.click('Manage companions');
   await a.click('Invite companion');
@@ -194,8 +201,8 @@ try{
   await b.click('Manage companions');
   await b.p.getByPlaceholder('Invitation code').fill(invitation);
   await b.commit('Join team');
-  await b.click('Preview team route');
-  await b.has('Shared itinerary');
+  await b.click('Preview shared trip');
+  await b.has('Shared trip');
   assert.deepEqual(await b.memory(),{});
   await b.tab('Prepare');
   assert.equal(await b.p.getByRole('checkbox',{checked:true}).count(),0);
@@ -209,22 +216,22 @@ try{
   await b.tab('Full trip');await b.has(/^This device · /);
   assert.equal(await b.p.getByText(address).count(),0);
   await b.click('Close preview');
-  await b.commit('Replace team route');await b.has('Shared version saved.');
-  await a.commit('Replace team route');
+  await b.commit('Replace shared trip');await b.has('Shared trip saved.');
+  await a.commit('Replace shared trip');
   await a.has(/A companion changed this trip/);
   assert.ok(events.some(([op,status])=>op==='push'&&status===409));
   await a.click('Refresh');await a.has('Up to date.');
   await a.click('Compare plans');await a.has(/^Team · /);await a.click('Close preview');
-  await a.click('Preview team route');await a.has('Shared itinerary');
+  await a.click('Preview shared trip');await a.has('Shared trip');
   assert.deepEqual((await a.memory()).gx,stored);
   await a.click('Update trip');await a.click('Cancel');
   assert.deepEqual((await a.memory()).gx,stored);
   await a.click('Show my saved trip');await a.click('Trip options');await a.click('Stays');await a.has(address);
   await a.team();await a.click('Manage companions');await a.commit('Remove all companions');
   await a.has('Team updated.');
-  await b.click('Refresh');await b.has('No shared route yet.');
+  await b.click('Refresh');await b.has('No shared trip yet.');
   await b.remove();
-  db.prepare(`INSERT INTO atlas_entitlements SELECT 'play','fixture','member',home,'active',?,? FROM atlas_travelers`)
+  db.prepare(`INSERT INTO atlas_entitlements SELECT 'play','fixture','member',home,'active',?,? FROM atlas_travellers`)
     .run(Date.now()+86400000,Date.now());
   await a.remove(true);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_entitlements').get().n,0);
@@ -254,7 +261,8 @@ try{
   await a.click('Sign in with key');
   await a.p.getByLabel('Sign-in key').fill(generated);
   await a.click('Sign in');
-  await a.has('Signed in.');
+  await a.has('Signed in');
+  assert.equal(await a.p.getByText(/^Signed in\.?$/).count(),1);
   await a.remove();
   assert.ok(events.some(([op,status])=>op==='signOut'&&status===200));
   for(const browserDevice of [a,b]){
@@ -281,7 +289,7 @@ try{
   assert.doesNotMatch(await p.locator('body').innerText(),/桂林测试酒店/);
   await p.clock.setFixedTime(new Date('2031-01-06T17:00:00Z'));
   await taxi();assert.equal(await role('button',card).count(),0);
-  assert.equal(db.prepare('SELECT count(*) n FROM atlas_travelers').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM atlas_travellers').get().n,0);
   assert.deepEqual(errors,[]);
   console.log('PASS · cross-timezone search, draft, opt-in assistant, hotel privacy, sharing, edit conflict, cancellation, revocation, cleanup, China date, hotel transfer and checkout');
 }catch(e){

@@ -143,7 +143,7 @@
     const result = await post({action:'delete',...proof});
     if (result?.deleted !== true) throw Error();
     clear();
-    show(say('Account and owned route deleted. Local trips remain.','已删除账号和你创建的云端路线。本机行程仍保留。'));
+    show(say('Account and shared trip deleted. Local trips remain.','已删除账号和你创建的共享行程。本机行程仍保留。'));
   }, true);
 
   // Clear and hide both private inputs before loading the third-party library.

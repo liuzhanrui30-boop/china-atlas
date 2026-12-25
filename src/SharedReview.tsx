@@ -27,7 +27,7 @@ export function SharedTitle({plan}:{plan:ReviewRoute}){
     <View style={{flex:1,gap:3}}>
       <T raw kind="card">{title}</T>
       {first&&last&&<T raw kind="label">{tripRange(first,last,lang)}</T>}
-      <T raw kind="small">{days.length+(zh?' 天':days.length===1?' day':' days')+' · '+people+(zh?' 人':people===1?' traveler':' travelers')}</T>
+      <T raw kind="small">{days.length+(zh?' 天':days.length===1?' day':' days')+' · '+people+(zh?' 人':people===1?' traveller':' travellers')}</T>
     </View>
   </View>;
 }
@@ -49,7 +49,7 @@ export function TimeChoice({trip,checked,onChange,disabled}:{trip?:Trip;checked:
 }
 
 const settings={
-  budget:['Budget level','预算档位'],pace:['Pace','节奏'],party:['Travelers','同行人数'],
+  budget:['Budget level','预算档位'],pace:['Pace','节奏'],party:['Travellers','同行人数'],
   transfers:['Arrival & departure','首尾日'],interests:['Interests','偏好'],priority:['Must-see','必去'],excluded:['Skip','跳过'],
 };
 type Props={incoming:ReviewRoute;catalog:Place[];device?:ReviewRoute;team?:boolean};

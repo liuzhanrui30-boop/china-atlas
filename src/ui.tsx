@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Animated, KeyboardAvoidingView, PanResponder } from 'react-native';
 import { palette, radius, size as type, spacing } from './theme';
@@ -90,6 +90,7 @@ export function Chip({ label, selected, onPress, disabled, style }: { label: str
     {selected && <Icon name="check" size={13} />}
   </Pressable>;
 }
+export const ClearNotice = createContext<((value:string)=>void) | undefined>(undefined);
 export const SheetNotice = createContext('');
 
 export function Sheet({ title, detail, rawDetail, onClose, onBackDetail, children, fullScreen = false, compact = false, expanded = false, footer, form = false }: {
@@ -102,6 +103,9 @@ export function Sheet({ title, detail, rawDetail, onClose, onBackDetail, childre
   const pin=!!footer&&height>=530&&fontScale<=1.4&&!(android&&form);
   const insets = useSafeAreaInsets();
   const notice = useContext(SheetNotice);
+  const clear = useContext(ClearNotice);
+  // A toast from the previous screen must not cover this sheet’s actions.
+  useLayoutEffect(()=>{clear?.('')},[clear]);
   const sheetRef=useSheetFocus(useTranslate()(title));
   const reduce=useReducedMotion();
   const web=Platform.OS==='web';
