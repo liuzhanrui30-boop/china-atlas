@@ -125,11 +125,16 @@ try{
       assert.deepEqual(requests,['?city=stop-yn2','?city=stop-yn1','?city=stop-yn2']);
 
       action='Monday closure in Kunming';
-      // A fresh trip one day later puts Stone Forest on Monday 25 January.
-      // No booking or previous forecast should account for the missing swap.
+      // The same journey URL restores its open day from history, independently
+      // of localStorage. Leave the protected visit before starting a fresh trip.
+      await p.goBack();
+      await p.getByTestId('day-page-1').waitFor({state:'detached'});
+      assert.equal(await p.evaluate(()=>history.state?.atlasDay),undefined);
       await p.evaluate(()=>localStorage.clear());
       await wall.set('2027-01-10T04:20:00Z');
-      await go('journey/yn');await click('Save to Trips');await has('View trips');
+      await go('journey/yn');
+      assert.equal(await p.evaluate(()=>localStorage.getItem('china-atlas:region-plans-v1')),null);
+      await click('Save to Trips');await has('View trips');
       const mondayPlan=await p.evaluate(()=>JSON.parse(localStorage.getItem('china-atlas:region-plans-v1')).yn.plan);
       assert.equal(mondayPlan.start,'2027-01-24');
       requests.length=0;

@@ -8,8 +8,12 @@ import {playFixture} from './play-fixture.mjs';
 import {appleFixture,ok} from './apple-fixture.mjs';
 import {signed,trustTestRoot} from './store-certificates.mjs';
 import {verifyStoreJWS} from '../server/store-jws.mjs';
+import {workerDB} from './service-fixture.mjs';
+import {schema,schemaDatabase} from '../deploy/atlas-data.mjs';
+import {withSnapshot} from '../deploy/nightly-snapshot.mjs';
 import {chinaDate,defaultPreferences,nextDate} from '../src/planner.ts';
-import {recommendedPlan,regionalDays} from '../src/regionPlan.ts';
+import {recommendedPlan,regionalDays,regionalStays} from '../src/regionPlan.ts';
+import {stayUrl} from '../src/partnerLinks.ts';
 import {regionalRainOption} from '../src/rainPlans.ts';
 
 // These measure input, compositing and frame timestamps in an unmodified
@@ -186,6 +190,64 @@ for(const kind of ['local','worker']){
     assert.equal((await api.sync('read',{token})).status,401);
   });
 }
+
+test('parallel Henan runs keep their own hotel dates when another width finishes first',async t=>{
+  const wall=testClock(t);
+  const planned=Promise.withResolvers(),finished=Promise.withResolvers();
+  const hotel=stay=>stayUrl('Luoyang',stay.checkIn,stay.checkOut,1);
+  await Promise.all([
+    wall.isolated(async()=>{
+      const page=await wall.page(mockBrowser());
+      await wall.set('2026-09-01T02:00:00Z');
+      const plan=recommendedPlan('ha');
+      plan.order.push(...[0,1,2,3].filter(i=>!plan.order.includes(i)));
+      const [stay]=regionalStays(regionalDays(plan));
+      assert.equal(stay.checkIn,'2026-09-15');
+      planned.resolve(stay);
+      await finished.promise;
+      assert.equal(chinaDate(),'2026-09-01');
+      assert.equal(page.read('new Date().toISOString().slice(0,10)'),'2026-09-01');
+      assert.equal(new URL(hotel(stay)).searchParams.get('checkin'),stay.checkIn);
+      page.context().close();
+    }),
+    wall.isolated(async()=>{
+      const stay=await planned.promise;
+      const page=await wall.page(mockBrowser());
+      await wall.set('2026-12-24T02:00:00Z');
+      assert.equal(chinaDate(),'2026-12-24');
+      assert.equal(hotel(stay),undefined);
+      page.context().close();
+      finished.resolve();
+    }),
+  ]);
+  assert.equal(chinaDate(),'2026-12-25');
+});
+
+test('the operations database captures live feedback and stops at the snapshot lease deadline',async t=>{
+  const wall=testClock(t);
+  const db=schemaDatabase(),spec=await schema();
+  t.after(()=>db.close());
+  wall.snapshotClock(db);
+  const sql=workerDB(db);
+  const insert=id=>db.prepare("INSERT INTO atlas_feedback(id,receipt_hash,category,message,created) VALUES(?,?,'help','fixture',?)")
+    .run(id,id,fixtureNow());
+  const captured=()=>db.prepare('SELECT COUNT(*) n FROM atlas_night_atlas_feedback WHERE _absent=1').get().n;
+  let published=0;
+  const publish=()=>{published++};
+  await withSnapshot(sql,spec,fixtureNow(),async()=>{
+    insert('active');
+    assert.equal(captured(),1);
+  },publish);
+  assert.equal(published,1);
+  await assert.rejects(withSnapshot(sql,spec,fixtureNow(),async()=>{
+    const {expires}=db.prepare('SELECT expires FROM atlas_night_state').get();
+    await wall.set(expires);
+    insert('expired');
+    assert.equal(captured(),0);
+  },publish),/Expired nightly snapshot/);
+  assert.equal(published,1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM atlas_feedback').get().n,2);
+});
 
 test('the daily weather fixtures exercise both an open Sunday and a closed Monday in Kunming',async t=>{
   const wall=testClock(t);
