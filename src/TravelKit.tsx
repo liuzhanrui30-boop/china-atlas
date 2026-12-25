@@ -1,4 +1,6 @@
 import {useProviders} from './providerChoice';
+import {lazyPage} from './lazyPage';
+import {membershipTerms} from './terms';
 import {bookingPolicy} from './partnerPolicy';
 import {TransportFinder} from './TransportFinder';
 import {PocketCard} from './PocketCard';
@@ -22,6 +24,8 @@ import {stageTools, toolGroups, tools, type ToolId} from './toolDirectory';
 import {GuideHeading} from './GuideHeading';
 import type {TripSource} from './tripHub';
 import {AgencyEntry,AgencyPrivacy} from './AgencyEntry';
+
+const Licences=lazyPage(()=>import('./Licences').then(file=>file.Licences));
 
 function ChinaTime(){
   const clock=()=>new Date(Date.now()+8*3600000).toISOString().slice(11,16);
@@ -132,6 +136,39 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
     </>}
   </Sheet>;
 }
+export function LegalDetails({openUrl}:{openUrl:(url:string)=>void}){
+  const language=useLanguage(),zh=language==='zh';
+  const policy=bookingPolicy(zh,Platform.OS);
+  const [section,show]=useState<'terms'|'licences'>();
+  const operator=process.env.EXPO_PUBLIC_OPERATOR_NAME?.trim();
+  const address=process.env.EXPO_PUBLIC_OPERATOR_ADDRESS?.trim();
+  const support=process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
+  return <>
+    <T raw kind="card">China Atlas</T>
+    {!!operator&&<T raw selectable>{(zh?'运营方 · ':'Operator · ')+operator}</T>}
+    {!!address&&<T raw selectable>{(zh?'联系地址 · ':'Address · ')+address}</T>}
+    {!!support&&<>
+      <T raw selectable>{support}</T>
+      <Button mode="row" icon="message" onPress={()=>openUrl('mailto:'+support)}>Contact support</Button>
+    </>}
+    <Button mode="row" icon="external" onPress={()=>openUrl(infoLink(supportURL,language))}>Help and feedback</Button>
+    <Button mode="row" icon="external" onPress={()=>openUrl(infoLink(privacyURL,language))}>Privacy policy</Button>
+    <Button mode="row" icon={section==='terms'?'up':'down'} onPress={()=>show(section==='terms'?undefined:'terms')}>
+      {zh?'使用条款':'Terms of use'}</Button>
+    {section==='terms'&&<>
+      <T raw>{zh?'你可以免费浏览地图、规划和保存行程。出发前请向主管部门和服务方核对入境要求、开放时间和订单。小助手和翻译的回答可能有误。':
+        'You can explore the map, plan and save trips for free. Check entry rules, opening hours and bookings with the authorities and providers before travelling. Helper answers and translations can be wrong.'}</T>
+      <T raw>{zh?'仅分享你有权分享的内容。请勿发送证件号码、他人隐私或有害内容。可在回答或影像旁举报问题，也可联系支持。':
+        'Share only content you have permission to share. Leave out document numbers, other people’s private details and harmful content. Report problems beside an answer or photo, or contact support.'}</T>
+      <T raw>{membershipTerms(zh)}</T>
+      {policy&&<T raw>{policy.terms}</T>}
+    </>}
+    <Button mode="row" icon={section==='licences'?'up':'down'} onPress={()=>show(section==='licences'?undefined:'licences')}>
+      {zh?'开源许可':'Open-source licences'}</Button>
+    {section==='licences'&&<Licences/>}
+  </>;
+}
+
 export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; onClose: () => void; openUrl: (url: string) => void }) {
   const language=useLanguage(),zh=language==='zh';
   const policy=bookingPolicy(zh,Platform.OS);
@@ -139,8 +176,8 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
   const recipient=routes?.text[0]?.name??'DeepSeek',backup=routes?.text[1]?.name;
   const photo=routes?.photo.map(p=>p.name).join(zh?' 或 ':' or ')??recipient;
   const [gallery,setGallery]=useState(false);
-  const support = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
   return <Sheet title="Privacy and credits" onClose={onClose}>
+    <LegalDetails openUrl={openUrl}/>
     <T kind="card">Privacy</T>
     {Platform.OS==='android'?<T raw>{zh?'安卓系统可按设备设置备份或迁移已保存的行程，包括酒店地址、笔记、预订和支出。登录凭据、对话和客服回执不参与备份。恢复后请重新登录。清除本机记录不会删除云端账号或旧备份。':'Android may back up or transfer saved trips, including addresses, notes, reservations and expenses. Sign-in credentials, chats and support receipts are excluded. Sign in again after a restore. Clearing this device leaves your account and earlier backups intact.'}</T>:
     <T raw>{zh?'行程默认保存在本机。仅在你主动发布时，团队成员才可查看和替换共享行程。清除本地数据不会删除云端账号。':'Trips are saved locally by default. Team members can read and replace a trip you share. Clearing device data leaves your cloud account intact.'}</T>}
@@ -158,11 +195,6 @@ export function Credits({ onClose, openUrl, onClear }: { onClear: () => void; on
     <T raw>{zh?'文字和照片翻译按账号分别计次，未登录时使用随机安装标识的哈希值。我们使用网络地址摘要防止滥用。每日用量和费用汇总不含账号或内容。':'We count text and photo translations by account or, when signed out, by a hash of a random installation ID. We use a network address hash to limit abuse. Daily usage and cost totals exclude accounts and content.'}</T>
     {policy&&<T raw>{policy.privacy}</T>}
     <AgencyPrivacy/>
-    {!!support && <Button mode="plain" icon="help" onPress={() => openUrl('mailto:' + support)}>Contact support</Button>}
-    <View style={common.wrap}>
-      <Button mode="soft" icon="external" onPress={()=>openUrl(infoLink(privacyURL,language))}>Privacy policy</Button>
-      <Button mode="soft" icon="message" onPress={()=>openUrl(infoLink(supportURL,language))}>Help and feedback</Button>
-    </View>
     <Button mode="outline" onPress={onClear}>Clear travel data</Button>
     <Button mode="plain" icon="external" onPress={()=>openUrl('https://github.com/liuzhanrui30-boop/china-atlas/blob/source/TRAVEL-SOURCES.md')}>
       {zh?'交通、天气与汇率数据来源':'Transport, weather & currency sources'}
