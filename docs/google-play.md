@@ -63,6 +63,14 @@
 - 购买和恢复用 `BillingFlowParams.ProductDetailsParams.newBuilder/setProductDetails/setOfferToken/build`、`BillingFlowParams.newBuilder/setProductDetailsParamsList/setObfuscatedAccountId/build`、`launchBillingFlow`、`QueryPurchasesParams.newBuilder/setProductType/build`、`queryPurchasesAsync`、`PurchasesResponseListener.onQueryPurchasesResponse`、`Purchase.getProducts/getPurchaseState/getPurchaseToken`、`Purchase.PurchaseState.PURCHASED/PENDING`。
 - `BillingResponseCode` 使用 `OK`、`USER_CANCELED`、`FEATURE_NOT_SUPPORTED`、`BILLING_UNAVAILABLE`、`ITEM_UNAVAILABLE`、`SERVICE_UNAVAILABLE` 和 `ITEM_ALREADY_OWNED`。服务器的 `purchases.productsv2.getproductpurchasev2`、`orders.get`、`purchases.products.acknowledge`、`purchases.products.consume` 及两种一次性商品通知只做了离线替身测试。正式启用前核对响应字段、购买状态、测试标记、退单和已消耗回执。
 
+## 实体旅行服务的合作链接（M2）
+
+酒店、景点门票、城际火车票和接机属于线下使用的实体服务，旅客可在外部浏览器预订，无需使用 Google Play 结算。此入口不销售会员、订阅或旅行通行证。安卓数字商品仍按上节使用 Google Play Billing。合作设置默认关闭，按[预订合作说明](partners.md)逐端核实，Android 只使用单独获批的 `androidId`。
+
+本次数据安全表无需新增项目。打开页面、查看推荐或切换搜索条件时，应用不会向预订合作方发送数据，也不加载合作方的脚本、SDK、像素或 Cookie。旅客点按后，系统浏览器打开相应网站。链接仅可含页面显示的地点、日期、人数和房间数，以及公开推广编号和固定的页面类型，不含账号或用户标识。网站按自身隐私政策处理后续预订。
+
+提交前用发行包核对点击前无合作请求，点击后仅传上述字段，并在 Play Console 的“数据安全”和广告声明中按实际行为复核。若将来新增预加载、标识符、归因服务或应用内结算，先重新评估数据收集、共享和用途，更新表单与隐私政策。
+
 ## 测试购买与公开发布检查
 
 - [ ] 封闭测试时，由负责人在 Play Console 的许可测试名单中添加测试账号。只有名单中的账号可以进行许可测试购买。在独立测试服务器上把 `ATLAS_PLAY_ALLOW_TEST_PURCHASES` 设为字符串 `1`，验证购买、确认、恢复和退款。其他值或不设置均拒绝测试凭证。

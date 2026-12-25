@@ -2,6 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Platform,Pressable,View} from 'react-native';
 import {Button,Icon,Sheet,T,common,palette,radius} from './ui';
 import {infoLink,privacyURL} from './endpoints';
+import {bookingPolicy} from './partnerPolicy';
 import {openLink} from './externalLink';
 import {useLanguage} from './language';
 import {listedOffer,purchase,restorePurchases,store,validDate,waitingForPlay,type Check,type Pass,type Store,type StoreOffer} from './billing';
@@ -17,6 +18,7 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
   member:boolean;passes?:Pass[];tripStart?:string;onClose:()=>void;onRefresh:()=>Promise<unknown>;channel?:Channel;
 }){
   const lang=useLanguage(),zh=lang==='zh',t=(en:string,cn:string)=>zh?cn:en;
+  const policy=bookingPolicy(zh,Platform.OS);
   const web=channel==='atlas-web-membership';
   const bridge=typeof channel==='object'&&channel.available?channel:undefined;
   const [catalogue,set]=useState<Catalogue>(),[loading,load]=useState(!!bridge),[selected,choose]=useState(-1);
@@ -147,5 +149,6 @@ export function Membership({member,passes,tripStart,onClose,onRefresh,channel=Pl
       <Button mode="plain" style={link} onPress={()=>void openLink(infoLink(privacyURL,lang)).catch(()=>say(t('Couldn’t open Privacy.','无法打开隐私页面。')))}>{t('Privacy','隐私')}</Button>
     </View>
     {terms&&<T raw kind="small">{t('Membership is for one account. Daily fair use limits apply. Pass dates use China time. You can change a future start until the pass begins. Cancel subscriptions in Google Play before renewal. Deleting your account does not cancel a subscription.','会员仅限一个账号使用，适用每日合理使用限制。通行证按中国时间计算，生效前可更改日期。请在续订前到 Google Play 取消订阅，删除账号不会取消订阅。')}</T>}
+    {terms&&policy&&<T raw kind="small">{policy.terms}</T>}
   </Sheet>;
 }
