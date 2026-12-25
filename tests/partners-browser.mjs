@@ -164,7 +164,7 @@ try{
         assert.deepEqual(['from','to','date'].map(k=>rail.searchParams.get(k)),['Beijing','Xi’an','2030-05-23']);
         step='Beijing PKX airport transfer';
         await click('PKX');
-        await p.getByText(t('Beijing Daxing (PKX) to Beijing','北京大兴机场 (PKX) 至 北京'),{exact:true}).waitFor();
+        await p.getByText(t('Beijing Daxing (PKX) to Beijing','北京大兴机场（PKX） 至 北京'),{exact:true}).waitFor();
         const transfer=await partner('transfer',control(t('City visitor information','城市旅行指南')));
         assert.deepEqual(['city','airport','date'].map(k=>transfer.searchParams.get(k)),['Beijing','PKX','2030-05-20']);
       }else await none();
