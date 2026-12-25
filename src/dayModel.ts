@@ -34,6 +34,7 @@ export type Stop={
 };
 export type Leg={mode:Mode;from:string;fromCity?:CityId;to:string;minutes:number;leaving?:string;arriving?:string;note?:string;cost?:Band};
 export type DayModel={
+  printing?:boolean;
   kind:'full'|'arrival'|'departure'|'travel'|'free';date:string;index:number;count:number;
   base:string;area:string;areaPin:string;hotel?:string;point?:Point;endPoint?:Point;city?:CityId;currency:string;food?:string;
   stops:Stop[];options:Stop[];leg?:Leg;answers:TravelAnswers;pace:Trip['preferences']['pace'];

@@ -1,3 +1,4 @@
+import {durationText} from './durationText';
 import {corridorHours} from './rail';
 import type {Pair} from './sightGuides';
 
@@ -35,14 +36,14 @@ export function dayRail(from:string|undefined,to:string|undefined,slow:boolean){
 }
 export type DayRail=NonNullable<ReturnType<typeof dayRail>>;
 
-export function railDetails(leg:DayRail,z:boolean){
+export function railDetails(leg:DayRail,z:boolean,printing=false){
   const start=leg.from[+z],end=leg.to[+z];
-  const duration=(n:number)=>n+(z?' 分钟':' min');
+  const duration=(n:number)=>durationText(n,z,printing);
   const parts=z?
     ['前往车站 '+duration(leg.first),'进站候车 '+duration(leg.wait),'火车 '+duration(leg.train),'出站接驳 '+duration(leg.last)]:
     ['To station '+duration(leg.first),'At station '+duration(leg.wait),'Train '+duration(leg.train),'Onward '+duration(leg.last)];
   return [
-    {label:z?'火车区间':'Rail segment',value:start+' → '+end},
+    {label:z?'火车区间':'Rail segment',value:start+(printing?' → ':z?' 至 ':' to ')+end},
     {label:z?'分段估算':'Estimated times',value:parts.join(' · ')},
   ];
 }

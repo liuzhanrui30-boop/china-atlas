@@ -97,7 +97,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
   const stays=hotelStays(trip).filter(b=>b.nights>0);
   const bases=stays.map(b=>{
     const area=hotelFor(trip,b).area;
-    return '<p><strong>'+t(cities[b.city].name)+'</strong> · '+tripRange(b.checkIn,b.checkOut,lang)+' · '+t(area)+'</p>';
+    return '<p><strong>'+t(cities[b.city].name)+'</strong> · '+tripRange(b.checkIn,b.checkOut,lang,true)+' · '+t(area)+'</p>';
   }).join('');
   const data=timeline??trip.days.map((day,i)=>{
     const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);

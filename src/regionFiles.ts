@@ -35,7 +35,7 @@ export function dayNotes(guide:RegionGuide,d:RegionalDay,lang:Language,plan:Regi
 export function regionReminders(p:RegionalPreferences,done:string[],lang:Language,now=new Date()){
   const days=regionalDays(p);
   const {region}=regionalGuide(p.id);
-  const entries=regionalTasks(p,lang).filter(t=>!done.includes(t.id)).map(t=>{
+  const entries=regionalTasks(p,lang,true).filter(t=>!done.includes(t.id)).map(t=>{
     const visit=t.pick===undefined?undefined:days.find(d=>d.picks.includes(t.pick!))?.date;
     const date=t.checkIn??visit;
     return {date:t.due,text:t.name+(date?' · '+displayDate(date,lang):'')};
@@ -50,7 +50,7 @@ export function regionCalendar(p:RegionalPreferences,lang:Language,now=new Date(
   const stamp=now.toISOString().slice(0,19).replace(/[-:]/g,'')+'Z';
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//China Atlas//Regional trips 1.0//EN','CALSCALE:GREGORIAN'];
   for(const [i,d] of days.entries()){
-    const title=(lang==='zh'?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+dayLabel(guide,d,lang);
+    const title=(lang==='zh'?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+dayLabel(guide,d,lang,true);
     const note=[
       ...(issues.some(x=>x.date===d.date)?[lang==='zh'?'可能闭馆或不在开放季，请调整。':'Possible closure or seasonal restriction. Check before going.']:[]),
       ...dayNotes(guide,d,lang,p),
@@ -78,25 +78,25 @@ export function regionTravelCard(p:RegionalPreferences,lang:Language,timeline?:s
     const stay=data.bases[day.end]!;
     const warn=issues.some(x=>x.date===day.date)?'<strong>'+t('Check possible closure before traveling.','出行前核实闭馆或季节限制。')+'</strong>':'';
     const night=i===days.length-1?'':'<small>'+t('Stay in ','今晚住')+html(baseName(stay,lang)+' · '+areaName(stay,lang)+(lang==='en'?' / '+stay.zh+' '+stay.areaZh:''))+'</small>';
-    return '<section><b>'+t('Day '+(i+1),'第 '+(i+1)+' 天')+' · '+displayDate(day.date,lang)+'</b><h3>'+html(dayLabel(guide,day,lang))+'</h3>'+
+    return '<section><b>'+t('Day '+(i+1),'第 '+(i+1)+' 天')+' · '+displayDate(day.date,lang)+'</b><h3>'+html(dayLabel(guide,day,lang,true))+'</h3>'+
       warn+dayNotes(guide,day,lang,p).map(v=>'<p>'+html(v)+'</p>').join('')+night+'</section>';
   }).join('');
   const stays=regionalStays(days).map(s=>{
     const base=data.bases[s.base]!;
-    return '<p>'+tripRange(s.checkIn,s.checkOut,lang)+' · '+html(base.en+' '+base.zh+' · '+areaName(base,lang)+' · '+base.areaZh)+'</p>';
+    return '<p>'+tripRange(s.checkIn,s.checkOut,lang,true)+' · '+html(base.en+' '+base.zh+' · '+areaName(base,lang)+' · '+base.areaZh)+'</p>';
   }).join('');
-  const tasks=regionalTasks(p,lang).map(task=>{
+  const tasks=regionalTasks(p,lang,true).map(task=>{
     const link=task.url?.startsWith('https://')
       ? ' <a rel="noopener noreferrer" target="_blank" href="'+html(task.url)+'">'+html(task.label??t('Local guide','当地资料'))+' ↗</a>':'';
     return '<li><details><summary>'+displayDate(task.due,lang)+' · '+html(task.name)+'</summary><p>'+html(task.detail)+link+'</p></details></li>';
   }).join('');
   const costLine=cost.requiresQuote?t('Confirm a quote with your tour operator.','请先向旅行社确认报价。'):
-    t('Estimated group costs','全组预算')+' · '+money(cost.currency,cost.total,lang==='zh')+' · '+t('Excludes travel to and from the region.','不含抵达和离开当地的大交通。');
+    t('Estimated group costs','全组预算')+' · '+money(cost.currency,cost.total,lang==='zh',true)+' · '+t('Excludes travel to and from the region.','不含抵达和离开当地的大交通。');
   return '<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<title>China Atlas · '+title+'</title><style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;color:#17233a;margin:32px auto;padding:0 22px;max-width:680px;overflow-wrap:anywhere}'+
     'h1{font-size:36px;letter-spacing:-1px}h1,h3,p{margin:4px 0 10px}b,small{color:#075ac5;font-weight:600}strong{color:#943500}section{padding:16px 0;border-top:1px solid #dee5ef}article{break-inside:avoid}h3{break-after:avoid}li{margin-bottom:8px}'+
     'summary{padding:10px 0;cursor:pointer}details p{white-space:pre-line}a{color:#075ac5}h2{break-after:avoid}@media print{body{font-size:11pt;margin:0}}</style><body><b>China Atlas</b><h1>'+title+
-    '</h1><p>'+tripRange(p.start,days.at(-1)!.date,lang)+' · '+t('Travelers','人数')+' '+p.people+'</p><p>'+html(costLine)+'</p>'+
+    '</h1><p>'+tripRange(p.start,days.at(-1)!.date,lang,true)+' · '+t('Travelers','人数')+' '+p.people+'</p><p>'+html(costLine)+'</p>'+
     '<p><strong>'+html(t(data.tip,data.tipZh))+'</strong></p><p>'+html(routeHubs(p).join(' · '))+'</p>'+sections+
     (stays?'<h2>'+t('Overnight areas','住宿区域')+'</h2>'+stays:'')+'<h2>'+t('When to check','建议核对日期')+'</h2><ul>'+tasks+
     '</ul><small>'+t('Planning guide only. Check current requirements, services and reservations.','仅供规划，请核实实时要求、班次与预约。')+'</small></body></html>';

@@ -14,13 +14,13 @@ import {gateOptions} from './wayfinding';
 export function totals(view:Timeline,lang:Language){
   const zh=lang==='zh';
   return [zh?'预计步行 '+view.walking+' 公里':'Est. '+view.walking+' km on foot',
-    view.cost&&money(view.day.currency,view.cost,zh)+(zh?' / 人':' per person')].filter(Boolean).join(' · ');
+    view.cost&&money(view.day.currency,view.cost,zh,view.day.printing)+(zh?' / 人':' per person')].filter(Boolean).join(' · ');
 }
 
 export function printedNotices(view:Timeline,lang:Language):Info[]{
   const k=lang==='zh'?1:0;
   return noticeRows(timelineVisits(view)).map(({notice,visit})=>({
-    label:visit.name+' · '+noticePeriod(notice,lang==='zh'),
+    label:visit.name+' · '+noticePeriod(notice,lang==='zh',true),
     value:[notice.text[k],notice.detail?.[k],notice.caution?.[k]].filter(Boolean).join('\n'),
   }));
 }
@@ -36,7 +36,7 @@ export function publicDay(source:DaySource,index:number,lang:Language,guides:Gui
     const preferences={...p,arrivalPoint:undefined,departurePoint:rail?(lang==='zh'?'车站':'Station'):undefined};
     return {catalog,trip:{...trip,stays:undefined,preferences}};
   };
-  const view=dayTimeline(publicSource(),index,lang,guides);
+  const view=dayTimeline(publicSource(),index,lang,guides,true);
   // Keep the same meal filtering and timing, but omit health and family notes.
   return {...view,notes:printedNotices(view,lang).concat(view.notes.filter(n=>!n.personal)),items:view.items.map(r=>({
     ...r,waiter:undefined,details:r.details.filter(n=>!n.personal).concat(r.order?

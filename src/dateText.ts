@@ -16,7 +16,7 @@ export function displayDate(value:string,lang:Language,monthOnly=false) {
   return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',year:'numeric',month:'long'}).format(day(value));
 }
 
-export function tripRange(first:string,last:string,lang:Language){
+export function tripRange(first:string,last:string,lang:Language,printing=false){
   const start=displayDate(first,lang);
   if(first===last)return start;
   if(lang==='zh'){
@@ -24,6 +24,9 @@ export function tripRange(first:string,last:string,lang:Language){
     const common=first.slice(0,7)===last.slice(0,7)?'月':first.slice(0,4)===last.slice(0,4)?'年':'';
     return start+'至'+(common?end.slice(end.indexOf(common)+1):end);
   }
-  return typeof english.formatRange==='function'?english.formatRange(day(first),day(last)):
-    start+' – '+displayDate(last,lang);
+  const end=displayDate(last,lang);
+  if(printing)return typeof english.formatRange==='function'?english.formatRange(day(first),day(last)):start+' – '+end;
+  if(first.slice(0,4)!==last.slice(0,4))return start+' – '+end;
+  const until=first.slice(0,7)===last.slice(0,7)?end.slice(end.indexOf(' ')+1):end;
+  return start.split(',')[0]+' – '+until;
 }

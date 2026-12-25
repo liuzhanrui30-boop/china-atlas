@@ -1,3 +1,4 @@
+import {durationText} from './durationText';
 import {ride,type Location} from './dayTravel';
 import type {DayModel,Stop} from './dayModel';
 import type {TimelineItem} from './dayTimeline';
@@ -84,7 +85,7 @@ export function dayTripNote(day:DayModel,items:TimelineItem[],z:boolean){
   const name=dali?(z?'大理':'Dali'):
     !z&&stop.id==='yj-changbai'?'the north slope of Changbai Mountain':stop.name;
   const reason=longer?(z?'往返用时比游览还长':'The round trip takes longer than the visit'):
-    (z?'单程最长约 '+longest+' 分钟':'One leg takes about '+longest+' minutes');
+    (z?'单程最长约 ':'One leg takes about ')+(day.printing?longest+(z?' 分钟':' minutes'):durationText(longest,z));
   return [{label:z?'一日游':'Day trip',value:reason+
     (z?'，可以在'+name+(dali?'':'附近')+'住一晚。':', so consider a night '+(dali?'in ':'near ')+name+'.')}];
 }

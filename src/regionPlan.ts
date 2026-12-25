@@ -1,3 +1,4 @@
+import {sightTitle} from './sightTitle';
 import {possibleClosure,regionalClosure} from './regionAccess';
 import locations from './regionLocations.json';
 import blueprints from './regionRoutes.json';
@@ -62,7 +63,7 @@ export function guideFor(id:RegionId) {
     const base=data.stops[i]!;
     return {
       ...spot,...visit(id,i,spot.chinese),base,mode:data.modes[i]!,location,pointPending,
-      mapLabelZh:pointPending?data.bases[base]!.zh+'市区':spot.chinese,
+      mapLabelZh:pointPending?data.bases[base]!.zh+'市区':sightTitle(spot.chinese),
     };
   });
   return {id,region,data,stops};
@@ -76,7 +77,7 @@ export function regionalGuide(id:RegionId){
 
 export const regionalIds=regions.map(r=>r.id).filter(isRegionId);
 const localNames:Record<string,string[]>={
-  bj0:['Forbidden City','Gugong','紫禁城'],bj2:['Great Wall of China','Mutianyu'],
+  bj0:['Forbidden City','Palace Museum','故宫','Gugong','紫禁城'],bj2:['Great Wall of China','Mutianyu'],
   fj0:['Kulangsu'],fj1:['Fujian tulou'],gs1:['Mingshashan','Crescent Lake','月牙泉'],
   gx0:['Li River','Guilin cruise'],gx2:['Longsheng','Dragon’s Backbone','龙胜'],ha1:['Shaolin Temple','少林'],hl1:['Ice Festival','Harbin Ice World'],
   hn0:['Zhangjiajie','Avatar mountains','张家界'],hn2:['Phoenix Ancient Town','Fenghuang Ancient Town'],
@@ -275,7 +276,10 @@ export function fewerMoves(p:RegionalPreferences) {
 }
 export function baseName(b:Base,lang:Language){return lang==='zh'?b.zh:b.en;}
 export function areaName(b:Base,lang:Language){return lang==='zh'?b.areaZh:b.area;}
-export function visitName(s:RegionGuide['stops'][number],lang:Language){return lang==='zh'?s.chinese:s.name;}
+export function visitName(s:RegionGuide['stops'][number],lang:Language,original=false){
+  const name=lang==='zh'?s.chinese:s.name;
+  return original?name:sightTitle(name);
+}
 export function routeBases(days:RegionalDay[]) {
   const a:number[]=[];
   for(const d of days){
@@ -284,7 +288,7 @@ export function routeBases(days:RegionalDay[]) {
   }
   return a;
 }
-export function dayLabel(guide:RegionGuide,d:RegionalDay,lang:Language) {
+export function dayLabel(guide:RegionGuide,d:RegionalDay,lang:Language,original=false) {
   const t=(en:string,zh:string)=>lang==='zh'?zh:en;
   const from=baseName(guide.data.bases[d.base]!,lang);
   const end=baseName(guide.data.bases[d.end]!,lang);
@@ -293,6 +297,6 @@ export function dayLabel(guide:RegionGuide,d:RegionalDay,lang:Language) {
     case 'leave':return t('Leave ','从')+from+t('','离开');
     case 'transfer':return from+' → '+end;
     case 'free':return t('Free day in ','自由活动 · ')+from;
-    case 'visit':return d.picks.map(i=>visitName(guide.stops[i]!,lang)).join(' + ');
+    case 'visit':return d.picks.map(i=>visitName(guide.stops[i]!,lang,original)).join(' + ');
   }
 }

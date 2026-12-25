@@ -1,4 +1,4 @@
-import {amountRange} from './numberText';
+import {amountRange,amountText} from './numberText';
 import {rates,visitBand,type Band} from './estimate';
 import {localCurrency,regionalDays,regionalGuide,transferMode,type RegionalPreferences} from './regionPlan';
 
@@ -20,8 +20,9 @@ const tw:typeof rates={
 };
 const times=([a,b]:Band,n:number):Band=>[Math.round(a*n),Math.round(b*n)];
 const add=([a,b]:Band,[c,d]:Band):Band=>[a+c,b+d];
-export function money(currency:string,range:Band,zh=false){
-  return currency+' '+amountRange(range,zh);
+export function money(currency:string,range:Band,zh=false,keepCode=false){
+  const amount=amountRange(range,zh);
+  return keepCode?currency+' '+amount:amountText(currency,amount);
 }
 export function regionEstimate(p:RegionalPreferences,days=regionalDays(p)){
   const currency=localCurrency(p.id);
