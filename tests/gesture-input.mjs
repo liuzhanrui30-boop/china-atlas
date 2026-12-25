@@ -126,6 +126,12 @@ async function sendPath(session, points, duration, mouse) {
   return pairTimesMs ? {...sent, startAckMs, pairTimesMs} : sent;
 }
 
+// All three pinch measurements use the same CDP session, two contacts,
+// press acknowledgement, 50 deadlines and final lift.
+export function sendPinch(session) {
+  return sendPath(session, t => [{id: 1, x: 150 - 55 * t, y: 160}, {id: 2, x: 240 + 55 * t, y: 160}], 500, false);
+}
+
 export async function onCard(locator, fraction, check) {
   const {x, y, width, height} = await locator.boundingBox();
   const point = {x: x + width * fraction, y: (Math.max(74, y) + Math.min(780, y + height)) / 2};
@@ -211,8 +217,10 @@ export async function replay(scene, check, measure) {
   check(nextRoute && previousRoute && nextRoute !== previousRoute,
     'Route preview failed to update independently of Discover');
   const zoomBefore = await view();
-  await gesture('pinch', t => [{id: 1, x: 150 - 55 * t, y: 160}, {id: 2, x: 240 + 55 * t, y: 160}], 500);
-  check(await view() !== zoomBefore, 'Pinch failed to settle once');
+  await measure('pinch', () => sendPinch(session), {});
+  const zoomAfter = await view();
+  check(zoomAfter !== zoomBefore, 'Pinch failed to settle once');
+  const pinchScale = Number(zoomBefore.split(' ')[2]) / Number(zoomAfter.split(' ')[2]);
   await mapDrag('zoomed map drag', true);
   // Mouse has no implicit touch capture. This positive control keeps feeding
   // the old pointerMove handler even if a child's lostpointercapture ended touch.
@@ -225,5 +233,5 @@ export async function replay(scene, check, measure) {
   const widthRatio = Number(wheelAfter.split(' ')[2]) / Number(wheelBefore.split(' ')[2]);
   check(Math.abs(widthRatio - Math.exp(trackpad.pixels * .002)) < .02,
     'Wheel did not apply the full zoom distance (width ratio ' + widthRatio.toFixed(4) + ')');
-  return {nationalView, reset, initialTop, cityTop, cityX, routeX: x, pans};
+  return {nationalView, reset, initialTop, cityTop, cityX, routeX: x, pans, pinchScale};
 }

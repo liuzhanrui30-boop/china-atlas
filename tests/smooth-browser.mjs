@@ -6,6 +6,7 @@ import {parseArgs} from 'node:util';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {cpuRate, dragMs, dx, dy, openScene, pagesBuild, replay, root} from './gesture-input.mjs';
+import {pinchReferences, readArtwork, summarizePinches} from './pinch-baseline.mjs';
 import {frameGate, installCommitProbe, panelPaint, releaseWindowMs, repeatCount, repeatedLongTasks, smoothExitCode, summarizeTrace, taskWindow} from './smooth-trace.mjs';
 
 const {values} = parseArgs({args: process.argv.slice(2).filter(arg => arg !== '--'), options: {
@@ -210,6 +211,11 @@ async function run(folder, label, reportOnly) {
     runs.push(await measure({label, repeat, output, fileFor, check: (ok, message) => check(ok, 'run ' + repeat + ' | ' + message)}));
   }
   const frames = frameGate(runs);
+  const pinches = summarizePinches(runs);
+  for (const {name, medianFps, lowestFps, requirement} of pinches) {
+    const timing = medianFps === null ? 'incomplete' : 'median ' + medianFps.toFixed(2) + ' fps | lowest ' + lowestFps.toFixed(2) + ' fps';
+    console.log(label + ' | pinch comparison | ' + name + ' | ' + timing + ' | ' + requirement);
+  }
   for (const {repeat, fps} of frames.lowBaselines) {
     console.warn(label + ' | run ' + repeat + ' | plain layer ' + fps + ' fps, below 57');
   }
@@ -224,7 +230,7 @@ async function run(folder, label, reportOnly) {
   const report = resolve(output, label + '.json');
   const code = smoothExitCode(frames, failures);
   writeFileSync(report, JSON.stringify({label, dir, browser: browser.version(), firstScriptGzipBytes: bytes,
-    runs, frames, recurring, failures, reportOnly: !!reportOnly, exitCode: reportOnly ? null : code}, null, 2) + '\n');
+    runs, frames, pinches, recurring, failures, reportOnly: !!reportOnly, exitCode: reportOnly ? null : code}, null, 2) + '\n');
   console.log(label, 'three-run report', report);
   return reportOnly ? 0 : code;
 }
@@ -267,13 +273,18 @@ async function measure({label, repeat, output, fileFor, check}) {
   const effects = await checkSurfaces(page, tag, check);
   check(await page.evaluate(() => window.atlasTest.commits && window.atlasTest.explore), 'AtlasMap or Explore React commit probe did not attach');
 
+  let artwork;
   async function record(name, send, {mouse = false, drag = false, wheel = false}) {
     if (wheel) return recordWheel(send);
     const snapshot = drag ? await watchShadows(page, session) : undefined;
-    await page.evaluate(({mouse, scrolling}) => {
+    await page.evaluate(({mouse, scrolling, pinch}) => {
       performance.clearMarks('atlas:start');
       performance.clearMarks('atlas:end');
       const state = window.atlasTest;
+      if (pinch) {
+        state.pinchMarkup = state.layer?.outerHTML;
+        state.pinchTransform = state.layer?.style.transform;
+      }
       Object.assign(state, {armed: true, mouse, scrolling, start: null, end: null, delta: null, transformed: false,
         releasing: false, atLift: null, input: {down: [], moves: 0, cancels: 0, lost: []}, otherWrites: undefined});
       // Observe the artwork and panel, excluding the transform node itself.
@@ -293,7 +304,7 @@ async function measure({label, repeat, output, fileFor, check}) {
           state.mutations.observe(node, {attributes: true, characterData: true, childList: true, subtree: true});
         }
       }
-    }, {mouse, scrolling: /scroll|rail/.test(name)});
+    }, {mouse, scrolling: /scroll|rail/.test(name), pinch: name === 'pinch'});
     const finishTrace = await startTrace(session);
     const sent = await send();
     // Keep tracing through inertia, React effects and layout. Reading the
@@ -316,6 +327,7 @@ async function measure({label, repeat, output, fileFor, check}) {
         viewBoxChanges: s.atLiftChanges - s.beforeChanges, changesThroughSettle: s.readChanges() - s.beforeChanges};
     }, releaseWindowMs);
     const stats = await finishTrace(snapshot?.ids);
+    if (name === 'pinch') artwork = await page.evaluate(readArtwork).catch(error => ({error: error.message}));
     // Chrome cancels the pointer stream when it takes over native scrolling.
     // Keep pointer delivery separate from the parallel touch/mouse stream.
     const result = gestures[name] = {fps: stats.fps, deliveredPointerMovesPerSecond: work.input.moves / stats.seconds,
@@ -356,7 +368,8 @@ async function measure({label, repeat, output, fileFor, check}) {
     check(commits <= 2, 'Wheel zoom failed to settle once');
   }
 
-  const {nationalView, reset, initialTop, cityTop, cityX, routeX, pans} = await replay(scene, check, record);
+  const {nationalView, reset, initialTop, cityTop, cityX, routeX, pans, pinchScale} = await replay(scene, check, record);
+  gestures.pinch.scale = pinchScale;
   for (const {name, travel} of pans) {
     const drag = gestures[name];
     drag.panPixels = travel;
@@ -385,6 +398,10 @@ async function measure({label, repeat, output, fileFor, check}) {
   if (repeat === 1) await checkInterface({page, route, reset, view, nationalView, check, shot, tag});
   const reference = await calibrate(page, session, bounds);
   console.log(tag, 'plain layer', JSON.stringify(reference));
+  const controls = await pinchReferences(page, session, bounds, artwork, startTrace, repeat);
+  for (const [name, result] of Object.entries(controls)) {
+    console.log(tag, name, 'pinch (recorded, not required)', JSON.stringify(result));
+  }
   if (repeat === repeatCount) {
     await page.setViewportSize({width: 1280, height: 844});
     await page.goto(root.href);
@@ -393,14 +410,19 @@ async function measure({label, repeat, output, fileFor, check}) {
     await checkSurfaces(page, tag + ' desktop', check);
   }
   await page.close();
-  return {repeat, reference, effects, lazy, gestures};
+  return {repeat, reference, pinchReferences: controls, effects, lazy, gestures};
 }
 
 async function checkInterface({page, route, reset, view, nationalView, check, shot, tag}) {
   if (await reset.isVisible()) {
     await reset.tap();
     await page.waitForTimeout(850);
-    check(!await reset.count() && await view() === nationalView, 'Reset did not restore the national map');
+    const remaining = await reset.count(), actual = await view();
+    const restored = !remaining && actual === nationalView;
+    if (!restored) {
+      const transform = await page.evaluate(() => window.atlasTest.layer?.style.transform);
+      check(false, 'Reset did not restore the national map ' + JSON.stringify({remaining, actual, nationalView, transform}));
+    }
   }
 
   const search = page.getByRole('button', {name: 'Search cities, sights or food', exact: true});
