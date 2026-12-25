@@ -133,3 +133,52 @@ These are direct `ride` checks using each named hotel district, the sight’s or
 | `银川站` | Xingqing 50 → 45 / 55 → 50 · Jinfeng 35 → 30 / 40 → 35 |
 | `西宁站` | City centre 20 → 20 / 25 → 25 · Chengxi 35 → 35 / 40 → 40 |
 | `珠海站` | Senado 20 → 20 / 25 → 25 · Peninsula 20 → 20 / 25 → 25 |
+
+## L3b
+
+### 26 December 2026 · eight new points · 八处新坐标
+
+Compared with `4ae682e` before adding the [eight points](point-review.md#l3-mapped-places). The same 279 plans (1,178 days) were rebuilt with `tripTimelines` in English and Simplified Chinese, with all walking guides and each trip replayed from its first day. Both languages gave identical times. No conflicts on either build. These are sample plans, without live traffic or personal data.
+
+**26 days changed, 23 by more than 15 minutes.** Every change involved a plan requesting Tiananmen Square. The former stand-alone visit contained only the suggested 90 minutes. A zero in its old travel column means that travel was unspecified. With the normal city schedule, journeys, meals and other visits can now fill that day. In longer trips the square can move to arrival day, releasing a full day for Mutianyu. This explains large changes to day endings and total travel.
+
+与 `4ae682e` 比较，重算 279 个示例行程、1,178 天。中英文时间一致，前后均无冲突。26 天发生变化，以下 23 天超过 15 分钟，全部来自选了天安门广场的行程。原先只安排 90 分钟游览，交通栏为零表示未估算。现在可同日安排交通、用餐及其他景点。多日行程可把广场移到抵达日，空出整天去慕田峪。
+
+- **Unchanged** — 61 plans from `dayCases()` and 41 maximum recommended stays at Balanced pace, the 41 city, 21 route and 34 regional guides from `guidePlans()`, and the 34 default regions with the start adjustment above. None of the other 18 L3 places changed any time.
+- **Place** — all 19 `guidePlans().place(p)` samples from 13 January 2027, including base travel days. Public pages show steps and advice, without clock times.
+- **Probe** — 19 five-day Balanced trips from the same date, each with just that place requested in its planning city.
+- **Pair** — Beijing from the same date with both `palace` and `tiananmen-square` requested. The number after the pace is the length in days. All three one-day plans fit both full visits. The planner may separate them when other dates are available.
+
+Normal local estimates to the square, standard / slower travel in minutes, are Dongcheng 20 / 25, Wangfujing 15 / 20, Palace Museum 15 / 20, Jingshan 15 / 20 and Beihai 20 / 25. These use the existing `ride` model with district or sight centres. The square and museum points are about 1.25 km apart. The planner’s general pairing allowance is 25 minutes. Check the actual entry slots and security arrangements. No transfer was calculated for the other seven pins.
+
+前往广场的普通 / 较慢交通估时（分钟）为东城 20 / 25、王府井 15 / 20、故宫 15 / 20、景山 15 / 20、北海 20 / 25。广场和故宫的参考点直线距离约 1.25 公里。顺路推荐按通用的 25 分钟预留转场，请核对入场时段与安检安排。另七处只标位置，不计算车程。
+
+### Days over 15 minutes · 变动超过 15 分钟的日期
+
+Same matching rule as above. The other three changes were Pair Relaxed 1 D1 (+15), Pair Balanced 1 D1 (+15) and Pair Full 3 D3 (+10).
+
+| Plan and day | Local date | Largest change | Shift (min) | Total travel (min) |
+|---|---|---|---:|---|
+| Place tiananmen-square D1 | 2027-01-13 | `last finish` 10:30 → 19:40 | +550 | 0 → 90 |
+| Probe tiananmen-square D1 | 2027-01-13 | `dinner start` 18:05 → 17:30 | -35 | 105 → 100 |
+| Probe tiananmen-square D2 | 2027-01-14 | `last finish` 10:30 → 19:20 | +530 | 0 → 110 |
+| Probe tiananmen-square D3 | 2027-01-15 | `after-night end` 19:15 → 19:35 | +20 | 340 → 360 |
+| Probe tiananmen-square D4 | 2027-01-16 | `last finish` 19:35 → 19:05 | -30 | 120 → 90 |
+| Probe tiananmen-square D5 | 2027-01-17 | `lunch start` 12:40 → 12:15 | -25 | 90 → 100 |
+| Pair Relaxed 3 D1 | 2027-01-13 | `dinner start` 18:05 → 17:30 | -35 | 105 → 100 |
+| Pair Relaxed 3 D2 | 2027-01-14 | `last finish` 11:30 → 19:50 | +500 | 0 → 340 |
+| Pair Relaxed 5 D1 | 2027-01-13 | `dinner start` 18:05 → 17:30 | -35 | 105 → 100 |
+| Pair Relaxed 5 D2 | 2027-01-14 | `last finish` 11:30 → 19:50 | +500 | 0 → 340 |
+| Pair Relaxed 5 D3 | 2027-01-15 | `return start` 15:05 → 19:45 | +280 | 340 → 75 |
+| Pair Relaxed 5 D4 | 2027-01-16 | `last finish` 21:00 → 20:30 | -30 | 120 → 90 |
+| Pair Balanced 3 D1 | 2027-01-13 | `dinner start` 18:05 → 17:30 | -35 | 105 → 100 |
+| Pair Balanced 3 D2 | 2027-01-14 | `last finish` 10:30 → 19:15 | +525 | 0 → 340 |
+| Pair Balanced 5 D1 | 2027-01-13 | `dinner start` 18:05 → 17:30 | -35 | 105 → 100 |
+| Pair Balanced 5 D2 | 2027-01-14 | `last finish` 10:30 → 19:15 | +525 | 0 → 340 |
+| Pair Balanced 5 D3 | 2027-01-15 | `total travel` 340 → 95 | -245 | 340 → 95 |
+| Pair Full 1 D1 | 2027-01-13 | `move:jingshan start` 12:25 → 14:10 | +105 | 115 → 105 |
+| Pair Full 3 D1 | 2027-01-13 | `dinner start` 18:05 → 17:30 | -35 | 105 → 100 |
+| Pair Full 3 D2 | 2027-01-14 | `last finish` 09:30 → 19:05 | +575 | 0 → 340 |
+| Pair Full 5 D1 | 2027-01-13 | `dinner start` 18:05 → 17:30 | -35 | 105 → 100 |
+| Pair Full 5 D2 | 2027-01-14 | `last finish` 09:30 → 19:05 | +575 | 0 → 340 |
+| Pair Full 5 D3 | 2027-01-15 | `total travel` 340 → 115 | -225 | 340 → 115 |

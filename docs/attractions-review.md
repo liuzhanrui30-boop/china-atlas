@@ -6,9 +6,15 @@ The operator reviewed these government and operator pages on 25 December 2026. T
 
 ## Locations and missing facts · 坐标与待核实资料
 
-**All 19 entries below still need a verified entrance coordinate.** Each record uses a Chinese destination name for lookup. No street address, entrance point, calculated ride time or walking distance has been inferred. Published train, shuttle and walking examples are directions only. Visit durations and step lengths are editable planning allowances, except that the Dujiangyan operator also suggests about three hours.
+**Eight mapped, eleven open** as of 26 December 2026. See the [point review](point-review.md#l3-mapped-places) for the Wikidata values, independent checks and unresolved locations. The mapped places are Shanghai Disneyland, Universal Beijing Resort, Tiananmen Square, the Sacred Way at the Ming Tombs, Hong Kong Disneyland, Chimelong Safari Park, Chimelong Paradise and Chimelong Ocean Kingdom. These points do not establish entrances. The Sacred Way pin covers no individual tomb.
 
-**下列 19 项均待补入口坐标。** 目前仅按中文地名查找，未推定街址、入口坐标、交通耗时或步行距离。官方给出的车程与步行示例仅作交通提示。行程中的游览及分段时长是规划建议，都江堰另有官方约三小时的建议。
+**截至 2026 年 12 月 26 日，八处已有坐标，十一处待核实。** 上海迪士尼乐园、北京环球度假区、天安门广场、明十三陵神路、香港迪士尼乐园、长隆野生动物世界、长隆欢乐世界、长隆海洋王国已标点。点位不代表入口，神路的坐标不适用于各陵。经纬度与交叉核对结果见上方链接。
+
+Open without a pin or computed travel time · 暂不标点或计算交通时间 — Jiuzhaigou 九寨沟, Huanglong 黄龙, Badaling 八达岭, Dujiangyan 都江堰, Mount Qingcheng 青城山, Mount Emei 峨眉山, Zhangye Danxia 张掖七彩丹霞, Ocean Park 香港海洋公园, Wuzhen 乌镇, Zhouzhuang 周庄, Zhujiajiao 朱家角. Dingling and Changling also remain open · 定陵、长陵也待核对。
+
+Published train, shuttle and walking examples are directions only. Visit durations and step lengths are editable planning allowances, except that the Dujiangyan operator also suggests about three hours.
+
+官方给出的车程与步行示例仅作交通提示。行程中的游览及分段时长是规划建议，都江堰另有官方约三小时的建议。
 
 | ID | Place · 地点 | Still to verify · 待查 | Sources · 来源 |
 | --- | --- | --- | --- |
@@ -34,13 +40,13 @@ The operator reviewed these government and operator pages on 25 December 2026. T
 
 ## Planning choices · 行程安排
 
-The existing cities organise the catalogue. Chengdu is the planning base for Jiuzhaigou and Huanglong, and for Mount Emei. Guangzhou lists the Zhuhai park. Dunhuang lists Zhangye as a separate Gansu stay. Hangzhou lists Wuzhen and Suzhou lists Zhouzhuang. These groupings make no claim about a direct service or a journey length. A separate stay reserves an outward day, a full day per visit and a return day. Jiuzhaigou and Huanglong can share the outward and return days. Other outings need their own clear day. Choose them explicitly in the planner.
+The existing cities organise the catalogue. Chengdu is the planning base for Jiuzhaigou and Huanglong, and for Mount Emei. Guangzhou lists the Zhuhai park. Dunhuang lists Zhangye as a separate Gansu stay. Hangzhou lists Wuzhen and Suzhou lists Zhouzhuang. These groupings make no claim about a direct service or a journey length. A separate stay reserves an outward day, a full day per visit and a return day. Jiuzhaigou and Huanglong can share the outward and return days. Choose these visits explicitly. Tiananmen Square can share an Imperial centre day with the Forbidden City if the date, pace, hours and other bookings allow. Check the real-name booking rules and any exemption. All other new visits need a clear day. No journey time is computed from a venue point alone.
 
-使用现有城市组织目录。成都可安排九寨沟与黄龙、峨眉山，广州可安排珠海长隆海洋王国，敦煌可安排同在甘肃的张掖，杭州可选乌镇，苏州可选周庄。归类不代表有直达班次或已知车程。异地住宿行程往返各留一天，每个景点另留一天。九寨沟与黄龙可共用往返日。其余新增景点单独安排一个空闲日，需在规划时主动选择。
+使用现有城市组织目录。成都可安排九寨沟与黄龙、峨眉山，广州可安排珠海长隆海洋王国，敦煌可安排同在甘肃的张掖，杭州可选乌镇，苏州可选周庄。归类不代表有直达班次或已知车程。异地住宿行程往返各留一天，每个景点另留一天。九寨沟与黄龙可共用往返日。新增景点需在规划时主动选择。日期、节奏、开放时间及已有预约允许时，天安门广场可与故宫等皇城中心景点安排在同一天。请核对实名预约与免约条件。其余新增景点单独安排一天，不凭点位推算交通时间。
 
-Tiger Leaping Gorge and Shangri-La (Songzanlin, Pudacuo, Dukezong) remain unpublished. No usable official visitor page was supplied. Confirm access, visit sequence, official link, any altitude advice, prices, booking, opening hours, transport and coordinates before writing these guides. No separate Back Mountain guide is available for Qingcheng.
+Tiger Leaping Gorge and Shangri-La (Songzanlin, Pudacuo, Dukezong) remain unpublished. No usable official visitor page was supplied. Confirm access, visit sequence, official link, any altitude advice, prices, booking, opening hours, transport and any outstanding location checks before writing these guides. No separate Back Mountain guide is available for Qingcheng.
 
-虎跳峡及香格里拉（松赞林寺、普达措、独克宗）暂未收录。尚缺可用的官方参观页面。请补充官方链接、入口、游览方式、海拔提示依据、票价、预约、开放时间、交通及坐标。青城山后山未单列攻略。
+虎跳峡及香格里拉（松赞林寺、普达措、独克宗）暂未收录。尚缺可用的官方参观页面。请补充官方链接、入口、游览方式、海拔提示依据、票价、预约、开放时间、交通并核实其余点位。青城山后山未单列攻略。
 
 ## Missing photographs · 待补照片
 
