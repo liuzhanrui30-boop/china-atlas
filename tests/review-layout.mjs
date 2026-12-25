@@ -91,8 +91,11 @@ export async function measureLayout() {
     .filter(shown).map(el => rect(el.getBoundingClientRect()));
   const elements = new Map();
   for (const surface of surfaces) {
-    for (const el of surface.querySelectorAll('button,input,textarea,a[href],[role=button],[role=tab],[role=checkbox]')) {
-      if (shown(el)) recordExtent(ancestors(el), el.getBoundingClientRect());
+    for (const el of surface.querySelectorAll('button,input,textarea,select,a[href],[role=button],[role=tab],[role=checkbox]')) {
+      if (!shown(el)) continue;
+      recordExtent(ancestors(el), el.getBoundingClientRect());
+      if (el.matches('input,textarea,select') && parseFloat(getComputedStyle(el).fontSize) < 16)
+        issues.push('Input text below 16 px · ' + (el.getAttribute('aria-label') || el.id || el.tagName));
     }
     const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
     for (let text; (text = walker.nextNode());) {
