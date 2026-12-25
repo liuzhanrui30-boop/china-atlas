@@ -4,7 +4,7 @@ import {mkdtempSync, readdirSync, readFileSync, rmdirSync, unlinkSync, writeFile
 import {join} from 'node:path';
 import {analyze} from './gesture-analysis.mjs';
 import {registrationProbe, registrationSites, sourceIndex, topCalls, topSelf} from './gesture-sources.mjs';
-import {renderReports, unpack, writeReports} from './gesture-report.mjs';
+import {pinchBudget, renderReports, unpack, writeReports} from './gesture-report.mjs';
 
 test('Metro external source maps resolve both Blink and V8 positions and exact JS calls', t => {
   const dir = mkdtempSync(join(process.cwd(), 'trace-test-'));
@@ -217,6 +217,20 @@ test('missing frames, missing releases and abbreviated wheel traces cannot look 
   assert.throws(() => analyze({...data, events:data.events.filter(e => !e.name.endsWith('Frame'))}), /frame boundaries/);
   assert.throws(() => analyze({...data, events:data.events.filter(e => e.args.data?.type !== 'touchend')}), /input stream/);
   assert.throws(() => analyze({...data, name:'wheel', events:[input('wheel', 0, 12),input('wheel', 220000, 10)]}), /one second/);
+});
+
+test('pinch budget reconciles elapsed time without double counting parallel tasks or inventing gaps', () => {
+  const run = {ms:20, frames:[[20,2,1,1,0,4,1,6,2,3,0,0,0]],diagnosis:{mainTaskMs:17,gpuMainMs:19}};
+  const b = pinchBudget(run);
+  assert.equal(b.other,6);
+  assert.equal(b.outside,3);
+  assert.equal(b.gpu,19);
+  assert.equal(b.raster,6);
+  assert.equal(b.event+b.script+b.style+b.layout+b.layerize+b.paint+b.commit+b.other+b.outside,b.total);
+  const unknown = pinchBudget({...run,diagnosis:{mainTaskMs:null}});
+  assert.equal(unknown.other,null);
+  assert.equal(unknown.outside,null);
+  assert.equal(unknown.remainder,9);
 });
 
 test('six reports retain all three runs and all frames below 200 KB including the tables', () => {

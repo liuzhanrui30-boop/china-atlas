@@ -26,6 +26,41 @@ function maxGap(times) {
   return Math.max(...times.slice(1).map((v,i) => v - times[i])).toFixed(2);
 }
 
+// The time between presentations includes unclassified renderer work
+// and waiting. Other threads can overlap the main thread.
+export function pinchBudget(run) {
+  const ms = Object.fromEntries(costs.map((key,i) =>
+    [key,run.frames.reduce((sum,row)=>sum+row[i+1],0)]));
+  const known = ['event','script','style','layout','layerize','paint','commit'].reduce((n,key)=>n+ms[key],0);
+  const busy = run.diagnosis.mainTaskMs;
+  const split = Number.isFinite(busy) && busy >= known && busy <= run.ms;
+  return {...ms,total:run.ms, other:split ? busy-known : null, outside:split ? run.ms-busy : null,
+    remainder:split ? null : run.ms-known, gpu:run.diagnosis.gpuMainMs};
+}
+
+function expenseTable(runs) {
+  const budgets = runs.map(pinchBudget);
+  const rows = [
+    ['total','Elapsed per presentation','50 fps allows 20 ms','Compare with an idle gate run'],
+    ['event','Input including JS','Process fewer input samples','Less precise finger tracking'],
+    ['script','Other script','Sleep between sparse inputs','First move can wait another frame'],
+    ['style','Style','Reduce changing visual states','Less feedback on press'],
+    ['layout','Layout','Pre-size text containers','Less room for large type'],
+    ['layerize','Layerize','Flatten more of the sheet','Rebuilding it can delay the next swipe'],
+    ['paint','Pre-paint and paint','Cache a larger area','More memory on phones'],
+    ['commit','Renderer commit','Separate the map from the document','Extra focus and gesture handoffs'],
+    ['other','Other main tasks','Inspect task nesting first','No change proposed without attribution'],
+    ['outside','Outside main tasks','Check delivery and presentation gaps','No change to the picture'],
+    ['remainder','Unclassified time','Missing or incomplete task spans','Do not infer a cause'],
+    ['compositor','Parallel · compositor','Reduce overlap above the map','Some fixed controls might scroll'],
+    ['raster','Parallel · raster','Pre-rasterize more tiles','More memory and battery use'],
+    ['gpu','Parallel · GPU process main','Repeat without competing work','No change to the picture'],
+  ];
+  return table(['ms per shown frame',...runs.map((r,i)=>'Run '+(r.repeat ?? i+1)),'Option for review','Cost or limitation'],
+    rows.filter(([key])=>key!=='remainder' || budgets.some(b=>b.remainder!=null))
+      .map(([key,name,option,cost])=>[name,...budgets.map((b,i)=>b[key]==null?'—':(b[key]/runs[i].presented).toFixed(2)),option,cost]));
+}
+
 function markdown({name, browser, cpuRate, runs, calls = [], listeners = {}, failures = []}, detail) {
   const output = [
     '# ' + name + ' · ' + browser + ' · ' + cpuRate + '× CPU',
@@ -53,7 +88,10 @@ function markdown({name, browser, cpuRate, runs, calls = [], listeners = {}, fai
   if (name === 'pinch' && runs.some(r => r.diagnosis)) {
     const measured = runs.filter(r => r.diagnosis);
     const show = x => Array.isArray(x) ? x.join('–') : x ?? '—';
-    output.push('## Presentation gaps · 显示帧间隔',
+    output.push('## Pinch frame budget · 每个显示帧的开销',
+      'Profiled work and options for review if the idle gate stays under 50 fps. Parallel rows overlap. Rounding can affect totals. / 若空闲时低于每秒 50 帧，可参考下表。并行行不能重复相加。',
+      expenseTable(measured),
+      '## Presentation gaps · 显示帧间隔',
       'Times in ms from first input. Layer counts and scales use CDP receipt times. Layouts include the 700 ms release window. A dash means unavailable.',
       table(['Run','Shown','Dropped','First lift','Layouts (start + ms)','Layers','Map scale','Marker layers','Marker scale','Raster tasks','Tile IDs','GPU main ms'],
         measured.map(({repeat, presented, dropped, diagnosis:d}, i) => [repeat ?? i+1,presented,dropped,d.firstLiftMs,

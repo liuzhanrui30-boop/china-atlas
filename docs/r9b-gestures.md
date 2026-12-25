@@ -2,7 +2,7 @@
 
 ## Capture on the review PC · 本地测量
 
-Use an idle machine. Run each command separately from the repository root in PowerShell. The first two Node commands build a **local diagnostic export**. Keep the source maps local and use a fresh normal export for release.
+Use an idle machine. Run each command separately from the repository root in PowerShell. **Capture the previous export before replacing it.** The R9b5 export used `index-b6536dc79e50af88cf7331bc6edfd6e8.js`, 481,208 bytes gzip. Keep the diagnostic source maps local and use a fresh normal export for release.
 
 ```powershell
 $env:EXPO_NO_DOTENV = '1'
@@ -10,18 +10,60 @@ $env:EXPO_OFFLINE = '1'
 $env:EXPO_NO_TELEMETRY = '1'
 $env:EXPO_PUBLIC_PAGES_BASE = '/china-atlas'
 $env:ATLAS_BROWSER = 'chrome'
-if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/before-r9b5.json)) {
-  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/before-r9b5.json
+if ((Test-Path dist/checks/smooth/after.json) -and !(Test-Path dist/checks/smooth/before-r9b6.json)) {
+  Copy-Item -LiteralPath dist/checks/smooth/after.json -Destination dist/checks/smooth/before-r9b6.json
 }
+node tests/gesture-layers.mjs --build dist/github-pages --label r9b5-before
+node node_modules/tsx/dist/cli.mjs --test tests/carry.test.mjs
+if ($LASTEXITCODE -ne 0) { throw 'Check the standalone bundle before replacing the working export.' }
 node node_modules/expo/bin/cli export --platform web --output-dir dist/github-pages --source-maps external
+if ($LASTEXITCODE -ne 0) { throw 'Export failed.' }
 node node_modules/tsx/dist/cli.mjs deploy/github-pages.mjs
+if ($LASTEXITCODE -ne 0) { throw 'Pages preparation failed.' }
 node tests/smooth-browser.mjs --build dist/github-pages
-node tests/gesture-trace.mjs --build dist/github-pages --label r9b5-after
+node tests/gesture-trace.mjs --build dist/github-pages --label r9b6-after
+node tests/gesture-layers.mjs --build dist/github-pages --label r9b6-after --compare r9b5-before
 ```
 
-Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer drag baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. The diagnostic writes six JSON files and six Markdown tables under `dist/review/gestures/r9b5-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
+The carry test exercises the standalone bundler used by Pages. Resolve any dependency location error before replacing the last working export. If the baseline is in another checkout, pass the absolute path to that export as the first `--build` value. Keep both measurement commands in the same working folder.
 
-在电脑空闲时按顺序运行。只在本地使用带源码映射的导出，不要发布。帧率以单独运行的流畅度测试为准，基准过低时重测。分析结果在上述目录中，每个手势一份 JSON 和一份表格。
+Use a new label after a change. Save the previous gate report before running again, since the gate overwrites `dist/checks/smooth/after.json`. A low plain-layer drag baseline requires another gate run. Use the gate for FPS decisions. Profiling adds overhead. Run both diagnostics even if the gate fails. The profiler writes six JSON files and six Markdown tables under `dist/review/gestures/r9b6-after/`. It keeps raw traces in memory only. No connection to a running site is needed.
+
+先对现有的第五轮导出运行图层检查。若行程迁移测试提示依赖位置有误，先保留现有导出。测试通过后再生成第六轮本地导出。只在本地使用带源码映射的导出，不要发布。帧率以电脑空闲时单独运行的流畅度测试为准，基准过低时重测。即使帧率未达标，也要继续运行两项分析。
+
+## Layer counts and release work · 图层与松手后的开销
+
+`dist/review/layers/r9b6-after/layers.md` compares the two exports. Its separate structural replay uses the same gesture sequence, CPU brake, pre-pinch SVG and contact path as the gate. It records the app, the isolated artwork and the plain layer. The before and after columns come from actual browser runs. Do not reuse the old label on a new export.
+
+- Check **total** and **drawing** for the live layer ranges. Peak owners come from the largest observed CDP tree. Chrome can leave some layers unassigned. Check the **Computed** rows for the resting transition names, sheet and control transforms, persistent entrance effects, input clip, rail scroll containers and unloaded card effects. These rows count CSS properties. A reduction of one does not imply one fewer compositor layer.
+- Native paint chunks appear only when the renderer supplies an explicit count or list. The JSON records the field names. A dash means no usable counter. Distinct DOM paint orders, layout nodes, Paint events, raster tiles and layers cannot supply that count.
+- The diagnostic alone observes mutations across the document. See the input rows for the camera, markers, artwork, sheet, bars and other nodes. `maxWritesPerStamp` uses the document animation clock. Release counts include the glide. Compare `removedButtons`, visible button counts and style mutations with the profiler's release tasks. No observer or debug category was added to the gate.
+- Both captures check the same resting map and the settled zoom. The comparison checks path counts, visible marker names, hit order, 44 px minimum size and bounds to 1/64 CSS pixel. Hidden city buttons stay in the markup. Only buttons with a rendered box count for this comparison.
+- If the idle gate is still below 50 fps, use **Pinch frame budget** in `pinch.md`. It lists each profile's milliseconds per presented frame, options and traveller costs. Unclassified renderer work and time outside renderer tasks stay separate when task spans are complete. Compositor, raster and GPU process times overlap. These options require review before changing gesture behaviour or the picture.
+
+图层对照表在 `dist/review/layers/r9b6-after/layers.md`。图层、绘制块和 DOM 绘制顺序分别统计，缺少原始数据时用横线标记。检查手指按下期间各区域的写入次数，以及松手后移除的按钮数和样式变化。空闲时仍低于每秒 50 帧时，请看 `pinch.md` 的每帧开销表。合成、栅格化和 GPU 进程的时间会重叠。
+
+### R9b5 evidence · 第五轮实测
+
+The three saved profiles had 20 layers throughout. The old files lack an isolated layer tree and a paint chunk count. The gate measured 304 layout nodes and 207 distinct paint orders in the initial panel. All nine pinches in runs 3–5 had zero child or sheet mutations, zero SVG viewport changes and zero map or Explore commits before lift.
+
+The following medians use all nine gate samples in `dist/checks/smooth/r9b5-{3,4,5}.json`. Each column takes the median of its own ratios. The plain reference also has more rendering passes than presentations.
+
+| Pinch | Layerize passes per presentation | ms per Layerize | Layerize ms per presentation |
+| --- | ---: | ---: | ---: |
+| Plain | 1.44 | 0.42 | 0.62 |
+| Isolated map | 1.32 | 0.78 | 1.08 |
+| App | 1.65 | 2.85 | 4.66 |
+
+| Profile | Shown | Animation callbacks | Style updates | Layerize / Commit | Layerize ms per shown frame | Largest pinch release task | Largest drag release task |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 22 | 27 | 24 | 27 / 27 | 3.84 | 86.59 ms | 131.56 ms |
+| 2 | 29 | 40 | 33 | 40 / 40 | 4.07 | 91.33 ms | 110.98 ms |
+| 3 | 29 | 36 | 29 | 36 / 36 | 4.42 | 97.24 ms | 154.58 ms |
+
+Profile 3's pinch release included a 94.83 ms function call. The next 50 ms task included 22.44 ms of style and 11.83 ms of paint. The isolated artwork also produced more Layerize passes than presentations in all nine unprofiled samples. The counts alone do not identify a second writer.
+
+The compact web city map retains previously visited marker buttons, bounded by the city catalogue, and keeps hidden markers out of focus, hit testing and layout. The recorded 390 × 304 geometry in `tests/mapMarkers.test.ts` exercises a change from 16 to 6 visible buttons on the pan and 8 to 6 on the pinch. The former layouts dropped 10 and 2 buttons respectively. Reusing the slots avoids those removals. The moving button's position now uses one inset declaration. The camera, relief resolution, zoom limits, label rules and 44 px targets are unchanged. The trade-off is retaining hidden buttons until the map unmounts or switches to saved stop data.
 
 ## Three pinch measurements · 三种双指缩放测量
 
@@ -152,6 +194,6 @@ The source references in this table describe the original build. The first pass 
 - `dispatches[type]` stores consecutive groups of `[eventCount, callbackIndices]`. Each index refers to `callbacks`. Count the indices for listeners per dispatch. `dispatchFrames[type]` gives one zero-based frame index per event. These are outer browser-to-JS entries. React may call more functions inside one listener.
 - A separate page observes direct and delegated addEventListener sites in the entry script through debugger breakpoints. The CDP listener inventory includes window listeners during a map press and during a native panel swipe. Sites and possible owners are grouped by type. An owner in the inventory alone does not prove it ran. A missing site is reported explicitly when the compiled registration cannot be matched.
 - `selfMs` estimates sampled leaf time per run. `calls` counts V8 function entries in a separate untimed replay because precise coverage disables optimization. `forced` gives frame, phase, duration and the synchronous layout or style stack's first location. An `in` prefix identifies only the enclosing callback when Chrome omits the exact line. Locations are one-based. An unmapped script retains its generated coordinates.
-- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b5-after/pinch.json`.
+- The combined output stays below 200,000 bytes. Large captures first shorten the Markdown appendix to the longest intervals. The JSON retains every frame. If it uses `runsGzip`, expand a file with `node tests/gesture-trace.mjs --read dist/review/gestures/r9b6-after/pinch.json`.
 
 每帧耗时单位为毫秒。事件列包含监听器里的脚本，脚本列是其余脚本。并行线程的耗时不能直接相加。图层通知时间是估计值。函数调用次数在另一次回放中统计，以免影响计时。大文件只缩短表格附录，完整帧数据保留在 JSON 中。
