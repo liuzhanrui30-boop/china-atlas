@@ -11,7 +11,9 @@ import {createCityTrip} from './plan-fixture.mjs';
 import {waitForPhotos} from './photo-readiness.mjs';
 import chinese from '../src/zh.json' with {type:'json'};
 import {duo,output,phones,scenes,screenProblems,screenSets} from '../tools/apple-screens.mjs';
+import {browserClock,reviewStart} from './browser-clock.mjs';
 
+const wall=browserClock(reviewStart);
 const {first,fileFor} = pagesBuild('dist/github-pages');
 assert.ok(gzipSync(first).length < 505000);
 const sizes = process.argv.includes('--duo') ? duo : phones;
@@ -19,8 +21,8 @@ const images = new Map();
 const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER || 'chrome'});
 try {
   for (const {viewport,lang,files} of screenSets(sizes)) {
-    const context = await browser.newContext({viewport,deviceScaleFactor:3,isMobile:true,hasTouch:true,
-      serviceWorkers:'block',reducedMotion:'reduce',colorScheme:'light',timezoneId:'Asia/Shanghai',
+    const context = await wall.context(browser,{viewport,deviceScaleFactor:3,isMobile:true,hasTouch:true,
+      serviceWorkers:'block',reducedMotion:'reduce',colorScheme:'light',
       locale:lang==='zh'?'zh-CN':'en-US',storageState:{cookies:[],origins:[{origin:root.origin,
         localStorage:[{name:'china-atlas:language',value:'en'}]}]}});
     try {
@@ -31,7 +33,6 @@ try {
       const page=await context.newPage(), errors=[], covers=new Set();
       page.setDefaultTimeout(15000);
       page.on('pageerror',error=>errors.push(error.message));
-      await page.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
       const go=async path=>{
         await page.goto(new URL(path,root).href);
         await page.getByTestId('atlas-ready').waitFor();

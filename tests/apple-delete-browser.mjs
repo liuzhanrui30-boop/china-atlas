@@ -3,12 +3,14 @@
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
 import {pagesBuild,root} from './gesture-input.mjs';
+import {browserClock} from './browser-clock.mjs';
 
+const wall=browserClock();
 const {fileFor}=pagesBuild('dist/github-pages');
 const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
   for(const zh of [false,true])for(const manual of [false,true]){
-    const context=await browser.newContext({serviceWorkers:'block',locale:zh?'zh-CN':'en-US',hasTouch:true,isMobile:true,
+    const context=await wall.context(browser,{serviceWorkers:'block',locale:zh?'zh-CN':'en-US',hasTouch:true,isMobile:true,
       viewport:{width:320,height:568},reducedMotion:'reduce',colorScheme:zh?'dark':'light'});
     const errors=[],steps=[],token='a'.repeat(64);
     try{

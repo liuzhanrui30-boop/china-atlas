@@ -9,11 +9,10 @@ import {browseCities, regions} from '../src/regions.ts';
 import {resolveCity} from '../src/cityLookup.ts';
 import {templates} from '../src/planner.ts';
 import {routeId} from '../src/routeLookup.ts';
-import {previewRoute} from '../src/routeGuide.ts';
-import {recommendedPlan} from '../src/regionPlan.ts';
+import {scheduledCover} from '../src/routeGuide.ts';
 import {galleryFor} from '../src/galleryModel.ts';
 import {localOnly, originalFirst} from '../src/guideCovers.ts';
-import {guideMedia, publicGuides} from '../deploy/guide-data.mjs';
+import {guideMedia, guidePlans, publicGuides} from '../deploy/guide-data.mjs';
 import {guideIndex} from '../deploy/guide-directory.mjs';
 import {guideHtml, sitemap, storeUrl, writeGuidePages} from '../deploy/guide-pages.mjs';
 
@@ -62,6 +61,27 @@ test('sitemap covers both indexes and every Discover city, featured route and re
         if (lang==='zh') assert.doesNotMatch(value.replaceAll('APM',''),/[a-z]{3,}/i,guide.path);
       }
     }
+  }
+});
+
+test('both guide languages, their covers, indexes and sitemaps are identical across build days', t => {
+  const first = Date.parse('2026-12-21T12:00:00+08:00');
+  t.mock.timers.enable({apis:['Date'], now:first});
+  const expected = new Map();
+  // Two full weeks including 25/26 December, then a different planning season.
+  for (const now of [...Array.from({length:14}, (_,i)=>first+i*86400000), Date.parse('2027-03-10T12:00:00+08:00')]) {
+    t.mock.timers.setTime(now);
+    const current = publicGuides(media);
+    const compare = (name, value) => {
+      if (now === first) expected.set(name,value);
+      else assert.equal(value,expected.get(name),name+' on '+new Date().toISOString());
+    };
+    for (const page of [guideIndex(current), ...current]) for (const lang of ['en','zh']) {
+      const path = relative(process.cwd(),page.file).replaceAll('\\','/');
+      const html = guideHtml(page,lang,web,web+'/assets/'+path,'/atlas/guides/photos/'+path);
+      compare(href(page,lang),html);
+    }
+    for (const home of [false,true]) compare('sitemap '+home,sitemap(current,web,home));
   }
 });
 
@@ -184,6 +204,7 @@ test('cover files match the app credit registries and missing credits stop gener
 });
 
 test('covers match the reviewed city gallery, scheduled route and recommended journey header', () => {
+  const plans = guidePlans();
   function reviewed(page,photo) {
     assert.equal(page.file,resolve('assets/guides',photo.id+'.jpg'));
     assert.equal(page.en.alt,photo.captionEn);
@@ -200,7 +221,7 @@ test('covers match the reviewed city gallery, scheduled route and recommended jo
   assert.equal(get('city/beijing').credit.id,'beijing-52');
   assert.equal(get('city/qingdao').credit.id,'qingdao-91');
   for (const template of templates) {
-    const page = get('route/'+routeId(template)), {cover} = previewRoute(template,places);
+    const page = get('route/'+routeId(template)), cover = scheduledCover(template,plans.route(template));
     const subject = media.routeSubject(template,cover);
     const gallery = !subject ? galleryFor(template.cities[0]) :
       originalFirst.has(subject.id) || localOnly.has(subject.id) ? [] : galleryFor(subject.city,subject.id);
@@ -208,7 +229,7 @@ test('covers match the reviewed city gallery, scheduled route and recommended jo
     else assert.equal(page.file,media.routeCover(template,cover));
   }
   for (const {id} of regions) {
-    const {order} = recommendedPlan(id);
+    const {order} = plans.region(id);
     const hero = id==='bj' && order.includes(2) ? 2 : order.includes(0) ? 0 : order[0];
     assert.equal(get('journey/'+id).file,media.images[id+hero].source);
   }

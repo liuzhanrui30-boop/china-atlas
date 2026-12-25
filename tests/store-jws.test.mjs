@@ -1,3 +1,4 @@
+import {fixtureNow} from './browser-clock.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -36,7 +37,7 @@ for(const [kind,verify] of [['local',node.verifyStoreJWS],['worker bundle',worke
     'expired','four entries','another algorithm','changed payload','broken DER']){
     test(kind+' rejects '+issue,async()=>{
       await assert.rejects(verify(signed(payload,issue)));
-      await assert.rejects(verify(signed({...payload,signedDate:Date.now()},issue),{phone:true}));
+      await assert.rejects(verify(signed({...payload,signedDate:fixtureNow()},issue),{phone:true}));
     });
   }
 }

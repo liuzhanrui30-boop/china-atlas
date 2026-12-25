@@ -2,7 +2,7 @@ import {buildTrip,defaultPreferences} from '../src/planner.ts';
 import {helperTrip} from '../src/helperTrip.ts';
 
 export function saved(cities,days=3,start='2027-05-12'){
-  const trip=buildTrip({...defaultPreferences(days,[cities].flat()),start,people:2});
+  const trip=buildTrip({...defaultPreferences(days,[cities].flat(),start),people:2});
   return JSON.parse(JSON.stringify(helperTrip({kind:'city',item:{trip}})));
 }
 export const classic=['beijing','xian','shanghai'];

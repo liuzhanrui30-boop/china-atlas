@@ -1,3 +1,5 @@
+import {planStatusFixture} from './plan-status-fixture.mjs';
+import {browserClock,reviewStart} from './browser-clock.mjs';
 // node tests/partners-browser.mjs [--webkit] against the normal, unconfigured Pages export.
 import {chromium,webkit} from 'playwright';
 import {existsSync,readFileSync} from 'node:fs';
@@ -6,6 +8,7 @@ import {pagesBuild,root} from './gesture-input.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 import {testPartnerScript} from './partner-fixture.mjs';
 
+const wall=browserClock(reviewStart);
 const useWebKit=process.argv.includes('--webkit');
 if(useWebKit&&!existsSync(webkit.executablePath())){
   console.error('Cannot run --webkit because the Playwright WebKit browser is not installed.');
@@ -16,18 +19,17 @@ const browser=useWebKit?await webkit.launch():await chromium.launch({channel:pro
 try{
   for(const lang of ['en','zh'])for(const enabled of [false,true]){
     const zh=lang==='zh',t=(en,cn)=>zh?cn:en;
-    const context=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce',timezoneId:'Asia/Shanghai',
+    const context=await wall.context(browser,{serviceWorkers:'block',reducedMotion:'reduce',timezoneId:'Asia/Shanghai',
       viewport:{width:zh?320:390,height:844},hasTouch:true});
     const p=await context.newPage(),errors=[],requests=[];
     context.setDefaultTimeout(10000);
     p.on('pageerror',e=>errors.push(e.message));
-    await p.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
     await p.addInitScript(l=>localStorage.setItem('china-atlas:language',l),lang);
     let injected=false,expecting=false;
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url());
       if(url.href===config.cloud+'/api/plan/status')return route.fulfill({
-        headers:{'Access-Control-Allow-Origin':'*'},json:{enabled:false,signIn:{}},
+        headers:{'Access-Control-Allow-Origin':'*'},json:planStatusFixture(req),
       });
       const file=fileFor(url);
       if(file&&req.method()==='GET'){

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,randomBytes,sign,verify} from 'node:crypto';
 import {service} from './service-fixture.mjs';
+import {fixtureNow} from './browser-clock.mjs';
 
 const pair=()=>generateKeyPairSync('rsa',{modulusLength:2048});
 const keys=[pair(),pair(),pair()];
@@ -10,7 +11,7 @@ const encode=body=>Buffer.from(JSON.stringify(body)).toString('base64url');
 const decode=body=>JSON.parse(Buffer.from(body,'base64url'));
 const hash=code=>createHash('sha256').update(code).digest().subarray(0,16).toString('base64url');
 const jwk=i=>({...keys[i].publicKey.export({format:'jwk'}),kid:'test-'+i,alg:'RS256',use:'sig'});
-const now=()=>Math.floor(Date.now()/1000);
+const now=()=>Math.floor(fixtureNow()/1000);
 
 export async function ok(response){
   assert.equal(response.status,200);
@@ -34,9 +35,12 @@ export function appleFixture(t,kind){
     const data=encode({kid:'test-'+i,alg:'RS256',...patch})+'.'+encode(claims);
     return data+'.'+sign('RSA-SHA256',Buffer.from(data),keys[i].privateKey).toString('base64url');
   };
-  const token=(nonce,override={},i=1)=>jwt({iss:issuer,aud:bundle,sub:'person-a',nonce,iat:now(),exp:now()+300,...override},i);
+  const token=(nonce,override={},i=1)=>{
+    const iat=now();
+    return jwt({iss:issuer,aud:bundle,sub:'person-a',nonce,iat,exp:iat+300,...override},i);
+  };
   const event=(type,settings={})=>{
-    const item={type,sub:settings.sub??'person-a',event_time:Date.now()};
+    const item={type,sub:settings.sub??'person-a',event_time:fixtureNow()};
     return jwt({iss:issuer,aud:bundle,iat:now(),jti:crypto.randomUUID(),events:settings.string?JSON.stringify(item):item,
       ...settings.claims},settings.kid??1,settings.header);
   };

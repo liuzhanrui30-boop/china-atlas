@@ -218,13 +218,13 @@ export function visitIssues(p:RegionalPreferences,days=regionalDays(p)){
     return [{index,date:d.date,season:!!place&&!seasonFits(place,d.date)}];
   }));
 }
-export function defaultRegionPlan(id:RegionId,start=nextDate(chinaDate(),14),order?:number[]):RegionalPreferences{
+export function defaultRegionPlan(id:RegionId,start=nextDate(chinaDate(),14),order?:number[],closed=regionalClosure):RegionalPreferences{
   const p:RegionalPreferences={id,start,order:[...(order??blueprints[id].order)],people:1,budget:'Comfort',edges:'smart',relaxed:false,extra:[]};
   // Explicit orders can come from a saved plan. Keep them for conflict repair.
   if(!order){
     const {stops}=regionalGuide(id);
     for(const d of regionalDays(p))for(const i of d.picks)
-      if(regionalClosure(stops[i]!.key,d.date))p.order=p.order.filter(n=>n!==i);
+      if(closed(stops[i]!.key,d.date))p.order=p.order.filter(n=>n!==i);
   }
   if(!order&&id==='hl'&&visitIssues(p).some(x=>x.season))p.order=p.order.filter(i=>i!==1);
   return p;

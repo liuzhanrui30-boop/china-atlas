@@ -1,3 +1,4 @@
+import {browserClock,reviewStart,passStart} from './browser-clock.mjs';
 // Listing drafts only. These are web captures. Replace them with real Android
 // release screenshots before publishing. All network traffic stays in Playwright.
 import {chromium} from 'playwright';
@@ -10,6 +11,7 @@ import {waitForPhotos} from './photo-readiness.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 import chinese from '../src/zh.json' with {type:'json'};
 
+const wall=browserClock(reviewStart);
 const root=new URL(config.web+'/'), build=resolve('dist/github-pages');
 const out=resolve('dist/google-play/web-preview-v2'),shots=[];
 assert.ok(existsSync(resolve(build,'index.html')),'Missing Pages export');
@@ -17,13 +19,12 @@ mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||'chrome'});
 try{
   for(const lang of ['en','zh']){
-    const p=await browser.newPage({viewport:{width:360,height:640},deviceScaleFactor:3,
+    const p=await wall.page(browser,{viewport:{width:360,height:640},deviceScaleFactor:3,
       isMobile:true,hasTouch:true,timezoneId:'Asia/Shanghai',locale:lang==='zh'?'zh-CN':'en-US',
       reducedMotion:'reduce',serviceWorkers:'block',colorScheme:'light'});
     const errors=[],covers=new Set();
     p.on('pageerror',e=>errors.push(e.message));
     p.setDefaultTimeout(15000);
-    await p.clock.setFixedTime(new Date('2030-05-06T02:14:00Z'));
     const serve=route=>{
       const req=route.request(), url=new URL(req.url());
       if(req.method()!=='GET'||!url.href.startsWith(root.href))return route.abort();
@@ -84,12 +85,12 @@ try{
     await p.close();
 
     // Keep private billing fixtures out of the listing previews and their manifest.
-    const check=await browser.newPage({viewport:{width:320,height:760},isMobile:true,hasTouch:true,
+    const check=await wall.page(browser,{viewport:{width:320,height:760},isMobile:true,hasTouch:true,
       timezoneId:'Australia/Sydney',reducedMotion:'reduce',serviceWorkers:'block',colorScheme:'dark'});
     check.on('pageerror',e=>errors.push(e.message));
     check.setDefaultTimeout(15000);
     await check.route(/^https?:\/\//,serve);
-    await check.clock.setFixedTime(new Date('2032-04-03T14:45:00Z'));
+    await wall.set(passStart);
     await check.addInitScript(language=>localStorage.setItem('china-atlas:language',language),lang);
     await check.goto(root.href);await check.getByTestId('atlas-ready').waitFor();
     const seen=new Set();

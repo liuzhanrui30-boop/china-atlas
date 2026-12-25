@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Operator only. node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs [--webkit]
 // The three viewports exercise different real service configurations. No live calls.
 import assert from 'node:assert/strict';
@@ -8,6 +9,7 @@ import {chromium,webkit} from 'playwright';
 import {hostingFor} from '../src/hosting.js';
 import {service} from './service-fixture.mjs';
 
+const wall=browserClock();
 const dir=resolve('dist/github-pages'),html=readFileSync(resolve(dir,'index.html'),'utf8');
 const host=hostingFor(html.match(/name="atlas-host" content="(sites|staging|production)"/)[1]);
 const home=new URL(host.web+'/');
@@ -74,7 +76,7 @@ async function checkPolicy(page,zh){
 }
 
 try{
-  const plain=await browser.newPage({javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:375,height:812}});
+  const plain=await wall.page(browser,{javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:375,height:812}});
   try{
     const calls=[];
     await plain.route('**/*',route=>{
@@ -103,7 +105,7 @@ try{
       ATLAS_MAILER:mail?{send(){throw Error('Unexpected email')}}:undefined,
       ATLAS_GOOGLE_CLIENT_ID:google?'website-test':undefined,DEEPSEEK_API_KEY:ai?'website-test':undefined,
     });
-    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:3,
+    const page=await wall.page(browser,{viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:3,
       locale:zh?'zh-CN':'en-GB',reducedMotion:'reduce',serviceWorkers:'block'});
     try{
       page.setDefaultTimeout(12000);

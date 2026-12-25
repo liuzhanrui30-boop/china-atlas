@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Run with Node on the operator's Pages export. Seed once, then reopen
 // the same origin from the browser's own persisted storage, without reseeding.
 import assert from 'node:assert/strict';
@@ -5,6 +6,7 @@ import {chromium,webkit} from 'playwright';
 import {pagesBuild,root} from './gesture-input.mjs';
 import saves from './upgrade-saves.json' with {type:'json'};
 
+const wall=browserClock();
 const {fileFor}=pagesBuild('dist/github-pages');
 const browser=process.argv.includes('--webkit')?await webkit.launch():await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
@@ -12,7 +14,7 @@ try{
     const storage=Object.entries(data).map(([k,v])=>({name:'china-atlas:'+k,value:typeof v==='string'?v:JSON.stringify(v)}));
     let storageState={cookies:[],origins:[{origin:root.origin,localStorage:storage}]};
     for(let pass=0;pass<2;pass++){
-      const context=await browser.newContext({storageState,serviceWorkers:'block',reducedMotion:'reduce',colorScheme:'light',
+      const context=await wall.context(browser,{storageState,serviceWorkers:'block',reducedMotion:'reduce',colorScheme:'light',
         locale:'en-US',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
       try{
         await context.route('**/*',route=>{

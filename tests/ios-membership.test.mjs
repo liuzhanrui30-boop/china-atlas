@@ -1,3 +1,4 @@
+import {fixtureNow} from './browser-clock.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -42,7 +43,7 @@ function fixture(zh=false,choices){
   const client=load('membershipClient.ts',{'react-native':{AppState:{currentState:'active'}},'./billing':billing,
     './account':{plannerAccess:()=> 'key',myKey:()=> 'key'},'./endpoints':{planURL:endpoint},
     './helperStatus':{readStatus:async()=>({billing:true,playBilling:false,signedIn:true,identityVerified:true,
-      memberUntil:Date.now()+30*86400000}),verifiedPurchases:()=>calls.push(['refresh'])}});
+      memberUntil:fixtureNow()+30*86400000}),verifiedPurchases:()=>calls.push(['refresh'])}});
   const h=host(zh,{width:320,fontScale:2,dark:zh});
   const language=zh?'zh':'en',check=client.checkFor(language);
   const {Membership}=load('Membership.tsx',{...h.bindings,'./billing':billing,'./membershipClient':client,

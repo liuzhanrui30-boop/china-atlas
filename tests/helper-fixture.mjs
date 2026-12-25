@@ -1,3 +1,4 @@
+import {fixtureNow} from './browser-clock.mjs';
 import {choices,country,grants,recorded,secondary} from './provider-fixture.mjs';
 import assert from 'node:assert/strict';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
@@ -7,7 +8,7 @@ import {service} from './service-fixture.mjs';
 
 export const start='2032-04-10';
 export function citySource(id='beijing',days=5){
-  const trip=buildTrip({...defaultPreferences(days,[id]),start,people:3});
+  const trip=buildTrip({...defaultPreferences(days,[id],start),people:3});
   return {kind:'city',item:{name:'Private name',id:'private-local-id',updatedAt:start,trip}};
 }
 export function regionSource(id='yn',order){
@@ -26,7 +27,7 @@ export async function assistant(t,backend,member=true){
   const {token,room}=await (await sync('create',{device:crypto.randomUUID()})).json();
   db.prepare('INSERT INTO atlas_identities VALUES(?,?,?)').run(crypto.randomUUID(),room,'google');
   if(member)db.prepare('INSERT INTO atlas_entitlements(store,purchase_id,product_id,home,state,member_until,verified_at) VALUES(?,?,?,?,?,?,?)')
-    .run('play','recorded','member',room,'active',Date.now()+86400000,Date.now());
+    .run('play','recorded','member',room,'active',fixtureNow()+86400000,fixtureNow());
   const post=(body,provider)=>send('/api/plan',{...body,token},{provider,headers});
   const usage=()=>db.prepare('SELECT free_used,answered_today FROM atlas_travelers WHERE home=?').get(room);
   // Recorded function arguments and final words only. Tool replies, schedules,

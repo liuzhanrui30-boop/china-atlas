@@ -1,3 +1,4 @@
+import {fixtureNow} from './browser-clock.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -55,7 +56,7 @@ test('iPhone prompts only on a new final visit after day one, then waits 90 days
 
 test('iPhone suppresses a pending request after undo, navigation, scene changes or recent billing, with no network fallback',async()=>{
   for(const change of ['offline','blocked','undo','navigate','foreground','busy','recent','missing','corrupt','error']){
-    const keys=new Map([[first,String(Date.now()-2*day)]]),path=Promise.withResolvers();
+    const keys=new Map([[first,String(fixtureNow()-2*day)]]),path=Promise.withResolvers();
     let calls=0;
     const {state,render,membership}=app(keys,change==='missing'?null:{
       isOnline:()=>path.promise,requestReview:async()=>{calls++;throw Error('silently declined')},

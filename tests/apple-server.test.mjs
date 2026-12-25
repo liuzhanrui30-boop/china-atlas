@@ -1,3 +1,4 @@
+import {browserStart,fixtureNow} from './browser-clock.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {appleFixture,ok} from './apple-fixture.mjs';
@@ -17,7 +18,7 @@ const assertGone=async(api,session)=>{
 
 for(const kind of ['local','worker']){
   test(kind+' accepts a two-minute Apple iat lead but refuses ten minutes and expired tokens',async t=>{
-    const api=appleFixture(t,kind),now=Math.floor(Date.now()/1000);
+    const api=appleFixture(t,kind),now=Math.floor(fixtureNow()/1000);
     const proof=await api.proof({claims:{iat:now+120}});
     for(const claims of [{iat:now+600,exp:now+900},{iat:now-300,exp:now-1}]){
       assert.equal((await api.sync('signIn',{...proof,idToken:api.token(proof.nonce,claims)})).status,401);
@@ -172,7 +173,7 @@ for(const kind of ['local','worker']){
   });
 
   test(kind+' Apple notifications verify the signed envelope, rotate keys and close only the matching Apple sessions',async t=>{
-    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    t.mock.timers.enable({apis:['Date'],now:Date.parse(browserStart)});
     const api=appleFixture(t,kind),a=await signIn(api),a2=await signIn(api);
     const b=await signIn(api,{claims:{sub:'person-b'}});
     await ok(await api.sync('link',await api.email(a.token)));

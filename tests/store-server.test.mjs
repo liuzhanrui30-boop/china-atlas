@@ -1,3 +1,4 @@
+import {passStart,fixtureNow} from './browser-clock.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,verify} from 'node:crypto';
@@ -30,7 +31,7 @@ async function fixture(t,kind){
   const {token,room}=await api.accountFor('one@example.org');
   const account=async key=>ok(await api.send(path,{action:'account',token:key??token}));
   const who=await account();
-  const now=Date.now(),tx={transactionId:'12345',originalTransactionId:'12345',bundleId:bundle,quantity:1,
+  const now=fixtureNow(),tx={transactionId:'12345',originalTransactionId:'12345',bundleId:bundle,quantity:1,
     type:'Auto-Renewable Subscription',productId:'member',inAppOwnershipType:'PURCHASED',environment:'Production',
     purchaseDate:now-1000,signedDate:now,expiresDate:now+day,appAccountToken:who.appAccountToken.toUpperCase(),
     subscriptionGroupIdentifier:'1234',storefront:'USA',unknown:'tolerated'};
@@ -47,7 +48,7 @@ async function fixture(t,kind){
       assert.deepEqual(parse(h),{alg:'ES256',kid:'test-kid',typ:'JWT'});
       const {iat,exp,...claims}=parse(p);
       assert.deepEqual(claims,{iss:'test-issuer',aud:'appstoreconnect-v1',bid:bundle});
-      assert.ok(iat<=Date.now()/1000&&exp>iat&&exp-iat<=3600);
+      assert.ok(iat<=fixtureNow()/1000&&exp>iat&&exp-iat<=3600);
       assert.ok(verify('sha256',Buffer.from(h+'.'+p),{key:signing.publicKey,dsaEncoding:'ieee-p1363'},Buffer.from(s,'base64url')));
       if(record.wait)await record.wait();
       if(record.error&&base===prod)return Response.json({errorCode:record.error},{status:Math.floor(record.error/10000)});
@@ -101,7 +102,7 @@ for(const kind of ['local','worker']){
   });
 
   test(kind+' future proof and future Apple purchase each independently require retry',async t=>{
-    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    t.mock.timers.enable({apis:['Date'],now:Date.parse(passStart)});
     const {send,tx,now,calls,row}=await fixture(t,kind);
     const future=now+5*60000+1;
     const proof=signed({...tx,signedDate:future});
@@ -116,7 +117,7 @@ for(const kind of ['local','worker']){
   });
 
   test(kind+' accepts the exact five-minute boundary and retries beyond it',async t=>{
-    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    t.mock.timers.enable({apis:['Date'],now:Date.parse(passStart)});
     const {pass,tx,now,send,row,metadata}=await fixture(t,kind);
     pass();
     tx.purchaseDate=tx.signedDate=now+5*60000+1;
@@ -126,11 +127,11 @@ for(const kind of ['local','worker']){
     assert.equal(row(),undefined);
     t.mock.timers.tick(1);
     assert.equal((await ok(await send())).state,'active');
-    assert.equal(metadata().starts_at,Date.now());
+    assert.equal(metadata().starts_at,fixtureNow());
   });
 
   for(const type of ['pass','subscription'])test(kind+' '+type+' allows five minutes of clock skew, rejects ten and can retry',async t=>{
-    t.mock.timers.enable({apis:['Date'],now:Date.now()});
+    t.mock.timers.enable({apis:['Date'],now:Date.parse(passStart)});
     const {pass,tx,now,send,row,metadata}=await fixture(t,kind);
     if(type==='pass')pass();
     tx.purchaseDate=tx.signedDate=now+10*60000;
@@ -143,8 +144,8 @@ for(const kind of ['local','worker']){
     assert.equal(result.state,'active');assert.equal(result.member,true);
     assert.equal(metadata().purchased_at,tx.purchaseDate);
     if(type==='pass'){
-      assert.equal(metadata().starts_at,Date.now());
-      assert.equal(result.memberUntil,Date.now()+9*day);
+      assert.equal(metadata().starts_at,fixtureNow());
+      assert.equal(result.memberUntil,fixtureNow()+9*day);
       t.mock.timers.tick(2*60000);
       await ok(await send({action:'restore'}));
       assert.equal(row().member_until,result.memberUntil);
@@ -408,7 +409,7 @@ for(const kind of ['local','worker']){
 
   for(const type of ['subscription','pass'])for(const state of ['active','expired','refunded'])
     test(kind+' deletion drops every account link and restores '+state+' '+type,async t=>{
-      t.mock.timers.enable({apis:['Date'],now:Date.now()});
+      t.mock.timers.enable({apis:['Date'],now:Date.parse(passStart)});
       const {api,pass,token,room,who,tx,now,send,row,metadata,notify,calls,record,account}=await fixture(t,kind);
       const db=api.db;
       if(type==='pass')pass();
@@ -492,7 +493,7 @@ for(const kind of ['local','worker']){
     assert.equal(row().home,winner.home);assert.equal(metadata().starts_at,original.starts_at);
     for(const [table,n] of [['atlas_entitlements',1],['atlas_storekit',1],['atlas_apple_passes',0]])
       assert.equal(api.db.prepare('SELECT COUNT(*) n FROM '+table).get().n,n);
-    tx.revocationDate=Date.now();tx.signedDate++;
+    tx.revocationDate=fixtureNow();tx.signedDate++;
     await ok(await notify());assert.equal(row().state,'refunded');assert.equal(row().home,winner.home);
   });
 
@@ -541,7 +542,7 @@ for(const kind of ['local','worker']){
     api.env.ATLAS_ADMIN_KEY='testing-only-'.repeat(4);
     const metrics=(await api.admin()).operations;
     assert.equal(metrics.sandboxPurchases,1);assert.equal(metrics.sandboxMembers,1);assert.equal(metrics.days[0].members,0);
-    api.db.prepare('UPDATE atlas_travelers SET answered_today=3,question_day=? WHERE home=?').run(Math.floor(Date.now()/day)*day,room);
+    api.db.prepare('UPDATE atlas_travelers SET answered_today=3,question_day=? WHERE home=?').run(Math.floor(fixtureNow()/day)*day,room);
     const limit=await api.ask(token);assert.equal(limit.status,429);assert.equal((await limit.json()).code,'fair_use');
     api.env.ATLAS_APPLE_ALLOW_SANDBOX='0';assert.equal((await info()).member,false);
   });
@@ -573,7 +574,7 @@ for(const kind of ['local','worker']){
     const both=await info();
     assert.ok(both.member&&both.playSubscription&&both.playBilling);
     assert.deepEqual(both.subscriptionStores,['play','apple']);
-    tx.revocationDate=Date.now();tx.signedDate++;await ok(await notify());
+    tx.revocationDate=fixtureNow();tx.signedDate++;await ok(await notify());
     assert.equal((await info()).member,true);
     assert.deepEqual((await info()).subscriptionStores,['play']);
   });

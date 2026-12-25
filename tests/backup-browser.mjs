@@ -1,3 +1,4 @@
+import {browserClock} from './browser-clock.mjs';
 // Run with tsx against an existing Pages export. All requests stay in this process.
 import {chromium} from 'playwright';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
@@ -7,6 +8,7 @@ import assert from 'node:assert/strict';
 import {exerciseBackup} from './backup-browser-fixture.mjs';
 import config from '../src/publicConfig.json' with {type:'json'};
 
+const wall=browserClock();
 const root=config.web+'/',base=new URL(root),build=resolve('dist/github-pages'),output=resolve('dist/review/S3');
 function fileFor(url){
   if(!url.href.startsWith(root))return;
@@ -30,7 +32,7 @@ mkdirSync(output,{recursive:true});
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||'chrome'});
 try{
   for(const lang of ['en','zh'])for(const theme of ['light','dark']){
-    const context=await browser.newContext({viewport:{width:320,height:760},reducedMotion:'reduce',isMobile:true,
+    const context=await wall.context(browser,{viewport:{width:320,height:760},reducedMotion:'reduce',isMobile:true,
       serviceWorkers:'block',colorScheme:theme,acceptDownloads:true,hasTouch:true});
     const p=await context.newPage();
     p.setDefaultTimeout(14000);

@@ -1,3 +1,4 @@
+import {assertWorkerDate,browserClock} from './browser-clock.mjs';
 // Offline tests need a real service worker. Serve only the Pages export on loopback.
 import {chromium} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
@@ -17,6 +18,7 @@ import taipa from '../src/sightGuides/macao.json' with {type:'json'};
 import chengdu from '../src/cityGuides/chengdu.json' with {type:'json'};
 import walks from '../src/sightGuides/chengdu.json' with {type:'json'};
 
+const wall=browserClock('2026-12-24T02:14:00Z');
 const root=new URL(config.web).pathname+'/',dir=resolve('dist/github-pages');
 const types={'.ico':'image/x-icon','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json',
   '.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
@@ -81,7 +83,9 @@ const server=createServer((req,res)=>{
   }
   if(missing&&pathname===root+'journey/yn/'){res.writeHead(503);return res.end()}
   if(pathname===area('ah')[0].path&&requests++===0){res.writeHead(503);return res.end()}
-  const buf=readFileSync(file);
+  const bytes=readFileSync(file);
+  const buf=pathname===root+'offline-worker.js'?wall.worker(bytes):bytes;
+  res.setHeader('Date',new Date().toUTCString());
   res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Content-Length':buf.length,'Cache-Control':'no-store'});
   res.end(buf);
 });
@@ -89,10 +93,9 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const base='http://127.0.0.1:'+server.address().port+root;
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
 try{
-  const context=await browser.newContext({viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
+  const context=await wall.context(browser,{viewport:{width:375,height:740},hasTouch:true,timezoneId:'Australia/Sydney'});
   const p=await context.newPage();
   p.setDefaultTimeout(10000);
-  await p.clock.setFixedTime(new Date('2026-12-24T02:14:00Z'));
   await p.context().route('https://**/*',r=>r.abort());
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -177,6 +180,7 @@ try{
   breakScript=false;
   await click('Try again');await p.getByTestId('atlas-ready').waitFor();
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+  await assertWorkerDate(p);
   assert.equal(galleryRequests.size,0,'Discover and worker install must leave the gallery alone');
   await checkGallery();
   assert.equal(galleryRequests.size,5,'One deferred script and four distinct viewed JPEGs');
@@ -191,15 +195,15 @@ try{
   const local='示例酒店 · Test 512';
   await p.getByLabel('Hotel name and address in Chinese').fill(local);
   await click('Save hotel address');await has(local);
-  slow=true;const before=Date.now();
+  slow=true;const before=performance.now();
   await open('journey/yn/');await has('View trips');
-  assert.ok(stalls>0&&Date.now()-before<6500,'Slow network must not block a cached trip');
+  assert.ok(stalls>0&&performance.now()-before<6500,'Slow network must not block a cached trip');
   slow=false;
   missing=true;await open('journey/yn/');await has('View trips');
   await p.context().setOffline(true);
   // Start with a fresh document and the exact Home Screen URL, without a tab's in-memory bundle.
   const installed=JSON.parse(readFileSync(resolve(dir,'manifest.webmanifest'),'utf8'));
-  const cold=await p.context().newPage();
+  const cold=await context.newPage();
   cold.on('pageerror',e=>errors.push(e.message));
   try{
     const navigation=await cold.goto(new URL(installed.start_url,base).href);

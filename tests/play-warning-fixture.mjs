@@ -1,3 +1,4 @@
+import {fixtureNow} from './browser-clock.mjs';
 import assert from 'node:assert/strict';
 import {service} from './service-fixture.mjs';
 
@@ -30,7 +31,7 @@ export async function billingFixture(t,kind){
     return res.json();
   };
   const {token,room}=await create(),other=await create();
-  const now=Date.now(),future=now+86400000;
+  const now=fixtureNow(),future=now+86400000;
   const insert=api.db.prepare('INSERT INTO atlas_entitlements(store,purchase_id,product_id,home,state,member_until,verified_at) VALUES(?,?,?,?,?,?,?)');
   insert.run('play','another-account','membership',other.room,'active',future,now);
   function select({state,past,store='play',second}){

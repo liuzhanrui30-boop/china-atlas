@@ -1,6 +1,7 @@
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {fixtureNow} from './browser-clock.mjs';
 
 const bytes=(...a)=>Buffer.from(a),concat=(...a)=>Buffer.concat(a);
 function der(tag,...contents){
@@ -51,7 +52,7 @@ export function signed(payload,issue){
   if(issue==='missing extension')certs[0]=cert('leaf','wwdr');
   if(issue==='missing WWDR')certs[1]=cert('wwdr','root');
   if(issue==='ahead'||issue==='too early'){
-    const from=new Date(Date.now()+(issue==='ahead'?2:10)*60000).toISOString().replace(/[-:T]/g,'').slice(2,14)+'Z';
+    const from=new Date(fixtureNow()+(issue==='ahead'?2:10)*60000).toISOString().replace(/[-:T]/g,'').slice(2,14)+'Z';
     certs[0]=cert('leaf','wwdr',purpose,{from});
   }
   if(issue==='expired')certs[0]=cert('leaf','wwdr',purpose,{expired:true});
