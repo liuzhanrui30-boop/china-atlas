@@ -23,7 +23,7 @@ try{
           steps.push(data.action);
           if(data.action==='deletionMethods')return route.fulfill({headers,json:{email:true,googleClientId:null}});
           assert.equal(data.token,token);
-          if(data.action==='prepareDelete')return route.fulfill({headers,json:{playMember:false}});
+          if(data.action==='prepareDelete')return route.fulfill({headers,json:{playMember:false,applePass:true,appleSubscription:true}});
           assert.equal(data.action,'delete');
           return route.fulfill({headers,json:manual?{deleted:true,removeAppleAccess:true}:{deleted:true}});
         }
@@ -36,6 +36,12 @@ try{
       await page.locator('#email-check').waitFor();
       await page.locator('#account-code').fill(token);
       await page.locator('#key-check button[type=submit]').click();
+      await page.locator('#apple-pass').filter({hasText:zh?'剩余天数':'remaining days'}).waitFor();
+      await page.locator('#apple-subscription').filter({hasText:zh?'有效订阅':'restore an active subscription'}).waitFor();
+      const manage=page.getByRole('link',{name:zh?'打开 Apple 订阅管理':'Open Apple subscriptions',exact:true});
+      assert.equal(await manage.getAttribute('href'),'https://apps.apple.com/account/subscriptions');
+      const box=await manage.boundingBox();
+      assert.ok(box&&box.width>=44&&box.height>=44);
       await page.locator('#delete-account input[type=checkbox]').check();
       await page.locator('#delete-account button[type=submit]').click();
       const status=page.locator('#status');

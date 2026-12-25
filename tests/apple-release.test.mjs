@@ -26,6 +26,12 @@ test('both localized support pages publish the operator and a usable email link 
     assert.ok(html.includes('href="'+(lang?'../../':'../')+'privacy/'+lang+'"'));
     const privacy=readFileSync(destination+'/privacy/'+lang+'index.html','utf8');
     assert.ok(privacy.includes(lang?'会员购买':'Membership purchases'));
+    const deletion=readFileSync(destination+'/delete-account/'+lang+'index.html','utf8');
+    for(const page of [privacy,deletion])
+      assert.match(page,lang?/Apple 和 Google Play[^。]*不关联账号[^。]*结算状态[^。]*剩余天数/:
+        /Apple and Google Play[^.]*settlement status[^.]*without an account link[^.]*restore remaining days/);
+    assert.match(deletion,/href="https:\/\/apps\.apple\.com\/account\/subscriptions"/);
+    assert.match(deletion,lang?/不会取消订阅.*有效订阅.*恢复/:/won’t cancel your subscription.*restore an active subscription/);
   }
 });
 

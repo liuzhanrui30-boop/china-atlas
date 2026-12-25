@@ -31,6 +31,7 @@
     key.value = email.value = code.value = '';
     confirm.reset();
     codeForm.hidden = confirm.hidden = warning.hidden = pass.hidden = true;
+    byId('apple-subscription').hidden = byId('apple-pass').hidden = true;
   }
   window.addEventListener('pagehide', () => {
     inactive = true;

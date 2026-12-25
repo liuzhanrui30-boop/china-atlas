@@ -163,8 +163,13 @@ export function Cloud({backup,trip,catalog,onImport,regional,onRegional,onCopy,e
          {sessions}
          {confirm==='delete'&&<View accessibilityLiveRegion="polite" style={{gap:8}}>
            <T raw>{t('Deletion removes your account, personal backups and the shared trip you own, including team access. Other people’s saved copies and local trips remain. This cannot be undone.','删除账号将移除个人备份、你拥有的共享行程和旅伴访问权限。已另存的副本与本机行程保留。操作不可撤销。')}</T>
-           {billing.applePass&&<T raw>{t('Deleting this account ends access to its App Store pass.','删除账号后，将无法使用此账号的 App Store 通行证。')}</T>}
-         {billing.appleSubscription&&<T raw>{t('Deleting your account won’t cancel your subscription. Cancel it in your Apple Account settings to stop future charges.','删除账号不会取消订阅。请在 Apple 账户设置中取消，以免继续扣费。')}</T>}
+           {billing.applePass&&<T raw>{t('Use Restore purchases in a new China Atlas account with the same Apple Account. Your pass keeps its start date and remaining days.','使用同一 Apple 账户，在新的 China Atlas 账号中点“恢复购买”。通行证的生效日期和剩余天数不变。')}</T>}
+           {billing.appleSubscription&&<>
+             <T raw>{t('Deleting your account won’t cancel your subscription. Cancel it separately in your Apple Account to stop charges. You can restore an active subscription in a new China Atlas account.','删除账号不会取消订阅。请在 Apple 账户中另行取消，以免继续扣费。有效订阅可在新的 China Atlas 账号中恢复。')}</T>
+             <Button mode="row" icon="external" onPress={()=>void openLink('https://apps.apple.com/account/subscriptions')
+               .catch(()=>say(t('Open Subscriptions in your Apple Account settings.','请打开 Apple 账户设置中的“订阅”。')))}>
+               {t('Open Apple subscriptions','打开 Apple 订阅管理')}</Button>
+           </>}
          {billing.pass&&<T raw>{Platform.OS==='ios'?t('Remaining pass days keep their original start date.','通行证剩余天数的生效日期不变。'):t('Restore your remaining pass days with the same Google account. Your start date stays the same.','使用同一 Google 账号可恢复通行证的剩余天数，生效日期不变。')}</T>}
            {billing.subscription&&(Platform.OS==='ios'?
              <T raw>{t('Deleting your account won’t cancel your subscription. Cancel it where you subscribed to stop future charges.','删除账号不会取消订阅。请在原订阅处取消，以免继续扣费。')}</T>:<>

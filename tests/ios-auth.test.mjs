@@ -230,11 +230,15 @@ for(const zh of [false,true])test('account deletion shows Apple Account instruct
   const {Cloud}=load('Cloud.tsx',{...h.bindings,'../assets/mark.png':1,'./AssistantAccess':{AssistantAccess:'AssistantAccess'},
     './HelperConsent':{},'./SharedReview':{},'./hosted':{},'./teamRoute':{readRegionalCode:()=>undefined},
     './regionStore':{},'./regionPlan':{},'./transfer':{},'./externalLink':{openLink:async u=>opened.push(u)},
-    './account':{useAccount:()=>({snapshot:state,temporary:true}),reviewDeletion:()=>operation=Promise.resolve({}),
+    './account':{useAccount:()=>({snapshot:state,temporary:true}),reviewDeletion:()=>operation=Promise.resolve({appleSubscription:true,applePass:true}),
       syncAction:()=>{state=undefined;return operation=Promise.resolve('removeAppleAccess')}}});
   const render=h.mount(Cloud),view=()=>render({expanded:true});
   press(view(),zh?'设置':'Settings');
   press(view(),zh?'删除账号':'Delete account');await operation;
+  assert.match(text(view()),zh?/生效日期和剩余天数不变/:/start date and remaining days/);
+  assert.match(text(view()),zh?/不会取消订阅.*有效订阅.*恢复/:/won’t cancel your subscription.*restore an active subscription/);
+  press(view(),zh?'打开 Apple 订阅管理':'Open Apple subscriptions');
+  assert.equal(opened.pop(),'https://apps.apple.com/account/subscriptions');
   press(view(),zh?'确认 · 删除账号':'Confirm · Delete account');await operation;
   assert.match(text(view()),zh?/通过 Apple 登录/:/Sign in with Apple/);
   press(view(),zh?'如何移除 Apple 授权':'How to remove Apple access');
@@ -249,14 +253,17 @@ for(const zh of [false,true])test('account deletion shows Apple Account instruct
     body:{dataset:{api:syncURL}},documentElement:{lang:zh?'zh-CN':'en'}};
   const fetch=async(_,options)=>{
     const {action}=JSON.parse(options.body);
-    return Response.json(action==='delete'?{deleted:true,removeAppleAccess:true}:action==='prepareDelete'?{playMember:false}:{});
+    return Response.json(action==='delete'?{deleted:true,removeAppleAccess:true}:action==='prepareDelete'?
+      {playMember:false,applePass:true,appleSubscription:true}:{});
   };
   compileFunction(read('deploy/delete-account.js'),['window','document','fetch'])({addEventListener(){}},document,fetch);
   await settle();
   const event={preventDefault(){}};
   element('account-code').value='a'.repeat(64);
   await element('key-check').submit(event);
+  for(const id of ['apple-pass','apple-subscription'])assert.equal(element(id).hidden,false);
   await element('delete-account').submit(event);
+  for(const id of ['apple-pass','apple-subscription'])assert.equal(element(id).hidden,true);
   const [instruction,,link]=element('status').appended;
   assert.match(instruction,zh?/通过 Apple 登录/:/Sign in with Apple/);
   assert.equal(link.href,help);

@@ -23,6 +23,7 @@ for(const zh of [false,true])test('iPhone privacy, terms, licence rows and their
   const credits=mount(Credits)({openUrl});
   check(credits);
   assert.match(text(credits),zh?/iCloud.*酒店地址.*预订.*支出.*对话.*钥匙串/:/iCloud.*hotel addresses.*bookings.*expenses.*chats.*Keychain/);
+  assert.match(text(credits),zh?/签名交易.*不关联账号.*剩余天数/:/signed transaction.*without an account link.*remaining days/);
   const render=mount(LegalDetails),view=()=>render(all(credits).find(e=>e.type===LegalDetails).props);
   check(view());
   press(view(),'Privacy policy');press(view(),'Help and feedback');
