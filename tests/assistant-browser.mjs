@@ -164,18 +164,32 @@ try{
      await has('Total spent · MOP$');assert.ok(!(await txt()).includes('Mock lunch'));await click('Close');
      await ask('My bookings');await has('Add reservation');assert.ok(!(await txt()).includes('G8881'));await click('Close');
      await click('Travel tools');await click('Switch trip');await save('picker');await click('Close');
+     const tabSession='china-atlas.signin.tab.v1';
+     const savedSession=await p.evaluate(k=>sessionStorage.getItem(k),tabSession);
+     assert.ok(savedSession);
      await click('Account and settings');await click('Settings');await click('Withdraw consent');await click('Close');
      await ask('Read day 2');await click('Not now');
      assert.equal(messages.length,9);await click('Send');await click('Agree');
      await has('Assistant fixture received.');assert.equal(messages.at(-1).trip.kind,'region');
      assert.equal(messages.at(-1).trip.plan.id,'mo');
-     enabled=false;await go('assistant');await has('No connection. Your trip and guides are available offline.');
+     // Withdrawal clears the stored key. Restore the fixture's tab session for the offline reload.
+     assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),tabSession),null);
+     await p.evaluate(([k,value])=>sessionStorage.setItem(k,value),[tabSession,savedSession]);
+     enabled=false;
+     await Promise.all([
+       p.waitForEvent('requestfailed',r=>r.method()==='POST'&&r.url()===settings.cloud+'/api/sync'&&r.postDataJSON().action==='read'),
+       go('assistant')
+     ]);
+     await has('No connection. Your trip and guides are available offline.');
      await has('About this trip');await button('Travel tools').waitFor();
      for(const question of ['Where is my hotel?','When is my next train?','How much have I spent?'])await button(question).waitFor();
      assert.equal(await p.getByText('Try asking',{exact:true}).count(),0);await input('Your trip or question','Plan four days in Chengdu');assert.ok(await button('Send').isDisabled());
      assert.equal(await p.getByRole('textbox',{name:'Your trip or question'}).inputValue(),'Plan four days in Chengdu');assert.equal(messages.length,10);
      assert.equal(await button('Report this answer').count(),0);
      await ask('My bookings');await has('Add reservation');await click('Close');
+     enabled=true;
+     await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+     await has('AI-generated answers can be wrong. Check tickets and opening hours.');
      await release();
      // Status intentionally keeps reporting five left. Admission has newer information.
      for(const zh of [false,true]){

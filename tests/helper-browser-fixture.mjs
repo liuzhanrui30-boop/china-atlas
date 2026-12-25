@@ -41,6 +41,7 @@ export async function signedHelper(page,online=()=>true,member=true){
     }
     const body=req.postDataJSON();
     if(body.action!=='read'||body.token!==token)return route.fallback();
+    if(!online())return route.abort();
     restored=true;
     return success(route,room);
   };
