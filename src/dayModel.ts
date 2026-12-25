@@ -8,7 +8,7 @@ import {toChinese,type Language} from './language';
 import {hotelFor,staysAt,hotelStays} from './overnights';
 import {isNightSight,rank} from './signatures';
 import {openOn,type Trip} from './planner';
-import {corridorHours,flightOnly} from './rail';
+import {corridorHours,flightOnly,isShortRail} from './rail';
 import {indoorChoice} from './rainPlans';
 import {fullyClosed,noticesFor} from './notices';
 import {accessFor,possibleClosure,regionalClosure} from './regionAccess';
@@ -32,7 +32,7 @@ export type Stop={
   access?:string;note?:string;activity?:Activity;closed:boolean;open?:number;close?:number;entry?:number;
   cost?:Band;suggested?:boolean;reserve?:boolean;night?:string;indoor?:boolean;show?:boolean;late?:boolean;url?:string;
 };
-export type Leg={mode:Mode;from:string;fromCity?:CityId;to:string;minutes:number;leaving?:string;arriving?:string;note?:string;cost?:Band};
+export type Leg={shortHop?:boolean;sameDayReturn?:boolean;mode:Mode;from:string;fromCity?:CityId;to:string;minutes:number;leaving?:string;arriving?:string;note?:string;cost?:Band};
 export type DayModel={
   printing?:boolean;
   kind:'full'|'arrival'|'departure'|'travel'|'free';date:string;index:number;count:number;
@@ -94,7 +94,11 @@ function sight(place:Place,date:string,lang:Language,guides:Guides):Stop{
 }
 
 export function stayDistrict(trip:Trip,index:number,areas?:Record<string,string>){
-  const area=areas?.[trip.days[index]!.date];
+  const day=trip.days[index]!;
+  // Use local distances for an outing, never the coordinates of the
+  // hotel in the other city. The journeys start and finish at its station.
+  if(day.rail?.sameDayReturn)return cities[day.city].hotels[0]!.area;
+  const area=areas?.[day.date];
   if(area)return area;
   const stay=hotelStays(trip).find(v=>v.first<=index&&v.last>=index)!;
   return hotelFor(trip,stay).area;
@@ -286,7 +290,7 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
     const hours=corridorHours(rail.from,rail.to);
     const air=flightOnly(rail)||!!rail.compareFlights&&!hours;
     const mode=air?'flight':rail.ferry?'ferry':'train';
-    leg={mode,fromCity:rail.from,from:tr(cities[rail.from].name,lang),to:tr(base.name,lang),
+    leg={mode,shortHop:isShortRail(rail.from,rail.to),sameDayReturn:rail.sameDayReturn,fromCity:rail.from,from:tr(cities[rail.from].name,lang),to:tr(base.name,lang),
       minutes:air?240:rail.ferry?120:Math.round((hours??8)*60),cost:rideBand(rail),
       leaving:mode==='train'?rail.leaving:undefined,arriving:mode==='train'?rail.arriving:undefined,
       note:tr(rail.estimate,lang)};
@@ -299,11 +303,12 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
   const keepMorning=protectMorning?1+trip.days.slice(index+1,-1).filter(d=>d.city===city&&
     d.kind==='explore'&&d.stops.length===1).length:0;
   const palace=auto&&kind==='full'&&stops[0]?.id==='army'?all.find(s=>s.id==='huaqing'):undefined;
-  const start=stops[0]?.id==='yj-market'?'06:30':plannedStart??(trip.firstVisit&&stops[0]?.id==='tp-jiufen'?'09:30':undefined);
+  // Helper's general sightseeing hour is not a train appointment.
+  const start=leg?.shortHop?day.agent?.startTime??p.startTime:stops[0]?.id==='yj-market'?'06:30':plannedStart??(trip.firstVisit&&stops[0]?.id==='tp-jiufen'?'09:30':undefined);
   return {date,kind,index,count:trip.days.length,base:z?base.chinese:base.name,point,walks,indoor,auto,keepMorning,all,
     firstVisit:trip.firstVisit,change,nightSight,
     lintong:palace&&{...palace,reserve:used.has(palace.id)},
-    area:tr(district,lang),areaPin:toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:staysAt(trip,index),city,currency:'CNY',
+    area:tr(district,lang),areaPin:toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:rail?.sameDayReturn?undefined:staysAt(trip,index),city,currency:'CNY',
     // Only use metro estimates in cities with in-town routes in the guide.
     preferMetro:source.valuePlan&&['beijing','shanghai','chengdu','guangzhou','chongqing','nanjing','suzhou','hangzhou'].includes(city),
     stops,options,leg,answers:p,pace:p.pace,slow:shortDays(p)||!!p.childAges?.length,

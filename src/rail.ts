@@ -2,7 +2,7 @@
 import { cityPoint } from './mapCities';
 import {addedStations} from './moreCityGuides';
 
-export type Rail = { from: CityId; to: CityId; leaving: string; arriving: string; estimate: string; long: boolean; compareFlights?: boolean; ferry?: boolean };
+export type Rail = { from: CityId; to: CityId; leaving: string; arriving: string; estimate: string; long: boolean; compareFlights?: boolean; ferry?: boolean; sameDayReturn?: boolean };
 const stations: Record<CityId, string> = {
   beijing: 'Beijing West · 北京西站', xian: 'Xi’an North · 西安北站', shanghai: 'Shanghai Hongqiao · 上海虹桥站',
   suzhou: 'Suzhou · 苏州站', hangzhou: 'Hangzhou East · 杭州东站', chengdu: 'Chengdu East · 成都东站',
@@ -158,5 +158,8 @@ export const flightOnly = (leg: Pick<Rail, 'from' | 'to'>) => leg.from === 'taip
 
 export function isShortRail(from: CityId, to: CityId) {
   const corridor = routes.get(from + ':' + to) ?? routes.get(to + ':' + from);
-  return !!corridor && corridor[3] <= 2;
+  // These two direct routes start at 90 minutes. Budget the full range
+  // when fitting visits. A connection via Zhuhai still needs the border leg.
+  return !!corridor && (corridor[3] <= 2 || corridor[0]==='suzhou' && corridor[1]==='hangzhou' ||
+    corridor[0]==='huangshan' && corridor[1]==='hangzhou');
 }

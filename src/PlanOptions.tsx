@@ -147,7 +147,7 @@ export function MustSee({answers:a,change,form,catalog,favorites}:Props & {form:
   const [focus,select]=useState<CityId>(form.arrival);
   const zh=useLanguage()==='zh', t=useTranslate();
   const pin=(id:string)=>change({...a,pins:toggle(a.pins,id)});
-  const dates=itineraryDays(form).filter(d=>d.city===focus);
+  const dates=itineraryDays(form,catalog,a.pins).filter(d=>d.city===focus);
   const options=catalog.filter(p=>p.city===focus && !a.excluded?.includes(p.id) && suitableStop(p,form) &&
     dates.some(d=>!fullyClosed(p.id,d.date)))
     .sort((x,y)=>Number(favorites.includes(y.id))-Number(favorites.includes(x.id)));
