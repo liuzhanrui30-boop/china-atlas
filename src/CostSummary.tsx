@@ -7,7 +7,7 @@ import {useLanguage,useTranslate} from './language';
 import {common,Icon,IconButton,palette,Panel,T} from './ui';
 
 export function groupLabel(people:number,zh:boolean){
-  return people+(zh?' 人':people===1?' traveler':' travelers');
+  return people+(zh?' 人':people===1?' traveller':' travellers');
 }
 export function nightLabel(nights:number,zh:boolean){
   return nights===0?(zh?'当天离开':'Day visit'):nights+(zh?' 晚':nights===1?' night':' nights');
@@ -21,10 +21,10 @@ export function Stepper({value,onChange,label,rooms=false,min=1,max=20}:{
 }){
   const zh=useLanguage()==='zh';
   return <View style={[common.row,{gap:8}]}>
-    <T raw kind="card" style={{flex:1}}>{label??(rooms?(zh?'房间':'Rooms'):zh?'人数':'Travelers')}</T>
-    <IconButton name="minus" label={label?'− '+label:rooms?'One fewer room':'One fewer traveler'} round disabled={value<=min} onPress={()=>onChange(value-1)}/>
+    <T raw kind="card" style={{flex:1}}>{label??(rooms?(zh?'房间':'Rooms'):zh?'人数':'Travellers')}</T>
+    <IconButton name="minus" label={label?'− '+label:rooms?'One fewer room':'One fewer traveller'} round disabled={value<=min} onPress={()=>onChange(value-1)}/>
     <T raw kind="card" style={{textAlign:'center',minWidth:24,fontVariant:['tabular-nums']}}>{value}</T>
-    <IconButton name="plus" label={label?'+ '+label:rooms?'One more room':'One more traveler'} round disabled={value>=max} onPress={()=>onChange(value+1)}/>
+    <IconButton name="plus" label={label?'+ '+label:rooms?'One more room':'One more traveller'} round disabled={value>=max} onPress={()=>onChange(value+1)}/>
   </View>;
 }
 
@@ -48,7 +48,7 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
     <Pressable accessibilityRole="button" accessibilityLabel={zh?'费用明细':'Cost breakdown'} accessibilityState={{expanded:show}}
       style={({pressed})=>[{gap:8},pressed&&{opacity:.75}]} onPress={()=>display(!show)}>
       <View style={common.row}>
-        <Icon name="wallet" size={17}/><T raw kind="label" style={{flex:1}}>{label} · CNY</T>
+        <Icon name="wallet" size={17}/><T raw kind="label" style={{flex:1}}>{label} · ¥</T>
         <T raw kind="small">{show?(zh?'收起':'Hide'):(zh?'明细':'Details')}</T><Icon size={16} name={show?'up':'down'}/>
       </View>
       <T raw kind="heading" style={{fontSize:22,lineHeight:31,fontVariant:['tabular-nums']}}>{rangeCny(e.total,zh)}</T>
@@ -81,7 +81,7 @@ export function CostSummary({estimate:e,expanded=false,overrides=[]}:{
         '儿童 '+e.children+' 人，老人 '+e.seniors+' 人。仅估算下限按儿童和老人门票半价、儿童铁路半价，机票及上限按全价。景区与铁路优惠依年龄、身高和证件而定，以官方购票页为准。':
         e.children+(e.children===1?' child, ':' children, ')+e.seniors+(e.seniors===1?' senior. ':' seniors. ')+'Low estimate assumes half admission for both and half rail fares for children. Flights and upper estimates use full fares. Check age, height and ID rules on official ticket sites.'}</T>}
       {e.foreign.length>0&&<T raw kind="small">{zh?e.foreign.map(id=>cities[id].chinese).join('、')+'部分也按人民币预留，实际以当地货币结算价格为准。':
-        'Allowances for '+e.foreign.map(id=>cities[id].name).join(' and ')+' are in CNY. Check actual prices in local currency.'}</T>}
+        'Allowances for '+e.foreign.map(id=>cities[id].name).join(' and ')+' are in yuan. Check actual prices in local currency.'}</T>}
     </>}
     {e.preliminary&&<T raw kind="small" style={{color:palette.warning}}>{zh?'未计入，需另查费用：':'Check prices separately for '}{e.unpriced.map(t).join(' · ')}</T>}
     <T raw kind="small">{zh?'仅作规划参考，非实时报价。国际航班、购物和自填活动需另加。':'Planning range only. Add international flights, shopping and custom activities separately.'}</T>

@@ -1,3 +1,4 @@
+import {currencySign} from './numberText';
 import {displayDate} from './dateText';
 import {useState} from 'react';
 import {Pressable,View} from 'react-native';
@@ -34,8 +35,8 @@ export function MoneyDisplay({currency='CNY',total,days,people=1,compact=false}:
   const daily=total&&days?dailyRange(total,days,people):undefined;
   const dailyAmount=daily&&total&&days&&(dailyText(state,currency,total,days,people,zh)??money(currency,daily,zh));
   const action=zh?'显示其他币种':'Show in my currency';
-  const label=home&&home!==currency&&!source?(zh?'填写 '+home+' 汇率':'Set a '+home+' rate'):
-    home?(zh?'预算币种 · ':'Display currency · ')+home:action;
+  const label=home&&home!==currency&&!source?(zh?'填写 '+currencySign(home)+' 汇率':'Set a '+currencySign(home)+' rate'):
+    home?(zh?'预算币种 · ':'Display currency · ')+currencySign(home):action;
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={amount||undefined} onPress={()=>settings(true)}
       style={({pressed})=>[common.row,{minHeight:44,gap:8,borderRadius:16,paddingHorizontal:compact?0:12,

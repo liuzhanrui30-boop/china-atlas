@@ -1,4 +1,4 @@
-import {numberText} from './numberText';
+import {numberText,currencySign,amountText} from './numberText';
 import {displayDate} from './dateText';
 import {useId} from 'react';
 import {Pressable,StyleSheet,View,useWindowDimensions} from 'react-native';
@@ -63,11 +63,11 @@ export function SpendSummary({context,data,onLimit}:{context:SpendingContext;dat
     </View>
     <View style={[common.row,{justifyContent:'space-between',gap:7}]}>
       <View style={{flex:1,gap:4}}>
-        <T raw kind="label" style={{color:'#C9F3F5'}}>{zh?'已支出':'Total spent'} · {currency}</T>
+        <T raw kind="label" style={{color:'#C9F3F5'}}>{zh?'已支出':'Total spent'} · {currencySign(currency)}</T>
         <T raw kind="heading" style={{fontSize:compact?26:34,lineHeight:compact?32:40,color:'#fff',
           letterSpacing:-.7,fontVariant:['tabular-nums']}}>{amount}</T>
         {!!spent&&rate&&rate.source!=='same'&&<T raw kind="small" style={{color:'#D7F4FC'}}>
-          ≈ {money.currency} {spendText(Math.round(spent*rate.factor),zh)} · {rate.source==='manual'?(zh?'自定':'custom'):'ECB '+displayDate(money.table.date,zh?'zh':'en')}
+          ≈ {amountText(money.currency!,spendText(Math.round(spent*rate.factor),zh))} · {rate.source==='manual'?(zh?'自定':'custom'):'ECB '+displayDate(money.table.date,zh?'zh':'en')}
         </T>}
       </View>
       {amount.length<11&&fontScale<1.4&&<Segments {...{size,data}}/>}
@@ -81,11 +81,11 @@ export function SpendSummary({context,data,onLimit}:{context:SpendingContext;dat
       <View style={{flex:1,gap:3}}>
         <T raw kind="label" style={{color:over?'#FFD7B0':'#fff',fontSize:15,lineHeight:20}}>
           {remaining===undefined?(zh?'设置支出上限':'Set spending limit'):
-            (zh?(over?'已超出 ':'剩余 '):(over?'Over by ':'Left '))+currency+' '+spendText(Math.abs(remaining),zh)}
+            (zh?(over?'已超出 ':'剩余 '):(over?'Over by ':'Left '))+amountText(currency,spendText(Math.abs(remaining),zh))}
         </T>
-        {book.limit?<T raw kind="small" style={{color:'#C5EBF9'}}>{zh?'总上限 ':'Limit '}{currency} {spendText(book.limit,zh)}</T>:
+        {book.limit?<T raw kind="small" style={{color:'#C5EBF9'}}>{zh?'总上限 ':'Limit '}{amountText(currency,spendText(book.limit,zh))}</T>:
           context.estimate?<T raw kind="small" style={{color:'#C5EBF9'}}>
-            {zh?'预估 ':'Estimate '}{currency} {context.estimate.map(v=>numberText(v,zh)).join('–')}
+            {zh?'预估 ':'Estimate '}{amountText(currency,context.estimate.map(v=>numberText(v,zh)).join('–'))}
           </T>:null}
       </View>
       <Icon name={book.limit?'chevron':'plus'} size={17} color="#fff"/>

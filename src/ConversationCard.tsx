@@ -1,3 +1,4 @@
+import {currencySign,amountText} from './numberText';
 import {useState} from 'react';
 import {Pressable,StyleSheet,TextInput,useWindowDimensions,View} from 'react-native';
 import Svg,{Circle,Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
@@ -41,13 +42,14 @@ function NumberPad({kind,language,onPick,onBack}:{
 }){
   const [input,enter]=useState('');
   const [cash,currency]=useState<string>('CNY');
-  const value=answerNumber(kind,input,cash);
+  const result=answerNumber(kind,input,cash);
+  const value=kind==='amount'&&result?amountText(cash,result.slice(cash.length+1)):result;
   return <View style={styles.paper}>
     <T raw kind="card">{say(kind,'zh')}</T>
     {kind==='amount'&&<View style={common.wrap}>{cashCodes.map(code=>
       <Pressable key={code} accessibilityRole="button" accessibilityState={{selected:cash===code}} onPress={()=>currency(code)}
         style={[styles.code,code===cash&&{backgroundColor:palette.accentFill}]}>
-        <T raw kind="label" style={{color:code===cash?palette.onPhoto:palette.accent}}>{code}</T>
+        <T raw kind="label" style={{color:code===cash?palette.onPhoto:palette.accent}}>{currencySign(code)}</T>
       </Pressable>)}</View>}
     <TextInput autoFocus value={input} onChangeText={enter} accessibilityLabel={say(kind,'zh')} autoComplete="off"
       autoCapitalize="characters" autoCorrect={false} maxLength={12} keyboardType={kind==='minutes'?'number-pad':kind==='amount'?'decimal-pad':'default'}
