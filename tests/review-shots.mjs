@@ -245,7 +245,7 @@ try {
       await press('Create my trip', '创建行程');
       await shot('15-itinerary', label('Day by day'));
       await press('Trip options');await press('Prepare','行前准备');
-      const reminder=page.getByText(zh?/出发前购买通行证和使用 Google 登录/:/Buying a pass and signing in with Google/);
+      const reminder=page.getByText(zh?/出发前完成 Google 登录/:/Try signing in with Google before you arrive/);
       await reminder.scrollIntoViewIfNeeded();await shot('M1-before-departure',reminder,true);
       await page.getByRole('tab',{name:t('Itinerary'),exact:true}).click();
       await label('Day by day').waitFor();

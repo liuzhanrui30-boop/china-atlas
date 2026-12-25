@@ -36,7 +36,7 @@ export function DepartureReminder(){
   });
   useMarkShown(visible&&!restoring&&!snapshot);
   if(!visible||restoring)return null;
-  const reminder=zh?'出发前购买通行证和使用 Google 登录更方便。抵达中国后，Google Play 可能无法打开。':
-    'Buying a pass and signing in with Google are easier before you arrive in China. Google Play may not open there.';
+  const reminder=zh?'如有需要，可在出发前完成 Google 登录。抵达中国后可能无法使用。':
+    'Try signing in with Google before you arrive in China. Google services may be unavailable there.';
   return snapshot?<AccountReminder zh={zh} fallback={reminder}/>:<T raw kind="small">{reminder}</T>;
 }
