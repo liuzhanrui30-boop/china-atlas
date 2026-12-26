@@ -7,6 +7,7 @@ import { useReducedMotion } from './useReducedMotion';
 import {handleBack} from './backOrder';
 import {useSheetFocus} from './useSheetFocus';
 import { useTranslate } from './language';
+import {ScreenObserver} from './screenObserver';
 import { Image, Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { MapPinned, Navigation, Route, LocateFixed, Layers3, CloudSun, CircleUserRound, RotateCcw, Maximize2, Minimize2, LifeBuoy, Settings2, Smartphone, MessageCircle, ArrowLeftRight, CircleCheck, QrCode, Send, CalendarPlus, Ticket, Bookmark, Clock3, HandCoins, Ellipsis, RefreshCw, ChevronDown, ChevronUp, Trash2, Download, Printer, FileText, Flag, LockKeyhole, WifiOff, Users, Shield, Heart, Share2, ChevronLeft, Utensils, BedDouble, BookOpen, SlidersHorizontal } from './icons';
@@ -55,7 +56,15 @@ export function T({ children, kind = 'body', style, selectable, raw, numberOfLin
   textRef?: React.Ref<React.ComponentRef<typeof Text>>; children?: ReactNode; kind?: keyof typeof textStyles; style?: StyleProp<TextStyle>; selectable?: boolean; raw?: boolean; numberOfLines?: number;
 }) {
   const translate = useTranslate();
-  return <Text ref={textRef} accessibilityRole={kind === 'title' || kind === 'heading' ? 'header' : undefined} aria-level={kind === 'title' ? 1 : kind === 'heading' ? 2 : undefined} selectable={selectable} numberOfLines={numberOfLines} style={[textStyles[kind], style]}>{Children.map(children, child => !raw && typeof child === 'string' ? translate(child) : child)}</Text>;
+  const observer = useContext(ScreenObserver);
+  const header = kind === 'title' || kind === 'heading';
+  const content = Children.map(children, child => !raw && typeof child === 'string' ? translate(child) : child);
+  return <Text ref={textRef} accessibilityRole={header ? 'header' : undefined} aria-level={kind === 'title' ? 1 : kind === 'heading' ? 2 : undefined}
+    onLayout={observer && header ? event => {
+      const {width, height} = event.nativeEvent.layout;
+      if (width > 0 && height > 0) observer.heading(content?.join('') ?? '');
+    } : undefined}
+    selectable={selectable} numberOfLines={numberOfLines} style={[textStyles[kind], style]}>{content}</Text>;
 }
 export function Button({ children, icon, onPress, mode = 'primary', style, disabled }: {
   children: string; icon?: IconName; onPress: () => void; mode?: 'primary' | 'outline' | 'soft' | 'plain' | 'row'; style?: StyleProp<ViewStyle>; disabled?: boolean;
@@ -261,7 +270,7 @@ export function ListRow({ title, rawTitle, subtitle, icon, value, tags, warning,
     {icon && <View style={common.iconTile}><Icon name={icon} size={18} /></View>}
     <View style={{ flex: 1, gap: 4 }}>
       <T raw={rawTitle} kind="card">{title}</T>
-      {!!subtitle && <T kind="small">{subtitle}</T>}
+      {!!subtitle && <T kind="small" style={warning&&!value?{color:palette.warning}:undefined}>{subtitle}</T>}
       {!!tags?.length && <View style={common.wrap}>{tags.slice(0, 2).map(tag =>
         <T key={tag} kind="label" style={product.tag}>{tag}</T>)}</View>}
     </View>
@@ -276,13 +285,33 @@ export function ListRow({ title, rawTitle, subtitle, icon, value, tags, warning,
   </View>;
 }
 
+// The iPhone clock and battery sit over the photo. Keep the shade behind
+// them, then fade through the safe-area boundary into the hero.
+export function PhotoStatusShade({top}: {top: number}) {
+  if (process.env.EXPO_OS !== 'ios') return null;
+  return <View pointerEvents="none" accessibilityElementsHidden
+    style={{position:'absolute',top:0,left:0,right:0,height:top+spacing.xl}}>
+    <Svg width="100%" height="100%">
+      <Defs><LinearGradient id="status-fade" x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={palette.photoInk} stopOpacity={.66}/>
+        <Stop offset="0.6" stopColor={palette.photoInk} stopOpacity={.66}/>
+        <Stop offset="1" stopColor={palette.photoInk} stopOpacity={0}/>
+      </LinearGradient></Defs>
+      <Rect width="100%" height="100%" fill="url(#status-fade)"/>
+    </Svg>
+  </View>;
+}
+
 export function PhotoShade({id, strong = false}: {id: string; strong?: boolean}) {
+  // On native a two-line trip title can start halfway down the cover.
+  // Keep the upper third clear, then protect white captions even over snow.
+  const caption = strong && Platform.OS !== 'web';
   return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
     <Svg width="100%" height="100%">
       <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
         <Stop offset="0" stopColor="#0B1729" stopOpacity={.16}/>
-        <Stop offset={strong ? '.18' : '.28'} stopColor="#0B1729" stopOpacity={.01}/>
-        <Stop offset=".8" stopColor="#091729" stopOpacity={strong ? .57 : .43}/>
+        <Stop offset={caption ? '0.3' : strong ? '0.18' : '0.28'} stopColor="#0B1729" stopOpacity={.01}/>
+        <Stop offset={caption ? "0.55" : "0.8"} stopColor="#091729" stopOpacity={caption ? .61 : strong ? .57 : .43}/>
         <Stop offset="1" stopColor="#081426" stopOpacity={.82}/>
       </LinearGradient></Defs>
       <Rect width="100%" height="100%" fill={'url(#'+id+')'}/>
@@ -322,8 +351,8 @@ export function HeroHeader({ illustrated,title, eyebrow, subtitle, rawSubtitle, 
       <Svg width="100%" height="100%">
         <Defs><LinearGradient id="hero-fade" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0A1526" stopOpacity={.34} />
-          <Stop offset=".3" stopColor="#0A1526" stopOpacity={0} />
-          <Stop offset=".64" stopColor="#0A1526" stopOpacity={.42}/>
+          <Stop offset="0.3" stopColor="#0A1526" stopOpacity={0} />
+          <Stop offset="0.64" stopColor="#0A1526" stopOpacity={.42}/>
           <Stop offset="1" stopColor="#081222" stopOpacity={.9} />
         </LinearGradient></Defs>
         <Rect width="100%" height="100%" fill="url(#hero-fade)" />

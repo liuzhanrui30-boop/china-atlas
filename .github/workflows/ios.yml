@@ -1,0 +1,156 @@
+name: iPhone simulator
+
+on:
+  push:
+    branches: ['codex/**']
+    paths:
+      - 'modules/**'
+      - 'app.json'
+      - 'app.config.js'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'assets/**'
+      - '.github/workflows/ios.yml'
+      - 'tools/ios-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 75
+    outputs:
+      exact_source: ${{ steps.source.outputs.allowed }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
+    steps:
+      # Actions string comparisons ignore case. Check the exact ref before
+      # a write-capable job can start, independently of the checkout.
+      - name: Check screenshot source
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/heads/codex/round-1.0 ]]; then
+            echo 'allowed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Build unsigned arm64 Release for the simulator
+        timeout-minutes: 55
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/ios-build.sh
+      - name: Check four fresh starts and tour Beijing, planning, a saved trip and settings
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/ios-smoke.sh
+      - name: Summarize local Swift diagnostics and collect logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/ios-ci.mjs report
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-simulator
+          path: ${{ runner.temp }}/atlas-results/
+          retention-days: 7
+
+  screenshots:
+    needs: simulator
+    if: >-
+      needs.simulator.result == 'success' &&
+      github.ref == 'refs/heads/codex/round-1.0' &&
+      needs.simulator.outputs.exact_source == 'true' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: ios-shots
+      cancel-in-progress: false
+    env:
+      GIT_CONFIG_GLOBAL: /dev/null
+      GIT_CONFIG_NOSYSTEM: '1'
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: Reserve an empty download directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/ios-input"
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-simulator
+          path: ${{ runner.temp }}/ios-input
+      - name: Validate screenshots and make one root commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          cd "$RUNNER_TEMP"
+          mkdir ios-pictures
+          node - <<'NODE'
+          const {constants, lstatSync, readdirSync, readFileSync, writeFileSync} = require('node:fs');
+          const source = 'ios-input/screens';
+          const allowed = /^(?:(?:en|zh)-(?:light|dark)|(?:en-light|zh-dark)-(?:beijing|plan|trip|account)|en-light-beijing-scrolled)\.png$/;
+          const png = Buffer.from('89504e470d0a1a0a', 'hex');
+          for (const dir of ['ios-input', source, 'ios-pictures']) {
+            if (!lstatSync(dir).isDirectory()) throw Error('Expected a regular directory');
+          }
+          const names = readdirSync(source).filter(name => /^(en|zh)-.*\.png$/.test(name));
+          if (!names.length || names.length > 13) throw Error('Expected 1 to 13 screenshots');
+          for (const name of names) {
+            if (!allowed.test(name)) throw Error('Unexpected screenshot name');
+            const path = source + '/' + name;
+            const file = lstatSync(path);
+            if (!file.isFile() || file.nlink !== 1 || file.size > 6 * 1024 * 1024)
+              throw Error('Invalid screenshot file: ' + name);
+            const data = readFileSync(path, {flag: constants.O_RDONLY | constants.O_NOFOLLOW});
+            if (!data.subarray(0, png.length).equals(png)) throw Error('Invalid PNG signature: ' + name);
+            writeFileSync('ios-pictures/' + name, data, {flag: 'wx'});
+          }
+          NODE
+          cd ios-pictures
+          git init --quiet --template= --initial-branch=ios-shots
+          git add -- *.png
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "iPhone screenshots for ${GITHUB_SHA:0:12}"
+      - name: Replace ios-shots
+        shell: bash
+        env:
+          PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ios-pictures"
+          [[ -d .git && ! -L .git ]]
+          auth=$(printf 'x-access-token:%s' "${PUSH_TOKEN:?}" | base64 -w 0)
+          unset PUSH_TOKEN
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $auth"
+          git push --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" HEAD:refs/heads/ios-shots

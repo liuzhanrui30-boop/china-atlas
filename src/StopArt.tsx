@@ -4,6 +4,7 @@ import {images,illustrations} from './regionMedia';
 import {SightArt} from './SightArt';
 import {DiscoverPhoto} from './DiscoverPhoto';
 import {sightPhoto} from './sightPhotos';
+import {coverSize} from './imageSource';
 
 type Frame=Pick<ViewStyle,'width'|'height'|'borderRadius'|'opacity'|'backgroundColor'>;
 
@@ -14,7 +15,7 @@ export function StopArt({stop,style,label}:{stop:Place|string;style?:Frame;label
   </DiscoverPhoto>;
   const source=images[stop]?.source;
   if(source!==undefined)return <Image testID={'photo-slot-'+stop} accessible={!!label} accessibilityLabel={label} source={source}
-    style={style??[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>;
+    style={style??[StyleSheet.absoluteFill,coverSize]}/>;
   const place=illustrations[stop];
   if(!place)return null;
   return <View pointerEvents="none" accessible={!!label} accessibilityLabel={label}

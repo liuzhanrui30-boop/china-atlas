@@ -121,7 +121,8 @@ test('stand-alone visits have a complete day, with distinct area and surveyed do
       if(standalone){
         assert.deepEqual(view.items.filter(r=>r.stop).map(r=>r.id),['visit:'+p.id],p.id);
         assert.deepEqual(view.items.filter(r=>['breakfast','move','lunch','return','dinner','evening'].includes(r.kind)&&!['night','after-night'].includes(r.id)).map(r=>r.kind),
-          ['breakfast','move','lunch','return','dinner','evening']);
+          p.id==='shanghai-disneyland'||p.id==='hong-kong-disneyland'?
+            ['breakfast','move','lunch','dinner','evening','return']:['breakfast','move','lunch','return','dinner','evening']);
       }
       const visit=view.items.find(r=>r.id==='visit:'+p.id)!;
       assert.deepEqual(visit.stop?.point,attractionPoints[p.id],p.id);
@@ -213,7 +214,7 @@ test('separate stays protect both travel dates, luggage, hotel addresses and the
   const away=catalogue.filter(p=>p.outing?.stay);
   assert.deepEqual(away.map(p=>p.id),['chimelong-ocean-kingdom','jiuzhaigou','huanglong','mount-emei','zhangye-danxia']);
   for(const p of away){
-    const n=['emei','zhuhai'].includes(p.outing!.stay!)?3:5;
+    const n=p.outing!.stay==='emei'?3:p.outing!.stay==='zhuhai'?4:5;
     const short=plan(p,n-1);
     assert.deepEqual(resolvePins(short.preferences,[p.id],places),{missing:[p.id],suggestion:n},p.id);
     for(let days=n;days<=5;days++)assert.deepEqual(resolvePins(plan(p,days).preferences,[p.id],places),{missing:[]},p.id);

@@ -2,6 +2,7 @@ import {openLink} from './externalLink';
 import {useState} from 'react';
 import {Image,Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
 import {Button,common,Icon,palette,PhotoShade,radius,Sheet,T} from './ui';
+import {coverSize} from './imageSource';
 import {images,illustrations,films,type RegionMedia} from './regionMedia';
 import {StopArt} from './StopArt';
 import {useLanguage} from './language';
@@ -31,7 +32,7 @@ export function LocalMedia({id,headline,caption}:{id:string;headline?:string;cap
      <Pressable testID={'photo-slot-'+id} accessibilityRole="button" accessibilityLabel={(zh?'景点影像 · ':'View media · ')+headline}
        onPress={()=>expand(true)} style={({pressed})=>[{minHeight:width>650?258:186,padding:16,justifyContent:'space-between',gap:40,
          backgroundColor:palette.night},pressed&&{opacity:.9}]}>
-       {!missing&&<Image accessible={false} source={image.source} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} onError={()=>failed(true)}/>}
+       {!missing&&<Image accessible={false} source={image.source} style={[StyleSheet.absoluteFill,coverSize]} onError={()=>failed(true)}/>}
        <PhotoShade id={'media-'+id} strong/>
        <View style={[common.row,{alignSelf:'flex-end',minHeight:35,paddingHorizontal:12,gap:8,borderRadius:22,backgroundColor:palette.photoGlass}]}>
          <Icon name={film?'photo':'expand'} color={palette.onPhoto} size={15}/>

@@ -9,6 +9,7 @@ export const tokens = {
   deep: ['#103263', '#D6E5FF'], tint: ['#E6F0FF', '#142A49'], pale: ['#F0F3F8', '#20262F'],
   track: ['#E4E8EF', '#222832'], thumb: ['#FFFFFF', '#414A59'], skeleton: ['#E6EBF2', '#232A34'],
   artCaption: ['rgba(10, 25, 46, .84)', 'rgba(10, 25, 46, .84)'],
+  photoInk: ['#08142A', '#08142A'],
   photoLoading: ['#617976', '#455856'],
   orange: ['#B14316', '#FFAB82'], orangePale: ['#FFF0E6', '#38221A'],
   success: ['#08744D', '#5BD6A7'], successPale: ['#E2F6ED', '#11301F'], successFill: ['#08744D', '#0C7A53'],

@@ -77,8 +77,8 @@ export function TransportFinder({onClose,onPick,openUrl,preferred,seed=''}:Optio
           <T raw selectable style={{fontWeight:'600',fontSize:17,lineHeight:26,color:palette.onPhoto}}>{address}</T>
         </View>
       </View>
-      {!!notice&&<Panel style={{backgroundColor:palette.warningPale,gap:4}}>
-        <T raw style={{color:palette.warning,fontSize:15,lineHeight:21}}>{notice.text}</T>
+      {!!notice&&<Panel style={{backgroundColor:notice.advice?palette.paper:palette.warningPale,gap:4}}>
+        <T raw kind="small" style={notice.advice?undefined:{color:palette.warning,fontSize:15,lineHeight:21}}>{notice.text}</T>
         {!!notice.source&&<Button mode="plain" icon="external" onPress={()=>launch(notice.source!)}>{zh?'查看官方信息':'Official notice'}</Button>}
       </Panel>}
       {air?<View style={{gap:8}}>

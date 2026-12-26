@@ -16,7 +16,7 @@
 
 - [ ] 按[迁移手册](hosting.md)用隔离测试数据走完停写、导出、导入、校验、切换和回退。演练[恢复到空库和删除重放](operations.md#恢复到空库)。记录版本、时间、行数、校验值和结果，记录中不放用户内容或密钥。
 - [ ] 保存公开 main 的 **`7ab87fc`** 完整网页、旧服务制品、配置、数据库恢复点和媒体清单。操作员将原网页归档放入 `dist/pages-0.9.0/`，保留原有 `_expo/` 和 `assets/` 路径。使用干净输出目录生成正式迁移页。缺归档或校验不一致时不得替换旧站。
-- [ ] 先在同版 `dist/github-pages` 运行[完整浏览器与截图检查](../README.md#pages-and-browser-checks)，另跑 `node tests/smooth-browser.mjs`、`node tests/guides-browser.mjs`、`node tests/offline-browser.mjs` 及 `node node_modules/tsx/dist/cli.mjs tests/hosting-browser.mjs`。运行 `node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs`，再加 `--webkit` 重跑。所有支持该选项的套件也要跑 WebKit。要求退出码均为 0、截图无问题、首脚本 gzip 不超过 298,175 字节（实测 292,329 字节加 2% 后取整，上限 420,000 字节）。
+- [ ] 先在同版 `dist/github-pages` 运行[完整浏览器与截图检查](../README.md#pages-and-browser-checks)，另跑 `node tests/smooth-browser.mjs`、`node tests/guides-browser.mjs`、`node node_modules/tsx/dist/cli.mjs tests/offline-browser.mjs` 及 `node node_modules/tsx/dist/cli.mjs tests/hosting-browser.mjs`。运行 `node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs`，再加 `--webkit` 重跑。所有支持该选项的套件也要跑 WebKit。要求退出码均为 0、截图无问题、首脚本 gzip 不超过 298,175 字节（实测 292,329 字节加 2% 后取整，上限 420,000 字节）。
 - [ ] 在同一台电脑用已安装的 Chrome 运行 `node tests/home-speed-browser.mjs`。只用本地导出，网络限制为 1.6 Mbit/s、延迟 150 毫秒，CPU 降速 4 倍。三次冷启动取中位数。LCP 不超过 4 秒，CLS 不超过 0.05，地图、搜索和快捷入口可用时间不超过 3 秒。记录首张路线照片的显示时间。对比旧导出时使用 `--build dist/earlier-pages --report-only`。
 - [ ] 英文首页不请求中文词典，输入中文后能搜到故宫。中文首页载入时不闪现英文。断开脚本后仍能从首页打开中英文攻略。主屏幕首次联网打开并确认离线就绪后，断网分别用两种语言重开。
 

@@ -9,18 +9,34 @@ import type {SavedTrip} from './tripsStore';
 import {clock,guideHours,minutes} from './guideHours';
 export {guideHours} from './guideHours';
 
+// The dated Panda Base guide gives two admission sessions per season.
+// Their end limits entry, but says nothing about when visitors must leave.
+function lastSessionEntry(place:Place,date:string){
+  if(place.id!=='panda-base'||!place.verified)return;
+  const seasons=place.hours?.match(/^Mar–Oct entry ([^.]+)\. Nov–Feb ([^.]+)\./);
+  const month=Number(date.slice(5,7));
+  const sessions=seasons?.[month>=3&&month<=10?1:2];
+  const last=sessions?.match(/^\d\d:\d\d–\d\d:\d\d or \d\d:\d\d–(\d\d:\d\d)$/);
+  if(last)return minutes(last[1]!);
+}
+
 // A guide range describes a usual opening day, never live admission or inventory.
 export function visitStatus(place: Place, date: string, now: number) {
   if (!openOn(place, date)) return 'closed';
   const range = guideHours(place, date);
+  const entry = range ? range.entry : lastSessionEntry(place,date);
   const local = chinaClock(now);
-  if (range && local.date === date) {
+  if (local.date === date) {
     const minute = minutes(local.time);
-    if (minute >= range.close || range.entry !== undefined && minute > range.entry) return 'ended';
-    if (minute + place.minutes > range.close) return 'late';
+    if (range && minute >= range.close || entry !== undefined && minute > entry) return 'ended';
+    if (range && minute + place.minutes > range.close) return 'late';
   }
   if(place.outing&&!range)return 'unknown';
-  return range || /\b(daily|open 24 hours)\b/i.test(place.hours ?? '') ? 'open' : 'unknown';
+  return range || entry !== undefined || /\b(daily|open 24 hours)\b/i.test(place.hours ?? '') ? 'open' : 'unknown';
+}
+
+export function visitWarning(status:ReturnType<typeof visitStatus>){
+  return status==='closed'||status==='ended'||status==='late';
 }
 
 export type BlockReason='past'|'closed'|'skip'|'busy'|'late'|'time'|'full'|'held';

@@ -1,9 +1,9 @@
 import {cities,type CityId} from './catalog';
-import {type Language} from './language';
+import {toChinese,type Language} from './language';
 import {type Trip} from './planner';
 import {type PlanSpec} from './agent';
 import {baseName,regionalDays,regionalGuide,type RegionalPreferences} from './regionPlan';
-import {staysFor} from './overnights';
+import {hotelStays,staysFor} from './overnights';
 import {tripRange} from './dates';
 
 export type DraftStop={
@@ -12,9 +12,11 @@ export type DraftStop={
 };
 
 export function cityStops(trip:Trip,lang:Language):DraftStop[]{
-  return staysFor(trip.days).map(s=>({
-    name:lang==='zh'?cities[s.city].chinese:cities[s.city].name,first:s.first,last:s.last,
-    inDate:s.checkIn,outDate:s.checkOut,nights:s.nights,city:s.city,
+  const stays=hotelStays(trip);
+  const stops=stays.some(s=>s.away)?stays:staysFor(trip.days);
+  return stops.map(s=>({
+    name:s.away?(lang==='zh'?toChinese(s.area!):s.area!):lang==='zh'?cities[s.city].chinese:cities[s.city].name,
+    first:s.first,last:s.last,inDate:s.checkIn,outDate:s.checkOut,nights:s.nights,city:s.away?undefined:s.city,
   }));
 }
 

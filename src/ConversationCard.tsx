@@ -11,11 +11,11 @@ export function SpeechMark(){
   return <View pointerEvents="none" aria-hidden style={{width:52,height:50}}>
     <Svg width="100%" height="100%" viewBox="0 0 64 60">
       <Defs>
-        <LinearGradient id="voiceA" x1=".3" x2=".8" y1="0" y2="1">
-          <Stop stopColor="#9CF4EC"/><Stop offset=".6" stopColor="#21C5CB"/><Stop offset="1" stopColor="#1295B3"/>
+        <LinearGradient id="voiceA" x1="0.3" x2="0.8" y1="0" y2="1">
+          <Stop stopColor="#9CF4EC"/><Stop offset="0.6" stopColor="#21C5CB"/><Stop offset="1" stopColor="#1295B3"/>
         </LinearGradient>
-        <LinearGradient id="voiceB" x1=".4" x2=".66" y1="0" y2="1">
-          <Stop stopColor="#7FB7FF"/><Stop offset=".55" stopColor="#2C80FB"/><Stop offset="1" stopColor="#0656C4"/>
+        <LinearGradient id="voiceB" x1="0.4" x2="0.66" y1="0" y2="1">
+          <Stop stopColor="#7FB7FF"/><Stop offset="0.55" stopColor="#2C80FB"/><Stop offset="1" stopColor="#0656C4"/>
         </LinearGradient>
       </Defs>
       <Path fill="url(#voiceA)" d="M21 11 Q21 3 33 3 H49 Q61 3 61 15 V25 Q61 33 54 36 L56 43 L44 37 H32 Q21 37 21 25 Z"/>

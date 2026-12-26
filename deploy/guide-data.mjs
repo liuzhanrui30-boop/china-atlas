@@ -1,6 +1,6 @@
 import {exampleRows,outingSchedule} from '../src/outingSchedule.ts';
 import {connectionLinks} from '../src/outingTransport.ts';
-import {shortStay,travelLabel} from '../src/outingPlan.ts';
+import {outingDaysNeeded,shortStay,travelLabel} from '../src/outingPlan.ts';
 import {createRequire} from 'node:module';
 import {cities, places} from '../src/catalog.ts';
 import {resolveCity} from '../src/cityLookup.ts';
@@ -34,7 +34,7 @@ export function guidePlans(records = notices) {
       if(!action)return message;
       return zh ? message+action+'。' : message+' '+action+'.';
     }),
-    place: p => buildTrip(defaultPreferences(shortStay(p) ? 3 : p.outing.stay ? 5 : 1, [p.city], guideStart), places, p.id, [], [], isOpen),
+    place: p => buildTrip(defaultPreferences(outingDaysNeeded(p), [p.city], guideStart), places, p.id, [], [], isOpen),
     city: ({id, stay}) => trip(defaultPreferences(parseInt(stay, 10), [id], guideStart)),
     route: template => trip(templatePreferences(template, guideStart)),
     region: id => defaultRegionPlan(id, guideStart, undefined, (key, date) => regionalClosure(key, date, closed)),
@@ -210,7 +210,7 @@ export function publicGuides(media = guideMedia()) {
     }), {point:[stop.location.lat, stop.location.lon]});
   }
   // Use the app's pinned itinerary for illustrated guides. Omit arrival
-  // and departure days in the planning base of a separate stay.
+  // and departure days in the base only for the longer, interior stays.
   const load = createRequire(import.meta.url);
   for (const p of places.filter(p => p.outing)) {
     const trip = plans.place(p), path = 'place/' + p.id;
@@ -218,13 +218,14 @@ export function publicGuides(media = guideMedia()) {
     const content = zh => {
       const tr = zh ? toChinese : value => value, i = Number(zh);
       const title = zh ? tr(p.name) : p.id === 'mount-qingcheng' ? 'Mount Qingcheng (front)' : p.name;
-      const schedule=outingSchedule(trip,places,zh?'zh':'en');
+      const schedule=outingSchedule(trip,places,zh?'zh':'en',shortStay(p));
       const days = trip.days.flatMap((d, j) => {
         const travel = travelLabel(trip.days, j, zh);
-        if (!travel && !d.stops.includes(p.id)) return [];
+        if (!schedule[j] || !shortStay(p) && !travel && !d.stops.includes(p.id)) return [];
         const rows=exampleRows(schedule[j],zh?'zh':'en');
         if (d.stops.includes(p.id)) rows.push(walk.steps.map(s=>s.name[i]).join(' · '));
-        return [[d.stops.includes(p.id)?title:travel,rows.join('\n')]];
+        const edge=d.kind==='arrival'?(zh?'抵达':'Arrival'):(zh?'离程':'Departure');
+        return [[d.stops.includes(p.id)?title:travel??edge+' · '+tr(cities[p.city].name),rows.join('\n')]];
       });
       if (!days.length) days.push([title,zh ? '此行程日期无法安排。请先核实开放日期。' : 'Unavailable on the sample dates. Check reopening before planning.']);
       const base = cities[p.city];

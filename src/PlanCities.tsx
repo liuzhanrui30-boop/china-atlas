@@ -1,17 +1,18 @@
-import {shortStay} from './outingPlan';
+import {outingDaysNeeded} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {useState} from 'react';
-import {Pressable, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
+import {Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
 import {cities, cityIds, type CityId, type Place} from './catalog';
 import {CitySearchHint} from './CitySearchHint';
 import {regionCaption} from './regions';
 import {cityLookup} from './prefectures';
 import {matchCities} from './cityGroups';
 import {DiscoverPhoto} from './DiscoverPhoto';
+import {coverSize} from './imageSource';
 import {useLanguage, useTranslate} from './language';
 import {chooseCities, questions, suggestions, themes, toggle, type Answers, type Quiz} from './planFlow';
 import {maxCities} from './planner';
-import {Button, common, Icon, palette, PhotoShade, radius, T} from './ui';
+import {Button, common, Icon, palette, PhotoShade, radius, spacing, T} from './ui';
 
 type Props = {answers: Answers; catalog: Place[]; place?: string; change: (a: Answers)=>void; help: ()=>void};
 
@@ -35,7 +36,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
   const results=query.trim() ? matchCities(query,cityIds) : group?.[2] ?? cityIds;
   const browsing=!!query.trim() || theme!==undefined;
   const cardWidth=width<620?'48%':'32%';
-  return <View style={common.stack}>
+  return <View style={Platform.OS==='ios'&&width<620?s.compact:common.stack}>
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={palette.muted} style={common.input}
       autoCorrect={false} autoCapitalize="none" value={query} maxLength={60} onChangeText={value=>{search(value);show(0)}}/>
     <View style={[common.wrap,{justifyContent:'space-between'}]}>
@@ -49,7 +50,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
       </Pressable>)}</View>}
     {source && !selected.includes(source.city) && <Button mode="soft" icon="plus" onPress={()=>{
       const next=chooseCities(a,[...selected,source.city],catalog);
-      change({...next,...(source.outing?.stay&&next.days===undefined?{days:shortStay(source)?3:5}:{}),pins:[...next.pins,source.id]});
+      change({...next,...(source.outing?.stay&&next.days===undefined?{days:outingDaysNeeded(source,next)}:{}),pins:[...next.pins,source.id]});
     }} disabled={selected.length>=maxCities}>{name(source.city)+' · '+t(sightTitle(source.name))}</Button>}
     {source?.outing?.stay&&<T raw>{zh?'选择'+name(source.city)+'作为行程基地。另订当地住宿，确认往返班次。':
       'Choose '+name(source.city)+' as the planning base. Book a separate stay and check both connections.'}</T>}
@@ -129,9 +130,10 @@ export function CityQuiz({quiz,change,pick}: {quiz: Quiz; change:(q:Quiz)=>void;
 }
 
 const s=StyleSheet.create({
+  compact:{gap:spacing.xs},
   grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10},
   card:{minHeight:104,backgroundColor:palette.photoLoading,padding:12,justifyContent:'flex-end',borderRadius:radius.image,overflow:'hidden'},
-  photo:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},
+  photo:{...StyleSheet.absoluteFill,...coverSize},
   caption:{color:palette.onPhoto},
   check:{position:'absolute',top:8,right:8,padding:4,borderRadius:radius.round,backgroundColor:palette.paper},
   dim:{opacity:.55},

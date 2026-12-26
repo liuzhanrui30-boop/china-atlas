@@ -4,7 +4,8 @@ import {logisticsText,reviewPair,tripStats} from './reviewText';
 import {useMemo, useState} from 'react';
 import {Pressable, View} from 'react-native';
 import {cities, type Place} from './catalog';
-import {CostSummary} from './CostSummary';
+import {cityStops} from './draftStops';
+import {CostSummary,nightLabel} from './CostSummary';
 import {tripRange} from './dates';
 import {estimateTrip,rangeCny} from './estimate';
 import {useLanguage, useTranslate} from './language';
@@ -26,9 +27,12 @@ export function PricePreview({form,catalog,pins,apply,review}:Props & {apply:(p:
   const estimate=estimateTrip(trip,catalog);
   const stops=trip.days.flatMap(d=>d.stops).length, legs=trip.days.reduce((n,d)=>n+(d.rail?.sameDayReturn?2:d.rail?1:0),0);
   const stats=tripStats(stops,legs,zh);
+  const stays=cityStops(trip,zh?'zh':'en');
   const price=rangeCny(estimate.total,zh)+(estimate.preliminary ? zh?' 小计':' subtotal' : zh?' 预估':' est.');
   return <>
     <SightWarnings {...{trip,catalog,apply,review}}/>
+    {stays.some(s=>!s.city)&&<T raw kind="small">{stays.filter(s=>s.nights)
+      .map(s=>s.name+' · '+nightLabel(s.nights,zh)).join(' → ')}</T>}
     <Pressable accessibilityRole="button" accessibilityLabel={stats+' · '+price}
       style={[common.wrap,{minHeight:52,justifyContent:'space-between'}]} onPress={()=>show(true)}>
       <T raw kind="small">{stats}</T>
@@ -99,7 +103,7 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
     <DateWarnings form={f} {...{today,editing}} change={apply}/>
     {!!fit.missing.length && <View style={common.stack} accessibilityLiveRegion="polite">
       {blocked.map(({id,choice})=>choice&&<T raw key={id}>{choiceText(byName(id),choice,zh)}</T>)}
-      {blocked.some(b=>b.choice)&&<T raw kind="small">{zh?'请编辑必去景点或调整相应偏好后再创建行程。':'Edit your must-sees or the selected preferences to continue.'}</T>}
+      {blocked.some(b=>b.choice)&&<T raw kind="small" style={{color:palette.warning}}>{zh?'请编辑必去景点或调整相应偏好后再创建行程。':'Edit your must-sees or the selected preferences to continue.'}</T>}
       {fix&&<View testID="outing-fix" style={common.stack}>
         <T raw style={{color:palette.warning}}>{fix.reason}</T>
         <Button mode="soft" onPress={()=>apply(fix.plan)}>{fix.label}</Button>

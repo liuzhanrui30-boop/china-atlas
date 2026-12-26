@@ -10,12 +10,14 @@ import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {hostingFor} from '../src/hosting.js';
+import {templates} from '../src/homeRoutes.ts';
 import settings from '../deploy/play-links.json' with {type:'json'};
 import ids from '../src/routeIds.json' with {type:'json'};
 import attractions from '../src/attractions.json' with {type:'json'};
 import gallery from '../src/guidePhotos.json' with {type:'json'};
 
 const wall=browserClock();
+const routeDays=new Map(templates.map(t=>[ids[t.cover],t.days]));
 const output=resolve('dist/github-pages');
 const appHome=readFileSync(resolve(output,'index.html'),'utf8');
 const config=hostingFor(appHome.match(/name="atlas-host" content="(sites|staging|production)"/)[1]);
@@ -169,6 +171,8 @@ try {
     assert.equal(result.imageAlt,result.alt);
     const card=createHash('sha256').update(new URL(result.image).pathname).digest('hex').slice(0,20);
     assert.equal(result.hero,web+'/guides/photos/'+card+'.jpg');
+    const route=url.match(/\/guides\/route\/([^/]+)\//)?.[1];
+    if(route)assert.equal(result.days,routeDays.get(route),url);
     const city=isIndex?'beijing':url.match(/\/guides\/city\/([^/]+)\//)?.[1];
     const first=Object.entries(gallery).find(([,photo])=>photo.city===city);
     const place=attractions.find(p=>url===web+'/guides/place/'+p.id+'/'+(zh?'zh/':''));
@@ -176,7 +180,7 @@ try {
     if(place){
       assert.ok(result.image.startsWith(web+'/assets/illustrations/'+place.id+'.'));
       assert.equal(result.illustration,result.image);
-      assert.equal(result.days,place.outing.stay?3:1);
+      assert.equal(result.days,place.id==='chimelong-ocean-kingdom'?4:place.outing.stay?3:1);
       assert.deepEqual(result.footer,[web+'/terms/'+(zh?'zh/':'')]);
       assert.ok(result.credits.includes(zh?'旅行插画':'Travel illustration'));
       for(const source of sources)assert.ok(result.links.some(a=>a.url===source),source);
@@ -296,7 +300,7 @@ try {
   await plain.getByRole('heading',{name:'Routes through Beijing'}).waitFor();
   await plain.getByRole('link',{name:/^Classic China/}).click();
   await plain.getByRole('heading',{name:'Classic China',exact:true}).waitFor();
-  assert.equal(await plain.locator('ol li').count(),7);
+  assert.equal(await plain.locator('ol li').count(),routeDays.get('classic-china'));
   assert.equal(await plain.locator('a.primary:visible').count(),1);
   await plain.getByRole('link',{name:'Xi’an',exact:true}).click();
   await plain.getByRole('link',{name:'简体中文'}).click();

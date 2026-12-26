@@ -125,6 +125,7 @@ type Connection={leaving:string;arriving:string;minutes:number;hubs:CityId[]};
 const railFrom=new Map<CityId,Segment[]>();
 const connections=new Map<string,Connection|null>();
 
+export const defaultStation=(city:CityId)=>stations[city];
 function station(city:CityId,other:CityId){
   return city==='beijing'&&['nanjing','suzhou','shanghai','hangzhou','xiamen'].includes(other)?beijingSouth:stations[city];
 }

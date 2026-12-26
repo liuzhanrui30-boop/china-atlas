@@ -10,7 +10,9 @@ const part=value=>encode(text.encode(JSON.stringify(value)));
 const product=id=>typeof id==='string'&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(id);
 export const transactionId=id=>typeof id==='string'&&/^[1-9]\d{0,30}$/.test(id);
 const instant=n=>Number.isSafeInteger(n)&&n>0&&n<8640000000000000;
+const accountToken=value=>typeof value==='string'&&/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
 const subscription='Auto-Renewable Subscription',pass='Non-Renewing Subscription';
+const refunded=tx=>tx.revocationDate!=null||tx.revocationReason!=null;
 
 export function storeSettings(env){
   const bundle=env.ATLAS_APPLE_BUNDLE_ID,issuer=env.ATLAS_APPLE_ISSUER_ID,kid=env.ATLAS_APPLE_STORE_KEY_ID;
@@ -44,7 +46,7 @@ async function authorization({issuer,kid,pem,bundle}){
 function validate(tx,settings,environment){
   if(tx?.bundleId!==settings.bundle||tx.environment!==environment||!transactionId(tx.transactionId)||
     !transactionId(tx.originalTransactionId)||tx.quantity!==1||tx.inAppOwnershipType!=='PURCHASED'||
-    typeof tx.appAccountToken!=='string'||!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(tx.appAccountToken)||!instant(tx.purchaseDate)||
+    tx.appAccountToken!==undefined&&!accountToken(tx.appAccountToken)||!instant(tx.purchaseDate)||
     !instant(tx.signedDate)||tx.revocationDate!=null&&!instant(tx.revocationDate)||
     tx.isUpgraded!==undefined&&typeof tx.isUpgraded!=='boolean')invalid();
   // A larger difference is inconclusive. Keep the transaction unfinished.
@@ -90,7 +92,8 @@ export async function readStore(settings,id,request,proof){
   if(first.transactionId!==id)invalid();
   if(proof&&['transactionId','originalTransactionId','productId','bundleId','environment']
     .some(key=>proof[key]!==first[key]))invalid();
-  const original=first.originalTransactionId,account=first.appAccountToken.toLowerCase();
+  const original=first.originalTransactionId;
+  let account=first.appAccountToken?.toLowerCase();
   let tx=first,state='active',until=0,signed=tx.signedDate;
   if(first.type===subscription){
     const info=await get('subscriptions');
@@ -101,8 +104,12 @@ export async function readStore(settings,id,request,proof){
     const latest=matches[0];
     tx=await verifyStoreJWS(latest.signedTransactionInfo);
     validate(tx,settings,environment);
-    if(tx.type!==subscription||tx.originalTransactionId!==original||tx.appAccountToken.toLowerCase()!==account||
-      tx.purchaseDate<first.purchaseDate)invalid();
+    if(tx.type!==subscription||tx.originalTransactionId!==original||tx.purchaseDate<first.purchaseDate)invalid();
+    // An App Store redemption or a later renewal may omit the token. Keep
+    // any owner evidence from either Apple response, never from the caller.
+    const latestAccount=tx.appAccountToken?.toLowerCase();
+    if(account&&latestAccount&&account!==latestAccount)invalid();
+    account??=latestAccount;
     signed=tx.signedDate;
     let renewal;
     if(latest.signedRenewalInfo!=null){
@@ -110,22 +117,25 @@ export async function readStore(settings,id,request,proof){
       if(renewal.environment!==environment||renewal.originalTransactionId!==original||
         renewal.bundleId!==undefined&&renewal.bundleId!==settings.bundle||
         renewal.productId!==undefined&&renewal.productId!==tx.productId||!instant(renewal.signedDate))invalid();
-      signed=Math.max(signed,renewal.signedDate);
     }
     if(![1,2,3,4,5].includes(latest.status))retry();
     state=['','active','expired','billing_retry','grace','revoked'][latest.status];
-    if(tx.isUpgraded)state='replaced';
-    // A revocation seen in either fresh response wins for that transaction.
-    // A refund of an older renewal cannot revoke the replacement.
-    if(tx.revocationDate!=null||tx.revocationReason!=null||
-      first.transactionId===tx.transactionId&&(first.revocationDate!=null||first.revocationReason!=null))state='refunded';
+    // Both lookups can describe the same transaction. Never carry a refund
+    // or upgrade flag from the old transaction over to its successor.
+    const same=first.transactionId===tx.transactionId;
+    if(same&&(refunded(first)||first.isUpgraded))signed=Math.max(signed,first.signedDate);
+    if(tx.isUpgraded||same&&first.isUpgraded)state='replaced';
+    else if(refunded(tx)||same&&refunded(first))state='refunded';
     if(state==='active'||state==='grace'){
+      // Only grace depends on renewal information. A later renewal signature
+      // cannot make an older transaction refund or reversal newer.
+      if(state==='grace'&&renewal)signed=Math.max(signed,renewal.signedDate);
       until=state==='grace'?renewal?.gracePeriodExpiresDate:tx.expiresDate;
       if(!instant(until))retry();
       if(until<=Date.now())state='expired';
     }
   }
-  if(first.type===pass&&(tx.revocationDate!=null||tx.revocationReason!=null))state='refunded';
+  if(first.type===pass&&refunded(tx))state='refunded';
   return {original,account,transaction:tx.transactionId,product:tx.productId,completed:tx.purchaseDate,
-    isPass:tx.type===pass,signed,state,until,sandbox:Number(environment==='Sandbox')};
+    isPass:tx.type===pass,transactionSigned:tx.signedDate,signed,state,until,sandbox:Number(environment==='Sandbox')};
 }

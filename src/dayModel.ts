@@ -1,3 +1,4 @@
+import type {ConnectionPoint} from './outingTransport';
 import {needsOwnDay,sideTrip,travelLabel} from './outingPlan';
 import type {Activity} from './dayActivities';
 import {coveredPlace,eveningOnly,indoors,localStops,nearby} from './dayLocal';
@@ -23,7 +24,8 @@ import {shortDays,suitableStop,type TravelAnswers} from './travelPreferences';
 import {destination,regionalKey} from './visit';
 import {guideHours} from './visitFit';
 
-export type CitySource={trip:Trip;catalog:Place[];valuePlan?:boolean;areas?:Record<string,string>};
+// Public outputs keep a computed terminal connection without a free-text address.
+export type CitySource={connections?:{arrival:ConnectionPoint;departure:ConnectionPoint};trip:Trip;catalog:Place[];valuePlan?:boolean;areas?:Record<string,string>};
 export type RegionSource={helper?:import('./savedSchedule').SavedSchedule;plan:RegionalPreferences;times?:DayTimes;addresses?:LocalAddresses;answers?:TravelAnswers;areas?:Record<string,string>;dayPace?:'Relaxed'|'Balanced'};
 export type DaySource=CitySource|RegionSource;
 export type Mode='taxi'|'walk'|'metro'|'bus'|'train'|'flight'|'ferry'|'check';

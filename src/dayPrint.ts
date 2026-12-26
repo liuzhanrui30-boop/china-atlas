@@ -1,3 +1,4 @@
+import {publicConnections} from './outingTransport';
 import {clock,type Info} from './dayDetails';
 import {cityForDay,type DaySource} from './dayModel';
 import {dayTimeline,type Timeline} from './dayTimeline';
@@ -37,7 +38,7 @@ export function publicDay(source:DaySource,index:number,lang:Language,guides:Gui
     const {trip,catalog}=source,p=trip.preferences;
     const rail=/station|rail|train|火车|高铁|站/i.test(p.departurePoint??'');
     const preferences={...p,arrivalPoint:undefined,departurePoint:rail?(lang==='zh'?'车站':'Station'):undefined};
-    return {catalog,trip:{...trip,stays:undefined,preferences}};
+    return {catalog,trip:{...trip,stays:undefined,preferences},connections:publicConnections(p)};
   };
   const view=dayTimeline(publicSource(),index,lang,guides,true);
   // Keep the same meal filtering and timing, but omit health and family notes.
