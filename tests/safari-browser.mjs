@@ -67,6 +67,30 @@ async function audit(page,tabs=false){
   },tabs),[],page.url());
 }
 
+// Check both the hit area and the centre of the visible label. The HTML
+// has both language spans, but only one contributes a text rectangle.
+async function tabLayout(tabs){
+  const boxes=await tabs.evaluateAll(list=>list.map(tab=>{
+    const {x,y,width,height}=tab.getBoundingClientRect();
+    const words=document.createTreeWalker(tab,NodeFilter.SHOW_TEXT);
+    const range=document.createRange();
+    for(let node=words.nextNode();node;node=words.nextNode()){
+      if(!node.data.trim())continue;
+      range.selectNodeContents(node);
+      const r=range.getBoundingClientRect();
+      if(r.width&&r.height)return {x,y,width,height,labelX:r.x+r.width/2,labelY:r.y+r.height/2};
+    }
+    throw Error('Missing tab label');
+  }));
+  assert.equal(boxes.length,4);
+  return boxes;
+}
+function sameTabs(before,after){
+  for(const [i,rect] of before.entries())for(const key of Object.keys(rect)){
+    assert.ok(Math.abs(rect[key]-after[i][key])<=1,'Tab '+i+' '+key+' '+rect[key]+' → '+after[i][key]);
+  }
+}
+
 // Freeze only the entry response. The HTML and both covers must stand on
 // their own, with identical geometry on the first interactive frame.
 async function takeover(page,home,entry,lang,fileFor,open){
@@ -154,16 +178,47 @@ async function takeover(page,home,entry,lang,fileFor,open){
     await page.goto(home.href,{waitUntil:'commit'});
     await tabs.nth(2).waitFor();
     assert.equal((await tabs.nth(2).innerText()).trim(),name);
+    const positions=await tabLayout(tabs);
     release.resolve();
     await page.getByTestId('atlas-ready').waitFor();
     await liveTabs.nth(2).waitFor();
     assert.equal(await liveTabs.count(),4);
     assert.equal(await liveTabs.nth(2).getAttribute('aria-label'),name);
+    sameTabs(positions,await tabLayout(liveTabs));
   }finally{
     release.resolve();
     status?.resolve();
     await page.unroute('**/*',intercept);
   }
+}
+
+// The desktop bar positions the tabs between a wordmark and three tools.
+// No status response can mask a wrong first frame on a returning visit.
+async function wideTabs(zh,open){
+  const page=await wall.page(browser,{viewport:{width:1366,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+  const script=Promise.withResolvers();
+  try{
+    await page.addInitScript(({zh,open})=>{
+      localStorage.setItem('china-atlas:language',zh?'zh':'en');
+      localStorage.setItem('china-atlas:helper-tab-v1',open?'helper':'translate');
+    },{zh,open});
+    await page.route('**/*',async route=>{
+      const file=fileFor(new URL(route.request().url()));
+      if(file===entry)await script.promise;
+      return file?route.fulfill({path:file}):route.abort();
+    });
+    await page.goto(home.href,{waitUntil:'commit'});
+    const tabs=page.locator('#overview .tabs button');
+    const name=open?(zh?'小助手':'Helper'):(zh?'翻译':'Translate');
+    await tabs.nth(2).waitFor();
+    assert.equal((await tabs.nth(2).innerText()).trim(),name);
+    const positions=await tabLayout(tabs);
+    script.resolve();
+    const live=page.locator('[data-topbar]').getByRole('tab');
+    await live.nth(2).waitFor();
+    assert.equal(await live.nth(2).getAttribute('aria-label'),name);
+    sameTabs(positions,await tabLayout(live));
+  }finally{script.resolve();await page.close()}
 }
 
 // Hold the second cover beyond React's commit. In particular, an idle
@@ -211,6 +266,7 @@ async function checkPolicy(page,zh){
 
 try{
   await coldSearch();
+  for(const zh of [false,true])for(const open of [false,true])await wideTabs(zh,open);
   const plain=await wall.page(browser,{javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:375,height:812}});
   try{
     const calls=[];

@@ -106,11 +106,13 @@ html[lang=zh-CN] #overview input[placeholder="Search China"]::placeholder{color:
   #overview .sheet{padding-top:86px}
   #overview .search{top:101px;left:33px;width:calc(var(--panel) - 34px)}
   #overview .search button{display:none}
-  #overview .tabs{height:68px;top:0;padding:0 24px;align-items:center;background:var(--bar);border-bottom:1px solid var(--hairline)}
-  #overview .tabs button{flex:none;flex-direction:row;gap:8px;padding:0 16px;font-size:${size.note}px}
+  #overview .tabs{height:68px;top:0;padding:0 24px;align-items:center;background:var(--bar);border-top:0;border-bottom:1px solid var(--hairline)}
+  #overview .tabs button{flex:none;flex-direction:row;gap:8px;padding:0 16px;font-size:${size.note}px;line-height:18px}
   #overview .tabs button[data-start=assistant]{width:128px;padding:0 8px}
   #overview .tabs svg{width:18px;height:18px}
-  #overview .wide{display:block;position:absolute;left:24px;font-size:${size.lead}px;font-weight:700}
+  /* Match TopBar's mark and gap on the left, three 44px controls and two 8px gaps on the right. */
+  #overview .wide{display:block;flex:none;padding-left:46px;margin-right:auto;font-size:${size.lead}px;font-weight:700;letter-spacing:-.6px}
+  #overview .tabs::after{content:"";flex:none;width:148px;margin-left:auto}
 }
 `;
 
