@@ -27,7 +27,7 @@ test('iOS CI is a read-only, cancellable standard Mac job for native pushes and 
   assert.deepEqual(jobFile.on.push.paths, ['modules/**', 'app.json', 'app.config.js', 'package.json',
     'pnpm-lock.yaml', 'assets/**', '.github/workflows/ios.yml', 'tools/ios-*']);
   assert.deepEqual(jobFile.permissions, {contents: 'read'});
-  assert.deepEqual(Object.keys(jobFile.jobs), ['simulator']);
+  assert.deepEqual(Object.keys(jobFile.jobs), ['simulator', 'screenshots']);
   assert.equal(job.permissions, undefined);
   assert.equal(job['runs-on'], 'macos-26');
   assert.ok(job['timeout-minutes'] > 0 && job['timeout-minutes'] <= 75);
@@ -44,7 +44,10 @@ test('iOS CI is a read-only, cancellable standard Mac job for native pushes and 
   assert.equal(actions[2].with['retention-days'], 7);
   assert.match(actions[2].with.path, /runner\.temp.*\/atlas-results\/$/);
   assert.doesNotMatch(workflow + build + smoke,
-    /\b(?:secrets|github\.token|GITHUB_TOKEN|publish|deploy|submit|eas|fastlane|altool|notarytool|login|upload-package)\b|git\s+(?:push|commit)|printenv|set -x/i);
+    /\b(?:secrets|GITHUB_TOKEN|publish|deploy|submit|eas|fastlane|altool|notarytool|login|upload-package)\b|printenv|set -x/i);
+  // Only the isolated screenshots job may use the run token or write Git refs.
+  assert.doesNotMatch(JSON.stringify({...jobFile, jobs: {simulator: job}}) + build + smoke,
+    /\bgithub\.token\b|git\s+(?:push|commit)/i);
   assert.match(workflow, /corepack enable\s+pnpm install --frozen-lockfile/);
   assert.match(build, /expo prebuild --platform ios --no-install[\s\S]*pod install[\s\S]*xcodebuild -workspace/);
   for (const s of ['-configuration Release', '-sdk iphonesimulator', 'CODE_SIGNING_ALLOWED=NO',
@@ -63,7 +66,8 @@ test('iOS CI is a read-only, cancellable standard Mac job for native pushes and 
 });
 
 test('all iOS workflow shell blocks, Bash files and Node entry points parse', () => {
-  for (const script of [build, smoke, ...job.steps.filter(step => step.run).map(step => step.run)]) {
+  const steps = Object.values(jobFile.jobs).flatMap(item => item.steps);
+  for (const script of [build, smoke, ...steps.filter(step => step.run).map(step => step.run)]) {
     assert.match(script, /^(?:#![^\n]+\n)?set -euo pipefail\n/);
     assert.doesNotMatch(script, /\r/);
     execFileSync(bash, ['--noprofile', '--norc', '-n'], {input: script});
