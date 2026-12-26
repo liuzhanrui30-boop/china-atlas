@@ -264,6 +264,8 @@ function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange
         {undo&&<Button mode="plain" icon="reset" onPress={()=>commit(undo,true)}>{z?'撤销':'Undo'}</Button>}
       </View>
       {notices}
+      {day.exampleJourney&&
+        <T raw kind="small">{z?'行程示例。预订前请核实开放时间、班次和接驳。':'Example day. Check hours, departures and connections before booking.'}</T>}
       {!!retry&&<Button mode="soft" icon="reload" onPress={retry}>{z?'重新载入景点指南':'Reload sight guides'}</Button>}
       {!!error&&!overlay&&<T raw style={{color:palette.warning}}>{error}</T>}
       {view.conflicts.map(c=>{

@@ -221,7 +221,7 @@ export function labelLeader(p:Centre & {rank:number; label?:Rect}, quiet:boolean
   if(line>=(quiet?40:17))return {dx,dy,line};
 }
 
-export type MapStop={id:string;name:string;point:[number,number];rank:number};
+export type MapStop={id:string;name:string;point:[number,number];rank:number;approximate?:boolean};
 export function markerLayout(box: Box, width: number, height: number, route: readonly CityId[],
   t: (value: string) => string, reserved: Rect[], scale = 1, stops:readonly MapStop[] = [], quiet = false) {
   if (!width || !height) return [];

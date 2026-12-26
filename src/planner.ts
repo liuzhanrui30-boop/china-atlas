@@ -1,5 +1,5 @@
 ﻿import { cities, classicCities, cityIds, places, sources, type CityId, type Interest, type Place } from './catalog';
-import {clearTravelDays, needsOwnDay, outingFor, sideTrip} from './outingPlan';
+import {clearTravelDays, commonHours, needsOwnDay, outingFor, outingLunch, pairedDay, sideTrip, travelDate} from './outingPlan';
 import { hotelStays,hotelFor,hotelKey,type StayKey } from './overnights';
 import {coversMore,firstVisitCoverage,isNightSight,rank,signatures} from './signatures';
 import {fitsDayTrip,outingStart,rideToStation} from './dayTripFit';
@@ -164,6 +164,8 @@ function dayCapacity(day: Day, pref: Preferences): number {
 }
 
 function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): boolean {
+  if(!day.rail&&day.kind==='explore'&&!(pref.days===1&&(pref.arrivalTime||pref.departureTime))&&
+      pairedDay([...previous.map(p=>p.id),place.id],day.date,pref))return true;
   // Until a route is verified, never assume the usual 25-minute hop.
   if(previous.some(needsOwnDay)||needsOwnDay(place)&&(previous.length||place.outing?.stay&&pref.dayTrip||day.rail||day.kind!=='explore'||
     pref.days===1&&(pref.arrivalTime||pref.departureTime)))return false;
@@ -173,7 +175,8 @@ function canAdd(place: Place, previous: Place[], day: Day, pref: Preferences): b
     const hours=guideHours(place,day.date);
     if(!start)return false;
     const begin=Math.max(clockMinutes(start)+previous.reduce((n,p)=>n+p.minutes+25,0),hours?.open??0);
-    if(begin>(hours?.entry??1440)||begin+place.minutes>Math.min(hours?.close??1440,daylightEnd({place})??1440))return false;
+    const meal=needsOwnDay(place)?outingLunch(begin,place.minutes,!!place.outing?.park):0;
+    if(begin>(hours?.entry??1440)||begin+place.minutes+meal>Math.min(hours?.close??commonHours(place.id)?.close??1440,daylightEnd({place})??1440))return false;
   }
   if(day.rail&&isShortRail(day.rail.from,day.rail.to)){
     const hours=guideHours(place,day.date);
@@ -465,10 +468,14 @@ function fillDays(pref:Preferences,days:Day[],catalog:Place[],requested:Set<stri
     const group=away.filter(p=>p.outing!.stay===area);
     const orders=group.length===2?[group,[...group].reverse()]:[group];
     for(const order of orders){
-      const first=days.findIndex((_,start)=>start+order.length+2<=days.length&&
-        days.slice(start,start+order.length+2).every((day,i)=>day.city===order[0]!.city&&day.kind==='explore'&&
-          !day.rail&&!held.has(start+i)&&(i===0||i>order.length||
-            isOpen(order[i-1]!,day.date)&&canAdd(order[i-1]!,[],day,pref))));
+      // Keep the old interior placement when it fits. A short train can
+      // also use an uncommitted first morning or last afternoon.
+      const window=(edges:boolean)=>days.findIndex((_,start)=>start+order.length+2<=days.length&&
+        days.slice(start,start+order.length+2).every((day,i)=>day.city===order[0]!.city&&
+          !day.rail&&!held.has(start+i)&&(i===0||i>order.length?
+            day.kind==='explore'||edges&&travelDate(day,order[0]!,i===0,pref):
+            day.kind==='explore'&&isOpen(order[i-1]!,day.date)&&canAdd(order[i-1]!,[],day,pref))));
+      const inside=window(false),first=inside>=0?inside:window(true);
       if(first<0)continue;
       order.forEach((p,i)=>{days[first+i+1]!.stops.push(p.id);used.add(p.id)});
       for(let i=first;i<=first+order.length+1;i++)held.add(i);
@@ -626,7 +633,7 @@ export function resolvePins(pref:Preferences,pins:string[],catalog:Place[]):{
 }
 
 function fitsDay(trip:Trip,day:Day,place:Place,previous:Place[]){
-  if(previous.some(needsOwnDay)||needsOwnDay(place)&&previous.length)return false;
+  if(previous.some(needsOwnDay)||needsOwnDay(place)&&previous.length)return canAdd(place,previous,day,trip.preferences);
   if(trip.firstVisit&&isNightSight(place.id))return !(day.rail&&previous.some(p=>p.id==='army'))&&!day.rail?.sameDayReturn&&!(trip.preferences.days===1&&trip.preferences.departureTime)&&day.kind!=='departure'&&!day.rail?.long&&
     !previous.some(p=>isNightSight(p.id))&&!(day.date===trip.preferences.start&&trip.preferences.arrivalTime&&trip.preferences.arrivalTime>'17:00');
   const daytime=trip.firstVisit?previous.filter(p=>!isNightSight(p.id)):previous;

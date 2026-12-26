@@ -1,6 +1,6 @@
 import records from './attractions.json';
 import type {Place} from './catalogTypes';
-import type {Day,Trip} from './planner';
+import type {Day,Preferences,Trip} from './planner';
 
 // The city is a planning base, not a location for these trips. Derive the
 // travel days from the saved visit IDs. No extra IDs or migration on load.
@@ -15,15 +15,42 @@ export const overnightVisit = (day?:Day) => {
   return place?.outing?.stay?place:undefined;
 };
 
+export const shortStay = (place:Place) => ['emei','zhuhai'].includes(place.outing?.stay??'');
+export function travelDate(day:Day,place:Place,out:boolean,pref?:Preferences){
+  if(day.rail||day.city!==place.city)return false;
+  if(day.kind==='explore')return true;
+  return shortStay(place)&&(out?day.kind==='arrival'&&!pref?.arrivalTime&&!pref?.arrivalPoint:
+    day.kind==='departure'&&!pref?.departureTime&&!pref?.departurePoint);
+}
+
+// A ranged opening season does not establish which season a date is in.
+// Use only the shared window for planning, and still ask the visitor to check.
+export function commonHours(id:string){
+  if(id==='mount-qingcheng')return {open:510,close:1020};
+  if(id==='ming-tombs')return {open:510,close:990};
+}
+export function outingLunch(start:number,length:number,park:boolean){
+  if(start>=750||start+length<=810&&!park)return 0;
+  return length>Math.max(30,750-start)?park?60:50:0;
+}
+
+// Front mountain first, using the later of its two published opening times.
+// 08:30 + 5 h + lunch and a connection buffer + 3 h = 18:00.
+// Never count on summer hours or a short connection in the opposite order.
+export function pairedDay(ids:string[],date:string,pref:Preferences){
+  return ids.length===2&&ids[0]==='mount-qingcheng'&&ids[1]==='dujiangyan'&&date.slice(5)>='03-01'&&
+    pref.pace!=='Relaxed'&&!pref.mobility&&!pref.childAges?.length&&(!pref.startTime||pref.startTime<='08:30');
+}
+
 export function sideTrip(days:Day[],index:number){
   const day=days[index];
-  if(!day||day.kind!=='explore'||day.rail)return;
+  if(!day||day.rail)return;
   const sight=overnightVisit(day);
   if(sight)return {place:sight,stage:'visit' as const};
   if(day.stops.length)return;
   const next=overnightVisit(days[index+1]),prior=overnightVisit(days[index-1]);
-  if(next?.city===day.city)return {place:next,stage:'out' as const};
-  if(prior?.city===day.city)return {place:prior,stage:'back' as const};
+  if(next&&travelDate(day,next,true))return {place:next,stage:'out' as const};
+  if(prior&&travelDate(day,prior,false))return {place:prior,stage:'back' as const};
 }
 
 // An extension has a free day for each journey and a full day per sight.
@@ -33,7 +60,7 @@ export function clearTravelDays(trip:Trip,index:number,place:Place){
   if(!place.outing?.stay)return !sideTrip(days,index);
   return [-1,1].every(offset=>{
     const i=index+offset,d=days[i];
-    if(!d||d.city!==place.city||d.kind!=='explore'||d.rail||d.custom?.length||d.editedStops||
+    if(!d||!travelDate(d,place,offset<0,trip.preferences)||d.custom?.length||d.editedStops||
         d.agent?.note||Object.keys(d.timing??{}).length)return false;
     const stop=overnightVisit(d);
     if(stop)return stop.outing!.stay===place.outing!.stay;
@@ -44,8 +71,11 @@ export function clearTravelDays(trip:Trip,index:number,place:Place){
 export function travelLabel(days:Day[],index:number,zh:boolean){
   const trip=sideTrip(days,index);
   if(!trip)return;
-  const area=trip.place.zone;
-  const cn=trip.place.outing!.stay==='aba'?'九寨沟与黄龙':trip.place.outing!.stay==='emei'?'峨眉山':
+  // The two Aba sights share a hotel district. A day label names only
+  // the actual destination on that day.
+  const valley=trip.place.id==='jiuzhaigou',aba=trip.place.outing!.stay==='aba';
+  const area=aba?valley?'Jiuzhaigou':'Huanglong':trip.place.zone;
+  const cn=aba?valley?'九寨沟':'黄龙':trip.place.outing!.stay==='emei'?'峨眉山':
     trip.place.outing!.stay==='zhuhai'?'珠海':'张掖';
   if(trip.stage==='out')return zh?'前往'+cn:'Travel to '+area;
   if(trip.stage==='back')return zh?'从'+cn+'返回':'Return from '+area;

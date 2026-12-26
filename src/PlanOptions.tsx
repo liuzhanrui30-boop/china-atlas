@@ -160,7 +160,7 @@ export function MustSee({answers:a,change,form,catalog,favorites}:Props & {form:
       {options.map((place,i)=>{
         const selected=a.pins.includes(place.id);
         const title=t(sightTitle(place.name));
-        const stay=place.outing?.stay?(zh?' · 需另订住宿，往返各留一天':' · Separate stay and a travel day each way'):'';
+        const stay=place.outing?.stay?(zh?' · 需另订住宿并核对往返班次':' · Separate stay · Check connections'):'';
         return <Pressable accessibilityRole="button" accessibilityLabel={title+stay} aria-pressed={selected}
           accessibilityState={{selected}} onPress={()=>pin(place.id)} key={place.id}
           style={({pressed})=>[common.row,s.sight,!!i&&s.rule,pressed&&{opacity:.65}]}>

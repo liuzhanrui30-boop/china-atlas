@@ -111,8 +111,8 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
         <T raw kind="small">{tr(place.outing?.stay?place.zone:cities[place.city].name)} · {durationText(place.minutes,zh)} · {tr(place.price)}</T>
       </View>
     </View>
-    {place.outing?.stay&&<T raw>{t('Keep a full day for each journey, plus a day per visit. Book a separate stay.',
-      '往返交通各留一天，每个景点单独留一天，另订当地住宿。')}</T>}
+    {place.outing?.stay&&<T raw>{t('Book a separate stay. Allow a day per visit and check both connections.',
+      '每个景点单独留一天，另订当地住宿并核对往返班次。')}</T>}
     {item&&<>
       <View style={[common.wrap,{justifyContent:'space-between'}]}>
         <View style={{flex:1,minWidth:148}}><T kind="label">{item.name}</T><T raw kind="small">{displayDate(item.trip.preferences.start,lang)}</T></View>
