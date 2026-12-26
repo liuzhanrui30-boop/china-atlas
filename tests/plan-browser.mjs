@@ -1,6 +1,7 @@
 import attractions from '../src/attractions.json' with {type:'json'};
 import {require as load} from 'tsx/cjs/api';
 import {planStatusFixture} from './plan-status-fixture.mjs';
+import {measurePriceLines} from './price-lines-fixture.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 // pnpm test:plan — use the operator's Pages export. No server or external writes.
 import assert from 'node:assert/strict';
@@ -15,37 +16,21 @@ import {guidePhoto} from './guide-gallery-browser.mjs';
 
 const wall=browserClock(reviewStart);
 const {places}=load('../src/catalog.ts',import.meta.url);
-const {sightPriceLine}=load('../src/notices.ts',import.meta.url);
+const {sightPriceLines}=load('../src/notices.ts',import.meta.url);
 
-// Use the actual card's width, font and wrapping rules for all four seasons.
-// Lay out the lines together so each case doesn't require a new navigation.
-async function checkPriceLines(price,zh){
+async function checkPriceLines(price,zh,width,scale=1){
   const dates=[reviewStart.slice(0,10),'2030-07-15','2030-10-15','2030-12-20'];
-  const rows=places.flatMap(p=>dates.map(date=>[p.id,date,sightPriceLine(p,date,zh)]));
+  const rows=places.flatMap(p=>dates.map(date=>({id:p.id,date,values:sightPriceLines(p,date,zh)})));
   assert.equal(rows.length,283*dates.length);
-  const errors=await price.evaluate(async (card,rows)=>{
-    await document.fonts.ready;
-    const text=card.firstElementChild,box=text.getBoundingClientRect();
-    if(innerWidth!==320||box.width<=0||box.left<0||box.right>innerWidth)return ['Invalid card width',box.toJSON()];
-    const group=document.createElement('div');
-    Object.assign(group.style,{position:'absolute',visibility:'hidden',width:box.width+'px',top:'0',left:'0',height:'0',overflow:'hidden'});
-    const samples=rows.map(([,,value])=>{
-      const line=text.cloneNode(false);
-      line.textContent=value;
-      group.append(line);
-      return line;
-    });
-    card.append(group);
-    try{
-      return [text,...samples].flatMap((el,i)=>{
-        const css=getComputedStyle(el),height=parseFloat(css.lineHeight),b=el.getBoundingClientRect();
-        return height>0&&b.height>0&&b.height<=2*height+.5&&Math.abs(b.width-box.width)<.5&&
-          el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&!parseInt(css.webkitLineClamp,10)
-          ?[]:[{row:rows[i-1]??el.textContent,width:b.width,height:b.height,lineHeight:height}];
-      });
-    }finally{group.remove()}
-  },rows);
+  const {errors,wrapped,fixture}=await price.evaluate(measurePriceLines,{rows,width,scale});
+  assert.deepEqual(fixture,[1,2,'too many lines','clipped','clipped','clamped']);
   assert.deepEqual(errors,[]);
+  if(width===390&&scale===1){
+    // Count each sight once, even if only one of the four seasons needs two lines.
+    const count=places.length-wrapped.length;
+    console.log(zh?'zh':'en',count+'/'+places.length+' one-line prices at 390 px. Wrapped:',wrapped);
+    assert.ok(count>=Math.ceil(.95*places.length),JSON.stringify(wrapped));
+  }
 }
 
 async function outingCover(page,id,zh){
@@ -372,10 +357,13 @@ for(const lang of ['en','zh']){
         await outingCover(page,p.id,zh);
         const price=page.getByTestId('sight-price');
         await price.waitFor();
-        const expected=sightPriceLine(places.find(place=>place.id===p.id),reviewStart.slice(0,10),zh);
-        await price.getByText(expected,{exact:true}).waitFor();
-        assert.equal(await price.innerText(),expected,p.id+' '+lang+' '+colorScheme);
-        if(p===attractions[0])await checkPriceLines(price,zh);
+        const expected=sightPriceLines(places.find(place=>place.id===p.id),reviewStart.slice(0,10),zh);
+        for(const line of expected)await price.getByText(line,{exact:true}).waitFor();
+        assert.deepEqual(await price.locator(':scope > *').allInnerTexts(),expected,p.id+' '+lang+' '+colorScheme);
+        if(p===attractions[0]){
+          await checkPriceLines(price,zh,320);
+          if(colorScheme==='light')await checkPriceLines(price,zh,320,2);
+        }
         assert.doesNotMatch(await price.innerText(),/Adult \/ teen|指定日.*成人/);
         const ok=await page.getByTestId('illustrated-title').evaluate(el=>{
           const b=el.getBoundingClientRect();
@@ -395,6 +383,16 @@ for(const lang of ['en','zh']){
     await go('place/chimelong-safari/');
     await page.getByText(zh?'门票与预约':'Tickets and booking',{exact:true}).first().click();
     await page.getByText(/¥300.*¥240.*¥210/).first().waitFor();
+  });
+  scenario('duration above price on phones and wide screens',lang,true,async({go,page,zh})=>{
+    for(const width of [390,1024]){
+      await page.setViewportSize({width,height:844});
+      await go('place/army/');
+      const price=page.getByTestId('sight-price');
+      await price.waitFor();
+      await checkPriceLines(price,zh,width);
+      if(width===390)await checkPriceLines(price,zh,width,2);
+    }
   });
 }
 

@@ -4,16 +4,16 @@ import {durationText} from './durationText';
 import {displayDate} from './dateText';
 import {VisitNotices} from './VisitNotices';
 import {connectionLinks} from './outingTransport';
-import {admissionText,shortAdmission,sightPriceLine,fullyClosed} from './notices';
+import {admissionText,shortAdmission,sightPriceLines,fullyClosed} from './notices';
 import { sourceLabel } from './venueUpdates';
 import {loadSightGuides, type Guides} from './sightGuides';
 import {infoLink,supportURL} from './endpoints';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { cities, type Place } from './catalog';
 import { SightArt } from './SightArt';
 import { sightAttribution } from './sightPhotos';
-import { Button, common, Icon, IconButton, Panel, palette, T, ListRow, GroupedList } from './ui';
+import { Button, common, Icon, IconButton, Panel, palette, spacing, T, ListRow, GroupedList } from './ui';
 import {GuideHeader, SightCredit} from './GuideHeader';
 
 import {chineseReady, loadChinese} from './dictionary';
@@ -60,6 +60,11 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
   const i=zh?1:0;
   const notice = <VisitNotices visits={[{id:place.id,date}]} openUrl={openUrl}/>;
   const admission = admissionText(place,date,zh);
+  const [duration,price]=sightPriceLines(place,date,zh);
+  // Share the available space between the page and card insets. Keep 288 pt
+  // for the longest prices at double text size on the narrowest phones.
+  const {width}=useWindowDimensions();
+  const inset=Math.max(spacing.xs,Math.min(spacing.md,(width-288)/4));
   const now=useChinaClock();
   const status = visitStatus(place, date, now);
   const states = {
@@ -92,11 +97,14 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         {onShare && <IconButton name="share" round label="Share link" onPress={onShare}/>}
       </>}>
       {notice}
-      {closed?nearby:<Panel style={{gap: 8}}>
+      {closed?nearby:<Panel style={{gap:8,marginHorizontal:inset-spacing.md,paddingHorizontal:inset}}>
         <T raw kind={status==='unknown'?'small':'card'} style={visitWarning(status)?{color:palette.warning}:undefined}>
           {formatDate(date, false, lang)} · {states[status]}
         </T>
-        <View testID="sight-price"><T raw>{sightPriceLine(place,date,zh)}</T></View>
+        <View testID="sight-price">
+          <T raw>{duration}</T>
+          <T raw>{price}</T>
+        </View>
         {place.outing?.stay&&<T raw>{t('Plan from '+city.name+' with a separate stay. Check both connections.', '以'+city.chinese+'为行程基地，另订当地住宿。请核对往返班次。')}</T>}
         {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
         {gateInfo?.choice && <T raw kind="small">{gateInfo.choice.pier?t('Match the pier to your ticket','按票面核对码头'):t('Match the entrance to your ticket','按票面核对入口')}</T>}
@@ -196,13 +204,13 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         return <ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)} warning={warn}
           subtitle={other==='closed'?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):
             warn?states[other]:t('Together · ','合计 · ')+durationText(place.minutes+p.minutes+25,zh)}
-          tags={[shortAdmission(p,date,zh)]} onPress={()=>onPlace(p)}/>;
+          price={shortAdmission(p,date,zh)} onPress={()=>onPlace(p)}/>;
       })}</GroupedList>}
       </>}
       {!!elsewhere.length&&<>
         <T raw kind="card">{place.outing?.stay?t('Other days in your planning base · ','行程基地的其他安排 · ')+tr(city.name):t('Other ideas in ','也可以改天去 · ')+tr(city.name)}</T>
         <GroupedList>{elsewhere.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)}
-          subtitle={p.zone} tags={[durationText(p.minutes,zh),shortAdmission(p,date,zh)]} onPress={()=>onPlace(p)}/>)}</GroupedList>
+          subtitle={p.zone} tags={[durationText(p.minutes,zh)]} price={shortAdmission(p,date,zh)} onPress={()=>onPlace(p)}/>)}</GroupedList>
       </>}
     <Button mode="plain" icon="flag" onPress={()=>openUrl(infoLink(supportURL,zh?'zh':'en')+'?topic=correction&place='+encodeURIComponent(place.id)+'#request')}>Report outdated information</Button>
     </>}

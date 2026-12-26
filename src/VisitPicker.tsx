@@ -108,7 +108,8 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
       <SightArt place={place}/>
       <View style={{flex:1,gap:4}}>
         <T kind="card">{sightTitle(place.name)}</T>
-        <T raw kind="small">{tr(place.outing?.stay?place.zone:cities[place.city].name)} · {durationText(place.minutes,zh)} · {shortAdmission(place,item?.trip.days[existing]?.date??slot?.date??preferred,zh)}</T>
+        <T raw kind="small">{tr(place.outing?.stay?place.zone:cities[place.city].name)} · {durationText(place.minutes,zh)}</T>
+        <T raw kind="small">{shortAdmission(place,item?.trip.days[existing]?.date??slot?.date??preferred,zh)}</T>
       </View>
     </View>
     {place.outing?.stay&&<T raw>{t('Book a separate stay. Allow a day per visit and check both connections.',

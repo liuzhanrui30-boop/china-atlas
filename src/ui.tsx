@@ -260,22 +260,28 @@ export function GroupedList({ children }: { children: ReactNode }) {
     <View key={index} style={index > 0 ? product.separator : undefined}>{child}</View>)}</View>;
 }
 
-export function ListRow({ title, rawTitle, subtitle, icon, value, tags, warning, onPress, action, leading, trailing }: {
+export function ListRow({ title, rawTitle, subtitle, icon, value, tags, price, warning, onPress, action, leading, trailing }: {
   leading?: ReactNode; trailing?: ReactNode;
-  title: string; rawTitle?:boolean; subtitle?: string; icon?: IconName; value?: string; tags?: readonly string[];
+  title: string; rawTitle?:boolean; subtitle?: string; icon?: IconName; value?: string; tags?: readonly string[]; price?:string;
   warning?: boolean; onPress?: () => void; action?: ReactNode;
 }) {
-  const content = <>
-    {leading}
-    {icon && <View style={common.iconTile}><Icon name={icon} size={18} /></View>}
+  const details = <>
     <View style={{ flex: 1, gap: 4 }}>
       <T raw={rawTitle} kind="card">{title}</T>
       {!!subtitle && <T kind="small" style={warning&&!value?{color:palette.warning}:undefined}>{subtitle}</T>}
       {!!tags?.length && <View style={common.wrap}>{tags.slice(0, 2).map(tag =>
-        <T key={tag} kind="label" style={product.tag}>{tag}</T>)}</View>}
+        <T key={tag} kind="label" style={[product.tag,!!price&&{maxWidth:'100%'}]}>{tag}</T>)}</View>}
     </View>
     {!!value && <T style={{ maxWidth: '53%', textAlign: 'right', color: warning ? palette.warning : palette.ink }}>{value}</T>}
     {trailing ?? (onPress && <Icon name="chevron" size={16} color={palette.muted} />)}
+  </>;
+  const content = <>
+    {leading}
+    {icon && <View style={common.iconTile}><Icon name={icon} size={18} /></View>}
+    {price ? <View style={{flex:1,gap:4}}>
+      <View style={common.row}>{details}</View>
+      <T raw kind="small">{price}</T>
+    </View> : details}
   </>;
   return <View style={product.row}>
     {onPress ? <Pressable accessibilityRole="button" onPress={onPress}

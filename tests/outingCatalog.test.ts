@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {places} from '../src/catalog';
 import {searchAtlas} from '../src/discovery';
-import {admissionText,shortAdmission,sightPriceLine} from '../src/notices';
+import {admissionText,shortAdmission,sightPriceLines} from '../src/notices';
+import {durationText} from '../src/durationText';
 import {toChinese} from '../src/language';
 import {outingArt} from '../src/outingArt';
 
@@ -42,7 +43,9 @@ test('all 283 sight headers use brief bilingual prices and keep the tariff in bo
       for(const [currency,cn] of [['¥','¥'],['HK$','港元'],['MOP ','澳门元'],['NT$','新台币']] as const)
         if(tariff.includes(currency))assert.ok(label.includes(zh?cn:currency),info+' '+label);
       if(zh)assert.deepEqual(figures(label),figures(english),info);
-      if(date)assert.ok(sightPriceLine(p,date,zh).endsWith(' · '+label),info);
+      if(date)assert.deepEqual(sightPriceLines(p,date,zh),[
+        (zh?'建议游览时间 · ':'Suggested time · ')+durationText(p.minutes,zh),label,
+      ],info);
     }
   }
   for(const [id,price] of [['chimelong-safari','¥300 or ¥350'],['tiananmen-square','Free · book ahead'],['universal-beijing','From ¥350']])

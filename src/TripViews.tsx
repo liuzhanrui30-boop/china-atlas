@@ -120,7 +120,9 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
         </Pressable>}<Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           {!!buffer && !example && <T kind="small">Allow 25 min between stops · estimate</T>}
           <T kind="label">{example?.times.get(place.id)??suggested[i]?.when??slot} · {durationText(place.minutes,lang==='zh')}</T>
-          <T kind="card" style={{ fontSize: 15 }}>{sightTitle(place.name)}</T><T kind="small">{place.zone} · {shortAdmission(place,day.date,lang==='zh')}</T>
+          <T kind="card" style={{ fontSize: 15 }}>{sightTitle(place.name)}</T>
+          <T kind="small">{place.zone}</T>
+          <T raw kind="small">{shortAdmission(place,day.date,lang==='zh')}</T>
           {trip.mustSee?.includes(place.id) && <T kind="label">Must-see</T>}
           {!seasonFits(place, day.date) ? <T kind="small" style={{color: palette.warning}}>Outside the winter season. Choose another sight.</T> :
             warning(place) && <T kind="small" style={{color:palette.warning}}>Usually closed on this weekday. Check opening hours before visiting.</T>}
@@ -503,7 +505,10 @@ export function AddStopSheet({ trip, dayIndex, catalog, onClose, onAdd }: {
     {!options.length && <T>All available stops in this city are already in your trip.</T>}
     {options.map(place => <Panel key={place.id}>
       <T kind="card">{sightTitle(place.name)}</T>
-      <T kind="small">{place.zone} · {shortAdmission(place,trip.days[dayIndex]!.date,zh)}</T>
+      <View style={{gap:2}}>
+        <T kind="small">{place.zone}</T>
+        <T raw kind="small">{shortAdmission(place,trip.days[dayIndex]!.date,zh)}</T>
+      </View>
       {place.closed && <T kind="small" style={{color:palette.warning}}>{seasonFits(place, trip.days[dayIndex]!.date) ? 'Usually closed on this weekday. Check opening hours before visiting.' : 'Outside the winter season. Choose another sight.'}</T>}
       {!place.closed && !place.fits && <T kind="small">Not enough time or outside this area. Try swapping a stop.</T>}
       {!place.closed && place.fits && <Button mode="soft" icon="plus" onPress={() => onAdd(place.id)}>Add to day</Button>}
@@ -542,7 +547,10 @@ export function SwapSheet({ trip, dayIndex, stopId, catalog, onClose, onChange, 
     </View>}
     {options.length === 0 && <T>No unused stops fit this day. You can leave time free or adjust your trip.</T>}
     {options.map(place => <Panel key={place.id}><T kind="card">{sightTitle(place.name)}</T>
-      <T kind="small">{place.zone} · {shortAdmission(place,day?.date,zh)} · {durationText(place.minutes,zh)}</T>
+      <View style={{gap:2}}>
+        <T kind="small">{place.zone} · {durationText(place.minutes,zh)}</T>
+        <T raw kind="small">{shortAdmission(place,day?.date,zh)}</T>
+      </View>
       <Button mode="soft" icon="check" onPress={() => onChange(place.id)}>{'Choose ' + sightTitle(place.name)}</Button></Panel>)}
     <Button mode="outline" onPress={() => onChange()}>Leave this time free</Button>
   </Sheet>;

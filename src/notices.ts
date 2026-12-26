@@ -71,9 +71,11 @@ export function shortAdmission(place:Place,date:string|undefined,zh:boolean){
   return ticketNotice(place,date,zh)??compactTariff(place.ticketCny??place.price,date,zh,zh?toChinese(place.price):place.price);
 }
 
-export function sightPriceLine(place:Place,date:string,zh:boolean){
-  return (place.outing?(zh?'建议游览时间 · ':'Suggested time · '):'')+
-    durationText(place.minutes,zh)+' · '+shortAdmission(place,date,zh);
+export function sightPriceLines(place:Place,date:string,zh:boolean){
+  return [
+    (zh?'建议游览时间 · ':'Suggested time · ')+durationText(place.minutes,zh),
+    shortAdmission(place,date,zh),
+  ] as const;
 }
 
 export function admissionText(place:Place, date:string|undefined, zh:boolean) {
