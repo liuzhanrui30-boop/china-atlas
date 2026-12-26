@@ -137,7 +137,12 @@ for appearance in light dark; do
     capture "$caseName"
     if [[ $caseName == en-light || $caseName == zh-dark ]]; then
       capture "$caseName-beijing" beijing
-      if [[ $caseName == en-light ]]; then capture en-light-beijing-scrolled beijing-scrolled; fi
+      if [[ $caseName == en-light ]]; then
+        capture en-light-beijing-scrolled beijing-scrolled
+        capture en-light-badaling badaling
+      else
+        capture zh-dark-disneyland disneyland
+      fi
       for screen in plan trip account; do
         capture "$caseName-$screen" "$screen"
       done

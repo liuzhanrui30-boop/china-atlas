@@ -15,6 +15,7 @@ export async function guidePhoto(page, id, zh) {
   assert.deepEqual(size, [credits[id].width, credits[id].height], id);
   assert.ok((await img.getAttribute('src')).includes('/guides/' + id + '.'));
   assert.equal(await cover.getAttribute('aria-label'), caption(id, zh));
+  assert.equal(await img.getAttribute('alt'), caption(id, zh));
   assert.equal(await page.locator('[data-hero] img[src*="/guides/"]').count(), 1);
   await page.getByTestId('guide-caption').getByText(caption(id, zh), {exact: true}).waitFor();
   // The image's parent positions the measured crop inside the clipped header.
@@ -206,7 +207,7 @@ export async function checkGallery(page, go, zh, width) {
     const actual = await list.locator('[data-testid^="credit-"]').evaluateAll(items => items.map(el => ({
       id: el.dataset.testid.slice(7), text: el.textContent, links: [...el.querySelectorAll('a[href]')].map(a => a.getAttribute('href')),
     })));
-    assert.equal(actual.length, 217);
+    assert.equal(actual.length, rows.length);
     for (const [i, [id, p]] of rows.entries()) {
       const row = actual[i];
       assert.equal(row.id, id);

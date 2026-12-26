@@ -1,5 +1,8 @@
 import attractions from '../src/attractions.json' with {type:'json'};
+import {require as load} from 'tsx/cjs/api';
 import {planStatusFixture} from './plan-status-fixture.mjs';
+import {measurePriceLines} from './price-lines-fixture.mjs';
+import {measureCoverTitle,titleResult} from './cover-title-fixture.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 // pnpm test:plan — use the operator's Pages export. No server or external writes.
 import assert from 'node:assert/strict';
@@ -10,8 +13,35 @@ import config from '../src/publicConfig.json' with {type:'json'};
 import credits from '../src/guidePhotos.json' with {type:'json'};
 import {runChecks} from './quiet-browser.mjs';
 import {openDayTrip} from './day-fixture.mjs';
+import {guidePhoto} from './guide-gallery-browser.mjs';
 
 const wall=browserClock(reviewStart);
+const {places}=load('../src/catalog.ts',import.meta.url);
+const {admissionText,sightPriceLines}=load('../src/notices.ts',import.meta.url);
+const {toChinese}=load('../src/language.ts',import.meta.url);
+
+async function checkPriceLines(price,zh,width,scale=1){
+  const dates=[reviewStart.slice(0,10),'2030-07-15','2030-10-15','2030-12-20'];
+  const rows=places.flatMap(p=>dates.map(date=>({id:p.id,date,values:sightPriceLines(p,date,zh)})));
+  assert.equal(rows.length,283*dates.length);
+  const {errors,wrapped,fixture}=await price.evaluate(measurePriceLines,{rows,width,scale});
+  assert.deepEqual(fixture,[1,2,'too many lines','clipped','clipped','clamped']);
+  assert.deepEqual(errors,[]);
+  if(width===390&&scale===1){
+    // Count each sight once, even if only one of the four seasons needs two lines.
+    const count=places.length-wrapped.length;
+    console.log(zh?'zh':'en',count+'/'+places.length+' one-line prices at 390 px. Wrapped:',wrapped);
+    assert.ok(count>=Math.ceil(.95*places.length),JSON.stringify(wrapped));
+  }
+}
+
+async function outingCover(page,id,zh){
+  const photo=Object.entries(credits).find(([,p])=>p.sightId===id);
+  if(!photo)return page.getByTestId('illustration-'+id).first().waitFor();
+  await guidePhoto(page,photo[0],zh);
+  assert.equal(await page.getByTestId('illustration-'+id).count(),0);
+}
+
 const dir=resolve('dist/github-pages'), root=new URL(config.web+'/');
 assert.ok(existsSync(resolve(dir,'index.html')),'Missing dist/github-pages export');
 const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER||undefined});
@@ -245,7 +275,7 @@ scenario('city entry and removal','en',false,async({go,press,step,empty,text})=>
 });
 for(const lang of ['en','zh'])scenario('illustrated places, reservations and separate stays',lang,true,async({go,press,page,text,empty,zh})=>{
   await go('place/tiananmen-square/');
-  await page.getByTestId('illustration-tiananmen-square').first().waitFor();
+  await outingCover(page,'tiananmen-square',zh);
   await page.getByText(zh?'门票与预约':'Tickets and booking',{exact:true}).first().click();
   await page.getByText(/天安门广场预约参观服务平台/).first().waitFor();
   await go('place/tiananmen-square/');
@@ -320,28 +350,52 @@ for(const lang of ['en','zh']){
       for(const row of ['dinner','evening','checkin'])assert.equal(await last.getByTestId('day-item-'+row).count(),0);
     }
   });
-  scenario('drawn cover titles and price summaries at 320 px',lang,true,async({go,page,zh})=>{
+  scenario('photo and drawn cover titles and price summaries at 320 px',lang,true,async({go,page,zh})=>{
     await page.setViewportSize({width:320,height:790});
     for(const colorScheme of ['light','dark']){
       await page.emulateMedia({colorScheme});
       for(const p of attractions){
         await go('place/'+p.id+'/');
-        await page.getByTestId('illustration-'+p.id).first().waitFor();
+        await outingCover(page,p.id,zh);
         const price=page.getByTestId('sight-price');
         await price.waitFor();
-        if(!zh)assert.ok((await price.innerText()).includes(p.price));
+        const place=places.find(place=>place.id===p.id);
+        const expected=sightPriceLines(place,reviewStart.slice(0,10),zh);
+        for(const line of expected)await price.getByText(line,{exact:true}).waitFor();
+        assert.deepEqual(await price.locator(':scope > *').allInnerTexts(),expected,p.id+' '+lang+' '+colorScheme);
+        if(p===attractions[0]){
+          await checkPriceLines(price,zh,320);
+          if(colorScheme==='light')await checkPriceLines(price,zh,320,2);
+        }
         assert.doesNotMatch(await price.innerText(),/Adult \/ teen|指定日.*成人/);
-        const ok=await page.getByTestId('illustrated-title').evaluate(el=>{
-          const b=el.getBoundingClientRect();
-          return b.width>0&&b.left>=-1&&b.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1&&
-            el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)';
-        });
-        assert.ok(ok,p.id+' '+colorScheme);
+        const heading=page.getByTestId('illustrated-title').getByRole('heading',{level:1});
+        await heading.waitFor();
+        const {actual,fixture}=await heading.evaluate(measureCoverTitle,p===attractions[0]);
+        if(p===attractions[0]){
+          assert.deepEqual(Object.fromEntries(Object.entries(fixture).map(([key,m])=>[key,titleResult(m)])),
+            {one:1,two:2,cut:'clipped',clamp:'clamped',wide:'width',covered:'covered',low:'backing'});
+        }
+        const result=titleResult(actual);
+        assert.ok(Number.isInteger(result)&&result>0,p.id+' '+lang+' '+colorScheme+' '+result+' '+JSON.stringify(actual));
+        assert.equal(actual.text,zh?toChinese(place.name):place.name,p.id);
       }
     }
     await go('place/chimelong-safari/');
     await page.getByText(zh?'门票与预约':'Tickets and booking',{exact:true}).first().click();
-    await page.getByText(/¥300.*¥240.*¥210/).first().waitFor();
+    const tariff=admissionText(places.find(p=>p.id==='chimelong-safari'),reviewStart.slice(0,10),zh);
+    const full=zh?toChinese(tariff):tariff;
+    assert.match(full,/¥300.*¥240.*¥210/);
+    await page.getByText(full,{exact:true}).waitFor();
+  });
+  scenario('duration above price on phones and wide screens',lang,true,async({go,page,zh})=>{
+    for(const width of [390,1024]){
+      await page.setViewportSize({width,height:844});
+      await go('place/army/');
+      const price=page.getByTestId('sight-price');
+      await price.waitFor();
+      await checkPriceLines(price,zh,width);
+      if(width===390)await checkPriceLines(price,zh,width,2);
+    }
   });
 }
 
@@ -568,7 +622,7 @@ for(const lang of ['en','zh']){
     await day(5);await wall.waitFor({state:'hidden'});
     assert.deepEqual((await store()).items[0].trip,trip);
     await day(2);await square.click();
-    await page.getByTestId('illustration-tiananmen-square').first().waitFor();
+    await outingCover(page,'tiananmen-square',zh);
   });
 
   scenario('an unconfirmed water town still shows only the planning base',lang,true,async({go,page,press,zh,store})=>{

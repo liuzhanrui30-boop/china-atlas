@@ -116,8 +116,7 @@ export function visitDetails(stop:Stop,lang:Language,duration:number,date?:strin
   const hours=p?.closure===1?rawHours?.replace(/\s*(?:Usually closed Mondays\.|通常周一闭馆。|周一通常闭馆。|; usually closed Mon|，一般周一闭馆)$/, ''):rawHours;
   const exceptions=seasonal?hours?.match(/[^.。]+[.。]?/g)?.filter(s=>!s.includes(':')).join(' ').trim():undefined;
   const admission=p&&tr(admissionText(p,date,z));
-  // The bare English tower names otherwise pick up Xi’an’s city prefix.
-  lines.push(...line(z?'门票':'Admission',z&&p?.id==='drum-tower'?admission?.replaceAll('西安',''):admission),
+  lines.push(...line(z?'门票':'Admission',admission),
     ...line(z?'预约':'Booking',booking),...line(z?'入场':'Access',stop.access),
     ...line(z?'开放时间':'Hours',seasonal?clock(stop.open!)+'–'+clock(stop.close!):hours),
     ...line(z?'停止入园':'Last entry',seasonal&&stop.entry!==undefined?clock(stop.entry):undefined),

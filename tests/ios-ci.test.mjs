@@ -94,7 +94,7 @@ test('selection uses the newest installed compatible runtime and an available iP
 for (const faults of [false, true]) test('simulator capture matrix ' + (faults ? 'keeps going after individual failures' : 'passes in order'), t => {
   const guests = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
   const pictures = guests.flatMap(guest => [guest, ...(['en-light', 'zh-dark'].includes(guest)
-    ? ['beijing', ...(guest === 'en-light' ? ['beijing-scrolled'] : []), 'plan', 'trip', 'account'].map(screen => guest + '-' + screen) : [])]);
+    ? ['beijing', ...(guest === 'en-light' ? ['beijing-scrolled', 'badaling'] : ['disneyland']), 'plan', 'trip', 'account'].map(screen => guest + '-' + screen) : [])]);
   mkdirSync('dist', {recursive: true});
   const temp = mkdtempSync(resolve('dist', 'ios-loop-'));
   t.after(() => rmSync(temp, {recursive: true, force: true}));
@@ -148,7 +148,12 @@ for (const faults of [false, true]) test('simulator capture matrix ' + (faults ?
     assert.match(result.stdout, /en-light-beijing failed \(missing expected heading\)/);
     assert.match(result.stdout, /zh-dark-trip failed \(original process exited\)/);
     assert.ok(result.stdout.includes('Failed simulator screens: ' + failed.join(' ')));
-  } else assert.deepEqual(lines('passed-screens'), pictures);
+  } else {
+    assert.deepEqual(lines('passed-screens'), pictures);
+    // Four 31s mount checks, two splash holds, one poll and one settle per
+    // screen, plus the two extra seconds on each of the saved trips.
+    assert.equal(lines('waits').reduce((sum,n)=>sum+Number(n),0), 4*31 + 2*2 + 11*2 + 2*2);
+  }
 });
 
 test('only local Swift warnings are summarized, errors fail and failure artifacts stay scoped to the app', t => {
@@ -228,6 +233,7 @@ function runProbe(language, appearance, missing, exercise) {
     '../src/storage': local,
     '../src/tripsStore': trips,
     '../src/planner': {defaultPreferences},
+    '../src/catalog': {places},
     '../src/screenObserver': {ScreenObserver: {Provider: provider}},
   };
   runInNewContext(read('tools/ios-entry.js'), {
@@ -266,6 +272,7 @@ for (const zh of [false, true]) test('the simulator confirms laid-out headings a
     const actions = {
       scrollTo: y => requests.push(y),
       onCity: name => requests.push(name),
+      onPlace: place => requests.push(place.id),
       onPlan: () => requests.push('plan'),
       onAccount: () => requests.push('account'),
       onBuild(preferences, pins) {
@@ -281,11 +288,14 @@ for (const zh of [false, true]) test('the simulator confirms laid-out headings a
     let disconnect = observer.connect('discover', actions);
     const request = name => { files.set('atlas-request', name); poll(); poll(); };
     request('unknown');
+    request(zh ? 'badaling' : 'disneyland');
     assert.deepEqual(requests, []);
     const route = zh ? '北京 → 西安 → 上海' : 'Beijing → Xi’an → Shanghai';
     const layout = (node, width = 300) => node.props.onLayout({nativeEvent: {layout: {width, height: 40}}});
     for (const [name, page, title] of [
-      ['beijing', 'city', 'Beijing'], ['plan', 'plan', zh ? '想去哪里？' : 'Where do you want to go?'],
+      ['beijing', 'city', 'Beijing'],
+      zh ? ['disneyland', 'place', 'Shanghai Disneyland'] : ['badaling', 'place', 'Badaling Great Wall'],
+      ['plan', 'plan', zh ? '想去哪里？' : 'Where do you want to go?'],
       ['trip', 'trips', route], ['account', 'account', 'Account and settings'],
     ]) {
       const key = 'atlas-shown-' + name;
@@ -325,7 +335,7 @@ for (const zh of [false, true]) test('the simulator confirms laid-out headings a
         assert.equal(files.get(scrolled), zh ? undefined : 'Beijing');
       }
     }
-    assert.deepEqual(requests, ['Beijing', ...(zh ? [] : [340]), 'plan', 'trip', 'account']);
+    assert.deepEqual(requests, ['Beijing', ...(zh ? ['shanghai-disneyland'] : [340, 'badaling']), 'plan', 'trip', 'account']);
     disconnect();
   });
 });

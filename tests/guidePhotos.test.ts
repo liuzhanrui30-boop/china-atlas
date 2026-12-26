@@ -15,6 +15,13 @@ const approved: Record<string, string> = manifestHashes;
 const cropped = ['chengdu-91','nanjing-03','urumqi-08','tianjin-21','qingdao-91','qingdao-02',
   'chengde-60','datong-17','yinchuan-47','taipei-60'];
 
+const outings: Record<string, [string, string, string]> = {
+  'chengdu-92': ['jiuzhaigou', 'Filipe Freitas', 'VI2EoTH80Uc'],
+  'chengdu-93': ['huanglong', 'Xuedi Liu', 'RDGrwAcjMug'],
+  'beijing-92': ['badaling', 'Damir', 'zULTkD1xHlc'],
+  'beijing-93': ['tiananmen-square', 'Sheila C', 'TAxF01y4ywg'],
+};
+const additions = Object.keys(outings).length;
 const folder = 'assets/guides';
 const licenses = new Map([
   ['CC BY 2.0', 'licenses/by/2.0/'], ['CC BY 2.5', 'licenses/by/2.5/'],
@@ -48,16 +55,16 @@ function dimensions(data: Buffer) {
   throw Error('Missing JPEG frame');
 }
 
-test('only the 217 approved JPEGs ship, byte for byte, each with a caption, credit and reachable guide', () => {
+test('only the approved JPEGs ship, byte for byte, each with a caption, credit and reachable guide', () => {
   const files = readdirSync(folder).sort(), digest = createHash('sha256');
   const docs = readFileSync('PHOTO-SOURCES.md', 'utf8');
   const visible = cityIds.flatMap(city => galleryFor(city));
-  assert.equal(files.length, 217);
-  assert.equal(Object.keys(approved).length, 136);
-  assert.equal(docs.match(/\(<assets\/guides\//g)?.length, 217);
+  assert.equal(files.length, 217 + additions);
+  assert.equal(Object.keys(approved).length, 136 + additions);
+  assert.equal(docs.match(/\(<assets\/guides\//g)?.length, files.length);
   assert.deepEqual(visible.filter(p => p.creditEn || p.creditZh).map(p => p.id).sort(), [...cropped].sort());
   assert.deepEqual(files, visible.map(p => p.id + '.jpg').sort());
-  assert.equal(new Set(visible.map(p => p.original)).size, 217);
+  assert.equal(new Set(visible.map(p => p.original)).size, files.length);
   const loader = createRequire(import.meta.url), previous = loader.extensions['.jpg'];
   const base = '/china-atlas';
   try {
@@ -79,9 +86,21 @@ test('only the 217 approved JPEGs ship, byte for byte, each with a caption, cred
       assert.match(p.placeId, /^[a-z0-9-]+$/);
       assert.match(p.captionEn, /[a-z]/i);
       assert.match(p.captionZh, /\p{Script=Han}/u);
-      assert.ok(p.author.trim() && licenses.has(p.license), p.id);
-      assert.equal(p.terms, 'https://creativecommons.org/' + licenses.get(p.license));
-      assert.match(p.original, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:\S+$/);
+      const subject = outings[p.id];
+      if (subject) {
+        const [sight, author, slug] = subject;
+        assert.deepEqual([p.placeId, p.sightId, p.author, p.license, p.terms],
+          [sight, sight, author, 'Unsplash', 'https://unsplash.com/license']);
+        assert.match(p.original, /^https:\/\/unsplash\.com\/photos\/[a-z0-9-]+-[\w-]+$/);
+        assert.ok(p.original.endsWith('-' + slug));
+        assert.ok(bytes.includes(Buffer.from([0xff, 0xc2])), name + ' progressive');
+        for (const tag of ['Exif', 'ICC_PROFILE', 'http://ns.adobe.com/', 'Photoshop 3.0'])
+          assert.ok(!bytes.includes(tag), name + ' ' + tag);
+      } else {
+        assert.ok(p.author.trim() && licenses.has(p.license), p.id);
+        assert.equal(p.terms, 'https://creativecommons.org/' + licenses.get(p.license));
+        assert.match(p.original, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:\S+$/);
+      }
       const row = docs.split('\n').find(line => line.includes('(<'+folder+'/'+name+'>)'));
       assert.ok(row, name);
       assert.ok(row.includes('|'+p.author+'|') && row.includes('(<'+p.original+'>)') &&
@@ -99,21 +118,25 @@ test('only the 217 approved JPEGs ship, byte for byte, each with a caption, cred
     // Independent of untracked review inputs. A rejected substitution, rename
     // or recompression changes this digest of approved basenames and bytes.
     assert.equal(digest.digest('hex'), 'd5cc2fe445bcc0f5da3e1618011142e82d072c21dbdd2f0f04aa47a23a6808a0');
-    const added = visible.filter(p => Object.hasOwn(approved, p.id));
+    const added = visible.filter(p => Object.hasOwn(approved, p.id) && !outings[p.id]);
+    const extra = visible.filter(p => outings[p.id]);
+    assert.deepEqual(extra.map(p => p.id).sort(), Object.keys(outings).sort());
+    const extraBytes = extra.reduce((n, p) => n + p.bytes, 0);
+    assert.equal(extraBytes, 617_787);
     assert.equal(added.length, 136);
     assert.equal(added.reduce((n, p) => n + p.bytes, 0), 13_999_964);
     assert.equal(visible.filter(p => !Object.hasOwn(approved, p.id)).reduce((n, p) => n + p.bytes, 0), 16_190_344);
     const pack = photoPack(galleryAssets(), base);
-    assert.equal(pack.length, 217);
-    assert.equal(bytesOf(pack), 30_190_308);
-    assert.equal(byteLabel(bytesOf(pack)), '30.2 MB');
+    assert.equal(pack.length, files.length);
+    assert.equal(bytesOf(pack), 30_190_308 + extraBytes);
+    assert.equal(byteLabel(bytesOf(pack)), '30.8 MB');
     for (const city of cityIds) {
       const local = photoPack(pack, base, {days: [{city, stops: []}]});
       assert.deepEqual(local.map(a => basename(a.path)), galleryFor(city).map(p => p.id + '.jpg'), city);
       assert.equal(bytesOf(local), galleryFor(city).reduce((n, p) => n + p.bytes, 0));
     }
     const trip = photoPack(pack, base, {days: [{city: 'beijing', stops: ['palace', 'great-wall']}]});
-    assert.equal(trip.length, 8);
+    assert.equal(trip.length, 10);
     assert.equal(trip.filter(x => x.guides?.includes('place/palace')).length, 1);
     assert.ok(trip.every(x => !x.guides?.includes('place/great-wall')));
   } finally {
@@ -132,7 +155,7 @@ test('city covers lead each gallery and catalogue aliases only target the right 
   assert.equal(cityIds.length, 41);
   // SHA-256 of the reviewer's combined order, one ID per line.
   assert.equal(createHash('sha256').update(guidePhotos.map(p => p.id).join('\n')).digest('hex'),
-    '4c6210afe66155bc6ba5c8e865a8d8b31211598814822aabe8c0d334fd85c5ee');
+    '7f945d036a60d0b402ddc752fa3aca2e6a6a46f3964f1980b2835660f6f09c9e');
   assert.equal(galleryFor('qingdao').at(-1)?.id, 'qingdao-90');
   const hotpot = galleryFor('chengdu').find(p => p.id === 'chengdu-91')!;
   assert.equal(hotpot.captionEn, 'A split hotpot with two broths in Chengdu');
@@ -140,8 +163,8 @@ test('city covers lead each gallery and catalogue aliases only target the right 
   assert.deepEqual(cityIds.flatMap(city => galleryFor(city).slice(0, 1).map(p => p.id)).sort(), covers.sort());
   const matches = places.flatMap(place => galleryFor(place.city, place.id));
   assert.deepEqual(matches.map(p => p.id).sort(), guidePhotos.filter(p => p.sightId).map(p => p.id).sort());
-  assert.equal(matches.length, 163);
-  assert.equal(new Set(matches.map(p => p.sightId)).size, 128);
+  assert.equal(matches.length, 163 + additions);
+  assert.equal(new Set(matches.map(p => p.sightId)).size, 128 + additions);
   assert.equal(new Set(matches.filter(p => !Object.hasOwn(approved, p.id)).map(p => p.sightId)).size, 43);
   assert.equal(galleryFor('chengdu', 'panda-base')[0]?.id, 'chengdu-90');
   assert.equal(galleryFor('taipei', 'tp-beitou')[0]?.id, 'taipei-60');
@@ -187,6 +210,21 @@ test('every guide photo covers the header with its focus visible at 360, 390, 76
       }
     }
   }
+});
+
+test('the Jiuzhaigou portrait keeps the deck and water in the header and the 16:9 web preview', () => {
+  const portrait = galleryFor('chengdu', 'jiuzhaigou')[0]!;
+  for (const [w, h] of [[320, 360], [390, 360], [402, 422], [820, 400], [640, 360], [62, 68]] as const) {
+    const {left, top, width, height} = photoFrame(portrait, w, h);
+    // Bounds in the approved original, with water below the platform.
+    assert.ok(left + width * .74 >= 0 && left + width * .97 <= w);
+    assert.ok(top + height * .58 >= 0 && top + height * .76 <= h);
+    if (w === 320) assert.ok(top + height * .67 <= 230, 'platform clear of the narrow title');
+    assert.ok(Math.abs(width / height - 2052 / 2565) < 1e-8);
+  }
+  const gate = galleryFor('beijing', 'tiananmen-square')[0]!;
+  assert.deepEqual([gate.captionEn, gate.captionZh],
+    ['Tiananmen Gate at the north end of the square', '广场北端的天安门城楼']);
 });
 
 test('keep can move the crop but never change the cover scale', () => {

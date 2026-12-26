@@ -51,7 +51,7 @@ export function DiscoverPhoto({cover, width, height, near = true, style, childre
     'city' in cover ? 'city-' + cover.city : 'place' in cover ? 'place-' + cover.place.id :
     'route' in cover ? 'route-' + cover.route.cover + '-' + (cover.scheduled === undefined ? 'default' : cover.scheduled ?? 'city') :
       'region-' + cover.region + '-' + (cover.photo ?? 'first');
-  const [loaded, set] = useState<{key: string; photo?: CardPhoto; failed?: boolean}>();
+  const [loaded, set] = useState<{key: string; photo?: CardPhoto}>();
   const [retry, setRetry] = useState(false);
   const preview = !retry && homeIndex !== undefined ? homeCovers[homeIndex] : undefined;
   const photo = preview ?? (loaded?.key === key ? loaded.photo : undefined);
@@ -62,6 +62,7 @@ export function DiscoverPhoto({cover, width, height, near = true, style, childre
     const load = () => {
       stop = whenVisible(element, async () => ({key, photo: await readCard(cover, full, wall)}), result => {
         if (result) set(result);
+        else if (children) set({key});
         else if (web) window.addEventListener('online', load, {once: true});
       });
     };
@@ -77,11 +78,12 @@ export function DiscoverPhoto({cover, width, height, near = true, style, childre
   const objectPosition = photo?.focus?.map(n => n + '%').join(' ');
   return <View ref={host} pointerEvents="none" testID={'card-photo-' + key}
     style={[style ?? StyleSheet.absoluteFill, {overflow: 'hidden', backgroundColor: palette.photoLoading}]}>
-    {source == null ? loaded?.key === key && !loaded.failed && children : web && typeof source !== 'number' ?
+    {source == null ? loaded?.key === key && children : web && typeof source !== 'number' ?
       <img alt={caption ?? ''} draggable={false} decoding="async" width={width} height={height}
-        onError={preview ? () => setRetry(true) : first ? undefined : () => set({key, failed: true})}
+        onError={preview ? () => setRetry(true) : first ? undefined : () => set({key})}
         src={typeof source === 'string' ? source : source.uri} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition}}/> :
       (web || near) && <Image accessible={!!caption} accessibilityLabel={caption} source={imageSource(source)}
+        onError={children ? () => set({key}) : undefined}
         resizeMethod="resize" resizeMode="cover" style={[StyleSheet.absoluteFill, {width: '100%', height: '100%'}]}/>}
   </View>;
 }

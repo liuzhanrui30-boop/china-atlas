@@ -209,8 +209,8 @@ export function publicGuides(media = guideMedia()) {
       facts:regionalFacts(region, zh), days:[[visitName(stop, zh ? 'zh' : 'en'), zh ? stop.zh : stop.en]],
     }), {point:[stop.location.lat, stop.location.lon]});
   }
-  // Use the app's pinned itinerary for illustrated guides. Omit arrival
-  // and departure days in the base only for the longer, interior stays.
+  // Use the app's pinned itinerary for sight guides. Only longer stays
+  // omit arrival and departure days in the planning base.
   const load = createRequire(import.meta.url);
   for (const p of places.filter(p => p.outing)) {
     const trip = plans.place(p), path = 'place/' + p.id;
@@ -243,7 +243,13 @@ export function publicGuides(media = guideMedia()) {
         transport:(connectionLinks[p.id]??[]).map(s=>({url:s.url,label:s.name[i]})),
         sources:[{url:p.url,label:zh?'官方信息':'Official information'},...(p.outing.links??[]).map(s=>({url:s.url,label:s.name[i]}))]};
     };
-    guides.push({path, baseCity:p.city, illustration:p.id, verified:p.verified, en:content(false), zh:content(true)});
+    const details = {baseCity:p.city, verified:p.verified};
+    if (localOnly.has(p.id)) {
+      guides.push({path, ...details, illustration:p.id, en:content(false), zh:content(true)});
+    } else {
+      const photo = media.gallery.get(path);
+      add('place', p.id, photo?.file, photo?.credit, content, details);
+    }
   }
   return connectGuides(guides);
 }

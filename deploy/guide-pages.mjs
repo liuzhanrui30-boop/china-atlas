@@ -83,16 +83,18 @@ function breadcrumbs(index, canonical, title) {
   return '<script type="application/ld+json">' + JSON.stringify(data).replaceAll('<','\\u003c') + '</script>';
 }
 
-export function guideHtml(guide, lang, web, image, card, store = '', staging = false) {
+export function guideHtml(guide, lang, web, image, card, store = '', staging = false, fallback = '') {
   const zh = lang === 'zh', {title, description, alt, app, area, days, advice, facts, sections, meta} = guide[lang];
   const base = web + guidePath(guide.path, 'en'), canonical = web + guidePath(guide.path, lang);
   const index = guidePath('', lang), directory = !guide.path;
+  const sight = guide.path.startsWith('place/');
   const root = new URL(web).pathname;
   const {author, original, license, terms} = guide.credit ?? {};
   const region = guide.path.startsWith('journey/') ? guide.path.split('/')[1] : '';
   const pageTitle = escape(guide[lang].pageTitle), play = storeUrl(store);
   const text = (en, cn) => zh ? cn : en;
   const language = text('zh-Hans', 'en');
+  const drawing = fallback ? ` id="sight-photo" data-fallback="${escape(fallback)}" data-label="${escape(title)} · ${text('travel illustration','旅行插画')}"` : '';
   const head = area ? text('Travel tips for ', '出行提示 · ') + area : text('Before you go', '出行提示');
   const action = play || root + '/' + (app ? app + '/' : '');
   const crop = guide.credit?.creditEn?.endsWith(' · cropped') ? text(' · cropped', ' · 已裁剪') : '';
@@ -124,12 +126,12 @@ export function guideHtml(guide, lang, web, image, card, store = '', staging = f
 <link rel="icon" href="${root}/favicon.ico">
 ${directory ? '' : breadcrumbs(web + index, canonical, title)}
 <style>${style}</style></head>
-<body${guide.illustration?' itemscope itemtype="https://schema.org/WebPage"':''}>
-${guide.illustration?'<meta itemprop="image" content="'+escape(image)+'"><meta itemprop="name" content="'+escape(title)+'">':''}
+<body${sight?' itemscope itemtype="https://schema.org/WebPage"':''}>
+${sight?'<meta itemprop="image" content="'+escape(image)+'"><meta itemprop="name" content="'+escape(title)+'">':''}
 <header><a class="brand" data-guide lang="en" href="${root + index}">China Atlas</a>
 <a id="language" lang="${language}" hreflang="${language}" href="${new URL(base).pathname}${zh ? '' : 'zh/'}">${text('简体中文','English')}</a></header>
 <main>
-<img fetchpriority="high" width="640" height="360" src="${escape(card)}" alt="${escape(alt)}"${framing(guide.credit ?? {})}>
+<img fetchpriority="high" width="640" height="360" src="${escape(card)}" alt="${escape(alt)}"${framing(guide.credit ?? {})}${drawing}>
 <h1>${escape(title)}</h1>
 <p>${escape(description)}</p>
 <div class="actions">
@@ -142,7 +144,7 @@ ${directory ? `<nav aria-label="${text('Guide sections', '攻略分类')}">${sec
 <h2>${text('Day by day','每日安排')}</h2>
 ${(advice??[]).map(note => `<p>${escape(note)}</p>`).join('\n')}
 <ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops).replaceAll('\n','<br>') + '</span>' : ''}</div></li>`).join('\n')}</ol>`}
-${guide.illustration ? `<h2>${text('Visiting tips','游览提示')}</h2>
+${sight ? `<h2>${text('Visiting tips','游览提示')}</h2>
 ${guide[lang].tips.map(tip=>'<p>'+escape(tip)+'</p>').join('\n')}
 ${guide[lang].transport?.length?`<h2>${text('Transport references','交通参考')}</h2>
 <nav aria-label="${text('Transport references','交通参考')}">${guide[lang].transport.map(s=>'<a rel="noreferrer" href="'+escape(s.url)+'">'+escape(s.label)+'</a>').join('\n')}</nav>`:''}
@@ -181,14 +183,17 @@ export async function writeGuidePages(output, web, photos, guides = publicGuides
   const drawings = new Map(), cards = new Map(), directory = resolve(output, 'guides');
   await mkdir(resolve(directory, 'photos'), {recursive:true});
   for (const guide of [guideIndex(guides), ...guides]) {
-    if (guide.illustration && !drawings.has(guide.illustration)) {
-      const data=await illustratedCover(guide.illustration);
-      const name=guide.illustration+'.'+createHash('sha256').update(data).digest('hex').slice(0,20)+'.jpg';
+    // A photographed attraction keeps its own drawing for a failed image only.
+    const sight = guide.path.startsWith('place/') ? guide.path.slice(6) : undefined;
+    if (sight && !drawings.has(sight)) {
+      const data=await illustratedCover(sight);
+      const name=sight+'.'+createHash('sha256').update(data).digest('hex').slice(0,20)+'.jpg';
       await mkdir(resolve(output,'assets/illustrations'),{recursive:true});
       await writeFile(resolve(output,'assets/illustrations',name),data);
-      drawings.set(guide.illustration,{path:pathname+'/assets/illustrations/'+name,input:data});
+      drawings.set(sight,{path:pathname+'/assets/illustrations/'+name,input:data});
     }
     const drawing=drawings.get(guide.illustration);
+    const fallback=guide.credit && drawings.get(sight)?.path;
     const path=drawing?.path ?? exported.get(pathname + '/assets/' + relative(process.cwd(), guide.file).replaceAll('\\', '/'));
     if (!path) throw Error('Missing public guide photograph for ' + guide.path);
     if (!cards.has(path)) {
@@ -199,7 +204,7 @@ export async function writeGuidePages(output, web, photos, guides = publicGuides
     const folder = resolve(directory, guide.path);
     await mkdir(resolve(folder, 'zh'), {recursive:true});
     for (const lang of ['en','zh']) {
-      const html = guideHtml(guide, lang, web, origin + path, cards.get(path), store, hosting.target === 'staging');
+      const html = guideHtml(guide, lang, web, origin + path, cards.get(path), store, hosting.target === 'staging', fallback);
       await writeFile(resolve(folder, lang === 'zh' ? 'zh/index.html' : 'index.html'), html);
     }
   }

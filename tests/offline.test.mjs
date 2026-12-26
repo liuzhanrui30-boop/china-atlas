@@ -101,11 +101,11 @@ test('public guides explain an offline or temporary failure in the URL language,
   }
 });
 
-test('Pages leaves all 217 gallery assets and their index out of first-load files',()=>{
+test('Pages leaves all gallery assets and their index out of first-load files',()=>{
   const entries=['index-abcd.js','__common-1234.js','CityPage-4567.js','GuideGallery-1234.js','ignore.map'];
   const shellPhoto={path:root+'assets/assets/beijing.abc.jpg'};
   const photos=readdirSync('assets/guides').map(name=>({path:root+'assets/assets/guides/'+name.replace('.jpg','.1234.jpg')}));
-  assert.equal(photos.length,217);
+  assert.equal(photos.length,Object.keys(credits).length);
   const out=guideAssets(root,entries,[shellPhoto,...photos]);
   assert.deepEqual(out.core,entries.slice(0,3).map(name=>root+'_expo/static/js/web/'+name));
   assert.deepEqual(out.optional,[gallery]);
@@ -118,7 +118,7 @@ test('web card previews reuse the reviewed city and sight leads without download
   const paths=Object.keys(credits).map(id=>({path:root+'assets/assets/guides/'+id+'.1234.jpg'}));
   const index=guideCardIndex(root,paths);
   assert.equal(Object.keys(index).filter(k=>k.startsWith('city/')).length,41);
-  assert.equal(Object.keys(index).filter(k=>k.startsWith('place/')).length,122);
+  assert.equal(Object.keys(index).filter(k=>k.startsWith('place/')).length,126);
   assert.equal(Object.keys(index).filter(k=>k.startsWith('theme/')).length,9);
   for(const [theme,id] of Object.entries(themePhotos)){
     const {captionEn,captionZh,focus}=credits[id];

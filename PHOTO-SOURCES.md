@@ -398,3 +398,12 @@ The photographs below were resized for mobile screens and may be cropped around 
 |[Steam over Thermal Valley in Beitou](<assets/guides/taipei-60.jpg>)|Ganmatthew|[CC BY 4.0](<https://creativecommons.org/licenses/by/4.0/>)|[Source](<https://commons.wikimedia.org/wiki/File:Thermal_Valley.jpg>)|Ganmatthew · CC BY 4.0 · cropped|Ganmatthew · CC BY 4.0 · 已裁剪|
 |[Beef noodle soup and side dishes in Taipei](<assets/guides/taipei-25.jpg>)|NevinThompson|[CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0/>)|[Source](<https://commons.wikimedia.org/wiki/File:Beef_noodle_set_with_side_dishes,_Taipei,_March_2026.jpg>)|NevinThompson · CC BY-SA 4.0|NevinThompson · CC BY-SA 4.0|
 |[Sunset at Datun in Yangmingshan National Park](<assets/guides/taipei-47.jpg>)|Tslai|[CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0/>)|[Source](<https://commons.wikimedia.org/wiki/File:9025_-_Datun_Sunset,_Silvergrass_in_Bloom_2.jpg>)|Tslai · CC BY-SA 4.0|Tslai · CC BY-SA 4.0|
+
+### Unsplash sight photographs · 景点照片
+
+|Photograph|说明|Photographer|Original|Licence|
+|---|---|---|---|---|
+|[Water and trees in Jiuzhaigou](<assets/guides/chengdu-92.jpg>)|九寨沟的湖水与树林|Filipe Freitas|[@filipephotographs](<https://unsplash.com/photos/a-body-of-water-surrounded-by-trees-and-a-forest-VI2EoTH80Uc>)|[Unsplash](<https://unsplash.com/license>)|
+|[Terraced pools in Huanglong](<assets/guides/chengdu-93.jpg>)|黄龙的梯状彩池|Xuedi Liu|[@liuxuedi](<https://unsplash.com/photos/turquoise-terraced-pools-in-huanglong-RDGrwAcjMug>)|[Unsplash](<https://unsplash.com/license>)|
+|[The Great Wall at Badaling](<assets/guides/beijing-92.jpg>)|八达岭长城|Damir|[@dacha_31](<https://unsplash.com/photos/a-view-of-the-great-wall-of-china-from-the-top-of-a-mountain-zULTkD1xHlc>)|[Unsplash](<https://unsplash.com/license>)|
+|[Tiananmen Gate at the north end of the square](<assets/guides/beijing-93.jpg>)|广场北端的天安门城楼|Sheila C|[@qld_traveller](<https://unsplash.com/photos/tiananmen-square-in-beijing-china-TAxF01y4ywg>)|[Unsplash](<https://unsplash.com/license>)|

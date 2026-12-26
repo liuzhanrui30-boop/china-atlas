@@ -1,6 +1,7 @@
 import {useEffect, useState, type ComponentProps} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {chunk} from './chunks';
+import {photographedOutings} from './guideCovers';
 import {cityIds, type CityId, type Place} from './catalogTypes';
 import {HeroHeader, Skeleton, Button, palette} from './ui';
 import {useLanguage} from './language';
@@ -31,8 +32,12 @@ export type GuideHeaderProps = ComponentProps<typeof HeroHeader> & {
   city?: CityId; place?: Place; openUrl: (url: string) => void;
 };
 
-export function GuideHeader({children, ...props}: GuideHeaderProps & {children: React.ReactNode}) {
-  const enabled = !props.place?.outing && hasGallery(props.city);
+const hasCover = (place?: Place) => !place?.outing || photographedOutings.has(place.id);
+
+export function GuideHeader({children, ...rest}: GuideHeaderProps & {children: React.ReactNode}) {
+  // Keep the same tall frame and title protection while loading and on failure.
+  const props = {...rest, illustrated: !!rest.place?.outing};
+  const enabled = hasCover(props.place) && hasGallery(props.city);
   const {gallery} = useGallery(enabled);
   // Keep back, save and share usable while the optional metadata arrives.
   // Mount the rows below the header with the caption, before the JPEG loads,
@@ -44,7 +49,7 @@ export function GuideHeader({children, ...props}: GuideHeaderProps & {children: 
     <Skeleton height={90}/>
   </>;
   return <>
-    {enabled && gallery ? <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/> : <HeroHeader {...props} illustrated={!!props.place?.outing}/>}
+    {enabled && gallery ? <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/> : <HeroHeader {...props}/>}
     {children}
   </>;
 }
@@ -52,8 +57,9 @@ export function GuideHeader({children, ...props}: GuideHeaderProps & {children: 
 export function SightCredit({place, openUrl, children}: {
   place: Place; openUrl: GuideHeaderProps['openUrl']; children: React.ReactNode;
 }) {
-  const {gallery} = useGallery(!place.outing);
-  if (place.outing) return children;
+  const enabled = hasCover(place);
+  const {gallery} = useGallery(enabled);
+  if (!enabled) return children;
   if (gallery === undefined) return <Skeleton height={44}/>;
   return gallery ? <gallery.SightCredit place={place} openUrl={openUrl}>{children}</gallery.SightCredit> : children;
 }

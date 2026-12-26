@@ -20,7 +20,7 @@ const bash = process.platform === 'win32'
   : 'bash';
 const guests = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
 const pictures = guests.flatMap(run => [run, ...(['en-light', 'zh-dark'].includes(run)
-  ? ['beijing', ...(run === 'en-light' ? ['beijing-scrolled'] : []), 'plan', 'trip', 'account'].map(screen => run + '-' + screen) : [])]).map(name => name + '.png');
+  ? ['beijing', ...(run === 'en-light' ? ['beijing-scrolled', 'badaling'] : ['disneyland']), 'plan', 'trip', 'account'].map(screen => run + '-' + screen) : [])]).map(name => name + '.png');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
 test('only the isolated screenshot job can write, after the exact source branch succeeds', () => {
@@ -106,12 +106,17 @@ test('the read-only source check is case-sensitive even for a manual run', t => 
 
 test('empty, invalid, oversized, excessive and linked screenshots fail before creating a commit', t => {
   const {downloadToEmpty, run} = sandbox(t);
-  for (const kind of ['empty', 'signature', 'size', 'count', 'hardlink', 'symlink']) {
+  assert.equal(new Set(pictures).size, 15);
+  for (const kind of ['empty', 'incomplete', 'substitution', 'signature', 'size', 'count', 'hardlink', 'symlink']) {
     const {cwd, input, screens} = downloadToEmpty();
     const file = join(screens, 'en-light.png');
     writeFileSync(join(input, 'en-light.png'), png);
     writeFileSync(join(screens, 'failure-en-light.png'), png);
     writeFileSync(join(screens, 'splash-dark.png'), png);
+    if (kind !== 'empty' && kind !== 'count') {
+      for (const name of pictures.slice(1)) writeFileSync(join(screens, name), png);
+    }
+    if (kind === 'substitution') writeFileSync(join(screens, 'zh-dark-badaling.png'), png);
     if (kind === 'signature') writeFileSync(file, 'not a PNG');
     if (kind === 'size') { writeFileSync(file, png); truncateSync(file, 6 * 1024 * 1024 + 1); }
     if (kind === 'count') for (const name of [...pictures, 'en-dark-trip.png']) writeFileSync(join(screens, name), png);
@@ -121,14 +126,17 @@ test('empty, invalid, oversized, excessive and linked screenshots fail before cr
       else symlinkSync(join(input, 'en-light.png'), file);
     }
     const output = run(prepare, cwd, {}, false);
-    assert.match(output, /Expected 1 to 13 screenshots|Invalid screenshot file|Invalid PNG signature/, kind);
+    const reason = ['empty','incomplete','count'].includes(kind) ? /Expected exactly 15 screenshots/
+      : kind === 'substitution' ? /Unexpected screenshot name/
+      : kind === 'signature' ? /Invalid PNG signature/ : /Invalid screenshot file/;
+    assert.match(output, reason, kind);
     assert.ok(!existsSync(join(cwd, 'ios-pictures', '.git')));
   }
   const pattern = prepare.run.match(/const allowed = \/(.*)\/;/)[1];
   const allowed = new RegExp(pattern);
   for (const name of pictures) assert.match(name, allowed);
   for (const name of ['failure-en-light.png', 'splash-light.png', '../en-dark.png', 'sub/../zh-light.png',
-    'en-dark-trip.png', 'zh-light-account.png', 'zh-dark-beijing-scrolled.png', 'en-light..png', 'en-light.png\n', 'zh-dark.png.exe', 'en-light/zh-dark.png']) assert.doesNotMatch(name, allowed);
+    'zh-dark-badaling.png', 'en-light-disneyland.png', 'en-dark-trip.png', 'zh-light-account.png', 'zh-dark-beijing-scrolled.png', 'en-light..png', 'en-light.png\n', 'zh-dark.png.exe', 'en-light/zh-dark.png']) assert.doesNotMatch(name, allowed);
 });
 
 test('two offline replacements leave the other refs intact and only one parentless PNG snapshot', t => {
@@ -136,8 +144,8 @@ test('two offline replacements leave the other refs intact and only one parentle
   const git = (...args) => execFileSync('git', ['--git-dir=origin.git', ...args], {cwd: root, env, input: '', encoding: 'utf8'}).trim();
   execFileSync('git', ['init', '--bare', '--quiet', '--template=', '--initial-branch=main', 'origin.git'], {cwd: root, env});
   const tree = git('mktree');
-  const blob = execFileSync('git', ['--git-dir=origin.git', 'hash-object', '--stdin'],
-    {cwd: root, env, input: png, encoding: 'utf8'}).trim();
+  const imageHash = input => execFileSync('git', ['--git-dir=origin.git', 'hash-object', '--stdin'],
+    {cwd: root, env, input, encoding: 'utf8'}).trim();
   for (const branch of ['main', 'codex/round-1.0']) {
     const id = git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit-tree', tree, '-m', branch);
     git('update-ref', 'refs/heads/' + branch, id);
@@ -146,9 +154,10 @@ test('two offline replacements leave the other refs intact and only one parentle
   const before = refs(), ref = 'refs/heads/ios-shots';
   assert.deepEqual(before.map(([, name]) => name).sort(), ['refs/heads/codex/round-1.0', 'refs/heads/main']);
   let last;
-  for (const [hash, names] of [['a', pictures], ['b', ['zh-dark-trip.png']]]) {
+  for (const [hash, image] of [['a', png], ['b', readFileSync('assets/mark.png')]]) {
+    const names = pictures, blob = imageHash(image);
     const {cwd, input, screens} = downloadToEmpty();
-    for (const name of [...names, 'failure-en-light.png', 'splash-dark.png']) writeFileSync(join(screens, name), png);
+    for (const name of [...names, 'failure-en-light.png', 'splash-dark.png']) writeFileSync(join(screens, name), image);
     writeFileSync(join(input, 'build.log'), 'private');
     writeFileSync(join(screens, 'README.md'), 'excluded');
     writeFileSync(join(input, 'en-dark.png'), png);

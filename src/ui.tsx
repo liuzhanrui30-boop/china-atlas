@@ -260,22 +260,28 @@ export function GroupedList({ children }: { children: ReactNode }) {
     <View key={index} style={index > 0 ? product.separator : undefined}>{child}</View>)}</View>;
 }
 
-export function ListRow({ title, rawTitle, subtitle, icon, value, tags, warning, onPress, action, leading, trailing }: {
+export function ListRow({ title, rawTitle, subtitle, icon, value, tags, price, warning, onPress, action, leading, trailing }: {
   leading?: ReactNode; trailing?: ReactNode;
-  title: string; rawTitle?:boolean; subtitle?: string; icon?: IconName; value?: string; tags?: readonly string[];
+  title: string; rawTitle?:boolean; subtitle?: string; icon?: IconName; value?: string; tags?: readonly string[]; price?:string;
   warning?: boolean; onPress?: () => void; action?: ReactNode;
 }) {
-  const content = <>
-    {leading}
-    {icon && <View style={common.iconTile}><Icon name={icon} size={18} /></View>}
+  const details = <>
     <View style={{ flex: 1, gap: 4 }}>
       <T raw={rawTitle} kind="card">{title}</T>
       {!!subtitle && <T kind="small" style={warning&&!value?{color:palette.warning}:undefined}>{subtitle}</T>}
       {!!tags?.length && <View style={common.wrap}>{tags.slice(0, 2).map(tag =>
-        <T key={tag} kind="label" style={product.tag}>{tag}</T>)}</View>}
+        <T key={tag} kind="label" style={[product.tag,!!price&&{maxWidth:'100%'}]}>{tag}</T>)}</View>}
     </View>
     {!!value && <T style={{ maxWidth: '53%', textAlign: 'right', color: warning ? palette.warning : palette.ink }}>{value}</T>}
     {trailing ?? (onPress && <Icon name="chevron" size={16} color={palette.muted} />)}
+  </>;
+  const content = <>
+    {leading}
+    {icon && <View style={common.iconTile}><Icon name={icon} size={18} /></View>}
+    {price ? <View style={{flex:1,gap:4}}>
+      <View style={common.row}>{details}</View>
+      <T raw kind="small">{price}</T>
+    </View> : details}
   </>;
   return <View style={product.row}>
     {onPress ? <Pressable accessibilityRole="button" onPress={onPress}
@@ -352,8 +358,8 @@ export function HeroHeader({ illustrated,title, eyebrow, subtitle, rawSubtitle, 
         <Defs><LinearGradient id="hero-fade" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0A1526" stopOpacity={.34} />
           <Stop offset="0.3" stopColor="#0A1526" stopOpacity={0} />
-          <Stop offset="0.64" stopColor="#0A1526" stopOpacity={.42}/>
-          <Stop offset="1" stopColor="#081222" stopOpacity={.9} />
+          <Stop offset="0.64" stopColor="#0A1526" stopOpacity={illustrated ? 0 : .42}/>
+          <Stop offset="1" stopColor="#081222" stopOpacity={illustrated ? 0 : .9} />
         </LinearGradient></Defs>
         <Rect width="100%" height="100%" fill="url(#hero-fade)" />
       </Svg>
@@ -362,7 +368,17 @@ export function HeroHeader({ illustrated,title, eyebrow, subtitle, rawSubtitle, 
       <IconButton name="back" label="Back" onPress={onBack} />
       <View style={[common.row,{gap:8}]}>{actions}</View>
     </View></OnPhoto.Provider>
-    <View testID={illustrated?'illustrated-title':undefined} style={[product.heroText,illustrated&&{backgroundColor:palette.artCaption},full&&{paddingHorizontal:20,paddingBottom:24}]} pointerEvents="none">
+    <View testID={illustrated?'illustrated-title':undefined} style={[product.heroText,illustrated&&{paddingTop:0,backgroundColor:palette.artCaption},full&&{paddingHorizontal:20,paddingBottom:24}]} pointerEvents="none">
+      {/* Use a single fade anchored to the first line, including wrapped and enlarged titles. */}
+      {illustrated && <View style={{position:'absolute',left:0,right:0,top:-64,height:64}}>
+        <Svg width="100%" height="100%">
+          <Defs><LinearGradient id="caption-fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={palette.artCaptionInk} stopOpacity={0}/>
+            <Stop offset="1" stopColor={palette.artCaptionInk} stopOpacity={.84}/>
+          </LinearGradient></Defs>
+          <Rect width="100%" height="100%" fill="url(#caption-fade)"/>
+        </Svg>
+      </View>}
       {!!eyebrow&&<T raw kind="label" style={{color:palette.onPhoto,fontSize:type.note,lineHeight:20}}>{eyebrow}</T>}
       <T kind="title" style={{ color: palette.onPhoto, ...(fitTitle?{fontSize:type.large,lineHeight:33,letterSpacing:-.6}:{}) }}>{title}</T>
       {!!subtitle && <T raw={rawSubtitle} style={{ color: palette.onPhoto,opacity:.94,fontSize:type.note,lineHeight:21,fontWeight:'500' }}>{subtitle}</T>}

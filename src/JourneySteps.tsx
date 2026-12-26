@@ -1,5 +1,6 @@
 import {sightTitle} from './sightTitle';
 import {durationText,railDuration} from './durationText';
+import {shortAdmission} from './notices';
 import {tripRange} from './dateText';
 import {useState} from 'react';
 import {Pressable,View} from 'react-native';
@@ -186,7 +187,8 @@ export function DayBlock({base,trip,catalog,onCity,onPlace}:{
           style={[common.row,{backgroundColor:palette.canvas,borderRadius:16,padding:12}]}>
           <View style={{flex:1,gap:3}}>
             <T kind="card" style={{fontSize:16}}>{sightTitle(p.name)}</T>
-            <T kind="small">{durationText(p.minutes,zh)} · {p.ticketCny||p.price}</T>
+            <T raw kind="small">{durationText(p.minutes,zh)}</T>
+            <T raw kind="small">{shortAdmission(p,day.date,zh)}</T>
             {!!p.reservation&&<T kind="label">{p.reservation}</T>}
           </View>
           <Icon name="chevron" size={16}/>

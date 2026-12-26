@@ -226,7 +226,11 @@ async function checkWidth(width,height){
       await click(zh?'返回':'Back');
       await control(zh?'看什么':'What to see').waitFor();
       await go('place/army/');
-      await p.getByText(zh?/^3 小时 30 分钟 · /:/^3 hr 30 min · /).first().waitFor();
+      const summary=p.getByTestId('sight-price');
+      await summary.getByText(zh?'建议游览时间 · 3 小时 30 分钟':'Suggested time · 3 hr 30 min',{exact:true}).waitFor();
+      const fields=await summary.locator(':scope > *').allInnerTexts();
+      assert.equal(fields.length,2);
+      assert.match(fields[1],/^¥\d+$/);
       await click(zh?'看什么':'What to see');
       const army=xian.find(g=>g.id==='army');
       assert.equal(army.steps.reduce((sum,s)=>sum+s.minutes,0),210);

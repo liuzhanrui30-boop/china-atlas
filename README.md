@@ -6,7 +6,7 @@ China Atlas helps you plan a trip to China and follow it day by day in English o
 
 ## Plan your trip
 
-1. **Choose a route.** Start with the map or one of 21 featured routes. Set your dates, pace and must-see places. The city planner covers 41 cities and 264 sights. You can also plan a trip in any of the [34 regions](REGIONAL-REVIEW.md).
+1. **Choose a route.** Start with the map or one of 21 featured routes. Set your dates, pace and must-see places. The city planner covers 41 cities and 283 sights. You can also plan a trip in any of the [34 regions](REGIONAL-REVIEW.md).
 2. **Check each day.** Review travel time, suggested visits, meals and hotel nights. Move a stop, adjust a visit or add your own note. Check opening times and booking conditions with the venue before you go. Booking links open the provider’s site.
 3. **Save before you leave.** You can plan and save without an account. In Trips, open **Trip options → Take your trip offline**. Save a bilingual day card or print the itinerary. On the web, check the offline copy and download photos while you have Wi-Fi. Browsers can clear stored data.
 4. **On the day.** Open **Today** to see your next stop or reservation. Show the Chinese address to a driver, look up a station or use the built-in phrases offline. Record expenses and split them with your group.

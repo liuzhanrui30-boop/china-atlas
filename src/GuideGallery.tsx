@@ -100,8 +100,9 @@ export function GalleryHeader({city, place, openUrl, ...header}: GuideHeaderProp
   const fail = () => setFailed(id);
   const retry = failed === id && <Button mode="soft" icon="reload" style={{alignSelf: 'center'}}
     onPress={() => setFailed(undefined)}>Retry photo</Button>;
+  if (retry && place?.outing) return <><HeroHeader {...header}/>{retry}</>;
   const title = zh ? '照片来源' : 'Photo credits';
-  const controls = count > 1 && <>
+  const controls = <>
     <IconButton tone="bare" name="back" label={zh ? '上一张照片' : 'Previous photo'}
       onPress={() => select(i => (i + count - 1) % count)}/>
     <IconButton tone="bare" name="chevron" label={zh ? '下一张照片' : 'Next photo'}
@@ -118,13 +119,13 @@ export function GalleryHeader({city, place, openUrl, ...header}: GuideHeaderProp
         style={[common.row, {minWidth: 44, minHeight: 44, flexGrow: 1, flexBasis: 140, gap: spacing.xs}]}>
         <Icon name="photo" size={18}/><T raw kind="label" style={{flex: 1, minWidth: 0}}>{caption}</T>
       </Pressable>
-      <View style={[common.row, {gap: 0, flexShrink: 0, marginLeft: 'auto'}]}>{position}{controls}</View>
+      {count > 1 && <View style={[common.row, {gap: 0, flexShrink: 0, marginLeft: 'auto'}]}>{position}{controls}</View>}
     </View>
     {open && <Sheet title={title} onClose={() => show(false)}>
       <View testID="guide-credit" style={common.stack}>
         {retry || <Image key={id} accessible accessibilityLabel={caption} source={imageSource(source)} onError={fail}
           resizeMode="contain" fadeDuration={0} style={{width: '100%', height: 230, borderRadius: radius.image, backgroundColor: mat}}/>}
-        <View style={[common.row, {justifyContent: 'space-between'}]}>{position}<View style={common.row}>{controls}</View></View>
+        {count > 1 && <View style={[common.row, {justifyContent: 'space-between'}]}>{position}<View style={common.row}>{controls}</View></View>}
         <CreditLines {...{credit, caption, openUrl}}/>
         <Changes/>
       </View>

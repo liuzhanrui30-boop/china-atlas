@@ -1,4 +1,5 @@
 import {sightTitle} from './sightTitle';
+import {shortAdmission} from './notices';
 import {displayDate,tripRange} from './dateText';
 import {looseTiming,requestedArrival,tripTiming,windowMessages} from './dateRequest';
 import {regionalPrompt} from './regionPrompt';
@@ -178,7 +179,7 @@ export function localAgent(text:string, draft:PlanSpec|undefined, bundled:Place[
   if (!planning && /where|how|when|what|should|cost|hotel|\bis\b|\bare\b|\bcan\b|哪里|几点|怎么|住哪|多少钱|什么|吗|\?|？/iu.test(q)) {
     const named = sightsInText(q,catalog);
     const sight = catalog.find(p=>named.includes(p.id));
-    if(sight) return {content:[t(sightTitle(sight.name)),sight.address,t(sight.hours??sight.note),t(sight.price),t(sight.reservation??'')].filter(Boolean).join('\n'), topics:[sight.city]};
+    if(sight) return {content:[t(sightTitle(sight.name)),sight.address,t(sight.hours??sight.note),shortAdmission(sight,undefined,zh),t(sight.reservation??'')].filter(Boolean).join('\n'), topics:[sight.city]};
     const city=Object.values(cities).find(c=>q.toLowerCase().includes(c.name.toLowerCase())||q.includes(c.chinese));
     if (city&&/\b(?:food|eat|dish(?:es)?|restaurants?|cuisine)\b|吃|美食|菜/iu.test(q))
       return {content:[t(city.food),...(city.dishes??[]).map(d=>(zh?d.chinese:d.name+' · '+d.chinese)+'\n'+t(d.description))].join('\n\n'),topics:[city.id,'food']};

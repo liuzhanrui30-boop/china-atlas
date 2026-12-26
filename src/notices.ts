@@ -4,7 +4,9 @@ import type {Place} from './catalog';
 import {chunk} from './chunks';
 import type {Day,Trip} from './planner';
 import type {Timeline} from './dayTimeline';
-import type {Language} from './language';
+import {toChinese,type Language} from './language';
+import {compactTariff} from './admission';
+import {durationText} from './durationText';
 import type {RegionalDay} from './regionPlan';
 
 export type Notice = typeof records[number] & {ticketRequired?:boolean;closed?:boolean};
@@ -60,15 +62,24 @@ export function regionalVisits(days:RegionalDay[], stops:readonly RegionalStop[]
   }));
 }
 
+function ticketNotice(place:Place,date:string|undefined,zh:boolean){
+  if(date&&noticesFor(place.id,date).some(n=>n.ticketRequired))
+    return zh?'需购票，符合条件者免票':'Paid entry unless exempt';
+}
+
 export function shortAdmission(place:Place,date:string|undefined,zh:boolean){
-  return date&&noticesFor(place.id,date).some(n=>n.ticketRequired)
-    ? admissionText(place,date,zh) : place.price;
+  return ticketNotice(place,date,zh)??compactTariff(place.ticketCny??place.price,date,zh,zh?toChinese(place.price):place.price);
+}
+
+export function sightPriceLines(place:Place,date:string,zh:boolean){
+  return [
+    (zh?'建议游览时间 · ':'Suggested time · ')+durationText(place.minutes,zh),
+    shortAdmission(place,date,zh),
+  ] as const;
 }
 
 export function admissionText(place:Place, date:string|undefined, zh:boolean) {
-  return date && noticesFor(place.id,date).some(n=>n.ticketRequired)
-    ? (zh?'需购票，符合条件者免票':'Paid entry unless exempt')
-    : place.ticketCny??place.price;
+  return ticketNotice(place,date,zh)??place.ticketCny??place.price;
 }
 
 export function timelineVisits({day,visited}:Timeline):NoticeVisit[] {

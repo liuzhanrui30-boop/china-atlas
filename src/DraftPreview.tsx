@@ -3,7 +3,7 @@ import {travelLabel} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {durationText,railDuration} from './durationText';
 import {TripNotices,VisitNotices} from './VisitNotices';
-import {cityVisits,fullyClosed} from './notices';
+import {cityVisits,fullyClosed,shortAdmission} from './notices';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,useWindowDimensions,View} from 'react-native';
 import {makePlan,schedule,type PlanSpec} from './agent';
@@ -99,7 +99,7 @@ function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelec
   </Panel>;
 }
 
-function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string}){
+function AgendaStop({place,date,when,onCopy,openUrl}:Links&{place:Place;date:string;when:string}){
   const zh=useLanguage()==='zh',t=useTranslate();
   const [open,toggle]=useState(false);
   return <View style={{gap:8}}>
@@ -116,7 +116,7 @@ function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string})
     </Pressable>
     {open&&<View style={styles.reveal}>
       <T>{place.note}</T>
-      <T kind="small">{place.price}</T>
+      <T raw kind="small">{shortAdmission(place,date,zh)}</T>
       {!!place.hours&&<T kind="small">{place.hours}</T>}
       {!!place.reservation&&<T kind="small">{place.reservation}</T>}
       <T raw selectable style={{fontWeight:'500'}}>{place.address}</T>
@@ -165,7 +165,7 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
     {!rows.length&&!leg&&<T raw kind="card">{example?.journey??(zh?'自由活动':'Flexible time')}</T>}
     <VisitNotices visits={cityVisits([day],catalog)} openUrl={openUrl}/>
     {rows.map(({place,when},i)=><View key={place.id} style={leg||arrival||departure||i?styles.divider:undefined}>
-      <AgendaStop {...{place,when,openUrl,onCopy}}/>
+      <AgendaStop date={day.date} {...{place,when,openUrl,onCopy}}/>
     </View>)}
     {day.agent?.note&&<T raw selectable>{day.agent.note}</T>}
     {stay&&<Pressable accessibilityRole="button" accessibilityLabel={zh?'今晚住哪':'Where to stay tonight'}

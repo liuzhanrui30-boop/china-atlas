@@ -44,7 +44,7 @@ export function escapeAnnotation(text) {
 
 const launches = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
 const screens = ['en-light', 'zh-dark'].flatMap(run =>
-  ['beijing', ...(run === 'en-light' ? ['beijing-scrolled'] : []), 'plan', 'trip', 'account'].map(screen => run + '-' + screen));
+  ['beijing', ...(run === 'en-light' ? ['beijing-scrolled', 'badaling'] : ['disneyland']), 'plan', 'trip', 'account'].map(screen => run + '-' + screen));
 
 function annotate(warnings, errors, passed) {
   for (const [kind, lines] of [['warning', warnings], ['error', errors]]) {
@@ -115,7 +115,8 @@ async function report({RUNNER_TEMP, HOME, GITHUB_STEP_SUMMARY}) {
       }
     }
   } else note.push('', 'English and Chinese passed in light and dark appearance.',
-    'Beijing, planning, the saved trip and settings passed in English light and Chinese dark.');
+    'Beijing, planning, the saved trip and settings passed in English light and Chinese dark.',
+    'Badaling passed in English light and Shanghai Disneyland in Chinese dark.');
   appendFileSync(GITHUB_STEP_SUMMARY, note.join('\n') + '\n');
   if (errors.size) {
     console.error('Local Swift compilation failed');
