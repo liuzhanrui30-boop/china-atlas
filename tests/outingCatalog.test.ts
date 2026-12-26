@@ -84,6 +84,7 @@ test('free areas name the extra, conditional fees stay conditional and included 
     ['baisha','Free lanes · mural hall extra','免费逛街巷 · 壁画馆另购票'],
     ['yuexiu','Free park · museum extra','免费入园 · 博物馆另购票'],
     ['xuanwu-lake','Free park · boats extra','免费入园 · 游船另收费'],
+    ['fuzimiao','Free lanes · temple, cruise paid','免费逛街巷 · 文庙和游船另收费'],
     ['guangdong-museum','Free permanent galleries','免费参观常设展'],
     ['ngong-ping','Free outdoors · cable car extra','免费参观户外大佛区 · 缆车另收费'],
     ['victoria-peak','Free views · tram and deck extra','免费观景 · 缆车和观景台另收费'],
