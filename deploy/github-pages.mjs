@@ -1,5 +1,5 @@
 import {installOrder} from './shell-order.mjs';
-import {sharedLoader,splitShared} from './web-chunks.mjs';
+import {destinationShell,sharedLoader,splitShared} from './web-chunks.mjs';
 import {config,hostingFor} from '../src/hosting.js';
 import {mobileShell,webManifest} from './mobile-web.mjs';
 import {writeHomeAssets} from './home-assets.mjs';
@@ -145,6 +145,7 @@ const cover=await writeGuidePages(output,web,photos,undefined,undefined,{target:
 const media=await writeHomeAssets(output,root);
 core.push(media.wall,media.canal,media.relief);
 const home=homePage(shell,config,cover,media,root);
+const direct=new Map(['plan','city'].map(route=>[route,destinationShell(shell,route,entry,shared,scripts)]));
 if(config.target!=='sites')await writeFile(resolve(output,'robots.txt'),robots(productionWeb));
 if(shell.includes(optional[0]))throw Error('Unexpected gallery preload');
 const languages=scripts.filter(url=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(url));
@@ -152,7 +153,7 @@ if(languages.length!==2)throw Error('Expected two separate Chinese dictionaries.
 core=installOrder([...core,...scripts.filter(url=>!languages.includes(url))]);
 const registration=await readFile('deploy/offline-register.js','utf8');
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
-const digest=createHash('sha256').update(home+shell+JSON.stringify({core,languages,optional,photos,manifest})+impl+registration);
+const digest=createHash('sha256').update(home+shell+[...direct.values()].join('')+JSON.stringify({core,languages,optional,photos,manifest})+impl+registration);
 for(const item of ['support/','support/zh/','privacy/','privacy/zh/','terms/','terms/zh/','delete-account/','delete-account/zh/','delete-account.js','help.css','help.js','pwa-192.png','pwa-512.png','atlas.png']){
   digest.update(await readFile(resolve(output,item.endsWith('/')?item+'index.html':item)));
 }
@@ -172,7 +173,8 @@ await Promise.all([
 ]);
 await Promise.all([...pageDirectories.values()].map(async directory => {
   await mkdir(directory, { recursive: true });
-  await writeFile(resolve(directory, 'index.html'), shell);
+  const route=relative(output,directory).split(/[\\/]/)[0];
+  await writeFile(resolve(directory, 'index.html'), direct.get(route)??shell);
 }));
 
 await buildCarry(output,config);

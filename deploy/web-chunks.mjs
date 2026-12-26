@@ -120,3 +120,20 @@ export function sharedLoader(root, files) {
   }
   return '<script>('+install.toString()+')('+JSON.stringify(root)+','+JSON.stringify(files)+')</script>';
 }
+
+// A direct page already needs the app and its screen. Let the preload
+// scanner start the same classic scripts that Metro and sharedLoader request.
+// Only Metro executes App and the city screen, after their dependencies exist.
+export function destinationShell(shell,route,entry,files,scripts){
+  if(route!=='plan' && route!=='city')return shell;
+  const directory=entry.slice(0,entry.lastIndexOf('/')+1);
+  const app=scripts.filter(s=>s.startsWith(directory+'App-'));
+  const screen=scripts.filter(s=>s.startsWith(directory+(route==='plan'?'TripPlanner':'CityPage')+'-'));
+  // TripPlanner may already be registered in __plan. Do not preload any
+  // optional gallery or later group on either route.
+  if(app.length!==1 || screen.length>1)throw Error('Unexpected destination scripts for '+route);
+  const early=[entry,directory+files.start,directory+files[route],...app,...screen];
+  if(!early.every(path=>scripts.includes(path)))throw Error('Missing destination script for '+route);
+  const links=early.map((path,i)=>'<link rel="preload" as="script"'+(i===0?' fetchpriority="high"':'')+' href="'+path+'">').join('');
+  return shell.replace('</title>','</title>'+links);
+}
