@@ -20,6 +20,7 @@ const web = 'https://example.org/atlas', play = 'https://play.google.com/store/a
 const media = guideMedia(), guides = publicGuides(media);
 const directory = guideIndex(guides), pages = [directory, ...guides];
 const get = path => pages.find(g => g.path === path);
+const photoSights = ['jiuzhaigou','huanglong','badaling','tiananmen-square'];
 const href = (guide, lang) => '/atlas/guides/' + (guide.path ? guide.path + '/' : '') + (lang === 'zh' ? 'zh/' : '');
 const image = web + '/assets/a.jpg', card = '/atlas/guides/photos/a.jpg';
 const render = (guide, lang = 'en') => guideHtml(guide, lang, web, image, card);
@@ -41,7 +42,7 @@ test('sitemap covers both indexes and every Discover city, featured route and re
   for (const guide of guides) {
     const {credit} = guide;
     const outing=places.find(p=>p.outing&&'place/'+p.id===guide.path);
-    if (outing) {
+    if (outing && !photoSights.includes(outing.id)) {
       assert.equal(guide.illustration,outing.id);
       assert.equal(credit,undefined);
       assert.equal(guide.file,undefined);
@@ -67,8 +68,17 @@ test('sitemap covers both indexes and every Discover city, featured route and re
         assert.ok(html.includes('itemprop="image" content="'+image+'"'));
         for(const [,day] of data.days)for(const meal of lang==='zh'?['早餐','午餐','晚餐']:['Breakfast','Lunch','Dinner'])
           assert.ok(day.toLowerCase().includes(meal.toLowerCase()),guide.path+' '+meal);
-        assert.ok(html.includes(lang==='zh'?'旅行插画':'Travel illustration'));
-        assert.doesNotMatch(html,/Photo by|摄影|unsplash\.com/);
+        if(photoSights.includes(outing.id)){
+          assert.equal(guide.illustration,undefined);
+          assert.equal(credit.sightId,outing.id);
+          assert.equal(credit.license,'Unsplash');
+          assert.ok(html.includes(credit.original)&&html.includes(credit.terms));
+          assert.ok(html.includes(lang==='zh'?'摄影':'Photo by'));
+          assert.ok(html.includes('alt="'+(lang==='zh'?credit.captionZh:credit.captionEn)+'"'));
+        }else{
+          assert.ok(html.includes(lang==='zh'?'旅行插画':'Travel illustration'));
+          assert.doesNotMatch(html,/Photo by|摄影|unsplash\.com/);
+        }
         assert.deepEqual(data.sources.map(s=>s.url),[outing.url,...(outing.outing.links??[]).map(s=>s.url)]);
         for(const s of data.sources)assert.ok(html.includes('href="'+s.url+'"'),s.url);
         assert.equal(data.days.length,outing.outing.stay?3:1);
@@ -218,10 +228,15 @@ test('cover files match the app credit registries and missing credits stop gener
   for (const place of places) add(media.sightPhoto(place),media.sightAttribution(place));
   for (const row of Object.values(media.images)) add(row.source,{original:row.url,author:row.artist});
   for (const {file,credit,path} of guides) {
-    if(path.startsWith('place/'))assert.deepEqual([file,credit],[undefined,undefined]);
+    if(path.startsWith('place/')&&!photoSights.includes(path.slice(6)))assert.deepEqual([file,credit],[undefined,undefined]);
     else assert.equal(sources.get(file),credit.original+'|'+credit.author);
   }
   const gallery = new Map(media.gallery), first = gallery.get('city/beijing');
+  for(const id of photoSights){
+    const missing = new Map(gallery);
+    missing.delete('place/'+id);
+    assert.throws(()=>publicGuides({...media,gallery:missing}),/credit/);
+  }
   gallery.delete('city/beijing');
   assert.throws(()=>publicGuides({...media,gallery}),/credit/);
   gallery.set('city/beijing',{...first,credit:{...first.credit,license:'unknown'}});
@@ -246,6 +261,10 @@ test('covers match the reviewed city gallery, scheduled route and recommended jo
   }
   for (const id of Object.keys(cities)) reviewed(get('city/'+id),galleryFor(id)[0]);
   reviewed(directory,galleryFor('beijing')[0]);
+  for(const id of photoSights){
+    const place=places.find(p=>p.id===id);
+    reviewed(get('place/'+id),galleryFor(place.city,id)[0]);
+  }
   assert.equal(get('city/beijing').credit.id,'beijing-52');
   assert.equal(get('city/qingdao').credit.id,'qingdao-91');
   for (const template of templates) {
@@ -289,22 +308,47 @@ test('the page writer uses fingerprinted originals, separate small cards and no 
   assert.ok(!existsSync(join(dir,'index.html')) && !existsSync(join(dir,'offline-worker.js')));
 });
 
-test('illustrated parks and separate stays have a local JPEG, matching bilingual guides and no borrowed photo',async t=>{
+test('parks and separate stays have a local JPEG, matching bilingual guides and no borrowed photo',async t=>{
   const dir=mkdtempSync(resolve('guide-test-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const sample=[get('city/beijing'),...guides.filter(p=>p.illustration)];
+  const sample=[get('city/beijing'),...guides.filter(p=>p.path.startsWith('place/'))];
   assert.equal(sample.length,20);
   const originals=new Set(),previews=new Set();
-  const photos=[{path:'/atlas/assets/'+relative(process.cwd(),sample[0].file).replaceAll('\\','/')}];
+  assert.equal(sample.filter(p=>p.illustration).length,15);
+  const asset=page=>'assets/'+relative(process.cwd(),page.file).replaceAll('\\','/');
+  const photos=sample.filter(p=>p.file).map(page=>({path:'/atlas/'+asset(page)}));
   await writeGuidePages(dir,web,photos,sample,'');
   for(const page of sample.slice(1))for(const lang of ['','zh']){
     const html=read(join(dir,'guides',page.path,lang,'index.html'));
-    const original=html.match(/property="og:image" content="https:\/\/example.org\/atlas\/(assets\/illustrations\/.+?\.jpg)"/)[1];
+    const original=html.match(/property="og:image" content="https:\/\/example.org\/atlas\/(assets\/.+?\.jpg)"/)[1];
     const preview=html.match(/<img .*?src="\/atlas\/(guides\/photos\/[a-f0-9]+\.jpg)"/)[1];
-    for(const file of [original,preview])assert.equal(readFileSync(join(dir,file)).readUInt16BE(),0xffd8);
-    assert.ok(original.startsWith('assets/illustrations/'+page.illustration+'.'));
+    const source=page.illustration?join(dir,original):page.file;
+    for(const file of [source,join(dir,preview)])assert.equal(readFileSync(file).readUInt16BE(),0xffd8);
+    if(page.illustration)assert.ok(original.startsWith('assets/illustrations/'+page.illustration+'.'));
+    else{
+      assert.equal(original,asset(page));
+      const fallback=html.match(/data-fallback="\/atlas\/(assets\/illustrations\/.+?\.jpg)"/)[1];
+      assert.ok(fallback.startsWith('assets/illustrations/'+page.credit.sightId+'.'));
+      assert.equal(readFileSync(join(dir,fallback)).readUInt16BE(),0xffd8);
+      assert.equal(html.match(/<img /g).length,1);
+      assert.ok(!html.includes('src="/atlas/'+fallback+'"'));
+      const label=html.match(/data-label="([^"]+)"/)[1];
+      assert.ok(label.endsWith(lang?'旅行插画':'travel illustration'));
+      for(const complete of [true,false]){
+        let error;
+        const cover={src:preview,complete,naturalWidth:0,dataset:{fallback,label},removeAttribute(name){assert.equal(name,'style')},
+          addEventListener(event,fn,options){assert.equal(event,'error');assert.equal(options.once,true);error=fn}};
+        runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1],{URLSearchParams,location:{search:''},
+          document:{getElementById:id=>id==='sight-photo'?cover:undefined}});
+        if(!complete){assert.equal(cover.src,preview);error()}
+        assert.equal(cover.src,fallback);
+        assert.equal(cover.alt,label);
+      }
+      assert.ok(html.includes('property="og:image:alt" content="'+page[lang||'en'].alt+'"'));
+      assert.ok(html.includes('name="twitter:image" content="https://example.org/atlas/'+original+'"'));
+    }
     assert.ok(html.includes('itemprop="image" content="https://example.org/atlas/'+original+'"'));
-    originals.add(readFileSync(join(dir,original)).toString('base64'));
+    originals.add(readFileSync(source).toString('base64'));
     previews.add(readFileSync(join(dir,preview)).toString('base64'));
     assert.ok(html.includes('href="/atlas/'+page.path+'/"'));
   }

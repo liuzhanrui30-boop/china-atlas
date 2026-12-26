@@ -92,7 +92,7 @@ test('the review tracks every missing entrance and keeps pending credits outside
     for(const link of p.outing!.links??[])assert.ok(row?.includes(link.url),p.id);
   }
   assert.deepEqual(credits.map((r:{id:string})=>r.id),
-    ['jiuzhaigou','huanglong','badaling','tiananmen-square','dujiangyan','tiger-leaping-gorge']);
+    ['dujiangyan','tiger-leaping-gorge']);
   for(const r of credits){
     assert.equal(r.license,'Unsplash');
     assert.equal(r.terms,'https://unsplash.com/license');

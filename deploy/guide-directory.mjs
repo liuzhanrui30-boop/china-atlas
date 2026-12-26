@@ -36,7 +36,7 @@ function metadata(guide, lang, cities) {
   const pageTitle = zh && headline.length + brand.length <= 60 ? headline + brand : headline;
   const lead = zh ? location + ' ' + n + ' 日行程。' : duration(n) + ' in ' + location + '. ';
   const summary = lead + description;
-  const meta = guide.illustration ? lead + (zh ? '查看预约、入场和交通提示，出发前请核对官方公告。' :
+  const meta = guide.path.startsWith('place/') ? lead + (zh ? '查看预约、入场和交通提示，出发前请核对官方公告。' :
     'Plan your visit with entry and travel tips. Check the official links before you go.') : summary.length <= 155 ? summary : lead + description.split(/(?<=[.。])\s*/)[0];
   if (pageTitle.length > 60 || meta.length > 155) throw Error('Check guide copy for ' + guide.path);
   return {pageTitle, meta};

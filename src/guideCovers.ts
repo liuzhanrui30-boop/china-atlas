@@ -16,11 +16,14 @@ export const themePhotos = {
 } as const;
 export type PhotoTheme = keyof typeof themePhotos;
 
+// Keep the full gallery and its credits out of the initial bundle.
+export const photographedOutings = new Set(['jiuzhaigou', 'huanglong', 'badaling', 'tiananmen-square']);
+
 // Catalogue IDs with only a bundled photo or an illustration. They can be
 // resolved locally even if the preview index is slow or unavailable. The
 // gallery test checks the complete partition against the reviewed records.
 export const localOnly = new Set([
-  ...publicPlaces,
+  ...[...publicPlaces].filter(id => !photographedOutings.has(id)),
   'jingshan', 'great-wall', 'qianmen', 'old-summer-palace', 'drum-tower', '798', 'olympic',
   'muslim-quarter', 'drum', 'shaanxi-museum', 'tang-city', 'qujiang-park', 'huaqing', 'small-pagoda',
   'sh-museum', 'xintiandi', 'fuxing', 'west-bund', 'tower', 'postal',

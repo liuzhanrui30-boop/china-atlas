@@ -346,7 +346,7 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
         sightPhoto:()=>42,sightAttribution:()=>({author:'Earlier cover',license:'CC0'}),
       }});
       const about=all(GalleryCredits({})).filter(el=>el.props.credit);
-      assert.equal(about.length,217);
+      assert.equal(about.length,Object.keys(credits).length);
       const links=[];
       const openUrl=url=>links.push(url);
       const zh=language==='zh';
@@ -354,7 +354,8 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
       function check(city,place){
         assert.ok(hasGallery(city));
         const render=mount(GalleryHeader);
-        const view=()=>render({city,place,openUrl});
+        const drawing=React.createElement('Drawing',{testID:'illustration-'+place?.id});
+        const view=()=>render({city,place,openUrl,artwork:drawing});
         const next=page=>page.find(e=>e.props.label===(zh?'下一张照片':'Next photo')).props.onPress();
         const originalFirst=['temple-heaven','wall','wulingyuan','nanjing-road','army','chen-clan'].includes(place?.id);
         if(originalFirst){
@@ -373,7 +374,7 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
         }
         if(!originalFirst){
           // These reviewed vertical leads use the marked crop. All other leads remain landscape.
-          const portraits=['harbin-09','dali-15','tianjin-01','qingdao-02','luoyang-13','yanji-04','yinchuan-47','kashgar-90','taipei-05'];
+          const portraits=['chengdu-92','harbin-09','dali-15','tianjin-01','qingdao-02','luoyang-13','yanji-04','yinchuan-47','kashgar-90','taipei-05'];
           const [id,lead]=gallery[0];
           assert.equal(lead.width>lead.height,!portraits.includes(id),id);
         }
@@ -383,6 +384,14 @@ test('each reviewed cover, its one-tap detail and About use the same bilingual c
           const art=page.find(e=>e.type===ui.HeroHeader).props.artwork;
           assert.ok(art.props.source.endsWith('/assets/guides/'+id+'.jpg'));
           assert.equal(art.props.caption,caption);
+          if(place?.outing){
+            art.props.fail();
+            const failed=all(view());
+            assert.equal(failed.find(e=>e.type===ui.HeroHeader).props.artwork,drawing);
+            assert.ok(!failed.some(e=>e.props.testID==='guide-caption'));
+            press(failed,'Retry photo');
+            assert.equal(all(view()).find(e=>e.type===ui.HeroHeader).props.artwork.props.source,art.props.source);
+          }
           if(id==='beijing-07'&&!place){
             art.props.fail();
             const failed=all(view()).find(e=>e.type===ui.HeroHeader).props.artwork;

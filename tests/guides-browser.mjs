@@ -174,15 +174,17 @@ try {
     const route=url.match(/\/guides\/route\/([^/]+)\//)?.[1];
     if(route)assert.equal(result.days,routeDays.get(route),url);
     const city=isIndex?'beijing':url.match(/\/guides\/city\/([^/]+)\//)?.[1];
-    const first=Object.entries(gallery).find(([,photo])=>photo.city===city);
     const place=attractions.find(p=>url===web+'/guides/place/'+p.id+'/'+(zh?'zh/':''));
+    const first=Object.entries(gallery).find(([,photo])=>place?photo.sightId===place.id:photo.city===city);
     const sources=place?[place.url,...(transport[place.id]??[]).map(s=>s.url),...(place.outing.links??[]).map(s=>s.url)].map(s=>new URL(s).href):[];
     if(place){
-      assert.ok(result.image.startsWith(web+'/assets/illustrations/'+place.id+'.'));
+      if(!first){
+        assert.ok(result.image.startsWith(web+'/assets/illustrations/'+place.id+'.'));
+        assert.deepEqual(result.footer,[web+'/terms/'+(zh?'zh/':'')]);
+        assert.ok(result.credits.includes(zh?'旅行插画':'Travel illustration'));
+      }
       assert.equal(result.illustration,result.image);
       assert.equal(result.days,place.outing.stay?3:1);
-      assert.deepEqual(result.footer,[web+'/terms/'+(zh?'zh/':'')]);
-      assert.ok(result.credits.includes(zh?'旅行插画':'Travel illustration'));
       for(const source of sources)assert.ok(result.links.some(a=>a.url===source),source);
     }
     if(first){

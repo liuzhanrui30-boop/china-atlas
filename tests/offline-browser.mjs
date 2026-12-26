@@ -41,7 +41,7 @@ for(const lang of ['','zh/'])assert.ok(core.includes(root+'terms/'+lang));
 assert.deepEqual(readFileSync(resolve(dir,'trips/index.html')),readFileSync(resolve(dir,'404.html')));
 for(const path of [...shell.matchAll(/data-home-cover src="([^"]+)"/g)])assert.ok(core.includes(path[1]));
 const galleryPaths=photos.filter(path=>path.startsWith(root+'assets/assets/guides/'));
-assert.equal(galleryPaths.length,217);
+assert.equal(galleryPaths.length,Object.keys(credits).length);
 assert.equal(optional.length,1);
 assert.match(optional[0],/\/GuideGallery-[\da-f]+\.js$/i);
 const gallery=Object.entries(credits).map(([id,p])=>{
@@ -52,12 +52,12 @@ const gallery=Object.entries(credits).map(([id,p])=>{
 });
 const allPhotos=[...manifest.photos,...gallery];
 const packBytes=allPhotos.reduce((n,item)=>n+item.bytes,0);
-assert.equal(gallery.reduce((n,item)=>n+item.bytes,0),30190308);
+assert.equal(gallery.reduce((n,item)=>n+item.bytes,0),Object.values(credits).reduce((n,p)=>n+p.bytes,0));
 assert.ok(!core.includes(root+'guide-cards.json'));
 assert.ok(![...core,...photos].some(path=>path.includes('/guide-cards/')));
 const cards=readFileSync(resolve(dir,'guide-cards.json'));
 const previews=JSON.parse(cards);
-assert.equal(Object.keys(previews).length,163+Object.keys(themePhotos).length);
+assert.equal(Object.keys(previews).length,167+Object.keys(themePhotos).length);
 for(const [theme,id] of Object.entries(themePhotos)){
   const path=previews['theme/'+theme].source;
   assert.ok(path.startsWith(root+'assets/guide-cards/'+id+'.')&&existsSync(resolve(dir,path.slice(root.length))),theme);
@@ -75,12 +75,15 @@ for(const path of [...core,...languages].filter(path=>path.endsWith('.js'))){
 }
 assert.ok(!first.includes('GuideGallery-')&&!first.includes('assets/guides/'));
 console.log('First script gzip',gzipSync(first).length,'bytes, gallery files in precache: 0');
-const galleryRequests=new Set();
+const outingPreviews=new Set(Object.values(credits).filter(p=>p.license==='Unsplash').map(p=>previews['place/'+p.sightId].source));
+assert.equal(outingPreviews.size,4);
+const galleryRequests=new Set(),earlyPreviews=new Set();
 const dictionaries=dictionaryProbe(languages);
 let requests=0,missing=false,slow=false,stalls=0,breakScript=false;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1');
   if(onDemand.has(pathname))galleryRequests.add(pathname);
+  if(outingPreviews.has(pathname))earlyPreviews.add(pathname);
   dictionaries.record(pathname);
   if(breakScript&&pathname===entry.pathname){res.writeHead(503);return res.end()}
   let file=resolve(dir,decodeURIComponent(pathname.slice(root.length)));
@@ -192,6 +195,7 @@ try{
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   await assertWorkerDate(p);
   assert.equal(galleryRequests.size,0,'Discover and worker install must leave the gallery alone');
+  assert.deepEqual([...earlyPreviews],[],'Discover must not fetch the four new sight cards');
   const beforeInstall=await p.evaluate(async paths=>(await Promise.all(paths.map(path=>caches.match(path)))).map(Boolean),languages);
   dictionaries.checkEnglish(beforeInstall);
   await p.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
@@ -234,6 +238,7 @@ try{
     await guideTab.getByRole('link',{name:'Open China Atlas'}).click();
     await guideTab.getByTestId('atlas-ready').waitFor();
     await guideTab.getByTestId('illustration-jiuzhaigou').first().waitFor();
+    assert.equal(await guideTab.getByTestId('guide-caption').count(),0,'No photo caption on the offline drawing');
     await guideTab.getByText('Jiuzhaigou',{exact:true}).first().waitFor();
   }finally{await guideTab.close()}
   // Start with a fresh document and the exact Home Screen URL, without a tab's in-memory bundle.
@@ -330,6 +335,10 @@ try{
   await tab('This trip');await has('Photo pack complete.');
   await click('Close');
   await p.context().setOffline(true);
+  for(const [id,photo] of Object.entries(credits).filter(([,p])=>p.city==='beijing'&&p.license==='Unsplash')){
+    await open('place/'+photo.sightId+'/');
+    await guidePhoto(p,id,false);
+  }
   await open('trips/');await click(/^Beijing → Xi’an → Shanghai/);await offline();await has('Photo pack complete.');await has('Guides available offline');
   await click('Remove trip photos');await has(/Photos used by another trip/);await click('Confirm removal for this trip');
   await has('Saved photos removed.');

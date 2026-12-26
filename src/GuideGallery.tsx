@@ -100,6 +100,7 @@ export function GalleryHeader({city, place, openUrl, ...header}: GuideHeaderProp
   const fail = () => setFailed(id);
   const retry = failed === id && <Button mode="soft" icon="reload" style={{alignSelf: 'center'}}
     onPress={() => setFailed(undefined)}>Retry photo</Button>;
+  if (retry && place?.outing) return <><HeroHeader {...header}/>{retry}</>;
   const title = zh ? '照片来源' : 'Photo credits';
   const controls = count > 1 && <>
     <IconButton tone="bare" name="back" label={zh ? '上一张照片' : 'Previous photo'}

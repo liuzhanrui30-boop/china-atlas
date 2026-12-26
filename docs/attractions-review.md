@@ -50,12 +50,13 @@ Tiger Leaping Gorge and Shangri-La (Songzanlin, Pudacuo, Dukezong) remain unpubl
 
 虎跳峡及香格里拉（松赞林寺、普达措、独克宗）暂未收录。尚缺可用的官方参观页面。请补充官方链接、入口、游览方式、海拔提示依据、票价、预约、开放时间、交通并核实其余点位。青城山后山未单列攻略。
 
-## Missing photographs · 待补照片
+## Cover photographs · 封面照片
 
-All 19 covers are drawings. No image was downloaded and no pending credit is displayed. [Pending Unsplash credits](pending-attraction-credits.json) records the six selections, original pages, authors, licence, captions and crop instructions. Obtain permission to download and check each file before including it. Keep the gate caption for Tiananmen, and the unnamed covered bridge caption for Dujiangyan.
+Four covers use [credited Unsplash photographs](../PHOTO-SOURCES.md). The other 15 use drawings. Keep the water and small deck in the Jiuzhaigou crop. The Tiananmen photograph shows the gate. The two [pending credits](pending-attraction-credits.json) are unpublished.
 
-19 张封面均使用插画。本次未下载照片，待用署名未展示。上方清单记录了六张候选图的原页、作者、许可、图片说明和裁切要求。获准下载并核对文件后再收录。天安门图片说明须指明城楼，都江堰只写廊桥，不标桥名。
+4 张封面使用已署名的 Unsplash 照片，其余 15 张使用插画。九寨沟的裁切保留湖水和小平台。天安门照片展示城楼。两张待选照片及其署名尚未发布。
 
-- Selected, files pending · 已选待补文件 — Jiuzhaigou 九寨沟, Huanglong 黄龙, Badaling 八达岭, Tiananmen Square 天安门广场, Dujiangyan 都江堰, Tiger Leaping Gorge 虎跳峡（待核实景点）.
+- Published · 已发布 — Jiuzhaigou 九寨沟, Huanglong 黄龙, Badaling 八达岭, Tiananmen Square 天安门广场.
+- Pending · 待补 — Dujiangyan 都江堰, Tiger Leaping Gorge 虎跳峡（待核实景点）.
 - Drawn covers only · 仅用插画 — Shanghai Disneyland 上海迪士尼, Universal Beijing 北京环球度假区, Hong Kong Disneyland 香港迪士尼, Ocean Park 香港海洋公园, Chimelong Safari Park 长隆野生动物世界, Paradise 长隆欢乐世界, Ocean Kingdom 长隆海洋王国. No logos, characters or castles.
 - No photograph selected · 尚未选图 — Ming Tombs 明十三陵, Qingcheng Front Mountain 青城山前山, Mount Emei 峨眉山, Zhangye Danxia 张掖七彩丹霞, Wuzhen 乌镇, Zhouzhuang 周庄, Zhujiajiao 朱家角, Shangri-La 香格里拉（待核实景点）.

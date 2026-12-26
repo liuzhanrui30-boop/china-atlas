@@ -1,6 +1,16 @@
 // The HTML and social cards are public. A shared plan stays in the fragment
 // until the visitor chooses to open it in the app.
 (() => {
+  const cover = document.getElementById('sight-photo');
+  if (cover) {
+    const draw = () => {
+      cover.alt = cover.dataset.label;
+      cover.removeAttribute('style');
+      cover.src = cover.dataset.fallback;
+    };
+    if (!cover.complete) cover.addEventListener('error', draw, {once:true});
+    else if (!cover.naturalWidth) draw();
+  }
   const language = document.getElementById('language');
   const action = document.getElementById('action');
   const shared = document.getElementById('shared');
