@@ -1,3 +1,4 @@
+import {exampleRows,outingSchedule} from './outingSchedule';
 import {travelLabel} from './outingPlan';
 import {displayDate,tripRange} from './dateText';
 import { schedule } from './agent';
@@ -32,6 +33,7 @@ export function foldCalendar(value:string) {
 // One floating all-day event per day. We cannot assume opening times or a confirmed train.
 export function calendarFile(trip:Trip, catalog:Place[], lang:Language, now=new Date()) {
   const byId=new Map(catalog.map(p=>[p.id,p]));
+  const outings=outingSchedule(trip,catalog,lang);
   const stamp=now.toISOString().slice(0,19).replace(/[-:]/g,'')+'Z';
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//China Atlas//Itineraries 1.0//EN','CALSCALE:GREGORIAN'];
   trip.days.forEach((day,i)=>{
@@ -41,6 +43,7 @@ export function calendarFile(trip:Trip, catalog:Place[], lang:Language, now=new 
     const summary=(lang==='zh'?'第'+(i+1)+'天':'Day '+(i+1))+' · '+name;
     const description=[
       ...(leg?[(leg.sameDayReturn?(lang==='zh'?'当天往返 · 单程 ':'Same-day return · Each way '):'')+tr(leg.estimate,lang),(lang==='zh'?'查票参考 · ':'Station examples · ')+leg.leaving+' → '+leg.arriving]:[]),
+      ...(outings[i]?exampleRows(outings[i],lang):[]),
       ...places.map(p=>{
         const closure=noticesFor(p.id,day.date).find(n=>n.closed);
         return tr(p.name,lang)+' · '+(closure?.text[lang==='zh'?1:0]??gateOptions(p.id,lang==='zh')??destination(p.id,p.address));
@@ -100,6 +103,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
     const area=hotelFor(trip,b).area;
     return '<p><strong>'+t(b.away?area:cities[b.city].name)+'</strong> · '+tripRange(b.checkIn,b.checkOut,lang,true)+(b.away?'':' · '+t(area))+'</p>';
   }).join('');
+  const outings=timeline===undefined?outingSchedule(trip,catalog,lang):[];
   const data=timeline??trip.days.map((day,i)=>{
     const travel=travelLabel(trip.days,i,zh);
     const times=schedule(day,catalog,day.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);
@@ -107,7 +111,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
     const transfer=rail?'<p class="train">'+t(cities[rail.from].name)+(rail.sameDayReturn?' ↔ ':' → ')+t(cities[rail.to].name)+(rail.sameDayReturn?(zh?' · 单程 ':' · Each way '):' · ')+t(rail.estimate)
       +'<br>'+(zh?'查票参考 · ':'Examples · ')+escapeText(rail.leaving)+' → '+escapeText(rail.arriving)
       +'<br>'+(zh?'以车票所列车站为准。':'Use the stations on your ticket.')+'</p>':'';
-    const content=times.map(({place:p,when})=>{
+    const content=outings[i]?exampleRows(outings[i],lang).map(row=>'<p>'+escapeText(row)+'</p>').join(''):times.map(({place:p,when})=>{
       const closure=noticesFor(p.id,day.date).find(n=>n.closed);
       if(closure)return '<article><b>'+t(p.name)+'</b><p>'+escapeText(closure.text[zh?1:0]!)+'</p></article>';
       const address=destination(p.id,p.address);
@@ -121,8 +125,7 @@ export function travelCardFile(trip:Trip, catalog:Place[], lang:Language, timeli
     }).join('');
     return '<section><h2>'+(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+displayDate(day.date,lang)+' · '+
       (travel?escapeText(travel):t(cities[day.city].name)+' <span>'+escapeText(cities[day.city].chinese)+'</span>')+'</h2>'+transfer+
-      (travel&&!content?'<p>'+(zh?'全天留给交通，请带上行李并确认住宿。':'Full travel day. Take your bags and confirm lodging.')+'</p>':
-      (content||'<p>'+(zh?'预留自由活动时间。':'Leave time for rest and local walks.')+'</p>'))+'</section>';
+      (content||'<p>'+(zh?'预留自由活动时间。':'Leave time for rest and local walks.')+'</p>')+'</section>';
   }).join('');
   return '<!doctype html><html lang="'+(zh?'zh-CN':'en')+'"><head><meta charset="utf-8">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'+

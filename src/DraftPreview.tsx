@@ -1,3 +1,4 @@
+import {outingPreview} from './outingSchedule';
 import {travelLabel} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {durationText,railDuration} from './durationText';
@@ -131,7 +132,8 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
   const zh=useLanguage()==='zh',t=useTranslate();
   const day=trip.days[index]!,leg=day.rail;
   const stay=hotelStays(trip).find(s=>s.first<=index&&index<s.first+s.nights);
-  const rows=schedule(day,catalog,draft.startHour).filter(r=>!fullyClosed(r.place.id,day.date));
+  const example=outingPreview(trip,catalog,zh?'zh':'en',index);
+  const rows=schedule(day,catalog,draft.startHour).map(row=>({...row,when:example?.times.get(row.place.id)??row.when})).filter(r=>!fullyClosed(r.place.id,day.date));
   const arrival=day.kind==='arrival',departure=day.kind==='departure';
   return <Panel style={{gap:12,padding:16}}>
     {leg&&<View style={{gap:8}}>
@@ -153,12 +155,12 @@ function Agenda({trip,catalog,index,draft,choose,openUrl,onCopy}:Links&PlanProps
       <Button mode="soft" icon="external" onPress={()=>openUrl(sources.train)}>{zh?'前往 12306 查车次':'Check trains on 12306'}</Button>
       <TrainPartner leg={leg} date={day.date} openUrl={openUrl}/>
     </View>}
-    {!leg&&(departure||arrival)&&<View style={[common.row,{gap:8}]}>
+    {!leg&&!example?.journey&&(departure||arrival)&&<View style={[common.row,{gap:8}]}>
       <Icon name={arrival?'trip':'plane'} size={19} color={palette.muted}/>
       <T raw kind="small" style={{flex:1}}>{arrival?(zh?'抵达后先寄放行李，预留办理入住的时间。':'Leave time for bags and hotel check-in.'):
         (zh?'预留退房、取行李和前往车站或机场的时间。':'Leave time for checkout, bags and your onward journey.')}</T>
     </View>}
-    {!rows.length&&!leg&&<T raw kind="card">{travelLabel(trip.days,index,zh)?(zh?'全天留给交通，请带上行李并确认住宿。':'Keep the day for travel. Take your bags and confirm your stay.'):(zh?'自由活动':'Flexible time')}</T>}
+    {!rows.length&&!leg&&<T raw kind="card">{example?.journey??(zh?'自由活动':'Flexible time')}</T>}
     <VisitNotices visits={cityVisits([day],catalog)} openUrl={openUrl}/>
     {rows.map(({place,when},i)=><View key={place.id} style={leg||arrival||departure||i?styles.divider:undefined}>
       <AgendaStop {...{place,when,openUrl,onCopy}}/>
