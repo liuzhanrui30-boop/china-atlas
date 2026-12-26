@@ -1,4 +1,4 @@
-import {tokens} from '../src/themeTokens.ts';
+import {outingArt} from '../src/outingArt.ts';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
@@ -54,29 +54,23 @@ export async function illustratedCover(kind) {
   const expo = createRequire(import.meta.resolve('expo/package.json'));
   const Jimp = createRequire(expo.resolve('@expo/image-utils'))('jimp-compact');
   const image = new Jimp(1280,720);
-  const colour = key => parseInt(tokens[key][0].slice(1)+'ff',16);
-  const [sky,sun,haze,hill,ridge,lake,light,ink] =
-    ['tint','chart2','accentLine','tealFill','teal','accent','tealPale','deep'].map(colour);
-  const park = kind === 'park';
-  for (let x=0;x<1280;x++){
-    const far = 302+78*Math.cos(x/113)+33*Math.sin(x/45);
-    const mid = 406+61*Math.cos(x/142+2)+17*Math.sin(x/48);
-    const front = 490+46*Math.sin(x/200)+13*Math.cos(x/50);
-    for (let y=0;y<720;y++){
-      let pixel = (x-850)**2+(y-185)**2<87**2 ? sun : sky;
-      if(y>far)pixel=haze;
-      if(y>mid)pixel=hill;
-      if(y>front)pixel=ridge;
-      if(park){
-        const dx=x-543,dy=y-307,r=Math.hypot(dx,dy);
-        if(dy>0&&dy<240&&Math.abs(Math.abs(dx)-dy*.47)<7)pixel=ink;
-        if(Math.abs(r-205)<5||Math.abs(r-185)<2||r<17||
-            r<205&&Math.abs(r*Math.sin(Math.atan2(dy,dx)*8))<14)pixel=ink;
-        if(Math.abs(r-205)<17&&Math.cos(Math.atan2(dy,dx)*16)>.32)pixel=r<213?ink:light;
+  // Sample at pixel centres with a half-open edge rule, exactly four
+  // pixels per SVG unit. Each row is a series of solid RGBA spans.
+  for(const {fill,points} of outingArt(kind)){
+    const rgba=Buffer.from(fill.slice(1)+'ff','hex');
+    const ys=points.filter((_,i)=>i%2);
+    const end=Math.min(720,Math.ceil(Math.max(...ys)*4));
+    for(let row=Math.max(0,Math.floor(Math.min(...ys)*4));row<end;row++){
+      const y=(row+.5)/4,edges=[];
+      for(let i=0,j=points.length-2;i<points.length;j=i,i+=2){
+        const a=points[j+1],b=points[i+1];
+        if((a>y)===(b>y))continue;
+        const x=points[j]+(y-a)*(points[i]-points[j])/(b-a);
+        edges.push(Math.max(0,Math.min(1280,Math.ceil(4*x-.5))));
       }
-      if(y>554)pixel=Math.sin(y*.36+Math.sin(x/39))>.86&&Math.abs(x-850)<120+90*Math.sin(y*.21)?light:lake;
-      if(y>689-91*Math.cos(x/207)+8*Math.sin(x/27))pixel=ink;
-      image.setPixelColor(pixel,x,y);
+      edges.sort((a,b)=>a-b);
+      for(let i=0;i<edges.length;i+=2)
+        image.bitmap.data.fill(rgba,4*(row*1280+edges[i]),4*(row*1280+edges[i+1]));
     }
   }
   return image.quality(86).getBufferAsync(Jimp.MIME_JPEG);

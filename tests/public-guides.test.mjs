@@ -42,7 +42,7 @@ test('sitemap covers both indexes and every Discover city, featured route and re
     const {credit} = guide;
     const outing=places.find(p=>p.outing&&'place/'+p.id===guide.path);
     if (outing) {
-      assert.equal(guide.illustration,outing.outing.park?'park':'landscape');
+      assert.equal(guide.illustration,outing.id);
       assert.equal(credit,undefined);
       assert.equal(guide.file,undefined);
     } else {
@@ -63,6 +63,10 @@ test('sitemap covers both indexes and every Discover city, featured route and re
       assert.ok(html.includes('href="/atlas/'+data.app+'/"'));
       if(outing){
         assert.ok(html.includes(outing.verified));
+        assert.ok(html.includes('itemtype="https://schema.org/WebPage"'));
+        assert.ok(html.includes('itemprop="image" content="'+image+'"'));
+        for(const [,day] of data.days)for(const meal of lang==='zh'?['早餐','午餐','晚餐']:['Breakfast','Lunch','Dinner'])
+          assert.ok(day.toLowerCase().includes(meal.toLowerCase()),guide.path+' '+meal);
         assert.ok(html.includes(lang==='zh'?'旅行插画':'Travel illustration'));
         assert.doesNotMatch(html,/Photo by|摄影|unsplash\.com/);
         assert.deepEqual(data.sources.map(s=>s.url),[outing.url,...(outing.outing.links??[]).map(s=>s.url)]);
@@ -288,7 +292,9 @@ test('the page writer uses fingerprinted originals, separate small cards and no 
 test('illustrated parks and separate stays have a local JPEG, matching bilingual guides and no borrowed photo',async t=>{
   const dir=mkdtempSync(resolve('guide-test-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const sample=[get('city/beijing'),get('place/hong-kong-disneyland'),get('place/jiuzhaigou')];
+  const sample=[get('city/beijing'),...guides.filter(p=>p.illustration)];
+  assert.equal(sample.length,20);
+  const originals=new Set(),previews=new Set();
   const photos=[{path:'/atlas/assets/'+relative(process.cwd(),sample[0].file).replaceAll('\\','/')}];
   await writeGuidePages(dir,web,photos,sample,'');
   for(const page of sample.slice(1))for(const lang of ['','zh']){
@@ -296,8 +302,14 @@ test('illustrated parks and separate stays have a local JPEG, matching bilingual
     const original=html.match(/property="og:image" content="https:\/\/example.org\/atlas\/(assets\/illustrations\/.+?\.jpg)"/)[1];
     const preview=html.match(/<img .*?src="\/atlas\/(guides\/photos\/[a-f0-9]+\.jpg)"/)[1];
     for(const file of [original,preview])assert.equal(readFileSync(join(dir,file)).readUInt16BE(),0xffd8);
+    assert.ok(original.startsWith('assets/illustrations/'+page.illustration+'.'));
+    assert.ok(html.includes('itemprop="image" content="https://example.org/atlas/'+original+'"'));
+    originals.add(readFileSync(join(dir,original)).toString('base64'));
+    previews.add(readFileSync(join(dir,preview)).toString('base64'));
     assert.ok(html.includes('href="/atlas/'+page.path+'/"'));
   }
+  assert.equal(originals.size,19);
+  assert.equal(previews.size,19);
 });
 
 // Exercise the exact standalone script in the generated file with no app runtime.
