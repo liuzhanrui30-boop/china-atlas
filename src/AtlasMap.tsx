@@ -355,8 +355,9 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
   const panned = area!=='All China' && Math.abs(originX - baseBox[0]) + Math.abs(originY - baseBox[1]) > .01;
   const showReset = !trip && !stops?.length && (zoomed || panned || !area);
   const resetVisible = showReset || !!picked;
+  const drawRoute = points.length > 1 && !picked && !stops?.some(s=>s.approximate);
   const labels = useMemo(() => markerLayout(box, size.width, size.height, route, t, controls(resetVisible),
-    fontScale, stops, quiet), [box, size, route, t, controls, resetVisible, fontScale, stops, quiet]);
+    fontScale, stops, quiet, drawRoute), [box, size, route, t, controls, resetVisible, fontScale, stops, quiet, drawRoute]);
   // A cancelled transition must not change the marker pool of the picture
   // still on screen. Saved stop IDs are unbounded and never enter this cache.
   const previous = useRef<CitySlot[]>([]);
@@ -417,11 +418,11 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       </G>
       {scale<detailAt&&<MapWater scale={scale} whenStill={motion.whenStill}/>}
       {!!picked && <Path d={geography.regions[picked as keyof typeof geography.regions]} pointerEvents="none" fill={palette.mapPick} stroke={palette.accent} strokeWidth={2.4/scale} strokeLinejoin="round"/>}
-      {points.length > 1 && !picked && !stops?.some(s=>s.approximate) && (web ? <g key={strokeKey} {...{'data-line':'draw'}} pointerEvents="none" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {drawRoute && (web ? <g key={strokeKey} {...{'data-line':'draw'}} pointerEvents="none" fill="none" strokeLinecap="round" strokeLinejoin="round">
         {[paper,accent].map((stroke,i)=><path key={stroke} d={activePath} pathLength={1} stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale}/>)}
       </g> : [paper,accent].map((stroke,i)=><Path key={stroke} d={activePath} pointerEvents="none"
         fill="none" stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale} strokeLinecap="round" strokeLinejoin="round"/>))}
-  </>, [scale, web, regionPaths, picked, points, activePath, strokeKey, motion]);
+  </>, [scale, web, regionPaths, picked, drawRoute, activePath, strokeKey, motion]);
   const map = <>
     {factor > 0 && <Terrain scale={scale} x={originX} y={originY}/>}
     <Svg style={{position:'absolute',top:-top-pad,left:-left-pad}} width={Math.max(1,size.width+left+insetRight+pad*2)} height={Math.max(1,size.height+top+bottom+pad*2)} viewBox={art.join(' ')} preserveAspectRatio="none">

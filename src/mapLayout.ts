@@ -1,6 +1,6 @@
 import geography from './discoverGeography';
 import { cityIds, type CityId } from './catalogTypes';
-import { markerKey } from './mapCities';
+import { cityPoint, markerKey } from './mapCities';
 
 export type Box = [originX: number, originY: number, viewWidth: number, viewHeight: number];
 export const national: Box = [100, 5, 490, 400];
@@ -221,12 +221,29 @@ export function labelLeader(p:Centre & {rank:number; label?:Rect}, quiet:boolean
   if(line>=(quiet?40:17))return {dx,dy,line};
 }
 
+// The SVG draws a 7 px casing around the blue route. Subdivide only the
+// pieces whose control hull can reach the name, down to subpixel precision.
+function crossesLabel(r:Rect, ax:number,ay:number,cx:number,cy:number,bx:number,by:number):boolean {
+  const left=Math.min(ax,cx,bx),top=Math.min(ay,cy,by);
+  const right=Math.max(ax,cx,bx),bottom=Math.max(ay,cy,by);
+  if(right<r.x-3.5||bottom<r.y-3.5||left>r.x+r.w+3.5||top>r.y+r.h+3.5)return false;
+  if(right-left<=.5&&bottom-top<=.5)return true;
+  const u=(ax+cx)/2,v=(ay+cy)/2,x=(cx+bx)/2,y=(cy+by)/2;
+  const mx=(u+x)/2,my=(v+y)/2;
+  return crossesLabel(r,ax,ay,u,v,mx,my)||crossesLabel(r,mx,my,x,y,bx,by);
+}
+
 export type MapStop={id:string;name:string;point:[number,number];rank:number;approximate?:boolean};
 export function markerLayout(box: Box, width: number, height: number, route: readonly CityId[],
-  t: (value: string) => string, reserved: Rect[], scale = 1, stops:readonly MapStop[] = [], quiet = false) {
+  t: (value: string) => string, reserved: Rect[], scale = 1, stops:readonly MapStop[] = [], quiet = false, drawRoute = !stops.some(s=>s.approximate)) {
   if (!width || !height) return [];
   const factor = width / box[2];
   const routeMarkers = route.map(markerKey);
+  const path = !drawRoute ? [] : stops.length ? stops.map(s=>s.point) : route.map(cityPoint);
+  const segments = path.slice(1).map((b,i)=>{
+    const a=path[i]!, c=routeBend(a,b);
+    return [a,c,b].map(([x,y])=>[(x-box[0])*factor,(y-box[1])*factor] as const);
+  });
   const zoom = fit(national, width, height)[2] / box[2];
   const mobile = width < 540;
   const geographic=markers.filter(marker=>!stops.some(s=>s.name===t(marker.name)))
@@ -278,7 +295,8 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
       r.x >= 3 && r.y >= 2 && r.x + r.w <= width - 3 && r.y + r.h <= height - 3 &&
       !occupied.some(other => intersects(other,r)) &&
       freeCentre(targets, r.x + r.w/2, r.y + r.h/2) &&
-      !pins.some(other => intersects(other,r));
+      !pins.some(other => intersects(other,r)) &&
+      (isStop || !segments.some(([a,c,b])=>crossesLabel(r,...a!,...c!,...b!)));
     let label=choices.map(([x,y])=>({x:x!,y:y!,w,h})).find(fits);
     // A name can still sit beside a low dot if it slides up just enough
     // to clear the sheet. Keep the dot within the height of the name.
@@ -307,7 +325,7 @@ export function markerLayout(box: Box, width: number, height: number, route: rea
         if(label)break;
       }
     }
-    if (!isStop && !label && (zoom < 1.6 || !p.featured)) { targets.pop(); return []; }
+    if (!isStop && !label && (segments.length || zoom < 1.6 || !p.featured)) { targets.pop(); return []; }
     if (label) {
       occupied.push({x:label.x-2,y:label.y-2,w:label.w+4,h:h+4});
       targets.push(markerBlock(label.x + label.w/2, label.y + label.h/2, label.w, label.h));

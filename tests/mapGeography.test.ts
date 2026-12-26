@@ -3,13 +3,28 @@ import {test} from 'node:test';
 import {toChinese} from '../src/language';
 import {previewCities,templates} from '../src/homeRoutes';
 import {cityPoint} from '../src/mapCities';
-import {clearMapControls,fit,fitPhoneTrip,labelLeader,markerLayout,national,nearestStop,phoneMapReservations,routeBounds} from '../src/mapLayout';
+import {clearMapControls,fit,fitPhoneTrip,labelLeader,markerLayout,national,nearestStop,phoneMapReservations,routeBend,routeBounds,type MapStop} from '../src/mapLayout';
 import {defaultRegionPlan} from '../src/regionPlan';
 import {regionalFeature} from '../src/tripHub';
 
 const cities = templates.map(previewCities);
 const yunnan = defaultRegionPlan('yn','2030-05-08');
 const saved = (lang:'zh'|'en') => regionalFeature(yunnan,lang,'2030-05-06').stops;
+
+// Check the actual SVG quadratic independently of the layout's subdivisions.
+// Samples at most two pixels apart also catch the edge of the blue stroke.
+function clearRoute(points:[number,number][],box:number[],unit:number,r:{x:number;y:number;w:number;h:number},context:string){
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1]!,b=points[i]!,c=routeBend(a,b);
+    const steps=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*unit*.55)||1;
+    for(let j=0;j<=steps;j++){
+      const t=j/steps,u=1-t;
+      const x=(u*u*a[0]+2*u*t*c[0]+t*t*b[0]-box[0]!)*unit;
+      const y=(u*u*a[1]+2*u*t*c[1]+t*t*b[1]-box[1]!)*unit;
+      if(x>=r.x-3&&x<=r.x+r.w+3&&y>=r.y-3&&y<=r.y+r.h+3)assert.fail(context+' crosses route');
+    }
+  }
+}
 
 test('saved trips and route previews keep their geography at every width from 320 to 1440',()=>{
   const regional = {en:saved('en'),zh:saved('zh')};
@@ -20,8 +35,8 @@ test('saved trips and route previews keep their geography at every width from 32
     const w=phone?width:Math.round(width-Math.min(420,Math.max(360,width*.3))-24);
     const h=phone?844-68-58-Math.round(422*Math.min(1.25,scale))+8:844-92-24;
     const base=fit(national,w,h);
-    for(const route of [...cities,[]]){
-      const stops=route.length?[]:regional[lang];
+    for(const route of [...cities,['beijing','xian'] as const,[]]){
+      const stops:readonly MapStop[]=route.length?[]:regional[lang];
       const points=stops.length?stops.map(s=>s.point):route.map(cityPoint);
       const bounds=routeBounds(points);
       const localRoute=route.length>1&&Math.max(bounds[2],bounds[3])<148;
@@ -46,6 +61,10 @@ test('saved trips and route previews keep their geography at every width from 32
             assert.equal(nearestStop(pins,x,y)?.id,pin.id,context+' cannot tap '+pin.id);
           }else {
             assert.equal(leader,undefined,context);
+            if(points.length>1&&!stops.some(s=>s.approximate)){
+              assert.ok(r,context+' missing background name '+pin.id);
+              clearRoute(points,box,unit,r,context+' '+pin.id);
+            }
             assert.ok(x===target.x&&y===target.y,context);
           }
           assert.ok(!blocks.some(b=>x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h),context+' dot under control '+pin.id);
@@ -76,6 +95,12 @@ test('the saved Beijing to Xi’an map hides crowded background cities and resto
   const w=390,h=304,box=fitPhoneTrip(route.map(cityPoint),w,h);
   const blocks=phoneMapReservations(w,h,150,false);
   const pins=markerLayout(box,w,h,route,s=>s,blocks,1,[],true);
+  for(const width of [320,390]){
+    const view=fitPhoneTrip(route.map(cityPoint),width,h);
+    const pin=markerLayout(view,width,h,route,s=>s,phoneMapReservations(width,h,150,false),1,[],true).find(p=>p.id==='pingyao');
+    assert.ok(pin?.label,'use another side of Pingyao before hiding it');
+    clearRoute(route.map(cityPoint),view,width/view[2],pin.label,'Pingyao '+width);
+  }
   for(const city of ['tianjin','hohhot'] as const){
     const pin=pins.find(p=>p.id===city);
     if(city==='hohhot')assert.ok(!pin);
