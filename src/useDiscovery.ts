@@ -10,7 +10,7 @@ const browser = Platform.OS === 'web';
 let discoveryStarted = false;
 
 // Both the initial map and the full application need the same account-aware status.
-export function useDiscovery(handoff = false) {
+export function useDiscovery(handoff = false, afterPaint?: Promise<void>) {
   const account = useAccount();
   // An unreachable saved key is still pending. Only a completed read or
   // a definitive rejection lets the web app choose signed or guest status.
@@ -29,7 +29,10 @@ export function useDiscovery(handoff = false) {
       }).catch(() => {});
     };
     if (waitForAccount) discoveryStarted = false;
-    else if (!handoff || !discoveryStarted) check();
+    else if (!handoff || !discoveryStarted) {
+      if (afterPaint) void afterPaint.then(() => { if (active) check(); });
+      else check();
+    }
     const listener = AppState.addEventListener('change', state => { if (state === 'active') check(); });
     if (browser) window.addEventListener('online', check);
     return () => {
@@ -37,7 +40,7 @@ export function useDiscovery(handoff = false) {
       listener.remove();
       if (browser) window.removeEventListener('online', check);
     };
-  }, [waitForAccount, handoff]);
+  }, [waitForAccount, handoff, afterPaint]);
 
   // StoreKit listens from launch, even before an account has been restored.
   // On Play, check owned purchases only for a signed-in traveller.

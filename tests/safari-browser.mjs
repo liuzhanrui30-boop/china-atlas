@@ -128,6 +128,13 @@ async function takeover(page,home,entry,lang,fileFor){
     const cities=page.locator('[data-rail]:not([data-snap]) [data-photo-card]');
     await cities.nth(11).getByRole('button').last().waitFor({state:'attached'});
     assert.equal(await cities.getByRole('button').count(),24);
+    const routes=page.locator('[data-snap] [data-photo-card]');
+    await routes.nth(5).getByRole('button').last().waitFor({state:'attached'});
+    assert.equal(await routes.getByRole('button').count(),12);
+    const filled=await boxes(true);
+    for(const [i,rect] of before.entries())for(const key of Object.keys(rect)){
+      assert.ok(Math.abs(filled[i][key]-rect[key])<=1,'Discover moved after filling offscreen cards '+i+' '+key);
+    }
     await page.waitForLoadState('load');
     assert.equal(new Set(requests.filter(p=>/\/(?:zh|venueZh)-/.test(p))).size,lang==='zh'?2:0);
   }finally{

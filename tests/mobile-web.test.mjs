@@ -41,7 +41,9 @@ test('a single zoomable viewport fits the address bar, and the Home Screen name,
   assert.match(worker,/const shell=core\.slice\(\)/);
   assert.match(worker,/shell\.splice\(page<0\?shell\.length:page,0,root\)/);
   assert.match(worker,/await cache\.addAll\(batch\.map\(request\)\)/);
-  assert.match(read('App.tsx'),/<SafeAreaProvider>/);
+  assert.ok(read('App.tsx').includes('<SafeAreaProvider initialMetrics={browser && !launch ? webInsets() : undefined}>'));
+  assert.ok(read('src/initialApp.web.tsx').includes('<SafeAreaProvider initialMetrics={initialMetrics}>'));
+  for(const side of ['top','bottom'])assert.ok(doc.includes('--atlas-'+side+':env(safe-area-inset-'+side+')'));
   assert.match(read('src/Shell.tsx'),/useSafeAreaInsets\(\)/);
   for(const side of ['left','right'])assert.ok(doc.includes('env(safe-area-inset-'+side+')'));
 });

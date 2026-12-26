@@ -14,9 +14,10 @@ export function homePage(shell,host,cover,media,root=new URL(host.web+'/').pathn
   // The hashed startup script keeps the HTML visible while SafeAreaProvider
   // measures its insets. React mounts in the adjacent, empty root.
   const page=shell.replace(/<noscript>\s*You need to enable JavaScript to run this app\.\s*<\/noscript>/,'')
-    .replace('</head>', '<link rel="preload" as="image" fetchpriority="high" href="'+media.wall+'">'+
+    // After the policy and charset, before the theme and startup script.
+    .replace('</title>', '</title><link rel="preload" as="image" fetchpriority="high" href="'+media.wall+'">'+
       '<link rel="preload" as="script" fetchpriority="high" href="'+entry+'">'+
-      '<meta name="atlas-relief" content="'+media.relief+'"></head>')
+      '<meta name="atlas-relief" content="'+media.relief+'">')
     .replace('<div id="root">','<div id="root"></div><div id="first-page">')
     .replace(/<div id="boot">[\s\S]*?(?=<p role="status" id="boot-status">)/,
       () => '<div id="boot" class="home">'+screen)

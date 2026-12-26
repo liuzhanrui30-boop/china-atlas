@@ -5,9 +5,13 @@ export type ChunkGroup = 'start' | 'plan' | 'city' | 'all';
 type Host = typeof globalThis & {
   atlasShared?: (group:ChunkGroup) => Promise<void>;
   atlasPhotos?: Promise<void>;
+  atlasHomePaint?: Promise<void>;
   atlasLoading?: (active:boolean) => void;
 };
 
+// A document with an HTML overview releases background work after the live
+// map has painted. Never hold explicit navigation, retries or native apps here.
+export function afterHomePaint() { return (globalThis as Host).atlasHomePaint; }
 export function afterHomePhotos() { return (globalThis as Host).atlasPhotos; }
 export async function chunk<T>(load: () => Promise<T>, group:ChunkGroup = 'all'): Promise<T> {
   await afterHomePhotos();

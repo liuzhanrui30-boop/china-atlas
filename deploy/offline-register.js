@@ -38,7 +38,7 @@ if ('serviceWorker' in navigator) {
       arm();
     });
   }
-  const worker = Promise.resolve(window.atlasPhotos)
+  const worker = Promise.all([window.atlasPhotos,window.atlasHomePaint])
     .then(usable)
     .then(() => navigator.serviceWorker.register(url, {updateViaCache:'none'}))
     .then(value => {

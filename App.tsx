@@ -1,6 +1,7 @@
 import {sightTitle} from './src/sightTitle';
 import { Component, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Text, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {webInsets} from './src/webInsets';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -1080,7 +1081,7 @@ class AtlasBoundary extends Component<{launch?: HomeLaunch}> {
 
 startDiagnostics();
 export default function App({launch}: {launch?: HomeLaunch} = {}) {
-  return <SafeAreaProvider><AtlasBoundary launch={launch} /></SafeAreaProvider>;
+  return <SafeAreaProvider initialMetrics={browser && !launch ? webInsets() : undefined}><AtlasBoundary launch={launch} /></SafeAreaProvider>;
 }
 
 const styles = StyleSheet.create({

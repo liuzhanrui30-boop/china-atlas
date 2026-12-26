@@ -31,7 +31,10 @@ test('only the production home is indexable, every root keeps ordinary English a
     assert.match(page,/name="robots" content="noindex,nofollow"/);
     assert.doesNotMatch(page,/rel="canonical"|property="og:/);
     assert.ok(page.includes('href="'+new URL(host.web).pathname+'/guides/"'));
-    assert.equal(page.split('</head>')[0].replace(/<link rel="preload".*$/s,''),shell.split('</head>')[0]);
+    const early='<link rel="preload" as="image" fetchpriority="high" href="'+media.wall+'">'+
+      '<link rel="preload" as="script" fetchpriority="high" href="'+entry.replace('/travel/',base+'/')+'">'+
+      '<meta name="atlas-relief" content="'+media.relief+'">';
+    assert.equal(page.split('</head>')[0],shell.split('</head>')[0].replace('</title>','</title>'+early));
   }
   const host=hostingFor('production',sites);
   assert.throws(()=>homePage(shell,host,'/other/cover.jpg',media));
@@ -111,6 +114,7 @@ test('all destinations share two early route cards, the projected map, bilingual
     const preload='<link rel="preload" as="script" fetchpriority="high" href="'+entry+'">';
     assert.equal(html.split(preload).length,2);
     assert.ok(html.indexOf(assets.wall)<html.indexOf(preload) && html.indexOf(preload)<html.indexOf('</head>'));
+    assert.ok(html.indexOf(preload)<html.indexOf('<meta name="robots"'));
     assert.match(html,/<img data-home-cover [^>]+suzhou-09\.[a-f0-9]+\.jpg"[^>]+fetchpriority="low"/);
     assert.ok(bytes(assets.canal).length<20000 && bytes(assets.relief).length<25000);
     for(const term of ['Explore China','探索中国','Search China','搜索中国','type="search"','Classic China','初见中国','8 days · 3 cities','8 天 · 3 座城市',
