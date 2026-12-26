@@ -1,5 +1,7 @@
+import {boundaryJourney} from './outingTransport';
 import records from './attractions.json';
 import type {Place} from './catalogTypes';
+import type {TravelAnswers} from './travelPreferences';
 import type {Day,Preferences,Trip} from './planner';
 
 // The city is a planning base, not a location for these trips. Derive the
@@ -16,11 +18,20 @@ export const overnightVisit = (day?:Day) => {
 };
 
 export const shortStay = (place:Place) => ['emei','zhuhai'].includes(place.outing?.stay??'');
+// A single day in the base is an existing local visit. For an overnight
+// outing, add a separate day for each journey that cannot share an edge.
+export function outingDaysNeeded(place:Place,answers:TravelAnswers={}){
+  if(!place.outing?.stay)return 1;
+  if(!shortStay(place))return 5;
+  return 3+Number(!boundaryJourney(place,true,answers,false).fits)+Number(!boundaryJourney(place,false,answers,false).fits);
+}
 export function travelDate(day:Day,place:Place,out:boolean,pref?:Preferences){
   if(day.rail||day.city!==place.city)return false;
   if(day.kind==='explore')return true;
-  return shortStay(place)&&(out?day.kind==='arrival'&&!pref?.arrivalTime&&!pref?.arrivalPoint:
-    day.kind==='departure'&&!pref?.departureTime&&!pref?.departurePoint);
+  // Without preferences this is structural recognition of a saved trip.
+  // Re-check feasibility only when placing a new visit.
+  return shortStay(place)&&day.kind===(out?'arrival':'departure')&&
+    (!pref||boundaryJourney(place,out,pref,false).fits);
 }
 
 // A ranged opening season does not establish which season a date is in.
@@ -77,6 +88,8 @@ export function travelLabel(days:Day[],index:number,zh:boolean){
   const area=aba?valley?'Jiuzhaigou':'Huanglong':trip.place.zone;
   const cn=aba?valley?'九寨沟':'黄龙':trip.place.outing!.stay==='emei'?'峨眉山':
     trip.place.outing!.stay==='zhuhai'?'珠海':'张掖';
+  if(trip.stage==='out'&&days[index]!.kind==='arrival')return zh?'抵达后前往'+cn:'Arrival · Travel to '+area;
+  if(trip.stage==='back'&&days[index]!.kind==='departure')return zh?'从'+cn+'返回并离程':'Return from '+area+' · Departure';
   if(trip.stage==='out')return zh?'前往'+cn:'Travel to '+area;
   if(trip.stage==='back')return zh?'从'+cn+'返回':'Return from '+area;
   return zh?cn:area;

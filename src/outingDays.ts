@@ -7,13 +7,16 @@ import {toChinese,type Language} from './language';
 import {commonHours,outingLunch,type sideTrip} from './outingPlan';
 import {allowances,transferDay,type Append} from './outingTransport';
 
+export const outingNotes=(zh:boolean)=>line(zh?'行程示例':'Example day',zh?
+  '以下为建议时段。预订前请核实开放时间、接驳和末班返程。':
+  'Suggested times only. Check opening hours, connections and the last return before booking.');
+
 // A visit keeps its saved ID, its full editable duration and a single ticket.
 // Lunch can split the visible interval without creating a second admission.
 export function outingDay(day:DayModel,away:ReturnType<typeof sideTrip>,lang:Language,used:Set<string>){
   const z=lang==='zh',t=(en:string,zh:string)=>z?zh:en;
   const items:TimelineItem[]=[],conflicts:Conflict[]=[],book:Info[]=[];
-  const notes=line(t('Example day','行程示例'),t('Suggested times only. Check opening hours, connections and the last return before booking.',
-    '以下为建议时段。预订前请核实开放时间、接驳和末班返程。'));
+  const notes=outingNotes(z);
   const {base,stops,timing}=day,first=stops[0],pair=stops.length===2;
   const hotel={name:day.area,hotel:true,point:day.point};
   let cursor=0;
@@ -125,16 +128,26 @@ export function outingDay(day:DayModel,away:ReturnType<typeof sideTrip>,lang:Lan
       lunch(first.area);
     }
     const {minutes:back,context:tip,...returnLeg}=connection(last,true);
+    const disney=first.id==='shanghai-disneyland'||first.id==='hong-kong-disneyland';
+    // This is flexible park time, never a performance time. Keep edited
+    // late visits and the entire return ride within the usual 22:30 limit.
+    const stayLate=disney&&Math.max(1080,cursor)+150+back<=1350;
+    if(stayLate){
+      dinner(t('Inside the park','园内用餐'));
+      put('evening','evening',90,t('Free time in the park','园内自由活动'),
+        t('Stay for the evening show if it runs today. Check closing time and the last ride back.',
+          '如果当天有夜间演出，可以留下来看。请确认闭园时间和返程末班车。'));
+    }
     put('return','return',back,away?t('Back to your stay','返回住宿处'):t('Back to ','返回')+base,tip,returnLeg);
-    dinner(away?day.area:base);
-    const option=!away&&cursor<=1200&&nearby(hotel,(day.walks??[]).filter(s=>s.night&&!used.has(s.id)),day,30)[0];
+    if(!stayLate)dinner(away?day.area:base);
+    const option=!stayLate&&!away&&cursor<=1200&&nearby(hotel,(day.walks??[]).filter(s=>s.night&&!used.has(s.id)),day,30)[0];
     if(option){
       const {s,trip}=option;
       used.add(s.id);
       put('night','move',trip.minutes,t('To ','前往')+s.name,t('Estimated journey','预计路程'),{mode:trip.mode});
       put('evening','evening',40,s.name,s.night!,{pin:s.pin,to:s.id});
       put('after-night','return',trip.minutes,t('Back to the hotel','返回酒店'),t('Estimated journey','预计路程'),{mode:trip.mode});
-    }else put('evening','evening',45,t('Rest at the hotel','在酒店休息'),day.area);
+    }else if(!stayLate)put('evening','evening',45,t('Rest at the hotel','在酒店休息'),day.area);
   }
   if(cursor>1440||items[0]&&items[0].start<0)conflicts.push({id:'end',message:t('The plan crosses midnight. Check the visit time.','行程跨日，请调整游览时间。')});
   const paid=stops.flatMap(s=>s.cost?[s.cost]:[]);
