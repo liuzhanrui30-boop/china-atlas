@@ -1,4 +1,4 @@
-import {tokens} from './themeTokens';
+import {outingArt} from './outingArt';
 import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { Place } from './catalog';
@@ -6,11 +6,7 @@ import { sightPhoto } from './sightPhotos';
 import {DiscoverPhoto} from './DiscoverPhoto';
 
 function Motif({ place }: { place: Place }) {
-  if(place.outing?.park)return <G stroke={tokens.deep[0]} strokeWidth={4} fill="none">
-    <Circle cx={160} cy={76} r={54}/>
-    <Path d="M130 148L160 76L190 148M106 76H214M160 22V130M122 38L198 114M122 114L198 38"/>
-    {[0,45,90,135,180,225,270,315].map(deg=><Circle key={deg} transform={'rotate('+deg+' 160 76)'} cx={160} cy={22} r={7} fill={tokens.orangePale[0]}/>)}
-  </G>;
+  // The original, non-outing fallbacks below are retained for older sights.
   if (place.interest === 'Food' || place.id.includes('market')) return <G>
     <Path d="M133 92L201 32M144 93L216 42" stroke="#783F30" strokeWidth="4" />
     <Path d="M100 87Q160 62 220 87Q206 136 160 136Q114 136 100 87" fill="#B94229" />
@@ -47,12 +43,15 @@ export function SightArt({ place, hero = false }: { place: Place; hero?: boolean
     style={StyleSheet.absoluteFill}>
     {photo ? <Image source={photo} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> :
       <Svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+        {place.outing?outingArt(place.id).map(({fill,points},i)=>
+          <Path key={i} d={'M'+points.join(' ')+'Z'} fill={fill}/>):<>
         <Rect width="320" height="180" fill={['#F5DCAD','#FAD4B6','#C6E2D8','#D1E2EA'][seed % 4]} />
         <Circle cx={seed % 2 ? 105 : 215} cy={44 + seed % 20} r="27" fill="#F7965D" />
         <Path d={'M0 89Q66 ' + seed % 80 + ' 147 97T320 72V180H0Z'} fill="#8EBAB0" />
         <Path d="M0 108Q63 69 126 103T320 90V180H0Z" fill="#5C9487" />
         <Motif place={place} />
         <Path d="M0 113Q102 153 184 134T320 120V180H0Z" fill="#1B514A" />
+        </>}
       </Svg>}
   </View>;
 }

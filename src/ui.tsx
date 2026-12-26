@@ -302,8 +302,8 @@ export function TabHeading({title,children}: {title:string; children:ReactNode})
   </View>;
 }
 
-export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, imageLabel, onBack, actions, artwork }: {
-  artwork?: ReactNode;
+export function HeroHeader({ illustrated,title, eyebrow, subtitle, rawSubtitle, image, imageLabel, onBack, actions, artwork }: {
+  illustrated?:boolean; artwork?: ReactNode;
   title: string; eyebrow?: string; subtitle?: string; rawSubtitle?: boolean; image?: ImageSourcePropType; imageLabel?: string; onBack: () => void; actions?: ReactNode;
 }) {
   const {width}=useWindowDimensions();
@@ -311,7 +311,7 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
   const compact=width<820;
   const full=x>0,top=full?above:0;
   const fitTitle=compact&&(title.length>21||(/[\u3400-\u9fff]/.test(title)&&title.length>(width<370?7:9)));
-  const tall=image||artwork?(compact?width<360?250:300:340):200;
+  const tall=illustrated?(compact?360:400):image||artwork?(compact?width<360?250:300:340):200;
   return <View {...mark('hero','parallax')} style={[product.hero,{minHeight:tall+top},full&&{marginHorizontal:-x,marginTop:-top,borderRadius:0}]}>
     <View {...mark('photo')} style={StyleSheet.absoluteFill}>
       {artwork}
@@ -333,7 +333,7 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
       <IconButton name="back" label="Back" onPress={onBack} />
       <View style={[common.row,{gap:8}]}>{actions}</View>
     </View></OnPhoto.Provider>
-    <View style={[product.heroText,full&&{paddingHorizontal:20,paddingBottom:24}]} pointerEvents="none">
+    <View testID={illustrated?'illustrated-title':undefined} style={[product.heroText,illustrated&&{backgroundColor:palette.artCaption},full&&{paddingHorizontal:20,paddingBottom:24}]} pointerEvents="none">
       {!!eyebrow&&<T raw kind="label" style={{color:palette.onPhoto,fontSize:type.note,lineHeight:20}}>{eyebrow}</T>}
       <T kind="title" style={{ color: palette.onPhoto, ...(fitTitle?{fontSize:type.large,lineHeight:33,letterSpacing:-.6}:{}) }}>{title}</T>
       {!!subtitle && <T raw={rawSubtitle} style={{ color: palette.onPhoto,opacity:.94,fontSize:type.note,lineHeight:21,fontWeight:'500' }}>{subtitle}</T>}

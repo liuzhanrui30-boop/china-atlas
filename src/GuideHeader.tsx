@@ -10,7 +10,7 @@ export const hasGallery = (city?: CityId) => !!city && cityIds.includes(city);
 type Gallery = typeof import('./GuideGallery');
 let loaded: Gallery | undefined, pending: Promise<Gallery> | undefined;
 export function loadGallery() {
-  return pending ??= chunk(() => import('./GuideGallery')).then(file => loaded = file).catch(error => {
+  return pending ??= chunk(() => import('./GuideGallery'), 'city').then(file => loaded = file).catch(error => {
     pending = undefined;
     throw error;
   });
@@ -44,7 +44,7 @@ export function GuideHeader({children, ...props}: GuideHeaderProps & {children: 
     <Skeleton height={90}/>
   </>;
   return <>
-    {enabled && gallery ? <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/> : <HeroHeader {...props}/>}
+    {enabled && gallery ? <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/> : <HeroHeader {...props} illustrated={!!props.place?.outing}/>}
     {children}
   </>;
 }

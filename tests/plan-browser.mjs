@@ -1,3 +1,4 @@
+import attractions from '../src/attractions.json' with {type:'json'};
 import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 // pnpm test:plan — use the operator's Pages export. No server or external writes.
@@ -127,6 +128,11 @@ for(const lang of ['en','zh'])scenario('localised search suggestions',lang,true,
     await text('Open city guide','打开城市攻略');
     await field.fill('travel to shangai disneyland');
     await text('Shanghai Disneyland','上海迪士尼乐园');
+    await field.fill(zh?'长城':'great wall');
+    await text('Jinshanling Great Wall','金山岭长城');
+    const hits=await page.locator('body').innerText();
+    const position=(zh?['慕田峪长城','八达岭长城','金山岭长城']:['Mutianyu Great Wall','Badaling Great Wall','Jinshanling Great Wall']).map(name=>hits.indexOf(name));
+    assert.ok(position[0]>=0&&position[1]>position[0]&&position[2]>position[1],hits);
     await field.fill('badalnig');
     await text('Badaling Great Wall','八达岭长城');
     await field.fill('terracota');
@@ -253,6 +259,72 @@ for(const lang of ['en','zh'])scenario('illustrated places, reservations and sep
   await press('Chengdu · Jiuzhaigou','成都 · 九寨沟');
   await text('1 / 6');
 });
+for(const lang of ['en','zh']){
+  for(const [id,n,title,cn,reason,why,action,buttonText] of [
+    ['jiuzhaigou',3,'Jiuzhaigou','九寨沟','Jiuzhaigou needs 5 days in Chengdu, including travel.','九寨沟含往返交通，成都行程需 5 天。','Add 2 days','增加 2 天'],
+    ['mount-emei',2,'Mount Emei','峨眉山','Mount Emei needs 3 days in Chengdu, including travel.','峨眉山含往返交通，成都行程需 3 天。','Add 1 day','增加 1 天'],
+    ['mount-emei',4,'Mount Emei','峨眉山'],
+    ['wuzhen',5,'Wuzhen','乌镇','Wuzhen needs a full day from Hangzhou.','乌镇需要从杭州出发，留出一整天。','Move one night from Suzhou to Hangzhou','从苏州移一晚到杭州'],
+  ])scenario('review places '+id+' from '+n+' days',lang,true,async({go,step,next,fill,skip,press,create,zh,page})=>{
+    await go('plan/');await step(1);
+    const cities=id==='wuzhen'?[['Shanghai','上海'],['Suzhou','苏州'],['Hangzhou','杭州']]:[['Chengdu','成都']];
+    for(const [city,local] of cities){
+      await fill('Search cities','搜索城市',zh?local:city);
+      await press(city,local);
+    }
+    await next();await step(2);
+    await press("I don’t know yet",'日期还没定');
+    await press(n===5?'5 days':'3 days',n===5?'5 天':'3 天');
+    if(n===2)await press('One day shorter','减少一天');
+    if(n===4)await press('One day longer','增加一天');
+    await next();
+    for(const k of [3,4,5]){await step(k);await skip()}
+    await step(6);
+    if(id==='wuzhen'){await press('Hangzhou','杭州');await press(title,cn)}
+    else await press(title+' · Separate stay · Check connections',cn+' · 需另订住宿并核对往返班次');
+    await press('Review trip','查看行程摘要');await step(7);
+    const fix=page.getByTestId('outing-fix');
+    if(action){
+      await fix.waitFor();
+      assert.equal(await page.getByText(zh?why:reason,{exact:true}).count(),1);
+      assert.doesNotMatch(await page.getByTestId('plan-step-7').innerText(),/Change dates or remove|无法安排以下景点/);
+      await press(action,buttonText);
+    }
+    await fix.waitFor({state:'hidden'});
+    const trip=await create();
+    const i=trip.days.findIndex(d=>d.stops.includes(id));
+    assert.ok(i>0,id);
+    await page.getByTestId('open-day-'+i).click();
+    const timeline=page.getByTestId('day-timeline');
+    await timeline.waitFor();
+    for(const row of ['breakfast','out','visit:'+id,'lunch','return','dinner','evening'])
+      await timeline.getByTestId('day-item-'+row).waitFor();
+  });
+  scenario('drawn cover titles and price summaries at 320 px',lang,true,async({go,page,zh})=>{
+    await page.setViewportSize({width:320,height:790});
+    for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme});
+      for(const p of attractions){
+        await go('place/'+p.id+'/');
+        await page.getByTestId('illustration-'+p.id).first().waitFor();
+        const price=page.getByTestId('sight-price');
+        await price.waitFor();
+        if(!zh)assert.ok((await price.innerText()).includes(p.price));
+        assert.doesNotMatch(await price.innerText(),/Adult \/ teen|指定日.*成人/);
+        const ok=await page.getByTestId('illustrated-title').evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          return b.width>0&&b.left>=-1&&b.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1&&
+            el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)';
+        });
+        assert.ok(ok,p.id+' '+colorScheme);
+      }
+    }
+    await go('place/chimelong-safari/');
+    await page.getByText(zh?'门票与预约':'Tickets and booking',{exact:true}).first().click();
+    await page.getByText(/¥300.*¥240.*¥210/).first().waitFor();
+  });
+}
+
 scenario('place entry requires an explicit city choice','en',true,async({go,press,empty,text,store})=>{
   await go('place/palace/');await press('Add to trip');await press('Plan Beijing trip');await empty();
   await press('Beijing · Forbidden City');await text('1 / 6');
@@ -446,7 +518,7 @@ for(const lang of ['en','zh']){
     assert.ok(rows[1].top-rows[0].bottom>=11.99,JSON.stringify(rows));
   });
 
-  scenario('surveyed visit pins and an unplotted day',lang,true,async({go,page,press,button,zh,store})=>{
+  scenario('surveyed visit pins, an area overview and the city-only fallback',lang,true,async({go,page,press,button,zh,store})=>{
     await go('trips/');
     const stops=[[],['palace','tiananmen-square'],['ming-tombs'],['badaling'],[]];
     const trip={preferences:{start:'2030-05-20',days:5,cities:['beijing'],arrival:'beijing',departure:'beijing',
@@ -467,10 +539,30 @@ for(const lang of ['en','zh']){
     await way.waitFor();
     await page.getByText(zh?/仅标出神路/:/pin marks the Sacred Way only/).waitFor();
     await day(4);await way.waitFor({state:'hidden'});
-    await page.getByText(zh?/尚无核实的景点坐标/:/no verified pin/).waitFor();
+    const wall=button('Stop 1 Badaling Great Wall · approximate area','行程站点 · 1 八达岭长城 · 大致区域');
+    await wall.waitFor();
+    await press('Area overview','景区概览');
+    await wall.waitFor();
+    await page.getByText(/OpenStreetMap/).first().waitFor();
+    await press('Show day map','查看当天地图');
+    await day(5);await wall.waitFor({state:'hidden'});
     assert.deepEqual((await store()).items[0].trip,trip);
     await day(2);await square.click();
     await page.getByTestId('illustration-tiananmen-square').first().waitFor();
+  });
+
+  scenario('an unconfirmed water town still shows only the planning base',lang,true,async({go,page,press,zh,store})=>{
+    await go('trips/');
+    const trip={preferences:{start:'2030-05-20',days:3,cities:['hangzhou'],arrival:'hangzhou',departure:'hangzhou',
+      budget:'Comfort',pace:'Balanced',interests:['History']},checked:[],
+      days:[[],['wuzhen'],[]].map((stops,i)=>({city:'hangzhou',date:'2030-05-'+(20+i),kind:['arrival','explore','departure'][i],stops}))};
+    const item={trip,id:'trip-water',name:'Hangzhou',updatedAt:'2030-05-01T00:00:00.000Z'};
+    await openDayTrip(page,root,{activeId:item.id,items:[item]},/^(Hangzhou|杭州) · /);
+    await press('Trip options','行程选项');await press('Trip map','行程地图');
+    await page.getByRole('button',{name:zh?/^第 2 天 · /:/^Day 2 · /}).click();
+    await page.getByText(zh?/尚无核实的景点坐标/:/no verified pin/).waitFor();
+    assert.equal(await page.getByText(zh?'景区概览':'Area overview',{exact:true}).count(),0);
+    assert.deepEqual((await store()).items[0].trip,trip);
   });
 
   scenario('Short rail outing keeps the base hotel',lang,true,async({go,press,next,step,skip,create,text})=>{
