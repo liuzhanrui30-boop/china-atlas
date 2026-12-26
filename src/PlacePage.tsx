@@ -3,7 +3,8 @@ import {sightTitle} from './sightTitle';
 import {durationText} from './durationText';
 import {displayDate} from './dateText';
 import {VisitNotices} from './VisitNotices';
-import {admissionText,fullyClosed} from './notices';
+import {connectionLinks} from './outingTransport';
+import {admissionText,shortAdmission,fullyClosed} from './notices';
 import { sourceLabel } from './venueUpdates';
 import {loadSightGuides, type Guides} from './sightGuides';
 import {infoLink,supportURL} from './endpoints';
@@ -95,8 +96,8 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T raw kind="card" style={{color: status === 'open' ? palette.ink : palette.warning}}>
           {formatDate(date, false, lang)} · {state}
         </T>
-        <T raw>{duration + ' · ' + tr(admission)}</T>
-        {place.outing?.stay&&<T raw>{t('Plan from '+city.name+' with a separate stay. Keep a full day each way for travel.', '以'+city.chinese+'为行程基地，另订当地住宿。往返交通各留一天。')}</T>}
+        <View testID="sight-price"><T raw>{duration + ' · ' + tr(shortAdmission(place,date,zh))}</T></View>
+        {place.outing?.stay&&<T raw>{t('Plan from '+city.name+' with a separate stay. Check both connections.', '以'+city.chinese+'为行程基地，另订当地住宿。请核对往返班次。')}</T>}
         {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
         {gateInfo?.choice && <T raw kind="label" style={{color: palette.warning}}>{gateInfo.choice.pier?t('Match the pier to your ticket','按票面核对码头'):t('Match the entrance to your ticket','按票面核对入口')}</T>}
       </Panel>}
@@ -114,6 +115,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
           </View>
           <IconButton name="copy" label="Copy destination" onPress={()=>onCopy(address)}/>
         </View>
+        {connectionLinks[place.id]?.map(link=><Button key={link.url} mode="outline" onPress={()=>openUrl(link.url)}>{link.name[zh?1:0]!}</Button>)}
         {place.outing&&<><T>{place.note}</T><T raw kind="small">{t('Search by the Chinese name. Check the entrance and journey time before leaving.','请按中文名搜索，出发前核对入口和路程时间。')}</T></>}
         {address!==place.address&&!gateInfo?.choice&&<T raw kind="small" selectable>{place.address}</T>}
         {!!gateInfo?.choice&&<Button mode="outline" icon="ticket" onPress={()=>pick(true)}>{t('Match your ticket','对照票面选入口')}</Button>}
@@ -184,7 +186,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
     {selected === 'Notes' && <>
       {gateInfo && <T raw>{gateInfo.tip}</T>}
       {planned && <Button mode="outline" icon="calendar" onPress={onAdd}>{t('View or change trip', '查看或更换行程')}</Button>}
-      {needsOwnDay(place)?<T raw>{t('Keep this visit on its own day. Confirm the journey separately.','此景点请单独安排一天，另行核对交通。')}</T>:<>
+      {['dujiangyan','mount-qingcheng'].includes(place.id)?<T raw>{t('From March to December, try Qingcheng Front Mountain first, then Dujiangyan. Check the connection and both closing times.','3 至 12 月可尝试先游青城前山，再去都江堰。请核对接驳和两处闭园时间。')}</T>:needsOwnDay(place)?<T raw>{t('Keep this visit on its own day. Confirm the journey separately.','此景点请单独安排一天，另行核对交通。')}</T>:<>
       <T raw kind="heading">{t('Pair this visit','顺路游览')}</T>
       <T raw>{pair.length?t('Same area. The combined visit time includes a 25-minute transfer estimate. Check the actual route.','下列景点在同一区域。合计时长按转场 25 分钟估算，请核对实际路线。'):
         t('No nearby stop fits. Allow time for the return trip.','附近没有适合顺路游览的景点。请留出返程时间。')}</T>
