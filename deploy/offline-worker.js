@@ -11,22 +11,73 @@ const coreSet = new Set([...core,...languages]);
 const optionalSet = new Set(atlas.optional);
 const temporary = new Set([500,502,503,504]);
 const localImage = async () => (await caches.open(key)).match(root+'offline-photo.svg').then(r=>r||Response.error());
-self.addEventListener('install', event => event.waitUntil((async()=>{
+// Stop issuing background requests while a screen is waiting for code.
+// A closed tab cannot strand an install. In-flight cache fills keep their
+// place in the HTTP cache so the page can reuse the same response.
+let release, paused;
+function foreground(active) {
+  if(!active){release?.();return}
+  if(paused)return;
+  paused=new Promise(resolve=>{
+    const timer=setTimeout(()=>release?.(),5000);
+    release=()=>{clearTimeout(timer);paused=release=undefined;resolve()};
+  });
+}
+async function installShell() {
+  const previous=await caches.keys();
   const cache=await caches.open(key);
-  await cache.addAll([root,...core].map(url=>new Request(url,{cache:/\b[a-f0-9]{16,}\./.test(url)?'force-cache':'reload'})));
-  // An update must not remove offline Chinese from an existing installation.
-  if(languages.length){
-    for(const name of await caches.keys()){
-      if(name===key||name===photoKey||!name.startsWith(prefix))continue;
-      const previous=await caches.open(name);
-      if((await previous.keys()).some(request=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(request.url))){
-        await cache.addAll(languages);
-        break;
+  const shell=core.slice();
+  // The exporter orders the initial scripts before the first HTML page.
+  const page=shell.findIndex(path=>!path.endsWith('.js'));
+  shell.splice(page<0?shell.length:page,0,root);
+  const changed=previous.some(name=>name!==key&&name!==photoKey&&name.startsWith(prefix));
+  function request(path) {
+    const hashed=/\b[a-f0-9]{16,}\./.test(path);
+    // First visits can also reuse the unversioned icons and boot logo. An
+    // update must revalidate the shell against the new release instead.
+    const seen=path===root||['offline-register.js','favicon.ico','manifest.webmanifest','atlas.png','pwa-192.png','pwa-512.png'].includes(path.slice(root.length));
+    return new Request(path,{priority:'low',cache:hashed?'force-cache':!changed&&seen?'default':'reload'});
+  }
+  try{
+    // A pair is one atomic addAll. The complete version is private until
+    // install succeeds. Never promote an incomplete shell or remove its predecessor.
+    for(let at=0;at<shell.length;){
+      if(paused)await paused;
+      const count=at===0?1:2;
+      const batch=shell.slice(at,at+count);
+      await cache.addAll(batch.map(request));
+      at+=count;
+    }
+    // Even on a first install the HTTP cache could contain an older home.
+    const entries=core.filter(path=>/\/(?:index|__common)-[a-f0-9]+\.js$/.test(path));
+    if(entries.length){
+      const matches=async()=>{
+        const html=await (await cache.match(root)).text();
+        return entries.every(path=>html.includes(path.split('/').pop()));
+      };
+      if(!await matches()){
+        await cache.addAll([new Request(root,{cache:'reload',priority:'low'})]);
+        if(!await matches())throw Error('Offline home belongs to a different release');
       }
     }
+    if(languages.length){
+      for(const name of previous){
+        if(name===key||name===photoKey||!name.startsWith(prefix))continue;
+        const old=await caches.open(name);
+        if((await old.keys()).some(request=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(request.url))){
+          if(paused)await paused;
+          await cache.addAll(languages.map(request));
+          break;
+        }
+      }
+    }
+    await self.skipWaiting();
+  }catch(error){
+    if(!previous.includes(key))await caches.delete(key);
+    throw error;
   }
-  await self.skipWaiting();
-})()));
+}
+self.addEventListener('install',event=>event.waitUntil(installShell()));
 self.addEventListener('activate', event => event.waitUntil((async()=>{
   for (const name of await caches.keys()){
     if(name===key||name===photoKey||!name.startsWith(prefix)) continue;
@@ -86,9 +137,10 @@ function prepareLanguages(){
 }
 self.addEventListener('message',event=>{
   const action=event.data?.type,port=event.ports?.[0];
-  if(!event.source?.url||!['atlas:check','atlas:repair','atlas:languages'].includes(action))return;
+  if(!event.source?.url||!['atlas:check','atlas:repair','atlas:languages','atlas:foreground'].includes(action))return;
   const source=new URL(event.source.url);
   if(source.origin!==self.location.origin||!source.pathname.startsWith(root))return;
+  if(action==='atlas:foreground')return foreground(event.data.active===true);
   if(action==='atlas:languages')return event.waitUntil(prepareLanguages());
   if(!port)return;
   if(action==='atlas:repair'&&!repairing)repairing=inspectGuide(true).finally(()=>{repairing=undefined});

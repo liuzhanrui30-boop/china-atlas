@@ -37,7 +37,10 @@ test('a single zoomable viewport fits the address bar, and the Home Screen name,
     assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),sizes);
     assert.ok(read('deploy/github-pages.mjs').includes("'"+path+"'"));
   }
-  assert.match(read('deploy/offline-worker.js'),/cache\.addAll\(\[root,\.\.\.core\]/);
+  const worker=read('deploy/offline-worker.js');
+  assert.match(worker,/const shell=core\.slice\(\)/);
+  assert.match(worker,/shell\.splice\(page<0\?shell\.length:page,0,root\)/);
+  assert.match(worker,/await cache\.addAll\(batch\.map\(request\)\)/);
   assert.match(read('App.tsx'),/<SafeAreaProvider>/);
   assert.match(read('src/Shell.tsx'),/useSafeAreaInsets\(\)/);
   for(const side of ['left','right'])assert.ok(doc.includes('env(safe-area-inset-'+side+')'));
