@@ -123,7 +123,8 @@ export function photoSamples(name, {width, height, pixels}) {
     const top = findTop(Math.floor(h * .55), h - 210, [.2, .4, .6, .8].map(f => [16 + f * card, 0]));
     return {classic: patch(16, top, card, 184)};
   }
-  if (!/-(beijing|trip)$/.test(name)) return {};
+  const wall = name === 'en-light-badaling', drawing = name === 'zh-dark-disneyland';
+  if (!wall && !drawing && !/-(beijing|trip)$/.test(name)) return {};
   // Clock, battery and individual details occupy only part of a row. Look for
   // a simultaneous jump in the same direction across at least 85% of it.
   let edge = [];
@@ -137,23 +138,35 @@ export function photoSamples(name, {width, height, pixels}) {
     }
     if (jumpFraction(row) > jumpFraction(edge)) edge = row;
   }
+  if (wall || drawing) {
+    // The mountain ridge and the wheel cross this band, below the buttons
+    // and above the caption. A bare gradient has no horizontal detail.
+    const frame = 360 + 74;
+    let detail = 0;
+    for (let y = 150; y <= 214; y += 4) {
+      const left = rgb(w * .2, y);
+      for (let x = w * .2; x < w * .8; x += 4) detail = Math.max(detail, difference(left, rgb(x, y)));
+    }
+    return wall ? {edge, detail, badaling: patch(0, 0, w, frame)} : {edge, detail};
+  }
   const frame = name.endsWith('-beijing') ? 374 : name.startsWith('en-') ? 396 : 384;
   return {hero: patch(0, 0, w, frame), edge};
 }
 
-export function checkPhotos({right, bottom, edge, hero, classic}) {
+export function checkPhotos({right, bottom, edge, hero, classic, badaling, detail}) {
   const errors = [];
   for (const [side, samples] of Object.entries({right, bottom})) {
     // The six bundled photos have texture in each strip, even under the shade.
     if (samples?.some(value => value < 5))
       errors.push('plan photos missing at the ' + side + ' edge');
   }
+  if (detail !== undefined && detail < 16) errors.push('missing sight cover detail');
   if (edge && jumpFraction(edge) >= .85)
     errors.push('straight edge below the status bar');
   // Mean RGB of the same upper-middle patch in the centre-cropped originals
-  // beijing-52.jpg and great-wall.jpg. Allow resampling and the intended fade.
+  // beijing-52.jpg, great-wall.jpg and beijing-92.jpg. Allow resampling and the intended fade.
   const sum = rgb => rgb[0] + rgb[1] + rgb[2];
-  for (const [seen, source] of [[hero, [102, 97, 97]], [classic, [138, 149, 170]]])
+  for (const [seen, source] of [[hero, [102, 97, 97]], [classic, [138, 149, 170]], [badaling, [252, 239, 224]]])
     if (seen && sum(seen) < .72 * sum(source))
       errors.push('upper photo too dark (RGB ' + seen.join('/') + ', source ' + source.join('/') + ')');
   if (errors.length) throw Error(errors.join(' and '));

@@ -714,7 +714,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   };
   const observer = useContext(ScreenObserver);
   useLayoutEffect(() => observer?.connect(opened?.type ?? page, {
-    onCity, onPlan: actions.onPlan, onAccount: actions.onAccount, onBuild: generate,
+    onCity, onPlace, onPlan: actions.onPlan, onAccount: actions.onAccount, onBuild: generate,
     scrollTo: y => scroll.current?.scrollTo({y, animated: false}),
   }));
   useEffect(() => {

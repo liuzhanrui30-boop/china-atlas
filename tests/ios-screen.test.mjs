@@ -5,6 +5,8 @@ import {createRequire} from 'node:module';
 import {all, host, load} from './ios-host.mjs';
 import {themePhotos} from '../src/guideCovers.ts';
 import {themes} from '../src/planFlow.ts';
+import {illustratedCover} from '../deploy/guide-assets.mjs';
+import credits from '../src/guidePhotos.json' with {type: 'json'};
 import samples from './ios-photo-samples.json' with {type: 'json'};
 import {checkPhotos, checkScreen, decodeScreen, photoSamples} from '../tools/ios-screen.mjs';
 
@@ -116,7 +118,9 @@ function gradients(platform = 'ios') {
   native.Platform.OS = platform;
   const ui = load('ui.tsx', {...bindings, 'react-native-svg': {Stop: 'Stop', Svg: 'Svg', Defs: 'Defs', LinearGradient: 'LinearGradient', Rect: 'Rect'}});
   function shade(component, props) {
-    const stops = all(mount(component)(props)).filter(node => node.type === 'Stop').map(({props}) =>
+    const root = mount(component)(props);
+    const hero = all(root).find(node => node.props.id === 'hero-fade');
+    const stops = all(hero ?? root).filter(node => node.type === 'Stop').map(({props}) =>
       [+props.offset, props.stopOpacity, ...props.stopColor.slice(1).match(/../g).map(hex => parseInt(hex, 16))]);
     return position => {
       if (position >= 1) return [0, 0, 0, 0];
@@ -125,7 +129,8 @@ function gradients(platform = 'ios') {
       return a.slice(1).map((v, j) => v + (b[j+1] - v) * t);
     };
   }
-  return {city: shade(ui.HeroHeader, {image: 1, title: 'Beijing'}), status: shade(ui.PhotoStatusShade, {top: 62}),
+  return {city: shade(ui.HeroHeader, {image: 1, title: 'Beijing'}),
+    outing: shade(ui.HeroHeader, {artwork: 'Sight', illustrated: true, title: 'Sight'}), status: shade(ui.PhotoStatusShade, {top: 62}),
     card: shade(ui.PhotoShade, {id: 'route'}), strong: shade(ui.PhotoShade, {id: 'theme', strong: true})};
 }
 
@@ -184,6 +189,28 @@ test('source photos with a soft status shade and a clear upper middle pass', asy
   const home = surface();
   cover(home, wall, 16, 562, 346, 184, strong);
   checkPhotos(photoSamples('en-light', home));
+});
+
+test('the two sight screens require visible artwork and a soft status edge, with the Badaling sky checked against its source', async () => {
+  const {outing, status} = gradients();
+  const id = Object.keys(credits).find(key => credits[key].sightId === 'badaling');
+  for (const [name, source] of [
+    ['en-light-badaling', await Jimp.read('assets/guides/' + id + '.jpg')],
+    ['zh-dark-disneyland', await Jimp.read(await illustratedCover('shanghai-disneyland'))],
+  ]) {
+    const screen = surface();
+    assert.throws(() => checkPhotos(photoSamples(name, screen)), /missing sight cover/);
+    cover(screen, source, 0, 0, 402, 434);
+    const raw = photoSamples(name, screen);
+    if (name.endsWith('-badaling')) {
+      assert.deepEqual(raw.badaling, [252, 239, 224]);
+      assert.throws(() => checkPhotos({...raw, badaling: raw.badaling.map(v => v * .71)}), /too dark/);
+    } else assert.deepEqual(Object.keys(raw).sort(), ['detail', 'edge']);
+    cover(screen, source, 0, 0, 402, 434, outing, status);
+    checkPhotos(photoSamples(name, screen));
+    screen.pixels.fill(0, 0, screen.width * 3 * 62);
+    assert.throws(() => checkPhotos(photoSamples(name, screen)), /straight edge/);
+  }
 });
 
 test('strong native shades keep white captions at 4.5:1 even over white, with the upper third clear', () => {

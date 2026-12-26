@@ -29,7 +29,10 @@ const start = '2030-05-13';
 const zh = language === 'zh';
 const screens = {
   beijing: ['city', zh ? '北京' : 'Beijing'],
-  ...(!zh && {'beijing-scrolled': ['city', 'Beijing']}),
+  ...(zh ? {disneyland: ['place', '上海迪士尼乐园']} : {
+    'beijing-scrolled': ['city', 'Beijing'],
+    badaling: ['place', 'Badaling Great Wall'],
+  }),
   plan: ['plan', zh ? '想去哪里？' : 'Where do you want to go?'],
   trip: ['trips', zh ? '北京 → 西安 → 上海' : 'Beijing → Xi’an → Shanghai'],
   account: ['account', zh ? '账号与设置' : 'Account and settings'],
@@ -47,6 +50,11 @@ function poll() {
   switch (name) {
     case 'beijing': return actions.onCity('Beijing');
     case 'beijing-scrolled': return actions.scrollTo(340);
+    case 'badaling':
+    case 'disneyland': {
+      const id = name === 'badaling' ? 'badaling' : 'shanghai-disneyland';
+      return actions.onPlace(require('../src/catalog').places.find(place => place.id === id));
+    }
     case 'plan': return actions.onPlan();
     case 'account': return actions.onAccount();
     case 'trip': {
