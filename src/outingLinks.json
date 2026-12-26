@@ -1,0 +1,70 @@
+{
+  "chimelong-ocean-kingdom": [
+    {
+      "name": [
+        "Guangzhou to Zhuhai",
+        "广州至珠海"
+      ],
+      "url": "https://www.travelchinaguide.com/china-trains/guangzhou-zhuhai-highspeed.htm"
+    },
+    {
+      "name": [
+        "Zhuhai station connections",
+        "珠海站接驳"
+      ],
+      "url": "https://www.travelchinaguide.com/china-trains/zhuhai-station.htm"
+    }
+  ],
+  "mount-emei": [
+    {
+      "name": [
+        "Train and local bus",
+        "火车与当地公交"
+      ],
+      "url": "https://en.wikivoyage.org/wiki/Mount_Emei"
+    }
+  ],
+  "jiuzhaigou": [
+    {
+      "name": [
+        "Chengdu rail connection",
+        "成都铁路接驳"
+      ],
+      "url": "https://en.wikivoyage.org/wiki/Jiuzhaigou_National_Park"
+    }
+  ],
+  "huanglong": [
+    {
+      "name": [
+        "Chengdu rail connection",
+        "成都铁路接驳"
+      ],
+      "url": "https://en.wikivoyage.org/wiki/Jiuzhaigou_National_Park"
+    }
+  ],
+  "zhangye-danxia": [
+    {
+      "name": [
+        "Dunhuang trains",
+        "敦煌列车"
+      ],
+      "url": "https://en.wikivoyage.org/wiki/Dunhuang"
+    },
+    {
+      "name": [
+        "Zhangye connections",
+        "张掖接驳"
+      ],
+      "url": "https://en.wikivoyage.org/wiki/Zhangye"
+    }
+  ],
+  "zhujiajiao": [
+    {
+      "name": [
+        "Line 17 stations",
+        "17 号线车站"
+      ],
+      "url": "https://en.wikipedia.org/wiki/Line_17_(Shanghai_Metro)"
+    }
+  ]
+}
