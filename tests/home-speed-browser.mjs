@@ -9,6 +9,7 @@ import {parseArgs} from 'node:util';
 import {browserClock,browserStart} from './browser-clock.mjs';
 import {gzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
+import {dwell,sharedLine} from './shared-line.mjs';
 import {hostingFor} from '../src/hosting.js';
 
 const wall = browserClock(browserStart,import.meta.url);
@@ -128,6 +129,95 @@ async function measure(browser, url) {
   } finally { await context.close(); }
 }
 
+export const firstStepLimits={tap:1500,plan:5000,city:5000};
+export function stepMedian(samples){
+  assert.equal(samples.length,3);
+  const median=key=>{
+    const values=samples.map(row=>row[key]);
+    assert.ok(values.every(value=>Number.isFinite(value)&&value>0),'Missing '+key);
+    return values.sort((a,b)=>a-b)[1];
+  };
+  return {ms:median('ms'),offline:median('offline')};
+}
+
+async function firstStep(browser,dir,base,kind,atlas){
+  const line=sharedLine(dir,base,types,source=>wall.worker(source));
+  let context;
+  try{
+    await new Promise((done,fail)=>line.server.once('error',fail).listen(0,'127.0.0.1',done));
+    const root='http://127.0.0.1:'+line.server.address().port+base;
+    // No request interception in this context. It would disable the HTTP
+    // cache, defeating reuse between the page and the installing worker.
+    const device=await wall.context(browser,{viewport:{width:390,height:844},deviceScaleFactor:3,
+      isMobile:true,hasTouch:true,locale:'en-US',colorScheme:'light',timezoneId:'Asia/Shanghai',serviceWorkers:'allow'});
+    context=device;
+    const page=await device.newPage(),errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const session=await device.newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate',{rate:4});
+    const target=kind==='city'?page.getByRole('button',{name:'Plan a trip here',exact:true}):page.getByTestId('plan-step-1');
+    const start=performance.now();
+    await page.goto(root+({tap:'',plan:'plan/',city:'city/beijing/'})[kind],{waitUntil:'domcontentloaded',timeout:60000});
+    let action=start;
+    if(kind==='tap'){
+      const button=page.getByRole('button',{name:'Plan a trip',exact:true}).first();
+      await button.waitFor({timeout:60000});
+      await dwell(6000);
+      action=performance.now();
+      await button.click();
+    }
+    await target.first().waitFor({timeout:60000});
+    const end=performance.now();
+    // The sticky action can render before the city panel. Keep the reviewer's
+    // endpoint, and also require a working city guide before passing.
+    if(kind==='city')await page.getByRole('button',{name:'Top sights',exact:true}).first().waitFor({timeout:60000});
+    // Installation time is from navigation. Do not request repair or
+    // languages here. An ordinary English tab must finish its own shell.
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',undefined,{timeout:120000});
+    const offline=performance.now()-start;
+    const missing=await page.evaluate(async ({prefix,version,root,core})=>{
+      const cache=await caches.open(prefix+version);
+      const have=new Set((await cache.keys()).map(request=>new URL(request.url).pathname));
+      return [root,...core].filter(path=>!have.has(path));
+    },{prefix:atlas.prefix,version:atlas.version,root:atlas.root,core:atlas.core});
+    assert.deepEqual(missing,[],'Incomplete automatic offline shell');
+    assert.deepEqual(errors,[]);
+    const seen=new Set(),duplicates=[];
+    for(const {path} of line.log){
+      if(seen.has(path)&&(/\b[a-f0-9]{16,}\./.test(path)||['index.html','atlas.png','offline-register.js'].includes(path)))duplicates.push(path);
+      seen.add(path);
+    }
+    const files=line.log.filter(row=>row.end<=end).map(row=>[row.path.split('/').at(-1),row.bytes]);
+    return {ms:end-action,offline,duplicates,files};
+  }finally{
+    try{await context?.close()}finally{line.close()}
+  }
+}
+
+async function measureDestinations(dir,base){
+  const source=readFileSync(resolve(dir,'offline-worker.js'),'utf8');
+  const atlas=JSON.parse(source.match(/^const atlas = (.+);\n/)[1]);
+  const browser=await chromium.launch({channel:'chrome',args:['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
+  const missed=[];
+  try{
+    console.log('Service worker allowed, one shared 1.6 Mbit/s line, 150 ms per request, CPU ×4. Offline ms from navigation.');
+    for(const [kind,limit] of Object.entries(firstStepLimits)){
+      const rows=[];
+      for(let i=1;i<=3;i++){
+        const row=await firstStep(browser,dir,base,kind,atlas);
+        rows.push(row);
+        console.log(kind,i,JSON.stringify(row));
+      }
+      const median=stepMedian(rows);
+      if(median.ms>limit)missed.push(kind);
+      if(rows.some(r=>r.duplicates.length))missed.push(kind+' duplicate transfers');
+      console.log('Median',kind,median,'limit',limit);
+    }
+    console.log('Destination checks missed',missed);
+    return missed;
+  }finally{await browser.close()}
+}
+
 async function main() {
   const {values} = parseArgs({options:{build:{type:'string',default:'dist/github-pages'},'report-only':{type:'boolean'}}});
   const dir=resolve(values.build);
@@ -158,6 +248,8 @@ async function main() {
     await browser?.close();
     server.close();
   }
+  const issues=await measureDestinations(dir,base);
+  if(!values['report-only']&&issues.length)process.exitCode=1;
 }
 
 if (wall) await main();
