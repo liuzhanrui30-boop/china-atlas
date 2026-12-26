@@ -334,6 +334,45 @@ test('guide content appears with its caption before JPEG decode and stays availa
   }
 });
 
+test('single sight photos keep both captions without a counter, while galleries count and advance',t=>{
+  const local=createRequire(import.meta.url);
+  for(const ext of ['.jpg','.png']){
+    const previous=local.extensions[ext];
+    local.extensions[ext]=(m,file)=>{m.exports=file.replaceAll('\\','/')};
+    t.after(()=>{if(previous)local.extensions[ext]=previous;else delete local.extensions[ext]});
+  }
+  for(const language of ['en','zh']){
+    const {mount,bindings,ui}=host(),zh=language==='zh';
+    bindings['./language'].useLanguage=()=>language;
+    const {GalleryHeader}=load('GuideGallery.tsx',bindings);
+    const counter=root=>all(root).filter(e=>e.type===ui.T&&Array.isArray(e.props.children)&&e.props.children.includes(' / '))
+      .map(e=>e.props.children.join(''));
+    const next=zh?'下一张照片':'Next photo';
+    for(const id of ['jiuzhaigou','huanglong','badaling','tiananmen-square']){
+      const place=places.find(p=>p.id===id),photo=Object.values(credits).find(p=>p.sightId===id);
+      const caption=zh?photo.captionZh:photo.captionEn;
+      const render=mount(GalleryHeader),view=()=>render({city:place.city,place});
+      const bar=all(view()).find(e=>e.props.testID==='guide-caption');
+      assert.ok(all(bar).some(e=>e.props.children===caption),id);
+      assert.deepEqual(counter(bar),[],id);
+      assert.ok(!all(bar).some(e=>e.props.label===next),id);
+      all(bar).find(e=>e.props.accessibilityLabel===(zh?'照片来源':'Photo credits')+' · '+caption).props.onPress();
+      const sheet=all(view()).find(e=>e.type===ui.Sheet);
+      assert.ok(all(sheet).some(e=>e.props.caption===caption),id);
+      assert.deepEqual(counter(sheet),[],id);
+    }
+    const render=mount(GalleryHeader),city='beijing',count=Object.values(credits).filter(p=>p.city===city).length;
+    const first=render({city});
+    assert.deepEqual(counter(first),['1 / '+count]);
+    all(first).find(e=>e.props.label===next).props.onPress();
+    const second=render({city});
+    assert.deepEqual(counter(second),['2 / '+count]);
+    const bar=all(second).find(e=>e.props.testID==='guide-caption');
+    all(bar).find(e=>e.props.accessibilityLabel?.startsWith(zh?'照片来源 · ':'Photo credits · ')).props.onPress();
+    assert.deepEqual(counter(all(render({city})).find(e=>e.type===ui.Sheet)),['2 / '+count]);
+  }
+});
+
 test('each reviewed cover, its one-tap detail and About use the same bilingual credit and links',()=>{
   const local=createRequire(import.meta.url),previous=local.extensions['.jpg'];
   local.extensions['.jpg']=(m,file)=>{m.exports=file.replaceAll('\\','/')};
