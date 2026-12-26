@@ -158,4 +158,22 @@ export function offerIdeas(items:TimelineItem[],day:DayModel,lang:Language,used:
       return {label:o.stop.name,value:ride+(z?' · 游览 ':' · ')+min(o.duration,z,day.printing)+(z?'':' there')+back};
     }));
   }
+  // Show one of the existing choices before the traveller expands Free time.
+  // Only a tap adds it to the itinerary.
+  const family=day.answers.childAges?.some(age=>age!==null&&age<7);
+  if(!day.departure||day.index!==day.count-1||day.leg||day.arrival||day.stops.length||
+    (day.pace!=='Relaxed'&&!family)||day.answers.departureTime&&day.answers.departureTime<='13:00'||
+    items.some(row=>row.kind==='visit'))return;
+  // Prefer after lunch. A pre-lunch outing can also finish at the lunch
+  // area when the scheduler has reserved its ride back to the hotel.
+  for(const gap of [...items].reverse()){
+    if(!gap.anchor?.hotel||!gap.ideas||gap.id!=='free:pickup'&&gap.id!=='free:lunch')continue;
+    const easy=gap.ideas.filter(o=>!day.timing[o.key]?.omitted&&!o.stop.reserve&&
+      (!o.stop.place||o.stop.place.free)&&o.duration<=90&&o.minutes<=20&&
+      (o.mode==='walk'&&o.duration>=15||o.mode==='taxi'&&o.duration>=Math.max(30,o.minutes+o.returnMinutes)));
+    const choice=easy.sort((a,b)=>a.minutes-b.minutes||Number(a.mode!=='walk')-Number(b.mode!=='walk'))[0];
+    if(!choice)continue;
+    gap.context+=(z?' · 可选 · ':' · Optional · ')+choice.stop.name;
+    break;
+  }
 }

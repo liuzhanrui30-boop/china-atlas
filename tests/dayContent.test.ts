@@ -689,6 +689,68 @@ test('21 sample routes and 40 generated trips keep every day usable across all 4
   console.log(days+' days, '+blocks+' free blocks. Longest free block '+longest+' minutes. All have two or three ideas.');
 });
 
+test('a relaxed family departure shows one optional stop before picking up bags in Futian',async()=>{
+  const records=await guides();
+  const trip=buildTrip({...defaultPreferences(3,['guangzhou','shenzhen'],start),pace:'Relaxed',people:3,childAges:[4]});
+  const src={trip,catalog:places},original=JSON.stringify(trip);
+  for(const lang of ['en','zh'] as const){
+    const view=dayTimeline(src,2,lang,records);
+    const gap=view.items.find(r=>r.id==='free:pickup')!;
+    assert.deepEqual([gap.start,gap.end],[755,855]);
+    assert.ok(gap.context.endsWith(lang==='zh'?'可选 · 莲花山公园':'Optional · Lianhuashan Park'));
+    assert.ok(!view.items.some(r=>r.outing));
+    const stop=gap.ideas!.find(o=>o.stop.id==='lianhuashan')!;
+    assert.deepEqual([stop.minutes,stop.duration,stop.returnMinutes],[20,60,20]);
+    const edit={kind:'outing' as const,id:stop.key};
+    const chosen=proposeEdit(src,view,edit,lang,records)!;
+    assert.ok(!chosen.message);
+    const after=dayTimeline(chosen.candidate,2,lang,records);
+    assert.equal(after.items.find(r=>r.outing===stop.key)?.title,stop.stop.name);
+    assert.equal(after.items.find(r=>r.id==='pickup')?.start,855);
+    assert.equal(after.items.at(-1)!.end,view.items.at(-1)!.end);
+    assert.deepEqual(after.conflicts,[]);
+    const removed=editDay(chosen.candidate,after,{...edit,remove:true})!;
+    assert.ok(!dayTimeline(removed,2,lang,records).items.some(r=>r.context.includes(stop.stop.name)));
+    const excluded=buildTrip({...trip.preferences,excluded:['lianhuashan']});
+    assert.ok(!dayTimeline({trip:excluded,catalog:places},2,lang,records).items.some(r=>r.context.includes(stop.stop.name)));
+  }
+  assert.equal(JSON.stringify(trip),original);
+});
+
+test('late checkouts across all cities keep lunch, luggage and departure when an easy idea is accepted',async()=>{
+  const records=await guides();
+  for(const [pace,ages,expected] of [['Relaxed',[4],32],['Relaxed',[],8],['Balanced',[4],6]] as const){
+    let count=0;
+    for(const city of cityIds){
+      const trip=buildTrip({...defaultPreferences(3,[city],start),people:3,pace,childAges:[...ages]});
+      const src={trip,catalog:places},original=JSON.stringify(trip);
+      const view=dayTimeline(src,2,'en',records);
+      const rows=view.items.filter(r=>r.context.includes(' · Optional · '));
+      if(view.items.some(r=>r.kind==='visit')){
+        assert.equal(rows.length,0,city);
+        continue;
+      }
+      count++;
+      assert.equal(rows.length,1,city);
+      const gap=rows[0]!,idea=gap.ideas!.find(o=>gap.context.endsWith(' · '+o.stop.name))!;
+      assert.ok(gap.anchor?.hotel&&idea&&!idea.stop.closed&&!idea.stop.reserve&&!idea.stop.place?.reservation,city);
+      assert.ok(idea.minutes<=20&&idea.minutes+idea.duration+idea.returnMinutes<=gap.end-gap.start,city);
+      const zh=dayTimeline(src,2,'zh',records).items.find(r=>r.id===gap.id)!;
+      assert.ok(zh.context.endsWith(' · 可选 · '+idea.stop.zh),city+' '+zh.context);
+      const added=proposeEdit(src,view,{kind:'outing',id:idea.key},'en',records)!;
+      assert.ok(!added.message,city);
+      const result=dayTimeline(added.candidate,2,'en',records);
+      assert.ok(result.items.some(r=>r.outing===idea.key),city);
+      assert.deepEqual(result.conflicts,[],city);
+      const fixed=(items:typeof view.items)=>items.filter(r=>['lunch','pickup','out'].includes(r.id)).map(r=>[r.id,r.start,r.end]);
+      assert.deepEqual(fixed(result.items),fixed(view.items),city);
+      assert.equal(result.items.at(-1)!.end,view.items.at(-1)!.end,city);
+      assert.equal(JSON.stringify(trip),original);
+    }
+    assert.equal(count,expected);
+  }
+});
+
 test('saved plans and relaxed days offer optional outings without moving the departure or changing a stored day',async()=>{
   const records=await guides();
   for(const saved of [false,true]){
