@@ -22,7 +22,7 @@ import { chineseReady, loadChinese } from './src/dictionary';
 import { Explore, type HomeMemory } from './src/Explore';
 import {size as themeSize} from './src/themeTokens';
 import {diagnosticHint,diagnosticsAllowed,diagnosticsChoice,diagnosticScreen,recordCrash,recordTrip,startDiagnostics} from './src/diagnostics';
-import { chunk } from './src/chunks';
+import { afterHomePaint, chunk } from './src/chunks';
 import { lazyPage } from './src/lazyPage';
 import { calm, mark, moveTo, usePast } from './src/motion';
 import { barHeight, desktopHeight, PageBar, TabBar, tabHeight, TopBar } from './src/Shell';
@@ -179,7 +179,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     setLanguage(next);
     try { write('language', next); } catch { setMessage('Language changed for this session.'); }
   }
-  const {epoch,snapshot,expired,offline:accountOffline}=useDiscovery(!!launch);
+  const {epoch,snapshot,expired,offline:accountOffline}=useDiscovery(!!launch, afterHomePaint());
   const [appearance, showAppearance] = useState(savedAppearance);
   const [nativeDark]=useState(()=>isDark(appearance));
   useEffect(() => {

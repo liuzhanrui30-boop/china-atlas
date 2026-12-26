@@ -105,7 +105,7 @@ test('web discovery reads the full status, preserves authorization and ignores a
 // without mounting Helper or loading the backup chunk.
 test('the initial map and full app both run the shared discovery hook',()=>{
   assert.match(readFileSync('src/initialApp.web.tsx','utf8'),/\buseDiscovery\(false, afterHomePaint\(\)\);/);
-  assert.match(readFileSync('App.tsx','utf8'),/=\s*useDiscovery\(!!launch\);/);
+  assert.match(readFileSync('App.tsx','utf8'),/=\s*useDiscovery\(!!launch, afterHomePaint\(\)\);/);
 });
 
 function discoveryPage(account,chunk,planURL,os='web',modules={}){
@@ -133,7 +133,7 @@ function discoveryPage(account,chunk,planURL,os='web',modules={}){
 }
 
 test('the first guest map waits for paint, and a handoff cannot start two status checks',async()=>{
-  for(const handoff of [false,true]){
+  for(const handoff of [false,true])for(const reconnect of [false,true]){
     const paint=Promise.withResolvers(),requests=[],account={useAccount:()=>({}),restoreAccount(){}};
     const page=discoveryPage(account,async(_,group)=>{
       requests.push(group);
@@ -142,10 +142,23 @@ test('the first guest map waits for paint, and a handoff cannot start two status
     page.render(false,paint.promise);
     await new Promise(setImmediate);
     assert.deepEqual(requests,[]);
-    if(handoff)page.render(true);
+    if(reconnect){
+      page.window.dispatchEvent(new Event('online'));
+      page.foreground('active');
+      await new Promise(setImmediate);
+      assert.deepEqual(requests,[],'early reconnects must wait for the first interactive frame');
+    }
+    if(handoff){
+      page.render(true,paint.promise);
+      await new Promise(setImmediate);
+      assert.deepEqual(requests,[],'the full app keeps the same paint barrier');
+    }
     paint.resolve();
     await new Promise(setImmediate);
     assert.deepEqual(requests,['start','status']);
+    page.foreground('active');
+    await new Promise(setImmediate);
+    assert.deepEqual(requests,['start','status','start','status']);
     page.unmount();
   }
 });

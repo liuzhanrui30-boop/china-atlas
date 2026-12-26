@@ -16,8 +16,10 @@ export function useDiscovery(handoff = false, afterPaint?: Promise<void>) {
   // a definitive rejection lets the app choose signed or guest status.
   const waitForAccount = account.restoring || account.offline;
   useEffect(() => {
-    let active = true;
+    let active = true, painted = !afterPaint, pending = false;
     const check = () => {
+      // A reconnect or foreground event during startup joins the initial check.
+      if (!painted) { pending = true; return; }
       if (waitForAccount) {
         void retryAccount()?.catch(() => {});
         return;
@@ -28,11 +30,12 @@ export function useDiscovery(handoff = false, afterPaint?: Promise<void>) {
         return m.discoverProviders(planURL, () => plannerAccess(planURL), Platform.OS);
       }).catch(() => {});
     };
+    if (afterPaint) void afterPaint.then(() => {
+      painted = true;
+      if (active && pending) check();
+    });
     if (waitForAccount) discoveryStarted = false;
-    else if (!handoff || !discoveryStarted) {
-      if (afterPaint) void afterPaint.then(() => { if (active) check(); });
-      else check();
-    }
+    else if (!handoff || !discoveryStarted) check();
     const listener = AppState.addEventListener('change', state => { if (state === 'active') check(); });
     if (browser) window.addEventListener('online', check);
     return () => {
