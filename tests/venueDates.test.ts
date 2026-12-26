@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {places} from '../src/catalog';
+import {cities,places} from '../src/catalog';
 import {dayTimeline} from '../src/dayTimeline';
 import {taxiCost,taxiMinutes} from '../src/dayTravel';
 import {estimateTrip,visitBand} from '../src/estimate';
@@ -17,6 +17,31 @@ const hours=(id:string,date:string)=>{
   const {open,close,entry}=guideHours(place(id),date)!;
   return [open,close,entry];
 };
+
+test('translated tariffs and visit notes do not introduce an unrelated city',()=>{
+  const drum=place('drum-tower'),[first,second]=drum.ticketCny!.match(/¥\d+/g)!;
+  assert.equal(toChinese(drum.ticketCny!),'鼓楼 '+first+' / 钟楼 '+second);
+  assert.equal(toChinese(place('drum').name),'西安鼓楼');
+  assert.equal(toChinese(place('bell').name),'西安钟楼');
+  assert.equal(places.length,283);
+  for(const p of places){
+    for(const value of [p.ticketCny,p.note,p.insiderTip,p.bookingTip,p.reservation,p.hours,p.bestTime]){
+      if(!value)continue;
+      const translated=toChinese(value);
+      for(const city of Object.values(cities)){
+        if(city.id!==p.city&&translated.includes(city.chinese))
+          assert.ok(value.includes(city.name),p.id+' '+value+' / '+translated);
+      }
+    }
+  }
+  assert.match(toChinese(place('hs-huizhou').ticketCny!),/街巷免费.*宅院另购票/);
+  assert.match(toChinese(place('oct-loft').ticketCny!),/展览收费各异/);
+  assert.match(toChinese(place('ls-potala').ticketCny!),/冬季优惠视具体安排而定/);
+  assert.match(toChinese(place('cd-jinshanling').note),/修复/);
+  assert.match(toChinese(place('dt-yingxian').note),/未用铁钉/);
+  assert.match(toChinese(place('sy-wuzhizhou').note),/珊瑚礁/);
+  assert.match(toChinese(place('kg-id-kah').note),/广场.*免费/);
+});
 
 test('museum seasons, last entries and last tickets switch on the advertised dates',()=>{
   for(const d of ['2026-11-01','2027-01-16','2027-04-30'])assert.deepEqual(hours('ls-museum',d),[600,1050,990]);

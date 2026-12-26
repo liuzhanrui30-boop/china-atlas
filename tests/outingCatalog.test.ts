@@ -31,7 +31,8 @@ test('all 283 sight headers use brief bilingual prices and keep the tariff in bo
       assert.ok(label.length&&label.length<=32,info+' '+label);
       if(zh&&/[a-z]/i.test(english))assert.notEqual(label,english,info);
       if(zh)assert.doesNotMatch(label,/[a-z]/i,info);
-      assert.match(label,zh?/¥|港元|澳门元|新台币|免费|低价|费用|票价|计价/:/¥|HK\$|NT\$|MOP |free|cost|fee|price|fare/i,info+' '+label);
+      if(p.id==='golden-whip')assert.equal(label,zh?'含在武陵源门票内':'In the Wulingyuan pass',info);
+      else assert.match(label,zh?/¥|港元|澳门元|新台币|免费|低价|费用|票价|计价/:/¥|HK\$|NT\$|MOP |free|cost|fee|price|fare/i,info+' '+label);
       assert.equal(/\d/.test(label),/\d/.test(translated),info);
       if(!money.length)assert.equal(label,zh?toChinese(p.price):p.price,info);
       for(const amount of figures(label)){
@@ -46,6 +47,60 @@ test('all 283 sight headers use brief bilingual prices and keep the tariff in bo
   }
   for(const [id,price] of [['chimelong-safari','¥300 or ¥350'],['tiananmen-square','Free · book ahead'],['universal-beijing','From ¥350']])
     assert.equal(shortAdmission(places.find(p=>p.id===id)!,undefined,false),price);
+});
+
+test('free access agrees in both directions for every sight, language and season',()=>{
+  assert.equal(places.length,283);
+  for(const date of seasons)for(const zh of [false,true]){
+    let free=0;
+    for(const p of places){
+      const info=[p.id,date,zh?'zh':'en'].join(' ');
+      const full=admissionText(p,date,zh);
+      // Ignore age exemptions in the full descriptions. Neither the presence
+      // of a fare nor the legacy free flag tells us if the public area is free.
+      const entry=zh?toChinese(full).replace(/未满\s*\d+\s*岁免费/g,''):
+        full.replace(/\b(?:under \d+ free|free under \d+)\b/gi,'');
+      const saysFree=zh?/免费/:/\bfree\b/i;
+      const expected=saysFree.test(entry);
+      const label=shortAdmission(p,date,zh);
+      assert.equal(saysFree.test(label),expected,info+' '+label+' / '+entry);
+      if(expected){
+        free++;
+        const often=zh?/多可免费/.test(entry):/often free/.test(entry);
+        const start=often?(zh?'通常免费':'Often free'):(zh?'免费':'Free');
+        assert.ok(label.startsWith(start),info+' '+label);
+      }
+      if(p.id==='shanghai-disneyland'||p.id==='wuzhen')assert.doesNotMatch(label,saysFree,info);
+    }
+    assert.equal(free,157);
+  }
+});
+
+test('free areas name the extra, conditional fees stay conditional and included tickets name the pass',()=>{
+  for(const [id,en,cn] of [
+    ['baisha','Free lanes · mural hall extra','免费逛街巷 · 壁画馆另购票'],
+    ['yuexiu','Free park · museum extra','免费入园 · 博物馆另购票'],
+    ['xuanwu-lake','Free park · boats extra','免费入园 · 游船另收费'],
+    ['guangdong-museum','Free permanent galleries','免费参观常设展'],
+    ['ngong-ping','Free outdoors · cable car extra','免费参观户外大佛区 · 缆车另收费'],
+    ['victoria-peak','Free views · tram and deck extra','免费观景 · 缆车和观景台另收费'],
+    ['yj-folk','Free or small fee · costume hire','免费或收少量门票 · 服装另收费'],
+    ['black-dragon','Check heritage fee','请核对古城维护费用'],
+    ['kg-karakul','Small fees','收取少量费用'],
+    ['m-plus','Ticket · check price in HKD','需购票 · 请核对港元票价'],
+    ['tp-101','Ticket · check your date’s price','需购票 · 请核对当天票价'],
+    ['tp-beitou','Fees vary by bath and session','费用视汤屋和时段而定'],
+    ['hong-kong-disneyland','Ticket · check price','需购票 · 请核对票价'],
+    ['mount-emei','Entry fee · bus, cable car extra','门票、车票和索道分别计价'],
+  ] as const){
+    assert.equal(shortAdmission(sight(id),undefined,false),en,id);
+    assert.equal(shortAdmission(sight(id),undefined,true),cn,id);
+  }
+  for(const id of ['py-bank','py-county']){
+    const [price]=prices(id);
+    assert.equal(shortAdmission(sight(id),undefined,false),'In the '+price+' pass');
+    assert.equal(shortAdmission(sight(id),undefined,true),'含在 '+price+' 通票内');
+  }
 });
 
 test('the selected date picks standard admission at both ends of each season, including the bus for that season',()=>{
@@ -95,13 +150,13 @@ test('short prices name the charge or the free admission without losing dated ex
   const parkRange=prices('jiuzhaigou')[2]+'–'+prices('jiuzhaigou')[0]!.slice(1);
   for(const [id,en,zh] of [
     ['shanghai-disneyland',prices('shanghai-disneyland')[0]+'+ · Price depends on date',prices('shanghai-disneyland')[0]+' 起 · 票价按日期而定'],
-    ['xingping','Check admission price','请核对入场费用'],
+    ['xingping','Free riverbank views','免费欣赏河岸风光'],
     ['great-wall',prices('great-wall')[0]+' + shuttle',prices('great-wall')[0]+' + 接驳车'],
     ['jiuzhaigou',parkRange+' + bus',parkRange+' + 观光车'],
-    ['ocean-park','Check prices with the park','请向园方查询票价'],
-    ['shaanxi-museum','Free general admission','普通参观免费'],
-    ['small-pagoda','Free Xi’an Museum and grounds','西安博物院及园区免费'],
-    ['sh-museum','Check exhibition prices','核对展览票价'],
+    ['ocean-park','Ticket · check price','需购票 · 请核对票价'],
+    ['shaanxi-museum','Free · special exhibitions extra','免费参观基本陈列 · 特展可能收费'],
+    ['small-pagoda','Free Xi’an Museum and grounds','免费参观西安博物院及园区'],
+    ['sh-museum','Free · special exhibitions extra','免费参观基本陈列 · 特展可能收费'],
   ] as const){
     const place=places.find(p=>p.id===id)!;
     assert.equal(shortAdmission(place,undefined,false),en);
@@ -110,6 +165,10 @@ test('short prices name the charge or the free admission without losing dated ex
   const museum=places.find(p=>p.id==='sh-museum')!;
   assert.equal(shortAdmission(museum,'2027-05-06',false),'Paid entry unless exempt');
   assert.equal(shortAdmission(museum,'2027-05-06',true),'需购票，符合条件者免票');
+  for(const zh of [false,true]){
+    for(const day of ['2026-07-08','2027-11-15'])assert.match(shortAdmission(museum,day,zh),zh?/^免费/:/^Free/);
+    for(const day of ['2026-07-09','2027-11-14'])assert.equal(shortAdmission(museum,day,zh),admissionText(museum,day,zh));
+  }
 });
 
 test('all nineteen illustrations use different valid outlines for the native and web covers',()=>{

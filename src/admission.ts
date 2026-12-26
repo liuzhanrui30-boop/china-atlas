@@ -27,9 +27,14 @@ function seasonal(text:string,date:string|undefined,zh:boolean){
 
 // These amounts pay for an extra, not for entry to the public area.
 const extras=[
-  ['ferry','ferry','渡轮'],['gallery','gallery','展馆'],['wheel','wheel','摩天轮'],
-  ['Huashi House','Huashi House','花石楼'],['rides','rides','骑马'],['academy','academy','书院'],
-  ['museum','museum','博物馆'],['three-sight ticket','sight pass','景点联票'],
+  ['Free waterfront, ferry','Free waterfront','免费游览海滨','ferry','渡轮'],
+  ['Free square, gallery','Free square','免费游览广场','gallery','展馆'],
+  ['Riverside free, wheel','Free riverside','免费游览河岸','wheel','摩天轮'],
+  ['Streets free, Huashi House','Free streets','免费逛街','Huashi House','花石楼'],
+  ['Entry often free, rides','Often free','通常免费','rides','骑马'],
+  ['Hill free, academy','Free hill','免费登山','academy','书院'],
+  ['Fortress free, museum','Free fortress','免费参观炮台','museum','博物馆'],
+  ['Free town entry.','Free town entry','免费进古镇','sight pass','景点联票'],
 ] as const;
 
 export function compactTariff(text:string,date:string|undefined,zh:boolean,word:string){
@@ -53,15 +58,16 @@ export function compactTariff(text:string,date:string|undefined,zh:boolean,word:
   if(text.startsWith('The resort advertises tickets from '))return first+(zh?' 起':'+')+' · '+word;
   if(text.includes('general '+first+' price'))return first+' · '+word;
 
-  if(/\bfree\b/i.test(text)){
-    const extra=extras.find(([key])=>text.includes(key));
-    if(extra){
-      const free=text.includes('often free')?(zh?'通常免费':'Often free'):(zh?'免费':'Free');
-      const value=zh?first.replace(/^HK\$(.+)/,'$1 港元').replace(/^MOP (.+)/,'$1 澳门元'):first;
-      const cost=/\babout|approximately/.test(text)?(zh?'约 ':'about ')+value:
-        text.includes('from ')?(zh?value+' 起':'from '+value):value;
-      return free+' · '+(zh?extra[2]+(cost.startsWith('约')?'':' '):extra[1]+' ')+cost;
-    }
+  // Match the free area at the start, never a child exemption later on.
+  const extra=extras.find(([prefix])=>text.startsWith(prefix));
+  if(extra){
+    const [,area,areaZh,item,itemZh]=extra;
+    const value=zh?first.replace(/^HK\$(.+)/,'$1 港元').replace(/^MOP (.+)/,'$1 澳门元'):first;
+    const about=/\babout\b|approximately/.test(text),from=text.includes('from ');
+    if(zh)return areaZh+' · '+itemZh+(about?'约 ':' ')+value+(from?' 起':'');
+    const prefix=area+' · '+item+' ';
+    const estimate=prefix.length+value.length+6<=32?'about ':'≈';
+    return prefix+(about?estimate:from?'from ':'')+value;
   }
   if(first.startsWith('NT$'))return zh?'新台币 '+first.slice(3)+' 元':first;
   if(text.includes('shuttle and cable car extra'))return first+(zh?' + 接驳车':' + shuttle');
@@ -72,7 +78,8 @@ export function compactTariff(text:string,date:string|undefined,zh:boolean,word:
     return zh?'单程 '+first+' · 往返 '+fares[1]:first+' one way · '+fares[1]+' return';
   if(text.startsWith('Tourist ferry'))return zh?'往返船票 '+first+' 起':'Return ferry from '+first;
   if(text.startsWith('View '))return zh?'观景 '+first:first+' to view';
-  if(text.includes('combined ticket')||text.startsWith('Included in'))return zh?first+' 通票':first+' pass';
+  if(text.startsWith('Included in'))return zh?'含在 '+first+' 通票内':'In the '+first+' pass';
+  if(text.includes('combined ticket'))return zh?first+' 通票':first+' pass';
   if(text.startsWith('Tastings from'))return zh?'品鉴 '+first+' 起':'Tastings from '+first;
 
   const before=text.slice(0,text.indexOf(first));

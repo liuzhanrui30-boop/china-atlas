@@ -168,8 +168,9 @@ export const cities = Object.fromEntries(
     ...Object.entries(addedCities)],
 ) as Record<CityId, City>;
 import { applyVenueReview } from './venueUpdates';
+import {admissionWord} from './admissionWords';
 export const places: Place[] = [...classicPlaces, ...extraPlaces, ...addedPlaces, ...attractions as Place[]].map(place => {
   const reviewed = applyVenueReview(place);
-  // "Ticket" also covers free public areas with paid extras. Don't imply a fee for entry.
-  return reviewed.price === 'Ticket' ? {...reviewed, price: 'Check admission price'} : reviewed;
+  const price=admissionWord(reviewed.ticketCny,reviewed.price);
+  return price===reviewed.price?reviewed:{...reviewed,price};
 });
