@@ -257,6 +257,7 @@ for(const kind of ['local','worker']){
   });
 
   test(kind+' health checks storage and database with a fixed public response and a separate quota',async t=>{
+    t.mock.timers.enable({apis:['Date'],now:start});
     let reads=0;
     const api=service(t,kind,{ATLAS_ADMIN_KEY:secret(),ATLAS_MEDIA_DIR:resolve('tests'),
       BUCKET:{head:async key=>{assert.equal(key,'atlas-health-check');reads++;return null}}});
@@ -267,6 +268,8 @@ for(const kind of ['local','worker']){
     }
     assert.equal((await get()).status,429);
     if(kind==='worker')assert.equal(reads,12);
+    t.mock.timers.setTime(start+60_000);
+    assert.equal((await get()).status,200);
     api.env.ATLAS_MEDIA_DIR=resolve('tests','missing-health-directory');
     api.env.BUCKET.head=async()=>{throw Error(privateText)};
     const bad=await api.send('/api/health',undefined,{ip:'192.0.2.44'});
