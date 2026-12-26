@@ -47,7 +47,7 @@ export function RegionWarnings({plan,onChange}:{plan:RegionalPreferences;onChang
   if(!issues.length)return null;
   const start=suggestStart(plan);
   const {stops}=regionalGuide(plan.id);
-  return <View style={{backgroundColor:palette.warningPale,padding:12,gap:8,borderRadius:16}}>
+  return <View accessibilityRole="alert" style={{backgroundColor:palette.warningPale,padding:12,gap:8,borderRadius:16}}>
     <Button mode="plain" icon="alert" onPress={() => setShow(!show)}>{issues.some(issue => issue.season)
       ? zh ? '核对开放季节' : 'Check seasonal dates'
       : zh ? '可能闭馆，查看日期' : 'Possible closure · Check dates'}</Button>

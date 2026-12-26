@@ -44,7 +44,7 @@ function SightChange({trip,draft,catalog,index,onChange}:PlanProps&{draft:PlanSp
           <View style={{flex:1,gap:2}}>
             <T kind="label" style={{color:palette.ink,fontSize:15,lineHeight:19}}>{sightTitle(place.name)}</T>
             <T raw kind="small">{durationText(place.minutes,zh)} · {t(place.zone)}</T>
-            {!!place.reservation&&<T raw kind="small" style={{color:palette.warning}}>{zh?'核对预约':'Check booking'}</T>}
+            {!!place.reservation&&<T raw kind="small">{zh?'核对预约':'Check booking'}</T>}
           </View>
           <Icon name={choose==='new'?'plus':'switch'} size={17}/>
         </Pressable>;

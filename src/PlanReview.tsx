@@ -99,7 +99,7 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
     <DateWarnings form={f} {...{today,editing}} change={apply}/>
     {!!fit.missing.length && <View style={common.stack} accessibilityLiveRegion="polite">
       {blocked.map(({id,choice})=>choice&&<T raw key={id}>{choiceText(byName(id),choice,zh)}</T>)}
-      {blocked.some(b=>b.choice)&&<T raw kind="small">{zh?'请编辑必去景点或调整相应偏好后再创建行程。':'Edit your must-sees or the selected preferences to continue.'}</T>}
+      {blocked.some(b=>b.choice)&&<T raw kind="small" style={{color:palette.warning}}>{zh?'请编辑必去景点或调整相应偏好后再创建行程。':'Edit your must-sees or the selected preferences to continue.'}</T>}
       {fix&&<View testID="outing-fix" style={common.stack}>
         <T raw style={{color:palette.warning}}>{fix.reason}</T>
         <Button mode="soft" onPress={()=>apply(fix.plan)}>{fix.label}</Button>

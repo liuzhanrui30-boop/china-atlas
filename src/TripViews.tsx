@@ -123,8 +123,8 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
           <T kind="card" style={{ fontSize: 15 }}>{sightTitle(place.name)}</T><T kind="small">{place.zone} · {place.price}</T>
           {trip.mustSee?.includes(place.id) && <T kind="label">Must-see</T>}
           {!seasonFits(place, day.date) ? <T kind="small" style={{color: palette.warning}}>Outside the winter season. Choose another sight.</T> :
-            warning(place) && <T kind="small" style={{ color: palette.orange }}>Usually closed on this weekday. Check opening hours before visiting.</T>}
-          {place.zone === 'Dali' && <T kind="small" style={{color: palette.warning}}>In Dali. Arrange transport separately from Lijiang.</T>}
+            warning(place) && <T kind="small" style={{color:palette.warning}}>Usually closed on this weekday. Check opening hours before visiting.</T>}
+          {place.zone === 'Dali' && <T kind="small">In Dali. Arrange transport separately from Lijiang.</T>}
         </Pressable>
         <IconButton name="switch" round label={compact?'Swap':'Swap stop'} onPress={()=>onSwap(index,place.id)}/>
       </View>,
@@ -260,8 +260,9 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
   const currentDay = trip.days[current]!;
   const next = plannedTarget(remainingCitySlots(trip, currentDay, catalog), currentDay.date, clock).next;
   const {booking, priority} = dayFocus(reservations, currentDay.date, clock, next?.minutes);
+  const stationNote = phase==='travel' && !!currentDay.rail && !priority && !next;
   const action = priority && booking ? booking.item.title : next ? translate(sightTitle(next.place.name)) :
-    currentDay.rail ? translate('Check the station on your ticket') : travelLabel(trip.days,current,zh)??translate(cities[currentDay.city].name);
+    travelLabel(trip.days,current,zh)??translate(cities[currentDay.city].name);
   const closeDays = !allDays && trip.days.length > 10;
   const firstDay = closeDays ? Math.min(current, trip.days.length - 7) : 0;
   const dailyLabel=language==='zh'?'第 '+(current+1)+' 天 · 共 '+trip.days.length+' 天':'Day '+(current+1)+' of '+trip.days.length;
@@ -295,7 +296,8 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
         {phase==='before'?<ProgressDial size={46} count={done} total={tasks.length}/>:<ToolGlyph icon="navigate" size={42}/>}
         <View style={{flex:1,gap:3}}>
           <T kind="label">{phase==='travel'?translate('Open today'):zh?'下一步':'Next to do'}{phase==='before'?' · '+done+' / '+tasks.length:''}</T>
-          <T kind="card">{phase==='travel'?action:pending?taskHeading(trip,pending,zh,translate):'Preparation complete'}</T>
+          {stationNote ? <T kind="small">Check the station on your ticket</T> :
+            <T kind="card">{phase==='travel'?action:pending?taskHeading(trip,pending,zh,translate):'Preparation complete'}</T>}
         </View>
         <Icon name="chevron" size={18} color={palette.muted}/>
       </Pressable>}
@@ -362,8 +364,6 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
             journey??(item.rail?translate(cities[item.rail.from].name)+(item.rail.sameDayReturn?' ↔ ':' → '):'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
           const open=position===activeDay,today=item.date===date;
           const closed = stops.some(p => !openOn(p, item.date));
-          const alert = closed ? (zh ? '请核对开放日期' : 'Check opening days') :
-            item.rail ? translate('Check the station on your ticket') : undefined;
           return <View key={item.date} {...mark('reveal')} style={{gap:8}}>
             <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} aria-expanded={open}
               testID={'open-day-'+position} onPress={()=>showDay(position)}
@@ -383,7 +383,8 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
               </View>
               <Icon name="chevron" size={17}/>
             </Pressable>
-            {alert && <T raw kind="label" style={{color: palette.warning, paddingLeft: 12}}>{alert}</T>}
+            {closed ? <T raw kind="label" style={{color:palette.warning,paddingLeft:12}}>{zh?'请核对开放日期':'Check opening days'}</T> :
+              item.rail && <T kind="small" style={{paddingLeft:12}}>Check the station on your ticket</T>}
           </View>;
         })}
       </View>
@@ -502,7 +503,7 @@ export function AddStopSheet({ trip, dayIndex, catalog, onClose, onAdd }: {
     {options.map(place => <Panel key={place.id}>
       <T kind="card">{sightTitle(place.name)}</T>
       <T kind="small">{place.zone} · {place.price}</T>
-      {place.closed && <T kind="small" style={{ color: palette.orange }}>{seasonFits(place, trip.days[dayIndex]!.date) ? 'Usually closed on this weekday. Check opening hours before visiting.' : 'Outside the winter season. Choose another sight.'}</T>}
+      {place.closed && <T kind="small" style={{color:palette.warning}}>{seasonFits(place, trip.days[dayIndex]!.date) ? 'Usually closed on this weekday. Check opening hours before visiting.' : 'Outside the winter season. Choose another sight.'}</T>}
       {!place.closed && !place.fits && <T kind="small">Not enough time or outside this area. Try swapping a stop.</T>}
       {!place.closed && place.fits && <Button mode="soft" icon="plus" onPress={() => onAdd(place.id)}>Add to day</Button>}
     </Panel>)}

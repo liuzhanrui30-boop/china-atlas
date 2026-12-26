@@ -107,7 +107,7 @@ function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string})
       <View style={{flex:1,gap:2}}>
         <T raw kind="label">{t(when)} · {durationText(place.minutes,zh)}</T>
         <T kind="card" style={{fontSize:16,lineHeight:21}}>{sightTitle(place.name)}</T>
-        <T raw kind="small" style={place.reservation?{color:palette.warning}:undefined}>
+        <T raw kind="small">
           {t(place.zone)}{place.reservation?(zh?' · 需查预约':' · Check booking'):''}
         </T>
       </View><Icon name={open?'up':'down'} size={16} color={palette.muted}/>
@@ -116,7 +116,7 @@ function AgendaStop({place,when,onCopy,openUrl}:Links&{place:Place;when:string})
       <T>{place.note}</T>
       <T kind="small">{place.price}</T>
       {!!place.hours&&<T kind="small">{place.hours}</T>}
-      {!!place.reservation&&<T kind="small" style={{color:palette.warning}}>{place.reservation}</T>}
+      {!!place.reservation&&<T kind="small">{place.reservation}</T>}
       <T raw selectable style={{fontWeight:'500'}}>{place.address}</T>
       <View style={common.wrap}>
         <Button mode="soft" icon="copy" onPress={()=>onCopy(place.address)}>{zh?'复制地址':'Copy address'}</Button>

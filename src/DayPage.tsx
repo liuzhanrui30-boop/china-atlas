@@ -221,7 +221,7 @@ function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange
       case 'issue':{
         const issue=layer.proposal;
         return <Sheet title={z?'调整行程':'Adjust the day'} onClose={close}>
-          <View testID="day-conflict"><T raw>{issue.message}</T></View>
+          <View testID="day-conflict"><T raw style={{color:palette.warning}}>{issue.message}</T></View>
           {issue.fix&&<Button onPress={()=>issue.fix===source?clear():commit(issue.fix!)}>{issue.label!}</Button>}
         </Sheet>;
       }
@@ -271,7 +271,7 @@ function TimelinePage({onAsk,source,index,guides,retry,onClose,onSelect,onChange
       {view.conflicts.map(c=>{
         const repair=repairDay(source,view,c.id,lang,guides);
         return <View key={c.id} style={{gap:6,padding:12,backgroundColor:palette.warningPale,borderRadius:radius.small}}>
-        <T raw>{c.message}</T>
+        <T raw style={{color:palette.warning}}>{c.message}</T>
         {repair?<Button mode="soft" onPress={()=>commit(repair.fix)}>{repair.label}</Button>:c.stop&&!!day.options.length?<Button mode="plain" onPress={()=>replace(c.stop!.id)}>{z?'更换景点':'Choose another sight'}</Button>:
           c.stop?<Button mode="plain" onPress={()=>change({kind:'remove',id:c.stop!.id})}>{z?'移除景点':'Remove visit'}</Button>:null}
       </View>})}

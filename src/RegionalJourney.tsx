@@ -249,13 +249,13 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
       apply(saved.plan);changed(false);setSample(false);setDone(saved.done);onSaved();
     }}>Show my saved trip</Button>}
     {blocked&&<Panel style={{backgroundColor:palette.warningPale}}>
-      <T kind="card">Could not save on this device</T>
+      <T kind="card" style={{color:palette.warning}}>Could not save on this device</T>
       <Button mode="soft" icon="download" onPress={exportTrip}>Download route</Button>
     </Panel>}
     {end<today&&<Button mode="soft" onPress={()=>open('settings')}>Past trip · choose new dates</Button>}
     {!same&&todayIndex>=0&&<Button mode="soft" icon="pin" onPress={()=>detail(todayIndex)}>Open today’s plan</Button>}
     {id === 'xz' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
-    {days[todayIndex]?.kind === 'transfer' && <T kind="label" style={{color: palette.warning}}>Check the station on your ticket</T>}
+    {days[todayIndex]?.kind === 'transfer' && <T kind="small">Check the station on your ticket</T>}
     <RegionWarnings plan={plan} onChange={apply}/>
   </>;
   return <>
@@ -398,9 +398,9 @@ export function RegionalJourney({onRename,id,hash,shared,onTeam,onAsk,resume,onD
       </Panel>}
       <T raw>{sheet==='delete'?(zh?'移除此行程和勾选记录。开启备份时，其他设备也会同步删除。外部订单不受影响。':'This removes the route and checklist, including synced copies when backup is on. It does not cancel reservations.'):
         (zh?'每个地区在本机保留一条行程。本次更新会替换原行程，变更日期与安排的待办需重新确认。':'This device keeps one plan per region. Updating replaces the previous plan. Recheck tasks affected by your changes.')}</T>
-      {!!saved.spending?.entries.length&&<T raw style={{color:palette.warning}}>{sheet==='delete'?
-        (zh?'本机的支出明细也会删除。':'Local expense records will also be deleted.'):
-        (zh?'保留原始支出及分摊记录。':'The original expenses and splits stay on this device.')}</T>}
+      {!!saved.spending?.entries.length&&(sheet==='delete'?
+        <T raw style={{color:palette.warning}}>{zh?'本机的支出明细也会删除。':'Local expense records will also be deleted.'}</T>:
+        <T raw kind="small">{zh?'保留原始支出及分摊记录。':'The original expenses and splits stay on this device.'}</T>)}
       {!!saved.bookings?.length&&<T raw style={{color:palette.warning}}>
         {sheet==='delete'?(zh?'本机预订时间也将移除。':'Your local reservation notes will be removed.'):
           (zh?'已记下的预订不会自动改期，请在更新后核对。':'Reservation times keep their original dates. Review them after updating.')}

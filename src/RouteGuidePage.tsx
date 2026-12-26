@@ -45,7 +45,7 @@ export function RouteGuidePage({template,catalog,onBack,onShare,onFavorite,favor
     <T raw>{length}</T>
     <View style={common.rule}/>
     <View style={[common.row,{alignItems:'flex-start',gap:8}]}>
-      <Icon name={warning?'weather':'flag'} size={17} color={palette.warning}/>
+      <Icon name={warning?'weather':'flag'} size={17} color={warning?palette.warning:palette.accent}/>
       <T raw style={{flex:1,fontSize:15,lineHeight:22,color:palette.soft}}>{warning??watch}</T>
     </View>
     {!!notice&&<Button mode="plain" icon="external" onPress={()=>openUrl(notice)}>{zh?'冰雪大世界官方公告':'Official ice park notice'}</Button>}

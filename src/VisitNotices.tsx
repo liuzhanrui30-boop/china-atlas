@@ -19,10 +19,11 @@ export function VisitNotices({visits,openUrl}:{visits:NoticeVisit[];openUrl:(url
     const more=shown?(zh?'收起详情':'Hide details'):(zh?'查看详情':'Details');
     const sources=[notice.source,...(notice.additionalSources??[])];
     const testID='notice-'+visit.id+'-'+visit.date+(rows[i-1]?.visit===visit?'-'+notice.from:'');
-    return <View key={key} testID={testID} style={{gap:spacing.xs,paddingHorizontal:spacing.xs}}>
+    return <View key={key} testID={testID} accessibilityRole={notice.closed?'alert':undefined}
+      style={{gap:spacing.xs,paddingHorizontal:spacing.xs}}>
       <View style={[common.row,{gap:spacing.xs}]}>
         <Icon name="alert" size={18} color={palette.accent}/>
-        <T raw kind="card" style={{flex:1}}>{heading}</T>
+        <T raw kind="card" style={{flex:1,color:notice.closed?palette.warning:palette.ink}}>{heading}</T>
       </View>
       {!!visit.name&&<T raw kind="small">{t(visit.name)+' · '+date}</T>}
       <T raw kind="small">{period}</T>
