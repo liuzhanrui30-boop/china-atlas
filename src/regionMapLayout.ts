@@ -1,14 +1,10 @@
+import {projectRegion} from './regionProjection';
+export {projectRegion} from './regionProjection';
 import geography from '../assets/map.json';
 import {regionalGuide,type RegionalPreferences,type RegionId} from './regionPlan';
 
 export type Point={x:number;y:number};
 export const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
-// Same Albers projection as the national map and its offline terrain.
-export function projectRegion({lon,lat}:{lon:number;lat:number}):Point{
-  const r=Math.sqrt(1332423.38-1174718.2*Math.sin(lat*Math.PI/180));
-  const a=(lon-105)*.01007142714;
-  return {x:369.3+r*Math.sin(a),y:r*Math.cos(a)-598.5};
-}
 const sizes=new Map<RegionId,Point[]>();
 function extent(id:RegionId){
   const old=sizes.get(id);

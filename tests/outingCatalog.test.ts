@@ -32,7 +32,7 @@ test('all 283 sight headers use brief bilingual prices and keep the tariff in bo
       assert.ok(label.length&&label.length<=32,info+' '+label);
       if(zh&&/[a-z]/i.test(english))assert.notEqual(label,english,info);
       if(zh)assert.doesNotMatch(label,/[a-z]/i,info);
-      if(p.id==='golden-whip')assert.equal(label,zh?'含在武陵源门票内':'In the Wulingyuan pass',info);
+      if(p.id==='golden-whip')assert.equal(label,zh?'含在武陵源门票内':'In Wulingyuan pass',info);
       else assert.match(label,zh?/¥|港元|澳门元|新台币|免费|低价|费用|票价|计价/:/¥|HK\$|NT\$|MOP |free|cost|fee|price|fare/i,info+' '+label);
       assert.equal(/\d/.test(label),/\d/.test(translated),info);
       if(!money.length)assert.equal(label,zh?toChinese(p.price):p.price,info);
@@ -81,19 +81,22 @@ test('free access agrees in both directions for every sight, language and season
 
 test('free areas name the extra, conditional fees stay conditional and included tickets name the pass',()=>{
   for(const [id,en,cn] of [
+    ['olympic','Free walk · stadium extra','免费漫步场外 · 场馆另购票'],
+    ['west-lake','Free shore · boat & site fees','免费逛湖边 · 游船和部分景点收费'],
+    ['muslim-quarter','Free walk · food & mosque fees','免费逛街 · 餐饮和清真寺另收费'],
     ['baisha','Free lanes · mural hall extra','免费逛街巷 · 壁画馆另购票'],
     ['yuexiu','Free park · museum extra','免费入园 · 博物馆另购票'],
     ['xuanwu-lake','Free park · boats extra','免费入园 · 游船另收费'],
-    ['fuzimiao','Free lanes · temple, cruise paid','免费逛街巷 · 文庙和游船另收费'],
+    ['fuzimiao','Free walk · paid temple, cruise','免费逛街巷 · 文庙和游船另收费'],
     ['guangdong-museum','Free permanent galleries','免费参观常设展'],
     ['ngong-ping','Free outdoors · cable car extra','免费参观户外大佛区 · 缆车另收费'],
-    ['victoria-peak','Free views · tram and deck extra','免费观景 · 缆车和观景台另收费'],
-    ['yj-folk','Free or small fee · costume hire','免费或收少量门票 · 服装另收费'],
+    ['victoria-peak','Free views · tram, deck fees','免费观景 · 缆车和观景台另收费'],
+    ['yj-folk','Free or low fee · costume hire','免费或收少量门票 · 服装另收费'],
     ['black-dragon','Check heritage fee','请核对古城维护费用'],
     ['kg-karakul','Small fees','收取少量费用'],
     ['m-plus','Ticket · check price in HKD','需购票 · 请核对港元票价'],
-    ['tp-101','Ticket · check your date’s price','需购票 · 请核对当天票价'],
-    ['tp-beitou','Fees vary by bath and session','费用视汤屋和时段而定'],
+    ['tp-101','Check price for your date','需购票 · 请核对当天票价'],
+    ['tp-beitou','Fees vary by bath & session','费用视汤屋和时段而定'],
     ['hong-kong-disneyland','Ticket · check price','需购票 · 请核对票价'],
     ['mount-emei','Entry fee · bus, cable car extra','门票、车票和索道分别计价'],
   ] as const){
@@ -153,14 +156,19 @@ test('adult admission excludes ages, heights, reduced fares, Express tickets and
 test('short prices name the charge or the free admission without losing dated exceptions',()=>{
   const parkRange=prices('jiuzhaigou')[2]+'–'+prices('jiuzhaigou')[0]!.slice(1);
   for(const [id,en,zh] of [
-    ['shanghai-disneyland',prices('shanghai-disneyland')[0]+'+ · Price depends on date',prices('shanghai-disneyland')[0]+' 起 · 票价按日期而定'],
+    ['shanghai-disneyland',prices('shanghai-disneyland')[0]+'+ · Price varies by date',prices('shanghai-disneyland')[0]+' 起 · 票价按日期而定'],
+    ['mount-qingcheng',prices('mount-qingcheng')[0]+' · Check Front Mt. fee',prices('mount-qingcheng')[0]+' · 核实前山票价'],
+    ['victoria-harbour','Free seafront · ferry ≈HK$4–7','免费游览海滨 · 渡轮约 4–7 港元'],
+    ['mo-fortress','Free fort · MOP 15 (museum)','免费参观炮台 · 博物馆 15 澳门元'],
+    ['qd-badaguan','Free walk · ≈¥8 (Huashi House)','免费逛街 · 花石楼约 ¥8'],
+    ['tianchi','Peak · ≈¥95 + ¥60 shuttle','旺季约 ¥95 + 接驳车 ¥60'],
     ['xingping','Free riverbank views','免费欣赏河岸风光'],
     ['great-wall',prices('great-wall')[0]+' + shuttle',prices('great-wall')[0]+' + 接驳车'],
     ['jiuzhaigou',parkRange+' + bus',parkRange+' + 观光车'],
     ['ocean-park','Ticket · check price','需购票 · 请核对票价'],
-    ['shaanxi-museum','Free · special exhibitions extra','免费参观基本陈列 · 特展可能收费'],
-    ['small-pagoda','Free Xi’an Museum and grounds','免费参观西安博物院及园区'],
-    ['sh-museum','Free · special exhibitions extra','免费参观基本陈列 · 特展可能收费'],
+    ['shaanxi-museum','Free · special exhibits extra','免费参观基本陈列 · 特展可能收费'],
+    ['small-pagoda','Free grounds & Xi’an Museum','免费参观西安博物院及园区'],
+    ['sh-museum','Free · special exhibits extra','免费参观基本陈列 · 特展可能收费'],
   ] as const){
     const place=places.find(p=>p.id===id)!;
     assert.equal(shortAdmission(place,undefined,false),en);

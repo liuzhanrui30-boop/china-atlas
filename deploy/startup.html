@@ -104,10 +104,21 @@ body{margin:0}#boot{position:fixed;inset:0;isolation:isolate;overflow:auto;text-
       record(target.dataset.start);
     });
     const root=document.getElementById('root');
+    // Covers can finish well before React attaches the live map. Keep
+    // background imports out of the commit and its first paint. Actual taps
+    // use the normal photo barrier alone. Hidden tabs can suspend frames.
+    let painted;
+    window.atlasHomePaint=new Promise(done=>{painted=done});
     const ready=new MutationObserver(()=>{
       if(!root.querySelector('[data-testid="atlas-ready"],[role="heading"]'))return;
       ready.disconnect();
       document.getElementById('first-page').remove();
+      const fallback=setTimeout(painted,1500);
+      const release=()=>{clearTimeout(fallback);painted()};
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(window.requestIdleCallback)window.requestIdleCallback(release,{timeout:300});
+        else release();
+      }));
       clearTimeout(timer);
       window.removeEventListener('error',failed,true);
     });

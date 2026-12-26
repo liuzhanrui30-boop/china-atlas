@@ -108,7 +108,8 @@ test('offline registration prepares languages only for Chinese, installed or sta
       register:async url=>seen.push(url.pathname),
       ready:Promise.resolve({active:{postMessage:data=>seen.push(data.type)}}),
     }};
-    runInNewContext(source,{navigator,URL,document:{currentScript:{src:'https://example.org/atlas/offline-register.js'},
+    runInNewContext(source,{navigator,URL,MutationObserver:class{disconnect(){}},
+      clearTimeout:()=>{},setTimeout:fn=>fn(),document:{querySelector:s=>s==='[data-testid="atlas-ready"]',currentScript:{src:'https://example.org/atlas/offline-register.js'},
       documentElement:{lang:mode==='zh'?'zh-CN':'en'}},matchMedia:()=>({matches:mode==='standalone'}),
       window:{atlasPhotos:photos.promise,addEventListener:(name,fn)=>events[name]=fn}});
     await setImmediate();

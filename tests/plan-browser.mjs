@@ -24,9 +24,16 @@ async function checkPriceLines(price,zh,width,scale=1){
   const dates=[reviewStart.slice(0,10),'2030-07-15','2030-10-15','2030-12-20'];
   const rows=places.flatMap(p=>dates.map(date=>({id:p.id,date,values:sightPriceLines(p,date,zh)})));
   assert.equal(rows.length,283*dates.length);
-  const {errors,wrapped,fixture}=await price.evaluate(measurePriceLines,{rows,width,scale});
-  assert.deepEqual(fixture,[1,2,'too many lines','clipped','clipped','clamped']);
-  assert.deepEqual(errors,[]);
+  // Keep the real card at full width. Reserve another 10% in the clones
+  // so the browser wraps whole words and uses its actual fallback fonts.
+  async function check(fraction){
+    const {errors,wrapped,fixture}=await price.evaluate(measurePriceLines,{rows,width,scale,fraction});
+    assert.deepEqual(fixture,[1,2,'too many lines','clipped','clipped','clamped']);
+    assert.deepEqual(errors,[]);
+    return wrapped;
+  }
+  const wrapped=await check(1);
+  if((width===320&&scale===2)||width===390)await check(.9);
   if(width===390&&scale===1){
     // Count each sight once, even if only one of the four seasons needs two lines.
     const count=places.length-wrapped.length;

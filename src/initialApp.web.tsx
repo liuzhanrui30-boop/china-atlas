@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {useWindowDimensions, View} from 'react-native';
 import {SafeAreaProvider, useSafeAreaInsets} from 'react-native-safe-area-context';
-import {chunk} from './chunks';
+import {afterHomePaint, chunk} from './chunks';
 import {chineseReady, loadChinese} from './dictionary';
 import {diagnosticScreen, startDiagnostics} from './diagnostics';
 import {Explore, type HomeMemory} from './Explore';
@@ -14,13 +14,14 @@ import {desktopHeight, TabBar, TopBar} from './Shell';
 import {read} from './storage';
 import {Button, depth, IconButton, palette, radius, T} from './ui';
 import {useDiscovery} from './useDiscovery';
+import {webInsets} from './webInsets';
 
 async function fullApp() {
   // Another tab can switch language while the map is open.
   let chinese = false;
   try { chinese = read('language') === 'zh'; } catch { /* Continue in the current language. */ }
   if (chinese && !chineseReady()) await loadChinese();
-  return (await chunk(() => import('../App'))).default;
+  return (await chunk(() => import('../App'), 'start')).default;
 }
 
 // The initial map needs no planner, visit schedules or regional itineraries.
@@ -42,7 +43,8 @@ type Loaded = {App: Awaited<ReturnType<typeof fullApp>>; launch: HomeLaunch};
 function FirstVisit() {
   const [loaded, set] = useState<Loaded>();
   // Preserve the measured insets during handoff, including in standalone mode.
-  return <SafeAreaProvider>{loaded ? <loaded.App launch={loaded.launch}/> : <FirstMap onOpen={set}/>}</SafeAreaProvider>;
+  const [initialMetrics] = useState(webInsets);
+  return <SafeAreaProvider initialMetrics={initialMetrics}>{loaded ? <loaded.App launch={loaded.launch}/> : <FirstMap onOpen={set}/>}</SafeAreaProvider>;
 }
 
 function FirstMap({onOpen}: {onOpen: (next: Loaded) => void}) {
@@ -53,7 +55,7 @@ function FirstMap({onOpen}: {onOpen: (next: Loaded) => void}) {
   const [memory] = useState<HomeMemory>({selection: 0, card: 0});
   const request = useRef<HomeLaunch | undefined>(undefined);
   const [status, setStatus] = useState<'loading' | 'failed'>();
-  useDiscovery();
+  useDiscovery(false, afterHomePaint());
 
   // Keep the map live while the next screen downloads. Deliver the original
   // intent once, through the same callbacks as any later visit to Discover.
@@ -93,7 +95,7 @@ function FirstMap({onOpen}: {onOpen: (next: Loaded) => void}) {
   return <LanguageContext.Provider value={zh ? 'zh' : 'en'}>
     <View testID="atlas-ready" style={{flex:1, backgroundColor:palette.canvas}}>
       <View {...mark('page')} style={{flex:1, overflow:'hidden'}}>
-        <Explore {...actions} memory={memory} compact={compact} top={compact ? insets.top : desktopHeight}
+        <Explore {...actions} firstPaint={afterHomePaint()} memory={memory} compact={compact} top={compact ? insets.top : desktopHeight}
           favorites={favorites} onResume={actions.onPlan} onStop={actions.onPlan}/>
       </View>
       {compact ? <TabBar current="discover" onTab={actions.onTab}/> :

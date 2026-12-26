@@ -1,7 +1,7 @@
 import {memo,useEffect,useState,useSyncExternalStore} from 'react';
 import {G,Path} from 'react-native-svg';
 import {mapSnapshot,type mapMotion} from './mapMotion';
-import {afterHomePhotos} from './chunks';
+import {afterHomePaint,afterHomePhotos} from './chunks';
 import {palette} from './theme';
 
 type Water=typeof import('../assets/water.json');
@@ -15,7 +15,9 @@ export const MapWater=memo(function MapWater({scale,whenStill}:{scale:number;whe
   useEffect(()=>{
     if(data)return;
     let open=true,cancel:(()=>void)|undefined;
-    void Promise.resolve(afterHomePhotos()).then(()=>import('../assets/water.json')).then(file=>{
+    void Promise.all([afterHomePhotos(),afterHomePaint()]).then(async()=>{
+      if(!open)return;
+      const file=await import('../assets/water.json');
       water=file.default;
       if(!open)return;
       if(whenStill)cancel=whenStill(()=>loaded.publish(file.default));

@@ -1,6 +1,6 @@
 import {useEffect, useState, type ComponentType} from 'react';
 import {View} from 'react-native';
-import {chunk} from './chunks';
+import {chunk, type ChunkGroup} from './chunks';
 import {useLanguage} from './language';
 import {EmptyState, Sheet, Skeleton} from './ui';
 
@@ -8,7 +8,7 @@ type Loader<P> = () => Promise<ComponentType<P>>;
 type Lazy<P> = ComponentType<P> & {preload: () => Promise<unknown>};
 
 function Placeholder() {
-  return <View accessibilityLabel={useLanguage()==='zh'?'正在加载…':'Loading…'} accessibilityRole="progressbar" style={{gap: 16, paddingVertical: 8}}>
+  return <View testID="atlas-page-loading" accessibilityLabel={useLanguage()==='zh'?'正在加载…':'Loading…'} accessibilityRole="progressbar" style={{gap: 16, paddingVertical: 8}}>
     <Skeleton height={34} width="56%"/>
     <Skeleton height={210} round={22}/>
     <Skeleton height={20} width="82%"/>
@@ -18,9 +18,9 @@ function Placeholder() {
 }
 
 /** Loads a screen when it is first opened. Once it is here, it renders without a gap. */
-export function lazyPage<P extends object>(load: Loader<P>, sheet = false): Lazy<P> {
+export function lazyPage<P extends object>(load: Loader<P>, sheet = false, group?: ChunkGroup): Lazy<P> {
   let Screen: ComponentType<P> | undefined, pending: Promise<unknown> | undefined;
-  const preload = () => pending ??= chunk(load).then(found => { Screen = found; }).catch(error => { pending = undefined; throw error; });
+  const preload = () => pending ??= chunk(load,group).then(found => { Screen = found; }).catch(error => { pending = undefined; throw error; });
   function Page(props: P) {
     const zh = useLanguage() === 'zh';
     const [, ready] = useState(!!Screen);

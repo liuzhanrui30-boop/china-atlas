@@ -257,5 +257,5 @@ test('the entry and Discover import graphs cannot load the guide gallery or its 
   visit(resolve('src/initialApp.tsx'));
   visit(resolve('src/discoverMedia.ts'));
   assert.ok(seen.has(resolve('App.tsx')) && seen.has(resolve('src/DiscoverPhoto.tsx')));
-  assert.match(readFileSync('src/GuideHeader.tsx', 'utf8'), /chunk\(\(\) => import\('\.\/GuideGallery'\)\)/);
+  assert.ok(readFileSync('src/GuideHeader.tsx', 'utf8').includes("chunk(() => import('./GuideGallery'), 'city')"));
 });

@@ -104,7 +104,7 @@ test('web discovery reads the full status, preserves authorization and ignores a
 // Run the same discovery and restoration effects as the first map and App,
 // without mounting Helper or loading the backup chunk.
 test('the initial map and full app both run the shared discovery hook',()=>{
-  assert.match(readFileSync('src/initialApp.web.tsx','utf8'),/\buseDiscovery\(\);/);
+  assert.match(readFileSync('src/initialApp.web.tsx','utf8'),/\buseDiscovery\(false, afterHomePaint\(\)\);/);
   assert.match(readFileSync('App.tsx','utf8'),/=\s*useDiscovery\(!!launch\);/);
 });
 
@@ -127,10 +127,28 @@ function discoveryPage(account,chunk,planURL,os='web',modules={}){
   },undefined,window);
   return {
     window,foreground(state){for(const listener of listeners)listener(state)},
-    render(handoff=false){cursor=0;return useDiscovery(handoff)},
+    render(handoff=false,paint){cursor=0;return useDiscovery(handoff,paint)},
     unmount(){for(const effect of effects.splice(0))effect.cleanup?.();assert.equal(listeners.size,0)},
   };
 }
+
+test('the first guest map waits for paint, and a handoff cannot start two status checks',async()=>{
+  for(const handoff of [false,true]){
+    const paint=Promise.withResolvers(),requests=[],account={useAccount:()=>({}),restoreAccount(){}};
+    const page=discoveryPage(account,async(_,group)=>{
+      requests.push(group);
+      return {discoverProviders:()=>requests.push('status')};
+    },'/api/plan');
+    page.render(false,paint.promise);
+    await new Promise(setImmediate);
+    assert.deepEqual(requests,[]);
+    if(handoff)page.render(true);
+    paint.resolve();
+    await new Promise(setImmediate);
+    assert.deepEqual(requests,['start','status']);
+    page.unmount();
+  }
+});
 
 for(const os of ['ios','android'])test(os+' discovery preserves purchase checks at launch, restoration and foreground',async()=>{
   const state={restoring:true},discoveries=[],plan='/api/plan';

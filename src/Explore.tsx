@@ -1,4 +1,4 @@
-import {memo, useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type ReactNode, type Ref} from 'react';
+import {memo, startTransition, useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type ReactNode, type Ref} from 'react';
 import {Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AtlasMap, type MapCamera} from './AtlasMap';
@@ -50,13 +50,18 @@ function routeChoice(memory: HomeMemory) {
   };
 }
 
-function PreviewMap({choice, count, map}: {
+// A measured control width only changes the map's label reservations.
+// Keep the sheet, rails and responders out of that first layout update.
+function PreviewMap({choice, count, map, measured}: {
+  measured: ReturnType<typeof mapSnapshot<number>>;
   choice: ReturnType<typeof routeChoice>; count: number; map: ComponentProps<typeof AtlasMap>;
 }) {
   const selection = useSyncExternalStore(choice.subscribe, choice.read, choice.read);
   const template = templates[Math.min(selection, count - 1)]!;
   const preview = useMemo(() => previewCities(template), [template]);
-  return <AtlasMap {...map} preview={preview}/>;
+  const regionsWidth = useSyncExternalStore(measured.subscribe, measured.read, measured.read);
+  const full = map.compact && map.full ? {...map.full, regionsWidth} : map.full;
+  return <AtlasMap {...map} full={full} preview={preview}/>;
 }
 
 function RailShade({id, strong = false}: {id: string; strong?: boolean}) {
@@ -112,7 +117,8 @@ function RegionCard({id, onOpen, onClose}: {id: string; onOpen: () => void; onCl
 }
 
 export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSearch, onTemplate, onGuide, onRoutes, onVisa, onPayments, onTranslate,
-  trip, today, regional, tripName, onStop, onResume, favorites, onFavorite, onSaved, onCities, onPlan, onAccount, top}: {
+  firstPaint, trip, today, regional, tripName, onStop, onResume, favorites, onFavorite, onSaved, onCities, onPlan, onAccount, top}: {
+  firstPaint?: Promise<void>;
   onTab: (page: PrimaryRoute) => void; memory: HomeMemory; onResume: () => void; favorites: Favorites; onFavorite: (id: string) => void; onSaved: () => void; onCities: () => void; onPlan: () => void;
   compact: boolean; onCity: (name: string) => void; onRegion: (id: string) => void; trip?: Trip; today?: ReturnType<typeof tripMoment>; regional?: ReturnType<typeof regionalFeature>; tripName?: string; onStop: (index: number) => void;
   onSearch: (initial?: string) => void; onTemplate: (template: RouteTemplate) => void; onGuide: (template: RouteTemplate) => void; onRoutes: (index?: number) => void;
@@ -123,7 +129,7 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
   const {width, height, fontScale} = useWindowDimensions();
   const choice = useMemo(() => routeChoice(memory), [memory]);
   const [picked, pick] = useState(memory.picked);
-  const [regionsWidth, setRegionsWidth] = useState(150);
+  const [measured] = useState(() => mapSnapshot(150));
   const [away] = useState(() => mapSnapshot(false));
   const camera = useRef<MapCamera>(null);
   useEffect(() => {
@@ -265,7 +271,9 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
           routeOffset.current = x;
           settleRoute();
         }}>
-        {routeCards}
+        {firstPaint && compact && !selection && width <= step * 2
+          ? <FirstRoutes paint={firstPaint} cards={routeCards} width={cardWidth} height={cardHeight!}/>
+          : routeCards}
       </ScrollView>
     </View>}
     <View style={{gap: 12}}>
@@ -273,7 +281,8 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
         <IconButton tone="bare" name="heart" label="Favorites" onPress={onSaved}/>
         <Button mode="plain" onPress={onCities}>See all cities</Button>
       </Title>
-      <CityRail {...{memory, cityWidth, favorites, onFavorite, onCity, rememberPanel}}/>
+      <CityRail paint={compact && !memory.card && !memory.offset ? firstPaint : undefined}
+        {...{memory, cityWidth, favorites, onFavorite, onCity, rememberPanel}}/>
     </View>
   </View>;
 
@@ -284,9 +293,9 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
     </Pressable>
     {phone && <IconButton tone="bare" name="account" label="Account and settings" onPress={onAccount}/>}
   </View>;
-  const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - phoneControls.sheetInset, regionsWidth} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
+  const inset = compact ? {top: top + 68, right: 0, left: 0, bottom: tabs + visible - phoneControls.sheetInset} : {top: top + edge + 8, right: 0, left: left + panelWidth + edge + 8, bottom: tabs + edge + 8};
   return <View style={{flex: 1}}>
-    <PreviewMap choice={choice} count={cards.length} map={{
+    <PreviewMap choice={choice} count={cards.length} measured={measured} map={{
       compact, full: inset, camera, memory, picked, onAway: compact ? away.publish : undefined, onCity, onRegion: open,
       trip: mine ? trip : undefined, stops: mine ? regional?.stops : undefined,
       onStop: rank => { const stop = regional?.stops[rank - 1]; if (stop) onStop(stop.index); },
@@ -299,7 +308,7 @@ export function Explore({memory, compact: phone, onTab, onCity, onRegion, onSear
         <View {...mark('spacer')} pointerEvents="none" style={{height: spacer, width: '100%'}}/>
         <View style={styles.controlRow}>
           <View {...mark('live', 'map-controls')} style={{flexDirection: 'row', gap: phoneControls.gap}}>
-            <MapButton icon="layers" label="Regions" text={Platform.OS==='ios'&&large?undefined:zh ? '全部地区' : 'All regions'} onWidth={setRegionsWidth} onPress={() => camera.current?.browse()}/>
+            <MapButton icon="layers" label="Regions" text={Platform.OS==='ios'&&large?undefined:zh ? '全部地区' : 'All regions'} onWidth={measured.publish} onPress={() => camera.current?.browse()}/>
             <MapReset position={away} picked={!!picked} onPress={() => picked ? open() : camera.current?.reset()}/>
           </View>
         </View>
@@ -349,7 +358,27 @@ function Title({text, children}: {text: string; children: ReactNode}) {
   </View>;
 }
 
-const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorite, onCity, rememberPanel}: {
+// Only a fresh phone overview has hidden cards to defer. Reserve the exact
+// scroll range and fill it after paint even if the visitor never scrolls.
+function useRailReady(paint?:Promise<void>){
+  const [ready,setReady] = useState(!paint);
+  useEffect(()=>{
+    if(!paint || ready)return;
+    let live=true;
+    void paint.then(()=>{if(live)startTransition(()=>setReady(true))});
+    return ()=>{live=false};
+  },[paint,ready]);
+  return !paint || ready;
+}
+
+function FirstRoutes({paint,cards,width,height}: {paint:Promise<void>;cards:ReactNode[];width:number;height:number}){
+  const ready=useRailReady(paint);
+  return <>{cards.map((card,i)=>ready||i<2?card:
+    <View key={i} {...mark('card','photo-card')} style={[styles.route,{width,height}]}/>)}</>;
+}
+
+const CityRail = memo(function CityRail({paint,memory, cityWidth, favorites, onFavorite, onCity, rememberPanel}: {
+  paint?:Promise<void>;
   memory: HomeMemory; cityWidth: number; favorites: Favorites; onFavorite: (id: string) => void; onCity: (name: string) => void;
   rememberPanel: (y: number) => void;
 }) {
@@ -357,7 +386,8 @@ const CityRail = memo(function CityRail({memory, cityWidth, favorites, onFavorit
   const [first, setFirst] = useState(memory.card);
   // Reserve the whole strip immediately. React can fill cards beyond the
   // preload band at lower priority. Always restore a scrolled rail in full.
-  const count = useDeferredValue(showcase.length, web && !memory.card ? 5 : showcase.length);
+  const ready = useRailReady(paint);
+  const count = useDeferredValue(ready ? showcase.length : 0, ready ? web && !memory.card ? 5 : showcase.length : 0);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const stride = cityWidth + 12, height = Math.round(cityWidth * 1.24);
   useLayoutEffect(() => { if (memory.card) strip.current?.scrollTo({x: memory.card * stride, animated: false}); }, []);

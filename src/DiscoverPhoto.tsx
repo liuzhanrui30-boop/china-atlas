@@ -1,7 +1,7 @@
 import {useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode} from 'react';
 import {Image, Platform, StyleSheet, View, type ViewStyle} from 'react-native';
 import {cardPreview, whenVisible} from './cardMedia';
-import {afterHomePhotos, chunk} from './chunks';
+import {afterHomePaint, afterHomePhotos, chunk} from './chunks';
 import type {CardPhoto, Cover} from './discoverMedia';
 import {imageSource, type PhotoSource} from './imageSource';
 import {useLanguage} from './language';
@@ -18,11 +18,12 @@ const classic: PhotoSource = require('../assets/sights/great-wall.jpg');
 let media: Promise<typeof import('./discoverMedia')> | undefined;
 
 function registry() {
-  return media ??= chunk(() => import('./discoverMedia')).catch(error => { media = undefined; throw error; });
+  return media ??= chunk(() => import('./discoverMedia'), 'start').catch(error => { media = undefined; throw error; });
 }
 
 async function readCard(cover: Cover, full: boolean, wall: boolean): Promise<CardPhoto | undefined> {
   await afterHomePhotos();
+  if (!full) await afterHomePaint();
   if (wall) return {source: classic};
   const base = web && !full ? process.env.EXPO_PUBLIC_PAGES_BASE : undefined;
   if (base && ('city' in cover || 'theme' in cover)) {

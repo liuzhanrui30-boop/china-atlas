@@ -19,7 +19,7 @@ export function mobileShell(html,root){
 <style>
 html,body{background:var(--canvas)}
 body{overscroll-behavior-y:none}
-#root{box-sizing:border-box;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#root{box-sizing:border-box;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);--atlas-top:env(safe-area-inset-top);--atlas-bottom:env(safe-area-inset-bottom)}
 @supports(height:100dvh){html,body,#root{height:100dvh;min-height:0}#boot{height:100dvh;box-sizing:border-box}}
 :is(body,#root) :where(input,textarea,select){font-size:max(${size.body}px,1em)}
 </style></head>`);

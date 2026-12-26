@@ -66,7 +66,7 @@ function screens(zh,dark){
       return lines(render({seed}));
     },
     food(){
-      const {CityPage}=load('CityPage.tsx',{...deps,'./AirportTransfer':{},'./Dining':{},'./StopArt':{},'./LocalMedia':{},
+      const {CityPage}=load('CityPage.tsx',{...deps,'./lazyPage':{lazyPage:()=>null},'./StopArt':{},
         './cityReading':{hasReading:()=>false,topicKeys:[]},'./CityReadingSheet':{},'./cityPhotos':{},'./regionMedia':{}});
       return lines(mount(CityPage)({destination:{city:cities.chengdu,name:'Chengdu'},section:'Food',catalog:places}));
     },

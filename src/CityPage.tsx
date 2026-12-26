@@ -1,4 +1,3 @@
-import {AirportTransfer} from './AirportTransfer';
 import {sightTitle} from './sightTitle';
 import {shortAdmission} from './notices';
 import {durationText} from './durationText';
@@ -10,7 +9,6 @@ import { Pressable, View } from 'react-native';
 import { sources, type CityId, type Place } from './catalog';
 import { cityPhotos } from './cityPhotos';
 import {isRegionId, regionalGuide} from './regionPlan';
-import {LocalMedia} from './LocalMedia';
 import { images } from './regionMedia';
 import { regionIdeas } from './regional';
 import { fieldNotes } from './fieldNotes';
@@ -24,8 +22,15 @@ import {GuideHeader} from './GuideHeader';
 import {citySections, hubs, neighbourhoods, sectionRows, type CitySection} from './guideSections';
 import {GuideHeading} from './GuideHeading';
 import type { resolveCity } from './cityLookup';
-import {Dining} from './Dining';
-import {HotelFinder} from './LiveTools';
+import {lazyPage} from './lazyPage';
+
+// These sections are only mounted on request. Keep the overview independent
+// of the airport directory, journal viewer and live hotel tools.
+const AirportTransfer = lazyPage(() => import('./AirportTransfer').then(m => m.AirportTransfer));
+const Dining = lazyPage(() => import('./Dining').then(m => m.Dining));
+const LocalMedia = lazyPage(() => import('./LocalMedia').then(m => m.LocalMedia));
+const HotelFinder = lazyPage(() => import('./LiveTools').then(m => m.HotelFinder));
+
 export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalog, section, onSection, favorite, favoritePlaces, onFavorite, onFavoritePlace, onShare, onBack, onPlace, onJournal, onShow, openUrl, onRoutes }: {
   onCopy:(value:string)=>void; onPlanRegion:(id:string)=>void;
   onRoutes: (city: CityId) => void; onRegion:(id:string,focus?:number)=>void;

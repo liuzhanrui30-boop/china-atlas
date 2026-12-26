@@ -1,6 +1,7 @@
 import {sightTitle} from './src/sightTitle';
 import { Component, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Text, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {webInsets} from './src/webInsets';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -80,11 +81,11 @@ import { loadFavorites, toggleFavoriteCity, toggleFavoritePlace } from './src/fa
 
 // The map opens first. Other screens load when opened.
 const TripViews = lazyPage(() => import('./src/TripViews').then(file => file.TripViews));
-const Planner = lazyPage(() => import('./src/TripPlanner').then(file => file.Planner));
+const Planner = lazyPage(() => import('./src/TripPlanner').then(file => file.Planner), false, 'plan');
 const TravelKit = lazyPage(() => import('./src/TravelKit').then(file => file.TravelKit));
 const AIPlanner = lazyPage(() => import('./src/AIPlanner').then(file => file.AIPlanner));
 const Journals = lazyPage(() => import('./src/Journals').then(file => file.Journals));
-const CityPage = lazyPage(() => import('./src/CityPage').then(file => file.CityPage));
+const CityPage = lazyPage(() => import('./src/CityPage').then(file => file.CityPage), false, 'city');
 const PlacePage = lazyPage(() => import('./src/PlacePage').then(file => file.PlacePage));
 const RegionPage = lazyPage(() => import('./src/RegionPage').then(file => file.RegionPage));
 const RegionalJourney = lazyPage(() => import('./src/RegionalJourney').then(file => file.RegionalJourney));
@@ -567,7 +568,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   const openingGuide = !!(destination?.city && (!screen.citySection || screen.citySection === 'Overview') ||
     place && !screen.placeSection);
   useLayoutEffect(() => {
-    if (openingGuide) void chunk(() => import('./src/GuideHeader')).then(file => file.loadGallery()).catch(() => {});
+    if (openingGuide) void chunk(() => import('./src/GuideHeader'), 'city').then(file => file.loadGallery()).catch(() => {});
   }, [openingGuide]);
   const planned = place && plannedVisit(focused, place.id);
   const journey=route.name==='journey'&&isRegionId(route.id)?route.id:undefined;
@@ -1086,7 +1087,7 @@ class AtlasBoundary extends Component<{launch?: HomeLaunch}> {
 
 startDiagnostics();
 export default function App({launch}: {launch?: HomeLaunch} = {}) {
-  return <SafeAreaProvider><AtlasBoundary launch={launch} /></SafeAreaProvider>;
+  return <SafeAreaProvider initialMetrics={browser && !launch ? webInsets() : undefined}><AtlasBoundary launch={launch} /></SafeAreaProvider>;
 }
 
 const styles = StyleSheet.create({

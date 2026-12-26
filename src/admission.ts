@@ -27,13 +27,13 @@ function seasonal(text:string,date:string|undefined,zh:boolean){
 
 // These amounts pay for an extra, not for entry to the public area.
 const extras=[
-  ['Free waterfront, ferry','Free waterfront','免费游览海滨','ferry','渡轮'],
+  ['Free waterfront, ferry','Free seafront','免费游览海滨','ferry','渡轮'],
   ['Free square, gallery','Free square','免费游览广场','gallery','展馆'],
   ['Riverside free, wheel','Free riverside','免费游览河岸','wheel','摩天轮'],
-  ['Streets free, Huashi House','Free streets','免费逛街','Huashi House','花石楼'],
+  ['Streets free, Huashi House','Free walk','免费逛街','Huashi House','花石楼'],
   ['Entry often free, rides','Often free','通常免费','rides','骑马'],
   ['Hill free, academy','Free hill','免费登山','academy','书院'],
-  ['Fortress free, museum','Free fortress','免费参观炮台','museum','博物馆'],
+  ['Fortress free, museum','Free fort','免费参观炮台','museum','博物馆'],
   ['Free town entry.','Free town entry','免费进古镇','sight pass','景点联票'],
 ] as const;
 
@@ -65,9 +65,9 @@ export function compactTariff(text:string,date:string|undefined,zh:boolean,word:
     const value=zh?first.replace(/^HK\$(.+)/,'$1 港元').replace(/^MOP (.+)/,'$1 澳门元'):first;
     const about=/\babout\b|approximately/.test(text),from=text.includes('from ');
     if(zh)return areaZh+' · '+itemZh+(about?'约 ':' ')+value+(from?' 起':'');
-    const prefix=area+' · '+item+' ';
-    const estimate=prefix.length+value.length+6<=32?'about ':'≈';
-    return prefix+(about?estimate:from?'from ':'')+value;
+    const charge=(about?'≈':from?'from ':'')+value;
+    // Put the amount first where a long name would push it onto a third line.
+    return area+' · '+(item==='Huashi House'||item==='museum'?charge+' ('+item+')':item+' '+charge);
   }
   if(first.startsWith('NT$'))return zh?'新台币 '+first.slice(3)+' 元':first;
   if(text.includes('shuttle and cable car extra'))return first+(zh?' + 接驳车':' + shuttle');
@@ -86,7 +86,7 @@ export function compactTariff(text:string,date:string|undefined,zh:boolean,word:
   const from=/\bfrom\b/i.test(before),about=/\babout\b/i.test(before);
   if(/^Peak[ -]season|in season/.test(text)){
     const shuttle=fares[1]&&text.includes('shuttle')?(zh?' + 接驳车 '+fares[1]:' + '+fares[1]+' shuttle'):'';
-    return (zh?'旺季约 ':shuttle?'Peak · about ':'Peak season about ')+first+shuttle;
+    return (zh?'旺季约 ':shuttle?'Peak · ≈':'Peak season about ')+first+shuttle;
   }
   if(from&&about)return zh?'约 '+first+' 起':'From about '+first;
   if(from)return zh?first+' 起':'From '+first;
