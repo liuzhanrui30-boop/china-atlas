@@ -1,3 +1,4 @@
+import {waitForTabAnswer} from './helper-tab-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 // node node_modules/tsx/dist/cli.mjs tests/agency-browser.mjs [--webkit]
 // Use the ordinary Pages export. The Worker, database and agency are test-only.
@@ -93,7 +94,7 @@ try{
         const discovery=p.waitForResponse(r=>r.request().method()==='GET'&&r.url()===api+'/api/plan/status');
         await p.goto(new URL('toolkit/',root).href);
         assert.equal((await discovery).status(),200);
-        await p.waitForFunction(()=>localStorage.getItem('china-atlas:helper-tab-v1')==='translate');
+        await waitForTabAnswer(p,false);
         await p.getByTestId('atlas-ready').waitFor();
         await p.getByRole('tab',{name:t('Translate','翻译'),exact:true}).waitFor();
         assert.equal(await p.getByRole('tab',{name:t('Helper','小助手'),exact:true}).count(),0);
@@ -101,6 +102,8 @@ try{
         assert.equal(reply.status(),200);
         return reply.json();
       };
+      await p.goto(root.href);
+      await waitForTabAnswer(p,false);
       assert.deepEqual(await directory(),{agency:null});
       assert.equal(await control(title).count(),0);
       Object.assign(env,settings,{ATLAS_AGENCY_LICENCE:' '});

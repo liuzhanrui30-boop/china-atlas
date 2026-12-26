@@ -1,5 +1,6 @@
 import {openSignInPage,stubGoogleButton} from './google-button-fixture.mjs';
 import {fixtureNow} from './browser-clock.mjs';
+import {waitForTabAnswer} from './helper-tab-fixture.mjs';
 import {planStatusFixture} from './plan-status-fixture.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
@@ -54,6 +55,16 @@ export async function signedHelper(page,online=()=>true,member=true){
     await page.unroute(sync,intercept);
     await page.evaluate(tab=>sessionStorage.removeItem(tab),tab);
   };
+}
+
+export async function signedHelperVisit(page,online,member){
+  const release=await signedHelper(page,online,member);
+  // Restore the account on an ordinary page before following a Helper link.
+  // The guest page may have confirmed Translate just before the sign-in.
+  await page.goto(config.web+'/trips/');
+  await page.getByTestId('atlas-ready').waitFor();
+  await waitForTabAnswer(page,true);
+  return release;
 }
 
 export function checkHelperCopy(build){
@@ -600,6 +611,8 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     if(playOnly){
       free=0;
       await page.evaluate(({tab,sync,token})=>sessionStorage.setItem(tab,JSON.stringify({api:sync,key:token,temporary:true})),{tab,sync,token});
+      await go('trips/');
+      await waitForTabAnswer(page,true);
       await checkPlay();
       return;
     }
@@ -887,7 +900,15 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await page.evaluate(tab=>sessionStorage.getItem(tab),tab),null);
     assert.equal(await deviceSession(),null);
     const saved=await data();
+    await waitForTabAnswer(page,true);
     configured=false;await go();
+    const helper=page.getByRole('tab',{name:t('Helper','小助手'),exact:true,selected:true});
+    await helper.waitFor();
+    await label('Questions aren’t open yet. Your trip and guides are available offline.','提问暂未开放，行程和攻略仍可使用。').waitFor();
+    await button('Offline phrases','离线短语').waitFor();
+    await waitForTabAnswer(page,false);
+    await selectTab('Trips','行程');
+    await selectTab('Translate','翻译');
     const translate=page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true});
     await translate.waitFor();
     await label('Quick phrases · offline','常用语 · 离线').first().waitFor();
@@ -908,6 +929,12 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     const change=async open=>{
       configured=open;
       await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+      await waitForTabAnswer(page,open);
+      await (open?translate:helper).waitFor();
+      assert.deepEqual(await boxes(),before);
+      assert.equal(await (open?editor:input).inputValue(),open?phrase:question);
+      await selectTab('Trips','行程');
+      await selectTab(...(open?['Helper','小助手']:['Translate','翻译']));
       await (open?start:translate).waitFor();
       assert.deepEqual(await boxes(),before);
       assert.deepEqual(await data(),saved);
@@ -1021,6 +1048,8 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(original));
     },{tab,remembered,original,lang:t('en','zh'),backupState});
     await go();
+    await waitForTabAnswer(page,false);
+    await go();
     await page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true}).waitFor();
     await button('Account and settings','账号与设置').click();
     const notice=label('Sign-in is paused. Your trips on this device are safe.','登录已暂停。本机上的行程是安全的。');
@@ -1030,6 +1059,9 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
     assert.equal(issued,0);
     // Restore a confirmed open tab before exercising a transient sign-in error.
     paused=false;
+    await go();
+    await waitForTabAnswer(page,true);
+    await page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true}).waitFor();
     await go();await start.waitFor();
     retrySignIn=true;
     await go();

@@ -1,3 +1,4 @@
+import {waitForTabAnswer} from './helper-tab-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
 // node node_modules/tsx/dist/cli.mjs tests/providers-browser.mjs [--webkit]
 // Serve only the operator's Pages export and the in-memory Worker fixture.
@@ -72,6 +73,7 @@ try{
         return file&&req.method()==='GET'?route.fulfill({path:file}):route.abort();
       });
       await page.goto(root.href);
+      await waitForTabAnswer(page,true);
       await page.evaluate(({token,lang,sync})=>{
         sessionStorage.setItem('china-atlas.signin.tab.v1',JSON.stringify({api:sync,key:token,temporary:true}));
         localStorage.setItem('china-atlas:language',lang);
@@ -145,6 +147,11 @@ try{
       await page.locator('#request').waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(),/Helper|小助手/);
       await go();
+      await waitForTabAnswer(page,false);
+      await page.getByRole('tab',{name:t('Helper','小助手'),exact:true,selected:true}).waitFor();
+      await page.getByRole('button',{name:t('Offline phrases','离线短语'),exact:true}).waitFor();
+      await page.getByRole('tab',{name:t('Trips','行程'),exact:true}).click();
+      await page.getByRole('tab',{name:t('Translate','翻译'),exact:true}).click();
       await page.getByRole('tab',{name:t('Translate','翻译'),exact:true}).waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(),/Helper|小助手|DeepSeek|Paper Kite Test/);
       assert.equal(await page.getByRole('button',{name:t('Send','发送'),exact:true}).count(),0);

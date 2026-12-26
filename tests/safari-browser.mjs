@@ -1,6 +1,9 @@
 import {browserClock} from './browser-clock.mjs';
 // Operator only. node node_modules/tsx/dist/cli.mjs tests/safari-browser.mjs [--webkit]
 // The three viewports exercise different real service configurations. No live calls.
+import {helperBuild} from '../src/helperTab.js';
+import {waitForTabAnswer} from './helper-tab-fixture.mjs';
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,statSync} from 'node:fs';
@@ -13,6 +16,8 @@ import geography from '../assets/map.json' with {type:'json'};
 
 const wall=browserClock();
 const dir=resolve('dist/github-pages'),html=readFileSync(resolve(dir,'index.html'),'utf8');
+const build=helperBuild(html.match(/data-helper-build="(open|closed)"/)[1]);
+const tabName=(zh,open)=>open?(zh?'小助手':'Helper'):(zh?'翻译':'Translate');
 const host=hostingFor(html.match(/name="atlas-host" content="(sites|staging|production)"/)[1]);
 const home=new URL(host.web+'/');
 function fileFor(url){
@@ -125,7 +130,8 @@ async function takeover(page,home,entry,lang,fileFor,open){
     assert.equal(await page.locator('#overview h1').innerText(),heading);
     const tabs=page.locator('#overview .tabs button');
     assert.equal(await tabs.count(),4);
-    assert.equal((await tabs.nth(2).innerText()).trim(),lang==='zh'?'翻译':'Translate');
+    const firstWord=tabName(lang==='zh',build.setting==='open');
+    assert.equal((await tabs.nth(2).innerText()).trim(),firstWord);
     assert.equal(await page.locator('#overview input').getAttribute('placeholder'),lang==='zh'?'搜索中国':'Search China');
     assert.equal(await page.locator('#overview article button').first().getAttribute('aria-label'),
       lang==='zh'?'规划 · 初见中国':'Plan · Classic China');
@@ -169,10 +175,11 @@ async function takeover(page,home,entry,lang,fileFor,open){
 
     // A repeat visit must agree before JS, after handoff and before a slow
     // reply can correct either label. Use the previous real status answer.
-    const name=open?(lang==='zh'?'小助手':'Helper'):(lang==='zh'?'翻译':'Translate');
-    await page.waitForFunction(value=>localStorage.getItem('china-atlas:helper-tab-v1')===value,open?'helper':'translate');
+    const name=tabName(lang==='zh',open);
+    await waitForTabAnswer(page,open);
     const liveTabs=page.locator('[data-tabbar]').getByRole('tab');
-    assert.equal(await liveTabs.nth(2).getAttribute('aria-label'),name);
+    assert.equal(await liveTabs.nth(2).getAttribute('aria-label'),firstWord);
+    assert.equal((await liveTabs.nth(2).innerText()).trim(),firstWord);
     release=Promise.withResolvers();
     status=Promise.withResolvers();
     await page.goto(home.href,{waitUntil:'commit'});
@@ -197,28 +204,93 @@ async function takeover(page,home,entry,lang,fileFor,open){
 async function wideTabs(zh,open){
   const page=await wall.page(browser,{viewport:{width:1366,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
   const script=Promise.withResolvers();
+  let status=Promise.withResolvers(),answer=!open;
+  const request=()=>page.waitForRequest(r=>r.method()==='GET'&&r.url()===host.cloud+'/api/plan/status');
   try{
-    await page.addInitScript(({zh,open})=>{
+    await page.addInitScript(({zh,hint})=>{
       localStorage.setItem('china-atlas:language',zh?'zh':'en');
-      localStorage.setItem('china-atlas:helper-tab-v1',open?'helper':'translate');
-    },{zh,open});
+      localStorage.setItem('china-atlas:helper-tab-v1',hint);
+    },{zh,hint:open?build.helper:build.translate});
     await page.route('**/*',async route=>{
-      const file=fileFor(new URL(route.request().url()));
+      const req=route.request();
+      if(req.url()===host.cloud+'/api/plan/status'){
+        if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+        const json=planStatusFixture(req,{enabled:true,email:answer});
+        await status.promise;
+        return route.fulfill({headers:cors,json});
+      }
+      const file=fileFor(new URL(req.url()));
       if(file===entry)await script.promise;
       return file?route.fulfill({path:file}):route.abort();
     });
     await page.goto(home.href,{waitUntil:'commit'});
     const tabs=page.locator('#overview .tabs button');
-    const name=open?(zh?'小助手':'Helper'):(zh?'翻译':'Translate');
+    const name=tabName(zh,open);
     await tabs.nth(2).waitFor();
     assert.equal((await tabs.nth(2).innerText()).trim(),name);
     const positions=await tabLayout(tabs);
+    const discovery=request();
     script.resolve();
     const live=page.locator('[data-topbar]').getByRole('tab');
     await live.nth(2).waitFor();
     assert.equal(await live.nth(2).getAttribute('aria-label'),name);
     sameTabs(positions,await tabLayout(live));
-  }finally{script.resolve();await page.close()}
+    const translate=page.locator('[data-topbar]').getByRole('button',{name:tabName(zh,false),exact:true});
+    await discovery;
+    const tool=await translate.boundingBox();
+    assert.ok(tool?.width>=44&&tool.height>=44);
+    status.resolve();
+    await waitForTabAnswer(page,!open);
+    assert.equal(await live.nth(2).getAttribute('aria-label'),name);
+    sameTabs(positions,await tabLayout(live));
+    assert.deepEqual(await translate.boundingBox(),tool);
+    // A contrary reply already arrived on the first map. The full app must
+    // carry the actual tap through loading, then take the new answer on Back.
+    await live.nth(2).click();
+    const selected=page.getByRole('tab',{name,selected:true,exact:true});
+    await selected.waitFor();
+    assert.equal((await selected.innerText()).trim(),name);
+    if(open){
+      await page.getByText(zh?'提问暂未开放，行程和攻略仍可使用。':'Questions aren’t open yet. Your trip and guides are available offline.',{exact:true}).waitFor();
+      assert.deepEqual(await translate.boundingBox(),tool);
+      await page.getByRole('button',{name:zh?'离线短语':'Offline phrases',exact:true}).click();
+      await page.getByText(zh?'常用语 · 离线':'Quick phrases · offline',{exact:true}).first().waitFor();
+      await page.getByRole('button',{name:zh?'关闭':'Close',exact:true}).click();
+      await selected.waitFor();
+    }else{
+      await page.getByRole('textbox',{name:zh?'要翻译的内容':'Text to translate',exact:true}).waitFor();
+      assert.equal(await translate.count(),0);
+    }
+    await page.goBack();
+    await page.getByRole('tab',{name:zh?'发现':'Discover',exact:true,selected:true}).waitFor();
+    assert.equal(await live.nth(2).getAttribute('aria-label'),tabName(zh,!open));
+    await live.nth(3).click();
+    await page.getByRole('tab',{name:zh?'工具':'Toolkit',exact:true,selected:true}).waitFor();
+    await page.getByRole('button',{name:zh?'全部工具':'All tools',exact:true}).click();
+    const quick=page.getByRole('button',{name:zh?'快捷用语':'Quick phrases',exact:true});
+    await quick.waitFor();
+    // A late change on Toolkit must never hide or move its Translate shortcut.
+    const before=await translate.boundingBox();
+    assert.ok(before?.width>=44&&before.height>=44);
+    answer=open;
+    status=Promise.withResolvers();
+    const refresh=request();
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await refresh;
+    assert.deepEqual(await translate.boundingBox(),before);
+    await quick.click();
+    const dialog=page.locator('[data-dialog]');
+    await dialog.waitFor();
+    status.resolve();
+    await waitForTabAnswer(page,open);
+    await dialog.getByRole('button',{name:zh?'关闭':'Close',exact:true}).click();
+    await dialog.waitFor({state:'detached'});
+    assert.deepEqual(await translate.boundingBox(),before);
+    assert.equal(await live.nth(2).getAttribute('aria-label'),tabName(zh,!open));
+    await live.first().click();
+    await page.getByRole('tab',{name:zh?'发现':'Discover',exact:true,selected:true}).waitFor();
+    assert.equal(await live.nth(2).getAttribute('aria-label'),name);
+  }finally{script.resolve();status.resolve();await page.close()}
 }
 
 // Hold the second cover beyond React's commit. In particular, an idle
@@ -401,6 +473,11 @@ try{
         // The model still translates when no sign-in method can verify questions.
         delete api.env.ATLAS_MAILER;
         await go('assistant/');
+        await waitForTabAnswer(page,false);
+        await page.getByRole('tab',{name:t('Helper','小助手'),exact:true,selected:true}).waitFor();
+        await button(t('Offline phrases','离线短语')).waitFor();
+        await page.getByRole('tab',{name:t('Toolkit','工具'),exact:true}).click();
+        await page.getByRole('tab',{name:t('Translate','翻译'),exact:true}).click();
         await page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true}).waitFor();
         await page.getByText(t('Quick phrases · offline','常用语 · 离线'),{exact:true}).first().waitFor();
         await button(t('Translate','翻译')).waitFor();

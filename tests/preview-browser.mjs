@@ -1,6 +1,6 @@
 import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock} from './browser-clock.mjs';
-import {signedHelper} from './helper-browser-fixture.mjs';
+import {signedHelperVisit} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
@@ -79,7 +79,7 @@ try{
    const txt=()=>p.locator('body').innerText();
    let action='draft';
    try{
-     await go('');await signedHelper(p);
+     await go('');await signedHelperVisit(p);
      await go('assistant');await has('AI-generated answers can be wrong. Check tickets and opening hours.');await has('Try asking');
      await ask('Plan 3 nights in Beijing, 2 nights in Xi’an and 3 nights in Shanghai, April 4–12, 2032, for two adults and a child.');
      await has('Agree');assert.deepEqual(messages,[]);

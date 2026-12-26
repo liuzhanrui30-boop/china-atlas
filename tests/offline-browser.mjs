@@ -1,4 +1,5 @@
 import {assertWorkerDate,browserClock} from './browser-clock.mjs';
+import {helperBuild} from '../src/helperTab.js';
 import {dictionariesCached,dictionaryProbe} from './offline-dictionaries-fixture.mjs';
 // Offline tests need a real service worker. Serve only the Pages export on loopback.
 import {firstScriptLimit} from '../deploy/home-budget.mjs';
@@ -250,6 +251,18 @@ try{
     assert.equal(navigation.fromServiceWorker(),true);
     await cold.getByTestId('atlas-ready').waitFor();
     await cold.getByText('Explore China',{exact:true}).first().waitFor();
+    const build=helperBuild(shell.match(/data-helper-build="(open|closed)"/)[1]);
+    const initial=build.setting==='open'?'Helper':'Translate';
+    await cold.getByRole('tab',{name:initial,exact:true}).waitFor();
+    if(build.setting==='open'){
+      await cold.getByRole('tab',{name:'Helper',exact:true}).click();
+      await cold.getByRole('button',{name:'Offline phrases',exact:true}).click();
+      await cold.getByText('Quick phrases · offline',{exact:true}).first().waitFor();
+      // A separate returning traveller last confirmed the closed word.
+      await cold.evaluate(hint=>localStorage.setItem('china-atlas:helper-tab-v1',hint),build.translate);
+      await cold.goto(new URL(installed.start_url,base).href);
+      await cold.getByTestId('atlas-ready').waitFor();
+    }
     const phrases=async zh=>{
       const tab=cold.getByRole('tab',{name:zh?'翻译':'Translate',exact:true});
       await tab.click();

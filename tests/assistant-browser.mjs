@@ -1,6 +1,6 @@
 import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock,passStart} from './browser-clock.mjs';
-import {signedHelper,exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
+import {signedHelper,signedHelperVisit,exerciseHelper,exerciseSignIn,checkHelperCopy,passShots} from './helper-browser-fixture.mjs';
 import {chromium,webkit} from 'playwright';
 import {createCityTrip} from './plan-fixture.mjs';
 import {existsSync,mkdirSync,statSync} from 'node:fs';
@@ -91,7 +91,7 @@ try{
    const txt=()=>p.locator('body').innerText();
    let action='fresh';
    try{
-     await go('');const release=await signedHelper(p,()=>enabled,false);
+     await go('');const release=await signedHelperVisit(p,()=>enabled,false);
      await go('assistant');await has('Try asking');await save('fresh');
      await ask('Where is my hotel?');await has('No saved trip yet');await save('empty');await click('Close');
      await ask('How do I get to Beijing South Station?');await click(/北京南站/);await has('北京南站');await save('search');await click('Show to driver');await has('北京南站');await click('Close');await click('Navigate');await has('北京南站');await click('Close');await click('Close');

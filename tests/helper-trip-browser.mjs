@@ -18,7 +18,7 @@ import {helperTrip} from '../src/helperTrip.ts';
 import {citySource} from './helper-fixture.mjs';
 import {repairRequests} from './helper-replan-cases.mjs';
 import {buildTrip,defaultPreferences} from '../src/planner.ts';
-import {checkProposalPosition,signedHelper} from './helper-browser-fixture.mjs';
+import {checkProposalPosition,signedHelperVisit} from './helper-browser-fixture.mjs';
 import {openDayTrip} from './day-fixture.mjs';
 
 const wall=browserClock();
@@ -114,7 +114,7 @@ async function chat(page,lang,store){
     localStorage.setItem(key,JSON.stringify(store));
     localStorage.setItem('china-atlas:helper-consent-v1','yes');
   },{key,store});
-  const release=await signedHelper(page);
+  const release=await signedHelperVisit(page);
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, X-Atlas-Providers','Access-Control-Allow-Methods':'POST, OPTIONS'};
   const url=config.cloud+'/api/plan';
   const script=[
