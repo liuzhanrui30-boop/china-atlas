@@ -188,7 +188,7 @@ export function CityPage({ onCopy,onPlanRegion,onRegion,trip,destination, catalo
           style={({ pressed }) => ({ flexBasis: 210, flexGrow: 1, minHeight: 44, padding: spacing.sm, gap: spacing.xs,
             ...depth.card, borderRadius: radius.card, backgroundColor: pressed ? palette.pale : palette.paper })}>
           <T raw kind="card">{language==='zh'?dish.chinese:dish.name}</T>{language==='en'&&<T raw>{dish.chinese}</T>}
-          <T kind="label" style={{ color: dish.spice === 'Spicy' ? palette.warning : palette.info }}>{'Spice level: ' + dish.spice}</T>
+          <T kind="label" style={{color:palette.info}}>{'Spice level: ' + dish.spice}</T>
           <T kind="small">{dish.description}</T>
         </Pressable>)}
       </View>

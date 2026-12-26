@@ -21,7 +21,7 @@ import {toChinese} from './language';
 import {placeSections, sectionRows, type PlaceSection} from './guideSections';
 import {GuideHeading} from './GuideHeading';
 import {useChinaClock} from './DayCompass';
-import {visitStatus} from './visitFit';
+import {visitStatus,visitWarning} from './visitFit';
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 import {destination,regionalKey} from './visit';
@@ -60,11 +60,12 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
   const i=zh?1:0;
   const notice = <VisitNotices visits={[{id:place.id,date}]} openUrl={openUrl}/>;
   const admission = admissionText(place,date,zh);
-  const status = visitStatus(place, date, useChinaClock());
-  const state = {
+  const now=useChinaClock();
+  const status = visitStatus(place, date, now);
+  const states = {
     closed: t('Usually closed', '通常闭馆'), ended: t('Entry has ended', '已过入场时间'),
     late: t('Check last entry', '核对最晚入场时间'), open: t('Usually open', '通常开放'), unknown: t('Check hours', '请核实开放时间'),
-  }[status];
+  };
   const credit=sightAttribution(place);
   const base=destination(place.id,place.address),address=gate??base;
   const gateInfo=wayfinding(address,zh);
@@ -93,13 +94,13 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
       </>}>
       {notice}
       {closed?nearby:<Panel style={{gap: 8}}>
-        <T raw kind="card" style={{color: status === 'open' ? palette.ink : palette.warning}}>
-          {formatDate(date, false, lang)} · {state}
+        <T raw kind={status==='unknown'?'small':'card'} style={visitWarning(status)?{color:palette.warning}:undefined}>
+          {formatDate(date, false, lang)} · {states[status]}
         </T>
         <View testID="sight-price"><T raw>{duration + ' · ' + tr(shortAdmission(place,date,zh))}</T></View>
         {place.outing?.stay&&<T raw>{t('Plan from '+city.name+' with a separate stay. Check both connections.', '以'+city.chinese+'为行程基地，另订当地住宿。请核对往返班次。')}</T>}
         {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
-        {gateInfo?.choice && <T raw kind="label" style={{color: palette.warning}}>{gateInfo.choice.pier?t('Match the pier to your ticket','按票面核对码头'):t('Match the entrance to your ticket','按票面核对入口')}</T>}
+        {gateInfo?.choice && <T raw kind="small">{gateInfo.choice.pier?t('Match the pier to your ticket','按票面核对码头'):t('Match the entrance to your ticket','按票面核对入口')}</T>}
       </Panel>}
       <GroupedList>{sectionRows(placeSections).map(({key, title, icon}) =>
         <ListRow key={key} title={title} icon={icon} subtitle={key === 'Tickets' && !closed && place.reservation ? 'Reserve ahead' : undefined}
@@ -184,15 +185,20 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
       </Panel>}
     </>}
     {selected === 'Notes' && <>
-      {gateInfo && <T raw>{gateInfo.tip}</T>}
+      {gateInfo && <T raw kind="small">{gateInfo.tip}</T>}
       {planned && <Button mode="outline" icon="calendar" onPress={onAdd}>{t('View or change trip', '查看或更换行程')}</Button>}
       {['dujiangyan','mount-qingcheng'].includes(place.id)?<T raw>{t('From March to December, try Qingcheng Front Mountain first, then Dujiangyan. Check the connection and both closing times.','3 至 12 月可尝试先游青城前山，再去都江堰。请核对接驳和两处闭园时间。')}</T>:needsOwnDay(place)?<T raw>{t('Keep this visit on its own day. Confirm the journey separately.','此景点请单独安排一天，另行核对交通。')}</T>:<>
       <T raw kind="heading">{t('Pair this visit','顺路游览')}</T>
       <T raw>{pair.length?t('Same area. The combined visit time includes a 25-minute transfer estimate. Check the actual route.','下列景点在同一区域。合计时长按转场 25 分钟估算，请核对实际路线。'):
         t('No nearby stop fits. Allow time for the return trip.','附近没有适合顺路游览的景点。请留出返程时间。')}</T>
-      {!!pair.length&&<GroupedList>{pair.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)}
-        subtitle={!openOn(p,date)?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):t('Together · ','合计 · ')+durationText(place.minutes+p.minutes+25,zh)}
-        tags={[p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>}
+      {!!pair.length&&<GroupedList>{pair.map(p=>{
+        const other=visitStatus(p,date,now);
+        const warn=visitWarning(other);
+        return <ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)} warning={warn}
+          subtitle={other==='closed'?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):
+            warn?states[other]:t('Together · ','合计 · ')+durationText(place.minutes+p.minutes+25,zh)}
+          tags={[p.price]} onPress={()=>onPlace(p)}/>;
+      })}</GroupedList>}
       </>}
       {!!elsewhere.length&&<>
         <T raw kind="card">{place.outing?.stay?t('Other days in your planning base · ','行程基地的其他安排 · ')+tr(city.name):t('Other ideas in ','也可以改天去 · ')+tr(city.name)}</T>

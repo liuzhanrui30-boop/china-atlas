@@ -270,7 +270,7 @@ export function ListRow({ title, rawTitle, subtitle, icon, value, tags, warning,
     {icon && <View style={common.iconTile}><Icon name={icon} size={18} /></View>}
     <View style={{ flex: 1, gap: 4 }}>
       <T raw={rawTitle} kind="card">{title}</T>
-      {!!subtitle && <T kind="small">{subtitle}</T>}
+      {!!subtitle && <T kind="small" style={warning&&!value?{color:palette.warning}:undefined}>{subtitle}</T>}
       {!!tags?.length && <View style={common.wrap}>{tags.slice(0, 2).map(tag =>
         <T key={tag} kind="label" style={product.tag}>{tag}</T>)}</View>}
     </View>

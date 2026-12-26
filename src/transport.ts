@@ -97,7 +97,7 @@ export function findHubs(query:string,mode:HubKind|'other'|'all'='all',preferred
 export const xiamenNotice='https://jtyst.fj.gov.cn/zwgk/jtyw/mtsy/202612/t20261215_7267256.htm';
 export function hubNotice(h:Hub,zh:boolean){
   const t=(en:string,cn:string)=>zh?cn:en;
-  if(h.kind==='pier'&&/^(厦门|鼓浪屿)/.test(h.zh))return {
+  if(h.kind==='pier'&&/^(厦门|鼓浪屿)/.test(h.zh))return {advice:true,
     text:h.zh.startsWith('鼓浪屿')?t('This pier is on Gulangyu. Check your return pier and sailing time.','此码头位于鼓浪屿岛上。请核对返程码头和航班时间。'):
       t('Check the departure pier printed on your ticket. Sanqiutian and Neicuo’ao are on Gulangyu.','请按船票核对出发码头。三丘田和内厝澳在鼓浪屿岛上。'),
     source:'https://m.xmferry.com/hxjpj/yk/index.htm'};
@@ -111,6 +111,6 @@ export function hubNotice(h:Hub,zh:boolean){
     '呼和浩特已于 2026 年 11 月从白塔转场至盛乐，请按航班核对接送地点。'),source:'https://www.mot.gov.cn/xinwen/tupianxinwen/202611/t20261127_4228594.html'};
   if(h.code==='CAN')return {text:t('Airline terminals have changed. Check today’s departure terminal with your airline.',
     '航站楼分配有调整，请向航司核实当日出发航站楼。'),source:'https://www.eguangzhou.gov.cn/gzlatest/content/post_43024.html'};
-  if(h.code==='SHA'||h.zh==='上海虹桥站')return {text:t('The railway station and airport have different entrances. Match your flight or train ticket.',
+  if(h.code==='SHA'||h.zh==='上海虹桥站')return {advice:true,text:t('The railway station and airport have different entrances. Match your flight or train ticket.',
     '虹桥火车站和机场的入口不同，请核对机票或火车票。'),source:'https://english.shanghai.gov.cn/en-Transportation/20250126/484b92f86eeb49d7b26086d25010d782.html'};
 }
