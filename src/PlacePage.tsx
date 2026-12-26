@@ -4,7 +4,7 @@ import {durationText} from './durationText';
 import {displayDate} from './dateText';
 import {VisitNotices} from './VisitNotices';
 import {connectionLinks} from './outingTransport';
-import {admissionText,shortAdmission,fullyClosed} from './notices';
+import {admissionText,shortAdmission,sightPriceLine,fullyClosed} from './notices';
 import { sourceLabel } from './venueUpdates';
 import {loadSightGuides, type Guides} from './sightGuides';
 import {infoLink,supportURL} from './endpoints';
@@ -80,7 +80,6 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
     [...pair,...elsewhere].find(p=>openOn(p,date)));
   const nearby=alternative&&<GroupedList><ListRow icon="pin" title={sightTitle(alternative.name)}
     subtitle={t('Nearby alternative','附近可去')} onPress={()=>onPlace(alternative)}/></GroupedList>;
-  const duration=(place.outing?t('Suggested time · ','建议游览时间 · '):'')+durationText(place.minutes,zh);
   const official=<Button mode="soft" icon="external" style={{alignSelf:'stretch'}} onPress={()=>openUrl(place.url)}>{sourceLabel(place)}</Button>;
   const selected = section && Object.hasOwn(placeSections, section) ? section : undefined;
   const driver = () => onShow(place.name, '请带我去 ' + address + '，谢谢！');
@@ -97,7 +96,7 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         <T raw kind={status==='unknown'?'small':'card'} style={visitWarning(status)?{color:palette.warning}:undefined}>
           {formatDate(date, false, lang)} · {states[status]}
         </T>
-        <View testID="sight-price"><T raw>{duration + ' · ' + tr(shortAdmission(place,date,zh))}</T></View>
+        <View testID="sight-price"><T raw>{sightPriceLine(place,date,zh)}</T></View>
         {place.outing?.stay&&<T raw>{t('Plan from '+city.name+' with a separate stay. Check both connections.', '以'+city.chinese+'为行程基地，另订当地住宿。请核对往返班次。')}</T>}
         {place.city === 'lhasa' && <T kind="label" style={{color: palette.warning}}>Check permit requirements</T>}
         {gateInfo?.choice && <T raw kind="small">{gateInfo.choice.pier?t('Match the pier to your ticket','按票面核对码头'):t('Match the entrance to your ticket','按票面核对入口')}</T>}
@@ -197,13 +196,13 @@ export function PlacePage({ date,chooseDate,onRefresh,updating,catalog,planned,o
         return <ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)} warning={warn}
           subtitle={other==='closed'?t('Check for a closure on ','可能闭馆 · ')+formatDate(date,false,lang):
             warn?states[other]:t('Together · ','合计 · ')+durationText(place.minutes+p.minutes+25,zh)}
-          tags={[p.price]} onPress={()=>onPlace(p)}/>;
+          tags={[shortAdmission(p,date,zh)]} onPress={()=>onPlace(p)}/>;
       })}</GroupedList>}
       </>}
       {!!elsewhere.length&&<>
         <T raw kind="card">{place.outing?.stay?t('Other days in your planning base · ','行程基地的其他安排 · ')+tr(city.name):t('Other ideas in ','也可以改天去 · ')+tr(city.name)}</T>
         <GroupedList>{elsewhere.map(p=><ListRow key={p.id} leading={<SightArt place={p}/>} title={sightTitle(p.name)}
-          subtitle={p.zone} tags={[durationText(p.minutes,zh),p.price]} onPress={()=>onPlace(p)}/>)}</GroupedList>
+          subtitle={p.zone} tags={[durationText(p.minutes,zh),shortAdmission(p,date,zh)]} onPress={()=>onPlace(p)}/>)}</GroupedList>
       </>}
     <Button mode="plain" icon="flag" onPress={()=>openUrl(infoLink(supportURL,zh?'zh':'en')+'?topic=correction&place='+encodeURIComponent(place.id)+'#request')}>Report outdated information</Button>
     </>}

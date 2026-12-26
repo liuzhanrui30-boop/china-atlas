@@ -33,6 +33,10 @@ Shanghai and Hong Kong Disneyland include dinner and optional evening time in th
 
 ## Drawn covers · 插画封面
 
+Of the 19 outings, 15 show a drawing. Badaling, Jiuzhaigou, Huanglong and Tiananmen Square use [credited photos](attractions-review.md#cover-photographs--封面照片) and show the drawings below only if the photo cannot load.
+
+19 个景点中，15 个使用插画。八达岭、九寨沟、黄龙和天安门广场使用[已署名的照片](attractions-review.md#cover-photographs--封面照片)，仅在照片无法加载时使用下表所列插画。
+
 | Sight · 景点 | Drawing · 插画 |
 |---|---|
 | Shanghai Disneyland · 上海迪士尼乐园 | Large wheel and tents on a green ridge · 山坡上的大转轮与帐篷 |

@@ -1,4 +1,5 @@
 import attractions from '../src/attractions.json' with {type:'json'};
+import {require as load} from 'tsx/cjs/api';
 import {planStatusFixture} from './plan-status-fixture.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 // pnpm test:plan — use the operator's Pages export. No server or external writes.
@@ -13,6 +14,40 @@ import {openDayTrip} from './day-fixture.mjs';
 import {guidePhoto} from './guide-gallery-browser.mjs';
 
 const wall=browserClock(reviewStart);
+const {places}=load('../src/catalog.ts',import.meta.url);
+const {sightPriceLine}=load('../src/notices.ts',import.meta.url);
+
+// Use the actual card's width, font and wrapping rules for all four seasons.
+// Lay out the lines together so each case doesn't require a new navigation.
+async function checkPriceLines(price,zh){
+  const dates=[reviewStart.slice(0,10),'2030-07-15','2030-10-15','2030-12-20'];
+  const rows=places.flatMap(p=>dates.map(date=>[p.id,date,sightPriceLine(p,date,zh)]));
+  assert.equal(rows.length,283*dates.length);
+  const errors=await price.evaluate(async (card,rows)=>{
+    await document.fonts.ready;
+    const text=card.firstElementChild,box=text.getBoundingClientRect();
+    if(innerWidth!==320||box.width<=0||box.left<0||box.right>innerWidth)return ['Invalid card width',box.toJSON()];
+    const group=document.createElement('div');
+    Object.assign(group.style,{position:'absolute',visibility:'hidden',width:box.width+'px',top:'0',left:'0',height:'0',overflow:'hidden'});
+    const samples=rows.map(([,,value])=>{
+      const line=text.cloneNode(false);
+      line.textContent=value;
+      group.append(line);
+      return line;
+    });
+    card.append(group);
+    try{
+      return [text,...samples].flatMap((el,i)=>{
+        const css=getComputedStyle(el),height=parseFloat(css.lineHeight),b=el.getBoundingClientRect();
+        return height>0&&b.height>0&&b.height<=2*height+.5&&Math.abs(b.width-box.width)<.5&&
+          el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&!parseInt(css.webkitLineClamp,10)
+          ?[]:[{row:rows[i-1]??el.textContent,width:b.width,height:b.height,lineHeight:height}];
+      });
+    }finally{group.remove()}
+  },rows);
+  assert.deepEqual(errors,[]);
+}
+
 async function outingCover(page,id,zh){
   const photo=Object.entries(credits).find(([,p])=>p.sightId===id);
   if(!photo)return page.getByTestId('illustration-'+id).first().waitFor();
@@ -337,7 +372,10 @@ for(const lang of ['en','zh']){
         await outingCover(page,p.id,zh);
         const price=page.getByTestId('sight-price');
         await price.waitFor();
-        if(!zh)assert.ok((await price.innerText()).includes(p.price));
+        const expected=sightPriceLine(places.find(place=>place.id===p.id),reviewStart.slice(0,10),zh);
+        await price.getByText(expected,{exact:true}).waitFor();
+        assert.equal(await price.innerText(),expected,p.id+' '+lang+' '+colorScheme);
+        if(p===attractions[0])await checkPriceLines(price,zh);
         assert.doesNotMatch(await price.innerText(),/Adult \/ teen|指定日.*成人/);
         const ok=await page.getByTestId('illustrated-title').evaluate(el=>{
           const b=el.getBoundingClientRect();

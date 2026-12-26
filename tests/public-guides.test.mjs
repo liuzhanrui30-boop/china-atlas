@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {gzipSync} from 'node:zlib';
 import {cities, places} from '../src/catalog.ts';
+import {toChinese} from '../src/language.ts';
 import {browseCities, regions} from '../src/regions.ts';
 import {resolveCity} from '../src/cityLookup.ts';
 import {templates} from '../src/planner.ts';
@@ -63,6 +64,9 @@ test('sitemap covers both indexes and every Discover city, featured route and re
       assert.ok(html.includes('rel="canonical" href="'+web+'/guides/'+guide.path+'/'+(lang==='zh'?'zh/':'')+'"'));
       assert.ok(html.includes('href="/atlas/'+data.app+'/"'));
       if(outing){
+        const tariff=lang==='zh'?toChinese(outing.ticketCny):outing.ticketCny;
+        assert.deepEqual(data.facts[0],[lang==='zh'?'门票':'Admission',tariff]);
+        assert.ok(html.includes(tariff),guide.path+' '+lang+' full admission');
         assert.ok(html.includes(outing.verified));
         assert.ok(html.includes('itemtype="https://schema.org/WebPage"'));
         assert.ok(html.includes('itemprop="image" content="'+image+'"'));

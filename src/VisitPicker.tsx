@@ -6,7 +6,7 @@ import {Pressable,View} from 'react-native';
 import {cities,type Place} from './catalog';
 import {useLanguage,useTranslate} from './language';
 import {formatDayTitle,formatDate,skipRemovedStop,type Trip} from './planner';
-import {fullyClosed} from './notices';
+import {fullyClosed,shortAdmission} from './notices';
 import {regionalDays,regionalGuide,type RegionId} from './regionPlan';
 import type {RegionPlans} from './regionStore';
 import {SightArt} from './SightArt';
@@ -108,7 +108,7 @@ export function VisitPicker({preferred,place,catalog,items,selected,regions,onCl
       <SightArt place={place}/>
       <View style={{flex:1,gap:4}}>
         <T kind="card">{sightTitle(place.name)}</T>
-        <T raw kind="small">{tr(place.outing?.stay?place.zone:cities[place.city].name)} · {durationText(place.minutes,zh)} · {tr(place.price)}</T>
+        <T raw kind="small">{tr(place.outing?.stay?place.zone:cities[place.city].name)} · {durationText(place.minutes,zh)} · {shortAdmission(place,item?.trip.days[existing]?.date??slot?.date??preferred,zh)}</T>
       </View>
     </View>
     {place.outing?.stay&&<T raw>{t('Book a separate stay. Allow a day per visit and check both connections.',
