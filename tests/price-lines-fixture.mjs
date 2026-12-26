@@ -1,6 +1,6 @@
 // Runs inside the exported app. React Native Web Text is inline until its
 // View makes it a flex item. Each sample needs its own copy of that View.
-export async function measurePriceLines(card,{rows,width,scale}){
+export async function measurePriceLines(card,{rows,width,scale,fraction=1}){
   await document.fonts.ready;
   const box=card.getBoundingClientRect();
   if(innerWidth!==width||box.width<=0||box.left<0||box.right>innerWidth||card.children.length!==2)
@@ -10,7 +10,8 @@ export async function measurePriceLines(card,{rows,width,scale}){
     return {font:parseFloat(css.fontSize),height:parseFloat(css.lineHeight)};
   });
   const group=document.createElement('div');
-  Object.assign(group.style,{position:'absolute',visibility:'hidden',width:box.width+'px',top:'0',left:'0',height:'0',overflow:'hidden'});
+  const sampleWidth=box.width*fraction;
+  Object.assign(group.style,{position:'absolute',visibility:'hidden',width:sampleWidth+'px',top:'0',left:'0',height:'0',overflow:'hidden'});
   function sample(values){
     const pair=card.cloneNode(true);
     pair.removeAttribute('data-testid');
@@ -54,8 +55,9 @@ export async function measurePriceLines(card,{rows,width,scale}){
       const centers=fragments.map(r=>(r.top+r.bottom)/2).sort((a,b)=>a-b);
       let lines=0,last=-Infinity;
       for(const y of centers)if(y-last>lineHeight/2){lines++;last=y}
+      const expectedWidth=el.parentElement===card?box.width:sampleWidth;
       const problem=!(lineHeight>0&&b.height>0&&lines>0)?'empty':
-        Math.abs(b.width-box.width)>=.5?'width':
+        Math.abs(b.width-expectedWidth)>=.5?'width':
         parseInt(css.webkitLineClamp,10)>0?'clamped':
         el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+extra.bottom+1||
           b.height+.5<lines*lineHeight||
