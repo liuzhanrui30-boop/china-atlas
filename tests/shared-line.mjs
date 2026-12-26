@@ -12,7 +12,7 @@ export function lineQueue(){
   const pending=[],active=[],log=[];
   let last=0, fraction=0;
   function enqueue(response,path,body,headers,now){
-    pending.push({response,path,body,headers,at:0,ready:now+latency});
+    pending.push({response,path,body,headers,at:0,start:now,ready:now+latency});
   }
   function tick(now){
     if(!active.length){
@@ -44,7 +44,7 @@ export function lineQueue(){
       }
       else{
         response.end();
-        log.push({path,bytes:body.length,end:now});
+        log.push({path,bytes:body.length,start:task.start,end:now});
       }
     }
   }
