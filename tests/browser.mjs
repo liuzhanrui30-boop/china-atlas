@@ -540,15 +540,24 @@ async function checkWidth(width,height){
     assert.equal(await p.getByRole('checkbox',{checked:true}).count(),1);
     await go('toolkit/');await has('All tools');await shot('toolkit');
     await click('All tools');await has('Get around');await click('Quick phrases');
+    const phrases=p.locator('[data-sheet],[data-dialog]').filter({hasText:'Quick phrases'});
+    const card=p.locator('[data-sheet],[data-dialog]').filter({hasText:'Copy Chinese'});
+    await phrases.waitFor();
     for(const [label,en,cn] of [
       ['Restroom','Where is the restroom?','请问洗手间在哪里？'],
       ['Cash','Can I pay in cash?','请问可以付现金吗？'],
       ['Taxi','Please take me to this address.','请带我去这个地址。'],
       ['Metro','Where is the metro entrance?','地铁入口在哪里？']
     ]){
-      await click(label);await click(en);await has('Copy Chinese');await has(cn);await p.getByRole('button',{name:'Close',exact:true}).last().click();
+      await click(label);await click(en);await has('Copy Chinese');await has(cn);
+      // The top modal keeps pointer and keyboard focus throughout its exit.
+      await card.getByRole('button',{name:'Close',exact:true}).click();
+      await card.waitFor({state:'detached'});
     }
-    await click('Close');await click(/^Translate/);await click('Menus & signs');
+    await phrases.getByRole('button',{name:'Close',exact:true}).click();
+    await phrases.waitFor({state:'detached'});
+    if(width>=945)await p.locator('[data-topbar]').getByRole('button',{name:'Translate',exact:true}).waitFor();
+    await click(/^Translate/);await click('Menus & signs');
     const choosePhoto=async(name='army')=>{
       const file=p.waitForEvent('filechooser');
       await click('Choose photo');
