@@ -18,7 +18,7 @@ const classic: PhotoSource = require('../assets/sights/great-wall.jpg');
 let media: Promise<typeof import('./discoverMedia')> | undefined;
 
 function registry() {
-  return media ??= chunk(() => import('./discoverMedia')).catch(error => { media = undefined; throw error; });
+  return media ??= chunk(() => import('./discoverMedia'), 'start').catch(error => { media = undefined; throw error; });
 }
 
 async function readCard(cover: Cover, full: boolean, wall: boolean): Promise<CardPhoto | undefined> {

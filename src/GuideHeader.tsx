@@ -10,7 +10,7 @@ export const hasGallery = (city?: CityId) => !!city && cityIds.includes(city);
 type Gallery = typeof import('./GuideGallery');
 let loaded: Gallery | undefined, pending: Promise<Gallery> | undefined;
 export function loadGallery() {
-  return pending ??= chunk(() => import('./GuideGallery')).then(file => loaded = file).catch(error => {
+  return pending ??= chunk(() => import('./GuideGallery'), 'city').then(file => loaded = file).catch(error => {
     pending = undefined;
     throw error;
   });

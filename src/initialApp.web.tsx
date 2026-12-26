@@ -20,7 +20,7 @@ async function fullApp() {
   let chinese = false;
   try { chinese = read('language') === 'zh'; } catch { /* Continue in the current language. */ }
   if (chinese && !chineseReady()) await loadChinese();
-  return (await chunk(() => import('../App'))).default;
+  return (await chunk(() => import('../App'), 'start')).default;
 }
 
 // The initial map needs no planner, visit schedules or regional itineraries.

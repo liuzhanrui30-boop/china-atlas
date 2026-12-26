@@ -1,3 +1,5 @@
+import {installOrder} from './shell-order.mjs';
+import {sharedLoader,splitShared} from './web-chunks.mjs';
 import {config,hostingFor} from '../src/hosting.js';
 import {mobileShell,webManifest} from './mobile-web.mjs';
 import {writeHomeAssets} from './home-assets.mjs';
@@ -35,16 +37,17 @@ if(index.includes('offline-register.js'))throw new Error('Pages was already proc
 if (!index.includes('src="' + base + '/_expo/')) throw new Error('Expo export is missing the GitHub Pages path prefix.');
 const root=base+'/';
 const launch=(await readFile('deploy/startup.html','utf8')).trim().replaceAll('__ATLAS_BASE__',root);
-// Screens other than the map share one file. The map does not need it, so it loads on demand.
+// The original shared file is only referenced by the HTML, never by a page URL.
 const sharedTag=index.match(/<script src="([^"]*\/__common-[^"]+\.js)" defer><\/script>/);
 if(!sharedTag)throw new Error('Expected one shared script in the Expo export.');
-const sharedLoader='<script>window.atlasShared=function(){let run;return()=>run??=new Promise((done,fail)=>{const s=document.createElement("script");s.src="'+sharedTag[1]+'";s.onload=()=>done();s.onerror=()=>{run=undefined;s.remove();fail(Error("offline"))};document.head.append(s)})}()</script>';
+const shared=await splitShared(resolve(output,'_expo/static/js/web'),sharedTag[1].split('/').at(-1));
+if(index.indexOf('__expo-metro-runtime-')>index.indexOf(sharedTag[0]))throw Error('Metro must load before the first screen.');
 // The module loader is tiny. Inside the page it saves a request, and only one file is left that can fail to arrive.
 const runtimeTag=index.match(/<script src="[^"]*\/(__expo-metro-runtime-[^"]+\.js)" defer><\/script>/);
 if(!runtimeTag)throw new Error('Expected the module loader in the Expo export.');
 const runtime=await readFile(resolve(output,'_expo/static/js/web',runtimeTag[1]),'utf8');
 if(/<\/script/i.test(runtime))throw new Error('The module loader cannot be placed inside the page.');
-const shell = protectApp(mobileShell(index,root).replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],sharedLoader)
+const shell = protectApp(mobileShell(index,root).replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],()=>sharedLoader(root,shared))
   .replace('</head>', `<meta name="robots" content="noindex,nofollow">
 <meta name="atlas-host" content="${config.target}">
 <meta name="theme-color" content="${themeColor.light}">
@@ -90,7 +93,7 @@ for(const {src} of manifest.icons){
 }
 const paths = await readdir(resolve(output,'assets'), {recursive:true,withFileTypes:true});
 const prefix = 'china-atlas-pages-' + base.slice(1) + '-';
-const core=['trips/','manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','terms/','terms/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
+let core=['trips/','manifest.webmanifest','offline-register.js','offline-photos.json','offline-photo.svg','atlas.png','help.css','help.js','delete-account.js','delete-account/','delete-account/zh/','favicon.ico','support/','support/zh/','privacy/','privacy/zh/','terms/','terms/zh/','pwa-192.png','pwa-512.png'].map(s=>root+s);
 const photos=[];
 for (const p of paths){
  if(!p.isFile()||!/(?:jpg|png|jpeg|webp)$/i.test(p.name))continue;
@@ -146,7 +149,7 @@ if(config.target!=='sites')await writeFile(resolve(output,'robots.txt'),robots(p
 if(shell.includes(optional[0]))throw Error('Unexpected gallery preload');
 const languages=scripts.filter(url=>/\/(?:zh|venueZh)-[a-f0-9]+\.js$/.test(url));
 if(languages.length!==2)throw Error('Expected two separate Chinese dictionaries.');
-core.push(...scripts.filter(url=>!languages.includes(url)));
+core=installOrder([...core,...scripts.filter(url=>!languages.includes(url))]);
 const registration=await readFile('deploy/offline-register.js','utf8');
 // Invalidate cached, non-fingerprinted support content when a policy or contact changes.
 const digest=createHash('sha256').update(home+shell+JSON.stringify({core,languages,optional,photos,manifest})+impl+registration);

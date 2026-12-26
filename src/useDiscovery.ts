@@ -22,7 +22,7 @@ export function useDiscovery(handoff = false) {
         void retryAccount()?.catch(() => {});
         return;
       }
-      void chunk(() => import('./providerAccess')).then(m => {
+      void chunk(() => import('./providerAccess'), 'start').then(m => {
         if (!active) return;
         discoveryStarted = true;
         return m.discoverProviders(planURL, browser ? () => plannerAccess(planURL) : undefined);

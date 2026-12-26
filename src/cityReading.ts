@@ -63,7 +63,7 @@ export const hasReading = (id?:CityId):id is keyof typeof loaders => !!id && Obj
 
 export async function loadCityReading(id:CityId):Promise<CityReading | undefined> {
   if (!hasReading(id)) return;
-  const {default:guide} = await chunk(loaders[id]);
+  const {default:guide} = await chunk(loaders[id], 'city');
   return guide as unknown as CityReading;
 }
 

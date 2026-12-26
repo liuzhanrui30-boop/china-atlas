@@ -1,12 +1,23 @@
-// The Pages build holds back the file that later screens share (see deploy/github-pages.mjs).
-// Wait for it before running a screen that needs it. Other builds have nothing to wait for.
-type Host = typeof globalThis & {atlasShared?: () => Promise<void>; atlasPhotos?: Promise<void>};
+// Only processed web exports split shared Metro definitions into groups.
+// The default covers every screen. A smaller group must match the static
+// dependency closure verified by deploy/web-chunks.mjs at export.
+export type ChunkGroup = 'start' | 'plan' | 'city' | 'all';
+type Host = typeof globalThis & {
+  atlasShared?: (group:ChunkGroup) => Promise<void>;
+  atlasPhotos?: Promise<void>;
+  atlasLoading?: (active:boolean) => void;
+};
 
-// The exported home starts both covers during HTML parsing. Other pages and
-// native builds have no barrier. A failed image must never block navigation.
 export function afterHomePhotos() { return (globalThis as Host).atlasPhotos; }
-export async function chunk<T>(load: () => Promise<T>): Promise<T> {
+export async function chunk<T>(load: () => Promise<T>, group:ChunkGroup = 'all'): Promise<T> {
   await afterHomePhotos();
-  await (globalThis as Host).atlasShared?.();
-  return load();
+  const host = globalThis as Host;
+  const activity = host.atlasLoading;
+  activity?.(true);
+  try {
+    await host.atlasShared?.(group);
+    return await load();
+  } finally {
+    activity?.(false);
+  }
 }
