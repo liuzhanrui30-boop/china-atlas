@@ -38,8 +38,8 @@ export function RailVista({period}:{period:TimeOfDay}){
           <Stop offset="0%" stopColor="#061C51" stopOpacity=".60"/><Stop offset="86%" stopColor="#071D69" stopOpacity={0}/>
         </LinearGradient>
         <LinearGradient id={uid+'train'} x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0%" stopColor="#FAFBFF"/><Stop offset=".26" stopColor="#CEDBF0"/>
-          <Stop offset=".45" stopColor="#F7FAFF"/><Stop offset=".9" stopColor="#B9C7E0"/><Stop offset="1" stopColor="#5376A9"/>
+          <Stop offset="0%" stopColor="#FAFBFF"/><Stop offset="0.26" stopColor="#CEDBF0"/>
+          <Stop offset="0.45" stopColor="#F7FAFF"/><Stop offset="0.9" stopColor="#B9C7E0"/><Stop offset="1" stopColor="#5376A9"/>
         </LinearGradient>
       </Defs>
       <Rect width="480" height="260" fill={link('sky')}/>

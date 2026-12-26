@@ -15,6 +15,7 @@ import {rateAge} from './rates';
 import {StopArt} from './StopArt';
 import {baseName,regionalDays,regionalGuide,routeBases,visitName} from './regionPlan';
 import {DiscoverPhoto} from './DiscoverPhoto';
+import {coverSize} from './imageSource';
 import {findRoutes,type FinderInput,type RouteMatch} from './routeFinder';
 import {Button,common,Icon,palette,Panel,PhotoShade,SegmentedControl,Sheet,T} from './ui';
 
@@ -125,7 +126,7 @@ export function RouteFinderSheet({catalog,initial,onClose,onPick}:Props){
               style={({pressed})=>[{flexBasis:'45%',minWidth:100,flexGrow:1,borderRadius:22,overflow:'hidden',
                 minHeight:small?89:107,backgroundColor:palette.night,padding:12,justifyContent:'space-between',gap:16},pressed&&{opacity:.8}]}>
               {key!=='Classic'?<DiscoverPhoto cover={{theme:key}}/>:<Image source={require('../assets/sights/great-wall.jpg')} accessible={false}
-                style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>}
+                style={[StyleSheet.absoluteFill,coverSize]}/>}
               <PhotoShade strong id={'find-theme-'+key.slice(0,2)}/>
               <View style={{alignSelf:'flex-end',width:23,height:23,borderRadius:16,alignItems:'center',justifyContent:'center',
                 borderColor:palette.onPhoto,borderWidth:1.5,backgroundColor:checked?palette.accentFill:palette.photoGlass}}>

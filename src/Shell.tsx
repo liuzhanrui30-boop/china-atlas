@@ -69,7 +69,7 @@ export function TopBar({current, onTab, children}: TabProps & {children: ReactNo
 }
 
 /** The compact title that appears once a large title or photograph has scrolled away. */
-export function PageBar({title, shown, onBack, onTop, children, overPhoto}: {overPhoto?: boolean; title: string; shown: boolean; onBack?: () => void; onTop: () => void; children?: ReactNode}) {
+export function PageBar({title, shown, onBack, onTop, children, overPhoto, onPinned}: {onPinned?: (title:string)=>void; overPhoto?: boolean; title: string; shown: boolean; onBack?: () => void; onTop: () => void; children?: ReactNode}) {
   const {top} = useSafeAreaInsets();
   const zh = useLanguage() === 'zh';
   const {width,fontScale} = useWindowDimensions();
@@ -79,6 +79,10 @@ export function PageBar({title, shown, onBack, onTop, children, overPhoto}: {ove
   return <View {...mark('pagebar')} style={[styles.pageBar, {height: barHeight + top, paddingTop: top}, !onBack && !overPhoto && {backgroundColor: palette.bar}, shown && styles.pageBarShown]}>
     <View style={styles.side}>{onBack && <IconButton tone="bare" name="back" label={zh ? '返回上一页' : 'Back to previous page'} onPress={onBack}/>}</View>
     {shown ? <Pressable {...mark('rise')} accessibilityRole="button" accessibilityLabel={(zh ? '回到顶部 · ' : 'Scroll to top · ') + title} onPress={onTop}
+      onLayout={onPinned ? event => {
+        const {width,height}=event.nativeEvent.layout;
+        if(width>0&&height>0) onPinned(title);
+      } : undefined}
       accessibilityShowsLargeContentViewer={large} accessibilityLargeContentTitle={large?title:undefined}
       style={{flexShrink: 1, minHeight: 44, minWidth:Platform.OS==='ios'?44:undefined, justifyContent: 'center',alignItems:large?'center':undefined}}>
       {large?<Icon name="up" size={24}/>:<T numberOfLines={1} kind="card" style={{textAlign: 'center', maxWidth: width * .52}}>{title}</T>}

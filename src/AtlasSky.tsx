@@ -10,14 +10,14 @@ export function AtlasSky(){
   return <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill,{overflow:'hidden',backgroundColor:'#0A2256'}]}>
     <Svg width="100%" height="100%" viewBox="0 0 400 266" preserveAspectRatio="none">
       <Defs>
-        <LinearGradient id={key+'sky'} x1=".46" y1="0" x2=".5" y2="1">
-          <Stop stopColor="#071C48"/><Stop offset=".25" stopColor="#183D82"/>
-          <Stop offset=".49" stopColor="#667FC8"/><Stop offset=".66" stopColor="#F7B7AD"/>
-          <Stop offset=".766" stopColor="#FFD295"/><Stop offset=".77" stopColor="#FFDFB4"/>
+        <LinearGradient id={key+'sky'} x1="0.46" y1="0" x2="0.5" y2="1">
+          <Stop stopColor="#071C48"/><Stop offset="0.25" stopColor="#183D82"/>
+          <Stop offset="0.49" stopColor="#667FC8"/><Stop offset="0.66" stopColor="#F7B7AD"/>
+          <Stop offset="0.766" stopColor="#FFD295"/><Stop offset="0.77" stopColor="#FFDFB4"/>
           <Stop offset="1" stopColor="#779FD2"/>
         </LinearGradient>
         <RadialGradient id={key+'glow'} cx="50%" cy="50%" rx="50%" ry="50%">
-          <Stop stopColor="#FFF4C9" stopOpacity=".95"/><Stop offset=".41" stopColor="#FFB997" stopOpacity=".66"/><Stop offset="1" stopColor="#FCA38E" stopOpacity="0"/>
+          <Stop stopColor="#FFF4C9" stopOpacity=".95"/><Stop offset="0.41" stopColor="#FFB997" stopOpacity=".66"/><Stop offset="1" stopColor="#FCA38E" stopOpacity="0"/>
         </RadialGradient>
       </Defs>
       <Rect width="400" height="266" fill={paint('sky')}/>
@@ -34,7 +34,7 @@ export function AtlasSky(){
     </View>
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 400 266" preserveAspectRatio="none">
       <Defs>
-        <LinearGradient id={key+'left'} x1="0" y1="0" x2=".07" y2="1">
+        <LinearGradient id={key+'left'} x1="0" y1="0" x2="0.07" y2="1">
           <Stop stopColor="#17346C"/><Stop offset="1" stopColor="#527EC3"/>
         </LinearGradient>
         <LinearGradient id={key+'right'} x1="0" y1="0" x2="0" y2="1">

@@ -29,12 +29,13 @@ const start = '2030-05-13';
 const zh = language === 'zh';
 const screens = {
   beijing: ['city', zh ? '北京' : 'Beijing'],
+  ...(!zh && {'beijing-scrolled': ['city', 'Beijing']}),
   plan: ['plan', zh ? '想去哪里？' : 'Where do you want to go?'],
   trip: ['trips', zh ? '北京 → 西安 → 上海' : 'Beijing → Xi’an → Shanghai'],
   account: ['account', zh ? '账号与设置' : 'Account and settings'],
 };
 
-// Only the fresh simulator container can issue these four fixed requests.
+// Only the fresh simulator container can issue these fixed requests.
 // The host waits for each receipt and takes the picture before requesting the next.
 const request = new File(Paths.document, 'atlas-request');
 let current, actions, requested, pending;
@@ -45,11 +46,12 @@ function poll() {
   requested = pending = name;
   switch (name) {
     case 'beijing': return actions.onCity('Beijing');
+    case 'beijing-scrolled': return actions.scrollTo(340);
     case 'plan': return actions.onPlan();
     case 'account': return actions.onAccount();
     case 'trip': {
       const {defaultPreferences} = require('../src/planner');
-      const preferences = defaultPreferences(7, ['beijing', 'xian', 'shanghai'], start);
+      const preferences = defaultPreferences(8, ['beijing', 'xian', 'shanghai'], start);
       if (!actions.onBuild(preferences, [])) pending = undefined;
     }
   }
@@ -60,21 +62,23 @@ const observer = {
     actions = next;
     return () => { current = actions = undefined; };
   },
-  heading(text) {
-    if (!pending) return;
-    const [screen, expected] = screens[pending];
-    if (screen !== current || text !== expected) return;
-    if (pending === 'trip') {
-      const {items, activeId} = require('../src/tripsStore').loadTrips();
-      const saved = items.find(item => item.id === activeId)?.trip;
-      if (saved?.preferences.start !== start || saved.days.length !== 7) return;
-    }
-    const receipt = new File(Paths.document, 'atlas-shown-' + pending);
-    pending = undefined;
-    receipt.create();
-    receipt.write(text);
-  },
+  heading: text => confirmLayout(text, false),
+  pinned: text => confirmLayout(text, true),
 };
+function confirmLayout(text, pinned) {
+  if (!pending || pinned !== (pending === 'beijing-scrolled')) return;
+  const [screen, expected] = screens[pending];
+  if (screen !== current || text !== expected) return;
+  if (pending === 'trip') {
+    const {items, activeId} = require('../src/tripsStore').loadTrips();
+    const saved = items.find(item => item.id === activeId)?.trip;
+    if (saved?.preferences.start !== start || saved.days.length !== 8) return;
+  }
+  const receipt = new File(Paths.document, 'atlas-shown-' + pending);
+  pending = undefined;
+  receipt.create();
+  receipt.write(text);
+}
 
 function Mounted({children}) {
   useEffect(() => {

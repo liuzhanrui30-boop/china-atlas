@@ -8,10 +8,10 @@ function Viewpoint({scene}:{scene:PassPage['scene']}){
   const id='pass'+useId().replace(/[^a-z0-9]+/gi,'');
   return <>
     <Defs>
-      <LinearGradient id={id} x1="0" y1=".16" x2="1" y2=".35">
+      <LinearGradient id={id} x1="0" y1="0.16" x2="1" y2="0.35">
         <Stop offset="0" stopColor={cool?'#17245C':scene==='lake'?'#053065':'#063C50'}/>
-        <Stop offset=".35" stopColor={cool?'#3C398C':scene==='lake'?'#165FA9':'#096D74'}/>
-        <Stop offset=".73" stopColor={cool?'#E58096':scene==='lake'?'#58BCEF':'#73C6AA'}/>
+        <Stop offset="0.35" stopColor={cool?'#3C398C':scene==='lake'?'#165FA9':'#096D74'}/>
+        <Stop offset="0.73" stopColor={cool?'#E58096':scene==='lake'?'#58BCEF':'#73C6AA'}/>
         <Stop offset="1" stopColor={cool?'#FFC692':scene==='lake'?'#FFE0AF':'#F8DF9C'}/>
       </LinearGradient>
     </Defs>

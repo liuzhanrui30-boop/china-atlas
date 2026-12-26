@@ -80,9 +80,26 @@ test('iPhone photo headers clear the status bar and expose the full title after 
   const root=readFileSync('App.tsx','utf8');
   assert.match(root,/compact&&!past&&\(toolTone==='photo'\|\|Platform\.OS==='ios'&&!!journey/);
   assert.match(root,/\|\|photoBar\?'light':'dark'/);
-  assert.match(root,/Platform\.OS==='ios'&&photoBar&&<View pointerEvents="none" accessibilityElementsHidden\s+style=\{\{[^}]*height:insets\.top,backgroundColor:palette\.photoGlass/);
+  assert.ok(root.includes("Platform.OS==='ios'&&photoBar&&<PhotoStatusShade top={insets.top}/>"));
   for(const zh of [false,true])for(const dimensions of windows){
     const {bindings,mount,ui,insets}=host(zh,dimensions);
+    const {PhotoStatusShade}=load('ui.tsx',{...bindings,'react-native-svg':{default:'Svg',Stop:'Stop',LinearGradient:'LinearGradient',Defs:'Defs',Rect:'Rect'}});
+    const shade=mount(PhotoStatusShade)({top:insets.top});
+    assert.equal(shade.props.pointerEvents,'none');
+    assert.equal(shade.props.accessibilityElementsHidden,true);
+    const height=style(shade).height;
+    assert.ok(height>insets.top);
+    const stops=all(shade).filter(e=>e.type==='Stop').map(e=>e.props);
+    assert.deepEqual(stops.map(s=>+s.offset),[0,.6,1]);
+    assert.equal(stops.at(-1).stopOpacity,0);
+    for(const {stopColor,stopOpacity} of stops.slice(0,2)){
+      // White status icons on the lightest possible sky, even without the hero shade.
+      const [r,g,b]=stopColor.slice(1).match(/../g).map(hex=>{
+        const v=1-stopOpacity*(1-parseInt(hex,16)/255);
+        return ((v+.055)/1.055)**2.4;
+      });
+      assert.ok(1.05/(.05+.2126*r+.7152*g+.0722*b)>=4.5);
+    }
     const {PageBar}=load('Shell.tsx',{...bindings,'./providerChoice':{useHiddenHelper:()=>false}});
     const title=zh?'我的北京行程':'My Beijing trip';
     const props={title,onBack:()=>{},onTop:()=>{}};
@@ -229,5 +246,29 @@ test('iOS Helper keeps the keyboard, large text and send control separate from s
     }
     assert.equal(style(controls[1]).minHeight,44);
     assert.equal(scroll.props.keyboardDismissMode,'interactive');
+  }
+});
+
+test('the first iPhone planning step fills all six padded cards and clears space for Next',()=>{
+  for(const zh of [false,true]){
+    const {bindings,native,mount,ui}=host(zh,{width:402,height:874,dark:zh});
+    const edges={position:'absolute',left:0,right:0,top:0,bottom:0};
+    native.StyleSheet.absoluteFill=edges;
+    const photos=load('imageSource.ts');
+    const {PlanCities}=load('PlanCities.tsx',{...bindings,
+      './imageSource':photos,'./DiscoverPhoto':{DiscoverPhoto:'Photo'},'./CitySearchHint':{},
+      './prefectures':{cityLookup:()=>({})},'./cityGroups':{},
+    });
+    const screen=mount(PlanCities)({answers:{cities:[]},catalog:[]});
+    const cards=all(screen).filter(el=>el.type==='Pressable');
+    assert.equal(cards.length,6);
+    for(const card of cards){
+      assert.equal(style(card).padding,12);
+      const photo=all(card).find(el=>el.type==='Photo');
+      assert.deepEqual(style(photo),{...edges,width:'auto',height:'auto'});
+    }
+    // Before the change the bottom 7 points of the 52-point action were
+    // below the tab bar. Four smaller gaps keep the full target above it.
+    assert.ok(4*(ui.common.stack.gap-style(screen).gap)>=12);
   }
 });

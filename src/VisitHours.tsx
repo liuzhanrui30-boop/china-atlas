@@ -24,9 +24,9 @@ function HoursStrip({range,now}:{range:Range;now?:number}){
       <Defs>
         <LinearGradient id="hours-sky" x1="0" x2="1" y1="0" y2="0">
           <Stop offset="0" stopColor="#C3D5F0"/>
-          <Stop offset=".3" stopColor="#F9E1BE"/>
-          <Stop offset=".54" stopColor="#CBE8FE"/>
-          <Stop offset=".73" stopColor="#F8DEBE"/>
+          <Stop offset="0.3" stopColor="#F9E1BE"/>
+          <Stop offset="0.54" stopColor="#CBE8FE"/>
+          <Stop offset="0.73" stopColor="#F8DEBE"/>
           <Stop offset="1" stopColor="#BDCEF3"/>
         </LinearGradient>
         <LinearGradient id="hours-open" x1="0" x2="1" y1="0" y2="0">

@@ -20,7 +20,7 @@ const bash = process.platform === 'win32'
   : 'bash';
 const guests = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
 const pictures = guests.flatMap(run => [run, ...(['en-light', 'zh-dark'].includes(run)
-  ? ['beijing', 'plan', 'trip', 'account'].map(screen => run + '-' + screen) : [])]).map(name => name + '.png');
+  ? ['beijing', ...(run === 'en-light' ? ['beijing-scrolled'] : []), 'plan', 'trip', 'account'].map(screen => run + '-' + screen) : [])]).map(name => name + '.png');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
 test('only the isolated screenshot job can write, after the exact source branch succeeds', () => {
@@ -121,14 +121,14 @@ test('empty, invalid, oversized, excessive and linked screenshots fail before cr
       else symlinkSync(join(input, 'en-light.png'), file);
     }
     const output = run(prepare, cwd, {}, false);
-    assert.match(output, /Expected 1 to 12 screenshots|Invalid screenshot file|Invalid PNG signature/, kind);
+    assert.match(output, /Expected 1 to 13 screenshots|Invalid screenshot file|Invalid PNG signature/, kind);
     assert.ok(!existsSync(join(cwd, 'ios-pictures', '.git')));
   }
   const pattern = prepare.run.match(/const allowed = \/(.*)\/;/)[1];
   const allowed = new RegExp(pattern);
   for (const name of pictures) assert.match(name, allowed);
   for (const name of ['failure-en-light.png', 'splash-light.png', '../en-dark.png', 'sub/../zh-light.png',
-    'en-light..png', 'en-light.png\n', 'zh-dark.png.exe', 'en-light/zh-dark.png']) assert.doesNotMatch(name, allowed);
+    'en-dark-trip.png', 'zh-light-account.png', 'zh-dark-beijing-scrolled.png', 'en-light..png', 'en-light.png\n', 'zh-dark.png.exe', 'en-light/zh-dark.png']) assert.doesNotMatch(name, allowed);
 });
 
 test('two offline replacements leave the other refs intact and only one parentless PNG snapshot', t => {

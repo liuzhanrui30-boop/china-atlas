@@ -16,8 +16,8 @@ function Waterfront({color}:{color:readonly string[]}){
   const id='pass'+useId().replace(/[^a-z0-9]/gi,'');
   return <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
     <Svg width="100%" height="100%" viewBox="0 0 350 190" preserveAspectRatio="none">
-      <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2=".27">
-        <Stop stopColor={color[0]}/><Stop offset=".7" stopColor={color[1]}/><Stop offset="1" stopColor={color[2]}/>
+      <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="0.27">
+        <Stop stopColor={color[0]}/><Stop offset="0.7" stopColor={color[1]}/><Stop offset="1" stopColor={color[2]}/>
       </LinearGradient></Defs>
       <Rect width={350} height={190} fill={'url(#'+id+')'}/>
       <Path d="M0 171Q77 139 162 169T350 125V190H0Z" fill="white" opacity=".055"/>

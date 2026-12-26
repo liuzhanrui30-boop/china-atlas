@@ -41,7 +41,7 @@ test('public diagnostics are local, cleaned and escaped, with only verified part
   assert.equal(result.lines.length, 6);
   assert.equal(result.lines[0], '::warning::AtlasBackupModule.swift:8:3: warning: 50%25 %3A%3Aerror%3A%3A example [email] [credential]');
   assert.ok(result.lines.slice(0, 5).every(line => line.startsWith('::warning::')));
-  assert.equal(result.lines.at(-1), '::notice::Local Swift warnings 5, errors 0. Launches passed 2/4 (en-light, zh-dark). Screens passed 1/8 (zh-dark-account).');
+  assert.equal(result.lines.at(-1), '::notice::Local Swift warnings 5, errors 0. Launches passed 2/4 (en-light, zh-dark). Screens passed 1/9 (zh-dark-account).');
   assert.doesNotMatch(result.stdout + result.stderr,
     /untrusted|unrelated|\/Users|privateFolder|project\/modules|example\.org|ghp_|sampleValue|doNotPrint|privateExample|::error::/);
 });
@@ -56,17 +56,17 @@ test('only ten of each local diagnostic are annotated, all distinct messages sti
   assert.deepEqual(result.lines, [
     ...warnings.slice(0, 10).map(line => '::warning::' + line),
     ...errors.slice(0, 10).map(line => '::error::' + line),
-    '::notice::Local Swift warnings 13, errors 12. Launches passed 0/4. Screens passed 0/8.',
+    '::notice::Local Swift warnings 13, errors 12. Launches passed 0/4. Screens passed 0/9.',
   ]);
   for (const message of [...warnings, ...errors]) assert.ok(result.summary.includes(message));
 });
 
-test('one notice names all four launches and all eight additional screens on success', t => {
+test('one notice names all four launches and all nine additional screens on success', t => {
   const launches = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
   const screens = ['en-light', 'zh-dark'].flatMap(run =>
-    ['beijing', 'plan', 'trip', 'account'].map(screen => run + '-' + screen));
+    ['beijing', ...(run === 'en-light' ? ['beijing-scrolled'] : []), 'plan', 'trip', 'account'].map(screen => run + '-' + screen));
   const result = report(t, [], [...launches, ...screens], true);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.lines, ['::notice::Local Swift warnings 0, errors 0. Launches passed 4/4 (' +
-    launches.join(', ') + '). Screens passed 8/8 (' + screens.join(', ') + ').']);
+    launches.join(', ') + '). Screens passed 9/9 (' + screens.join(', ') + ').']);
 });

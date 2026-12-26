@@ -44,7 +44,7 @@ export function escapeAnnotation(text) {
 
 const launches = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
 const screens = ['en-light', 'zh-dark'].flatMap(run =>
-  ['beijing', 'plan', 'trip', 'account'].map(screen => run + '-' + screen));
+  ['beijing', ...(run === 'en-light' ? ['beijing-scrolled'] : []), 'plan', 'trip', 'account'].map(screen => run + '-' + screen));
 
 function annotate(warnings, errors, passed) {
   for (const [kind, lines] of [['warning', warnings], ['error', errors]]) {
@@ -101,7 +101,7 @@ async function report({RUNNER_TEMP, HOME, GITHUB_STEP_SUMMARY}) {
       }
     }
     const failed = value('failed-screens').split('\n').filter(name =>
-      /^(en|zh)-(light|dark)(-(beijing|plan|trip|account))?$/.test(name));
+      launches.includes(name) || screens.includes(name));
     if (failed.length) note.push('', 'Failed screens', '', ...failed.map(name => '- ' + name));
     const app = value('executable'), device = value('device');
     if (app && device) {
