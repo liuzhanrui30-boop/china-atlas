@@ -1,7 +1,7 @@
 import type {SavedTrip, TripsStore} from './tripsStore';
 import type {RegionRecord,RegionPlans} from './regionStore';
 import {regionalDays,regionalGuide,baseName,routeBases,visitName,type RegionalPreferences} from './regionPlan';
-import {projectRegion} from './regionMapLayout';
+import {projectRegion} from './regionProjection';
 import {cities} from './catalog';
 import {tripRoute} from './planner';
 import {read} from './storage';
