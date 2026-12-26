@@ -42,7 +42,7 @@ import {forgetSync} from './src/account';
 import {useDiscovery} from './src/useDiscovery';
 import type {HomeActions, HomeLaunch} from './src/homeLaunch';
 import {ScreenObserver} from './src/screenObserver';
-import { ClearNotice, SheetNotice } from './src/ui';
+import { ClearNotice, PhotoStatusShade, SheetNotice } from './src/ui';
 import { missingStops, tripMoment } from './src/journey';
 import { webPreview, publicLink } from './src/sharing';
 import type { ChatSession } from './src/agent';
@@ -715,6 +715,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   const observer = useContext(ScreenObserver);
   useLayoutEffect(() => observer?.connect(opened?.type ?? page, {
     onCity, onPlan: actions.onPlan, onAccount: actions.onAccount, onBuild: generate,
+    scrollTo: y => scroll.current?.scrollTo({y, animated: false}),
   }));
   useEffect(() => {
     if (!launch?.action) return;
@@ -880,7 +881,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
         onPress={() => planned ? open({type:'navigate'}) : open({type:'addPlace', place})} />}
     </View>
     {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>
-      <PageBar overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : ()=>(plannerNav.current?.back ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
+      <PageBar onPinned={observer?.pinned} overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : ()=>(plannerNav.current?.back ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
     </View>}
     {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} onTab={openTab}>{tools}</TopBar></View>}
     {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} onTab={openTab} /></View>}
@@ -888,8 +889,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       style={[styles.toast, { bottom: (compact || actionPage ? 78 + insets.bottom : 12) + 12 }]}>
       <T kind="small" style={{ color: palette.onPhoto, fontWeight: '600', textAlign: 'center' }}>{message}</T>
     </View>}
-    {Platform.OS==='ios'&&photoBar&&<View pointerEvents="none" accessibilityElementsHidden
-      style={{position:'absolute',top:0,left:0,right:0,height:insets.top,backgroundColor:palette.photoGlass}}/>}
+    {Platform.OS==='ios'&&photoBar&&<PhotoStatusShade top={insets.top}/>}
     <SheetNotice.Provider value={message}>
     {opened?.type === 'guide' && <KnowHowSheet key={opened.topic??'all'} initial={opened.topic} onTool={tool=>open({type:'survival',tool})} onClose={close} {...{ openUrl, onShow }} />}
     {opened?.type === 'cities' && <CityDirectory onCity={onCity} onClose={close}/>}

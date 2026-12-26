@@ -6,8 +6,10 @@ import {dirname, join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {cleanLine, diagnostic, simulator} from '../tools/ios-ci.mjs';
-import {host, load} from './ios-host.mjs';
+import {all, host, load} from './ios-host.mjs';
 import {buildTrip, defaultPreferences} from '../src/planner.ts';
+import {places} from '../src/catalog.ts';
+import {sightWarnings} from '../src/signatureAdvice.ts';
 import {hubTitle} from '../src/tripHub.ts';
 
 const read = file => readFileSync(file, 'utf8');
@@ -92,7 +94,7 @@ test('selection uses the newest installed compatible runtime and an available iP
 for (const faults of [false, true]) test('simulator capture matrix ' + (faults ? 'keeps going after individual failures' : 'passes in order'), t => {
   const guests = ['en-light', 'zh-light', 'en-dark', 'zh-dark'];
   const pictures = guests.flatMap(guest => [guest, ...(['en-light', 'zh-dark'].includes(guest)
-    ? ['beijing', 'plan', 'trip', 'account'].map(screen => guest + '-' + screen) : [])]);
+    ? ['beijing', ...(guest === 'en-light' ? ['beijing-scrolled'] : []), 'plan', 'trip', 'account'].map(screen => guest + '-' + screen) : [])]);
   mkdirSync('dist', {recursive: true});
   const temp = mkdtempSync(resolve('dist', 'ios-loop-'));
   t.after(() => rmSync(temp, {recursive: true, force: true}));
@@ -262,6 +264,7 @@ for (const zh of [false, true]) test('the simulator confirms laid-out headings a
     const requests = [];
     let trip;
     const actions = {
+      scrollTo: y => requests.push(y),
       onCity: name => requests.push(name),
       onPlan: () => requests.push('plan'),
       onAccount: () => requests.push('account'),
@@ -270,7 +273,8 @@ for (const zh of [false, true]) test('the simulator confirms laid-out headings a
         assert.equal(preferences.start, '2030-05-13');
         assert.deepEqual([...preferences.cities], ['beijing', 'xian', 'shanghai']);
         trip = buildTrip(preferences, undefined, pins);
-        assert.equal(trip.days.length, 7);
+        assert.equal(trip.days.length, 8);
+        assert.deepEqual(sightWarnings(trip, places, true), []);
         return true;
       },
     };
@@ -306,8 +310,22 @@ for (const zh of [false, true]) test('the simulator confirms laid-out headings a
       layout(heading);
       layout(heading);
       assert.equal(files.get(key), name === 'trip' ? route : t(title));
+      if (name === 'beijing') {
+        request('beijing-scrolled');
+        const scrolled = key + '-scrolled';
+        layout(heading); // The original title may lay out again before scrolling.
+        observer.pinned('Wrong title');
+        assert.equal(files.has(scrolled), false);
+        const {PageBar} = load('Shell.tsx', {...bindings, './providerChoice': {useHiddenHelper: () => false}});
+        const bar = mount(PageBar)({title: t(title), shown: true, onPinned: observer.pinned});
+        const pinned = all(bar).find(node => node.props.onLayout);
+        layout(pinned, 0);
+        assert.equal(files.has(scrolled), false);
+        layout(pinned);
+        assert.equal(files.get(scrolled), zh ? undefined : 'Beijing');
+      }
     }
-    assert.deepEqual(requests, ['Beijing', 'plan', 'trip', 'account']);
+    assert.deepEqual(requests, ['Beijing', ...(zh ? [] : [340]), 'plan', 'trip', 'account']);
     disconnect();
   });
 });

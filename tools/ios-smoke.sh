@@ -136,7 +136,9 @@ for appearance in light dark; do
     pid=${reply##*: }
     capture "$caseName"
     if [[ $caseName == en-light || $caseName == zh-dark ]]; then
-      for screen in beijing plan trip account; do
+      capture "$caseName-beijing" beijing
+      if [[ $caseName == en-light ]]; then capture en-light-beijing-scrolled beijing-scrolled; fi
+      for screen in plan trip account; do
         capture "$caseName-$screen" "$screen"
       done
     fi

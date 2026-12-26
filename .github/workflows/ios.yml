@@ -119,14 +119,15 @@ jobs:
           node - <<'NODE'
           const {constants, lstatSync, readdirSync, readFileSync, writeFileSync} = require('node:fs');
           const source = 'ios-input/screens';
-          const allowed = /^(en|zh)-(light|dark)(-(beijing|plan|trip|account))?\.png$/;
+          const allowed = /^(?:(?:en|zh)-(?:light|dark)|(?:en-light|zh-dark)-(?:beijing|plan|trip|account)|en-light-beijing-scrolled)\.png$/;
           const png = Buffer.from('89504e470d0a1a0a', 'hex');
           for (const dir of ['ios-input', source, 'ios-pictures']) {
             if (!lstatSync(dir).isDirectory()) throw Error('Expected a regular directory');
           }
-          const names = readdirSync(source).filter(name => allowed.test(name));
-          if (!names.length || names.length > 12) throw Error('Expected 1 to 12 screenshots');
+          const names = readdirSync(source).filter(name => /^(en|zh)-.*\.png$/.test(name));
+          if (!names.length || names.length > 13) throw Error('Expected 1 to 13 screenshots');
           for (const name of names) {
+            if (!allowed.test(name)) throw Error('Unexpected screenshot name');
             const path = source + '/' + name;
             const file = lstatSync(path);
             if (!file.isFile() || file.nlink !== 1 || file.size > 6 * 1024 * 1024)
