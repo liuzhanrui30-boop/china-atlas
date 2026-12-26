@@ -285,13 +285,33 @@ export function ListRow({ title, rawTitle, subtitle, icon, value, tags, warning,
   </View>;
 }
 
+// The iPhone clock and battery sit over the photo. Keep the shade behind
+// them, then fade through the safe-area boundary into the hero.
+export function PhotoStatusShade({top}: {top: number}) {
+  if (process.env.EXPO_OS !== 'ios') return null;
+  return <View pointerEvents="none" accessibilityElementsHidden
+    style={{position:'absolute',top:0,left:0,right:0,height:top+spacing.xl}}>
+    <Svg width="100%" height="100%">
+      <Defs><LinearGradient id="status-fade" x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={palette.photoInk} stopOpacity={.66}/>
+        <Stop offset="0.6" stopColor={palette.photoInk} stopOpacity={.66}/>
+        <Stop offset="1" stopColor={palette.photoInk} stopOpacity={0}/>
+      </LinearGradient></Defs>
+      <Rect width="100%" height="100%" fill="url(#status-fade)"/>
+    </Svg>
+  </View>;
+}
+
 export function PhotoShade({id, strong = false}: {id: string; strong?: boolean}) {
+  // On native a two-line trip title can start halfway down the cover.
+  // Keep the upper third clear, then protect white captions even over snow.
+  const caption = strong && Platform.OS !== 'web';
   return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
     <Svg width="100%" height="100%">
       <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
         <Stop offset="0" stopColor="#0B1729" stopOpacity={.16}/>
-        <Stop offset={strong ? '.18' : '.28'} stopColor="#0B1729" stopOpacity={.01}/>
-        <Stop offset=".8" stopColor="#091729" stopOpacity={strong ? .57 : .43}/>
+        <Stop offset={caption ? '0.3' : strong ? '0.18' : '0.28'} stopColor="#0B1729" stopOpacity={.01}/>
+        <Stop offset={caption ? "0.55" : "0.8"} stopColor="#091729" stopOpacity={caption ? .61 : strong ? .57 : .43}/>
         <Stop offset="1" stopColor="#081426" stopOpacity={.82}/>
       </LinearGradient></Defs>
       <Rect width="100%" height="100%" fill={'url(#'+id+')'}/>
@@ -331,8 +351,8 @@ export function HeroHeader({ title, eyebrow, subtitle, rawSubtitle, image, image
       <Svg width="100%" height="100%">
         <Defs><LinearGradient id="hero-fade" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0A1526" stopOpacity={.34} />
-          <Stop offset=".3" stopColor="#0A1526" stopOpacity={0} />
-          <Stop offset=".64" stopColor="#0A1526" stopOpacity={.42}/>
+          <Stop offset="0.3" stopColor="#0A1526" stopOpacity={0} />
+          <Stop offset="0.64" stopColor="#0A1526" stopOpacity={.42}/>
           <Stop offset="1" stopColor="#081222" stopOpacity={.9} />
         </LinearGradient></Defs>
         <Rect width="100%" height="100%" fill="url(#hero-fade)" />

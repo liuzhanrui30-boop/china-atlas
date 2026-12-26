@@ -22,10 +22,10 @@ export function DraftPhoto({source,stop,city}:{source?:ImageSourcePropType;stop?
       style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} onError={()=>setMissing(source)}/>}
     <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
       <Defs>
-        <LinearGradient id={id} x1=".52" x2=".34" y1="0" y2="1">
+        <LinearGradient id={id} x1="0.52" x2="0.34" y1="0" y2="1">
           <Stop offset="0" stopColor="#071731" stopOpacity=".11"/>
-          <Stop offset=".32" stopColor="#101F3E" stopOpacity=".02"/>
-          <Stop offset=".68" stopColor="#051B39" stopOpacity=".46"/>
+          <Stop offset="0.32" stopColor="#101F3E" stopOpacity=".02"/>
+          <Stop offset="0.68" stopColor="#051B39" stopOpacity=".46"/>
           <Stop offset="1" stopColor="#021531" stopOpacity=".94"/>
         </LinearGradient>
       </Defs>
