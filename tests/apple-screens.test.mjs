@@ -1,7 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {checkPng,duo,screenProblems,screenSets} from '../tools/apple-screens.mjs';
+import {checkFrame,checkPng,duo,screenProblems,screenSets} from '../tools/apple-screens.mjs';
+
+test('every store frame rejects a visible warning even if the wording or the container changes',()=>{
+  for(const text of ["Mutianyu Great Wall doesn't fit. Add a day","Mutianyu Great Wall doesn’t fit.","慕田峪长城排不下。增加一天"]){
+    assert.throws(()=>checkFrame('02-trip',[{text,warning:false}]),/visible warning/);
+  }
+  assert.throws(()=>checkFrame('06-yunnan',[{text:'New wording',warning:true}]),/06-yunnan.*visible warning/);
+  checkFrame('02-trip',[{text:'Classic China · 8 days',warning:false}]);
+});
 
 test('six distinct views per language at both iPhone sizes, with Duo kept separate',()=>{
   for (const [sets,expected] of [[screenSets(),[[1320,2868],[1206,2622]]],

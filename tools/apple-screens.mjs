@@ -38,6 +38,14 @@ function readImage(file) {
   return existsSync(path) ? readFileSync(path) : undefined;
 }
 
+// Inspect visible text as well as the live warning containers. This also
+// catches a warning that moves out of its usual row in a later layout.
+export function checkFrame(file,lines){
+  for(const {text,warning} of lines)if(text.trim()&&(warning||
+      /doesn[’']t fit|review dates and preferences|排不下|核对日期和偏好|无法安排以下景点/i.test(text)))
+    throw Error(file+' contains a visible warning: '+text.trim());
+}
+
 export function screenProblems(read = readImage, sizes = phones) {
   const errors = [], seen = new Set();
   for (const {files,width,height,lang} of screenSets(sizes)) {
