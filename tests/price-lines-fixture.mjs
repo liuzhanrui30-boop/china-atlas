@@ -25,6 +25,7 @@ export async function measurePriceLines(card,{rows,width,scale}){
     return pair;
   }
   const samples=rows.map(({values})=>sample(values));
+  const rulers=sample(['Ag中','Ag中']);
 
   // Controls use the same flex layout, text styles and ruler as the catalogue.
   const [one,two]=sample(['One','One\nTwo']).children;
@@ -35,8 +36,17 @@ export async function measurePriceLines(card,{rows,width,scale}){
   Object.assign(clamped.style,{display:'-webkit-box',webkitBoxOrient:'vertical',webkitLineClamp:'2',overflow:'hidden'});
   card.append(group);
   try{
+    // Use the actual font at this scale, including Chinese fallback. A short
+    // line can have glyphs beyond the line box even with no text cut off.
+    const overhang=Array.from(rulers.children,el=>{
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      const b=el.getBoundingClientRect(),font=range.getBoundingClientRect();
+      return {top:Math.max(0,b.top-font.top),bottom:Math.max(0,font.bottom-b.bottom)};
+    });
     function measure(el){
       const css=getComputedStyle(el),lineHeight=parseFloat(css.lineHeight),b=el.getBoundingClientRect();
+      const extra=overhang[el.previousElementSibling?1:0];
       const range=document.createRange();
       range.selectNodeContents(el);
       // One visual line may have several fragments, especially with CJK fallback fonts.
@@ -47,8 +57,9 @@ export async function measurePriceLines(card,{rows,width,scale}){
       const problem=!(lineHeight>0&&b.height>0&&lines>0)?'empty':
         Math.abs(b.width-box.width)>=.5?'width':
         parseInt(css.webkitLineClamp,10)>0?'clamped':
-        el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1||
-          fragments.some(r=>r.top<b.top-1||r.bottom>b.bottom+1)?'clipped':
+        el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+extra.bottom+1||
+          b.height+.5<lines*lineHeight||
+          fragments.some(r=>r.top<b.top-extra.top-1||r.bottom>b.bottom+extra.bottom+1)?'clipped':
         lines>2||b.height>2*lineHeight+.5?'too many lines':null;
       return {problem,lines,width:b.width,height:b.height,lineHeight};
     }

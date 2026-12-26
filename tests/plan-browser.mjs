@@ -2,6 +2,7 @@ import attractions from '../src/attractions.json' with {type:'json'};
 import {require as load} from 'tsx/cjs/api';
 import {planStatusFixture} from './plan-status-fixture.mjs';
 import {measurePriceLines} from './price-lines-fixture.mjs';
+import {measureCoverTitle,titleResult} from './cover-title-fixture.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 // pnpm test:plan — use the operator's Pages export. No server or external writes.
 import assert from 'node:assert/strict';
@@ -16,7 +17,8 @@ import {guidePhoto} from './guide-gallery-browser.mjs';
 
 const wall=browserClock(reviewStart);
 const {places}=load('../src/catalog.ts',import.meta.url);
-const {sightPriceLines}=load('../src/notices.ts',import.meta.url);
+const {admissionText,sightPriceLines}=load('../src/notices.ts',import.meta.url);
+const {toChinese}=load('../src/language.ts',import.meta.url);
 
 async function checkPriceLines(price,zh,width,scale=1){
   const dates=[reviewStart.slice(0,10),'2030-07-15','2030-10-15','2030-12-20'];
@@ -357,7 +359,8 @@ for(const lang of ['en','zh']){
         await outingCover(page,p.id,zh);
         const price=page.getByTestId('sight-price');
         await price.waitFor();
-        const expected=sightPriceLines(places.find(place=>place.id===p.id),reviewStart.slice(0,10),zh);
+        const place=places.find(place=>place.id===p.id);
+        const expected=sightPriceLines(place,reviewStart.slice(0,10),zh);
         for(const line of expected)await price.getByText(line,{exact:true}).waitFor();
         assert.deepEqual(await price.locator(':scope > *').allInnerTexts(),expected,p.id+' '+lang+' '+colorScheme);
         if(p===attractions[0]){
@@ -365,24 +368,24 @@ for(const lang of ['en','zh']){
           if(colorScheme==='light')await checkPriceLines(price,zh,320,2);
         }
         assert.doesNotMatch(await price.innerText(),/Adult \/ teen|指定日.*成人/);
-        const ok=await page.getByTestId('illustrated-title').evaluate(el=>{
-          const b=el.getBoundingClientRect();
-          return b.width>0&&b.left>=-1&&b.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1&&
-            el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)';
-        });
-        assert.ok(ok,p.id+' '+colorScheme);
         const heading=page.getByTestId('illustrated-title').getByRole('heading',{level:1});
         await heading.waitFor();
-        assert.ok(await heading.evaluate(el=>{
-          const css=getComputedStyle(el);
-          return css.color==='rgb(255, 255, 255)'&&el.scrollHeight<=el.clientHeight+1&&
-            el.scrollWidth<=el.clientWidth+1&&el.innerText.trim().length>0;
-        }),p.id+' title '+colorScheme);
+        const {actual,fixture}=await heading.evaluate(measureCoverTitle,p===attractions[0]);
+        if(p===attractions[0]){
+          assert.deepEqual(Object.fromEntries(Object.entries(fixture).map(([key,m])=>[key,titleResult(m)])),
+            {one:1,two:2,cut:'clipped',clamp:'clamped',wide:'width',covered:'covered',low:'backing'});
+        }
+        const result=titleResult(actual);
+        assert.ok(Number.isInteger(result)&&result>0,p.id+' '+lang+' '+colorScheme+' '+result+' '+JSON.stringify(actual));
+        assert.equal(actual.text,zh?toChinese(place.name):place.name,p.id);
       }
     }
     await go('place/chimelong-safari/');
     await page.getByText(zh?'门票与预约':'Tickets and booking',{exact:true}).first().click();
-    await page.getByText(/¥300.*¥240.*¥210/).first().waitFor();
+    const tariff=admissionText(places.find(p=>p.id==='chimelong-safari'),reviewStart.slice(0,10),zh);
+    const full=zh?toChinese(tariff):tariff;
+    assert.match(full,/¥300.*¥240.*¥210/);
+    await page.getByText(full,{exact:true}).waitFor();
   });
   scenario('duration above price on phones and wide screens',lang,true,async({go,page,zh})=>{
     for(const width of [390,1024]){
