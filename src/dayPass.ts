@@ -130,7 +130,7 @@ export function ticketPage(p:PassPage,choices:Record<string,string>):PassPage{
     matched=false;
     const pier=r.gate==='fj0'||r.gate==='gx0';
     const pin=pier?'请核对船票上的码头':r.gate==='sh3'?'请核对展览所在的场馆':'请核对门票上的入口';
-    return {...r,name,pin,hint:r.review?r.hint:pier?'Match the pier on your ticket':'Match your ticket',review:true};
+    return {...r,name,pin,hint:r.review?r.hint:pier?'Match the pier on your ticket':'Match your ticket'};
   });
   return {...p,rows,phrase:matched?p.phrase:'match'};
 }

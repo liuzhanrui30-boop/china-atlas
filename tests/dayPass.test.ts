@@ -64,6 +64,7 @@ test('gate choices are optional, ticket specific and cannot introduce arbitrary 
     const zh=localizeCard(unresolved,word=>'接驳 · '+word);
     const index=unresolved.rows.findIndex(r=>r.gate===key);
     const original=unresolved.rows[index]!;
+    assert.equal(original.review,page.rows[index]!.review,key);
     assert.match(zh.rows[index]!.hint,/^请(?:核对(?:船票上的码头|票面信息)|确认当天是否开放)$/);
     assert.match(original.hint,/^(?:Match the pier on your ticket|Match your ticket|Check for closure)$/);
     assert.deepEqual(zh.rows[index],{...original,hint:zh.rows[index]!.hint});
@@ -75,6 +76,25 @@ test('gate choices are optional, ticket specific and cannot introduce arbitrary 
       assert.ok(!unresolved.rows.some(r=>r.pin===gate.pin));
       assert.ok(html.includes(gate.pin));
       assert.ok(!cal.includes('LOCATION:'+gate.pin));
+    }
+  }
+});
+
+test('matching a ticket keeps a real closure or timing warning in both languages',()=>{
+  const trip=buildTrip(defaultPreferences(4,['shanghai'],'2030-05-05'));
+  for(const [index,time,hint,zh] of [
+    [1,'09:00','Check for closure','请确认当天是否开放'],
+    [2,'16:05','Recheck visit time','请核对参观时间'],
+  ] as const){
+    const day=trip.days[index]!;
+    day.stops=['sh-museum'];
+    day.agent={hour:9,startTime:time,original:day.stops};
+    const page=passPages(passDays({trip,catalog:places})).find(p=>p.day===index+1)!;
+    for(const pin of ['',ticketGates.sh3!.list[0]!.pin]){
+      const card=ticketPage(page,{sh3:pin});
+      assert.equal(card.rows[0]!.review,true);
+      assert.equal(card.rows[0]!.hint,hint);
+      assert.equal(localizeCard(card,s=>s).rows[0]!.hint,zh);
     }
   }
 });
