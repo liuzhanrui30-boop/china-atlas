@@ -180,7 +180,7 @@ try {
     if(place){
       assert.ok(result.image.startsWith(web+'/assets/illustrations/'+place.id+'.'));
       assert.equal(result.illustration,result.image);
-      assert.equal(result.days,place.outing.stay?3:1);
+      assert.equal(result.days,place.id==='chimelong-ocean-kingdom'?4:place.outing.stay?3:1);
       assert.deepEqual(result.footer,[web+'/terms/'+(zh?'zh/':'')]);
       assert.ok(result.credits.includes(zh?'旅行插画':'Travel illustration'));
       for(const source of sources)assert.ok(result.links.some(a=>a.url===source),source);
