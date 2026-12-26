@@ -6,11 +6,13 @@ The operator reviewed these government and operator pages on 25 December 2026. T
 
 ## Locations and missing facts · 坐标与待核实资料
 
-**Eight mapped, eleven open** as of 26 December 2026. See the [point review](point-review.md#l3-mapped-places) for the Wikidata values, independent checks and unresolved locations. The mapped places are Shanghai Disneyland, Universal Beijing Resort, Tiananmen Square, the Sacred Way at the Ming Tombs, Hong Kong Disneyland, Chimelong Safari Park, Chimelong Paradise and Chimelong Ocean Kingdom. These points do not establish entrances. The Sacred Way pin covers no individual tomb.
+**Eight surveyed locations, eleven door checks open** as of 26 December 2026. See the [point review](point-review.md#l3-mapped-places) for the Wikidata values, independent checks and unresolved locations. The mapped places are Shanghai Disneyland, Universal Beijing Resort, Tiananmen Square, the Sacred Way at the Ming Tombs, Hong Kong Disneyland, Chimelong Safari Park, Chimelong Paradise and Chimelong Ocean Kingdom. These points do not establish entrances. The Sacred Way pin covers no individual tomb.
 
 **截至 2026 年 12 月 26 日，八处已有坐标，十一处待核实。** 上海迪士尼乐园、北京环球度假区、天安门广场、明十三陵神路、香港迪士尼乐园、长隆野生动物世界、长隆欢乐世界、长隆海洋王国已标点。点位不代表入口，神路的坐标不适用于各陵。经纬度与交叉核对结果见上方链接。
 
-Open without a pin or computed travel time · 暂不标点或计算交通时间 — Jiuzhaigou 九寨沟, Huanglong 黄龙, Badaling 八达岭, Dujiangyan 都江堰, Mount Qingcheng 青城山, Mount Emei 峨眉山, Zhangye Danxia 张掖七彩丹霞, Ocean Park 香港海洋公园, Wuzhen 乌镇, Zhouzhuang 周庄, Zhujiajiao 朱家角. Dingling and Changling also remain open · 定陵、长陵也待核对。
+Open without a surveyed door or computed travel time · 尚无核实的入口，不据此计算交通时间 — Jiuzhaigou 九寨沟, Huanglong 黄龙, Badaling 八达岭, Dujiangyan 都江堰, Mount Qingcheng 青城山, Mount Emei 峨眉山, Zhangye Danxia 张掖七彩丹霞, Ocean Park 香港海洋公园, Wuzhen 乌镇, Zhouzhuang 周庄, Zhujiajiao 朱家角. Dingling and Changling also remain open · 定陵、长陵也待核对。
+
+Eight of those eleven now have [overview-only centres](outing-transport.md). Zhangye, Wuzhen and Zhouzhuang still have no pin. 十一处中八处已有[仅供概览的区域标记](outing-transport.md)，张掖、乌镇、周庄仍不标点。
 
 Published train, shuttle and walking examples are directions only. Visit durations and step lengths are editable planning allowances, except that the Dujiangyan operator also suggests about three hours.
 
@@ -40,9 +42,9 @@ Published train, shuttle and walking examples are directions only. Visit duratio
 
 ## Planning choices · 行程安排
 
-The existing cities organise the catalogue. Chengdu is the planning base for Jiuzhaigou and Huanglong, and for Mount Emei. Guangzhou lists the Zhuhai park. Dunhuang lists Zhangye as a separate Gansu stay. Hangzhou lists Wuzhen and Suzhou lists Zhouzhuang. These groupings make no claim about a direct service or a journey length. A separate stay reserves an outward day, a full day per visit and a return day. Jiuzhaigou and Huanglong can share the outward and return days. Choose these visits explicitly. Tiananmen Square can share an Imperial centre day with the Forbidden City if the date, pace, hours and other bookings allow. Check the real-name booking rules and any exemption. All other new visits need a clear day. No journey time is computed from a venue point alone.
+The existing cities organise the catalogue. Chengdu is the planning base for Jiuzhaigou and Huanglong, and for Mount Emei. Guangzhou lists the Zhuhai park. Dunhuang lists Zhangye as a separate Gansu stay. Hangzhou lists Wuzhen and Suzhou lists Zhouzhuang. These groupings make no claim about a direct service or a journey length. A separate stay reserves an outward day, a full day per visit and a return day. Jiuzhaigou and Huanglong can share the outward and return days. Choose these visits explicitly. Tiananmen Square can share an Imperial centre day with the Forbidden City if the date, pace, hours and other bookings allow. Check the real-name booking rules and any exemption. Qingcheng and Dujiangyan can share a long day if both windows and the connection fit. Emei and Zhuhai can use the first and last day for travel on short stays. Local estimates use surveyed points only. Other slots are flexible examples or explicitly labelled allowances.
 
-使用现有城市组织目录。成都可安排九寨沟与黄龙、峨眉山，广州可安排珠海长隆海洋王国，敦煌可安排同在甘肃的张掖，杭州可选乌镇，苏州可选周庄。归类不代表有直达班次或已知车程。异地住宿行程往返各留一天，每个景点另留一天。九寨沟与黄龙可共用往返日。新增景点需在规划时主动选择。日期、节奏、开放时间及已有预约允许时，天安门广场可与故宫等皇城中心景点安排在同一天。请核对实名预约与免约条件。其余新增景点单独安排一天，不凭点位推算交通时间。
+使用现有城市组织目录。成都可安排九寨沟与黄龙、峨眉山，广州可安排珠海长隆海洋王国，敦煌可安排同在甘肃的张掖，杭州可选乌镇，苏州可选周庄。归类不代表有直达班次或已知车程。异地住宿行程往返各留一天，每个景点另留一天。九寨沟与黄龙可共用往返日。新增景点需在规划时主动选择。日期、节奏、开放时间及已有预约允许时，天安门广场可与故宫等皇城中心景点安排在同一天。请核对实名预约与免约条件。时间及接驳合适时，可先游青城前山，再去都江堰。峨眉山、珠海短途可用首尾日往返。市内路程只用核实点位估算，其他时段为可调整示例或已标明的建议预留时间。
 
 Tiger Leaping Gorge and Shangri-La (Songzanlin, Pudacuo, Dukezong) remain unpublished. No usable official visitor page was supplied. Confirm access, visit sequence, official link, any altitude advice, prices, booking, opening hours, transport and any outstanding location checks before writing these guides. No separate Back Mountain guide is available for Qingcheng.
 
