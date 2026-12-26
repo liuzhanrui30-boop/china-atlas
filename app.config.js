@@ -1,7 +1,9 @@
+const {helperBuild} = require('./src/helperTab');
 const {config:host} = require('./src/hosting');
 const {appLinks} = require('./deploy/app-links.cjs');
 
 module.exports = ({ config }) => {
+  helperBuild(process.env.EXPO_PUBLIC_ATLAS_HELPER);
   // Metro only inlines public variables. Keep the same owner inputs as the
   // public notices and expose only the two published contact fields.
   process.env.EXPO_PUBLIC_OPERATOR_NAME = process.env.ATLAS_OPERATOR_NAME?.trim() || '';

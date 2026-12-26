@@ -1,4 +1,5 @@
 import {useSyncExternalStore} from 'react';
+import {helperBuild} from './helperTab';
 import {read,write} from './storage';
 
 export type Recipient={id:string;name:string};
@@ -18,14 +19,31 @@ function subscribe(listener:()=>void){
 export const useProviders=()=>useSyncExternalStore(subscribe,providers,providers);
 export const useDailyQuestionLimit=()=>useSyncExternalStore(subscribe,limit,limit);
 // Remember just the tab, never recipients, identity, consent or an allowance.
-// Translate has something useful to show even before the first status reply.
+export type HelperTab='helper'|'translate';
+const build=helperBuild(process.env.EXPO_PUBLIC_ATLAS_HELPER);
 export const helperTabKey='helper-tab-v1';
 function hidden(routes:Providers){
   return !routes.helper.length||routes.questionsClosed===true;
 }
+export function initialHelperTab():HelperTab{
+  // Keep the exact word already painted, even if another window writes a hint during startup.
+  const html=typeof document==='undefined'?undefined:document.documentElement.dataset;
+  if(html?.helperBuild===build.setting)return html.helper==='open'?'helper':'translate';
+  try{
+    const saved=read(helperTabKey);
+    if(saved===build.helper)return 'helper';
+    if(saved===build.translate)return 'translate';
+  }catch{/* Storage unavailable. */}
+  return build.setting==='open'?'helper':'translate';
+}
+// Navigation samples the latest confirmed answer. A tap on the third tab
+// commits its visible destination, even when a different answer is waiting.
+export function nextHelperTab(current:HelperTab,tapped?:HelperTab):HelperTab{
+  return tapped??(active?(hidden(active)?'translate':'helper'):current);
+}
+// Direct Ask actions still follow live availability, independently of the tab.
 function showTranslate(){
-  if(active)return hidden(active);
-  try{return read(helperTabKey)!=='helper'}catch{return true}
+  return active?hidden(active):initialHelperTab()==='translate';
 }
 export const useHiddenHelper=()=>useSyncExternalStore(subscribe,showTranslate,showTranslate);
 
@@ -46,7 +64,7 @@ export function updateProviders(value:unknown,dailyQuestionLimit?:number,status?
     methods?.email===true||methods?.google===true&&(google||verified)||methods?.apple===true&&(platform==='ios'||verified));
   const next=status&&!open?{...routes,questionsClosed:true}:routes;
   if(dailyLimit===dailyQuestionLimit&&JSON.stringify(next)===JSON.stringify(active))return;
-  const tab=hidden(next)?'translate':'helper';
+  const tab=hidden(next)?build.translate:build.helper;
   try{if(read(helperTabKey)!==tab)write(helperTabKey,tab)}catch{/* Session only. */}
   active=next;
   dailyLimit=dailyQuestionLimit;

@@ -1,4 +1,4 @@
-import {useHiddenHelper} from './providerChoice';
+import type {HelperTab} from './providerChoice';
 import {useState, type ReactNode} from 'react';
 import {Image, Platform, Pressable, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -15,15 +15,15 @@ const tabs: {page: PrimaryRoute; title: string; icon: IconName}[] = [
   {page: 'assistant', title: 'Helper', icon: 'message'},
   {page: 'toolkit', title: 'Toolkit', icon: 'kit'},
 ];
-function useTabs(){
-  const hidden=useHiddenHelper(),zh=useLanguage()==='zh';
-  return hidden?tabs.map(tab=>tab.page==='assistant'?{...tab,title:zh?'翻译':'Translate',icon:'translate' as const}:tab):tabs;
+function useTabs(helperTab:HelperTab){
+  const zh=useLanguage()==='zh';
+  return helperTab==='translate'?tabs.map(tab=>tab.page==='assistant'?{...tab,title:zh?'翻译':'Translate',icon:'translate' as const}:tab):tabs;
 }
-type TabProps = {current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};
+type TabProps = {helperTab:HelperTab; current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};
 
 /** Full-width bar at the bottom of phones and tablets. The page scrolls underneath it. */
-export function TabBar({current, onTab}: TabProps) {
-  const items=useTabs();
+export function TabBar({current, helperTab, onTab}: TabProps) {
+  const items=useTabs(helperTab);
   const {bottom} = useSafeAreaInsets();
   const t=useTranslate(), {fontScale}=useWindowDimensions();
   const large=Platform.OS==='android'&&fontScale>1.4;
@@ -41,8 +41,8 @@ export function TabBar({current, onTab}: TabProps) {
 }
 
 /** Wide screens keep the brand and sections in one bar at the top. */
-export function TopBar({current, onTab, children}: TabProps & {children: ReactNode}) {
-  const items=useTabs(),t=useTranslate();
+export function TopBar({current, helperTab, onTab, children}: TabProps & {children: ReactNode}) {
+  const items=useTabs(helperTab),t=useTranslate();
   const [frames, setFrames] = useState<Partial<Record<PrimaryRoute, {x: number; width: number}>>>({});
   const frame = current && frames[current];
   const zh = useLanguage() === 'zh';

@@ -1,3 +1,4 @@
+import {helperBuild} from '../src/helperTab.js';
 import geography from '../assets/map.json' with {type:'json'};
 import {cityPoint} from '../src/mapCities.ts';
 import {national, phoneControls, routeBend, markerNames} from '../src/mapLayout.ts';
@@ -5,6 +6,18 @@ import {classicCities, templates} from '../src/homeRoutes.ts';
 import {routeId} from '../src/routeLookup.ts';
 import {toChinese} from '../src/language.ts';
 import {cardShade, radius, size, tokens} from '../src/themeTokens.ts';
+
+// The setting also applies with scripts disabled. Before paint only a
+// confirmed, same-setting hint for the opposite word can override it.
+export function helperStartup(value) {
+  const build = helperBuild(value);
+  const opposite = build.setting === 'open' ? 'closed' : 'open';
+  const hint = opposite === 'open' ? build.helper : build.translate;
+  return {
+    attributes: `data-helper-build="${build.setting}" data-helper="${build.setting}"`,
+    script: `if(localStorage.getItem('china-atlas:helper-tab-v1')==='${hint}')document.documentElement.dataset.helper='${opposite}';`,
+  };
+}
 
 const escape = value => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 const words = (en, zh=toChinese(en)) => `<span lang="en">${escape(en)}</span><span lang="zh-CN">${escape(zh)}</span>`;

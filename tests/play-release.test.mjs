@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {compileFunction} from 'node:vm';
+import {helperBuild} from '../src/helperTab.js';
 import {appLinks} from '../deploy/app-links.cjs';
 import {playReleaseProblems} from '../tools/play-release.mjs';
 import app from '../app.json' with {type:'json'};
@@ -18,7 +19,8 @@ test('Expo keeps published contacts, both platform links and the optional Pages 
   for(const base of ['','/travel'])for(const ids of [{},settings]){
     const env={...published,EXPO_PUBLIC_PAGES_BASE:base};
     const module={};
-    const bindings={'./src/hosting':{config:{web}},'./deploy/app-links.cjs':{appLinks:url=>appLinks(url,ids)}};
+    const bindings={'./src/hosting':{config:{web}},'./src/helperTab':{helperBuild},
+      './deploy/app-links.cjs':{appLinks:url=>appLinks(url,ids)}};
     compileFunction(source,['module','require','process'])(module,name=>bindings[name],{env});
     const built=module.exports({config:structuredClone(expo)});
     assert.equal(env.EXPO_PUBLIC_OPERATOR_NAME,published.ATLAS_OPERATOR_NAME);

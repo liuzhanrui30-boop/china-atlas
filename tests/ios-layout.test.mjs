@@ -29,8 +29,8 @@ for(const zh of [false,true])test('iOS home, tab order, phone targets and unclip
   for(const dimensions of windows){
     const {bindings,mount,t,ui,insets}=host(zh,dimensions);
     const large=dimensions.fontScale>1.4;
-    const shell=load('Shell.tsx',{...bindings,'./providerChoice':{useHiddenHelper:()=>false}});
-    const tabs=mount(shell.TabBar)({current:'discover'});
+    const shell=load('Shell.tsx',bindings);
+    const tabs=mount(shell.TabBar)({current:'discover',helperTab:'helper'});
     const buttons=all(tabs).filter(node=>node.props.accessibilityRole==='tab');
     assert.deepEqual(buttons.map(e=>e.props.accessibilityLabel),['Discover','Trips','Helper','Toolkit'].map(t));
     assert.equal(style(tabs).height-insets.bottom,shell.tabHeight(dimensions.fontScale));
@@ -255,7 +255,8 @@ test('iOS Helper keeps the keyboard, large text and send control separate from s
       './Report':{},'./CostSummary':{},'./regionMedia':{},'./TravelArt':{},'./consentStore':{agreed:()=>true},
       './endpoints':{planURL:'/api/plan'},'./tripHub':{hubTitle:()=>trip.name},'./helperApply':{proposalState:()=>({})},
       './helperTrip':{...createRequire(import.meta.url)('../src/helperTrip.ts'),tripContext:()=>undefined}});
-    const render=mount(AIPlanner),view=()=>render({initialText:'',onText(){},device:{row:{key:'city/'+trip.id}},
+    const actions=[];
+    const render=mount(AIPlanner),view=()=>render({initialText:'',onText(){},device:{row:{key:'city/'+trip.id},launch:kind=>actions.push(kind)},
       session:{lines:[]},catalog:places});
     assert.equal(view().props.behavior,'padding');
     all(view()).find(e=>e.props.onLayout&&e.type==='View').props.onLayout({nativeEvent:{layout:{height:280}}});
@@ -267,6 +268,9 @@ test('iOS Helper keeps the keyboard, large text and send control separate from s
     assert.equal(text(view()).split(reminder).length,2);
     status.enabled=false;
     assert.ok(!text(view()).includes(reminder));
+    assert.ok(text(view()).includes(zh?'提问暂未开放':'Questions aren’t open yet.'));
+    all(view()).find(node=>node.props.children===(zh?'离线短语':'Offline phrases')&&node.props.onPress).props.onPress();
+    assert.deepEqual(actions,['translate']);
     status.enabled=true;
     const composer=elements.find(e=>e.props.testID==='helper-composer');
     assert.ok(!all(scroll).includes(composer));

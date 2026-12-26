@@ -41,7 +41,7 @@ import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
 import {forgetSync} from './src/account';
 import {useDiscovery} from './src/useDiscovery';
-import {helperTabKey,useHiddenHelper} from './src/providerChoice';
+import {helperTabKey,initialHelperTab,nextHelperTab,type HelperTab} from './src/providerChoice';
 import type {TranslationDraft} from './src/Translator';
 import type {HomeActions, HomeLaunch} from './src/homeLaunch';
 import {ScreenObserver} from './src/screenObserver';
@@ -187,12 +187,20 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     const wait = globalThis.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 600));
     wait(() => void early.reduce((before, next) => before.then(() => next.preload()).then(() => {}, () => {}), Promise.resolve()));
   }, []);
-  const [screen, setScreen] = useState<Screen>(() => browser ? screenFromLocation() : { route: { name: 'discover' }, depth: 0 });
+  // Change the word and page together, including native back and browser history.
+  // Neither the saved history entry nor a status render should select a new tab.
+  const [{screen,helperTab}, setPage] = useState<{screen:Screen;helperTab:HelperTab}>(() => ({
+    screen:browser ? screenFromLocation() : {route:{name:'discover'},depth:0},
+    helperTab:launch?.helperTab ?? initialHelperTab(),
+  }));
+  function setScreen(next:Screen,tapped?:HelperTab){
+    setPage(previous=>({screen:next,helperTab:nextHelperTab(previous.helperTab,tapped)}));
+  }
   const stack = useRef<Screen[]>([]);
   const plannerNav = useRef<PlanNavigation | undefined>(undefined);
   const route = screen.route;
   const page = route.name;
-  const translateTab=useHiddenHelper()&&page==='assistant';
+  const translateTab=helperTab==='translate'&&page==='assistant';
   const translation=useRef<TranslationDraft>({});
   useEffect(()=>{diagnosticScreen(page)},[page]);
   // Memory only. Returning from a guide should not lose unsaved edits, and
@@ -347,7 +355,8 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     }
   }, [route, screen.depth]);
 
-  function goto(next: AppRoute, plan?: Screen['plan'], replace = false, compareTo?:number, regionPick?:number,journey?:Screen['journey'],offsetY?:number,detail?:Detail) {
+  function goto(target: AppRoute | HelperTab, plan?: Screen['plan'], replace = false, compareTo?:number, regionPick?:number,journey?:Screen['journey'],offsetY?:number,detail?:Detail) {
+    const next:AppRoute=typeof target==='string'?{name:'assistant'}:target;
     setDialogs([]);
     setMessage('');
     if (!replace && !plan && !journey && !detail && regionPick === undefined && encodeRoute(route) === encodeRoute(next)) return;
@@ -373,7 +382,9 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       else history.pushState({ chinaAtlas: entry }, '', routeUrl(next));
     } else if (!replace) stack.current.push(previous);
     const isTab=(name:string)=>primary.includes(name as PrimaryRoute);
-    moveTo(replace||isTab(next.name)&&isTab(route.name)?'tab':'push',()=>setScreen(entry));
+    // Explicit Ask links open Helper. A tab press carries the word the traveller tapped.
+    const picked=typeof target==='string'?target:next.name==='assistant'?'helper':undefined;
+    moveTo(replace||isTab(next.name)&&isTab(route.name)?'tab':'push',()=>setScreen(entry,picked));
   }
   function openDetail(next: AppRoute, detail: Detail, replace = false) {
     goto(next, undefined, replace, undefined, undefined, undefined, 0, detail);
@@ -393,7 +404,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       if(chat.source?.key!=='city/'+detailTrip.id)setChat(emptyChat);
     }
     if(!screen.tripView&&primary.includes(page as PrimaryRoute))tabOffsets.current[page as PrimaryRoute]=offset.current;
-    goto({name},undefined,false,undefined,undefined,undefined,tabOffsets.current[name]);
+    goto(name==='assistant'?helperTab:{name},undefined,false,undefined,undefined,undefined,tabOffsets.current[name]);
   }
   function back() {
     if (browser && screen.depth > 0) { history.back(); return; }
@@ -530,7 +541,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     if(stored)chooseTrip('region/'+journey);
     const next={...screen,journey:undefined};
     if(browser)history.replaceState({...history.state,chinaAtlas:next},'',location.pathname+location.search);
-    setScreen(next);
+    setScreen(next,helperTab); // Saving the preview keeps the traveller on this page.
   }
   const onJourney=(id:RegionId,preview?:RegionalPreferences,tab?:RegionTab,date?:string)=>goto({name:'journey',id},undefined,false,undefined,undefined,{tab,preview,date});
   const importRegion=(preview:RegionalPreferences)=>goto({name:'journey',id:preview.id},undefined,false,undefined,undefined,{preview,shared:true});
@@ -890,8 +901,8 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>
       <PageBar onPinned={observer?.pinned} overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && (page !== 'assistant'||translateTab)} onBack={rootTab ? undefined : ()=>(plannerNav.current?.back ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
     </View>}
-    {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} onTab={openTab}>{tools}</TopBar></View>}
-    {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} onTab={openTab} /></View>}
+    {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} helperTab={helperTab} onTab={openTab}>{tools}</TopBar></View>}
+    {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} helperTab={helperTab} onTab={openTab} /></View>}
     {!modalOpen && message !== '' && <View key={message} {...mark('toast')} pointerEvents="none" accessibilityLiveRegion="polite"
       style={[styles.toast, { bottom: (compact || actionPage ? 78 + insets.bottom : 12) + 12 }]}>
       <T kind="small" style={{ color: palette.onPhoto, fontWeight: '600', textAlign: 'center' }}>{message}</T>

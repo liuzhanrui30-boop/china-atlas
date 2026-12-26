@@ -1,5 +1,6 @@
 import type {ComponentProps} from 'react';
 import type {Explore, HomeMemory} from './Explore';
+import type {HelperTab} from './providerChoice';
 import type {PrimaryRoute} from './router';
 import {templates} from './homeRoutes';
 
@@ -9,7 +10,7 @@ export type HomeActions = Pick<ComponentProps<typeof Explore>,
   onTab: (page: PrimaryRoute) => void;
   toggleLanguage: () => void;
 };
-export type HomeLaunch = {memory: HomeMemory; trigger?: string | null; action?: (actions: HomeActions) => void};
+export type HomeLaunch = {memory: HomeMemory; helperTab: HelperTab; trigger?: string | null; action?: (actions: HomeActions) => void};
 
 // One intent, kept only in this document. Never send the query to a URL or storage.
 type Intent = {name: string; query: string};

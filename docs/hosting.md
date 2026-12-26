@@ -180,6 +180,10 @@ $cfg = "dist/cloudflare/$target/wrangler.json"
 
 - 按[账号说明](r6-accounts.md)配置 Google、Apple 和邮件。Google 网页客户端登记新站和删除页的确切来源，保留旧站。核对 `ATLAS_GOOGLE_WEB_CLIENT_ID` 和 `ATLAS_GOOGLE_CLIENT_ID`、Android 签名、`ATLAS_APPLE_CLIENT_ID`。iPhone 继续保持原有登录选择。先验证发信域名、`ATLAS_MAIL_FROM`、`ATLAS_MAIL_PROVIDER` 和 `ATLAS_RESEND_API_KEY` 或 `ATLAS_EMAIL` 绑定，再开 `ATLAS_EMAIL_SIGN_IN=1`。使用 Cloudflare 发信时，先核对所选环境的 `send_email` 绑定选项和 DNS 影响。
 - 按[额度和费用](s4-usage.md)迁移现有模型、限额、预算和单价，核对 `ATLAS_BUDGET_EMAIL`。配置 `DEEPSEEK_API_KEY` 前确认验证登录和预算保护已经有效。迁移不改变用户的助手同意状态。
+- 发布前对齐提问开关和第三个标签。网页、Android 和 iPhone 构建都设公开变量 `EXPO_PUBLIC_ATLAS_HELPER`。未设时默认 `closed`（翻译），只接受 `closed` 或 `open`（小助手），空字符串也会使构建失败。它只决定初始标签，不能开放提问。服务端单独部署，客户端构建无法读取线上配置，须由负责人按以下顺序核对。
+  1. 先配服务端。关闭提问时设 `ATLAS_DAILY_QUESTION_LIMIT=0`。开放时先确认预算、模型和登录方式，再将该限额和 `ATLAS_DAILY_REQUEST_LIMIT` 设为批准的正数。核对目标环境的 `/api/plan/status`、提问处理方和各平台可用的登录方式。
+  2. 再按核对结果为三个客户端设置 `open` 或 `closed`，重新构建并发布。用全新和已有资料的设备检查首屏。开关改变时忽略旧开关下的记录。开关相同时沿用上次确认的标签。新的结果在下一次切换页面时生效，点击第三个标签始终打开眼前的内容。
+  3. For both opening and closing, verify the service first, then publish matching web, Android and iPhone builds. The build cannot check the separately deployed server. Test a fresh visit and a returning visit in both languages.
 - 按[通行证和订阅](r6-membership.md)核对 `ATLAS_PLAY_PACKAGE_NAME`、商品配置、`ATLAS_PLAY_SERVICE_ACCOUNT`、推送发件人、订阅与受众。变更推送地址时同步检查受众和重投。正式环境保持 `ATLAS_PLAY_ALLOW_TEST_PURCHASES=0`。网页和 iPhone 不增加购买入口。
 - 复核中英文隐私披露、处理方、跨域复制说明、客服邮箱、举报、账号删除及照片授权。更新商店中的公开支持和删除链接。不要用真实购买或真实旅客账号做试删。
 

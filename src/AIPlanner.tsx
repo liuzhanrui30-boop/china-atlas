@@ -404,6 +404,9 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
             <Button style={{alignSelf:wide?'center':'stretch'}} onPress={()=>setSheet('login')}>{copy('Sign in to ask','登录后提问')}</Button>
             <T raw kind="small" style={{textAlign:'center'}}>{expired?copy('Sign in again. Your trips are saved on this device.','请重新登录。行程仍保存在本机。'):showPlans?copy('5 free questions, then membership','免费提问 5 次，之后需开通会员'):copy('5 free questions','免费提问 5 次')}</T>
           </View>:null}
+        {(lost||status&&!open)&&<Button mode="plain" icon="translate" onPress={()=>device.launch('translate')}>
+          {copy('Offline phrases','离线短语')}
+        </Button>}
         {lines.map((line,i)=><View key={i} {...mark(i>=lines.length-2&&'rise')} style={{gap:4}}
           onLayout={i===lines.length-1?e=>{latest.current=e.nativeEvent.layout.y;goBottom()}:
             i===lines.length-2&&line.role==='user'?e=>{requestRow.current={line,top:e.nativeEvent.layout.y};goBottom()}:undefined}>

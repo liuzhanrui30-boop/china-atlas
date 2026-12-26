@@ -2,6 +2,7 @@ import {installOrder} from './shell-order.mjs';
 import {destinationShell,sharedLoader,splitShared} from './web-chunks.mjs';
 import {config,hostingFor} from '../src/hosting.js';
 import {mobileShell,webManifest} from './mobile-web.mjs';
+import {helperStartup} from './home-screen.mjs';
 import {writeHomeAssets} from './home-assets.mjs';
 import {homePage,robots} from './search.mjs';
 import {buildCarry} from './carry.mjs';
@@ -23,6 +24,7 @@ import { browseCities, regions } from '../src/regions.ts';
 import { encodeRoute } from '../src/router.ts';
 import { themeColor, themeCss } from '../src/themeTokens.ts';
 
+const helper = helperStartup(process.env.EXPO_PUBLIC_ATLAS_HELPER);
 const base = process.env.EXPO_PUBLIC_PAGES_BASE;
 if (!base || !/^\/[a-zA-Z0-9._-]+$/.test(base)) throw new Error('Set EXPO_PUBLIC_PAGES_BASE to /your-repository.');
 if(config.target!=='sites'&&(new URL(config.web).pathname!==base||[config.web,config.cloud].some(address=>new URL(address).hostname.endsWith('.invalid'))))
@@ -48,12 +50,13 @@ if(!runtimeTag)throw new Error('Expected the module loader in the Expo export.')
 const runtime=await readFile(resolve(output,'_expo/static/js/web',runtimeTag[1]),'utf8');
 if(/<\/script/i.test(runtime))throw new Error('The module loader cannot be placed inside the page.');
 const shell = protectApp(mobileShell(index,root).replace(runtimeTag[0],()=>'<script>'+runtime+'</script>').replace(sharedTag[0],()=>sharedLoader(root,shared))
+  .replace('<html', '<html '+helper.attributes)
   .replace('</head>', `<meta name="robots" content="noindex,nofollow">
 <meta name="atlas-host" content="${config.target}">
 <meta name="theme-color" content="${themeColor.light}">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
 <style id="atlas-theme">${themeCss}</style>
-<script>try{if(localStorage.getItem('china-atlas:helper-tab-v1')==='helper')document.documentElement.dataset.helper='open';if(localStorage.getItem('china-atlas:language')==='zh'){document.documentElement.lang='zh-CN';document.title='China Atlas · 中国自由行'}const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
+<script>try{${helper.script}if(localStorage.getItem('china-atlas:language')==='zh'){document.documentElement.lang='zh-CN';document.title='China Atlas · 中国自由行'}const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
 </head>`)
   .replace('<div id="root"></div>',()=>launch)
   .replace('<script src="'+root+'_expo/','<script fetchpriority="high" id="atlas-shell" src="'+root+'_expo/')

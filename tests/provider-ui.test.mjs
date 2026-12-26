@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {compileFunction} from 'node:vm';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import {helperBuild} from '../src/helperTab.js';
 import {providers,updateProviders} from '../src/providerChoice.ts';
 import {questionLimit} from '../src/terms.ts';
 import {secondary} from './provider-fixture.mjs';
@@ -13,7 +14,8 @@ function source(file,deps,fetch,window){
     target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX
   }});
   const exports={};
-  compileFunction(outputText,['exports','require','fetch','window'])(exports,key=>deps[key],fetch,window);
+  const build={'./helperTab':{helperBuild:()=>helperBuild('closed')}};
+  compileFunction(outputText,['exports','require','fetch','window'])(exports,key=>deps[key]??build[key],fetch,window);
   return exports;
 }
 
@@ -336,16 +338,14 @@ for(const zh of [false,true]){
 
   test((zh?'Chinese':'English')+' restricted navigation keeps a working Translate tab in place of Helper',()=>{
     const jsx=(type,props)=>({type,props}),visited=[];
-    let hidden=true;
     const {TabBar,TopBar}=source('Shell.tsx',{
       'react/jsx-runtime':{jsx,jsxs:jsx},react:{useState:()=>[{},()=>{}]},
       'react-native':{Platform:{OS:'web'},StyleSheet:{create:s=>s},useWindowDimensions:()=>({fontScale:1})},
       'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
       './motion':{mark:()=>({})},'./ui':{palette:{},radius:{},common:{}},
-      './language':{useTranslate:()=>s=>s,useLanguage:()=>zh?'zh':'en'},
-      './providerChoice':{useHiddenHelper:()=>hidden}
+      './language':{useTranslate:()=>s=>s,useLanguage:()=>zh?'zh':'en'}
     });
-    const props={current:'assistant',onTab:page=>visited.push(page)};
+    const props={current:'assistant',helperTab:'translate',onTab:page=>visited.push(page)};
     for(const render of [TabBar,TopBar]){
       const tree=render(props);
       const copy=JSON.stringify(tree);
@@ -362,8 +362,7 @@ for(const zh of [false,true]){
       items[2].props.onPress();
     }
     assert.deepEqual(visited,['assistant','assistant']);
-    hidden=false;
-    assert.match(JSON.stringify(TabBar(props)),/Helper/);
+    assert.match(JSON.stringify(TabBar({...props,helperTab:'helper'})),/Helper/);
   });
 
   test((zh?'Chinese':'English')+' disclosure names each recipient and offers a primary-only decision',()=>{

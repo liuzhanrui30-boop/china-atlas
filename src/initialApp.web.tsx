@@ -11,6 +11,7 @@ import {hasSession} from './keyStore';
 import {LanguageContext} from './language';
 import {mark} from './motion';
 import {desktopHeight, TabBar, TopBar} from './Shell';
+import {helperTabKey, initialHelperTab} from './providerChoice';
 import {read} from './storage';
 import {Button, depth, IconButton, palette, radius, T} from './ui';
 import {useDiscovery} from './useDiscovery';
@@ -51,6 +52,7 @@ function FirstMap({onOpen}: {onOpen: (next: Loaded) => void}) {
   const {width, fontScale} = useWindowDimensions(), insets = useSafeAreaInsets();
   const compact = width < 945 || width / fontScale < 930;
   const [zh] = useState(() => read('language') === 'zh');
+  const [helperTab] = useState(initialHelperTab);
   const [favorites] = useState(loadFavorites);
   const [memory] = useState<HomeMemory>({selection: 0, card: 0});
   const request = useRef<HomeLaunch | undefined>(undefined);
@@ -61,7 +63,7 @@ function FirstMap({onOpen}: {onOpen: (next: Loaded) => void}) {
   // intent once, through the same callbacks as any later visit to Discover.
   function open(action?: HomeLaunch['action']) {
     const trigger = document.activeElement?.getAttribute('aria-label');
-    const launch = {memory, action, trigger};
+    const launch = {memory, helperTab, action, trigger};
     request.current = launch;
     setStatus('loading');
     void fullApp().then(App => {
@@ -71,6 +73,7 @@ function FirstMap({onOpen}: {onOpen: (next: Loaded) => void}) {
   useEffect(() => {
     const resume = () => open();
     const changed = ({key}: StorageEvent) => {
+      if (key === 'china-atlas:' + helperTabKey) return;
       if (!key || key.startsWith('china-atlas:') || key.startsWith('china-atlas.signin.')) resume();
     };
     window.addEventListener('popstate', resume);
@@ -98,8 +101,8 @@ function FirstMap({onOpen}: {onOpen: (next: Loaded) => void}) {
         <Explore {...actions} firstPaint={afterHomePaint()} memory={memory} compact={compact} top={compact ? insets.top : desktopHeight}
           favorites={favorites} onResume={actions.onPlan} onStop={actions.onPlan}/>
       </View>
-      {compact ? <TabBar current="discover" onTab={actions.onTab}/> :
-        <TopBar current="discover" onTab={actions.onTab}>
+      {compact ? <TabBar current="discover" helperTab={helperTab} onTab={actions.onTab}/> :
+        <TopBar current="discover" helperTab={helperTab} onTab={actions.onTab}>
           <IconButton tone="bare" name="globe" label={zh ? 'Switch to English' : '切换为中文'} onPress={actions.toggleLanguage}/>
           <IconButton tone="bare" name="translate" label="Translate" onPress={actions.onTranslate}/>
           <IconButton tone="bare" name="account" label="Account and settings" onPress={actions.onAccount}/>
