@@ -76,6 +76,37 @@ for(const zh of [false,true])test('iOS home, tab order, phone targets and unclip
   }
 });
 
+test('the outing title fade meets the backing exactly and keeps white text readable over even a white cover',()=>{
+  for(const zh of [false,true])for(const dark of [false,true]){
+    const {bindings,mount,t}=host(zh,{width:320,dark});
+    const theme=load('theme.ts',{...bindings,'./storage':{read:()=>null}});
+    const ui=load('ui.tsx',{...bindings,'./theme':theme,'react-native-svg':{
+      default:'Svg',Stop:'Stop',LinearGradient:'LinearGradient',Defs:'Defs',Rect:'Rect',
+    }});
+    for(const place of places.filter(p=>p.outing)){
+      const title=t(place.name);
+      const hero=mount(ui.HeroHeader)({title,illustrated:true,artwork:'Cover'});
+      const base=all(hero).find(el=>el.props.id==='hero-fade');
+      assert.ok(all(base).filter(el=>el.type==='Stop'&&+el.props.offset>=.3).every(el=>el.props.stopOpacity===0));
+      const panel=all(hero).find(el=>el.props.testID==='illustrated-title');
+      const heading=all(panel).find(el=>el.props.kind==='title');
+      assert.equal(heading.props.children,title);
+      assert.equal(style(heading).color,'#FFFFFF');
+      const fade=all(panel).find(el=>el.type==='View'&&style(el).position==='absolute');
+      const {top,height,left,right}=style(fade);
+      assert.ok(height>0&&top===-height&&left===0&&right===0);
+      const [start,end]=all(fade).filter(el=>el.type==='Stop').map(el=>el.props);
+      assert.deepEqual([+start.offset,start.stopOpacity,+end.offset],[0,0,1]);
+      assert.equal(start.stopColor,end.stopColor);
+      const rgb=end.stopColor.slice(1).match(/../g).map(hex=>parseInt(hex,16));
+      const backing=style(panel).backgroundColor.slice(5,-1).split(',').map(Number);
+      assert.deepEqual([...rgb,end.stopOpacity],backing);
+      const [r,g,b]=rgb.map(value=>((1-end.stopOpacity*(1-value/255)+.055)/1.055)**2.4);
+      assert.ok(1.05/(.05+.2126*r+.7152*g+.0722*b)>=4.5,place.id);
+    }
+  }
+});
+
 test('iPhone photo headers clear the status bar and expose the full title after scrolling',()=>{
   const root=readFileSync('App.tsx','utf8');
   assert.match(root,/compact&&!past&&\(toolTone==='photo'\|\|Platform\.OS==='ios'&&!!journey/);

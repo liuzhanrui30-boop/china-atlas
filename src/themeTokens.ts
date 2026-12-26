@@ -8,6 +8,7 @@ export const tokens = {
   accent: ['#005FD6', '#66AEFF'], accentFill: ['#0063DF', '#1768E0'], accentLine: ['#A6CAFB', '#2F5C99'],
   deep: ['#103263', '#D6E5FF'], tint: ['#E6F0FF', '#142A49'], pale: ['#F0F3F8', '#20262F'],
   track: ['#E4E8EF', '#222832'], thumb: ['#FFFFFF', '#414A59'], skeleton: ['#E6EBF2', '#232A34'],
+  artCaptionInk: ['#0A192E', '#0A192E'],
   artCaption: ['rgba(10, 25, 46, .84)', 'rgba(10, 25, 46, .84)'],
   photoInk: ['#08142A', '#08142A'],
   photoLoading: ['#617976', '#455856'],

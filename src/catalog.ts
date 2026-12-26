@@ -105,7 +105,7 @@ const rows: Record<ClassicCityId, PlaceRow[]> = {
     ['palace', 'Palace Museum', '北京市东城区景山前街4号 故宫博物院', 'Imperial centre', 'History', 180, 'Ticket', 'Enter via the Meridian Gate. Carry the original ID used for the reservation.', { closure: 1, reservation: 'Reserve in advance on the official site using the passport you will carry.', url: 'https://intl.dpm.org.cn/visit.html' }],
     ['jingshan', 'Jingshan Park', '北京市西城区景山西街44号 景山公园', 'Imperial centre', 'Nature', 70, 'Low-cost ticket', 'A short hill climb brings you above the palace rooftops.'],
     ['beihai', 'Beihai Park', '北京市西城区文津街1号 北海公园', 'Imperial centre', 'Nature', 100, 'Ticket', 'Follow the lake edge for an easier walk. Check separate access to the island sights.'],
-    ['great-wall', 'Mutianyu Great Wall', '北京市怀柔区渤海镇 慕田峪长城景区', 'Huairou', 'History', 420, 'Ticket + transfer', 'Allow most of the day for the round trip. Check cable-car and bus hours before leaving.', { reservation: 'Confirm admission and the return transfer before the outing.', url: 'https://en.mutianyugreatwall.com/' }],
+    ['great-wall', 'Mutianyu Great Wall', '北京市怀柔区渤海镇 慕田峪长城景区', 'Huairou', 'History', 420, 'Check ticket and transfer fees', 'Allow most of the day for the round trip. Check cable-car and bus hours before leaving.', { reservation: 'Confirm admission and the return transfer before the outing.', url: 'https://en.mutianyugreatwall.com/' }],
     ['temple-heaven', 'Temple of Heaven', '北京市东城区天坛东里甲1号 天坛公园', 'Southern centre', 'History', 150, 'Ticket', 'Check which ticket includes the Hall of Prayer if that is the part you want to see.'],
     ['qianmen', 'Qianmen and Dashilar', '北京市西城区前门大街 大栅栏', 'Southern centre', 'Food', 100, 'Free to walk', 'Browse the side streets for dumplings, noodles and traditional shops.'],
     ['summer-palace', 'Summer Palace', '北京市海淀区新建宫门路19号 颐和园', 'Haidian', 'Nature', 210, 'Ticket', 'Pick a gate and one section of the lake. It is a large park with long walks between gates.'],
@@ -116,23 +116,23 @@ const rows: Record<ClassicCityId, PlaceRow[]> = {
     ['olympic', 'Olympic Green', '北京市朝阳区奥林匹克公园', 'Northern Beijing', 'Modern city', 100, 'Free to walk', 'Walk the exterior promenade for views of the Bird’s Nest and Water Cube.'],
   ],
   xian: [
-    ['army', 'Terracotta Army', '陕西省西安市临潼区秦陵北路 秦始皇帝陵博物院', 'Lintong', 'History', 210, 'Ticket + transfer', 'Allow extra time for travel to Lintong. Bring the same passport used for the reservation.', { reservation: 'Advance reservation through the museum’s official ticketing channels.', url: 'https://www.bmy.com.cn/jingtai/bmyweb/ticketing.html' }],
+    ['army', 'Terracotta Army', '陕西省西安市临潼区秦陵北路 秦始皇帝陵博物院', 'Lintong', 'History', 210, 'Check ticket and transfer fees', 'Allow extra time for travel to Lintong. Bring the same passport used for the reservation.', { reservation: 'Advance reservation through the museum’s official ticketing channels.', url: 'https://www.bmy.com.cn/jingtai/bmyweb/ticketing.html' }],
     ['wall', 'City Wall at Yongning Gate', '陕西省西安市碑林区 西安城墙永宁门', 'Old city', 'History', 140, 'Ticket', 'Enter from the south gate and walk a section. Confirm bicycle rental hours if you intend to cycle.'],
     ['bell', 'Bell Tower', '陕西省西安市碑林区 西安钟楼', 'Old city', 'History', 65, 'Ticket', 'Use the pedestrian underpass. Street-level photos are a good alternative on a busy day.'],
     ['muslim-quarter', 'Muslim Quarter food lanes', '陕西省西安市莲湖区 北院门', 'Old city', 'Food', 100, 'Free to walk', 'Go beyond the main lane for smaller stalls and try one dish at a time.'],
     ['drum', 'Drum Tower', '陕西省西安市莲湖区北院门74号 西安鼓楼', 'Old city', 'History', 70, 'Ticket', 'A compact stop near the food lanes and the Bell Tower.'],
-    ['shaanxi-museum', 'Shaanxi History Museum', '陕西省西安市雁塔区小寨东路91号 陕西历史博物馆', 'Qujiang', 'History', 150, 'Check ticket type', 'Select the Xiaozhai main museum when booking this stop. Holiday openings may vary.', { closure: 1, reservation: 'Use the museum’s international visitor reservation instructions.', url: 'https://www.sxhm.com/en/visit.html' }],
+    ['shaanxi-museum', 'Shaanxi History Museum', '陕西省西安市雁塔区小寨东路91号 陕西历史博物馆', 'Qujiang', 'History', 150, 'Free general admission', 'Select the Xiaozhai main museum when booking this stop. Holiday openings may vary.', { closure: 1, reservation: 'Use the museum’s international visitor reservation instructions.', url: 'https://www.sxhm.com/en/visit.html' }],
     ['pagoda', 'Giant Wild Goose Pagoda', '陕西省西安市雁塔区 大慈恩寺 大雁塔', 'Qujiang', 'History', 110, 'Ticket', 'The surrounding squares can be explored independently of the temple ticket.'],
     ['tang-city', 'Grand Tang Ever-Bright City', '陕西省西安市雁塔区 大唐不夜城', 'Qujiang', 'Modern city', 90, 'Free to walk', 'Best as an evening walk. Give extra time to busy metro entrances on weekends.'],
     ['qujiang-park', 'Qujiang Pool Park', '陕西省西安市雁塔区 曲江池遗址公园', 'Qujiang', 'Nature', 100, 'Free to walk', 'An easy waterfront walk and an outdoor fallback for the nearby museums.'],
-    ['huaqing', 'Huaqing Palace', '陕西省西安市临潼区华清路38号 华清宫', 'Lintong', 'History', 160, 'Ticket + transfer', 'The outdoor site and the evening performance have separate arrangements.'],
+    ['huaqing', 'Huaqing Palace', '陕西省西安市临潼区华清路38号 华清宫', 'Lintong', 'History', 160, 'Check ticket and transfer fees', 'The outdoor site and the evening performance have separate arrangements.'],
     ['calligraphy', 'Shuyuanmen calligraphy street', '陕西省西安市碑林区 书院门步行街', 'Old city', 'History', 75, 'Free to walk', 'Browse calligraphy supplies and stone-rubbing shops near the south gate.'],
-    ['small-pagoda', 'Small Wild Goose Pagoda', '陕西省西安市碑林区友谊西路72号 西安博物院', 'Southern centre', 'History', 120, 'Check ticket type', 'Check the Xi’an Museum access instructions for the surrounding park and pagoda.', { closure: 2, reservation: 'Check reservation instructions before leaving.' }],
+    ['small-pagoda', 'Small Wild Goose Pagoda', '陕西省西安市碑林区友谊西路72号 西安博物院', 'Southern centre', 'History', 120, 'Free Xi’an Museum and grounds', 'Check the Xi’an Museum access instructions for the surrounding park and pagoda.', { closure: 2, reservation: 'Check reservation instructions before leaving.' }],
   ],
   shanghai: [
     ['bund', 'The Bund', '上海市黄浦区 中山东一路外滩', 'Huangpu', 'Modern city', 100, 'Free to walk', 'Walk the west bank promenade for the classic skyline view, especially near dusk.'],
     ['yuyuan', 'Yu Garden', '上海市黄浦区安仁街218号 豫园', 'Huangpu', 'History', 120, 'Ticket', 'The garden and the surrounding bazaar are separate visits. Check holiday opening times.', { closure: 1, reservation: 'Check the current ticket channel and timed entry before visiting.' }],
-    ['sh-museum', 'Shanghai Museum, People’s Square', '上海市黄浦区人民大道201号 上海博物馆', 'Huangpu', 'History', 150, 'Check exhibition ticket', 'Match the exhibition name to the branch before going to People’s Square.', { closure: 1, reservation: 'Check visitor requirements for the People’s Square building.', url: 'https://www.shanghaimuseum.net/mu/frontend/pg/m/en/service/visit-west' }],
+    ['sh-museum', 'Shanghai Museum, People’s Square', '上海市黄浦区人民大道201号 上海博物馆', 'Huangpu', 'History', 150, 'Check exhibition prices', 'Match the exhibition name to the branch before going to People’s Square.', { closure: 1, reservation: 'Check visitor requirements for the People’s Square building.', url: 'https://www.shanghaimuseum.net/mu/frontend/pg/m/en/service/visit-west' }],
     ['nanjing-road', 'East Nanjing Road', '上海市黄浦区 南京东路步行街', 'Huangpu', 'Food', 90, 'Free to walk', 'Use the pedestrian stretch from People’s Square toward the river for a simple first walk.'],
     ['xintiandi', 'Xintiandi lane houses', '上海市黄浦区太仓路181弄 上海新天地', 'French Concession', 'History', 100, 'Free to walk', 'Look for the shikumen stone doorways before stopping in a café or restaurant.'],
     ['fuxing', 'Fuxing Park', '上海市黄浦区雁荡路105号 复兴公园', 'French Concession', 'Nature', 75, 'Free to walk', 'A shaded morning stop that pairs well with nearby lane-house streets.'],
@@ -168,4 +168,8 @@ export const cities = Object.fromEntries(
     ...Object.entries(addedCities)],
 ) as Record<CityId, City>;
 import { applyVenueReview } from './venueUpdates';
-export const places: Place[] = [...classicPlaces, ...extraPlaces, ...addedPlaces, ...attractions as Place[]].map(applyVenueReview);
+export const places: Place[] = [...classicPlaces, ...extraPlaces, ...addedPlaces, ...attractions as Place[]].map(place => {
+  const reviewed = applyVenueReview(place);
+  // "Ticket" also covers free public areas with paid extras. Don't imply a fee for entry.
+  return reviewed.price === 'Ticket' ? {...reviewed, price: 'Check admission price'} : reviewed;
+});
