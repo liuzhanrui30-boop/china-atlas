@@ -26,7 +26,9 @@ function preference(){
   }catch{}
   return 'en';
 }
-export function Translator() {
+// Kept by the tab in memory only, separate from the Helper composer.
+export type TranslationDraft={input?:string;reverse?:boolean;search?:string;browse?:boolean};
+export function Translator({draft}:{draft?:TranslationDraft}) {
   const zh=useLanguage()==='zh',routes=useProviders();
   const textAllowed=routes?.text.length!==0,photoAllowed=routes?.photo.length!==0;
   const t=useTranslate(),c=(en:string,cn:string)=>zh?cn:en;
@@ -36,8 +38,12 @@ export function Translator() {
   const [photo,openPhoto]=useState(false);
   const [large,show]=useState(false),[copied,mark]=useState(false),[menu,setMenu]=useState(false);
   const [language,pick]=useState(preference),[category,change]=useState(0);
-  const [reverse,setReverse]=useState(false);
-  const [input,setInput]=useState(''),[output,setOutput]=useState('');
+  const [reverse,setReverse]=useState(draft?.reverse??false);
+  const [input,setInput]=useState(draft?.input??''),[output,setOutput]=useState(()=>{
+    const saved=input&&offlineMatch(language,reverse,input);
+    return saved?(reverse?saved.visitor:saved.chinese):'';
+  });
+  useEffect(()=>{if(draft)Object.assign(draft,{input,reverse})},[draft,input,reverse]);
   const [busy,setBusy]=useState(false),[confirm,setConfirm]=useState(false);
   const [online,setOnline]=useState(false),[error,setError]=useState('');
   const editor=useRef<ComponentRef<typeof TextInput>>(null);
@@ -139,7 +145,7 @@ export function Translator() {
           <Button mode="plain" onPress={()=>{type('');remember(undefined)}}>{caption('clear')}</Button>
         </View>
       </View>:<>
-        <T raw kind="small">{textAllowed?caption('hint'):c('Choose an offline phrase below.','请从下方选择离线短语。')}</T>
+        <T raw kind="small">{textAllowed?caption('hint'):c('Online translation is unavailable. Try the offline phrases below.','在线翻译暂不可用，请尝试下方离线短语。')}</T>
         {textAllowed&&confirm&&<HelperConsent feature="text" onClose={()=>setConfirm(false)} onAgree={()=>void translate()}/>}
         <View style={common.wrap}>
           {textAllowed&&<Button style={{flexGrow:1}} disabled={busy||!input.trim()} onPress={()=>void translate()} icon="translate">{caption(busy?'busy':'action')}</Button>}

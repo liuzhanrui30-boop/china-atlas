@@ -5,7 +5,7 @@ import {bookingPolicy} from './partnerPolicy';
 import {TransportFinder} from './TransportFinder';
 import {PocketCard} from './PocketCard';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Translator } from './Translator';
+import { Translator, type TranslationDraft } from './Translator';
 import type { KnowGroup, KnowId } from './knowHowIndex';
 import { infoLink, supportURL, privacyURL } from './endpoints';
 import { useTranslate, useLanguage } from './language';
@@ -110,17 +110,18 @@ export function TravelKit({ currentTrip,onSearch,onShow,live,directory,onDirecto
   </View>;
 }
 
-export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (english: string, chinese: string, pinyin: string) => void }) {
-  const [search, setSearch] = useState('');
-  const [browse,more]=useState(false);
+export function Phrasebook({ onClose, onShow, draft }: { onClose?: () => void; onShow: (english: string, chinese: string, pinyin: string) => void; draft?:TranslationDraft }) {
+  const [search, setSearch] = useState(draft?.search??'');
+  const [browse,more]=useState(draft?.browse??false);
+  useEffect(()=>{if(draft)Object.assign(draft,{search,browse})},[draft,search,browse]);
   const t = useTranslate();
   const normalized = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const query = normalized(search.trim());
   const groups = Object.entries(phrases).map(([group, list]) => ({
     group, items: list.filter(pair => pair.some(text => normalized(text).includes(query))),
   })).filter(group => group.items.length);
-  return <Sheet title="Translate" onClose={onClose}>
-    <Translator />
+  const content=<>
+    <Translator draft={draft}/>
     <Button mode="soft" icon={browse?'up':'book'} onPress={()=>more(!browse)}>English–Chinese phrasebook</Button>
     {browse&&<>
     <T kind="card">Offline phrasebook</T>
@@ -134,7 +135,9 @@ export function Phrasebook({ onClose, onShow }: { onClose: () => void; onShow: (
       </Pressable>)}
     </View>)}
     </>}
-  </Sheet>;
+  </>;
+  return onClose?<Sheet title="Translate" onClose={onClose}>{content}</Sheet>:
+    <View style={{gap:16}}><TabHeading title="Translate">{null}</TabHeading>{content}</View>;
 }
 type LegalProps={openUrl:(url:string)=>void;billing?:boolean;questions?:boolean;appleTerms?:boolean};
 export function LegalDetails({openUrl,billing=true,questions=true,appleTerms}:LegalProps){

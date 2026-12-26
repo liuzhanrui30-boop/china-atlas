@@ -1,6 +1,6 @@
 import {playHeaders,discoverProviders} from './providerAccess';
 import {providers} from './providerChoice';
-import {forgetSync,installationId,myKey,restoreAccount} from './account';
+import {forgetSync,installationId,myKey,plannerAccess,restoreAccount} from './account';
 import {agreed,providerHeaders} from './consentStore';
 import {syncURL} from './endpoints';
 import {limitResponse} from './planLimits';
@@ -53,9 +53,12 @@ export async function requestTranslation(endpoint:string,zh:boolean,body:object,
     ()=>key===myKey()&&valid()):undefined;
   if(matched&&!sent)return changed();
   const response=sent?.response??await fetch(endpoint,{...init,referrerPolicy:'no-referrer',body:JSON.stringify(body)});
-  if(matched&&response.status===503)void discoverProviders(endpoint.slice(0,endpoint.lastIndexOf('/'))+'/plan');
+  // A translation refusal must not reopen a tab whose questions are closed.
+  const plan=endpoint.slice(0,endpoint.lastIndexOf('/'))+'/plan';
+  const refresh=()=>discoverProviders(plan,()=>plannerAccess(plan),process.env.EXPO_OS);
+  if(matched&&response.status===503)void refresh();
   if(matched&&response.status===403){
-    await discoverProviders(endpoint.slice(0,endpoint.lastIndexOf('/'))+'/plan');
+    await refresh();
     return changed();
   }
   if(response.status===401&&headers.Authorization){

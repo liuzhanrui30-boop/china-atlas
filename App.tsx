@@ -40,6 +40,8 @@ import { UnsentDrafts } from './src/UnsentDrafts';
 import { read, write, removeKeys } from './src/storage';
 import {forgetSync} from './src/account';
 import {useDiscovery} from './src/useDiscovery';
+import {helperTabKey,useHiddenHelper} from './src/providerChoice';
+import type {TranslationDraft} from './src/Translator';
 import type {HomeActions, HomeLaunch} from './src/homeLaunch';
 import {ScreenObserver} from './src/screenObserver';
 import { ClearNotice, PhotoStatusShade, SheetNotice } from './src/ui';
@@ -95,6 +97,7 @@ const OfflineGuide = lazyPage(() => import('./src/OfflineGuide').then(file => fi
 const Credits = lazyPage(() => Platform.OS === 'web'
   ? import('./src/WebCredits').then(file => file.WebCredits)
   : import('./src/TravelKit').then(file => file.Credits), true);
+const TranslatePage = lazyPage(() => import('./src/TravelKit').then(file => file.Phrasebook));
 const Phrasebook = lazyPage(() => import('./src/TravelKit').then(file => file.Phrasebook), true);
 const AddNoteSheet = lazyPage(() => import('./src/TripViews').then(file => file.AddNoteSheet), true);
 const AddStopSheet = lazyPage(() => import('./src/TripViews').then(file => file.AddStopSheet), true);
@@ -188,6 +191,8 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   const plannerNav = useRef<PlanNavigation | undefined>(undefined);
   const route = screen.route;
   const page = route.name;
+  const translateTab=useHiddenHelper()&&page==='assistant';
+  const translation=useRef<TranslationDraft>({});
   useEffect(()=>{diagnosticScreen(page)},[page]);
   // Memory only. Returning from a guide should not lose unsaved edits, and
   // the Back button must never reapply changes over a newer saved record.
@@ -241,7 +246,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   const shownDepth=useRef(screen.depth);
   useLayoutEffect(()=>{shownDepth.current=screen.depth},[screen.depth]);
   const tabOffsets=useRef<Partial<Record<PrimaryRoute,number>>>({});
-  const [past,reportScroll]=usePast(page==='trips'||page==='toolkit'?46:Platform.OS==='ios'&&page==='journey'?230:210);
+  const [past,reportScroll]=usePast(page==='trips'||page==='toolkit'||translateTab?46:Platform.OS==='ios'&&page==='journey'?230:210);
   const [dialogs, setDialogs] = useState<Dialog[]>([]);
   const [message, setMessage] = useState('');
   const [updating, setUpdating] = useState(false);
@@ -689,7 +694,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   const headTop = compact ? insets.top + (rootTab ? barHeight : 12) : desktopHeight + 24;
   const footBottom = actionPage && (compact || !guide) ? 78 + insets.bottom + (Platform.OS==='ios'&&fontScale>1.3?Math.ceil(60*fontScale):Platform.OS==='android'&&fontScale>1.3?96:0) : compact ? tabHeight(fontScale) + insets.bottom : 0;
   const zh = language === 'zh';
-  const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? 'Helper' : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
+  const barTitle = page === 'trips' ? 'Trips' : page === 'assistant' ? (translateTab?'Translate':'Helper') : page === 'toolkit' ? 'Toolkit' : page === 'plan' ? 'Plan your trip' : page === 'routes' ? 'Routes' : page === 'journals' ? 'Travel journals'
     : destination?.name ?? (place&&sightTitle(place.name)) ?? region?.name ?? guide?.name ?? '';
   const say = (value: string) => zh ? toChinese(value) : value;
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: !calm() });
@@ -697,7 +702,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
   const toolTone = compact && detailTrip && tripTab === 'itinerary' && !past ? 'photo' : 'bare';
   const tools = <>
     {!compact && <IconButton tone="bare" name="globe" label={zh ? 'Switch to English' : '切换为中文'} onPress={toggleLanguage} />}
-    <IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />
+    {translateTab?<View style={{width:44}}/>:<IconButton tone={toolTone} name="translate" label="Translate" onPress={onPhrases} />}
     <IconButton tone={toolTone} name="account" label="Account and settings" onPress={() => open({ type: 'account' })} />
   </>;
   const actions: HomeActions = {
@@ -751,7 +756,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
         onHelp={topic=>topic==='visa'?open({type:'survival',tool:topic}):open({type:'guide',topic:topicGuide[topic]})}
         onSaved={clearJourneyPreview}
         {...{onCopy,onShow,openUrl,modalOpen,reviewBlocked}} notify={setMessage}/>
-    </SheetNotice.Provider>:page === 'assistant' ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight(fontScale)+insets.bottom:0}} aria-hidden={modalOpen}>
+    </SheetNotice.Provider>:page === 'assistant' && !translateTab ? <View style={{flex:1,paddingTop:headTop,paddingBottom:compact?tabHeight(fontScale)+insets.bottom:0}} aria-hidden={modalOpen}>
       {canResume&&<Button mode="plain" icon="back" style={{alignSelf:'flex-start',marginHorizontal:16}} onPress={back}>Back to itinerary</Button>}
       <AIPlanner onReplace={replaceSaved} device={{row:focused,bookings:reservations,spending,switchable:hub.list.length>1,launch:kind=>{
         if(kind==='choose')return open({type:'picker'});
@@ -787,6 +792,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
         <T kind="small" style={{ color: palette.warning }}>{volatile ? 'Not saved. Copy your itinerary before closing this page.' : 'Some trips couldn’t open. Keep your data on this device and try again after updating the app.'}</T>
         {volatile && <Button mode="plain" onPress={() => updateTrips(trips, 'Itinerary saved on this device.')}>Retry saving</Button>}
       </View>}
+      {translateTab&&<TranslatePage onShow={onShow} draft={translation.current}/>}
       {page === 'plan' && <View style={common.section}>
         <Planner onBack={back} navigation={plannerNav} toTop={()=>{
           offset.current=0;
@@ -881,7 +887,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
         onPress={() => planned ? open({type:'navigate'}) : open({type:'addPlace', place})} />}
     </View>
     {compact && page !== 'discover' && !journey && <View aria-hidden={modalOpen} style={styles.head}>
-      <PageBar onPinned={observer?.pinned} overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && page !== 'assistant'} onBack={rootTab ? undefined : ()=>(plannerNav.current?.back ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
+      <PageBar onPinned={observer?.pinned} overPhoto={toolTone === 'photo'} title={say(barTitle)} shown={past && (page !== 'assistant'||translateTab)} onBack={rootTab ? undefined : ()=>(plannerNav.current?.back ?? back)()} onTop={toTop}>{rootTab && tools}</PageBar>
     </View>}
     {!compact && <View aria-hidden={modalOpen} style={styles.head}><TopBar current={current} onTab={openTab}>{tools}</TopBar></View>}
     {compact && !actionPage && <View aria-hidden={modalOpen} style={styles.foot}><TabBar current={current} onTab={openTab} /></View>}
@@ -984,7 +990,7 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
     </Sheet>}
     {opened?.type === 'survival' && <SurvivalSheet tool={opened.tool} stay={entryStay()} onClose={close} {...{ onCopy, openUrl }} />}
     {opened?.type==='picker'&&<TripPicker items={hub.list} selected={focused?.key} onClose={close} onSelect={selectTrip} onNew={()=>start()}/>}
-    {opened?.type === 'phrases' && <Phrasebook onClose={close} onShow={onShow} />}
+    {opened?.type === 'phrases' && <Phrasebook onClose={close} onShow={onShow} draft={page==='assistant'?translation.current:undefined} />}
     {opened?.type === 'phrase' && <Sheet title="Show this in Chinese" detail={opened.english} onClose={close} fullScreen>
       <View style={styles.showCard}>
         <T raw kind="heading" selectable style={{ fontFamily: undefined, textAlign: 'center', fontSize: opened.chinese.length > 26 ? 34 : 44, lineHeight: opened.chinese.length > 26 ? 50 : 62, letterSpacing: 0 }}>{opened.chinese}</T>
@@ -1012,10 +1018,10 @@ function Atlas({launch}: {launch?: HomeLaunch}) {
       <Button mode="outline" onPress={() => {
         try {
           if(diagnosticsAllowed())diagnosticsChoice(false);
-          removeKeys(['pending-agency-v1','backup-state-v1','backup-copies-v1','helper-consent-v1','departure-reminder-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
+          removeKeys(['pending-agency-v1','backup-state-v1','backup-copies-v1','helper-consent-v1',helperTabKey,'departure-reminder-v1',planDraftKey,passportKey,phraseKey,moneyKey,focusKey,libraryKey,listKey,regionPlanKey,'translate-language','trip-v1', 'trips-v2', 'trips-recovery', 'favorites-v1', 'specialist-requests-v1']);
           setVolatile(false);forgetMoney();
           void chunk(()=>import('./src/entryProfile')).then(file=>file.savePassportCountry(),()=>{});
-          searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};
+          translation.current={};searchText.current='';setQuestion('');setRegionalChat(emptyChat);home.current={selection:0,card:0};
           void forgetSync();setChat(emptyChat);
           setLibrary(loadLibrary());setGuideOptions({});setFinderInput(undefined);routeCache.current=undefined;searchText.current='';
           setSelection(undefined);reloadPlans(v=>v+1);committedTrips.current=loadTrips();setTrips(committedTrips.current); setFavorites(loadFavorites());

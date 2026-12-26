@@ -69,12 +69,14 @@ async function audit(page,tabs=false){
 
 // Freeze only the entry response. The HTML and both covers must stand on
 // their own, with identical geometry on the first interactive frame.
-async function takeover(page,home,entry,lang,fileFor){
-  const release=Promise.withResolvers(),requests=[];
+async function takeover(page,home,entry,lang,fileFor,open){
+  const requests=[];
+  let release=Promise.withResolvers(),status;
   const intercept=async route=>{
     const path=new URL(route.request().url()).pathname;
     requests.push(path);
     if(route.request().resourceType()==='script'&&fileFor(new URL(route.request().url()))===entry)await release.promise;
+    if(status&&path==='/api/plan/status')await status.promise;
     return route.fallback();
   };
   const boxes=live=>page.evaluate(live=>{
@@ -97,6 +99,9 @@ async function takeover(page,home,entry,lang,fileFor){
     assert.equal(await page.locator('link[rel="preload"][as="script"][fetchpriority="high"]').getAttribute('href'),
       await page.locator('#atlas-shell').getAttribute('src'));
     assert.equal(await page.locator('#overview h1').innerText(),heading);
+    const tabs=page.locator('#overview .tabs button');
+    assert.equal(await tabs.count(),4);
+    assert.equal((await tabs.nth(2).innerText()).trim(),lang==='zh'?'翻译':'Translate');
     assert.equal(await page.locator('#overview input').getAttribute('placeholder'),lang==='zh'?'搜索中国':'Search China');
     assert.equal(await page.locator('#overview article button').first().getAttribute('aria-label'),
       lang==='zh'?'规划 · 初见中国':'Plan · Classic China');
@@ -130,8 +135,26 @@ async function takeover(page,home,entry,lang,fileFor){
     assert.equal(await cities.getByRole('button').count(),24);
     await page.waitForLoadState('load');
     assert.equal(new Set(requests.filter(p=>/\/(?:zh|venueZh)-/.test(p))).size,lang==='zh'?2:0);
+
+    // A repeat visit must agree before JS, after handoff and before a slow
+    // reply can correct either label. Use the previous real status answer.
+    const name=open?(lang==='zh'?'小助手':'Helper'):(lang==='zh'?'翻译':'Translate');
+    await page.waitForFunction(value=>localStorage.getItem('china-atlas:helper-tab-v1')===value,open?'helper':'translate');
+    const liveTabs=page.locator('[data-tabbar]').getByRole('tab');
+    assert.equal(await liveTabs.nth(2).getAttribute('aria-label'),name);
+    release=Promise.withResolvers();
+    status=Promise.withResolvers();
+    await page.goto(home.href,{waitUntil:'commit'});
+    await tabs.nth(2).waitFor();
+    assert.equal((await tabs.nth(2).innerText()).trim(),name);
+    release.resolve();
+    await page.getByTestId('atlas-ready').waitFor();
+    await liveTabs.nth(2).waitFor();
+    assert.equal(await liveTabs.count(),4);
+    assert.equal(await liveTabs.nth(2).getAttribute('aria-label'),name);
   }finally{
     release.resolve();
+    status?.resolve();
     await page.unroute('**/*',intercept);
   }
 }
@@ -239,7 +262,7 @@ try{
           await audit(page,true);
         }
       };
-      await takeover(page,home,entry,lang,fileFor);
+      await takeover(page,home,entry,lang,fileFor,ai);
       // The first sheet initializes its animation and drag handlers on demand.
       await page.locator('[data-map-controls]').getByRole('button').first().click();
       const regions=page.locator('[data-sheet]');
@@ -275,7 +298,11 @@ try{
         await button(t('Sign in to ask','登录后提问')).waitFor();
         await page.getByText(t('5 free questions','免费提问 5 次'),{exact:true}).waitFor();
       }else{
-        await page.getByRole('textbox',{name:t('Search travel tools','查找旅行工具')}).waitFor();
+        await page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true}).waitFor();
+        await page.getByRole('textbox',{name:t('Text to translate','要翻译的内容')}).waitFor();
+        await page.getByText(t('Online translation is unavailable. Try the offline phrases below.','在线翻译暂不可用，请尝试下方离线短语。'),{exact:true}).waitFor();
+        assert.equal(await button(t('Translate','翻译')).count(),0);
+        assert.equal(await button(t('Menus & signs','菜单与路牌')).count(),0);
         assert.doesNotMatch(await page.locator('body').innerText(),/free questions|免费提问|Helper|小助手/);
       }
       assert.doesNotMatch(await page.locator('body').innerText(),/membership|会员/i);
@@ -311,11 +338,14 @@ try{
         // The model still translates when no sign-in method can verify questions.
         delete api.env.ATLAS_MAILER;
         await go('assistant/');
-        await page.getByRole('tab',{name:t('Travel tools','旅行工具'),exact:true}).waitFor();
-        await page.getByText(zh?/提问暂未开放/:/Questions aren’t open yet/).waitFor();
+        await page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true}).waitFor();
+        await page.getByText(t('Quick phrases · offline','常用语 · 离线'),{exact:true}).first().waitFor();
+        await button(t('Translate','翻译')).waitFor();
         assert.equal(await button(t('Sign in to ask','登录后提问')).count(),0);
         assert.doesNotMatch(await page.locator('body').innerText(),/free questions|免费提问|membership|会员/i);
-        await button(t('Station finder','车站查询')).waitFor();
+        await page.getByRole('tab',{name:t('Toolkit','工具'),exact:true}).click();
+        await button(t('All tools','全部工具')).click();
+        await button(t('Stations & airports','车站与机场')).waitFor();
       }
       assert.deepEqual(errors,[]);
     }finally{await page.close();for(const close of cleanup)close()}

@@ -9,6 +9,7 @@ import {chromium} from 'playwright';
 import notices from '../src/notices.json' with {type:'json'};
 import xian from '../src/sightGuides/xian.json' with {type:'json'};
 import settings from '../src/publicConfig.json' with {type:'json'};
+import {planStatusFixture} from './plan-status-fixture.mjs';
 import {cityDays,closeHotelCard,dayStore,openDayTrip} from './day-fixture.mjs';
 
 const wall=browserClock(reviewStart);
@@ -45,6 +46,9 @@ try{
         p.on('pageerror',error=>failures.push(error.message));
         p.setDefaultTimeout(12000);
         await p.context().route('https://**/*',r=>r.abort());
+        if(fixture?.helper)await p.route('**/api/plan/status',route=>route.fulfill({
+          headers:{'Access-Control-Allow-Origin':'*'},json:planStatusFixture(route.request(),{enabled:true,email:true})
+        }));
         await p.addInitScript(lang=>localStorage.setItem('china-atlas:language',lang),lang);
         if(fixture?.now)await wall.set(fixture.now);
         await p.goto(root);
@@ -85,7 +89,7 @@ try{
       await p.getByRole('button',{name:t('Remove trip','移除行程'),exact:true}).waitFor();
       assert.equal(await p.getByRole('textbox',{name:t('Your trip or question','行程或问题')}).inputValue(),prefix);
       assert.deepEqual(await trip(),original);
-    });
+    },false,{helper:true});
     const cityNight=structuredClone(dayStore);
     const firstVisit=cityNight.items[0].trip;
     firstVisit.firstVisit=true;

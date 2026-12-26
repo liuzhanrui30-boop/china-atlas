@@ -90,6 +90,8 @@ html[lang=zh-CN] #overview input[placeholder="Search China"]::placeholder{color:
 #overview article button span{padding:0 16px;line-height:34px;min-width:68px;border-radius:${radius.round}px;background:${tokens.paper[0]}}
 #overview .tabs,#overview nav{position:absolute;bottom:0;width:100%;height:var(--tabs);padding:0 8px env(safe-area-inset-bottom);background:var(--glass-solid);border-top:1px solid var(--hairline);display:flex;justify-content:center}
 #overview .tabs button{flex:1;max-width:156px;flex-direction:column;gap:2px;padding-top:4px;font-size:${size.tiny}px;line-height:15px;font-weight:600;color:var(--muted)}
+#overview .tab-translate,html[data-helper=open] #overview .tab-helper{display:contents}
+#overview .tab-helper,html[data-helper=open] #overview .tab-translate{display:none}
 #overview .tabs button:first-of-type,#overview nav a{color:var(--accent)}
 #overview nav{gap:20px;display:none}
 @media(min-width:945px),(min-width:600px) and (max-height:519.98px){
@@ -106,6 +108,7 @@ html[lang=zh-CN] #overview input[placeholder="Search China"]::placeholder{color:
   #overview .search button{display:none}
   #overview .tabs{height:68px;top:0;padding:0 24px;align-items:center;background:var(--bar);border-bottom:1px solid var(--hairline)}
   #overview .tabs button{flex:none;flex-direction:row;gap:8px;padding:0 16px;font-size:${size.note}px}
+  #overview .tabs button[data-start=assistant]{width:128px;padding:0 8px}
   #overview .tabs svg{width:18px;height:18px}
   #overview .wide{display:block;position:absolute;left:24px;font-size:${size.lead}px;font-weight:700}
 }
@@ -115,7 +118,7 @@ html[lang=zh-CN] #overview input[placeholder="Search China"]::placeholder{color:
 export function firstScreen(root, {wall, canal, relief, credit}) {
   const guide = root+'guides/';
   const shortcuts = [['plan','Plan a trip','规划行程'],['visa','Visa & entry','签证入境'],['payments','Pay & SIM','支付和网络'],['translate','Translate','翻译']];
-  const tabs = [['discover','Discover'],['trips','Trips'],['assistant','Helper'],['toolkit','Toolkit']];
+  const tabs = [['discover','Discover'],['trips','Trips'],['assistant','Translate'],['toolkit','Toolkit']];
   const cards = templates.slice(0,2).map((route,i) => `<article>
 <img data-home-cover src="${i ? canal : wall}" alt="" ${i
     ? `width="400" height="178" fetchpriority="low" data-en="${escape(credit.captionEn)}" data-zh="${escape(credit.captionZh)}" data-focus="${credit.focus}" style="object-position:${credit.focus.join('% ')}%"`
@@ -134,7 +137,9 @@ export function firstScreen(root, {wall, canal, relief, credit}) {
 <div class="more"><h2>${words('Featured routes')}</h2><a href="${guide}" data-start="routes">${words('See all')}</a></div>
 <div class="cards">${cards}</div></section>
 <form class="search" role="search" action="${guide}">${icon('search',20)}<input type="search" maxlength="120" placeholder="Search China" aria-label="Search cities, sights or food" data-zh="搜索中国" data-wide="Search cities, sights or food" data-wide-zh="搜索城市、景点或美食"><button type="button" data-start="account" aria-label="Account and settings" data-zh="账号与设置">${icon('account',22)}</button></form>
-<div class="tabs"><span class="wide">China Atlas</span>${tabs.map(([id,title]) => `<button data-start="${id}">${icon(id,25)}${words(title)}</button>`).join('')}</div>
+<div class="tabs"><span class="wide">China Atlas</span>${tabs.map(([id,title]) => `<button data-start="${id}">${id==='assistant'
+  ? `<span class="tab-translate">${icon('translate',25)}${words(title)}</span><span class="tab-helper">${icon(id,25)}${words('Helper')}</span>`
+  : icon(id,25)+words(title)}</button>`).join('')}</div>
 <nav aria-label="Travel guides"><a href="${guide}" lang="en">China travel guides</a><a href="${guide}zh/" lang="zh-Hans">中国旅行攻略</a></nav>
 </div>`;
 }

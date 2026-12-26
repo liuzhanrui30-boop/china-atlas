@@ -184,7 +184,7 @@ try {
       const directory = await label('All tools').count() > 0;
       await click('Practical guides');
       await shot('11-guides', page.getByLabel(t('Search practical guides', '搜索实用指南')));
-      await go('assistant/'); await shot('12-assistant', label('Travel tools', '旅行工具'));
+      await go('assistant/'); await shot('12-assistant', label('Quick phrases · offline', '常用语 · 离线'));
       await go('trips/'); await shot('13-empty-trips', label('Plan a trip'));
       const press = (en, cn) => page.getByRole('button', {name: t(en, cn), exact: true}).click();
       const next = () => press('Next', '下一步');

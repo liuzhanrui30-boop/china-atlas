@@ -94,5 +94,9 @@ test('every TextInput, including both branches of responsive amount fields, uses
     }
     visit(source);
   }
-  assert.ok(fields.length>=46);
+  // The closed tab now reuses Translator. Only the redundant tools search disappeared.
+  assert.equal(fields.length,45);
+  for(const name of ['AIPlanner','Translator']){
+    assert.equal(fields.filter(where=>where.startsWith(join('src',name+'.tsx')+':')).length,1,name);
+  }
 });

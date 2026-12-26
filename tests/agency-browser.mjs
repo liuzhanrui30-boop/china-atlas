@@ -90,9 +90,12 @@ try{
       const click=async name=>{await check(control(name));await control(name).click()};
       const has=text=>p.getByText(text,{exact:typeof text==='string'}).first().waitFor();
       const directory=async()=>{
+        const discovery=p.waitForResponse(r=>r.request().method()==='GET'&&r.url()===api+'/api/plan/status');
         await p.goto(new URL('toolkit/',root).href);
+        assert.equal((await discovery).status(),200);
+        await p.waitForFunction(()=>localStorage.getItem('china-atlas:helper-tab-v1')==='translate');
         await p.getByTestId('atlas-ready').waitFor();
-        await p.getByRole('tab',{name:t('Travel tools','旅行工具'),exact:true}).waitFor();
+        await p.getByRole('tab',{name:t('Translate','翻译'),exact:true}).waitFor();
         assert.equal(await p.getByRole('tab',{name:t('Helper','小助手'),exact:true}).count(),0);
         const [reply]=await Promise.all([p.waitForResponse(r=>r.url()===support+'/agency'),click(t('All tools','全部工具'))]);
         assert.equal(reply.status(),200);

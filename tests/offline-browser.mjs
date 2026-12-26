@@ -250,10 +250,22 @@ try{
     assert.equal(navigation.fromServiceWorker(),true);
     await cold.getByTestId('atlas-ready').waitFor();
     await cold.getByText('Explore China',{exact:true}).first().waitFor();
+    const phrases=async zh=>{
+      const tab=cold.getByRole('tab',{name:zh?'翻译':'Translate',exact:true});
+      await tab.click();
+      await cold.getByText(zh?'常用语 · 离线':'Quick phrases · offline',{exact:true}).first().waitFor();
+      assert.equal(await tab.getAttribute('aria-selected'),'true');
+      await cold.getByRole('textbox',{name:zh?'要翻译的内容':'Text to translate',exact:true}).fill('Where is the restroom?');
+      await cold.getByText(zh?'离线短语':'Offline phrase',{exact:true}).waitFor();
+      await cold.goBack();
+      await cold.getByRole('tab',{name:zh?'发现':'Discover',selected:true}).waitFor();
+    };
+    await phrases(false);
     await cold.evaluate(()=>localStorage.setItem('china-atlas:language','zh'));
     await cold.reload();
     await cold.getByTestId('atlas-ready').waitFor();
     await cold.getByText('探索中国',{exact:true}).first().waitFor();
+    await phrases(true);
     await cold.evaluate(()=>localStorage.setItem('china-atlas:language','en'));
     await cold.reload();
     await cold.getByTestId('atlas-ready').waitFor();

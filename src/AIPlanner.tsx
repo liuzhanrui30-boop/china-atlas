@@ -327,23 +327,10 @@ export function AIPlanner({ onReplace,device,onCopy,openUrl,onFind,initialText, 
   // stays pinned when the available phone window becomes short.
   const flexible=Platform.OS!=='web'&&(short||fontScale>1.3);
   const scrollNotes=Platform.OS==='ios'&&flexible;
-  if(hidden)return <View style={styles.main}>
-    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={Platform.OS==='ios'} contentContainerStyle={{gap:12,paddingVertical:16}}>
-      <T raw kind="heading">{copy('Travel tools','旅行工具')}</T>
-      <TextInput accessibilityLabel={copy('Search travel tools','查找旅行工具')} value={text} onChangeText={setText}
-        style={common.input} placeholder={copy('Find a station or check your trip','查车站或行程')} placeholderTextColor={palette.muted}
-        onSubmitEditing={()=>void send(text)}/>
-      <Button disabled={!onDevice(text.trim())} onPress={()=>void send(text)}>{copy('Look up','查询')}</Button>
-      {examples.map(item=><Button key={item} mode="row" onPress={()=>void send(item)}>{item}</Button>)}
-      <Button mode="soft" onPress={()=>showLocal({kind:'tools'})}>{copy('More tools','更多工具')}</Button>
-    </ScrollView>
-    {!!quick&&<AssistantTools request={quick} device={device} catalog={catalog}
-      onClose={()=>request(undefined)} onPick={kind=>showLocal({kind})}/>}
-  </View>;
   const header=<View style={{gap:4,paddingBottom:row&&!flexible?8:0}}>
     <View style={[common.row,{paddingVertical:4,gap:8,flexWrap:'wrap'}]}>
       <Icon name="message" size={24} color={palette.accent}/>
-      <T raw kind={lines.length?'card':'heading'} style={{flexGrow:1}}>{providers?.questionsClosed?copy('Travel tools','旅行工具'):copy('Helper','小助手')}</T>
+      <T raw kind={lines.length?'card':'heading'} style={{flexGrow:1}}>{copy('Helper','小助手')}</T>
       {lines.length?<Button disabled={busy} mode="plain" icon="plus" onPress={()=>setSheet('reset')}>{copy('New chat','新对话')}</Button>:
         <Button mode="plain" onPress={onFind}>{copy('Browse routes','看精选路线')}</Button>}
     </View>

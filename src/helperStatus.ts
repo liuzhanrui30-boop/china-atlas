@@ -22,7 +22,7 @@ export async function readStatus(token:string,signal:AbortSignal):Promise<Status
   if(!response.ok)throw Error(String(response.status));
   const r=await response.json();
   const dailyQuestionLimit=questionLimit(r.dailyQuestionLimit);
-  if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit,Platform.OS==='web'?r:undefined);
+  if(!signal.aborted)updateProviders(r.providers,dailyQuestionLimit,r,Platform.OS);
   const signedIn=!!token&&r.signedIn===true;
   const apple=Array.isArray(r.billingStores)&&r.billingStores.includes('apple');
   const play=Array.isArray(r.billingStores)?r.billingStores.includes('play'):r.playBilling===true;

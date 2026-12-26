@@ -17,7 +17,7 @@ const tabs: {page: PrimaryRoute; title: string; icon: IconName}[] = [
 ];
 function useTabs(){
   const hidden=useHiddenHelper(),zh=useLanguage()==='zh';
-  return hidden?tabs.map(tab=>tab.page==='assistant'?{...tab,title:zh?'旅行工具':'Travel tools',icon:'book' as const}:tab):tabs;
+  return hidden?tabs.map(tab=>tab.page==='assistant'?{...tab,title:zh?'翻译':'Translate',icon:'translate' as const}:tab):tabs;
 }
 type TabProps = {current?: PrimaryRoute; onTab: (page: PrimaryRoute) => void};
 
@@ -42,7 +42,7 @@ export function TabBar({current, onTab}: TabProps) {
 
 /** Wide screens keep the brand and sections in one bar at the top. */
 export function TopBar({current, onTab, children}: TabProps & {children: ReactNode}) {
-  const items=useTabs();
+  const items=useTabs(),t=useTranslate();
   const [frames, setFrames] = useState<Partial<Record<PrimaryRoute, {x: number; width: number}>>>({});
   const frame = current && frames[current];
   const zh = useLanguage() === 'zh';
@@ -56,7 +56,7 @@ export function TopBar({current, onTab, children}: TabProps & {children: ReactNo
         {frame && <Thumb x={frame.x} y={4} width={frame.width} height={44} style={{backgroundColor: palette.thumb, borderRadius: radius.round, boxShadow: `0 2px 8px ${palette.shadeFar}`}}/>}
         {items.map(({page, title, icon}) => {
           const selected = current === page;
-          return <Pressable key={page} accessibilityRole="tab" aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={styles.topTab}
+          return <Pressable key={page} accessibilityRole="tab" accessibilityLabel={t(title)} aria-selected={selected} accessibilityState={{selected}} onPress={() => onTab(page)} style={[styles.topTab,page==='assistant'&&styles.helperSlot]}
             onLayout={({nativeEvent: {layout: {x, width}}}) => setFrames(all => all[page]?.x === x && all[page]?.width === width ? all : {...all, [page]: {x, width}})}>
             <Icon name={icon} size={18} color={selected ? palette.accent : palette.soft}/>
             <T kind="label" style={{color: selected ? palette.ink : palette.soft, fontSize: 15}}>{title}</T>
@@ -101,6 +101,7 @@ const styles = StyleSheet.create({
   brand: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44},
   mark: {width: 34, height: 34, borderRadius: radius.small},
   topTabs: {flexDirection: 'row', backgroundColor: palette.track, borderRadius: radius.round, padding: 4},
+  helperSlot: {width:128,justifyContent:'center',paddingHorizontal:8},
   topTab: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.round},
   pageBar: {position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, pointerEvents: 'box-none'},
   pageBarShown: {backgroundColor: palette.bar, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.hairline},

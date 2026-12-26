@@ -13,8 +13,8 @@ let discoveryStarted = false;
 export function useDiscovery(handoff = false) {
   const account = useAccount();
   // An unreachable saved key is still pending. Only a completed read or
-  // a definitive rejection lets the web app choose signed or guest status.
-  const waitForAccount = browser && (account.restoring || account.offline);
+  // a definitive rejection lets the app choose signed or guest status.
+  const waitForAccount = account.restoring || account.offline;
   useEffect(() => {
     let active = true;
     const check = () => {
@@ -25,7 +25,7 @@ export function useDiscovery(handoff = false) {
       void chunk(() => import('./providerAccess')).then(m => {
         if (!active) return;
         discoveryStarted = true;
-        return m.discoverProviders(planURL, browser ? () => plannerAccess(planURL) : undefined);
+        return m.discoverProviders(planURL, () => plannerAccess(planURL), Platform.OS);
       }).catch(() => {});
     };
     if (waitForAccount) discoveryStarted = false;

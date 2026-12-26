@@ -50,7 +50,7 @@ const shell = protectApp(mobileShell(index,root).replace(runtimeTag[0],()=>'<scr
 <meta name="theme-color" content="${themeColor.light}">
 <meta name="description" content="Plan your first trip to China. Discover cities, compare routes, and carry saved itineraries and Chinese destination cards offline.">
 <style id="atlas-theme">${themeCss}</style>
-<script>try{if(localStorage.getItem('china-atlas:language')==='zh'){document.documentElement.lang='zh-CN';document.title='China Atlas · 中国自由行'}const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
+<script>try{if(localStorage.getItem('china-atlas:helper-tab-v1')==='helper')document.documentElement.dataset.helper='open';if(localStorage.getItem('china-atlas:language')==='zh'){document.documentElement.lang='zh-CN';document.title='China Atlas · 中国自由行'}const t=localStorage.getItem('china-atlas:appearance');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)document.querySelector('meta[name=theme-color]').content='${themeColor.dark}'}catch{}</script>
 </head>`)
   .replace('<div id="root"></div>',()=>launch)
   .replace('<script src="'+root+'_expo/','<script fetchpriority="high" id="atlas-shell" src="'+root+'_expo/')

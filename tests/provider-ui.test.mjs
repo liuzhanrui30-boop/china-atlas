@@ -42,6 +42,38 @@ test('Play country is requested afresh, attached only as a hint and never requir
   assert.deepEqual(await web.playHeaders(),{});
 });
 
+test('a cold tab remembers only validated navigation, never access or a recipient',()=>{
+  const stored=new Map(),react={useSyncExternalStore:(_,read)=>read()};
+  const boot=()=>source('providerChoice.ts',{react,'./storage':{
+    read:key=>stored.get(key),write:(key,value)=>stored.set(key,value)
+  }});
+  let state=boot();
+  assert.equal(state.useHiddenHelper(),true);
+  state.updateProviders(dual,20,{enabled:true,signIn:{email:true}});
+  assert.equal(state.useHiddenHelper(),false);
+  assert.deepEqual([...stored],[['helper-tab-v1','helper']]);
+  state=boot();
+  assert.equal(state.useHiddenHelper(),false);
+  assert.equal(state.providers(),undefined);
+  assert.equal(state.useDailyQuestionLimit(),undefined);
+  state.updateProviders({helper:[],text:null,photo:[]});
+  assert.equal(state.useHiddenHelper(),false);
+  state.updateProviders(dual,20,{enabled:true,signIn:{}});
+  assert.equal(state.useHiddenHelper(),true);
+  assert.deepEqual([...stored],[['helper-tab-v1','translate']]);
+  assert.equal(boot().useHiddenHelper(),true);
+  state.updateProviders(dual);
+  assert.equal(boot().useHiddenHelper(),false);
+  state.updateProviders({...dual,helper:[]});
+  assert.equal(boot().useHiddenHelper(),true);
+  stored.set('helper-tab-v1','unknown');
+  assert.equal(boot().useHiddenHelper(),true);
+  const blocked=source('providerChoice.ts',{react,'./storage':{read(){throw Error()},write(){throw Error()}}});
+  assert.equal(blocked.useHiddenHelper(),true);
+  blocked.updateProviders(dual);
+  assert.equal(blocked.useHiddenHelper(),false);
+});
+
 test('web discovery reads the full status, preserves authorization and ignores a switched account',async()=>{
   const state=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
   const calls=[];
@@ -103,15 +135,18 @@ function discoveryPage(account,chunk,planURL,os='web',modules={}){
 for(const os of ['ios','android'])test(os+' discovery preserves purchase checks at launch, restoration and foreground',async()=>{
   const state={restoring:true},discoveries=[],plan='/api/plan';
   let restores=0,purchases=0;
-  const account={useAccount:()=>state,restoreAccount:()=>{restores++}};
+  const account={useAccount:()=>state,restoreAccount:()=>{restores++},plannerAccess:url=>{
+    assert.equal(url,plan);return state.snapshot?'restored':'';
+  }};
   const page=discoveryPage(account,load=>load(),plan,os,{
-    './providerAccess':{discoverProviders:(...args)=>discoveries.push(args)},
+    './providerAccess':{discoverProviders:(url,access,platform)=>discoveries.push([url,access(),platform])},
     './membershipClient':{checkOnOpen:()=>{purchases++}},
   });
   const settle=()=>new Promise(setImmediate);
   const render=async()=>{assert.equal(page.render(),state);await settle()};
   await render();
   assert.equal(purchases,os==='ios'?1:0);
+  assert.deepEqual(discoveries,[]);
   state.restoring=false;state.snapshot={room:'first'};
   await render();await render();
   assert.equal(purchases,os==='ios'?2:1);
@@ -123,8 +158,28 @@ for(const os of ['ios','android'])test(os+' discovery preserves purchase checks 
   await render();
   assert.equal(purchases,os==='ios'?4:2);
   assert.equal(restores,1);
-  assert.deepEqual(discoveries,[[plan,undefined],[plan,undefined]]);
+  assert.deepEqual(discoveries,[[plan,'restored',os],[plan,'restored',os]]);
   page.unmount();
+});
+
+for(const os of ['ios','android'])test(os+' uses the budget and native sign-in routes, even with a translation provider',async()=>{
+  const choice=source('providerChoice.ts',{react:{useSyncExternalStore:(_,read)=>read()}});
+  const status={providers:dual,enabled:false,signIn:{email:true}};
+  const client=source('providerAccess.ts',{'../modules/atlas-play-billing':{billing:null},
+    './providerChoice':choice,'./terms':{questionLimit}},async(url,init)=>{
+      assert.deepEqual(init.headers,{Accept:'application/vnd.atlas.status+json'});
+      return Response.json(status);
+    });
+  const discover=()=>client.discoverProviders('/api/plan',()=>'',os);
+  await discover();
+  assert.equal(choice.useHiddenHelper(),true);
+  assert.deepEqual(choice.providers().text,dual.text);
+  status.enabled=true;status.signIn={apple:true};await discover();
+  assert.equal(choice.useHiddenHelper(),os!=='ios');
+  status.signIn={google:true};status.googleWeb=false;await discover();
+  assert.equal(choice.useHiddenHelper(),os!=='android');
+  status.signInPaused=true;await discover();
+  assert.equal(choice.useHiddenHelper(),true);
 });
 
 for(const outcome of ['online','foreground','rejected on retry','rejected','guest']){
@@ -248,7 +303,7 @@ for(const zh of [false,true]){
     }
   });
 
-  test((zh?'Chinese':'English')+' restricted navigation keeps a working Travel tools tab in place of Helper',()=>{
+  test((zh?'Chinese':'English')+' restricted navigation keeps a working Translate tab in place of Helper',()=>{
     const jsx=(type,props)=>({type,props}),visited=[];
     let hidden=true;
     const {TabBar,TopBar}=source('Shell.tsx',{
@@ -263,12 +318,15 @@ for(const zh of [false,true]){
     for(const render of [TabBar,TopBar]){
       const tree=render(props);
       const copy=JSON.stringify(tree);
-      assert.ok(copy.includes(zh?'旅行工具':'Travel tools'));
+      assert.ok(copy.includes(zh?'翻译':'Translate'));
+      assert.doesNotMatch(copy,/Travel tools|旅行工具/);
       assert.doesNotMatch(copy,/Helper|小助手/);
       const tabs=node=>Array.isArray(node)?node.flatMap(tabs):!node?.props?[]:
         node.props.accessibilityRole==='tab'?[node]:tabs(node.props.children);
       const items=tabs(tree);
       assert.equal(items.length,4);
+      assert.equal(items[2].props.accessibilityLabel,zh?'翻译':'Translate');
+      assert.match(JSON.stringify(items[2]),/"name":"translate"/);
       assert.ok(items[2].props.accessibilityState.selected);
       items[2].props.onPress();
     }

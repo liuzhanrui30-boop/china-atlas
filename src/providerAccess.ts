@@ -21,21 +21,21 @@ export async function playHeaders():Promise<Record<string,string>>{
 }
 
 let sequence=0;
-// Web discovery also needs sign-in availability to decide which trip actions
-// to show. Keep the existing provider-only request on native devices.
-export async function discoverProviders(endpoint:string,webAccess?:()=>string){
-  const token=webAccess?.();
+// App discovery checks the question budget and sign-in methods. A public
+// provider-only lookup never sends a credential.
+export async function discoverProviders(endpoint:string,access?:()=>string,platform='web'){
+  const token=access?.();
   const current=++sequence;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
   try{
     const response=await fetch(endpoint+'/status',{credentials:'omit',referrerPolicy:'no-referrer',
       signal:controller.signal,cache:'no-store',redirect:'error',
-      headers:{Accept:webAccess?'application/vnd.atlas.status+json':'application/vnd.atlas.providers+json',
+      headers:{Accept:access?'application/vnd.atlas.status+json':'application/vnd.atlas.providers+json',
         ...await playHeaders(),...token?{Authorization:'Bearer '+token}:{}}});
     if(!response.ok)return;
     const data=await response.json();
-    if(current===sequence&&token===webAccess?.())
-      updateProviders(data.providers,questionLimit(data.dailyQuestionLimit),webAccess?data:undefined);
+    if(current===sequence&&token===access?.())
+      updateProviders(data.providers,questionLimit(data.dailyQuestionLimit),access?data:undefined,platform);
   }catch{/* Offline tools still work. Never widen the last known route. */}
   finally{clearTimeout(timer)}
 }

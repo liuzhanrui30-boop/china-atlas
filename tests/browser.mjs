@@ -37,7 +37,7 @@ async function checkWidth(width,height){
     let signRequests=0,signLimit,firstPhoto,firstId;
     const reports=[],deletions=[];
     let webSignIn=false;
-    let resumeStatus,failPhoto=true;
+    let resumeStatus,holdStatus=false,failPhoto=true;
     let recordedPlanner=false;
     const questions=[];
     const photoId='11111111-1111-4111-8111-111111111111';
@@ -106,7 +106,7 @@ async function checkWidth(width,height){
           id:'yn',start:'2032-04-10',order:[2,1,0],extra:[],edges:'smart',people:2,budget:'Comfort',relaxed:false}}});
       }
       if(request.method()!=='GET'){writes.push(url.pathname);return route.abort()}
-      if(url.href===settings.cloud+'/api/plan/status'){await statusGate;return route.fulfill({
+      if(url.href===settings.cloud+'/api/plan/status'){if(holdStatus)await statusGate;return route.fulfill({
         json:planStatusFixture(request,{enabled:true,email:true,play:true,playPasses:true}),headers:{'Access-Control-Allow-Origin':'*'}
       })}
       if(url.href===gallery)return route.fulfill({headers:cors,json:[
@@ -487,6 +487,9 @@ async function checkWidth(width,height){
     const [calendar]=await Promise.all([p.waitForEvent('download'),click('Export to calendar')]);
     assert.match(calendar.suggestedFilename(),/\.ics$/i);
     await go('trips/');await has('New trip');await click(/^Beijing → Xi’an → Shanghai/);await has('Day by day');
+    // A previous discovery has opened this tab. Hold its fresh balance until after typing.
+    await p.getByRole('tab',{name:'Helper',exact:true}).waitFor();
+    holdStatus=true;
     await tab('Helper');await has('About this trip');
     assert.equal(await p.getByText('Try asking',{exact:true}).count(),0);
     await p.getByRole('textbox',{name:'Your trip or question'}).fill('How can I pay in China?');

@@ -826,6 +826,15 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     offline=true;await go();
     await shot('R7-no-connection',label('No connection. Your trip and guides are available offline.','暂无网络，行程和攻略仍可使用。'));
     await input.fill(t('Which bus?','坐哪趟车？'));assert.ok(await button('Send','发送').isDisabled());assert.equal(messages.length,6);
+    // An unavailable status keeps the last known Helper and its local tools.
+    await label('About this trip','关于这趟行程').waitFor();
+    await button('Travel tools','旅行工具').waitFor();
+    await tap('Remove trip','移除行程');
+    await label('Travel tools','旅行工具').waitFor();
+    await button('Station finder','车站查询').waitFor();
+    assert.equal(await label('About this trip','关于这趟行程').count(),0);
+    assert.equal(await label('Try asking','可以这样问').count(),0);
+    await tap('Attach trip','附上行程');
     offline=false;await tap('Check connection','重新检查连接');await warning.waitFor();
     assert.equal(await input.inputValue(),t('Which bus?','坐哪趟车？'));
     await go('');await tap('Account and settings','账号与设置');await tap('Settings','设置');
@@ -877,16 +886,40 @@ export async function exerciseHelper(page,{zh=false,build=resolve('dist/github-p
     assert.equal(await sessionWarning.count(),0);
     assert.equal(await page.evaluate(tab=>sessionStorage.getItem(tab),tab),null);
     assert.equal(await deviceSession(),null);
+    const saved=await data();
     configured=false;await go();
-    await label('Questions aren’t open yet. Your trip and guides are available offline.','提问暂未开放，行程和攻略仍可使用。').waitFor();
-    await label('About this trip','关于这趟行程').waitFor();
-    await button('Travel tools','旅行工具').waitFor();
-    await tap('Remove trip','移除行程');
-    await label('Travel tools','旅行工具').waitFor();
-    await button('Station finder','车站查询').waitFor();
+    const translate=page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true});
+    await translate.waitFor();
+    await label('Quick phrases · offline','常用语 · 离线').first().waitFor();
+    const editor=page.getByRole('textbox',{name:t('Text to translate','要翻译的内容'),exact:true});
+    const phrase=t('A quiet table, please','请给我一个安静的座位');
+    await editor.fill(phrase);
+    assert.equal(await input.count(),0);
+    assert.equal(await button('Travel tools','旅行工具').count(),0);
     assert.equal(await label('About this trip','关于这趟行程').count(),0);
     assert.equal(await label('Try asking','可以这样问').count(),0);
     assert.equal(await start.count(),0);
+    const boxes=()=>page.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>{
+      const {x,y,width,height}=tab.getBoundingClientRect();
+      return [x,y,width,height];
+    }));
+    const before=await boxes();
+    assert.equal(before.length,4);
+    const change=async open=>{
+      configured=open;
+      await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+      await (open?start:translate).waitFor();
+      assert.deepEqual(await boxes(),before);
+      assert.deepEqual(await data(),saved);
+    };
+    await change(true);
+    assert.equal(await input.inputValue(),'');
+    await input.fill(question);
+    await change(false);
+    assert.equal(await editor.inputValue(),phrase);
+    await change(true);
+    assert.equal(await input.inputValue(),question);
+    assert.equal(messages.length,6);
   }finally{
     await page.unroute(api,intercept);
     await page.unroute(scripts,preview);
@@ -988,12 +1021,17 @@ export async function exerciseSignIn(page,{zh=false,shot=async(_,el)=>el.waitFor
       localStorage.setItem('china-atlas:trips-v2',JSON.stringify(original));
     },{tab,remembered,original,lang:t('en','zh'),backupState});
     await go();
+    await page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true}).waitFor();
+    await button('Account and settings','账号与设置').click();
     const notice=label('Sign-in is paused. Your trips on this device are safe.','登录已暂停。本机上的行程是安全的。');
     await notice.waitFor();
     for(const control of [start,google,sendCode])assert.equal(await control.count(),0);
     assert.deepEqual(await trips(),original);
     assert.equal(issued,0);
-    paused=false;retrySignIn=true;
+    // Restore a confirmed open tab before exercising a transient sign-in error.
+    paused=false;
+    await go();await start.waitFor();
+    retrySignIn=true;
     await go();
     const retry=label('Couldn’t sign in. Try again.','登录未完成，请重试。');
     await retry.waitFor();

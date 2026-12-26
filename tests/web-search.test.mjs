@@ -37,6 +37,13 @@ test('only the production home is indexable, every root keeps ordinary English a
   assert.throws(()=>homePage(shell,host,'/other/cover.jpg',media));
   assert.throws(()=>homePage(shell.replace(entry,'/other/bundle.js'),host,'/travel/guides/photos/card.jpg',media),/entry script/);
   const html=homePage(shell,host,'/travel/guides/photos/card.jpg',media);
+  const tab=html.match(/<button data-start="assistant">([\s\S]*?)<\/button>/)[1];
+  assert.match(tab,/tab-translate.*>Translate<.*>翻译</);
+  assert.match(tab,/tab-helper.*>Helper<.*>小助手</);
+  assert.match(tab,/<svg [^>]*width="25" height="25"/);
+  assert.equal(tab.match(/<path d="([^"]+)"/)[1],html.match(/data-start="translate">.*?<path d="([^"]+)"/)[1]);
+  assert.match(html,/html\[data-helper=open\] #overview \.tab-translate\{display:none\}/);
+  assert.match(html,/#overview \.tab-helper,.*display:none/);
   assert.equal(homeTitle,'China Atlas: plan your China trip, map and itineraries');
   assert.ok(homeTitle.length<=60);
   assert.equal(html.match(/<title>([^<]+)<\/title>/)[1],homeTitle);

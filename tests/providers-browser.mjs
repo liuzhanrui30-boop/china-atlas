@@ -145,18 +145,25 @@ try{
       await page.locator('#request').waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(),/Helper|小助手/);
       await go();
-      await page.getByRole('tab',{name:t('Travel tools','旅行工具'),exact:true}).waitFor();
+      await page.getByRole('tab',{name:t('Translate','翻译'),exact:true}).waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(),/Helper|小助手|DeepSeek|Paper Kite Test/);
       assert.equal(await page.getByRole('button',{name:t('Send','发送'),exact:true}).count(),0);
-      await page.getByRole('textbox',{name:t('Search travel tools','查找旅行工具')}).waitFor();
-      await tap(t('More tools','更多工具'));
+      await page.getByRole('tab',{name:t('Translate','翻译'),exact:true,selected:true}).waitFor();
+      const translator=page.getByRole('textbox',{name:t('Text to translate','要翻译的内容'),exact:true});
+      await translator.waitFor();
+      await page.getByText(t('Quick phrases · offline','常用语 · 离线'),{exact:true}).first().waitFor();
+      await tap(t('English–Chinese phrasebook','英汉常用语手册'));
+      await page.getByRole('textbox',{name:t('Search English, Chinese or pinyin','搜索英文、中文或拼音')}).fill('taxi');
+      assert.equal(await page.locator('[data-sheet]').count(),0);
+      await page.getByRole('tab',{name:t('Toolkit','工具'),exact:true}).click();
+      await tap(t('All tools','全部工具'));
       await page.getByText(t('Stations & airports','车站与机场'),{exact:true}).first().waitFor();
       // Only questions are closed. Trip covers and opt-in partner links remain.
       const visit=async path=>{
         await page.goto(new URL(path+'/',root).href);
         await page.getByTestId('atlas-ready').waitFor();
         // City detail uses the full screen on phones.
-        if(path==='trips')await page.getByRole('tab',{name:t('Travel tools','旅行工具'),exact:true}).waitFor();
+        if(path==='trips')await page.getByRole('tab',{name:t('Translate','翻译'),exact:true}).waitFor();
         assert.doesNotMatch(await page.locator('body').innerText(),/Helper|小助手/);
       };
       await visit('trips');
