@@ -1,3 +1,4 @@
+import {outingPreview} from './outingSchedule';
 import {needsOwnDay,travelLabel} from './outingPlan';
 import {useHiddenHelper} from './providerChoice';
 import {finishedVisits} from './tripCompletion';
@@ -85,6 +86,7 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
   const journey=travelLabel(trip.days,index,lang==='zh');
   if (!day) return null;
   const note = dayNote(day);
+  const example=outingPreview(trip,catalog,lang,index);
   const suggested = schedule(day, catalog, day.agent?.hour ?? (trip.preferences.pace==='Relaxed'?10:9),!!trip.firstVisit);
   const needs = trip.preferences.foodNeeds ?? [];
   const meals = suitableDishes(cities[day.city].dishes ?? [], needs);
@@ -116,8 +118,8 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
           <SightArt place={place}/>
           <View style={[common.row,{gap:3}]}><Icon name="navigate" size={13}/><T kind="label">Go</T></View>
         </Pressable>}<Pressable accessibilityRole="button" onPress={() => onPlace(place)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
-          {!!buffer && <T kind="small">Allow 25 min between stops · estimate</T>}
-          <T kind="label">{suggested[i]?.when ?? slot} · {durationText(place.minutes,lang==='zh')}</T>
+          {!!buffer && !example && <T kind="small">Allow 25 min between stops · estimate</T>}
+          <T kind="label">{example?.times.get(place.id)??suggested[i]?.when??slot} · {durationText(place.minutes,lang==='zh')}</T>
           <T kind="card" style={{ fontSize: 15 }}>{sightTitle(place.name)}</T><T kind="small">{place.zone} · {place.price}</T>
           {trip.mustSee?.includes(place.id) && <T kind="label">Must-see</T>}
           {!seasonFits(place, day.date) ? <T kind="small" style={{color: palette.warning}}>Outside the winter season. Choose another sight.</T> :
@@ -127,9 +129,9 @@ export function DayCard({ hideRail=false,trip, index, catalog, onPlace, onSwap, 
         <IconButton name="switch" round label={compact?'Swap':'Swap stop'} onPress={()=>onSwap(index,place.id)}/>
       </View>,
     )}
-    {journey&&!day.stops.length&&<T raw>{lang==='zh'?'全天留给交通，请带上行李并确认住宿。':'Keep the day for travel. Take your bags and confirm your stay.'}</T>}
+    {example?.journey&&<T raw>{example.journey}</T>}
     {!journey&&day.stops.length === 0 && <T kind="small">{day.rail ? 'Keep arrival flexible after the train.' : 'Leave this day flexible for rest, meals and neighbourhood walks.'}</T>}
-    {!journey&&!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:16,padding:12}}>
+    {!example&&!journey&&!!dish && day.kind!=='departure' && <View style={{gap:3,backgroundColor:palette.pale,borderRadius:16,padding:12}}>
       <View style={common.row}><Icon name="food" size={17}/><T kind="label">Local dish to try</T></View>
       <T raw kind="card" selectable>{lang==='zh'?dish.chinese:dish.name+' · '+dish.chinese}</T><T kind="small">{dish.description}</T>
       {!needs.length && <Dining key={day.city+dish.chinese} city={day.city} daily={dish} {...{openUrl,onCopy}}/>}
@@ -356,8 +358,8 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
           const explore=item.kind==='explore'&&!item.rail;
           const journey=travelLabel(trip.days,position,zh);
           const cityName=journey??translate(cities[item.city].name);
-          const dayHeader=explore?(first?translate(sightTitle(first.name)):item.custom?.[0]?.title||(journey?(zh?'全天留给交通':'Full day for travel'):translate('Flexible time'))):
-            (item.rail?translate(cities[item.rail.from].name)+(item.rail.sameDayReturn?' ↔ ':' → '):'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
+          const dayHeader=explore?(first?translate(sightTitle(first.name)):item.custom?.[0]?.title||(journey??translate('Flexible time'))):
+            journey??(item.rail?translate(cities[item.rail.from].name)+(item.rail.sameDayReturn?' ↔ ':' → '):'')+cityName+(item.rail?'':' · '+translate(dayInfo[item.kind].label));
           const open=position===activeDay,today=item.date===date;
           const closed = stops.some(p => !openOn(p, item.date));
           const alert = closed ? (zh ? '请核对开放日期' : 'Check opening days') :
@@ -472,7 +474,7 @@ export function TripViews({ title:route,onRename,onAsk,tripKey,saveDay,initialOp
       {active && !!day.stops.length && day.stops.every(id => trip.visited?.includes(id)) && <T kind="label">All planned stops visited</T>}
       {active && day.stops.some(id => trip.visited?.includes(id)) &&
         <Button mode="plain" onPress={() => onVisit(trip.visited!.filter(id => day.stops.includes(id)).at(-1)!)}>Undo last visit</Button>}
-      {index === 0 && phase !== 'past' && <Panel>
+      {index === 0 && phase !== 'past' && !travelLabel(trip.days,index,zh) && <Panel>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: showArrival }} aria-expanded={showArrival} onPress={() => setShowArrival(!showArrival)} style={[common.row, { minHeight: 44 }]}>
           <Icon name="plane" /><T kind="card" style={{ flex: 1 }}>First hour in China</T><Icon name={showArrival ? 'minus' : 'plus'} />
         </Pressable>

@@ -35,7 +35,7 @@ export type Stop={
 };
 export type Leg={shortHop?:boolean;sameDayReturn?:boolean;mode:Mode;from:string;fromCity?:CityId;to:string;minutes:number;leaving?:string;arriving?:string;note?:string;cost?:Band};
 export type DayModel={
-  printing?:boolean;
+  printing?:boolean;exampleJourney?:boolean;
   kind:'full'|'arrival'|'departure'|'travel'|'free';date:string;index:number;count:number;
   base:string;area:string;areaPin:string;hotel?:string;point?:Point;endPoint?:Point;city?:CityId;currency:string;food?:string;
   stops:Stop[];options:Stop[];leg?:Leg;answers:TravelAnswers;pace:Trip['preferences']['pace'];
@@ -119,8 +119,11 @@ function cityStops({trip,catalog,areas,valuePlan}:CitySource,index:number,lang:L
   const district=stayDistrict(trip,index,areas);
   const point=points[city].hotels[district];
   if(stops.some(s=>needsOwnDay(s.place))||sideTrip(trip.days,index)){
-    const plannedStart=day.agent?.startTime??pref.startTime??(day.agent?String(day.agent.hour).padStart(2,'0')+':00':undefined);
-    return {stops,options:[],walks:[],indoor:[],point:undefined,district,auto:false,all:stops,
+    const plannedStart=day.agent?.startTime??pref.startTime??
+      (day.agent&&day.agent.hour!==9?String(day.agent.hour).padStart(2,'0')+':00':undefined);
+    const away=sideTrip(trip.days,index);
+    const localDay=!away||away.stage==='back';
+    return {stops,options:[],walks:localDay?localStops(city,lang):[],indoor:[],point:localDay?point:undefined,district,auto:false,all:stops,
       nightSight:undefined,plannedStart};
   }
   const walks=localStops(city,lang);
@@ -320,7 +323,7 @@ function cityModel(source:CitySource,index:number,lang:Language,guides:Guides,us
   const palace=auto&&kind==='full'&&stops[0]?.id==='army'?all.find(s=>s.id==='huaqing'):undefined;
   // Helper's general sightseeing hour is not a train appointment.
   const start=leg?.shortHop?day.agent?.startTime??p.startTime:stops[0]?.id==='yj-market'?'06:30':plannedStart??(trip.firstVisit&&stops[0]?.id==='tp-jiufen'?'09:30':undefined);
-  return {date,kind,index,count:trip.days.length,base:away??(z?base.chinese:base.name),point,walks,indoor,auto,keepMorning,all,
+  return {date,kind,index,count:trip.days.length,exampleJourney:!!away||stops.some(s=>needsOwnDay(s.place)),base:away??(z?base.chinese:base.name),point,walks,indoor,auto,keepMorning,all,
     firstVisit:trip.firstVisit,change,nightSight,
     lintong:palace&&{...palace,reserve:used.has(palace.id)},
     area:away??tr(district,lang),areaPin:away?'':toChinese(district).startsWith(base.chinese)?toChinese(district):base.chinese+' '+toChinese(district),airport:tr(base.airport,lang),hotel:away||rail?.sameDayReturn?undefined:staysAt(trip,index),city,currency:'CNY',

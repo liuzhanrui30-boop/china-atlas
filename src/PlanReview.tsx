@@ -1,3 +1,4 @@
+import {outingReview} from './outingReview';
 import {sightTitle} from './sightTitle';
 import {logisticsText,reviewPair,tripStats} from './reviewText';
 import {useMemo, useState} from 'react';
@@ -54,6 +55,7 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
     return {id,choice:place&&visitLimit(place,f)} as const;
   });
   const conflicts=blocked.filter(b=>!b.choice).map(b=>byName(b.id));
+  const fix=conflicts.length?outingReview(f,fit,catalog,zh):undefined;
   const assumed=zh?'（默认）':' (default)';
   const people=f.people??1, children=f.childAges??[], seniors=f.seniors??0;
   const adults=people-children.length-seniors;
@@ -80,6 +82,7 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
   ];
   const apply=(p:Preferences)=>change({...a,days:p.days,start:p.start,flexible:p.flexible,month:p.month,allocation:p.allocation,dayTrip:p.dayTrip});
   const stays=catalog.filter(p=>p.outing?.stay&&pins.includes(p.id));
+  const confirmed=stays.filter(p=>!fit.missing.includes(p.id));
   const outing=!stays.length&&!route&&valid&&dayTripOption(f,!!a.departure);
   return <View style={{gap:8}}>
     <Panel style={{gap:0,paddingVertical:0}}>
@@ -92,16 +95,20 @@ export function PlanReview({form:f,answers:a,today,catalog,pins,fit,editing,rout
           <T raw kind="label">{zh?'编辑':'Edit'}</T>
         </Pressable>)}
     </Panel>
-    {!!stays.length&&<T raw>{stays.map(p=>byName(p.id)).join(' · ')}{zh?'需另订当地住宿，往返各留一天。':' · Book a separate stay and keep a full day each way for travel.'}</T>}
+    {!!confirmed.length&&<T raw>{confirmed.map(p=>byName(p.id)).join(' · ')}{zh?'需另订当地住宿并核对往返班次。':' · Book a separate stay and check both connections.'}</T>}
     <DateWarnings form={f} {...{today,editing}} change={apply}/>
     {!!fit.missing.length && <View style={common.stack} accessibilityLiveRegion="polite">
       {blocked.map(({id,choice})=>choice&&<T raw key={id}>{choiceText(byName(id),choice,zh)}</T>)}
       {blocked.some(b=>b.choice)&&<T raw kind="small">{zh?'请编辑必去景点或调整相应偏好后再创建行程。':'Edit your must-sees or the selected preferences to continue.'}</T>}
-      {!!conflicts.length&&<T raw style={{color:palette.warning}}>{zh?'无法安排以下景点，请调整日期或取消选择。':'Change dates or remove these stops.'} {conflicts.join(', ')}</T>}
-      {fit.move && <Button mode="soft" onPress={()=>apply(fit.move!.plan)}>
+      {fix&&<View testID="outing-fix" style={common.stack}>
+        <T raw style={{color:palette.warning}}>{fix.reason}</T>
+        <Button mode="soft" onPress={()=>apply(fix.plan)}>{fix.label}</Button>
+      </View>}
+      {!fix&&!!conflicts.length&&<T raw style={{color:palette.warning}}>{zh?'无法安排以下景点，请调整日期或取消选择。':'Change dates or remove these stops.'} {conflicts.join(', ')}</T>}
+      {!fix&&fit.move && <Button mode="soft" onPress={()=>apply(fit.move!.plan)}>
         {zh?'从'+name(fit.move.from)+'移一晚到'+name(fit.move.to):'Move one night from '+name(fit.move.from)+' to '+name(fit.move.to)}
       </Button>}
-      {fit.suggestion && <Button mode="soft" onPress={()=>apply(withDuration(f,fit.suggestion!))}>
+      {!fix&&fit.suggestion && <Button mode="soft" onPress={()=>apply(withDuration(f,fit.suggestion!))}>
         {zh?'调整为 '+fit.suggestion+' 天':'Use '+fit.suggestion+' days'}
       </Button>}
     </View>}

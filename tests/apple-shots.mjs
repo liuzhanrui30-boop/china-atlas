@@ -10,7 +10,7 @@ import {pagesBuild,root} from './gesture-input.mjs';
 import {createCityTrip} from './plan-fixture.mjs';
 import {waitForPhotos} from './photo-readiness.mjs';
 import chinese from '../src/zh.json' with {type:'json'};
-import {duo,output,phones,scenes,screenProblems,screenSets} from '../tools/apple-screens.mjs';
+import {checkFrame,duo,output,phones,scenes,screenProblems,screenSets} from '../tools/apple-screens.mjs';
 import {browserClock,reviewStart} from './browser-clock.mjs';
 
 const wall=browserClock(reviewStart);
@@ -54,9 +54,28 @@ try {
             return img.naturalWidth>=200 && b.width>0 && b.height>0 && b.bottom>0 &&
               b.top<innerHeight && b.left<innerWidth && b.right>0;
           });
-          return {width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth,
+          const marker=document.createElement('span');
+          marker.style.color='var(--warning)';
+          document.body.appendChild(marker);
+          const colour=getComputedStyle(document.documentElement).getPropertyValue('--warning')&&getComputedStyle(marker).color;
+          marker.remove();
+          const lines=[];
+          const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+          for(let node=walker.nextNode();node;node=walker.nextNode()){
+            const el=node.parentElement;
+            if(!el||!node.data.trim()||el.closest('style,script'))continue;
+            const style=getComputedStyle(el);
+            if(style.visibility!=='visible'||!el.checkVisibility({opacityProperty:true}))continue;
+            const range=new Range();
+            range.selectNodeContents(node);
+            if(![...range.getClientRects()].some(b=>b.width&&b.height&&b.right>0&&b.left<innerWidth&&b.bottom>0&&b.top<innerHeight))continue;
+            const warning=style.color===colour||!!el.closest('[data-testid="sight-warnings"],[data-testid="outing-fix"],[role="alert"]');
+            lines.push({text:node.data,warning});
+          }
+          return {lines,width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth,
             left:box.left,right:box.right,cover:visible?.currentSrc,text:document.body.innerText};
         });
+        checkFrame(file,layout.lines);
         assert.equal(layout.width,viewport.width,file);
         assert.equal(layout.height,viewport.height,file);
         assert.ok(layout.scroll<=viewport.width+1 && layout.left>=-1 && layout.right<=viewport.width+1,
@@ -71,7 +90,9 @@ try {
       }
       // Build and persist the trip with the planner's own controls in the fixture language.
       await go('plan/');
-      await createCityTrip(page);
+      await createCityTrip(page,8);
+      await page.getByTestId('open-day-7').waitFor({state:'attached'});
+      assert.equal(await page.getByTestId('sight-warnings').count(),0,'Store trip must be warning-free');
       await page.evaluate(language=>localStorage.setItem('china-atlas:language',language),lang);
       await go(''); await shot(0,label('Classic China'));
       await go('trips/');

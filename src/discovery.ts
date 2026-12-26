@@ -16,13 +16,15 @@ export function searchAtlas(query: string, catalog: Place[]) {
   if (!key || city || provinces) return {city,provinces, places:city ? catalog.filter(place => place.city === city.id) : [], food:[], phrases:[]};
   const places = ranked(catalog, place => score([place.name, toChinese(place.name), place.address, place.zone,
     ...sightAliases(place.id), ...(parts.length > 1 ? [cities[place.city].name, cities[place.city].chinese] : [])]));
+  const wall=['great-wall','badaling','cd-jinshanling'];
+  const wallQuery=['greatwall','greatwallofchina','thegreatwall','thegreatwallofchina','长城','万里长城','中国长城'].includes(normalize(searchText(query)));
   const food = ranked(dishes, ({dish}) => score([dish.name, dish.chinese, dish.pinyin]));
   const phrases = ranked(cards, ({group,card}) => score([group, toChinese(group), ...card]));
   // A close city spelling must never hide an exact name in another group.
   if (![places[0], food[0], phrases[0]].some(hit => hit?.score === 4)) {
     if (guess) return {city:guess,guess, places:catalog.filter(place => place.city === guess.id), food:[], phrases:[]};
   }
-  return {city, places:places.map(hit => hit.item), food:food.map(hit => hit.item), phrases:phrases.map(hit => hit.item)};
+  return {city, places:wallQuery?wall.flatMap(id=>catalog.filter(p=>p.id===id)):places.map(hit => hit.item), food:food.map(hit => hit.item), phrases:phrases.map(hit => hit.item)};
 }
 
 export const shortcuts=[

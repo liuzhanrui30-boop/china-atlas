@@ -1,3 +1,4 @@
+import {travelLabel} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {cities,type Place} from './catalog';
 import {toChinese,type Language} from './language';
@@ -29,11 +30,12 @@ export function sharedSummary(plan:ReviewRoute,catalog:Place[],lang:Language,tim
   const name=(id:string)=>tr(sightTitle(catalog.find(v=>v.id===id)?.name??(zh?'未知景点':'Unknown stop')));
   const list=(items?:string[])=>items?.length?[...items].sort().map(name).join(zh?'、':', '):undefined;
   return {
-    days:plan.days.map(day=>{
+    days:plan.days.map((day,index)=>{
       const stages={arrival:zh?'抵达':'Arrival',departure:zh?'离开':'Departure',rail:zh?'换城':'Transfer',explore:zh?'自由活动':'Free time'};
       const from=day.rail?tr(cities[day.rail.from].name)+' → ':'';
       const visits=day.stops.map(name).join(' · ');
-      const caption=day.kind==='explore'&&visits?visits:[stages[day.kind],visits].filter(Boolean).join(' · ');
+      const journey=travelLabel(plan.days,index,zh);
+      const caption=journey&&!visits?journey:day.kind==='explore'&&visits?visits:[stages[day.kind],visits].filter(Boolean).join(' · ');
       return {date:day.date,city:from+tr(cities[day.city].name),stops:caption,
         when:timing?plannedStart(day,plan)??undefined:undefined};
     }),

@@ -1,3 +1,4 @@
+import {commonHours,needsOwnDay,outingLunch} from './outingPlan';
 import {guideHours} from './guideHours';
 import {isNightSight} from './signatures';
 import { z } from 'zod';
@@ -50,17 +51,23 @@ export function schedule(day: Trip['days'][number], catalog: Place[], hour: numb
   let time = (day.kind === 'arrival' ? 15 : day.kind === 'departure' ? 8 : hour) * 60;
   if (day.agent?.startTime) time = Number(day.agent.startTime.slice(0,2))*60 + Number(day.agent.startTime.slice(3));
   const clock = (m: number) => String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
+  const paired=day.stops.length===2&&day.stops[0]==='mount-qingcheng'&&day.stops[1]==='dujiangyan';
   return day.stops.map((id,i) => {
     const place = catalog.find(p => p.id === id)!;
-    if (i) {
+    if(paired&&i)time+=90;
+    else if (i) {
       time += 25;
       if (time >= 11 * 60 + 30 && time < 14 * 60) time += 60;
     }
     if(firstVisit&&isNightSight(place.id)&&day.kind!=='departure')time=Math.max(time,19*60);
-    if(place.outing&&!day.agent?.startTime)time=Math.max(time,guideHours(place,day.date)?.open??0);
+    if(place.outing&&!day.agent?.startTime){
+      if(!i&&hour===9&&paired)time=510;
+      if(!i&&hour===9&&place.outing.park)time=585;
+      time=Math.max(time,guideHours(place,day.date)?.open??commonHours(place.id)?.open??0);
+    }
     const start = time;
-    time += place.minutes;
-    return { place, when: day.rail && !day.agent?.startTime ? 'After arrival' : clock(start) + ' – ' + clock(time), end: time };
+    time += place.minutes+(needsOwnDay(place)&&!paired?outingLunch(start,place.minutes,!!place.outing?.park):0);
+    return { place, start, when: day.rail && !day.agent?.startTime ? 'After arrival' : clock(start) + ' – ' + clock(time), end: time };
   });
 }
 
@@ -109,9 +116,9 @@ export function makePlan(input: unknown, catalog = places): Trip {
     const detail = spec.details.find(rule => rule.day === index + 1);
     day.agent = { hour: spec.startHour, note: detail?.note, startTime: detail?.startTime, original: [...day.stops] };
     const planned=schedule(day,catalog,spec.startHour);
-    for(const {place,end} of planned)if(place.outing){
-      const hours=guideHours(place,day.date),begin=end-place.minutes;
-      if(hours&&(begin<hours.open||begin>(hours.entry??1440)||end>hours.close))
+    for(const {place,start,end} of planned)if(place.outing){
+      const hours=guideHours(place,day.date),window=hours??commonHours(place.id);
+      if(window&&(start<window.open||start>(hours?.entry??1440)||end>window.close))
         throw Error('Day '+(index+1)+': '+place.id+' does not fit. Check the city, opening day, pace and transfer time.');
     }
     if (planned.some(row => row.end >= 24*60)) throw Error('Activities run past midnight. Choose an earlier start or fewer stops.');

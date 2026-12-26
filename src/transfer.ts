@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { cityIds, type Place } from './catalog';
+import {needsOwnDay,outingFor} from './outingPlan';
+import {clock} from './guideHours';
 import {schedule} from './agent';
 import { budgets, buildTrip, cityBlocks, initialSplit, interests, paces, preferencesError, type Day,type Trip } from './planner';
 
@@ -24,7 +26,11 @@ const shared = z.strictObject({
 // Only share the first planned activity time by explicit choice. Nothing
 // comes from the booking wallet, notes, hotel addresses or the spending book.
 export function plannedStart(day:Day,trip:Trip){
-  if(!day.stops.length||!day.agent)return null;
+  const first=day.stops[0];
+  if(!first)return null;
+  const at=day.timing?.['visit:'+first]?.at;
+  if(needsOwnDay(outingFor(first))&&at!==undefined&&Number.isInteger(at)&&at>=300&&at<1260)return clock(at);
+  if(!day.agent)return null;
   if(day.agent.startTime&&/^(?:0[5-9]|1[0-9]|20):[0-5][0-9]$/.test(day.agent.startTime))return day.agent.startTime;
   const hour=day.agent.hour;
   if(day.rail||day.kind!=='explore'||hour===(trip.preferences.pace==='Relaxed'?10:9)||!Number.isInteger(hour)||hour<6||hour>12)return null;

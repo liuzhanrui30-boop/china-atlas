@@ -1,3 +1,6 @@
+import {outingSchedule} from './outingSchedule';
+import {travelLabel} from './outingPlan';
+import {clock} from './dayDetails';
 import {cities,type Place} from './catalog';
 import {schedule} from './agent';
 import {openOn,type Trip} from './planner';
@@ -58,19 +61,27 @@ function dayOff(kind:string,name:string,pin:string):Pick<PassDay,'phrase'|'rows'
 export function passDays(source:ExportSource):PassDay[]{
   if('trip' in source){
     const {trip,catalog}=source;
-    return trip.days.map(d=>{
+    const scheduleDays=outingSchedule(trip,catalog,'en');
+    return trip.days.map((d,index)=>{
+      const view=scheduleDays[index];
       const city=cities[d.city],from=d.rail?cities[d.rail.from]:undefined;
       const base={title:city.name,local:city.chinese,scene:scene(city.name),date:d.date};
       const rows:PassRow[]=from?[transit(from.name+' → '+city.name,from.chinese+' → '+city.chinese)]:[];
+      if(view&&!d.stops.length){
+        const title=travelLabel(trip.days,index,false)!,local=travelLabel(trip.days,index,true)!;
+        return {...base,title,local,phrase:'ticket',rows:[transit(view.items.find(r=>r.id==='train')!.title,local)]};
+      }
       const times=schedule(d,catalog,d.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9));
       for(const {place,when,end} of times){
         const hours=guideHours(place,d.date);
         const start=end-place.minutes;
-        const mismatch=end>=1440||!!(hours&&when!=='After arrival'&&
+        const visit=view?.items.find(r=>r.stop?.id===place.id);
+        const resume=view?.items.find(r=>r.id==='resume:'+place.id);
+        const mismatch=view?!!view.conflicts.length:end>=1440||!!(hours&&when!=='After arrival'&&
           (start<hours.open||start>(hours.entry??hours.close)||end>hours.close));
         const closed=!openOn(place,d.date);
         rows.push({name:place.name,pin:destination(place.id,place.address),gate:gateKey(place.id),
-          hint:closed?'Check for closure':mismatch?'Recheck visit time':when,
+          hint:closed?'Check for closure':mismatch?'Recheck visit time':visit?clock(visit.start)+' – '+clock((resume??visit).end):when,
           review:closed||mismatch});
       }
       if(!rows.length)return {...base,...dayOff(d.kind,city.name,city.chinese)};

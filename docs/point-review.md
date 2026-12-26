@@ -28,7 +28,9 @@ Beijing and Shanghai also store four matching walk records in `src/sightGuides/b
 
 ### L3 open locations · 待核实点位
 
-No map point or estimated travel time for these eleven published places. 下列十一处已收录，暂不标点或估算交通时间。
+All eleven still lack a confirmed door. The [separate area review](outing-transport.md#overview-areas--概览区域) records eight map-only centres and the three omissions. The earlier distances below are the door checks. None of the area coordinates enters the routing tables.
+
+下列十一处仍无核实的入口。另见[景区范围核对](outing-transport.md)，其中八处仅标大致区域，三处不标点。下表保留原有入口核对结果，区域坐标不参与路线计算。
 
 | Place · 地点 | Reason · 原因 |
 |---|---|

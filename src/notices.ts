@@ -60,6 +60,11 @@ export function regionalVisits(days:RegionalDay[], stops:readonly RegionalStop[]
   }));
 }
 
+export function shortAdmission(place:Place,date:string|undefined,zh:boolean){
+  return date&&noticesFor(place.id,date).some(n=>n.ticketRequired)
+    ? admissionText(place,date,zh) : place.price;
+}
+
 export function admissionText(place:Place, date:string|undefined, zh:boolean) {
   return date && noticesFor(place.id,date).some(n=>n.ticketRequired)
     ? (zh?'需购票，符合条件者免票':'Paid entry unless exempt')

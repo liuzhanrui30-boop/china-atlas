@@ -124,7 +124,8 @@ export function guideHtml(guide, lang, web, image, card, store = '', staging = f
 <link rel="icon" href="${root}/favicon.ico">
 ${directory ? '' : breadcrumbs(web + index, canonical, title)}
 <style>${style}</style></head>
-<body>
+<body${guide.illustration?' itemscope itemtype="https://schema.org/WebPage"':''}>
+${guide.illustration?'<meta itemprop="image" content="'+escape(image)+'"><meta itemprop="name" content="'+escape(title)+'">':''}
 <header><a class="brand" data-guide lang="en" href="${root + index}">China Atlas</a>
 <a id="language" lang="${language}" hreflang="${language}" href="${new URL(base).pathname}${zh ? '' : 'zh/'}">${text('简体中文','English')}</a></header>
 <main>
@@ -140,9 +141,11 @@ ${directory ? `<nav aria-label="${text('Guide sections', '攻略分类')}">${sec
 <dl>${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('\n')}</dl>
 <h2>${text('Day by day','每日安排')}</h2>
 ${(advice??[]).map(note => `<p>${escape(note)}</p>`).join('\n')}
-<ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops) + '</span>' : ''}</div></li>`).join('\n')}</ol>`}
+<ol role="list">${days.map(([name, stops], i) => `<li><span>${text('Day ' + (i+1), '第 ' + (i+1) + ' 天')}</span><div><strong>${escape(name)}</strong>${stops ? '<span>' + escape(stops).replaceAll('\n','<br>') + '</span>' : ''}</div></li>`).join('\n')}</ol>`}
 ${guide.illustration ? `<h2>${text('Visiting tips','游览提示')}</h2>
 ${guide[lang].tips.map(tip=>'<p>'+escape(tip)+'</p>').join('\n')}
+${guide[lang].transport?.length?`<h2>${text('Transport references','交通参考')}</h2>
+<nav aria-label="${text('Transport references','交通参考')}">${guide[lang].transport.map(s=>'<a rel="noreferrer" href="'+escape(s.url)+'">'+escape(s.label)+'</a>').join('\n')}</nav>`:''}
 <h2>${text('Official sources','官方来源')}</h2>
 <p>${text('Checked ','核对日期 ')}${guide.verified}</p><nav aria-label="${text('Official sources','官方来源')}">
 ${guide[lang].sources.map(s=>'<a rel="noreferrer" href="'+escape(s.url)+'">'+escape(s.label)+(s.url.startsWith('http:')?' (HTTP)':'')+'</a>').join('\n')}</nav>` : ''}

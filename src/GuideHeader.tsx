@@ -44,7 +44,7 @@ export function GuideHeader({children, ...props}: GuideHeaderProps & {children: 
     <Skeleton height={90}/>
   </>;
   return <>
-    {enabled && gallery ? <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/> : <HeroHeader {...props}/>}
+    {enabled && gallery ? <gallery.GalleryHeader key={props.place?.id ?? props.city} {...props}/> : <HeroHeader {...props} illustrated={!!props.place?.outing}/>}
     {children}
   </>;
 }

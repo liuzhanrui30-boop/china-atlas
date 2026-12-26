@@ -417,7 +417,7 @@ export function AtlasMap({onRegion, onCity, compact, trip, stops, onStop, focusR
       </G>
       {scale<detailAt&&<MapWater scale={scale} whenStill={motion.whenStill}/>}
       {!!picked && <Path d={geography.regions[picked as keyof typeof geography.regions]} pointerEvents="none" fill={palette.mapPick} stroke={palette.accent} strokeWidth={2.4/scale} strokeLinejoin="round"/>}
-      {points.length > 1 && !picked && (web ? <g key={strokeKey} {...{'data-line':'draw'}} pointerEvents="none" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {points.length > 1 && !picked && !stops?.some(s=>s.approximate) && (web ? <g key={strokeKey} {...{'data-line':'draw'}} pointerEvents="none" fill="none" strokeLinecap="round" strokeLinejoin="round">
         {[paper,accent].map((stroke,i)=><path key={stroke} d={activePath} pathLength={1} stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale}/>)}
       </g> : [paper,accent].map((stroke,i)=><Path key={stroke} d={activePath} pointerEvents="none"
         fill="none" stroke={stroke} strokeWidth={(i ? 3.7 : 7)/scale} strokeLinecap="round" strokeLinejoin="round"/>))}
