@@ -76,6 +76,6 @@ export function visitWindow(day: Day, pref: Preferences) {
   return Math.min(end, 20 * 60) - startMinute(day, pref);
 }
 
-export function shortDays(pref: Preferences) {
+export function shortDays(pref: TravelAnswers) {
   return !!(pref.seniors || pref.mobility || pref.childAges?.some(age => age !== null && age < 7));
 }

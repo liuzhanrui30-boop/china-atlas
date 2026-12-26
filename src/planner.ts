@@ -469,7 +469,7 @@ function fillDays(pref:Preferences,days:Day[],catalog:Place[],requested:Set<stri
     const orders=group.length===2?[group,[...group].reverse()]:[group];
     for(const order of orders){
       // Keep the old interior placement when it fits. A short train can
-      // also use an uncommitted first morning or last afternoon.
+      // also connect to an arrival or departure if the full itinerary fits.
       const window=(edges:boolean)=>days.findIndex((_,start)=>start+order.length+2<=days.length&&
         days.slice(start,start+order.length+2).every((day,i)=>day.city===order[0]!.city&&
           !day.rail&&!held.has(start+i)&&(i===0||i>order.length?

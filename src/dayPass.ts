@@ -69,7 +69,17 @@ export function passDays(source:ExportSource):PassDay[]{
       const rows:PassRow[]=from?[transit(from.name+' → '+city.name,from.chinese+' → '+city.chinese)]:[];
       if(view&&!d.stops.length){
         const title=travelLabel(trip.days,index,false)!,local=travelLabel(trip.days,index,true)!;
-        return {...base,title,local,phrase:'ticket',rows:[transit(view.items.find(r=>r.id==='train')!.title,local)]};
+        const train=view.items.find(r=>r.id==='train')!;
+        const leave=view.items.find(r=>r.id==='out'),boarding=view.items.at(-1)!;
+        const connection:PassRow[]=[];
+        if(d.kind==='arrival')connection.push(transit(view.items[0]!.title,city.chinese,clock(view.items[0]!.start)),
+          transit(view.items[1]!.title,'提取行李',clock(view.items[1]!.start)));
+        connection.push(transit(train.title,local,'Use the stops on your ticket'));
+        if(leave){
+          connection.push(transit(leave.title,boarding.mode==='train'?'车站':'机场',clock(leave.start)+' – '+clock(leave.end)),
+            transit(boarding.title,boarding.mode==='train'?'到站候车':'机场值机',clock(boarding.start)+' – '+clock(boarding.end)));
+        }
+        return {...base,title,local,phrase:'ticket',rows:connection};
       }
       const times=schedule(d,catalog,d.agent?.hour??(trip.preferences.pace==='Relaxed'?10:9));
       for(const {place,when,end} of times){

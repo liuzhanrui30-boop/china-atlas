@@ -66,8 +66,16 @@ test('sitemap covers both indexes and every Discover city, featured route and re
         assert.ok(html.includes(outing.verified));
         assert.ok(html.includes('itemtype="https://schema.org/WebPage"'));
         assert.ok(html.includes('itemprop="image" content="'+image+'"'));
-        for(const [,day] of data.days)for(const meal of lang==='zh'?['早餐','午餐','晚餐']:['Breakfast','Lunch','Dinner'])
-          assert.ok(day.toLowerCase().includes(meal.toLowerCase()),guide.path+' '+meal);
+        for(const [j,[,day]] of data.days.entries()){
+          const zh=lang==='zh';
+          const edge=['mount-emei','chimelong-ocean-kingdom'].includes(outing.id);
+          const required=edge&&j===0?(zh?['抵达','提取行李','晚餐']:['Arrive in','Collect luggage','Dinner']):
+            edge&&j===data.days.length-1?(zh?['早餐','午餐','取回寄存行李','前往机场','机场值机']:['Breakfast','Lunch','Pick up stored bags','To the airport','Airport check-in']):
+            zh?['早餐','午餐','晚餐']:['Breakfast','Lunch','Dinner'];
+          for(const label of required)assert.ok(day.toLowerCase().includes(label.toLowerCase()),guide.path+' '+label);
+          if(edge&&j===0)assert.doesNotMatch(day,/Breakfast|Check out|早餐|退房/);
+          if(edge&&j===data.days.length-1)assert.doesNotMatch(day,/Dinner|Free evening|晚餐|晚上自由活动/);
+        }
         if(photoSights.includes(outing.id)){
           assert.equal(guide.illustration,undefined);
           assert.equal(credit.sightId,outing.id);
@@ -81,7 +89,7 @@ test('sitemap covers both indexes and every Discover city, featured route and re
         }
         assert.deepEqual(data.sources.map(s=>s.url),[outing.url,...(outing.outing.links??[]).map(s=>s.url)]);
         for(const s of data.sources)assert.ok(html.includes('href="'+s.url+'"'),s.url);
-        assert.equal(data.days.length,outing.outing.stay?3:1);
+        assert.equal(data.days.length,outing.id==='chimelong-ocean-kingdom'?4:outing.outing.stay?3:1);
         assert.ok(data.days.some(([name])=>name===data.title));
         if(outing.id==='tiananmen-square'){
           assert.match(html,lang==='zh'?/同日游览故宫/:/Forbidden City on the same day/);

@@ -84,7 +84,9 @@ function DaysIndex({trip,catalog,index,onSelect}:PlanProps&{index:number;onSelec
       const city=journey??t(cities[day.city].name);
       const title=(zh?'第 '+(i+1)+' 天':'Day '+(i+1))+' · '+city;
       const detail=day.rail?t(cities[day.rail.from].name)+' → '+city:stops.join(' · ')||
-        (journey?(zh?'全天留给交通':'Full day for travel'):day.kind==='departure'?(zh?'离开':'Departure'):(zh?'自由活动':'Flexible time'));
+        (journey&&day.kind==='arrival'?(zh?'先提取行李，再去车站':'Collect bags, then go to the station'):
+        journey&&day.kind==='departure'?(zh?'返程后取行李，预留登乘时间':'Pick up bags and allow time to board'):
+        journey?(zh?'全天留给交通':'Full day for travel'):day.kind==='departure'?(zh?'离开':'Departure'):(zh?'自由活动':'Flexible time'));
       return <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{selected:i===index}} aria-pressed={i===index}
         onPress={()=>onSelect(i)} style={({pressed})=>[common.row,styles.dayRow,(pressed||index===i)&&{backgroundColor:palette.tint}]}>
         <DiscoverPhoto cover={{city:day.city}} style={styles.thumb}/>

@@ -1,10 +1,26 @@
-# L3d · Outing review · 景点行程复核
+# Outing days · 景点行程复核
 
-## What changed · 变化
+## Arrival and departure · 抵达与离程
 
-The four-day Emei example was missing on the original branch. It now fits in three days with the first and last mornings free for travel. No warning appears in the four-day example. Wuzhen fits by moving one night within the existing five days. The original public guides used two generic covers across the 19 sights. Each sight now has its own drawing.
+For a short stay, keep both train journeys on full days when possible. Otherwise check the complete connections. A new booking can use the first day only if the traveller can collect bags, reach the station, board the train, get to the next hotel and finish check-in by 19:00. Arrival defaults to 13:00 for this connection. Allow 30 minutes to arrive and 25 minutes to collect bags. There is no hotel checkout on arrival.
 
-原分支的成都四日行程排不下峨眉山。现在只要首尾日早晨可以安排交通，三天即可，四日行程无需提醒。乌镇只需在五天内调整一晚住宿。原来 19 个景点的公开攻略共用两种插画，如今各有一幅。
+短途住宿优先使用两个完整的交通日。若天数不足，逐段核算接驳。抵达日默认 13:00 到达，预留 30 分钟办理抵达手续、25 分钟提取行李，不安排退房。只有在前往车站、安检候车、乘车、接驳到酒店并办好入住后，仍能在 19:00 前或准时开始晚餐，才使用抵达日出发。
+
+On the last day, check out of the side stay and take the morning train back. Allow 15 minutes to store bags at the station, 45 minutes for lunch and 15 minutes to collect bags. Keep the normal ride and boarding buffer for the flight or onward train. Confirm storage hours. No hotel night or evening outing is added at the departure point.
+
+离程日从异地住宿处退房，乘上午的列车返回。预留 15 分钟寄存行李、45 分钟午餐和 15 分钟取行李。核实寄存时间，保留与普通离程日相同的接驳及值机或候车时间。离程地不再安排住宿或夜游。
+
+Guangzhou South to Baiyun Airport has a 125-minute allowance in the default plan. In reverse, arriving at 13:00 would put dinner in Zhuhai at 19:25, so allow four days. A confirmed earlier arrival can fit three. For Emei, the Chengdu East station point is an example for estimating the transfer. Confirm the actual station on 12306. With four days in Chengdu the third afternoon is back in the city and day four is a normal departure. Jiuzhaigou, Huanglong and Zhangye still require two separate travel days.
+
+默认方案为广州南站至白云机场预留 125 分钟。反向接驳若 13:00 抵达，珠海晚餐最早为 19:25，因此需四天。确认较早抵达时，三天也可能排下。峨眉山行程仅用成都东站作为接驳估算的示例，请在 12306 确认实际车站。成都四日行程第三天下午回到市区，第四天正常离程。九寨沟、黄龙和张掖仍需单独预留两个交通日。
+
+An unrecognised terminal or insufficient time requires a separate travel day. Review checks the proposed dates before offering a change. Previously saved days retain their dates, stops and edits. Check the warning on an older itinerary if the full connection now runs late. Public trip links keep the day order and omit private terminal names and times. Check the local travel settings when opening a link.
+
+若无法识别机场或车站，或时间不足，须另留交通日。核对页先验证调整后的行程，再提供修改选项。已保存行程保留日期、景点和个人修改。如果旧行程的接驳时间紧，请查看当日提醒。公开行程链接保留每日顺序，不含私人交通地点和时间。打开链接后请核实本地交通设置。
+
+Shanghai and Hong Kong Disneyland include dinner and optional evening time in the park. Check that day's programme, closing time and last return. No show time is assumed.
+
+上海和香港迪士尼乐园安排园内晚餐，晚上可按当天节目选择是否留下。请核对闭园时间及返程末班车，行程不预设演出时间。
 
 ## Review messages · 核对页提示
 
@@ -12,6 +28,7 @@ The four-day Emei example was missing on the original branch. It now fits in thr
 |---|---|---|
 | Chengdu 3 days · 成都 3 天 | Jiuzhaigou needs 5 days in Chengdu, including travel. **Add 2 days** | 九寨沟含往返交通，成都行程需 5 天。**增加 2 天** |
 | Chengdu 2 days · 成都 2 天 | Mount Emei needs 3 days in Chengdu, including travel. **Add 1 day** | 峨眉山含往返交通，成都行程需 3 天。**增加 1 天** |
+| Guangzhou 3 days · 广州 3 天 | Chimelong Ocean Kingdom needs 4 days in Guangzhou, including travel. **Add 1 day** | 珠海长隆海洋王国含往返交通，广州行程需 4 天。**增加 1 天** |
 | Shanghai, Suzhou, Hangzhou 5 days · 沪苏杭 5 天 | Wuzhen needs a full day from Hangzhou. **Move one night from Suzhou to Hangzhou** | 乌镇需要从杭州出发，留出一整天。**从苏州移一晚到杭州** |
 
 ## Drawn covers · 插画封面
@@ -56,11 +73,10 @@ The following rows are the collapsed day view, including every transfer and free
 - 09:45–12:30 · Shanghai Disneyland · Suggested visit. Check today’s opening and closing times with the park.
 - 12:30–13:30 · Lunch · Inside the park
 - 13:30–17:15 · Continue · Shanghai Disneyland · Suggested visit. Check today’s opening and closing times with the park.
-- 17:15–18:00 · Back to Shanghai · Taxi · Estimate · 45 min. Check traffic.
-- 18:00–19:00 · Dinner · Shanghai
-- 19:00–19:10 · To Shanghai Hong Kong Plaza · Estimated journey
-- 19:10–19:50 · Shanghai Hong Kong Plaza · Walk through the indoor galleries above the lights of Huaihai Road.
-- 19:50–20:00 · Back to the hotel · Estimated journey
+- 17:15–18:00 · Free time · Inside the park
+- 18:00–19:00 · Dinner · Inside the park
+- 19:00–20:30 · Free time in the park · Stay for the evening show if it runs today. Check closing time and the last ride back.
+- 20:30–21:15 · Back to Shanghai · Taxi · Estimate · 45 min. Check traffic.
 
 ## Zhujiajiao
 
@@ -163,19 +179,16 @@ The following rows are the collapsed day view, including every transfer and free
 
 ## Mount Emei from Chengdu
 
-### Day 1 · 2027-04-10 · Travel to Mount Emei area
+### Day 1 · 2027-04-10 · Arrival · Travel to Mount Emei area
 
-- 07:30–08:10 · Breakfast · Chengdu
-- 08:10–08:30 · Check out · Take your bags and confirm the next check-in.
-- 08:30–09:15 · To the station · Chengdu · Example only. Check the station and departure on 12306.
-- 09:15–10:00 · Security and boarding · Example only. Check the station and departure on 12306.
-- 10:00–11:00 · Train · Chengdu → Emeishan · About 1 h. Example only. Check the station and departure on 12306.
-- 11:00–11:45 · Bus 12 to Baoguo · Our allowance is about 45 min. Check the connection.
-- 11:45–12:30 · Lunch · Baoguo
-- 12:30–13:00 · Check in or leave bags · Baoguo · Confirm with the hotel or a luggage desk.
-- 13:00–14:30 · Free time · Baoguo
-- 14:30–16:30 · Easy afternoon · Settle in and take a short walk near your stay.
-- 16:30–18:00 · Free time · Baoguo
+- 13:00–13:30 · Arrive in Chengdu · Chengdu
+- 13:30–13:55 · Collect luggage · Chengdu
+- 13:55–14:45 · To the station · Check the route in your map app · 50 min · Chengdu East is an example. Check the station on your ticket.
+- 14:45–15:30 · Security and boarding · Example only. Check the station and departure on 12306.
+- 15:30–16:30 · Train · Chengdu → Emeishan · About 1 h. Example only. Check the station and departure on 12306.
+- 16:30–17:15 · Bus 12 to Baoguo · Our allowance is about 45 min. Check the connection.
+- 17:15–17:45 · Check in or leave bags · Baoguo · Confirm with the hotel or a luggage desk.
+- 17:45–18:00 · Free time · Baoguo
 - 18:00–19:00 · Dinner · Baoguo
 - 19:00–20:00 · Free evening · Baoguo
 
@@ -191,27 +204,36 @@ The following rows are the collapsed day view, including every transfer and free
 - 18:00–19:00 · Dinner · Mount Emei area
 - 19:00–19:45 · Rest at the hotel · Mount Emei area
 
-### Day 3 · 2027-04-12 · Return from Mount Emei area
+### Day 3 · 2027-04-12 · Return from Mount Emei area · Departure
 
 - 07:30–08:10 · Breakfast · Baoguo
 - 08:10–08:30 · Check out · Take your bags and check storage on arrival.
 - 08:30–09:15 · Bus 12 to Emeishan station · Our allowance is about 45 min. Check the connection.
 - 09:15–10:00 · Security and boarding · Example only. Check the station and departure on 12306.
 - 10:00–11:00 · Train · Emeishan → Chengdu · About 1 h. Example only. Check the station and departure on 12306.
-- 11:00–11:45 · Back to Chengdu · Check local transport and bag storage.
-- 11:45–12:30 · Lunch · Chengdu
-- 12:30–13:00 · Drop off bags · Chengdu · Confirm with the hotel or a luggage desk.
-- 13:00–14:30 · Free time · Chengdu
-- 14:30–14:35 · To Chunxi Road · Estimated journey
-- 14:35–15:30 · Chunxi Road · Look for the old shop signs along the pedestrian street.
-- 15:30–15:35 · Back for your bags · Estimated journey
-- 15:35–18:00 · Free time · Chengdu
-- 18:00–19:00 · Dinner · Chengdu
-- 19:00–20:00 · Free evening · Chengdu
+- 11:00–11:15 · Leave bags at the station · Chengdu East is an example. Check the station on your ticket. Confirm storage and pickup hours.
+- 11:15–12:00 · Lunch · Chengdu East
+- 12:00–14:15 · Free time · Chengdu East
+- 14:15–14:30 · Pick up stored bags · Chengdu East
+- 14:30–15:30 · To the airport · Check the route in your map app · allow 1 hr
+- 15:30–18:00 · Airport check-in · 2 hr 30 min
 
 ## Chimelong Ocean Kingdom from Guangzhou
 
-### Day 1 · 2027-04-10 · Travel to Zhuhai
+### Day 1 · 2027-04-10 · Guangzhou · Chen Clan Ancestral Hall · Canton Tower
+
+- 12:35–13:05 · Arrive in Guangzhou · Guangzhou
+- 13:05–13:30 · Collect luggage · Guangzhou
+- 13:30–15:15 · To the hotel · Metro · 1 hr 45 min · est.
+- 15:15–15:45 · Check in · Shamian
+- 15:45–16:00 · To Chen Clan Ancestral Hall · Taxi · 15 min · est.
+- 16:00–17:30 · Chen Clan Ancestral Hall · Liwan · 1 hr 30 min
+- 17:30–18:20 · Dinner · Liwan
+- 18:20–19:00 · To Canton Tower · Taxi · 40 min · est.
+- 19:00–21:15 · Canton Tower · Pearl River · 2 hr 15 min
+- 21:15–21:55 · Back to the hotel · Taxi · 40 min · est.
+
+### Day 2 · 2027-04-11 · Travel to Zhuhai
 
 - 07:30–08:10 · Breakfast · Guangzhou
 - 08:10–08:30 · Check out · Take your bags and confirm the next check-in.
@@ -227,7 +249,7 @@ The following rows are the collapsed day view, including every transfer and free
 - 18:00–19:00 · Dinner · Zhuhai
 - 19:00–20:00 · Free evening · Zhuhai
 
-### Day 2 · 2027-04-11 · Zhuhai · Chimelong Ocean Kingdom
+### Day 3 · 2027-04-12 · Zhuhai · Chimelong Ocean Kingdom
 
 - 08:25–09:05 · Breakfast · Zhuhai
 - 09:05–09:45 · To Chimelong Ocean Kingdom · From Zhuhai station, allow about 30 min by taxi or about 20 min by train to Zhuhai Changlong, then a bus. Check the return.
@@ -239,23 +261,19 @@ The following rows are the collapsed day view, including every transfer and free
 - 18:00–19:00 · Dinner · Zhuhai
 - 19:00–19:45 · Rest at the hotel · Zhuhai
 
-### Day 3 · 2027-04-12 · Return from Zhuhai
+### Day 4 · 2027-04-13 · Return from Zhuhai · Departure
 
 - 07:30–08:10 · Breakfast · Zhuhai
 - 08:10–08:30 · Check out · Take your bags and check storage on arrival.
 - 08:30–09:10 · To Zhuhai station · Check the station and local route.
 - 09:10–09:55 · Security and boarding · Example only. Check the station and departure on 12306.
 - 09:55–11:25 · Train · Zhuhai → Guangzhou South · About 1–1½ h. Example only. Check the station and departure on 12306.
-- 11:25–12:10 · Back to Guangzhou · Check local transport and bag storage.
-- 12:10–12:55 · Lunch · Guangzhou
-- 12:55–13:25 · Drop off bags · Guangzhou · Confirm with the hotel or a luggage desk.
-- 13:25–14:30 · Free time · Guangzhou
-- 14:30–14:35 · To Shamian South Street · Estimated journey
-- 14:35–15:30 · Shamian South Street · Follow the shaded riverside façades to a view of the Pearl River.
-- 15:30–15:35 · Back for your bags · Estimated journey
-- 15:35–18:00 · Free time · Guangzhou
-- 18:00–19:00 · Dinner · Guangzhou
-- 19:00–20:00 · Free evening · Guangzhou
+- 11:25–11:40 · Leave bags at the station · Guangzhou South · Check the connection. Confirm storage and pickup hours.
+- 11:40–12:25 · Lunch · Guangzhou South
+- 12:25–13:10 · Free time · Guangzhou South
+- 13:10–13:25 · Pick up stored bags · Guangzhou South
+- 13:25–15:30 · To the airport · Metro · 2 hr 5 min · est.
+- 15:30–18:00 · Airport check-in · 2 hr 30 min
 
 ## Zhangye Danxia from Dunhuang
 
@@ -349,11 +367,10 @@ The following rows are the collapsed day view, including every transfer and free
 - 09:45–12:30 · 上海迪士尼乐园 · 建议游览时段。请向园方核对当天开园和闭园时间。
 - 12:30–13:30 · 午餐 · 园内用餐
 - 13:30–17:15 · 继续游览 · 上海迪士尼乐园 · 建议游览时段。请向园方核对当天开园和闭园时间。
-- 17:15–18:00 · 返回上海 · 出租车 · 预估 · 45 分钟，请核对路况。
-- 18:00–19:00 · 晚餐 · 上海
-- 19:00–19:10 · 前往香港广场 · 预计路程
-- 19:10–19:50 · 香港广场 · 逛逛室内商廊，俯看淮海路灯火。
-- 19:50–20:00 · 返回酒店 · 预计路程
+- 17:15–18:00 · 自由活动 · 园内用餐
+- 18:00–19:00 · 晚餐 · 园内用餐
+- 19:00–20:30 · 园内自由活动 · 如果当天有夜间演出，可以留下来看。请确认闭园时间和返程末班车。
+- 20:30–21:15 · 返回上海 · 出租车 · 预估 · 45 分钟，请核对路况。
 
 ## 从成都出发游九寨沟
 

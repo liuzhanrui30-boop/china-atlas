@@ -272,10 +272,11 @@ for(const lang of ['en','zh']){
     ['jiuzhaigou',3,'Jiuzhaigou','九寨沟','Jiuzhaigou needs 5 days in Chengdu, including travel.','九寨沟含往返交通，成都行程需 5 天。','Add 2 days','增加 2 天'],
     ['mount-emei',2,'Mount Emei','峨眉山','Mount Emei needs 3 days in Chengdu, including travel.','峨眉山含往返交通，成都行程需 3 天。','Add 1 day','增加 1 天'],
     ['mount-emei',4,'Mount Emei','峨眉山'],
+    ['chimelong-ocean-kingdom',3,'Chimelong Ocean Kingdom','珠海长隆海洋王国','Chimelong Ocean Kingdom needs 4 days in Guangzhou, including travel.','珠海长隆海洋王国含往返交通，广州行程需 4 天。','Add 1 day','增加 1 天'],
     ['wuzhen',5,'Wuzhen','乌镇','Wuzhen needs a full day from Hangzhou.','乌镇需要从杭州出发，留出一整天。','Move one night from Suzhou to Hangzhou','从苏州移一晚到杭州'],
   ])scenario('review places '+id+' from '+n+' days',lang,true,async({go,step,next,fill,skip,press,create,zh,page})=>{
     await go('plan/');await step(1);
-    const cities=id==='wuzhen'?[['Shanghai','上海'],['Suzhou','苏州'],['Hangzhou','杭州']]:[['Chengdu','成都']];
+    const cities=id==='wuzhen'?[['Shanghai','上海'],['Suzhou','苏州'],['Hangzhou','杭州']]:id==='chimelong-ocean-kingdom'?[['Guangzhou','广州']]:[['Chengdu','成都']];
     for(const [city,local] of cities){
       await fill('Search cities','搜索城市',zh?local:city);
       await press(city,local);
@@ -307,6 +308,25 @@ for(const lang of ['en','zh']){
     await timeline.waitFor();
     for(const row of ['breakfast','out','visit:'+id,'lunch','return','dinner','evening'])
       await timeline.getByTestId('day-item-'+row).waitFor();
+    if(id==='mount-emei'){
+      await press('Previous day','前一天');
+      const first=page.getByTestId('day-page-0');
+      await first.getByTestId('day-item-arrival').waitFor();
+      assert.match(await first.getByTestId('day-item-arrival').getAttribute('aria-label'),/13:00/);
+      for(const row of ['bags','to-station','train','checkin','dinner'])await first.getByTestId('day-item-'+row).waitFor();
+      for(const row of ['breakfast','pack'])assert.equal(await first.getByTestId('day-item-'+row).count(),0);
+    }
+    if(id==='chimelong-ocean-kingdom'){
+      assert.equal(trip.days.length,4);
+      assert.equal(i,2);
+      await press('Next day','后一天');
+      const last=page.getByTestId('day-page-3');
+      await last.getByTestId('day-item-pickup').waitFor();
+      for(const row of ['train','store','lunch','out'])await last.getByTestId('day-item-'+row).waitFor();
+      const flight=last.locator('[data-testid^="day-item-station:"]');
+      assert.match(await flight.getAttribute('aria-label'),zh?/18:00.*机场值机/:/18:00.*Airport check-in/);
+      for(const row of ['dinner','evening','checkin'])assert.equal(await last.getByTestId('day-item-'+row).count(),0);
+    }
   });
   scenario('photo and drawn cover titles and price summaries at 320 px',lang,true,async({go,page,zh})=>{
     await page.setViewportSize({width:320,height:790});

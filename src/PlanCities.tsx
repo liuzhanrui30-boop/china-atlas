@@ -1,4 +1,4 @@
-import {shortStay} from './outingPlan';
+import {outingDaysNeeded} from './outingPlan';
 import {sightTitle} from './sightTitle';
 import {useState} from 'react';
 import {Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
@@ -50,7 +50,7 @@ export function PlanCities({answers:a,catalog,place,change,help}: Props) {
       </Pressable>)}</View>}
     {source && !selected.includes(source.city) && <Button mode="soft" icon="plus" onPress={()=>{
       const next=chooseCities(a,[...selected,source.city],catalog);
-      change({...next,...(source.outing?.stay&&next.days===undefined?{days:shortStay(source)?3:5}:{}),pins:[...next.pins,source.id]});
+      change({...next,...(source.outing?.stay&&next.days===undefined?{days:outingDaysNeeded(source,next)}:{}),pins:[...next.pins,source.id]});
     }} disabled={selected.length>=maxCities}>{name(source.city)+' · '+t(sightTitle(source.name))}</Button>}
     {source?.outing?.stay&&<T raw>{zh?'选择'+name(source.city)+'作为行程基地。另订当地住宿，确认往返班次。':
       'Choose '+name(source.city)+' as the planning base. Book a separate stay and check both connections.'}</T>}

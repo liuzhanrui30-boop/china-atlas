@@ -18,12 +18,15 @@ import {sharedSummary} from '../src/sharedDays';
 
 const date='2027-01-13',catalog=places;
 const outings=places.filter(p=>p.outing);
-const example=(p:Place)=>buildTrip(defaultPreferences(shortStay(p)?3:p.outing?.stay?5:1,[p.city],date),places,p.id);
+const example=(p:Place)=>buildTrip(defaultPreferences(p.outing?.stay==='emei'?3:p.outing?.stay==='zhuhai'?4:p.outing?.stay?5:1,[p.city],date),places,p.id);
 const rows=(view:Timeline)=>view.items.map(r=>[r.id,r.title,r.start,r.end]);
 function complete(view:Timeline,id:string,travel:boolean){
   assert.deepEqual(view.conflicts,[],id);
   const {items}=view;
-  for(const kind of ['breakfast','move','lunch','dinner',travel?'checkin':'return',travel?'luggage':'visit','evening']){
+  const kinds=travel&&view.day.arrival?['arrival','luggage','move','station','journey','checkin','dinner','evening']:
+    travel&&view.day.departure?['breakfast','luggage','move','station','journey','lunch']:
+    ['breakfast','move','lunch','dinner',travel?'checkin':'return',travel?'luggage':'visit','evening'];
+  for(const kind of kinds){
     assert.ok(items.some(r=>r.kind===kind),id+' '+kind);
   }
   for(const [i,r] of items.entries()){
@@ -63,7 +66,7 @@ test('19 visits and every overnight transfer agree across the day, saved, shared
         }
         if(travel){
           assert.equal(passes[i]!.phrase,'ticket');
-          assert.match(passes[i]!.rows[0]!.name,/Train/);
+          assert.match(passes[i]!.rows[d.kind==='arrival'?2:0]!.name,/Train/);
           assert.equal(summary.days[i]!.stops,view.day.base);
           assert.ok(view.items.some(r=>r.mode==='train'&&r.context.includes('12306')));
           assert.ok(view.items.findIndex(r=>r.kind==='luggage')<view.items.findIndex(r=>r.kind==='station'));
@@ -116,15 +119,24 @@ test('a saved length and start survive the lunch split, with only one price and 
   assert.equal(JSON.stringify(trip),original);
 });
 
-test('the short stays use only uncommitted edges, and bring the traveller back for the afternoon',()=>{
+test('short stays use the actual arrival and departure and keep a free afternoon on interior days',()=>{
   for(const p of outings.filter(shortStay)){
-    const trip=example(p);
+    const preferences={...defaultPreferences(3,[p.city],date),arrivalTime:'07:00'};
+    const trip=buildTrip(preferences,catalog,p.id);
     assert.deepEqual(trip.days.map((_,i)=>sideTrip(trip.days,i)?.stage),['out','visit','back']);
     assert.deepEqual(hotelStays(trip).map(b=>[b.area,b.nights]),[[p.zone,2],[undefined,0]]);
-    assert.ok(dayTimeline({trip,catalog},0).items.find(r=>r.kind==='checkin')!.start<=810);
-    assert.ok(dayTimeline({trip,catalog},2).items.find(r=>r.id==='afternoon')!.start<=900);
+    const first=dayTimeline({trip,catalog},0).items;
+    assert.equal(first[0]!.id,'arrival');
+    assert.equal(first[0]!.start,420);
+    assert.ok(first.find(r=>r.kind==='checkin')!.end<=1140);
+    const last=dayTimeline({trip,catalog},2).items;
+    assert.deepEqual(last.slice(-3).map(r=>r.kind),['luggage','move','station']);
+    assert.equal(last.at(-1)!.end,1080);
+    const longer=buildTrip(defaultPreferences(5,[p.city],date),catalog,p.id);
+    assert.ok(dayTimeline({trip:longer,catalog},1).items.find(r=>r.kind==='checkin')!.start<=810);
+    assert.ok(dayTimeline({trip:longer,catalog},3).items.find(r=>r.id==='afternoon')!.start<=900);
     for(const edge of [{arrivalTime:'17:00'},{departureTime:'08:00'}]){
-      assert.deepEqual(resolvePins({...trip.preferences,...edge},[p.id],places).missing,[p.id]);
+      assert.deepEqual(resolvePins({...preferences,...edge},[p.id],places).missing,[p.id]);
     }
   }
 });
@@ -166,6 +178,7 @@ test('each review remedy is the exact checked plan, including a night move and a
   for(const [n,cities,id,en,zh] of [
     [3,['chengdu'],'jiuzhaigou','Add 2 days','增加 2 天'],
     [2,['chengdu'],'mount-emei','Add 1 day','增加 1 天'],
+    [3,['guangzhou'],'chimelong-ocean-kingdom','Add 1 day','增加 1 天'],
     [5,['shanghai','suzhou','hangzhou'],'wuzhen','Move one night from Suzhou to Hangzhou','从苏州移一晚到杭州'],
   ] as const){
     const f=defaultPreferences(n,[...cities],date),fit=resolvePins(f,[id],places);
