@@ -5,6 +5,7 @@ import {cities,type Place} from './catalog';
 import {DiscoverPhoto} from './DiscoverPhoto';
 import {estimateTrip,rangeCny} from './estimate';
 import {useLanguage,useTranslate} from './language';
+import {cityStops} from './draftStops';
 import {staysFor} from './overnights';
 import {adjustStay,buildTrip,type Preferences} from './planner';
 import {connectionCaution} from './routeGuide';
@@ -19,7 +20,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
   const estimate=estimateTrip(draft,catalog);
   const warning=connectionCaution(draft,zh);
   const missing=pins.filter(id=>!draft.days.some(d=>d.stops.includes(id)));
-  const bases=staysFor(draft.days);
+  const bases=staysFor(draft.days),bookings=cityStops(draft,lang);
   return <Sheet title={zh?'每站住几晚':'Nights by city'} onClose={onClose}>
     <View accessibilityLiveRegion="polite" style={{gap:4}}>
       <T raw kind="heading">{form.days}{zh?' 天 · ':' days · '}{nightLabel(form.days-1,zh)}</T>
@@ -30,6 +31,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
     <Panel style={{gap:12}}>
       {bases.map(({first,city,nights,checkIn,checkOut},index)=>{
         const more=adjustStay(form,index,1,pins,catalog),less=adjustStay(form,index,-1,pins,catalog);
+        const parts=bookings.filter(s=>s.nights&&s.first>=first&&s.first<=bases[index]!.last);
         const name=t(cities[city].name)+(index&&city===form.arrival?(zh?' · 返回':' · Return'):'');
         return <View key={first} style={{gap:8}}>
           {index>0&&<View style={common.rule}/>}
@@ -40,6 +42,7 @@ export function StayEditor({form,catalog,pins,change,onClose}:{
               <T raw kind="small">{tripRange(checkIn,nights?checkOut:checkIn,lang)}</T>
             </View>
           </View>
+          {parts.some(s=>!s.city)&&<T raw kind="small">{parts.map(s=>s.name+' · '+nightLabel(s.nights,zh)).join(' → ')}</T>}
           <View style={[common.row,{backgroundColor:palette.canvas,borderRadius:22,paddingHorizontal:2,minHeight:48}]}>
             <IconButton name="minus" label={(zh?'减少一晚 · ':'One fewer night in ')+name} round disabled={!less} onPress={()=>less&&change(less)}/>
             <T raw kind="card" style={{flex:1,textAlign:'center'}}>{nightLabel(nights,zh)}</T>

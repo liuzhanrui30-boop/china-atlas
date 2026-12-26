@@ -1,3 +1,4 @@
+import {travelLabel} from './outingPlan';
 import {displayDate} from './dateText';
 import { cities, type Place } from './catalog';
 import { chinaDate, openOn, type Day, type Trip } from './planner';
@@ -23,11 +24,11 @@ export function missingStops(trip: Trip) {
 
 export function tripSummary(trip: Trip, catalog: Place[], language: Language) {
   const label = (value: string) => language === 'zh' ? toChinese(value) : value;
-  return ['China Atlas', ...trip.days.map(day => {
+  return ['China Atlas', ...trip.days.map((day,index) => {
     const city = cities[day.city];
     const stops = day.stops.map(id => catalog.find(place => place.id === id)).filter(place => !!place)
       .map(place => label(place.name) + ' · ' + place.address);
-    return [displayDate(day.date,language) + ' · ' + label(city.name), ...stops].join('\n');
+    return [displayDate(day.date,language) + ' · ' + (travelLabel(trip.days,index,language==='zh')??label(city.name)), ...stops].join('\n');
   })].join('\n\n');
 }
 
